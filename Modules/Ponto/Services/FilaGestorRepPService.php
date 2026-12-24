@@ -141,6 +141,7 @@ class FilaGestorRepPService
      */
     public function validar(User $gestor, int $businessId, Marcacao $m): bool
     {
+        $this->conferirQuemDecide($gestor, $m);
         $registro = activity('ponto.repp')
             ->event('validada')
             ->causedBy($gestor)
@@ -151,9 +152,21 @@ class FilaGestorRepPService
         return $registro !== null;
     }
 
+    /** Empresa que ligou a aprovação por outra pessoa: ninguém decide a própria marcação. */
+    private function conferirQuemDecide(User $gestor, Marcacao $m): void
+    {
+        $biz = (int) $m->business_id;
+        if (app(ParametrosDaEmpresa::class)->valor($biz, 'aprovacao.por_outra_pessoa', false)) {
+            $motivo = IntercorrenciaService::naoPodeDecidir($biz, (int) $m->colaborador_config_id, (int) $gestor->id);
+            abort_if($motivo !== null, 403, (string) $motivo);
+        }
+    }
+
     /** Grava a anulação (lançamento novo); a original não muda. */
     public function recusar(User $gestor, Marcacao $m): Marcacao
     {
+        $this->conferirQuemDecide($gestor, $m);
+
         return $m->anular((int) $gestor->id, self::MOTIVO_RECUSA);
     }
 }

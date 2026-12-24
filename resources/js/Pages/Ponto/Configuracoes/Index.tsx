@@ -45,9 +45,11 @@ interface BhConfig {
   converter_he_em_bh_default?: boolean;
   feriado_vira_folga?: boolean;
   lancar_do_ponto?: boolean;
+  vence_no_prazo?: boolean;
 }
 
 interface ApuracaoConfig {
+  conta_nova?: boolean;
   automatica?: boolean;
 }
 
@@ -87,6 +89,7 @@ interface Props {
     clt?: CltConfig;
     banco_horas?: BhConfig;
     apuracao?: ApuracaoConfig;
+    aprovacao?: { por_outra_pessoa?: boolean };
     rep?: RepConfig;
     marcacao?: MarcacaoConfig;
     afd?: AfdConfig;
@@ -130,11 +133,14 @@ const CAMPOS_BH = [
   { chave: 'banco_horas.multiplicador_credito', rotulo: 'Multiplicador crédito', unidade: 'x' },
   { chave: 'banco_horas.multiplicador_debito', rotulo: 'Multiplicador débito', unidade: 'x' },
   { chave: 'banco_horas.converter_he_em_bh_default', rotulo: 'Converter HE em BH automaticamente' },
-  { chave: 'banco_horas.lancar_do_ponto', rotulo: 'Lançar no saldo assim que o dia é calculado' },
+  { chave: 'banco_horas.lancar_do_ponto', rotulo: 'Lançar no saldo assim que o dia é calculado (pede a conta nova)' },
+  { chave: 'banco_horas.vence_no_prazo', rotulo: 'Crédito que passa do prazo sai do saldo e vai para a folha', artigo: 'CLT art. 59' },
   { chave: 'banco_horas.feriado_vira_folga', rotulo: 'Feriado e descanso trabalhados viram folga, sem pagamento em dobro', artigo: 'Súmula 146 TST' },
 ];
 const CAMPOS_APURACAO = [
-  { chave: 'apuracao.automatica', rotulo: 'Calcular o dia sozinho' },
+  { chave: 'apuracao.conta_nova', rotulo: 'Usar a conta nova do dia' },
+  { chave: 'apuracao.automatica', rotulo: 'Calcular o dia sozinho (pede a conta nova)' },
+  { chave: 'aprovacao.por_outra_pessoa', rotulo: 'Ninguém aprova o próprio ajuste' },
   { chave: 'marcacao.aceita_offline', rotulo: 'Aceitar ponto batido sem internet' },
 ];
 // O que do banco de horas pode mudar por loja (ParametrosDaEmpresa::POR_LOJA).
@@ -245,6 +251,7 @@ export default function ConfiguracoesIndex({ config, editavel, loja, lojas = [] 
               <Row label="Multiplicador débito" ajustada={ajustada('banco_horas.multiplicador_debito')}>{comUnidade(config.banco_horas?.multiplicador_debito, 'x', '')}</Row>
               <Row label="Converter HE em BH automaticamente" ajustada={ajustada('banco_horas.converter_he_em_bh_default')}>{simNao(config.banco_horas?.converter_he_em_bh_default)}</Row>
               <Row label="Lançar no saldo assim que o dia é calculado" ajustada={ajustada('banco_horas.lancar_do_ponto')}>{simNao(config.banco_horas?.lancar_do_ponto)}</Row>
+              <Row label="Crédito vence no prazo e vai para a folha" ajustada={ajustada('banco_horas.vence_no_prazo')}>{simNao(config.banco_horas?.vence_no_prazo)}</Row>
               <Row label="Feriado e descanso trabalhados viram folga" ajustada={ajustada('banco_horas.feriado_vira_folga')}>{simNao(config.banco_horas?.feriado_vira_folga)}</Row>
             </dl></CardContent>
           </Card>
@@ -257,11 +264,13 @@ export default function ConfiguracoesIndex({ config, editavel, loja, lojas = [] 
               <CardDescription className="text-xs">Horas, atraso, falta e extra de cada pessoa</CardDescription>
               {pode && !lojaAtual && (
                 <Inline justify="end">
-                  <EditarParametros titulo="Cálculo do dia" bloco="apuracao" faixas={faixas} valores={{ ...config.apuracao, aceita_offline: config.marcacao?.aceita_offline }} campos={CAMPOS_APURACAO} />
+                  <EditarParametros titulo="Cálculo do dia" bloco="apuracao" faixas={faixas} valores={{ ...config.apuracao, ...config.aprovacao, aceita_offline: config.marcacao?.aceita_offline }} campos={CAMPOS_APURACAO} />
                 </Inline>
               )}
             </CardHeader>
             <CardContent className="text-xs"><dl className="space-y-1.5">
+              <Row label="Conta nova do dia" ajustada={ajustada('apuracao.conta_nova')}>{simNao(config.apuracao?.conta_nova)} <small>(falta, turno da noite, atraso na volta do almoço, sábado, tolerância e 12x36)</small></Row>
+              <Row label="Ninguém aprova o próprio ajuste" ajustada={ajustada('aprovacao.por_outra_pessoa')}>{simNao(config.aprovacao?.por_outra_pessoa)}</Row>
               <Row label="Calcular o dia sozinho" ajustada={ajustada('apuracao.automatica')}>{simNao(config.apuracao?.automatica)} <small>(a cada batida, e a falta na madrugada seguinte)</small></Row>
               <Row label="Aceitar ponto batido sem internet" ajustada={ajustada('marcacao.aceita_offline')}>{simNao(config.marcacao?.aceita_offline)} <small>(sobe depois e vai para o gestor conferir)</small></Row>
             </dl></CardContent>

@@ -23,6 +23,9 @@ use Tests\TestCase;
 
 uses(TestCase::class, DatabaseTransactions::class);
 
+// A conta nova nasce desligada por empresa (UC-APUR-30); os outros casos são dela.
+beforeEach(fn () => config(['pontowr2.apuracao.conta_nova' => true]));
+
 /**
  * Contrato da conta do dia no ponto: da batida gravada até horas, atraso, falta, extra e saldo.
  * Regras da CLT: arts. 58, 59, 59-A, 66, 67, 71 e 73; Súmulas 146 e 366 do TST.
@@ -140,8 +143,8 @@ it('UC-APUR-03: turno que passa da meia-noite conta inteiro no dia em que começ
         $a = apurDia($c, $dia);
         expect($a->realizada_trabalhada_minutos)->toBe(480, $dia)
             ->and($a->realizada_entrada)->toBe('22:00:00')->and($a->realizada_saida)->toBe('07:00:00')
-            // das 22h às 5h são 7 h, menos 1 h de intervalo às 2h
-            ->and($a->adicional_noturno_minutos)->toBe(360, $dia)
+            // 22h às 7h, menos 1 h de intervalo: a noite foi inteira, então as 2 h depois das 5h também (art. 73 §5º)
+            ->and($a->adicional_noturno_minutos)->toBe(480, $dia)
             ->and($a->interjornada_violacao_minutos)->toBe(0)
             ->and(apurChaves($a))->not->toContain('marcacoes_impares');
     }
@@ -226,9 +229,17 @@ it('UC-APUR-11: passou da tolerância, conta o tempo todo (Súmula 366)', functi
     apurBate($c, '2026-11-03', ['08:20' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '13:00' => 'ALMOCO_FIM', '17:20' => 'SAIDA']);
     expect(apurDia($c, '2026-11-02')->he_diurna_minutos)->toBe(6);
     $compensou = apurDia($c, '2026-11-03');
-    // Chegou 20 min atrasado e saiu 20 depois: o atraso aparece, mas não deve hora nenhuma.
-    expect($compensou->atraso_minutos)->toBe(20)->and($compensou->he_diurna_minutos)->toBe(0)
-        ->and($compensou->banco_horas_debito_minutos)->toBe(0);
+    // Chegou 20 min atrasado e saiu 20 depois: cumpriu as 8 h, então nada vai para a folha descontar.
+    expect([$compensou->atraso_minutos, $compensou->he_diurna_minutos, $compensou->banco_horas_debito_minutos])->toBe([0, 0, 0])
+        ->and(apurChaves($compensou))->toBe(['atraso_compensado'])->and($compensou->estado)->toBe(ApuracaoDia::ESTADO_CALCULADO);
+
+    // Ficou 50 min além: extra de 30, sem atraso junto. Ficou só 10: sobra atraso de 10.
+    apurBate($c, '2026-11-04', ['08:20' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '13:00' => 'ALMOCO_FIM', '17:50' => 'SAIDA']);
+    apurBate($c, '2026-11-05', ['08:20' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '13:00' => 'ALMOCO_FIM', '17:10' => 'SAIDA']);
+    $mais = apurDia($c, '2026-11-04');
+    $menos = apurDia($c, '2026-11-05');
+    expect([$mais->atraso_minutos, $mais->he_diurna_minutos])->toBe([0, 30])
+        ->and([$menos->atraso_minutos, $menos->he_diurna_minutos, $menos->banco_horas_debito_minutos])->toBe([10, 0, 10]);
 });
 
 it('UC-APUR-12: escala flexível olha só a carga do dia, sem atraso', function () {
@@ -463,9 +474,9 @@ it('UC-APUR-28: a planilha da folha traz a hora noturna reduzida e o que o banco
 
         return array_combine($l[0], collect($l)->firstWhere(0, $c->matricula));
     };
-    // 420 min de relógio na noite = 480 min de hora reduzida (52min30s cada, CLT art. 73 §1º).
-    expect($linha('he')['Adicional noturno'])->toBe('07:00')->and($linha('he')['Noturno em hora reduzida'])->toBe('08:00')
-        ->and($linha('he')['HE 50% diurna'])->toBe('01:00')->and($linha('he')['Extra no banco de horas (não pagar)'])->toBe('01:00')
+    // Noite inteira e mais 2 h: as 9 h têm adicional (art. 73 §5º). 540 min = 617 de hora reduzida (§1º).
+    expect($linha('he')['Adicional noturno'])->toBe('09:00')->and($linha('he')['Noturno em hora reduzida'])->toBe('10:17')
+        ->and($linha('he')['HE noturna'])->toBe('01:00')->and($linha('he')['Extra no banco de horas (não pagar)'])->toBe('01:00')
         ->and($linha('atrasos')['Faltas (dias)'])->toBe('1')->and($linha('atrasos')['Já debitado no banco de horas'])->toBe('08:00');
 });
 
@@ -493,4 +504,136 @@ it('UC-APUR-29: a loja com acordo próprio usa a regra dela; o que ela não mudo
     $regras->salvar($biz, ['clt.interjornada_minima_horas' => 12], (int) $c->user_id);
     expect((int) $regras->naLoja($loja, fn () => $regras->valor($biz, 'clt.interjornada_minima_horas')))->toBe(12)
         ->and((int) $regras->naLoja($loja, fn () => $regras->valor($biz, 'clt.tolerancia_minutos_por_marcacao')))->toBe(0);
+});
+
+// ---- conferência do avaliador (24/12/2026) ------------------------------------------------------
+
+it('UC-APUR-30: sem ligar a conta nova, o dia sai igual ao de antes de publicar', function () {
+    config(['pontowr2.apuracao.conta_nova' => false]);
+    $c = apurPessoa(APUR_COMERCIAL, [], ['usa_banco_horas' => true]);
+    apurBate($c, '2026-11-02', ['08:20' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '13:00' => 'ALMOCO_FIM', '17:20' => 'SAIDA']);
+    apurBate($c, '2026-11-07', ['08:00' => 'ENTRADA', '12:00' => 'SAIDA']); // sábado de folga
+    $antes = apurDia($c, '2026-11-02');
+    expect((int) $antes->atraso_minutos)->toBe(20)->and(apurChaves($antes))->toBe(['atraso_acima_tolerancia'])
+        ->and(apurDia($c, '2026-11-07')->he_diurna_minutos)->toBe(0);
+
+    // Ligada pela empresa, na tela de sempre, a mesma batida muda de conta.
+    apurParametros($c, ['apuracao.conta_nova' => '1']);
+    expect(apurDia($c, '2026-11-02')->atraso_minutos)->toBe(0)
+        ->and(apurDia($c, '2026-11-07')->he_diurna_minutos)->toBe(240);
+});
+
+it('UC-APUR-31: voltar tarde do almoço é atraso, e consulta no horário do atraso abona', function () {
+    $c = apurPessoa(APUR_COMERCIAL, [], ['usa_banco_horas' => true]);
+    $batidas = ['08:00' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '14:00' => 'ALMOCO_FIM', '17:00' => 'SAIDA'];
+    foreach (['2026-11-02', '2026-11-03'] as $dia) {
+        apurBate($c, $dia, $batidas);
+    }
+    $a = apurDia($c, '2026-11-02');
+    expect([$a->atraso_minutos, $a->saida_antecipada_minutos, $a->banco_horas_debito_minutos])->toBe([60, 0, 60])
+        ->and(apurChaves($a))->toContain('atraso_acima_tolerancia');
+
+    apurIntercorrencia($c, '2026-11-03', 'CONSULTA_MEDICA', ['intervalo_inicio' => '13:00', 'intervalo_fim' => '13:40']);
+    $b = apurDia($c, '2026-11-03');
+    expect([$b->atraso_minutos, $b->banco_horas_debito_minutos])->toBe([20, 20]);
+
+    // Almoçou mais tarde, com a mesma hora de intervalo: não é atraso.
+    apurBate($c, '2026-11-04', ['08:00' => 'ENTRADA', '13:00' => 'ALMOCO_INICIO', '14:00' => 'ALMOCO_FIM', '17:00' => 'SAIDA']);
+    expect(apurDia($c, '2026-11-04')->atraso_minutos)->toBe(0);
+});
+
+it('UC-APUR-32: folga descontada do banco de horas debita as horas do dia uma vez só e não é falta', function () {
+    $c = apurPessoa(APUR_COMERCIAL, [], ['usa_banco_horas' => true]);
+    apurParametros($c, ['banco_horas.lancar_do_ponto' => '1']);
+    apurIntercorrencia($c, '2026-11-03', 'HORA_EXTRA_AUTORIZADA', ['dia_todo' => 1, 'descontar_banco_horas' => 1]);
+    $folga = apurDia($c, '2026-11-03');
+    expect([$folga->banco_horas_debito_minutos, $folga->falta_minutos])->toBe([480, 0])->and(apurSaldo($c))->toBe(-480)
+        ->and(apurChaves($folga))->not->toContain('falta');
+
+    // Saiu às 15h com 2 h combinadas para o banco: 120, e não 240.
+    apurBate($c, '2026-11-04', ['08:00' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '13:00' => 'ALMOCO_FIM', '15:00' => 'SAIDA']);
+    apurIntercorrencia($c, '2026-11-04', 'HORA_EXTRA_AUTORIZADA', ['intervalo_inicio' => '15:00', 'intervalo_fim' => '17:00', 'descontar_banco_horas' => 1]);
+    $saiu = apurDia($c, '2026-11-04');
+    expect([$saiu->banco_horas_debito_minutos, $saiu->saida_antecipada_minutos])->toBe([120, 0]);
+
+    // Combinou 1 h e faltaram 2: a outra continua saída antecipada e também sai do banco.
+    apurBate($c, '2026-11-05', ['08:00' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '13:00' => 'ALMOCO_FIM', '15:00' => 'SAIDA']);
+    apurIntercorrencia($c, '2026-11-05', 'HORA_EXTRA_AUTORIZADA', ['intervalo_inicio' => '16:00', 'intervalo_fim' => '17:00', 'descontar_banco_horas' => 1]);
+    $parte = apurDia($c, '2026-11-05');
+    expect([$parte->banco_horas_debito_minutos, $parte->saida_antecipada_minutos])->toBe([120, 60]);
+});
+
+it('UC-APUR-33: crédito do banco que passa do prazo sai do saldo e vai para a folha, em todas as pessoas', function () {
+    $a = apurPessoa(APUR_COMERCIAL, [], ['usa_banco_horas' => true]);
+    $b = apurPessoa(APUR_COMERCIAL, [], ['usa_banco_horas' => true]);
+    $banco = app(\Modules\Ponto\Services\BancoHorasService::class);
+    $lanca = fn (Colaborador $c, int $min, string $dia) => $banco->movimentar((int) $c->id, (int) $c->business_id, $min, $min > 0 ? 'CREDITO' : 'DEBITO', (int) $c->user_id, Carbon::parse($dia));
+    foreach ([$a, $b] as $c) {
+        $lanca($c, 300, now()->subMonths(8)->toDateString());
+        $lanca($c, 100, now()->subMonth()->toDateString());
+        $lanca($c, -120, now()->subDays(10)->toDateString());
+    }
+
+    $this->artisan('ponto:vencer-banco-horas')->assertSuccessful();
+    expect([apurSaldo($a), apurSaldo($b)])->toBe([280, 280]); // desligado, nada vence
+
+    apurParametros($a, ['banco_horas.vence_no_prazo' => '1']);
+    $this->artisan('ponto:vencer-banco-horas')->assertSuccessful();
+    $this->artisan('ponto:vencer-banco-horas')->assertSuccessful();
+    expect([apurSaldo($a), apurSaldo($b)])->toBe([100, 100]); // 300 antigos menos 120 usados = 180 vencidos, uma vez só
+
+    $folha = collect(app(\App\Services\Gestao\FolhaDoContador::class)->resumo((int) $a->business_id, CarbonImmutable::now()->startOfMonth())['pessoas'])->keyBy('user_id');
+    expect($folha[$a->user_id]['banco_vencido'])->toBe(180)->and($folha[$b->user_id]['saldo_banco'])->toBe(100);
+});
+
+it('UC-APUR-34: quem trabalhou a noite toda e continuou de manhã recebe o adicional até sair, menos na 12x36', function () {
+    $noite = apurPessoa([1 => ['22:00', '09:00', '02:00', '03:00']], ['carga_diaria_minutos' => 600]);
+    $batidas = ['22:00' => 'ENTRADA', '+02:00' => 'ALMOCO_INICIO', '+03:00' => 'ALMOCO_FIM', '+09:00' => 'SAIDA'];
+    apurBate($noite, '2026-11-02', $batidas);
+    expect(apurDia($noite, '2026-11-02')->adicional_noturno_minutos)->toBe(600); // 6 h na noite + 4 h depois das 5h
+
+    // Entrou à 1h: não cumpriu a noite inteira, o adicional para às 5h.
+    $madrugada = apurPessoa([1 => ['01:00', '09:00', '05:00', '06:00']]);
+    apurBate($madrugada, '2026-11-02', ['01:00' => 'ENTRADA', '05:00' => 'ALMOCO_INICIO', '06:00' => 'ALMOCO_FIM', '09:00' => 'SAIDA']);
+    expect(apurDia($madrugada, '2026-11-02')->adicional_noturno_minutos)->toBe(240);
+
+    // 12x36: a prorrogação já está na remuneração (CLT art. 59-A, parágrafo único).
+    $doze = apurPessoa([1 => ['19:00', '07:00', '00:00', '01:00']], ['tipo' => 'ESCALA_12X36', 'carga_diaria_minutos' => 660], ['escala_inicio' => '2026-11-02']);
+    apurBate($doze, '2026-11-02', ['19:00' => 'ENTRADA', '+00:00' => 'ALMOCO_INICIO', '+01:00' => 'ALMOCO_FIM', '+07:00' => 'SAIDA']);
+    expect(apurDia($doze, '2026-11-02')->adicional_noturno_minutos)->toBe(360);
+});
+
+it('UC-APUR-35: ninguém decide o próprio ajuste quando a empresa liga a regra', function () {
+    $c = apurPessoa(APUR_COMERCIAL);
+    $dono = User::findOrFail($c->user_id);
+    $servico = app(\Modules\Ponto\Services\IntercorrenciaService::class);
+    $pedido = fn () => \Modules\Ponto\Entities\Intercorrencia::findOrFail(apurIntercorrencia($c, '2026-11-03', 'CONSULTA_MEDICA', ['estado' => 'PENDENTE', 'intervalo_inicio' => '08:00', 'intervalo_fim' => '09:00']));
+    $servico->aprovar($antes = $pedido(), (int) $dono->id); // desligada: como era
+    expect($antes->fresh()->estado)->toBe('APROVADA');
+
+    apurParametros($c, ['aprovacao.por_outra_pessoa' => '1']);
+    \Spatie\Permission\Models\Permission::findOrCreate('ponto.aprovacoes.manage', 'web');
+    $gestor = User::factory()->create(['business_id' => $c->business_id]);
+    $i = $pedido();
+    expect(fn () => $servico->aprovar($i, (int) $gestor->id))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class, 'permissão');
+    $gestor->givePermissionTo('ponto.aprovacoes.manage');
+    $dono->givePermissionTo('ponto.aprovacoes.manage');
+    expect(fn () => $servico->aprovar($i, (int) $dono->id))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class, 'seu')
+        ->and($servico->aprovarEmLote([$i->id], (int) $dono->id))->toBe(0)
+        ->and($servico->aprovarEmLote([$i->id], (int) $gestor->id))->toBe(1)
+        ->and($i->fresh()->estado)->toBe('APROVADA');
+
+    // A própria marcação do celular também.
+    apurBate($c, '2026-11-04', ['08:00' => 'ENTRADA']);
+    $m = Marcacao::where('colaborador_config_id', $c->id)->latest('momento')->firstOrFail();
+    expect(fn () => app(\Modules\Ponto\Services\FilaGestorRepPService::class)->recusar($dono->fresh(), $m))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class, 'seu');
+});
+
+it('UC-APUR-36: calcular sozinho e lançar no saldo só ligam junto com a conta nova', function () {
+    config(['pontowr2.apuracao.conta_nova' => false]);
+    $c = apurPessoa(APUR_COMERCIAL);
+    apurParametros($c, ['apuracao.automatica' => '1']);
+    expect(app(\Modules\Ponto\Services\ApuracaoAutomatica::class)->ligada((int) $c->business_id))->toBeFalse();
+    apurParametros($c, ['apuracao.conta_nova' => '1']);
+    expect(app(\Modules\Ponto\Services\ApuracaoAutomatica::class)->ligada((int) $c->business_id))->toBeTrue();
 });

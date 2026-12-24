@@ -59,6 +59,7 @@ class ConfiguracaoController extends Controller
                 'clt'         => $parametros->bloco($businessId, 'clt'),
                 'banco_horas' => $parametros->bloco($businessId, 'banco_horas'),
                 'apuracao'    => $parametros->bloco($businessId, 'apuracao'),
+                'aprovacao'   => $parametros->bloco($businessId, 'aprovacao'),
                 // `Arr::except` e não uma lista de chaves permitidas: o bloco `rep` ganha
                 // parâmetro novo com alguma frequência, e uma allowlist aqui faria o
                 // parâmetro novo sumir da tela em silêncio. O que não pode passar é o
@@ -100,6 +101,12 @@ class ConfiguracaoController extends Controller
         $businessId = (int) (session('business.id') ?? $request->user()->business_id);
         $loja = $request->integer('loja') ?: null;
         abort_if($loja !== null && ! $this->lojas($businessId)->contains('id', $loja), 404);
+        $semConta = array_filter(ParametrosDaEmpresa::PEDEM_CONTA_NOVA, fn ($c) => ! empty($valores[$c]));
+        if ($semConta !== [] && ! ($valores['apuracao.conta_nova'] ?? $parametros->contaNova($businessId))) {
+            throw \Illuminate\Validation\ValidationException::withMessages(
+                array_fill_keys(array_map(fn ($c) => 'valores.' . str_replace('.', '__', $c), $semConta), 'Ligue antes a conta nova do dia, em Cálculo do dia.')
+            );
+        }
         $mudou = $parametros->naLoja($loja, fn () => $parametros->salvar($businessId, $valores, $request->user()?->id));
 
         return back()->with('success', $mudou

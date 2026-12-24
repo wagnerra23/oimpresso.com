@@ -176,3 +176,59 @@ Outros `[BACKLOG]` desta tela:
   muda só o que a loja não ajustou. Limites da CLT valem para as duas.
 - **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-29`.
 - **Status: 🧪**
+
+---
+
+## UC-APUR-30 · Sem ligar a conta nova, o dia sai igual ao de antes de publicar · `must`
+
+- **Aceite:** Dado uma empresa que não ligou "Conta nova do dia" · Quando um dia é calculado, ou recalculado por um ajuste aprovado · Então atraso, falta, extra, noturno e banco saem iguais aos de antes, em todos os cenários do teste.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-30`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-31 · Voltar tarde do almoço é atraso, e consulta no horário do atraso abona · `must`
+
+- **Aceite:** Dado escala com almoço das 12h às 13h · Quando a pessoa volta às 14h · Então o dia tem 60 minutos de atraso; se ela compensa no mesmo dia, o atraso não vai para a folha e o dia mostra o aviso.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-31`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-32 · Folga descontada do banco de horas debita as horas do dia uma vez só e não é falta · `must`
+
+- **Aceite:** Dado jornada de 8 horas · Quando a folga é "descontar do banco" · Então o saldo cai 8 horas, uma vez.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-32`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-33 · Crédito do banco que passa do prazo sai do saldo e vai para a folha, em todas as pessoas · `must`
+
+- **Aceite:** Dado "Crédito vence no prazo" ligado · Quando passa o prazo · Então o crédito não compensado sai do saldo de cada pessoa e aparece no resumo do contador como hora a pagar (CLT art. 59, §§ 2º e 5º).
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-33`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-34 · Quem trabalhou a noite toda e continuou de manhã recebe o adicional até sair, menos na 12x36 · `must`
+
+- **Aceite:** Dado jornada das 22h às 9h · Quando o dia é calculado · Então o adicional vai até as 9h (CLT art. 73, § 5º); na 12x36 para às 5h (art. 59-A, parágrafo único).
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-34`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-35 · Ninguém decide o próprio ajuste quando a empresa liga a regra · `must`
+
+- **Aceite:** Dado "Ajuste de ponto só por outra pessoa" ligado · Quando a pessoa tenta aprovar ou recusar o dela, um por um ou em lote · Então o pedido continua esperando outra pessoa.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-35`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-36 · Calcular sozinho e lançar no saldo só ligam junto com a conta nova · `must`
+
+- **Aceite:** Dado a conta nova desligada · Quando a empresa tenta ligar uma das duas · Então a tela recusa e explica.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-36`.
+- **Status: 🧪**

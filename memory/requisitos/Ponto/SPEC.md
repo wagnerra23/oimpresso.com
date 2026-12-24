@@ -552,3 +552,14 @@ prazo de 72 horas, e entra na fila de conferência. Aceite: `UC-REPP-24`.
 
 Ajuste gravado em `ponto_configuracoes` com a chave seguida de `@` e o número da loja. A apuração usa a loja da pessoa
 (`users.location_id`); o que a loja não mudou segue a empresa. Aceite: `UC-APUR-29`.
+
+### US-PONTO-026 · Conta nova do dia, prazo do banco de horas e aprovação por outra pessoa
+
+> owner: wagner · status: review · type: story · origin: avaliação de gestão de 2026-12-24
+
+Três escolhas por empresa em `ponto_configuracoes`, desligadas. `apuracao.conta_nova`: atraso na volta do almoço, atraso
+compensado no mesmo dia, folga do banco debitada uma vez e adicional noturno na prorrogação (CLT art. 73, § 5º; fora na
+12x36, art. 59-A). Desligada, vale `ApuracaoAnterior`, a conta de antes. `banco_horas.vence_no_prazo`: o comando diário
+`ponto:vencer-banco-horas` tira o crédito vencido do saldo e o resumo do contador o mostra como hora a pagar.
+`aprovacao.por_outra_pessoa`: ninguém decide o próprio ajuste. Dia já fechado não é recalculado.
+Aceite: `UC-APUR-30` a `UC-APUR-36`.

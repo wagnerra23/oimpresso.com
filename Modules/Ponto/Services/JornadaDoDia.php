@@ -37,7 +37,20 @@ class JornadaDoDia
      */
     public function marcacoes(int $businessId, int $colaboradorId, CarbonInterface $dia, ?int $escalaId = null): Collection
     {
-        $dia = CarbonImmutable::parse($dia->toDateString());
+        return $this->porPessoaEDia($businessId, [$colaboradorId => $escalaId], $dia, $dia)[$colaboradorId][$dia->toDateString()] ?? collect();
+    }
+
+    /**
+     * As mesmas batidas de várias pessoas e dias, numa consulta só: por pessoa e por dia da jornada
+     * (só os dias que têm batida).
+     *
+     * @param array<int, int|null> $escalas colaborador => escala
+     * @return array<int, array<string, Collection<int, object{id:string, tipo:string, momento:CarbonImmutable}>>>
+     */
+    public function porPessoaEDia(int $businessId, array $escalas, CarbonInterface $inicio, CarbonInterface $fim): array
+    {
+        $de = CarbonImmutable::parse($inicio->toDateString());
+        $ate = CarbonImmutable::parse($fim->toDateString());
 
         $anuladas = DB::table('ponto_marcacoes')
             ->where('business_id', $businessId)
@@ -47,18 +60,28 @@ class JornadaDoDia
 
         $linhas = DB::table('ponto_marcacoes')
             ->where('business_id', $businessId)
-            ->where('colaborador_config_id', $colaboradorId)
-            ->where('momento', '>=', $dia->subDays(2)->toDateTimeString())
-            ->where('momento', '<', $dia->addDays(2)->toDateTimeString())
+            ->whereIn('colaborador_config_id', array_keys($escalas))
+            ->where('momento', '>=', $de->subDays(2)->toDateTimeString())
+            ->where('momento', '<', $ate->addDays(2)->toDateTimeString())
             ->where('origem', '!=', Marcacao::ORIGEM_ANULACAO)
             ->whereNotIn('id', $anuladas)
             ->orderBy('momento')
             ->orderBy('nsr')
-            ->get(['id', 'tipo', 'momento']);
+            ->get(['id', 'colaborador_config_id', 'tipo', 'momento'])
+            ->groupBy('colaborador_config_id');
 
-        $turnos = $escalaId ? $this->turnos($businessId, $escalaId) : [];
+        $turnos = [];
+        foreach (array_unique(array_filter($escalas)) as $escalaId) {
+            $turnos[$escalaId] = $this->turnos($businessId, (int) $escalaId);
+        }
 
-        $doDia = collect();
+        return $linhas->map(fn ($dela, $colaborador) => $this->separarPorDia($dela, $turnos[$escalas[$colaborador] ?? 0] ?? [], $de->toDateString(), $ate->toDateString()))->all();
+    }
+
+    /** @return array<string, Collection<int, object{id:string, tipo:string, momento:CarbonImmutable}>> */
+    private function separarPorDia(Collection $linhas, array $turnos, string $de, string $ate): array
+    {
+        $dias = [];
         $jornada = null; // ['dia' => 'Y-m-d', 'ultima' => CarbonImmutable, 'aberta' => bool]
         foreach ($linhas as $l) {
             $m = (object) ['id' => $l->id, 'tipo' => $l->tipo, 'momento' => CarbonImmutable::parse($l->momento)];
@@ -84,12 +107,12 @@ class JornadaDoDia
                 $jornada['aberta'] = ! self::eh($m, Marcacao::TIPO_SAIDA);
             }
 
-            if ($pertence === $dia->toDateString()) {
-                $doDia->push($m);
+            if ($pertence >= $de && $pertence <= $ate) {
+                $dias[$pertence] = ($dias[$pertence] ?? collect())->push($m);
             }
         }
 
-        return $doDia;
+        return $dias;
     }
 
     /**

@@ -141,119 +141,79 @@ class BancoHorasService
     }
 
     /**
-     * Expira saldos antigos (>prazo_compensacao_meses) — algoritmo FIFO.
+     * Crédito que passou do prazo de compensação sai do saldo, nas empresas que ligaram
+     * `banco_horas.vence_no_prazo` (nasce desligado; o prazo é `banco_horas.prazo_compensacao_meses`).
      *
-     * Para cada colaborador com saldo positivo:
-     *   1) Lista movimentos de CRÉDITO anteriores ao corte, ordenados por data_referencia ASC.
-     *   2) Lista movimentos de DÉBITO posteriores, que já consumiram parte dos créditos.
-     *   3) Para cada crédito antigo não-totalmente-consumido, emite movimento EXPIRACAO
-     *      pelo saldo residual, reduzindo o saldo.
+     * Vencer não é perder: hora não compensada no prazo é hora extra a pagar (CLT art. 59, §§ 2º e 5º).
+     * O movimento EXPIRACAO guarda os minutos, e o resumo da folha os mostra como banco vencido a pagar.
      *
-     * Retorna total de minutos expirados.
+     * Do crédito mais antigo para o mais novo: o que já foi usado (débito, pagamento, vencimento)
+     * consome primeiro o crédito antigo; vence só o que sobrou dele, nunca mais do que o saldo.
+     * Rodar de novo não vence nada em dobro, porque o vencido também consome.
      *
-     * Idempotência: criados com observação que marca a data de corte ("FIFO-YYYYMMDD").
-     * Se executado novamente no mesmo dia com mesmo corte, pula créditos já expirados.
+     * @return int minutos vencidos agora
      */
-    public function expirarSaldosAntigos()
+    public function expirarSaldosAntigos(): int
     {
-        // D9.a Wave 16 OTel — fechamento mensal banco horas (cron). Cross-tenant
-        // (sem business_id no span outer, individual por colaborador no movimentar).
-        // Hot-path noturno. Log estruturado no final reporta total expirado.
+        // D9.a Wave 16 OTel — rotina da madrugada, uma empresa de cada vez.
         return OtelHelper::span('ponto.banco_horas.expirar_saldos', [
             'module' => 'Ponto',
-            'prazo_meses_padrao' => (int) config('pontowr2.banco_horas.prazo_compensacao_meses', 6),
         ], function () {
-            return $this->expirarSaldosAntigosInterno();
+            $parametros = app(ParametrosDaEmpresa::class);
+            $total = $pessoas = 0;
+
+            // SUPERADMIN: rotina sem sessão; cada consulta abaixo leva o business_id do saldo.
+            $saldos = DB::table('ponto_banco_horas_saldo')->where('saldo_minutos', '>', 0)->orderBy('id')->get(['colaborador_config_id', 'business_id']);
+            foreach ($saldos as $s) {
+                $biz = (int) $s->business_id;
+                if (! $parametros->valor($biz, 'banco_horas.vence_no_prazo', false)) {
+                    continue;
+                }
+                $venceu = $this->vencer($biz, (int) $s->colaborador_config_id, (int) $parametros->valor($biz, 'banco_horas.prazo_compensacao_meses', 6));
+                $total += $venceu;
+                $pessoas += $venceu > 0 ? 1 : 0;
+            }
+
+            // D9.b — só números somados, sem dado de pessoa.
+            \Illuminate\Support\Facades\Log::info('ponto.banco_horas.expirar_saldos.concluido', [
+                'colaboradores_afetados'  => $pessoas,
+                'total_minutos_expirados' => $total,
+            ]);
+
+            return $total;
         });
     }
 
-    /**
-     * @internal Corpo real de expirarSaldosAntigos() — wrap OTel D9.a Wave 16.
-     */
-    private function expirarSaldosAntigosInterno()
+    private function vencer(int $biz, int $colaboradorId, int $prazoMeses): int
     {
-        // Prazo por empresa (ParametrosDaEmpresa, [W] 2026-12-15): o corte é calculado para a
-        // empresa de cada saldo. Empresa sem ajuste usa o padrão do config — corte igual ao de antes.
-        $parametros = app(ParametrosDaEmpresa::class);
+        return DB::transaction(function () use ($biz, $colaboradorId, $prazoMeses) {
+            // Trava o saldo: duas rotinas ao mesmo tempo não vencem o mesmo crédito.
+            $saldo = (int) DB::table('ponto_banco_horas_saldo')->where('business_id', $biz)
+                ->where('colaborador_config_id', $colaboradorId)->lockForUpdate()->value('saldo_minutos');
+            $corte = now()->subMonthsNoOverflow($prazoMeses)->toDateString();
+            $movimentos = fn () => DB::table('ponto_banco_horas_movimentos')->where('business_id', $biz)->where('colaborador_config_id', $colaboradorId);
 
-        $totalExpirado = 0;
-        $colaboradoresAfetados = 0;
+            $antigo = (int) $movimentos()->where('minutos', '>', 0)->where('data_referencia', '<', $corte)->sum('minutos');
+            $usado = -(int) $movimentos()->where('minutos', '<', 0)->sum('minutos');
+            $vence = min($saldo, $antigo - $usado);
+            if ($vence <= 0) {
+                return 0;
+            }
 
-        // Iterar colaboradores com saldo positivo
-        BancoHorasSaldo::where('saldo_minutos', '>', 0)
-            ->get()
-            ->each(function ($saldo) use ($parametros, &$totalExpirado) {
-                $colaboradorId = $saldo->colaborador_config_id;
-                $prazoMeses = (int) $parametros->valor((int) $saldo->business_id, 'banco_horas.prazo_compensacao_meses', 6);
-                $corte = now()->subMonths($prazoMeses)->startOfDay();
-                $marcadorCorte = 'FIFO-' . $corte->format('Ymd');
+            $this->movimentar(
+                $colaboradorId,
+                $biz,
+                -$vence,
+                BancoHorasMovimento::TIPO_EXPIRACAO,
+                $this->usuarioDoSistema($biz),
+                now()->startOfDay(),
+                null,
+                null,
+                "Passou do prazo de {$prazoMeses} meses sem compensar: a pagar na folha."
+            );
 
-                // Já expirado neste corte? (idempotência)
-                $jaExpirado = BancoHorasMovimento::where('colaborador_config_id', $colaboradorId)
-                    ->where('tipo', BancoHorasMovimento::TIPO_EXPIRACAO)
-                    ->where('observacao', 'like', "%{$marcadorCorte}%")
-                    ->exists();
-                if ($jaExpirado) {
-                    return;
-                }
-
-                // Créditos anteriores ao corte
-                $creditos = BancoHorasMovimento::where('colaborador_config_id', $colaboradorId)
-                    ->where('tipo', BancoHorasMovimento::TIPO_CREDITO)
-                    ->where('data_referencia', '<', $corte->toDateString())
-                    ->orderBy('data_referencia')
-                    ->orderBy('created_at')
-                    ->get();
-
-                if ($creditos->isEmpty()) {
-                    return;
-                }
-
-                // Débitos/expirações já aplicados (qualquer data) — consumiram pool antigo na ordem.
-                // Para FIFO correto, tratamos o pool como "soma dos créditos antigos menos
-                // soma dos débitos totais, limitada ao crédito antigo disponível".
-                $totalCreditoAntigo = (int) $creditos->sum('minutos');
-                $totalDebitoHistorico = (int) BancoHorasMovimento::where('colaborador_config_id', $colaboradorId)
-                    ->whereIn('tipo', [
-                        BancoHorasMovimento::TIPO_DEBITO,
-                        BancoHorasMovimento::TIPO_PAGAMENTO,
-                        BancoHorasMovimento::TIPO_EXPIRACAO,
-                    ])
-                    ->sum(DB::raw('ABS(minutos)'));
-
-                $residual = max(0, $totalCreditoAntigo - $totalDebitoHistorico);
-                if ($residual <= 0) {
-                    return;
-                }
-
-                // Emite expiração pelo residual
-                $this->movimentar(
-                    $colaboradorId,
-                    $saldo->business_id,
-                    -$residual,
-                    BancoHorasMovimento::TIPO_EXPIRACAO,
-                    $this->usuarioDoSistema((int) $saldo->business_id),
-                    $corte,
-                    null,
-                    null,
-                    "Expiração FIFO após {$marcadorCorte} — prazo de compensação de "
-                        . $prazoMeses . " meses."
-                );
-
-                $totalExpirado += $residual;
-                $colaboradoresAfetados++;
-            });
-
-        // D9.b Wave 16 — log estruturado fim do fechamento mensal (cron).
-        // Tier 0: corte+marcador são metadados sem PII; números agregados.
-        \Illuminate\Support\Facades\Log::info('ponto.banco_horas.expirar_saldos.concluido', [
-            // Prazo e corte variam por empresa; o log leva o padrão do sistema como referência.
-            'prazo_meses_padrao'       => (int) config('pontowr2.banco_horas.prazo_compensacao_meses', 6),
-            'colaboradores_afetados'   => $colaboradoresAfetados,
-            'total_minutos_expirados'  => $totalExpirado,
-        ]);
-
-        return $totalExpirado;
+            return $vence;
+        });
     }
 
     /**

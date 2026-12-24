@@ -29,7 +29,7 @@ class ApuracaoAutomatica
 
     public function ligada(int $businessId): bool
     {
-        return (bool) $this->parametros->valor($businessId, 'apuracao.automatica', false);
+        return $this->parametros->contaNova($businessId) && $this->parametros->valor($businessId, 'apuracao.automatica', false);
     }
 
     /** Uma batida entrou ou foi corrigida: refaz o dia dela e a véspera (turno que passa da meia-noite). */

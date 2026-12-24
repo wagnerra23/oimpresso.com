@@ -48,9 +48,15 @@ class ParametrosDaEmpresa
         // Funções novas da gestão de pessoas (2026-12-24): nascem desligadas, a empresa liga.
         'banco_horas.feriado_vira_folga'          => ['bool', null, null],
         'banco_horas.lancar_do_ponto'             => ['bool', null, null],
+        'banco_horas.vence_no_prazo'              => ['bool', null, null],
+        'apuracao.conta_nova'                     => ['bool', null, null],
         'apuracao.automatica'                     => ['bool', null, null],
         'marcacao.aceita_offline'                 => ['bool', null, null],
+        'aprovacao.por_outra_pessoa'              => ['bool', null, null],
     ];
+
+    /** Só funcionam sobre a conta nova do dia: ligar uma destas sem a conta nova não faria nada. */
+    public const PEDEM_CONTA_NOVA = ['banco_horas.lancar_do_ponto', 'apuracao.automatica'];
 
     /** Regras que podem mudar por loja (acordo ou sindicato diferente). As outras são da empresa. */
     public const POR_LOJA = [
@@ -98,6 +104,11 @@ class ParametrosDaEmpresa
         $gravado = $gravados[$this->chaveGravada($chave)] ?? $gravados[$chave] ?? null;
 
         return $gravado === null ? $padrao : self::converte($tipo, $gravado);
+    }
+
+    public function contaNova(int $businessId): bool
+    {
+        return (bool) $this->valor($businessId, 'apuracao.conta_nova', false);
     }
 
     /** Bloco (`clt` ou `banco_horas`) com os valores vigentes da empresa, para a tela. */

@@ -87,7 +87,9 @@ class ExportacaoFolhaService
         }
         $cabecalho[] = 'Dias apurados';
         // Depois das colunas de sempre, para não tirar do lugar quem já importa o arquivo.
-        array_push($cabecalho, ...match ($tipo) {
+        // Só na conta nova: o arquivo de quem não ligou fica igual ao de antes.
+        $contaNova = app(ParametrosDaEmpresa::class)->contaNova($businessId);
+        array_push($cabecalho, ...match ($contaNova ? $tipo : '') {
             'he'      => ['Noturno em hora reduzida', 'Extra no banco de horas (não pagar)'],
             'atrasos' => ['Já debitado no banco de horas'],
             default   => [],
@@ -132,12 +134,12 @@ class ExportacaoFolhaService
                 $linha[] = $this->hm((int) ($saldos[$c->id] ?? 0));
             }
             $linha[] = (string) $doColab->count();
-            if ($tipo === 'he') {
+            if ($contaNova && $tipo === 'he') {
                 $segundos = max(1, (int) config('pontowr2.clt.hora_noturna_ficta_segundos', 3150));
                 $linha[] = $this->hm((int) round((int) $doColab->sum('adicional_noturno_minutos') * 3600 / $segundos));
                 $linha[] = $this->hm((int) $doColab->sum('banco_horas_credito_minutos'));
             }
-            if ($tipo === 'atrasos') {
+            if ($contaNova && $tipo === 'atrasos') {
                 $linha[] = $this->hm((int) $doColab->sum('banco_horas_debito_minutos'));
             }
             $linhas[] = $linha;

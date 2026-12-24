@@ -559,6 +559,16 @@ class AfdParserService
      */
     protected function inferirTipoMarcacao(int $businessId, $colaboradorId, Carbon $momento)
     {
+        if (! app(ParametrosDaEmpresa::class)->contaNova($businessId)) {
+            // Como era antes: pela contagem de batidas na data do calendário.
+            $qtd = Marcacao::where('business_id', $businessId)->where('colaborador_config_id', $colaboradorId)
+                ->whereDate('momento', $momento->toDateString())
+                ->whereNotIn('origem', [Marcacao::ORIGEM_ANULACAO])
+                ->count();
+
+            return [Marcacao::TIPO_ENTRADA, Marcacao::TIPO_ALMOCO_INICIO, Marcacao::TIPO_ALMOCO_FIM][$qtd] ?? Marcacao::TIPO_SAIDA;
+        }
+
         $posicao = app(JornadaDoDia::class)->posicaoDaProxima($businessId, (int) $colaboradorId, $momento);
 
         return match (true) {

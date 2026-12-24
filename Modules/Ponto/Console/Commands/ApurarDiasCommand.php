@@ -17,7 +17,7 @@ use Modules\Ponto\Services\ApuracaoService;
  * `ponto:apurar-dias` — calcula os dias do ponto das empresas que ligaram a apuração automática.
  *
  * O padrão são os dois dias anteriores (o turno da noite de anteontem termina ontem). Com
- * `--comparar`, nada é gravado: mostra o que mudaria, para a empresa ver antes de ligar.
+ * `--comparar`, nada é gravado: mostra o que a conta nova mudaria, para a empresa ver antes de ligar.
  *
  * Tier 0 (ADR 0093): sem sessão, toda consulta leva o `business_id`.
  */
@@ -95,7 +95,7 @@ class ApurarDiasCommand extends Command
 
         DB::beginTransaction();
         try {
-            $depois = $apuracao->apurar($c, $dia->toMutable());
+            $depois = $apuracao->apurarContaNova($c, $dia->toMutable());
         } finally {
             DB::rollBack();
         }

@@ -251,6 +251,9 @@ class FeriasService
     private function vendidos(int $businessId, Collection $colabs): array
     {
         $porUser = [];
+        if (! \Illuminate\Support\Facades\Schema::hasTable('gestao_abonos')) {
+            return $porUser; // sem as tabelas da gestão ninguém vendeu férias por aqui
+        }
         \Illuminate\Support\Facades\DB::table('gestao_abonos')->where('business_id', $businessId)
             ->whereIn('user_id', $colabs->pluck('user_id')->filter()->all())->get(['user_id', 'periodo_inicio', 'dias'])
             ->each(function ($a) use (&$porUser) {

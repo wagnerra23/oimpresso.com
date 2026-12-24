@@ -42,12 +42,12 @@ class ApuracaoService
      * `null` fora do `apurar()`: a regra chamada sozinha usa as colunas do próprio registro.
      *
      * @var array{previsto:?array, almoco:?array, periodos:array, carga:int, encerrado:bool, tolerado:bool,
-     *            dispensado:bool, folga:?string, tipo:?string}|null
+     *            dispensado:bool, folga:?string, tipo:?string, do_banco:int}|null
      */
     protected $jornada;
 
     /** Divergências que só informam: o dia está certo e não espera decisão de ninguém. */
-    private const SO_INFORMAM = ['licenca_abonou_dia'];
+    private const SO_INFORMAM = ['licenca_abonou_dia', 'atraso_compensado'];
 
     /** @var EssentialsDisponivel|null resolvido na 1ª consulta e reaproveitado (o ApuracaoService é singleton) */
     protected $essentials;
@@ -58,9 +58,18 @@ class ApuracaoService
     }
 
     /**
-     * Apura um dia específico para um colaborador.
+     * Apura um dia específico para um colaborador, pela conta que a empresa usa: a de sempre, ou a
+     * nova (`apuracao.conta_nova`), que cada empresa liga nas Configurações do Ponto.
      */
     public function apurar(Colaborador $colaborador, Carbon $data)
+    {
+        return app(ParametrosDaEmpresa::class)->valor((int) $colaborador->business_id, 'apuracao.conta_nova', false)
+            ? $this->apurarContaNova($colaborador, $data)
+            : app(ApuracaoAnterior::class)->apurar($colaborador, $data);
+    }
+
+    /** A conta nova do dia, ligada ou não: é o que o comando de comparação mostra antes de ligar. */
+    public function apurarContaNova(Colaborador $colaborador, Carbon $data): ApuracaoDia
     {
         $self = $this;
 
@@ -95,7 +104,7 @@ class ApuracaoService
             $self->jornada = [
                 'previsto' => null, 'almoco' => null, 'periodos' => [], 'carga' => 0, 'tolerado' => false,
                 'encerrado' => $data->toDateString() < now()->toDateString(),
-                'dispensado' => false, 'folga' => null, 'tipo' => null,
+                'dispensado' => false, 'folga' => null, 'tipo' => null, 'do_banco' => 0,
             ];
 
             $apuracao->business_id = $colaborador->business_id;
@@ -129,6 +138,7 @@ class ApuracaoService
             $self->incluirTrabalhoAprovado($apuracao, $colaborador, $data);
             $self->aplicarRegraTolerancia($apuracao);
             $self->aplicarIntercorrencias($apuracao, $colaborador, $data);
+            $self->compensarNoMesmoDia($apuracao);
             $self->aplicarRegraIntrajornada($apuracao);
             $self->aplicarIntervaloCurto($apuracao);
             $self->aplicarRegraInterjornada($apuracao, $colaborador, $data);
@@ -422,18 +432,46 @@ class ApuracaoService
             return;
         }
 
-        $atraso = max(0, $variacoes['entrada']);
-        if ($atraso > $porMarcacao || $soma > $noDia) {
-            $a->atraso_minutos = $atraso;
-            if ($atraso > $noDia) {
-                $this->addDivergencia($a, 'atraso_acima_tolerancia',
-                    "Atraso de {$atraso}min excede tolerância diária de {$noDia}min.");
-            }
+        // Atraso é na entrada e na volta do almoço: intervalo mais longo que o previsto.
+        $almoco = max(0, $variacoes['almoco'] ?? 0);
+        $almoco = $almoco > $porMarcacao || $soma > $noDia ? $almoco : 0;
+        $entrada = max(0, $variacoes['entrada']);
+        $entrada = $entrada > $porMarcacao || $soma > $noDia ? $entrada : 0;
+        $atraso = $a->atraso_minutos = $entrada + $almoco;
+        if ($atraso > $noDia) {
+            $this->addDivergencia($a, 'atraso_acima_tolerancia',
+                "Atraso de {$atraso}min excede tolerância diária de {$noDia}min."
+                . ($almoco > 0 ? " Na volta do almoço: {$almoco}min." : ''));
         }
 
         $antecipada = max(0, $variacoes['saida'] ?? 0);
         if (($antecipada > $porMarcacao || $soma > $noDia) && ($j === null || $j['encerrado'])) {
             $a->saida_antecipada_minutos = $antecipada;
+        }
+    }
+
+    /**
+     * Quem chegou atrasado e ficou até completar a carga não deve hora nenhuma: o atraso que o dia já
+     * cobriu sai da conta (é ela que vai para a folha) e fica só como aviso.
+     */
+    public function compensarNoMesmoDia(ApuracaoDia $a): void
+    {
+        $j = $this->jornada;
+        if ($j === null || ! $j['encerrado'] || (int) $a->falta_minutos > 0) {
+            return;
+        }
+        $faltou = max(0, (int) $a->prevista_carga_minutos - (int) $a->realizada_trabalhada_minutos - $j['do_banco']);
+        $sobra = (int) $a->atraso_minutos + (int) $a->saida_antecipada_minutos - $faltou;
+        if ($sobra <= 0) {
+            return;
+        }
+        $doAtraso = min($sobra, (int) $a->atraso_minutos);
+        $a->atraso_minutos -= $doAtraso;
+        $a->saida_antecipada_minutos -= $sobra - $doAtraso;
+        $this->tirarDivergencias($a, ['atraso_acima_tolerancia']);
+        $this->addDivergencia($a, 'atraso_compensado', "{$sobra}min de atraso ou saída antecipada compensados no mesmo dia.");
+        if ((int) $a->atraso_minutos > 0) {
+            $this->addDivergencia($a, 'atraso_acima_tolerancia', "Atraso de {$a->atraso_minutos}min que o dia não compensou.");
         }
     }
 
@@ -473,6 +511,20 @@ class ApuracaoService
         }
 
         return ['almoco' => max($feitos) - (int) $almoco[0]->diffInMinutes($almoco[1])];
+    }
+
+    /** O pedaço do intervalo principal que passou do previsto: [quando devia voltar, quando voltou]. */
+    private function atrasoNoAlmoco(): array
+    {
+        $demora = $this->variacoesDoAlmoco()['almoco'] ?? 0;
+        if ($demora <= 0) {
+            return [];
+        }
+        $p = $this->jornada['periodos'];
+        $feitos = JornadaDoDia::intervalos($p);
+        $volta = CarbonImmutable::parse($p[array_search(max($feitos), $feitos, true) + 1][0]);
+
+        return [[$volta->subMinutes($demora), $volta]];
     }
 
     /**
@@ -603,7 +655,7 @@ class ApuracaoService
                 break;
             }
             $usa = min($resta, (int) $ini->diffInMinutes($fim));
-            $d = $this->dividirDiurnoNoturno(Carbon::parse($fim->subMinutes($usa)), Carbon::parse($fim));
+            $d = $this->dividirComProrrogacao($fim->subMinutes($usa), $fim);
             $soma['diurno_minutos']  += (int) $d['diurno_minutos'];
             $soma['noturno_minutos'] += (int) $d['noturno_minutos'];
             $resta -= $usa;
@@ -617,6 +669,9 @@ class ApuracaoService
      * RN-005: Adicional noturno Art. 73 CLT — minutos trabalhados entre 22h e 5h, já sem o
      * intervalo que caiu na noite. Aqui são minutos de relógio; a hora reduzida de 52min30s
      * (§1º) entra na exportação para a folha (`ExportacaoFolhaService`).
+     *
+     * Quem trabalhou a noite toda e continuou depois das 5h segue recebendo o adicional até sair
+     * (§5º; Súmula 60, II, do TST). Na 12x36 a prorrogação já está paga (art. 59-A, parágrafo único).
      */
     public function aplicarRegraAdicionalNoturno(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
@@ -630,9 +685,49 @@ class ApuracaoService
 
         $noturno = 0;
         foreach ($periodos as [$ini, $fim]) {
-            $noturno += (int) $this->dividirDiurnoNoturno(Carbon::parse($ini), Carbon::parse($fim))['noturno_minutos'];
+            $noturno += (int) $this->dividirComProrrogacao($ini, $fim)['noturno_minutos'];
         }
         $a->adicional_noturno_minutos = $noturno;
+    }
+
+    /** Divide em diurno e noturno, com as horas depois das 5h que seguem a noite inteira trabalhada. */
+    private function dividirComProrrogacao(\Carbon\CarbonInterface $ini, \Carbon\CarbonInterface $fim): array
+    {
+        $d = $this->dividirDiurnoNoturno(Carbon::parse($ini), Carbon::parse($fim));
+        $cinco = $this->prorrogaDesde();
+        if ($cinco === null) {
+            return $d;
+        }
+        $mais = (int) $this->intersecaoMinutos(Carbon::parse($ini), Carbon::parse($fim), Carbon::parse($cinco), Carbon::parse($cinco)->setTime(self::NOTURNO_INICIO_H, 0));
+
+        return ['diurno_minutos' => $d['diurno_minutos'] - $mais, 'noturno_minutos' => $d['noturno_minutos'] + $mais];
+    }
+
+    /** As 5h em que a noite trabalhada por inteiro (das 22h às 5h, fora o intervalo) terminou; null se não houve. */
+    private function prorrogaDesde(): ?CarbonImmutable
+    {
+        $periodos = $this->jornada['periodos'] ?? [];
+        if ($periodos === [] || $this->jornada['tipo'] === Escala::TIPO_ESCALA_12X36) {
+            return null;
+        }
+        $inicio = CarbonImmutable::parse($periodos[0][0]);
+        // Começa depois da meia-noite: a noite não foi cumprida desde as 22h.
+        $dez = $inicio->setTime(self::NOTURNO_INICIO_H, 0);
+        $cinco = $dez->addDay()->setTime(self::NOTURNO_FIM_H, 0);
+        // Até 5 min depois das 22h ainda é a noite inteira (art. 58, §1º).
+        if ($inicio->gt($dez->addMinutes(5)) || CarbonImmutable::parse(end($periodos)[1])->lte($cinco)) {
+            return null;
+        }
+        $anterior = null;
+        foreach ($periodos as [$ini, $fim]) {
+            // Parada maior que um intervalo (art. 71: até 2 h) dentro da noite quebra a jornada noturna.
+            if ($anterior !== null && $ini->gt($dez) && $anterior->lt($cinco) && $anterior->diffInMinutes($ini) > 120) {
+                return null;
+            }
+            $anterior = $fim;
+        }
+
+        return $cinco;
     }
 
     /**
@@ -669,7 +764,8 @@ class ApuracaoService
 
             $minutos = $inc->dia_todo ? (int) $a->prevista_carga_minutos : $inc->duracaoMinutos();
 
-            if (in_array($inc->tipo, ['ATESTADO_MEDICO', 'CONSULTA_MEDICA'], true)) {
+            $abono = in_array($inc->tipo, ['ATESTADO_MEDICO', 'CONSULTA_MEDICA'], true);
+            if ($abono) {
                 $this->abonar($a, $inc, $data, $minutos);
             } elseif ($inc->tipo === 'OUTRO') {
                 // Sem ajuste automático — operador revisa
@@ -677,16 +773,42 @@ class ApuracaoService
                     "Intercorrência código {$inc->codigo} do tipo OUTRO requer revisão manual.");
             }
 
-            if ($inc->descontar_banco_horas && $a->prevista_carga_minutos > 0) {
-                $a->banco_horas_debito_minutos += $minutos;
+            if ($inc->descontar_banco_horas && $a->prevista_carga_minutos > 0 && $this->usaBanco($a, $c)) {
+                $this->sairDoBanco($a, $inc, $data, $minutos, $abono);
             }
         }
+    }
+
+    /**
+     * Folga ou saída combinada para sair do banco de horas: debita as horas pedidas uma vez só, e o que
+     * elas cobrem deixa de ser falta ou atraso. Sem isto, o dia de folga saía em dobro do saldo.
+     */
+    private function sairDoBanco(ApuracaoDia $a, Intercorrencia $inc, Carbon $data, int $minutos, bool $jaAbonou): void
+    {
+        $a->banco_horas_debito_minutos += $minutos;
+        if ($jaAbonou || $this->jornada === null) {
+            return;
+        }
+        $faltou = max(0, (int) $a->prevista_carga_minutos - (int) $a->realizada_trabalhada_minutos - $this->jornada['do_banco']);
+        $this->jornada['do_banco'] += min($minutos, $faltou);
+        $this->cobrirAusencia($a, $inc, $data, $minutos);
+    }
+
+    private function usaBanco(ApuracaoDia $a, Colaborador $c): bool
+    {
+        return $c->usa_banco_horas && app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'banco_horas.habilitado', true);
     }
 
     private function abonar(ApuracaoDia $a, Intercorrencia $inc, Carbon $data, int $minutos): void
     {
         $faltaParaCarga = max(0, (int) $a->prevista_carga_minutos - (int) $a->realizada_trabalhada_minutos);
         $a->realizada_trabalhada_minutos += min($minutos, $faltaParaCarga);
+        $this->cobrirAusencia($a, $inc, $data, $minutos);
+    }
+
+    /** Tira da falta, do atraso e da saída antecipada a parte que o pedido aprovado cobre. */
+    private function cobrirAusencia(ApuracaoDia $a, Intercorrencia $inc, Carbon $data, int $minutos): void
+    {
         $a->falta_minutos = max(0, $a->falta_minutos - $minutos);
 
         // Atraso e saída antecipada só somem na parte que o atestado cobre.
@@ -698,7 +820,8 @@ class ApuracaoService
             foreach ($this->periodosDaIntercorrencia($inc, $data) as $p) {
                 $cobre = fn ($ini, $fim) => $fim->gt($ini)
                     ? $this->intersecaoMinutos(Carbon::parse($ini), Carbon::parse($fim), Carbon::parse($p[0]), Carbon::parse($p[1])) : 0;
-                $a->atraso_minutos = max(0, $a->atraso_minutos - (int) $cobre($previsto[0], $real[0]));
+                $noAlmoco = array_sum(array_map(fn ($i) => (int) $cobre($i[0], $i[1]), $this->atrasoNoAlmoco()));
+                $a->atraso_minutos = max(0, $a->atraso_minutos - (int) $cobre($previsto[0], $real[0]) - $noAlmoco);
                 if ($real[1]) {
                     $a->saida_antecipada_minutos = max(0, $a->saida_antecipada_minutos - (int) $cobre($real[1], $previsto[1]));
                 }
@@ -717,7 +840,7 @@ class ApuracaoService
     {
         $parametros = app(ParametrosDaEmpresa::class);
         $biz = (int) $a->business_id;
-        if (! $c->usa_banco_horas || ! $parametros->valor($biz, 'banco_horas.habilitado', true)) {
+        if (! $this->usaBanco($a, $c)) {
             return;
         }
 
@@ -739,7 +862,7 @@ class ApuracaoService
             $debito = $a->falta_minutos + $a->saida_antecipada_minutos;
         } else {
             $debito = (! $j['encerrado'] || $j['dispensado'] || $j['tolerado'])
-                ? 0 : max(0, (int) $a->prevista_carga_minutos - (int) $a->realizada_trabalhada_minutos);
+                ? 0 : max(0, (int) $a->prevista_carga_minutos - (int) $a->realizada_trabalhada_minutos - $j['do_banco']);
         }
         if ($debito > 0) {
             $a->banco_horas_debito_minutos += (int) round($debito * (float) $parametros->valor($biz, 'banco_horas.multiplicador_debito', 1.0));

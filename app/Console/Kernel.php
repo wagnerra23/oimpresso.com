@@ -71,6 +71,9 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Ponto — crédito do banco de horas que passou do prazo vai para a folha. Só empresas que ligaram.
+        $schedule->command('ponto:vencer-banco-horas')->dailyAt('03:50')->withoutOverlapping()->environments(['live']);
+
         // Gestão — cargo que começa hoje, metas do mês terminado e resumos. Só empresas que ligaram a função.
         $schedule->command('gestao:diario')->dailyAt('05:10')->withoutOverlapping()->environments(['live']);
 

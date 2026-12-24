@@ -24,10 +24,11 @@ use Modules\Ponto\Entities\Marcacao;
  *    linha de anulação.
  *  - Quais batidas são do dia e que períodos elas formam vem de `JornadaDoDia`, a mesma leitura
  *    da apuração: turno que passa da meia-noite e mais de um intervalo contam igual nos dois.
+ *    Na empresa sem a conta nova vale a leitura de antes, a mesma do `ApuracaoAnterior`.
  */
 class PresencaDoDiaService
 {
-    public function __construct(private readonly JornadaDoDia $jornada)
+    public function __construct(private readonly JornadaDoDia $jornada, private readonly ParametrosDaEmpresa $parametros)
     {
     }
 
@@ -47,6 +48,10 @@ class PresencaDoDiaService
             return null;
         }
 
+        if (! $this->parametros->contaNova($businessId)) {
+            return $this->comoAntes($businessId, (int) $colaborador->id, $dia);
+        }
+
         $marcacoes = $this->jornada->marcacoes(
             $businessId,
             (int) $colaborador->id,
@@ -63,6 +68,43 @@ class PresencaDoDiaService
             'saida' => $saida,
             'almoco_minutos' => array_sum(JornadaDoDia::intervalos($periodos)),
             'presenca_minutos' => ($entrada && $saida) ? JornadaDoDia::minutos($periodos) : null,
+        ];
+    }
+
+    /** 1ª ENTRADA, última SAIDA e 1º par de almoço das batidas da data do calendário. */
+    private function comoAntes(int $businessId, int $colaboradorId, CarbonInterface $dia): array
+    {
+        $anuladas = DB::table('ponto_marcacoes')
+            ->where('business_id', $businessId)
+            ->where('origem', Marcacao::ORIGEM_ANULACAO)
+            ->whereNotNull('marcacao_anulada_id')
+            ->select('marcacao_anulada_id');
+
+        $marcacoes = DB::table('ponto_marcacoes')
+            ->where('business_id', $businessId)
+            ->where('colaborador_config_id', $colaboradorId)
+            ->whereDate('momento', $dia->toDateString())
+            ->where('origem', '!=', Marcacao::ORIGEM_ANULACAO)
+            ->whereNotIn('id', $anuladas)
+            ->orderBy('momento')
+            ->get(['tipo', 'momento']);
+
+        $momento = static fn ($m) => $m ? CarbonImmutable::parse($m->momento) : null;
+
+        $entrada = $momento($marcacoes->firstWhere('tipo', Marcacao::TIPO_ENTRADA));
+        $saida = $momento($marcacoes->where('tipo', Marcacao::TIPO_SAIDA)->last());
+        $almocoInicio = $momento($marcacoes->firstWhere('tipo', Marcacao::TIPO_ALMOCO_INICIO));
+        $almocoFim = $momento($marcacoes->firstWhere('tipo', Marcacao::TIPO_ALMOCO_FIM));
+
+        $almoco = ($almocoInicio && $almocoFim) ? (int) $almocoInicio->diffInMinutes($almocoFim) : 0;
+
+        return [
+            'entrada' => $entrada,
+            'saida' => $saida,
+            'almoco_minutos' => $almoco,
+            'presenca_minutos' => ($entrada && $saida)
+                ? max(0, (int) $entrada->diffInMinutes($saida) - $almoco)
+                : null,
         ];
     }
 }
