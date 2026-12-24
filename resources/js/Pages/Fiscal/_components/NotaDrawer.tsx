@@ -209,7 +209,7 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
           />
         )}
 
-        {recusada && nota.kind !== 'nfse' && <CorrigirRecusa key={nota.id} emissaoId={nota.id} cstat={nota.cstat} />}
+        {recusada && <CorrigirRecusa key={nota.id} emissaoId={nota.id} cstat={nota.cstat} />}
 
         {/* Uma seção só, "Destinatário e operação", na ordem de campos do protótipo. */}
         <section className="fx-drawer-sec">

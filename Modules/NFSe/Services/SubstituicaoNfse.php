@@ -45,11 +45,11 @@ final class SubstituicaoNfse
             'tomador_email' => $antiga->tomador_email,
             'descricao' => $descricao,
             'lc116_codigo' => $antiga->lc116_codigo,
-            'ctrib_nac' => $antiga->ctrib_nac,
+            'ctrib_nac' => $antiga->getAttribute('ctrib_nac'),
             'valor_servicos' => $valor,
             'aliquota_iss' => (float) $antiga->aliquota_iss,
             'iss_retido' => (bool) $antiga->iss_retido,
-            'retencao_federal_sujeito' => (bool) $antiga->retencao_federal_sujeito,
+            'retencao_federal_sujeito' => (bool) $antiga->getAttribute('retencao_federal_sujeito'),
             'transaction_id' => $antiga->transaction_id,
         ], (int) $antiga->business_id);
 

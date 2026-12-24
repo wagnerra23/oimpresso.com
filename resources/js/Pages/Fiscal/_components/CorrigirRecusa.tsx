@@ -8,7 +8,7 @@ import { Button } from '@/Components/ui/button';
 import { btnProps } from '../_lib/botao-fiscal';
 
 /** Recusas da inscrição estadual do destinatário; a mesma lista de `CorrecaoDaRecusa::CODIGOS`. */
-export const CODIGOS_DA_INSCRICAO = [210, 232, 233, 234, 805];
+const CODIGOS_DA_INSCRICAO = [210, 232, 233, 234, 805];
 
 interface Previa {
   cliente: string;
