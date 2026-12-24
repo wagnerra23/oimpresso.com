@@ -47,6 +47,11 @@ class FuncoesCommand extends Command
 
             return self::FAILURE;
         }
+        if (array_intersect($ligar, RecursosDaGrafica::SO_ADMINISTRADOR) !== []) {
+            $this->error('A venda da OS mexe no financeiro da empresa: só o administrador liga, na tela Materiais.');
+
+            return self::FAILURE;
+        }
         $todas = $this->argument('empresas') === 'todas';
         $ids = $todas ? DB::table('business')->orderBy('id')->pluck('id')->map(fn ($i) => (int) $i)->all() : array_map('intval', $this->lista((string) $this->argument('empresas')));
         $comPacote = array_values(array_filter($ids, fn (int $b) => $b > 0 && DB::table('business')->where('id', $b)->exists() && ComunicacaoVisualLiberado::pacoteAtivo($b)));

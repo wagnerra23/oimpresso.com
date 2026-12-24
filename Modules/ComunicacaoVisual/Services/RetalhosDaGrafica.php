@@ -6,6 +6,7 @@ namespace Modules\ComunicacaoVisual\Services;
 
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\MudancaDaOs;
 use Modules\ComunicacaoVisual\Entities\Retalho;
 
 /**
@@ -29,23 +30,62 @@ final class RetalhosDaGrafica
             'onde' => trim((string) $onde) !== '' ? mb_substr(trim((string) $onde), 0, 40) : null, 'os_origem_id' => $osId, 'user_id' => $userId]);
     }
 
-    /** Usa numa OS, ou descarta quando `$osId` é nulo. */
-    public function baixar(int $businessId, int $id, ?int $osId): Retalho
+    /** Usa numa OS (fica no histórico dela), ou descarta quando `$osId` é nulo. */
+    public function baixar(int $businessId, int $id, ?int $osId, ?int $userId = null): Retalho
     {
         if ($osId !== null) {
             $this->existe('comvis_os', $businessId, $osId);
         }
 
-        return DB::transaction(function () use ($businessId, $id, $osId) {
+        return DB::transaction(function () use ($businessId, $id, $osId, $userId) {
             $r = Retalho::query()->where('comvis_retalhos.business_id', $businessId)->whereKey($id)->lockForUpdate()->first()
                 ?? throw (new ModelNotFoundException)->setModel(Retalho::class, [$id]);
             if ($r->baixado_em !== null) {
                 throw new \DomainException('Este retalho já saiu.');
             }
             $r->forceFill(['os_uso_id' => $osId, 'baixado_em' => now()])->save();
+            if ($osId !== null) {
+                $this->anotar($r, $osId, 'retalho_usado', $userId);
+            }
 
             return $r;
         });
+    }
+
+    /** Tocou sem querer ou não usou: o retalho marcado numa OS volta para a lista de sobras (UC-CVDIA-10). */
+    public function desfazerUso(int $businessId, int $id, ?int $userId): Retalho
+    {
+        return DB::transaction(function () use ($businessId, $id, $userId) {
+            $r = Retalho::query()->where('comvis_retalhos.business_id', $businessId)->whereKey($id)->lockForUpdate()->first()
+                ?? throw (new ModelNotFoundException)->setModel(Retalho::class, [$id]);
+            if ($r->os_uso_id === null) {
+                throw new \DomainException('Este retalho não está marcado em nenhuma OS.');
+            }
+            $os = (int) $r->os_uso_id;
+            if (DB::table('comvis_os')->where('business_id', $businessId)->where('id', $os)->value('status_etapa') === 'concluida') {
+                throw new \DomainException('A OS já foi entregue: o retalho foi junto.');
+            }
+            $r->forceFill(['os_uso_id' => null, 'baixado_em' => null])->save();
+            $this->anotar($r, $os, 'retalho_devolvido', $userId);
+
+            return $r;
+        });
+    }
+
+    /** Retalhos marcados nesta OS. @return list<array{id: int, material: string, largura_m: float, altura_m: float}> */
+    public function usadosNaOs(int $businessId, int $osId): array
+    {
+        return DB::table('comvis_retalhos as r')->join('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'r.material_id')->on('m.business_id', '=', 'r.business_id'))
+            ->where('r.business_id', $businessId)->where('r.os_uso_id', $osId)->orderBy('r.id')->get(['r.id', 'm.nome', 'r.largura_m', 'r.altura_m'])
+            ->map(fn ($r) => ['id' => (int) $r->id, 'material' => (string) $r->nome, 'largura_m' => (float) $r->largura_m, 'altura_m' => (float) $r->altura_m])->all();
+    }
+
+    private function anotar(Retalho $r, int $osId, string $tipo, ?int $userId): void
+    {
+        $n = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, ',', '.'), '0'), ',');
+        MudancaDaOs::create(['business_id' => (int) $r->business_id, 'os_id' => $osId, 'tipo' => $tipo, 'valor_cobrar' => 0, 'user_id' => $userId,
+            'motivo' => sprintf('%s, %s × %s m', DB::table('comvis_materiais')->where('business_id', $r->business_id)->where('id', $r->material_id)->value('nome'), $n($r->largura_m), $n($r->altura_m)),
+            'dados_json' => ['retalho_id' => (int) $r->id]]);
     }
 
     /**
