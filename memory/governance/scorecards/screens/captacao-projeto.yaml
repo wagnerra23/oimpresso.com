@@ -1,0 +1,66 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Captacao/Projeto
+path: Modules/Captacao/Resources/js/Pages/Captacao/Projeto.tsx
+archetype: detail
+persona: nao-resolvida
+nota: 68
+nivel: "Developing"
+baseline_anterior: 68   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Página do projeto com etapas, exigências e rubrica de tecnologia. DEFEITO: editar uma etapa apaga o responsável sem avisar. Também pesam: nada adiado, ações sem tratar recusa e \"Marcar como inscrito\" sem volta."
+dimensoes: { performance_perceived: 55, error_recovery: 45, a11y_wcag: 58, mobile_fit: 62, i18n_ptbr: 90, microcopy: 80, information_hierarchy: 78, internal_consistency: 68, brand_confidence: 70, preflight_conformance: 74 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "GestaoDoProjetoController.php:53-100 tudo eager, sem defer"
+  error_recovery: "Projeto.tsx:135-139 abre a edição com responsável nulo e envia nulo; GestaoDoProjetoController.php:152 grava nulo; :312 post sem onError; :334 inscrever sem confirmar"
+  a11y_wcag: "Projeto.tsx:248-262 opções sem setas; :160-162 prazo sem erro; :360-369 abas sem papel de aba"
+  mobile_fit: "Projeto.tsx:395-397 larguras fixas w-44, w-24 e w-36"
+  i18n_ptbr: "Projeto.tsx textos em PT-BR"
+  microcopy: "Projeto.tsx:284 envio diz o limite; :104-111 falha da busca fica muda"
+  information_hierarchy: "Projeto.tsx:351-359 progresso antes das abas"
+  internal_consistency: "Projeto.tsx:248-262 lista de opções feita à mão; aba fora da URL"
+  brand_confidence: "charter draft: só o canvas foi aprovado por [W] em 2026-12-02, a tela não; teto de 70"
+  preflight_conformance: "charter draft com canvas aprovado + casos.md com 15 UCs; CaptacaoGestaoProjetoContratoTest.php não pega a perda do responsável"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Linear: editar um campo não mexe nos outros"
+    fix: "DEFEITO: iniciar resp com etapa.responsavel_contact_id/responsavel (Projeto.tsx:135) e mostrar quem é; teste que edita só o título e confere o responsável"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: marco sem volta pede confirmação"
+    fix: "Confirmar \"Marcar como inscrito\" (Projeto.tsx:334) e onError no post comum (:312)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: moldura na hora, blocos depois"
+    fix: "Inertia::defer em exigências e documentos_associacao (GestaoDoProjetoController.php:90-99)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "Radix Combobox: setas, Enter e anúncio"
+    fix: "Trocar a lista à mão (Projeto.tsx:248-262) pelo Command do DS"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "GitHub: a aba tem endereço"
+    fix: "Gravar a aba na URL (Projeto.tsx:360-369); o controller já lê ?aba="
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Linear: busca com espera e falha visível"
+    fix: "Debounce, cancelamento e mensagem de falha (Projeto.tsx:104-111)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
