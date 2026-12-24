@@ -132,7 +132,7 @@ export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osIn
           </Card>
 
           {podeAgendar ? (
-            <FormAgendar equipe={equipe} os={os} diaPadrao={semana} osInicial={osInicial} />
+            <FormAgendar equipe={equipe} os={os} diaPadrao={semana < hoje ? hoje : semana} diaMinimo={hoje} osInicial={osInicial} />
           ) : (
             <Card data-contract="agendar">
               <CardContent className="pt-6 text-sm text-muted-foreground">
@@ -223,10 +223,12 @@ export function BlocoInstalacao({ instalacao: i }: { instalacao: InstalacaoAgend
   );
 }
 
-export function FormAgendar({ equipe, os, diaPadrao, osInicial = '' }: {
+export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '' }: {
   equipe: Pessoa[];
   os: OsOpcao[];
   diaPadrao: string;
+  /** Hoje: o servidor recusa data passada (UC-CVJOR-06), então o calendário nem oferece. */
+  diaMinimo?: string;
   osInicial?: string;
 }) {
   const [osId, setOsId] = useState(osInicial);
@@ -331,7 +333,7 @@ export function FormAgendar({ equipe, os, diaPadrao, osInicial = '' }: {
           </Campo>
 
           <Campo id="ag-dia" rotulo="Dia">
-            <Input id="ag-dia" type="date" value={dia} onChange={(e) => setDia(e.target.value)} required />
+            <Input id="ag-dia" type="date" min={diaMinimo} value={dia} onChange={(e) => setDia(e.target.value)} required />
           </Campo>
           <Grid cols={2} gap={2}>
             <Campo id="ag-inicio" rotulo="Início">
