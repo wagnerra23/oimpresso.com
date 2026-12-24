@@ -160,6 +160,13 @@ class OrdemController extends Controller
                 return response()->json(['message' => $msg], 422);
             }
 
+            // UC-CVJOR-05: entrega com instalação marcada só depois do comprovante (fotos e assinatura).
+            if ($dados['etapa'] === 'concluida' && \Modules\ComunicacaoVisual\Entities\Instalacao::query()
+                ->where('cv_instalacoes.business_id', $biz)->where('os_id', $ordem->id)
+                ->whereNotIn('status', ['concluida', 'cancelada'])->exists()) {
+                return response()->json(['message' => "A OS {$ordem->numero} tem instalação em aberto: conclua a instalação, com as fotos e a assinatura, antes de entregar."], 422);
+            }
+
             $ordem->status_etapa = $dados['etapa'];
             if ($dados['etapa'] === 'concluida') {
                 $ordem->data_conclusao = Carbon::today()->toDateString();

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Prepara a NFC-e para numerar sozinha (`nfebrasil.nfce_contador_proprio`). Sem `--aplicar` só mostra
+ * Prepara a NFC-e para numerar sozinha (`fiscal.nfce_contador_proprio`). Sem `--aplicar` só mostra
  * o que mudaria; nada roda no deploy. Aplicar altera a numeração fiscal da empresa: peça o sim de [W],
  * rode uma empresa por vez e só depois ligue a chave.
  *

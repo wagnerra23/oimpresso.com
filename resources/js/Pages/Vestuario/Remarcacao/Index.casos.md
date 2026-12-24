@@ -6,9 +6,12 @@ tecnica: Caso de uso = narrativa de quem remarca + critério de aceite verificá
 por_que: a tela muda preço em massa; ela só pode existir para quem ligou e tem permissão, e as etiquetas e a reversão não podem vazar entre empresas.
 owner: wagner
 related_us: [US-VEST-032]
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 last_run_ci: "2026-12-22: UC-VREM-07 e UC-VREM-08 rodados localmente em vestuario-remarcacao-valor.test.tsx; a parte Pest roda na lane verticais-pest do PR"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx (#13249): a confirmação de reverter virou o diálogo
+do sistema, a lista mostra quantos conflitos houve e a diferença ganhou cor. Preço, prévia e gravação não mudam. -->
 
 # Casos de Uso & Aceite — Remarcação por coleção (`/vestuario/remarcacao`)
 
@@ -106,3 +109,9 @@ last_run_ci: "2026-12-22: UC-VREM-07 e UC-VREM-08 rodados localmente em vestuari
 - **Teste:** `tests/Feature/Sells/JornadaLojaDeRoupaTest.php`
 - **Regressão que defende:** venda a prazo sem conta a receber, ou recebimento que não chega à venda.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-VREM-12 · Pix no balcão grava a venda `[V0]` `[must]`
+- **Fonte:** defeito achado pela jornada de demonstração de 24/12/2026, a pedido de [W].
+- **Aceite:** Dado uma venda de 80,00 paga em Pix · Quando gravo, com ou sem o código da transação · Então a venda fica paga, o estoque baixa e o código informado fica no pagamento.
+- **Teste:** `tests/Feature/Sells/JornadaLojaDeRoupaTest.php` — `UC-VREM-12`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.

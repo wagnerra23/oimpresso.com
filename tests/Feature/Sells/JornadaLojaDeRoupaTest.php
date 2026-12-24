@@ -409,3 +409,18 @@ it('UC-VREM-11 · crediário: a venda a prazo vira conta a receber e a baixa em 
     $baixar(100)->assertRedirect();
     expect([(float) $titulo()->valor_aberto, $titulo()->status, jlrVenda($venda)->payment_status])->toBe([0.0, 'quitado', 'paid']);
 });
+
+it('UC-VREM-12 · Pix no balcão grava a venda, com ou sem o código da transação', function () {
+    jlrCadastrar($this);
+    jlrComprar($this, ['P/Preto' => 5], 'received');
+    jlrComo($this, $this->vendedora);
+
+    $semCodigo = jlrVender($this, [jlrLinha($this, 'P/Preto', 1, 80)], 80, ['custom_pay_1' => 80]);
+    expect($semCodigo)->toBeGreaterThan(0)->and(jlrVenda($semCodigo)->payment_status)->toBe('paid');
+
+    $comCodigo = jlrVender($this, [jlrLinha($this, 'P/Preto', 1, 80)], 80, [], [
+        'payment' => [['method' => 'custom_pay_1', 'amount' => 80, 'paid_on' => '', 'account_id' => null, 'note' => '', 'transaction_no' => 'PIX-TESTE-1']],
+    ]);
+    expect(DB::table('transaction_payments')->where('transaction_id', $comCodigo)->value('transaction_no'))->toBe('PIX-TESTE-1')
+        ->and(jlrEstoque($this)['P/Preto'])->toBe(3.0);
+});

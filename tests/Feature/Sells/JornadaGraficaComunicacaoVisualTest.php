@@ -435,3 +435,18 @@ it('UC-CVJOR-04 · a empresa vizinha não vê nem mexe no orçamento, na OS e na
     // Controle: a gráfica vê a própria OS.
     expect(collect(jgcTela($this, $this->producao, '/comunicacao-visual/ordens', 'ComunicacaoVisual/Ordens', 'ordens')['ordens'])->pluck('id')->all())->toContain($lona->os);
 });
+
+it('UC-CVJOR-05 · com instalação em aberto a OS não é entregue', function () {
+    $os = jgcOsAceita($this, [jgcAdesivos($this)]);
+    foreach (['producao', 'finalizando', 'entrega', 'instalacao'] as $etapa) {
+        jgcEtapa($this, $this->producao, $os->os, $etapa)->assertOk();
+    }
+    $dia = now()->addDays(3)->toDateString();
+    $inst = (int) jgcAgendar($this, $os->os, "{$dia} 09:00", "{$dia} 11:00", [(int) $this->instalador->id])->assertCreated()->json('id');
+
+    expect(jgcEtapa($this, $this->producao, $os->os, 'concluida')->assertStatus(422)->json('message'))->toContain('instalação em aberto');
+    expect(DB::table('comvis_os')->where('id', $os->os)->value('status_etapa'))->toBe('instalacao');
+
+    DB::table('cv_instalacoes')->where('id', $inst)->update(['status' => 'cancelada']);
+    jgcEtapa($this, $this->producao, $os->os, 'concluida')->assertOk();
+});

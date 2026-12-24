@@ -303,6 +303,12 @@ class ServiceOrder extends Model
         return round((float) $this->items()->sum('valor_total'), 2);
     }
 
+    /** UC-OBD-15: depois de concluída (venda feita e peça baixada) ou cancelada, o orçamento não muda mais. */
+    public function itensFechados(): bool
+    {
+        return $this->transaction_id !== null || in_array($this->status, ['concluida', 'entregue', 'cancelada'], true);
+    }
+
     /**
      * Estado do gate de aprovação (F3 OS-V2-3) — fonte única consumida pelo drawer.
      *

@@ -133,6 +133,18 @@ related_cu: [CU-OFI-14, CU-OFI-07]
 
 ---
 
+## UC-OBD-15 · OS concluída não aceita item novo `[V0]` `[must]`
+- **Fonte:** defeito achado pela jornada de demonstração de 24/12/2026, a pedido de [W].
+- **Aceite:** Dado uma OS concluída, com a venda de 560,00 feita e a peça baixada · Quando alguém inclui, muda ou apaga item · Então é recusado e nada muda na OS, na venda ou no estoque. A venda fica no nome de quem concluiu.
+- **Teste:** `tests/Feature/Sells/JornadaOficinaTest.php` — `UC-OBD-15`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-OBD-16 · Peça dividida em dois depósitos sai dos dois `[V0]` `[must]`
+- **Fonte:** defeito achado pela jornada de demonstração de 24/12/2026, a pedido de [W].
+- **Aceite:** Dado 1 peça em cada um de dois depósitos e uma OS com 2 · Quando concluo · Então os dois ficam com 0. Se faltar peça, o saldo para em zero e a falta fica registrada.
+- **Teste:** `tests/Feature/Sells/JornadaOficinaTest.php` — `UC-OBD-16`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Estes dois ficam SEM token de UC

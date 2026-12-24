@@ -931,7 +931,8 @@ class TransactionUtil extends Util
 
                     for ($i = 1; $i < 8; $i++) {
                         if ($payment['method'] == 'custom_pay_'.$i) {
-                            $payment_data['transaction_no'] = $payment["transaction_no_{$i}"];
+                            // UC-VREM-12: a tela da venda manda `transaction_no`; o caixa antigo, `transaction_no_N`.
+                            $payment_data['transaction_no'] = $payment["transaction_no_{$i}"] ?? $payment['transaction_no'] ?? null;
                         }
                     }
 

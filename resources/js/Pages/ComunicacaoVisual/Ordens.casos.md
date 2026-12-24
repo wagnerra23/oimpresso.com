@@ -172,6 +172,12 @@ Teste: `tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php` (`UC-CVJOR-
 
 Status: ⬜ — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-CVJOR-05 · Com instalação em aberto a OS não é entregue `[V0]` `[must]`
+- **Fonte:** defeito achado pela jornada de demonstração de 24/12/2026, a pedido de [W].
+- **Aceite:** Dado uma OS com instalação marcada e sem comprovante · Quando clico em "Marcar entregue" · Então é recusado e a mensagem pede as fotos e a assinatura; com a instalação concluída ou cancelada, entrega.
+- **Teste:** `tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php` — `UC-CVJOR-05`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` **Concluir a instalação avançar a OS sozinha** (hoje é o botão) — lacuna B4, segunda metade.

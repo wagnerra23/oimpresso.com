@@ -203,6 +203,9 @@ on:
       - 'resources/js/Pages/Discount/**'
       # Sob teste em ImportSalesContratoTest (thread 05 · importação de vendas por planilha).
       - 'app/Http/Controllers/ImportSalesController.php'
+      - 'Modules/OficinaAuto/**'  # jornadas por ramo (UC-OBD-13..16, UC-VREM-09..12, UC-CVJOR-01..05)
+      - 'Modules/Vestuario/**'
+      - 'Modules/ComunicacaoVisual/**'
       - 'Modules/Connector/Http/Controllers/Api/**'  # UC-VEXC/UC-VAPI/UC-FUNI-30 (QaVendasCasosTest)
       - 'Modules/Financeiro/Observers/TransactionObserver.php'
       - 'app/Contracts/Fiscal/NotaDaVenda.php'
@@ -266,6 +269,9 @@ jobs:
         with:
           filters: |
             sells:
+              - 'Modules/OficinaAuto/**'  # jornadas por ramo (UC-OBD-13..16, UC-VREM-09..12, UC-CVJOR-01..05)
+              - 'Modules/Vestuario/**'
+              - 'Modules/ComunicacaoVisual/**'
               - 'Modules/Connector/Http/Controllers/Api/**'  # UC-VEXC/UC-VAPI/UC-FUNI-30 (QaVendasCasosTest)
               - 'Modules/Financeiro/Observers/TransactionObserver.php'
               - 'app/Contracts/Fiscal/NotaDaVenda.php'
@@ -687,6 +693,9 @@ jobs:
             tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
             tests/Feature/Sells/GraficaVirtualJornadaTest.php \
             tests/Feature/Sells/QaVendasCasosTest.php \
+            tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php \
+            tests/Feature/Sells/JornadaLojaDeRoupaTest.php \
+            tests/Feature/Sells/JornadaOficinaTest.php \
             tests/Feature/Sells/OrcamentoPorM2JornadaTest.php \
             tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php \
             tests/Feature/Sells/SellsIndexTenantContratoTest.php \

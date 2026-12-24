@@ -297,3 +297,38 @@ it('UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cl
     $this->post($m['url'], ['decisao' => 'rejeitar', 'pin' => $m['pin']])->assertSessionHas('error');
     expect(DB::table('service_orders')->where('id', $os)->value('approval_decision'))->toBe('approved');
 });
+
+it('UC-OBD-15 · OS concluída não aceita item novo, e a venda fica no nome de quem concluiu', function () {
+    $os = jofOsNoOrcamento($this);
+    jofClienteAprova($this, $os);
+    jofComo($this, $this->mecanico);
+    jofAcao($this, $os, 'aprovar_executar')->assertOk();
+    jofAcao($this, $os, 'concluir_servico')->assertOk();
+    $venda = DB::table('transactions')->where('business_id', $this->biz)->where('os_ref', "SO-{$os}")->sole();
+    expect((int) $venda->created_by)->toBe((int) $this->mecanico->id);
+
+    $itens = fn () => DB::table('oficina_service_order_items')->where('service_order_id', $os)->whereNull('deleted_at');
+    $item = (int) $itens()->where('product_id', $this->peca->productId)->value('id');
+    $rota = "/oficina-auto/ordens-servico/{$os}/items";
+    $this->postJson($rota, ['tipo' => 'peca', 'descricao' => 'Peça a mais', 'quantidade' => 3, 'valor_unitario' => 50, 'product_id' => $this->peca->productId])
+        ->assertStatus(422);
+    $this->putJson("{$rota}/{$item}", ['quantidade' => 5])->assertStatus(422);
+    $this->deleteJson("{$rota}/{$item}")->assertStatus(422);
+
+    expect($itens()->count())->toBe(3)->and((float) $itens()->sum('valor_total'))->toBe(560.0)
+        ->and((float) DB::table('transactions')->where('id', $venda->id)->value('final_total'))->toBe(560.0)
+        ->and(jofSaldo($this))->toBe(8.0);
+});
+
+it('UC-OBD-16 · peça dividida em dois depósitos sai dos dois', function () {
+    $outro = EstoqueFixture::locationId($this->biz, '-JOF2');
+    EstoqueFixture::setStock($this->peca, 0, $this->loc, 1);
+    EstoqueFixture::setStock($this->peca, 0, $outro, 1);
+    $os = jofOsNoOrcamento($this);
+    jofClienteAprova($this, $os);
+    jofComo($this, $this->mecanico);
+    jofAcao($this, $os, 'aprovar_executar')->assertOk();
+    jofAcao($this, $os, 'concluir_servico')->assertOk();
+
+    expect([EstoqueFixture::currentStock($this->peca, 0, $this->loc), EstoqueFixture::currentStock($this->peca, 0, $outro)])->toBe([0.0, 0.0]);
+});
