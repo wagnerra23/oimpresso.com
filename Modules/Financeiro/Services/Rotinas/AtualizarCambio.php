@@ -66,7 +66,7 @@ final class AtualizarCambio extends Rotina
         return $contas->count().' conta(s) na cotação '.number_format($cotacao, 4, ',', '.').'. Variação: '.self::reais($contas->sum('dif')).'.';
     }
 
-    /** @return Collection<int, array{titulo: Titulo, complementos: list<Titulo>, na_moeda: float, hoje: int, dif: int}> */
+    /** @return Collection<int, array{titulo: Titulo, complementos: array<int, Titulo>, na_moeda: float, hoje: int, dif: int}> */
     private function conta(int $biz, array $d): Collection
     {
         $nova = ContaEmMoeda::cotacao($d);
@@ -76,8 +76,9 @@ final class AtualizarCambio extends Rotina
         }
         $complementos = Titulo::query()->where('business_id', $biz)->whereIn('status', ['aberto', 'parcial'])->whereIn('metadata->variacao_de', $abertas->pluck('id'))->lockForUpdate()->get()->groupBy(fn (Titulo $t) => (int) $t->metadata['variacao_de']);
 
-        return $abertas->map(function (Titulo $t) use ($nova, $complementos): array {
-            $juntos = $complementos->get((int) $t->id, collect())->all();
+        return $abertas->toBase()->map(function (Titulo $t) use ($nova, $complementos): array {
+            /** @var array<int, Titulo> $juntos */
+            $juntos = $complementos->get((int) $t->id)?->all() ?? [];
             $hoje = self::centavos($t->valor_aberto) + array_sum(array_map(fn (Titulo $c) => self::centavos($c->valor_aberto), $juntos));
             $naMoeda = $hoje / 100 / (float) $t->metadata['cotacao'];
 

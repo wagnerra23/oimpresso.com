@@ -177,7 +177,7 @@ final class ConciliacaoComBaixa
         $ids = collect(self::TABELAS)->filter(fn (string $t) => Schema::hasColumn($t, 'status'))
             ->flatMap(fn (string $t) => DB::table($t)->where('business_id', $businessId)->where('status', 'conciliado')->whereNotNull('titulo_id')->pluck('titulo_id'));
 
-        return $ids->mapWithKeys(fn ($id) => [(int) $id => true])->all();
+        return array_fill_keys($ids->map(fn ($id) => (int) $id)->all(), true);
     }
 
     private function linha(int $businessId, string $origem, int $linhaId): \stdClass

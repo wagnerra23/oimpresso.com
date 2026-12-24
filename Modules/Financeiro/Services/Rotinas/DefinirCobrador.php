@@ -30,13 +30,22 @@ final class DefinirCobrador extends Rotina
         [$cobrador, $clientes, $meta] = $this->conta($biz, $d);
         $de = DB::table('fin_cobradores as k')->join('users as u', 'u.id', '=', 'k.user_id')->where('k.business_id', $biz)->pluck('u.first_name', 'k.cliente_id');
 
-        return $this->quadro(['Cliente', 'Hoje', 'Fica com'], $clientes->map(fn ($c) => [(string) $c->name, (string) ($de[$c->id] ?? 'Ninguém'), (string) $cobrador->first_name])->all(), [['Meta do mês', self::reais($meta)]]);
+        $linhas = [];
+        foreach ($clientes as $c) {
+            $linhas[] = [(string) $c->name, (string) ($de[$c->id] ?? 'Ninguém'), (string) $cobrador->first_name];
+        }
+
+        return $this->quadro(['Cliente', 'Hoje', 'Fica com'], $linhas, [['Meta do mês', self::reais($meta)]]);
     }
 
     public function fazer(int $biz, array $d, User $quem): string
     {
         [$cobrador, $clientes, $meta] = $this->conta($biz, $d);
-        DB::table('fin_cobradores')->upsert($clientes->map(fn ($c) => ['business_id' => $biz, 'cliente_id' => $c->id, 'user_id' => $cobrador->id, 'meta' => $meta / 100, 'created_at' => now(), 'updated_at' => now()])->all(),
+        $linhas = [];
+        foreach ($clientes as $c) {
+            $linhas[] = ['business_id' => $biz, 'cliente_id' => $c->id, 'user_id' => $cobrador->id, 'meta' => $meta / 100, 'created_at' => now(), 'updated_at' => now()];
+        }
+        DB::table('fin_cobradores')->upsert($linhas,
             ['business_id', 'cliente_id'], ['user_id', 'meta', 'updated_at']);
         DB::table('fin_cobradores')->where('business_id', $biz)->where('user_id', $cobrador->id)->update(['meta' => $meta / 100]); // a meta é da pessoa, não de cada cliente
 

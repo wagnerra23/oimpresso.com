@@ -40,7 +40,7 @@ final class ResultadoPorCentro extends Consulta
                 ->concat($titulos->whereNotExists(fn ($q) => $q->selectRaw('1')->from('fin_titulo_rateios as r')->whereColumn('r.titulo_id', 't.id'))->selectRaw("'Sem centro' AS nome, t.tipo, t.valor_total AS valor")->get());
         }
         $grupos = $linhas->groupBy('nome')->sortKeys()->map(fn ($g) => [$g->where('tipo', 'receber')->sum(fn ($l) => self::centavos($l->valor)), $g->where('tipo', 'pagar')->sum(fn ($l) => self::centavos($l->valor))]);
-        [$r, $p] = [$grupos->sum(0), $grupos->sum(1)];
+        [$r, $p] = [$grupos->sum(fn (array $g) => $g[0]), $grupos->sum(fn (array $g) => $g[1])];
 
         return $this->quadro([$porLoja ? 'Loja' : 'Centro', 'Receitas', 'Gastos', 'Resultado'], $grupos->map(fn ($g, $nome) => [(string) $nome, self::reais($g[0]), self::reais($g[1]), self::reais($g[0] - $g[1])])->values()->all(),
             [['Receitas', self::reais($r)], ['Gastos', self::reais($p)], ['Resultado', self::reais($r - $p)]]);

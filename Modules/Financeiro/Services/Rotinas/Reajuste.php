@@ -76,7 +76,7 @@ final class Reajuste extends Rotina
 
     private function valor(Subscription $s): int
     {
-        return self::centavos(((array) $s->metadata)['valor'] ?? $s->plan?->valor ?? 0);
+        return self::centavos(((array) $s->metadata)['valor'] ?? $s->plan?->getAttribute('valor') ?? 0);
     }
 
     private function pessoa(Subscription $s): string

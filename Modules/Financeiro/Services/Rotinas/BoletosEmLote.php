@@ -59,6 +59,6 @@ final class BoletosEmLote extends Rotina
         }
         $cobrancas = app(CobrancaAbertaDoTitulo::class);
 
-        return [$titulos, $titulos->filter(fn ($t) => $cobrancas->abertas($biz, (int) $t->id)->isNotEmpty())->mapWithKeys(fn ($t) => [(int) $t->id => true])->all(), $conta];
+        return [$titulos, array_fill_keys($titulos->filter(fn ($t) => $cobrancas->abertas($biz, (int) $t->id)->isNotEmpty())->map(fn ($t) => (int) $t->id)->all(), true), $conta];
     }
 }

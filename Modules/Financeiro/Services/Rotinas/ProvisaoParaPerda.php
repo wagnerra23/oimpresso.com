@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 /** Provisão para perda por faixa de atraso, com o percentual que a empresa usa em cada faixa (US-FIN-101). Não lança nada. */
 final class ProvisaoParaPerda extends Consulta
 {
-    /** @var array<string, array{0: string, 1: int, 2: int, 3: float}> campo => [faixa, de, até, percentual sugerido] */
+    /** @var array<string, array{0: string, 1: int, 2: int, 3: int}> campo => [faixa, de, até, percentual sugerido] */
     private const FAIXAS = ['ate30' => ['1 a 30 dias', 1, 30, 1], 'ate60' => ['31 a 60 dias', 31, 60, 5], 'ate90' => ['61 a 90 dias', 61, 90, 15],
         'ate180' => ['91 a 180 dias', 91, 180, 40], 'mais' => ['Mais de 180 dias', 181, 100000, 100]];
 
@@ -21,7 +21,7 @@ final class ProvisaoParaPerda extends Consulta
 
     public function campos(int $biz): array
     {
-        return array_values(array_map(fn (string $c, array $f) => ['nome' => $c, 'rotulo' => "Perda esperada, {$f[0]} (%)", 'tipo' => 'numero', 'padrao' => $f[3]], array_keys(self::FAIXAS), self::FAIXAS));
+        return array_map(fn (string $c, array $f) => ['nome' => $c, 'rotulo' => "Perda esperada, {$f[0]} (%)", 'tipo' => 'numero', 'padrao' => $f[3]], array_keys(self::FAIXAS), self::FAIXAS);
     }
 
     public function previa(int $biz, array $d, User $quem): array
