@@ -20,7 +20,8 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, Campo, Recusa, chamar, ddmm, hora, medidaDigitada, somaDias, useAcao } from './_components/campo';
+import { Campo, Recusa } from './_components/campo';
+import { API, ESTADO, chamar, ddmm, hora, medidaDigitada, somaDias, useAcao } from './_lib/campo';
 
 export interface LinhaVisita { id: number; tipo: string; inicio: string; fim: string; endereco: string | null; status: string; tecnico: string; cliente: string | null; orcamento: string | null }
 interface Opcao { id: number; nome: string }
@@ -35,9 +36,6 @@ interface Props {
   paradas?: LinhaVisita[];
 }
 
-export const ESTADO: Record<string, [string, 'info' | 'warning' | 'success' | 'neutral']> = {
-  agendada: ['Agendada', 'info'], ausente: ['Cliente ausente', 'warning'], feita: ['Feita', 'success'], cancelada: ['Cancelada', 'neutral'],
-};
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
 export default function Visitas({ semana, tipos, podeMarcar, tecnicos, clientes, orcamentos, visitas, paradas }: Props) {
