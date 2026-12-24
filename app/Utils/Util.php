@@ -1986,8 +1986,8 @@ class Util
                 break;
 
             case 'last_month':
-                $start = \Carbon::now()->subMonth()->startOfMonth();
-                $end = \Carbon::now()->subMonth()->endOfMonth();
+                $start = \Carbon::now()->subMonthNoOverflow()->startOfMonth();
+                $end = \Carbon::now()->subMonthNoOverflow()->endOfMonth();
                 break;
 
             case 'this_month_last_year':
