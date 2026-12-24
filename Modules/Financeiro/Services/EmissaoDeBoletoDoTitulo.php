@@ -9,8 +9,10 @@ use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Services\Recursos\AcrescimoDoAtraso;
+use Modules\Financeiro\Services\Recursos\DivisaoDoRecebimento;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
+use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
@@ -71,7 +73,7 @@ final class EmissaoDeBoletoDoTitulo
 
         // Conta ativa para boleto neste business, em qualquer banco (o driver vem da credencial).
         $conta = $contaId === null ? ContaBancaria::paraBoleto($businessId)
-            : ContaBancaria::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->where('ativo_para_boleto', true)->find($contaId);
+            : ContaBancaria::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->where('ativo_para_boleto', true)->find($contaId); // SUPERADMIN: roda também em fila; a empresa filtra
         if (! $conta) {
             return ['ok' => false, 'mensagem' => 'Sem conta bancária ativa para boleto. Configure a credencial em /settings/payment-gateways.'];
         }
@@ -115,11 +117,11 @@ final class EmissaoDeBoletoDoTitulo
                 'payer_name'     => $titulo->cliente_descricao,
                 'payer_cpf_cnpj' => $metadata['cliente_documento'] ?? null,
                 'payer_email'    => $metadata['cliente_email'] ?? null,
-            ],
+            ] + DivisaoDoRecebimento::meta($businessId),
         );
 
         try {
-            $result = $gateway->for($coreAccount)->emitirBoleto($input);
+            [$result, $conta] = $this->comReserva($gateway, $conta, $coreAccount, $input);
         } catch (CredentialMisconfiguredException $e) {
             // DriverNotSupportedException não chega aqui (Inter suporta boleto); se
             // chegar via for(), cai no catch Throwable abaixo. Catch específico
@@ -156,5 +158,30 @@ final class EmissaoDeBoletoDoTitulo
         $titulo->save();
 
         return ['ok' => true, 'mensagem' => 'Boleto gerado: '.($result->linhaDigitavel ?: $result->nossoNumero)];
+    }
+
+    /**
+     * Emite pela conta da vez; se ela recusar, e a empresa ligou o banco de reserva, emite pela outra (US-FIN-102). Só
+     * quando o banco disse não ou nem foi chamado: sem resposta, o boleto pode ter saído, e outro seria o segundo.
+     *
+     * @return array{0: CobrancaEmitidaResult, 1: ContaBancaria}
+     */
+    private function comReserva(PaymentGatewayContract $gateway, ContaBancaria $conta, Account $core, EmitirCobrancaInput $input): array
+    {
+        try {
+            return [$gateway->for($core)->emitirBoleto($input), $conta];
+        } catch (GatewayUnavailableException|CredentialMisconfiguredException $e) {
+            $recursos = app(RecursosDoFinanceiro::class);
+            $semRisco = $e instanceof CredentialMisconfiguredException || $e->recusado();
+            $id = $recursos->ligado($input->businessId, 'banco_reserva') ? (int) ($recursos->opcoes($input->businessId, 'banco_reserva')['conta'] ?? 0) : 0;
+            $reserva = ! $semRisco || $id === 0 || $id === (int) $conta->id ? null
+                : ContaBancaria::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $input->businessId)->where('ativo_para_boleto', true)->find($id); // SUPERADMIN: roda também em fila; a empresa filtra
+            $coreReserva = $reserva === null ? null : Account::query()->where('business_id', $input->businessId)->find($reserva->account_id);
+            if ($reserva === null || $coreReserva === null) {
+                throw $e;
+            }
+
+            return [$gateway->for($coreReserva)->emitirBoleto($input), $reserva];
+        }
     }
 }

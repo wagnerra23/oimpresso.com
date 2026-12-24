@@ -26,7 +26,13 @@ final class ResultadoRecebido extends Consulta
 
     public function previa(int $biz, array $d, User $quem): array
     {
-        [$mes, $de, $ate] = self::mesInteiro($d);
+        return $this->doMes($biz, (string) ($d['mes'] ?? ''));
+    }
+
+    /** O quadro do mês. Também lido pelo portal do contador. @return array{colunas: list<string>, linhas: list<list<string>>, resumo: list<array{0: string, 1: string}>, avisos: list<string>} */
+    public function doMes(int $biz, string $escolhido): array
+    {
+        [$mes, $de, $ate] = self::mesInteiro(['mes' => $escolhido]);
         $sinal = "IF(t.tipo = 'receber', 1, -1)";
         $chave = AgrupamentoDeTitulos::PREFIXO_CHAVE.'%';
         $vendido = DB::table('fin_titulos as t')->where('t.business_id', $biz)->where('t.competencia_mes', $mes)->where('t.status', '!=', 'cancelado')->whereNull('t.deleted_at')

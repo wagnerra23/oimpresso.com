@@ -6,6 +6,7 @@ namespace Modules\Financeiro\Services\Recursos;
 
 use App\CashRegister;
 use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Services\Rotinas\MovimentoDeConta;
 
 /**
  * Sangria, suprimento e conferência do caixa (US-FIN-099, desligados por empresa).
@@ -40,7 +41,27 @@ final class MovimentoDoCaixa
             DB::table('fin_caixa_sangrias')->insert(['business_id' => $businessId, 'cash_register_id' => $turnoId, 'cash_register_transaction_id' => $mov->id,
                 'tipo' => $tipo, 'valor' => $centavos / 100, 'motivo' => $motivo, 'conta_bancaria_id' => $contaId, 'idempotency_key' => $chave,
                 'created_by' => $userId, 'created_at' => now(), 'updated_at' => now()]);
+            if ($tipo === 'sangria' && $contaId !== null) {
+                $this->levarAoBanco($businessId, (int) $turno->location_id, $contaId, $centavos, $turnoId, $userId);
+            }
         });
+    }
+
+    /**
+     * O dinheiro retirado entra na conta de destino. Se a loja tem conta própria para o dinheiro, ele sai dela: os dois
+     * lados do mesmo valor, sem receita nem despesa.
+     */
+    private function levarAoBanco(int $businessId, int $lojaId, int $contaId, int $centavos, int $turnoId, int $userId): void
+    {
+        $nota = "Retirada do caixa, turno {$turnoId}";
+        $hoje = now()->toDateString();
+        $formas = (array) json_decode((string) DB::table('business_locations')->where('business_id', $businessId)->where('id', $lojaId)->value('default_payment_accounts'), true);
+        $doDinheiro = ($formas['cash']['is_enabled'] ?? false) ? (int) ($formas['cash']['account'] ?? 0) : 0;
+        if ($doDinheiro > 0 && DB::table('accounts')->where('business_id', $businessId)->where('id', $doDinheiro)->whereNull('deleted_at')->exists()) {
+            \App\AccountTransaction::createAccountTransaction(['amount' => $centavos / 100, 'account_id' => $doDinheiro, 'type' => 'debit', 'sub_type' => 'fund_transfer',
+                'operation_date' => $hoje.' 12:00:00', 'created_by' => $userId, 'note' => $nota]);
+        }
+        MovimentoDeConta::gravar($businessId, $contaId, $centavos, $hoje, $nota, $userId);
     }
 
     /** @return array<string, int> forma de pagamento => esperado no turno, em centavos (`cash` sempre vem) */

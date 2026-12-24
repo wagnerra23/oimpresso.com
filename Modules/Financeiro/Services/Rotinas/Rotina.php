@@ -80,6 +80,12 @@ abstract class Rotina
         return ['financeiro.dashboard.view'];
     }
 
+    /** Arquivos que a rotina montou, para baixar na tela. @return list<array{nome: string, situacao: string, url: string|null}> */
+    public function arquivos(int $biz): array
+    {
+        return [];
+    }
+
     public function nome(): string
     {
         return RecursosDoFinanceiro::CATALOGO[$this->chave()][0];

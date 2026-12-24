@@ -116,4 +116,22 @@ class AdvisorAuthController extends Controller
 
         return redirect('/advisor/login')->with('success', 'Você saiu do portal.');
     }
+
+    /** GET /advisor/senha/{contador} — só pelo link assinado que foi ao e-mail dele (US-FIN-102). */
+    public function senha(Request $request, int $contador): InertiaResponse
+    {
+        $a = Advisor::where('ativo', true)->whereNull('password_hash')->findOrFail($contador);
+
+        return Inertia::render('Financeiro/Advisor/Senha', ['nome' => $a->nome, 'enviar' => $request->fullUrl()]);
+    }
+
+    /** POST — cria a senha uma vez. Quem já tem senha não troca por aqui. */
+    public function gravarSenha(Request $request, int $contador): RedirectResponse
+    {
+        $request->validate(['password' => ['required', 'string', 'min:10', 'max:200', 'confirmed']]);
+        $feito = Advisor::where('ativo', true)->whereKey($contador)->whereNull('password_hash')->update(['password_hash' => Hash::make((string) $request->input('password'))]);
+        abort_if($feito === 0, 404);
+
+        return redirect()->route('advisor.login.show')->with('success', 'Senha criada. Entre com o seu e-mail.');
+    }
 }

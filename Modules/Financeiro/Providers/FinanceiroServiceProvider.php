@@ -94,6 +94,8 @@ class FinanceiroServiceProvider extends ServiceProvider
         // UC-V436 — plano de parcelas da Venda V3 gravado → um título por parcela. Síncrono.
         $events->listen(\App\Events\PlanoDeParcelasGravado::class, [\Modules\Financeiro\Listeners\SincronizarTitulosDoPlanoDeParcelas::class, 'handle']);
 
+        $events->listen(\Modules\PaymentGateway\Events\CobrancaPaga::class, [\Modules\Financeiro\Listeners\LancarParteDoParceiro::class, 'handle']); // US-FIN-102
+
         self::$paymentgatewayListenersRegisteredOn[$events] = true;
     }
 
@@ -124,6 +126,10 @@ class FinanceiroServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+
+        // US-FIN-102 — à regra do dono (Forja) soma-se a pausa com data e a promessa que não venceu.
+        $this->app->bindIf(\App\Contracts\Financeiro\ClientesSemCobranca::class, \App\Contracts\Financeiro\Nulo\CobraTodosOsClientes::class);
+        $this->app->extend(\App\Contracts\Financeiro\ClientesSemCobranca::class, fn ($regra, $app) => new \Modules\Financeiro\Services\Recursos\ClientesPausados($regra, $app->make(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)));
 
         // US-FIN-079 — banco que paga título a pagar. Só é chamado por PagamentoBancoService,
         // atrás de FINANCEIRO_PAGAMENTO_BANCO_ENABLED e da aprovação do usuário.

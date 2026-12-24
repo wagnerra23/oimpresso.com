@@ -347,7 +347,8 @@ it('US-FIN-101 · grupo: só soma quem aceitou, e tira o que uma cobra da outra'
     rfPrevia($this, 'resultado-do-grupo', ['mes' => '2031-04'])->assertStatus(422);
 
     rfFazer($this, 'convidar-empresa', ['nome' => 'Grupo RG'])->assertSessionHas('success');
-    preg_match('/convite: (\w{12})/', (string) session('success'), $m);
+    $m = [1 => (string) session('segredo')];
+    expect($m[1])->toMatch('/^\w{12}$/')->and(DB::table('fin_rotinas_feitas')->where('resumo', 'like', "%{$m[1]}%")->exists())->toBeFalse();
     expect(rgResumo($this, 'resultado-do-grupo', ['mes' => '2031-04'])['Resultado'])->toBe('R$ 1.200,00'); // a vizinha ainda não aceitou
     rfPrevia($this, 'aceitar-convite', ['codigo' => $m[1]])->assertStatus(422); // já está no grupo
     // O aceite, como a outra empresa o faz.

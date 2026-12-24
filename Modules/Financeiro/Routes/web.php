@@ -303,6 +303,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // US-FIN-100 — rotinas com prévia, desligadas por empresa (sem nenhuma ligada, 404).
         Route::get('/rotinas', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'index'])->name('rotinas.index');
         Route::post('/rotinas/{rotina}/previa', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'previa'])->where('rotina', '[a-z-]+')->name('rotinas.previa');
+        Route::get('/rotinas/arquivo/{id}', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'arquivo'])->whereNumber('id')->name('rotinas.arquivo');
         Route::post('/rotinas/{rotina}', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'store'])->where('rotina', '[a-z-]+')->name('rotinas.store');
 
         Route::get('/conciliacao', [ConciliacaoController::class, 'index'])
@@ -397,6 +398,12 @@ Route::middleware(['web'])
         Route::get('/', [AdvisorPortalController::class, 'index'])
             ->middleware('auth:web-advisor')
             ->name('dashboard');
+
+        // US-FIN-102 — o contador cria a própria senha pelo link que chegou no e-mail dele, e vê o cliente que o convidou.
+        Route::get('/senha/{contador}', [AdvisorAuthController::class, 'senha'])->whereNumber('contador')->middleware(['guest:web-advisor', 'signed', 'throttle:20,1'])->name('senha.mostrar');
+        Route::post('/senha/{contador}', [AdvisorAuthController::class, 'gravarSenha'])->whereNumber('contador')->middleware(['guest:web-advisor', 'signed', 'throttle:20,1'])->name('senha.gravar');
+        Route::get('/cliente/{empresa}', [AdvisorPortalController::class, 'cliente'])->whereNumber('empresa')->middleware('auth:web-advisor')->name('cliente');
+        Route::get('/cliente/{empresa}/contas', [AdvisorPortalController::class, 'contas'])->whereNumber('empresa')->middleware('auth:web-advisor')->name('cliente.contas');
     });
 
 // ── US-FIN-081 · página pública para o cliente pagar o título (sem login) ──

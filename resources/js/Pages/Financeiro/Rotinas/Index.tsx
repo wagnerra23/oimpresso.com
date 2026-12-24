@@ -12,13 +12,15 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
 import { planilha, type Quadro } from './_lib/planilha';
+import { QuadroDaRotina } from './_components/QuadroDaRotina';
 import { CampoDaRotina, type Campo } from './_components/CampoDaRotina';
 
 interface Previa extends Quadro { avisos: string[]; marca: string }
 
 interface Props {
   rotinas: { nome: string; titulo: string; descricao: string; consulta: boolean }[];
-  aberta: { nome: string; titulo: string; descricao: string; consulta: boolean; campos: Campo[]; historico: { resumo: string; quem: string; quando: string }[] } | null;
+  segredo: string | null;
+  aberta: { nome: string; titulo: string; descricao: string; consulta: boolean; campos: Campo[]; arquivos: { nome: string; situacao: string; url: string | null }[]; historico: { resumo: string; quem: string; quando: string }[] } | null;
 }
 
 const FALHOU = 'Não foi possível montar a prévia. Tente de novo.';
@@ -34,10 +36,19 @@ function baixar(nome: string, p: Previa) {
 
 const abrir = (r?: string) => router.get('/financeiro/rotinas', r ? { r } : {}, { preserveScroll: true });
 
-export default function FinanceiroRotinas({ rotinas, aberta }: Props) {
+export default function FinanceiroRotinas({ rotinas, aberta, segredo }: Props) {
   return (
     <Stack gap={4} className="mx-auto w-full max-w-5xl p-6">
       <PageHeader title="Financeiro" suffix=" · Rotinas" subtitle="Escolha a rotina, confira a prévia e confirme. Nada é gravado antes disso." below={<FinanceiroAbas active="rotinas" />} />
+      {segredo && (
+        <Card role="status">
+          <CardHeader>
+            <CardTitle className="text-base">Copie agora</CardTitle>
+            <CardDescription>Este código aparece só esta vez.</CardDescription>
+          </CardHeader>
+          <CardContent><code className="break-all rounded-md bg-muted px-2 py-1 text-sm">{segredo}</code></CardContent>
+        </Card>
+      )}
       {aberta ? <Rotina key={aberta.nome} rotina={aberta} /> : (
         [{ titulo: 'Fazer', consulta: false }, { titulo: 'Consultar', consulta: true }].map((g) => {
           const doGrupo = rotinas.filter((r) => r.consulta === g.consulta);
@@ -153,28 +164,27 @@ function Rotina({ rotina }: { rotina: NonNullable<Props['aberta']> }) {
           <CardContent>
             <Stack gap={4}>
               {previa.avisos.map((a) => <p key={a} className="m-0 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning-fg">{a}</p>)}
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="border-b border-border text-left text-xs text-muted-foreground">
-                    <tr>{previa.colunas.map((c) => <th key={c} scope="col" className="px-2 py-2 font-medium">{c}</th>)}</tr>
-                  </thead>
-                  <tbody>
-                    {previa.linhas.map((l, i) => (
-                      <tr key={i} className="border-b border-border">{l.map((v, j) => <td key={j} className="px-2 py-2 tabular-nums">{v}</td>)}</tr>
-                    ))}
-                    {previa.linhas.length === 0 && <tr><td colSpan={previa.colunas.length} className="px-2 py-4 text-muted-foreground">Nada a mostrar.</td></tr>}
-                  </tbody>
-                </table>
-              </div>
-              {previa.resumo.map(([rotulo, valor]) => (
-                <Inline key={rotulo} justify="between" className="border-b border-border pb-1 text-sm">
-                  <span className="text-muted-foreground">{rotulo}</span><b className="tabular-nums">{valor}</b>
-                </Inline>
-              ))}
+              <QuadroDaRotina quadro={previa} />
               <Inline gap={2} justify="end">
                 <Button variant="outline" onClick={() => baixar(rotina.nome, previa)}><Download aria-hidden /> Baixar planilha</Button>
                 {!rotina.consulta && <Button onClick={confirmar} disabled={ocupada}>{ocupada ? 'Gravando…' : 'Confirmar e gravar'}</Button>}
               </Inline>
+            </Stack>
+          </CardContent>
+        </Card>
+      )}
+
+      {rotina.arquivos.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Arquivos</CardTitle></CardHeader>
+          <CardContent>
+            <Stack gap={2}>
+              {rotina.arquivos.map((a, i) => (
+                <Inline key={i} justify="between" gap={3} className="text-sm">
+                  <span>{a.nome}</span>
+                  {a.url ? <a href={a.url} className="text-primary underline" aria-label={`Baixar ${a.nome}`}>Baixar</a> : <span className="text-muted-foreground">{a.situacao === 'falhou' ? 'Não deu certo. Peça de novo.' : 'Montando…'}</span>}
+                </Inline>
+              ))}
             </Stack>
           </CardContent>
         </Card>

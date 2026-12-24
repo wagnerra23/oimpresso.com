@@ -56,7 +56,9 @@ final class ConvidarEmpresa extends Rotina
         // O convite ainda não tem empresa: a que digitar o código entra no lugar.
         DB::table('fin_grupo_empresas')->insert(['business_id' => 0, 'grupo_id' => $grupo, 'convite' => hash('sha256', $codigo), 'vale_ate' => now()->addDays(7), 'created_at' => now(), 'updated_at' => now()]);
 
-        return "Código do convite: {$codigo}. Vale por 7 dias.";
+        session()->flash('segredo', $codigo);
+
+        return 'Convite criado. O código vale por 7 dias.';
     }
 
     private function conta(array $d): string

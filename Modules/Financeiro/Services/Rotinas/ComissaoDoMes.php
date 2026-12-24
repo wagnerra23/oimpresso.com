@@ -8,6 +8,7 @@ use App\User;
 use App\Utils\TransactionUtil;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 
 /**
  * Fecha a comissão do mês: para cada vendedor, o percentual dele sobre o que foi RECEBIDO no mês, a mesma conta do relatório
@@ -53,7 +54,7 @@ final class ComissaoDoMes extends Rotina
         return count($novas)." comissão(ões) de {$d['mes']} lançada(s) a pagar.";
     }
 
-    /** @return list<array{id: int, nome: string, pct: float, base: int, comissao: int, feita: bool}> */
+    /** @return list<array{id: int|string, nome: string, pct: float, base: int, comissao: int, feita: bool}> */
     private function conta(int $biz, array $d): array
     {
         $mes = (string) ($d['mes'] ?? '');
@@ -66,14 +67,28 @@ final class ComissaoDoMes extends Rotina
         }
         self::data($d, 'vencimento');
         $feitas = DB::table('fin_titulos')->where('business_id', $biz)->where('origem_chave', 'like', "comissao:%:{$mes}")->where('status', '!=', 'cancelado')->pluck('origem_chave')->flip();
+        $recursos = app(RecursosDoFinanceiro::class);
+        $regra = $recursos->ligado($biz, 'comissao_por_faixa') ? $recursos->opcoes($biz, 'comissao_por_faixa') : [];
+        $equipe = 0;
         $saida = [];
         foreach (DB::table('users')->where('business_id', $biz)->where('cmmsn_percent', '>', 0)->whereNull('deleted_at')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'cmmsn_percent']) as $u) {
             $base = self::centavos(app(TransactionUtil::class)->getTotalPaymentWithCommission($biz, $inicio->toDateString(), $inicio->endOfMonth()->toDateString(), null, (int) $u->id)['total_payment_with_commission']);
-            $comissao = (int) round($base * (float) $u->cmmsn_percent / 100);
+            $equipe += $base;
+            $pct = $regra === [] ? (float) $u->cmmsn_percent : ComissaoPorFaixa::percentual($regra, $base);
+            $comissao = (int) round($base * $pct / 100);
             if ($comissao > 0) {
-                $saida[] = ['id' => (int) $u->id, 'nome' => trim("{$u->first_name} {$u->last_name}"), 'pct' => (float) $u->cmmsn_percent, 'base' => $base, 'comissao' => $comissao,
+                $saida[] = ['id' => (int) $u->id, 'nome' => trim("{$u->first_name} {$u->last_name}"), 'pct' => $pct, 'base' => $base, 'comissao' => $comissao,
                     'feita' => $feitas->has("comissao:{$u->id}:{$mes}")];
             }
+        }
+
+        $gerente = (int) ($regra['gerente'] ?? 0);
+        $parte = (int) round($equipe * (float) ($regra['pct_gerente'] ?? 0) / 100);
+        if ($gerente > 0 && $parte > 0) {
+            $u = DB::table('users')->where('business_id', $biz)->where('id', $gerente)->first(['first_name', 'last_name']);
+            // Chave própria: o gerente que também vende recebe as duas.
+            $saida[] = ['id' => "g{$gerente}", 'nome' => trim("{$u?->first_name} {$u?->last_name}").' (gerente)', 'pct' => (float) $regra['pct_gerente'], 'base' => $equipe, 'comissao' => $parte,
+                'feita' => $feitas->has("comissao:g{$gerente}:{$mes}")];
         }
 
         return $saida;

@@ -81,6 +81,12 @@ class UnificadoController extends Controller
     }
 
     /** 403 quando o título é de um tipo que a pessoa não pode ver. */
+    /** Os títulos que a pessoa alcança: com a função "por_loja" ligada, só os das lojas dela (US-FIN-102). */
+    private function titulos(int $businessId): \Illuminate\Database\Eloquent\Builder
+    {
+        return app(\Modules\Financeiro\Services\Recursos\ContasDaLoja::class)->limitar(Titulo::where('business_id', $businessId), $businessId, auth()->user());
+    }
+
     private function autorizarTitulo(Request $request, ?Titulo $titulo): void
     {
         if ($titulo && ! in_array((string) $titulo->tipo, $this->tiposVisiveis($request), true)) {
@@ -114,8 +120,7 @@ class UnificadoController extends Controller
         }
 
         // ───────────────── Tabela ─────────────────
-        $q = Titulo::query()
-            ->where('business_id', $businessId)
+        $q = $this->titulos($businessId)
             ->whereIn('tipo', $tipos)
             ->whereNull('deleted_at')
             ->with([
@@ -500,7 +505,7 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
 
-        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $titulo = $this->titulos($businessId)->findOrFail($id);
         $this->autorizarTitulo($request, $titulo);
         $request->assertValorMutavel($titulo);
         $request->assertPlanoCoerente($titulo);
@@ -580,7 +585,7 @@ class UnificadoController extends Controller
             return back()->withErrors(['categoria_id' => 'Categoria inválida pra este business.']);
         }
 
-        $count = Titulo::where('business_id', $businessId)
+        $count = $this->titulos($businessId)
             ->whereIn('id', $validated['ids'])
             ->whereIn('tipo', $this->tiposVisiveis($request))
             ->whereNull('deleted_at')
@@ -625,7 +630,7 @@ class UnificadoController extends Controller
 
         // Tier 0 — ownership de TODOS os ids. Count mismatch = há id de outro
         // tenant (ou deletado/inexistente) no lote → rejeita o lote INTEIRO.
-        $titulos = Titulo::where('business_id', $businessId)->whereIn('id', $ids)->get();
+        $titulos = $this->titulos($businessId)->whereIn('id', $ids)->get();
         if ($titulos->count() !== count($ids)) {
             throw ValidationException::withMessages([
                 'ids' => 'Lote contém lançamentos que não pertencem a este negócio.',
@@ -681,7 +686,7 @@ class UnificadoController extends Controller
                 if (! $ok) {
                     throw ValidationException::withMessages(['payload.categoria_id' => 'Categoria inválida pra este business.']);
                 }
-                $count = Titulo::where('business_id', $businessId)->whereIn('id', $ids)
+                $count = $this->titulos($businessId)->whereIn('id', $ids)
                     ->update(['categoria_id' => $categoriaId, 'updated_by' => $request->user()->id]);
                 $auditar($count, 0.0);
 
@@ -695,7 +700,7 @@ class UnificadoController extends Controller
                 if (! $ok) {
                     throw ValidationException::withMessages(['payload.plano_conta_id' => 'Plano de contas inválido pra este business.']);
                 }
-                $count = Titulo::where('business_id', $businessId)->whereIn('id', $ids)
+                $count = $this->titulos($businessId)->whereIn('id', $ids)
                     ->update(['plano_conta_id' => $planoId, 'updated_by' => $request->user()->id]);
                 $auditar($count, 0.0);
 
@@ -724,7 +729,7 @@ class UnificadoController extends Controller
                 if ($elegiveis->isNotEmpty()) {
                     // A trava se repete no UPDATE: baixa gravada entre a leitura e a escrita
                     // não deixa o título ser cancelado com pagamento.
-                    $count = Titulo::where('business_id', $businessId)
+                    $count = $this->titulos($businessId)
                         ->whereIn('id', $elegiveis->pluck('id')->all())
                         ->whereNotIn('status', ['quitado', 'cancelado'])
                         ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as b')
@@ -767,7 +772,7 @@ class UnificadoController extends Controller
                 $dataBaixa = now()->toDateString();
                 DB::transaction(function () use (&$elegiveis, &$semAprovacao, $ids, $businessId, $conta, $dataBaixa, $request, &$total) {
                     // Relê com trava: o mesmo lote enviado duas vezes acha tudo quitado na segunda.
-                    $livres = Titulo::where('business_id', $businessId)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()
+                    $livres = $this->titulos($businessId)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()
                         ->filter(fn (Titulo $t) => ! in_array($t->status, ['quitado', 'cancelado'], true) && (float) $t->valor_aberto > 0);
                     $elegiveis = $livres->filter(fn (Titulo $t) => $t->bloqueioDePagamento() === null);
                     $semAprovacao = $livres->count() - $elegiveis->count();
@@ -849,7 +854,7 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
 
-        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $titulo = $this->titulos($businessId)->findOrFail($id);
         $this->autorizarTitulo($request, $titulo);
 
         if ($titulo->conferido_by !== null) {
@@ -871,7 +876,7 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
 
-        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $titulo = $this->titulos($businessId)->findOrFail($id);
         $this->autorizarTitulo($request, $titulo);
 
         $titulo->conferido_by = null;
@@ -890,7 +895,7 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
 
-        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $titulo = $this->titulos($businessId)->findOrFail($id);
         $this->autorizarTitulo($request, $titulo);
         // Quem não tem o painel precisa da permissão de baixa do tipo (a mesma que as
         // telas antigas de Contas a Receber/Pagar pediam).
@@ -974,7 +979,7 @@ class UnificadoController extends Controller
         $feito = DB::transaction(function () use ($businessId, &$titulo, $conta, $informado, $plano, $chave, $meio, $dataBaixa, $request, $acrescimos): RedirectResponse|array {
             // Relê com trava: dois envios ao mesmo tempo entram em fila, e o segundo vê o que o
             // primeiro gravou (chave, situação, aprovação e valor em aberto).
-            $titulo = Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($titulo->id);
+            $titulo = $this->titulos($businessId)->lockForUpdate()->findOrFail($titulo->id);
             if ($chave !== '' && ($repetida = $this->respostaDeBaixaRepetida($businessId, $titulo, $chave)) !== null) {
                 return $repetida;
             }
@@ -1012,7 +1017,7 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
         app(RecursosDoFinanceiro::class)->exigir($businessId, 'perda');
-        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->findOrFail($id));
+        $this->autorizarTitulo($request, $this->titulos($businessId)->findOrFail($id));
         abort_unless($request->user()->can('financeiro.dashboard.view') || $request->user()->can('financeiro.contas_receber.baixar'), 403);
         $motivo = $request->validate(['motivo' => 'required|string|max:255'], ['motivo.required' => 'Escreva o motivo.'])['motivo'];
         try {
@@ -1034,7 +1039,7 @@ class UnificadoController extends Controller
         if (! $baixa) {
             return null;
         }
-        $mesma = Titulo::where('business_id', $businessId)->whereKey($baixa->titulo_id)
+        $mesma = $this->titulos($businessId)->whereKey($baixa->titulo_id)
             ->where(fn ($q) => $q->where('id', $titulo->id)->orWhere('titulo_pai_id', $titulo->id))->exists();
 
         return $mesma
@@ -1084,7 +1089,7 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
 
-        $titulo = Titulo::where('business_id', $businessId)->findOrFail($tituloId);
+        $titulo = $this->titulos($businessId)->findOrFail($tituloId);
         $this->autorizarTitulo($request, $titulo);
 
         $r = app(EmissaoDeBoletoDoTitulo::class)->emitir($titulo, $gateway);
@@ -1102,7 +1107,7 @@ class UnificadoController extends Controller
     {
         abort_unless(LinkDePagamentoDoTitulo::ligado(), 404);
         $businessId = (int) session('user.business_id');
-        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($tituloId));
+        $this->autorizarTitulo($request, $this->titulos($businessId)->find($tituloId));
 
         try {
             $link = $links->gerar($businessId, $tituloId, $request->user()?->id);
@@ -1136,7 +1141,7 @@ class UnificadoController extends Controller
         // Confirma que título pertence ao business antes de listar comments
         // (defesa-em-profundidade contra IDOR — BusinessScope já filtra, mas
         // sem o título a UI nem deveria estar mostrando o drawer).
-        $titulo = Titulo::where('business_id', $businessId)->find($tituloId);
+        $titulo = $this->titulos($businessId)->find($tituloId);
         $this->autorizarTitulo($request, $titulo);
         if (! $titulo) {
             return response()->json(['comments' => [], 'total' => 0], 404);
@@ -1186,7 +1191,7 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
 
-        $titulo = Titulo::where('business_id', $businessId)->find($tituloId);
+        $titulo = $this->titulos($businessId)->find($tituloId);
         if (! $titulo) {
             return response()->json(['error' => 'Título não pertence ao business.'], 404);
         }
@@ -1236,7 +1241,7 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
 
-        $titulo = Titulo::where('business_id', $businessId)->find($tituloId);
+        $titulo = $this->titulos($businessId)->find($tituloId);
         $this->autorizarTitulo($request, $titulo);
         if (! $titulo) {
             return response()->json(['entries' => [], 'total' => 0], 404);
@@ -1330,7 +1335,7 @@ class UnificadoController extends Controller
             ? ['categoria' => app(AjudaNoLancamento::class)->categoria($businessId, $tipo, $contraparte)] : [];
 
         // Match permissivo: like %contraparte% (case insensitive via collation default)
-        $base = Titulo::where('business_id', $businessId)
+        $base = $this->titulos($businessId)
             ->where('tipo', $tipo)
             ->where('cliente_descricao', 'like', "%{$contraparte}%")
             ->whereNotIn('status', ['cancelado']);
@@ -1672,7 +1677,7 @@ class UnificadoController extends Controller
     private function agingBreakdown(int $businessId, array $tipos = ['receber', 'pagar']): array
     {
         $hoje = now()->toDateString();
-        $base = Titulo::where('business_id', $businessId)
+        $base = $this->titulos($businessId)
             ->whereIn('tipo', $tipos)
             ->whereIn('status', ['aberto', 'parcial'])
             ->where('vencimento', '<', $hoje);
@@ -1739,7 +1744,7 @@ class UnificadoController extends Controller
         // com a lista sem filtro e com o delta vs mês anterior). O atrasado de meses
         // anteriores, que não cabe no período, vem num número à parte, de todos os períodos:
         // a receber, aberto/parcial, vencido antes de hoje. Sem delta (não é do período).
-        $emAtraso = Titulo::where('business_id', $businessId)
+        $emAtraso = $this->titulos($businessId)
             ->where('tipo', 'receber')
             ->whereIn('status', ['aberto', 'parcial'])
             ->where('vencimento', '<', now()->toDateString());
@@ -1770,7 +1775,7 @@ class UnificadoController extends Controller
 
         // Paridade filtros WR (2026-06-03): A receber / A pagar filtram pelo mesmo
         // campo de data escolhido (default vencimento = comportamento anterior).
-        $base = Titulo::where('business_id', $businessId);
+        $base = $this->titulos($businessId);
         $this->aplicarFiltroData($base, $campo, $sd, $ed);
 
         $rec = (clone $base)->where('tipo', 'receber');
@@ -2217,7 +2222,7 @@ class UnificadoController extends Controller
     public function listarAnexos(Request $request, int $id): JsonResponse
     {
         $businessId = (int) session('user.business_id');
-        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($id));
+        $this->autorizarTitulo($request, $this->titulos($businessId)->find($id));
 
         $anexos = \Modules\Financeiro\Models\TituloAnexo::query()
             ->where('business_id', $businessId)
@@ -2242,7 +2247,7 @@ class UnificadoController extends Controller
         $userId = $request->user()?->id;
 
         // Validar título existe + scope multi-tenant.
-        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $titulo = $this->titulos($businessId)->findOrFail($id);
         $this->autorizarTitulo($request, $titulo);
 
         $file = $request->file('arquivo');
@@ -2286,7 +2291,7 @@ class UnificadoController extends Controller
     public function baixarAnexo(Request $request, int $id, int $anexoId)
     {
         $businessId = (int) session('user.business_id');
-        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($id));
+        $this->autorizarTitulo($request, $this->titulos($businessId)->find($id));
 
         $anexo = \Modules\Financeiro\Models\TituloAnexo::query()
             ->where('business_id', $businessId)
@@ -2308,7 +2313,7 @@ class UnificadoController extends Controller
     public function removerAnexo(Request $request, int $id, int $anexoId): RedirectResponse
     {
         $businessId = (int) session('user.business_id');
-        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($id));
+        $this->autorizarTitulo($request, $this->titulos($businessId)->find($id));
 
         $anexo = \Modules\Financeiro\Models\TituloAnexo::query()
             ->where('business_id', $businessId)
@@ -2332,7 +2337,7 @@ class UnificadoController extends Controller
     public function solicitarAprovacao(Request $request, int $id): RedirectResponse
     {
         $businessId = (int) session('user.business_id');
-        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $titulo = $this->titulos($businessId)->findOrFail($id);
         $this->autorizarTitulo($request, $titulo);
 
         // Apenas títulos a PAGAR em aberto/parcial podem requerer aprovação.
@@ -2384,7 +2389,7 @@ class UnificadoController extends Controller
 
         $businessId = (int) session('user.business_id');
         $userId = $request->user()?->id;
-        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $titulo = $this->titulos($businessId)->findOrFail($id);
 
         if ($titulo->aprovacao_status !== 'pendente') {
             return back()->with('error', 'Só títulos pendentes podem ser rejeitados.');

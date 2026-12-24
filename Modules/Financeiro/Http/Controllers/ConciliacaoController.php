@@ -53,6 +53,8 @@ use Modules\RecurringBilling\Services\Banking\Drivers\OfxStatementDriver;
  */
 class ConciliacaoController extends Controller
 {
+    private const POR_PAGINA = 200;
+
     /** Distância máxima entre o dia no banco e o vencimento para sugerir o título. */
     private const JANELA_SUGESTAO_DIAS = 3;
 
@@ -79,6 +81,12 @@ class ConciliacaoController extends Controller
             ? ['pendente', 'sugerido', 'conciliado', 'ignorado']
             : ['pendente', 'sugerido'];
 
+        // US-FIN-102: extrato grande vem em páginas de 200, e a busca procura em todas as linhas, não só nas da tela.
+        $busca = mb_substr(trim((string) $request->query('busca', '')), 0, 100);
+        $pagina = max(1, min(500, (int) $request->query('pagina', '1')));
+        $ate = $pagina * self::POR_PAGINA + 1; // uma a mais diz se há outra página
+        $parecido = '%'.addcslashes($busca, '%_\\').'%';
+
         // OFX (upload manual): pendentes/sugeridas (+ resolvidas se o toggle ligado).
         // Tier 0 (re-impl #2045): roteado pela Model BankStatementLine — BusinessScope
         // (business_id) + SoftDeletes (deleted_at) são aplicados pelos global scopes;
@@ -88,8 +96,9 @@ class ConciliacaoController extends Controller
         // os scopes são aplicados antes do toBase() (Eloquent\Builder::toBase() chama applyScopes()).
         $linhas = BankStatementLine::where('business_id', $businessId)
             ->whereIn('status', $statusFiltro)
-            ->orderBy('data_movimento', 'desc')
-            ->limit(200)
+            ->when($busca !== '', fn ($q) => $q->where('descricao', 'like', $parecido))
+            ->orderBy('data_movimento', 'desc')->orderBy('id', 'desc')
+            ->limit($ate)
             ->toBase()
             ->get()
             ->map(fn ($l) => $this->normalizeOfx($l));
@@ -105,13 +114,17 @@ class ConciliacaoController extends Controller
                         $q->orWhereIn('status', ['conciliado', 'ignorado']);
                     }
                 })
-                ->orderBy('data', 'desc')
-                ->limit(200)
+                ->when($busca !== '', fn ($q) => $q->where('descricao', 'like', $parecido))
+                ->orderBy('data', 'desc')->orderBy('id', 'desc')
+                ->limit($ate)
                 ->get()
                 ->map(fn ($l) => $this->normalizeApi($l));
 
             $linhas = $linhas->concat($api)->sortByDesc('data_movimento')->values();
         }
+
+        $temMais = $linhas->count() >= $ate;
+        $linhas = $linhas->slice(($pagina - 1) * self::POR_PAGINA, self::POR_PAGINA)->values();
 
         // FIN-4b (2026-09-23): a coluna "Sistema" do protótipo mostra o título
         // vinculado/sugerido. Leitura só de exibição — nada é criado nem editado
@@ -136,6 +149,9 @@ class ConciliacaoController extends Controller
             'contas' => $contas,
             'filters' => [
                 'incluir_resolvidos' => $incluirResolvidos,
+                'busca' => $busca,
+                'pagina' => $pagina,
+                'tem_mais' => $temMais,
             ],
             // US-FIN-099: funções ligadas na empresa, e as contas em aberto para dividir uma linha (só quando a gaveta abre).
             'recursos' => app(RecursosDoFinanceiro::class)->daEmpresa($businessId),

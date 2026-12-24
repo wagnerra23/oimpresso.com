@@ -20,6 +20,20 @@ final class AlcadaDePagamento
     {
     }
 
+    private static bool $jaSaiu = false;
+
+    /** O dinheiro já saiu do banco (tarifa do extrato, taxa descontada): lança e baixa sem pedir aprovação do que não dá para evitar. */
+    public static function jaSaiu(\Closure $fazer): mixed
+    {
+        $antes = self::$jaSaiu;
+        self::$jaSaiu = true;
+        try {
+            return $fazer();
+        } finally {
+            self::$jaSaiu = $antes;
+        }
+    }
+
     /** Em centavos; null = sem alçada. */
     public function limite(int $biz): ?int
     {
@@ -37,7 +51,7 @@ final class AlcadaDePagamento
     {
         $conferir = function (Titulo $t): void {
             // Pedaço de conta já aprovada e conta que já nasce paga não pedem de novo.
-            if ($t->tipo !== 'pagar' || $t->titulo_pai_id !== null || $t->getAttribute('aprovacao_status') !== null || in_array($t->status, ['quitado', 'cancelado'], true)) {
+            if (self::$jaSaiu || $t->tipo !== 'pagar' || $t->titulo_pai_id !== null || $t->getAttribute('aprovacao_status') !== null || in_array($t->status, ['quitado', 'cancelado'], true)) {
                 return;
             }
             $limite = app(self::class)->limite((int) $t->business_id);

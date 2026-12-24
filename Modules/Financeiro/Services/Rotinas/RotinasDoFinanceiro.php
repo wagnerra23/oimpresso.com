@@ -19,6 +19,8 @@ final class RotinasDoFinanceiro
         DefinirCobrador::class, BloqueioPorAtraso::class, Alcada::class, DadosBancarios::class, ConfirmarDadosBancarios::class, LoteDePagamentos::class,
         BoletosEmLote::class, TaxasDoCartao::class, ConferirCartao::class, RegraDoExtrato::class, ContaEmMoeda::class, AtualizarCambio::class,
         NovoContrato::class, Medicao::class, Protesto::class, ConvidarEmpresa::class, AceitarConvite::class,
+        PausarLembretes::class, ComissaoPorFaixa::class, DevolverPix::class, BoletosRecebidos::class, BancoDeReserva::class, DividirRecebimento::class,
+        ExportarContas::class, ChaveDeIntegracao::class, AcessoDoContador::class,
         Devedores::class, SaldoPorDia::class, ResultadoRecebido::class, ResultadoPorCentro::class, ProvisaoParaPerda::class, CenarioDeCaixa::class,
         GastoForaDoNormal::class, IndiciosDeFraude::class, DadosDaPessoa::class, TrilhaFinanceira::class, ResultadoDoGrupo::class,
     ];

@@ -29,8 +29,9 @@ final class RotinasController extends Controller
 
         return Inertia::render('Financeiro/Rotinas/Index', [
             'rotinas' => collect($todas)->map(fn (Rotina $r, string $nome) => ['nome' => $nome, 'titulo' => $r->nome(), 'descricao' => $r->descricao(), 'consulta' => $r->soConsulta()])->values(),
+            'segredo' => session('segredo'), // chave ou convite recém-criado: uma vez, só para quem criou
             'aberta' => isset($todas[$aberta]) ? ['nome' => $aberta, 'titulo' => $todas[$aberta]->nome(), 'descricao' => $todas[$aberta]->descricao(), 'consulta' => $todas[$aberta]->soConsulta(),
-                'campos' => $todas[$aberta]->campos($biz), 'historico' => $this->rotinas->historico($biz, $aberta)] : null,
+                'campos' => $todas[$aberta]->campos($biz), 'historico' => $this->rotinas->historico($biz, $aberta), 'arquivos' => $todas[$aberta]->arquivos($biz)] : null,
         ]);
     }
 
@@ -59,6 +60,16 @@ final class RotinasController extends Controller
         }
 
         return back()->with('success', $feito);
+    }
+
+    /** Baixa um arquivo montado em segundo plano: só o da empresa, e só com a função ligada. */
+    public function arquivo(Request $request, int $id): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $this->achar($request, 'exportar-contas');
+        $biz = (int) session('user.business_id');
+        $a = \Illuminate\Support\Facades\DB::table('fin_arquivos')->where('business_id', $biz)->where('id', $id)->where('situacao', 'pronto')->first() ?? abort(404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->download(\Modules\Financeiro\Jobs\ExportarContasJob::caminho($biz, $id), $a->nome);
     }
 
     private function achar(Request $request, string $nome): Rotina

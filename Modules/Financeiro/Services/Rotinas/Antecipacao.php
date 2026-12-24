@@ -49,8 +49,8 @@ final class Antecipacao extends Rotina
             $this->baixa->acertarOrigem($biz, (int) $t->id);
         }
         if ($taxa > 0) {
-            $despesa = $this->lancar($biz, 'pagar', $taxa, $banco, $data->toDateString(), $quem, ['observacoes' => 'Taxa de antecipação de '.$titulos->count().' conta(s)',
-                'plano_conta_id' => ContaAClassificar::garantir($biz, '5.3.99.902', 'Taxa de antecipação', 'despesa', 'debito', '5.3')]);
+            $despesa = \Modules\Financeiro\Services\Recursos\AlcadaDePagamento::jaSaiu(fn () => $this->lancar($biz, 'pagar', $taxa, $banco, $data->toDateString(), $quem, ['observacoes' => 'Taxa de antecipação de '.$titulos->count().' conta(s)',
+                'plano_conta_id' => ContaAClassificar::garantir($biz, '5.3.99.902', 'Taxa de antecipação', 'despesa', 'debito', '5.3')]));
             $this->baixa->gravar($despesa, $conta, null, 'transferencia', $data->toDateString(), (int) $quem->id, (string) Str::uuid(), [], 'Taxa de antecipação');
         }
 

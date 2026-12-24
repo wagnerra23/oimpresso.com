@@ -63,6 +63,16 @@ final class RecursosDoFinanceiro
         'gasto_fora' => ['Gasto fora do normal', 'Contas bem acima do que se costuma pagar àquela pessoa.'],
         'indicios' => ['Conferir antes de pagar', 'Favorecido novo, conta parecida, valor quebrado, fora de hora ou logo abaixo do limite.'],
         'dados_da_pessoa' => ['Dados de cobrança de uma pessoa', 'Tudo o que o financeiro guarda dela, para entregar a pedido.'],
+        'pausar_lembretes' => ['Pausar os lembretes de um cliente', 'Quem negociou não recebe lembrete até a data combinada; promessa de pagamento também pausa.'],
+        'comissao_por_faixa' => ['Comissão por faixa e do gerente', 'O percentual muda conforme o recebido no mês, e o gerente ganha sobre o total.'],
+        'devolver_pix' => ['Devolver um Pix', 'Devolve pelo banco o Pix inteiro ou uma parte, e a conta volta a ficar em aberto.'],
+        'boletos_recebidos' => ['Boletos emitidos contra a empresa', 'Os que o banco avisou, para lançar a pagar ou descartar.'],
+        'banco_reserva' => ['Banco de reserva para o boleto', 'Se o banco da vez recusar a conexão, o boleto sai pela conta de reserva.'],
+        'dividir_recebimento' => ['Dividir o recebimento com parceiro', 'Uma parte de cada cobrança pelo Asaas vai direto para a conta do parceiro.'],
+        'exportar_arquivo' => ['Relatório grande em arquivo', 'Monta a planilha das contas em segundo plano e avisa quando estiver pronta.'],
+        'chave_de_integracao' => ['Cobrança por outro sistema', 'Uma chave própria para outro sistema criar e consultar cobrança. Dá para revogar.'],
+        'por_loja' => ['Contas só da própria loja', 'Quem não tem acesso a todas as lojas vê só as contas das lojas dele.'],
+        'portal_do_contador' => ['Portal do contador', 'Cria a senha do contador, que vê o resultado e baixa os lançamentos, sem gravar nada.'],
         'trilha' => ['Trilha do financeiro', 'Registro encadeado do que foi feito: apagar ou mudar uma linha aparece.'],
     ];
 

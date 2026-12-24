@@ -19,7 +19,7 @@ const lista = [
   { nome: 'protesto', titulo: 'Protesto', descricao: 'Separa contas.', consulta: false },
   { nome: 'devedores', titulo: 'Quem deve', descricao: 'Lista.', consulta: true },
 ];
-const aberta = (x: object = {}) => ({ ...lista[0]!, historico: [], campos: [{ nome: 'motivo', rotulo: 'Motivo', tipo: 'texto' as const, obrigatorio: true }], ...x });
+const aberta = (x: object = {}) => ({ ...lista[0]!, historico: [], arquivos: [], campos: [{ nome: 'motivo', rotulo: 'Motivo', tipo: 'texto' as const, obrigatorio: true }], ...x });
 const previa = { colunas: ['Conta', 'Valor'], linhas: [['R-1', 'R$ 10,00']], resumo: [['Total', 'R$ 10,00']], avisos: ['Confira antes.'], marca: 'm'.repeat(64) };
 const responder = (ok: boolean, corpo: object) => { globalThis.fetch = vi.fn().mockResolvedValue({ ok, json: () => Promise.resolve(corpo) }) as never; };
 
@@ -28,7 +28,7 @@ afterEach(cleanup);
 
 describe('Rotinas do Financeiro', () => {
   it('separa o que faz do que só consulta, e abre pelo nome', () => {
-    render(<Rotinas rotinas={lista} aberta={null} />);
+    render(<Rotinas segredo={null} rotinas={lista} aberta={null} />);
     expect(screen.getByRole('region', { name: 'Fazer' }).textContent).toContain('Protesto');
     expect(screen.getByRole('region', { name: 'Consultar' }).textContent).toContain('Quem deve');
     fireEvent.click(screen.getByLabelText('Abrir Quem deve'));
@@ -36,7 +36,7 @@ describe('Rotinas do Financeiro', () => {
   });
 
   it('UC-FROT-03 · confirma com a marca da prévia; mudou um campo, a prévia some', async () => {
-    render(<Rotinas rotinas={lista} aberta={aberta()} />);
+    render(<Rotinas segredo={null} rotinas={lista} aberta={aberta()} />);
     expect(screen.queryByText('Confirmar e gravar')).toBeNull();
     fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: 'a' } });
     fireEvent.click(screen.getByText('Ver a prévia'));
@@ -51,13 +51,13 @@ describe('Rotinas do Financeiro', () => {
 
   it('recusa do servidor aparece com a frase dele', async () => {
     responder(false, { message: 'Escolha a conta bancária.' });
-    render(<Rotinas rotinas={lista} aberta={aberta()} />);
+    render(<Rotinas segredo={null} rotinas={lista} aberta={aberta()} />);
     fireEvent.click(screen.getByText('Ver a prévia'));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Escolha a conta bancária.'));
   });
 
   it('a consulta mostra o resultado e não oferece confirmar', async () => {
-    render(<Rotinas rotinas={lista} aberta={aberta({ ...lista[1], campos: [] })} />);
+    render(<Rotinas segredo={null} rotinas={lista} aberta={aberta({ ...lista[1], campos: [] })} />);
     fireEvent.click(screen.getByText('Consultar'));
     await screen.findByText('Baixar planilha');
     expect(screen.queryByText('Confirmar e gravar')).toBeNull();

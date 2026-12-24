@@ -11,6 +11,7 @@ use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Services\BaixaManual;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
+use Modules\Financeiro\Services\Recursos\AlcadaDePagamento;
 
 /**
  * Conciliação que dá baixa (US-FIN-099, desligada por empresa). Sem a função, conciliar segue sendo só o vínculo.
@@ -78,7 +79,7 @@ final class ConciliacaoComBaixa
     /** A linha vira um lançamento já pago (tarifa, juros do banco, rendimento). */
     public function lancar(int $businessId, string $origem, int $linhaId, string $descricao, ?int $planoContaId, ?int $categoriaId, int $userId): Titulo
     {
-        return DB::transaction(function () use ($businessId, $origem, $linhaId, $descricao, $planoContaId, $categoriaId, $userId): Titulo {
+        return AlcadaDePagamento::jaSaiu(fn () => DB::transaction(function () use ($businessId, $origem, $linhaId, $descricao, $planoContaId, $categoriaId, $userId): Titulo {
             $linha = $this->linha($businessId, $origem, $linhaId);
             $conta = $this->conta($linha);
             $valor = self::centavos($linha->valor) / 100;
@@ -93,7 +94,7 @@ final class ConciliacaoComBaixa
             $this->marcar($businessId, $origem, $linhaId, (int) $titulo->id, $userId);
 
             return $titulo;
-        });
+        }));
     }
 
     /** Desfaz o que esta linha pôs: estorna as baixas e cancela o lançamento que nasceu dela. */
