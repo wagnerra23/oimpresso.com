@@ -170,6 +170,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/AvisoVendaWhatsappApiContratoTest.php \
             Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php \
             Modules/Whatsapp/Tests/Feature/BotMenuAtendimentoContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/AssistenteVirtualContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BotMenuConfigContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BroadcastDispararEndpointContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BroadcastDisparoContratoTest.php \

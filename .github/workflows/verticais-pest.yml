@@ -1269,6 +1269,19 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/VisitaTecnicaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/EquipeDeRuaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoDaFachadaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/EnvelopamentoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/ManutencaoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/RedeDeLojasContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/PontosETerceirizadosContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/DadoTortoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/RoboDoWhatsappContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/IaDaRuaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/FuncoesCommandContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MaterialSeederTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MigrationsTest.php \
@@ -1300,6 +1313,11 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OsRoteiroPadraoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsViraVendaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PacoteRotasContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/PainelDaGraficaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/CombinadoMediaEGrandeContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/FaturaPorEntregaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/AutomacaoDaGraficaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PrazoPrometidoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PrepararFaturamentoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/Tier0GuardTest.php \

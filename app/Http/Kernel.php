@@ -85,8 +85,10 @@ class Kernel extends HttpKernel
      * @var array
      */
     protected $routeMiddleware = [
+        'envio.unico' => \App\Http\Middleware\EnvioUnico::class,
         'auth' => \App\Http\Middleware\Authenticate::class,
         'gestao' => \App\Http\Middleware\FuncaoDaGestaoLigada::class,
+        'confere.leitura' => \App\Http\Middleware\ConfereLeitura::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,

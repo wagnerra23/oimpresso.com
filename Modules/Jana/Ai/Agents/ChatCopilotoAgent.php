@@ -26,6 +26,7 @@ use Modules\Jana\Ai\Tools\BriefDiario\VendasPeriodoTool;
 use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Ai\Tools\Orcamento\OrcamentoPelaConversaTool;
 use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
+use Modules\Jana\Ai\Tools\Rua\RuaNaConversaTool;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Services\Modulos\MudouAoLado;
 use Modules\Jana\Support\ContextoNegocio;
@@ -223,6 +224,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $gestao;
         }
 
+        $rua = $this->toolDaRua($businessId);
+        if ($rua !== null) {
+            $tools[] = $rua;
+        }
+
         return $tools;
     }
 
@@ -352,6 +358,22 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
     }
 
+    /** US-COMVIS-079: o que tem para instalar, o que atrasou e onde está o pedido. Só com a função ligada e para quem vê a OS. */
+    protected function toolDaRua(int $businessId): ?RuaNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return app(\App\Contracts\Motor\RuaNaConversa::class)->disponivelPara($businessId, $userId) ? new RuaNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     /**
      * Lucro, o que mudou no mês, metas e ponto esquecido, com a conta das telas de Gestão. Só na empresa que
      * ligou alguma dessas funções; a permissão de cada assunto é conferida para a pessoa da conversa.
@@ -444,6 +466,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temCompra = false;
         $temMensalidades = false;
         $temGestao = false;
+        $temRua = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -461,6 +484,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temMensalidades = true;
             } elseif ($tool instanceof GestaoNaConversaTool) {
                 $temGestao = true;
+            } elseif ($tool instanceof RuaNaConversaTool) {
+                $temRua = true;
             } else {
                 $temConsulta = true;
             }
@@ -546,6 +571,15 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             responda com os números que ela devolver, sem refazer a conta. Ao explicar o que mudou no mês, cite os
             lançamentos que vieram; não invente motivo. No ponto esquecido, mostre a justificativa sugerida: quem pede
             o ajuste é a pessoa e quem aprova é o gestor. Se a ferramenta disser que não consegue ver, repasse isso.
+            PROMPT;
+        }
+
+        // US-COMVIS-079 — só quando a tool da rua foi de fato declarada (função ligada e permissão de ver a OS).
+        if ($temRua) {
+            $partes[] = <<<PROMPT
+            INSTALAÇÕES, VISITAS E PEDIDOS DA COMUNICAÇÃO VISUAL (responda na conversa, só leitura):
+            Quando a pessoa perguntar o que tem para instalar ou visitar, o que atrasou ou onde está um pedido, use a
+            ferramenta da rua. Responda só com o que ela devolver. Você não marca, não remarca e não manda nada ao cliente.
             PROMPT;
         }
 

@@ -68,7 +68,7 @@ const ROTULO: Record<string, string> = Object.fromEntries(ETAPAS);
 
 /** Rótulo do botão que leva a OS para a etapa `para`. */
 function rotuloAcao(para: string): string {
-  return para === 'concluida' ? 'Marcar entregue' : `Mandar para ${ROTULO[para] ?? para}`;
+  return para === 'concluida' ? 'Marcar entregue' : para === 'entrega' ? 'Marcar pronta para entrega' : `Mandar para ${ROTULO[para] ?? para}`;
 }
 
 function dataBr(iso: string | null): string {

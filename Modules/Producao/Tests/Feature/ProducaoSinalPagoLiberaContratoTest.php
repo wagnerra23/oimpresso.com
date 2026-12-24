@@ -130,6 +130,23 @@ it('UC-PCLIB-07 · pagamento registrado libera a OS sozinho, pelo sistema, uma v
     expect(SaleStageHistory::withoutGlobalScopes()->where('business_id', $this->b98)->where('transaction_id', $o->id)->count())->toBe(1);
 });
 
+it('UC-PCLIB-04 · cliente faturado (sinal 0 no cadastro) libera sem pagar, e os outros seguem com o sinal da empresa', function () {
+    ($this->ligar)('30');
+    $contato = fn (?string $pct) => (int) DB::table('contacts')->insertGetId(['business_id' => $this->b98, 'type' => 'customer', 'name' => 'Cliente '.uniqid(), 'mobile' => '',
+        'sinal_minimo_pct' => $pct, 'created_by' => $this->pcp->id, 'created_at' => now(), 'updated_at' => now()]);
+    $ordemDe = function (int $contato) {
+        $tx = ($this->venda)($this->b98, '1000.00');
+        DB::table('transactions')->where('id', $tx)->update(['contact_id' => $contato]);
+
+        return ($this->ordem)($tx, (int) $this->pcp->id);
+    };
+    [$faturado, $comum] = [$ordemDe($contato('0')), $ordemDe($contato(null))];
+
+    app(SituacaoDaOrdem::class)->liberar($this->b98, $faturado->id, $this->pcp);
+    expect(($this->situacaoDe)($faturado))->toBe('na_fila');
+    expect(fn () => app(SituacaoDaOrdem::class)->liberar($this->b98, $comum->id, $this->pcp))->toThrow(ApontamentoRecusado::class, 'exigido 300,00, pago 0,00');
+});
+
 it('UC-PCLIB-07 · OS com etapa sem responsável fica aguardando, mesmo com o sinal pago', function () {
     ($this->ligar)('30');
     $tx = ($this->venda)($this->b98, '1000.00');
