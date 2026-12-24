@@ -37,6 +37,7 @@ import { ConferirArte } from './_components/LeiturasComIa';
 import { GarantiaPorParte, ObraDaOs, PedirPortfolio, QuemMudou, SaldoDaOs, SugerirAgenda } from './_components/NaOrdem';
 import { CombinadoDaOs, DadosVariaveis, Laudos, LinkDeAndamento, OndeProduzir } from './_components/MediaEGrandeDaOs';
 import { Entregas, Historico, MudarInstalacao, MudarOuCancelar, Pendencias, Terceiros, type Mudancas } from './_components/MudancasDaOs';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
 export interface FichaOs {
   id: number;
@@ -596,7 +597,7 @@ export function Producao({
   const [m2, setM2] = useState('');
   const [obs, setObs] = useState('');
   const [perda, setPerda] = useState({ m2: '', motivo: '', lote: '' });
-  const perdeu = Number(perda.m2.replace(',', '.')) > 0;
+  const perdeu = parseDecimalPtBR(perda.m2) > 0;
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const pecasApontaveis = itens.filter((p) => p.orcamento_item_id !== null);
@@ -619,9 +620,9 @@ export function Producao({
     if (!meu) return;
     agir(() =>
       enviar(`/comunicacao-visual/api/apontamentos/${meu.id}/finalizar`, {
-        m2_produzido: m2.replace(',', '.'),
+        m2_produzido: m2.trim() === '' ? '' : String(parseDecimalPtBR(m2)),
         observacoes: obs.trim() || null,
-        ...(motivosDeRefugo.length > 0 ? { m2_refugo: perdeu ? perda.m2.replace(',', '.') : null, refugo_motivo: perdeu ? perda.motivo : null, lote: perda.lote.trim() || null } : {}),
+        ...(motivosDeRefugo.length > 0 ? { m2_refugo: perdeu ? String(parseDecimalPtBR(perda.m2)) : null, refugo_motivo: perdeu ? perda.motivo : null, lote: perda.lote.trim() || null } : {}),
       }),
     );
   }

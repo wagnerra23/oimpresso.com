@@ -10,6 +10,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { Inline, Stack } from '@/Components/layout';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
 export interface Funcao { recurso: string; nome: string; efeito: string; ligado: boolean; so_administrador?: boolean; ajuste?: { campo: string; rotulo: string; valor: number | null } | null }
 
@@ -31,7 +32,7 @@ function Ajuste({ recurso, ajuste, onErro }: { recurso: string; ajuste: NonNulla
   const [salvo, setSalvo] = useState(false);
   async function salvar() {
     onErro(null);
-    try { await mandar(`${recurso}/ajustes`, { [ajuste.campo]: valor.replace(/\./g, '').replace(',', '.') }); setSalvo(true); } catch (e) { onErro(e instanceof Error ? e.message : 'Falha ao gravar.'); }
+    try { await mandar(`${recurso}/ajustes`, { [ajuste.campo]: valor.trim() === '' ? '' : String(parseDecimalPtBR(valor)) }); setSalvo(true); } catch (e) { onErro(e instanceof Error ? e.message : 'Falha ao gravar.'); }
   }
   return (
     <form className="pt-1" onSubmit={(e) => { e.preventDefault(); void salvar(); }}>

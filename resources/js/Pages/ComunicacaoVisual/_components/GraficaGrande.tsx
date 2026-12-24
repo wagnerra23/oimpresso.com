@@ -14,6 +14,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { chamar, type AgirNoPainel } from './chamarDaGrafica';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
 interface Nome { id: number; nome: string }
 export interface DadosDaEquipe {
@@ -33,7 +34,7 @@ interface Bloco { ocupado: boolean; agir: AgirNoPainel }
 
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
-const valor = (v: string) => Number(v.trim().replace(',', '.'));
+const valor = (v: string) => parseDecimalPtBR(v);
 const dia = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 function Cartao({ contrato, icone, titulo, acao, children }: { contrato: string; icone: ReactNode; titulo: string; acao?: ReactNode; children: ReactNode }) {

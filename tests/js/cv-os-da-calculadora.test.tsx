@@ -86,4 +86,10 @@ it('UC-CVFEC-01 as parcelas combinadas vão com o pedido, e a função de venda 
   await waitFor(() => expect(screen.getByRole('button', { name: 'Salvo' })).toBeTruthy());
   expect(chamadas()[0]![0]).toBe('/comunicacao-visual/api/recursos/liberar_producao/ajustes');
   expect(JSON.parse(String(chamadas()[0]![1].body))).toEqual({ sinal_pct: '40.5' });
+
+  // Digitado com ponto continua o mesmo número: antes o ponto sumia e 40.5 virava 405.
+  fireEvent.change(screen.getByLabelText('Sinal para produzir'), { target: { value: '40.5' } });
+  fireEvent.click(screen.getByRole('button', { name: /Salv/ }));
+  await waitFor(() => expect(chamadas()).toHaveLength(2));
+  expect(JSON.parse(String(chamadas()[1]![1].body))).toEqual({ sinal_pct: '40.5' });
 });

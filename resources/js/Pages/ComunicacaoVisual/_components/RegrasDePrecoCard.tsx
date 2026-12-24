@@ -16,6 +16,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Grid, Inline, Stack } from '@/Components/layout';
 import CustomerSearchAutocomplete from '@/Pages/Sells/_components/CustomerSearchAutocomplete';
 import type { Modelo, Regra, RegrasDePreco } from './RegrasNaCalculadora';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
 interface MaterialCurto { id: number; nome: string; ativo: boolean }
 type Enviar = (metodo: 'POST' | 'PUT', url: string, corpo: unknown) => Promise<unknown>;
@@ -26,7 +27,7 @@ const FATOR: Record<string, string> = { estrutura: 'Uma travessa a cada (m)', le
 const DO_CLIENTE = ['contrato', 'multa_atraso'];
 const FORMA: Record<string, string> = { area: 'Frente inteira (largura × altura)', perimetro: 'Volta toda (metros corridos)', fixa: 'Quantidade fixa' };
 const COM_MATERIAL = ['faixa_m2', 'faixa_unidade', 'contrato', 'preparo'];
-const n = (v: string) => { const x = Number(v.trim().replace(',', '.')); return v.trim() === '' || !Number.isFinite(x) ? null : x; };
+const n = (v: string) => { const x = parseDecimalPtBR(v); return v.trim() === '' || !Number.isFinite(x) ? null : x; };
 const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 const valor = (r: Regra) => (r.modo === 'percentual' ? `${r.valor.toLocaleString('pt-BR')}%` : r.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
 

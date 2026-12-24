@@ -29,6 +29,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { PrecisaDeAtencao, type DadosDaAutomacao } from './_components/Automacao';
 import { Empenhos, Equipes, PedidosPelaInternet, type DadosDaEquipe, type DadosDaInternet, type DadosDoEmpenho } from './_components/GraficaGrande';
 import { chamar, type AgirNoPainel as Agir } from './_components/chamarDaGrafica';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
 export interface PecaDaFila {
   item_id: number; os_id: number; numero: string; cliente: string | null; descricao: string; material: string | null; falta_m2: number;
@@ -173,7 +174,7 @@ function Vazio({ children }: { children: ReactNode }) {
 
 function Ritmo({ atual, ocupado, agir }: { atual: number | null; ocupado: boolean; agir: Agir }) {
   const [m2, setM2] = useState(atual == null ? '' : String(atual));
-  const valor = Number(m2.replace(',', '.'));
+  const valor = parseDecimalPtBR(m2);
   return (
     <Inline asChild gap={2}>
       <form onSubmit={(e) => { e.preventDefault(); agir(() => chamar('PUT', 'recursos/painel_producao/ajustes', { m2_por_dia: valor }), ['fila', 'm2PorDia']); }}>
