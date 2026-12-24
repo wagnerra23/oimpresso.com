@@ -13,6 +13,11 @@ Contrato: [`_telas/regras-da-loja.casos.md`](_telas/regras-da-loja.casos.md). Pe
 ### Added
 
 - Chaves por empresa em `common_settings.regras_da_loja`, todas desligadas, ligadas com `php artisan loja:regras`: promoção no caixa, desconto do item no limite, bloqueio por atraso, comissão desconta devolução, trânsito fora do saldo, loja conferida ao gravar, tabela por loja, alerta por tamanho, troca pelo valor pago e aniversário da ficha na régua.
+- Condicional com prazo, comprovante, vencidas e acerto (`condicional`); contagem de estoque com leitor, por setor e com aprovação (`contagem_de_estoque`).
+- Crediário no balcão: parcelas, carnê, promissória, renegociação e quem pode comprar na ficha (`crediario`); multa e juros no recebimento (`juros_no_crediario`); compra em parcelas (`parcelas_na_compra`).
+- Coleção e estação com desempenho, remanejamento entre lojas, mínimo e máximo por tamanho e grade cruzada (`colecao`, `remanejamento`, `minimo_maximo`, `grade_cruzada`).
+- Leve e pague, cupom, cupom e troca de presente, vale-presente, metas da loja e lista da vez (`leve_pague`, `cupom`, `cupom_de_presente`, `vale_presente`, `metas_da_loja`, `lista_da_vez`).
+- Sem chave: motivo do ajuste de estoque, tamanhos da cliente na ficha, foto por cor e desfazer o recebimento pelo computador.
 - `GET /vendas/saldo-nas-lojas/{produto}`: saldo de cada tamanho em todas as lojas da empresa.
 
 ### Fixed
