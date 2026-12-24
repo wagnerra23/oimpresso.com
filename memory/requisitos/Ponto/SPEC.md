@@ -2,14 +2,14 @@
 id: requisitos-ponto-spec
 module: Ponto
 status: ativo
-version: "1.2.0"
-last_updated: "2026-08-03"
+version: "1.3.0"
+last_updated: "2026-12-22"
 owners: [W, E]
 parent_adr: 0094-constituicao-v2-7-camadas-8-principios
 related_adrs:
   - 0093-multi-tenant-isolation-tier-0
   - 0094-constituicao-v2-7-camadas-8-principios
-  - 0101-tests-business-id-1-nunca-cliente
+  - 0358-doutrina-de-teste-tenant-98-supersede-0101
   - 0121-oimpresso-modular-especializado-por-vertical
   - 0155-rubrica-module-grade-v3
 piloto: biz=1 WR2 Sistemas (Wagner operador interno — time CLT real) — NÃO biz=4 (Larissa vestuário <20 empregados Art. 74 CLT desobriga)
@@ -26,7 +26,7 @@ prazo_regulatorio_critico: AEJ canon Portaria 671/2021 Anexo VI (substitui AFDT)
 
 ## Mission
 
-Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imutavel + LGPD-compliant** que satisfaca AFD/AFDT (Portaria 671/2021 Anexo I), apuracao automatica de horas (jornada/HE/intervalo/banco horas), e workflow de intercorrencias (atestado/abono/falta) com aprovacao hierarquica.
+Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imutavel + LGPD-compliant** que satisfaca AFD e AEJ (Portaria 671/2021 Anexos I e VI; o AFDT saiu do catalogo pela ADR 0413), apuracao automatica de horas (jornada/HE/intervalo/banco horas), e workflow de intercorrencias (atestado/abono/falta) com aprovacao hierarquica.
 
 ## Non-Goals
 
@@ -41,7 +41,7 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 | Dono | Wagner [W] | Compliance + diferencial vs concorrentes (Replicon, Tangerino, Pontotel) |
 | Suporte CLT | Eliana[E] (advogada) | Lei aplicada certa (Art. 66, 71, 74 §2o) |
 | Cliente piloto | WR2 (biz=1) | Funciona pra time interno antes de oferecer pra cliente externo |
-| Auditor MTE | externo | Geracao AFD/AFDT integra a Portaria 671/2021 Anexo I |
+| Auditor MTE | externo | Geracao AFD e AEJ integra a Portaria 671/2021 (Anexos I e VI) |
 
 ## User Stories canon
 
@@ -62,6 +62,8 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - Comprovante ao trabalhador (PDF assinado com QR Code, Portaria 671 arts. 79-80): **fora desta US** — e a US-PONTO-010, ainda pendente
 - **Status:** doing (marcacao, NSR, hash e tela `/ponto/mobile` no ar em prod biz=1; falta o IP. Ate 2026-10-01 esta linha dizia `done` e listava o comprovante como entregue — levantamento legal no PR #8417)
 
+**DoD:** os UC-REPP do `Mobile/Index.casos.md` verdes na lane `ponto-pest` (`RepPMobileContratoTest`) **e** a decisão [W] sobre o IP aplicada (gravar ou retirar o critério). O comprovante não entra nesta DoD: é a US-PONTO-010.
+
 ### US-PONTO-002 · Marcacao via REP-A (importacao AFD)
 
 **Implementado em:** _parcial_ · `Modules/Ponto/Services/AfdParserService.php` · `Modules/Ponto/Entities/Importacao.php` · `Modules/Ponto/Http/Controllers/ImportacaoController.php` · `Modules/Ponto/Console/Commands/ImportAfdCommand.php` · `Modules/Ponto/Tests/Feature/ImportacaoTest.php` · `Modules/Ponto/Tests/Feature/AfdLeiaute671ContratoTest.php` · verificado@8af585a (2026-07-02) — em 2026-09-25 o `AfdLeiaute671ContratoTest` provou que o parser só lia o leiaute 1510 (o 671 caía 100% em erro; a nota de 07-02 dizia o inverso) e ele passou a ler os dois: 1510 por PIS e 671 leiaute "004" por CPF (tipos 1/3/7/9 + assinatura). Em 2026-09-28 o cabeçalho 1510 passou a ser lido nas posições do Anexo I (nº de fabricação 188-204) e o CRC-16 (671, tipos 1-5) e o hash SHA-256 encadeado (tipo 7) passaram a ser conferidos: divergência vira aviso no log da importação e nunca rejeita o arquivo (decisão [W] 2026-09-28)
@@ -74,7 +76,9 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - Validacao de integridade: NSR sequencial, hash encadeado, faltas detectadas
 - `Modules/Ponto/Entities/Importacao` registra arquivo + checksum + linhas processadas + erros
 - Importacao idempotente (mesma AFD pode ser re-uploadada sem duplicar marcacoes)
-- **Status:** wip (leitura dos 2 leiautes pronta; CRC-16/hash conferidos com aviso, sem rejeicao — ver `Importacao::ESTADO_*`)
+- **Status:** doing (leitura dos 2 leiautes pronta; CRC-16/hash conferidos com aviso, sem rejeicao — ver `Importacao::ESTADO_*`)
+
+**DoD:** `AfdLeiaute671ContratoTest` e `ImportacaoTest` verdes na lane `ponto-pest`, cobrindo os dois leiautes, a reimportação idempotente e o aviso de CRC/hash divergente.
 
 ### US-PONTO-003 · Workflow de intercorrencia (atestado/abono/falta)
 
@@ -91,6 +95,8 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - Impacto em apuracao via flag `impacta_apuracao` e desconto banco horas via `descontar_banco_horas`
 - **Status:** done (IntercorrenciaController + workflow + IntercorrenciaAIClassifier para sugerir tipo)
 
+**DoD:** os UC-INTCRE, UC-INTEDT e UC-INTSH dos `Intercorrencias/*.casos.md` verdes na lane `ponto-pest` (`IntercorrenciaContratoTest`, `IntercorrenciaEditContratoTest`) e o `IntercorrenciaAIClassifierTest` verde. Até 2026-08-03 o `store()` não gravava (US-PONTO-013): esta US só passou a ser verdade com aquela.
+
 ### US-PONTO-004 · Banco de horas com saldo + creditos/debitos
 
 **Implementado em:** `Modules/Ponto/Http/Controllers/BancoHorasController.php` · `Modules/Ponto/Services/BancoHorasService.php` · `Modules/Ponto/Entities/BancoHorasMovimento.php` · `Modules/Ponto/Entities/BancoHorasSaldo.php` · `Modules/Ponto/Tests/Feature/BancoHorasTest.php` · verificado@8af585a (2026-07-02)
@@ -106,9 +112,11 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - Validade configuravel (acordo coletivo permite ate 6 meses — Art. 59 §5o CLT)
 - **Status:** done (BancoHorasMovimento + BancoHorasSaldo + BancoHorasController)
 
+**DoD:** `BancoHorasTest` e os UC-BHIDX/UC-BHSHOW (`BancoHorasImportacaoContratoTest`) verdes na lane `ponto-pest`. A imutabilidade do ledger é a US-PONTO-011.
+
 ### US-PONTO-005 · Apuracao automatica de jornada (Art. 66 + 71 CLT)
 
-**Implementado em:** _parcial_ · `Modules/Ponto/Services/ApuracaoService.php` · `Modules/Ponto/Entities/ApuracaoDia.php` · `Modules/Ponto/Tests/Unit/ApuracaoServiceTest.php` · verificado@8af585a (2026-07-02) — falta calculo de HE 100% em domingo/feriado
+**Implementado em:** _parcial_ · `Modules/Ponto/Services/ApuracaoService.php` · `Modules/Ponto/Entities/ApuracaoDia.php` · `Modules/Ponto/Tests/Unit/ApuracaoServiceTest.php` · `Modules/Ponto/Tests/Feature/FeriadoApuracaoContratoTest.php` · verificado@3fd59618c0 (2026-12-22) — o feriado do HRM é lido e o trabalho nele vai para `he_feriado_minutos`, fora da HE de 50% e do banco de horas (`ApuracaoService::aplicarFeriado`, UC-FER-01..08, D5 [W] 2026-09-29). Em 2026-07-02 esta linha dizia "falta HE 100% em domingo/feriado"; a parte do feriado caducou. Falta: domingo trabalhado não foi medido, e o `ApuracaoServiceTest` está fora de qualquer lane de PR (medido 2026-12-22, `test-lane-coverage`: 2 de 78 testes do Ponto fora, ele e o MarcacaoServiceTest da pasta Unit)
 
 **Como** RH,
 **quero** apuracao automatica de horas trabalhadas, HE, intervalo intra/interjornada,
@@ -120,7 +128,9 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
   - **Art. 71 §1o:** intervalo intrajornada 1h se jornada >6h (tolerancia 5min via Portaria)
   - **Art. 71 §4o:** intrajornada nao concedido = horas extras com adicional 50%
 - Tolerancia 10min/dia (5min entrada + 5min saida) — Art. 58 §1o CLT
-- **Status:** wip (ApuracaoDia + apuracao service parcial — calculos HE 100% feriado wip)
+- **Status:** doing (ApuracaoDia + apuracao com feriado em dobro; domingo trabalhado nao medido)
+
+**DoD:** `ApuracaoServiceTest` dentro da lane `ponto-pest` e verde, `FeriadoApuracaoContratoTest` verde, e um caso que prove o domingo trabalhado.
 
 ### US-PONTO-006 · Geracao AFD legacy pra fiscalizacao MTE (REP-A INMETRO)
 
@@ -161,8 +171,8 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - Periodo selecionavel + filtro REP + colaborador
 - Download ZIP contendo `.txt` AEJ + `.p7s` assinatura
 - Pest fixtures fiscal MTE compliance + smoke biz=1 WR2 (Wagner operador interno CLT real)
-- **Status:** backlog (GAP-PONTO-001 audit senior 2026-05-25 — Onda 1 prioridade #1 regulatoria)
-- **Eliana revisao OBRIGATORIA** ANTES implementacao (regulatorio CLT — risco R1 alta probabilidade × alto impacto)
+- **Status:** doing (o AEJ 002 sai desde o #8242; falta só a assinatura CAdES. Ate 2026-12-22 esta linha dizia `backlog`, contradizendo a ancora `_parcial_` acima — GAP-PONTO-001 audit senior 2026-05-25)
+- ~~**Eliana revisao OBRIGATORIA** ANTES implementacao~~ — o leiaute saiu pela ADR 0420 sem essa revisao; a revisao legal [E] segue pendente no `LEGAL-REP-P-portaria-671.md` (`revisora: pendente`), agora como conferencia do que existe
 - **Esforco estimado:** 3-5 dev-days IA-pair (fator 10x ADR 0106)
 - **Pre-req:** ADR formal "Ponto = compliance CLT append-only" + revisao Eliana SPEC AEJ vs ACJEF antigo
 
@@ -194,6 +204,8 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - Jobs assincronos recebem `$businessId` no constructor — session() proibido em fila ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md))
 - **Status:** done (cobertura adicionada Wave Massive 2026-05-16 — `MultiTenantAppendOnlyTest` + `CrossTenantMarcacaoTest`)
 
+**DoD:** `MultiTenantIsolationTest`, `CrossTenantMarcacaoTest` e `MultiTenantAppendOnlyTest` verdes na lane `ponto-pest`. O `CrossTenantMarcacaoTest` é anterior à [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md) e ainda usa biz=1 contra 99 (medido 2026-12-22); a doutrina hoje é o tenant fictício 98 contra o 99.
+
 ### US-PONTO-008 · Imutabilidade append-only (Portaria 671/2021)
 
 **Implementado em:** `Modules/Ponto/Database/Migrations/2026_04_18_000004_create_ponto_marcacoes_table.php` · `Modules/Ponto/Entities/Marcacao.php` · `Modules/Ponto/Entities/BancoHorasMovimento.php` · `Modules/Ponto/Tests/Feature/MultiTenantAppendOnlyTest.php` · verificado@8af585a (2026-07-02) — trigger MySQL BEFORE UPDATE/DELETE + override Eloquent (defesa em profundidade)
@@ -209,9 +221,11 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - Pest cobre tentativa UPDATE/DELETE e confirma exception
 - **Status:** done (cobertura adicionada Wave Massive 2026-05-16 — `MultiTenantAppendOnlyTest`)
 
+**DoD:** `MultiTenantAppendOnlyTest` verde na lane `ponto-pest`, provando que UPDATE e DELETE em `ponto_marcacoes` falham no trigger e no model.
+
 ### US-PONTO-011 · Fechar o append-only do ledger de banco de horas
 
-**Implementado em:** _pendente_ — GAP-PONTO-003: `BancoHorasMovimento` sobrescreve `update()`/`delete()` mas NAO `save()`, e a tabela nao tem trigger MySQL (SDD §9 D-6). Reprovado por `UC-BHSHOW-01` na lane em 2026-08-03.
+**Implementado em:** _parcial_ · `Modules/Ponto/Entities/BancoHorasMovimento.php` · `Modules/Ponto/Tests/Feature/BancoHorasImportacaoContratoTest.php` · verificado@3fd59618c0 (2026-12-22) — a camada do ORM fechou: `static::updating` recusa o `save()` de movimento existente (`BancoHorasMovimento::booted`, PR #12370), provado pelo `UC-BHSHOW-01`. Falta a 2a camada, o trigger MySQL em `ponto_banco_horas_movimentos` (nenhuma migration do ledger tem trigger; medido 2026-12-22), que e do lote 2 da auditoria de 2026-12-22. Ate 2026-12-22 esta linha dizia `_pendente_` (GAP-PONTO-010; era GAP-PONTO-003 ate 2026-12-22, renomeado porque o `AUDIT-SENIOR-2026-05-25.md` ja usava o 003 para outro gap).
 
 **Como** auditor de banco de horas,
 **preciso** que movimento gravado nao possa ser alterado por nenhum caminho do ORM,
@@ -221,12 +235,13 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - Caminho: guard no evento `saving` rejeitando `exists === true`, OU trigger MySQL como em `ponto_marcacoes` (defesa em profundidade, que e o que a irma tem)
 - Fix medido como seguro: producao so usa `BancoHorasMovimento::create(...)`; varredura contada = ZERO `save()` em movimento existente
 - **Janela barata:** medido em prod 2026-08-03 — `ponto_banco_horas_movimentos` = 0 e `ponto_banco_horas_saldo` = 0. Impacto em dados e 0→0, o que satisfaz a REGRA MESTRE trivialmente. Depois do modulo entrar em uso, exige auditoria de saldo.
-- DoD: `UC-BHSHOW-01` verde na lane `ponto-pest`
-- **Status:** todo (Tier 0 `[V0]` — exige aprovacao [W] antes de codar)
+**DoD:** `UC-BHSHOW-01` verde na lane `ponto-pest` (camada ORM, cumprida) **e** trigger MySQL `BEFORE UPDATE`/`BEFORE DELETE` em `ponto_banco_horas_movimentos` com teste que prove o SIGNAL (camada do banco, pendente).
+
+- **Status:** doing (ORM fechado; trigger pendente — Tier 0 `[V0]`)
 
 ### US-PONTO-012 · Corrigir os atributos fantasma do modulo (4 instancias)
 
-**Implementado em:** `Modules/Ponto/Http/Controllers/EspelhoController.php` · `Modules/Ponto/Http/Controllers/EscalaController.php` · `Modules/Ponto/Http/Controllers/ImportacaoController.php` · `Modules/Ponto/Tests/Feature/EspelhoContratoTest.php` · `Modules/Ponto/Tests/Feature/EscalaFormContratoTest.php` · `Modules/Ponto/Tests/Feature/ImportacaoIndexContratoTest.php` · `Modules/Ponto/Tests/Feature/BancoHorasImportacaoContratoTest.php` · `Modules/Ponto/Tests/Feature/ImportacaoShowContratoTest.php` · `Modules/Ponto/Http/Controllers/ConfiguracaoController.php` · `resources/js/Pages/Ponto/Configuracoes/Index.tsx` · `Modules/Ponto/Tests/Feature/ConfiguracaoContratoTest.php` · verificado@153a65b (2026-09-05) — GAP-PONTO-004: padrao nomeado pelo SDD §9 (D-1/D-8); a varredura de 2026-08-03 fechou a pendencia do §10 Onda 1 e achou 2 instancias novas.
+**Implementado em:** `Modules/Ponto/Http/Controllers/EspelhoController.php` · `Modules/Ponto/Http/Controllers/EscalaController.php` · `Modules/Ponto/Http/Controllers/ImportacaoController.php` · `Modules/Ponto/Tests/Feature/EspelhoContratoTest.php` · `Modules/Ponto/Tests/Feature/EscalaFormContratoTest.php` · `Modules/Ponto/Tests/Feature/ImportacaoIndexContratoTest.php` · `Modules/Ponto/Tests/Feature/BancoHorasImportacaoContratoTest.php` · `Modules/Ponto/Tests/Feature/ImportacaoShowContratoTest.php` · `Modules/Ponto/Http/Controllers/ConfiguracaoController.php` · `resources/js/Pages/Ponto/Configuracoes/Index.tsx` · `Modules/Ponto/Tests/Feature/ConfiguracaoContratoTest.php` · verificado@153a65b (2026-09-05) — GAP-PONTO-011 (era GAP-PONTO-004 ate 2026-12-22; renomeado pela colisao com o `AUDIT-SENIOR-2026-05-25.md`): padrao nomeado pelo SDD §9 (D-1/D-8); a varredura de 2026-08-03 fechou a pendencia do §10 Onda 1 e achou 2 instancias novas.
 
 **Testado em:** `Modules/Ponto/Tests/Feature/ImportacaoShowContratoTest.php`
 
@@ -254,7 +269,7 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 
 ### US-PONTO-013 · Consertar as duas telas que nao persistem
 
-**Implementado em:** _pendente_ — GAP-PONTO-005: dois caminhos de escrita quebrados, causas independentes, ambos provados pela lane em 2026-08-03.
+**Implementado em:** `Modules/Ponto/Http/Controllers/IntercorrenciaController.php` · `Modules/Ponto/Http/Controllers/EscalaController.php` · `Modules/Ponto/Http/Requests/StoreEscalaRequest.php` · `Modules/Ponto/Tests/Feature/IntercorrenciaContratoTest.php` · `Modules/Ponto/Tests/Feature/EscalaFormContratoTest.php` · verificado@3fd59618c0 (2026-12-22) — `IntercorrenciaController@store` injeta o `business_id` da sessao e `EscalaController@update` recebe o `StoreEscalaRequest`; `UC-INTCRE-01` e `UC-ESCF-02` constam ✅ verde na lane nos `casos.md`. GAP-PONTO-012 (era GAP-PONTO-005 ate 2026-12-22, renomeado pela colisao com o `AUDIT-SENIOR-2026-05-25.md`): dois caminhos de escrita quebrados, causas independentes, ambos provados pela lane em 2026-08-03. Ate 2026-12-22 esta linha dizia `_pendente_`.
 
 **Como** operador de RH,
 **preciso** que registrar intercorrencia e salvar escala gravem de fato,
@@ -264,15 +279,18 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - **Escala nao salva** (prova `UC-ESCF-02`): `EscalaController@update` recebe `Illuminate\Http\Request` e chama `$request->validated()` — metodo que so existe em `FormRequest` (medido: 0 em `Http/Request.php`, 0 macros no projeto). O `store()` funciona, entao so a edicao quebra. O padrao certo esta no mesmo modulo: `IntercorrenciaController` usa `IntercorrenciaRequest`
 - **Alerta de documentacao:** o SDD §5.3 F4 descreve o fluxo de intercorrencia como se funcionasse e US-PONTO-003 estava marcada implementada. Nenhum teste exercitava o `store()` por HTTP. Vale conferir os outros "Implementado em:" do modulo
 - Prioridade baixa porque o modulo NAO tem uso em prod (medido 2026-08-03: 0 marcacoes, 0 intercorrencias, 0 escalas). **Sobe para p0 no dia em que alguem for bater ponto**
-- DoD: `UC-INTCRE-01` e `UC-ESCF-02` verdes na lane `ponto-pest`
-- **Status:** todo
+**DoD:** `UC-INTCRE-01` e `UC-ESCF-02` verdes na lane `ponto-pest`.
 
-### US-PONTO-014 · Lane required de Ponto vira arvore-menos-quarentena (vermelha no main ha 5 runs; 27 de 38 testes fora da allowlist)
+- **Status:** done
+
+### US-PONTO-014 · Lane required de Ponto vira arvore-menos-quarentena
 
 > owner: — · priority: p0 · estimate: 5h · status: todo · type: story
 > blocked_by: —
 
 **Implementado em:** _pendente_ — o workflow `.github/workflows/ponto-pest.yml` segue com allowlist inline; `.github/ponto-pest-quarantine.list` nao existe.
+
+> **Re-medido em 2026-12-22 — a premissa desta US caducou.** O titulo dizia "vermelha no main ha 5 runs; 27 de 38 testes fora da allowlist". Hoje a arvore tem **78** testes, **76** estao na allowlist e so **2** ficam fora (`Unit/ApuracaoServiceTest.php` e `Unit/MarcacaoServiceTest.php`, por `node scripts/governance/test-lane-coverage.mjs`), e os 6 ultimos runs da lane no `main` sao `success` (2026-12-15 a 12-22). O que segue verdade: a lane e allowlist, nao arvore-menos-quarentena, e arquivo novo nao entra rodando sozinho. Antes de executar, re-medir e decidir se a troca de mecanismo ainda vale o custo. O contexto abaixo e o de 2026-08-07 e fica como registro.
 
 - Contexto: a lane `PHP / Pest (Ponto · MySQL)` e **required** (`governance/required-checks-baseline.json`, promovida 2026-08-05 pela ADR 0369, Tier 0 por Portaria MTP 671/2021) e os **5 ultimos runs no `main` estao em `failure`**. O step que falha e `Run Pest (Ponto · MySQL) — ALLOWLIST VERDE (catraca)` — falha de teste, nao de infra (ADR 0369 classificou 5, 0 infra).
 - **A prioridade e do GATE, nao do modulo.** O modulo nao tem uso em prod (medido 2026-08-03: 0 marcacoes / 0 intercorrencias / 0 escalas — ver US-PONTO-013), mas a lane e required e fica vermelha pra qualquer PR que toque os paths de Ponto; e gate permanentemente vermelho nao detecta regressao nova.
@@ -294,43 +312,7 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 
 **Refs:** ADR 0369 · PR #5387 (modelo) · §5 proibicoes 2026-08-04 (isencao que esvazia o gate) · LC-13.
 
-## Tabelas canon
-
-| Tabela | Append-only? | business_id scope | Imutabilidade |
-|---|---|---|---|
-| `ponto_marcacoes` | sim | sim | trigger MySQL + Eloquent override |
-| `ponto_banco_horas_movimentos` | sim | sim | Eloquent override (lacuna trigger DB — backlog) |
-| `ponto_intercorrencias` | nao (workflow PENDENTE→APROVADA) | sim | SoftDeletes |
-| `ponto_banco_horas_saldo` | nao (saldo atualiza) | sim | atualizado via observer/transaction |
-| `ponto_apuracao_dia` | regravavel (recalculavel) | sim | unique(business_id, colab, dia) |
-| `ponto_colaborador_config` | nao | sim | bridge employees + escala atual |
-| `ponto_escalas` / `ponto_escalas_turnos` | nao | sim | historico via versao |
-| `ponto_reps` | nao | sim | unique serial+business |
-| `ponto_importacoes` | nao | sim | uploaded_at + checksum |
-
-## Skills relacionadas
-
-`preflight-modulo` (Tier A) · `multi-tenant-patterns` (Tier A) · `commit-discipline` (Tier A) · `criar-modulo` (Tier B) · `module-completeness-audit` (Tier B)
-
-## ADRs relacionados
-
-- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) — Multi-tenant isolation Tier 0 IRREVOGAVEL
-- [ADR 0101](../../decisions/0101-tests-business-id-1-nunca-cliente.md) — Tests biz=1 (Wagner interno) nunca biz=4 (cliente real)
-- [ADR 0061](../../decisions/0061-conhecimento-canonico-git-mcp-zero-automem.md) — Zero auto-mem privada
-- [ADR 0121](../../decisions/0121-oimpresso-modular-especializado-por-vertical.md) — Modular especializado por vertical
-
-## Referencias legais
-
-- **CLT** Art. 58 §1o (tolerancia 10min), Art. 59 (HE + banco horas §5o validade 6m), Art. 66 (interjornada 11h), Art. 71 §1o (intrajornada 1h se >6h), Art. 74 §2o (registro obrigatorio >20 empregados)
-- **Portaria MTP 671/2021** Anexo I (integridade hash, comprovante QR Code, fiscalizacao online) + **Anexo VI (AEJ — Arquivo Eletronico de Jornada)** — substitui AFDT + ACJEF pos-2021
-- **Portaria MTE 1.510/2009** (AFD legacy — REP-A homologado INMETRO — ainda valido transitivamente)
-- **⚠️ AFDT está deprecated regulatoriamente** (Portaria 671/2021 substituiu por AEJ). US-PONTO-006 atualizada 2026-05-25 — AFDT removido, AFD legacy mantido pra REP-A, AEJ canon vira US-PONTO-009 nova.
-- **LGPD** Art. 7o II (cumprimento obrigacao legal — base legal pra tratamento de dado de jornada)
-- **CF/88** Art. 7o XVI (adicional 50% HE)
-
----
-
-### US-PONTO-015 · Fechamento de competência — as restrições existem, a tela e o domínio não
+### US-PONTO-015 · Fechamento de competência (ADR 0413)
 
 > owner: — · priority: p2 · estimate: — · status: done · type: story
 > blocked_by: — (desbloqueada pela ADR 0413, 2026-09-24; o bloqueio original era "decisão [W] sobre o comportamento")
@@ -356,16 +338,16 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 **DoD:** `UC-PTF-01..07` verdes na lane `ponto-pest` (casos em `resources/js/Pages/Ponto/Fechamento/Index.casos.md`, derivados da ADR 0413).
 
 **Acceptance:**
-- [ ] [W] responder "O que falta" acima — sem isso a US não sai de `todo`
-- [ ] tela nascer pelo fluxo MWART (`criar-tela.mjs`), com `related_prototype` apontando pra `ponto-fechamento.jsx`
-- [ ] D1, D2 e D4 entrarem como **Non-Goals do charter** (viram Pest GUARD) — não como prosa solta
-- [ ] append-only preservado: fechar competência **não** altera marcação (a mesma lei que D3 já respeita — Portaria MTP 671/2021)
+- [x] [W] responder "O que falta" acima — respondido na ADR 0413 (2026-09-24)
+- [x] tela nascer pelo fluxo MWART (`criar-tela.mjs`), com `related_prototype` apontando pra `ponto-fechamento.jsx` (`Fechamento/Index.charter.md:5`)
+- [x] D1, D2 e D4 entrarem como **Non-Goals do charter** (viram Pest GUARD) — `Fechamento/Index.charter.md` Non-Goals, GUARD `UC-PTF-06`
+- [x] append-only preservado: fechar competência **não** altera marcação (a mesma lei que D3 já respeita — Portaria MTP 671/2021) — `CompetenciaAppendOnlyTest`
 
 ### US-PONTO-016 · Painel de Conformidade CLT da competência (somente leitura)
 
-> owner: — · priority: p2 · estimate: — · type: story
+> owner: — · priority: p2 · estimate: — · status: doing · type: story
 
-**Implementado em:** _parcial_ · `Modules/Ponto/Services/ConformidadeService.php` · `Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php` · verificado@45a6873 (2026-09-25) — falta a tela (`/ponto/conformidade`, controller, rota, Page e trio), que vem no PR 2 da thread 05
+**Implementado em:** _parcial_ · `Modules/Ponto/Services/ConformidadeService.php` · `Modules/Ponto/Http/Controllers/ConformidadeController.php` · `resources/js/Pages/Ponto/Conformidade.tsx` · `Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php` · verificado@3fd59618c0 (2026-12-22) — tela no ar em `/ponto/conformidade` (`routes.php:122`, trio charter + casos ao lado do `.tsx`, `RUNBOOK-conformidade.md`). Falta so a base legal do "colaborador sem PIS" ([W]). Ate 2026-12-22 esta linha dizia "falta a tela", o que era verdade em 2026-09-25
 **Testado em:** `Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php`
 
 **Como** RH (Wagner no risco, Eliana na correção),
@@ -380,12 +362,12 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - [x] Limites vêm de `config('pontowr2.clt.*')`, os mesmos que a apuração usa
 - [x] NSR sai como **não medido** (a apuração não expõe a sequência por colaborador; a thread proíbe query nova para suprir)
 - [x] `business_id` explícito em toda query + teste cross-tenant 98 × 99
-- [ ] Tela `/ponto/conformidade` (PR 2): KPI por verificação + tabela caso a caso + atalho para o Espelho
+- [x] Tela `/ponto/conformidade` (PR 2): KPI por verificação + tabela caso a caso + atalho para o Espelho (`Conformidade.tsx`, UC-CONF)
 - [ ] Colaborador sem PIS: [W] confirmar a base legal a citar (o protótipo diz só "bloqueia AFD e eSocial S-2230"; sem artigo, hoje entra como conferência)
 
 ### US-PONTO-017 · Presença do dia lida por outro módulo (somente leitura)
 
-> owner: — · priority: p1 · estimate: — · type: story
+> owner: — · priority: p1 · estimate: — · status: done · type: story
 
 **Implementado em:** `Modules/Ponto/Services/PresencaDoDiaService.php` · `Modules/Ponto/Tests/Feature/PresencaDoDiaContratoTest.php`
 **Testado em:** `Modules/Ponto/Tests/Feature/PresencaDoDiaContratoTest.php`
@@ -404,9 +386,9 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 
 ### US-PONTO-018 · Férias CLT: período aquisitivo, concessivo, dias de direito e alerta de férias vencidas
 
-> owner: — · priority: p0 · estimate: 10h · type: story
+> owner: — · priority: p0 · estimate: 10h · status: done · type: story
 
-**Implementado em:** _parcial_ · `Modules/Ponto/Services/FeriasService.php` · `Modules/Essentials/Database/Migrations/2026_10_26_000001_add_ferias_clt_to_essentials_leave_types.php` · `Modules/Ponto/Tests/Feature/FeriasCltContratoTest.php` · `Modules/Ponto/Services/ConformidadeService.php` · `Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php` — PR 1/3 domínio e PR 3/3 alerta na Conformidade (UC-CONF-10). A marcação do tipo de licença na tela de Tipos do HRM é o PR 2
+**Implementado em:** `Modules/Ponto/Services/FeriasService.php` · `Modules/Essentials/Database/Migrations/2026_10_26_000001_add_ferias_clt_to_essentials_leave_types.php` · `Modules/Ponto/Tests/Feature/FeriasCltContratoTest.php` · `Modules/Ponto/Services/ConformidadeService.php` · `Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php` · `resources/js/Pages/Essentials/Tipos.tsx` · `Modules/Essentials/Tests/Feature/HrmTiposIndexTest.php` · verificado@3fd59618c0 (2026-12-22) — PR 1/3 domínio, PR 2/3 a marcação "conta como férias" na tela de Tipos do HRM (UC-TIPOS-09/10) e PR 3/3 o alerta na Conformidade (UC-CONF-10). Até 2026-12-22 esta linha dizia que o PR 2 faltava
 **Testado em:** `Modules/Ponto/Tests/Feature/FeriasCltContratoTest.php`
 
 **Como** RH (Eliana na correção, Wagner no risco),
@@ -420,13 +402,13 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - [x] Situação por período: em aquisição, a gozar (com dias para vencer), vencido, quitado
 - [x] Alerta por empregador: vencidos e os que vencem dentro da antecedência
 - [x] `business_id` explícito em toda consulta; teste cross-tenant 98 × 99
-- [ ] Marcar o tipo de licença como férias na tela de Tipos do HRM (PR 2)
+- [x] Marcar o tipo de licença como férias na tela de Tipos do HRM (PR 2 — `Tipos.tsx`, UC-TIPOS-09/10)
 - [x] Alerta visível na tela de Conformidade: 7ª verificação "Férias vencidas" (UC-CONF-10)
 - Fora, por ser valor: 1/3 constitucional e abono pecuniário em dinheiro — vão com a folha. Fora por falta de dado: perda do direito do art. 133 (afastamento)
 
 ### US-PONTO-019 · Exportação do ponto para folha e contabilidade: Horas Extras, Banco de Horas e Atrasos/Faltas por competência
 
-> owner: — · priority: p1 · estimate: 6h · type: story
+> owner: — · priority: p1 · estimate: 6h · status: done · type: story
 
 **Implementado em:** `Modules/Ponto/Services/ExportacaoFolhaService.php` · `Modules/Ponto/Http/Controllers/RelatorioController.php` · `Modules/Ponto/Tests/Feature/RelatorioFolhaContratoTest.php`
 **Testado em:** `Modules/Ponto/Tests/Feature/RelatorioFolhaContratoTest.php`
@@ -444,7 +426,7 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 
 ### US-PONTO-020 · Ciência do espelho mensal pelo colaborador
 
-> owner: — · priority: p1 · estimate: 6h · type: story
+> owner: — · priority: p1 · estimate: 6h · status: done · type: story
 
 **Implementado em:** `Modules/Ponto/Services/EspelhoCienciaService.php` · `Modules/Ponto/Entities/EspelhoCiencia.php` · `Modules/Ponto/Database/Migrations/2026_10_26_000001_create_ponto_espelho_ciencias_table.php` · `Modules/Ponto/Http/Controllers/Api/MobileMarcacaoController.php` · `Modules/Ponto/Http/Controllers/EspelhoController.php` · `Modules/Ponto/Tests/Feature/EspelhoCienciaContratoTest.php` · `resources/js/Pages/Ponto/Mobile/_components/CienciaEspelho.tsx` — domínio, API do app, aviso "Dou ciência" no "Meu espelho" (UC-REPP-23) e ciência visível ao RH no Espelho (UC-ESPSH-06)
 **Testado em:** `Modules/Ponto/Tests/Feature/EspelhoCienciaContratoTest.php`
@@ -465,7 +447,7 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 
 ### US-PONTO-021 · Turnos da escala editáveis na própria tela
 
-> owner: — · priority: p1 · estimate: 4h · type: story
+> owner: — · priority: p1 · estimate: 4h · status: done · type: story
 
 **Implementado em:** `Modules/Ponto/Http/Controllers/EscalaController.php` · `resources/js/Pages/Ponto/Escalas/_components/TurnosEditor.tsx` · `Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php` — troca o conjunto de turnos da escala; editor na edição (UC-ESCF-04..06)
 **Testado em:** `Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php`
@@ -483,7 +465,7 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 
 ### US-PONTO-022 · Parâmetros CLT e de banco de horas ajustáveis por empresa
 
-> owner: — · priority: p1 · estimate: 6h · type: story
+> owner: — · priority: p1 · estimate: 6h · status: done · type: story
 
 **Implementado em:** `Modules/Ponto/Services/ParametrosDaEmpresa.php` · `Modules/Ponto/Entities/Configuracao.php` · `Modules/Ponto/Database/Migrations/2026_12_15_000001_create_ponto_configuracoes_table.php` · `Modules/Ponto/Http/Controllers/ConfiguracaoController.php` · `resources/js/Pages/Ponto/Configuracoes/_components/EditarParametros.tsx` — valor da empresa, senão o padrão do sistema; apuração, conformidade, banco de horas e painel leem por empresa; diálogo Editar nos blocos CLT e Banco de Horas (UC-CFGIDX-04..07)
 **Testado em:** `Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php`
@@ -499,3 +481,37 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - [x] O ajuste vale só para a empresa que gravou; gravar o padrão apaga o ajuste (UC-CFGIDX-05, Tier 0)
 - [x] Valor fora da faixa legal não grava nada (UC-CFGIDX-06)
 - [x] Sem `ponto.configuracoes.manage`, salvar dá 403 e nada grava (UC-CFGIDX-07)
+
+## Tabelas canon
+
+| Tabela | Append-only? | business_id scope | Imutabilidade |
+|---|---|---|---|
+| `ponto_marcacoes` | sim | sim | trigger MySQL + Eloquent override |
+| `ponto_banco_horas_movimentos` | sim | sim | Eloquent `updating` recusa `save()` (US-PONTO-011; trigger DB pendente) |
+| `ponto_intercorrencias` | nao (workflow PENDENTE→APROVADA) | sim | SoftDeletes |
+| `ponto_banco_horas_saldo` | nao (saldo atualiza) | sim | atualizado via observer/transaction |
+| `ponto_apuracao_dia` | regravavel (recalculavel) | sim | unique(business_id, colab, dia) |
+| `ponto_colaborador_config` | nao | sim | bridge employees + escala atual |
+| `ponto_escalas` / `ponto_escalas_turnos` | nao | sim | historico via versao |
+| `ponto_reps` | nao | sim | unique serial+business |
+| `ponto_importacoes` | nao | sim | uploaded_at + checksum |
+
+## Skills relacionadas
+
+`preflight-modulo` (Tier A) · `multi-tenant-patterns` (Tier A) · `commit-discipline` (Tier A) · `criar-modulo` (Tier B) · `module-completeness-audit` (Tier B)
+
+## ADRs relacionados
+
+- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) — Multi-tenant isolation Tier 0 IRREVOGAVEL
+- [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md) — Teste automatizado roda no tenant fictício 98, nunca biz=4 (supersede a 0101, que fixava biz=1)
+- [ADR 0061](../../decisions/0061-conhecimento-canonico-git-mcp-zero-automem.md) — Zero auto-mem privada
+- [ADR 0121](../../decisions/0121-oimpresso-modular-especializado-por-vertical.md) — Modular especializado por vertical
+
+## Referencias legais
+
+- **CLT** Art. 58 §1o (tolerancia 10min), Art. 59 (HE + banco horas §5o validade 6m), Art. 66 (interjornada 11h), Art. 71 §1o (intrajornada 1h se >6h), Art. 74 §2o (registro obrigatorio >20 empregados)
+- **Portaria MTP 671/2021** Anexo I (integridade hash, comprovante QR Code, fiscalizacao online) + **Anexo VI (AEJ — Arquivo Eletronico de Jornada)** — substitui AFDT + ACJEF pos-2021
+- **Portaria MTE 1.510/2009** (AFD legacy — REP-A homologado INMETRO — ainda valido transitivamente)
+- **⚠️ AFDT está deprecated regulatoriamente** (Portaria 671/2021 substituiu por AEJ). US-PONTO-006 atualizada 2026-05-25 — AFDT removido, AFD legacy mantido pra REP-A, AEJ canon vira US-PONTO-009 nova.
+- **LGPD** Art. 7o II (cumprimento obrigacao legal — base legal pra tratamento de dado de jornada)
+- **CF/88** Art. 7o XVI (adicional 50% HE)
