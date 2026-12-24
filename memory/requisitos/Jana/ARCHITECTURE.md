@@ -55,7 +55,7 @@ O desenho mostra **quem chama quem**. Ele não multiplica um serviço compartilh
 ```mermaid
 flowchart TB
   subgraph B["B · agentes do projeto"]
-    AG["31 agentes PHP"]
+    AG["35 agentes PHP"]
     DATA["5 tools SQL do Brief Diário"]
     DATA --> AG
   end
@@ -147,8 +147,8 @@ A tool e a avaliação chamam o mesmo serviço para não criar um pipeline de te
 
 | Medida | Valor derivado | Fonte dona |
 |---|---:|---|
-| Agentes PHP de produto | **31** | contrato `implements Agent` em `Modules/`, fora de `Tests/` |
-| Módulos com agentes PHP | **9** | árvore `Modules/` |
+| Agentes PHP de produto | **35** | contrato `implements Agent` em `Modules/`, fora de `Tests/` |
+| Módulos com agentes PHP | **10** | árvore `Modules/` |
 | Agentes sem referência de produção | **0** | referências PHP fora de `Tests/` |
 | Tools registradas no MCP | **50** | [`OimpressoMcpServer.php`](../../../Modules/Jana/Mcp/OimpressoMcpServer.php) |
 | Tools SQL do Brief Diário | **5** | `Modules/Jana/Ai/Tools/BriefDiario/` |
@@ -164,10 +164,11 @@ A tool e a avaliação chamam o mesmo serviço para não criar um pipeline de te
 | Módulo | Qtd. | Classes |
 |---|---:|---|
 | Captacao | 1 | [ExtrairEditaisAgent](../../../Modules/Captacao/Ai/Agents/ExtrairEditaisAgent.php) |
+| ComunicacaoVisual | 3 | [AtendenteDoClienteAgent](../../../Modules/ComunicacaoVisual/Ai/AtendenteDoClienteAgent.php) · [LeitorDePedidoAgent](../../../Modules/ComunicacaoVisual/Ai/LeitorDePedidoAgent.php) · [RevisorDeArteAgent](../../../Modules/ComunicacaoVisual/Ai/RevisorDeArteAgent.php) |
 | Crm | 3 | [ClienteProximaAcaoAgent](../../../Modules/Crm/Ai/Agents/ClienteProximaAcaoAgent.php) · [ClienteResumoAgent](../../../Modules/Crm/Ai/Agents/ClienteResumoAgent.php) · [ClienteSegmentoAgent](../../../Modules/Crm/Ai/Agents/ClienteSegmentoAgent.php) |
 | Fisio | 2 | [AssistentePesquisaAgent](../../../Modules/Fisio/Ai/Agents/AssistentePesquisaAgent.php) · [TranscricaoDocumentoAgent](../../../Modules/Fisio/Ai/Agents/TranscricaoDocumentoAgent.php) |
 | Forja | 3 | [AgenteDoTrabalhador](../../../Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/AgenteDoTrabalhador.php) · [AgenteRedatorDaConversa](../../../Modules/Forja/Services/Motor/AgenteRedatorDaConversa.php) · [ProjectDecomposerAgent](../../../Modules/Forja/Ai/Agents/ProjectDecomposerAgent.php) |
-| Jana | 16 | [BriefDiarioAgent](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php) · [BriefingAgent](../../../Modules/Jana/Ai/Agents/BriefingAgent.php) · [ChatCopilotoAgent](../../../Modules/Jana/Ai/Agents/ChatCopilotoAgent.php) · [ClarificadorAgent](../../../Modules/Jana/Ai/Agents/ClarificadorAgent.php) · [DetectarSupersedeAgent](../../../Modules/Jana/Ai/Agents/DetectarSupersedeAgent.php) · [ExtrairFatosAgent](../../../Modules/Jana/Ai/Agents/ExtrairFatosAgent.php) · [HealthNarratorAgent](../../../Modules/Jana/Ai/Agents/HealthNarratorAgent.php) · [KbAnswerAgent](../../../Modules/Jana/Ai/Agents/KbAnswerAgent.php) · [LeitorDeNotaAgent](../../../Modules/Jana/Ai/Agents/LeitorDeNotaAgent.php) · [ProximaPerguntaAgent](../../../Modules/Jana/Ai/Agents/ProximaPerguntaAgent.php) · [PrUiJudgeAgent](../../../Modules/Jana/Ai/Agents/PrUiJudgeAgent.php) · [SaleInsightAgent](../../../Modules/Jana/Ai/Agents/SaleInsightAgent.php) · [SinteseSemanalAgent](../../../Modules/Jana/Ai/Agents/SinteseSemanalAgent.php) · [SugestaoFiscalAgent](../../../Modules/Jana/Ai/Agents/SugestaoFiscalAgent.php) · [SugestoesMetasAgent](../../../Modules/Jana/Ai/Agents/SugestoesMetasAgent.php) · [WeeklyDigestAgent](../../../Modules/Jana/Ai/Agents/WeeklyDigestAgent.php) |
+| Jana | 17 | [BriefDiarioAgent](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php) · [BriefingAgent](../../../Modules/Jana/Ai/Agents/BriefingAgent.php) · [ChatCopilotoAgent](../../../Modules/Jana/Ai/Agents/ChatCopilotoAgent.php) · [ClarificadorAgent](../../../Modules/Jana/Ai/Agents/ClarificadorAgent.php) · [DetectarSupersedeAgent](../../../Modules/Jana/Ai/Agents/DetectarSupersedeAgent.php) · [ExtrairFatosAgent](../../../Modules/Jana/Ai/Agents/ExtrairFatosAgent.php) · [HealthNarratorAgent](../../../Modules/Jana/Ai/Agents/HealthNarratorAgent.php) · [KbAnswerAgent](../../../Modules/Jana/Ai/Agents/KbAnswerAgent.php) · [LeitorDaRuaAgent](../../../Modules/Jana/Ai/Agents/LeitorDaRuaAgent.php) · [LeitorDeNotaAgent](../../../Modules/Jana/Ai/Agents/LeitorDeNotaAgent.php) · [ProximaPerguntaAgent](../../../Modules/Jana/Ai/Agents/ProximaPerguntaAgent.php) · [PrUiJudgeAgent](../../../Modules/Jana/Ai/Agents/PrUiJudgeAgent.php) · [SaleInsightAgent](../../../Modules/Jana/Ai/Agents/SaleInsightAgent.php) · [SinteseSemanalAgent](../../../Modules/Jana/Ai/Agents/SinteseSemanalAgent.php) · [SugestaoFiscalAgent](../../../Modules/Jana/Ai/Agents/SugestaoFiscalAgent.php) · [SugestoesMetasAgent](../../../Modules/Jana/Ai/Agents/SugestoesMetasAgent.php) · [WeeklyDigestAgent](../../../Modules/Jana/Ai/Agents/WeeklyDigestAgent.php) |
 | Juridico | 2 | [LeitorDeProvaAgent](../../../Modules/Juridico/Services/Provas/LeitorDeProvaAgent.php) · [SugestaoMatrizAgent](../../../Modules/Juridico/Services/Quesitos/SugestaoMatrizAgent.php) |
 | OficinaAuto | 2 | [LeitorDaOficinaAgent](../../../Modules/OficinaAuto/Ai/Agents/LeitorDaOficinaAgent.php) · [RedatorDaOficinaAgent](../../../Modules/OficinaAuto/Ai/Agents/RedatorDaOficinaAgent.php) |
 | ServicoSocial | 1 | [RascunhoDaSecaoAgent](../../../Modules/ServicoSocial/Ai/Agents/RascunhoDaSecaoAgent.php) |

@@ -59,7 +59,7 @@ function dnpCredencial(object $t, string $gateway, bool $comConta = true): Payme
     $conta = (int) DB::table('accounts')->insertGetId(['business_id' => $t->biz, 'name' => 'Conta '.uniqid(), 'account_number' => 'DNP', 'created_by' => $t->autor, 'created_at' => now(), 'updated_at' => now()]);
     DB::table('payment_gateway_credentials')->where('id', $cred->id)->update(['conta_bancaria_id' => $comConta ? $conta : null]);
     DB::table('fin_contas_bancarias')->insert(['business_id' => $t->biz, 'account_id' => $conta, 'banco_codigo' => '077', 'agencia' => '0001', 'carteira' => '112',
-        'beneficiario_documento' => '00.000.000/0000-00', 'beneficiario_razao_social' => 'Teste', 'ativo_para_boleto' => true, 'payment_gateway_credential_id' => $cred->id, 'created_at' => now(), 'updated_at' => now()]);
+        'beneficiario_documento' => '0', 'beneficiario_razao_social' => 'Teste', 'ativo_para_boleto' => true, 'payment_gateway_credential_id' => $cred->id, 'created_at' => now(), 'updated_at' => now()]);
 
     return $cred->refresh();
 }
