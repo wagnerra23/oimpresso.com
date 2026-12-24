@@ -5,7 +5,7 @@ irmaos: CnabRetorno.charter.md (lei · draft)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-19"
+last_run: "2026-12-24"
 ---
 
 # Casos de Uso & Aceite — Retorno CNAB

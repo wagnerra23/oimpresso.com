@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 ---
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): sem mudança na tela.** A entrada do [#13248](https://github.com/wagnerra23/oimpresso.com/pull/13248) no `main` deu data de 23/12 ao `Index.tsx`, com o mesmo conteúdo. Os testes de tela (`tests/js/paymentgateway*`, 35 casos) foram repetidos em 23/12 e passaram; os de servidor e de navegador ficam com o CI.

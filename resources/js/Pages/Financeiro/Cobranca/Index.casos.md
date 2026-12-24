@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 ---
 
 > ℹ️ **`last_run` segue 2026-12-22 (G-6): detalhe e "Nova cobrança" passam ao `Sheet` do DS.** No `Index.tsx` muda só o Esc (UC-COB-21). Rota, dado enviado e cálculo não mudam.

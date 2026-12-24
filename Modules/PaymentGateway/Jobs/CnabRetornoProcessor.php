@@ -196,6 +196,7 @@ class CnabRetornoProcessor implements ShouldQueue
     }
 
     /**
+     * @param  array<string, int>  $contadores
      * @param  array<string, string>  $operacoes  Inter por arquivo: nosso número => número da operação
      * @return string|null o que alguém precisa ver (vai para os erros do upload)
      */
