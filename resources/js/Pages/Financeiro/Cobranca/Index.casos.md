@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-24"
 ---
 
+> ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): nasce UC-COB-22.** O aviso de pagamento sem título ganha o motivo "Cobrança estava cancelada". Os demais UCs não mudam.
+
 > ℹ️ **`last_run` segue 2026-12-22 (G-6): detalhe e "Nova cobrança" passam ao `Sheet` do DS.** No `Index.tsx` muda só o Esc (UC-COB-21). Rota, dado enviado e cálculo não mudam.
 
 > ℹ️ **`last_run` 2026-12-21 → 2026-12-22 (G-6): só COR.** As cores fixas da tela, da gaveta e das folhas viram tokens do DS, com par escuro. Zero handler, prop, rota, cálculo ou copy alterado.
@@ -106,7 +108,7 @@ Dado um boleto emitido que tem PDF · Quando Eliana abre o painel da cobrança �
 ## UC-COB-13 — O aviso do banco dá baixa sozinho, com o valor que o banco diz
 Status: 🧪 (`Modules/PaymentGateway/Tests/Feature/AvisoDoBancoDaBaixaTest` — 6 casos, verdes no CT 100 em 2026-12-11)
 Pedido [W] 2026-12-11: *"Sim, comece"* (baixa automática do boleto e do Pix) e *"deve criar os casos de uso e seus testes"*.
-Dado uma cobrança emitida de 100,00 · Quando o banco manda o aviso (webhook assinado) · Então o sistema **pergunta ao banco** a situação da cobrança e, se o banco diz paga, a cobrança vira **paga** com o valor, a data e a forma **que o banco informou** (ex.: 103,50 com juros, não os 100,00 originais) e a baixa segue para o Financeiro e a venda pelo `CobrancaPaga`, uma vez só. O nome do evento não decide: se o banco diz que ainda não pagou, nada muda. Cobrança já paga ou cancelada não é consultada. Banco fora do ar: nada muda e o aviso fica pendente para nova tentativa. O mesmo aviso reenviado pelo banco não consulta de novo; aviso com assinatura inválida não consulta. **[T0]** a conferência de uma empresa nunca toca a cobrança de outra.
+Dado uma cobrança emitida de 100,00 · Quando o banco manda o aviso (webhook assinado) · Então o sistema **pergunta ao banco** a situação da cobrança e, se o banco diz paga, a cobrança vira **paga** com o valor, a data e a forma **que o banco informou** (ex.: 103,50 com juros, não os 100,00 originais) e a baixa segue para o Financeiro e a venda pelo `CobrancaPaga`, uma vez só. O nome do evento não decide: se o banco diz que ainda não pagou, nada muda. Cobrança já paga não é consultada; a cancelada é, por causa do UC-COB-22. Banco fora do ar: nada muda e o aviso fica pendente para nova tentativa. O mesmo aviso reenviado pelo banco não consulta de novo; aviso com assinatura inválida não consulta. **[T0]** a conferência de uma empresa nunca toca a cobrança de outra.
 
 ## UC-COB-14 — Boleto do título da venda pago: a venda fica paga e o dinheiro entra uma vez
 Status: 🧪 (`Modules/Financeiro/Tests/Feature/BoletoDoTituloPagaAVendaContratoTest` — 5 casos)
@@ -161,7 +163,7 @@ Pedido [W] 2026-12-16: *"Pode simular testes reais? Criar casos e os testes mais
 - **UC-COBJ-03** · O aviso chega antes de o banco confirmar (ou é forjado): a consulta diz "em aberto", nada é baixado e o aviso fica marcado `banco_diz_emitida`.
 - **UC-COBJ-04** · Banco fora do ar (503) na conferência: a cobrança e o título não mudam e o aviso fica pendente; quando o banco volta, a nova tentativa da fila dá a baixa.
 - **UC-COBJ-05** · Gerar o boleto duas vezes (duplo clique): volta o mesmo boleto e o banco recebe **uma** emissão.
-- **UC-COBJ-06** · Cancelar o boleto em aberto pede a baixa ao banco (C6 `PUT …/cancel`, Cora `DELETE`, Sicredi `PATCH …/baixa`), a cobrança fica cancelada e o título segue em aberto; um aviso depois disso não baixa nada.
+- **UC-COBJ-06** · Cancelar o boleto em aberto pede a baixa ao banco (C6 `PUT …/cancel`, Cora `DELETE`, Sicredi `PATCH …/baixa`), a cobrança fica cancelada e o título segue em aberto; se o cliente pagar mesmo assim, o aviso não baixa o título e vira pendência (UC-COB-22).
 **Não prova:** o certificado mTLS de produção nem a resposta real de cada banco — isso só a primeira chamada com a credencial cadastrada confirma.
 
 ## UC-COB-20 · Depois das 21h, a cobrança nova vence 7 dias depois de hoje `[V0]` `[must]`
@@ -176,6 +178,13 @@ Pedido [W] 2026-12-16: *"Pode simular testes reais? Criar casos e os testes mais
 - **Teste:** `tests/js/cobranca-gavetas.test.tsx` — `UC-COB-21` (Vitest do `Frontend / Vite build`).
 - **Regressão que defende:** avaliação de gavetas em produção 2026-12-22.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-COB-22 · Cobrança cancelada que recebe pagamento vira pendência `[V0]` `[T0]` `[must]`
+Decisão [W] 2026-12-23: *"Sim, as cinco"* (boleto cancelado que recebe pagamento vira pendência para o financeiro).
+- **Persona:** quem confere cobranças no Financeiro.
+- **Aceite:** Dado uma cobrança de 150,00 cancelada aqui · Quando o cliente paga mesmo assim e o banco avisa (aviso, consulta, Pix ou arquivo de retorno) · Então o título segue com 150,00 em aberto, a venda não fica paga, e aparece **uma** pendência de 150,00 "Cobrança estava cancelada" no aviso do UC-COB-08, com as mesmas saídas (UC-COB-09 e UC-COB-10). O aviso repetido não duplica. Se o banco confirma que ela só foi cancelada, nada muda. Se a pendência não puder ser gravada, a cobrança volta a cancelada. Cobrança **não** cancelada continua baixando sozinha. **[T0]** a pendência nasce só na empresa da cobrança e nunca aponta título de outra.
+- **Teste:** `Modules/Financeiro/Tests/Feature/CobrancaCanceladaPagaContratoTest.php` (lane Financeiro · MySQL) · `Modules/PaymentGateway/Tests/Feature/AvisoDoBancoDaBaixaTest.php` (lane PaymentGateway · MySQL) · `Modules/PaymentGateway/Tests/Feature/CnabRetornoProcessorTest.php` (sqlite).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.

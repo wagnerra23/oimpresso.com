@@ -105,9 +105,10 @@ module: PaymentGateway
 - [ProcessarWebhookPixInterJob.php](../../../Modules/PaymentGateway/Jobs/ProcessarWebhookPixInterJob.php)
 - [RetryOrphanWebhookJob.php](../../../Modules/PaymentGateway/Jobs/RetryOrphanWebhookJob.php)
 
-## Events / Listeners — 8
+## Events / Listeners — 9
 
 - [CobrancaCancelada.php](../../../Modules/PaymentGateway/Events/CobrancaCancelada.php)
+- [CobrancaCanceladaPaga.php](../../../Modules/PaymentGateway/Events/CobrancaCanceladaPaga.php)
 - [CobrancaEmitida.php](../../../Modules/PaymentGateway/Events/CobrancaEmitida.php)
 - [CobrancaErro.php](../../../Modules/PaymentGateway/Events/CobrancaErro.php)
 - [CobrancaPaga.php](../../../Modules/PaymentGateway/Events/CobrancaPaga.php)

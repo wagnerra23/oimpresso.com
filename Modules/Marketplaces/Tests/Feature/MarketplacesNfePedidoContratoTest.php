@@ -96,7 +96,8 @@ it('US-MKT-009 · flag ligada: a nota só pode sair com destinatário completo e
     $nfe = Mockery::mock(\Modules\NfeBrasil\Services\NfeService::class);
     $nfe->shouldReceive('emitirParaTransaction')->once()->withArgs(function (...$args) use ($tx) {
         return (int) $args[0]->id === $tx && $args[1] === '55' && $args[2] === false
-            && $args[3]['tax_number'] === '12345678909' && ($args[4] ?? null) === '6102';
+            && $args[3]['tax_number'] === '12345678909'
+            && $args[3]['intermediador'] === ['cnpj' => '03007331000141', 'id' => 'nfe-1'] && ($args[4] ?? null) === '6102';
     })->andReturn((new \Modules\NfeBrasil\Models\NfeEmissao())->forceFill(['status' => 'autorizada']));
     app()->instance(\Modules\NfeBrasil\Services\NfeService::class, $nfe);
     app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
