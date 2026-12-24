@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 562 arquivos em 21 papéis.
+**Total mapeado:** 564 arquivos em 21 papéis.
 
 ## Controllers — 28
 
@@ -164,7 +164,7 @@ module: Financeiro
 - [CriarTituloDeVendaJob.php](../../../Modules/Financeiro/Jobs/CriarTituloDeVendaJob.php)
 - [ReguaCobrancaJob.php](../../../Modules/Financeiro/Jobs/ReguaCobrancaJob.php)
 
-## Events / Listeners — 12
+## Events / Listeners — 13
 
 - [CashRegisterClosed.php](../../../Modules/Financeiro/Events/CashRegisterClosed.php)
 - [TituloCriado.php](../../../Modules/Financeiro/Events/TituloCriado.php)
@@ -173,6 +173,7 @@ module: Financeiro
 - [CancelarTituloDaFaturaRecorrente.php](../../../Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php)
 - [EnviarCobrancaEmitidaAoCliente.php](../../../Modules/Financeiro/Listeners/EnviarCobrancaEmitidaAoCliente.php)
 - [OnCashRegisterClosedCreateFinanceiroTitulo.php](../../../Modules/Financeiro/Listeners/OnCashRegisterClosedCreateFinanceiroTitulo.php)
+- [OnCobrancaCanceladaPagaRegistraPendencia.php](../../../Modules/Financeiro/Listeners/OnCobrancaCanceladaPagaRegistraPendencia.php)
 - [OnCobrancaPagaCreateFinanceiroTitulo.php](../../../Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php)
 - [OnTituloCriadoLog.php](../../../Modules/Financeiro/Listeners/OnTituloCriadoLog.php)
 - [ProcessAsaasPixWebhookListener.php](../../../Modules/Financeiro/Listeners/ProcessAsaasPixWebhookListener.php)
@@ -416,9 +417,9 @@ module: Financeiro
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Index.casos.md)
 - [Novo.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Novo.casos.md)
 
-## Testes (Pest) — 156
+## Testes (Pest) — 157
 
-- 149 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
+- 150 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
 - 2 em [Modules/Financeiro/Tests/Feature/Advisor/](../../../Modules/Financeiro/Tests/Feature/Advisor)
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
