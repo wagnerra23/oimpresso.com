@@ -89,7 +89,7 @@ final class AssistenteDaOs
     /** A IA só entende a pergunta; quem acha as OS é a consulta de sempre. @return array{situacao:string,dias:?int,termo:?string,ordens:list<array{os:int,placa:?string,servico:?string,desde:?string}>} */
     public function perguntar(int $businessId, string $pergunta): array
     {
-        $r = $this->ia->pedir($businessId, 'oficina.pergunta', fn () => (new LeitorDaOficinaAgent('pergunta'))->prompt("DADOS\n".$this->sigilo->redact($pergunta)."\nFIM DOS DADOS"));
+        $r = $this->ia->pedir($businessId, 'oficina.pergunta', fn () => (new LeitorDaOficinaAgent('pergunta', $businessId))->prompt("DADOS\n".$this->sigilo->redact($pergunta)."\nFIM DOS DADOS"));
         if (! ($r['entendi'] ?? false) || ! in_array($r['situacao'] ?? null, LeitorDaOficinaAgent::SITUACOES, true)) {
             throw new RegraDaOficina('Só sei responder sobre as ordens de serviço. Exemplo: quais carros estão prontos há mais de 3 dias?');
         }
@@ -123,7 +123,7 @@ final class AssistenteDaOs
     /** @return array{texto:string,conferir:list<string>} */
     private function redigir(int $businessId, string $tarefa, string $dados): array
     {
-        $texto = trim((string) $this->ia->pedir($businessId, 'oficina.'.$tarefa, fn () => (new RedatorDaOficinaAgent($tarefa))->prompt("DADOS\n{$dados}\nFIM DOS DADOS")));
+        $texto = trim((string) $this->ia->pedir($businessId, 'oficina.'.$tarefa, fn () => (new RedatorDaOficinaAgent($tarefa, $businessId))->prompt("DADOS\n{$dados}\nFIM DOS DADOS")));
         if ($texto === '') {
             throw new RegraDaOficina('A IA não devolveu um texto. Tente de novo.');
         }
@@ -138,7 +138,7 @@ final class AssistenteDaOs
     {
         $dados = $this->semDadosPessoais($os, $dados);
 
-        return $this->ia->pedir((int) $os->business_id, 'oficina.'.$tarefa, fn () => (new LeitorDaOficinaAgent($tarefa))->prompt("DADOS\n{$dados}\nFIM DOS DADOS", $anexos));
+        return $this->ia->pedir((int) $os->business_id, 'oficina.'.$tarefa, fn () => (new LeitorDaOficinaAgent($tarefa, (int) $os->business_id))->prompt("DADOS\n{$dados}\nFIM DOS DADOS", $anexos));
     }
 
     private function semDadosPessoais(ServiceOrder $os, string $texto): string

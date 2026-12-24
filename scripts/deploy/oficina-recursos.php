@@ -51,6 +51,7 @@ $app->instance(App\Http\Middleware\VerifyCsrfToken::class, new class { public fu
 Illuminate\Support\Facades\Gate::before(fn ($quem) => $quem instanceof User && $quem->id === $dono->id ? true : null); // só neste processo: aqui se testa a função, não a permissão
 $http = $app->make(Illuminate\Contracts\Http\Kernel::class);
 $passos = [];
+$limiteDeIa = null;
 $pedir = function (string $metodo, string $uri, array $corpo = [], bool $publico = false) use ($app, $http, $dono): array {
     $app['auth']->forgetGuards();
     $publico ?: Auth::guard('web')->setUser($dono);
@@ -152,6 +153,25 @@ try {
     foreach (['pecas' => 'encomendas', 'entrega' => 'carros-parados', 'garantia' => 'retornos', 'equipe' => 'lotacao', 'orcamento' => 'indicadores', 'frota' => 'planos-vencidos', 'unidades' => 'unidades', 'todas' => 'gestao'] as $f => $rota) {
         $espera($f, "abre a lista {$rota}", 200, $pedir('GET', "/oficina-auto/{$rota}"));
     }
+    foreach (['dia', 'mensagens', 'fora-do-normal', 'previsoes', 'repetidos', 'horarios'] as $rota) {
+        $espera('automacao', "abre {$rota}", 200, $pedir('GET', "/oficina-auto/automacao/{$rota}"));
+    }
+    $espera('automacao', 'monta o plano do ano', 200, $pedir('GET', "/oficina-auto/veiculos/{$v2}/plano-do-ano"));
+    $u = $espera('automacao', 'gera o link de pedir horário', 200, $pedir('GET', '/oficina-auto/automacao/pedidos'));
+    $dia = now()->addWeekday()->toDateString();
+    $espera('automacao', 'o cliente pede horário sem login', 200, $pedir('POST', (string) parse_url($u['link'] ?? '/x', PHP_URL_PATH), ['nome' => 'Cliente Teste', 'celular' => '48900000000', 'placa' => 'ZZZ9Z97', 'dia' => $dia, 'periodo' => 'manha', 'motivo' => 'Teste'], true));
+    $p = collect($pedir('GET', '/oficina-auto/automacao/pedidos')[1]['pedidos'] ?? [])->firstWhere('placa', 'ZZZ9Z97');
+    $espera('automacao', 'a oficina aceita o pedido', 200, $pedir('POST', '/oficina-auto/automacao/pedidos/'.($p['id'] ?? 0).'/aceitar', ['inicio' => "{$dia}T09:00"]));
+
+    // A IA é simulada: nenhuma chamada paga. O limite real da empresa sai no resultado, sem ser gasto.
+    $limiteDeIa = app(App\Contracts\Ia\LimiteDeIa::class)->estado($biz);
+    Modules\OficinaAuto\Ai\Agents\RedatorDaOficinaAgent::fake(['Texto de teste.'])->preventStrayPrompts();
+    Modules\OficinaAuto\Ai\Agents\LeitorDaOficinaAgent::fake([['causas' => [['causa' => 'Teste', 'conferir' => 'Teste']]]])->preventStrayPrompts();
+    config(['copiloto.limite_ia.respostas_sem_pro' => null, 'copiloto.pro_franquia.respostas' => 0]);
+    $espera('ia', 'no limite, a IA não é chamada', 429, $pedir('POST', $os("/{$outra}/assistente/escrever"), ['tarefa' => 'texto_cliente', 'texto' => 'Teste']));
+    config(['copiloto.limite_ia.respostas_sem_pro' => 1000000, 'copiloto.pro_franquia.respostas' => 1000000, 'copiloto.limite_ia.gasto_maximo_brl' => null]);
+    $espera('ia', 'escreve o texto para o cliente', 200, $pedir('POST', $os("/{$outra}/assistente/escrever"), ['tarefa' => 'texto_cliente', 'texto' => 'Teste']));
+    $espera('ia', 'lista as causas possíveis', 200, $pedir('POST', $os("/{$outra}/assistente/causas")));
     foreach (['/oficina-auto/ordens-servico', '/oficina-auto/agenda', $os("/{$id}"), $os('/create'), $os("/{$outra}/edit")] as $tela) {
         $espera('todas', 'abre a tela '.preg_replace('/\d+/', '{id}', $tela), 200, $pedir('GET', $tela));
     }
@@ -166,4 +186,4 @@ $app->forgetInstance(RecursosDaOficina::class);
 $sobrou = DB::table('vehicles')->where('business_id', $biz)->whereIn('plate', ['ZZZ9Z98', 'ZZZ9Z97'])->count();
 $ruins = array_values(array_filter($passos, fn (array $p) => ! $p['ok']));
 $sai(['formato' => 'oficina-recursos/teste/v1', 'empresa' => $biz, 'pacote_da_oficina' => $pacote, 'ligadas_antes' => $antes, 'ligadas_depois' => app(RecursosDaOficina::class)->ligados($biz),
-    'passos' => count($passos), 'falhas' => $ruins, 'por_funcao' => collect($passos)->groupBy('funcao')->map(fn ($g) => $g->where('ok', true)->count().' de '.$g->count())->all(), 'sobrou_no_banco' => $sobrou], $ruins === [] && $sobrou === 0 ? 0 : 1);
+    'limite_de_ia' => $limiteDeIa === null ? null : ['franquia' => $limiteDeIa['franquia'], 'parada' => $limiteDeIa['parada']], 'passos' => count($passos), 'falhas' => $ruins, 'por_funcao' => collect($passos)->groupBy('funcao')->map(fn ($g) => $g->where('ok', true)->count().' de '.$g->count())->all(), 'sobrou_no_banco' => $sobrou], $ruins === [] && $sobrou === 0 ? 0 : 1);

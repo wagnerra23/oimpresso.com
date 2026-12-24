@@ -106,6 +106,9 @@ describe('Assistente da OS', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mais' }));
     fireEvent.click(screen.getByRole('button', { name: 'Causas possíveis' }));
     expect((await screen.findByRole('alert')).textContent).toBe('A IA não respondeu agora.');
+    recusa = { status: 429, json: { message: 'A sua empresa chegou no limite de IA deste mês.', limite_ia: { parada: true } } };
+    fireEvent.click(screen.getByRole('button', { name: 'Causas possíveis' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('A sua empresa chegou no limite de IA deste mês.'));
   });
 
   it('UC-OSH-36 · a foto vai como arquivo e o item só entra na vistoria com o clique', async () => {

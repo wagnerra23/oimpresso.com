@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 /** UC-OSH-36, UC-OGE-12, UC-OGE-13. @covers-us US-OFICINA-051 */
 
+use App\Contracts\Ia\LimiteDeIa;
+use App\Exceptions\LimiteDeIaAtingido;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
@@ -24,7 +26,14 @@ beforeEach(function () {
     }
     Bus::fake([EnviarLinkAprovacaoWhatsappJob::class]);
     $this->f = new OficinaFixture($this);
+    limiteDeIa(1000);
 });
+
+/** Limite de IA da empresa de teste, com ou sem Jana Pro. Nulo = sem limite definido. */
+function limiteDeIa(?int $respostas): void
+{
+    config(['copiloto.limite_ia.respostas_sem_pro' => $respostas, 'copiloto.pro_franquia.respostas' => $respostas]);
+}
 
 /** Assistente com IA (função `ia`). A resposta da IA é simulada: nenhuma chamada paga sai daqui. */
 function servicoDaCasa($t, string $nome, float $valor = 100): int
@@ -154,4 +163,24 @@ it('I11 · IA fora do ar avisa e a OS segue igual', function () {
     $antes = $this->f->linha($os);
     $this->f->fazer('post', $os, 'assistente/causas')->assertStatus(422);
     expect($this->f->linha($os))->toEqual($antes);
+});
+
+it('I12 · cada uso conta no limite da empresa; no limite, ou sem limite definido, a IA não é chamada e a OS segue', function () {
+    $this->f->ligar('ia');
+    $os = $this->f->os();
+    $pedir = fn () => $this->f->fazer('post', $os, 'assistente/escrever', ['tarefa' => 'texto_cliente', 'texto' => 'Pastilha no fim']);
+    $usos = fn () => DB::table('ai_usage_log')->where('business_id', $this->f->biz)->where('operation', 'uso');
+    $usos()->delete();
+    $estado = fn () => app(LimiteDeIa::class)->estado($this->f->biz);
+
+    limiteDeIa($estado()['respostas'] + 1);
+    RedatorDaOficinaAgent::fake(['A pastilha está no fim.']);
+    $pedir()->assertOk();
+    expect($usos()->pluck('feature')->all())->toBe(['oficina.texto_cliente']);
+
+    RedatorDaOficinaAgent::fake()->preventStrayPrompts();
+    $pedir()->assertStatus(429)->assertJson(['message' => LimiteDeIaAtingido::mensagem($estado())]);
+    limiteDeIa(null);
+    $pedir()->assertStatus(429); // se a IA fosse chamada, o preventStrayPrompts daria 422
+    expect($usos()->count())->toBe(1);
 });
