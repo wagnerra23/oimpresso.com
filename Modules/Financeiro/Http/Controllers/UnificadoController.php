@@ -1130,8 +1130,6 @@ class UnificadoController extends Controller
         if (app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->foraDeUso($businessId, [$titulo]) !== []) {
             $titulo->metadata = \Illuminate\Support\Arr::except((array) $titulo->metadata, ['boleto']);
         }
-        $encerradas = \Modules\PaymentGateway\Models\Cobranca::query()->where('business_id', $businessId)
-            ->where('origem_type', 'fin_titulo')->where('origem_id', $titulo->id)->whereIn('status', ['cancelada', 'paga'])->count();
 
         // Idempotência leve: se já tem boleto emitido, devolve a linha digitável
         // (a idempotencyKey determinística abaixo também protege no gateway).
@@ -1173,7 +1171,7 @@ class UnificadoController extends Controller
             valorCentavos: $valorCentavos,
             vencimento: $vencimento,
             descricao: $descricao,
-            idempotencyKey: 'fintitulo-'.$titulo->id.($encerradas > 0 ? "-c{$encerradas}" : ''),
+            idempotencyKey: 'fintitulo-'.$titulo->id.$cobrancas->sufixoDaChave($businessId, (int) $titulo->id),
             origemType: 'fin_titulo',
             origemId: (int) $titulo->id,
             meta: [

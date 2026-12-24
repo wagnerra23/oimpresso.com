@@ -150,16 +150,13 @@ final class LinkDePagamentoDoTitulo
         $contato = $titulo->cliente_id
             ? DB::table('contacts')->where('business_id', $biz)->where('id', $titulo->cliente_id)->first(['name', 'tax_number', 'email'])
             : null;
-        // Cobrança cancelada ou paga não volta: a nova precisa de outra chave.
-        $encerradas = \Modules\PaymentGateway\Models\Cobranca::withoutGlobalScopes()->where('business_id', $biz)->where('origem_type', 'fin_titulo') // SUPERADMIN: página sem sessão, empresa do link
-            ->where('origem_id', $titulo->id)->whereIn('status', ['cancelada', 'paga'])->count();
         $input = new EmitirCobrancaInput(
             businessId: $biz,
             contactId: (int) ($titulo->cliente_id ?? 0),
             valorCentavos: $valorCentavos,
             vencimento: new \DateTimeImmutable($venc->toDateString()),
             descricao: 'Título ' . $titulo->numero,
-            idempotencyKey: "fintitulo-link-{$metodo}-{$titulo->id}-{$valorCentavos}".($encerradas > 0 ? "-c{$encerradas}" : ''),
+            idempotencyKey: "fintitulo-link-{$metodo}-{$titulo->id}-{$valorCentavos}".app(CobrancaAbertaDoTitulo::class)->sufixoDaChave($biz, (int) $titulo->id),
             origemType: 'fin_titulo',
             origemId: (int) $titulo->id,
             meta: [

@@ -21,6 +21,9 @@ use Modules\PaymentGateway\Models\Cobranca;
  */
 class BoletoPdfDosTitulos
 {
+    /** `cobrancas.status` (vocabulário do PaymentGateway) do boleto que o banco não aceita mais. */
+    private const CANCELADA = ['cancelada'];
+
     /**
      * @param  iterable<Titulo>  $titulos
      * @return array<int, true> ids de cobrança com PDF
@@ -81,7 +84,7 @@ class BoletoPdfDosTitulos
         return array_map(fn () => true, array_filter($doTitulo, function (array $d) use ($cobrancas): bool {
             $c = $cobrancas->get($d[0]);
 
-            return $c !== null && ($c->getAttribute('status') === 'cancelada' || (int) $c->getAttribute('valor_centavos') !== $d[1]);
+            return $c !== null && (in_array($c->getAttribute('status'), self::CANCELADA, true) || (int) $c->getAttribute('valor_centavos') !== $d[1]);
         }));
     }
 

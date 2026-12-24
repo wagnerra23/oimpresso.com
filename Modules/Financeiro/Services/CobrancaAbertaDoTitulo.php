@@ -29,6 +29,9 @@ final class CobrancaAbertaDoTitulo
     /** `cobrancas.status` ainda pagável (vocabulário do PaymentGateway). */
     private const PAGAVEL = ['emitida', 'vencida'];
 
+    /** `cobrancas.status` que não volta a ser pagável: a nova precisa de outra chave de idempotência. */
+    private const ENCERRADA = ['cancelada', 'paga'];
+
     /** Mesmo limite de "restantes" do DevolucaoVendaTituloService. */
     private const NIVEIS = 12;
 
@@ -92,6 +95,16 @@ final class CobrancaAbertaDoTitulo
             ->filter(fn (Titulo $t) => in_array($t->getAttribute('status'), ['aberto', 'parcial'], true));
 
         return $abertos->count() === 1 ? (int) $abertos->first()?->getKey() : null;
+    }
+
+    /** Sufixo da chave de idempotência da próxima cobrança do título: muda a cada cobrança encerrada. */
+    public function sufixoDaChave(int $businessId, int $tituloId): string
+    {
+        // SUPERADMIN: também roda na página do link, sem sessão; o business_id de quem chama filtra.
+        $n = Cobranca::withoutGlobalScopes()->where('business_id', $businessId)->where('origem_type', 'fin_titulo')
+            ->where('origem_id', $tituloId)->whereIn('status', self::ENCERRADA)->count();
+
+        return $n > 0 ? "-c{$n}" : '';
     }
 
     public static function aviso(Cobranca $cobranca): string
