@@ -44,9 +44,9 @@ contains:
   - "Events/OsPronta (aviso de pronto, ouvido pelo Modules/Whatsapp — US-COMVIS-031 · UC-CVMUD-12)"
   - "PainelController + Services/FilaDaProducao, NumerosDaProducao, MaterialParaComprar, RotaDoDia, CombinadoComCliente (painel da gráfica média e grande — /comunicacao-visual/painel, US-COMVIS-039..043 e 047 · UC-CVPNL-01..10)"
   - "OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs (US-COMVIS-043..049 · UC-CVMGR-01..07, UC-CVFPE-01..04)"
-  - "Public/AndamentoPublicoController (andamento para o cliente, sem login — /andamento-cv/{token}, US-COMVIS-049 · UC-CVAND-01..02)"
+  - "AndamentoPublicoController (Http/Controllers/Public · andamento para o cliente, sem login — /andamento-cv/{token}, US-COMVIS-049 · UC-CVAND-01..02)"
   - "Services/LucroDaGrafica, MetaDaEquipe, EmpenhoDoGoverno, LimiteDoCliente (blocos do painel e travas do pedido, US-COMVIS-050..052, 054 e 055 · UC-CVPNL-11..16)"
-  - "Public/PedidoPublicoController + Services/PedidoPelaInternet (pedido com preço na hora, sem login — /pedido-cv/{codigo}, US-COMVIS-053 · UC-CVPED-01..03)"
+  - "PedidoPublicoController (Http/Controllers/Public) + Services/PedidoPelaInternet (pedido com preço na hora, sem login — /pedido-cv/{codigo}, US-COMVIS-053 · UC-CVPED-01..03)"
   - "AutomacaoController + Services/Automacao/{RitmoDaMaquina, AvisosDoDia, MenosTrocas, PrecoParecido, TextoDeRetorno, LeituraComIa} + Ai/{RevisorDeArteAgent, LeitorDePedidoAgent} (automação e IA da gráfica, US-COMVIS-056..061 · UC-CVAUT-01..08)"
   # Mora em `database/seeders/` (convenção do projeto pros seeders de FSM canon), NÃO sob
   # Modules/ComunicacaoVisual/ — o SDD §5.4.5 já registra isso. Path anotado em 2026-08-10

@@ -3398,6 +3398,13 @@
       "desc": "/comunicacao-visual/agenda, US-COMVIS-007 · UC-FLX-21)"
     },
     {
+      "id": "component:ComunicacaoVisual/AndamentoPublicoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "AndamentoPublicoController",
+      "desc": "/andamento-cv/{token}, US-COMVIS-049 · UC-CVAND-01..02)"
+    },
+    {
       "id": "component:ComunicacaoVisual/ApontamentoController",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3622,6 +3629,13 @@
       "desc": "/comunicacao-visual/painel, US-COMVIS-039..043 e 047 · UC-CVPNL-01..10)"
     },
     {
+      "id": "component:ComunicacaoVisual/PedidoPublicoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "PedidoPublicoController",
+      "desc": "/pedido-cv/{codigo}, US-COMVIS-053 · UC-CVPED-01..03)"
+    },
+    {
       "id": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3636,25 +3650,11 @@
       "desc": "link público SEM login do protocolo da instalação concluída, que vai ao cliente (/instalacao-cv/{biz}/{id}/protocolo, URL assinada com validade de 7 dias, throttle 30/1, US-COMVIS-007 · UC-CVINST-15..16)"
     },
     {
-      "id": "component:ComunicacaoVisual/Public/AndamentoPublicoController",
-      "type": "component",
-      "module": "ComunicacaoVisual",
-      "name": "Public/AndamentoPublicoController",
-      "desc": "/andamento-cv/{token}, US-COMVIS-049 · UC-CVAND-01..02)"
-    },
-    {
       "id": "component:ComunicacaoVisual/Public/OrcamentoAceitePublicoController",
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "Public/OrcamentoAceitePublicoController",
       "desc": "página pública SEM login onde o cliente aceita ou pede ajuste do orçamento (/orcamento-cv/{token}, token sha256 de uso único, throttle 30/1, US-COMVIS-023 · UC-CVACEP-01..04)"
-    },
-    {
-      "id": "component:ComunicacaoVisual/Public/PedidoPublicoController + Services/PedidoPelaInternet",
-      "type": "component",
-      "module": "ComunicacaoVisual",
-      "name": "Public/PedidoPublicoController + Services/PedidoPelaInternet",
-      "desc": "/pedido-cv/{codigo}, US-COMVIS-053 · UC-CVPED-01..03)"
     },
     {
       "id": "component:ComunicacaoVisual/RecursosController + Services/RecursosDaGrafica",
@@ -14524,6 +14524,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/AndamentoPublicoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/ApontamentoController",
       "type": "hasComponent",
       "source": "contains"
@@ -14716,6 +14722,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/PedidoPublicoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
       "type": "hasComponent",
       "source": "contains"
@@ -14728,19 +14740,7 @@
     },
     {
       "from": "module:ComunicacaoVisual",
-      "to": "component:ComunicacaoVisual/Public/AndamentoPublicoController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Public/OrcamentoAceitePublicoController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:ComunicacaoVisual",
-      "to": "component:ComunicacaoVisual/Public/PedidoPublicoController + Services/PedidoPelaInternet",
       "type": "hasComponent",
       "source": "contains"
     },
