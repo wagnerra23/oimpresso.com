@@ -3722,7 +3722,7 @@ class SellPosController extends Controller
 
     public function pauseResumeServiceStaffTimer($user_id)
     {
-        $service_staff = User::find($user_id);
+        $service_staff = User::where('business_id', request()->session()->get('user.business_id'))->findOrFail($user_id);
         if (empty($service_staff->paused_at)) {
             $service_staff->paused_at = \Carbon::now();
         } else {
@@ -3739,7 +3739,8 @@ class SellPosController extends Controller
 
     public function markAsAvailable($user_id)
     {
-        $service_staff = User::where('id', $user_id)
+        User::where('business_id', request()->session()->get('user.business_id'))
+            ->findOrFail($user_id)
             ->update(['paused_at' => null, 'available_at' => null]);
 
         return ['success' => true];

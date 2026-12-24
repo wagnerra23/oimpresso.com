@@ -2017,6 +2017,7 @@ class ProductUtil extends Util
                                 ->leftjoin('transaction_sell_lines as rsl',
                                         'rsl.transaction_id', '=', 'return.id')
                                 ->leftjoin('contacts as c', 'transactions.contact_id', '=', 'c.id')
+                                ->where('transactions.business_id', $business_id)
                                 ->where('transactions.location_id', $location_id)
                                 ->where(function ($q) use ($variation_id) {
                                     $q->where('sl.variation_id', $variation_id)
