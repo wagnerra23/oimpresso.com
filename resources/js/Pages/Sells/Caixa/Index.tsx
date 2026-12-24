@@ -13,6 +13,7 @@ import { Button } from '@/Components/ui/button';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { usePage, router, Deferred } from '@inertiajs/react';
 import AbasVendas from '../_components/AbasVendas';
+import { MovimentoDoCaixa } from './_MovimentoDoCaixa';
 import { parseDecimalPtBR, formatDecimalPtBR } from '@/Lib/numberPtBR';
 import {
   Printer, CheckCircle2,
@@ -81,6 +82,8 @@ interface Turno {
   userId: number;
   porForma: TurnoForma[];
   movimentos: TurnoMovimento[];
+  /** US-FIN-099 — funções ligadas na empresa (nascem desligadas). */
+  recursos?: { caixa_movimentos?: boolean; caixa_conferencia?: boolean };
 }
 
 interface CaixaPageProps {
@@ -377,7 +380,10 @@ export default function SellsCaixaIndex() {
               <span className="vc-muted">turno aberto · somente leitura</span>
             </header>
             <Deferred data="turno" fallback={<p className="vc-empty">Carregando turno…</p>}>
-              <TurnoMovimentos turno={turno ?? null} />
+              <>
+                <TurnoMovimentos turno={turno ?? null} />
+                {turno?.recursos?.caixa_movimentos && permissions.close && <MovimentoDoCaixa turnoId={turno.id} />}
+              </>
             </Deferred>
           </section>
 
@@ -415,6 +421,8 @@ function ConferenciaFisica({ turno, podeFechar }: { turno: Turno | null; podeFec
   const [nota, setNota] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // US-FIN-099: contado das outras formas; a sobra ou falta de cada uma é gravada pelo servidor no fechamento.
+  const [outras, setOutras] = useState<Record<string, string>>({});
 
   if (!turno) {
     return <p className="vc-empty">Sem turno aberto para conferir.</p>;
@@ -447,6 +455,7 @@ function ConferenciaFisica({ turno, podeFechar }: { turno: Turno | null; podeFec
         total_card_slips: Number.parseInt(cartoes, 10) || 0,
         total_cheques: Number.parseInt(cheques, 10) || 0,
         closing_note: nota,
+        ...(turno.recursos?.caixa_conferencia ? { contado: outras } : {}),
       },
       {
         preserveScroll: true,
@@ -489,6 +498,16 @@ function ConferenciaFisica({ turno, podeFechar }: { turno: Turno | null; podeFec
               {textoDiferenca(difCentavos)}
             </td>
           </tr>
+          {turno.recursos?.caixa_conferencia && turno.porForma.filter(f => f.key !== 'cash').map(f => (
+            <tr key={f.key}>
+              <td>
+                <label htmlFor={`vc-contado-${f.key}`}>Contado em {f.label}</label>
+              </td>
+              <td className="vc-num">
+                <input id={`vc-contado-${f.key}`} className="vc-date" inputMode="decimal" placeholder="0,00" value={outras[f.key] ?? ''} onChange={e => setOutras(o => ({ ...o, [f.key]: e.target.value }))} />
+              </td>
+            </tr>
+          ))}
           <tr>
             <td>
               <label htmlFor="vc-cartoes">Comprovantes de cartão</label>

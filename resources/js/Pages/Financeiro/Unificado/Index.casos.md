@@ -1418,6 +1418,24 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Teste:** `tests/js/financeiro-unificado-usabilidade.test.tsx` — `UC-FUNI-28` (fuso fixo de São Paulo).
 - **Status: 🧪**
 
+## UC-FUNI-29 · Juros, multa e desconto entram separados na baixa
+- **Aceite:** Dado a função ligada e uma conta de 100,00 · Quando recebo 100,00 com 3,50 de juros, 2,00 de multa e 1,25 de desconto · Então a conta zera e entram 104,25 · Com a função desligada os campos não aparecem e não valem.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-29`.
+- **Regressão que defende:** juros virar valor da conta ou sumir.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-30 · Dar como perda a conta que não vai ser recebida
+- **Aceite:** Dado a função ligada e uma conta a receber vencida · Quando dou como perda com o motivo · Então ela sai do que há a receber e não conta como recebida · E conta em dia, a pagar ou de outra empresa não passa.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-30`.
+- **Regressão que defende:** perda virar dinheiro recebido.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-31 · O lançamento repetido avisa antes de gravar
+- **Aceite:** Dado a função ligada e uma conta igual (pessoa, valor, vencimento perto) · Quando lanço outra · Então a tela avisa e só grava se eu confirmar.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-31`.
+- **Regressão que defende:** a mesma conta paga duas vezes.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
@@ -1623,6 +1641,8 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+
+- 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.
 
 - 2026-12-11 · [CC] UC-FUNI-12..16 (usabilidade, pergunta de suporte): Espaço abre a gaveta de baixa; o lote pede
   confirmação; histórico e comentários vêm do servidor; saem a conciliação "100% match", a etapa "Conciliado" e o

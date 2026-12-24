@@ -10,9 +10,12 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, router, Deferred, Link } from '@inertiajs/react';
 import { type ReactNode, type FormEvent, useState } from 'react';
 import { Upload, Check, X, Search, Inbox, RotateCcw } from 'lucide-react';
+import { LinhaDoExtratoSheet, type ContaAberta } from './_components/LinhaDoExtratoSheet';
+import type { PlanoConta } from '@/Pages/Financeiro/Unificado/_components/PlanoContaCombobox';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Stack } from '@/Components/layout';
+import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -65,6 +68,10 @@ interface Props {
   contas: { id: number; nome: string }[];
   filters: { incluir_resolvidos: boolean };
   resumo?: ResumoExtrato;
+  /** US-FIN-099 — funções ligadas na empresa; as listas só chegam quando a gaveta abre. */
+  recursos?: Record<string, boolean>;
+  abertos?: ContaAberta[];
+  planosConta?: PlanoConta[];
 }
 
 const brl = (v: number) =>
@@ -115,7 +122,8 @@ function KpiFaixa({ itens }: { itens: KpiItem[] }) {
   );
 }
 
-function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo }: Props) {
+function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo, recursos, abertos, planosConta }: Props) {
+  const [gaveta, setGaveta] = useState<{ linha: Linha; modo: 'contas' | 'lancar' } | null>(null);
   const [busca, setBusca] = useState('');
 
   const uploadForm = useForm<{ arquivo: File | null; conta_bancaria_id: string }>({
@@ -412,6 +420,13 @@ function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo }: Props
                       <Check size={11} /> Confirmar
                     </button>
                   )}
+                  {(l.status === 'pendente' || l.status === 'sugerido') && ([['conciliar_baixando', 'contas', 'Escolher contas'], ['lancar_do_extrato', 'lancar', 'Lançar']] as const)
+                    .filter(([funcao]) => recursos?.[funcao])
+                    .map(([funcao, modo, texto]) => (
+                      <Button key={funcao} type="button" variant="ghost" size="xs" onClick={() => setGaveta({ linha: l, modo })}>
+                        {texto}
+                      </Button>
+                    ))}
                   {(l.status === 'pendente' || l.status === 'sugerido') && (
                     <button
                       type="button"
@@ -440,6 +455,8 @@ function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo }: Props
           </tbody>
         </table>
       </div>
+
+      {gaveta && <LinhaDoExtratoSheet linha={gaveta.linha} modo={gaveta.modo} abertos={abertos} planos={planosConta} onClose={() => setGaveta(null)} />}
 
       {/* Footer canon */}
       <div className="fin-footer-tips">

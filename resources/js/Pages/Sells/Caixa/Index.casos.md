@@ -171,10 +171,23 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - **Regressão que defende:** turno contar mais do que a venda recebeu, ou fechamento antigo mudar sozinho.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-SCAIXA-21 · Retirada e reforço mudam o esperado do caixa
+- **Aceite:** Dado a função ligada e um turno com 100,00 · Quando registro reforço de 50,00 e retirada de 30,00 · Então o esperado em dinheiro é 120,00 em todas as telas · E o mesmo envio repetido conta uma vez.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-SCAIXA-21`.
+- **Regressão que defende:** caixa com falta falsa depois da retirada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-22 · O contado de cada forma fica gravado
+- **Aceite:** Dado a função ligada · Quando fecho informando o contado do cartão · Então a sobra ou falta do cartão e do dinheiro ficam gravadas em separado.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-SCAIXA-22`.
+- **Regressão que defende:** sobra de uma forma esconder a falta de outra.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 - `[BACKLOG]` Contagem por cédula (denominações) na tela — segue no modal legado `/cash-register/close-register/{id}`.
-- `[BACKLOG]` Sangria e suprimento: o caixa do UltimatePOS não grava esses tipos (`cash_register_transactions.transaction_type` só tem `initial`/`sell`/`expense`/`refund`); exigiria regra e endpoint novos — decisão [W].
+- ~~`[BACKLOG]`~~ Feito no US-FIN-099 (UC-SCAIXA-21). Sangria e suprimento: o caixa do UltimatePOS não grava esses tipos (`cash_register_transactions.transaction_type` só tem `initial`/`sell`/`expense`/`refund`); exigiria regra e endpoint novos — decisão [W].
 
 ## Trilha do tempo
+- 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
 - 2026-12-10 · [L+C] revalidação G-6: a barra de abas do módulo ganhou a linha de cima e o recuo de 24px da Fabricação (`AbasVendas`), fecha com a linha de baixo (`linhaInferior`), e os KPIs ganharam 14px de respiro abaixo dela (`.os-kpis`). Só espaçamento; nenhum UC desta tela descreve o cabeçalho nem a barra, então nenhum muda. PR #12201.
 - 2026-12-11 · [L+C] revalidação G-6: o grid ficou no padrão das listas de Vendas — títulos em caixa alta (10,5px/600, `--text-dim` sobre `--bg-2`), valores à direita (o `text-align:left` da célula ganhava do `.vc-num`) e um título "Lançamentos do turno" separando os lançamentos dos totais por forma (antes as duas tabelas coladas pareciam uma só). Só forma: os números de UC-SCAIXA-05/10 não mudam. Prova: `tests/js/sells-caixa-grid.test.tsx`.

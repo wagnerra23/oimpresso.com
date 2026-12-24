@@ -132,7 +132,7 @@ final class ConciliacaoComBaixa
         $daLinha = [];
         $linhasDoTitulo = [];
         foreach ($this->pendentes($businessId) as $l) {
-            $ids = $this->regras->titulosPossiveis($businessId, $l['valor'], CarbonImmutable::parse($l['dia']), $janela)->limit(3)->pluck('id')
+            $ids = $this->regras->titulosPossiveis($businessId, $l['valor'], CarbonImmutable::parse($l['dia']), $janela)->limit(50)->pluck('id')
                 ->map(fn ($id) => (int) $id)->reject(fn (int $id) => isset($usados[$id]))->values()->all();
             foreach ($ids as $id) {
                 $linhasDoTitulo[$id] = ($linhasDoTitulo[$id] ?? 0) + 1;

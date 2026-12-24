@@ -2601,3 +2601,34 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Baixa sem conta não tranca o arquivo do contador; compensação fica fora dele.
 - [x] Valor e vencimento do boleto fotografado saem da linha digitável.
 - [x] Multi-tenant Tier 0: extrato, conciliação e histórico de outra empresa não abrem.
+
+### US-FIN-099 · Dez funções para a empresa pequena, desligadas por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Recursos/RecursosDoFinanceiro.php` · `Modules/Financeiro/Services/Recursos/MovimentoDoCaixa.php` · `Modules/Financeiro/Services/Recursos/AcrescimoDoAtraso.php` · `Modules/Financeiro/Services/Recursos/AjudaNoLancamento.php` · `Modules/Financeiro/Services/Recursos/DividaPerdida.php` · `Modules/Financeiro/Services/BaixaManual.php` · `Modules/Financeiro/Services/Conciliacao/ConciliacaoComBaixa.php` · `Modules/Financeiro/Http/Controllers/MovimentoDoCaixaController.php` · `Modules/Financeiro/Console/Commands/RecursosDoFinanceiroCommand.php` · `Modules/Financeiro/Console/Commands/ConciliarSozinhoCommand.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php`
+
+**Ligar:** `php artisan financeiro:recursos {empresa} --ligar=chave`. Sem linha em `fin_recursos`, a tela não muda e a rota responde 404.
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda. Com a função ligada, muda o que é gravado dali em diante:
+
+| Função (chave) | Desligada (como é hoje) | Ligada |
+|---|---|---|
+| `acrescimos_na_baixa` | recebeu 104,25 por uma conta de 100,00: não há onde pôr o resto | 100,00 da conta + 3,50 juros + 2,00 multa − 1,25 desconto |
+| `caixa_movimentos` | retirada de 30,00 aparece como falta | esperado cai 30,00, com motivo e conta de destino |
+| `caixa_conferencia` | a diferença não fica gravada | sobra ou falta por forma, com quem conferiu |
+| `conciliar_baixando` | conciliar não baixa a conta | baixa na conta e no dia do extrato; uma linha paga várias contas |
+| `lancar_do_extrato` | tarifa é digitada à parte | nasce paga pela linha |
+| `baixa_automatica` | só sugere | baixa quando há uma única conta possível para uma única linha |
+| `acrescimos_na_segunda_via` | conta vencida de 100,00 sai por 100,00 | 30 dias depois sai por 103,00 (2% + 1% ao mês; a multa nunca passa de 2%) |
+| `perda` | dívida velha fica em "a receber" | sai com motivo, sem contar como recebida |
+| `sugerir_categoria` | categoria em branco | a da maioria dos últimos lançamentos da pessoa |
+| `avisar_repetido` | grava a segunda conta igual | avisa antes |
+
+**Aceite:**
+- [x] Tudo nasce desligado, e a rota da função responde 404.
+- [x] Desfazer a conciliação estorna a baixa uma vez só.
+- [x] Estorno de baixa com juros devolve também os juros.
+- [x] Multi-tenant Tier 0: conta, linha, plano de contas e caixa de outra empresa não abrem.

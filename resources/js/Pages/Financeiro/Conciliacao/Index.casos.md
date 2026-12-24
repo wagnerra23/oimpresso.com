@@ -4,7 +4,7 @@ casos: Conciliação bancária · /financeiro/conciliacao
 irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-24"
 ---
 
 > ℹ️ **`last_run` 2026-08-02 → 2026-09-23 (G-6) — FIN-4a: o que mudou na tela foi só FORMA.**
@@ -285,6 +285,24 @@ Com `PLUGGY_ENABLED=false` o comando não chama a API. Ligado, sincroniza só as
 
 ---
 
+## UC-FCC-24 · Conciliar dá baixa, e reabrir tira
+- **Aceite:** Dado a função ligada · Quando confirmo a linha com uma conta em aberto · Então a baixa sai na conta do banco e no dia do extrato, e o que passou do valor vira juros · Quando reabro · Então a baixa é estornada uma vez.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FCC-24`.
+- **Regressão que defende:** conciliar e a conta seguir em aberto; reabrir e a baixa ficar.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FCC-25 · Uma linha paga várias contas, e várias linhas pagam uma
+- **Aceite:** Dado a função ligada · Quando divido a linha entre contas que somam o valor dela · Então todas são baixadas · Quando a soma não fecha · Então nenhuma é.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FCC-25`.
+- **Regressão que defende:** baixa pela metade.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FCC-26 · A linha sem conta vira lançamento já pago
+- **Aceite:** Dado a função ligada e uma tarifa no extrato · Quando lanço pela linha · Então nasce uma despesa paga no dia e no valor dela · Quando reabro · Então o lançamento é cancelado.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FCC-26`.
+- **Regressão que defende:** lançar duas vezes a mesma linha.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Eixo RENDER (novo em 2026-08-31) — o que o contrato não alcança
 
 > **O buraco medido:** `node scripts/qa/screen-coverage-map.mjs --screen Financeiro/Conciliacao/Index`
@@ -336,3 +354,5 @@ arquivo não alimenta o manifesto por construção.
   para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
+
+- 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.

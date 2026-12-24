@@ -75,7 +75,9 @@ import CartaoNoTitulo from '../../../../../Modules/Forja/Resources/js/Pages/Forj
 import { TituloCreateSheet, type RascunhoDaJana } from './_components/TituloCreateSheet';
 // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano ao receber/pagar).
 import { FinBaixaSheet } from './_components/FinBaixaSheet';
+import { FinPerdaSheet } from './_components/FinPerdaSheet';
 import { semAprovacaoParaPagar } from './_lib/baixa-lote';
+import { podeDarComoPerda } from './_lib/perda';
 import { FinBaixaLoteConfirm } from './_components/FinBaixaLoteConfirm';
 // Fidelidade protótipo ([W] 2026-06-29, ADR 0313) — PeriodBar (presets Dia/Semana/Mês/
 // Ano/Tudo + Personalizado) substitui os campos dd/mm crus. Frontend-only: seta data_inicio/fim.
@@ -260,6 +262,8 @@ interface Props {
   lentesPermitidas?: LenteId[];
   /** US-FIN-071 — Inertia::optional: só chega quando o painel abre (reload `only: ['lembretes']`). */
   lembretes?: Lembretes | null;
+  /** US-FIN-099 — funções ligadas nesta empresa (todas nascem desligadas). */
+  recursos?: Record<string, boolean>;
 }
 
 // ---------- Helpers ----------
@@ -1294,7 +1298,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
 // ---------- Página principal ----------
 // (FinanceiroSubNav extraído pra `_shared/FinanceiroSubNav.tsx` 2026-05-21 — ADR 0180 Fase 5 propagação)
 
-function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana }: Props) {
+function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana, recursos }: Props) {
   const lentesVisiveis: LenteId[] = lentesPermitidas ?? ['caixa', 'receber', 'pagar'];
   // US-FIN-028 (Onda 22) — gate Spatie pra aprovar/rejeitar.
   // HOTFIX 2026-05-20: shared `auth.can` vem do HandleInertiaRequests.share como
@@ -1437,6 +1441,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
   // "Recebi/Paguei" abrem este sheet. Desde 2026-12-11 (UC-FUNI-12) o Espaço também abre
   // este sheet (antes dava baixa direto, sem confirmar) e o lote pede confirmação (UC-FUNI-13).
   const [baixaId, setBaixaId] = useState<number | null>(null);
+  const [perdaAberta, setPerdaAberta] = useState(false); // US-FIN-099
   const openBaixa = useCallback((id: number) => setBaixaId(id), []);
   const [bulkBaixaOpen, setBulkBaixaOpen] = useState(false);
 
@@ -2734,6 +2739,11 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       </Button>
                     )
                   )}
+                  {recursos?.perda && podeDarComoPerda(selected) && (
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" onClick={() => setPerdaAberta(true)} data-contract="fin-dar-como-perda">
+                      Dar como perda
+                    </Button>
+                  )}
                   {(selected.status !== 'recebido' && selected.status !== 'pago') && (
                     <Button onClick={() => openBaixa(selected.id)} disabled={semAprovacaoParaPagar(selected)} className="fin-foot-mark-btn" title={selected.kind === 'receivable' ? 'Marcar recebido (atalho R)' : 'Marcar pago (atalho R)'}>
                       <span aria-hidden>✓</span>
@@ -3125,9 +3135,13 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
             }}
             contas={contas}
             planos={planosConta}
+            acrescimos={recursos?.acrescimos_na_baixa === true}
           />
         ) : null;
       })()}
+      {perdaAberta && selected && (
+        <FinPerdaSheet id={selected.id} contraparte={selected.contraparte} aberto={selected.valor_aberto} onClose={() => setPerdaAberta(false)} />
+      )}
 
       {/* Onda 25 (2026-05-25) US-FIN-021 — Sheet Insert manual (substitui stub /unificado/novo) */}
       {createTipo && (

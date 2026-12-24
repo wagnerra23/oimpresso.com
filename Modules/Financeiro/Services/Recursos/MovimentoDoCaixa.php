@@ -86,4 +86,26 @@ final class MovimentoDoCaixa
         DB::table('fin_caixa_conferencias')->where('id', $c->id)->whereNull('conferido_em')
             ->update(['conferido_por' => $userId, 'conferido_em' => now(), 'updated_at' => now()]);
     }
+
+    /**
+     * O que ficou gravado no fechamento de cada turno, em reais, para a tela do Financeiro.
+     *
+     * @param  list<int>  $turnos
+     * @return array<int, array{formas: list<array{forma: string, esperado: float, contado: float, diferenca: float}>, justificativa: ?string, conferido_por: ?string, pode_aprovar: bool}>
+     */
+    public function conferencias(int $businessId, array $turnos, \App\User $quem): array
+    {
+        $aprova = $quem->can('view_cash_register') && $quem->can('close_cash_register');
+
+        return DB::table('fin_caixa_conferencias as c')->leftJoin('users as u', 'u.id', '=', 'c.conferido_por')
+            ->where('c.business_id', $businessId)->whereIn('c.cash_register_id', $turnos)
+            ->get(['c.cash_register_id', 'c.formas', 'c.justificativa', 'c.fechado_por', 'c.conferido_em', 'u.first_name'])
+            ->mapWithKeys(fn (object $c) => [(int) $c->cash_register_id => [
+                'formas' => array_map(fn (string $forma, array $f) => ['forma' => $forma, 'esperado' => $f['esperado'] / 100,
+                    'contado' => $f['contado'] / 100, 'diferenca' => $f['diferenca'] / 100], array_keys($f = json_decode($c->formas, true)), $f),
+                'justificativa' => $c->justificativa,
+                'conferido_por' => $c->conferido_em === null ? null : (string) $c->first_name,
+                'pode_aprovar' => $aprova && $c->conferido_em === null && (int) $c->fechado_por !== (int) $quem->id,
+            ]])->all();
+    }
 }

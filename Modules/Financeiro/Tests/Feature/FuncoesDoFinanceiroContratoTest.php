@@ -98,7 +98,7 @@ it('US-FIN-099 · o comando liga e desliga por empresa, e a vizinha não muda', 
     expect($r->ligado($this->biz, 'perda'))->toBeFalse();
 });
 
-it('US-FIN-099 · juros, multa e desconto na baixa ficam separados do valor da conta', function () {
+it('US-FIN-099 · UC-FUNI-29 · juros, multa e desconto na baixa ficam separados do valor da conta', function () {
     ffiLigar($this, 'acrescimos_na_baixa');
     $t = ffiTitulo($this, 'receber', 100);
     // À mão: 100,00 + 3,50 de juros + 2,00 de multa − 1,25 de desconto = 104,25 no banco, e a conta zera.
@@ -119,7 +119,7 @@ it('US-FIN-099 · juros, multa e desconto na baixa ficam separados do valor da c
     expect(ffiConta($r)->aberto)->toBe(50.0);
 });
 
-it('US-FIN-099 · sangria e suprimento mudam o esperado do caixa em todas as telas', function () {
+it('US-FIN-099 · UC-SCAIXA-21 · sangria e suprimento mudam o esperado do caixa em todas as telas', function () {
     ffiLigar($this, 'caixa_movimentos');
     $turno = ffiTurno($this, 100);
     $mover = fn (string $tipo, $valor, ?string $chave = null) => $this->como()->post("/financeiro/caixa/{$turno}/movimentos",
@@ -146,7 +146,7 @@ it('US-FIN-099 · sangria e suprimento mudam o esperado do caixa em todas as tel
     $mover('suprimento', 5)->assertSessionHasErrors('valor');
 });
 
-it('US-FIN-099 · o fechamento guarda a sobra e a falta por forma, e outra pessoa confere', function () {
+it('US-FIN-099 · UC-FCX-09 · UC-SCAIXA-22 · o fechamento guarda a sobra e a falta por forma, e outra pessoa confere', function () {
     ffiLigar($this, 'caixa_conferencia', 'caixa_movimentos');
     $turno = ffiTurno($this, 100);
     foreach ([['card', 80.0], ['cash', 60.0]] as [$forma, $valor]) {
@@ -163,11 +163,15 @@ it('US-FIN-099 · o fechamento guarda a sobra e a falta por forma, e outra pesso
     $this->como()->post("/financeiro/caixa/{$turno}/aprovar")->assertSessionHasErrors('valor');
     expect(DB::table('fin_caixa_conferencias')->value('conferido_em'))->toBeNull();
     $gerente = $this->usuarioComPermissoes(['view_cash_register', 'close_cash_register', 'financeiro.dashboard.view'], $this->seededTenant());
+    $linhaDoCaixa = fn () => collect($this->como($gerente)->get('/financeiro/caixa')->assertOk()->viewData('page')['props']['caixas'])->firstWhere('id', $turno)['conferencia'];
+    expect($linhaDoCaixa())->toMatchArray(['justificativa' => 'Troco errado', 'conferido_por' => null, 'pode_aprovar' => true])
+        ->and((float) collect($linhaDoCaixa()['formas'])->firstWhere('forma', 'cash')['diferenca'])->toBe(-4.5);
     $this->como($gerente)->post("/financeiro/caixa/{$turno}/aprovar")->assertSessionHas('success');
+    expect($linhaDoCaixa()['pode_aprovar'])->toBeFalse();
     expect((int) DB::table('fin_caixa_conferencias')->where('cash_register_id', $turno)->value('conferido_por'))->toBe((int) $gerente->id);
 });
 
-it('US-FIN-099 · conciliar dá baixa na conta do banco, e desfazer tira a baixa', function () {
+it('US-FIN-099 · UC-FCC-24 · conciliar dá baixa na conta do banco, e desfazer tira a baixa', function () {
     ffiLigar($this, 'conciliar_baixando');
     $venda = $this->transacao('sell', 100);
     $t = (int) $this->tituloDe($venda)->id;
@@ -190,7 +194,7 @@ it('US-FIN-099 · conciliar dá baixa na conta do banco, e desfazer tira a baixa
     expect(DB::table('fin_titulo_baixas')->where('titulo_id', $t)->count())->toBe(2); // a baixa e um estorno só
 });
 
-it('US-FIN-099 · uma linha paga várias contas, e várias linhas pagam uma', function () {
+it('US-FIN-099 · UC-FCC-25 · uma linha paga várias contas, e várias linhas pagam uma', function () {
     ffiLigar($this, 'conciliar_baixando');
     [$a, $b] = [ffiTitulo($this, 'pagar', 60), ffiTitulo($this, 'pagar', 40.5)];
     $linha = ffiLinha($this, -100.5);
@@ -229,7 +233,7 @@ it('US-FIN-099 · quem só confere o extrato não dá baixa por ele', function (
     expect(ffiConta($t)->aberto)->toBe(10.0);
 });
 
-it('US-FIN-099 · tarifa do banco lançada pela linha nasce paga; desfazer cancela o lançamento', function () {
+it('US-FIN-099 · UC-FCC-26 · tarifa do banco lançada pela linha nasce paga; desfazer cancela o lançamento', function () {
     ffiLigar($this, 'lancar_do_extrato');
     $plano = (int) DB::table('fin_planos_conta')->insertGetId(['business_id' => $this->biz, 'codigo' => '9.9.'.random_int(100, 999), 'nome' => 'Tarifas', 'tipo' => 'despesa',
         'nivel' => 3, 'aceita_lancamento' => true, 'ativo' => true, 'created_at' => now(), 'updated_at' => now()]);
@@ -270,6 +274,12 @@ it('US-FIN-099 · a baixa automática só age quando não há dúvida', function
         expect(ffiConta($id)->status)->toBe('aberto');
     }
     expect(app(ConciliacaoComBaixa::class)->automatica($this->biz))->toBe(0); // de novo: nada a fazer
+
+    // O comando da agenda faz o mesmo, só na empresa que ligou.
+    $novo = ffiTitulo($this, 'receber', 71);
+    ffiLinha($this, 71);
+    $this->artisan('financeiro:conciliar-sozinho')->assertSuccessful();
+    expect(ffiConta($novo)->status)->toBe('quitado');
 });
 
 it('US-FIN-099 · segunda via de conta vencida sai com multa e juros, e o pagamento quita a conta', function () {
@@ -313,7 +323,7 @@ it('US-FIN-099 · conta em dia sai pelo valor dela, e a multa nunca passa de 2%'
     expect($a->calcular($this->biz, 10000, '2031-05-10', $em))->toBe(['dias' => 10, 'multa' => 200, 'juros' => 100, 'total' => 300]);
 });
 
-it('US-FIN-099 · dívida perdida sai do que há a receber sem virar dinheiro recebido', function () {
+it('US-FIN-099 · UC-FUNI-30 · dívida perdida sai do que há a receber sem virar dinheiro recebido', function () {
     ffiLigar($this, 'perda');
     $this->travelTo('2031-04-20 10:00:00');
     $venda = $this->transacao('sell', 100, ['transaction_date' => '2031-02-01 10:00:00']);
@@ -355,7 +365,7 @@ it('US-FIN-099 · a categoria sugerida é a da maioria, e com pouco histórico n
         ->and($pedir('Uma vez FFI'))->toBeNull()->and($pedir('Da vizinha FFI'))->toBeNull();
 });
 
-it('US-FIN-099 · lançamento repetido avisa antes de gravar, e a pessoa pode confirmar', function () {
+it('US-FIN-099 · UC-FUNI-31 · lançamento repetido avisa antes de gravar, e a pessoa pode confirmar', function () {
     $novo = fn (array $extra = []) => $this->como()->post('/financeiro/unificado', $extra + ['tipo' => 'pagar', 'cliente_descricao' => 'Aluguel FFI', 'valor_total' => 900.5,
         'vencimento' => '2031-04-10', 'idempotency_key' => (string) Str::uuid()]);
     $quantos = fn () => DB::table('fin_titulos')->where('business_id', $this->biz)->where('cliente_descricao', 'Aluguel FFI')->count();
