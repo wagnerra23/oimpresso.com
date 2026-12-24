@@ -6,6 +6,7 @@ namespace Modules\ComunicacaoVisual\Services;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Modules\ComunicacaoVisual\Entities\MudancaDaOs;
 
 /**
@@ -55,8 +56,58 @@ final class MudancasDaFicha
                 ->map(fn ($e) => ['id' => (int) $e->id, 'tipo' => (string) $e->tipo, 'recebido_por' => $e->recebido_por, 'volumes' => (int) $e->volumes,
                     'observacoes' => $e->observacoes, 'quando' => Carbon::parse($e->created_at)->toIso8601String()])->all(),
             'prateleira' => $ligado['entregas'] ? DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('prateleira') : null,
+            // Dia a dia (US-COMVIS-035..038)
+            'parada' => $this->parada($businessId, $osId),
+            'motivos_de_parada' => $ligado['espera_cliente'] ? EsperaDoCliente::MOTIVOS : [],
+            'arte' => ! $ligado['alteracao_arte'] ? null : ['feitas' => EsperaDoCliente::alteracoes($businessId, $osId),
+                'limite' => ($a = RegrasDePreco::daEmpresa($businessId)?->alteracaoDeArte()) === null ? null : $a['limite'], 'valor' => $veValor ? ($a['valor'] ?? null) : null],
+            'retalhos' => $ligado['retalhos'] ? app(RetalhosDaGrafica::class)->paraAOs($businessId, $osId) : [],
+            'materiais_da_os' => ! $ligado['retalhos'] ? [] : DB::table('comvis_os_itens as i')->join('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'i.material_id')->on('m.business_id', '=', 'i.business_id'))
+                ->where('i.business_id', $businessId)->where('i.os_id', $osId)->distinct()->orderBy('m.nome')->get(['m.id', 'm.nome'])->map(fn ($m) => ['id' => (int) $m->id, 'nome' => (string) $m->nome])->all(),
+            'pecas_do_cliente' => ! $ligado['pecas_do_cliente'] ? [] : $da('comvis_pecas_do_cliente')->orderBy('id')->get()
+                ->map(fn ($p) => ['id' => (int) $p->id, 'descricao' => (string) $p->descricao, 'placa' => $p->placa, 'estado' => (string) $p->estado, 'conferido_com' => (string) $p->conferido_com,
+                    'dano' => $p->dano, 'devolvida_em' => $dia($p->devolvida_em), 'devolvida_a' => $p->devolvida_a, 'recebida_em' => $dia($p->created_at)])->all(),
+            'garantia' => $ligado['garantia'] ? $this->garantia($businessId, $osId) : [],
+            'arquivos_conferidos' => $ligado['conferir_arquivo'] ? $this->arquivos($businessId, $osId) : [],
             'pendencias' => ! $ligado['pendencias'] ? [] : $da('comvis_os_pendencias')->orderBy('id')->get(['id', 'tipo', 'descricao', 'validade', 'resolvida_em'])
                 ->map(fn ($p) => ['id' => (int) $p->id, 'tipo' => (string) $p->tipo, 'descricao' => (string) $p->descricao, 'validade' => $dia($p->validade), 'resolvida' => $p->resolvida_em !== null])->all(),
         ];
+    }
+
+    /** @return array{desde: string, dias: int, motivo: string, passou_do_limite: bool}|null */
+    private function parada(int $businessId, int $osId): ?array
+    {
+        $os = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->first(['parada_desde', 'parada_motivo']);
+        if ($os?->parada_desde === null) {
+            return null;
+        }
+        $dias = (int) Carbon::parse($os->parada_desde)->diffInDays(Carbon::today());
+
+        return ['desde' => Carbon::parse($os->parada_desde)->toDateString(), 'dias' => $dias, 'motivo' => EsperaDoCliente::MOTIVOS[$os->parada_motivo] ?? EsperaDoCliente::MOTIVOS['outro'],
+            'passou_do_limite' => $dias > EsperaDoCliente::DIAS_LIMITE];
+    }
+
+    /** Até quando vale a garantia de cada peça da OS entregue, pelo prazo do material. @return list<array{descricao: string, vale_ate: string, vencida: bool}> */
+    private function garantia(int $businessId, int $osId): array
+    {
+        return DB::table('comvis_os_itens as i')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
+            ->join('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'i.material_id')->on('m.business_id', '=', 'i.business_id'))
+            ->where('i.business_id', $businessId)->where('i.os_id', $osId)->where('o.status_etapa', 'concluida')->whereNotNull('o.data_conclusao')->where('m.garantia_meses', '>', 0)
+            ->orderBy('i.ordem')->orderBy('i.id')->get(['i.descricao', 'o.data_conclusao', 'm.garantia_meses'])
+            ->map(function ($i) {
+                $ate = Carbon::parse($i->data_conclusao)->addMonthsNoOverflow((int) $i->garantia_meses);
+
+                return ['descricao' => (string) $i->descricao, 'vale_ate' => $ate->toDateString(), 'vencida' => $ate->lt(Carbon::today())];
+            })->all();
+    }
+
+    /** @return array<int, array{situacao: string, avisos: list<string>}> por id do arquivo */
+    private function arquivos(int $businessId, int $osId): array
+    {
+        $pecas = DB::table('comvis_os_itens')->where('business_id', $businessId)->where('os_id', $osId)->orderBy('ordem')->get(['descricao', 'largura_m', 'altura_m'])
+            ->map(fn ($i) => ['descricao' => (string) $i->descricao, 'largura_m' => (float) $i->largura_m, 'altura_m' => (float) $i->altura_m])->all();
+
+        return DB::table('media')->where('business_id', $businessId)->where('model_type', \Modules\ComunicacaoVisual\Entities\Os::class)->where('model_id', $osId)->get(['id', 'file_name'])
+            ->mapWithKeys(fn ($m) => [(int) $m->id => ConferenciaDoArquivo::conferir(Storage::path('media/'.basename((string) $m->file_name)), $pecas)])->all();
     }
 }

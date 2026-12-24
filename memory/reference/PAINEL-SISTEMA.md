@@ -30,7 +30,7 @@ lente: [construir]
 | Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-03 |
 | Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-23 |
 | Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-22 |
-| ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-22 |
+| ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-24 |
 | Connector | [BRIEFING](../requisitos/Connector/BRIEFING.md) | 2026-12-23 |
 | ConsultaOs | [BRIEFING](../requisitos/ConsultaOs/BRIEFING.md) | 2026-11-18 |
 | Crm | [BRIEFING](../requisitos/Crm/BRIEFING.md) | 2026-12-14 |

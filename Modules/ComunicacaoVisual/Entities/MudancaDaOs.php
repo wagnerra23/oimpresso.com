@@ -34,6 +34,9 @@ class MudancaDaOs extends Model
         'visita_improdutiva' => 'A equipe foi e não instalou',
         'instalacao_incompleta' => 'Instalação incompleta',
         'os_cancelada' => 'OS cancelada',
+        'parada_do_cliente' => 'Parou esperando o cliente',
+        'retomada' => 'Voltou a andar',
+        'alteracao_arte' => 'Alteração de arte',
         'pedido_alterado' => 'Pedido alterado com novo aceite',
     ];
 

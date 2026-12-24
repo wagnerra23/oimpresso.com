@@ -40,6 +40,14 @@ last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam 
 | UC-CVMUD-12 | Aviso de pronto | should | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-13 | Nada de outra empresa | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-15 | A ficha mostra valor e custo só para quem pode | must `[LGPD]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVDIA-01 | Parar esperando o cliente | must | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-02 | Parada há mais de 30 dias | should | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-03 | Alteração de arte além do combinado | must `[V0]` | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-04 | Retalho que serve | should | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-05 | Peça do cliente | must | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-06 | Garantia por material | should | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-07 | Conferir a arte | must | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-08 | Nada de outra empresa | must `[T0]` | `DiaADiaDaOsContratoTest` | 🧪 |
 
 ## UC-CVOSF-01 · A ficha abre a OS desta empresa com peças, arquivo e instalação; a OS da 99 é 404 · `must` `[T0]`
 
@@ -230,6 +238,66 @@ Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.t
 
 Status: 🧪
 
+## Dia a dia da OS (US-COMVIS-034..038, 2026-12-24)
+
+> Origem: a mesma lista de casos da gráfica. Tudo desligado por empresa.
+
+### UC-CVDIA-01 · Parar esperando o cliente · `must`
+
+**Dado** uma OS com prazo **Quando** paro porque falta aprovar a arte e volto seis dias depois **Então** o prazo anda seis dias e o histórico mostra os dois momentos.
+Teste: `DiaADiaDaOsContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVDIA-02 · Parada há mais de 30 dias · `should`
+
+**Dado** uma OS parada **Quando** passa de 30 dias **Então** a ficha pede para rever o preço.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVDIA-03 · Alteração de arte além do combinado · `must` `[V0]`
+
+**Dado** duas alterações inclusas e 35,00 cada extra **Quando** registro a terceira e a quarta **Então** 70,00 entram na venda da OS como serviço.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVDIA-04 · Retalho que serve · `should`
+
+**Dado** sobras guardadas com a medida **Quando** abro uma OS do mesmo material **Então** aparecem as que cabem na peça, a menor primeiro, e cada uma sai uma vez só.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVDIA-05 · Peça do cliente · `must`
+
+**Dado** um veículo deixado para envelopar **Quando** registro o estado, um dano e tento entregar a OS **Então** a OS só conclui depois da devolução.
+Teste: `DiaADiaDaOsContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVDIA-06 · Garantia por material · `should`
+
+**Dado** material com 12 meses de garantia **Quando** abro a OS entregue **Então** vejo até quando vale e se já venceu.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVDIA-07 · Conferir a arte · `must`
+
+**Dado** uma imagem ou PDF na OS **Quando** abro a ficha **Então** aviso de qualidade baixa, proporção diferente da peça ou cor de tela; arquivo vetorial não é medido.
+Teste: `DiaADiaDaOsContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVDIA-08 · Nada de outra empresa · `must` `[T0]`
+
+**Dado** OS, retalho e peça da empresa 99 **Quando** a 98 tenta mexer **Então** é 404 em todas as rotas.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` Imprimir a ficha da OS para a produção (folha de produção em PDF), no mesmo padrão do PDF do orçamento.
@@ -242,4 +310,5 @@ Status: 🧪
 - 2026-12-15 · [CC] UC-CVOSF-09: o Salvar sobre OS que um colega mudou não grava e mostra a etapa de agora (UC-JUNICA-37).
 - 2026-12-15 · [CC] UC-CVOSF-09: o aviso diz antes do Salvar que a etapa não tem volta (UC-JUNICA-38).
 - 2026-12-21 · [CC] UC-CVOSF-10: "Emitir NFS-e" na ficha entregue, da régua de usabilidade (T26).
+- 2026-12-24 · [CC] UC-CVDIA-01..08: espera do cliente, alteração de arte, retalho, peça do cliente, garantia e conferência da arte, desligados por empresa.
 - 2026-12-24 · [CC] UC-CVMUD-01..15: remarcar, cancelar, terceiro, entrega em partes, pendências e aviso de pronto, desligados por empresa.

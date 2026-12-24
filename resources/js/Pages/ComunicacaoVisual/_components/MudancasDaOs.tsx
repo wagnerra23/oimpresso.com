@@ -34,6 +34,18 @@ export interface Mudancas {
   saldo: { id: number; descricao: string; quantidade: number; entregue: number; falta: number }[];
   entregas: { id: number; tipo: string; recebido_por: string | null; volumes: number; observacoes: string | null; quando: string }[];
   prateleira: string | null;
+  /** Dia a dia (US-COMVIS-034..038). Opcionais: servidor antigo não manda. */
+  parada?: { desde: string; dias: number; motivo: string; passou_do_limite: boolean } | null;
+  motivos_de_parada?: Record<string, string>;
+  arte?: { feitas: number; limite: number | null; valor: number | null } | null;
+  retalhos?: { id: number; material: string; largura_m: number; altura_m: number; onde: string | null; serve_para: string }[];
+  materiais_da_os?: { id: number; nome: string }[];
+  pecas_do_cliente?: {
+    id: number; descricao: string; placa: string | null; estado: string; conferido_com: string; dano: string | null;
+    devolvida_em: string | null; devolvida_a: string | null; recebida_em: string | null;
+  }[];
+  garantia?: { descricao: string; vale_ate: string; vencida: boolean }[];
+  arquivos_conferidos?: Record<string, { situacao: string; avisos: string[] }>;
   pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean }[];
 }
 export type Agir = (fn: () => Promise<unknown>) => void;

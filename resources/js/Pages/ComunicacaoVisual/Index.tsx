@@ -30,7 +30,7 @@
  * TODO (quando o cliente piloto CV ativar — ADR 0105):
  *  - Anexar o PDF direto no WhatsApp (hoje vai o link, e a página do link tem o PDF).
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { Plus, Trash2, Calculator, ServerCog, Ruler, Clock, Printer, Save, FolderOpen, CheckCircle2, Paperclip, X, Send, Copy, Download } from 'lucide-react';
 
@@ -44,6 +44,7 @@ import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import { Inline } from '@/Components/layout';
 import { AcoesDoOrcamento, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
+import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type RegrasDePreco } from './_components/RegrasNaCalculadora';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
 // Reuso do combobox de cliente da venda (Sells): só o `onSelect` com id/nome/celular é usado aqui;
@@ -97,6 +98,9 @@ interface OrcamentoTela {
   cliente?: ClienteTela | null;
   /** US-COMVIS-030: versão nova do pedido desta OS; a OS só muda quando esta versão for aprovada. */
   altera_os?: { numero: string; versao: number } | null;
+  /** US-COMVIS-032: urgência e componentes da instalação escolhidos. */
+  regra_urgencia_id?: number | null;
+  instalacao?: Componentes | null;
   /** Arquivos anexados (media do core) — passam para a OS ao aprovar. */
   arquivos: ArquivoTela[];
   itens: Array<{
@@ -106,6 +110,9 @@ interface OrcamentoTela {
     altura_m: number;
     quantidade: number;
     preco_unitario_m2: number;
+    preco_automatico?: boolean;
+    material_do_cliente?: boolean;
+    regras?: number[];
     acabamentos?: AcabamentoEscolhido[];
   }>;
 }
@@ -152,6 +159,8 @@ interface Props {
   recentes?: OrcamentoResumo[];
   /** US-COMVIS-030: repetir e marcar como perdido, se a empresa ligou. */
   funcoes?: FuncoesDoOrcamento | null;
+  /** US-COMVIS-032: regras de preço e modelos ativos; null com a função desligada. */
+  regrasDePreco?: RegrasDePreco | null;
 }
 
 /**
@@ -215,6 +224,10 @@ interface ItemUI {
   quantidade: number;
   preco_unitario_m2: number;
   acabamentos: AcabamentoEscolhido[];
+  /** US-COMVIS-032: preço da tabela ou da regra (ninguém digitou), material do cliente e opções escolhidas. */
+  preco_automatico?: boolean;
+  material_do_cliente?: boolean;
+  regras?: number[];
 }
 
 /** Resultado authoritative devolvido pela API /calcular. */
@@ -231,8 +244,16 @@ interface ServerItem {
   custo?: number | null;
   margem?: number | null;
   margem_pct?: number | null;
+  /** US-COMVIS-032: de onde veio o preço e as chapas inteiras. */
+  preco_origem?: string;
+  regra_do_preco?: string | null;
+  chapas?: number | null;
+  sobra_m2?: number | null;
 }
 interface ServerResult {
+  /** US-COMVIS-032: só vêm com a função ligada. */
+  instalacao?: { linhas: { nome: string; valor: number }[]; total: number } | null;
+  avisos?: string[];
   subtotal: number;
   acabamentos?: number;
   total: number;
@@ -363,6 +384,8 @@ function arred(n: number, casas: number): number {
   return (Math.sign(n) * Math.round(deslocado)) / fator;
 }
 
+const SEM_COMPONENTES: Componentes = { km: 0, pessoas: 0, horas: 0, altura_m: 0, equipamentos: [] };
+
 export default function Index({
   bizName = 'oimpresso',
   materiais = [],
@@ -375,6 +398,7 @@ export default function Index({
   rascunhoPrazo = null,
   recentes,
   funcoes = null,
+  regrasDePreco = null,
 }: Props) {
   // UC-JUNICA-39: sem orçamento reaberto, o rascunho da Jana preenche a calculadora; nada é gravado até o Salvar.
   const daJana = orcamento ? null : rascunhoJana;
@@ -397,6 +421,8 @@ export default function Index({
   // UC-CVACB-02: instalação e entrega com campo próprio (antes iam misturadas no campo manual).
   const [instalacao, setInstalacao] = useState(orcamento?.custo_instalacao ?? 0);
   const [entrega, setEntrega] = useState(orcamento?.custo_entrega ?? 0);
+  const [urgencia, setUrgencia] = useState<number | null>(orcamento?.regra_urgencia_id ?? null);
+  const [componentes, setComponentes] = useState<Componentes>(orcamento?.instalacao ?? SEM_COMPONENTES);
   const [conferindo, setConferindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [conferido, setConferido] = useState<ServerResult | null>(null);
@@ -440,6 +466,10 @@ export default function Index({
   }
 
   function mexeu() {
+    if (regrasDePreco) {
+      pedidoAtual.current++;
+      setErro(null);
+    }
     setConferido(null);
     setAlterado(true);
   }
@@ -465,6 +495,8 @@ export default function Index({
       material_id: materialId,
       // Preenche preço/m² do catálogo e sugere descrição se vazia.
       preco_unitario_m2: mat ? mat.preco_venda_m2 : 0,
+      // US-COMVIS-032: material escolhido começa no preço da regra; digitar o preço desliga.
+      ...(regrasDePreco ? { preco_automatico: mat !== null, material_do_cliente: false } : {}),
     });
   }
 
@@ -525,11 +557,16 @@ export default function Index({
     [subtotalLocal, acabamentosLocal, desconto, extras, instalacao, entrega],
   );
 
+  const daConta = regrasDePreco ? conferido : null;
+  const totalVisto = daConta?.total ?? totalLocal;
+
   // TODAS as linhas: o servidor recusa o orçamento inteiro por causa de uma só
   // (com `some`, uma peça boa liberava o botão e a linha vazia voltava 422).
   const temItemValido = itens.length > 0 && itens.every(itemOk);
   // Marca a linha que está segurando o botão — só quando há outra linha pronta.
   const algumOk = itens.some(itemOk);
+
+  const porComponente = componentes.km > 0 || componentes.pessoas > 0 || componentes.horas > 0 || componentes.altura_m > 0 || componentes.equipamentos.length > 0;
 
   /** Payload de /calcular e /orcamentos — o mesmo contrato (OrcamentoController::validarPayload). */
   function montarPayload() {
@@ -541,6 +578,7 @@ export default function Index({
       extras: Math.max(0, extras),
       custo_instalacao: Math.max(0, instalacao),
       custo_entrega: Math.max(0, entrega),
+      ...(regrasDePreco ? { regra_urgencia_id: urgencia, instalacao: porComponente ? componentes : null } : {}),
       itens: itens.map((i) => ({
         material_id: i.material_id ?? undefined,
         descricao: i.descricao.trim() || 'Item sem descrição',
@@ -550,6 +588,9 @@ export default function Index({
         // Preço sempre enviado (override do operador). O server resolve
         // material->preco_venda_m2 como fallback caso venha vazio.
         preco_unitario_m2: i.preco_unitario_m2 > 0 ? i.preco_unitario_m2 : undefined,
+        ...(regrasDePreco
+          ? { preco_automatico: !!i.preco_automatico, material_do_cliente: !!i.material_do_cliente, regras: i.regras ?? [], ...(i.preco_automatico ? { preco_unitario_m2: undefined } : {}) }
+          : {}),
         // UC-CVACB-01: só o id e a base digitada; o preço do acabamento vem do catálogo no servidor.
         acabamentos: i.acabamentos.map((a) => ({
           acabamento_id: a.acabamento_id,
@@ -563,19 +604,47 @@ export default function Index({
   // Confere no servidor (authoritative): o backend recalcula área/subtotal/total
   // e respeita business_id. Se bater com o preview local, dá confiança pra Larissa.
   // Devolve o cálculo conferido (ou null): "Salvar" confere antes de gravar e só grava se a conferência passou.
+  const pedidoAtual = useRef(0);
   async function conferirNoServidor(): Promise<ServerResult | null> {
+    const pedido = ++pedidoAtual.current;
     setConferindo(true);
     setErro(null);
     setConferido(null);
     try {
       const resultado = (await chamarApi('POST', '/comunicacao-visual/api/calcular', montarPayload())) as ServerResult;
+      if (pedido !== pedidoAtual.current) return null; // a pessoa mudou algo enquanto o servidor respondia
       setConferido(resultado);
+      if (resultado.instalacao) setInstalacao(resultado.instalacao.total);
       return resultado;
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha inesperada ao conferir no servidor.');
       return null;
     } finally {
       setConferindo(false);
+    }
+  }
+
+  // US-COMVIS-032: com regras de preço, a prévia local não sabe a conta; o servidor confere sozinho meio segundo depois.
+  const semConferencia = regrasDePreco !== null && !conferido && !erro && !salvando && temItemValido && (alterado || !salvo);
+  const assinatura = semConferencia ? JSON.stringify(montarPayload()) : '';
+  useEffect(() => {
+    if (assinatura === '') return;
+    const t = setTimeout(() => void conferirNoServidor(), 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a assinatura é o próprio pedido
+  }, [assinatura]);
+
+  async function montarModelo(id: number, largura: number, altura: number, quantidade: number): Promise<boolean> {
+    setErro(null);
+    try {
+      const r = (await chamarApi('POST', `/comunicacao-visual/api/modelos/${id}/montar`, { largura, altura, quantidade })) as { itens: Partial<ItemUI>[] };
+      const novas = r.itens.map((i) => ({ ...novoItem(), ...i, preco_unitario_m2: materiais.find((m) => m.id === i.material_id)?.preco_venda_m2 ?? 0 }));
+      setItens((prev) => [...prev.filter((i) => i.material_id !== null || i.descricao !== ''), ...novas]);
+      mexeu();
+      return true;
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não consegui montar o modelo agora.');
+      return false;
     }
   }
 
@@ -982,6 +1051,8 @@ export default function Index({
               </div>
             )}
 
+            {regrasDePreco && editavel && <MontarModelo modelos={regrasDePreco.modelos} montar={montarModelo} />}
+
             {/* Cabeçalho das colunas (>= md) */}
             <div aria-hidden="true" className="hidden gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground md:grid md:grid-cols-12">
               <span className="md:col-span-3">Material</span>
@@ -996,7 +1067,8 @@ export default function Index({
 
             {itens.map((item, idx) => {
               const area = areaDe(item);
-              const subtotal = subtotalDe(item);
+              // US-COMVIS-032: com regras de preço, vale a conta do servidor assim que ela chega.
+              const subtotal = regrasDePreco && conferido ? (conferido.itens[idx]?.subtotal ?? subtotalDe(item)) : subtotalDe(item);
               const doServidor = conferido?.margem ? conferido.itens[idx] : undefined;
               const cobranca = conferido?.itens[idx];
               const paraEscolher = acabamentos.filter((c) => !item.acabamentos.some((a) => a.acabamento_id === c.id));
@@ -1099,7 +1171,7 @@ export default function Index({
                       step="0.01"
                       value={item.preco_unitario_m2}
                       onChange={(e) =>
-                        patchItem(item.id, { preco_unitario_m2: Number(e.target.value) || 0 })
+                        patchItem(item.id, { preco_unitario_m2: Number(e.target.value) || 0, ...(regrasDePreco ? { preco_automatico: false } : {}) })
                       }
                     />
                   </div>
@@ -1132,6 +1204,10 @@ export default function Index({
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
+
+                  {regrasDePreco && (
+                    <RegrasNaPeca id={item.id} peca={item} temMaterial={item.material_id !== null} regras={regrasDePreco} conta={cobranca} editavel={editavel} mudar={(p) => patchItem(item.id, p)} />
+                  )}
 
                   {/* UC-FLX-03: custo e margem da peça, do servidor (mesma regra que o orçamento grava) */}
                   {doServidor && (
@@ -1301,6 +1377,14 @@ export default function Index({
               );
             })}
 
+            {regrasDePreco && (
+              <RegrasDoOrcamento regras={regrasDePreco} urgencia={urgencia} setUrgencia={(v) => { setUrgencia(v); mexeu(); }} instalacao={componentes}
+                setInstalacao={(c) => { setComponentes(c); mexeu(); }} linhas={conferido?.instalacao?.linhas ?? []} editavel={editavel} />
+            )}
+            {(conferido?.avisos?.length ?? 0) > 0 && (
+              <p role="status" className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning-fg">{conferido!.avisos!.join(' ')}</p>
+            )}
+
             {/* Ajustes gerais — UC-CVACB-02: instalação e entrega com campo próprio */}
             <div data-contract="ajustes" className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-4">
               {(
@@ -1322,7 +1406,7 @@ export default function Index({
                     min={0}
                     step="0.01"
                     value={valor}
-                    disabled={!editavel}
+                    disabled={!editavel || (id === 'cv-instalacao' && porComponente)}
                     onChange={(e) => {
                       definir(Number(e.target.value) || 0);
                       mexeu();
@@ -1410,8 +1494,8 @@ export default function Index({
                 <dl data-contract="total-linhas" className="space-y-0.5 text-sm text-muted-foreground">
                   {(
                     [
-                      ['Subtotal das peças', subtotalLocal],
-                      ['Acabamentos', acabamentosLocal],
+                      ['Subtotal das peças', daConta?.subtotal ?? subtotalLocal],
+                      [regrasDePreco ? 'Acabamentos e regras' : 'Acabamentos', daConta?.acabamentos ?? acabamentosLocal],
                       ['Instalação', arred(Math.max(0, instalacao), 2)],
                       ['Entrega', arred(Math.max(0, entrega), 2)],
                       ['Outros acréscimos', arred(Math.max(0, extras), 2)],
@@ -1429,7 +1513,7 @@ export default function Index({
                 <div className="flex items-baseline gap-2">
                   <span className="text-sm text-muted-foreground">Total estimado</span>
                   <span className="text-2xl font-semibold tabular-nums text-foreground">
-                    {BRL.format(totalLocal)}
+                    {BRL.format(totalVisto)}
                   </span>
                 </div>
                 {conferido?.margem && (
@@ -1466,7 +1550,7 @@ export default function Index({
                 )}
                 {conferido && (
                   <p className="flex items-center gap-1.5 text-xs">
-                    {Math.abs(conferido.total - totalLocal) < 0.01 ? (
+                    {Math.abs(conferido.total - totalVisto) < 0.01 ? (
                       <Badge className="bg-success-soft text-success-fg border-success/20">
                         Conferido: {BRL.format(conferido.total)}
                       </Badge>

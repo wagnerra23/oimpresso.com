@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1477,
-    "edges": 2007,
+    "nodes": 1479,
+    "edges": 2009,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 910,
+      "component": 912,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 919,
+      "hasComponent": 921,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -3573,6 +3573,13 @@
       "desc": "/comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
     },
     {
+      "id": "component:ComunicacaoVisual/OsDiaADiaController + Services/EsperaDoCliente, RetalhosDaGrafica, PecasDoCliente, ConferenciaDoArquivo",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "OsDiaADiaController + Services/EsperaDoCliente, RetalhosDaGrafica, PecasDoCliente, ConferenciaDoArquivo",
+      "desc": "US-COMVIS-034..038 · UC-CVDIA-01..08)"
+    },
+    {
       "id": "component:ComunicacaoVisual/OsMudancaController + Services/CancelarOs, ServicoDeTerceiro, EntregasDaOs, PendenciasDaOs, MudancasDaFicha",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3613,6 +3620,13 @@
       "module": "ComunicacaoVisual",
       "name": "RecursosController + Services/RecursosDaGrafica",
       "desc": "PUT /comunicacao-visual/api/recursos/{recurso}, US-COMVIS-024 · UC-CVMUD-01)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo",
+      "desc": "/comunicacao-visual/api/regras-de-preco e /modelos, US-COMVIS-032 e 033 · UC-CVREG-01..15)"
     },
     {
       "id": "component:ComunicacaoVisual/RoteiroPadraoController",
@@ -14604,6 +14618,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/OsDiaADiaController + Services/EsperaDoCliente, RetalhosDaGrafica, PecasDoCliente, ConferenciaDoArquivo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OsMudancaController + Services/CancelarOs, ServicoDeTerceiro, EntregasDaOs, PendenciasDaOs, MudancasDaFicha",
       "type": "hasComponent",
       "source": "contains"
@@ -14635,6 +14655,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/RecursosController + Services/RecursosDaGrafica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -24,6 +24,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { FuncoesDaGraficaCard, type Funcao } from './_components/FuncoesDaGraficaCard';
+import { RegrasDePrecoCard } from './_components/RegrasDePrecoCard';
+import type { RegrasDePreco } from './_components/RegrasNaCalculadora';
 import { CatalogoPronto, type Confirmado, type Sugestao } from './_components/CatalogoPronto';
 
 export interface MaterialRow {
@@ -37,6 +39,11 @@ export interface MaterialRow {
   perda_pct: number | null;
   largura_bobina_m: number | null;
   preco_solda_m: number | null;
+  /** US-COMVIS-032 e 034. Opcionais: servidor antigo não manda. */
+  chapa_largura_m?: number | null;
+  chapa_altura_m?: number | null;
+  preco_aplicacao_m2?: number | null;
+  garantia_meses?: number | null;
   /** Produto da venda que usa este preço (UC-CVMAT-06). Opcional: servidor antigo não manda. */
   product_id?: number | null;
   produto?: string | null;
@@ -59,6 +66,8 @@ interface Props {
   sugestao?: Sugestao;
   /** US-COMVIS-024: funções da gráfica que a empresa pode ligar; todas desligadas ao nascer. */
   funcoes?: Funcao[];
+  /** US-COMVIS-032: regras e modelos; null com a função desligada. */
+  regrasDePreco?: RegrasDePreco | null;
 }
 
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -122,7 +131,7 @@ function resumo(r: Resultado): string {
   return r.sem_produto.length ? `${feito} Sem produto: ${r.sem_produto.join(', ')}. ${r.motivo ?? ''}`.trim() : feito;
 }
 
-export default function Materiais({ bizName = 'oimpresso', materiais, acabamentos, sugestao, funcoes }: Props) {
+export default function Materiais({ bizName = 'oimpresso', materiais, acabamentos, sugestao, funcoes, regrasDePreco = null }: Props) {
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [catalogoAberto, setCatalogoAberto] = useState(false);
   const [feito, setFeito] = useState<string | null>(null);
@@ -268,8 +277,9 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
           </Stack>
         </div>
 
+        {regrasDePreco && <RegrasDePrecoCard dados={regrasDePreco} materiais={materiais ?? []} enviar={enviar} />}
         {funcoes && (
-          <FuncoesDaGraficaCard iniciais={funcoes} />
+          <FuncoesDaGraficaCard iniciais={funcoes} aoMudar={() => router.reload({ only: ['funcoes', 'regrasDePreco'] })} />
         )}
       </div>
 
@@ -282,7 +292,7 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
       <Sheet open={edicao !== null} onOpenChange={(aberto) => !aberto && setEdicao(null)}>
         <SheetContent className="w-full sm:max-w-md">
           {edicao?.tipo === 'material' && (
-            <FormMaterial key={edicao.item?.id ?? 'novo'} item={edicao.item} aoSalvar={() => { setEdicao(null); recarregar(); }} />
+            <FormMaterial key={edicao.item?.id ?? 'novo'} item={edicao.item} comRegras={regrasDePreco !== null} comGarantia={funcoes?.some((f) => f.recurso === 'garantia' && f.ligado) ?? false} aoSalvar={() => { setEdicao(null); recarregar(); }} />
           )}
           {edicao?.tipo === 'acabamento' && (
             <FormAcabamento key={edicao.item?.id ?? 'novo'} item={edicao.item} aoSalvar={() => { setEdicao(null); recarregar(); }} />
@@ -389,7 +399,7 @@ function Ativo({ ativo, setAtivo }: { ativo: boolean; setAtivo: (v: boolean) => 
   );
 }
 
-function FormMaterial({ item, aoSalvar }: { item: MaterialRow | null; aoSalvar: () => void }) {
+function FormMaterial({ item, aoSalvar, comRegras, comGarantia }: { item: MaterialRow | null; aoSalvar: () => void; comRegras: boolean; comGarantia: boolean }) {
   const txt = (n: number | null | undefined) => (n == null ? '' : String(n));
   const [nome, setNome] = useState(item?.nome ?? '');
   const [categoria, setCategoria] = useState(item?.categoria ?? '');
@@ -400,6 +410,10 @@ function FormMaterial({ item, aoSalvar }: { item: MaterialRow | null; aoSalvar: 
   const [perda, setPerda] = useState(txt(item?.perda_pct));
   const [bobina, setBobina] = useState(txt(item?.largura_bobina_m));
   const [solda, setSolda] = useState(txt(item?.preco_solda_m));
+  const [chapaL, setChapaL] = useState(txt(item?.chapa_largura_m));
+  const [chapaA, setChapaA] = useState(txt(item?.chapa_altura_m));
+  const [aplicacao, setAplicacao] = useState(txt(item?.preco_aplicacao_m2));
+  const [garantia, setGarantia] = useState(txt(item?.garantia_meses));
   const [produto, setProduto] = useState<{ id: number; nome: string } | null>(
     item?.product_id ? { id: item.product_id, nome: item.produto ?? `Produto ${item.product_id}` } : null,
   );
@@ -419,6 +433,8 @@ function FormMaterial({ item, aoSalvar }: { item: MaterialRow | null; aoSalvar: 
       perda_pct: numero(perda),
       largura_bobina_m: numero(bobina),
       preco_solda_m: numero(solda),
+      ...(comRegras ? { chapa_largura_m: numero(chapaL), chapa_altura_m: numero(chapaA), preco_aplicacao_m2: numero(aplicacao) } : {}),
+      ...(comGarantia ? { garantia_meses: numero(garantia) } : {}),
       product_id: unidade === 'm2' ? (produto?.id ?? null) : null,
     };
     if (item) corpo.ativo = ativo;
@@ -457,6 +473,14 @@ function FormMaterial({ item, aoSalvar }: { item: MaterialRow | null; aoSalvar: 
             <Campo id="mat-perda" rotulo="Perda (%)"><Input id="mat-perda" inputMode="decimal" value={perda} onChange={(e) => setPerda(e.target.value)} /></Campo>
             <Campo id="mat-bobina" rotulo="Largura da bobina (m)"><Input id="mat-bobina" inputMode="decimal" value={bobina} onChange={(e) => setBobina(e.target.value)} /></Campo>
             <Campo id="mat-solda" rotulo="Emenda por metro (R$)"><Input id="mat-solda" inputMode="decimal" value={solda} onChange={(e) => setSolda(e.target.value)} /></Campo>
+            {comRegras && (
+              <>
+                <Campo id="mat-chl" rotulo="Chapa: largura (m)"><Input id="mat-chl" inputMode="decimal" value={chapaL} onChange={(e) => setChapaL(e.target.value)} placeholder="vazio = não é chapa" /></Campo>
+                <Campo id="mat-cha" rotulo="Chapa: altura (m)"><Input id="mat-cha" inputMode="decimal" value={chapaA} onChange={(e) => setChapaA(e.target.value)} /></Campo>
+                <Campo id="mat-apl" rotulo="Só aplicação, por m² (R$)"><Input id="mat-apl" inputMode="decimal" value={aplicacao} onChange={(e) => setAplicacao(e.target.value)} placeholder="cliente traz o material" /></Campo>
+              </>
+            )}
+            {comGarantia && <Campo id="mat-gar" rotulo="Garantia (meses)"><Input id="mat-gar" inputMode="numeric" value={garantia} onChange={(e) => setGarantia(e.target.value)} /></Campo>}
           </Grid>
           {unidade === 'm2' && <ProdutoDaVenda produto={produto} aoMudar={setProduto} />}
           {item && <Ativo ativo={ativo} setAtivo={setAtivo} />}

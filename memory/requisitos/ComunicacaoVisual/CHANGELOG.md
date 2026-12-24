@@ -15,6 +15,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 - **OS**: cancelar com o gasto à vista, terceiros, entrega em partes com etiqueta, pendências e aviso de pronto. US-COMVIS-026..029, 031.
 - **Orçamento**: repetir com o preço de hoje, nova versão de pedido aceito, aceite de parte e perda com motivo. US-COMVIS-030.
 
+- **Regras de preço** (`comvis_regras_preco`) e **modelos de produto** (`comvis_modelos`) na calculadora. US-COMVIS-032 e 033 · UC-CVREG-01..15.
+- **Dia a dia da OS**: espera do cliente, alteração de arte, retalho, peça do cliente, garantia e conferência da arte. US-COMVIS-034..038 · UC-CVDIA-01..08.
+
 ### Fixed
 
 - Repetir uma venda leva a medida, o acabamento e a arte de cada item (UC-SDUP-13, módulo Sells).
