@@ -34,6 +34,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property float|null  $perda_pct         perda de material em % (0-100)
  * @property float|null  $largura_bobina_m
  * @property float|null  $preco_solda_m     emenda/solda por metro linear
+ * @property float|null  $chapa_largura_m   vendido em chapa inteira (US-COMVIS-032)
+ * @property float|null  $chapa_altura_m
+ * @property float|null  $preco_aplicacao_m2 cliente traz o material: preço só da impressão ou aplicação
+ * @property int|null    $garantia_meses
  * @property int|null    $product_id        produto em m² que a Venda V3 lança por este material
  * @property bool        $ativo
  * @property string|null $observacoes
@@ -53,7 +57,7 @@ class Material extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['nome', 'categoria', 'preco_venda_m2', 'preco_custo_m2', 'estoque_minimo_m2', 'minimo_m2', 'perda_pct', 'largura_bobina_m', 'preco_solda_m', 'product_id', 'ativo'])
+            ->logOnly(['nome', 'categoria', 'preco_venda_m2', 'preco_custo_m2', 'estoque_minimo_m2', 'minimo_m2', 'perda_pct', 'largura_bobina_m', 'preco_solda_m', 'chapa_largura_m', 'chapa_altura_m', 'preco_aplicacao_m2', 'garantia_meses', 'product_id', 'ativo'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('comvis.material');
@@ -74,6 +78,10 @@ class Material extends Model
         'perda_pct',
         'largura_bobina_m',
         'preco_solda_m',
+        'chapa_largura_m',
+        'chapa_altura_m',
+        'preco_aplicacao_m2',
+        'garantia_meses',
         'product_id',
         'ativo',
         'observacoes',
@@ -89,6 +97,10 @@ class Material extends Model
         'perda_pct'         => 'decimal:2',
         'largura_bobina_m'  => 'decimal:3',
         'preco_solda_m'     => 'decimal:2',
+        'chapa_largura_m'   => 'decimal:3',
+        'chapa_altura_m'    => 'decimal:3',
+        'preco_aplicacao_m2' => 'decimal:2',
+        'garantia_meses'    => 'integer',
         'product_id'        => 'integer',
         'ativo'             => 'boolean',
     ];

@@ -207,6 +207,9 @@ class OrdemController extends Controller
             && ($fora = app(\Modules\ComunicacaoVisual\Services\ServicoDeTerceiro::class)->pendentes($biz, $os)) !== []) {
             return 'Ainda está com o terceiro: '.implode(', ', $fora).'. Registre a volta antes de seguir.';
         }
+        if ($etapa === 'concluida' && ($aqui = app(\Modules\ComunicacaoVisual\Services\PecasDoCliente::class)->naGrafica($biz, $os)) !== []) {
+            return 'O cliente deixou aqui: '.implode(', ', $aqui).'. Registre a devolução antes de entregar.';
+        }
         if ($etapa === 'concluida' && ($falta = app(\Modules\ComunicacaoVisual\Services\EntregasDaOs::class)->faltaParaConcluir($biz, $os)) !== []) {
             return 'Falta entregar '.implode(', ', $falta).'.';
         }
@@ -288,7 +291,7 @@ class OrdemController extends Controller
 
         return $q->orderByDesc('os.id')
             ->limit(300)
-            ->get(['os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao', 'os.pronta_em', 'os.prateleira',
+            ->get(['os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao', 'os.pronta_em', 'os.prateleira', 'os.parada_desde',
                 'orc.numero as orcamento', 'c.name as cliente'])
             ->map(fn ($o) => [
                 'id' => (int) $o->id,
@@ -302,6 +305,8 @@ class OrdemController extends Controller
                 'pronta_ha_dias' => $mostraEspera && $o->status_etapa === 'entrega' && $o->pronta_em !== null
                     ? (int) Carbon::parse($o->pronta_em)->startOfDay()->diffInDays(Carbon::today()) : null,
                 'prateleira' => $mostraEspera ? $o->prateleira : null,
+                // Só tem data quando alguém parou a OS pela função "espera_cliente" (UC-CVDIA-01).
+                'parada_ha_dias' => $o->parada_desde === null ? null : (int) Carbon::parse($o->parada_desde)->diffInDays(Carbon::today()),
             ])->values()->all();
     }
 

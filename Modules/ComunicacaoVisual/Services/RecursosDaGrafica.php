@@ -26,6 +26,13 @@ final class RecursosDaGrafica
         'terceiros' => ['Serviço de terceiro', 'Registra o que foi para fora, custo e prazo. A OS não sai para entrega com serviço pendente.'],
         'entregas' => ['Entrega em partes', 'Registra o que saiu, quem recebeu e o que falta, com etiqueta por volume.'],
         'pendencias' => ['Pendências antes de instalar', 'Local, documento, segurança e carga: o que faltar trava o agendamento ou a saída da equipe.'],
+        'regras_preco' => ['Regras de preço', 'Faixas, contrato por cliente, urgência, dificuldade, pedido mínimo, margem mínima, chapa e instalação por componente.'],
+        'espera_cliente' => ['Parar esperando o cliente', 'A OS para enquanto falta arte, sinal ou material do cliente; ao voltar, o prazo anda os mesmos dias.'],
+        'alteracao_arte' => ['Alterações de arte contadas', 'Conta cada rodada de alteração e, acima do combinado, guarda o valor a cobrar.'],
+        'retalhos' => ['Retalhos', 'Guarda a sobra de bobina ou chapa com a medida e mostra a que serve na OS.'],
+        'pecas_do_cliente' => ['Peça do cliente', 'Registra o estado da peça ou do veículo na entrada, o dano e a devolução.'],
+        'conferir_arquivo' => ['Conferir a arte antes de imprimir', 'Mostra se a imagem tem qualidade para o tamanho da peça, se a proporção bate e se a cor é de tela.'],
+        'garantia' => ['Garantia por material', 'Mostra na OS entregue até quando vale a garantia e avisa quando já passou.'],
         'aviso_pronto' => ['Avisar que está pronto', 'Manda WhatsApp ao cliente quando a OS chega à etapa Entrega.'],
     ];
 

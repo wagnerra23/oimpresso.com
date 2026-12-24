@@ -35,9 +35,12 @@ contains:
   - "OsPosCalculoController + Services/PosCalculoDaOs (custo orçado × real e margem da OS, flag COMVIS_POS_CALCULO_ENABLED — US-COMVIS-005)"
   - "CartoesDoOrcamentoController — cartões do gerente (motor da Forja) sobre o orçamento salvo e as OS dele, pelo contrato CartoesDoTrabalho (UC-CVGER-01 · UC-MOTOR-300..310)"
   - "RecursosController + Services/RecursosDaGrafica (funções da gráfica ligadas por empresa, todas desligadas ao nascer — PUT /comunicacao-visual/api/recursos/{recurso}, US-COMVIS-024 · UC-CVMUD-01)"
+  - "Console/FuncoesCommand + .github/workflows/grafica-funcoes.yml (comunicacao-visual:funcoes: mostra, liga e desliga funções por empresa — US-COMVIS-024 · UC-CVMUD-16)"
   - "InstalacaoMudancaController + Services/MudancaDaInstalacao (remarcar, cancelar e não deu para instalar, com motivo e causa — US-COMVIS-025 · UC-CVMUD-02..06)"
   - "OsMudancaController + Services/CancelarOs, ServicoDeTerceiro, EntregasDaOs, PendenciasDaOs, MudancasDaFicha (o que muda na OS depois do aceite — US-COMVIS-026..029 · UC-CVMUD-07..15)"
   - "OrcamentoVersaoController + Services/VersoesDoOrcamento (repetir, mudar depois do aceite, aceitar parte, perder com motivo — US-COMVIS-030 · UC-CVVER-01..05, UC-CVACEP-09..11)"
+  - "RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo (regras de preço e modelos de produto — /comunicacao-visual/api/regras-de-preco e /modelos, US-COMVIS-032 e 033 · UC-CVREG-01..15)"
+  - "OsDiaADiaController + Services/EsperaDoCliente, RetalhosDaGrafica, PecasDoCliente, ConferenciaDoArquivo (dia a dia da OS — US-COMVIS-034..038 · UC-CVDIA-01..08)"
   - "Events/OsPronta (aviso de pronto, ouvido pelo Modules/Whatsapp — US-COMVIS-031 · UC-CVMUD-12)"
   # Mora em `database/seeders/` (convenção do projeto pros seeders de FSM canon), NÃO sob
   # Modules/ComunicacaoVisual/ — o SDD §5.4.5 já registra isso. Path anotado em 2026-08-10
