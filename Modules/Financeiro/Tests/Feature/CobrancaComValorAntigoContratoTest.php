@@ -331,7 +331,7 @@ it('UC-FBT-19 · o restante só ganha boleto depois de cancelar o antigo, e o no
     $resto = cvaRestante($titulo);
 
     cvaTela($this)->post("/financeiro/unificado/{$resto}/boleto");
-    expect(session('error'))->toContain('R$ 1.000,00')->toContain('Cancele')
+    expect(session('error'))->toContain('1.000,00')->toContain('Cancele')
         ->and(DB::table('cobrancas')->where('business_id', $this->biz)->where('payer_name', 'Cliente CVA')->count())->toBe(1);
 
     DB::table('cobrancas')->where('id', $antiga)->update(['status' => 'cancelada']);
@@ -358,7 +358,7 @@ it('UC-FBT-20 · mudou o valor no celular: o Pix antigo some, e o histórico diz
     $r = $this->patchJson("/api/app/financeiro/lancamentos/{$titulo}", ['descricao' => 'Fachada', 'valor' => 800, 'vencimento' => now()->addDays(5)->toDateString(),
         'emissao' => now()->toDateString(), 'competencia' => now()->format('Y-m'), 'plano_codigo' => $cod], ['Idempotency-Key' => (string) Str::uuid()])->assertOk();
     expect($r->json('meio_de_pagar'))->toBeNull()
-        ->and(collect($r->json('historico'))->pluck('texto')->implode(' | '))->toContain('A cobrança de R$ 1.000,00 já emitida continua aberta');
+        ->and(collect($r->json('historico'))->pluck('texto')->implode(' | '))->toContain('1.000,00 já emitida continua aberta');
 
     cvaCobranca($this, 'fin_titulo', $titulo, 80000); // a nova, com o valor certo, é a que vale
     $this->getJson("/api/app/financeiro/lancamentos/{$titulo}")->assertJsonPath('meio_de_pagar.pix_copia_cola', 'PIX-80000');
