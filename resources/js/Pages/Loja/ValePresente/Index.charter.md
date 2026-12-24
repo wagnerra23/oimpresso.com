@@ -27,7 +27,8 @@ Vender um valor para presente, saber quanto a loja ainda deve e consultar o sald
 - R2 O código é sorteado e só aparece inteiro logo depois de vender e no papel; a lista mostra o final.
 - R3 O saldo é a soma do extrato; o mesmo saldo não paga duas vendas.
 - R4 Cancelar devolve só o que sobrou.
-- R5 O dinheiro do vale não está no fechamento do caixa: a tela diz isso e mostra o recebido hoje por forma.
+- R5 O dinheiro do vale entra no turno aberto de quem recebeu e sai no cancelamento devolvido, por forma. O fechamento não o lança como receita, porque a loja ainda deve o valor. Vendido sem turno aberto, a tela diz quanto ficou de fora (UC-VLOJ-600).
+- R6 Clique duplo vende um vale só: cada tentativa leva uma chave, e o servidor recusa envio sem ela (UC-VLOJ-604).
 
 ## Goals — Features (faz)
 

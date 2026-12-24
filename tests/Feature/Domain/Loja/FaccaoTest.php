@@ -36,7 +36,7 @@ beforeEach(function () {
         DB::table('mfg_recipe_ingredients')->insert(['mfg_recipe_id' => $r, 'variation_id' => $this->malha->variationId(), 'quantity' => $metros, 'created_at' => now(), 'updated_at' => now()]);
     }
     $this->faccao = Lojas::contato($this->biz, (int) $this->costura->id, 'supplier');
-    $this->criar = fn (array $qtd) => $this->postJson('/loja/faccao', ['location_id' => $this->oficina, 'contact_id' => $this->faccao, 'product_id' => $this->camiseta->productId,
+    $this->criar = fn (array $qtd) => $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/faccao', ['location_id' => $this->oficina, 'contact_id' => $this->faccao, 'product_id' => $this->camiseta->productId,
         'grade' => array_map(fn (int $v, int $q) => ['variation_id' => $v, 'quantidade' => $q, 'mao_de_obra' => 8], array_keys($qtd), $qtd)]);
     $this->abrir = fn (): int => (int) ($this->criar)([$this->m => 10, $this->gg => 5, $this->xg => 0])->assertOk()->json('id');
     $this->itens = fn (int $o) => DB::table('loja_faccao_itens')->where('ordem_id', $o)->orderBy('id')->pluck('id')->map(fn ($i) => (int) $i)->all();
@@ -138,4 +138,12 @@ it('UC-VLOJ-576 · [T0] outra loja e outra empresa não mexem na ordem; com teci
     $this->postJson("/loja/faccao/{$o}/cancelar")->assertOk();
     app(RegrasDaLoja::class)->definir($this->biz, 'faccao', false);
     $this->get('/loja/faccao')->assertNotFound();
+});
+
+it('UC-VLOJ-605 · seis cliques em criar a ordem da facção criam uma; mandar e receber já aguentavam', function () {
+    $corpo = ['location_id' => $this->oficina, 'contact_id' => $this->faccao, 'product_id' => $this->camiseta->productId, 'grade' => [['variation_id' => $this->m, 'quantidade' => 2, 'mao_de_obra' => 8]]];
+    $ids = array_map(fn () => $this->withHeader('X-Chave-De-Envio', 'clique-faccao')->postJson('/loja/faccao', $corpo)->assertOk()->json('id'), range(1, 6));
+    expect(array_unique($ids))->toHaveCount(1);
+    $r = array_map(fn () => $this->postJson("/loja/faccao/{$ids[0]}/enviar", [])->status(), range(1, 6));
+    expect($r)->toBe([200, 422, 422, 422, 422, 422])->and(($this->saldos)()[2])->toBe(37.0); // 40 m − 2 × 1,5 m
 });

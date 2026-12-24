@@ -326,3 +326,9 @@ Sem backfill (nenhum cadastro existente é "Outros"). Migration Wave 30 (importe
 ### Refs v11
 
 - UC-CIDX-16 em `Index.casos.md` · teste `tests/Feature/Cliente/ClienteExcluidosTest.php`.
+
+## 2026-12-24 · Receber pagamento na ficha (append-only)
+
+- "Receber pagamento" abre uma janela na própria ficha (`_show/ReceberDividaDialog.tsx`), na gaveta e na ficha completa; antes o menu abria a tela antiga numa página em branco.
+- Com `juros_no_crediario` ligada, a janela mostra principal, multa e juros e propõe o total; dispensar só com `financeiro.juros.dispensar`. Desligada, propõe a dívida e nada mais muda.
+- Cada tentativa leva uma chave: clique duplo ou rede que cai não recebe duas vezes. Regras do servidor: UC-VLOJ-590 a 596 e 605.

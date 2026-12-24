@@ -30,7 +30,7 @@ beforeEach(function () {
     Colecao::ligar($this->biz, ['consignado_do_fornecedor']);
     Lojas::entrar($this, $this->dona);
 
-    $this->receber = fn (float $qtd = 10, array $extra = []) => $this->postJson('/loja/consignados', $extra + ['contact_id' => $this->fornecedor, 'location_id' => $this->loja, 'acertar_ate' => now()->addDays(30)->toDateString(),
+    $this->receber = fn (float $qtd = 10, array $extra = []) => $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/consignados', $extra + ['contact_id' => $this->fornecedor, 'location_id' => $this->loja, 'acertar_ate' => now()->addDays(30)->toDateString(),
         'pecas' => [['variation_id' => $this->bolsa->variationId(), 'quantidade' => $qtd, 'custo' => 40]]]);
     $this->vender = function (float $qtd): int {
         $this->post('/pos', Lojas::venda($this->bolsa, 0, $this->loja, $this->cliente, $qtd));
@@ -40,7 +40,7 @@ beforeEach(function () {
     $this->ver = fn (int $id) => Colecao::props($this, "/loja/consignados?ver={$id}", 'Loja/Consignado/Index')['aberto'];
     $this->linha = fn (int $id) => (int) DB::table('purchase_lines')->where('transaction_id', $id)->value('id');
     $this->acertar = fn (int $id, float $qtd) => $this->postJson("/loja/consignados/{$id}/acertar", ['linhas' => [['id' => ($this->linha)($id), 'quantidade' => $qtd]]]);
-    $this->devolver = fn (int $id, float $qtd) => $this->postJson("/loja/consignados/{$id}/devolver", ['linhas' => [['id' => ($this->linha)($id), 'quantidade' => $qtd]]]);
+    $this->devolver = fn (int $id, float $qtd) => $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson("/loja/consignados/{$id}/devolver", ['linhas' => [['id' => ($this->linha)($id), 'quantidade' => $qtd]]]);
     $this->saldo = fn () => EstoqueFixture::currentStock($this->bolsa, 0, $this->loja);
     /** Em aberto nas contas a pagar deste fornecedor. */
     $this->deve = fn () => (float) DB::table('fin_titulos')->where('business_id', $this->biz)->where('cliente_id', $this->fornecedor)->where('tipo', 'pagar')->where('status', '!=', 'cancelado')->sum('valor_aberto');
@@ -135,4 +135,15 @@ it('UC-VLOJ-329 · só com a chave, a permissão e nas lojas da pessoa; forneced
     Colecao::ligar($this->biz, ['consignado_do_fornecedor'], false);
     Lojas::entrar($this, $this->dona);
     $this->get('/loja/consignados')->assertNotFound();
+});
+
+it('UC-VLOJ-605 · seis cliques em receber e em devolver o consignado contam uma vez; o acerto repetido já era recusado', function () {
+    $seis = fn (string $url, array $corpo) => array_map(fn () => $this->withHeader('X-Chave-De-Envio', 'clique-consig')->postJson($url, $corpo)->assertOk()->json(), range(1, 6));
+    $id = $seis('/loja/consignados', ['contact_id' => $this->fornecedor, 'location_id' => $this->loja, 'acertar_ate' => null, 'pecas' => [['variation_id' => $this->bolsa->variationId(), 'quantidade' => 10, 'custo' => 40]]])[0]['id'];
+    expect(($this->saldo)())->toBe(10.0);
+    $seis("/loja/consignados/{$id}/devolver", ['linhas' => [['id' => ($this->linha)($id), 'quantidade' => 1]]]);
+    expect(($this->saldo)())->toBe(9.0);
+    ($this->vender)(4);
+    $r = array_map(fn () => ($this->acertar)($id, 4)->status(), range(1, 6));
+    expect($r)->toBe([200, 422, 422, 422, 422, 422])->and(($this->deve)())->toBe(160.0); // 4 × 40,00
 });

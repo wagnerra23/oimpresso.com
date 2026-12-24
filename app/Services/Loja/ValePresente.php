@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Loja;
 
 use App\Events\TransactionPaymentAdded;
+use App\Services\Sells\TurnoDoCaixa;
 use App\Transaction;
 use App\TransactionPayment;
 use App\Utils\TransactionUtil;
@@ -41,7 +42,7 @@ final class ValePresente
     /** Sem 0, O, 1, I, L e U: ninguém erra ao digitar. */
     private const LETRAS = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-    public function __construct(private readonly RegrasDaLoja $regras, private readonly TransactionUtil $util) {}
+    public function __construct(private readonly RegrasDaLoja $regras, private readonly TransactionUtil $util, private readonly TurnoDoCaixa $turno) {}
 
     public function ligada(int $businessId): bool
     {
@@ -233,6 +234,11 @@ final class ValePresente
             'note' => $nota, 'payment_ref_no' => $this->util->generateReferenceNumber('sell_payment', $ref, $businessId),
         ]);
         event(new TransactionPaymentAdded($pagamento, ['transaction_type' => 'sell', 'amount' => $valor, 'method' => $metodo, 'account_id' => $contaId]));
+        // UC-VLOJ-600: a gaveta de quem recebeu ou devolveu conta este dinheiro. Não é receita: a loja deve a peça.
+        $linha = $this->turno->semVenda($businessId, $userId, $metodo, $valor, $sentido === 'credit', true);
+        if ($linha !== null) {
+            DB::table('transaction_payments')->where('id', $pagamento->id)->update(['turno_linha_id' => $linha]);
+        }
 
         return $pagamento;
     }

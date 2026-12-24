@@ -1669,14 +1669,14 @@ class SellPosController extends Controller
         if ((string) $venda->getRawOriginal('status') === 'cancelled') {
             $output = ['success' => 0, 'msg' => \App\Services\Sells\TravaDaVenda::MSG_CANCELADA];
 
-            return $venda->is_direct_sale == 1 ? back()->with('status', $output) : $output;
+            return $venda->is_direct_sale == 1 || $request->header('X-Inertia') ? back()->with('status', $output) : $output;
         }
         $estado = $trava->estado($venda);
         if (! $estado['itens_valores']) {
             return null;
         }
 
-        $is_direct_sale = $venda->is_direct_sale == 1;
+        $is_direct_sale = $venda->is_direct_sale == 1 || (bool) $request->header('X-Inertia'); // a tela React não lê o JSON do PDV
         $motivo = $trava->recusa($venda, $input, $estado);
         if ($motivo !== null) {
             $output = ['success' => 0, 'msg' => $motivo];
@@ -1684,7 +1684,7 @@ class SellPosController extends Controller
             return $is_direct_sale ? back()->with('status', $output) : $output;
         }
 
-        $only_payment = ! $is_direct_sale && ! auth()->user()->can('sell.update') && auth()->user()->can('edit_pos_payment');
+        $only_payment = $venda->is_direct_sale != 1 && ! auth()->user()->can('sell.update') && auth()->user()->can('edit_pos_payment');
         if ((! $estado['nota'] && ! $estado['acerto']) || $only_payment) {
             return null;
         }
@@ -1723,6 +1723,15 @@ class SellPosController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // UC-VLOJ-602: lidos também no `catch`, então existem antes de tudo o que pode recusar. A tela React (Editar venda e
+        // Venda V3) não lê o JSON do PDV: recebe o motivo num redirect.
+        $is_direct_sale = false;
+        $inertia = (bool) $request->header('X-Inertia');
+        // UC-V440: a Venda V3 é Inertia e não lê o JSON do PDV. O rascunho feito no PDV
+        // (is_direct_sale = 0) reaberto nela recebe o redirect da venda direta; o resto do
+        // caminho do PDV (caixa aberto, updateSellPayments) segue igual.
+        $da_tela_v3 = $inertia || $request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM;
+
         try {
             // rascunho e total_mostrado são da Jana (UC-JUNICA-36), lidos do $request; não vão para a venda.
             $input = $request->except('_token', 'rascunho', 'total_mostrado');
@@ -1751,12 +1760,6 @@ class SellPosController extends Controller
 
             // US-SELL-072 — venda com nota ou pagamento trava itens e valores. Só recusa: não
             // calcula nada. Sem nota nem pagamento, segue o caminho de sempre (abaixo).
-            // ($is_direct_sale definido antes: o catch abaixo o lê.)
-            $is_direct_sale = false;
-            // UC-V440: a Venda V3 é Inertia e não lê o JSON do PDV. O rascunho feito no PDV
-            // (is_direct_sale = 0) reaberto nela recebe o redirect da venda direta; o resto do
-            // caminho do PDV (caixa aberto, updateSellPayments) segue igual.
-            $da_tela_v3 = $request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM;
             // UC-VLOJ-22: a loja da venda e a do pedido (é dela que o estoque sai) têm de ser do usuário.
             $empresaDaVenda = (int) $request->session()->get('user.business_id');
             $daVenda = Transaction::where('business_id', $empresaDaVenda)->find($id, ['id', 'location_id', 'is_direct_sale']);
@@ -1823,6 +1826,16 @@ class SellPosController extends Controller
                 );
                 if ($recusa !== null) {
                     $output = ['success' => 0, 'msg' => $recusa];
+
+                    return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
+                }
+
+                // UC-VLOJ-597: venda com carnê não muda de total sem refazer as parcelas.
+                $refazer = app(\App\Services\Sells\RefazerParcelasDaVenda::class);
+                $plano_antes = $refazer->vigente($transaction_before);
+                $recusaDoCarne = $refazer->recusa($transaction_before, (float) $this->transactionUtil->num_uf($input['final_total'] ?? $transaction_before->final_total), $input);
+                if ($recusaDoCarne !== null) {
+                    $output = ['success' => 0, 'msg' => $recusaDoCarne];
 
                     return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
                 }
@@ -2067,6 +2080,11 @@ class SellPosController extends Controller
 
                 //Update update lines
                 $is_credit_sale = isset($input['is_credit_sale']) && $input['is_credit_sale'] == 1 ? true : false;
+                // UC-VLOJ-603: a tela Editar venda não mostra nem manda pagamento. Sem `payment` no pedido dela, os que existem
+                // ficam: antes, salvar uma correção de endereço apagava o que a venda já tinha recebido.
+                if ($request->boolean('calcular_total_no_servidor') && ! $request->has('payment')) {
+                    $is_credit_sale = true;
+                }
 
                 $new_sales_order_ids = $transaction->sales_order_ids ?? [];
                 $sales_order_ids = array_unique(array_merge($sales_order_ids, $new_sales_order_ids));
@@ -2142,6 +2160,7 @@ class SellPosController extends Controller
                         'pos_settings' => $pos_settings,
                     ];
                     $this->transactionUtil->adjustMappingPurchaseSell($status_before, $transaction, $business, $deleted_lines);
+                    $refazer->aplicar($transaction, $plano_antes, $input); // UC-VLOJ-598
 
                     //Auto send notification
                     $whatsapp_link = $this->notificationUtil->autoSendNotification($business_id, 'new_sale', $transaction, $transaction->contact);
@@ -2226,9 +2245,14 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
+                'msg' => ($e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
                     ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
+        }
+
+        // Recusa na tela React: volta para a edição com o motivo, e o que a pessoa digitou continua lá.
+        if ($inertia && empty($output['success'])) {
+            return back()->with('status', $output);
         }
 
         if (!$is_direct_sale && !$da_tela_v3) {

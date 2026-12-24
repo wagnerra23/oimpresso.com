@@ -6,6 +6,9 @@ use App\Contact;
 use App\Events\TransactionPaymentAdded;
 use App\Events\TransactionPaymentUpdated;
 use App\Exceptions\AdvanceBalanceNotAvailable;
+use App\Services\Loja\CobrancaDoAtraso;
+use App\Services\Loja\LojaException;
+use App\Services\Loja\RecebimentoDaDivida;
 use App\Transaction;
 use App\TransactionPayment;
 use App\Utils\ModuleUtil;
@@ -61,6 +64,8 @@ class TransactionPaymentController extends Controller
      */
     public function store(Request $request)
     {
+        $dispensar = CobrancaDoAtraso::dispensa($request, (int) $request->session()->get('user.business_id'));
+
         try {
             $business_id = $request->session()->get('user.business_id');
             $transaction_id = $request->input('transaction_id');
@@ -117,8 +122,16 @@ class TransactionPaymentController extends Controller
                     throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
                 }
 
+                // UC-VLOJ-592: na parcela vencida, o que entrou paga primeiro a multa e os juros da loja.
+                $acrescimo = empty($inputs['amount']) ? null : app(CobrancaDoAtraso::class)
+                    ->doPagamento($transaction, (float) $inputs['amount'], substr((string) $inputs['paid_on'], 0, 10), $dispensar, $inputs['note'] ?? null);
+
                 if (! empty($inputs['amount'])) {
-                    $tp = TransactionPayment::create($inputs);
+                    $tp = TransactionPayment::create(($acrescimo ?? []) + $inputs);
+                    if ($acrescimo !== null) {
+                        CobrancaDoAtraso::marcar($tp);
+                    }
+                    app(\App\Services\Sells\TurnoDoCaixa::class)->registrarRecebimento($tp, $transaction); // UC-VLOJ-596
 
                     if (! empty($request->input('denominations'))) {
                         $this->transactionUtil->addCashDenominations($tp, $request->input('denominations'));
@@ -144,7 +157,7 @@ class TransactionPaymentController extends Controller
             DB::rollBack();
             $msg = __('messages.something_went_wrong');
 
-            if (get_class($e) == \App\Exceptions\AdvanceBalanceNotAvailable::class) {
+            if (get_class($e) == \App\Exceptions\AdvanceBalanceNotAvailable::class || $e instanceof LojaException) {
                 $msg = $e->getMessage();
             } else {
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -440,6 +453,16 @@ class TransactionPaymentController extends Controller
                     $amount = 0;
                 }
 
+                // UC-VLOJ-592: na venda vencida, o valor proposto leva a multa e os juros da loja.
+                $atraso = null;
+                if ($transaction->type === 'sell' && ! empty($transaction->contact_id) && app(CobrancaDoAtraso::class)->ligada((int) $business_id)) {
+                    $devido = CobrancaDoAtraso::resumo(app(CobrancaDoAtraso::class)->parcelas((int) $business_id, (int) $transaction->contact_id, now()->toDateString(), (int) $transaction->id));
+                    if ($devido['multa'] + $devido['juros'] > 0) {
+                        $atraso = $devido;
+                        $amount = $devido['total'];
+                    }
+                }
+
                 $amount_formated = $this->transactionUtil->num_f($amount);
 
                 $payment_line = new TransactionPayment();
@@ -451,7 +474,7 @@ class TransactionPaymentController extends Controller
                 $accounts = $this->moduleUtil->accountsDropdown($business_id, true, false, true);
 
                 $view = view('transaction_payment.payment_row')
-                ->with(compact('transaction', 'payment_types', 'payment_line', 'amount_formated', 'accounts'))->render();
+                ->with(compact('transaction', 'payment_types', 'payment_line', 'amount_formated', 'accounts', 'atraso'))->render();
 
                 $output = ['status' => 'due',
                     'view' => $view, ];
@@ -486,12 +509,25 @@ class TransactionPaymentController extends Controller
      * Shows contact's payment due modal
      *
      * @param  int  $contact_id
-     * @return \Illuminate\Http\Response
+     * @return mixed
      */
     public function getPayContactDue($contact_id)
     {
         if (! (auth()->user()->can('sell.payments') || auth()->user()->can('purchase.payments'))) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // Ficha da cliente (React): só os números, e a tela monta a janela. O modal Blade segue abaixo.
+        if (request()->wantsJson()) {
+            abort_unless(auth()->user()->can('sell.payments'), 403);
+            $business_id = (int) request()->session()->get('user.business_id');
+            $contato = Contact::where('business_id', $business_id)->findOrFail($contact_id);
+            $em = request()->validate(['em' => ['nullable', 'date_format:Y-m-d']])['em'] ?? now()->toDateString();
+
+            return response()->json(app(RecebimentoDaDivida::class)->resumo($business_id, (int) $contato->id, $em) + [
+                'formas' => $this->transactionUtil->payment_types(null, false, $business_id),
+                'pode_dispensar' => app(CobrancaDoAtraso::class)->ligada($business_id) && auth()->user()->can(CobrancaDoAtraso::PERMISSAO_DISPENSAR),
+            ]);
         }
 
         if (request()->ajax()) {
@@ -571,6 +607,13 @@ class TransactionPaymentController extends Controller
                 $payment_line->amount += $ob_due;
             }
 
+            // UC-VLOJ-590: com a cobrança de atraso ligada, o valor proposto é o devido hoje, com multa e juros.
+            $atraso = null;
+            if ($due_payment_type == 'sell' && app(CobrancaDoAtraso::class)->ligada((int) $business_id)) {
+                $atraso = app(RecebimentoDaDivida::class)->resumo((int) $business_id, (int) $contact_id, now()->toDateString());
+                $payment_line->amount = $atraso['total'];
+            }
+
             $amount_formated = $this->transactionUtil->num_f($payment_line->amount);
 
             $contact_details->total_paid = empty($contact_details->total_paid) ? 0 : $contact_details->total_paid;
@@ -584,7 +627,7 @@ class TransactionPaymentController extends Controller
             $accounts = $this->moduleUtil->accountsDropdown($business_id, true);
 
             return view('transaction_payment.pay_supplier_due_modal')
-                        ->with(compact('contact_details', 'payment_types', 'payment_line', 'due_payment_type', 'ob_due', 'amount_formated', 'accounts'));
+                        ->with(compact('contact_details', 'payment_types', 'payment_line', 'due_payment_type', 'ob_due', 'amount_formated', 'accounts', 'atraso'));
         }
     }
 
@@ -592,12 +635,24 @@ class TransactionPaymentController extends Controller
      * Adds Payments for Contact due
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
      */
     public function postPayContactDue(Request $request)
     {
         if (! (auth()->user()->can('sell.payments') || auth()->user()->can('purchase.payments'))) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // A janela da ficha manda uma chave por tentativa: clique duplo ou reenvio recebe uma vez só (UC-VLOJ-605).
+        if ($request->wantsJson() && ! $request->attributes->getBoolean('envio_unico')) {
+            $request->attributes->set('envio_unico', true);
+
+            return app(\App\Services\Loja\EnvioUnico::class)->rodar($request, 'divida.receber', function () use ($request): \Illuminate\Http\JsonResponse {
+                $resposta = $this->postPayContactDue($request);
+                assert($resposta instanceof \Illuminate\Http\JsonResponse); // quem pede JSON recebe JSON
+
+                return $resposta;
+            });
         }
 
         if ($request->input('due_payment_type') == 'sell_return') {
@@ -606,6 +661,7 @@ class TransactionPaymentController extends Controller
                 'msg' => 'O reembolso da devolução de venda agora é feito em Vendas › Devoluções, na gaveta da devolução.',
             ];
         } else {
+            CobrancaDoAtraso::dispensa($request, (int) $request->session()->get('user.business_id')); // sem a permissão, 403
             try {
                 DB::beginTransaction();
 
@@ -637,6 +693,9 @@ class TransactionPaymentController extends Controller
                 $output = ['success' => true,
                     'msg' => __('purchase.payment_added_success'),
                 ];
+            } catch (LojaException $e) {
+                DB::rollBack();
+                $output = ['success' => false, 'msg' => $e->getMessage()];
             } catch (\Exception $e) {
                 DB::rollBack();
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -645,6 +704,10 @@ class TransactionPaymentController extends Controller
                     'msg' => 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
                 ];
             }
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json($output, $output['success'] ? 200 : 422);
         }
 
         return redirect()->back()->with(['status' => $output]);

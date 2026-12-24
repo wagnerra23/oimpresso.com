@@ -24,6 +24,8 @@ use Inertia\Response;
  */
 class ListaDaVezController extends Controller
 {
+    use CampoDeTexto;
+
     public function __construct(private readonly ListaDaVez $vez, private readonly LojaDoUsuario $lojas) {}
 
     public function index(Request $request): Response
@@ -84,7 +86,7 @@ class ListaDaVezController extends Controller
     public function pecas(Request $request): JsonResponse
     {
         $biz = $this->exigir($request);
-        $termo = trim((string) $request->query('term'));
+        $termo = $this->texto($request, 'term');
         if (mb_strlen($termo) < 2) {
             return response()->json([]);
         }

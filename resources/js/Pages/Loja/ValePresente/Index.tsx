@@ -25,6 +25,8 @@ interface Movimento { tipo: string; valor: number; quando: string; venda: string
 interface Vendido { id: number; codigo: string; valor: number; validade: string | null }
 export interface ValePresenteProps {
   vales: Vale[]; busca: string; totais: { valendo: number; vencido: number }; recebidoHoje: { forma: string; valor: number }[];
+  /** Vendido sem turno aberto: fica fora do fechamento do caixa. */
+  foraDoTurno: { forma: string; valor: number }[];
   formas: Record<string, string>; lojas: Record<string, string>; contas: Record<string, string> | null; podeCancelar: boolean;
 }
 
@@ -58,7 +60,7 @@ export default function ValePresente(p: ValePresenteProps) {
     setOcupado(false);
     if (!r.ok) { setErros(r.erros); return; }
     setErros({}); setForm(null); setVendido(r.dados);
-    router.reload({ only: ['vales', 'totais', 'recebidoHoje'] });
+    router.reload({ only: ['vales', 'totais', 'recebidoHoje', 'foraDoTurno'] });
   }
 
   async function consultar() {
@@ -83,7 +85,7 @@ export default function ValePresente(p: ValePresenteProps) {
     setOcupado(false);
     if (!r.ok) { setErros(r.erros); return; }
     setAberto(null); setResposta({ ok: true, texto: `Vale cancelado. Devolva ${brl(r.dados.devolver)} em ${p.formas[devolverEm] ?? devolverEm}.` });
-    router.reload({ only: ['vales', 'totais', 'recebidoHoje'] });
+    router.reload({ only: ['vales', 'totais', 'recebidoHoje', 'foraDoTurno'] });
   }
 
   const campo = (id: string, rotulo: string, filho: ReactNode, erro?: string) => (
@@ -130,7 +132,10 @@ export default function ValePresente(p: ValePresenteProps) {
         </Grid>
         {p.recebidoHoje.length > 0 && (
           <p className="text-sm text-muted-foreground">
-            Hoje: {p.recebidoHoje.map((f) => `${f.forma} ${brl(f.valor)}`).join(' · ')}. Esse dinheiro não aparece no fechamento do caixa: some à parte ao contar a gaveta.
+            Hoje: {p.recebidoHoje.map((f) => `${f.forma} ${brl(f.valor)}`).join(' · ')}.{' '}
+            {p.foraDoTurno.length === 0
+              ? 'Já está no turno do caixa de quem recebeu.'
+              : `Recebido sem turno aberto: ${p.foraDoTurno.map((f) => `${f.forma} ${brl(f.valor)}`).join(' · ')}. Some à parte ao contar a gaveta.`}
           </p>
         )}
 

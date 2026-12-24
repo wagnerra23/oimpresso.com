@@ -43,7 +43,7 @@ it('UC-VLOJ-560 · o pedido que vem pelo link da vendedora vira venda com ela na
     CaixaDaLoja::entrar($this, $this->gerente);
     $lida = ($this->ler)("Atendimento: {$codigo}");
     expect($lida->json('vendedora_id'))->toBe((int) $this->ana->id)->and($lida->json('pecas'))->toHaveCount(1);
-    $id = (int) $this->postJson('/loja/pedidos', ['contact_id' => CaixaDaLoja::cliente($this->biz), 'location_id' => $this->loja, 'origem' => 'catalogo', 'devolver_ate' => now()->addDays(7)->toDateString(),
+    $id = (int) $this->postJson('/loja/pedidos', ['chave' => uniqid('res-'), 'contact_id' => CaixaDaLoja::cliente($this->biz), 'location_id' => $this->loja, 'origem' => 'catalogo', 'devolver_ate' => now()->addDays(7)->toDateString(),
         'entrega' => 'retirada', 'vendedora_id' => $lida->json('vendedora_id'), 'itens' => [['variation_id' => $this->p, 'quantidade' => 2, 'preco_unitario' => 80]]])->assertOk()->json('id');
     $venda = (int) $this->postJson("/loja/pedidos/{$id}/concluir", ['forma' => 'dinheiro'])->assertOk()->json('venda_id');
     $t = DB::table('transactions')->where('id', $venda)->first();

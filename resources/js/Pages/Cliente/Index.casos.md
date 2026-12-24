@@ -672,7 +672,22 @@ last_run: "2026-12-24"
 - **Regressão que defende:** dizer ao cliente que tudo foi apagado sem ter procurado
 - **Status: ⬜** (contrato nasce neste PR)
 
+## UC-JUROF-01 · A janela mostra a conta e envia uma vez
+- **Persona:** operadora do caixa
+- **Aceite:** Dado uma dívida em atraso · Quando abre a janela · Então vê principal, multa e juros, o valor proposto é o total, e o botão trava no envio
+- **Teste:** `tests/js/loja-juros-na-ficha.test.tsx`
+- **Regressão que defende:** receber 100,00 numa dívida de 112,67
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-JUROF-02 · Dispensar e recusa
+- **Persona:** gerente
+- **Aceite:** Dado a permissão · Quando dispensa · Então o valor vira o principal; se o servidor recusa, o motivo aparece
+- **Teste:** `tests/js/loja-juros-na-ficha.test.tsx`
+- **Regressão que defende:** recusa sem explicação
+- **Status: ⬜** (contrato nasce neste PR)
+
 ## Trilha do tempo
+- 2026-12-24 · [CC] +UC-JUROF-01 e 02: receber a dívida numa janela da ficha, com multa e juros quando a chave está ligada.
 - 2026-12-24 · [W+C] **UC-DPESL-02**: a ficha avisa o que o pedido de apagar não alcança quando falta o CPF.
 - 2026-12-24 · [W+C] **UC-DPESL-01**: consentimento e pedido de apagar os dados na aba Auditoria da gaveta (`_show/DadosPessoaisDoCliente`), só com a chave `dados_do_cliente`. `Index.tsx` não muda.
 - 2026-12-24 · [W+C] **UC-CIDX-55**: tamanhos de blusa, calça e calçado na aba Identificação (`_drawer/TamanhosDaCliente.tsx`), só pessoa física e opcionais. `Index.tsx` só ganhou os três campos no tipo; lista, filtros e gravação dos outros campos não mudam. `last_run` 2026-12-23 → 2026-12-24.

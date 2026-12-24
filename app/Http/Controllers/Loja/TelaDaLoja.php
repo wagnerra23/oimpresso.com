@@ -13,6 +13,8 @@ use Illuminate\Http\Request;
 /** O que as telas da loja fazem igual: permissão, chave da empresa, lojas da pessoa e recusa com mensagem. */
 trait TelaDaLoja
 {
+    use CampoDeTexto;
+
     /** @param  list<string>  $permissoes  basta uma */
     protected function empresaCom(Request $request, string $chave, array $permissoes): int
     {

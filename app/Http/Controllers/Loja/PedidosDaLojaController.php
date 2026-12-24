@@ -110,7 +110,7 @@ class PedidosDaLojaController extends ConsignacaoController
             'sinal' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'sinal_forma' => ['nullable', Rule::in(array_keys(PedidosDaLoja::FORMAS_DO_SINAL))],
             'observacao' => ['nullable', 'string', 'max:1000'],
-            'chave' => ['nullable', 'string', 'max:64'],
+            'chave' => ['required', 'string', 'min:8', 'max:64'], // sem ela, o clique duplo reservava e cobrava o sinal de novo
             'itens' => ['required', 'array', 'min:1', 'max:100'],
             'itens.*.variation_id' => ['required', 'integer'],
             'itens.*.quantidade' => ['required', 'numeric', 'gt:0'],
@@ -211,7 +211,7 @@ class PedidosDaLojaController extends ConsignacaoController
 
     public function desfazer(Request $request, int $remessa): JsonResponse
     {
-        $motivo = (string) $request->input('motivo', '');
+        $motivo = $this->texto($request, 'motivo');
 
         return $this->mover($request, $remessa, 'sell.delete', fn (int $biz) => $this->pedidos->desfazer($biz, $remessa, $motivo));
     }

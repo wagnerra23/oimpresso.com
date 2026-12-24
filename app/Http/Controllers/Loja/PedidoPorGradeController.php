@@ -42,7 +42,7 @@ class PedidoPorGradeController extends Controller
     /** Busca da peça, na Nova venda. */
     public function pecas(Request $request): JsonResponse
     {
-        return response()->json($this->achadas($this->empresaCom($request, PedidoPorGrade::REGRA, self::VENDE), (string) $request->query('term')));
+        return response()->json($this->achadas($this->empresaCom($request, PedidoPorGrade::REGRA, self::VENDE), $this->texto($request, 'term')));
     }
 
     public function grade(Request $request, int $produto): JsonResponse

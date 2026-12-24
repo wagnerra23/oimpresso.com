@@ -42,7 +42,7 @@ beforeEach(function () {
     $this->saldos = fn (): array => [EstoqueFixture::currentStock($this->peca, 0, $this->canal), EstoqueFixture::currentStock($this->peca, 0, $this->b)];
     $this->vale = fn (): float => (float) DB::table('contacts')->where('id', $this->cliente)->value('balance');
     $this->pecas = fn (float $q): array => ['pecas' => [['linha' => $this->linha, 'quantidade' => $q]]];
-    $this->autorizar = fn (float $q, array $mais = []) => $this->postJson('/loja/devolucao-pelo-correio', $mais + ($this->pecas)($q)
+    $this->autorizar = fn (float $q, array $mais = []) => $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/devolucao-pelo-correio', $mais + ($this->pecas)($q)
         + ['venda' => $this->venda, 'motivo' => 'desistencia', 'loja' => $this->b, 'postar_ate' => now()->addDays(10)->toDateString()]);
     $this->mover = fn (int $id, string $acao, array $d = []) => $this->postJson("/loja/devolucao-pelo-correio/{$id}/{$acao}", $d);
     $this->podem = fn (): float => (float) $this->postJson('/loja/devolucao-pelo-correio/achar', ['numero' => (string) $this->pedido])->assertOk()->json('compra.pecas.0.podem_voltar');
@@ -107,4 +107,10 @@ it('UC-VLOJ-443 · [T0] compra de balcão, loja alheia, outra empresa e chave de
     CaixaDaLoja::desligar($this->biz, 'devolucao_pelo_correio');
     $this->get('/loja/devolucao-pelo-correio')->assertNotFound();
     expect(($this->saldos)())->toBe([7.0, 5.0]);
+});
+
+it('UC-VLOJ-605 · seis cliques em autorizar a devolução soltam um código só', function () {
+    $corpo = ($this->pecas)(1) + ['venda' => $this->venda, 'motivo' => 'desistencia', 'loja' => $this->b, 'postar_ate' => now()->addDays(10)->toDateString()];
+    $r = array_map(fn () => $this->withHeader('X-Chave-De-Envio', 'clique-correio')->postJson('/loja/devolucao-pelo-correio', $corpo)->assertOk()->json(), range(1, 6));
+    expect(array_unique(array_map('json_encode', $r)))->toHaveCount(1)->and(DB::table('loja_devolucoes_correio')->where('transaction_id', $this->venda)->count())->toBe(1)->and(($this->podem)())->toBe(2.0);
 });

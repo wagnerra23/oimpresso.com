@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Loja;
 use App\Account;
 use App\Business;
 use App\Http\Controllers\Controller;
+use App\Services\Loja\EnvioUnico;
 use App\Services\Loja\LojaDoUsuario;
 use App\Services\Loja\ValePresente;
 use App\Services\Loja\ValePresenteException;
@@ -50,8 +51,9 @@ class ValePresenteController extends Controller
             'vales' => $lista->map(fn (object $v) => $this->linha($v, $hoje))->all(),
             'busca' => $q,
             'totais' => ['valendo' => round((float) $aberto->valendo, 2), 'vencido' => round((float) $aberto->vencido, 2)],
-            // O turno do caixa não soma o vale vendido: quem fecha a gaveta vê aqui quanto entrou hoje, por forma.
             'recebidoHoje' => $this->recebidoHoje($biz),
+            // Vendido sem turno aberto: não está no fechamento, e quem conta a gaveta soma à parte (UC-VLOJ-600).
+            'foraDoTurno' => $this->recebidoHoje($biz, true),
             'formas' => $this->formas($biz),
             'lojas' => $lojas->lojas($biz),
             'contas' => $modulos->isModuleEnabled('account') ? Account::forDropdown($biz, false, false, true) : null,
@@ -72,11 +74,11 @@ class ValePresenteController extends Controller
             'account_id' => ['nullable', 'integer', Rule::exists('accounts', 'id')->where('business_id', $biz)],
         ], ['validade.after' => 'A validade tem de ser depois de hoje.', 'valor.min' => 'O vale tem de valer pelo menos R$ 1,00.']);
 
-        return $this->responder(function () use ($biz, $d, $request) {
+        return app(EnvioUnico::class)->rodar($request, 'vale.vender', fn () => $this->responder(function () use ($biz, $d, $request) {
             $v = $this->vales->vender($biz, ['valor' => (float) $d['valor'], 'location_id' => (int) $d['location_id']] + $d, (int) $request->user()?->id);
 
             return ['id' => (int) $v->id, 'codigo' => (string) $v->codigo, 'valor' => round((float) $v->valor, 2), 'validade' => $v->validade];
-        });
+        }));
     }
 
     /** Quanto tem no vale. A tela da venda usa a mesma rota. */
@@ -149,12 +151,12 @@ class ValePresenteController extends Controller
     }
 
     /** @return list<array{forma: string, valor: float}> */
-    private function recebidoHoje(int $biz): array
+    private function recebidoHoje(int $biz, bool $semTurno = false): array
     {
         $formas = $this->formas($biz);
 
         return DB::table('vale_presente_movimentos as m')->join('transaction_payments as p', 'p.id', '=', 'm.transaction_payment_id')
-            ->where('m.business_id', $biz)->whereIn('m.tipo', ['emissao', 'cancelamento'])->where('m.created_at', '>=', Carbon::today())
+            ->where('m.business_id', $biz)->whereIn('m.tipo', ['emissao', 'cancelamento'])->where('m.created_at', '>=', Carbon::today())->when($semTurno, fn ($q) => $q->whereNull('p.turno_linha_id'))
             ->groupBy('p.method')->selectRaw('p.method as metodo, SUM(m.valor) as valor')->get()
             ->map(fn (object $r) => ['forma' => $formas[$r->metodo] ?? (string) $r->metodo, 'valor' => round((float) $r->valor, 2)])->values()->all();
     }

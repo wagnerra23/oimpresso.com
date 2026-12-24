@@ -1012,3 +1012,10 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado uma venda com nota autorizada · Quando a API manda editar ou excluir · Então nada muda: itens, valor e saldo ficam como estavam.
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VAPI-02`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-JUROF-03 · Pagar venda em atraso
+- **Persona:** vendedora
+- **Aceite:** Dado uma venda vencida · Quando abre o pagamento rápido · Então o valor só muda com a chave ligada, e sem permissão não há dispensa
+- **Teste:** `tests/js/loja-juros-na-ficha.test.tsx`
+- **Regressão que defende:** loja sem a regra passar a cobrar
+- **Status: ⬜** (contrato nasce neste PR)

@@ -675,6 +675,8 @@ class SellController extends Controller
             'datatableUrl' => '/sells',
             // US-SELL-COWORK-COMMISSION — flag que liga/desliga coluna Comissão na grade (gap PR #1043).
             'coworkCommissionEnabled' => $coworkCommissionEnabled,
+            // UC-VLOJ-592 — a tela de pagamento pergunta ao servidor a multa e os juros da venda vencida.
+            ...(app(\App\Services\Loja\CobrancaDoAtraso::class)->ligada((int) $business_id) ? ['cobraAtraso' => true] : []),
             // US-SELL-COWORK-R5-POLISH — agregados Cowork (sparkline 30d + deltas + top vendedor).
             // Inertia::defer pra não bloquear render inicial (pages.md rule canon).
             'coworkAggregates' => \Inertia\Inertia::defer(fn () => $cockpitAggregator->buildCoworkAggregates($business_id)),
@@ -2025,6 +2027,8 @@ class SellController extends Controller
             'invoice_no' => $sale->invoice_no,
             'transaction_date' => $sale->transaction_date,
             'final_total' => (float) $sale->final_total,
+            // UC-VLOJ-592 — só com a chave ligada: a gaveta pergunta ao servidor a multa e os juros da venda vencida.
+            ...(app(\App\Services\Loja\CobrancaDoAtraso::class)->ligada((int) $business_id) ? ['cobra_atraso' => true] : []),
             'total_paid' => $totalPaid,
             'tax_amount' => (float) $sale->tax_amount,
             'discount_amount' => (float) $sale->discount_amount,
@@ -2581,6 +2585,24 @@ class SellController extends Controller
     }
 
     /**
+     * GET /sells/{id}/a-receber?em=AAAA-MM-DD — o que a venda deve no dia, com multa e juros, para a tela de pagamento
+     * propor o valor (UC-VLOJ-592). 404 com a chave `juros_no_crediario` desligada.
+     */
+    public function aReceber(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $business_id = (int) $request->session()->get('user.business_id');
+        $atraso = app(\App\Services\Loja\CobrancaDoAtraso::class);
+        abort_unless($atraso->ligada($business_id), 404);
+        abort_unless(auth()->user()->can('sell.payments'), 403);
+        $em = $request->validate(['em' => ['nullable', 'date_format:Y-m-d']])['em'] ?? now()->toDateString();
+        $venda = \App\Transaction::where('business_id', $business_id)->where('type', 'sell')->whereNull('sub_type')
+            ->queAListaMostraPara(auth()->user())->findOrFail($id);
+
+        return response()->json(\App\Services\Loja\CobrancaDoAtraso::resumo($atraso->parcelas($business_id, (int) $venda->contact_id, $em, $id))
+            + ['pode_dispensar' => auth()->user()->can(\App\Services\Loja\CobrancaDoAtraso::PERMISSAO_DISPENSAR)]);
+    }
+
+    /**
      * US-SELL-PAY-DRAWER — POST JSON pra criar TransactionPayment a partir do
      * drawer SaleSheet. Versão enxuta de TransactionPaymentController@store
      * (sem cartão/cheque/denominations) que retorna JSON em vez de redirect.
@@ -2621,12 +2643,17 @@ class SellController extends Controller
             'account_id' => ['nullable', 'integer'],
         ]);
 
+        $dispensar = \App\Services\Loja\CobrancaDoAtraso::dispensa($request, (int) $business_id);
+
         try {
             \DB::beginTransaction();
 
+            // UC-VLOJ-592: na parcela vencida, o que entrou paga primeiro a multa e os juros da loja.
+            $acrescimo = app(\App\Services\Loja\CobrancaDoAtraso::class)->doPagamento($sale, (float) $data['amount'],
+                \Carbon\Carbon::parse($data['paid_on'] ?? null)->toDateString(), $dispensar, $data['note'] ?? null);
             $ref_count = $this->transactionUtil->setAndGetReferenceCount('sell_payment');
 
-            $payment = \App\TransactionPayment::create([
+            $payment = \App\TransactionPayment::create(($acrescimo ?? []) + [
                 'business_id'    => $business_id,
                 'transaction_id' => $sale->id,
                 'amount'         => $data['amount'],
@@ -2640,6 +2667,10 @@ class SellController extends Controller
                 'payment_for'    => $sale->contact_id,
                 'payment_ref_no' => $this->transactionUtil->generateReferenceNumber('sell_payment', $ref_count),
             ]);
+            if ($acrescimo !== null) {
+                \App\Services\Loja\CobrancaDoAtraso::marcar($payment);
+            }
+            app(\App\Services\Sells\TurnoDoCaixa::class)->registrarRecebimento($payment, $sale); // UC-VLOJ-596
 
             event(new \App\Events\TransactionPaymentAdded($payment, [
                 'transaction_type' => $sale->type,
@@ -2669,6 +2700,10 @@ class SellController extends Controller
                     'note'    => $payment->note,
                 ],
             ]);
+        } catch (\App\Services\Loja\LojaException $e) {
+            \DB::rollBack();
+
+            return response()->json(['success' => false, 'msg' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
             \DB::rollBack();
             \Log::error('SellController.quickPayment failed', [
@@ -3467,6 +3502,8 @@ class SellController extends Controller
                     // UC-SEDIT-12 — venda de reparo: opções da seção Reparo (as mesmas do PDV) e os
                     // valores gravados. null = não é venda de reparo, ou o módulo não está na assinatura.
                     'reparo' => $this->reparoDaEdicao($transaction),
+                    // UC-VLOJ-598 — venda com carnê: as parcelas, para refazer quando o total mudar. Só vem quando há plano.
+                    ...(($carne = app(\App\Services\Sells\RefazerParcelasDaVenda::class)->paraTela($transaction)) !== null ? ['carne' => $carne] : []),
                 ];
             };
 

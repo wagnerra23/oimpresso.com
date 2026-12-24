@@ -55,7 +55,7 @@ class CompraDaFuncionariaController extends Controller
     public function clientes(Request $request): JsonResponse
     {
         $biz = $this->empresaCom($request, 'compra_da_funcionaria', ['user.update']);
-        $q = '%'.addcslashes(mb_substr(trim((string) $request->query('q', '')), 0, 60), '%_\\').'%';
+        $q = '%'.addcslashes(mb_substr($this->texto($request, 'q'), 0, 60), '%_\\').'%';
 
         return response()->json(['revendedores' => DB::table('contacts')->where('business_id', $biz)->whereIn('type', ['customer', 'both'])->where('is_default', 0)->whereNull('deleted_at')
             ->where(fn ($w) => $w->where('name', 'like', $q)->orWhere('contact_id', 'like', $q))->orderBy('name')->limit(20)->get(['id', 'name'])->map(fn (object $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])]);

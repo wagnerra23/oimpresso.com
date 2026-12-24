@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Loja;
 
 use App\Http\Controllers\Controller;
+use App\Services\Loja\EnvioUnico;
 use App\Services\Loja\FaccaoDaLoja;
 use App\Services\Loja\LojaDoUsuario;
 use Illuminate\Http\JsonResponse;
@@ -40,7 +41,7 @@ class FaccaoController extends Controller
 
     public function pecas(Request $request): JsonResponse
     {
-        return response()->json($this->achadas($this->exigir($request), (string) $request->query('term', '')));
+        return response()->json($this->achadas($this->exigir($request), $this->texto($request, 'term')));
     }
 
     public function grade(Request $request, int $produto): JsonResponse
@@ -61,8 +62,8 @@ class FaccaoController extends Controller
             $grade[(int) $g['variation_id']] = ['quantidade' => (float) $g['quantidade'], 'mao_de_obra' => round((float) $g['mao_de_obra'], 4)];
         }
 
-        return $this->responder(fn () => ['id' => $this->faccao->criar($biz, ['location_id' => (int) $d['location_id'], 'contact_id' => (int) $d['contact_id'], 'product_id' => (int) $d['product_id'],
-            'prazo' => $d['prazo'] ?? null, 'observacao' => $d['observacao'] ?? null], $grade, (int) $request->user()?->id)]);
+        return app(EnvioUnico::class)->rodar($request, 'faccao.criar', fn () => $this->responder(fn () => ['id' => $this->faccao->criar($biz, ['location_id' => (int) $d['location_id'], 'contact_id' => (int) $d['contact_id'], 'product_id' => (int) $d['product_id'],
+            'prazo' => $d['prazo'] ?? null, 'observacao' => $d['observacao'] ?? null], $grade, (int) $request->user()?->id)]));
     }
 
     public function enviar(Request $request, int $ordem): JsonResponse

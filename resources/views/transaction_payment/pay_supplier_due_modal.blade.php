@@ -112,6 +112,7 @@
             </div>
         @endif
       <div class="row payment_row">
+        @if(!empty($atraso)) @include('transaction_payment._atraso') @endif
         <div class="col-md-4">
           <div class="form-group">
             {!! Form::label("method" , __('purchase.payment_method') . ':*') !!}

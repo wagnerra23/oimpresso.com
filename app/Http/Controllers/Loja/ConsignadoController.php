@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Loja;
 
 use App\Http\Controllers\Controller;
+use App\Services\Loja\EnvioUnico;
 use App\Services\Loja\ConsignadoDoFornecedor;
 use App\Services\Loja\LojaDoUsuario;
 use App\Services\Loja\PacksDaLoja;
@@ -52,10 +53,12 @@ class ConsignadoController extends Controller
             'acertar_ate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'observacao' => ['nullable', 'string', 'max:500'],
         ] + PecasDaEmpresa::REGRAS, ['contact_id.*' => 'Escolha o fornecedor.', 'location_id.*' => LojaDoUsuario::MENSAGEM, 'acertar_ate.after_or_equal' => 'A data do acerto não pode ter passado.'] + PecasDaEmpresa::MENSAGENS);
-        $entrada = $this->consignado->receber($biz, (int) $request->user()->id, ['contact_id' => (int) $d['contact_id'], 'location_id' => (int) $d['location_id'], 'acertar_ate' => $d['acertar_ate'] ?? null, 'observacao' => $d['observacao'] ?? null],
-            $pecas->conferir($biz, array_values($d['pecas'])));
+        return app(EnvioUnico::class)->rodar($request, 'consignado.receber', function () use ($biz, $request, $d, $pecas): JsonResponse {
+            $entrada = $this->consignado->receber($biz, (int) $request->user()->id, ['contact_id' => (int) $d['contact_id'], 'location_id' => (int) $d['location_id'], 'acertar_ate' => $d['acertar_ate'] ?? null, 'observacao' => $d['observacao'] ?? null],
+                $pecas->conferir($biz, array_values($d['pecas'])));
 
-        return response()->json(['id' => (int) $entrada->id, 'ref' => (string) $entrada->ref_no]);
+            return response()->json(['id' => (int) $entrada->id, 'ref' => (string) $entrada->ref_no]);
+        });
     }
 
     public function acertar(Request $request, int $entrada): JsonResponse
@@ -71,7 +74,9 @@ class ConsignadoController extends Controller
         $biz = $this->exigir($request);
         abort_unless((bool) $request->user()->can('purchase.update'), 403);
 
-        return response()->json(['devolvidas' => $this->consignado->devolver($biz, (int) $request->user()->id, $this->entrada($biz, $entrada), $this->quantidades($request))]);
+        $quantidades = $this->quantidades($request);
+
+        return app(EnvioUnico::class)->rodar($request, 'consignado.devolver', fn () => response()->json(['devolvidas' => $this->consignado->devolver($biz, (int) $request->user()->id, $this->entrada($biz, $entrada), $quantidades)]));
     }
 
     /** @return array<int, float> */

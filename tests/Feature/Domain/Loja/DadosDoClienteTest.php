@@ -143,7 +143,7 @@ it('UC-VLOJ-530 · com peça separada, pedido na rua, ordem de serviço ou devol
     // Pedido que saiu para entrega: a remessa já fechou, mas o endereço ainda é preciso.
     $this->regras->definir($this->biz, 'reserva_com_sinal', true);
     $p = CaixaDaLoja::peca($this->biz, ['M'], 50.0, [$this->loja => 10.0]);
-    $remessa = (int) $this->postJson('/loja/pedidos', ['contact_id' => $this->cliente, 'location_id' => $this->loja, 'origem' => 'balcao', 'devolver_ate' => now()->addDays(3)->toDateString(), 'entrega' => 'entrega',
+    $remessa = (int) $this->postJson('/loja/pedidos', ['chave' => uniqid('res-'), 'contact_id' => $this->cliente, 'location_id' => $this->loja, 'origem' => 'balcao', 'devolver_ate' => now()->addDays(3)->toDateString(), 'entrega' => 'entrega',
         'endereco' => 'Rua Inventada, 10', 'itens' => [['variation_id' => $p->variations[0]['variation_id'], 'quantidade' => 1, 'preco_unitario' => 50]]])->assertOk()->json('id');
     $this->postJson("/loja/pedidos/{$remessa}/concluir", ['forma' => 'dinheiro'])->assertOk();
     $provar('Tem pedido que saiu para entrega.', 'loja_pedidos', (int) DB::table('loja_pedidos')->where('remessa_id', $remessa)->value('id'), ['etapa' => 'saiu'], ['etapa' => 'entregue']);

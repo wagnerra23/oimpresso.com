@@ -79,9 +79,9 @@ class CampanhasController extends Controller
         $dias = ['nullable', 'integer', 'min:1', 'max:3650'];
         $d = $request->validate(['filtro' => ['present', 'array'], 'filtro.comprou_dias' => $dias, 'filtro.sem_comprar_dias' => $dias, 'filtro.gastou' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'filtro.tamanho' => ['nullable', 'string', 'max:20'], 'filtro.colecao' => ['nullable', 'string', 'max:60'], 'filtro.sem_resposta' => ['nullable', 'boolean'],
-            'filtro.categoria' => ['nullable', Rule::exists('categories', 'id')->where('business_id', $biz)], 'filtro.loja' => ['nullable', Rule::in($this->minhasLojas($biz))]]);
+            'filtro.categoria' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('business_id', $biz)], 'filtro.loja' => ['nullable', Rule::in($this->minhasLojas($biz))]]);
 
-        return array_filter($d['filtro'], fn ($v) => $v !== null && $v !== '' && $v !== false && $v !== 0);
+        return array_filter($d['filtro'] ?? [], fn ($v) => $v !== null && $v !== '' && $v !== false && $v !== 0);
     }
 
     /** @return array<int, string> */

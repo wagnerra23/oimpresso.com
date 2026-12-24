@@ -16,6 +16,8 @@ use Inertia\Response;
 /** Mais vendidas e encalhadas (`/loja/mais-vendidas`). Só lê. Tier 0: empresa da sessão e lojas da pessoa. */
 class MaisVendidasController extends Controller
 {
+    use CampoDeTexto;
+
     public function __invoke(Request $request, RegrasDaLoja $regras, LojaDoUsuario $lojas, MaisVendidas $relatorio): Response
     {
         $biz = (int) $request->session()->get('user.business_id');
@@ -23,6 +25,7 @@ class MaisVendidasController extends Controller
         $veste = $regras->ligada($biz, MaisVendidas::VESTE);
         abort_unless($porTamanho || $veste, 404);
         abort_unless((bool) $request->user()?->can('stock_report.view'), 403);
+        $this->semLista($request, ['de', 'ate']);
         $f = $request->validate(['de' => ['nullable', 'date_format:Y-m-d'], 'ate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:de'], 'loja' => ['nullable', 'integer'], 'categoria' => ['nullable', 'integer']],
             ['ate.after_or_equal' => 'O fim tem de ser depois do começo.']);
         $todas = $lojas->lojas($biz, false);

@@ -1195,3 +1195,24 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/js/loja-atacado-e-clientes.test.tsx`
 - **Regressão que defende:** peça em dobro ao reabrir a grade
 - **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SALDO-01 · Avisar antes de vender sem estoque
+- **Persona:** vendedora
+- **Aceite:** Dado 2 peças na loja · Quando a venda leva 3 · Então a linha avisa; com 2, não
+- **Teste:** `tests/js/loja-aviso-sem-saldo.test.tsx`
+- **Regressão que defende:** saldo negativo descoberto só na contagem
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SALDO-02 · Quando não avisar
+- **Persona:** vendedora
+- **Aceite:** Dado peça sem controle de estoque, linha antiga ou loja trocada depois da busca · Então não há aviso
+- **Teste:** `tests/js/loja-aviso-sem-saldo.test.tsx`
+- **Regressão que defende:** aviso falso no balcão
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SALDO-03 · Na Venda V3
+- **Persona:** vendedora
+- **Aceite:** Dado a janela de lançar o item · Quando a quantidade passa do saldo · Então diz se vai gerar saldo negativo ou se a venda não grava
+- **Teste:** `tests/js/loja-aviso-sem-saldo.test.tsx`
+- **Regressão que defende:** aviso perdido numa mudança da tela
+- **Status: ⬜** (contrato nasce neste PR)

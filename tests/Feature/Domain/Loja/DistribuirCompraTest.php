@@ -45,7 +45,7 @@ beforeEach(function () {
 
     $this->abrir = fn () => Colecao::props($this, "/loja/distribuir-compra?compra={$this->compra}", 'Loja/DistribuirCompra/Index')['aberta'];
     $this->linhas = fn () => collect(($this->abrir)()['linhas'])->keyBy('grade');
-    $this->dividir = fn (array $celulas) => $this->postJson("/loja/distribuir-compra/{$this->compra}", ['celulas' => array_map(fn ($c) => ['location_id' => $c[0], 'variation_id' => $c[1], 'quantidade' => $c[2]], $celulas)]);
+    $this->dividir = fn (array $celulas) => $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson("/loja/distribuir-compra/{$this->compra}", ['celulas' => array_map(fn ($c) => ['location_id' => $c[0], 'variation_id' => $c[1], 'quantidade' => $c[2]], $celulas)]);
     $this->saldo = fn (int $i, int $loja) => EstoqueFixture::currentStock($this->peca, $i, $loja);
 });
 
@@ -102,4 +102,10 @@ it('UC-VLOJ-333 · só com a chave, a permissão e nas lojas da pessoa; a vizinh
     Colecao::ligar($this->biz, ['distribuir_compra'], false);
     Lojas::entrar($this, $this->gerente);
     $this->get('/loja/distribuir-compra')->assertNotFound();
+});
+
+it('UC-VLOJ-605 · seis cliques em dividir a compra geram uma transferência só', function () {
+    $corpo = ['celulas' => [['location_id' => $this->a, 'variation_id' => $this->m, 'quantidade' => 1]]];
+    $refs = array_map(fn () => $this->withHeader('X-Chave-De-Envio', 'clique-divisao')->postJson("/loja/distribuir-compra/{$this->compra}", $corpo)->assertOk()->json('transferencias.0'), range(1, 6));
+    expect(array_unique($refs))->toHaveCount(1)->and(DB::table('loja_distribuicoes')->where('compra_id', $this->compra)->count())->toBe(1);
 });

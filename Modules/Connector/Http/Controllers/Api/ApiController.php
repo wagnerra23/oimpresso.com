@@ -121,6 +121,7 @@ class ApiController extends Controller
     {
         return (get_class($e) === \Exception::class && $e->getPrevious() === null)
             || str_starts_with(get_class($e), 'App\\Exceptions\\')
+            || $e instanceof \App\Services\Loja\LojaException // recusa escrita para a pessoa
             || $e instanceof HttpExceptionInterface
             || $e instanceof ValidationException;
     }

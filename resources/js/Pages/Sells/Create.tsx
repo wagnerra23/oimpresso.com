@@ -47,6 +47,8 @@ import CustomerSearchAutocomplete, {
 } from './_components/CustomerSearchAutocomplete';
 import QuickAddVehicleSheet from './_components/QuickAddVehicleSheet';
 import PaymentRow, { type Payment } from './_components/PaymentRow';
+import AvisoSemSaldo from './_components/AvisoSemSaldo';
+import { saldoVisto, type SaldoVisto } from './_components/saldoVisto';
 import PagarRestanteEm from './_components/PagarRestanteEm';
 import CrediarioParcelas from './_components/CrediarioParcelas';
 import { camposDoCrediario, CREDIARIO_INICIAL } from './_components/crediario';
@@ -307,6 +309,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       loja_saida_id?: number | null; // a peça sai desta outra loja (chave `peca_de_outra_loja`)
       /** Preço com que a linha veio da tabela; diferente do unit_price = a vendedora digitou (tabelaPorLoja.ts). */
       preco_tabela?: number;
+      /** Saldo que a busca mostrou: só avisa na tela (AvisoSemSaldo), não vai no envio. */
+      saldo_visto?: SaldoVisto | null;
       /** Veio da grade: o preço cheio, o da promoção e a faixa (pedidoPorGrade.ts). */
       da_grade?: LinhaDaVenda['da_grade'];
     }>,
@@ -471,7 +475,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         'products',
         refazerFaixas(data.products.map((row) =>
           row.product_id === p.product_id && row.variation_id === incomingVariationId
-            ? { ...row, quantity: newQty }
+            ? { ...row, quantity: newQty, saldo_visto: saldoVisto(p, data.location_id) }
             : row,
         ), faixasDaGrade),
       );
@@ -497,6 +501,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         // Preço do grupo quando a busca veio com `price_group` (ver precoDaBusca.ts).
         unit_price: precoDaBusca(p),
         preco_tabela: precoDaBusca(p),
+        saldo_visto: saldoVisto(p, data.location_id),
         discount: 0,
         discount_type: 'fixed' as const,
         imei_number: '',
@@ -962,6 +967,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       products: d.products.map((p) => ({
         ...p,
         preco_tabela: undefined, // só da tela
+        saldo_visto: undefined, // só da tela
         ...camposDaFaixa(p),
         unit_price_inc_tax: p.unit_price, // sem tax separado por linha (tax via tax_rate_id pedido)
         item_tax: 0,
@@ -1674,6 +1680,13 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                               modo={saidaModo}
                               onEscolher={(id) => setData('products', data.products.map((row, i) => (i === idx ? { ...row, loja_saida_id: id } : row)))}
                               onModo={setSaidaModo}
+                            />
+                          )}
+                          {!itemError && data.status === 'final' && !p.loja_saida_id && (
+                            <AvisoSemSaldo
+                              saldo={p.saldo_visto}
+                              loja={data.location_id}
+                              pedida={data.products.reduce((n, x) => (x.variation_id === p.variation_id && !x.loja_saida_id ? n + (Number(x.quantity) || 0) : n), 0)}
                             />
                           )}
                           {itemError && (

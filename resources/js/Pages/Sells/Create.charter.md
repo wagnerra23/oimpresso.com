@@ -130,3 +130,7 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 - "Digitar pela grade" (`_components/PedidoPorGrade`): escolhe a peça, digita numa matriz de tamanho e cor, e as linhas entram na venda. Reabrir a peça traz o que já está na venda, e confirmar troca as linhas dela.
 - O preço cai pelas peças do mesmo modelo, conforme as faixas de `/loja/preco-por-quantidade`. Parte da tabela da venda; com promoção, vale o menor preço. Trocar loja, tabela ou cliente refaz o preço das linhas da grade.
 - Peça bipada fora da grade conta para a quantidade, mas só ganha a faixa quando a grade dela é confirmada. O servidor refaz a conta ao gravar e recusa a que não confere (UC-VLOJ-500 a 505).
+
+## 2026-12-24 · Aviso de venda sem estoque
+
+- A linha avisa quando a venda leva mais do que a busca mostrou de saldo na loja (`_components/AvisoSemSaldo.tsx`). Só texto: não trava nem muda valor; quem decide se grava é o servidor (UC-VLOJ-608).

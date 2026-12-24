@@ -43,6 +43,7 @@ class ForaDoPadraoController extends Controller
     /** @return array{0: Carbon, 1: Carbon} */
     private function periodo(Request $request): array
     {
+        $this->semLista($request, ['de', 'ate']);
         $f = $request->validate(['de' => ['nullable', 'date_format:Y-m-d'], 'ate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:de']]);
         $ate = Carbon::parse($f['ate'] ?? Carbon::today())->startOfDay();
 

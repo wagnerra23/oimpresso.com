@@ -42,7 +42,7 @@ class AddAccountTransaction
             $sobe = \App\Services\Sells\ValeTrocaService::ehVale($event->transactionPayment)
                 || \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::ehCreditoDoFornecedor($event->transactionPayment);
             $sentido = $sobe ? 'add' : 'deduct';
-            $this->transactionUtil->updateContactBalance($event->transactionPayment->payment_for, $event->transactionPayment->amount, $sentido);
+            $this->transactionUtil->updateContactBalance($event->transactionPayment->payment_for, $event->transactionPayment->valorRecebido(), $sentido);
             // Devolução V3.2, onda 3: pagar com o saldo consome primeiro o crédito que vence antes.
             if ($sentido === 'deduct') {
                 app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->consumir($event->transactionPayment);

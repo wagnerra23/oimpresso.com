@@ -17,6 +17,8 @@ use Inertia\Response;
 /** Cadastro dos packs de fábrica (chave `pack_na_compra`). Ver App\Services\Loja\PacksDaLoja. Tier 0: empresa da sessão. */
 class PacksController extends Controller
 {
+    use CampoDeTexto;
+
     public function __construct(private readonly PacksDaLoja $packs, private readonly RegrasDaLoja $regras) {}
 
     public function index(Request $request, GradeCruzada $grades): Response
@@ -29,6 +31,7 @@ class PacksController extends Controller
     public function gravar(Request $request, ?int $id = null): JsonResponse
     {
         $biz = $this->exigir($request);
+        $this->semLista($request, ['composicao.*.tamanho']);
         $d = $request->validate([
             'nome' => ['required', 'string', 'max:80', Rule::unique('loja_packs')->where('business_id', $biz)->ignore($id)],
             'composicao' => ['required', 'array', 'min:1', 'max:60'],

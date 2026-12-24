@@ -34,7 +34,7 @@ beforeEach(function () {
     $bainha = EstoqueFixture::singleProduct($this->biz, false);
     DB::table('products')->where('id', $bainha->productId)->update(['name' => 'Bainha VLOJ']);
     $this->servico = (int) $bainha->variations[0]['variation_id'];
-    $this->mandar = fn (array $mais = []) => $this->postJson('/loja/ajustes', $mais + ['linha' => $this->linha, 'o_que' => 'Bainha <b>98 cm</b>', 'prazo' => now()->addDays(3)->toDateString(), 'costureira' => 'Dona Fictícia']);
+    $this->mandar = fn (array $mais = []) => $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/ajustes', $mais + ['linha' => $this->linha, 'o_que' => 'Bainha <b>98 cm</b>', 'prazo' => now()->addDays(3)->toDateString(), 'costureira' => 'Dona Fictícia']);
     $this->tela = fn (string $q = '') => $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
         'X-Inertia-Version' => file_exists(public_path('build-inertia/manifest.json')) ? md5_file(public_path('build-inertia/manifest.json')) : '1'])->get('/loja/ajustes'.$q);
     $this->saldo = fn () => EstoqueFixture::currentStock($this->calca, 0, $this->loja);
@@ -105,4 +105,10 @@ it('UC-VLOJ-362 · [T0] a empresa vizinha não manda, não vê e não entrega o 
     $this->get("/loja/ajustes/{$id}/papel")->assertNotFound();
     $props = ($this->tela)('?venda='.$this->venda)->json('props');
     expect($props['venda'])->toBeNull()->and($props['ajustes'])->toBe([]);
+});
+
+it('UC-VLOJ-605 · seis cliques em mandar para a costureira abrem uma ordem só', function () {
+    $corpo = ['linha' => $this->linha, 'o_que' => 'Bainha 98 cm', 'prazo' => now()->addDays(3)->toDateString(), 'costureira' => 'Dona Fictícia'];
+    array_map(fn () => $this->withHeader('X-Chave-De-Envio', 'clique-ajuste')->postJson('/loja/ajustes', $corpo)->assertOk(), range(1, 6));
+    expect(DB::table('repair_job_sheets')->where('loja_linha_id', $this->linha)->count())->toBe(1);
 });

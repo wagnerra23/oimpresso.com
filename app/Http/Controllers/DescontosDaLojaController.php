@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Brands;
 use App\BusinessLocation;
 use App\Category;
+use App\Http\Controllers\Loja\CampoDeTexto;
 use App\Services\Loja\DescontosDaLoja;
 use App\Services\Loja\RegrasDaLoja;
 use App\Services\Sells\CupomDaVenda;
@@ -29,6 +30,8 @@ use Inertia\Response;
  */
 class DescontosDaLojaController extends Controller
 {
+    use CampoDeTexto;
+
     public function __construct(private readonly RegrasDaLoja $regras) {}
 
     /** A conta do carrinho aberto. Não grava nada. */
@@ -80,7 +83,7 @@ class DescontosDaLojaController extends Controller
     public function pecas(Request $request): JsonResponse
     {
         $this->podeGravar($request, 'leve_pague');
-        $termo = trim((string) $request->query('term'));
+        $termo = $this->texto($request, 'term');
         if (mb_strlen($termo) < 2) {
             return response()->json([]);
         }
@@ -94,6 +97,7 @@ class DescontosDaLojaController extends Controller
     {
         $this->podeGravar($request, 'leve_pague');
         $biz = $this->empresa($request);
+        $this->semLista($request, ['tipo', 'inicio', 'fim', 'leva', 'paga']);
         $d = $request->validate([
             'id' => ['nullable', 'integer', Rule::exists('leve_pague_campanhas', 'id')->where('business_id', $biz)],
             'nome' => ['required', 'string', 'max:120'],
@@ -132,6 +136,7 @@ class DescontosDaLojaController extends Controller
     {
         $this->podeGravar($request, 'cupom');
         $biz = $this->empresa($request);
+        $this->semLista($request, ['id', 'codigo', 'tipo', 'valido_de', 'valido_ate']);
         $request->merge(['codigo' => CupomDaVenda::normalizar((string) $request->input('codigo'))]);
         $d = $request->validate([
             'id' => ['nullable', 'integer', Rule::exists('sell_coupons', 'id')->where('business_id', $biz)],

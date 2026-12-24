@@ -12,7 +12,7 @@ import { camposDosVales, pagoComVales } from '@/Pages/Sells/_components/valesPre
 
 const PROPS: ValePresenteProps = {
   vales: [{ id: 3, final: '9ABC', valor: 100, saldo: 20, validade: '2027-06-30', para: 'Ana', comprador: null, vendido_em: '2026-12-24', situacao: 'valendo' }],
-  busca: '', totais: { valendo: 20, vencido: 0 }, recebidoHoje: [{ forma: 'Dinheiro', valor: 100 }], formas: { cash: 'Dinheiro', card: 'Cartão' }, lojas: { 1: 'Centro' }, contas: null, podeCancelar: true,
+  busca: '', totais: { valendo: 20, vencido: 0 }, recebidoHoje: [{ forma: 'Dinheiro', valor: 100 }], foraDoTurno: [{ forma: 'Dinheiro', valor: 40 }], formas: { cash: 'Dinheiro', card: 'Cartão' }, lojas: { 1: 'Centro' }, contas: null, podeCancelar: true,
 };
 const responde = (status: number, corpo: unknown) => vi.fn((_url: string, _o?: RequestInit) => Promise.resolve({ ok: status < 300, status, json: () => Promise.resolve(corpo) }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); reload.mockReset(); });
@@ -34,11 +34,11 @@ describe('Vale-presente', () => {
     expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)).toEqual({ valor: 150, metodo: 'cash', location_id: '1', validade: null, para: null, account_id: null });
   });
 
-  it('UC-VALEP-02 · mostra o que a loja deve, avisa que o dinheiro fica fora do fechamento e consulta o saldo', async () => {
+  it('UC-VALEP-02 · mostra o que a loja deve, avisa o que foi recebido sem turno aberto e consulta o saldo', async () => {
     vi.stubGlobal('fetch', responde(422, { message: 'Este vale-presente venceu em 01/12/2026.' }));
     render(<ValePresente {...PROPS} />);
     expect(screen.getByText('A loja deve em vales')).toBeTruthy();
-    expect(screen.getByText(/some à parte ao contar a gaveta/)).toBeTruthy();
+    expect(screen.getByText(/Recebido sem turno aberto: Dinheiro R\$\s40,00\. Some à parte ao contar a gaveta/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Código do vale'), { target: { value: 'VP-2222-3333-4444' } });
     fireEvent.click(screen.getByRole('button', { name: 'Consultar' }));
     expect((await screen.findByRole('alert')).textContent).toContain('venceu em 01/12/2026');

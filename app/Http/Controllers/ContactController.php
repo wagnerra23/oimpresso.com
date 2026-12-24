@@ -176,8 +176,11 @@ class ContactController extends Controller
         // 404 cross-tenant: o contato precisa existir DENTRO do business.
         $this->exigirAcessoAoContato(\App\Contact::where('business_id', $business_id)->findOrFail($id));
 
+        // UC-VLOJ-590 — o botão "Receber pagamento" da gaveta só existe com a cobrança de atraso ligada.
+        $receber = auth()->user()->can('sell.payments') && app(\App\Services\Loja\CobrancaDoAtraso::class)->ligada((int) $business_id);
+
         return response()->json(
-            $this->buildClienteSalesPaginator((int) $id, (int) $business_id, request())
+            $this->buildClienteSalesPaginator((int) $id, (int) $business_id, request()) + ($receber ? ['pode_receber' => true] : [])
         );
     }
 

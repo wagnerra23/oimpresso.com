@@ -58,6 +58,8 @@ class IaController extends Controller
         $biz = (int) $request->session()->get('user.business_id');
         abort_unless(array_filter(self::ABAS, fn ($a) => $regras->ligada($biz, $a[0]) && (bool) $request->user()?->canAny($a[1])) !== [], 404);
 
+        $this->semLista($request, ['term']);
+
         return response()->json($this->achadas($biz, (string) $request->query('term')));
     }
 
@@ -98,7 +100,7 @@ class IaController extends Controller
     {
         $biz = $this->empresaCom($request, ...self::ABAS['compra']);
         $d = $request->validate([
-            'contact_id' => ['required', Rule::exists('contacts', 'id')->where('business_id', $biz)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')],
+            'contact_id' => ['required', 'integer', Rule::exists('contacts', 'id')->where('business_id', $biz)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')],
             'location_id' => ['required', Rule::in($this->minhasLojas($biz))],
             'numero' => ['nullable', 'string', 'max:60'],
             'chave' => ['nullable', 'string', 'max:64'],

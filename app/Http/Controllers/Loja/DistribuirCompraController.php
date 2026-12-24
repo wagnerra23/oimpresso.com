@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Loja;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\StockTransferController;
+use App\Services\Loja\EnvioUnico;
 use App\Services\Loja\DistribuirCompra;
 use App\Services\Loja\LojaDoUsuario;
 use App\Services\Loja\RegrasDaLoja;
@@ -44,6 +45,15 @@ class DistribuirCompraController extends Controller
         $d = $request->validate(['celulas' => ['required', 'array', 'min:1', 'max:5000'], 'celulas.*.location_id' => ['required', 'integer'], 'celulas.*.variation_id' => ['required', 'integer'], 'celulas.*.quantidade' => ['required', 'numeric', 'gt:0', 'max:999999']],
             ['celulas.required' => 'Diga quantas peças vão para cada loja.', 'celulas.*.quantidade.*' => 'Confira as quantidades.']);
 
+        return app(EnvioUnico::class)->rodar($request, 'compra.distribuir', fn () => $this->gerarDivisao($request, $biz, $lojas, $compra, $d));
+    }
+
+    /**
+     * @param  array<int, string>  $lojas
+     * @param  array{celulas: list<array{location_id: mixed, variation_id: mixed, quantidade: mixed}>}  $d
+     */
+    private function gerarDivisao(Request $request, int $biz, array $lojas, int $compra, array $d): JsonResponse
+    {
         $refs = DB::transaction(function () use ($request, $biz, $lojas, $compra, $d) {
             // Trava a compra: dois cliques ao mesmo tempo não dividem as mesmas peças duas vezes.
             DB::table('transactions')->where('business_id', $biz)->where('id', $compra)->lockForUpdate()->first(['id']);

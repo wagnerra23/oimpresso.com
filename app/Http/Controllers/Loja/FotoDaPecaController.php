@@ -31,7 +31,7 @@ class FotoDaPecaController extends Controller
 
     public function pecas(Request $request): JsonResponse
     {
-        return response()->json($this->achadas($this->exigir($request), (string) $request->query('term', '')));
+        return response()->json($this->achadas($this->exigir($request), $this->texto($request, 'term')));
     }
 
     public function trocar(Request $request, int $produto): JsonResponse

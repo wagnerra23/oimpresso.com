@@ -32,7 +32,7 @@ beforeEach(function () {
     $this->regras = app(RegrasDaLoja::class);
     $this->regras->definir($this->biz, 'vale_presente', true);
     CaixaDaLoja::entrar($this, $this->vendedora);
-    $this->vale = fn (array $mais = []) => $this->postJson('/loja/vales-presente', $mais + ['valor' => 100, 'metodo' => 'cash', 'location_id' => $this->loja])->assertOk()->json();
+    $this->vale = fn (array $mais = []) => $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/vales-presente', $mais + ['valor' => 100, 'metodo' => 'cash', 'location_id' => $this->loja])->assertOk()->json();
     $this->comprar = fn (float $preco, array $vales, float $dinheiro = 0, array $mais = []) => CaixaDaLoja::vender($this, $this->loja, $this->cliente,
         [CaixaDaLoja::linha($this->peca, 0, 1, $preco)], $preco, $dinheiro > 0 ? ['cash' => $dinheiro] : [], $mais + ['vales_presente' => $vales]);
     $this->saldo = fn (int $id) => (float) DB::table('vales_presente')->where('id', $id)->value('saldo');
@@ -58,7 +58,7 @@ it('UC-VLOJ-220 · vender o vale recebe o dinheiro, cria a obrigação e não en
     DB::table('vales_presente')->where('id', $v['id'])->update(['para' => '<b>Ana</b>']);
     $this->get("/loja/vales-presente/{$v['id']}/papel")->assertOk()->assertSee($v['codigo'])->assertSee('R$ 100,00')->assertDontSee('<b>Ana</b>', false);
     foreach (['valor' => 0, 'metodo' => 'advance', 'location_id' => 0, 'validade' => now()->toDateString()] as $campo => $ruim) {
-        $this->postJson('/loja/vales-presente', [$campo => $ruim] + ['valor' => 100, 'metodo' => 'cash', 'location_id' => $this->loja])->assertJsonValidationErrors([$campo]);
+        $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/vales-presente', [$campo => $ruim] + ['valor' => 100, 'metodo' => 'cash', 'location_id' => $this->loja])->assertJsonValidationErrors([$campo]);
     }
 });
 
@@ -168,4 +168,57 @@ it('UC-VLOJ-243 · pagamento desfeito depois de cancelar o vale: o saldo volta e
     // Entraram 100, saíram 20 + 80.
     expect(($this->saldo)($v['id']))->toBe(0.0)
         ->and((float) DB::table('transaction_payments')->where('transaction_no', 'VPV-'.$v['id'])->sum(DB::raw('IF(is_return = 1, -amount, amount)')))->toBe(0.0);
+});
+
+it('UC-VLOJ-600 · o vale pago em dinheiro entra no turno de quem recebeu, sai no cancelamento, e o fechamento não o conta como receita', function () {
+    // CONTA À MÃO: abriu com 100,00. Vale de 50,00 em dinheiro: gaveta 150,00. Vale de 30,00 no cartão: gaveta 150,00, cartão 30,00.
+    //              Venda de 80,00 paga com 20,00 do 1º vale + 60,00 em dinheiro: gaveta 210,00. Cancela o 1º vale, devolve os 30,00 que sobraram: 180,00.
+    $turno = \App\CashRegister::create(['business_id' => $this->biz, 'location_id' => $this->loja, 'user_id' => $this->gerente->id, 'status' => 'open']);
+    $turno->cash_register_transactions()->create(['amount' => 100, 'pay_method' => 'cash', 'type' => 'credit', 'transaction_type' => 'initial']);
+    $gaveta = function () use ($turno): array {
+        $r = app(\App\Utils\CashRegisterUtil::class)->getRegisterDetails($turno->id);
+
+        return [(float) $r->cash_in_hand + (float) $r->total_cash - (float) $r->total_cash_refund, (float) $r->total_card];
+    };
+    CaixaDaLoja::entrar($this, $this->gerente);
+    $v = ($this->vale)(['valor' => 50]);
+    expect($gaveta())->toBe([150.0, 0.0]);
+    ($this->vale)(['valor' => 30, 'metodo' => 'card']);
+    expect($gaveta())->toBe([150.0, 30.0]);
+    $this->get('/loja/vales-presente')->assertInertia(fn ($p) => $p->where('foraDoTurno', [])->etc());
+    $venda = ($this->comprar)(80, [['codigo' => $v['codigo'], 'valor' => 20]], 60);
+    expect($venda)->toBeGreaterThan(0, CaixaDaLoja::recusa())->and($gaveta())->toBe([210.0, 30.0]);
+    $this->postJson("/loja/vales-presente/{$v['id']}/cancelar", ['metodo' => 'cash'])->assertOk()->assertJsonPath('devolver', 30.0);
+    expect($gaveta())->toBe([180.0, 30.0]);
+    // Segundo caminho: abertura + pagamentos em dinheiro do dia, com sinal.
+    $pagos = (float) DB::table('transaction_payments')->where('business_id', $this->biz)->where('created_by', $this->gerente->id)->where('method', 'cash')->sum(DB::raw('IF(is_return = 1, -amount, amount)'));
+    expect(100.0 + $pagos)->toBe(180.0);
+
+    // Fechamento: receita só da venda (80,00 = 60,00 + 20,00 de vale), nunca os vales.
+    $total = (new ReflectionMethod(\Modules\Financeiro\Services\TituloAutoService::class, 'computeCashRegisterTotals'))->invoke(app(\Modules\Financeiro\Services\TituloAutoService::class), $turno->fresh());
+    $comConta = DB::table('fin_titulos')->where('origem', 'venda')->where('origem_id', $venda)->where('status', '<>', 'cancelado')->exists();
+    expect($total['total'])->toBe($comConta ? 0.0 : 80.0);
+
+    // Sem turno aberto vende igual, e a tela diz que é para somar à parte. O turno da colega não muda.
+    CaixaDaLoja::entrar($this, $this->vendedora);
+    ($this->vale)(['valor' => 40]);
+    expect($gaveta())->toBe([180.0, 30.0]);
+    $this->get('/loja/vales-presente')->assertInertia(fn ($p) => $p->where('foraDoTurno.0.valor', 40)->etc());
+});
+
+it('UC-VLOJ-604 · seis cliques com a mesma chave vendem um vale só; outra venda igual é outra chave; sem chave é recusado', function () {
+    $corpo = ['valor' => 50, 'metodo' => 'cash', 'location_id' => $this->loja];
+    $contar = fn () => [DB::table('vales_presente')->where('business_id', $this->biz)->where('valor', 50)->count(), (float) DB::table('transaction_payments')->where('business_id', $this->biz)->where('note', 'Venda de vale-presente')->sum('amount')];
+    [$n, $soma] = $contar();
+    $chave = uniqid('clique-');
+    $codigos = array_map(fn () => $this->withHeader('X-Chave-De-Envio', $chave)->postJson('/loja/vales-presente', $corpo)->assertOk()->json('codigo'), range(1, 6));
+    expect(array_unique($codigos))->toHaveCount(1)->and($contar())->toBe([$n + 1, $soma + 50.0]);
+
+    ($this->vale)(['valor' => 50]);
+    expect($contar())->toBe([$n + 2, $soma + 100.0]);
+    // A mesma chave com outro corpo não vale; sem chave também não. Recusada, a chave fica livre para corrigir.
+    $this->withHeader('X-Chave-De-Envio', $chave)->postJson('/loja/vales-presente', ['valor' => 70] + $corpo)->assertStatus(409);
+    $this->flushHeaders();
+    $this->postJson('/loja/vales-presente', $corpo)->assertStatus(422)->assertJsonPath('message', 'Esta tela está desatualizada. Recarregue a página e tente de novo.');
+    expect($contar())->toBe([$n + 2, $soma + 100.0]);
 });

@@ -31,6 +31,8 @@ use Modules\Vestuario\Services\VestuarioSettingsResolver;
  */
 class RemarcacaoController extends Controller
 {
+    use \App\Http\Controllers\Loja\CampoDeTexto;
+
     public const PERMISSAO = 'vestuario.remarcacao.aplicar';
 
     /** Quantos produtos o atalho do relatório manda de uma vez (cabe na barra de endereço). */
@@ -69,10 +71,10 @@ class RemarcacaoController extends Controller
         if (! $colecao->ligada($biz)) {
             return [];
         }
-        $ids = array_slice(array_filter(array_map('intval', explode(',', (string) $request->query('produtos', '')))), 0, self::MAX_PRODUTOS);
+        $ids = array_slice(array_filter(array_map('intval', explode(',', $this->texto($request, 'produtos')))), 0, self::MAX_PRODUTOS);
 
         return ['colecao' => $colecao->opcoes($biz) + [
-            'escolhida' => (string) $request->query('colecao', ''),
+            'escolhida' => $this->texto($request, 'colecao'),
             'produtos' => $ids === [] ? [] : DB::table('products')->where('business_id', $biz)->whereIn('id', $ids)->orderBy('name')->get(['id', 'name'])->all(),
         ]];
     }

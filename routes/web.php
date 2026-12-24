@@ -986,6 +986,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/vendas/saldo-nas-lojas/{produto}', \App\Http\Controllers\SaldoNasLojasController::class)
         ->whereNumber('produto')->name('vendas.saldo-nas-lojas');
     Route::post('/sells/{id}/quick-payment', [SellController::class, 'quickPayment']);
+    Route::get('/sells/{id}/a-receber', [SellController::class, 'aReceber'])->whereNumber('id'); // UC-VLOJ-592
     // Onda 4d.5 — Wire-up emissão real via PaymentGatewayContract::emitirX().
     // Chip "Emitir cobrança" no footer drawer Sells (ADR 0144 + 0170).
     // US-SELL-078 — ICMS-ST do carrinho pela mesma conta da NF-e (a tela mostra no total).

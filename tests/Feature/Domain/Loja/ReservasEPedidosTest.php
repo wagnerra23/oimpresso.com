@@ -44,7 +44,7 @@ beforeEach(function () {
     $this->credito = fn (?int $c = null) => round((float) DB::table('contacts')->where('id', $c ?? $this->cliente)->value('balance'), 2);
     $this->vendas = fn () => DB::table('transactions')->where('business_id', $this->biz)->where('type', 'sell')->where('location_id', $this->loja)->count();
     $this->v = fn (int $i) => (int) $this->peca->variations[$i]['variation_id'];
-    $this->reservar = fn (array $mais = []) => $this->postJson('/loja/pedidos', $mais + [
+    $this->reservar = fn (array $mais = []) => $this->postJson('/loja/pedidos', $mais + ['chave' => uniqid('res-'),
         'contact_id' => $this->cliente, 'location_id' => $this->loja, 'origem' => 'balcao', 'devolver_ate' => now()->addDays(7)->toDateString(), 'entrega' => 'retirada',
         'sinal' => 50, 'sinal_forma' => 'pix', 'itens' => [['variation_id' => ($this->v)(0), 'quantidade' => 2, 'preco_unitario' => 80], ['variation_id' => ($this->v)(1), 'quantidade' => 1, 'preco_unitario' => 80]]]);
     $this->tela = fn (string $q = '') => $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
@@ -199,7 +199,7 @@ it('UC-VLOJ-550 · uma empresa com problema não deixa as outras sem soltar as r
     $lojaDela = EstoqueFixture::locationId($this->vizinha, '-VLOJ-V');
     $dela = CaixaDaLoja::peca($this->vizinha, ['P'], 80.0, [$lojaDela => 5.0]);
     CaixaDaLoja::entrar($this, $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'customer.create'], $this->seededSupportClientTenant()));
-    $outra = (int) $this->postJson('/loja/pedidos', ['contact_id' => CaixaDaLoja::cliente($this->vizinha), 'location_id' => $lojaDela, 'origem' => 'balcao', 'devolver_ate' => now()->addDay()->toDateString(),
+    $outra = (int) $this->postJson('/loja/pedidos', ['chave' => uniqid('res-'), 'contact_id' => CaixaDaLoja::cliente($this->vizinha), 'location_id' => $lojaDela, 'origem' => 'balcao', 'devolver_ate' => now()->addDay()->toDateString(),
         'entrega' => 'retirada', 'itens' => [['variation_id' => $dela->variations[0]['variation_id'], 'quantidade' => 2, 'preco_unitario' => 80]]])->assertOk()->json('id');
     DB::table('consignacao_remessas')->whereIn('id', [$minha, $outra])->update(['devolver_ate' => now()->subDay()->toDateString()]);
     $quebra = $this->biz;
@@ -274,4 +274,11 @@ it('UC-VLOJ-543 · sinal retido vira receita no Financeiro, uma vez; o que virou
     expect([(float) $baixas->sum('valor_baixa'), $baixas[0]->meio_pagamento])->toBe([50.0, 'pix'])
         ->and((float) DB::table('fin_caixa_movimentos')->where('origem_tipo', 'titulo_baixa')->whereIn('origem_id', $baixas->pluck('id'))->sum('valor'))->toBe(50.0)
         ->and(DB::table('fin_titulos')->where('business_id', $this->vizinha)->where('origem_chave', 'like', 'sinal_retido:%')->count())->toBe(0);
+});
+
+it('UC-VLOJ-605 · seis cliques na reserva com sinal guardam a peça e recebem os 50,00 uma vez; sem chave é recusado', function () {
+    $r = array_map(fn () => ($this->reservar)(['chave' => 'clique-sinal'])->assertOk()->json('id'), range(1, 6));
+    expect(array_unique($r))->toHaveCount(1)->and(DB::table('loja_pedidos')->where('remessa_id', $r[0])->count())->toBe(1)
+        ->and((float) DB::table('contacts')->where('id', DB::table('consignacao_remessas')->where('id', $r[0])->value('contact_id'))->value('balance'))->toBe(50.0);
+    ($this->reservar)(['chave' => null])->assertJsonValidationErrors('chave');
 });

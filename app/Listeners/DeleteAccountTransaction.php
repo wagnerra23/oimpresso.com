@@ -46,7 +46,7 @@ class DeleteAccountTransaction
             $subiu = \App\Services\Sells\ValeTrocaService::ehVale($event->transactionPayment)
                 || \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::ehCreditoDoFornecedor($event->transactionPayment);
             $sentido = $subiu ? 'deduct' : 'add';
-            $this->transactionUtil->updateContactBalance($event->transactionPayment->payment_for, $event->transactionPayment->amount, $sentido);
+            $this->transactionUtil->updateContactBalance($event->transactionPayment->payment_for, $event->transactionPayment->valorRecebido(), $sentido);
             // Onda 3: o pagamento feito com o saldo foi apagado; o uso volta para os créditos.
             if ($sentido === 'add') {
                 app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->desfazerUsos($event->transactionPayment);

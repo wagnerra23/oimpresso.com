@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Loja;
 
 use App\Http\Controllers\Controller;
+use App\Services\Loja\EnvioUnico;
 use App\Services\Loja\PedidoDoSite;
 use App\Services\Loja\RegrasDaLoja;
 use App\Services\Loja\SeparacaoDaLoja;
@@ -47,14 +48,14 @@ class SeparacaoController extends Controller
     {
         [$biz] = $this->exigir($request);
 
-        return response()->json(['lojas' => $this->separacao->lojasCom($biz, $variacao, (int) $request->query('menos') ?: null)]);
+        return response()->json(['lojas' => $this->separacao->lojasCom($biz, $variacao, (int) $this->texto($request, 'menos') ?: null)]);
     }
 
     /** Busca da peça para reservar: cada tamanho e cor com o seu saldo por loja. */
     public function pecas(Request $request): JsonResponse
     {
         [$biz] = $this->exigir($request);
-        $termo = trim((string) $request->query('term'));
+        $termo = $this->texto($request, 'term');
         if (mb_strlen($termo) < 2) {
             return response()->json([]);
         }
@@ -76,8 +77,8 @@ class SeparacaoController extends Controller
             'modo' => ['required', Rule::in(['retirada', 'entrega'])], 'endereco' => ['nullable', 'required_if:modo,entrega', 'string', 'max:300'],
         ], ['contact_id.required' => 'Escolha a cliente da reserva.', 'endereco.required_if' => 'Diga o endereço da entrega.', 'prazo.after_or_equal' => 'O prazo tem de ser de hoje em diante.']);
 
-        return $this->responder(fn () => ['id' => $this->separacao->reservar($biz, (int) $d['loja_sai'], (int) $d['loja'], (int) $d['contact_id'], (int) $d['variation_id'],
-            (float) $d['quantidade'], Carbon::parse($d['prazo']), $d['modo'], $d['endereco'] ?? null, (int) $request->user()?->id)]);
+        return app(EnvioUnico::class)->rodar($request, 'separacao.reservar', fn () => $this->responder(fn () => ['id' => $this->separacao->reservar($biz, (int) $d['loja_sai'], (int) $d['loja'], (int) $d['contact_id'],
+            (int) $d['variation_id'], (float) $d['quantidade'], Carbon::parse($d['prazo']), $d['modo'], $d['endereco'] ?? null, (int) $request->user()?->id)]));
     }
 
     public function mover(Request $request, int $id, string $acao): JsonResponse

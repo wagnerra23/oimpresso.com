@@ -32,5 +32,6 @@ $app['session']->put([
     'currency' => ['id' => (int) $business->currency_id, 'code' => 'BRL', 'symbol' => 'R$', 'thousand_separator' => '.', 'decimal_separator' => ','],
 ]);
 
-$resposta = $app->make(Kernel::class)->handle(Request::create($pedido['uri'], 'POST', $pedido['body']));
-echo "\n@@".json_encode(['http' => $resposta->getStatusCode(), 'status' => $app['session']->get('status')], JSON_UNESCAPED_UNICODE)."\n";
+$resposta = $app->make(Kernel::class)->handle(Request::create($pedido['uri'], 'POST', $pedido['body'], [], [], $pedido['server'] ?? []));
+echo "\n@@".json_encode(['http' => $resposta->getStatusCode(), 'status' => $app['session']->get('status'),
+    'corpo' => isset($pedido['server']) ? json_decode((string) $resposta->getContent(), true) : null], JSON_UNESCAPED_UNICODE)."\n";

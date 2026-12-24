@@ -42,7 +42,7 @@ class PrevisaoController extends Controller
 
     public function pecas(Request $request): JsonResponse
     {
-        return response()->json($this->achadas($this->empresaCom($request, PrevisaoDeCompra::REGRA, self::PERMISSOES), (string) $request->query('term')));
+        return response()->json($this->achadas($this->empresaCom($request, PrevisaoDeCompra::REGRA, self::PERMISSOES), $this->texto($request, 'term')));
     }
 
     public function parecida(Request $request): JsonResponse

@@ -73,9 +73,10 @@ final class DividaDoCliente
 
     /**
      * As vendas em aberto na ordem de receber: parcela que vence antes primeiro. A venda parcelada entra uma
-     * vez por parcela em aberto; sem título (Financeiro desligado), vale o vencimento da venda.
+     * vez por parcela em aberto; sem título (Financeiro desligado), vale o vencimento da venda. `titulo` e `pago_ate`
+     * (até que dia a multa e os juros já foram recebidos) servem à cobrança do atraso.
      *
-     * @return list<array{venda: Transaction, valor: int, vencimento: string}>
+     * @return list<array{venda: Transaction, valor: int, vencimento: string, titulo: int|null, pago_ate: string|null}>
      */
     public function parcelas(int $businessId, int $contactId): array
     {
@@ -90,13 +91,14 @@ final class DividaDoCliente
             // Os títulos só mandam na divisão quando fecham com o que falta; senão a venda entra inteira.
             if ($daVenda->sum('aberto') === $falta) {
                 foreach ($daVenda as $t) {
-                    $saida[] = ['venda' => $venda, 'valor' => $t['aberto'], 'vencimento' => $t['vencimento']];
+                    $saida[] = ['venda' => $venda, 'valor' => $t['aberto'], 'vencimento' => $t['vencimento'],
+                        'titulo' => $t['id'], 'pago_ate' => $t['pago_ate']];
                 }
 
                 continue;
             }
             $saida[] = ['venda' => $venda, 'valor' => $falta,
-                'vencimento' => $daVenda->min('vencimento') ?? $venda->getDueDateAttribute()->toDateString()];
+                'vencimento' => $daVenda->min('vencimento') ?? $venda->getDueDateAttribute()->toDateString(), 'titulo' => null, 'pago_ate' => null];
         }
         usort($saida, fn ($a, $b) => [$a['vencimento'], $a['venda']->id] <=> [$b['vencimento'], $b['venda']->id]);
 
@@ -175,7 +177,7 @@ final class DividaDoCliente
      * Contas a receber em aberto da cliente, com a venda de onde vieram (0 = não é de venda). O restante de
      * uma baixa em partes é lançamento `manual`; a venda dele é a do título de origem (`titulo_pai_id`).
      *
-     * @return Collection<int, array{venda: int, aberto: int, vencimento: string}>
+     * @return Collection<int, covariant array{id: int, venda: int, aberto: int, vencimento: string, pago_ate: string|null}>
      */
     private function aReceber(int $businessId, int $contactId): Collection
     {
@@ -196,9 +198,17 @@ final class DividaDoCliente
         };
 
         return $this->titulosDaCliente($businessId, $contactId, 'receber')
-            ->get(['origem', 'origem_id', 'titulo_pai_id', 'valor_aberto', 'vencimento'])
-            ->map(fn (object $t) => ['venda' => $vendaDe($t), 'aberto' => self::centavos($t->valor_aberto),
-                'vencimento' => substr((string) $t->vencimento, 0, 10)]);
+            ->get(['id', 'origem', 'origem_id', 'titulo_pai_id', 'valor_aberto', 'vencimento', 'metadata'])
+            ->map(fn (object $t) => ['id' => (int) $t->id, 'venda' => $vendaDe($t), 'aberto' => self::centavos($t->valor_aberto),
+                'vencimento' => substr((string) $t->vencimento, 0, 10),
+                'pago_ate' => self::pagoAte($t->metadata)]);
+    }
+
+    private static function pagoAte(mixed $metadata): ?string
+    {
+        $ate = ((array) json_decode((string) $metadata, true))[AcrescimoPorAtraso::PAGO_ATE] ?? null;
+
+        return is_string($ate) ? $ate : null;
     }
 
     private function titulosDaCliente(int $businessId, int $contactId, string $tipo): \Illuminate\Database\Query\Builder

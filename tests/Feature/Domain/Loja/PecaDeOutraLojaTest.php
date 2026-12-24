@@ -104,13 +104,13 @@ it('UC-VLOJ-409 · não vende da outra loja mais do que ela tem livre, e a recus
 it('UC-VLOJ-410 · reserva na B: segura o saldo livre até o prazo, e vira venda na A ou na própria B', function (string $onde, array $final) {
     Lojas::entrar($this, $this->daA);
     $corpo = ['variation_id' => $this->var, 'quantidade' => 2, 'loja_sai' => $this->b, 'loja' => $this->a, 'prazo' => now()->addDays(3)->toDateString(), 'contact_id' => $this->cliente, 'modo' => 'retirada'];
-    $this->postJson('/loja/separacao/reservas', ['contact_id' => null] + $corpo)->assertStatus(422);
-    $id = $this->postJson('/loja/separacao/reservas', $corpo)->assertOk()->json('id');
+    $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/separacao/reservas', ['contact_id' => null] + $corpo)->assertStatus(422);
+    $id = $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/separacao/reservas', $corpo)->assertOk()->json('id');
     ($this->conferir)([0, 3, 2], 'reserva não baixa');
     $livre = fn (): float => app(SaldosDaRede::class)->ler($this->biz, [$this->b], 1, fn ($q) => $q->where('v.id', $this->var))[$this->var]['lojas'][$this->b]['livre'];
     expect($livre())->toBe(1.0);
     expect(($this->vender)($this->a, 2, $this->b))->toBeNull(); // só 1 livre: a reservada não vai para outra cliente
-    $this->postJson('/loja/separacao/reservas', $corpo)->assertStatus(422);
+    $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/separacao/reservas', $corpo)->assertStatus(422);
 
     if ($onde === 'cancelada') {
         ($this->mover)($id, 'cancelar')->assertOk();
@@ -169,11 +169,11 @@ it('UC-VLOJ-413 · [T0] chave desligada vende como sempre; loja, peça e separa�
     $this->get('/loja/separacao')->assertNotFound();
 
     app(RegrasDaLoja::class)->definir($this->biz, 'peca_de_outra_loja', true);
-    $id = $this->postJson('/loja/separacao/reservas', ['variation_id' => $this->var, 'quantidade' => 1, 'loja_sai' => $this->b, 'loja' => $this->a, 'prazo' => now()->toDateString(),
+    $id = $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/separacao/reservas', ['variation_id' => $this->var, 'quantidade' => 1, 'loja_sai' => $this->b, 'loja' => $this->a, 'prazo' => now()->toDateString(),
         'contact_id' => $this->cliente, 'modo' => 'retirada'])->assertOk()->json('id');
     $vizinha = $this->seededSupportClientTenant();
     $lojaVizinha = EstoqueFixture::locationId((int) $vizinha->id, '-POL-X');
-    $this->postJson('/loja/separacao/reservas', ['variation_id' => $this->var, 'quantidade' => 1, 'loja_sai' => $lojaVizinha, 'loja' => $this->a, 'prazo' => now()->toDateString(),
+    $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/separacao/reservas', ['variation_id' => $this->var, 'quantidade' => 1, 'loja_sai' => $lojaVizinha, 'loja' => $this->a, 'prazo' => now()->toDateString(),
         'contact_id' => $this->cliente, 'modo' => 'retirada'])->assertStatus(422);
     app(RegrasDaLoja::class)->definir((int) $vizinha->id, 'peca_de_outra_loja', true);
     Lojas::entrar($this, $this->usuarioComPermissoes(['sell.create', 'access_all_locations'], $vizinha));
@@ -187,7 +187,7 @@ it('UC-VLOJ-532 · a última peça guardada para uma cliente não sai no caixa d
     DB::table('business')->where('id', $this->biz)->update(['pos_settings' => json_encode(['allow_overselling' => $semEstoque ? 1 : 0] + $pos)]);
     Lojas::entrar($this, $this->daB);
     // CONTA À MÃO: B tem 3, guarda 2. Livre 1: a primeira venda leva 1 (B 2); a segunda é recusada; a dona da reserva leva 2 (B 0).
-    $id = $this->postJson('/loja/separacao/reservas', ['variation_id' => $this->var, 'quantidade' => 2, 'loja_sai' => $this->b, 'loja' => $this->b, 'prazo' => now()->toDateString(),
+    $id = $this->withHeader('X-Chave-De-Envio', uniqid('env-'))->postJson('/loja/separacao/reservas', ['variation_id' => $this->var, 'quantidade' => 2, 'loja_sai' => $this->b, 'loja' => $this->b, 'prazo' => now()->toDateString(),
         'contact_id' => $this->cliente, 'modo' => 'retirada'])->assertOk()->json('id');
     expect(($this->vender)($this->b, 1))->not->toBeNull((string) json_encode(session('status')));
     ($this->conferir)([0, 2, 2], 'a livre saiu');
@@ -245,3 +245,10 @@ it('UC-VLOJ-538 · devolvida antes da entrega: ao tirar da fila, o saldo volta p
     $s = DB::table('loja_separacoes')->where('id', $id)->first();
     expect($s->situacao)->toBe('cancelada')->and((string) $s->problema)->toBe($caso === 'na A e vendida' ? 'Devolvida, mas o saldo ficou na loja que vendeu: transfira a peça de volta' : '');
 })->with(['volta para a B' => ['na A', [0, 3, 2]], 'entrou direto em outra loja' => ['na C', [0, 2, 3]], 'a A já vendeu o saldo' => ['na A e vendida', [0, 2, 2]]]);
+
+it('UC-VLOJ-605 · seis cliques em reservar na outra loja seguram uma peça só', function () {
+    Lojas::entrar($this, $this->daA);
+    $corpo = ['variation_id' => $this->var, 'quantidade' => 1, 'loja_sai' => $this->b, 'loja' => $this->a, 'prazo' => now()->addDays(3)->toDateString(), 'contact_id' => $this->cliente, 'modo' => 'retirada'];
+    $ids = array_map(fn () => $this->withHeader('X-Chave-De-Envio', 'clique-reserva')->postJson('/loja/separacao/reservas', $corpo)->assertOk()->json('id'), range(1, 6));
+    expect(array_unique($ids))->toHaveCount(1)->and(DB::table('loja_separacoes')->where('business_id', $this->biz)->where('loja_sai', $this->b)->count())->toBe(1);
+});

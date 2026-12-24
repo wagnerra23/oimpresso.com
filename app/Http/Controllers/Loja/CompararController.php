@@ -20,6 +20,7 @@ class CompararController extends Controller
     public function __invoke(Request $request, CompararLojas $comparar, LojaDoUsuario $lojas): Response
     {
         $biz = $this->empresaCom($request, CompararLojas::REGRA, ['purchase_n_sell_report.view']);
+        $this->semLista($request, ['de', 'ate']);
         $f = $request->validate(['de' => ['nullable', 'date_format:Y-m-d'], 'ate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:de', 'before_or_equal:today']]);
         $ate = Carbon::parse($f['ate'] ?? 'today');
         $de = Carbon::parse($f['de'] ?? $ate->copy()->startOfMonth()->toDateString());

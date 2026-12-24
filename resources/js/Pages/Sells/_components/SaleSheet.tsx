@@ -43,6 +43,8 @@ import {
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
 import { toast } from 'sonner';
+import MultaEJuros from '@/Components/shared/MultaEJuros';
+import useDevidoDaVenda from './useDevidoDaVenda';
 import { hojeLocal } from './visaoSalva';
 import FiscalSection from './FiscalSection';
 import FsmActionPanel from './FsmActionPanel';
@@ -104,6 +106,8 @@ interface SaleDetail {
   invoice_no: string;
   transaction_date: string;
   final_total: number;
+  /** Só vem com a chave `juros_no_crediario` ligada. */
+  cobra_atraso?: boolean;
   total_paid: number;
   tax_amount: number;
   discount_amount: number;
@@ -293,6 +297,10 @@ export default function SaleSheet({
     fetchData();
   }, [saleId, open, fetchData]);
 
+  // Parcela vencida com multa e juros da loja (chave `juros_no_crediario`): o servidor diz quanto é.
+  const atraso = useDevidoDaVenda(showAddPayment && data?.cobra_atraso ? saleId : null, paymentDraft.paid_on, (v) =>
+    setPaymentDraft((d) => ({ ...d, amount: v.toFixed(2) })));
+
   const handleSubmitPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!saleId) return;
@@ -313,6 +321,7 @@ export default function SaleSheet({
           method: paymentDraft.method,
           paid_on: paymentDraft.paid_on,
           note: paymentDraft.note || null,
+          ...(atraso.dispensar ? { dispensar_acrescimo: 1 } : {}),
         }),
       });
       const json = await res.json();
@@ -790,6 +799,7 @@ export default function SaleSheet({
                               className="text-sm"
                             />
                           </div>
+                          <MultaEJuros devido={atraso.devido} dispensar={atraso.dispensar} onDispensar={atraso.setDispensar} />
                           {paymentError && (
                             <div className="rounded-md bg-destructive-soft border border-destructive/20 px-2.5 py-2 text-xs text-destructive-fg">
                               {paymentError}

@@ -214,7 +214,8 @@ class TituloAutoService
                             'auto_created' => true,
                             'transaction_invoice_no' => $tx->invoice_no,
                             'cross_link' => $crossLink,
-                        ],
+                            // Até que dia a multa e os juros foram recebidos (UC-VLOJ-591): regravar a venda não apaga.
+                        ] + array_intersect_key((array) ($existing->metadata ?? []), [\App\Services\Loja\AcrescimoPorAtraso::PAGO_ATE => true]),
                     ]
                 );
         });
@@ -513,6 +514,10 @@ class TituloAutoService
             }
             if ($cent($filho->valor_total) !== $valor) {
                 $filho->derrubarAprovacao(); // UC-FUNI-26: o sim era para o outro valor
+            }
+            if ($filho->status === 'cancelado') {
+                // Volta a valer (parcelas refeitas): a nota de cancelamento não fica no lançamento vivo.
+                $filho->observacoes = trim((string) preg_replace('/^Cancelado: .*$/m', '', (string) $filho->observacoes)) ?: null;
             }
             $filho->fill($dados + ['status' => 'aberto']);
             $this->recalcularTitulo($filho);
@@ -884,6 +889,9 @@ class TituloAutoService
                     'titulo_id' => $titulo->id,
                     'conta_bancaria_id' => $contaBancaria?->id,
                     'valor_baixa' => $valor,
+                    // UC-VLOJ-590: multa e juros recebidos na ficha ou na venda entram como receita à parte.
+                    'juros' => (float) ($tp->getAttributes()['acrescimo_juros'] ?? 0),
+                    'multa' => (float) ($tp->getAttributes()['acrescimo_multa'] ?? 0),
                     'data_baixa' => $tp->paid_on
                         ? Carbon::parse($tp->paid_on, config('app.timezone'))->toDateString()
                         : Carbon::now(config('app.timezone'))->toDateString(),
@@ -913,7 +921,7 @@ class TituloAutoService
                     'business_id' => $tx->business_id,
                     'conta_bancaria_id' => $contaBancaria?->id,
                     'tipo' => $origem === 'venda' ? 'entrada' : 'saida',
-                    'valor' => $valor,
+                    'valor' => $tp->valorRecebido(),
                     'data' => $baixa->data_baixa,
                     'saldo_apos' => 0, // Snapshot real é responsabilidade de service de saldo (futuro)
                     'origem_tipo' => 'titulo_baixa',
@@ -966,6 +974,8 @@ class TituloAutoService
                     'titulo_id' => $original->titulo_id,
                     'conta_bancaria_id' => $original->conta_bancaria_id,
                     'valor_baixa' => -1 * (float) $original->valor_baixa,
+                    'juros' => -1 * (float) $original->getAttribute('juros'),
+                    'multa' => -1 * (float) $original->getAttribute('multa'),
                     'data_baixa' => Carbon::now(config('app.timezone'))->toDateString(),
                     'meio_pagamento' => $original->meio_pagamento,
                     'idempotency_key' => $this->idempotencyKeyParaEstorno((int) $tp->business_id, $tp, $original),
@@ -1415,6 +1425,8 @@ class TituloAutoService
                     ->on('f.origem_id', '=', DB::raw('COALESCE(v.return_parent_id, v.id)')))
                 ->where('v.business_id', $cr->business_id)
                 ->whereColumn('v.id', 'cash_register_transactions.transaction_id'))
+            // Vale-presente e saldo da cliente: dinheiro na gaveta que a loja ainda deve (UC-VLOJ-600).
+            ->when(Schema::hasColumn('cash_register_transactions', 'sem_receita'), fn ($q) => $q->whereNull('sem_receita'))
             ->when(Schema::hasColumn('loja_pedidos', 'sinal_turno_id'), fn ($q) => $q->whereNotExists(fn ($e) => $e->selectRaw('1')->from('loja_pedidos as s')->where('s.business_id', $cr->business_id)
                 ->where(fn ($w) => $w->whereColumn('s.sinal_turno_id', 'cash_register_transactions.id')->orWhereColumn('s.sinal_volta_turno_id', 'cash_register_transactions.id'))))
             ->selectRaw('

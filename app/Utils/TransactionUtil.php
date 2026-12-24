@@ -3267,14 +3267,15 @@ class TransactionUtil extends Util
      *
      * @param  TransactionPayment  $parent_payment
      * @param  string  $type
+     * @param  array{partes: list<array<string, mixed>>, sobra: int}|null  $plano  como a dívida se divide (venda)
      * @return float|int  o que sobrou do recebimento
      */
-    public function payAtOnce($parent_payment, $type)
+    public function payAtOnce($parent_payment, $type, ?array $plano = null)
     {
 
         // UC-VLOJ-10..12: receber da cliente baixa também o título do Financeiro. Compra segue o caminho de antes.
         if ($type == 'sell') {
-            return app(\App\Services\Loja\RecebimentoDaDivida::class)->distribuir($parent_payment);
+            return app(\App\Services\Loja\RecebimentoDaDivida::class)->distribuir($parent_payment, $plano);
         }
 
         //Get all unpaid transaction for the contact
@@ -6353,7 +6354,7 @@ class TransactionUtil extends Util
         }
         $inputs['paid_on'] = $request->input('paid_on', \Carbon::now()->toDateTimeString());
         if ($format_data) {
-            $inputs['paid_on'] = $this->uf_date($inputs['paid_on'], true);
+            $inputs['paid_on'] = $this->uf_datetime_input($inputs['paid_on']); // ISO da tela nova, ou o formato da empresa
             $inputs['amount'] = $this->num_uf($inputs['amount']);
         }
 
@@ -6411,15 +6412,29 @@ class TransactionUtil extends Util
         //Upload documents if added
         $inputs['document'] = $this->uploadFile($request, 'document', 'documents');
 
+        // UC-VLOJ-590: parcela vencida leva a multa e os juros da loja; no pagamento, `amount` é só o que abate a dívida.
+        $recebido = $inputs['amount'];
+        $plano = null;
+        if ($due_payment_type == 'sell' && ! $is_reverse) {
+            $em = \Carbon::parse($inputs['paid_on'])->toDateString();
+            $plano = app(\App\Services\Loja\RecebimentoDaDivida::class)->plano((int) $business_id, (int) $contact_id, (float) $recebido, $em,
+                \App\Services\Loja\CobrancaDoAtraso::dispensa($request, (int) $business_id));
+            $acrescimo = \App\Services\Loja\CobrancaDoAtraso::campos($plano['partes'], $em, $inputs['note'] ?? null);
+            if ($acrescimo !== null) {
+                $inputs = ['amount' => $acrescimo['amount'] + $plano['sobra'] / 100] + $acrescimo + $inputs;
+            }
+        }
+
         $parent_payment = TransactionPayment::create($inputs);
 
+        $inputs['amount'] = $recebido; // na conta entra tudo o que a cliente pagou
         $inputs['transaction_type'] = $due_payment_type;
 
         event(new TransactionPaymentAdded($parent_payment, $inputs));
 
         //Distribute above payment among unpaid transactions
         if (! $is_reverse) {
-            $excess_amount = $this->payAtOnce($parent_payment, $due_payment_type);
+            $excess_amount = $this->payAtOnce($parent_payment, $due_payment_type, $plano);
         }
         //Update excess amount
         if (! empty($excess_amount)) {

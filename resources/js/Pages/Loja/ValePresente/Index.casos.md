@@ -22,7 +22,7 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 
 ## UC-VALEP-02 · O que a loja deve e o saldo de um código
 - **Persona:** gerente
-- **Aceite:** Dado vales vendidos hoje · Quando abre a tela · Então vê o total devido, o aviso de que esse dinheiro fica fora do fechamento, e consulta o saldo pelo código
+- **Aceite:** Dado vales vendidos hoje · Quando abre a tela · Então vê o total devido, o aviso do que foi recebido sem turno aberto, e consulta o saldo pelo código
 - **Teste:** `tests/js/loja-vale-presente.test.tsx`
 - **Regressão que defende:** gaveta que não bate sem ninguém saber por quê
 - **Status: ⬜** (contrato nasce neste PR)
@@ -32,4 +32,18 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 - **Aceite:** Dado um vale com saldo · Quando cancela · Então lê quanto devolver e em que forma; sem permissão, o botão fica parado com o motivo escrito
 - **Teste:** `tests/js/loja-vale-presente.test.tsx`
 - **Regressão que defende:** devolver o valor errado
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-ENVIO-01 · Seis cliques, um envio
+- **Persona:** operadora do caixa
+- **Aceite:** Dado seis cliques seguidos em vender · Então sai um envio só e todos recebem a resposta; outra venda igual, depois, é outro envio
+- **Teste:** `tests/js/loja-envio-unico.test.ts`
+- **Regressão que defende:** vale vendido em dobro
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-ENVIO-02 · A rede caiu no meio
+- **Persona:** operadora do caixa
+- **Aceite:** Dado um envio sem resposta · Quando tenta de novo · Então leva a mesma chave, e o servidor não grava duas vezes; recusado, a próxima tentativa leva outra
+- **Teste:** `tests/js/loja-envio-unico.test.ts`
+- **Regressão que defende:** cobrar de novo o que já tinha entrado
 - **Status: ⬜** (contrato nasce neste PR)

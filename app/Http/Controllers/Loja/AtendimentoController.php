@@ -18,7 +18,7 @@ use Inertia\Response;
 /** Ajuda no atendimento (`/loja/atendimento`): o que combina com a peça e o tamanho da cliente, cada um com a sua chave. Só lê. */
 class AtendimentoController extends Controller
 {
-    use BuscaDePecas;
+    use BuscaDePecas, CampoDeTexto;
 
     public function __construct(private readonly RegrasDaLoja $regras, private readonly LojaDoUsuario $lojas) {}
 
@@ -31,14 +31,14 @@ class AtendimentoController extends Controller
 
     public function pecas(Request $request): JsonResponse
     {
-        return response()->json($this->achadas($this->exigir($request), (string) $request->query('term')));
+        return response()->json($this->achadas($this->exigir($request), $this->texto($request, 'term')));
     }
 
     public function clientes(Request $request): JsonResponse
     {
         $biz = $this->exigir($request);
         abort_unless($this->veCliente($request), 403);
-        $q = '%'.addcslashes(mb_substr(trim((string) $request->query('q', '')), 0, 60), '%_\\').'%';
+        $q = '%'.addcslashes(mb_substr($this->texto($request, 'q'), 0, 60), '%_\\').'%';
 
         return response()->json(['revendedores' => $this->contatos($request, $biz)->where(fn ($w) => $w->where('name', 'like', $q)->orWhere('contact_id', 'like', $q)->orWhere('mobile', 'like', $q))
             ->orderBy('name')->limit(20)->get(['id', 'name'])->map(fn (object $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])]);

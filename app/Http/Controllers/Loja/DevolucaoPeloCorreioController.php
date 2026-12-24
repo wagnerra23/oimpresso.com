@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Loja;
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
 use App\Exceptions\SellReturnExceedsSold;
 use App\Http\Controllers\Controller;
+use App\Services\Loja\EnvioUnico;
 use App\Services\Loja\DevolucaoPeloCorreio;
 use App\Services\Loja\LojaDoUsuario;
 use App\Services\Loja\LojaException;
@@ -52,13 +53,13 @@ class DevolucaoPeloCorreioController extends Controller
         $d = $request->validate(['venda' => ['required', 'integer'], 'motivo' => ['required', Rule::in(self::MOTIVOS)], 'loja' => ['required', Rule::in($this->minhasLojas($biz))],
             'postar_ate' => ['required', 'date_format:Y-m-d', 'after_or_equal:today']] + $this->pecasValidas(), ['postar_ate.after_or_equal' => 'O prazo para postar tem de ser de hoje em diante.']);
 
-        return $this->responder(function () use ($biz, $d, $request) {
+        return app(EnvioUnico::class)->rodar($request, 'correio.autorizar', fn () => $this->responder(function () use ($biz, $d, $request) {
             try {
                 return $this->correio->autorizar($biz, (int) $d['venda'], $this->pecas($d), $d['motivo'], (int) $d['loja'], Carbon::parse($d['postar_ate']), $this->minhasLojas($biz), (int) $request->user()?->id);
             } catch (SellReturnExceedsSold $e) {
                 throw new LojaException($e->getMessage(), 0, $e);
             }
-        });
+        }));
     }
 
     public function mover(Request $request, int $id, string $acao): JsonResponse

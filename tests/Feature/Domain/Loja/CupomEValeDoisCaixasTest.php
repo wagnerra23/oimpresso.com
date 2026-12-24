@@ -22,6 +22,7 @@ beforeEach(function () {
     $this->biz = (int) $empresa->id;
     $this->configAntes = DB::table('business')->where('id', $this->biz)->first(['common_settings']);
     $this->ultima = (int) DB::table('transactions')->max('id');
+    $this->ultimoRegistro = (int) DB::table('activity_log')->max('id');
     $this->loja = EstoqueFixture::locationId($this->biz, '-CORRIDA-'.uniqid());
     $this->caixa = $this->usuarioComPermissoes(['access_all_locations', 'sell.create', 'direct_sell.access'], $empresa);
     $this->cliente = Lojas::contato($this->biz, (int) $this->caixa->id, 'customer');
@@ -70,6 +71,11 @@ afterEach(function () {
     if (isset($this->cupom)) {
         DB::table('sell_coupons')->where('id', $this->cupom)->delete();
     }
+    foreach (DB::table('vales_presente')->where('location_id', $this->loja)->get(['id', 'transaction_payment_id']) as $v) {
+        DB::table('vales_presente')->where('id', $v->id)->delete();
+        DB::table('transaction_payments')->where('id', $v->transaction_payment_id)->delete();
+    }
+    DB::table('app_idempotencia')->where('user_id', $this->caixa->id)->delete();
     if (isset($this->vale)) {
         DB::table('vales_presente')->where('id', $this->vale)->delete();
     }
@@ -79,6 +85,8 @@ afterEach(function () {
         DB::table($tabela)->whereIn('transaction_id', $feitas)->delete();
     }
     DB::table('activity_log')->where('subject_type', 'App\\Transaction')->whereIn('subject_id', $feitas)->delete();
+    // Este arquivo grava de verdade: sem isto, o histórico das regras aparece para os testes seguintes (UC-VLOJ-450 e 453).
+    DB::table('activity_log')->where('id', '>', $this->ultimoRegistro)->where('business_id', $this->biz)->delete();
     DB::table('transactions')->whereIn('id', $feitas)->delete();
     foreach (['variation_location_details', 'variations', 'product_variations'] as $tabela) {
         DB::table($tabela)->where('product_id', $this->grade->productId)->delete();
@@ -122,4 +130,24 @@ it('UC-VLOJ-226 · dois caixas com o mesmo vale de 20,00: só um leva a peça', 
         ->and((float) DB::table('vale_presente_movimentos')->where('vale_id', $this->vale)->sum('valor'))->toBe(0.0)
         ->and((float) DB::table('transaction_payments')->where('transaction_no', 'VP-'.$this->vale)->sum('amount'))->toBe(20.0)
         ->and(EstoqueFixture::currentStock($this->grade, 0, $this->loja))->toBe(9.0);
+});
+
+it('UC-VLOJ-604 · seis cliques ao mesmo tempo, em seis conexões, vendem um vale só e todos recebem o mesmo código', function () {
+    $pedido = json_encode(['user' => (int) $this->caixa->id, 'uri' => '/loja/vales-presente', 'body' => ['valor' => 50, 'metodo' => 'cash', 'location_id' => $this->loja],
+        'server' => ['HTTP_X_CHAVE_DE_ENVIO' => uniqid('corrida-'), 'HTTP_ACCEPT' => 'application/json']], JSON_THROW_ON_ERROR);
+    $processos = array_map(function () use ($pedido) {
+        $p = new Process([PHP_BINARY, base_path('tests/Support/pedido_em_outro_processo.php'), $pedido], base_path(), null, null, 120);
+        $p->start();
+
+        return $p;
+    }, range(1, 6));
+    $respostas = array_map(function (Process $p): array {
+        $p->wait();
+        preg_match('/^@@(.+)$/m', $p->getOutput(), $m);
+
+        return json_decode($m[1] ?? '{}', true) ?: ['erro' => $p->getOutput().$p->getErrorOutput()];
+    }, $processos);
+    expect(array_column($respostas, 'http'))->toBe(array_fill(0, 6, 200), json_encode($respostas));
+    expect(array_unique(array_map(fn (array $r) => $r['corpo']['codigo'], $respostas)))->toHaveCount(1)
+        ->and(DB::table('vales_presente')->where('location_id', $this->loja)->count())->toBe(1);
 });

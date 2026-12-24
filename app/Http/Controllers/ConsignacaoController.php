@@ -41,6 +41,8 @@ use Inertia\Response as InertiaResponse;
  */
 class ConsignacaoController extends Controller
 {
+    use \App\Http\Controllers\Loja\CampoDeTexto;
+
     protected const POR_PAGINA = 25;
 
     public const ESTADOS = [
@@ -91,11 +93,12 @@ class ConsignacaoController extends Controller
     {
         $businessId = $this->empresa($request);
         $this->exigir('sell.view');
+        $this->semLista($request, ['estado']);
         $estado = (string) $request->query('estado', ConsignacaoRemessa::ESTADO_ABERTA);
         if ($estado !== 'todas' && ! in_array($estado, $this->estados(), true)) {
             $estado = ConsignacaoRemessa::ESTADO_ABERTA;
         }
-        $q = mb_substr(trim((string) $request->query('q', '')), 0, 60);
+        $q = mb_substr($this->texto($request, 'q'), 0, 60);
         $ver = (int) $request->query('ver', 0);
 
         return Inertia::render('Sells/Consignacao/Index', [
@@ -126,7 +129,7 @@ class ConsignacaoController extends Controller
         if (! in_array($localId, array_column($this->locais($businessId), 'id'), true)) {
             return response()->json(['produtos' => []]);
         }
-        $q = mb_substr(trim((string) $request->query('q', '')), 0, 60);
+        $q = mb_substr($this->texto($request, 'q'), 0, 60);
         $like = '%'.addcslashes($q, '%_\\').'%';
         $linhas = DB::table('variations as v')
             ->join('products as p', 'p.id', '=', 'v.product_id')
@@ -169,7 +172,7 @@ class ConsignacaoController extends Controller
     {
         $businessId = $this->empresa($request);
         $this->exigir('sell.create');
-        $q = mb_substr(trim((string) $request->query('q', '')), 0, 60);
+        $q = mb_substr($this->texto($request, 'q'), 0, 60);
         $like = '%'.addcslashes($q, '%_\\').'%';
         $linhas = DB::table('contacts')
             ->where('business_id', $businessId)
@@ -322,7 +325,7 @@ class ConsignacaoController extends Controller
             abort(404);
         }
         $this->remessaVisivel($businessId, $remessaId);
-        $motivo = (string) $request->input('motivo', '');
+        $motivo = $this->texto($request, 'motivo');
         try {
             $o = $this->consignacao->cancelarAcerto($businessId, $ocorrencia, $motivo);
         } catch (ConsignacaoRecusada $e) {

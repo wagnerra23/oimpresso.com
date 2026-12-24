@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Loja;
 
 use App\Http\Controllers\Controller;
+use App\Services\Loja\EnvioUnico;
 use App\Services\Loja\AjustesDaLoja;
 use App\Services\Loja\PedidosDaLoja;
 use App\User;
@@ -53,7 +54,7 @@ class AjustesController extends Controller
             'costureira_id' => ['nullable', 'integer'], 'costureira' => ['nullable', 'string', 'max:120'], 'servico_id' => ['nullable', 'integer'], 'valor' => ['nullable', 'numeric', 'min:0', 'max:9999']],
             ['o_que.required' => 'Escreva o que fazer na peça.', 'prazo.after_or_equal' => 'O prazo não pode ser antes de hoje.']);
 
-        return $this->responder(fn () => ['id' => $this->ajustes->mandar($biz, $lojas, $d, (int) $request->user()?->id)]);
+        return app(EnvioUnico::class)->rodar($request, 'ajuste.mandar', fn () => $this->responder(fn () => ['id' => $this->ajustes->mandar($biz, $lojas, $d, (int) $request->user()?->id)]));
     }
 
     public function situacao(Request $request, int $id): JsonResponse
