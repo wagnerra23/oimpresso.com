@@ -493,6 +493,7 @@ class TransactionPaymentController extends Controller
             if ($due_payment_type == 'sell_return') {
                 return $this->devolucaoDeVendaMudouDeLugar();
             }
+            Contact::where('business_id', $business_id)->findOrFail($contact_id);
             $query = Contact::where('contacts.id', $contact_id)
                             ->leftjoin('transactions AS t', 'contacts.id', '=', 't.contact_id');
             if ($due_payment_type == 'purchase') {

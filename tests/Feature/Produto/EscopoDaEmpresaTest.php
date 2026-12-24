@@ -150,3 +150,13 @@ it('pausa e liberação do atendente respeitam a empresa da sessão', function (
     $this->get("/mark-as-available/{$daCasa}")->assertStatus(200);
     expect($pausa($daCasa))->toBeNull();
 });
+
+it('pagar a dívida do contato respeita a empresa da sessão', function () use ($xhr) {
+    $contato = fn (int $biz) => (int) DB::table('contacts')->insertGetId([
+        'business_id' => $biz, 'type' => 'customer', 'name' => "CONTATO-DA-{$biz}", 'mobile' => '', 'contact_id' => "ESC-{$biz}",
+        'created_by' => EstoqueFixture::userId($biz), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->withHeaders($xhr)->get('/payments/pay-contact-due/'.$contato(ESCOPO_CASA).'?type=sell')->assertStatus(200)->assertSee('CONTATO-DA-98');
+    $this->withHeaders($xhr)->get('/payments/pay-contact-due/'.$contato(ESCOPO_OUTRA).'?type=sell')->assertStatus(404);
+});
