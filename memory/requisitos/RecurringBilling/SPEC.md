@@ -1400,6 +1400,8 @@ Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho 
 
 **Implementado em:** `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` (`faturasDoContratoCancelado`), `Modules/RecurringBilling/Http/Controllers/PlanController.php` (`contratosQueMudariam`), `resources/js/Pages/RecurringBilling/_components/CancelarAssinaturaDialog.tsx` (UC-RBSUB-24, UC-RBPNE-04)
 
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php`
+
 **Como** quem cuida das mensalidades
 **Quero** decidir, ao cancelar, o que fazer com a fatura que já saiu, e saber quem a troca de preço do plano alcança antes de gravar
 **Para** não cobrar quem saiu nem mudar a mensalidade de cliente antigo sem querer
@@ -1422,6 +1424,8 @@ Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho 
 
 **Implementado em:** `Modules/Superadmin/Services/SubscriptionLifecycleService.php` (`approve`, parâmetro `pagou`) + `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` (UC-SAASS-19)
 
+**Testado em:** `Modules/Superadmin/Tests/Feature/PagamentoLiberaBloqueadoContratoTest.php`
+
 **Como** cliente que atrasou e pagou
 **Quero** voltar a usar o sistema quando o pagamento cai
 **Para** não ficar parado com a conta em dia
@@ -1435,6 +1439,8 @@ Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho 
 > owner: — · priority: p1 · estimate: 24h · type: story
 
 **Implementado em:** `Modules/RecurringBilling/Services/ContratoDaMensalidade.php`, `ValorDaFatura.php`, `FaturaEmAberto.php`, `AcordoDeDivida.php`, `BloqueioPorAtraso.php`, `NumerosDosContratos.php`, `ReajusteDosContratos.php`, `IndicesDeReajuste.php`, `RotinaDosContratos.php` · telas `resources/js/Pages/RecurringBilling/Contratos/Index.tsx` e `_components/ContratoBloco.tsx` (UC-RBCTR-01 a 41)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/AtrasoEAcordoContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/ContratoDaMensalidadeContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/NumerosDosContratosContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/ReajusteDosContratosContratoTest.php`
 
 **Como** empresa que vive de mensalidade
 **Quero** implantação, módulo extra, desconto, troca de plano, licença, vigência, atraso e acordo dentro do contrato
@@ -1471,6 +1477,8 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 
 **Implementado em:** `Modules/RecurringBilling/Services/CobradorPixAutomatico.php` (UC-RBPA-16), `recurringbilling.tentativas_maximas`
 
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php`
+
 **Como** quem cobra
 **Quero** que a cobrança recusada pare depois de algumas tentativas
 **Para** não insistir com o banco todos os dias sem ninguém saber
@@ -1484,6 +1492,8 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 > owner: — · priority: p1 · estimate: 6h · type: story
 
 **Implementado em:** `Modules/RecurringBilling/Http/Controllers/Publico/PortalDaMensalidadeController.php`, `resources/js/Pages/RecurringBilling/Portal/Index.tsx` (UC-RBPOR-01 a 04)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php`
 
 **Como** cliente da mensalidade
 **Quero** ver minhas faturas e trocar como pago
@@ -1499,6 +1509,8 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 > owner: — · priority: p1 · estimate: 2h · type: story
 
 **Implementado em:** `Modules/Superadmin/Entities/Subscription.php` (`emTeste`), `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` (`renovar`) (UC-SAASS-20, UC-SAASS-21)
+
+**Testado em:** `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`
 
 **Como** empresa que vende o sistema por mensalidade
 **Quero** que o teste grátis abra os módulos e que cada mensalidade paga estenda a licença
@@ -1519,6 +1531,8 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 
 **Implementado em:** `Modules/Connector/Listeners/MensalidadeParaWebhookSaida.php`
 
+**Testado em:** `Modules/Connector/Tests/Feature/MensalidadeWebhookSaidaContratoTest.php`
+
 **Como** empresa com outro sistema (contabilidade, painel, automação)
 **Quero** ser avisada quando nasce ou acaba um contrato e quando sai ou é paga uma fatura
 **Para** não digitar de novo
@@ -1531,6 +1545,8 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 > owner: — · priority: p2 · estimate: 6h · type: story
 
 **Implementado em:** `Modules/RecurringBilling/Services/CrescimentoDaCarteira.php`, `NumerosDosContratos.php`, `IaDaCarteira.php` (UC-RBCTR-42 a 48)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php`
 
 **Como** dono de empresa que vive de mensalidade
 **Quero** saber quem sai, por quê, quanto cada cliente vale e quanto custa trazer outro

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 // @covers-us US-RB-072
+// @covers-us US-RB-074
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
