@@ -18,6 +18,7 @@ use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Cnab\CnabRetornoLeitura;
 use Modules\PaymentGateway\Services\Cnab\Inter\InterLoteRemessa;
+use Modules\PaymentGateway\Services\Cnab\Inter\InterPassoDoDia;
 use Modules\PaymentGateway\Services\Cnab\RetornoDoDia;
 use Modules\PaymentGateway\Services\PaymentGatewayService;
 
@@ -25,7 +26,7 @@ uses(Tests\TestCase::class);
 
 /**
  * Boleto do Inter por arquivo (CNAB 400, carteira 112), de ponta a ponta — [W] 2026-12-24.
- * Contrato: Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.casos.md (UC-PGCNAB-13..20).
+ * Contrato: Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.casos.md (UC-PGCNAB-13..20, 22 e 24).
  *
  * As posições vêm do manual do banco (CNAB 400 Inter, versão 2.2, 26/08/2024): remessa 4.1, 4.2 e 4.5, retorno 5.1 e
  * 5.2, código de barras 7. O retorno do teste devolve o que a própria remessa mandou, como o banco faz. Nenhum banco
@@ -333,4 +334,76 @@ it('UC-PGCNAB-20 · o retorno do dia só conta com arquivo gravado pelo banco ho
     expect($lido())->toBeTrue()
         ->and(app(RetornoDoDia::class)->lido($this->bizB, (int) $this->cred->id, $hoje))->toBeFalse()
         ->and(app(RetornoDoDia::class)->lido($this->bizA, (int) $this->cred->id, $hoje->copy()->addDay()))->toBeFalse();
+});
+
+it('UC-PGCNAB-22 · o passo do dia acompanha o boleto: enviar, confirmar, pagamentos, em dia', function () {
+    $passo = fn () => app(InterPassoDoDia::class)->resumo($this->cred);
+    expect($passo())->toMatchArray(['passo' => 'vazio', 'falta_retorno' => false, 'ultimo_retorno' => null]);
+
+    ipaEmitir($this->cred);
+    ipaEmitir($this->cred, 45000);
+    expect($passo())->toMatchArray(['passo' => 'enviar', 'falta_retorno' => false])
+        ->and($passo()['enviar'])->toMatchArray(['boletos' => 2, 'total_centavos' => 76245]);
+
+    [, $l1, $l2] = ipaLinhas(app(InterLoteRemessa::class)->gerar($this->cred));
+    expect($passo())->toMatchArray(['passo' => 'confirmar', 'confirmar' => ['boletos' => 2, 'total_centavos' => 76245]]);
+
+    ipaLer($this->cred, [ipaVolta($l1, '02', ['nosso' => '00712345678']), ipaVolta($l2, '02', ['nosso' => '00712345686'])]);
+    expect($passo())->toMatchArray(['passo' => 'em_dia', 'retorno_de_hoje' => true, 'falta_retorno' => false,
+        'confirmar' => ['boletos' => 0, 'total_centavos' => 0], 'pagamentos' => ['boletos' => 2, 'total_centavos' => 76245]]);
+
+    // No dia seguinte falta o retorno, até alguém trazer o gravado naquele dia.
+    Carbon::setTestNow('2031-03-02 08:00:00');
+    expect($passo())->toMatchArray(['passo' => 'pagamentos', 'falta_retorno' => true]);
+    ipaLer($this->cred, [ipaVolta($l1, '06', ['nosso' => '00712345678', 'pago' => 31245])], '020331');
+    expect($passo())->toMatchArray(['passo' => 'em_dia', 'falta_retorno' => false, 'pagamentos' => ['boletos' => 1, 'total_centavos' => 45000]])
+        ->and($passo()['ultimo_retorno'])->toMatchArray(['qtd_paga' => 1]);
+});
+
+it('UC-PGCNAB-22 · o recusado pede correção até ter outro boleto valendo, e o vencido na fila aparece', function () {
+    $passo = fn () => app(InterPassoDoDia::class)->resumo($this->cred);
+    $c = ipaEmitir($this->cred);
+    $c->update(['origem_type' => 'fin_titulo', 'origem_id' => 990011]);
+    $enviada = ipaLinhas(app(InterLoteRemessa::class)->gerar($this->cred))[1];
+    ipaLer($this->cred, [ipaVolta($enviada, '03', ['motivo' => 'CEP DO PAGADOR INVALIDO'])]);
+
+    expect($passo()['passo'])->toBe('corrigir')->and($passo()['recusados'])->toMatchArray(['total' => 1, 'total_centavos' => 31245])
+        ->and($passo()['recusados']['itens'][0])->toMatchArray(['cobranca_id' => (int) $c->id, 'cliente' => 'Padaria São João'])
+        ->and($passo()['recusados']['itens'][0]['motivo'])->toContain('CEP DO PAGADOR INVALIDO');
+
+    // Outro boleto da mesma dívida já vale: o recusado sai da lista.
+    ipaEmitir($this->cred)->update(['origem_type' => 'fin_titulo', 'origem_id' => 990011]);
+    expect($passo()['recusados']['total'])->toBe(0)->and($passo()['passo'])->toBe('enviar');
+
+    Carbon::setTestNow('2031-03-11 09:00:00');
+    expect($passo()['passo'])->toBe('enviar')->and($passo()['enviar'])->toMatchArray(['boletos' => 0, 'vencidos' => 1]);
+});
+
+it('[T0] UC-PGCNAB-22 · o passo do dia conta só a conta e a empresa da credencial', function () {
+    $credB = ipaCredencial($this->bizB);
+    session(['business.id' => $this->bizB, 'user.business_id' => $this->bizB]);
+    $daB = ipaEmitir($credB, 99900);
+    session(['business.id' => $this->bizA, 'user.business_id' => $this->bizA]);
+    // Linha da empresa vizinha apontando, por engano, para a conta desta: a empresa também filtra.
+    DB::table('cobrancas')->where('id', $daB->id)->update(['payment_gateway_credential_id' => $this->cred->id]);
+
+    expect(app(InterPassoDoDia::class)->resumo($this->cred))->toMatchArray(['passo' => 'vazio'])
+        ->and(app(InterPassoDoDia::class)->resumo($this->cred)['enviar']['boletos'])->toBe(0);
+});
+
+it('UC-PGCNAB-24 · a prévia do Inter traz o valor e o cadastro do recusado, sem gravar', function () {
+    $c = ipaEmitir($this->cred);
+    $contato = (int) DB::table('contacts')->where('business_id', $this->bizA)->value('id');
+    $c->update(['contact_id' => $contato ?: null]);
+    $enviada = ipaLinhas(app(InterLoteRemessa::class)->gerar($this->cred))[1];
+    $path = 'cnab-retornos/previa-24.ret';
+    Storage::disk('local')->put($path, implode("\r\n", [ipaMonta([1 => '02RETORNO01COBRANCA', 77 => '077INTER', 95 => '010331']),
+        ipaVolta($enviada, '03', ['motivo' => 'CEP DO PAGADOR INVALIDO']), ipaMonta([1 => '9201077', 18 => '00000001', 116 => str_repeat('0', 17)])])."\r\n");
+
+    $leitura = (new CnabRetornoLeitura())->previa($this->cred, $path);
+    expect($leitura['linhas'][0]['valor_cobranca_centavos'])->toBeNull();
+    $previa = app(InterPassoDoDia::class)->completarPrevia($this->cred, $leitura);
+    expect($previa['linhas'][0])->toMatchArray(['acao' => 'recusada', 'valor_cobranca_centavos' => 31245, 'contato_id' => $contato ?: null])
+        ->and($previa['totais'])->toBe($leitura['totais']);
+    expect($c->fresh()->status)->toBe('emitida');
 });

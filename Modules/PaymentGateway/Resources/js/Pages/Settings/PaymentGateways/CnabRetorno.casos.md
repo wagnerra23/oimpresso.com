@@ -128,8 +128,24 @@ last_run: "2026-12-24"
 - **Teste:** `BoletoInterPorArquivoPontaAPontaTest` — `UC-PGCNAB-20 …` · **Status: 🧪** sem veredito.
 
 ## UC-PGCNAB-21 · A tela diz o que espera ir ao banco e entrega o arquivo
-- **Aceite:** Dado boletos e cancelamentos na fila · Quando abro o retorno da conta do Inter por arquivo · Então vejo quantos e quanto, gero o arquivo e baixo; sem nada na fila o botão fica desligado; nos outros bancos o quadro não aparece.
+- **Aceite:** Dado boletos e cancelamentos na fila · Quando abro "Arquivos do Inter" · Então vejo quantos e quanto, e um clique gera e baixa o arquivo; sem nada na fila não há o que gerar; os anteriores dá para baixar de novo; nos outros bancos a página segue a do retorno.
 - **Teste:** `tests/js/paymentgateway-inter-por-arquivo.test.tsx` — `UC-PGCNAB-21 …` (com axe) · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-22 · `[T0]` A tela diz o passo de hoje
+- **Aceite:** Dado a conta do Inter por arquivo · Quando abro a página · Então ela já está no passo do dia (enviar, trazer a confirmação, trazer os pagamentos ou corrigir), calculado pelo servidor só com os boletos daquela conta e empresa. Boleto recusado aparece com o motivo e o caminho do cadastro até outro boleto da mesma dívida valer. Se falta o retorno de hoje, ela diz e avisa que os lembretes esperam.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/BoletoInterPorArquivoPontaAPontaTest.php` — `UC-PGCNAB-22 …` (MySQL) · `tests/js/paymentgateway-inter-por-arquivo.test.tsx` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-23 · Trazer o retorno é um gesto só
+- **Aceite:** Quando escolho ou solto o arquivo do banco · Então ele já segue para a conferência, sem botão de envio e sem aplicar nada.
+- **Teste:** `tests/js/paymentgateway-inter-por-arquivo.test.tsx` — `UC-PGCNAB-23 …` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-24 · `💰` Conferir antes de dar baixa
+- **Aceite:** Dado um retorno lido · Então o título diz quantos pagamentos, confirmações e recusas; recusa e valor diferente vêm primeiro, com o motivo e o cadastro a um clique; o que veio certo fica junto até eu pedir. Só "Confirmar e dar baixa" aplica. Arquivo ilegível, ou que não muda nada, não deixa confirmar. Os totais são os mesmos do UC-PGCNAB-11.
+- **Teste:** `tests/js/paymentgateway-inter-por-arquivo.test.tsx` e `BoletoInterPorArquivoPontaAPontaTest.php` — `UC-PGCNAB-24 …` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-25 · `[T0]` Quem troca arquivos com o banco não precisa mexer nos gateways
+- **Aceite:** Dado um usuário só com "Trocar arquivos de cobrança com o banco" · Então ele abre a página, traz o retorno e gera o envio, mas não vê nem muda as contas, credenciais e chaves dos gateways. Sem ela e sem a configuração da empresa, a página recusa. A permissão nasce sem nenhum papel.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/Settings/PaymentGatewaysPermissaoContratoTest.php` — `UC-PGCNAB-25 …` (MySQL) · **Status: 🧪** sem veredito.
 
 ---
 
@@ -145,6 +161,7 @@ last_run: "2026-12-24"
 2. **Cadência:** rodar ao fim de toda mexida. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-24 · [W+C] Tela guiada "Arquivos do Inter" ([W]: "Construir a tela"): `UC-PGCNAB-22..25` e `UC-PGCNAB-21` reescrito. O quadro do arquivo de envio virou o primeiro passo.
 - 2026-12-24 · [W+C] Inter por arquivo: `UC-PGCNAB-13..21` (arquivo de envio com o lote, retorno que traz a linha digitável, baixa e a tela).
 - 2026-12-23 · [CC] Cabeçalho da tela passa ao `@/Components/PageHeader` (ADR 0409: tela tocada quita a dívida). Só apresentação; nenhum UC mudou.
 - 2026-12-22 · [CC] Lote 4.3, parte 1: `UC-PGCNAB-11` (cálculo da prévia, com a mesma regra do processador).
