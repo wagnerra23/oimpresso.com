@@ -198,6 +198,9 @@ jobs:
       - name: Comportamento React — Saúde, "hoje" é o dia de Brasília também depois das 21h
         run: npx vitest run tests/js/saude-hoje-no-fuso-do-brasil.test.tsx
 
+      - name: Comportamento React — Captação, editar a etapa mantém o responsável (UC-CAPTG-01)
+        run: npx vitest run tests/js/captacao-etapa-responsavel.test.tsx
+
       - name: Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
         run: npx vitest run tests/js/atendimento-macros-confirmar-e-busca.test.tsx
 
