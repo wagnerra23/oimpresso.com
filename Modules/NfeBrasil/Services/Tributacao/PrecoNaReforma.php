@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services\Tributacao;
 
+use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
@@ -57,7 +58,7 @@ final class PrecoNaReforma
 
         return [
             'muda' => true,
-            'desde' => '01/03/2027',
+            'desde' => Carbon::parse((string) config('nfebrasil.pis_cofins_ate'))->addDay()->format('d/m/Y'),
             'aliquota_por_fora' => $porFora,
             'aliquota_cheia_presumida' => (float) $cbsDoItem['aliquota'] <= 0 && $fator === 1.0,
             'pago_hoje' => round($pago, 2),

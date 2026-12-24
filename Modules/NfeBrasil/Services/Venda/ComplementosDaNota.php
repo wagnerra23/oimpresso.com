@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Services\Venda;
 
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Services\ParcelasEmAbertoDaVenda;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 
 /**
@@ -66,9 +66,7 @@ final class ComplementosDaNota
             return null;
         }
         $hoje = now()->toDateString();
-        $partes = DB::table('fin_titulos')->where('business_id', (int) $venda->business_id)->where('tipo', 'receber')
-            ->where('origem', 'venda')->where('origem_id', (int) $venda->id)->whereIn('status', ['aberto', 'parcial'])
-            ->whereNull('deleted_at')->orderBy('vencimento')->orderBy('id')->get(['vencimento', 'valor_aberto'])
+        $partes = ParcelasEmAbertoDaVenda::ler((int) $venda->business_id, (int) $venda->id)
             ->map(fn ($t) => ['v' => max($hoje, (string) $t->vencimento), 'c' => (int) round((float) $t->valor_aberto * 100)])
             ->filter(fn ($t) => $t['c'] > 0)->values()->all();
 

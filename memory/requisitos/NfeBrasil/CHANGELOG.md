@@ -29,6 +29,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
   consignação, entrega futura, transferência entre filiais, complemento de preço e de ICMS, e estorno fora do prazo. Só a nota, sem estoque nem financeiro.
 - **Notas de teste na SEFAZ** (função `notas_de_teste`, desligada): 14 passos na homologação, com o comando `fiscal:notas-de-teste` e o card na
   Configuração. Série 889, ambiente fixo e conferido na conexão e no XML antes de enviar; não aparecem em lista, total nem SPED.
+- **Janeiro e fevereiro de 2027**: a CBS e o IBS destacados não entram em total nenhum. A biblioteca somava os dois em `vNFTot` e `vItem` a partir de 2027; até `nfebrasil.pis_cofins_ate` os dois campos, opcionais, não saem.
 - **PIS e Cofins até 28/02/2027** (`nfebrasil.pis_cofins_ate`): de 01/03/2027 em diante o que era tributado sai com CST 08, sem valor.
 - **Preço de 2027 no simulador**, **notas contra o SPED**, **NCM fora da tabela oficial** (`fiscal:ncm-atualizar`) e **SPED de 2027** (leiaute 021).
 - **Correção da recusa pela inscrição do cliente** (`corrigir_recusa`) e **troca de NFS-e** (`substituir_nfse`), as duas desligadas por empresa.

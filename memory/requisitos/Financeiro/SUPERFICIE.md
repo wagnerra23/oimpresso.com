@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 564 arquivos em 21 papéis.
+**Total mapeado:** 565 arquivos em 21 papéis.
 
 ## Controllers — 28
 
@@ -64,7 +64,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 57
+## Services — 58
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -112,6 +112,7 @@ module: Financeiro
 - [PagamentosSemDestinoAbertos.php](../../../Modules/Financeiro/Services/PagamentosSemDestinoAbertos.php)
 - [ParcelaDeDevolucaoAPagar.php](../../../Modules/Financeiro/Services/ParcelaDeDevolucaoAPagar.php)
 - [ParcelaDeDevolucaoAReceber.php](../../../Modules/Financeiro/Services/ParcelaDeDevolucaoAReceber.php)
+- [ParcelasEmAbertoDaVenda.php](../../../Modules/Financeiro/Services/ParcelasEmAbertoDaVenda.php)
 - [RateioService.php](../../../Modules/Financeiro/Services/RateioService.php)
 - [ReemissaoBoletoDoTitulo.php](../../../Modules/Financeiro/Services/ReemissaoBoletoDoTitulo.php)
 - [RegrasDreDaEmpresa.php](../../../Modules/Financeiro/Services/RegrasDreDaEmpresa.php)

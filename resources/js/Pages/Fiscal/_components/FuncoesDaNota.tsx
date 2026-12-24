@@ -9,6 +9,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Switch } from '@/Components/ui/switch';
+import { Inline, Stack } from '@/Components/layout';
 
 export interface FuncoesFiscais {
   lista: { chave: string; texto: string; ligada: boolean }[];
@@ -49,10 +50,10 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
         Funções da nota
       </h3>
       <p className="lead">Ligue só o que a empresa usa. O que está desligado não muda a nota.</p>
-      <form onSubmit={salvar} className="grid gap-3 max-w-xl">
+      <Stack asChild gap={3} className="max-w-xl"><form onSubmit={salvar}>
         {funcoes.lista.map((f) => (
-          <div key={f.chave} className="grid gap-2">
-            <div className="flex items-start gap-3">
+          <Stack key={f.chave} gap={2}>
+            <Inline gap={3} align="start">
               <Switch
                 id={`funcao-${f.chave}`}
                 checked={ligada(f.chave)}
@@ -61,7 +62,7 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
                 }
               />
               <Label htmlFor={`funcao-${f.chave}`} className="font-normal leading-snug">{f.texto}</Label>
-            </div>
+            </Inline>
             {f.chave === 'tributos' && ligada('tributos') && (
               <div>
                 <Label htmlFor="tributos_pct" className="text-xs">Percentual informado pelo contador (Simples e MEI)</Label>
@@ -86,13 +87,13 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
                 <Input id="autorizados" value={form.data.autorizados} onChange={(e) => form.setData('autorizados', e.target.value)} />
               </div>
             )}
-          </div>
+          </Stack>
         ))}
         {Object.values(form.errors)[0] && <small role="alert" className="text-destructive">{Object.values(form.errors)[0]}</small>}
         <div>
           <Button type="submit" variant="cowork-primary" disabled={form.processing || !form.isDirty}>Salvar funções</Button>
         </div>
-      </form>
+      </form></Stack>
     </section>
   );
 }

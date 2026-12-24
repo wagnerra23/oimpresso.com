@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
+import { Stack } from '@/Components/layout';
 
 export default function SubstituirNfse({ id, descricao, valor }: { id: number; descricao: string | null; valor: number }) {
   const [aberto, setAberto] = useState(false);
@@ -27,7 +28,7 @@ export default function SubstituirNfse({ id, descricao, valor }: { id: number; d
             Sai uma nota nova para o mesmo cliente e mês, e a prefeitura cancela esta. Se a nova for recusada, esta continua valendo.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3">
+        <Stack gap={3}>
           <div>
             <Label htmlFor="subst-valor">Valor certo</Label>
             <Input id="subst-valor" type="number" min="0.01" step="0.01" value={form.data.valor_servicos} onChange={(e) => form.setData('valor_servicos', e.target.value)} />
@@ -41,7 +42,7 @@ export default function SubstituirNfse({ id, descricao, valor }: { id: number; d
             <Textarea id="subst-motivo" rows={2} maxLength={255} value={form.data.motivo} onChange={(e) => form.setData('motivo', e.target.value)} />
           </div>
           {erro && <p role="alert" className="text-xs text-destructive">{erro}</p>}
-        </div>
+        </Stack>
         <DialogFooter>
           <Button variant="outline" onClick={() => setAberto(false)} disabled={form.processing}>Voltar</Button>
           <Button

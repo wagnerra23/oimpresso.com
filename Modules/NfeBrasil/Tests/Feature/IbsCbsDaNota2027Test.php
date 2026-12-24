@@ -215,3 +215,58 @@ it('UC-NFTR-99 · PIS e Cofins saem até 28/02/2027 e somem em 01/03/2027, sem m
     expect($xml)->toContain('<PISNT><CST>08</CST></PISNT>')->toContain('<COFINSNT><CST>08</CST></COFINSNT>')
         ->and((float) DB::table('nfe_fiscal_rules')->where('business_id', ibs27Biz())->where('ncm', IBS27_NCM)->value('aliquota_cofins'))->toBe(0.03);
 });
+
+it('UC-NFTR-100 · em janeiro e fevereiro a CBS e o IBS aparecem na nota e não entram em nenhum total', function (string $dia) {
+    $xml = ibs27Xml(ibs27Itens([], $dia));
+    expect((string) ibs27Grupo($xml)->gIBSCBS->gCBS->vCBS)->toBe('82.52'); // destacada, e o XML passa no esquema oficial
+    $n = simplexml_load_string(str_replace(' xmlns="http://www.portalfiscal.inf.br/nfe"', '', $xml))->infNFe;
+
+    // À mão: item de 1.000,00, sem frete, desconto, ST ou IPI. O total é 1.000,00 com ou sem o destaque.
+    expect((string) $n->total->ICMSTot->vNF)->toBe('1000.00')
+        ->and((string) $n->pag->detPag->vPag)->toBe('1000.00')
+        ->and((string) $n->total->IBSCBSTot->gCBS->vCBS)->toBe('82.52')
+        ->and($xml)->not->toContain('<vNFTot>')->not->toContain('<vItem>');
+})->with(['2027-01-01', '2027-01-15', '2027-02-28']);
+
+it('UC-NFTR-100 · o total com IBS e CBS só sai da nota entre 01/01/2027 e a data da virada', function () {
+    // O que a biblioteca monta quando o relógio é 2027: 1.000,00 + 82,52 + 0,80 = 1.083,32.
+    $nota = fn (string $dia) => "<x><dhEmi>{$dia}T10:00:00-03:00</dhEmi><vItem>1083.32</vItem><vNF>1000.00</vNF><vNFTot>1083.32</vNFTot></x>";
+    $m = new ReflectionMethod(NfeService::class, 'semTotalDaReforma');
+    $sai = fn (string $dia) => ! str_contains((string) $m->invoke(null, $nota($dia)), '1083.32');
+    expect(array_map($sai, ['2026-12-31', '2027-01-01', '2027-02-28', '2027-03-01']))->toBe([false, true, true, false])
+        ->and($m->invoke(null, $nota('2027-01-01')))->toContain('<vNF>1000.00</vNF>');
+
+    // Uma data só: mudou a virada, muda aqui, no PIS e Cofins e no simulador.
+    config(['nfebrasil.pis_cofins_ate' => '2027-04-30']);
+    expect($sai('2027-04-30'))->toBeTrue()->and($sai('2027-05-01'))->toBeFalse()
+        ->and(ibs27Itens([], '2027-04-30')['dets'][0]['pis']['vpis'])->toBe(6.5);
+});
+
+it('UC-NFTR-100 · a venda a prazo de janeiro cobra o valor da venda, e o Financeiro não muda', function () {
+    test()->travelTo('2027-01-15 10:00:00');
+    $biz = ibs27Biz();
+    $user = \Tests\Support\EstoqueFixture::userId($biz);
+    \Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal::definir($biz, ['parcelas']);
+    $itens = ibs27Itens([], '2027-01-15');
+    $venda = (int) DB::table('transactions')->insertGetId(['business_id' => $biz, 'location_id' => DB::table('business_locations')->where('business_id', $biz)->value('id'),
+        'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'invoice_no' => 'CBS-1', 'transaction_date' => now(), 'total_before_tax' => 1000,
+        'final_total' => 1000, 'created_by' => $user, 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    foreach ([1 => '2027-02-15', 2 => '2027-03-15'] as $n => $vence) {
+        DB::table('fin_titulos')->insert(['business_id' => $biz, 'numero' => "CBS-{$n}", 'tipo' => 'receber', 'status' => 'aberto', 'valor_total' => 500,
+            'valor_aberto' => 500, 'moeda' => 'BRL', 'emissao' => '2027-01-15', 'vencimento' => $vence, 'competencia_mes' => '2027-01', 'origem' => 'venda',
+            'origem_id' => $venda, 'parcela_numero' => $n, 'parcela_total' => 2, 'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $retrato = fn () => [
+        (float) DB::table('transactions')->where('id', $venda)->value('final_total'),
+        DB::table('fin_titulos')->where('business_id', $biz)->orderBy('id')->get(['tipo', 'valor_total', 'valor_aberto'])->toArray(),
+        DB::table('transactions')->where('business_id', $biz)->count(),
+    ];
+    $antes = $retrato();
+
+    $cobranca = \Modules\NfeBrasil\Services\Venda\ComplementosDaNota::cobranca(DB::table('transactions')->find($venda), [['tpag' => '15', 'vpag' => 1000.0, 'indpag' => 1]]);
+    ibs27Xml($itens);
+    expect((float) $cobranca['total'])->toBe(1000.0)
+        ->and(array_map(floatval(...), array_column($cobranca['parcelas'], 'valor')))->toBe([500.0, 500.0])
+        ->and((float) $itens['total']['v_nf'])->toBe(1000.0)
+        ->and($retrato())->toEqual($antes); // nem conta a pagar nova, nem valor da venda, nem parcela
+});

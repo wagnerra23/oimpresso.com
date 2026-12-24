@@ -3,6 +3,7 @@ import { FlaskConical } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { Button } from '@/Components/ui/button';
+import { Stack } from '@/Components/layout';
 
 export interface PassoDeTeste {
   chave: string;
@@ -56,7 +57,7 @@ export default function NotasDeTeste({ roteiro }: { roteiro: RoteiroFiscal }) {
         Vão só para o ambiente de teste da SEFAZ e da NFS-e nacional, sem valor fiscal, na série {roteiro.serie}. Não mexem na numeração, no estoque nem no
         financeiro, e nada é enviado a cliente.
       </p>
-      <ul className="grid gap-2" aria-live="polite">
+      <Stack asChild gap={2}><ul aria-live="polite">
         {passos.map((p) => (
           <li key={p.chave} className="text-sm">
             <b>{p.texto}</b>
@@ -68,7 +69,7 @@ export default function NotasDeTeste({ roteiro }: { roteiro: RoteiroFiscal }) {
                 : 'ainda não rodou'}
           </li>
         ))}
-      </ul>
+      </ul></Stack>
       <div style={{ marginTop: 12 }}>
         {rodando
           ? <Button type="button" variant="outline" onClick={() => { parar.current = true; }}>Parar depois deste</Button>

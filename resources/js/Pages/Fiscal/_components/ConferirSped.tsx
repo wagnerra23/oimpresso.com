@@ -6,6 +6,7 @@ import { Button } from '@/Components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 
 import { brl } from '../_lib/fiscal-helpers';
+import { Stack } from '@/Components/layout';
 
 interface Diferenca {
   nota: string;
@@ -52,7 +53,7 @@ export default function ConferirSped({ mesIso, rotulo }: { mesIso: string; rotul
                   {estado.notas} {estado.notas === 1 ? 'nota' : 'notas'} no mês, {estado.no_sped} no SPED.{' '}
                   {estado.diferencas.length === 0 ? 'Tudo bate.' : `${estado.diferencas.length} com diferença. Resolva antes de entregar.`}
                 </p>
-                <ul className="grid max-h-80 gap-2 overflow-y-auto">
+                <Stack asChild gap={2} className="max-h-80 overflow-y-auto"><ul>
                   {estado.diferencas.map((d) => (
                     <li key={d.chave} className="text-sm">
                       <b>{d.nota}</b>: {d.problema}
@@ -61,7 +62,7 @@ export default function ConferirSped({ mesIso, rotulo }: { mesIso: string; rotul
                       ))}
                     </li>
                   ))}
-                </ul>
+                </ul></Stack>
               </>
             ))}
         </DialogContent>

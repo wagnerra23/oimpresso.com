@@ -35,7 +35,9 @@ return [
 
     /**
      * Último dia com PIS e Cofins na nota (comunicado conjunto da RFB e do CGIBS de 23/12/2026: a cobrança da
-     * CBS e o fim do PIS e da Cofins ficam para 01/03/2027). Se a lei mudar, é só esta data.
+     * CBS e o fim do PIS e da Cofins ficam para 01/03/2027). Se a decisão mudar, é só esta data: dela saem
+     * também o dia em que o total da nota passa a somar IBS e CBS (NfeService::semTotalDaReforma) e o "desde"
+     * do simulador de preço.
      */
     'pis_cofins_ate' => '2027-02-28',
 

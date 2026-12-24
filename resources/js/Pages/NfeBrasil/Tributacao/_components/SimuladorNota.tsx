@@ -67,7 +67,7 @@ function PrecoEm2027({ r }: { r: Reforma }) {
   if (!r.muda) return <p className="text-sm" data-contract="preco-reforma"><b>Em 2027:</b> {r.motivo}</p>;
   const margem = (m: number | null) => (m === null ? '' : `, margem de ${(m * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`);
   return (
-    <div className="grid gap-1 text-sm" data-contract="preco-reforma">
+    <Stack gap={1} className="text-sm" data-contract="preco-reforma">
       <b>Com a reforma, a partir de {r.desde}</b>
       <p>Hoje o cliente paga {brl(r.pago_hoje)} e sobram {brl(r.sobra_hoje)} depois do imposto{margem(r.margem_hoje)}.</p>
       <ul className="list-disc pl-5">
@@ -79,7 +79,7 @@ function PrecoEm2027({ r }: { r: Reforma }) {
         {r.aliquota_cheia_presumida ? 'O produto não tem regra de CBS: usei a alíquota cheia. ' : ''}
         O custo é o do cadastro, sem contar o crédito de CBS da compra. Nenhum preço é alterado.
       </p>
-    </div>
+    </Stack>
   );
 }
 

@@ -11,6 +11,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
 import { brl } from '../_lib/fiscal-helpers';
+import { Inline, Stack } from '@/Components/layout';
 
 export interface OperacoesDaTela {
   lista: { chave: string; nome: string; origem: boolean; filial: boolean }[];
@@ -33,9 +34,9 @@ function Busca({ tipo, rotulo, aoEscolher }: { tipo: 'contato' | 'produto' | 'no
     setAchados(r.ok ? await r.json() : []);
   };
   return (
-    <div className="grid gap-2">
+    <Stack gap={2}>
       <Label htmlFor={`op-${tipo}`}>{rotulo}</Label>
-      <div className="flex gap-2">
+      <Inline gap={2} align="stretch">
         <Input
           id={`op-${tipo}`}
           value={q}
@@ -43,14 +44,14 @@ function Busca({ tipo, rotulo, aoEscolher }: { tipo: 'contato' | 'produto' | 'no
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void buscar(); } }}
         />
         <Button type="button" variant="outline" onClick={() => void buscar()}>Buscar</Button>
-      </div>
+      </Inline>
       {achados?.length === 0 && <p className="text-sm text-muted-foreground">Nada encontrado.</p>}
       {achados?.map((a) => (
         <Button key={a.id} type="button" variant="ghost" className="justify-start" onClick={() => { aoEscolher(a); setAchados(null); setQ(''); }}>
           {a.nome} <span className="text-muted-foreground">{a.detalhe}</span>
         </Button>
       ))}
-    </div>
+    </Stack>
   );
 }
 
@@ -116,8 +117,8 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
           <DialogDescription>Sai só a nota. O estoque e o financeiro não mudam: lance neles, se for o caso.</DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4">
-          <div className="grid gap-2">
+        <Stack gap={4}>
+          <Stack gap={2}>
             <Label htmlFor="op-chave">O que você vai fazer</Label>
             <Select value={chave} onValueChange={(v) => mudar(() => { setChave(v); setPara(null); setOrigem(null); setFilial(''); setLinhas([]); })}>
               <SelectTrigger id="op-chave"><SelectValue placeholder="Escolha" /></SelectTrigger>
@@ -125,7 +126,7 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
                 {operacoes.lista.map((o) => <SelectItem key={o.chave} value={o.chave}>{o.nome}</SelectItem>)}
               </SelectContent>
             </Select>
-          </div>
+          </Stack>
 
           {op?.origem && (origem ? (
             <p className="text-sm">Nota de origem: <b>{origem.nome}</b> <Button type="button" variant="link" onClick={() => mudar(() => { setOrigem(null); setLinhas([]); })}>Trocar</Button></p>
@@ -142,13 +143,13 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
           ))}
 
           {op && !op.origem && op.filial && (
-            <div className="grid gap-2">
+            <Stack gap={2}>
               <Label htmlFor="op-filial">Filial que recebe</Label>
               <Select value={filial} onValueChange={(v) => mudar(() => setFilial(v))}>
                 <SelectTrigger id="op-filial"><SelectValue placeholder="Escolha" /></SelectTrigger>
                 <SelectContent>{operacoes.filiais.map((f) => <SelectItem key={f.id} value={String(f.id)}>{f.nome}</SelectItem>)}</SelectContent>
               </Select>
-            </div>
+            </Stack>
           )}
 
           {op && !op.origem && !op.filial && (para ? (
@@ -162,7 +163,7 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
           )}
 
           {!estorno && linhas.map((l, i) => (
-            <div key={`${l.n_item ?? 'p'}-${l.product_id ?? i}-${i}`} className="flex items-end gap-2">
+            <Inline key={`${l.n_item ?? 'p'}-${l.product_id ?? i}-${i}`} gap={2} align="end">
               <span className="flex-1 text-sm">{l.nome}</span>
               {!complemento && (
                 <div className="w-24">
@@ -176,14 +177,14 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
                   <Input id={`op-v-${i}`} inputMode="decimal" value={l.valor} onChange={(e) => linha(i, 'valor', e.target.value)} />
                 </div>
               )}
-            </div>
+            </Inline>
           ))}
 
           {op && (
-            <div className="grid gap-2">
+            <Stack gap={2}>
               <Label htmlFor="op-obs">Observação na nota (opcional)</Label>
               <Input id="op-obs" maxLength={500} value={obs} onChange={(e) => mudar(() => setObs(e.target.value))} />
-            </div>
+            </Stack>
           )}
 
           {previa && (
@@ -192,7 +193,7 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
               {previa.cobra ? 'com valor a cobrar' : 'sem cobrança'}. A nota vai para a SEFAZ quando você emitir.
             </p>
           )}
-        </div>
+        </Stack>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Voltar</Button>

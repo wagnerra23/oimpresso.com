@@ -3027,7 +3027,23 @@ class NfeService
             );
         }
 
-        return $nfe->getXML();
+        return self::semTotalDaReforma($nfe->getXML());
+    }
+
+    /**
+     * De 01/01/2027 até `nfebrasil.pis_cofins_ate`, IBS e CBS vão na nota só como teste, sem cobrança
+     * (comunicado conjunto da RFB e do CGIBS de 23/12/2026). A biblioteca soma os dois em `vItem` e `vNFTot`
+     * a partir do ano 2027, e a nota sairia com um total que o cliente não deve. Os dois campos são opcionais
+     * até 26/04/2027 (NT 2025.002 v1.61, VB01-05 e W60-05), então saem fora: o único total é o `vNF`.
+     */
+    private static function semTotalDaReforma(string $xml): string
+    {
+        $dia = preg_match('#<dhEmi>(\d{4}-\d{2}-\d{2})#', $xml, $m) ? $m[1] : '';
+        if ($dia < '2027-01-01' || $dia > (string) config('nfebrasil.pis_cofins_ate', '')) {
+            return $xml;
+        }
+
+        return (string) preg_replace('#<(vItem|vNFTot)>[^<]*</\1>#', '', $xml);
     }
 
     /**
