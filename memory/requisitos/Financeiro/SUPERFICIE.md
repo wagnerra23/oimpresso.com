@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 698 arquivos em 21 papéis.
+**Total mapeado:** 704 arquivos em 21 papéis.
 
 ## Controllers — 31
 
@@ -50,7 +50,7 @@ module: Financeiro
 - [RotinasController.php](../../../Modules/Financeiro/Http/Controllers/RotinasController.php)
 - [UnificadoController.php](../../../Modules/Financeiro/Http/Controllers/UnificadoController.php)
 
-## Requests (validação) — 10
+## Requests (validação) — 11
 
 - [FluxoFiltroRequest.php](../../../Modules/Financeiro/Http/Requests/FluxoFiltroRequest.php)
 - [StoreAccountRequest.php](../../../Modules/Financeiro/Http/Requests/StoreAccountRequest.php)
@@ -62,13 +62,14 @@ module: Financeiro
 - [UpdateTransactionRequest.php](../../../Modules/Financeiro/Http/Requests/UpdateTransactionRequest.php)
 - [UpsertCategoriaRequest.php](../../../Modules/Financeiro/Http/Requests/UpsertCategoriaRequest.php)
 - [UpsertContaBancariaRequest.php](../../../Modules/Financeiro/Http/Requests/UpsertContaBancariaRequest.php)
+- [ValorDigitado.php](../../../Modules/Financeiro/Http/Requests/ValorDigitado.php)
 
 ## Middleware — 2
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 - [ChaveDaEmpresa.php](../../../Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php)
 
-## Services — 132
+## Services — 135
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -126,11 +127,14 @@ module: Financeiro
 - [AlcadaDePagamento.php](../../../Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php)
 - [ClientesPausados.php](../../../Modules/Financeiro/Services/Recursos/ClientesPausados.php)
 - [ContasDaLoja.php](../../../Modules/Financeiro/Services/Recursos/ContasDaLoja.php)
+- [DesfazerBaixa.php](../../../Modules/Financeiro/Services/Recursos/DesfazerBaixa.php)
 - [DividaPerdida.php](../../../Modules/Financeiro/Services/Recursos/DividaPerdida.php)
 - [DivisaoDoRecebimento.php](../../../Modules/Financeiro/Services/Recursos/DivisaoDoRecebimento.php)
 - [MesFechado.php](../../../Modules/Financeiro/Services/Recursos/MesFechado.php)
 - [MovimentoDoCaixa.php](../../../Modules/Financeiro/Services/Recursos/MovimentoDoCaixa.php)
 - [RecursosDoFinanceiro.php](../../../Modules/Financeiro/Services/Recursos/RecursosDoFinanceiro.php)
+- [SaldoPelaBaixa.php](../../../Modules/Financeiro/Services/Recursos/SaldoPelaBaixa.php)
+- [SoDinheiro.php](../../../Modules/Financeiro/Services/Recursos/SoDinheiro.php)
 - [Trilha.php](../../../Modules/Financeiro/Services/Recursos/Trilha.php)
 - [ReemissaoBoletoDoTitulo.php](../../../Modules/Financeiro/Services/ReemissaoBoletoDoTitulo.php)
 - [RegrasDreDaEmpresa.php](../../../Modules/Financeiro/Services/RegrasDreDaEmpresa.php)
@@ -411,7 +415,7 @@ module: Financeiro
 - [Index.tsx](../../../resources/js/Pages/Financeiro/Unificado/Index.tsx)
 - [Novo.tsx](../../../resources/js/Pages/Financeiro/Unificado/Novo.tsx)
 
-## Componentes / apoio de tela — 54
+## Componentes / apoio de tela — 55
 
 - [CategoriaSheet.tsx](../../../resources/js/Pages/Financeiro/Categorias/components/CategoriaSheet.tsx)
 - [AiResumoMes.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/AiResumoMes.tsx)
@@ -446,6 +450,7 @@ module: Financeiro
 - [FinCommentsThread.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinCommentsThread.tsx)
 - [FinConferidoToggle.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinConferidoToggle.tsx)
 - [FinCrossLinkify.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinCrossLinkify.tsx)
+- [FinDesfazerSheet.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinDesfazerSheet.tsx)
 - [FinEditPanel.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinEditPanel.tsx)
 - [FinMonthDigest.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinMonthDigest.tsx)
 - [FinMonthResume.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinMonthResume.tsx)
@@ -524,9 +529,9 @@ module: Financeiro
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Index.casos.md)
 - [Novo.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Novo.casos.md)
 
-## Testes (Pest) — 179
+## Testes (Pest) — 180
 
-- 171 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
+- 172 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
 - 2 em [Modules/Financeiro/Tests/Feature/Advisor/](../../../Modules/Financeiro/Tests/Feature/Advisor)
 - 1 em [Modules/Financeiro/Tests/Support/](../../../Modules/Financeiro/Tests/Support)
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)

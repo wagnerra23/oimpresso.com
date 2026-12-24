@@ -84,6 +84,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // existente, sem sair da Visão Unificada. origem_type='fin_titulo' garante
         // baixa (não duplica) no pagamento via OnCobrancaPagaCreateFinanceiroTitulo.
         // US-FIN-099: dívida perdida (função desligada por empresa: 404).
+        Route::post('/unificado/{id}/estornar', [UnificadoController::class, 'estornar'])->whereNumber('id')->name('unificado.estornar'); // US-FIN-104
         Route::post('/unificado/{id}/perda', [UnificadoController::class, 'perda'])->whereNumber('id')->name('unificado.perda');
         Route::post('/unificado/{tituloId}/boleto', [UnificadoController::class, 'emitirBoletoTitulo'])
             ->whereNumber('tituloId')

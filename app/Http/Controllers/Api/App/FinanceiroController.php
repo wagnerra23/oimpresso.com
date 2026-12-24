@@ -592,7 +592,7 @@ class FinanceiroController extends Controller
             ->whereNull('b.estorno_de_id')
             ->whereNotExists(fn ($e) => $e->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
             // A perda quita sem dinheiro: não é recebido/pago (a compensação segue como antes).
-            ->where(fn ($q) => \Modules\Financeiro\Models\TituloBaixa::semPerda($q, 'b.meio_pagamento'))
+            ->where(fn ($q) => \Modules\Financeiro\Services\Recursos\SoDinheiro::recebidas($q, $bizId, 'b.meio_pagamento'))
             ->whereNull('t.deleted_at')
             ->groupBy('t.tipo')
             ->selectRaw('t.tipo as tipo, SUM(b.valor_baixa) as total')
@@ -600,7 +600,7 @@ class FinanceiroController extends Controller
             ->mapWithKeys(fn ($l) => [$l->tipo => $l->total]);
 
         $recebido = round((float) ($mov['receber'] ?? 0), 2);
-        $pago = round((float) ($mov['pagar'] ?? 0), 2);
+        $pago = round((float) ($mov['pagar'] ?? 0) + \Modules\Financeiro\Services\Recursos\SoDinheiro::despesasPagas($bizId, $ini, $fim)['valor'], 2);
 
         return [
             'mes' => $hoje->format('Y-m'),

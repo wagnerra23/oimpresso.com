@@ -75,6 +75,7 @@ import CartaoNoTitulo from '../../../../../Modules/Forja/Resources/js/Pages/Forj
 import { TituloCreateSheet, type RascunhoDaJana } from './_components/TituloCreateSheet';
 // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano ao receber/pagar).
 import { FinBaixaSheet } from './_components/FinBaixaSheet';
+import { FinDesfazerSheet } from './_components/FinDesfazerSheet';
 import { FinPerdaSheet } from './_components/FinPerdaSheet';
 import { semAprovacaoParaPagar } from './_lib/baixa-lote';
 import { podeDarComoPerda } from './_lib/perda';
@@ -1445,6 +1446,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
   // este sheet (antes dava baixa direto, sem confirmar) e o lote pede confirmação (UC-FUNI-13).
   const [baixaId, setBaixaId] = useState<number | null>(null);
   const [perdaAberta, setPerdaAberta] = useState(false); // US-FIN-099
+  const [desfazerAberto, setDesfazerAberto] = useState(false); // US-FIN-104
   const openBaixa = useCallback((id: number) => setBaixaId(id), []);
   const [bulkBaixaOpen, setBulkBaixaOpen] = useState(false);
 
@@ -2749,6 +2751,11 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       </Button>
                     )
                   )}
+                  {recursos?.estornar_na_tela && (selected.status === 'recebido' || selected.status === 'pago') && (
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" onClick={() => setDesfazerAberto(true)} data-contract="fin-desfazer-baixa">
+                      Desfazer {selected.kind === 'receivable' ? 'recebimento' : 'pagamento'}
+                    </Button>
+                  )}
                   {recursos?.perda && podeDarComoPerda(selected) && (
                     <Button variant="outline" size="sm" className="fin-foot-icon-btn" onClick={() => setPerdaAberta(true)} data-contract="fin-dar-como-perda">
                       Dar como perda
@@ -3149,6 +3156,10 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
           />
         ) : null;
       })()}
+      {desfazerAberto && selected && (
+        <FinDesfazerSheet id={selected.id} contraparte={selected.contraparte} valor={selected.valor} recebimento={selected.kind === 'receivable'}
+          onClose={() => setDesfazerAberto(false)} />
+      )}
       {perdaAberta && selected && (
         <FinPerdaSheet id={selected.id} contraparte={selected.contraparte} aberto={selected.valor_aberto} onClose={() => setPerdaAberta(false)} />
       )}

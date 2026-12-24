@@ -32,7 +32,9 @@ use Modules\Financeiro\Services\Jana\ContaPagarDaNota;
 use Modules\Financeiro\Services\LembretesCobrancaService;
 use Modules\Financeiro\Services\Recursos\AjudaNoLancamento;
 use Modules\Financeiro\Services\Recursos\DividaPerdida;
+use Modules\Financeiro\Services\Recursos\DesfazerBaixa;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
+use Modules\Financeiro\Services\Recursos\SoDinheiro;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
 use Modules\Financeiro\Services\RetencaoNfseTituloService;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
@@ -968,6 +970,7 @@ class UnificadoController extends Controller
             $meio = 'transferencia';
         }
 
+        $request->validate(['data_baixa' => 'nullable|date'], ['data_baixa.date' => 'Informe uma data válida.']);
         $dataBaixa = $request->filled('data_baixa')
             ? $request->date('data_baixa')->toDateString()
             : now()->toDateString();
@@ -1039,6 +1042,25 @@ class UnificadoController extends Controller
         }
 
         return back()->with('success', "Conta {$titulo->numero} dada como perda. Ela não conta como recebida.");
+    }
+
+    /** POST /financeiro/unificado/{id}/estornar — US-FIN-104: desfaz o recebimento ou o pagamento, com motivo. Desligada: 404. */
+    public function estornar(Request $request, int $id): RedirectResponse
+    {
+        $businessId = (int) session('user.business_id');
+        app(RecursosDoFinanceiro::class)->exigir($businessId, 'estornar_na_tela');
+        $titulo = $this->titulos($businessId)->findOrFail($id);
+        $this->autorizarTitulo($request, $titulo);
+        abort_unless($request->user()->can('financeiro.dashboard.view')
+            || $request->user()->can($titulo->tipo === 'receber' ? 'financeiro.contas_receber.baixar' : 'financeiro.contas_pagar.pagar'), 403);
+        $motivo = $request->validate(['motivo' => 'required|string|max:200'], ['motivo.required' => 'Escreva o motivo.'])['motivo'];
+        try {
+            $titulo = app(DesfazerBaixa::class)->desfazer($businessId, $id, $motivo, (int) $request->user()->id);
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', ($titulo->tipo === 'receber' ? 'Recebimento desfeito: ' : 'Pagamento desfeito: ').$titulo->numero.' voltou a ficar em aberto.');
     }
 
     /**
@@ -1462,7 +1484,7 @@ class UnificadoController extends Controller
             // US-FIN-096: recebimento desfeito sai junto com o estorno dele, como no cartão Recebido (UC-FUNI-25).
             ->whereNull('tb.estorno_de_id')
             ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as e')->where('e.business_id', $businessId)->whereColumn('e.estorno_de_id', 'tb.id'))
-            ->where(fn ($q) => TituloBaixa::semPerda($q, 'tb.meio_pagamento')) // a perda não mexe no saldo
+            ->where(fn ($q) => SoDinheiro::recebidas($q, $businessId, 'tb.meio_pagamento')) // a perda não mexe no saldo
             ->whereBetween('tb.data_baixa', [$inicioStr, $hojeStr])
             ->groupBy('tb.data_baixa', 't.tipo')
             ->selectRaw('tb.data_baixa as d, t.tipo as tipo, SUM(tb.valor_baixa) as total')
@@ -1804,9 +1826,9 @@ class UnificadoController extends Controller
         // NÃO podem somar em RECEBIDO/PAGO — um título cancelado não é um
         // recebimento/pagamento válido (pareia com a lista, que esconde cancelado).
         // 2026-12-18: a perda quita sem dinheiro — fora (a compensação segue como antes).
-        $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed) {
+        $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed, $businessId) {
             TituloBaixa::semEstornadas($q); // UC-FUNI-25: recebimento desfeito não é recebido
-            TituloBaixa::semPerda($q);
+            SoDinheiro::recebidas($q, $businessId); // US-FIN-104: com a função ligada, a compensação também sai
             if ($campo === 'pagamento') {
                 $q->whereBetween('data_baixa', [$sd, $ed])
                   ->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
@@ -1836,6 +1858,10 @@ class UnificadoController extends Controller
         $totalRealExpr = 'COALESCE(SUM(valor_baixa + juros + multa - desconto), 0)';
         $recebidoAgg = (clone $recebido)->selectRaw("{$totalRealExpr} as total, COUNT(*) as qtd")->first();
         $pagoAgg = (clone $pago)->selectRaw("{$totalRealExpr} as total, COUNT(*) as qtd")->first();
+        // US-FIN-104: a despesa paga em Despesas não vira baixa. No filtro por data de pagamento vale o dia em que foi paga.
+        $emDespesas = $campo === 'pagamento'
+            ? SoDinheiro::despesasPagas($businessId, $sd, $ed, $this->titulos($businessId))
+            : SoDinheiro::despesasPagas($businessId, null, null, $base);
 
         return [
             'saldo_previsto' => (float) $saldoPrevisto,
@@ -1848,8 +1874,8 @@ class UnificadoController extends Controller
                 'qtd' => (clone $aReceber)->count(),
             ],
             'pago' => [
-                'valor' => (float) ($pagoAgg->total ?? 0),
-                'qtd' => (int) ($pagoAgg->qtd ?? 0),
+                'valor' => (float) ($pagoAgg->total ?? 0) + $emDespesas['valor'],
+                'qtd' => (int) ($pagoAgg->qtd ?? 0) + $emDespesas['qtd'],
             ],
             'a_pagar' => [
                 'valor' => (float) (clone $aPagar)->sum('valor_aberto'),

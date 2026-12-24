@@ -75,6 +75,12 @@ final class RecursosDoFinanceiro
         'portal_do_contador' => ['Portal do contador', 'Cria a senha do contador, que vê o resultado e baixa os lançamentos, sem gravar nada.'],
         'aviso_do_dia' => ['Aviso da manhã', 'O que vence hoje e o que atrasou, no sino da pessoa escolhida.'],
         'trilha' => ['Trilha do financeiro', 'Registro encadeado do que foi feito: apagar ou mudar uma linha aparece.'],
+        // Números que batem com o dinheiro (US-FIN-104)
+        'estornar_na_tela' => ['Desfazer recebimento ou pagamento', 'Na conta já recebida ou paga, um botão desfaz com motivo e ela volta a ficar em aberto.'],
+        'so_dinheiro' => ['Recebido e Pago só com dinheiro', 'Agrupar contas deixa de somar no Recebido e na base do DAS, e a despesa paga em Despesas entra no Pago.'],
+        'saldo_da_conta' => ['A baixa move o saldo da conta', 'Receber ou pagar aqui muda o saldo da conta escolhida; desfazer devolve.'],
+        'gaveta_completa' => ['Tudo o que é pago em dinheiro passa pela gaveta', 'Receber venda antiga ou pagar despesa em dinheiro, com o caixa aberto, entra no esperado do caixa.'],
+        'juros_no_resultado' => ['Juros e multa no resultado', 'Os juros e a multa recebidos ou pagos aparecem no resultado do mês da baixa.'],
     ];
 
     public function ligado(int $businessId, string $recurso): bool

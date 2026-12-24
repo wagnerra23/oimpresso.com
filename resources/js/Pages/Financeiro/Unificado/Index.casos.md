@@ -1448,6 +1448,18 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** conta de mil reais gravada como um real.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-35 · Desfazer o recebimento ou o pagamento dado por engano
+- **Aceite:** Dado a função ligada e uma conta recebida aqui · Quando desfaço com o motivo · Então ela volta a ficar em aberto, a venda volta a dever e as duas linhas ficam no histórico · E o que veio da venda, do banco, do extrato ou de um cheque é recusado, com o lugar certo para desfazer · Com a função desligada não há botão nem rota.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-desfazer-baixa.test.tsx` — `UC-FUNI-35`.
+- **Regressão que defende:** conta marcada como paga por engano sem conserto pela tela; dinheiro do banco desfeito só de um lado.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-36 · Recebido e Pago são o dinheiro que andou
+- **Aceite:** Dado a função ligada e duas contas, de 60,00 e 40,00, agrupadas · Quando recebo a parcela de 100,00 · Então o Recebido, o relatório e a base do DAS sobem 100,00, não 200,00 · E a despesa paga em Despesas entra no Pago.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-36`.
+- **Regressão que defende:** agrupamento contado como recebimento; imposto calculado sobre o dobro.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.

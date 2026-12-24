@@ -1,0 +1,237 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__.'/../Support/rotinas.php';
+
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
+use App\Utils\CashRegisterUtil;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Modules\Financeiro\Services\DreService;
+use Tests\Support\CenarioDoDinheiro;
+
+/**
+ * US-FIN-104 — desfazer na tela, Recebido e Pago só com dinheiro, saldo da conta, gaveta e juros no resultado. Cada
+ * função é provada desligada (nada muda) e ligada. Empresa 98, fictícia; a vizinha é a 99.
+ *
+ * @covers-us US-FIN-104
+ */
+uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
+
+beforeEach(function () {
+    $this->travelTo('2031-04-15 10:00:00');
+    $this->prepararDinheiro();
+    $this->conta = (int) DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->orderByDesc('id')->value('id');
+    \Spatie\Permission\Models\Permission::findOrCreate('financeiro.relatorios.view', 'web');
+    $this->eu->givePermissionTo('financeiro.relatorios.view');
+    $this->viz = (int) $this->seededSupportClientTenant()->id;
+});
+afterEach(fn () => $this->travelBack());
+
+/** Lê a tela pelo caminho que o navegador usa. */
+function nqbTela(object $t, string $url, array $parcial = []): array
+{
+    $v = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $p = $t->como()->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $v, 'X-Requested-With' => 'XMLHttpRequest'] + $parcial)->get($url)->assertOk()->json('props');
+    $t->flushHeaders();
+
+    return $p;
+}
+
+function nqbCartoes(object $t): array
+{
+    $k = nqbTela($t, '/financeiro/unificado?data_campo=pagamento&data_inicio=2031-04-01&data_fim=2031-04-30')['kpis'];
+
+    return ['recebido' => (float) $k['recebido']['valor'], 'pago' => (float) $k['pago']['valor']];
+}
+
+function nqbBaixar(object $t, int $id, array $corpo = []): void
+{
+    $t->como()->post("/financeiro/unificado/{$id}/baixar", $corpo + ['conta_bancaria_id' => $t->conta])->assertSessionHas('success');
+}
+
+function nqbDesfazer(object $t, int $id, string $motivo = 'Marquei a conta errada', $quem = null)
+{
+    return $t->como($quem)->post("/financeiro/unificado/{$id}/estornar", ['motivo' => $motivo]);
+}
+
+it('US-FIN-104 · UC-FUNI-35 · desfazer na tela: desligado não existe; ligado reabre a conta e a venda, sem apagar nada, uma vez só', function () {
+    $venda = $this->transacao('sell', 100);
+    $id = (int) $this->tituloDe($venda)->id;
+    nqbBaixar($this, $id);
+    expect($this->situacao($venda))->toBe('paid');
+    nqbDesfazer($this, $id)->assertNotFound();
+
+    rfLigar($this, 'estornar_na_tela');
+    nqbDesfazer($this, $id, '')->assertSessionHasErrors('motivo');
+    nqbDesfazer($this, $id)->assertSessionHas('success');
+    $baixas = DB::table('fin_titulo_baixas')->where('titulo_id', $id)->orderBy('id')->get();
+    expect(rfT($id)->status)->toBe('aberto')->and(rfT($id)->aberto)->toBe(100.0)
+        ->and($this->situacao($venda))->toBe('due')
+        ->and($baixas->pluck('valor_baixa')->map(fn ($v) => (float) $v)->all())->toBe([100.0, -100.0])
+        ->and($baixas[1]->observacoes)->toContain('Marquei a conta errada');
+
+    nqbDesfazer($this, $id)->assertSessionHas('error'); // de novo: não há o que desfazer
+    expect(DB::table('fin_titulo_baixas')->where('titulo_id', $id)->count())->toBe(2);
+});
+
+it('US-FIN-104 · UC-FUNI-35 · o que veio da venda, do banco ou de outra empresa não se desfaz aqui', function () {
+    rfLigar($this, 'estornar_na_tela');
+    $venda = $this->transacao('sell', 100);
+    $this->pagarNaOrigem($venda, '100,00');
+    nqbDesfazer($this, (int) $this->tituloDe($venda)->id)->assertSessionHas('error');
+    expect($this->situacao($venda))->toBe('paid');
+
+    $doBanco = rfTitulo($this, 'receber', 50, ['status' => 'quitado', 'valor_aberto' => 0]);
+    $cob = DB::table('cobrancas')->where('business_id', $this->biz)->value('id') ?? 1;
+    DB::statement('SET FOREIGN_KEY_CHECKS=0');
+    DB::table('fin_titulo_baixas')->insert(['business_id' => $this->biz, 'titulo_id' => $doBanco, 'valor_baixa' => 50, 'data_baixa' => '2031-04-14', 'meio_pagamento' => 'boleto',
+        'cobranca_id' => $cob, 'idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'created_by' => $this->eu->id, 'created_at' => now()]);
+    DB::statement('SET FOREIGN_KEY_CHECKS=1');
+    nqbDesfazer($this, $doBanco)->assertSessionHas('error');
+    expect(rfT($doBanco)->status)->toBe('quitado');
+
+    $alheio = rfTitulo($this, 'receber', 70, ['business_id' => $this->viz, 'status' => 'quitado', 'valor_aberto' => 0]);
+    nqbDesfazer($this, $alheio)->assertNotFound();
+
+    // Quem só vê as contas a receber não desfaz.
+    $curioso = $this->usuarioComPermissoes(['financeiro.contas_receber.view'], $this->seededTenant());
+    $meu = rfTitulo($this, 'receber', 30);
+    nqbBaixar($this, $meu);
+    nqbDesfazer($this, $meu, 'x', $curioso)->assertForbidden();
+});
+
+it('US-FIN-104 · UC-FUNI-36 · agrupar 60 e 40 e receber os 100: ligada, o Recebido, o relatório e a base do DAS somam 100, e não 200', function (bool $ligada, float $esperado) {
+    if ($ligada) {
+        rfLigar($this, 'so_dinheiro');
+    }
+    $das = fn () => (float) nqbTela($this, '/financeiro/impostos?competencia=2031-04')['receita_recebida'];
+    $rel = fn () => (float) nqbTela($this, '/financeiro/relatorios?data_de=2031-04-01&data_ate=2031-04-30',
+        ['X-Inertia-Partial-Data' => 'resumo', 'X-Inertia-Partial-Component' => 'Financeiro/Relatorios/Index'])['resumo']['recebido_periodo']['valor'];
+    $antes = [nqbCartoes($this)['recebido'], $das(), $rel()];
+    $ids = [rfTitulo($this, 'receber', 60, ['cliente_id' => $this->contato]), rfTitulo($this, 'receber', 40, ['cliente_id' => $this->contato])];
+    $this->agruparTitulos($ids);
+    nqbBaixar($this, (int) $this->parcelaDoGrupo($ids[0])->id);
+
+    expect(round(nqbCartoes($this)['recebido'] - $antes[0], 2))->toBe($esperado)
+        ->and(round($das() - $antes[1], 2))->toBe($esperado)
+        ->and(round($rel() - $antes[2], 2))->toBe($esperado);
+})->with(['desligada, como sempre foi' => [false, 200.0], 'ligada' => [true, 100.0]]);
+
+it('US-FIN-104 · UC-FUNI-36 · venda de 100 trocada por compra de 30: o Recebido é 70, e o imposto conta os 100 da venda', function () {
+    rfLigar($this, 'so_dinheiro');
+    $das = fn () => (float) nqbTela($this, '/financeiro/impostos?competencia=2031-04')['receita_recebida'];
+    [$cartao, $base] = [nqbCartoes($this)['recebido'], $das()];
+    $ids = [rfTitulo($this, 'receber', 100, ['cliente_id' => $this->contato]), rfTitulo($this, 'pagar', 30, ['cliente_id' => $this->contato])];
+    $this->agruparTitulos($ids);
+    expect(round($das() - $base, 2))->toBe(30.0); // a parte trocada já é recebimento; o resto espera a parcela
+    nqbBaixar($this, (int) $this->parcelaDoGrupo($ids[0])->id);
+    expect(round(nqbCartoes($this)['recebido'] - $cartao, 2))->toBe(70.0)->and(round($das() - $base, 2))->toBe(100.0);
+});
+
+it('US-FIN-104 · UC-FUNI-36 · despesa de 300 paga em Despesas entra no Pago só com a função ligada', function () {
+    $antes = nqbCartoes($this)['pago'];
+    $this->pagarNaOrigem($this->transacao('expense', 300), '300,00');
+    expect(round(nqbCartoes($this)['pago'] - $antes, 2))->toBe(0.0);
+    rfLigar($this, 'so_dinheiro');
+    $ligada = nqbCartoes($this)['pago'];
+    $this->pagarNaOrigem($this->transacao('expense', 50), '50,00');
+    expect(round(nqbCartoes($this)['pago'] - $ligada, 2))->toBe(50.0)->and($ligada - $antes)->toBeGreaterThanOrEqual(300.0);
+});
+
+it('US-FIN-104 · saldo da conta: desligada não move; ligada, receber 250 soma, pagar 40 tira e desfazer devolve', function () {
+    nqbBaixar($this, rfTitulo($this, 'receber', 90));
+    expect(rfSaldo($this))->toBe(0.0);
+
+    rfLigar($this, 'saldo_da_conta', 'estornar_na_tela', 'acrescimos_na_baixa');
+    $r = rfTitulo($this, 'receber', 250);
+    nqbBaixar($this, $r, ['juros' => '10']);
+    expect(rfSaldo($this))->toBe(260.0);
+    nqbBaixar($this, rfTitulo($this, 'pagar', 40));
+    expect(rfSaldo($this))->toBe(220.0);
+    nqbDesfazer($this, $r)->assertSessionHas('success');
+    expect(rfSaldo($this))->toBe(-40.0);
+
+    // Desfazer o que foi recebido antes de ligar não tira do saldo o que nunca entrou.
+    $antiga = (int) DB::table('fin_titulos')->where('business_id', $this->biz)->where('valor_total', 90)->where('created_by', $this->eu->id)->value('id');
+    nqbDesfazer($this, $antiga)->assertSessionHas('success');
+    expect(rfSaldo($this))->toBe(-40.0);
+});
+
+it('US-FIN-104 · saldo da conta: o pagamento feito na venda não entra duas vezes', function () {
+    rfLigar($this, 'saldo_da_conta');
+    DB::table('business')->where('id', $this->biz)->update(['enabled_modules' => json_encode(['account'])]);
+    $conta = DB::table('fin_contas_bancarias')->where('id', $this->conta)->value('account_id');
+    $this->pagarNaOrigem($this->transacao('sell', 100), '100,00', ['account_id' => $conta]);
+    expect(rfSaldo($this))->toBe(100.0);
+});
+
+it('US-FIN-104 · UC-SCAIXA-23 · gaveta: com 50 de troco, receber 100 de uma venda de ontem e pagar 30 de despesa em dinheiro deixa 120', function (bool $ligada, float $esperado) {
+    if ($ligada) {
+        rfLigar($this, 'gaveta_completa');
+    }
+    $venda = $this->transacao('sell', 100, ['transaction_date' => now()->subDay()->toDateTimeString()]);
+    $despesa = $this->transacao('expense', 30);
+    $this->como()->post('/cash-register', ['amount' => '50', 'location_id' => $this->local]);
+    $this->pagarNaOrigem($venda, '100,00');
+    $this->pagarNaOrigem($despesa, '30,00');
+    $gaveta = function (): float {
+        $this->actingAs($this->eu);
+        $d = app(CashRegisterUtil::class)->getRegisterDetails();
+
+        return round((float) $d->cash_in_hand + (float) $d->total_cash - (float) $d->total_cash_refund - (float) $d->total_cash_expense, 2);
+    };
+    expect($gaveta())->toBe($esperado);
+
+    // Apagar o pagamento desfaz só o que ele tinha posto.
+    $this->apagarPagamento($despesa);
+    expect($gaveta())->toBe($ligada ? 150.0 : 50.0);
+    $this->apagarPagamento($venda);
+    expect($gaveta())->toBe(50.0);
+
+    // Recebido pela ficha do cliente, com sobra que vira sinal: tudo passou pela gaveta.
+    $this->transacao('sell', 20);
+    $this->pagarPelaFicha('sell', '35,00');
+    expect($gaveta())->toBe($ligada ? 85.0 : 50.0);
+})->with(['desligada, como sempre foi' => [false, 50.0], 'ligada' => [true, 120.0]]);
+
+it('US-FIN-104 · juros de 50 recebidos melhoram o resultado em 50 só com a função ligada, e desfazer tira', function () {
+    $resultado = fn () => (float) collect(app(DreService::class)->montar($this->biz, 'mes', '2031-04')['linhas'])->firstWhere('label', 'Resultado operacional')['v'];
+    rfLigar($this, 'acrescimos_na_baixa', 'estornar_na_tela');
+    $t = rfTitulo($this, 'receber', 1000, ['plano_conta_id' => rfPlano($this, 'receita')]);
+    nqbBaixar($this, $t, ['juros' => '50', 'desconto' => '8']);
+    $antes = $resultado();
+    rfLigar($this, 'juros_no_resultado');
+    expect(round($resultado() - $antes, 2))->toBe(42.0);
+    nqbDesfazer($this, $t)->assertSessionHas('success');
+    expect(round($resultado() - $antes, 2))->toBe(0.0);
+});
+
+it('US-FIN-104 · receber na venda: nenhuma leitura comum antes das travas, senão o valor que falta viria velho', function () {
+    (new ReflectionProperty(PagamentoDaVendaPeloFinanceiro::class, 'temTitulos'))->setValue(null, false); // como num processo novo
+    $venda = $this->transacao('sell', 100);
+    $dentro = $travou = false;
+    $antes = [];
+    Event::listen(TransactionBeginning::class, function () use (&$dentro) { $dentro = true; });
+    Event::listen(QueryExecuted::class, function (QueryExecuted $q) use (&$dentro, &$travou, &$antes) {
+        if (! $dentro || $travou) {
+            return;
+        }
+        $travou = str_contains($q->sql, 'fin_titulos') && str_contains($q->sql, 'for update');
+        if (! str_contains($q->sql, 'for update') && str_starts_with($q->sql, 'select')) {
+            $antes[] = $q->sql;
+        }
+    });
+    $this->pagarNaOrigem($venda, '100,00');
+    expect($travou)->toBeTrue()->and($antes)->toBe([])->and($this->situacao($venda))->toBe('paid');
+});
+
+it('US-FIN-104 · data que não existe na baixa é recusada com aviso, sem erro da tela e sem gravar', function () {
+    $id = rfTitulo($this, 'receber', 10);
+    $this->como()->post("/financeiro/unificado/{$id}/baixar", ['conta_bancaria_id' => $this->conta, 'data_baixa' => 'ontem de manhã cedo'])->assertSessionHasErrors('data_baixa');
+    expect(rfT($id)->status)->toBe('aberto');
+});

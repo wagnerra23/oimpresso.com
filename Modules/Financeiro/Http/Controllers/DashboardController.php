@@ -10,6 +10,7 @@ use Inertia\Response;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\Recursos\SoDinheiro;
 
 /**
  * Dashboard unificado do Financeiro (US-FIN-013).
@@ -113,15 +114,15 @@ class DashboardController extends Controller
             ->whereIn('status', ['aberto', 'parcial']);
 
         // A perda quita sem o cliente pagar: fora do recebido/pago (a compensação segue como antes).
-        $recebidoMes = TituloBaixa::semPerda(TituloBaixa::where('business_id', $businessId)
+        $recebidoMes = SoDinheiro::recebidas(TituloBaixa::where('business_id', $businessId)
             ->whereBetween('data_baixa', [$inicioMes, $fimMes])
             ->whereHas('titulo', fn ($q) => $q->where('tipo', 'receber'))
-            ->whereNull('estorno_de_id'));
+            ->whereNull('estorno_de_id'), $businessId);
 
-        $pagoMes = TituloBaixa::semPerda(TituloBaixa::where('business_id', $businessId)
+        $pagoMes = SoDinheiro::recebidas(TituloBaixa::where('business_id', $businessId)
             ->whereBetween('data_baixa', [$inicioMes, $fimMes])
             ->whereHas('titulo', fn ($q) => $q->where('tipo', 'pagar'))
-            ->whereNull('estorno_de_id'));
+            ->whereNull('estorno_de_id'), $businessId);
 
         return [
             'receber_aberto' => [

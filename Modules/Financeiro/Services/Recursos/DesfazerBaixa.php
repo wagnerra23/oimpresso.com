@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Financeiro\Services\Recursos;
+
+use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
+use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\BaixaManual;
+
+/**
+ * Desfazer pela tela um recebimento ou pagamento dado por engano (US-FIN-104). Nasce a linha contrária e a conta volta a
+ * ficar em aberto; nada se apaga. O que veio de outro lugar (venda, banco, extrato, cheque) se desfaz lá, senão os dois
+ * lados deixariam de bater.
+ */
+final class DesfazerBaixa
+{
+    public function __construct(private readonly BaixaManual $baixa)
+    {
+    }
+
+    /** @throws \DomainException recusa, com a frase para a tela */
+    public function desfazer(int $businessId, int $tituloId, string $motivo, int $userId): Titulo
+    {
+        $titulo = DB::transaction(function () use ($businessId, $tituloId, $motivo, $userId): Titulo {
+            // SUPERADMIN: empresa explícita; trava a conta para dois cliques não estornarem duas vezes.
+            $titulo = Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->lockForUpdate()->findOrFail($tituloId);
+            $baixas = TituloBaixa::semEstornadas(TituloBaixa::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)
+                ->where('titulo_id', $titulo->id))->where(fn ($q) => $q->whereNull('meio_pagamento')
+                ->orWhereNotIn('meio_pagamento', [TituloBaixa::MEIO_COMPENSACAO, 'retencao']))->orderBy('id')->get();
+            $recusa = $this->recusa($businessId, $titulo, $baixas);
+            if ($recusa !== null) {
+                throw new \DomainException($recusa);
+            }
+            foreach ($baixas as $b) {
+                $this->baixa->estornar($businessId, (int) $b->id, $userId, 'Desfeita: '.$motivo);
+            }
+
+            return $titulo->refresh();
+        });
+        $this->baixa->acertarOrigem($businessId, (int) $titulo->id);
+
+        return $titulo;
+    }
+
+    /** @param \Illuminate\Support\Collection<int, TituloBaixa> $baixas */
+    private function recusa(int $businessId, Titulo $titulo, \Illuminate\Support\Collection $baixas): ?string
+    {
+        $ids = $baixas->pluck('id')->all();
+        $tem = fn (string $tabela, ?string $desfeita = null) => DB::table($tabela)->where('business_id', $businessId)->whereIn('baixa_id', $ids)
+            ->when($desfeita !== null, fn ($q) => $q->whereNull($desfeita))->exists();
+
+        return match (true) {
+            $titulo->status === 'cancelado' => 'Esta conta está cancelada.',
+            $baixas->isEmpty() => 'Esta conta não tem recebimento nem pagamento para desfazer. Se ela foi agrupada, desfaça o agrupamento.',
+            ! empty($titulo->metadata['restante_id']) => 'Este pagamento em parte foi feito no celular: desfaça por lá, para o restante voltar junto.',
+            $baixas->contains(fn (TituloBaixa $b) => $b->transaction_payment_id !== null) => 'Este pagamento foi registrado na venda ou na compra: desfaça por lá.',
+            $baixas->contains(fn (TituloBaixa $b) => $b->getAttribute('cobranca_id') !== null) || $tem('fin_pagamentos_banco') => 'O banco já movimentou este dinheiro. Para devolver, use a devolução; aqui não dá para desfazer.',
+            $tem('fin_conciliacao_partes', 'desfeita_em') => 'Esta baixa veio do extrato: desfaça na Conciliação.',
+            $tem('fin_cheques') => 'Esta baixa é de um cheque: registre a devolução em Rotinas › Cheques.',
+            default => null,
+        };
+    }
+}

@@ -2728,3 +2728,31 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Para todos: o total da Visão Unificada é o da lista filtrada inteira, e a Jana responde o total em aberto a receber e a pagar.
 - [x] A senha do contador só nasce pelo link enviado ao e-mail dele.
 - [x] Multi-tenant Tier 0: chave, arquivo e contador só enxergam a própria empresa.
+
+### US-FIN-104 · Números que batem com o dinheiro, desligados por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Recursos/DesfazerBaixa.php` · `Modules/Financeiro/Services/Recursos/SoDinheiro.php` · `Modules/Financeiro/Services/Recursos/SaldoPelaBaixa.php` · `Modules/Financeiro/Services/DreService.php` · `app/Services/Sells/TurnoDoCaixa.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `tests/js/financeiro-desfazer-baixa.test.tsx`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda sozinho. Os números abaixo só mudam na empresa que ligar a função.
+
+| Função (chave) | Desligada (como é hoje) | Ligada (exemplo) |
+|---|---|---|
+| `estornar_na_tela` | recebida por engano, só o celular desfaz | botão com motivo: a conta de 100,00 volta a ficar em aberto e a venda volta a dever |
+| `so_dinheiro` | agrupar 60,00 e 40,00 e receber os 100,00 soma 200,00 no Recebido e na base do DAS; a despesa de 300,00 paga em Despesas não aparece no Pago | Recebido 100,00; base do DAS 100,00; Pago 300,00 |
+| `so_dinheiro`, venda de 100,00 trocada por compra de 30,00 | Recebido 170,00 | Recebido 70,00; base do DAS 100,00, porque os 30,00 trocados também são receita recebida |
+| `saldo_da_conta` | receber 250,00 no Financeiro não muda o saldo da conta | soma 250,00; pagar 40,00 tira 40,00; desfazer devolve |
+| `gaveta_completa` | caixa com 50,00, venda de ontem recebida em 100,00 e despesa de 30,00: esperado 50,00 | esperado 120,00 |
+| `juros_no_resultado` | 50,00 de juros e 8,00 de desconto na baixa ficam fora do resultado | resultado 42,00 maior no mês da baixa |
+
+**Para todos, sem função a ligar:**
+- Receber na venda e no Financeiro ao mesmo tempo: a segunda pessoa espera e vê o valor já recebido (antes, às vezes entrava duas vezes).
+- Data que não existe na baixa é recusada com aviso.
+
+**Aceite:**
+- [x] O que veio da venda, do banco, do extrato ou de um cheque não se desfaz na tela do Financeiro.
+- [x] O pagamento feito na venda não entra duas vezes no saldo da conta.
+- [x] Multi-tenant Tier 0: conta de outra empresa responde 404.

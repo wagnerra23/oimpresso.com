@@ -177,6 +177,12 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - **Regressão que defende:** caixa com falta falsa depois da retirada.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SCAIXA-23 · O que é pago em dinheiro com o caixa aberto passa pela gaveta
+- **Aceite:** Dado a função ligada e o caixa aberto com 50,00 · Quando recebo em dinheiro 100,00 de uma venda de ontem e pago 30,00 de despesa · Então o esperado é 120,00 · E apagar o pagamento desfaz só o que ele tinha posto · Desligada, o esperado segue 50,00.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-SCAIXA-23`.
+- **Regressão que defende:** gaveta que nunca fecha porque o dinheiro entrou e o caixa não soube.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SCAIXA-22 · O contado de cada forma fica gravado
 - **Aceite:** Dado a função ligada · Quando fecho informando o contado do cartão · Então a sobra ou falta do cartão e do dinheiro ficam gravadas em separado.
 - **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-SCAIXA-22`.
