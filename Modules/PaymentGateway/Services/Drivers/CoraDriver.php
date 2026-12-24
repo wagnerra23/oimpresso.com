@@ -85,7 +85,8 @@ class CoraDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Cora boleto falhou ({$response->status()}): " . substr($response->body(), 0, 300)
+                "Cora boleto falhou ({$response->status()}): " . substr($response->body(), 0, 300),
+                $response->status(),
             );
         }
 
@@ -154,7 +155,8 @@ class CoraDriver implements PaymentDriverContract
         $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/v2/invoices/{$id}"));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Cora consultar falhou ({$response->status()}): " . substr($response->body(), 0, 300)
+                "Cora consultar falhou ({$response->status()}): " . substr($response->body(), 0, 300),
+                $response->status(),
             );
         }
 

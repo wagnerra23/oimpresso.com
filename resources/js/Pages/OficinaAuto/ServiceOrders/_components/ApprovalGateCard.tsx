@@ -36,7 +36,9 @@ export default function ApprovalGateCard({ approval, cliente, temVistoria, encer
       {estado === 'none' && (
         <>
           <p className="text-muted-foreground">
-            O orçamento ainda não foi enviado.
+            {approval?.mudou
+              ? 'O orçamento mudou depois da aprovação. Peça a aprovação de novo para concluir a OS.'
+              : 'O orçamento ainda não foi enviado.'}
             {!encerrada && !temVistoria ? ' Lance ao menos um item na vistoria para enviar.' : ''}
           </p>
           {botao('Pedir aprovação', !temVistoria)}

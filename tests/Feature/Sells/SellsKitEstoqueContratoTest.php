@@ -283,7 +283,10 @@ it('UC-PIDX-50 · kit com "Controlar estoque" e vender sem estoque: o kit não f
     expect(DB::table('variation_location_details')->where('product_id', $kit->productId)->where('qty_available', '<>', 0)->count())->toBe(0);
 
     // Excluir a venda passa por TransactionUtil::adjustQuantity: os componentes voltam e o kit segue em 0.
-    $saida = app(\App\Utils\TransactionUtil::class)->deleteSale($this->bizId, kitvVendaDoKit($this, $kit));
+    // Venda com pagamento lançado não se exclui (UC-VEXC-06): o pagamento sai antes.
+    $venda = kitvVendaDoKit($this, $kit);
+    DB::table('transaction_payments')->where('transaction_id', $venda)->delete();
+    $saida = app(\App\Utils\TransactionUtil::class)->deleteSale($this->bizId, $venda);
     expect($saida['success'] ?? null)->toBeTrue((string) ($saida['msg'] ?? ''));
     expect([
         EstoqueFixture::currentStock($this->a, 0, $this->locationId),

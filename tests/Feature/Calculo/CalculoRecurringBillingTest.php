@@ -11,7 +11,6 @@ use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
-use Modules\RecurringBilling\Services\AssinaturaCobrancaService;
 use Modules\RecurringBilling\Services\AssinaturaService;
 use Modules\RecurringBilling\Services\InvoiceGeneratorService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -51,7 +50,8 @@ use Tests\TestCase;
  *      da mesma conta, com definições divergentes:
  *        A InvoiceGeneratorService::avancarCiclo         — enum EN (monthly...),  NoOverflow, default=+1mês
  *        B AssinaturaService::calcularProximoVencimento  — enum PT (mensal...),   Overflow,   default=NO-OP
- *        C AssinaturaCobrancaService::recalcularProximaCobranca — enum PT,        Overflow,   default=NO-OP
+ *        (C AssinaturaCobrancaService::recalcularProximaCobranca saiu em 2026-12-24: trocar o ciclo não
+ *         mexe mais no próximo vencimento, porque somar um ciclo ali pulava uma cobrança.)
  *      E o storage tem vocabulário SPLIT: rb_plans.ciclo é enum EN; metadata['ciclo']
  *      (path de edição FIN-004) é PT. As três divergem no anchor dia-31 (NoOverflow vs
  *      Overflow) E no default silencioso (A avança, B/C ficam parados) — bug latente de
@@ -241,9 +241,8 @@ class CalculoRecurringBillingTest extends TestCase
      * Se o vocabulário cruzar:
      *   A avancarCiclo(base,'mensal')  → default TOLERANTE → +1 mês (avança).
      *   B calcularProximoVencimento(base,'monthly') → default NO-OP → data CONGELA.
-     *   C recalcularProximaCobranca(base,'monthly') → default NO-OP → data CONGELA.
      *
-     * B/C NÃO avançarem = re-cobrança presa (a fatura nunca "vira"). Caracteriza o risco;
+     * B NÃO avançar = re-cobrança presa (a fatura nunca "vira"). Caracteriza o risco;
      * a correção (unificar vocabulário/helper) é US separada sob REGRA MESTRE.
      */
     #[Test]
@@ -254,40 +253,8 @@ class CalculoRecurringBillingTest extends TestCase
         // A é tolerante ao termo PT desconhecido: cai no default = +1 mês NoOverflow.
         $this->assertSame('2026-02-15', $this->avancarCiclo($base, 'mensal'), 'A deveria avançar 1 mês no default.');
 
-        // B e C, ao receberem o termo EN desconhecido, caem no default NO-OP → NÃO avançam.
+        // B, ao receber o termo EN desconhecido, cai no default NO-OP → NÃO avança.
         $this->assertSame($base, $this->calcularProximoVencimento($base, 'monthly'), 'B congela no default (não avança).');
-        $this->assertSame($base, $this->recalcularProximaCobranca($base, 'monthly'), 'C congela no default (não avança).');
-    }
-
-    /**
-     * DIVERGÊNCIA #3 — B e C se DIZEM "helper compartilhado" mas são DUPLICADOS.
-     * (docblock de AssinaturaService: "Helper compartilhado com ...recalcularProximaCobranca".)
-     * Enquanto forem duas cópias, este teste trava que estão em SINCRONIA hoje — se uma
-     * derivar da outra amanhã, o teste pega. (A cura real é serem UMA função só — US separada.)
-     *
-     * @return array<string, array{0:string, 1:string}>
-     */
-    public static function bcSyncProvider(): array
-    {
-        return [
-            'mensal dia-15'   => ['2026-01-15', 'mensal'],
-            'mensal anchor-31' => ['2026-01-31', 'mensal'],
-            'trimestral'      => ['2026-01-15', 'trimestral'],
-            'semestral'       => ['2026-01-15', 'semestral'],
-            'anual'           => ['2026-01-15', 'anual'],
-            'termo EN (no-op)' => ['2026-01-15', 'monthly'],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('bcSyncProvider')]
-    public function caracterizacao_B_e_C_ainda_sao_identicos(string $base, string $ciclo): void
-    {
-        $this->assertSame(
-            $this->calcularProximoVencimento($base, $ciclo),
-            $this->recalcularProximaCobranca($base, $ciclo),
-            "B e C divergiram em ({$base}, {$ciclo}) — a duplicação 'compartilhada' driftou."
-        );
     }
 
     // =========================================================================
@@ -376,15 +343,5 @@ class CalculoRecurringBillingTest extends TestCase
     private function calcularProximoVencimento(string $base, string $ciclo): string
     {
         return app(AssinaturaService::class)->calcularProximoVencimento($base, $ciclo);
-    }
-
-    /** C — AssinaturaCobrancaService::recalcularProximaCobranca (privado, Overflow, enum PT). */
-    private function recalcularProximaCobranca(string $base, string $ciclo): string
-    {
-        $svc = app(AssinaturaCobrancaService::class);
-        $m = new ReflectionMethod($svc, 'recalcularProximaCobranca');
-        $m->setAccessible(true);
-
-        return $m->invoke($svc, $base, $ciclo);
     }
 }

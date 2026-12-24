@@ -30,7 +30,7 @@ beforeEach(function () {
         Permission::findOrCreate('location.'.$id, 'web');
     }
     $this->email = 'papel-'.uniqid().'@example.com';
-    $this->logado = $this->usuarioComPermissoes([]);
+    $this->logado = $this->usuarioComPermissoes(['user.create']);
     Passport::actingAs($this->logado, [], 'api');
 });
 

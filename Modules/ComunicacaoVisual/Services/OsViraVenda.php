@@ -40,6 +40,9 @@ use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
  * adicionais somam numa linha de material, e a nota da linha lista cada peça com o seu valor; a
  * instalação é a linha de serviço. Dividir por m² arredondaria centavo, por isso quantidade 1.
  *
+ * Visita de instalação perdida por causa do cliente (US-COMVIS-025) entra como mais uma linha de serviço e soma ao
+ * total; sem visita a cobrar, a venda é idêntica à de antes.
+ *
  * Estoque: não mexe. Produto com controle de estoque é recusado (a baixa de material da CV é outra
  * conversa, com dupla prova própria).
  *
@@ -101,6 +104,7 @@ final class OsViraVenda
                     'custo_entrega' => (string) $orc->custo_entrega, 'desconto' => (string) $orc->desconto,
                     'total' => (string) $orc->total,
                 ],
+                $this->visitasACobrar($businessId, (int) $os->id),
             );
 
             $material = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_material'));
@@ -159,11 +163,12 @@ final class OsViraVenda
      *
      * @param  list<array{descricao:string,largura_m:mixed,altura_m:mixed,quantidade:int,area_m2:mixed,subtotal:string,valor_acabamentos:string}>  $itens
      * @param  array{extras:string,custo_instalacao:string,custo_entrega:string,desconto:string,total:string}  $cab
+     * @param  list<array{valor:string,nota:string}>  $visitas  visita perdida por causa do cliente (US-COMVIS-025): soma ao total aceito, como serviço
      * @return array{pecas: list<array{natureza:string,valor:float,nota:string}>, linhas: list<array{natureza:string,valor:float,nota:string}>, soma_linhas: float, frete: float, desconto: float, final_total: float}
      *
      * @throws \DomainException a soma não bate com o total aceito
      */
-    public static function montar(array $itens, array $cab): array
+    public static function montar(array $itens, array $cab, array $visitas = []): array
     {
         $linhas = [];
         foreach ($itens as $i) {
@@ -185,6 +190,13 @@ final class OsViraVenda
         if ($instalacao > 0) {
             $linhas[] = ['natureza' => 'servico', 'cent' => $instalacao, 'nota' => 'Instalação'];
         }
+        $cobrancas = 0;
+        foreach ($visitas as $v) {
+            if (($cent = self::centavos($v['valor'])) > 0) {
+                $linhas[] = ['natureza' => 'servico', 'cent' => $cent, 'nota' => $v['nota']];
+                $cobrancas += $cent;
+            }
+        }
         if ($linhas === []) {
             throw new \DomainException('Orçamento sem valor a faturar.');
         }
@@ -192,7 +204,7 @@ final class OsViraVenda
         $frete = max(self::centavos($cab['custo_entrega']), 0);
         $desconto = max(self::centavos($cab['desconto']), 0) + max(-$extras, 0);
         $soma = (int) array_sum(array_column($linhas, 'cent'));
-        $total = self::centavos($cab['total']);
+        $total = self::centavos($cab['total']) + $cobrancas;
 
         if ($soma + $frete - $desconto !== $total) {
             throw new \DomainException(sprintf(
@@ -222,6 +234,14 @@ final class OsViraVenda
             'desconto' => (float) ($desconto / 100),
             'final_total' => (float) ($total / 100),
         ];
+    }
+
+    /** @return list<array{valor:string,nota:string}> visitas perdidas e alterações de arte além do combinado, que o cliente paga; vazio quando não houve */
+    private function visitasACobrar(int $businessId, int $osId): array
+    {
+        return DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $osId)
+            ->whereIn('tipo', ['visita_improdutiva', 'instalacao_incompleta', 'alteracao_arte'])->where('valor_cobrar', '>', 0)->orderBy('id')->get(['tipo', 'valor_cobrar', 'created_at'])
+            ->map(fn ($m) => ['valor' => (string) $m->valor_cobrar, 'nota' => ($m->tipo === 'alteracao_arte' ? 'Alteração de arte em ' : 'Visita de instalação sem conclusão em ').\Illuminate\Support\Carbon::parse($m->created_at)->format('d/m/Y')])->all();
     }
 
     /** Valor decimal gravado (string "123.45") em centavos, sem passar por float. */

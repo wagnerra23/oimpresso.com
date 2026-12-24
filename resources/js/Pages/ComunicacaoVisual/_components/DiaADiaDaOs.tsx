@@ -1,0 +1,228 @@
+/**
+ * Dia a dia da OS (US-COMVIS-034..038): espera do cliente, alteração de arte, retalho que serve, peça que o cliente
+ * deixou e garantia. Cada bloco só existe com a função ligada; quem decide é a API.
+ */
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Car, PauseCircle, Scissors, ShieldCheck } from 'lucide-react';
+
+import { Alert, AlertDescription } from '@/Components/ui/alert';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Grid, Inline, Stack } from '@/Components/layout';
+import type { Agir, Enviar, Mudancas } from './MudancasDaOs';
+
+const API = '/comunicacao-visual/api';
+const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
+interface Bloco { osId: number; m: Mudancas; podeMudar: boolean; ocupado: boolean; agir: Agir; enviar: Enviar }
+
+function Cartao({ contrato, icone, titulo, children }: { contrato: string; icone: ReactNode; titulo: string; children: ReactNode }) {
+  return (
+    <Card data-contract={contrato}>
+      <CardHeader>
+        <CardTitle className="text-sm font-medium"><Inline asChild gap={2}><span>{icone} {titulo}</span></Inline></CardTitle>
+      </CardHeader>
+      <CardContent><Stack gap={3}>{children}</Stack></CardContent>
+    </Card>
+  );
+}
+
+/** Parar, voltar e contar alteração de arte, logo abaixo do resumo da OS. */
+export function EsperaDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+  const [motivo, setMotivo] = useState('');
+  const [mudou, setMudou] = useState('');
+  const motivos = Object.entries(m.motivos_de_parada ?? {});
+  const espera = podeMudar && motivos.length > 0;
+  if (!m.parada && !espera && !m.arte) return null;
+  return (
+    <Cartao contrato="espera" icone={<PauseCircle className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Depende do cliente">
+      {m.parada && (
+        <Alert>
+          <AlertDescription>
+            <Inline wrap gap={3}>
+              <span className="flex-1">
+                {m.parada.motivo}. Parada desde {dia(m.parada.desde)} ({m.parada.dias === 1 ? '1 dia' : `${m.parada.dias} dias`}).
+                {m.parada.passou_do_limite && ' Passou de 30 dias: vale rever o preço antes de seguir.'}
+              </span>
+              {podeMudar && <Button type="button" size="sm" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/os/${osId}/retomar`, {}))}>Voltar a produzir</Button>}
+            </Inline>
+          </AlertDescription>
+        </Alert>
+      )}
+      {!m.parada && espera && (
+        <Inline asChild wrap gap={2}>
+          <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/parar`, { motivo }); setMotivo(''); }); }}>
+            <Select value={motivo} onValueChange={setMotivo}>
+              <SelectTrigger aria-label="Por que está parada" className="w-64"><SelectValue placeholder="Está esperando o quê?" /></SelectTrigger>
+              <SelectContent>{motivos.map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+            </Select>
+            <Button type="submit" size="sm" variant="outline" disabled={ocupado || motivo === ''}>Parar a OS</Button>
+            <span className="text-xs text-muted-foreground">Quando voltar, o prazo anda os mesmos dias.</span>
+          </form>
+        </Inline>
+      )}
+      {m.arte && (
+        <Stack gap={2}>
+          <p className="text-sm">
+            {m.arte.feitas === 1 ? '1 alteração de arte' : `${m.arte.feitas} alterações de arte`}
+            {m.arte.limite != null && <span className="text-muted-foreground"> · {m.arte.limite} inclusas{m.arte.valor != null && `, depois ${brl(m.arte.valor)} cada`}</span>}
+          </p>
+          {podeMudar && (
+            <Inline asChild wrap gap={2}>
+              <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/alteracao-de-arte`, { o_que: mudou }); setMudou(''); }); }}>
+                <Input aria-label="O que o cliente pediu para mudar" placeholder="O que o cliente pediu para mudar" className="min-w-48 flex-1" maxLength={500} value={mudou} onChange={(e) => setMudou(e.target.value)} />
+                <Button type="submit" size="sm" variant="outline" disabled={ocupado || mudou.trim() === ''}>Registrar alteração</Button>
+              </form>
+            </Inline>
+          )}
+        </Stack>
+      )}
+    </Cartao>
+  );
+}
+
+export function Retalhos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+  const [f, setF] = useState<{ material: string; l: string; a: string; onde: string } | null>(null);
+  const n = (v: string) => Number(v.replace(',', '.')) || 0;
+  const materiais = m.materiais_da_os ?? [];
+  function guardar(e: FormEvent) {
+    e.preventDefault();
+    if (!f) return;
+    agir(async () => {
+      await enviar(`${API}/retalhos`, { material_id: Number(f.material), largura_m: n(f.l), altura_m: n(f.a), onde: f.onde || null, os_id: osId });
+      setF(null);
+    });
+  }
+  return (
+    <Cartao contrato="retalhos" icone={<Scissors className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Retalhos">
+      {(m.retalhos ?? []).length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhum retalho guardado serve nas peças desta OS.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {(m.retalhos ?? []).map((r) => (
+            <Inline asChild wrap gap={2} key={r.id}>
+              <li className="py-2 text-sm">
+                <span className="font-medium tabular-nums">{num(r.largura_m)} × {num(r.altura_m)} m</span>
+                <span className="text-muted-foreground">{[r.material, r.onde, `serve para ${r.serve_para}`].filter(Boolean).join(' · ')}</span>
+                {podeMudar && <Button type="button" size="sm" variant="outline" className="ml-auto" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/retalhos/${r.id}/baixar`, { os_id: osId }))}>Usar nesta OS</Button>}
+              </li>
+            </Inline>
+          ))}
+        </ul>
+      )}
+      {podeMudar && !f && materiais.length > 0 && <div><Button type="button" size="sm" variant="ghost" onClick={() => setF({ material: String(materiais[0]!.id), l: '', a: '', onde: '' })}>Guardar a sobra</Button></div>}
+      {f && (
+        <Stack asChild gap={3}>
+          <form onSubmit={guardar} className="rounded-lg border bg-muted/30 p-4">
+            <Grid cols={4} gap={3}>
+              <Stack gap={1}>
+                <Label htmlFor="rt-m">Material</Label>
+                <Select value={f.material} onValueChange={(material) => setF({ ...f, material })}>
+                  <SelectTrigger id="rt-m"><SelectValue /></SelectTrigger>
+                  <SelectContent>{materiais.map((x) => <SelectItem key={x.id} value={String(x.id)}>{x.nome}</SelectItem>)}</SelectContent>
+                </Select>
+              </Stack>
+              <Stack gap={1}><Label htmlFor="rt-l">Largura (m)</Label><Input id="rt-l" inputMode="decimal" value={f.l} onChange={(e) => setF({ ...f, l: e.target.value })} /></Stack>
+              <Stack gap={1}><Label htmlFor="rt-a">Altura (m)</Label><Input id="rt-a" inputMode="decimal" value={f.a} onChange={(e) => setF({ ...f, a: e.target.value })} /></Stack>
+              <Stack gap={1}><Label htmlFor="rt-o">Onde fica</Label><Input id="rt-o" value={f.onde} maxLength={40} onChange={(e) => setF({ ...f, onde: e.target.value })} /></Stack>
+            </Grid>
+            <Inline gap={2}>
+              <Button type="submit" size="sm" disabled={ocupado || n(f.l) <= 0 || n(f.a) <= 0}>Guardar</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setF(null)}>Voltar</Button>
+            </Inline>
+          </form>
+        </Stack>
+      )}
+    </Cartao>
+  );
+}
+
+export function PecasDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+  const vazio = { descricao: '', placa: '', estado: '', conferido_com: '' };
+  const [f, setF] = useState<typeof vazio | null>(null);
+  const [acao, setAcao] = useState<{ id: number; qual: 'dano' | 'devolver'; texto: string } | null>(null);
+  const pecas = m.pecas_do_cliente ?? [];
+  return (
+    <Cartao contrato="pecas-do-cliente" icone={<Car className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="O que o cliente deixou">
+      {pecas.length === 0 && !f && <p className="text-sm text-muted-foreground">Nada do cliente na gráfica.</p>}
+      {pecas.length > 0 && (
+        <ul className="divide-y divide-border">
+          {pecas.map((p) => (
+            <li key={p.id} className="py-3 text-sm">
+              <Stack gap={2}>
+                <Inline wrap gap={2}>
+                  <span className="font-medium text-foreground">{p.descricao}{p.placa && ` · ${p.placa}`}</span>
+                  <Badge variant={p.devolvida_em ? 'success' : 'info'}>{p.devolvida_em ? `Devolvida a ${p.devolvida_a} em ${dia(p.devolvida_em)}` : 'Na gráfica'}</Badge>
+                  {p.dano && <Badge variant="danger">Dano</Badge>}
+                </Inline>
+                <span className="text-muted-foreground">Chegou em {dia(p.recebida_em)}: {p.estado}. Conferido com {p.conferido_com}.{p.dano && ` Dano aqui: ${p.dano}.`}</span>
+                {podeMudar && !p.devolvida_em && acao?.id !== p.id && (
+                  <Inline gap={2}>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setAcao({ id: p.id, qual: 'devolver', texto: '' })}>Devolver</Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setAcao({ id: p.id, qual: 'dano', texto: '' })}>Registrar dano</Button>
+                  </Inline>
+                )}
+                {acao?.id === p.id && (
+                  <Inline asChild wrap gap={2}>
+                    <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/pecas-do-cliente/${p.id}/${acao.qual}`, acao.qual === 'dano' ? { dano: acao.texto } : { devolvida_a: acao.texto }); setAcao(null); }); }}>
+                      <Input aria-label={acao.qual === 'dano' ? 'O que aconteceu' : 'Quem levou'} placeholder={acao.qual === 'dano' ? 'O que aconteceu' : 'Quem levou'} className="min-w-48 flex-1" value={acao.texto} onChange={(e) => setAcao({ ...acao, texto: e.target.value })} />
+                      <Button type="submit" size="sm" disabled={ocupado || acao.texto.trim() === ''}>Gravar</Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setAcao(null)}>Voltar</Button>
+                    </form>
+                  </Inline>
+                )}
+              </Stack>
+            </li>
+          ))}
+        </ul>
+      )}
+      {podeMudar && !f && <div><Button type="button" size="sm" variant="outline" onClick={() => setF(vazio)}>Receber peça ou veículo</Button></div>}
+      {f && (
+        <Stack asChild gap={3}>
+          <form className="rounded-lg border bg-muted/30 p-4" onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/pecas-do-cliente`, { ...f, placa: f.placa || null }); setF(null); }); }}>
+            <Grid cols={2} gap={3}>
+              <Stack gap={1}><Label htmlFor="pc-d">O que é</Label><Input id="pc-d" value={f.descricao} maxLength={150} placeholder="Ex.: Fiorino branca" onChange={(e) => setF({ ...f, descricao: e.target.value })} required /></Stack>
+              <Stack gap={1}><Label htmlFor="pc-p">Placa (se for veículo)</Label><Input id="pc-p" value={f.placa} maxLength={10} onChange={(e) => setF({ ...f, placa: e.target.value })} /></Stack>
+              <Stack gap={1}><Label htmlFor="pc-e">Como chegou</Label><Input id="pc-e" value={f.estado} maxLength={500} placeholder="Riscos, amassados, ferrugem, ou sem marcas" onChange={(e) => setF({ ...f, estado: e.target.value })} required /></Stack>
+              <Stack gap={1}><Label htmlFor="pc-c">Conferido com</Label><Input id="pc-c" value={f.conferido_com} maxLength={120} placeholder="Quem trouxe" onChange={(e) => setF({ ...f, conferido_com: e.target.value })} required /></Stack>
+            </Grid>
+            <Inline gap={2}>
+              <Button type="submit" size="sm" disabled={ocupado}>Receber</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setF(null)}>Voltar</Button>
+            </Inline>
+          </form>
+        </Stack>
+      )}
+    </Cartao>
+  );
+}
+
+export function Garantia({ m }: { m: Mudancas }) {
+  const itens = m.garantia ?? [];
+  if (itens.length === 0) return null;
+  return (
+    <Cartao contrato="garantia" icone={<ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Garantia">
+      <ul className="divide-y divide-border">
+        {itens.map((g, i) => (
+          <Inline asChild gap={2} key={i}>
+            <li className="py-2 text-sm">
+              <span>{g.descricao}</span>
+              <Badge variant={g.vencida ? 'neutral' : 'success'} className="ml-auto">{g.vencida ? `Venceu em ${dia(g.vale_ate)}` : `Vale até ${dia(g.vale_ate)}`}</Badge>
+            </li>
+          </Inline>
+        ))}
+      </ul>
+    </Cartao>
+  );
+}
+
+/** Resultado da conferência de um arquivo de arte, embaixo do nome dele. */
+export function ConferenciaDaArte({ c }: { c: { situacao: string; avisos: string[] } }) {
+  if (c.avisos.length === 0) return c.situacao === 'ok' ? <Badge variant="success" className="ml-2">Pronta para imprimir</Badge> : null;
+  return <p className="text-xs text-warning-fg">{c.avisos.join(' ')}</p>;
+}

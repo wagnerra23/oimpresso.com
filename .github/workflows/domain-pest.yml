@@ -114,6 +114,8 @@ on:
       - 'app/**/*.php'
       - 'Modules/**/*.php'
       - 'routes/**'
+      - 'app/Http/Controllers/**'  # RotasSemPermissaoTest e RotasPorEmpresaTest varrem toda rota que grava
+      - 'Modules/*/Http/Controllers/**'
       - 'database/**'
       - 'config/**'
       - 'bootstrap/**'
@@ -163,6 +165,8 @@ jobs:
               - 'app/**/*.php'
               - 'Modules/**/*.php'
               - 'routes/**'
+              - 'app/Http/Controllers/**'  # RotasSemPermissaoTest e RotasPorEmpresaTest varrem toda rota que grava
+              - 'Modules/*/Http/Controllers/**'
               - 'database/**'
               - 'config/**'
               - 'bootstrap/**'

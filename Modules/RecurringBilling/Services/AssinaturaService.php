@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
 
 /**
  * Service thin de lifecycle de Subscription (rb_subscriptions).
@@ -218,9 +219,9 @@ class AssinaturaService
      * Retoma assinatura pausada. Recalcula next_due_date pra hoje + 1 ciclo
      * (evita cobrança retroativa surpresa pro cliente).
      */
-    public function retomar(int $businessId, int $subscriptionId): array
+    public function retomar(int $businessId, int $subscriptionId, bool $cobrarParados = false): array
     {
-        return OtelHelper::spanBiz('rb.assinatura.retomar', function () use ($businessId, $subscriptionId): array {
+        return OtelHelper::spanBiz('rb.assinatura.retomar', function () use ($businessId, $subscriptionId, $cobrarParados): array {
             $sub = $this->subscriptions->acharPorId($businessId, $subscriptionId);
 
             if (! $sub) {
@@ -236,8 +237,14 @@ class AssinaturaService
                 ];
             }
 
-            $ciclo = $sub->metadata['ciclo'] ?? $sub->plan?->ciclo ?? 'mensal';
-            $novoVencimento = $this->calcularProximoVencimento(now()->toDateString(), (string) $ciclo);
+            // O dia de vencimento do cliente não muda. O que venceu durante a pausa não é cobrado, a
+            // não ser que quem reativa peça ($cobrarParados): aí a data antiga fica e o gerador fatura
+            // um ciclo por dia até alcançar hoje.
+            $ciclo = CicloDaAssinatura::de($sub) ?? 'mensal';
+            $anterior = $sub->next_due_date?->toDateString();
+            $novoVencimento = $anterior === null
+                ? $this->calcularProximoVencimento(now()->toDateString(), $ciclo)
+                : ($cobrarParados ? $anterior : CicloDaAssinatura::primeiroDeHojeEmDiante(Carbon::parse($anterior), $ciclo, Carbon::today())->toDateString());
 
             $sub->update([
                 'status'        => 'active',
@@ -252,7 +259,10 @@ class AssinaturaService
                 'next_due_date'   => $novoVencimento,
             ]);
 
-            return ['ok' => true, 'subscription' => $sub->refresh()];
+            return [
+                'ok' => true, 'subscription' => $sub->refresh(),
+                'nao_cobrado_desde' => $novoVencimento === $anterior ? null : $anterior,
+            ];
         }, [
             'module'         => 'RecurringBilling',
             'op'             => 'assinatura.retomar',
@@ -307,7 +317,7 @@ class AssinaturaService
 
     /**
      * Calcula próximo vencimento a partir de uma data base + ciclo.
-     * Helper compartilhado com AssinaturaCobrancaService::recalcularProximaCobranca.
+     * Só para a assinatura sem vencimento; reativar usa CicloDaAssinatura::primeiroDeHojeEmDiante.
      */
     public function calcularProximoVencimento(string $base, string $ciclo): string
     {

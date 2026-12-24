@@ -13,6 +13,7 @@ use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
+use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 
 /**
  * Link para o cliente pagar um título a receber (US-FIN-081).
@@ -128,6 +129,9 @@ final class LinkDePagamentoDoTitulo
         if ($existente !== null) {
             return $existente;
         }
+        if (app(CobrancaAbertaDoTitulo::class)->comValorAntigo($biz, (int) $titulo->id) !== null) {
+            throw new \DomainException('A cobrança deste título está com o valor antigo. Peça à empresa uma nova.');
+        }
 
         $valorCentavos = (int) round(((float) $titulo->valor_aberto) * 100);
         if ($valorCentavos < self::VALOR_MINIMO_CENTAVOS) {
@@ -153,7 +157,7 @@ final class LinkDePagamentoDoTitulo
             valorCentavos: $valorCentavos,
             vencimento: new \DateTimeImmutable($venc->toDateString()),
             descricao: 'Título ' . $titulo->numero,
-            idempotencyKey: "fintitulo-link-{$metodo}-{$titulo->id}-{$valorCentavos}",
+            idempotencyKey: "fintitulo-link-{$metodo}-{$titulo->id}-{$valorCentavos}".app(CobrancaAbertaDoTitulo::class)->sufixoDaChave($biz, (int) $titulo->id),
             origemType: 'fin_titulo',
             origemId: (int) $titulo->id,
             meta: [
@@ -166,6 +170,10 @@ final class LinkDePagamentoDoTitulo
         try {
             $gw = $this->gateway->for($account);
             $res = $metodo === 'pix' ? $gw->emitirPix($input, 'cobv') : $gw->emitirBoleto($input);
+        } catch (DividaJaCobradaException) {
+            // A venda ou a mensalidade já gerou a cobrança desta dívida, e o banco ainda não devolveu a linha nem
+            // o Pix (com eles, `meio->de` acima já a teria mostrado).
+            throw new \DomainException('A cobrança deste título já foi gerada e ainda está em processamento no banco. Tente de novo em alguns minutos.');
         } catch (\Throwable $e) { // credencial, pagador inválido ou banco fora: o cliente vê só a mensagem
             report($e);
             throw new \DomainException('Não deu para gerar a cobrança agora. Tente de novo em alguns minutos.');

@@ -48,6 +48,14 @@ return [
     ],
 
     /*
+     * UC-VALC-03 — sem a permissão de editar preço ou desconto, o servidor recusa vender abaixo da tabela.
+     * Desligada por padrão: a tela da venda direta deixa mudar o preço sem a permissão, então ligar muda o
+     * dia a dia de quem vende. Desligada, o log `venda.alcada.seria_recusada` conta quantas seriam recusadas.
+     * Ligar é decisão do Wagner, depois de medir e ajustar os perfis.
+     */
+    'alcada_preco_no_servidor' => (bool) env('VENDA_ALCADA_PRECO_NO_SERVIDOR', false),
+
+    /*
      * Onda 8 do roteiro Devolução V3.2 (Vendas › consignação). Desligada por padrão.
      * Ligada: tela Vendas › Consignações (remessa ao revendedor e acerto), o filtro "Consignação" em
      * Nova devolução e o acerto (o vendido vira venda; o que volta entra no estoque).

@@ -665,6 +665,7 @@ export default function AppShellV2({
               userMenuItems={userMenuItems}
               vibe={vibe}
               onVibe={setVibe}
+              recolhido={renderSidebarMode === 'rail'}
             />
             {/* Alça collapse/expand na borda direita — espelha .sb-collapse-handle
                 do protótipo Cowork. Aparece on-hover, atalho ⌘\ duplicado no useEffect. */}

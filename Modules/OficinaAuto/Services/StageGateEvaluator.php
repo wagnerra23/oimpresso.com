@@ -38,7 +38,7 @@ use Modules\OficinaAuto\SideEffects\ConcluirOsOficina;
  */
 class StageGateEvaluator
 {
-    public function __construct(private AssinaturaEntrega $assinatura)
+    public function __construct(private AssinaturaEntrega $assinatura, private AprovacaoDosItens $aprovacaoDosItens)
     {
     }
 
@@ -127,6 +127,11 @@ class StageGateEvaluator
         // Só aparece quando falta: OS com cliente segue com o checklist de sempre.
         if (in_array($actionKey, self::ACOES_QUE_COBRAM[$processKey ?? ''] ?? [], true) && ConcluirOsOficina::faltaCliente($order)) {
             array_unshift($rules, ['key' => self::SEM_LIBERACAO, 'label' => 'Cliente informado na OS', 'type' => 'auto', 'blocking' => true]);
+        }
+
+        // UC-OBD-17: entrou item (ou subiu preço) depois do sim do cliente. Só aparece quando falta.
+        if (in_array($actionKey, self::ACOES_QUE_COBRAM[$processKey ?? ''] ?? [], true) && $this->aprovacaoDosItens->faltaNovoSim($order)) {
+            $rules[] = ['key' => 'novo_sim', 'label' => 'Cliente aprovou o que entrou depois do sim (envie o orçamento de novo)', 'type' => 'auto', 'blocking' => true];
         }
 
         if (empty($rules)) {
@@ -258,6 +263,7 @@ class StageGateEvaluator
             'orcamento'  => $ctx['items_count'] >= 1,
             'tem_item'   => $ctx['items_count'] >= 1,
             self::SEM_LIBERACAO => false, // a regra só entra na lista quando o cliente falta
+            'novo_sim'   => false, // idem: só entra quando falta o novo sim
             'aprovado'   => $ctx['approval_state'] === 'approved',
             'servico_foto' => $ctx['servico_photos'] >= 1,
             'assinatura' => $ctx['assinatura'],

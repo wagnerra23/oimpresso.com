@@ -829,7 +829,7 @@ class ProductUtil extends Util
         if ($status_before == 'final' && $transaction->status == 'draft') {
             foreach ($input['products'] as $product) {
                 if (! empty($product['transaction_sell_lines_id'])) {
-                    $this->updateProductQuantity($input['location_id'], $product['product_id'], $product['variation_id'], $product['quantity'], 0, null, false);
+                    $this->updateProductQuantity($input['location_id'], $product['product_id'], $product['variation_id'], $this->quantidadeDaLinhaNaUnidadeBase($product, $uf_data), 0, null, false);
 
                     //Adjust quantity for combo items.
                     if (isset($product['product_type']) && $product['product_type'] == 'combo') {
@@ -843,8 +843,13 @@ class ProductUtil extends Util
                 }
             }
         } elseif ($status_before == 'draft' && $transaction->status == 'final') {
+            // UC-EST-25: o que a produção já baixou pela reserva volta antes da baixa da venda, para
+            // sair uma vez só. Sem reserva consumida, não faz nada.
+            if ($transaction instanceof Transaction) {
+                app(\App\Services\Sells\ReservaConsumidaDaVenda::class)->devolver((int) $transaction->business_id, (int) $transaction->id);
+            }
             foreach ($input['products'] as $product) {
-                $uf_quantity = $uf_data ? $this->num_uf($product['quantity']) : $product['quantity'];
+                $uf_quantity = $this->quantidadeDaLinhaNaUnidadeBase($product, $uf_data);
 
                 $this->decreaseProductQuantity(
                     $product['product_id'],
@@ -863,7 +868,7 @@ class ProductUtil extends Util
         } elseif ($status_before == 'final' && $transaction->status == 'final') {
             foreach ($input['products'] as $product) {
                 if (empty($product['transaction_sell_lines_id'])) {
-                    $uf_quantity = $uf_data ? $this->num_uf($product['quantity']) : $product['quantity'];
+                    $uf_quantity = $this->quantidadeDaLinhaNaUnidadeBase($product, $uf_data);
                     $this->decreaseProductQuantity(
                         $product['product_id'],
                         $product['variation_id'],
@@ -880,6 +885,23 @@ class ProductUtil extends Util
                 }
             }
         }
+    }
+
+    /**
+     * Quantidade da linha do pedido na unidade do estoque (UC-EST-22): 2 caixas com 12 = 24.
+     * A mesma regra com que `TransactionUtil::createOrUpdateSellLines` grava a linha e casa o lote.
+     * Sem isto o lote baixava 24 e o saldo, 2.
+     *
+     * @param  array<string, mixed>  $product
+     */
+    private function quantidadeDaLinhaNaUnidadeBase(array $product, bool $uf_data): float
+    {
+        $quantidade = (float) ($uf_data ? $this->num_uf($product['quantity']) : $product['quantity']);
+        $em_sub_unidade = ! empty($product['sub_unit_id'])
+            && $product['sub_unit_id'] != ($product['product_unit_id'] ?? null)
+            && ! empty($product['base_unit_multiplier']);
+
+        return $em_sub_unidade ? $quantidade * (float) $product['base_unit_multiplier'] : $quantidade;
     }
 
     /**
@@ -2017,6 +2039,7 @@ class ProductUtil extends Util
                                 ->leftjoin('transaction_sell_lines as rsl',
                                         'rsl.transaction_id', '=', 'return.id')
                                 ->leftjoin('contacts as c', 'transactions.contact_id', '=', 'c.id')
+                                ->where('transactions.business_id', $business_id)
                                 ->where('transactions.location_id', $location_id)
                                 ->where(function ($q) use ($variation_id) {
                                     $q->where('sl.variation_id', $variation_id)
@@ -2161,6 +2184,10 @@ class ProductUtil extends Util
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);
             } elseif ($stock_line->transaction_type == 'production_purchase') {
+                // Ordem de produção em rascunho ainda não produziu nada (UC-EST-26).
+                if ($stock_line->status != 'received') {
+                    continue;
+                }
                 $quantity_change = $stock_line->purchase_line_quantity;
                 $stock += $quantity_change;
                 $stock_history_array[] = array_merge($temp_array, [

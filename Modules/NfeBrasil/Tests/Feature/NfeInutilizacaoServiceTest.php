@@ -58,10 +58,16 @@ beforeEach(function () {
     Schema::create('business', function (Blueprint $t) {
         $t->increments('id');
         $t->string('name')->nullable();
-        $t->string('tax_number')->nullable();
-        $t->string('state')->nullable();
+        $t->string('cnpj', 18)->nullable(); // `tax_number` e `state` não existem em `business`: o CNPJ da nota é este
         $t->unsignedTinyInteger('ambiente')->default(2);
         $t->timestamps();
+    });
+
+    // A UF do emitente vem do local (ResolveUfEmitente).
+    Schema::create('business_locations', function (Blueprint $t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->string('state')->nullable();
     });
 
     Schema::create('nfe_emissoes', function (Blueprint $t) {
@@ -98,9 +104,10 @@ beforeEach(function () {
     });
 
     DB::table('business')->insert([
-        ['id' => 1, 'name' => 'WR2 SC', 'tax_number' => '12345678000199', 'state' => 'SC'],
-        ['id' => 99, 'name' => 'Adversário', 'tax_number' => '99999999000199', 'state' => 'SP'],
+        ['id' => 1, 'name' => 'WR2 SC', 'cnpj' => '12345678000199'],
+        ['id' => 99, 'name' => 'Adversário', 'cnpj' => '99999999000199'],
     ]);
+    DB::table('business_locations')->insert([['business_id' => 1, 'state' => 'SC'], ['business_id' => 99, 'state' => 'SP']]);
 });
 
 afterEach(function () {
@@ -110,6 +117,7 @@ afterEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite') {
         Schema::dropIfExists('nfe_inutilizacoes');
         Schema::dropIfExists('nfe_emissoes');
+        Schema::dropIfExists('business_locations');
         Schema::dropIfExists('business');
         Schema::dropIfExists('activity_log');
     }
