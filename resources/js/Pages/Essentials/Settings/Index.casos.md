@@ -26,12 +26,12 @@ last_run: "2026-12-12"
 
 ---
 
-## UC-ESET-01 · O admin abre a tela e recebe as 5 chaves vivas, e só elas `[must]`
+## UC-ESET-01 · O admin abre a tela e recebe as 7 chaves vivas, e só elas `[must]`
 Status: 🧪 sem veredito
 - **Persona:** administrador do business — confere os prefixos e as instruções antes de mudar.
-- **Aceite:** Dado um admin do meu tenant · Quando abre `/hrm/settings` · Então a resposta é 200 com o component `Essentials/Settings/Index`, e `settings` traz exatamente `leave_ref_no_prefix`, `leave_instructions`, `payroll_ref_no_prefix`, `essentials_todos_prefix` e `calculate_sales_target_commission_without_tax` (booleano).
+- **Aceite:** Dado um admin do meu tenant · Quando abre `/hrm/settings` · Então a resposta é 200 com o component `Essentials/Settings/Index`, e `settings` traz exatamente `leave_ref_no_prefix`, `leave_instructions`, `payroll_ref_no_prefix`, `essentials_todos_prefix`, `calculate_sales_target_commission_without_tax` (booleano), `ferias_regras_clt` (booleano, nasce desligado) e `limite_ausentes_setor` (número, 0 = sem limite).
 - **Teste:** `Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php` — `UC-ESET-01 · o admin abre a tela …`
-- **Regressão que defende:** charter §Goals (os 5 campos). Chave a mais no payload é chave que alguém volta a ler; é o controle positivo do UC-ESET-03.
+- **Regressão que defende:** charter §Goals (os 7 campos; os dois últimos entraram em 2026-12-24, `UC-GPES-06` e `UC-GPES-08`). Chave a mais no payload é chave que alguém volta a ler; é o controle positivo do UC-ESET-03.
 
 ## UC-ESET-02 · Salvar grava no JSON do meu business e não toca o de outro `[must]` `[T0]`
 Status: 🧪 sem veredito

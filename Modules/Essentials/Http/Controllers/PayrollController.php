@@ -460,6 +460,21 @@ class PayrollController extends Controller
 
             DB::beginTransaction();
 
+            // Uma folha por pessoa e mês. A trava faz o segundo clique esperar o primeiro gravar.
+            User::where('business_id', $business_id)->whereIn('id', $colaboradores)->orderBy('id')->lockForUpdate()->get(['id']);
+            $mes = \Carbon::parse($transaction_date);
+            $ja_tem = Transaction::where('business_id', $business_id)->where('type', 'payroll')
+                ->whereIn('expense_for', $colaboradores)
+                ->whereDate('transaction_date', '>=', $mes->copy()->startOfMonth()->toDateString())
+                ->whereDate('transaction_date', '<=', $mes->copy()->endOfMonth()->toDateString())
+                ->exists();
+            if ($ja_tem) {
+                DB::rollBack();
+
+                return redirect()->action([\Modules\Essentials\Http\Controllers\PayrollController::class, 'index'])
+                    ->with('status', ['success' => false, 'msg' => __('essentials::lang.payroll_already_added_for_given_user')]);
+            }
+
             $payroll_group = PayrollGroup::create($payroll_group);
             $transaction_ids = [];
             foreach ($payrolls as $key => $payroll) {
@@ -1319,10 +1334,20 @@ class PayrollController extends Controller
             $query->whereNull('location_id');
         }
 
-        $users = $query->select('id', DB::raw("CONCAT(COALESCE(surname, ''),' ',COALESCE(first_name, ''),' ',COALESCE(last_name,'')) as full_name"))->get();
+        // Quem saiu fica só até a folha do mês seguinte ao da saída, para a última folha poder ser
+        // feita. A data vem do desligamento no ponto; sem ela, de quando o cadastro foi desativado.
+        $desde = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
+        $query->where(function ($q) use ($business_id, $desde) {
+            $q->where('users.status', 'active')->orWhere('users.updated_at', '>=', $desde);
+            if (\Illuminate\Support\Facades\Schema::hasTable('ponto_colaborador_config')) {
+                $desligados = fn () => DB::table('ponto_colaborador_config')->where('business_id', $business_id)->whereNotNull('desligamento')->select('user_id');
+                $q->whereNotIn('users.id', $desligados()->where('desligamento', '<', $desde))
+                    ->orWhereIn('users.id', $desligados()->where('desligamento', '>=', $desde));
+            }
+        });
 
-        $employees = $users->pluck('full_name', 'id')->toArray();
+        $users = $query->select('id', 'status', DB::raw("CONCAT(COALESCE(surname, ''),' ',COALESCE(first_name, ''),' ',COALESCE(last_name,'')) as full_name"))->get();
 
-        return $employees;
+        return $users->mapWithKeys(fn ($u) => [$u->id => $u->full_name.($u->status === 'active' ? '' : ' (desativado)')])->toArray();
     }
 }

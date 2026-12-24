@@ -4085,15 +4085,22 @@ class TransactionUtil extends Util
      * @param  int  $commission_agent
      * @return array
      */
-    public function getTotalSellCommission($business_id, $start_date = null, $end_date = null, $location_id = null, $commission_agent = null)
+    public function getTotalSellCommission($business_id, $start_date = null, $end_date = null, $location_id = null, $commission_agent = null, ?array $regras = null)
     {
+        // Escolhas da empresa (App\Services\Sells\RegrasDeComissao); `$regras` permite simular outra.
+        $regras ??= app(\App\Services\Sells\RegrasDeComissao::class)->daEmpresa((int) $business_id);
+        $fator = $regras['sem_desconto'] ? ' * '.\App\Services\Sells\RegrasDeComissao::fatorDoDesconto('t') : '';
+        if (! empty($commission_agent) && $regras['divide']) {
+            $fator .= ' * ('.\App\Services\Sells\RegrasDeComissao::parteDaPessoa('t', (int) $commission_agent).')';
+        }
+
         //Query to sum total sell without line tax and order tax
         $query = TransactionSellLine::leftjoin('transactions as t', 'transaction_sell_lines.transaction_id', '=', 't.id')
                             ->where('t.business_id', $business_id)
                             ->where('t.type', 'sell')
                             ->where('t.status', 'final')
                             // Devolução onda 4 (2026-12-09): o abatimento também sai da base da comissão.
-                            ->select(DB::raw('SUM( (transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('transaction_sell_lines', 't').' ) as final_total'));
+                            ->select(DB::raw('SUM( ( (transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('transaction_sell_lines', 't').' )'.$fator.' ) as final_total'));
 
         //Check for permitted locations of a user
         $permitted_locations = auth()->user()->permitted_locations();
@@ -4111,7 +4118,7 @@ class TransactionUtil extends Util
         }
 
         if (! empty($commission_agent)) {
-            $query->where('t.commission_agent', $commission_agent);
+            \App\Services\Sells\RegrasDeComissao::filtrarPessoa($query, 't', (int) $commission_agent, $regras['divide']);
         }
 
         $sell_details = $query->get();
@@ -4121,14 +4128,17 @@ class TransactionUtil extends Util
         return $output;
     }
 
-    public function getTotalPaymentWithCommission($business_id, $start_date = null, $end_date = null, $location_id = null, $commission_agent = null)
+    public function getTotalPaymentWithCommission($business_id, $start_date = null, $end_date = null, $location_id = null, $commission_agent = null, ?array $regras = null)
     {
+        $regras ??= app(\App\Services\Sells\RegrasDeComissao::class)->daEmpresa((int) $business_id);
+        $parte = ! empty($commission_agent) && $regras['divide']
+            ? ' * ('.\App\Services\Sells\RegrasDeComissao::parteDaPessoa('t', (int) $commission_agent).')' : '';
         $query = TransactionPayment::join('transactions as t',
             'transaction_payments.transaction_id', '=', 't.id')
                             ->where('t.business_id', $business_id)
                             ->where('t.type', 'sell')
                             ->where('t.status', 'final')
-                            ->select(DB::raw('SUM(IF( is_return = 0, amount, amount*-1)) as total_paid'));
+                            ->select(DB::raw('SUM(IF( is_return = 0, amount, amount*-1)'.$parte.') as total_paid'));
 
         //Check for permitted locations of a user
         $permitted_locations = auth()->user()->permitted_locations();
@@ -4146,7 +4156,7 @@ class TransactionUtil extends Util
         }
 
         if (! empty($commission_agent)) {
-            $query->where('t.commission_agent', $commission_agent);
+            \App\Services\Sells\RegrasDeComissao::filtrarPessoa($query, 't', (int) $commission_agent, $regras['divide']);
         }
 
         $payment_details = $query->first();
@@ -6739,22 +6749,42 @@ class TransactionUtil extends Util
         }
     }
 
-    public function getUserTotalSales($business_id, $user_id, $start_date, $end_date)
+    /**
+     * Venda da pessoa no período, para a meta. O último dia entra inteiro (a hora da venda não conta).
+     */
+    public function getUserTotalSales($business_id, $user_id, $start_date, $end_date, ?array $regras = null)
     {
+        $regras ??= app(\App\Services\Sells\RegrasDeComissao::class)->daEmpresa((int) $business_id);
+        [$devolvido, $devolvido_sem_imposto] = $regras['meta_sem_devolucao'] ? self::devolvidoDaVenda('transactions') : ['0', '0'];
+
         $totals = Transaction::where('business_id', $business_id)
                                 ->where('commission_agent', $user_id)
                                 ->where('type', 'sell')
                                 ->where('status', 'final')
-                                ->whereBetween(DB::raw('transaction_date'), [$start_date, $end_date])
+                                ->whereDate('transaction_date', '>=', \Carbon::parse($start_date)->toDateString())
+                                ->whereDate('transaction_date', '<=', \Carbon::parse($end_date)->toDateString())
                                 ->select(
-                                    DB::raw('SUM(final_total) as total_sales'),
-                                    DB::raw('SUM(total_before_tax - shipping_charges - (SELECT SUM(item_tax*quantity) FROM transaction_sell_lines as tsl WHERE tsl.transaction_id=transactions.id) ) as total_sales_without_tax')
+                                    DB::raw("SUM(final_total - {$devolvido}) as total_sales"),
+                                    DB::raw("SUM(total_before_tax - shipping_charges - {$devolvido_sem_imposto} - (SELECT SUM(item_tax*quantity) FROM transaction_sell_lines as tsl WHERE tsl.transaction_id=transactions.id) ) as total_sales_without_tax")
                                 )
                                 ->first();
 
         return [
             'total_sales' => $totals->total_sales ?? 0,
             'total_sales_without_tax' => $totals->total_sales_without_tax ?? 0,
+        ];
+    }
+
+    /**
+     * SQL com o que foi devolvido de uma venda: total e valor sem o imposto da linha, como a meta usa.
+     *
+     * @return array{0:string, 1:string}
+     */
+    public static function devolvidoDaVenda(string $venda): array
+    {
+        return [
+            "(SELECT COALESCE(SUM(dev.final_total), 0) FROM transactions AS dev WHERE dev.return_parent_id = {$venda}.id AND dev.business_id = {$venda}.business_id AND dev.type = 'sell_return' AND dev.status = 'final')",
+            "(SELECT COALESCE(SUM(devl.quantity_returned * devl.unit_price), 0) FROM transaction_sell_lines AS devl WHERE devl.transaction_id = {$venda}.id)",
         ];
     }
 
