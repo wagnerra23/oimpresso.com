@@ -121,6 +121,7 @@ class CrmServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__ . '/../Config/config.php' => config_path('crm.php'),
         ], 'config');
+        $this->mergeConfigFrom(__DIR__.'/../Config/retention.php', 'crm.retention');
         $this->mergeConfigFrom(
             __DIR__ . '/../Config/config.php',
             'crm'
@@ -198,6 +199,9 @@ class CrmServiceProvider extends ServiceProvider
             \Modules\Crm\Console\Commands\CrmHealthCommand::class,
             \Modules\Crm\Console\Commands\RfmCalcularCommand::class,
             \Modules\Crm\Console\Commands\CriarFormularioCapturaCommand::class,
+            \Modules\Crm\Console\Commands\VendasFuncoesCommand::class,
+            \Modules\Crm\Console\Commands\CuidarDosClientesCommand::class,
+            \Modules\Crm\Console\Commands\EsquecerContatosCommand::class,
         ]);
     }
 
@@ -250,6 +254,9 @@ class CrmServiceProvider extends ServiceProvider
                             'Schedule pos:createRecursiveFollowup FALHOU — acompanhamentos recorrentes do CRM podem não ter sido criados'
                         );
                     });
+                // US-CRM-111 — só faz algo com a função `primeiros_90_dias` ligada na operadora.
+                $schedule->command('crm:cuidar-dos-clientes')->dailyAt('07:30')->withoutOverlapping(60)
+                    ->onFailure(fn () => \Illuminate\Support\Facades\Log::channel('single')->error('Schedule crm:cuidar-dos-clientes FALHOU'));
                 if (config('crm.rfm.enabled', false)) {
                     $schedule->command('crm:rfm-calcular')->dailyAt('04:30')->withoutOverlapping();
                 }

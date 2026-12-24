@@ -233,6 +233,14 @@ class CrmContact extends Contact
         });
     }
 
+    /** Fica de fora quem pediu para não receber. Sem resposta gravada, vale a regra de `Contact::canReceive*`. */
+    public function scopeAceitaMensagem($query, string $tipo)
+    {
+        $coluna = $tipo === 'sms' ? 'whatsapp_consent' : 'email_consent';
+
+        return $query->where(fn ($q) => $q->whereNull($coluna)->orWhere($coluna, true));
+    }
+
     public function getFullNameWithBusinessAttribute()
     {
         $name_array = [];

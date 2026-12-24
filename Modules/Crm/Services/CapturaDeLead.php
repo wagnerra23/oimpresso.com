@@ -8,6 +8,7 @@ use App\Contact;
 use Illuminate\Support\Facades\DB;
 use Modules\Crm\Entities\Deal;
 use Modules\Crm\Entities\FormularioCaptura;
+use Modules\Crm\Services\Vendas\ContatoNovo;
 
 /**
  * Captura de lead pelo formulário público (US-CRM-096).
@@ -40,7 +41,7 @@ class CapturaDeLead
             $titulo = mb_substr('Lead: '.$dados['nome'].' ('.$form->nome.')', 0, 191);
             $mensagem = trim((string) ($dados['mensagem'] ?? ''));
 
-            return Deal::query()->create(array_merge([
+            $novo = Deal::query()->create(array_merge([
                 'business_id' => $biz,
                 'contact_id' => $contato->id,
                 'titulo' => $titulo,
@@ -53,6 +54,9 @@ class CapturaDeLead
                     'mensagem' => $mensagem !== '' ? mb_substr($mensagem, 0, 1000) : null,
                 ]),
             ], self::utmLimpo($utm)));
+            app(ContatoNovo::class)->nasceu($biz, (int) $novo->id, true); // rodízio e primeiro retorno, se ligados
+
+            return $novo;
         });
     }
 
