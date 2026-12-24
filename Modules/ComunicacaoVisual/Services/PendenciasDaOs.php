@@ -27,7 +27,8 @@ final class PendenciasDaOs
 
     public function __construct(private readonly RecursosDaGrafica $recursos) {}
 
-    public function criar(int $businessId, int $osId, string $tipo, string $descricao, ?string $validade, ?int $userId): PendenciaDaOs
+    /** @param array{numero?: ?string, responsavel?: ?string, hora_de?: ?string, hora_ate?: ?string} $dados do documento */
+    public function criar(int $businessId, int $osId, string $tipo, string $descricao, ?string $validade, ?int $userId, array $dados = []): PendenciaDaOs
     {
         if (! in_array($tipo, PendenciaDaOs::TIPOS, true) || trim($descricao) === '') {
             throw new \DomainException('Diga o tipo e o que falta.');
@@ -36,21 +37,51 @@ final class PendenciasDaOs
             || throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
 
         return PendenciaDaOs::create(['business_id' => $businessId, 'os_id' => $osId, 'tipo' => $tipo,
-            'descricao' => mb_substr(trim($descricao), 0, 255), 'validade' => $tipo === 'documento' ? $validade : null, 'user_id' => $userId]);
+            'descricao' => mb_substr(trim($descricao), 0, 255), 'validade' => $tipo === 'documento' ? $validade : null, 'user_id' => $userId] + ($tipo === 'documento' ? self::doDocumento($dados) : []));
     }
 
-    public function resolver(int $businessId, int $id, bool $resolvida, ?int $userId, ?string $validade = null): PendenciaDaOs
+    /** @param array<string, ?string> $dados o que mudou no documento (número, responsável, horário permitido) */
+    public function resolver(int $businessId, int $id, bool $resolvida, ?int $userId, ?string $validade = null, array $dados = []): PendenciaDaOs
     {
         $p = PendenciaDaOs::query()->where('comvis_os_pendencias.business_id', $businessId)->whereKey($id)->first()
             ?? throw (new ModelNotFoundException)->setModel(PendenciaDaOs::class, [$id]);
         $p->forceFill(['resolvida_em' => $resolvida ? now() : null, 'resolvida_por' => $resolvida ? $userId : null]
-            + ($validade !== null && $p->tipo === 'documento' ? ['validade' => $validade] : []))->save();
+            + ($validade !== null && $p->tipo === 'documento' ? ['validade' => $validade] : []) + ($p->tipo === 'documento' ? self::doDocumento($dados) : []))->save();
 
         return $p;
     }
 
-    /** @throws \DomainException pendência do local ou de documento em aberto, ou documento vencido no dia */
-    public function exigirParaAgendar(int $businessId, int $osId, CarbonInterface $dia): void
+    /**
+     * Horário do documento: os dois ou nenhum. "22:00 às 06:00" atravessa a noite.
+     *
+     * @param array<string, ?string> $d
+     * @return array<string, ?string>
+     */
+    private static function doDocumento(array $d): array
+    {
+        $d = array_map(fn (?string $v) => $v === null || trim($v) === '' ? null : trim($v), array_intersect_key($d, array_flip(['numero', 'responsavel', 'hora_de', 'hora_ate'])));
+        if ((($d['hora_de'] ?? null) === null) !== (($d['hora_ate'] ?? null) === null) || (($d['hora_de'] ?? null) !== null && $d['hora_de'] === $d['hora_ate'])) {
+            throw new \DomainException('Informe o começo e o fim do horário permitido.');
+        }
+
+        return $d;
+    }
+
+    /** @throws \DomainException o documento só permite outro horário */
+    private function exigirHorario(int $businessId, int $osId, CarbonInterface $inicio, CarbonInterface $fim): void
+    {
+        foreach (DB::table('comvis_os_pendencias')->where('business_id', $businessId)->where('os_id', $osId)->where('tipo', 'documento')->whereNotNull('hora_de')->orderBy('id')->get(['descricao', 'hora_de', 'hora_ate']) as $doc) {
+            $abre = Carbon::parse($inicio->toDateString().' '.$doc->hora_de);
+            $abre = $abre->gt($inicio) ? $abre->subDay() : $abre;
+            $fecha = Carbon::parse($abre->toDateString().' '.$doc->hora_ate);
+            if ($fim->gt($fecha->lte($abre) ? $fecha->addDay() : $fecha)) {
+                throw new \DomainException("\"{$doc->descricao}\" só permite trabalhar das {$doc->hora_de} às {$doc->hora_ate}.");
+            }
+        }
+    }
+
+    /** @throws \DomainException pendência do local ou de documento em aberto, documento vencido no dia ou fora do horário permitido */
+    public function exigirParaAgendar(int $businessId, int $osId, CarbonInterface $dia, ?CarbonInterface $fim = null): void
     {
         if (! $this->recursos->ligado($businessId, 'pendencias')) {
             return;
@@ -60,6 +91,9 @@ final class PendenciasDaOs
             ->whereNotNull('validade')->where('validade', '<', $dia->toDateString())->orderBy('id')->first(['descricao', 'validade']);
         if ($vencido !== null) {
             throw new \DomainException("\"{$vencido->descricao}\" vence em ".Carbon::parse($vencido->validade)->format('d/m/Y').', antes da instalação.');
+        }
+        if ($fim !== null) {
+            $this->exigirHorario($businessId, $osId, $dia, $fim);
         }
     }
 

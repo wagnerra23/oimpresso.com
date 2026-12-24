@@ -74,7 +74,7 @@ final class AgendaInstalacao
             throw new \DomainException('A equipe só pode ter pessoas desta empresa.');
         }
         $veiculo = $veiculo !== null && trim($veiculo) !== '' ? trim($veiculo) : null;
-        app(PendenciasDaOs::class)->exigirParaAgendar($businessId, $osId, $inicio);
+        app(PendenciasDaOs::class)->exigirParaAgendar($businessId, $osId, $inicio, $fim);
         app(TreinamentosDaEquipe::class)->exigir($businessId, $equipe, $exige, $fim);
 
         $instalacao = DB::transaction(function () use ($businessId, $os, $inicio, $fim, $equipe, $veiculo, $observacoes, $exige, $ida) {

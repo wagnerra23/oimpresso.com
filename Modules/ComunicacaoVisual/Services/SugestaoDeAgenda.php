@@ -83,6 +83,7 @@ final class SugestaoDeAgenda
                 }
                 $fim = $inicio->copy()->addMinutes($minutos);
                 try {
+                    $this->pendencias->exigirParaAgendar($businessId, $osId, $inicio, $fim);
                     $this->treinamentos->exigir($businessId, $equipe, $exige, $fim);
                 } catch (\DomainException $e) {
                     $motivoDaRecusa ??= $e->getMessage();

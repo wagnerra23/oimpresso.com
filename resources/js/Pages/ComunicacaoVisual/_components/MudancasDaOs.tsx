@@ -19,6 +19,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { chamar } from '../_lib/campo';
 
 const API = '/comunicacao-visual/api';
 
@@ -64,7 +65,7 @@ export interface Mudancas {
   dados_variaveis?: { id: number; descricao: string; total: number; falhou: { linha: number; valor: string }[] }[] | null;
   unidades?: { atual: number | null; opcoes: { id: number; nome: string }[] } | null;
   faturado?: { entrega_id: number; venda_id: number; valor: number }[] | null;
-  pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean }[];
+  pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean; numero?: string | null; responsavel?: string | null; horario?: string | null; arquivo?: boolean }[];
 }
 export type Agir = (fn: () => Promise<unknown>) => void;
 export type Enviar = (url: string, corpo: Record<string, unknown>, metodo?: string) => Promise<unknown>;
@@ -387,6 +388,8 @@ export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco)
   const [tipo, setTipo] = useState('local');
   const [texto, setTexto] = useState('');
   const [validade, setValidade] = useState('');
+  const [doc, setDoc] = useState({ numero: '', responsavel: '', hora_de: '', hora_ate: '' });
+  const campoDoc = (k: keyof typeof doc, rotulo: string, x: { type?: string; className: string; maxLength?: number }) => <Input aria-label={rotulo} placeholder={rotulo} value={doc[k]} onChange={(e) => setDoc({ ...doc, [k]: e.target.value })} {...x} />;
   return (
     <Card data-contract="pendencias">
       <CardHeader>
@@ -404,6 +407,13 @@ export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco)
                     <Label htmlFor={`p-${p.id}`} className={p.resolvida ? 'text-muted-foreground line-through' : 'text-foreground'}>{p.descricao}</Label>
                     <Badge variant="outline">{TIPO_PENDENCIA[p.tipo]}</Badge>
                     {p.validade && <span className="text-xs text-muted-foreground">vale até {dia(p.validade)}</span>}
+                    {[p.numero && `nº ${p.numero}`, p.responsavel, p.horario && `das ${p.horario}`].filter(Boolean).map((t) => <span key={String(t)} className="text-xs text-muted-foreground">{t}</span>)}
+                    {p.arquivo && <a className="text-xs underline" href={`${API}/pendencias/${p.id}/arquivo`} target="_blank" rel="noreferrer">Abrir o arquivo</a>}
+                    {podeMudar && p.tipo === 'documento' && (
+                      <Label className="cursor-pointer text-xs underline">{p.arquivo ? 'Trocar o arquivo' : 'Anexar o arquivo'}
+                        <Input type="file" accept="application/pdf,image/*" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const corpo = new FormData(); corpo.append('arquivo', f); agir(async () => { await chamar('POST', `${API}/pendencias/${p.id}/arquivo`, corpo); }); }} />
+                      </Label>
+                    )}
                   </li>
                 </Inline>
               ))}
@@ -411,7 +421,7 @@ export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco)
           )}
           {podeMudar && (
             <Inline asChild wrap gap={2}>
-              <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/pendencias`, { tipo, descricao: texto, validade: tipo === 'documento' && validade ? validade : null }); setTexto(''); setValidade(''); }); }}>
+              <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/pendencias`, { tipo, descricao: texto, validade: tipo === 'documento' && validade ? validade : null, ...(tipo === 'documento' ? doc : {}) }); setTexto(''); setValidade(''); setDoc({ numero: '', responsavel: '', hora_de: '', hora_ate: '' }); }); }}>
                 <Select value={tipo} onValueChange={setTipo}>
                   <SelectTrigger aria-label="Tipo de pendência" className="w-44"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -420,6 +430,7 @@ export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco)
                 </Select>
                 <Input aria-label="O que falta" placeholder="O que falta" value={texto} maxLength={255} className="min-w-48 flex-1" onChange={(e) => setTexto(e.target.value)} />
                 {tipo === 'documento' && <Input aria-label="Vale até" type="date" value={validade} className="w-40" onChange={(e) => setValidade(e.target.value)} />}
+                {tipo === 'documento' && <>{campoDoc('numero', 'Número', { className: 'w-36', maxLength: 60 })}{campoDoc('responsavel', 'Responsável técnico', { className: 'w-48', maxLength: 120 })}{campoDoc('hora_de', 'Permitido das', { className: 'w-28', type: 'time' })}{campoDoc('hora_ate', 'Permitido até', { className: 'w-28', type: 'time' })}</>}
                 <Button type="submit" size="sm" variant="outline" disabled={ocupado || texto.trim() === ''}>Adicionar</Button>
               </form>
             </Inline>

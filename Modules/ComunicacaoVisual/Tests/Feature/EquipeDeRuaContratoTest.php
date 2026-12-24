@@ -242,6 +242,23 @@ it('UC-CVRUA-12 [V0] instalador ganha por instalação feita, a refação não c
     ($this->como)($this->ana, 'GET', 'api/equipe-de-rua/desempenho?de=2026-10-01&ate=2026-10-31')->assertForbidden();
 });
 
+it('UC-CVRUA-18 licença, ART e autorização guardam número, responsável, arquivo e o horário permitido', function () {
+    ($this->ligar)('pendencias');
+    $agendar = fn (string $de, string $ate) => ($this->api)('POST', "os/{$this->os}/instalacao", ['inicio' => $de, 'fim' => $ate, 'equipe' => [$this->user->id]]);
+    ($this->api)('POST', "os/{$this->os}/pendencias", ['tipo' => 'documento', 'descricao' => 'Autorização do shopping', 'hora_de' => '22:00'])->assertStatus(422); // falta o fim
+    $doc = ($this->api)('POST', "os/{$this->os}/pendencias", ['tipo' => 'documento', 'descricao' => 'Autorização do shopping', 'numero' => 'A-12', 'responsavel' => 'Eng. Exemplo', 'hora_de' => '22:00', 'hora_ate' => '06:00'])->assertCreated()->json('id');
+    ($this->api)('GET', "pendencias/{$doc}/arquivo")->assertNotFound();
+    ($this->api)('POST', "pendencias/{$doc}/arquivo", ['arquivo' => UploadedFile::fake()->createWithContent('art.pdf', "%PDF-1.4\n%%EOF")])->assertCreated();
+    ($this->api)('GET', "pendencias/{$doc}/arquivo")->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+    ($this->api)('PUT', "pendencias/{$doc}", ['resolvida' => true])->assertOk();
+    expect($agendar('2026-11-09 09:00', '2026-11-09 11:00')->assertStatus(422)->json('message'))->toBe('"Autorização do shopping" só permite trabalhar das 22:00 às 06:00.')
+        ->and($agendar('2026-11-09 23:00', '2026-11-10 07:00')->status())->toBe(422);
+    $agendar('2026-11-09 23:00', '2026-11-10 02:00')->assertCreated();
+    expect((array) DB::table('comvis_os_pendencias')->where('id', $doc)->first(['numero', 'responsavel']))->toBe(['numero' => 'A-12', 'responsavel' => 'Eng. Exemplo']);
+    DB::table('comvis_os_pendencias')->where('id', $doc)->update(['business_id' => $this->outra->id]);
+    ($this->api)('GET', "pendencias/{$doc}/arquivo")->assertNotFound();
+});
+
 it('UC-CVRUA-13 Tier 0: instalação, ocorrência e foto de outra empresa não existem', function () {
     ($this->ligar)('equipe_de_rua', 'extras_no_local');
     app(RecursosDaGrafica::class)->definir($this->outra->id, 'equipe_de_rua', true, null);

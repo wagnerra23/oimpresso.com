@@ -1947,7 +1947,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/EquipeDeRuaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVRUA-01..10, 12..16 e UC-CVAG-07.
+> Contrato: UC-CVRUA-01..10, 12..16, 18 e UC-CVAG-07.
 
 **Aceite:** Só instala o que ficou pronto, com segurança conferida; tempo, material e dano entram no custo real; cada um vê o que é dele.
 

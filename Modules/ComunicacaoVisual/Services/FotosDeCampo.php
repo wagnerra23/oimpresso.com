@@ -18,7 +18,8 @@ final class FotosDeCampo
 {
     /** dono => tabela que ele tem de existir, nesta empresa */
     public const DONOS = ['visita' => 'comvis_visitas', 'ocorrencia' => 'comvis_ocorrencias', 'peca' => 'comvis_pecas_do_cliente',
-        'ponto' => 'comvis_pontos', 'local' => 'comvis_locais', 'loja' => 'comvis_campanha_lojas', 'chamado' => 'comvis_chamados', 'campanha' => 'comvis_campanhas'];
+        'ponto' => 'comvis_pontos', 'local' => 'comvis_locais', 'loja' => 'comvis_campanha_lojas', 'chamado' => 'comvis_chamados', 'campanha' => 'comvis_campanhas',
+        'documento' => 'comvis_os_pendencias'];
 
     public function __construct(private readonly AnexosDoApp $anexos) {}
 
@@ -27,8 +28,9 @@ final class FotosDeCampo
     {
         $tabela = self::DONOS[$dono] ?? throw new \DomainException('Diga de onde é a foto.');
         DB::table($tabela)->where('business_id', $businessId)->where('id', $donoId)->exists() || throw (new ModelNotFoundException)->setModel(FotoDeCampo::class, [$donoId]);
-        if (! in_array(strtolower($arquivo->getClientOriginalExtension()), ComprovanteInstalacao::EXTENSOES_FOTO, true)) {
-            throw new \DomainException('A foto precisa ser uma imagem ('.implode(', ', ComprovanteInstalacao::EXTENSOES_FOTO).').');
+        $aceita = [...ComprovanteInstalacao::EXTENSOES_FOTO, ...($dono === 'documento' ? ['pdf'] : [])];
+        if (! in_array(strtolower($arquivo->getClientOriginalExtension()), $aceita, true)) {
+            throw new \DomainException(($dono === 'documento' ? 'O arquivo precisa ser ' : 'A foto precisa ser uma imagem ').'('.implode(', ', $aceita).').');
         }
 
         return DB::transaction(function () use ($businessId, $dono, $donoId, $arquivo, $momento, $legenda, $marcacoes, $userId) {

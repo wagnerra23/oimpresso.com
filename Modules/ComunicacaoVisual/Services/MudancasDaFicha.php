@@ -88,8 +88,9 @@ final class MudancasDaFicha
             // US-COMVIS-054: onde a OS é produzida e as unidades da empresa.
             'unidades' => ! $ligado['outra_unidade'] ? null : ['atual' => ($u = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('producao_location_id')) === null ? null : (int) $u,
                 'opcoes' => DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name'])->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])->all()],
-            'pendencias' => ! $ligado['pendencias'] ? [] : $da('comvis_os_pendencias')->orderBy('id')->get(['id', 'tipo', 'descricao', 'validade', 'resolvida_em'])
-                ->map(fn ($p) => ['id' => (int) $p->id, 'tipo' => (string) $p->tipo, 'descricao' => (string) $p->descricao, 'validade' => $dia($p->validade), 'resolvida' => $p->resolvida_em !== null])->all(),
+            'pendencias' => ! $ligado['pendencias'] ? [] : $da('comvis_os_pendencias')->orderBy('id')->get(['id', 'tipo', 'descricao', 'validade', 'resolvida_em', 'numero', 'responsavel', 'hora_de', 'hora_ate'])
+                ->map(fn ($p) => ['id' => (int) $p->id, 'tipo' => (string) $p->tipo, 'descricao' => (string) $p->descricao, 'validade' => $dia($p->validade), 'resolvida' => $p->resolvida_em !== null, 'numero' => $p->numero, 'responsavel' => $p->responsavel, 'horario' => $p->hora_de === null ? null : "{$p->hora_de} às {$p->hora_ate}",
+                    'arquivo' => $p->tipo === 'documento' && DB::table('comvis_fotos')->where('business_id', $businessId)->where('dono', 'documento')->where('dono_id', $p->id)->exists()])->all(),
         ];
     }
 

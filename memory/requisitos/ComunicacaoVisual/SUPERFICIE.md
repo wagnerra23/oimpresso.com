@@ -14,7 +14,7 @@ module: ComunicacaoVisual
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ComunicacaoVisual/**` + `resources/js/Pages/ComunicacaoVisual/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 421 arquivos em 19 papéis.
+**Total mapeado:** 422 arquivos em 19 papéis.
 
 ## Controllers — 44
 
@@ -237,7 +237,7 @@ module: ComunicacaoVisual
 
 - [web.php](../../../Modules/ComunicacaoVisual/Routes/web.php)
 
-## Migrations (schema) — 33
+## Migrations (schema) — 34
 
 - [2026_05_10_000040_create_comvis_materiais_table.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_05_10_000040_create_comvis_materiais_table.php)
 - [2026_05_10_000041_create_comvis_orcamentos_table.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_05_10_000041_create_comvis_orcamentos_table.php)
@@ -272,6 +272,7 @@ module: ComunicacaoVisual
 - [2026_12_24_200000_add_medida_estimada_ao_orcamento_cv.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_200000_add_medida_estimada_ao_orcamento_cv.php)
 - [2026_12_24_200000_create_comvis_equipes_e_empenhos.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_200000_create_comvis_equipes_e_empenhos.php)
 - [2026_12_24_210000_create_comvis_leituras_ia.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_210000_create_comvis_leituras_ia.php)
+- [2026_12_24_220000_add_dados_do_documento_as_pendencias.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_220000_add_dados_do_documento_as_pendencias.php)
 
 ## Seeders — 3
 

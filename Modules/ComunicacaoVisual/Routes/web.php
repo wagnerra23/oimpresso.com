@@ -294,6 +294,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('os/{os}/prateleira', [OsMudancaController::class, 'prateleira'])->whereNumber('os')->name('comvis.api.os.prateleira');
         Route::post('os/{os}/pendencias', [OsMudancaController::class, 'pendencia'])->whereNumber('os')->name('comvis.api.os.pendencias');
         Route::put('pendencias/{id}', [OsMudancaController::class, 'resolverPendencia'])->whereNumber('id')->name('comvis.api.pendencias.resolver');
+        Route::post('pendencias/{id}/arquivo', [OsMudancaController::class, 'arquivoDoDocumento'])->whereNumber('id')->name('comvis.api.pendencias.arquivo');
+        Route::get('pendencias/{id}/arquivo', [OsMudancaController::class, 'verDocumento'])->whereNumber('id')->name('comvis.api.pendencias.ver');
         Route::post('os/{os}/parar', [OsDiaADiaController::class, 'parar'])->whereNumber('os')->name('comvis.api.os.parar');
         Route::post('os/{os}/retomar', [OsDiaADiaController::class, 'retomar'])->whereNumber('os')->name('comvis.api.os.retomar');
         Route::post('os/{os}/alteracao-de-arte', [OsDiaADiaController::class, 'alteracaoDeArte'])->whereNumber('os')->name('comvis.api.os.alteracao-de-arte');

@@ -333,6 +333,13 @@ Status: 🧪
 - 2026-12-24 · [CC] UC-CVDIA-01..08: espera do cliente, alteração de arte, retalho, peça do cliente, garantia e conferência da arte, desligados por empresa.
 - 2026-12-24 · [CC] UC-CVMUD-01..15: remarcar, cancelar, terceiro, entrega em partes, pendências e aviso de pronto, desligados por empresa.
 
+### UC-CVRUA-18 · Licença, ART e autorização com os dados que o fiscal pede · `must`
+
+**Dado** a autorização que só permite das 22h às 6h **Quando** marco de manhã **Então** é recusado; número, responsável e o arquivo ficam na OS.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
 ## Envelopamento de veículo (US-COMVIS-068)
 
 ### UC-CVENV-01 · Vistoria assinada · `must`

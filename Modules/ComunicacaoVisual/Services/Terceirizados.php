@@ -61,7 +61,7 @@ final class Terceirizados
             if (($p->documentos_json ?? []) === []) {
                 throw new \DomainException("{$p->nome} não tem documento cadastrado.");
             }
-            app(PendenciasDaOs::class)->exigirParaAgendar($businessId, $osId, $inicio);
+            app(PendenciasDaOs::class)->exigirParaAgendar($businessId, $osId, $inicio, $fim);
             if (DB::table('cv_instalacoes')->where('business_id', $businessId)->where('parceiro_id', $p->id)->whereNull('deleted_at')->whereIn('status', AgendaInstalacao::OCUPAM)->where('data_agendada', '<', $fim)->where('data_fim', '>', $inicio)->exists()) {
                 throw new \DomainException("{$p->nome} já tem outro serviço neste horário.");
             }
