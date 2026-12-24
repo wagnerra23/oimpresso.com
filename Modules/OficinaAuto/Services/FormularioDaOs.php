@@ -6,7 +6,6 @@ namespace Modules\OficinaAuto\Services;
 
 use App\Contact;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\Vehicle;
 use Modules\OficinaAuto\Services\Recursos\OpcoesDaOficina;
@@ -21,9 +20,7 @@ final class FormularioDaOs
 
     private const MAX_PESSOAS = 200;
 
-    private const STATUS_FINAIS = ['concluida', 'cancelada', 'entregue'];
-
-    public function __construct(private readonly OpcoesDaOficina $opcoes, private readonly RecursosDaOficina $recursos)
+    public function __construct(private readonly OpcoesDaOficina $opcoes, private readonly RecursosDaOficina $recursos, private readonly ListaDeOrdens $ordens)
     {
     }
 
@@ -75,16 +72,13 @@ final class FormularioDaOs
      */
     public function historico(int $businessId, ?int $exceto = null): array
     {
-        $ordens = fn () => ServiceOrder::query()->where('business_id', $businessId)
-            ->when($exceto !== null, fn ($q) => $q->where('id', '!=', $exceto))->groupBy('vehicle_id')->toBase();
-
         return [
-            'km' => $ordens()->where('status', '!=', 'cancelada')->whereNotNull('mileage_at_service')
+            'km' => ServiceOrder::query()->where('business_id', $businessId)
+                ->when($exceto !== null, fn ($q) => $q->where('id', '!=', $exceto))->groupBy('vehicle_id')->toBase()
+                ->where('status', '!=', 'cancelada')->whereNotNull('mileage_at_service')
                 ->selectRaw('vehicle_id, MAX(mileage_at_service) AS km')->pluck('km', 'vehicle_id')->map(fn ($km) => (int) $km)->all(),
-            // Quem manda é a etapa; a OS fora do fluxo vale pelo status (mesma regra da aba Ordens de serviço).
-            'aberta' => $ordens()
-                ->where(fn ($w) => $w->whereIn('current_stage_id', DB::table('sale_process_stages')->where('is_terminal', false)->select('id'))
-                    ->orWhere(fn ($s) => $s->whereNull('current_stage_id')->whereNotIn('status', self::STATUS_FINAIS)))
+            'aberta' => $this->ordens->abertasDaEmpresa($businessId)
+                ->when($exceto !== null, fn ($q) => $q->where('id', '!=', $exceto))->groupBy('vehicle_id')->toBase()
                 ->selectRaw('vehicle_id, MAX(id) AS os')->pluck('os', 'vehicle_id')->map(fn ($os) => (int) $os)->all(),
         ];
     }
