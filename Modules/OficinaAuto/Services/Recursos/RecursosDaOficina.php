@@ -28,6 +28,8 @@ final class RecursosDaOficina
         'frota' => 'Contrato, limite de aprovação, plano de manutenção, custo por carro e fatura do mês',
         'unidades' => 'OS por unidade e comparação entre elas',
         'acompanhamento' => 'Link para o cliente acompanhar a OS',
+        'automacao' => 'Mensagens prontas do dia, avisos do que fugiu do normal, horários livres e pedido de horário pelo link',
+        'ia' => 'Assistente da OS: ditado, texto para o cliente, sugestão de serviço, foto e perguntas (gasta o limite de IA da empresa)',
     ];
 
     public const AJUSTES = [
