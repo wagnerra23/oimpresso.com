@@ -27,7 +27,7 @@
   "stats": {
     "modules": 53,
     "nodes": 1473,
-    "edges": 2004,
+    "edges": 2003,
     "by_node_type": {
       "module": 64,
       "table": 185,
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 916,
+      "hasComponent": 915,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -23919,12 +23919,6 @@
     {
       "from": "module:Whatsapp",
       "to": "component:Whatsapp/Publico/FeedbackFormController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Whatsapp",
-      "to": "component:Whatsapp/Publico/MidiaParaProvedorController",
       "type": "hasComponent",
       "source": "contains"
     },

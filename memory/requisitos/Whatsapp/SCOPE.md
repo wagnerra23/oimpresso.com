@@ -39,7 +39,6 @@ contains:
   - "Api/CustomerProfileController — Customer Memory profile endpoint (US-WA-VOZ-001 PR #919)"
   - "Api/EmployeeScorecardController — Employee scorecard reclamações 30d (US-WA-VOZ-002 PR #919)"
   - "Api/AppAtendimentoController — atendimento WhatsApp do app das lojas, /api/app/atendimento (tela 41, PR 18 propostas-app); implementa o contrato App/Contracts/Atendimento/AtendimentoDoApp"
-  - "Publico/MidiaParaProvedorController — mídia da conversa para o provedor baixar, sem login e por endereço assinado (US-WA-072)"
   # Services / Drivers
   - "Services/Drivers/{ZapiDriver, MetaCloudDriver, BaileysDriver, NullDriver, DriverFactory} — abstração + fallback runtime"
   - "Services/Centrifugo/{CentrifugoPublisher, CentrifugoTokenIssuer} — real-time UI ADR 0058"
