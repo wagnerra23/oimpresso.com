@@ -384,6 +384,7 @@ class SinalController extends Controller
         // a tela em que a pessoa estava e poderia perder o que ela digitou ali.
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {
             return response()->json(['ok' => true, 'id' => $sinal->id, 'msg' => match (true) {
+                (bool) $sinal->getAttribute('igual_a') => "Já estamos cuidando disso. É o chamado {$sinal->id}, e a resposta aparece aqui.",
                 ! $sinal->wasRecentlyCreated => "Esse relato já está com a equipe. É o chamado {$sinal->id}.",
                 $semFoto > 0 => "Recebido. É o chamado {$sinal->id}. A foto não pôde ser guardada.",
                 default => "Recebido. É o chamado {$sinal->id}. A resposta aparece aqui.",

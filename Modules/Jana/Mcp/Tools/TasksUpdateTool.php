@@ -142,6 +142,13 @@ class TasksUpdateTool extends Tool
             return $deny; // sem o scope fino E sem o umbrella legado → nega
         }
 
+        if (isset($campos['status'])) {
+            $de = (string) McpTask::where('task_id', $taskId)->orWhere('identifier', $taskId)->value('status');
+            if (! McpTask::podeDecidirPeloDono($de, $user instanceof \Illuminate\Contracts\Auth\Access\Authorizable ? $user : null)) {
+                return Response::error('⛔ ' . McpTask::SO_O_DONO);
+            }
+        }
+
         try {
             $result = app(TaskCrudService::class)->update($taskId, $campos, $author, $principal);
         } catch (\Throwable $e) {

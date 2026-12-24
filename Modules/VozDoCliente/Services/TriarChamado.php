@@ -26,7 +26,7 @@ final class TriarChamado
     public const SEVERIDADE_URGENTE = 4;
 
     /** Projeto das tarefas de chamado; o número é o do chamado. */
-    public const PROJETO = 'CHAM';
+    public const PROJETO = McpTask::PROJETO_CHAMADO;
 
     /** Motivos de fechamento oferecidos na tela. */
     public const MOTIVOS = [

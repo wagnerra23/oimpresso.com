@@ -193,6 +193,9 @@ class TasksAdminController extends Controller
         // não recurso ausente: 422 com o motivo em PT-BR (D13). Antes, a RuntimeException
         // do TaskCrudService virava 404 e a tela lia "task não encontrada".
         $de = (string) $task->status;
+        if (! McpTask::podeDecidirPeloDono($de, $user)) {
+            return response()->json(['error' => McpTask::SO_O_DONO], 403);
+        }
         // Mesmo status é no-op (o TaskCrudService pula campo igual) — não é transição.
         if ($de !== $status && ! McpTask::canTransition($de, $status)) {
             // collect()->get(): status fora do mapa (legado) devolve [] sem warning; o `??`

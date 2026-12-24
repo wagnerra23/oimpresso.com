@@ -105,6 +105,12 @@ class TaskCrudService
                 throw new \RuntimeException("Campo '{$field}' não pode ser atualizado via tasks-update. Permitidos: " . implode(', ', $allowed));
             }
 
+            // O banco troca valor desconhecido por vazio, sem erro: a prioridade sumiria.
+            $aceitos = ['priority' => McpTask::PRIORITIES, 'type' => McpTask::TYPES][$field] ?? null;
+            if ($aceitos !== null && $newVal !== null && $newVal !== '' && ! in_array($newVal, $aceitos, true)) {
+                throw new \RuntimeException("Valor '{$newVal}' não existe em {$field}. Use: " . implode(', ', $aceitos) . '.');
+            }
+
             $oldVal = $this->stringValue($task->$field ?? null);
             $newStr = $this->stringValue($newVal);
 
@@ -153,8 +159,21 @@ class TaskCrudService
                 if ($newVal === 'doing' && ! $task->started_at) {
                     $task->started_at = now();
                 }
-                if (in_array($newVal, ['done', 'cancelled'], true) && ! $task->completed_at) {
-                    $task->completed_at = now();
+                // Reabrir apaga o término: o próximo grava a data nova, e o tempo do pedido à
+                // entrega conta até a entrega de verdade.
+                if (in_array($newVal, McpTask::CLOSED_STATUSES, true)) {
+                    $task->completed_at ??= now();
+                } else {
+                    $task->completed_at = null;
+                }
+
+                if ($newVal === 'done' && \App\Support\Desenvolvimento\RecursosDoDesenvolvimento::ligado('subtarefas_primeiro')) {
+                    $abertas = McpTask::where('parent_task_id', $task->id)->whereNotIn('status', McpTask::CLOSED_STATUSES)->count();
+                    if ($abertas > 0) {
+                        throw new \RuntimeException($abertas === 1
+                            ? 'Falta 1 subtarefa para terminar esta tarefa.'
+                            : "Faltam {$abertas} subtarefas para terminar esta tarefa.");
+                    }
                 }
 
                 // Fase 2 (ADR 0278) — consumer SOFT: fechar (done) sem prova de DoD
@@ -263,7 +282,7 @@ class TaskCrudService
         );
 
         // Detecta @mentions (formato @username) e gera notificações
-        if (preg_match_all('/@([a-z][a-z0-9_-]+)/i', $body, $mm)) {
+        if (preg_match_all('/(?<![\w.@-])@([a-z](?:[a-z0-9._-]*[a-z0-9])?)/i', $body, $mm)) {
             foreach (array_unique($mm[1]) as $mentioned) {
                 $userId = $this->resolveUserIdByUsername(strtolower($mentioned));
                 if ($userId) {
@@ -670,10 +689,18 @@ class TaskCrudService
     protected function resolveUserIdByUsername(?string $username): ?int
     {
         if (! $username) return null;
-        $id = DB::table('users')
-            ->where(DB::raw('LOWER(username)'), strtolower($username))
-            ->orWhere(DB::raw('LOWER(first_name)'), strtolower($username))
-            ->value('id');
+        // Só gente da equipe da plataforma: o primeiro nome se repete nas empresas clientes, e o aviso
+        // iria para um usuário de outra empresa (Tier 0, ADR 0093).
+        $equipe = fn () => DB::table('users')->whereNull('deleted_at')
+            ->where('business_id', (int) config('constants.operator_business_id'));
+
+        $id = $equipe()->where(DB::raw('LOWER(username)'), strtolower($username))->value('id');
+        if ($id === null) {
+            // Dois com o mesmo primeiro nome: avisar o errado é pior que não avisar.
+            $iguais = $equipe()->where(DB::raw('LOWER(first_name)'), strtolower($username))->limit(2)->pluck('id');
+            $id = $iguais->count() === 1 ? $iguais->first() : null;
+        }
+
         return $id ? (int) $id : null;
     }
 
