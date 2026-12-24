@@ -2248,6 +2248,7 @@ class UnificadoController extends Controller
                 'beneficiario_cnpj' => $cnpjBenef ?: null, // raw vai pro form mas tela mostra masked
                 'pagador_nome' => $data['pagador_nome'] ?? null,
                 'confidence' => $data['confidence'] ?? null,
+                'avisos' => array_values((array) ($data['avisos'] ?? [])),
             ],
         ]);
     }

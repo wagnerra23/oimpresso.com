@@ -2733,9 +2733,9 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p1 · status: done · type: story
 
-**Implementado em:** `Modules/Financeiro/Services/Recursos/DesfazerBaixa.php` · `Modules/Financeiro/Services/Recursos/SoDinheiro.php` · `Modules/Financeiro/Services/Recursos/SaldoPelaBaixa.php` · `Modules/Financeiro/Services/DreService.php` · `app/Services/Sells/TurnoDoCaixa.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php`
+**Implementado em:** `Modules/Financeiro/Services/Recursos/DesfazerBaixa.php` · `Modules/Financeiro/Services/BoletoOcrService.php` · `Modules/Financeiro/Services/LinhaDigitavelValidator.php` · `Modules/Financeiro/Services/Recursos/SoDinheiro.php` · `Modules/Financeiro/Services/Recursos/SaldoPelaBaixa.php` · `Modules/Financeiro/Services/DreService.php` · `app/Services/Sells/TurnoDoCaixa.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php`
 
-**Testado em:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `tests/js/financeiro-desfazer-baixa.test.tsx`
+**Testado em:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `Modules/Financeiro/Tests/Feature/LerBoletoContratoTest.php` · `tests/js/financeiro-desfazer-baixa.test.tsx` · `tests/js/financeiro-ler-boleto.test.tsx`
 
 ⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda sozinho. Os números abaixo só mudam na empresa que ligar a função.
 
@@ -2751,6 +2751,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 **Para todos, sem função a ligar:**
 - Receber na venda e no Financeiro ao mesmo tempo: a segunda pessoa espera e vê o valor já recebido (antes, às vezes entrava duas vezes).
 - Data que não existe na baixa é recusada com aviso.
+- Ler o boleto recebido: PDF com texto é lido no servidor, sem IA; conta de luz, água, telefone e tributo também; o valor é o da linha digitável; e a conta passa a ser criada (antes a gaveta mandava campos que o servidor recusava).
 
 **Aceite:**
 - [x] O que veio da venda, do banco, do extrato ou de um cheque não se desfaz na tela do Financeiro.

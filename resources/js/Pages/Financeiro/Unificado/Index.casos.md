@@ -1467,6 +1467,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** agrupamento contado como recebimento; imposto calculado sobre o dobro.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-37 · Ler o boleto recebido e a conta a pagar nascer com os números certos
+- **Aceite:** Dado o PDF de um boleto ou da conta de luz · Quando envio · Então o valor e o vencimento vêm da linha digitável, sem usar IA · E criar grava a conta a pagar com esse valor · E PDF sem texto ou com senha é recusado com o que fazer.
+- **Teste:** `Modules/Financeiro/Tests/Feature/LerBoletoContratoTest.php` e `tests/js/financeiro-ler-boleto.test.tsx` — `UC-FUNI-37`.
+- **Regressão que defende:** a gaveta mandava campos que o servidor recusava, e a conta lida nunca era criada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
