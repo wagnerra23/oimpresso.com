@@ -6,6 +6,7 @@ use App\Scopes\ScopeByBusiness;
 use App\User;
 use Closure;
 use DomainException;
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -155,6 +156,19 @@ class SinalController extends Controller
      *
      * @param  Closure(User): string  $acao  devolve a mensagem de sucesso
      */
+    /** Pedido de quem relatou, pela LGPD. Só o dono, e o chamado precisa estar concluído. */
+    public function esquecer(int $id, TriarChamado $triagem): RedirectResponse
+    {
+        abort_unless(Recursos::ligado('apagar_relator'), 404);
+        abort_unless(auth()->user()->can('superadmin'), 403);
+
+        return $this->agir($id, function () use ($id, $triagem): string {
+            $triagem->esquecerQuemRelatou($id);
+
+            return "O chamado {$id} não diz mais de quem é.";
+        });
+    }
+
     private function agir(int $id, Closure $acao): RedirectResponse
     {
         $this->base($this->alcance())->findOrFail($id);
@@ -230,10 +244,14 @@ class SinalController extends Controller
             ->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status');
         $maisAntigo = $this->base($businessId)->where('status', Sinal::STATUS_PENDENTE)->min('voz_sinais.created_at');
 
+        $daEquipe = (bool) auth()->user()->can('jana.mcp.usage.all');
+
         return Inertia::render('VozDoCliente/Caixa', [
             'filtro' => ['situacao' => $situacao, 'modulo' => $modulo, 'busca' => $busca, 'mostrar' => $mostrar, 'chamado' => $abrir],
             'todas_empresas' => $businessId === null,
             'pode_decidir' => (bool) auth()->user()->can('superadmin'),
+            // Ajuda para aceitar e responder, só para a equipe e com as chaves ligadas (US-FORJA-030).
+            'ajuda' => ['parecidas' => $daEquipe && Recursos::ligado('tarefa_na_tela'), 'ia' => $daEquipe && Recursos::ligado('ia'), 'esquecer' => Recursos::ligado('apagar_relator') && auth()->user()->can('superadmin')],
             'contagem' => [
                 'pending' => (int) ($porStatus[Sinal::STATUS_PENDENTE] ?? 0),
                 'triaged' => (int) ($porStatus[Sinal::STATUS_TRIADO] ?? 0),

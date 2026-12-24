@@ -340,6 +340,9 @@ class AppServiceProvider extends ServiceProvider
         // sem sobrescrever a do módulo, qualquer que seja a ordem dos providers.
         $this->app->bindIf(\App\Contracts\Tarefas\TarefasEssentials::class, \App\Contracts\Tarefas\Nulo\SemTarefasEssentials::class);
         $this->app->bindIf(\App\Contracts\Tarefas\JustificativasPonto::class, \App\Contracts\Tarefas\Nulo\SemJustificativasPonto::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\PedidosDoCliente::class, \App\Contracts\Tarefas\Nulo\SemPedidosDoCliente::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\AvisoDoSistema::class, \App\Contracts\Tarefas\Nulo\SemAvisoDoSistema::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\ProgramaInstalado::class, \App\Contracts\Tarefas\Nulo\SemProgramaInstalado::class);
         // Busca de CEP do app das lojas: o Crm registra a implementação real; sem ele, nunca acha.
         $this->app->bindIf(\App\Contracts\Enderecos\BuscaCep::class, \App\Contracts\Enderecos\Nulo\SemBuscaCep::class);
         // Fila do gestor do REP-P (tela 39) e chat com a Jana (tela 25) do app: o Ponto e a Jana

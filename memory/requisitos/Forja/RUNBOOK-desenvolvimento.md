@@ -1,0 +1,43 @@
+---
+id: requisitos-forja-runbook-desenvolvimento
+title: "RUNBOOK — Desenvolvimento da empresa de software (`/forja/desenvolvimento`)"
+module: Forja
+tela: Forja/Desenvolvimento/Index
+owner: W
+status: ativo
+last_validated: "2026-12-24"
+preconditions:
+  - "Usuário autenticado com permission `jana.mcp.usage.all`; Ajustes só com `superadmin`"
+  - "Migration `create_desenvolvimento_tables` aplicada"
+  - "Ao menos uma chave ligada em Ajustes"
+---
+
+# RUNBOOK — Desenvolvimento da empresa de software (`/forja/desenvolvimento`)
+
+> US-FORJA-030 · lei em `Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/Index.charter.md`
+
+## Ligar
+
+1. Equipe › o botão de ajustes ao lado de "Nova tarefa" (só superadmin). O endereço é `/forja/desenvolvimento/ajustes`.
+2. Comece por "Criar e mudar tarefa na tela" e "Fila por resultado": não mudam nenhuma regra.
+3. As do grupo "Regras" mudam o que hoje é aceito. Ligue uma, avise a equipe, e só então a próxima.
+4. As do grupo "O que o cliente vê" aceitam lista de empresas. Comece por uma.
+
+Desligar volta ao que era: nenhum dado é apagado.
+
+## O que roda sozinho
+
+`desenvolvimento:cuidar`, a cada 10 minutos, faz só a parte ligada: registra a versão que subiu, lê a versão
+instalada de cada cliente, confere os defeitos que voltaram ou passaram do prazo e, na segunda, avisa o dono
+do resumo da semana. Com tudo desligado não escreve nada.
+
+## Quando algo parece errado
+
+| O que se vê | Onde olhar |
+|---|---|
+| A aba "Desenvolvimento" sumiu | todas as chaves da equipe estão desligadas |
+| Aba responde 404 | a chave dela está desligada |
+| A tarefa não termina | conferência, subtarefas ou segunda aprovação; a recusa diz qual |
+| O código juntado parou em "Em conferência" | "Outra pessoa confere antes de terminar" está ligado: é o esperado |
+| Nenhuma versão nova apareceu | o servidor não tem `.git` legível; planeje e publique à mão |
+| O cliente não vê a novidade | publicada? a chave dele está ligada? a parte do sistema está no menu dele? |

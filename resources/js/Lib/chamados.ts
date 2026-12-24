@@ -20,6 +20,11 @@ export interface MeuChamado {
   pode_voltar: boolean;
   conversa: Array<{ equipe: boolean; texto: string }>;
   fotos: string[];
+  /** Prazo prometido, só com a função ligada para a empresa (US-FORJA-030). */
+  prazo?: string | null;
+  /** Tarefa pronta que a pessoa pode avaliar, e a nota que ela já deu. */
+  avaliar?: string | null;
+  nota?: number | null;
 }
 
 export interface Resposta<T> {
@@ -65,7 +70,8 @@ export async function falar<T = unknown>(url: string, corpo?: FormData | Record<
 }
 
 /** Pede a janela de relatar em qualquer tela do sistema. */
-export const abrirRelatar = (aba: 'novo' | 'meus') => window.dispatchEvent(new CustomEvent('oi:relatar', { detail: aba }));
+export type AbaRelatar = 'novo' | 'meus' | 'novidades' | 'plano';
+export const abrirRelatar = (aba: AbaRelatar) => window.dispatchEvent(new CustomEvent('oi:relatar', { detail: aba }));
 
 // Quantas novidades restam depois que a pessoa leu, até o servidor mandar o número novo na próxima tela.
 let lidas: number | null = null;

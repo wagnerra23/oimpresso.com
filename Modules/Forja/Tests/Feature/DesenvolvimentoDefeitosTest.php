@@ -18,6 +18,8 @@ use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
+require_once __DIR__ . '/../Support/desenvolvimento.php';
+
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
@@ -25,66 +27,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  *
  * Empresa 98 faz o papel da operadora e a 99 o de cliente (ADR 0358). Exige MySQL.
  */
-beforeEach(function () {
-    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('mcp_tasks')) {
-        $this->markTestSkipped('Exige o schema MySQL.');
-    }
-    $this->equipe = $this->seededTenant();
-    $this->cliente = $this->seededSupportClientTenant();
-    config(['constants.operator_business_id' => (int) $this->equipe->id]);
-    DB::table('system')->where('key', 'desenvolvimento_recursos')->delete();
-});
-
-function dvUser(array $permissoes, $empresa = null, array $campos = []): User
-{
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
-    $u = test()->usuarioComPermissoes($permissoes, $empresa ?? test()->equipe);
-    DB::table('users')->where('id', $u->id)->update($campos + ['username' => 'dv_'.uniqid(), 'user_type' => 'user', 'allow_login' => 1]);
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
-
-    return User::findOrFail($u->id);
-}
-
-function dvSess(User $u)
-{
-    return test()->actingAs($u)->withSession([
-        'user' => ['business_id' => (int) $u->business_id, 'id' => $u->id], 'business' => ['id' => (int) $u->business_id],
-    ]);
-}
-
-function dvT(string $id, array $campos = []): McpTask
-{
-    $t = new McpTask();
-    $t->forceFill($campos + [
-        'task_id' => "DV-{$id}", 'identifier' => "DV-{$id}", 'title' => "Tarefa {$id}", 'module' => 'DvTeste',
-        'status' => 'todo', 'type' => 'story', 'priority' => 'p2',
-    ])->save();
-
-    return $t;
-}
-
-function dvSituacao(string $id): string
-{
-    return (string) McpTask::where('task_id', "DV-{$id}")->value('status');
-}
-
-/** Relata, aceita como dono e devolve o número do chamado. */
-function dvChamadoAceito(User $dono, User $relator, string $texto = 'O estoque ficou errado na troca.'): int
-{
-    $id = (int) dvSess($relator)->postJson('/voz-do-cliente/sinal', ['tipo' => 'problema', 'texto' => $texto, 'severidade' => 2, 'tela' => 'Estoque'])->json('id');
-    dvSess($dono)->from('/voz-do-cliente')->post("/voz-do-cliente/{$id}/aceitar", ['titulo' => 'Corrigir o estoque na troca'])->assertSessionHasNoErrors();
-
-    return $id;
-}
-
-function dvPr(string $titulo, string $acao = 'closed', bool $juntado = true, string $ramo = 'conserto'): void
-{
-    app(GitTaskLinkerService::class)->handlePullRequestEvent([
-        'action' => $acao,
-        'pull_request' => ['number' => random_int(1000, 99999), 'title' => $titulo, 'body' => '', 'merged' => $juntado, 'user' => ['login' => 'x'], 'head' => ['ref' => $ramo]],
-        'repository' => ['full_name' => 'a/b'],
-    ]);
-}
+beforeEach(fn () => dvPreparar());
 
 it('UC-DEV-01 — código juntado não responde "Ficou pronto" ao cliente: o chamado espera a publicação', function () {
     $dono = dvUser(['superadmin']);

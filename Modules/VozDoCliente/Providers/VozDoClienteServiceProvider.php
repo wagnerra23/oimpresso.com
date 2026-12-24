@@ -2,11 +2,13 @@
 
 namespace Modules\VozDoCliente\Providers;
 
+use App\Contracts\Tarefas\PedidosDoCliente;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\VozDoCliente\Console\Commands\HabilitarVozDoClienteCommand;
 use Modules\VozDoCliente\Listeners\AcompanharTarefaDoChamado;
+use Modules\VozDoCliente\Services\PedidosPorTarefa;
 
 class VozDoClienteServiceProvider extends ServiceProvider
 {
@@ -32,6 +34,8 @@ class VozDoClienteServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+        // A Equipe sabe quantos clientes esperam por uma tarefa, sem ler o relato.
+        $this->app->bind(PedidosDoCliente::class, PedidosPorTarefa::class);
     }
 
     protected function registerConfig(): void

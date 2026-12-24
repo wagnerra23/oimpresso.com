@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\VozDoCliente\Services;
 
 use App\Scopes\ScopeByBusiness;
+use App\Support\Privacy\PiiRedactor;
 use App\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -397,6 +398,36 @@ final class TriarChamado
         }
 
         return $chamado;
+    }
+
+    /**
+     * Quem relatou pediu para apagar os dados dele (LGPD). Some quem foi, e o nome, o e-mail, o telefone e o
+     * documento escritos no texto e na conversa; o relato fica, sem dizer de quem é. Não tem volta.
+     */
+    public function esquecerQuemRelatou(int $chamadoId): void
+    {
+        DB::transaction(function () use ($chamadoId): void {
+            // SUPERADMIN: o pedido vale para o chamado de qualquer empresa; o controller confere quem pede.
+            $chamado = Sinal::withoutGlobalScope('business_id')->lockForUpdate()->findOrFail($chamadoId);
+            if ($chamado->status !== Sinal::STATUS_FECHADO) {
+                throw new DomainException('Conclua o chamado antes: quem relatou ainda espera a resposta.');
+            }
+            $nome = trim((string) $chamado->autor_nome);
+            $limpar = static function (?string $t) use ($nome): ?string {
+                if ($t === null) {
+                    return null;
+                }
+                $t = $nome === '' ? $t : (string) preg_replace('/(?<!\pL)' . preg_quote($nome, '/') . '(?!\pL)/iu', '[nome]', $t);
+
+                return strtr(app(PiiRedactor::class)->redact($t), ['[REDACTED:EMAIL]' => '[e-mail]', '[REDACTED:PHONE]' => '[telefone]',
+                    '[REDACTED:CPF]' => '[documento]', '[REDACTED:CNPJ]' => '[documento]', '[REDACTED:CEP]' => '[CEP]']);
+            };
+            foreach (SinalMovimento::withoutGlobalScope(ScopeByBusiness::class)->where('sinal_id', $chamado->id)->get() as $m) {
+                $dela = in_array($m->acao, [SinalMovimento::RESPONDEU, SinalMovimento::VOLTOU], true);
+                $m->forceFill(['motivo' => $limpar($m->motivo)] + ($dela ? ['user_id' => null, 'autor_nome' => null] : []))->save();
+            }
+            $chamado->forceFill(['user_id' => null, 'autor_nome' => null, 'texto' => $limpar($chamado->texto), 'resposta' => $limpar($chamado->getAttribute('resposta')), 'tem_novidade' => false])->save();
+        });
     }
 
     private function gravar(Sinal $chamado, ?User $quem, string $acao, ?string $motivo, bool $soltar = false): void

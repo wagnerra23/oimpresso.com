@@ -81,6 +81,7 @@ class TaskCrudService
             'acceptance_ref',
         ];
         $events = [];
+        app(RegrasDaTarefa::class)->conferirTexto($fields['title'] ?? null, $fields['description'] ?? null);
 
         // A5 (ADR 0278 Fase 2) — instrumenta o SINAL de mutação CLAIM-LESS: o mutador
         // (principal do TOKEN, não o $author auto-declarado/spoofável) não segura o lease
@@ -167,14 +168,7 @@ class TaskCrudService
                     $task->completed_at = null;
                 }
 
-                if ($newVal === 'done' && \App\Support\Desenvolvimento\RecursosDoDesenvolvimento::ligado('subtarefas_primeiro')) {
-                    $abertas = McpTask::where('parent_task_id', $task->id)->whereNotIn('status', McpTask::CLOSED_STATUSES)->count();
-                    if ($abertas > 0) {
-                        throw new \RuntimeException($abertas === 1
-                            ? 'Falta 1 subtarefa para terminar esta tarefa.'
-                            : "Faltam {$abertas} subtarefas para terminar esta tarefa.");
-                    }
-                }
+                app(RegrasDaTarefa::class)->conferirSituacao($task, $toStatus, $fields, $author);
 
                 // Fase 2 (ADR 0278) — consumer SOFT: fechar (done) sem prova de DoD
                 // vira evento de AVISO auditável. NÃO throw — o hard-gate é a Fase 3
@@ -267,6 +261,7 @@ class TaskCrudService
     {
         $task = $this->findTaskOrFail($taskId);
         $body = trim($body);
+        app(RegrasDaTarefa::class)->conferirTexto($body);
 
         $comment = McpTaskComment::create([
             'task_id' => $task->task_id,
@@ -336,6 +331,7 @@ class TaskCrudService
         if ($title === '') {
             throw new \RuntimeException("Campo 'title' é obrigatório.");
         }
+        app(RegrasDaTarefa::class)->conferirTexto($title, isset($data['description']) ? (string) $data['description'] : null);
 
         $project = $projectKey ? McpProject::where('key', $projectKey)->first() : null;
 
@@ -688,20 +684,7 @@ class TaskCrudService
 
     protected function resolveUserIdByUsername(?string $username): ?int
     {
-        if (! $username) return null;
-        // Só gente da equipe da plataforma: o primeiro nome se repete nas empresas clientes, e o aviso
-        // iria para um usuário de outra empresa (Tier 0, ADR 0093).
-        $equipe = fn () => DB::table('users')->whereNull('deleted_at')
-            ->where('business_id', (int) config('constants.operator_business_id'));
-
-        $id = $equipe()->where(DB::raw('LOWER(username)'), strtolower($username))->value('id');
-        if ($id === null) {
-            // Dois com o mesmo primeiro nome: avisar o errado é pior que não avisar.
-            $iguais = $equipe()->where(DB::raw('LOWER(first_name)'), strtolower($username))->limit(2)->pluck('id');
-            $id = $iguais->count() === 1 ? $iguais->first() : null;
-        }
-
-        return $id ? (int) $id : null;
+        return app(PessoaDaTarefa::class)->id($username);
     }
 
     protected function maybeNotifyAssignment(McpTask $task, string $actor): void

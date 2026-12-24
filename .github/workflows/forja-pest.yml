@@ -228,6 +228,11 @@ jobs:
             Modules/Forja/Tests/Feature/AprovacoesMesaTest.php \
             Modules/Forja/Tests/Feature/BriefAlertOpsInboxTest.php \
             Modules/Forja/Tests/Feature/CcSessionsContratoTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php \
             Modules/Forja/Tests/Feature/EquipeCasosDeTesteTest.php \
             Modules/Forja/Tests/Feature/ForjaBadgePendenciasTest.php \
             Modules/Forja/Tests/Feature/ForjaGapsScorecardEstadosTest.php \

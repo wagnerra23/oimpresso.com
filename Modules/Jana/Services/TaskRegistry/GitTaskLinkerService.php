@@ -337,7 +337,11 @@ class GitTaskLinkerService
             return null;
         }
 
-        return $destino === 'done' && $task->ehDeChamado() ? 'review' : $destino;
+        if ($destino === 'done') {
+            return $task->ehDeChamado() ? 'review' : RegrasDaTarefa::situacaoDoCodigoPronto();
+        }
+
+        return $destino;
     }
 
     /**
