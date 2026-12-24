@@ -38,8 +38,8 @@ final class MudancaDaInstalacao
         if ($fim <= $inicio) {
             throw new \DomainException('O fim da instalação tem que ser depois do início.');
         }
-        if ($inicio < Carbon::now()) {
-            throw new \DomainException('A nova data já passou.');
+        if ($inicio->lt(Carbon::today())) { // mesma regra do agendamento (UC-CVJOR-06): hoje vale
+            throw new \DomainException('A nova data já passou. Escolha hoje ou um dia à frente.');
         }
         $instalacao = DB::transaction(function () use ($businessId, $id, $inicio, $fim, $motivo, $responsavel, $userId) {
             $i = $this->travar($businessId, $id, self::MUDA_DE_DATA, 'remarcada');
