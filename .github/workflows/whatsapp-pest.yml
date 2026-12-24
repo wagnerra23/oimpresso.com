@@ -181,6 +181,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/EmployeePerformanceDiasAtivosTest.php \
             Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php \
             Modules/Whatsapp/Tests/Feature/FetchTemplatesTest.php \
+            Modules/Whatsapp/Tests/Feature/IdEstavelNoRetryContratoTest.php \
             Modules/Whatsapp/Tests/Feature/IsolamentoTabelasSemCoberturaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/LegacyConversationsRemovedTest.php \
             Modules/Whatsapp/Tests/Feature/MessageHasArquivosTraitTest.php \
