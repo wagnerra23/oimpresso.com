@@ -198,11 +198,20 @@ export default function ConversationThreadV4({
           <div className="mt-0.5 flex min-w-0 text-[11px]">
             {thread.cliente ? (
               <span
-                className="block min-w-0 truncate text-foreground"
+                className="flex min-w-0 text-foreground"
                 data-testid="caixa-unif-thread-cliente"
                 title={`Cliente: ${rotuloDoCliente(thread.cliente)}`}
               >
-                Cliente: {rotuloDoCliente(thread.cliente)}
+                {/* Só o nome é cortado. O código do Delphi vinha no fim do mesmo texto e sumia em
+                    1024 com nome longo (236px para 319px de texto, produção 2026-12-24). */}
+                <span className="min-w-0 truncate" data-testid="caixa-unif-thread-cliente-nome">
+                  {`Cliente: ${thread.cliente.nome}`}
+                </span>
+                {thread.cliente.codigo_delphi && (
+                  <span className="shrink-0 whitespace-pre" data-testid="caixa-unif-thread-cliente-codigo">
+                    {` · Delphi ${thread.cliente.codigo_delphi}`}
+                  </span>
+                )}
               </span>
             ) : (
               <button

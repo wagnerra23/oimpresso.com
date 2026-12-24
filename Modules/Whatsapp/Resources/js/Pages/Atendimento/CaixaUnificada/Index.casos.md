@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-24"
 ---
+
+> ⚠️ **2026-12-24 (G-6) — mudou comportamento.** No cabeçalho, o nome longo é cortado e o código do Delphi fica
+> sempre visível (UC-CXU-28). Conferido em produção antes do conserto: 1280 e 1440 mostravam a linha inteira, 1024 cortava o
+> código. Os outros UCs não foram reexecutados.
 
 > ⚠️ **2026-12-21 (G-6) — mudou comportamento.** A conversa passa a ser ligada ao cliente pelo telefone
 > (UC-CXU-27), o cabeçalho mostra o cliente ou oferece vincular à mão (UC-CXU-28) e o backfill das conversas
@@ -293,10 +297,10 @@ last_run: "2026-12-21"
 
 ## UC-CXU-28 · O cabeçalho mostra o cliente, ou deixa vincular à mão
 - **Persona:** atendente que quer saber, sem abrir o Contexto, com qual cliente está falando.
-- **Aceite:** Dado uma conversa ligada · Quando a thread abre · Então o cabeçalho mostra "Cliente: Nome · Delphi código" (sem o código quando o contato não veio do Delphi) numa linha própria, abaixo da linha de canal e telefone, cortada com reticências e com o nome inteiro no `title`, e o telefone real no lugar do LID; a coluna do nome tem largura mínima de 12rem e o cabeçalho quebra linha, então em 1024px os botões (Contexto, Resolver) descem e o nome continua legível; Dado uma conversa sem cliente · Então aparece "Vincular cliente", que abre o seletor de contatos já com o telefone e grava pelo `PATCH atendimento.inbox.link_contact`, e o vínculo à mão também atualiza a memória do cliente (método `manual`, troca o contato automático).
-- **Teste:** `tests/js/caixa-unificada-cliente-no-cabecalho.test.tsx` — os 3 casos `UC-CXU-28 · …` (o 3º trava a linha própria, a largura mínima e o `title`); `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — `UC-CXU-28 · o cabeçalho recebe o cliente…` e `UC-CXU-28 · vínculo à mão…`.
-- **Regressão que defende:** o cabeçalho só mostrava o LID (um número de 15 dígitos sem sentido para o atendente) e o seletor do Contexto vinha pré-preenchido com ele, por isso nunca achava o contato. E, na mesma linha do telefone, o nome do cliente encolhia a 7px em 1280 (largura da ROTA LIVRE) e a 0 em 1024 — medido em produção em 2026-12-21.
-- **Status: 🧪** — vitest local 2026-12-21: 3 passed (o 3º reprova com o cabeçalho anterior); CT 100 MySQL 2026-12-21 (no arquivo do UC-CXU-27).
+- **Aceite:** Dado uma conversa ligada · Quando a thread abre · Então o cabeçalho mostra "Cliente: Nome · Delphi código" (sem o código quando o contato não veio do Delphi) numa linha própria, abaixo da linha de canal e telefone, em que só o nome é cortado com reticências (o código do Delphi fica sempre visível) e com o nome inteiro no `title`, e o telefone real no lugar do LID; a coluna do nome tem largura mínima de 12rem e o cabeçalho quebra linha, então em 1024px os botões (Contexto, Resolver) descem e o nome continua legível; Dado uma conversa sem cliente · Então aparece "Vincular cliente", que abre o seletor de contatos já com o telefone e grava pelo `PATCH atendimento.inbox.link_contact`, e o vínculo à mão também atualiza a memória do cliente (método `manual`, troca o contato automático).
+- **Teste:** `tests/js/caixa-unificada-cliente-no-cabecalho.test.tsx` — os 5 casos `UC-CXU-28 · …` (o 3º trava a linha própria, a largura mínima e o `title`; o 4º, que o código do Delphi não encolhe; o 5º, o cliente sem código); `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — `UC-CXU-28 · o cabeçalho recebe o cliente…` e `UC-CXU-28 · vínculo à mão…`.
+- **Regressão que defende:** o cabeçalho só mostrava o LID (um número de 15 dígitos sem sentido para o atendente) e o seletor do Contexto vinha pré-preenchido com ele, por isso nunca achava o contato. E, na mesma linha do telefone, o nome do cliente encolhia a 7px em 1280 (largura da ROTA LIVRE) e a 0 em 1024 — medido em produção em 2026-12-21. Já em linha própria, em 1024 um nome longo ainda escondia o código do Delphi (236px para 319px de texto) — medido em produção em 2026-12-24.
+- **Status: 🧪** — vitest local 2026-12-21: 3 passed (o 3º reprova com o cabeçalho anterior); o 4º e o 5º, de 2026-12-24, rodam no CI do PR; CT 100 MySQL 2026-12-21 (no arquivo do UC-CXU-27).
 
 ## UC-CXU-29 · As conversas antigas se ligam por um comando, rodado à mão
 - **Persona:** [W], depois do merge, ligando as conversas que já existiam.

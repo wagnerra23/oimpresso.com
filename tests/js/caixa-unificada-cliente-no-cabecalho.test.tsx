@@ -103,4 +103,27 @@ describe('UC-CXU-28 · cliente no cabeçalho da conversa', () => {
     expect(cliente.parentElement?.parentElement).toBe(identidade);
     expect(cliente.getAttribute('title')).toBe(`Cliente: ${nomeLongo} · Delphi 10-1`);
   });
+
+  it('UC-CXU-28 · nome longo corta só o nome; o código do Delphi não encolhe', () => {
+    // Medido em produção 2026-12-24: em 1024 a linha tinha 236px para 319px de texto, e o corte
+    // levava o código, que vinha no fim. jsdom não calcula layout; trava-se o contrato.
+    const nomeLongo = 'Comércio de Artigos Promocionais e Comunicação Visual do Litoral Ltda';
+    const thread = { ...(base as object), cliente: { contact_id: 9, nome: nomeLongo, codigo_delphi: '10-1' } } as never;
+    render(<ConversationThreadV4 thread={thread} messages={[]} channels={[]} />);
+
+    const nome = screen.getByTestId('caixa-unif-thread-cliente-nome');
+    const codigo = screen.getByTestId('caixa-unif-thread-cliente-codigo');
+    expect(nome.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-w-0', 'truncate']));
+    expect(nome.contains(codigo)).toBe(false);
+    expect(codigo.className.split(/\s+/)).toContain('shrink-0');
+    expect(codigo.textContent).toBe(' · Delphi 10-1');
+  });
+
+  it('UC-CXU-28 · cliente que não veio do Delphi aparece sem código', () => {
+    const thread = { ...(base as object), cliente: { contact_id: 9, nome: 'Gráfica Exemplo', codigo_delphi: null } } as never;
+    render(<ConversationThreadV4 thread={thread} messages={[]} channels={[]} />);
+
+    expect(screen.getByTestId('caixa-unif-thread-cliente').textContent).toBe('Cliente: Gráfica Exemplo');
+    expect(screen.queryByTestId('caixa-unif-thread-cliente-codigo')).toBeNull();
+  });
 });
