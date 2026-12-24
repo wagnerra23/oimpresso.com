@@ -15,7 +15,7 @@ function fakeAudit(cliente) {
   const seed = cliente.id.charCodeAt(cliente.id.length - 1);
 
   events.push({
-    id: 1, at: cad, who: 'Wagner', avatar: 'WR',
+    id: 1, at: cad, who: 'Rafael', avatar: 'RT',
     type: 'create', label: 'Cliente cadastrado',
     detail: `Cadastro inicial via formulário web.`,
   });
@@ -32,8 +32,8 @@ function fakeAudit(cliente) {
 
   const stride = Math.max(1, Math.floor((now - cad) / day / 6));
   const people = [
-    { who: 'Wagner', avatar: 'WR' },
-    { who: 'Larissa', avatar: 'LR' },
+    { who: 'Rafael', avatar: 'RT' },
+    { who: 'Bianca', avatar: 'BL' },
     { who: 'Tiago', avatar: 'TI' },
     { who: 'Marina (cliente)', avatar: 'MC' },
   ];
@@ -51,13 +51,13 @@ function fakeAudit(cliente) {
   // Final: last interaction
   if (cliente.saldo > 0) {
     events.push({
-      id: 999, at: now - 7 * day, who: 'Wagner', avatar: 'WR',
+      id: 999, at: now - 7 * day, who: 'Rafael', avatar: 'RT',
       type: 'note', label: 'Régua de cobrança iniciada',
       detail: `Saldo aberto de ${window.BRL(cliente.saldo)} — cobrança automática agendada.`,
     });
   }
   events.push({
-    id: 1000, at: now - 2 * 3600000, who: 'Wagner', avatar: 'WR',
+    id: 1000, at: now - 2 * 3600000, who: 'Rafael', avatar: 'RT',
     type: 'view', label: 'Você acessou esta ficha agora',
     detail: 'Visualização para edição (sessão atual).',
   });
@@ -335,7 +335,7 @@ function ProximaAcao({ cliente }) {
   const run = async () => {
     setState('loading');
     const dias = Math.floor((Date.now() - cliente.ultimaCompra) / 86400000);
-    const prompt = `Você é o Copiloto do oimpresso. Proponha as próximas 2-3 ações concretas que Wagner deve tomar com este cliente. Cada ação tem: titulo (5-8 palavras), descricao (1 frase), prioridade (alta/media/baixa). Responda em JSON puro: {"acoes":[{"titulo":"...","descricao":"...","prioridade":"..."},...]}.
+    const prompt = `Você é o Copiloto do oimpresso. Proponha as próximas 2-3 ações concretas que Rafael deve tomar com este cliente. Cada ação tem: titulo (5-8 palavras), descricao (1 frase), prioridade (alta/media/baixa). Responda em JSON puro: {"acoes":[{"titulo":"...","descricao":"...","prioridade":"..."},...]}.
 
 Cliente:
 ${cliente.fantasia || cliente.nome} (${cliente.tipo})
