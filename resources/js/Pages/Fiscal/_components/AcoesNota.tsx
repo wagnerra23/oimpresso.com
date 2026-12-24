@@ -102,7 +102,7 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
     setBusy(true);
     router.post(
       `/fiscal/acoes/nfe/${nota.id}/cce`,
-      { texto_correcao: textoCce, ciente: avisoCce !== '' },
+      avisoCce !== '' ? { texto_correcao: textoCce, ciente: true } : { texto_correcao: textoCce },
       {
         preserveScroll: true,
         preserveState: true,
