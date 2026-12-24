@@ -143,7 +143,7 @@ return new class extends Migration {
             $t->string('decidida_ip', 45)->nullable();
             $t->string('decidida_navegador', 255)->nullable();
             $t->string('motivo', 1000)->nullable();
-            $t->json('retrato')->nullable()->comment('o que foi aceito ou recusado, como o cliente viu');
+            $t->longText('retrato')->nullable()->comment('o que foi aceito ou recusado, como o cliente viu; texto puro porque a coluna JSON reordena e a prova (retrato_hash) deixaria de bater');
             $t->char('retrato_hash', 64)->nullable();
             $t->unsignedInteger('created_by')->nullable();
             $t->unique(['business_id', 'numero', 'versao'], 'uq_crm_ofertas_numero');

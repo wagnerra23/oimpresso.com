@@ -60,7 +60,6 @@ class NegocioController extends VendasController
             'pode_gerir' => $this->pessoa()->can('crm.vendas.gerir'),
             'eu' => (int) $this->pessoa()->id,
             'funcoes' => $ligadas,
-            'planos_de_cobranca' => $ligadas['mensalidade_do_contrato'] && $this->pessoa()->can('crm.vendas.gerir') ? DB::table('rb_plans')->where('business_id', $biz)->where('ativo', true)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name'])->map(fn ($p) => ['value' => (string) $p->id, 'label' => $p->name])->all() : [],
             'historia' => Inertia::defer(fn () => HistoriaDoNegocio::do($biz, $d)),
             'tarefas' => Inertia::defer(fn () => $this->listaDeTarefas($biz, $id)),
             'pessoas' => $this->negocios->pessoas($biz, $id),

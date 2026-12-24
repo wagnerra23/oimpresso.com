@@ -146,9 +146,9 @@ final class FunilDaEmpresa
     /** @param list<int>|null $donos nulo = todos */
     public function negocios(int $businessId, ?int $funilId, ?array $donos): Builder
     {
-        return DB::table('crm_deals')->where('business_id', $businessId)->whereNull('deleted_at')
-            ->when($funilId === null, fn ($q) => $q->whereNull('funil_id'), fn ($q) => $q->where('funil_id', $funilId))
-            ->when($donos !== null, fn ($q) => $q->whereIn('owner_user_id', $donos ?: [0]));
+        return DB::table('crm_deals')->where('crm_deals.business_id', $businessId)->whereNull('crm_deals.deleted_at')
+            ->when($funilId === null, fn ($q) => $q->whereNull('crm_deals.funil_id'), fn ($q) => $q->where('crm_deals.funil_id', $funilId))
+            ->when($donos !== null, fn ($q) => $q->whereIn('crm_deals.owner_user_id', $donos ?: [0]));
     }
 
     /** @return list<array<string, mixed>> */

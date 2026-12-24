@@ -89,13 +89,13 @@ final class FechamentoService
      *
      * @return array{assinatura_id: int, primeira_cobranca: string, valor: float}
      */
-    public function mensalidade(int $businessId, int $id, Carbon $primeira, int $planoId, int $userId): array
+    public function mensalidade(int $businessId, int $id, Carbon $primeira, int $userId): array
     {
         if (! class_exists(\Modules\RecurringBilling\Models\Subscription::class)) {
             throw new \DomainException('O módulo de cobrança recorrente não está instalado.');
         }
 
-        return DB::transaction(function () use ($businessId, $id, $primeira, $planoId, $userId) {
+        return DB::transaction(function () use ($businessId, $id, $primeira, $userId) {
             $f = DB::table('crm_fechamentos')->where('business_id', $businessId)->where('id', $id)->lockForUpdate()->first();
             abort_if($f === null, 404);
             if ($f->assinatura_id !== null) {
@@ -110,12 +110,9 @@ final class FechamentoService
             if ($primeira->copy()->startOfDay()->lt(today())) {
                 throw new \DomainException('A primeira cobrança não pode ser no passado.');
             }
-            $plano = \Modules\RecurringBilling\Models\Plan::query()->withoutGlobalScopes()->where('business_id', $businessId)->where('ativo', true)->whereNull('deleted_at')->find($planoId);
-            if ($plano === null) {
-                throw new \DomainException('Escolha um plano de cobrança desta empresa.');
-            }
+            // Sem plano de propósito (UC-RBSUB-05): com plano, a fatura sai pelo valor do plano e não pelo que o cliente aceitou.
             $a = \Modules\RecurringBilling\Models\Subscription::create([
-                'business_id' => $businessId, 'plan_id' => $planoId, 'contact_id' => (int) $f->contact_id, 'status' => 'active', 'start_date' => $primeira->toDateString(),
+                'business_id' => $businessId, 'plan_id' => null, 'contact_id' => (int) $f->contact_id, 'status' => 'active', 'start_date' => $primeira->toDateString(),
                 'next_due_date' => $primeira->toDateString(), 'billing_anchor_date' => $primeira->toDateString(), 'payment_method' => 'boleto',
                 'metadata' => ['valor' => number_format((float) $f->valor_mensal, 2, '.', ''), 'ciclo' => 'mensal', 'contrato_crm_id' => $id],
             ]);

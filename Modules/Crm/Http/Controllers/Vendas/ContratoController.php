@@ -34,11 +34,11 @@ class ContratoController extends VendasController
     {
         $biz = $this->empresa('crm.vendas.gerir', 'mensalidade_do_contrato');
         $this->negocio($biz, $id);
-        $x = $request->validate(['primeira_cobranca' => ['required', 'date'], 'plano_id' => ['required', 'integer']]);
+        $x = $request->validate(['primeira_cobranca' => ['required', 'date']]);
 
         return $this->tentar(function () use ($biz, $id, $x) {
             $c = $this->fechamento->contrato($biz, $id) ?? abort(404);
-            $r = $this->fechamento->mensalidade($biz, $c['id'], Carbon::parse($x['primeira_cobranca']), (int) $x['plano_id'], (int) $this->pessoa()->id);
+            $r = $this->fechamento->mensalidade($biz, $c['id'], Carbon::parse($x['primeira_cobranca']), (int) $this->pessoa()->id);
 
             return 'Mensalidade criada. A primeira cobrança é em '.Carbon::parse($r['primeira_cobranca'])->format('d/m/Y').'.';
         }, '');
