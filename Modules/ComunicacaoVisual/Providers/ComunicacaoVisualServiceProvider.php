@@ -42,12 +42,14 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
                 ComvisHealthCommand::class,
                 PrepararFaturamentoCommand::class,
                 \Modules\ComunicacaoVisual\Console\Commands\FuncoesCommand::class,
+                \Modules\ComunicacaoVisual\Console\Commands\AvisosDoDiaCommand::class,
             ]);
         }
 
         // UC-CVHIG-03: o health-check diário, que até aqui dizia rodar em cron e não estava agendado.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('comvis:health --notify')->dailyAt('06:40')->environments(['live'])->withoutOverlapping();
+            $schedule->command('comunicacao-visual:avisos-do-dia')->weekdays()->at('07:00')->environments(['live'])->withoutOverlapping();
         });
     }
 

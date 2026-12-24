@@ -68,6 +68,8 @@ final class MudancasDaFicha
                 ->map(fn ($p) => ['id' => (int) $p->id, 'descricao' => (string) $p->descricao, 'placa' => $p->placa, 'estado' => (string) $p->estado, 'conferido_com' => (string) $p->conferido_com,
                     'dano' => $p->dano, 'devolvida_em' => $dia($p->devolvida_em), 'devolvida_a' => $p->devolvida_a, 'recebida_em' => $dia($p->created_at)])->all(),
             'garantia' => $ligado['garantia'] ? $this->garantia($businessId, $osId) : [],
+            // US-COMVIS-060: o que a IA achou no texto de cada arte; nulo com a função desligada.
+            'artes_revisadas' => $ligado['ia_arte'] ? (object) app(Automacao\LeituraComIa::class)->doArquivos($businessId, $osId) : null,
             'arquivos_conferidos' => $ligado['conferir_arquivo'] ? $this->arquivos($businessId, $osId) : [],
             // Gráfica média e grande (US-COMVIS-039..049)
             'urgente' => $ligado['painel_producao'] ? (bool) DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('urgente') : null,

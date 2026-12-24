@@ -19,6 +19,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 - **Regras de preço** (`comvis_regras_preco`) e **modelos de produto** (`comvis_modelos`) na calculadora. US-COMVIS-032 e 033 · UC-CVREG-01..15.
 - **Dia a dia da OS**: espera do cliente, alteração de arte, retalho, peça do cliente, garantia e conferência da arte. US-COMVIS-034..038 · UC-CVDIA-01..08.
 - **Gráfica média e grande**: painel com fila, urgência, compra, rota, números do mês e manutenção; quem aprova, padrão de cor, multa, duas aprovações, dado variável, laudo, link de andamento e faturar por entrega. US-COMVIS-039..049 · UC-CVPNL, UC-CVMGR, UC-CVFPE, UC-CVAND.
+- **Gráfica grande**: lucro por cliente, vendedor e tipo, meta da equipe, empenho com saldo, limite do cliente, produzir em outra unidade e pedido pela internet. US-COMVIS-050..055 · UC-CVPNL-11..16, UC-CVPED-01..03.
+- **Automação e IA**: ritmo aprendido, avisos do dia no painel e no sino, juntar material, preço parecido, texto de retorno; IA que revisa a arte e que lê o pedido, com o limite de IA da empresa. US-COMVIS-056..061 · UC-CVAUT-01..08.
 
 ### Fixed
 

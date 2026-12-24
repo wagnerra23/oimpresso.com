@@ -11,7 +11,7 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 
 # Casos de Uso & Aceite — Painel da gráfica (`/comunicacao-visual/painel`)
 
-> **Âncora:** SPEC [US-COMVIS-039 a 055](../../../../memory/requisitos/ComunicacaoVisual/SPEC.md). A compra só lê o estoque.
+> **Âncora:** SPEC [US-COMVIS-039 a 061](../../../../memory/requisitos/ComunicacaoVisual/SPEC.md). A compra só lê o estoque.
 
 | UC | Caso | Prioridade | Teste | Status |
 |---|---|---|---|---|
@@ -31,6 +31,12 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 | UC-CVPNL-14 | Vender aqui, produzir lá | should `[T0]` | `GraficaGrandeContratoTest` | 🧪 |
 | UC-CVPNL-15 | Mesmos preços em todas as unidades | must | `GraficaGrandeContratoTest` | 🧪 |
 | UC-CVPNL-16 | Cliente sem limite | must `[V0]` | `GraficaGrandeContratoTest` | 🧪 |
+| UC-CVAUT-01 | Ritmo que a máquina mostra | must `[V0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
+| UC-CVAUT-02 | O que pede atenção | must | `AutomacaoDaGraficaContratoTest` | 🧪 |
+| UC-CVAUT-03 | Aviso no sino | should `[T0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
+| UC-CVAUT-04 | Menos troca de bobina | should | `AutomacaoDaGraficaContratoTest` | 🧪 |
+| UC-CVAUT-05 | Preço de trabalho parecido | should `[T0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
+| UC-CVAUT-06 | Texto de retorno pronto | should `[LGPD]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
 
 ## UC-CVPNL-01 · Só o que está ligado, só para quem pode · `must`
 
@@ -141,5 +147,47 @@ Status: 🧪
 
 **Dado** um cliente com limite de 1.000, 400 em aberto e 600 em produção **Quando** aprovo mais um pedido **Então** ele não vira OS; com conta vencida também não. Pelo link o cliente lê só "Fale com a gráfica".
 Teste: `GraficaGrandeContratoTest`.
+
+Status: 🧪
+
+## UC-CVAUT-01 · Ritmo que a máquina mostra · `must` `[V0]`
+
+**Dado** cinco dias com impressão no último mês **Quando** abro o painel **Então** ele diz quantos m² a gráfica faz por dia e usa esse número na previsão, até alguém informar outro.
+Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
+
+Status: 🧪
+
+## UC-CVAUT-02 · O que pede atenção · `must`
+
+**Dado** OS que vai atrasar, semana com mais m² do que cabe, material que dura menos de 7 dias, OS que gastou demais, máquina perdendo mais ou OS parada há mais de 30 dias **Quando** abro o painel **Então** cada uma vira uma frase com o número; sem nada disso, não há aviso.
+Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
+
+Status: 🧪
+
+## UC-CVAUT-03 · Aviso no sino · `should` `[T0]`
+
+**Dado** a função ligada **Quando** começa o dia útil **Então** quem cuida da gráfica recebe um resumo no sino, uma vez, e ninguém de outra empresa.
+Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
+
+Status: 🧪
+
+## UC-CVAUT-04 · Menos troca de bobina · `should`
+
+**Dado** lona, vinil, lona e vinil na fila **Quando** há folga **Então** o painel sugere juntar e diz quantas trocas economiza; se alguém passaria a atrasar, não sugere.
+Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
+
+Status: 🧪
+
+## UC-CVAUT-05 · Preço de trabalho parecido · `should` `[T0]`
+
+**Dado** três ou mais trabalhos aprovados do mesmo material e tamanho parecido **Quando** orço uma peça **Então** vejo o preço do meio e a faixa por m²; o preço da peça não muda.
+Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
+
+Status: 🧪
+
+## UC-CVAUT-06 · Texto de retorno pronto · `should` `[LGPD]`
+
+**Dado** um orçamento enviado há 3 dias ou mais e ainda válido **Quando** abro o painel **Então** o texto está pronto para copiar, e o sistema não manda nada.
+Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
 
 Status: 🧪

@@ -26,6 +26,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { PrecisaDeAtencao, type DadosDaAutomacao } from './_components/Automacao';
 import { Empenhos, Equipes, PedidosPelaInternet, type DadosDaEquipe, type DadosDaInternet, type DadosDoEmpenho } from './_components/GraficaGrande';
 import { chamar, type AgirNoPainel as Agir } from './_components/chamarDaGrafica';
 
@@ -70,6 +71,7 @@ export interface PropsDoPainel {
   equipes?: DadosDaEquipe | null;
   empenhos?: DadosDoEmpenho | null;
   internet?: DadosDaInternet | null;
+  automacao?: DadosDaAutomacao | null;
   manutencao?: { maquinas: { id: number; nome: string }[]; paradas: { id: number; maquina: string; inicio: string; fim: string; motivo: string }[] } | null;
 }
 
@@ -77,7 +79,7 @@ const num = (n: number, casas = 2) => n.toLocaleString('pt-BR', { maximumFractio
 const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : 'sem prazo');
 const pct = (n: number | null) => (n == null ? 'sem dado' : `${num(n, 1)}%`);
 
-export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, m2PorDia, podeMudar = false, podeCadastrar = false, fila, numeros, compra, rota, combinado, manutencao, lucro, unidades = [], unidade = null, equipes, empenhos, internet }: PropsDoPainel) {
+export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, m2PorDia, podeMudar = false, podeCadastrar = false, fila, numeros, compra, rota, combinado, manutencao, lucro, unidades = [], unidade = null, equipes, empenhos, internet, automacao }: PropsDoPainel) {
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const agir: Agir = (fn, recarregar) => {
@@ -102,6 +104,11 @@ export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, 
             <AlertTitle>Não gravado</AlertTitle>
             <AlertDescription>{erro}</AlertDescription>
           </Alert>
+        )}
+        {ligado.automacao && (
+          <Deferred data="automacao" fallback={<Skeleton className="h-24 w-full" />}>
+            {automacao && <PrecisaDeAtencao d={automacao} m2PorDia={m2PorDia} podeCadastrar={podeCadastrar && !!ligado.painel_producao} ocupado={ocupado} agir={agir} />}
+          </Deferred>
         )}
         {ligado.painel_producao && (
           <Bloco contrato="fila" icone={<ListOrdered className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Fila de impressão" acao={(

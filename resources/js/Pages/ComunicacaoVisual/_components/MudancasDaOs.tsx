@@ -45,6 +45,7 @@ export interface Mudancas {
     devolvida_em: string | null; devolvida_a: string | null; recebida_em: string | null;
   }[];
   garantia?: { descricao: string; vale_ate: string; vencida: boolean }[];
+  artes_revisadas?: Record<string, { legivel: boolean; erros: { trecho: string; sugestao: string; motivo: string }[] }> | null;
   arquivos_conferidos?: Record<string, { situacao: string; avisos: string[] }>;
   /** Gráfica média e grande (US-COMVIS-039..049). */
   urgente?: boolean | null;

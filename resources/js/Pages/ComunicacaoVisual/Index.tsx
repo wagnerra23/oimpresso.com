@@ -44,6 +44,7 @@ import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import { Inline } from '@/Components/layout';
 import { AcoesDoOrcamento, type CombinadoDoOrcamento, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
+import { LerPedido, PrecoParecido, type PecaLida } from './_components/Automacao';
 import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type RegrasDePreco } from './_components/RegrasNaCalculadora';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
@@ -654,6 +655,15 @@ export default function Index({
     }
   }
 
+  /** US-COMVIS-061: as peças que a IA leu entram para a pessoa conferir; medida que ela não achou fica zerada e trava o salvar. */
+  function receberPedido(pecas: PecaLida[], prazoLido: string | null) {
+    const novas = pecas.map((p) => ({ ...novoItem(), descricao: p.descricao, largura_m: p.largura_m ?? 0, altura_m: p.altura_m ?? 0, quantidade: p.quantidade, material_id: p.material_id,
+      preco_unitario_m2: materiais.find((m) => m.id === p.material_id)?.preco_venda_m2 ?? 0, ...(regrasDePreco ? { preco_automatico: p.material_id !== null, material_do_cliente: false } : {}) }));
+    setItens((prev) => [...prev.filter((i) => i.material_id !== null || i.descricao !== ''), ...novas]);
+    if (prazoLido && !prazo) setPrazo(prazoLido);
+    mexeu();
+  }
+
   // Aprova o orçamento gravado e cria a OS com os itens, medidas e arquivos dele (UC-FLX-01).
   // O servidor não recalcula preço: a OS vale o total gravado. Reenviar devolve a mesma OS.
   async function aprovarOrcamento() {
@@ -1057,6 +1067,7 @@ export default function Index({
               </div>
             )}
 
+            {funcoes?.ler_pedido && editavel && <LerPedido receber={receberPedido} />}
             {regrasDePreco && editavel && <MontarModelo modelos={regrasDePreco.modelos} montar={montarModelo} />}
 
             {/* Cabeçalho das colunas (>= md) */}
@@ -1211,6 +1222,9 @@ export default function Index({
                     </Button>
                   </div>
 
+                  {funcoes?.preco_parecido && editavel && (
+                    <div className="col-span-2 md:col-span-12"><PrecoParecido materialId={item.material_id} area={item.largura_m * item.altura_m} /></div>
+                  )}
                   {regrasDePreco && (
                     <RegrasNaPeca id={item.id} peca={item} temMaterial={item.material_id !== null} regras={regrasDePreco} conta={cobranca} editavel={editavel} mudar={(p) => patchItem(item.id, p)} />
                   )}

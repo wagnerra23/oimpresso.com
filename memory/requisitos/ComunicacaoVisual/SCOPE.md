@@ -47,6 +47,7 @@ contains:
   - "Public/AndamentoPublicoController (andamento para o cliente, sem login — /andamento-cv/{token}, US-COMVIS-049 · UC-CVAND-01..02)"
   - "Services/LucroDaGrafica, MetaDaEquipe, EmpenhoDoGoverno, LimiteDoCliente (blocos do painel e travas do pedido, US-COMVIS-050..052, 054 e 055 · UC-CVPNL-11..16)"
   - "Public/PedidoPublicoController + Services/PedidoPelaInternet (pedido com preço na hora, sem login — /pedido-cv/{codigo}, US-COMVIS-053 · UC-CVPED-01..03)"
+  - "AutomacaoController + Services/Automacao/{RitmoDaMaquina, AvisosDoDia, MenosTrocas, PrecoParecido, TextoDeRetorno, LeituraComIa} + Ai/{RevisorDeArteAgent, LeitorDePedidoAgent} (automação e IA da gráfica, US-COMVIS-056..061 · UC-CVAUT-01..08)"
   # Mora em `database/seeders/` (convenção do projeto pros seeders de FSM canon), NÃO sob
   # Modules/ComunicacaoVisual/ — o SDD §5.4.5 já registra isso. Path anotado em 2026-08-10
   # porque a ausência sob o módulo já foi lida como "nunca construído": é código real,

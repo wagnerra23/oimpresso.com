@@ -30,6 +30,7 @@ import { Label } from '@/Components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { TextoDaArte } from './_components/Automacao';
 import { ConferenciaDaArte, EsperaDoCliente, Garantia, PecasDoCliente, Retalhos } from './_components/DiaADiaDaOs';
 import { CombinadoDaOs, DadosVariaveis, Laudos, LinkDeAndamento, OndeProduzir } from './_components/MediaEGrandeDaOs';
 import { Entregas, Historico, MudarInstalacao, MudarOuCancelar, Pendencias, Terceiros, type Mudancas } from './_components/MudancasDaOs';
@@ -385,6 +386,7 @@ export default function Ordem({
                         {a.nome}
                       </a>
                       {mudancas?.arquivos_conferidos?.[a.id] && <ConferenciaDaArte c={mudancas.arquivos_conferidos[a.id]!} />}
+                      {mudancas?.artes_revisadas && <TextoDaArte osId={os.id} arquivoId={a.id} nome={a.nome} revisada={mudancas.artes_revisadas[a.id]} podeMudar={podeAvancar} />}
                     </li>
                   ))}
                 </ul>

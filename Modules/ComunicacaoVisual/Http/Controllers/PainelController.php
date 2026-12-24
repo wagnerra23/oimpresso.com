@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
+use Modules\ComunicacaoVisual\Services\Automacao\AvisosDoDia;
+use Modules\ComunicacaoVisual\Services\Automacao\MenosTrocas;
+use Modules\ComunicacaoVisual\Services\Automacao\RitmoDaMaquina;
+use Modules\ComunicacaoVisual\Services\Automacao\TextoDeRetorno;
 use Modules\ComunicacaoVisual\Services\CombinadoComCliente;
 use Modules\ComunicacaoVisual\Services\EmpenhoDoGoverno;
 use Modules\ComunicacaoVisual\Services\FilaDaProducao;
@@ -25,7 +29,7 @@ use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 use Modules\ComunicacaoVisual\Services\RotaDoDia;
 
 /**
- * Painel da gráfica (US-COMVIS-039..043, 047, 050..054): a fila com urgência, a compra, a rota do dia, os números do mês, a
+ * Painel da gráfica (US-COMVIS-039..043, 047, 050..058): a fila com urgência, a compra, a rota do dia, os números do mês, a
  * manutenção das máquinas e o combinado com cada cliente. Cada bloco só vem com a função ligada; sem nenhuma, 404.
  *
  *   GET  /comunicacao-visual/painel?dia=AAAA-MM-DD&mes=AAAA-MM
@@ -43,7 +47,7 @@ class PainelController extends Controller
     use ExigeRecurso;
 
     /** Qualquer uma destas abre o painel. */
-    public const BLOCOS = ['painel_producao', 'compra_das_os', 'rota_do_dia', 'combinado_cliente', 'manutencao_maquina', 'meta_equipe', 'empenho', 'outra_unidade', 'pedido_internet'];
+    public const BLOCOS = ['painel_producao', 'compra_das_os', 'rota_do_dia', 'combinado_cliente', 'manutencao_maquina', 'meta_equipe', 'empenho', 'outra_unidade', 'pedido_internet', 'automacao'];
 
     private const VER = ['comvis.os.view', 'comvis.os.update_status'];
 
@@ -78,6 +82,9 @@ class PainelController extends Controller
             'podeMudar' => $pode('comvis.os.update_status'),
             'podeCadastrar' => $pode('comvis.material.manage'),
             'fila' => Inertia::defer(fn () => $ligado['painel_producao'] ? $this->fila->montar($biz, $ritmo, null, $unidade) : [], 'fila'),
+            // US-COMVIS-056..059: avisos, ritmo aprendido, juntar material e texto de retorno.
+            'automacao' => Inertia::defer(fn () => ! $ligado['automacao'] ? null : ['avisos' => app(AvisosDoDia::class)->listar($biz), 'aprendido' => app(RitmoDaMaquina::class)->aprender($biz),
+                'juntar' => app(MenosTrocas::class)->sugerir($this->fila->montar($biz, $ritmo), $ritmo), 'retornos' => $pode('comvis.orcamento.create') ? app(TextoDeRetorno::class)->listar($biz) : []], 'fila'),
             'unidades' => $unidades,
             'unidade' => $unidade,
             'lucro' => Inertia::defer(fn () => $ligado['painel_producao'] && OrcamentoController::podeVerCusto() ? app(LucroDaGrafica::class)->doMes($biz, $mes) : null, 'numeros'),
@@ -174,9 +181,7 @@ class PainelController extends Controller
 
     private function ritmo(int $biz): ?float
     {
-        $m2 = $this->recursos->config($biz, 'painel_producao')['m2_por_dia'] ?? null;
-
-        return $m2 === null ? null : (float) $m2;
+        return app(AvisosDoDia::class)->m2PorDia($biz);
     }
 
     /** @return array<string, list<array<string, mixed>>> */

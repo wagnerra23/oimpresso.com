@@ -55,7 +55,7 @@ O desenho mostra **quem chama quem**. Ele não multiplica um serviço compartilh
 ```mermaid
 flowchart TB
   subgraph B["B · agentes do projeto"]
-    AG["29 agentes PHP"]
+    AG["31 agentes PHP"]
     DATA["5 tools SQL do Brief Diário"]
     DATA --> AG
   end
@@ -147,8 +147,8 @@ A tool e a avaliação chamam o mesmo serviço para não criar um pipeline de te
 
 | Medida | Valor derivado | Fonte dona |
 |---|---:|---|
-| Agentes PHP de produto | **29** | contrato `implements Agent` em `Modules/`, fora de `Tests/` |
-| Módulos com agentes PHP | **8** | árvore `Modules/` |
+| Agentes PHP de produto | **31** | contrato `implements Agent` em `Modules/`, fora de `Tests/` |
+| Módulos com agentes PHP | **9** | árvore `Modules/` |
 | Agentes sem referência de produção | **0** | referências PHP fora de `Tests/` |
 | Tools registradas no MCP | **50** | [`OimpressoMcpServer.php`](../../../Modules/Jana/Mcp/OimpressoMcpServer.php) |
 | Tools SQL do Brief Diário | **5** | `Modules/Jana/Ai/Tools/BriefDiario/` |
@@ -164,6 +164,7 @@ A tool e a avaliação chamam o mesmo serviço para não criar um pipeline de te
 | Módulo | Qtd. | Classes |
 |---|---:|---|
 | Captacao | 1 | [ExtrairEditaisAgent](../../../Modules/Captacao/Ai/Agents/ExtrairEditaisAgent.php) |
+| ComunicacaoVisual | 2 | [LeitorDePedidoAgent](../../../Modules/ComunicacaoVisual/Ai/LeitorDePedidoAgent.php) · [RevisorDeArteAgent](../../../Modules/ComunicacaoVisual/Ai/RevisorDeArteAgent.php) |
 | Crm | 3 | [ClienteProximaAcaoAgent](../../../Modules/Crm/Ai/Agents/ClienteProximaAcaoAgent.php) · [ClienteResumoAgent](../../../Modules/Crm/Ai/Agents/ClienteResumoAgent.php) · [ClienteSegmentoAgent](../../../Modules/Crm/Ai/Agents/ClienteSegmentoAgent.php) |
 | Fisio | 2 | [AssistentePesquisaAgent](../../../Modules/Fisio/Ai/Agents/AssistentePesquisaAgent.php) · [TranscricaoDocumentoAgent](../../../Modules/Fisio/Ai/Agents/TranscricaoDocumentoAgent.php) |
 | Forja | 3 | [AgenteDoTrabalhador](../../../Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/AgenteDoTrabalhador.php) · [AgenteRedatorDaConversa](../../../Modules/Forja/Services/Motor/AgenteRedatorDaConversa.php) · [ProjectDecomposerAgent](../../../Modules/Forja/Ai/Agents/ProjectDecomposerAgent.php) |

@@ -1818,6 +1818,96 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
+### US-COMVIS-056 · Ritmo da máquina aprendido — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Automacao/RitmoDaMaquina.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AutomacaoDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVAUT-01. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** m² por dia trabalhado dos últimos 30 dias; vale na previsão enquanto ninguém informou outro número; com menos de 5 dias não diz nada.
+
+---
+
+### US-COMVIS-057 · Avisos do dia — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Automacao/AvisosDoDia.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AutomacaoDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVAUT-02..03. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Atraso, semana cheia, material acabando, gasto acima do previsto, perda fora do normal e OS parada, no painel e uma vez por dia útil no sino da equipe.
+
+---
+
+### US-COMVIS-058 · Juntar o mesmo material — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Automacao/MenosTrocas.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AutomacaoDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVAUT-04. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Sugere a ordem com menos troca de bobina sem criar atraso; a ordem oficial não muda sozinha.
+
+---
+
+### US-COMVIS-059 · Preço de trabalho parecido e texto de retorno — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Automacao/PrecoParecido.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AutomacaoDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVAUT-05..06. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** O preço do meio dos trabalhos aprovados parecidos aparece ao lado da peça; orçamento parado vem com o texto pronto para copiar. Nada é enviado.
+
+---
+
+### US-COMVIS-060 · IA revisa o texto da arte — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Automacao/LeituraComIa.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AutomacaoDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVAUT-07. Desligada por empresa em `comvis_recursos`. IA paga: menos de R$ 0,05 por leitura, sempre por `LimiteDeIa::usar()`.
+
+**Aceite:** Aponta erro de escrita, telefone ou data; guarda o resultado e não paga de novo pelo mesmo arquivo; respeita o limite de IA da empresa.
+
+---
+
+### US-COMVIS-061 · IA lê o pedido do cliente — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Automacao/LeituraComIa.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AutomacaoDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVAUT-08. Desligada por empresa em `comvis_recursos`. IA paga: menos de R$ 0,05 por leitura, sempre por `LimiteDeIa::usar()`.
+
+**Aceite:** Texto, foto ou PDF viram peças na calculadora para a pessoa conferir; não grava, não dá preço e respeita o limite de IA.
+
+---
+
 ## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 15 de dezembro = 53 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |

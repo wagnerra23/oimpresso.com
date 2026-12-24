@@ -11,7 +11,7 @@ import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
 
-export interface FuncoesDoOrcamento { repetir: boolean; perder: Record<string, string> | null; combinado?: boolean; aprovar?: string[]; empenhos?: { id: number; numero: string; contato_id: number }[] }
+export interface FuncoesDoOrcamento { repetir: boolean; perder: Record<string, string> | null; combinado?: boolean; aprovar?: string[]; empenhos?: { id: number; numero: string; contato_id: number }[]; preco_parecido?: boolean; ler_pedido?: boolean }
 export interface CombinadoDoOrcamento { entregar_a: string | null; entregar_endereco: string | null; pedido_cliente: string | null }
 interface Repetido { id: number; numero: string; antes: string; depois: string }
 

@@ -196,6 +196,7 @@ UC-CV-02 (422) e UC-CV-03 (origem do preço) vivem no servidor e não foram toca
 | UC-CV-07 · 10 | `ContratoTelaOrcamentoTest` (CT 100) | **não medido**: 500 por `ViteManifestNotFoundException` no worktree de teste (sem build do front); vale o verde datado de 2026-09-23 |
 | UC-CV-08 | `AuditTrailIntegrityTest` · `LgpdComplianceTest` (CT 100) | 8/8 · 8/8 passed |
 | UC-CV-09 | `ContratoTelaOrcamentoTest` (CT 100) | passed |
+| UC-CVAUT-08 | A IA lê o pedido do cliente | 🧪 |
 
 Por isso os status seguem 🧪: nenhum UC tem entrada no manifesto `scripts/casos-test-results.json`,
 e marcar ✅ sem ela é `status:unverified` (G-7).
@@ -1685,3 +1686,10 @@ Status: 🧪
   `.tsx` até criar. SDD §9 D-5.
 - `[BACKLOG]` **Dicionário de domínio do vertical.** Sem `memory/dominio/comunicacao-visual.md` o
   módulo fica fora do `dominio-gate` (G-4, required) — os enums do schema não têm fonte única. SDD §9 D-6.
+
+## UC-CVAUT-08 · A IA lê o pedido do cliente · `should` `[T0]`
+
+**Dado** a mensagem, a foto ou o PDF do cliente **Quando** peço para ler **Então** as peças entram na calculadora para conferir; medida que não estava escrita fica em branco, material só da minha empresa, e nada é gravado.
+Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
+
+Status: 🧪

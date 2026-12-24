@@ -77,8 +77,8 @@ lente: [construir]
 
 > Contagem DERIVADA da árvore (contrato `implements`, não pasta). Isto conta **arquivo que implementa contrato** — não é nota, não é status e não prova que a peça roda. O que cada agente faz e se está ligado vive no BRIEFING do módulo e na config; aqui só existe o censo. Antes disto, estes números viviam à mão num diagrama e já tinham errado (`16 provedores` era 15).
 
-- **Agentes** (`implements Agent`, fora de `Tests/`): **29** — ⚠️ **4** fora de `Ai/Agents/`: AgenteDoTrabalhador, AgenteRedatorDaConversa, LeitorDeProvaAgent, SugestaoMatrizAgent.
-  - por módulo: Jana 16 · Crm 3 · Forja 3 · Fisio 2 · Juridico 2 · Captacao 1 · ServicoSocial 1 · Whatsapp 1
+- **Agentes** (`implements Agent`, fora de `Tests/`): **31** — ⚠️ **6** fora de `Ai/Agents/`: AgenteDoTrabalhador, AgenteRedatorDaConversa, LeitorDePedidoAgent, LeitorDeProvaAgent, RevisorDeArteAgent, SugestaoMatrizAgent.
+  - por módulo: Jana 16 · Crm 3 · Forja 3 · ComunicacaoVisual 2 · Fisio 2 · Juridico 2 · Captacao 1 · ServicoSocial 1 · Whatsapp 1
 - **Tools MCP registradas** no `OimpressoMcpServer`: **50** — Jana 45 · Forja 5. Bate com os arquivos `*Tool.php` em `Modules/*/Mcp/Tools/`. _Registrada ≠ exposta_: a exposição é gated por `MCP_TOOLS_EXPOSED` (`config/mcp.php`), estado de runtime que a árvore não sabe.
 - **Provedores** declarados em `config/ai.php`: **15** · default = `openai` — anthropic, azure, bedrock, cohere, deepseek, eleven, gemini, groq, jina, mistral, ollama, openai, openrouter, voyageai, xai. _Declarado ≠ com chave_: a credencial mora no ambiente.
 - **Implementações de `MemoriaContrato`**: McpMemoriaDriver · MeilisearchDriver · NullMemoriaDriver · RetrievalTelemetryDecorator

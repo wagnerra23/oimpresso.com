@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1276 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1288 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -12,8 +12,8 @@
 | [`Sells`](#sells) | 81 | 6 | 0 | 0 | 75 |
 | [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
 | [`Financeiro`](#financeiro) | 63 | 6 | 1 | 0 | 56 |
+| [`ComunicacaoVisual`](#comunicacaovisual) | 61 | 0 | 0 | 0 | 61 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
-| [`ComunicacaoVisual`](#comunicacaovisual) | 49 | 0 | 0 | 0 | 49 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
@@ -432,6 +432,73 @@
 - **US-FIN-012** — Aging de inadimplência
 - **US-FIN-013** — Dashboard unificado de títulos (4 estados na mesma tela)
 
+## ComunicacaoVisual
+
+
+### todo
+
+- **US-COMVIS-020** — Orçamento aprovado vira OS sem redigitar (UC-FLX-01) — **P0** _(`p0` · @wagner)_
+- **US-COMVIS-021** — Salvar e reabrir o orçamento na calculadora de m² — **P0** _(`p0` · @wagner)_
+- **US-COMVIS-025** — Remarcar, cancelar e "não deu para instalar" — **P0** _(`p0`)_
+- **US-COMVIS-026** — Cancelar a OS com a produção começada — **P0** _(`p0`)_
+- **US-COMVIS-030** — Orçamento que nasce de outro: repetir, mudar, aceitar parte, perder — **P0** _(`p0`)_
+- **US-COMVIS-032** — Regras de preço da gráfica — **P0** _(`p0`)_
+- **US-COMVIS-019** — Item do orçamento guarda o custo do material no dia (UC-FLX-33) — **P1** _(`p1` · @wagner)_
+- **US-COMVIS-022** — Custo e margem por peça na calculadora de m² (UC-FLX-03) — **P1** _(`p1` · @wagner)_
+- **US-COMVIS-023** — Cliente aceita o orçamento da gráfica pelo link — **P1** _(`p1`)_
+- **US-COMVIS-024** — Funções da gráfica ligadas por empresa — **P1** _(`p1`)_
+- **US-COMVIS-027** — Serviço de terceiro e equipamento alugado na OS — **P1** _(`p1`)_
+- **US-COMVIS-028** — Entrega em partes com etiqueta por volume — **P1** _(`p1`)_
+- **US-COMVIS-029** — Pendências antes de instalar — **P1** _(`p1`)_
+- **US-COMVIS-031** — Avisar o cliente que está pronto — **P1** _(`p1`)_
+- **US-COMVIS-033** — Modelo de produto composto — **P1** _(`p1`)_
+- **US-COMVIS-035** — Esperar o cliente e contar alteração de arte — **P1** _(`p1`)_
+- **US-COMVIS-037** — Peça do cliente — **P1** _(`p1`)_
+- **US-COMVIS-038** — Conferir a arte antes de imprimir — **P1** _(`p1`)_
+- **US-COMVIS-039** — Fila de impressão com urgência e prazo por peça — **P1** _(`p1`)_
+- **US-COMVIS-040** — Refugo, lote e números do mês — **P1** _(`p1`)_
+- **US-COMVIS-041** — Compra somando as OS — **P1** _(`p1`)_
+- **US-COMVIS-043** — Combinado com o cliente — **P1** _(`p1`)_
+- **US-COMVIS-044** — Duas aprovações no orçamento grande — **P1** _(`p1`)_
+- **US-COMVIS-046** — Faturar por entrega — **P1** _(`p1`)_
+- **US-COMVIS-049** — Link de andamento — **P1** _(`p1`)_
+- **US-COMVIS-034** — Garantia por material — **P2** _(`p2`)_
+- **US-COMVIS-036** — Retalho guardado — **P2** _(`p2`)_
+- **US-COMVIS-042** — Rota do dia — **P2** _(`p2`)_
+- **US-COMVIS-045** — Dado variável — **P2** _(`p2`)_
+- **US-COMVIS-047** — Manutenção segura a máquina — **P2** _(`p2`)_
+- **US-COMVIS-048** — Laudo de qualidade — **P2** _(`p2`)_
+- **US-COMVIS-050** — Lucro por cliente, vendedor e tipo de trabalho — **P2** _(`p2`)_
+- **US-COMVIS-051** — Meta da equipe e comissão do supervisor — **P2** _(`p2`)_
+- **US-COMVIS-052** — Empenho do governo com saldo — **P2** _(`p2`)_
+- **US-COMVIS-053** — Pedido pela internet com preço na hora — **P2** _(`p2`)_
+- **US-COMVIS-054** — Produzir em outra unidade — **P2** _(`p2`)_
+- **US-COMVIS-055** — Limite do cliente no pedido — **P2** _(`p2`)_
+- **US-COMVIS-056** — Ritmo da máquina aprendido — **P2** _(`p2`)_
+- **US-COMVIS-057** — Avisos do dia — **P2** _(`p2`)_
+- **US-COMVIS-058** — Juntar o mesmo material — **P2** _(`p2`)_
+- **US-COMVIS-059** — Preço de trabalho parecido e texto de retorno — **P2** _(`p2`)_
+- **US-COMVIS-060** — IA revisa o texto da arte — **P2** _(`p2`)_
+- **US-COMVIS-061** — IA lê o pedido do cliente — **P2** _(`p2`)_
+- **US-COMVIS-001** — Cálculo automático por m² (lona, vinil, banner, fachada) — **P0**
+- **US-COMVIS-002** — Cadastro de material com preço por gramatura — **P0**
+- **US-COMVIS-003** — PCP gráfico — fluxo OS multi-etapa com responsável + prazo + custo — **P0**
+- **US-COMVIS-004** — Apontamento de máquina (Roland/Mimaki/Mutoh/HP Latex) — **P1**
+- **US-COMVIS-005** — Pós-cálculo (orçado vs realizado) — **P1**
+- **US-COMVIS-006** — Tabela tributária CNAE 1813-0/01 (CFOP/CSOSN/NCM padrão) — **P0**
+- **US-COMVIS-007** — Gestão de fachada/instalação (agenda + equipe + EPI) — **P1**
+- **US-COMVIS-008** — NFSe automática pra serviço de instalação — **P1**
+- **US-COMVIS-009** — NFe automática a partir de boleto pago — **P0** (já entregue no núcleo)
+- **US-COMVIS-010** — Provador de orçamento online (formulário web público) — **P2**
+- **US-COMVIS-011** — Comissão por OS (vendedor + instalador) — **P1**
+- **US-COMVIS-012** — DAM básico — cliente envia arquivo print-ready — **P2**
+- **US-COMVIS-013** — Bulk update preço material via Jana — **P2**
+- **US-COMVIS-014** — Dashboard "Larissa pergunta no chat às 22h" — **P2**
+- **US-COMVIS-015** — Cadastro de máquina com tinta/CMYK consumption tracking — **P2**
+- **US-COMVIS-016** — CT-e/MDF-e pra entrega — **P3**
+- **US-COMVIS-017** — Importação massiva de clientes/produtos do legacy OfficeImpresso — **P0**
+- **US-COMVIS-018** — Loja whitelabel pra catálogo público — **P3**
+
 ## Infra
 
 
@@ -489,61 +556,6 @@
 - **US-INFRA-051** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (luiz)
 - **US-INFRA-052** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (eliana)
 - **US-INFRA-053** — Token MCP novo (luiz) — o #22 foi revogado em 16/09
-
-## ComunicacaoVisual
-
-
-### todo
-
-- **US-COMVIS-020** — Orçamento aprovado vira OS sem redigitar (UC-FLX-01) — **P0** _(`p0` · @wagner)_
-- **US-COMVIS-021** — Salvar e reabrir o orçamento na calculadora de m² — **P0** _(`p0` · @wagner)_
-- **US-COMVIS-025** — Remarcar, cancelar e "não deu para instalar" — **P0** _(`p0`)_
-- **US-COMVIS-026** — Cancelar a OS com a produção começada — **P0** _(`p0`)_
-- **US-COMVIS-030** — Orçamento que nasce de outro: repetir, mudar, aceitar parte, perder — **P0** _(`p0`)_
-- **US-COMVIS-032** — Regras de preço da gráfica — **P0** _(`p0`)_
-- **US-COMVIS-019** — Item do orçamento guarda o custo do material no dia (UC-FLX-33) — **P1** _(`p1` · @wagner)_
-- **US-COMVIS-022** — Custo e margem por peça na calculadora de m² (UC-FLX-03) — **P1** _(`p1` · @wagner)_
-- **US-COMVIS-023** — Cliente aceita o orçamento da gráfica pelo link — **P1** _(`p1`)_
-- **US-COMVIS-024** — Funções da gráfica ligadas por empresa — **P1** _(`p1`)_
-- **US-COMVIS-027** — Serviço de terceiro e equipamento alugado na OS — **P1** _(`p1`)_
-- **US-COMVIS-028** — Entrega em partes com etiqueta por volume — **P1** _(`p1`)_
-- **US-COMVIS-029** — Pendências antes de instalar — **P1** _(`p1`)_
-- **US-COMVIS-031** — Avisar o cliente que está pronto — **P1** _(`p1`)_
-- **US-COMVIS-033** — Modelo de produto composto — **P1** _(`p1`)_
-- **US-COMVIS-035** — Esperar o cliente e contar alteração de arte — **P1** _(`p1`)_
-- **US-COMVIS-037** — Peça do cliente — **P1** _(`p1`)_
-- **US-COMVIS-038** — Conferir a arte antes de imprimir — **P1** _(`p1`)_
-- **US-COMVIS-039** — Fila de impressão com urgência e prazo por peça — **P1** _(`p1`)_
-- **US-COMVIS-040** — Refugo, lote e números do mês — **P1** _(`p1`)_
-- **US-COMVIS-041** — Compra somando as OS — **P1** _(`p1`)_
-- **US-COMVIS-043** — Combinado com o cliente — **P1** _(`p1`)_
-- **US-COMVIS-044** — Duas aprovações no orçamento grande — **P1** _(`p1`)_
-- **US-COMVIS-046** — Faturar por entrega — **P1** _(`p1`)_
-- **US-COMVIS-049** — Link de andamento — **P1** _(`p1`)_
-- **US-COMVIS-034** — Garantia por material — **P2** _(`p2`)_
-- **US-COMVIS-036** — Retalho guardado — **P2** _(`p2`)_
-- **US-COMVIS-042** — Rota do dia — **P2** _(`p2`)_
-- **US-COMVIS-045** — Dado variável — **P2** _(`p2`)_
-- **US-COMVIS-047** — Manutenção segura a máquina — **P2** _(`p2`)_
-- **US-COMVIS-048** — Laudo de qualidade — **P2** _(`p2`)_
-- **US-COMVIS-001** — Cálculo automático por m² (lona, vinil, banner, fachada) — **P0**
-- **US-COMVIS-002** — Cadastro de material com preço por gramatura — **P0**
-- **US-COMVIS-003** — PCP gráfico — fluxo OS multi-etapa com responsável + prazo + custo — **P0**
-- **US-COMVIS-004** — Apontamento de máquina (Roland/Mimaki/Mutoh/HP Latex) — **P1**
-- **US-COMVIS-005** — Pós-cálculo (orçado vs realizado) — **P1**
-- **US-COMVIS-006** — Tabela tributária CNAE 1813-0/01 (CFOP/CSOSN/NCM padrão) — **P0**
-- **US-COMVIS-007** — Gestão de fachada/instalação (agenda + equipe + EPI) — **P1**
-- **US-COMVIS-008** — NFSe automática pra serviço de instalação — **P1**
-- **US-COMVIS-009** — NFe automática a partir de boleto pago — **P0** (já entregue no núcleo)
-- **US-COMVIS-010** — Provador de orçamento online (formulário web público) — **P2**
-- **US-COMVIS-011** — Comissão por OS (vendedor + instalador) — **P1**
-- **US-COMVIS-012** — DAM básico — cliente envia arquivo print-ready — **P2**
-- **US-COMVIS-013** — Bulk update preço material via Jana — **P2**
-- **US-COMVIS-014** — Dashboard "Larissa pergunta no chat às 22h" — **P2**
-- **US-COMVIS-015** — Cadastro de máquina com tinta/CMYK consumption tracking — **P2**
-- **US-COMVIS-016** — CT-e/MDF-e pra entrega — **P3**
-- **US-COMVIS-017** — Importação massiva de clientes/produtos do legacy OfficeImpresso — **P0**
-- **US-COMVIS-018** — Loja whitelabel pra catálogo público — **P3**
 
 ## Governance
 

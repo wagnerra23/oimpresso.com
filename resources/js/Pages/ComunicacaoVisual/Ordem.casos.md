@@ -60,6 +60,7 @@ last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam 
 | UC-CVFPE-02 | Centavo que não divide | must `[V0]` | `FaturaPorEntregaContratoTest` | 🧪 |
 | UC-CVFPE-03 | O que não pode ser cobrado | must | `FaturaPorEntregaContratoTest` | 🧪 |
 | UC-CVFPE-04 | Quem não usa segue igual | must `[T0] | `FaturaPorEntregaContratoTest` | 🧪 |
+| UC-CVAUT-07 | A IA revisa o texto da arte | should `[T0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
 
 ## UC-CVOSF-01 · A ficha abre a OS desta empresa com peças, arquivo e instalação; a OS da 99 é 404 · `must` `[T0]`
 
@@ -408,5 +409,12 @@ Status: 🧪
 
 **Dado** uma OS sem entrega cobrada **Quando** ela é concluída **Então** sai uma venda só, como sempre; e outra empresa não cobra esta entrega.
 Teste: `FaturaPorEntregaContratoTest`.
+
+Status: 🧪
+
+## UC-CVAUT-07 · A IA revisa o texto da arte · `should` `[T0]`
+
+**Dado** uma arte em imagem ou PDF na OS **Quando** peço a revisão **Então** a IA aponta o trecho, a correção e o motivo; o mesmo arquivo não é pago duas vezes, e no limite de IA do mês a tela diz isso. Arquivo de outra empresa responde 404.
+Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
 
 Status: 🧪

@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-painel-charter
 page: /comunicacao-visual/painel
 component: resources/js/Pages/ComunicacaoVisual/Painel.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-painel.md
-related_us: [US-COMVIS-039, US-COMVIS-040, US-COMVIS-041, US-COMVIS-042, US-COMVIS-043, US-COMVIS-047, US-COMVIS-050, US-COMVIS-051, US-COMVIS-052, US-COMVIS-053, US-COMVIS-054, US-COMVIS-055]
+related_us: [US-COMVIS-039, US-COMVIS-040, US-COMVIS-041, US-COMVIS-042, US-COMVIS-043, US-COMVIS-047, US-COMVIS-050, US-COMVIS-051, US-COMVIS-052, US-COMVIS-053, US-COMVIS-054, US-COMVIS-055, US-COMVIS-056, US-COMVIS-057, US-COMVIS-058, US-COMVIS-059]
 related_prototype: n/a (segue Pages/ComunicacaoVisual/Ordens.tsx e Agenda.tsx)
 status: draft
 ---
@@ -24,6 +24,7 @@ Quem coordena a produção de uma gráfica com vários operadores e muitas OS ao
 6. **Combinado com cada cliente** — quem aprova e padrão de cor com prova.
 7. **Lucro** — por cliente, vendedor e tipo, para quem vê custo.
 8. **Equipes, empenhos e pedido pela internet** — meta e comissão do supervisor, saldo por material e o link da gráfica.
+9. **Precisa de atenção** — avisos do dia, ritmo aprendido, juntar material e texto de retorno para copiar.
 
 Contrato comportamental: [`Painel.casos.md`](Painel.casos.md).
 

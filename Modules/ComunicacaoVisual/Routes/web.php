@@ -21,6 +21,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\RegraDePrecoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsDiaADiaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsCombinadoController;
 use Modules\ComunicacaoVisual\Http\Controllers\PainelController;
+use Modules\ComunicacaoVisual\Http\Controllers\AutomacaoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\AndamentoPublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\PedidoPublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\PrecoDaLinhaDaVendaController;
@@ -279,6 +280,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::delete('paradas/{id}', [PainelController::class, 'desmarcarParada'])->whereNumber('id')->name('comvis.api.paradas.destroy');
         Route::post('combinado/{qual}', [PainelController::class, 'guardarCombinado'])->whereIn('qual', ['autorizados', 'padroes'])->name('comvis.api.combinado.store');
         Route::put('combinado/{qual}/{id}', [PainelController::class, 'guardarCombinado'])->whereIn('qual', ['autorizados', 'padroes'])->whereNumber('id')->name('comvis.api.combinado.update');
+        Route::get('preco-parecido', [AutomacaoController::class, 'precoParecido'])->name('comvis.api.preco-parecido');
+        Route::post('os/{os}/arquivos/{arquivo}/revisar', [AutomacaoController::class, 'revisarArte'])->whereNumber(['os', 'arquivo'])->middleware('throttle:20,1')->name('comvis.api.os.arquivos.revisar');
+        Route::post('orcamentos/ler-pedido', [AutomacaoController::class, 'lerPedido'])->middleware('throttle:20,1')->name('comvis.api.orcamentos.ler-pedido');
         Route::post('equipes', [PainelController::class, 'guardarEquipe'])->name('comvis.api.equipes.store');
         Route::put('equipes/{id}', [PainelController::class, 'guardarEquipe'])->whereNumber('id')->name('comvis.api.equipes.update');
         Route::post('empenhos', [PainelController::class, 'guardarEmpenho'])->name('comvis.api.empenhos.store');

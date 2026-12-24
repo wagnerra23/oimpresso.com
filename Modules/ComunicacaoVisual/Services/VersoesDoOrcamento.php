@@ -40,7 +40,7 @@ final class VersoesDoOrcamento
         private readonly OrcamentoGravador $gravador,
     ) {}
 
-    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null, combinado: bool, aprovar: list<string>, empenhos: list<array{id: int, numero: string, contato_id: int}>} */
+    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null, combinado: bool, aprovar: list<string>, empenhos: list<array{id: int, numero: string, contato_id: int}>, preco_parecido: bool, ler_pedido: bool} */
     public static function funcoesDaLista(int $businessId): array
     {
         $ligado = app(RecursosDaGrafica::class)->daEmpresa($businessId);
@@ -49,6 +49,9 @@ final class VersoesDoOrcamento
             // US-COMVIS-043 e 044: o combinado do pedido e as aprovações que esta pessoa pode dar.
             'combinado' => $ligado['combinado_cliente'],
             'aprovar' => $ligado['aprovacao_dupla'] ? array_keys(array_filter(DuasAprovacoes::PAPEIS, fn (string $p) => auth()->user()?->can('superadmin') || auth()->user()?->can($p))) : [],
+            // US-COMVIS-059 e 061: ajudas da calculadora.
+            'preco_parecido' => $ligado['automacao'],
+            'ler_pedido' => $ligado['ia_pedido'],
             'empenhos' => ! $ligado['empenho'] ? [] : array_map(fn (array $e) => ['id' => $e['id'], 'numero' => $e['numero'], 'contato_id' => $e['contato_id']],
                 array_values(array_filter(app(EmpenhoDoGoverno::class)->listar($businessId), fn (array $e) => ! $e['vencido'])))];
     }

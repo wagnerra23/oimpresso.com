@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1484,
-    "edges": 2014,
+    "nodes": 1487,
+    "edges": 2017,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 917,
+      "component": 920,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 926,
+      "hasComponent": 929,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -3412,6 +3412,13 @@
       "desc": "PR 16 propostas-app)"
     },
     {
+      "id": "component:ComunicacaoVisual/AutomacaoController + Services/Automacao/{RitmoDaMaquina, AvisosDoDia, MenosTrocas, PrecoParecido, TextoDeRetorno, LeituraComIa} + Ai/{RevisorDeArteAgent, LeitorDePedidoAgent}",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "AutomacaoController + Services/Automacao/{RitmoDaMaquina, AvisosDoDia, MenosTrocas, PrecoParecido, TextoDeRetorno, LeituraComIa} + Ai/{RevisorDeArteAgent, LeitorDePedidoAgent}",
+      "desc": ""
+    },
+    {
       "id": "component:ComunicacaoVisual/CartoesDoOrcamentoController",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3643,6 +3650,13 @@
       "desc": "página pública SEM login onde o cliente aceita ou pede ajuste do orçamento (/orcamento-cv/{token}, token sha256 de uso único, throttle 30/1, US-COMVIS-023 · UC-CVACEP-01..04)"
     },
     {
+      "id": "component:ComunicacaoVisual/Public/PedidoPublicoController + Services/PedidoPelaInternet",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "Public/PedidoPublicoController + Services/PedidoPelaInternet",
+      "desc": "/pedido-cv/{codigo}, US-COMVIS-053 · UC-CVPED-01..03)"
+    },
+    {
       "id": "component:ComunicacaoVisual/RecursosController + Services/RecursosDaGrafica",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3669,6 +3683,13 @@
       "module": "ComunicacaoVisual",
       "name": "Services/AgendaInstalacao",
       "desc": "US-COMVIS-007 · UC-FLX-21)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/Services/LucroDaGrafica, MetaDaEquipe, EmpenhoDoGoverno, LimiteDoCliente",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "Services/LucroDaGrafica, MetaDaEquipe, EmpenhoDoGoverno, LimiteDoCliente",
+      "desc": ""
     },
     {
       "id": "component:ComunicacaoVisual/Services/MargemDoOrcamento",
@@ -14515,6 +14536,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/AutomacaoController + Services/Automacao/{RitmoDaMaquina, AvisosDoDia, MenosTrocas, PrecoParecido, TextoDeRetorno, LeituraComIa} + Ai/{RevisorDeArteAgent, LeitorDePedidoAgent}",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/CartoesDoOrcamentoController",
       "type": "hasComponent",
       "source": "contains"
@@ -14713,6 +14740,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/Public/PedidoPublicoController + Services/PedidoPelaInternet",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/RecursosController + Services/RecursosDaGrafica",
       "type": "hasComponent",
       "source": "contains"
@@ -14732,6 +14765,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Services/AgendaInstalacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/Services/LucroDaGrafica, MetaDaEquipe, EmpenhoDoGoverno, LimiteDoCliente",
       "type": "hasComponent",
       "source": "contains"
     },
