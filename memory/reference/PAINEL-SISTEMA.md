@@ -447,7 +447,7 @@ lente: [construir]
 
 ## Rastro
 
-- **649** handoffs · **855** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **650** handoffs · **855** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
   - `2026-12-21-onda1-migracao-delphi-oimpresso`
   - `2026-12-20-analise-suporte-whatsapp-clientes-delphi`
