@@ -16,6 +16,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 
 import ConferirSped from './_components/ConferirSped';
 import FxShell from './_components/FxShell';
+import SpedContribuicoes from './_components/SpedContribuicoes';
 import { chipCount, chipProps } from './_lib/chip-filtro';
 import { brl } from './_lib/fiscal-helpers';
 
@@ -93,6 +94,8 @@ interface BypassSuperadmin {
 
 interface SpedProps {
   periodos: Periodo[];
+  /** EFD-Contribuições do Lucro Presumido, ligada por empresa. */
+  contribuicoes?: boolean;
   notice: string;
   /**
    * Prévia do conteúdo do TXT. Hoje é sempre `null` — ausência DECLARADA, não
@@ -193,6 +196,7 @@ function ItensDaRegua({ periodo }: { periodo: Periodo }) {
 
 export default function Sped({
   periodos,
+  contribuicoes = false,
   notice,
   previaTxt,
   referenciaArquivo,
@@ -248,6 +252,7 @@ export default function Sped({
           selecionada ? (
             <Inline gap={2} align="center">
               {selecionada.notasAutorizadas > 0 && <ConferirSped mesIso={selecionada.mesIso} rotulo={mesRotulo(selecionada.mesIso)} />}
+              {contribuicoes && selecionada.status !== 'aberto' && <SpedContribuicoes mesIso={selecionada.mesIso} rotulo={mesRotulo(selecionada.mesIso)} />}
               <Button type="button" variant="cowork-ghost" onClick={() => setPreview(preview ? null : selecionada)}>
                 <Eye size={13} /> {preview ? 'Fechar prévia' : 'Ver prévia do TXT'}
               </Button>
@@ -283,7 +288,7 @@ export default function Sped({
             <span>{notice}</span>
             <span>
               <b>Próximas Waves:</b> Bloco E (apuração ICMS · saldo mês anterior) · Bloco H (inventário anual)
-              {' '}· EFD-Contribuições (PIS/COFINS arquivo separado) · Entradas via DF-e manifestada.
+              {' '}· EFD-Contribuições (PIS/COFINS, arquivo separado do Lucro Presumido, ligado por empresa) · Entradas via DF-e manifestada.
             </span>
           </AlertDescription>
         </Alert>

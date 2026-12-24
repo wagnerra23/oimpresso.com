@@ -79,9 +79,18 @@ final class NotaNoSped
             'reducao' => (float) ($icms?->pRedBC ?? 0) > 0 ? max(0, $vProd - self::centavos($p->vDesc) - $v('vBC')) : 0,
             'cst_ipi' => (string) ($ipi->CST ?? $det->imposto->IPI->IPINT->CST ?? ''), 'bc_ipi' => self::centavos($ipi->vBC ?? null),
             'aliq_ipi' => (float) ($ipi->pIPI ?? 0), 'ipi' => $ipiValor,
+            'pis' => self::contribuicao($det->imposto->PIS ?? null, 'PIS'), 'cofins' => self::contribuicao($det->imposto->COFINS ?? null, 'COFINS'),
             // Valor da operação (Guia Prático, C190, campo 05): mercadoria e acessórias, mais ST e IPI, menos o desconto.
             'operacao' => $vProd - self::centavos($p->vDesc) + self::centavos($p->vFrete) + self::centavos($p->vSeg) + self::centavos($p->vOutro) + $st + $ipiValor,
         ];
+    }
+
+    /** O grupo do PIS ou da Cofins do item, como foi para a SEFAZ. @return array{cst:string,bc:int,aliq:float,valor:int} */
+    private static function contribuicao(?SimpleXMLElement $grupo, string $nome): array
+    {
+        $g = $grupo?->children()[0] ?? null;
+
+        return ['cst' => (string) ($g->CST ?? ''), 'bc' => self::centavos($g->vBC ?? null), 'aliq' => (float) (string) ($g->{'p' . $nome} ?? 0), 'valor' => self::centavos($g->{'v' . $nome} ?? null)];
     }
 
     private static function centavos(mixed $v): int

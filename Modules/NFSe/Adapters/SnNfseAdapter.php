@@ -74,6 +74,8 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 $payload->certSenha,
                 config('nfse.assinatura_algoritmo') === 'sha1' ? OPENSSL_ALGO_SHA1 : OPENSSL_ALGO_SHA256,
             );
+        } catch (NfseException $e) {
+            throw $e; // o que falta é outra coisa (regime, código do serviço), e a mensagem já diz o quê
         } catch (\Throwable $e) {
             throw new CertificadoInvalidoException('Não foi possível assinar a DPS: ' . $e->getMessage());
         }
@@ -533,7 +535,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
             'simples'                      => '3',
             'lucro_presumido', 'lucro_real' => '1',
             default => throw new NfseException(
-                'Regime tributário da empresa não configurado (Fiscal › Configuração) — a DPS exige opSimpNac.',
+                'Falta o regime tributário da empresa. Preencha em Fiscal, Configuração, e envie a nota de novo.',
                 'REGIME_AUSENTE',
             ),
         };

@@ -30,6 +30,7 @@ final class FuncoesDoFiscal
         'simples_2027' => 'Simples: a nota mostra a parte do IBS e da CBS que vai dentro do DAS, a partir de 01/03/2027',
         'simples_por_fora' => 'Simples que optou por pagar o IBS e a CBS por fora: a nota sai com o imposto destacado, como a do regime normal',
         'sped_das_notas' => 'O SPED sai das notas autorizadas, item por item, com as compras recebidas e a lista do que falta o contador decidir',
+        'sped_contribuicoes' => 'Lucro Presumido: o SPED Contribuições sai das notas de produto e de serviço, com o PIS e a Cofins do mês',
         'gnre' => 'A nota com imposto de outro estado mostra o valor da guia e gera o arquivo da GNRE',
         'nota_com_pedido' => 'Conferir a nota do fornecedor com o pedido de compra: quantidade, preço e item que ninguém pediu',
         'mudancas_de_regra' => 'O Fiscal avisa a mudança de regra oficial com 60 dias, e quantos produtos ela pega',

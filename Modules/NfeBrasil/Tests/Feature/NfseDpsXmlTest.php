@@ -213,6 +213,19 @@ it('R-NFSE-005 falha visível sem regime, sem CNPJ do prestador ou com nDPS inv�
     expect(fn () => $a->buildDps(dpsxPayload(['rpsNumero' => '20261013101010000001'])))->toThrow(NfseException::class);
 });
 
+it('R-NFSE-005 empresa sem regime: a emissão diz que falta o regime, e não que o certificado é inválido', function () {
+    Http::fake();
+    $erro = null;
+    try {
+        (new SnNfseAdapter())->emitir(dpsxPayload(['regimePrestador' => null, 'certPfxBase64' => base64_encode(dpsxPfx()), 'certSenha' => 'senha-teste']));
+    } catch (NfseException $e) {
+        $erro = $e;
+    }
+
+    expect($erro?->codigo)->toBe('REGIME_AUSENTE')->and($erro->getMessage())->toContain('Falta o regime tributário da empresa')->not->toContain('ertificado');
+    Http::assertNothingSent();
+});
+
 it('R-NFSE-005 comNumeroDps troca só o número da DPS', function () {
     $p = dpsxPayload();
     $q = $p->comNumeroDps('4567');

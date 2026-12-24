@@ -9,6 +9,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Fiscal\Services\Sped\EfdIcmsIpiLeiaute;
 use Modules\Fiscal\Services\ConferenciaSpedService;
+use Modules\Fiscal\Services\SpedContribuicoesService;
 use Modules\Fiscal\Services\SpedDasNotasService;
 use Modules\Fiscal\Services\SpedIcmsIpiGeneratorService;
 use Modules\Fiscal\Services\SpedReferenciaArquivoService;
@@ -82,6 +83,7 @@ class SpedController extends Controller
 
         return Inertia::render('Fiscal/Sped', [
             'periodos' => $periodos,
+            'contribuicoes' => FuncoesDoFiscal::ligada((int) session('user.business_id'), 'sped_contribuicoes'),
             'notice'   => 'SPED Fiscal (EFD ICMS-IPI) — gerador MVP saídas v3.1.1 disponível (PR #8). PIS/COFINS + Bloco E apuração + entradas em próximas Waves.',
             // Prévia do conteúdo do TXT: ausência DECLARADA, não amostra fabricada.
             // Ver Sped.charter.md §Contrato destilado (decisão [W] pendente).
@@ -250,6 +252,29 @@ class SpedController extends Controller
         } catch (\InvalidArgumentException|\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
+    }
+
+    /** GET /fiscal/sped/contribuicoes/{ano}/{mes}: EFD-Contribuições do Lucro Presumido. Função desligada responde 404. */
+    public function contribuicoes(\Illuminate\Http\Request $request, SpedContribuicoesService $sped, int $ano, int $mes): HttpResponse|\Illuminate\Http\JsonResponse
+    {
+        abort_unless(auth()->user()->can('superadmin') || auth()->user()->can('fiscal.sped.export'), 403, 'Sem permissão fiscal.sped.export');
+        $businessId = (int) session('user.business_id');
+        abort_unless(FuncoesDoFiscal::ligada($businessId, 'sped_contribuicoes'), 404);
+        try {
+            $conteudo = $sped->gerar($businessId, $ano, $mes);
+        } catch (\PDOException $e) {
+            throw $e;
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        if ($request->boolean('resumo')) {
+            return response()->json(array_map(fn (int $centavos): float => $centavos / 100, $sped->resumo()) + ['pendencias' => $sped->pendencias()]);
+        }
+
+        return response($conteudo, 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Content-Disposition' => sprintf('attachment; filename="EFD-CONTRIBUICOES-%04d-%02d.txt"', $ano, $mes),
+        ]);
     }
 
     private function saidaPorConferencia(): bool

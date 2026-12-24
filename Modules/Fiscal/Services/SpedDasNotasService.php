@@ -36,14 +36,14 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
     private const CST_COM_CREDITO = ['00', '20', '90'];
 
     /** @var list<string> */
-    private array $pendencias = [];
+    protected array $pendencias = [];
 
     private bool $credita = false;
 
-    private string $uf = '';
+    protected string $uf = '';
 
     /** @var array{sped_atividade:string,sped_cod_receita:string,sped_saldo_credor:float} */
-    private array $ajustes = ['sped_atividade' => 'revenda', 'sped_cod_receita' => '', 'sped_saldo_credor' => 0.0];
+    protected array $ajustes = ['sped_atividade' => 'revenda', 'sped_cod_receita' => '', 'sped_saldo_credor' => 0.0];
 
     /** O que o contador precisa decidir ou completar antes de entregar. Vale depois de `gerar()`. @return list<string> */
     public function pendencias(): array
@@ -83,7 +83,7 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
     }
 
     /** @return list<array{emissao:NfeEmissao,nota:?NotaNoSped}> */
-    private function notasProprias(int $businessId, CarbonImmutable $ini, CarbonImmutable $fim): array
+    protected function notasProprias(int $businessId, CarbonImmutable $ini, CarbonImmutable $fim): array
     {
         $saida = [];
         foreach (NfeEmissao::where('business_id', $businessId)->whereIn('status', ['autorizada', 'cancelada'])->whereIn('modelo', ['55', '65'])
@@ -240,7 +240,8 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         return $linhas;
     }
 
-    private function c100(NotaNoSped $n, string $operacao, string $emitente, string $entradaSaida, int $bc, int $icms): string
+    /** `$contribuicoes`: na EFD-Contribuições a NFC-e leva o PIS e a Cofins, que a do ICMS manda deixar em branco. */
+    protected function c100(NotaNoSped $n, string $operacao, string $emitente, string $entradaSaida, int $bc, int $icms, bool $contribuicoes = false): string
     {
         $t = $n->total;
         $nfce = $n->modelo === '65';
@@ -250,7 +251,8 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         return $this->linha('C100', [
             $operacao, $emitente, $nfce ? '' : $n->participante['cod'], $n->modelo, '00', $n->serie, $n->numero, $n->chave, $dia($n->data), $dia($entradaSaida),
             self::reais($t['vNF']), $n->aPrazo ? '1' : '0', self::reais($t['vDesc']), '0,00', self::reais($t['vProd']), $n->frete, self::reais($t['vFrete']), self::reais($t['vSeg']),
-            self::reais($t['vOutro']), self::reais($bc), self::reais($icms), $opcional($t['vBCST']), $opcional($t['vST']), $opcional($t['vIPI']), $opcional($t['vPIS']), $opcional($t['vCOFINS']),
+            self::reais($t['vOutro']), self::reais($bc), self::reais($icms), $opcional($t['vBCST']), $opcional($t['vST']), $opcional($t['vIPI']),
+            $contribuicoes ? self::reais($t['vPIS']) : $opcional($t['vPIS']), $contribuicoes ? self::reais($t['vCOFINS']) : $opcional($t['vCOFINS']),
             $opcional(0), $opcional(0),
         ]);
     }
@@ -277,13 +279,13 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         return $temCredito ? $i : ['bc' => 0, 'icms' => 0, 'aliq' => 0.0, 'reducao' => 0, 'bc_st' => 0, 'st' => 0, 'aliq_st' => 0.0] + $i;
     }
 
-    /** @param array<string,mixed> $i */
-    private function c170(int $numero, string $codigo, array $i): string
+    /** @param array<string,mixed> $i @param list<string>|null $final os campos depois do IPI */
+    protected function c170(int $numero, string $codigo, array $i, ?array $final = null): string
     {
         return $this->linha('C170', [
             (string) $numero, $codigo, '', number_format($i['quantidade'], 5, ',', ''), $i['unidade'], self::reais($i['valor']), self::reais($i['desconto']), '0', $i['cst'], $i['cfop'], '',
             self::reais($i['bc']), self::pct($i['aliq']), self::reais($i['icms']), self::reais($i['bc_st']), self::pct($i['aliq_st']), self::reais($i['st']), '0', '', '',
-            '0,00', '0,00', '0,00', ...array_fill(0, 14, ''),
+            '0,00', '0,00', '0,00', ...($final ?? array_fill(0, 14, '')),
         ]);
     }
 
@@ -405,7 +407,7 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
     }
 
     /** Código IBGE do município: o do cadastro, senão o da própria nota. Sem ele o arquivo não sai: o PVA recusa. */
-    private function municipio(object $business, ?NotaNoSped $nota): string
+    protected function municipio(object $business, ?NotaNoSped $nota): string
     {
         $codigo = (string) DB::table('cidades')->where('id', $business->cidade_id ?? 0)->value('officeimpresso_codigo');
         $codigo = preg_match('/^\d{7}$/', $codigo) === 1 ? $codigo : ($nota->codMunEmitente ?? '');
@@ -431,7 +433,7 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
     }
 
     /** 0100: o contador do cadastro do Fiscal. O registro é obrigatório, e o que falta vai para as pendências. */
-    private function contabilista(int $businessId): string
+    protected function contabilista(int $businessId): string
     {
         $c = NfeContador::where('business_id', $businessId)->first();
         if ($c === null || trim((string) $c->crc) === '') {
@@ -448,18 +450,18 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         return (string) $business->cod_mun;
     }
 
-    private static function reais(int $centavos): string
+    protected static function reais(int $centavos): string
     {
         return number_format($centavos / 100, 2, ',', '');
     }
 
-    private static function pct(float $v): string
+    protected static function pct(float $v): string
     {
         return number_format($v, 2, ',', '');
     }
 
     /** O separador do arquivo é a barra: ela e a quebra de linha não podem ir no texto. */
-    private static function texto(string $v, int $max): string
+    protected static function texto(string $v, int $max): string
     {
         return mb_substr(trim((string) preg_replace('/[|\r\n]+/', ' ', $v)), 0, $max);
     }

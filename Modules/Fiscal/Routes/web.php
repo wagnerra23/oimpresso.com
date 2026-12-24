@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\FiltroDeUmValorSo;
 use Illuminate\Support\Facades\Route;
 use Modules\Fiscal\Http\Controllers\AcoesController;
 use Modules\Fiscal\Http\Controllers\CockpitController;
@@ -42,7 +43,7 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
 // Stack canônico UltimatePOS + CheckUserLogin (usuário de login liberado) + FiscalLiberado
 // (pacote `fiscal_module` na assinatura da empresa — o menu e a API do app já exigiam;
 // a URL direta não). A permissão de cada tela segue no controller dela.
-Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', FiscalLiberado::class])
+Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', FiscalLiberado::class, FiltroDeUmValorSo::class])
     ->prefix('fiscal')
     ->name('fiscal.')
     ->group(function () {
@@ -120,6 +121,12 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('mes')
             ->middleware('throttle:3,1')
             ->name('sped.icms-ipi');
+
+        // EFD-Contribuições do Lucro Presumido, desligada por empresa (função `sped_contribuicoes`).
+        // Com `?resumo=1` responde os totais e as pendências; sem ele, baixa o arquivo.
+        Route::get('/sped/contribuicoes/{ano}/{mes}', [SpedController::class, 'contribuicoes'])
+            ->whereNumber('ano')->whereNumber('mes')
+            ->middleware('throttle:6,1')->name('sped.contribuicoes');
 
         // Notas do mês contra o SPED, antes de entregar. Só lê; não baixa o arquivo.
         Route::get('/sped/conferir/{ano}/{mes}', [SpedController::class, 'conferir'])
