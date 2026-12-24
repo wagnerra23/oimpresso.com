@@ -14,7 +14,7 @@ module: Ponto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Ponto/**` + `resources/js/Pages/Ponto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 300 arquivos em 18 papéis.
+**Total mapeado:** 303 arquivos em 18 papéis.
 
 ## Controllers — 18
 
@@ -51,11 +51,12 @@ module: Ponto
 
 - [CheckPontoAccess.php](../../../Modules/Ponto/Http/Middleware/CheckPontoAccess.php)
 
-## Services — 31
+## Services — 33
 
 - [AbasContadoresService.php](../../../Modules/Ponto/Services/AbasContadoresService.php)
 - [AejService.php](../../../Modules/Ponto/Services/AejService.php)
 - [AfdParserService.php](../../../Modules/Ponto/Services/AfdParserService.php)
+- [ApuracaoAnterior.php](../../../Modules/Ponto/Services/ApuracaoAnterior.php)
 - [ApuracaoAutomatica.php](../../../Modules/Ponto/Services/ApuracaoAutomatica.php)
 - [ApuracaoService.php](../../../Modules/Ponto/Services/ApuracaoService.php)
 - [BancoHorasService.php](../../../Modules/Ponto/Services/BancoHorasService.php)
@@ -80,6 +81,7 @@ module: Ponto
 - [PontoComDivergenciaSinal.php](../../../Modules/Ponto/Services/Motor/PontoComDivergenciaSinal.php)
 - [NsrService.php](../../../Modules/Ponto/Services/NsrService.php)
 - [ParametrosDaEmpresa.php](../../../Modules/Ponto/Services/ParametrosDaEmpresa.php)
+- [PessoasNoPontoService.php](../../../Modules/Ponto/Services/PessoasNoPontoService.php)
 - [PisNaoCadastradoException.php](../../../Modules/Ponto/Services/PisNaoCadastradoException.php)
 - [PresencaDoDiaService.php](../../../Modules/Ponto/Services/PresencaDoDiaService.php)
 - [FcmClient.php](../../../Modules/Ponto/Services/Push/FcmClient.php)
@@ -108,7 +110,7 @@ module: Ponto
 - [ProcessarImportacaoAfdJob.php](../../../Modules/Ponto/Jobs/ProcessarImportacaoAfdJob.php)
 - [ReapurarDiaJob.php](../../../Modules/Ponto/Jobs/ReapurarDiaJob.php)
 
-## Console / Commands — 10
+## Console / Commands — 11
 
 - [AfdInspecionarCommand.php](../../../Modules/Ponto/Console/Commands/AfdInspecionarCommand.php)
 - [AnuladasImpactoCommand.php](../../../Modules/Ponto/Console/Commands/AnuladasImpactoCommand.php)
@@ -120,6 +122,7 @@ module: Ponto
 - [ImportAfdCommand.php](../../../Modules/Ponto/Console/Commands/ImportAfdCommand.php)
 - [LembretesPushCommand.php](../../../Modules/Ponto/Console/Commands/LembretesPushCommand.php)
 - [PontoHealthCommand.php](../../../Modules/Ponto/Console/Commands/PontoHealthCommand.php)
+- [VencerBancoHorasCommand.php](../../../Modules/Ponto/Console/Commands/VencerBancoHorasCommand.php)
 
 ## Providers — 1
 

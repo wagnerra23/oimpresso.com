@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1336 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1337 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -26,7 +26,7 @@
 | [`Marketplaces`](#marketplaces) | 27 | 0 | 0 | 0 | 27 |
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
 | [`Officeimpresso`](#officeimpresso) | 25 | 0 | 0 | 0 | 25 |
-| [`Ponto`](#ponto) | 24 | 0 | 3 | 0 | 21 |
+| [`Ponto`](#ponto) | 25 | 0 | 4 | 0 | 21 |
 | [`Compras`](#compras) | 21 | 2 | 0 | 0 | 18 |
 | [`Connector`](#connector) | 21 | 0 | 0 | 0 | 20 |
 | [`Forja`](#forja) | 21 | 0 | 3 | 0 | 7 |
@@ -1089,6 +1089,7 @@
 - **US-PONTO-023** — A conta do dia certa: falta, noite, folga, tolerância, 12x36, banco de horas e mês fechado _(@wagner)_
 - **US-PONTO-024** — Ponto batido sem internet sobe depois e vai para o gestor _(@wagner)_
 - **US-PONTO-025** — Regra de ponto por loja _(@wagner)_
+- **US-PONTO-026** — Conta nova do dia, prazo do banco de horas e aprovação por outra pessoa _(@wagner)_
 
 ### todo
 
