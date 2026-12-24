@@ -89,7 +89,10 @@ class VehicleController extends Controller
             $term = '%' . $search . '%';
             $query->where(function ($w) use ($term, $hasFsmSchema) {
                 $w->where('plate', 'like', $term)
-                    ->orWhere('secondary_plate', 'like', $term);
+                    ->orWhere('secondary_plate', 'like', $term)
+                    // Função `controle`: frota se acha pelo nome do dono.
+                    ->when(app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) session('user.business_id'), 'controle'),
+                        fn ($d) => $d->orWhereHas('contact', fn ($c) => $c->where('contacts.name', 'like', $term)));
                 if ($hasFsmSchema && Schema::hasColumn('vehicles', 'vehicle_number')) {
                     $w->orWhere('vehicle_number', 'like', $term);
                 }
