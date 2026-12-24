@@ -247,6 +247,13 @@ return [
     */
     'sped_simples_only_lock' => env('FISCAL_SPED_SIMPLES_ONLY_LOCK', true),
 
+    /*
+    | A saída da trava, desligada: com ela, a empresa que ligou o SPED lido das notas (`sped_das_notas`) baixa o mês em
+    | que todas as notas batem com o arquivo. A trava acima segue valendo para o gerador antigo. Ligar é decisão de [W],
+    | depois de um arquivo aceito no programa da Receita.
+    */
+    'sped_liberar_conferido' => env('FISCAL_SPED_LIBERAR_CONFERIDO', false),
+
     /**
      * `paymentgateway:inter-conferir-boletos` em toda empresa com boleto do Inter em aberto, e não só nas
      * de `boleto_fatura_recorrente_business_ids`. DESLIGADA: consulta o banco e baixa o que ele diz que foi

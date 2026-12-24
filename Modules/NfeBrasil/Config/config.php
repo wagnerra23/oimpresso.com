@@ -48,6 +48,12 @@ return [
     'vnftot_desde' => ['homologacao' => '2027-03-29', 'producao' => '2027-04-26'],
 
     /**
+     * Quando a nota do Simples passa a levar os campos da NT 2026.005, com a função ligada na empresa: dentro do DAS em
+     * 01/03/2027 (Ato Conjunto RFB/CGIBS 7/2026, art. 1º, § 1º) e, para quem optou por pagar por fora, em 01/01/2027.
+     */
+    'simples_na_reforma' => ['dentro_desde' => '2027-03-01', 'por_fora_desde' => '2027-01-01'],
+
+    /**
      * Prazo para cancelar, em minutos depois da autorização, que é o que a SEFAZ do estado aceita.
      * NFC-e: 30 minutos (Ajuste SINIEF 19/2016, cláusula 15), e o estado só pode encurtar. NF-e: 24 horas;
      * PR e RS aceitam até 168 horas e SP até 480, com multa depois das 24. A chave é o código IBGE do

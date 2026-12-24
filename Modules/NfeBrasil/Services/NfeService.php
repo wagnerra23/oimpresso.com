@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services;
 
+use Carbon\CarbonImmutable;
 use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
 use App\Support\BR\CasasDecimais;
 use App\Support\BR\Cnpj;
@@ -29,6 +30,7 @@ use Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException;
 use Modules\NfeBrasil\Models\NfeOperacaoFiscal;
 use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
+use Modules\NfeBrasil\Services\Tributacao\SimplesNaReforma;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
 use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
 use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
@@ -2301,6 +2303,10 @@ class NfeService
      */
     private static function leiauteDoXml(string $xml): string
     {
+        if (preg_match('#<(cAtivSN|gTribSN|tpRegimeIBSCBS)[ >]#', $xml) === 1) {
+            return 'PL_010h'; // NT 2026.005
+        }
+
         return preg_match('#<(IBSCBS|IBSCBSTot|DFeReferenciado|tpNFDebito|tpNFCredito|gCompraGov|vItem|vNFTot)[ >]#', $xml) === 1
             ? 'PL_010_V1' : 'PL_009_V4';
     }
@@ -2717,7 +2723,10 @@ class NfeService
         // Legacy → new Make(null) ≡ new Make() (byte-idêntico); full → new Make('PL_010_V1').
         // O mesmo modo governa a serialização do grupo UB (IBS/CBS) nos itens (PR-D).
         // ADR 0442: o CRT decide antes do Make (mesma conta do bloco emit, abaixo).
-        $schemaReforma = $this->schemaReforma($business->id, $this->crtDaNota($business, $emitOverride))
+        // NT 2026.005: o Simples com a função ligada sai no PL_010h, o único com `gTribSN` e `cAtivSN`.
+        $simples = SimplesNaReforma::naNota((int) $business->id, $this->crtDaNota($business, $emitOverride), $dadosNfe, CarbonImmutable::now());
+        $dadosNfe['dets'] = $simples['dets'] ?? $dadosNfe['dets'];
+        $schemaReforma = ($simples !== null ? 'PL_010h' : $this->schemaReforma($business->id, $this->crtDaNota($business, $emitOverride)))
             ?? (! empty($dadosNfe['teste']) && ! empty($dadosNfe['teste_reforma']) ? 'PL_010_V1' : null);
         // Onda 2 Devolução V3.2 · a referência por item (det/DFeReferenciado, NT 2025.002-RTC VC02-14)
         // só existe no leiaute PL_010: a lib descarta o grupo no PL_009 sem avisar. Nota de devolução
@@ -2823,6 +2832,9 @@ class NfeService
         $stdEmit->xFant = $emitOverride['nome_fantasia'] ?? $business->name ?? '';
         $stdEmit->IE    = preg_replace('/\D/', '', (string) ($emitOverride['ie'] ?? $business->ie ?? ''));
         $stdEmit->CRT   = $crt;
+        if (isset($simples['regime'])) {
+            $stdEmit->tpRegimeIBSCBS = $simples['regime'];
+        }
         $nfe->tagemit($stdEmit);
 
         $stdEnderEmit          = new \stdClass();
@@ -3107,6 +3119,9 @@ class NfeService
         if (($det['vseg'] ?? 0) > 0) {
             $stdProd->vSeg = $this->fmt((float) $det['vseg']);
         }
+        if (! empty($det['ativ_sn'])) {
+            $stdProd->cAtivSN = (string) $det['ativ_sn'];
+        }
         if (! empty($det['xped'])) {
             $stdProd->xPed = (string) $det['xped'];
         }
@@ -3303,6 +3318,12 @@ class NfeService
             }
         }
         $nfe->tagIBSCBS($stdIBSCBS);
+        if (! empty($det['trib_sn'])) {
+            $nfe->taggTribSN((object) [
+                'item' => $item, 'pIBSSN' => $this->fmt($det['trib_sn']['p_ibs'], 4), 'vIBSSN' => $this->fmt($det['trib_sn']['v_ibs']),
+                'pCBSSN' => $this->fmt($det['trib_sn']['p_cbs'], 4), 'vCBSSN' => $this->fmt($det['trib_sn']['v_cbs']),
+            ]);
+        }
 
         return true;
     }

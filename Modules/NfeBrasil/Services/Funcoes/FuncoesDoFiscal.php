@@ -27,6 +27,9 @@ final class FuncoesDoFiscal
         'operacoes' => 'Notas de remessa, retorno, consignação, entrega futura, transferência, complemento e estorno',
         'corrigir_recusa' => 'Nota recusada pela inscrição do cliente: busca o cadastro na SEFAZ, mostra o que muda e reenvia com um clique',
         'substituir_nfse' => 'Trocar uma NFS-e errada por outra, com o cancelamento da antiga feito pela prefeitura',
+        'simples_2027' => 'Simples: a nota mostra a parte do IBS e da CBS que vai dentro do DAS, a partir de 01/03/2027',
+        'simples_por_fora' => 'Simples que optou por pagar o IBS e a CBS por fora: a nota sai com o imposto destacado, como a do regime normal',
+        'sped_das_notas' => 'O SPED sai das notas autorizadas, item por item, com as compras recebidas e a lista do que falta o contador decidir',
         'notas_de_teste' => 'Notas de teste: roteiro na homologação da SEFAZ, sem valor fiscal, numa série só de teste',
     ];
 
@@ -34,6 +37,11 @@ final class FuncoesDoFiscal
         'tributos_pct' => 0.0,          // Simples e MEI: percentual do contador. 0 = só o imposto calculado na nota
         'pedido_campo' => 'ref_no',     // coluna da venda que guarda o pedido do cliente
         'autorizados' => [],            // CNPJ ou CPF, até 10 (leiaute 4.00, grupo GA)
+        'simples_anexo' => 'I',         // I = comércio, II = indústria: quem diz é o contador
+        'sped_atividade' => 'revenda',  // revenda ou industria: decide o CFOP da compra
+        'sped_cod_receita' => '',       // código da guia do ICMS no estado, do contador
+        'sped_saldo_credor' => 0.0,     // crédito que sobrou do mês anterior ao arquivo
+        'simples_rbt12' => 0.0,         // receita dos 12 meses do contador. 0 = soma das vendas do sistema
     ];
 
     public const CAMPOS_DO_PEDIDO = ['ref_no', 'custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4'];
@@ -69,6 +77,15 @@ final class FuncoesDoFiscal
         }
         if (isset($ajustes['pedido_campo']) && ! in_array($ajustes['pedido_campo'], self::CAMPOS_DO_PEDIDO, true)) {
             throw new InvalidArgumentException('Campo do pedido desconhecido.');
+        }
+        if (isset($ajustes['simples_anexo']) && ! in_array($ajustes['simples_anexo'], ['I', 'II'], true)) {
+            throw new InvalidArgumentException('A nota de mercadoria do Simples é do Anexo I (comércio) ou II (indústria).');
+        }
+        if (isset($ajustes['sped_atividade']) && ! in_array($ajustes['sped_atividade'], ['revenda', 'industria'], true)) {
+            throw new InvalidArgumentException('Atividade do SPED: revenda ou indústria.');
+        }
+        if (in_array('simples_2027', $ligadas, true) && in_array('simples_por_fora', $ligadas, true)) {
+            throw new InvalidArgumentException('Escolha uma das duas: o IBS e a CBS dentro do DAS ou por fora.');
         }
         DB::transaction(function () use ($businessId, $ligadas, $ajustes) {
             $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->lockForUpdate()->value('common_settings'), true);

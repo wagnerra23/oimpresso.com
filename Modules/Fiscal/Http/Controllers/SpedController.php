@@ -9,9 +9,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Fiscal\Services\Sped\EfdIcmsIpiLeiaute;
 use Modules\Fiscal\Services\ConferenciaSpedService;
+use Modules\Fiscal\Services\SpedDasNotasService;
 use Modules\Fiscal\Services\SpedIcmsIpiGeneratorService;
 use Modules\Fiscal\Services\SpedReferenciaArquivoService;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 
 /**
  * SPED & Livros (sub-página 7 do design KB-9.75).
@@ -180,6 +182,7 @@ class SpedController extends Controller
         $futuraOk  = ! $inicioMes->copy()->startOfMonth()->isFuture();
         $fechadaOk = $inicioMes->copy()->endOfMonth()->isPast();
         $travaOk   = ! $travaLigada || $ehSuperadmin;
+        $pelaConferencia = ! $travaOk && ! $reativadaPeloSuperadmin && $this->saidaPorConferencia();
 
         // A DATA em que a competência encerra — o último dia do próprio mês.
         // O `UC-FSF1-03` do Cowork pede que o motivo do mês aberto a mostre, e o
@@ -218,9 +221,9 @@ class SpedController extends Controller
             ],
             [
                 'id'     => 'trava',
-                'ok'     => $travaOk,
+                'ok'     => $travaOk || $pelaConferencia,
                 'rotulo' => 'Trava do gerador liberada',
-                'motivo' => $travaOk
+                'motivo' => $pelaConferencia ? 'O arquivo é lido das notas autorizadas e baixa quando todas batem com ele' : ($travaOk
                     ? ($travaLigada
                         ? 'Trava ligada, mas o seu perfil de superadmin a dispensa — o download passa '
                             . 'por cima de uma proteção fail-secure, e você pode reativá-la nesta sessão'
@@ -233,7 +236,7 @@ class SpedController extends Controller
                             . 'liberar de novo é um clique, e o seu perfil de superadmin permite'
                         : 'Trava fiscal.sped_simples_only_lock está ligada: o gerador ainda usa valores '
                             . 'de fallback (CST 102, CFOP 5102) que só valem em Simples Nacional sem crédito '
-                            . 'de ICMS — liberar depende de decisão do responsável'),
+                            . 'de ICMS — liberar depende de decisão do responsável')),
             ],
         ];
     }
@@ -247,6 +250,29 @@ class SpedController extends Controller
         } catch (\InvalidArgumentException|\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
+    }
+
+    private function saidaPorConferencia(): bool
+    {
+        return (bool) config('fiscal.sped_liberar_conferido', false) && FuncoesDoFiscal::ligada((int) session('user.business_id'), 'sped_das_notas');
+    }
+
+    /**
+     * A saída da trava, desligada (`fiscal.sped_liberar_conferido`, decisão de [W]): a empresa que usa o arquivo lido das
+     * notas baixa o mês em que todas as notas batem com ele. Qualquer diferença, ou o arquivo antigo, segue na trava.
+     */
+    private function liberadoPelaConferencia(int $ano, int $mes): bool
+    {
+        if ($this->travaReativada() || ! $this->saidaPorConferencia()) {
+            return false;
+        }
+        try {
+            $r = app(ConferenciaSpedService::class)->conferir((int) session('user.business_id'), $ano, $mes);
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return $r['notas'] > 0 && $r['diferencas'] === [];
     }
 
     /**
@@ -272,7 +298,7 @@ class SpedController extends Controller
         // restringe — quem nunca a usou tem exatamente o comportamento de antes.
         $bypassSuperadmin = (bool) auth()->user()->can('superadmin') && ! $this->travaReativada();
 
-        if ((bool) config('fiscal.sped_simples_only_lock', true) && ! $bypassSuperadmin) {
+        if ((bool) config('fiscal.sped_simples_only_lock', true) && ! $bypassSuperadmin && ! $this->liberadoPelaConferencia($ano, $mes)) {
             if ($this->travaReativada()) {
                 return response(
                     "Download SPED bloqueado: você reativou a trava nesta sessão.\n\n"
@@ -281,6 +307,10 @@ class SpedController extends Controller
                     503,
                     ['Content-Type' => 'text/plain; charset=UTF-8'],
                 );
+            }
+
+            if ($this->saidaPorConferencia()) {
+                return response('Há nota deste mês que não bate com o arquivo. Use "Conferir com as notas" para ver qual.', 422, ['Content-Type' => 'text/plain; charset=UTF-8']);
             }
 
             return response(
@@ -298,6 +328,7 @@ class SpedController extends Controller
 
         $businessId = (int) session('user.business_id');
 
+        $service = ConferenciaSpedService::gerador($businessId, $service, app(SpedDasNotasService::class));
         try {
             $conteudo = $service->gerar($businessId, $ano, $mes);
 
@@ -329,6 +360,10 @@ class SpedController extends Controller
 
             // Sem o `getMessage()` na resposta: o detalhe técnico fica no log (lote 1.4).
             report($e);
+            if ($service instanceof SpedDasNotasService && $e instanceof \RuntimeException && ! $e instanceof \PDOException) {
+                // O arquivo das notas para com o motivo escrito para gente: nota sem XML ou cadastro incompleto.
+                return response($e->getMessage(), 422, ['Content-Type' => 'text/plain; charset=UTF-8']);
+            }
 
             return response(
                 'Não foi possível gerar o arquivo SPED. O erro foi registrado; tente de novo ou fale com o suporte.',

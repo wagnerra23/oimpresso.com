@@ -16,6 +16,11 @@ export interface FuncoesFiscais {
   tributosPct: number;
   pedidoCampo: string;
   autorizados: string[];
+  simplesAnexo: string;
+  simplesRbt12: number;
+  spedAtividade: string;
+  spedCodReceita: string;
+  spedSaldoCredor: number;
 }
 
 const CAMPOS: Record<string, string> = {
@@ -32,6 +37,11 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
     tributos_pct: String(funcoes.tributosPct || ''),
     pedido_campo: funcoes.pedidoCampo,
     autorizados: funcoes.autorizados.join(', '),
+    simples_anexo: funcoes.simplesAnexo,
+    simples_rbt12: String(funcoes.simplesRbt12 || ''),
+    sped_atividade: funcoes.spedAtividade,
+    sped_cod_receita: funcoes.spedCodReceita,
+    sped_saldo_credor: String(funcoes.spedSaldoCredor || ''),
   });
   const ligada = (chave: string) => form.data.ligadas.includes(chave);
   const salvar = (e: FormEvent) => {
@@ -80,6 +90,48 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
                   </SelectContent>
                 </Select>
               </div>
+            )}
+            {f.chave === 'simples_2027' && ligada('simples_2027') && (
+              <Stack gap={2}>
+                <div>
+                  <Label htmlFor="simples_anexo" className="text-xs">Anexo do Simples, conforme o contador</Label>
+                  <Select value={form.data.simples_anexo} onValueChange={(v) => form.setData('simples_anexo', v)}>
+                    <SelectTrigger id="simples_anexo"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="I">Anexo I, comércio</SelectItem>
+                      <SelectItem value="II">Anexo II, indústria</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="simples_rbt12" className="text-xs">Receita dos últimos 12 meses, informada pelo contador</Label>
+                  <Input id="simples_rbt12" type="number" step="0.01" min={0} max={4800000} value={form.data.simples_rbt12}
+                    onChange={(e) => form.setData('simples_rbt12', e.target.value)} placeholder="Vazio: soma as vendas do sistema" />
+                </div>
+              </Stack>
+            )}
+            {f.chave === 'sped_das_notas' && ligada('sped_das_notas') && (
+              <Stack gap={2}>
+                <div>
+                  <Label htmlFor="sped_atividade" className="text-xs">O que a empresa faz com o que compra</Label>
+                  <Select value={form.data.sped_atividade} onValueChange={(v) => form.setData('sped_atividade', v)}>
+                    <SelectTrigger id="sped_atividade"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="revenda">Revende</SelectItem>
+                      <SelectItem value="industria">Usa na produção</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="sped_cod_receita" className="text-xs">Código de receita da guia do ICMS, do contador</Label>
+                  <Input id="sped_cod_receita" value={form.data.sped_cod_receita} onChange={(e) => form.setData('sped_cod_receita', e.target.value)} />
+                </div>
+                <div>
+                  <Label htmlFor="sped_saldo_credor" className="text-xs">Crédito de ICMS que sobrou do mês anterior</Label>
+                  <Input id="sped_saldo_credor" type="number" step="0.01" min={0} value={form.data.sped_saldo_credor}
+                    onChange={(e) => form.setData('sped_saldo_credor', e.target.value)} />
+                </div>
+              </Stack>
             )}
             {f.chave === 'autorizados' && ligada('autorizados') && (
               <div>
