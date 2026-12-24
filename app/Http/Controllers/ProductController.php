@@ -5692,6 +5692,10 @@ class ProductController extends Controller
         if (request()->ajax() && ! request()->header('X-Inertia')) {
 
             //for ajax call $id is variation id else it is product id
+            // Escopo da empresa (ADR 0093).
+            Variation::whereHas('product', fn ($q) => $q->where('business_id', $business_id))->findOrFail($id);
+            BusinessLocation::where('business_id', $business_id)->findOrFail(request()->input('location_id'));
+
             $stock_details = $this->productUtil->getVariationStockDetails($business_id, $id, request()->input('location_id'));
             $stock_history = $this->productUtil->getVariationStockHistory($business_id, $id, request()->input('location_id'));
 

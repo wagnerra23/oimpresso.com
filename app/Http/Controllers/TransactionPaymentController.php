@@ -171,9 +171,10 @@ class TransactionPaymentController extends Controller
         }
 
         if (request()->ajax()) {
-            $transaction = Transaction::where('id', $id)
+            // Escopo da empresa (ADR 0093), como no viewPayment().
+            $transaction = Transaction::where('business_id', request()->session()->get('user.business_id'))
                                         ->with(['contact', 'business', 'transaction_for'])
-                                        ->first();
+                                        ->findOrFail($id);
             $payments_query = TransactionPayment::where('transaction_id', $id);
 
             $accounts_enabled = false;
