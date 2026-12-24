@@ -413,6 +413,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/EnviarXmlContadorTest.php \
             Modules/NfeBrasil/Tests/Feature/FatorRTest.php \
             Modules/NfeBrasil/Tests/Feature/FechamentoContadorTest.php \
+            Modules/NfeBrasil/Tests/Feature/FuncoesDaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/GatesAcoesFiscaisContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/HasArquivosTraitTest.php \
             Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php \

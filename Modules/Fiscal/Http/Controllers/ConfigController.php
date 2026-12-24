@@ -215,7 +215,7 @@ class ConfigController extends Controller
             ),
             'tributosPct' => (float) $ajustes['tributos_pct'],
             'pedidoCampo' => (string) $ajustes['pedido_campo'],
-            'autorizados' => array_values((array) $ajustes['autorizados']),
+            'autorizados' => $ajustes['autorizados'],
         ];
     }
 

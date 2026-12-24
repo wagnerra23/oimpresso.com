@@ -18,7 +18,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - **MEI sai com CRT 4** (NT 2024.001). **cClassTrib** de outro CST é recusado na regra e na natureza; a saúde fiscal aponta a regra
   do regime normal sem o código da reforma.
 - **Selo da SEFAZ no cockpit** com a situação medida do estado. **NFS-e:** cidade do serviço e alíquota do ISS retido do Simples.
-- Prova: `SimplesEReformaNaRegraTest`, `DanfeNfceEContingenciaTest`, `NfeStatusContratoTest`, `SituacaoDaSefazTest`, `NfseCidadeERetencaoTest`.
+- **NFS-e do Simples** leva a classificação do IBS e da CBS pela competência (`nfse.ibscbs_simples`): 01/2027, e 03/2027 em quatro
+  subitens. A saúde fiscal avisa quem ainda não tem a classificação.
+- **Funções da nota**, desligadas por empresa (`FuncoesDoFiscal`, card em `/fiscal/config` e `fiscal:funcoes`): parcelas, observação,
+  tributos aproximados, pedido do cliente, autorizados a baixar o XML e aviso da carta de correção.
+- Prova: `FuncoesDaNotaTest`, `SimplesEReformaNaRegraTest`, `DanfeNfceEContingenciaTest`, `NfeStatusContratoTest`, `SituacaoDaSefazTest`, `NfseCidadeERetencaoTest`.
 
 ### Fiscal pronto para janeiro de 2027 — 2026-12-24
 

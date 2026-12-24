@@ -105,6 +105,7 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 | UC-NFTR-92 | O MEI sai com o código de regime 4 | must `[fiscal]` | NT 2024.001 | `SimplesEReformaNaRegraTest` | 🧪 |
 | UC-NFTR-93 | cClassTrib de outro CST é erro na conferência da natureza | must `[fiscal]` | NT 2025.002 | `SimplesEReformaNaRegraTest` | 🧪 |
 | UC-NFTR-94 | A saúde fiscal aponta a regra sem o código do IBS e da CBS, só no regime normal | must `[fiscal]` | NT 2025.002 · ADR 0442 | `SimplesEReformaNaRegraTest` | 🧪 |
+| UC-NFTR-95 | A saúde fiscal avisa a NFS-e sem a classificação da reforma | must `[fiscal]` | Ato Conjunto RFB/CGIBS 4 e 7/2026 | `SimplesEReformaNaRegraTest` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -1021,6 +1022,13 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 - **Aceite:** **Dado** regime normal e uma regra vigente sem cClassTrib **Então** aparece o aviso, sem travar a emissão; versão antiga da regra não conta, e no Simples o aviso não existe.
 - **Teste:** [`SimplesEReformaNaRegraTest`](../../../../../Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php) — `UC-NFTR-94 …`.
 - **Contrato:** `SaudeFiscalService::regrasSemIbsCbs`.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-95 · A saúde fiscal avisa a NFS-e sem a classificação da reforma · `must` `[fiscal]`
+
+- **Aceite:** **Dado** empresa do Simples com NFS-e configurada e sem CST, cClassTrib ou cIndOp **Então** aparece o aviso com a data de 2027; preenchido some; o MEI não recebe.
+- **Teste:** [`SimplesEReformaNaRegraTest`](../../../../../Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php) — `UC-NFTR-95 …`.
+- **Contrato:** `SaudeFiscalService::nfseSemIbsCbs` · a nota segue o UC-NFSEM-11.
 - **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ## UC-NFTR-83 · Ligar/desligar a emissão automática grava quem fez · `must` `[fiscal]`

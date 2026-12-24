@@ -44,6 +44,7 @@ class SaudeFiscalService
             $this->naturezaPendente($businessId),
             $this->emitidosComCstCfopIncoerente($businessId),
             $this->regrasSemIbsCbs($businessId),
+            $this->nfseSemIbsCbs($businessId),
         ]));
         $bloqueantes = count(array_filter($itens, fn (array $i) => $i['bloqueante']));
 
@@ -172,6 +173,21 @@ class SaudeFiscalService
         return $ids === [] ? null : $this->item('regra_sem_ibs_cbs', false,
             'Regras fiscais sem o código do IBS e da CBS', count($ids), array_slice($ids, 0, self::AMOSTRA),
             'nfe-brasil.tributacao.index');
+    }
+
+    /**
+     * NFS-e sem a classificação do IBS e da CBS: o regime normal já leva, e ME e EPP do Simples passam a
+     * levar em 2027 (nfse.ibscbs_simples). MEI fica de fora. Avisa antes da data, não trava.
+     */
+    private function nfseSemIbsCbs(int $biz): ?array
+    {
+        $regime = DB::table('nfe_business_configs')->where('business_id', $biz)->value('regime');
+        $falta = $regime !== null && $regime !== 'mei' && DB::table('nfse_provider_configs')->where('business_id', $biz)->whereNull('deleted_at')
+            ->where(fn ($w) => $w->whereNull('ibscbs_cst')->orWhereNull('ibscbs_cclasstrib')->orWhereNull('ibscbs_cindop'))->exists();
+
+        return $falta ? $this->item('nfse_sem_ibs_cbs', false,
+            $regime === 'simples' ? 'NFS-e sem a classificação do IBS e da CBS, exigida do Simples em 2027' : 'NFS-e sem a classificação do IBS e da CBS',
+            1, [], 'fiscal.config.index') : null;
     }
 
     /** @param list<int>|null $restringir */

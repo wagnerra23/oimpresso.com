@@ -221,6 +221,12 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-102 | Pedido de marketplace sai como internet, com quem intermediou | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-103 | A NFC-e autorizada gera o cupom em PDF | `[must]` `[fiscal]` | US-NFE-044 | `DanfeNfceEContingenciaTest` | 🧪 |
 | UC-FNFE-104 | O impresso diz que a nota saiu em contingência | `[must]` `[fiscal]` | US-NFE-044 | `DanfeNfceEContingenciaTest` | 🧪 |
+| UC-FNFE-105 | A NF-e leva a fatura e as parcelas da venda a prazo | `[must]` `[fiscal]` | leiaute 4.00 grupo Y | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-106 | A observação da venda vai na nota | `[must]` `[fiscal]` | leiaute 4.00 grupo Z | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-107 | A nota ao consumidor mostra o valor aproximado dos tributos | `[must]` `[fiscal]` | Lei 12.741/2012 · Decreto 8.264/2014 | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-108 | O pedido de compra do cliente vai em cada item | `[must]` `[fiscal]` | leiaute 4.00 xPed | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-109 | Os autorizados baixam o XML no portal | `[must]` `[fiscal]` | leiaute 4.00 grupo GA | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-110 | A carta de correção avisa o que não pode corrigir | `[must]` `[fiscal]` | Convênio S/N 1970, art. 7º, § 1º-A | `FuncoesDaNotaTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -1271,6 +1277,42 @@ Status: 🧪 (`DanfeNfceEContingenciaTest` — `UC-FNFE-104 · …`)
 
 **Dado** uma NFC-e emitida sem conexão ou uma NF-e pela SEFAZ virtual **Então** o impresso traz o aviso de
 contingência e o motivo; a nota normal não traz.
+
+## UC-FNFE-105 · A NF-e leva a fatura e as parcelas da venda a prazo · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-105 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** 60,00 a prazo em duas parcelas no Financeiro **Então** a nota leva a fatura e as duas, em ordem de vencimento; sem parcela que feche com o a prazo vale o prazo da venda; venda paga não tem fatura. Com a função desligada a nota não muda.
+
+## UC-FNFE-106 · A observação da venda vai na nota · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-106 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** observação com formatação da tela **Então** o texto vai limpo nas informações da nota.
+
+## UC-FNFE-107 · A nota ao consumidor mostra o valor aproximado dos tributos · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-107 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** o percentual do contador **Então** cada item, o total e as informações trazem o valor; no regime normal, sem percentual, soma o imposto da própria nota; nota a contribuinte não leva; sem percentual e sem imposto, não inventa valor.
+
+## UC-FNFE-108 · O pedido de compra do cliente vai em cada item · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-108 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** o campo escolhido pela empresa **Então** o número vai em cada item da NF-e, até 15 letras.
+
+## UC-FNFE-109 · Os autorizados baixam o XML no portal · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-109 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** até 10 CNPJ ou CPF **Então** a NF-e os traz, menos quem já é emitente ou destinatário; documento de tamanho errado é recusado.
+
+## UC-FNFE-110 · A carta de correção avisa o que não pode corrigir · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-110 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** texto sobre valor, imposto, quem emite ou recebe, ou data **Quando** envia **Então** volta o aviso e nada vai à SEFAZ; quem confirma segue.
 
 ## UC-FNFE-97 · A gaveta mostra a cobrança da venda no Financeiro · `must` `[T0]`
 

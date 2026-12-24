@@ -58,3 +58,17 @@ it('UC-NFSEM-10 · ISS retido de empresa do Simples leva a alíquota dela na not
     expect($mun([])['pAliq'] ?? null)->toBeNull()
         ->and($mun(['issRetido' => true, 'regimePrestador' => 'lucro_presumido'])['pAliq'] ?? null)->toBeNull();
 });
+
+it('UC-NFSEM-11 · a NFS-e do Simples leva a classificação do IBS e da CBS a partir da data de cada serviço', function () {
+    $classe = ['cNbs' => '123019200', 'ibsCbsCst' => '000', 'ibsCbsClassTrib' => '000001', 'ibsCbsIndOp' => '100301'];
+    $leva = fn (string $mes, string $lc = '14.06', string $regime = 'simples', array $mudar = []) => (ncrDps($mudar + $classe + ['competencia' => Carbon::parse($mes),
+        'lc116Codigo' => $lc, 'cTribNac' => str_replace('.', '', str_pad($lc, 5, '0', STR_PAD_LEFT)) . '01', 'regimePrestador' => $regime])['IBSCBS'] ?? null) !== null;
+    expect($leva('2026-12-01'))->toBeFalse()
+        ->and($leva('2027-01-01'))->toBeTrue()
+        ->and($leva('2027-01-01', '1.05'))->toBeFalse()
+        ->and($leva('2027-03-01', '1.05'))->toBeTrue()
+        ->and($leva('2027-01-01', regime: 'mei'))->toBeFalse()
+        ->and($leva('2026-12-01', regime: 'lucro_presumido'))->toBeTrue()
+        // Sem classificação cadastrada a nota sai como antes.
+        ->and($leva('2027-01-01', mudar: ['ibsCbsCst' => null, 'ibsCbsClassTrib' => null, 'ibsCbsIndOp' => null]))->toBeFalse();
+});

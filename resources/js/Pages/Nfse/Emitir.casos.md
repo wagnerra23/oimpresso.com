@@ -44,6 +44,7 @@ Nunca biz=4.
 | UC-NFSEM-07 | Atendimento domiciliar marca cIndOp 030102 só na nota; o padrão da empresa não muda | must | US-NFSE-025 · Anexo VII (cIndOp) · XSD v1.01 | `NfseAtendimentoDomiciliarTest`, `NfseClassificacaoRtcTest` | 🧪 |
 | UC-NFSEM-09 | Serviço em outra cidade leva a cidade do serviço | must `[fiscal]` | LC 116/2003 art. 3º | `NfseCidadeERetencaoTest` | 🧪 |
 | UC-NFSEM-10 | ISS retido de empresa do Simples leva a alíquota dela | must `[fiscal]` | Resolução CGSN 140/2018 art. 27 | `NfseCidadeERetencaoTest` | 🧪 |
+| UC-NFSEM-11 | A NFS-e do Simples leva o IBS e a CBS pela competência | must `[fiscal]` | Ato Conjunto RFB/CGIBS 4 e 7/2026 | `NfseCidadeERetencaoTest` | 🧪 |
 
 ## UC-NFSEM-01 · Emissão exige os dados fiscais mínimos · `must`
 
@@ -142,6 +143,14 @@ Nunca biz=4.
 - **Fonte:** Resolução CGSN 140/2018, art. 27: a alíquota efetiva vai na nota; sem ela o cliente retém 5%.
 - **Aceite:** Dado empresa do Simples e ISS retido · Então a nota leva a alíquota informada · Sem retenção, ou no regime
   normal, a alíquota fica de fora e quem diz é o município.
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseCidadeERetencaoTest.php`.
+- **Status: 🧪**
+
+## UC-NFSEM-11 · A NFS-e do Simples leva a classificação do IBS e da CBS · `must` `[fiscal]`
+
+- **Fonte:** Ato Conjunto RFB/CGIBS nº 4/2026, art. 1º, § 1º, na redação do nº 7/2026.
+- **Aceite:** Dado ME ou EPP com a classificação cadastrada · Então a nota de competência 01/2027 leva o grupo; os subitens
+  1.03, 1.05, 1.09 e 16.01, só em 03/2027; em 2026 e no MEI não leva; sem classificação a nota sai como antes.
 - **Teste:** `Modules/NFSe/Tests/Feature/NfseCidadeERetencaoTest.php`.
 - **Status: 🧪**
 

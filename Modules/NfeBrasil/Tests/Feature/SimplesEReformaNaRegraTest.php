@@ -143,3 +143,17 @@ it('UC-NFTR-94 · a saúde fiscal aponta a regra sem código da reforma só no r
     serConfig('simples', ['csosn' => '102']);
     expect($item())->toBeNull();
 });
+
+it('UC-NFTR-95 · a saúde fiscal avisa a NFS-e sem a classificação da reforma, menos no MEI', function () {
+    DB::table('nfse_provider_configs')->where('business_id', serBiz())->delete();
+    $item = fn () => collect(app(SaudeFiscalService::class)->avaliar(serBiz())['itens'])->firstWhere('tipo', 'nfse_sem_ibs_cbs');
+    serConfig('simples', ['csosn' => '102']);
+    expect($item())->toBeNull(); // empresa sem NFS-e configurada
+    DB::table('nfse_provider_configs')->insert(['business_id' => serBiz(), 'municipio_codigo_ibge' => '4218707', 'created_at' => now(), 'updated_at' => now()]);
+    expect($item()['titulo'])->toContain('2027')->and($item()['bloqueante'])->toBeFalse();
+    serConfig('mei', ['csosn' => '102']);
+    expect($item())->toBeNull();
+    serConfig('simples', ['csosn' => '102']);
+    DB::table('nfse_provider_configs')->where('business_id', serBiz())->update(['ibscbs_cst' => '000', 'ibscbs_cclasstrib' => '000001', 'ibscbs_cindop' => '100301']);
+    expect($item())->toBeNull();
+});

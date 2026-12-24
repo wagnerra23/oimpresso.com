@@ -19,7 +19,7 @@ final class AvisosDaCarta
     /** @return list<string> temas do texto que a carta não corrige */
     public static function de(string $texto): array
     {
-        return array_values(array_keys(array_filter(self::TEMAS, fn (string $re) => preg_match($re, $texto) === 1)));
+        return array_keys(array_filter(self::TEMAS, fn (string $re) => preg_match($re, $texto) === 1));
     }
 
     public static function mensagem(string $texto): ?string
