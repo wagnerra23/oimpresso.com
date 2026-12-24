@@ -1014,3 +1014,29 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-04 · [W+C] **UC-SADI-01**: escolher a forma "Adiantamento" preenche o valor com o crédito do cliente, limitado ao que falta receber; a busca de cliente mostra o saldo como "de crédito" em vez de "devedor". Revalidado (G-6): last_run 2026-12-01 → 2026-12-04.
 - 2026-12-04 · [W+C] **UC-SADI-02** (P-011): escolher o cliente abate o crédito dele sozinho, com "Não usar o crédito"; o abatido vai como pagamento "Adiantamento" na frente do envio.
 - 2026-12-04 · [W+C] **UC-SADI-03**: o servidor (`TransactionUtil::createOrUpdatePaymentLines`) passa a conferir a soma das linhas "Adiantamento" contra o saldo do cliente, não cada linha sozinha.
+
+> Alçada conferida no servidor (UC-VALC): `app/Services/Sells/AlcadaDaVenda.php`, na criação e na edição. Venda feita sem internet não passa por aqui: já foi entregue ao cliente.
+
+## UC-VALC-01 · O total não pode ser menor que a soma dos itens `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado 3 itens de 20,00 · Quando o pedido chega com total 1,00 · Então é recusado e a mensagem diz a soma certa (R$ 60,00); com 60,00, grava. Frete, despesa e imposto aumentam o total e não entram na conta. A folga cobre só o arredondamento.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-01`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VALC-02 · Desconto acima do limite do vendedor é recusado `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado um vendedor com limite de 10% · Quando manda 50% de desconto · Então é recusado com o limite na mensagem; com 10%, grava.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-02`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VALC-03 · Com a trava ligada, sem permissão ninguém vende abaixo da tabela `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado `VENDA_ALCADA_PRECO_NO_SERVIDOR` ligada e um vendedor sem permissão de mudar preço · Quando vende por 1,00 o item de 20,00 · Então é recusado; com a permissão, vende por 15,00.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-03`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VALC-04 · Com a trava desligada a venda passa e fica registrada `[should]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado a trava desligada (padrão) · Quando a mesma venda chega · Então grava como hoje e o log guarda `venda.alcada.seria_recusada`, para medir antes de ligar.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-04`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.

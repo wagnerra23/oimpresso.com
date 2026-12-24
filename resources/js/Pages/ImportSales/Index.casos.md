@@ -85,6 +85,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Regressão que defende:** mensagem de erro sumindo na tela React (o Blade lia `notification`, a tela lê `status`).
 - **Status: 🧪**
 
+## UC-IMPV-12 · Venda importada em caixa soma e baixa certo `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma linha de 2 caixas com 12 a 120,00 cada e saldo 100 · Quando importo · Então a venda vale 240,00 e o saldo vai a 76.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-IMPV-12`.
+- **Regressão que defende:** venda gravada por 2.880,00 e baixa de só 2 unidades.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Reverter lote cancela em vez de apagar (D3 de [W], UC-IMP-05 do texto revisado). Parado: não há caminho de cancelar venda sem efeito externo — ver `_saida-05.md`. Hoje a tela confirma que o lote será **apagado**.

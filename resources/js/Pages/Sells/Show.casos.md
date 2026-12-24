@@ -347,6 +347,13 @@ last_run: "2026-12-11"
 - **Teste:** `tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php` — `UC-VCAN-18`.
 - **Status: ⬜** — aguarda o run da lane `sells-pest`.
 
+## UC-VCAN-19 · Cancelar venda recebida pelo Financeiro pede o estorno antes `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda de 60,00 recebida na tela do Financeiro, sem pagamento lançado na venda · Quando mando cancelar · Então é recusado com a pendência do recebimento; a venda segue finalizada, o título quitado e o saldo igual. Completa a UC-VCAN-03, que só via o pagamento lançado na venda.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VCAN-19`.
+- **Regressão que defende:** venda cancelada com o dinheiro do cliente dentro e sem devolução.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
 ## Comissão por regra da venda (US-COMM-015 · lacunas [W] 2026-10-27)
 
 > Só o cálculo, pelo servidor (`GET /sells/{id}/comissao-por-regra`), atrás da flag `SELLS_COMISSAO_POR_REGRA`

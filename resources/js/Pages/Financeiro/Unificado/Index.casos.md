@@ -1352,6 +1352,13 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 - **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-29`.
 - **Status: 🧪** (verde em MySQL local em 2026-12-23; vira ✅ com o veredito no manifesto)
 
+## UC-FUNI-30 · Orçamento não é conta a receber `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado um orçamento de 1.000,00 · Quando salvo de novo sem aprovar · Então nenhuma conta a receber nasce; quando ele vira venda, nasce a de 1.000,00; se a venda voltar a rascunho sem recebimento, a conta sai.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-FUNI-30`.
+- **Regressão que defende:** orçamento que ninguém aprovou somando no a receber.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
 **Dado** um título a receber da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=receber&busca={número}`,
