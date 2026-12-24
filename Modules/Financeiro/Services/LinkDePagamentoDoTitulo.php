@@ -45,7 +45,7 @@ final class LinkDePagamentoDoTitulo
     ) {}
 
     /** Ligado no servidor para todas, ou pela empresa na chave da loja `link_de_pagamento` (UC-VLOJ-376). */
-    public static function ligado(?int $businessId): bool
+    public static function ligado(?int $businessId = null): bool
     {
         return (bool) config('financeiro.link_pagamento.enabled', false)
             || ($businessId !== null && app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'link_de_pagamento'));
