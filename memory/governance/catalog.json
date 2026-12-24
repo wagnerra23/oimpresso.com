@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1513,
-    "edges": 2047,
+    "nodes": 1525,
+    "edges": 2059,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 943,
+      "component": 955,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 952,
+      "hasComponent": 964,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -2764,6 +2764,20 @@
       "desc": "entrega ao NucleoPaciente, em FHIR, as etapas do pedido da carteirinha e a lista de documentos que o associado libera (ADR 0474 D4)"
     },
     {
+      "id": "component:Associacoes/GestaoAssociativaAcoesController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "GestaoAssociativaAcoesController",
+      "desc": "as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-ASSOC-060"
+    },
+    {
+      "id": "component:Associacoes/GestaoAssociativaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "GestaoAssociativaController",
+      "desc": "gestão da associação em /associacoes/gestao: as telas das funções que cada associação liga (categorias, acordo, assembleia, votação, eventos, contas, doações, voluntários) — US-ASSOC-060"
+    },
+    {
       "id": "component:Associacoes/GestaoDaAssociacaoController",
       "type": "component",
       "module": "Associacoes",
@@ -2888,6 +2902,13 @@
       "module": "Associacoes",
       "name": "PortalProfissionaisController",
       "desc": "\\\"Meus profissionais\\\" na área do associado: convidar o profissional, 4 permissões por profissional, revogar e ver quem abriu (PR C4 · ADR 0474 · US-ASSOC-029)"
+    },
+    {
+      "id": "component:Associacoes/PortasDaAssociacaoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortasDaAssociacaoController",
+      "desc": "páginas por link, sem senha: votação, inscrição em evento, termo do voluntário, conferência de certificado e transparência — US-ASSOC-060"
     },
     {
       "id": "component:Associacoes/ProcessosController",
@@ -3086,6 +3107,13 @@
       "desc": "lista PT-01 e cadastro das fontes de recurso, inclusive emenda parlamentar; desativa, não apaga (onda 2) — US-CAPT-002"
     },
     {
+      "id": "component:Captacao/GestaoCaptacaoController + ExecucaoDoProjeto",
+      "type": "component",
+      "module": "Captacao",
+      "name": "GestaoCaptacaoController + ExecucaoDoProjeto",
+      "desc": "execução do projeto em /captacao/gestao: remanejamento com aprovação, rateio, frequência, conta própria, resultado e impacto — US-CAPT-020"
+    },
+    {
       "id": "component:Captacao/GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
       "type": "component",
       "module": "Captacao",
@@ -3184,6 +3212,20 @@
       "desc": "equipe e nível de cada pessoa (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) — US-CLIN-004"
     },
     {
+      "id": "component:Clinica/GestaoAcoesController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "GestaoAcoesController",
+      "desc": "as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-CLIN-010"
+    },
+    {
+      "id": "component:Clinica/GestaoController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "GestaoController",
+      "desc": "gestão da clínica em /clinica/gestao: as telas das funções que cada clínica liga (agenda, recebimento, repasse, convênio, material, privacidade) — US-CLIN-010"
+    },
+    {
       "id": "component:Clinica/InstallController",
       "type": "component",
       "module": "Clinica",
@@ -3210,6 +3252,13 @@
       "module": "Clinica",
       "name": "PlataformaController + IndicacoesDaPlataforma",
       "desc": "convites, aceites e clínicas ativas, só números — US-CLIN-006"
+    },
+    {
+      "id": "component:Clinica/PortasDoPacienteController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "PortasDoPacienteController",
+      "desc": "páginas por link para o paciente: aceitar a vaga, responder a pesquisa e entrar na consulta por vídeo — US-CLIN-010"
     },
     {
       "id": "component:Clinica/RascunhosDeAtendimento + Rascunho",
@@ -5256,6 +5305,13 @@
       "desc": "servida por rota com checagem de empresa"
     },
     {
+      "id": "component:Fisio/GestaoFisioController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "GestaoFisioController",
+      "desc": "funções do Fisio por empresa, avisos e encerramento de pacote e troca de profissional das consultas — US-FISIO-120"
+    },
+    {
       "id": "component:Fisio/InstallController",
       "type": "component",
       "module": "Fisio",
@@ -6096,6 +6152,13 @@
       "desc": "cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0489), com Services/Calculo e LeitorRemuneracoesCnis"
     },
     {
+      "id": "component:Juridico/EscritorioAcoesController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioAcoesController",
+      "desc": "as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-JURIDICO-030"
+    },
+    {
       "id": "component:Juridico/EscritorioDossieController",
       "type": "component",
       "module": "Juridico",
@@ -6115,6 +6178,13 @@
       "module": "Juridico",
       "name": "EscritorioGestaoController",
       "desc": "plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
+    },
+    {
+      "id": "component:Juridico/EscritorioPainelController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioPainelController",
+      "desc": "gestão do escritório em /juridico/escritorio/gestao: as telas de processo, publicações, prazos, honorários, peças, equipe e unidades — US-JURIDICO-030"
     },
     {
       "id": "component:Juridico/EscritorioProvasController",
@@ -6171,6 +6241,13 @@
       "module": "Juridico",
       "name": "PortalAssociadoController",
       "desc": "Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas; PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
+    },
+    {
+      "id": "component:Juridico/PortasDoEscritorioController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "PortasDoEscritorioController",
+      "desc": "páginas por link em /j: acompanhamento do cliente, pré-cadastro e diligência do correspondente — US-JURIDICO-030"
     },
     {
       "id": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
@@ -7158,6 +7235,13 @@
       "module": "NucleoPaciente",
       "name": "TransferenciaPorConsentimento + Envio",
       "desc": "único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
+    },
+    {
+      "id": "component:Nutricao/AlimentosController + CalculoDoPlano",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "AlimentosController + CalculoDoPlano",
+      "desc": "tabela de alimentos que a clínica importa e soma do plano por ela — US-NUT-013"
     },
     {
       "id": "component:Nutricao/Antropometria",
@@ -13465,6 +13549,18 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/GestaoAssociativaAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/GestaoAssociativaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/GestaoDaAssociacaoController",
       "type": "hasComponent",
       "source": "contains"
@@ -13592,6 +13688,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/PortalProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortasDaAssociacaoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14009,6 +14111,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/GestaoCaptacaoController + ExecucaoDoProjeto",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
       "type": "hasComponent",
       "source": "contains"
@@ -14231,6 +14339,18 @@
     },
     {
       "from": "module:Clinica",
+      "to": "component:Clinica/GestaoAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/GestaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
       "to": "component:Clinica/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -14250,6 +14370,12 @@
     {
       "from": "module:Clinica",
       "to": "component:Clinica/PlataformaController + IndicacoesDaPlataforma",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/PortasDoPacienteController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17221,6 +17347,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/GestaoFisioController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -19366,6 +19498,12 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/EscritorioDossieController",
       "type": "hasComponent",
       "source": "contains"
@@ -19379,6 +19517,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/EscritorioGestaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioPainelController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19427,6 +19571,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/PortalAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/PortasDoEscritorioController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -21386,6 +21536,12 @@
       "to": "adr:0461",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/AlimentosController + CalculoDoPlano",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Nutricao",
