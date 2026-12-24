@@ -83,9 +83,8 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
     router.post('/associacoes/mensalidades/gerar', {}, { preserveScroll: true, onError: (e) => setErroAcao(primeiroErro(e)) });
   };
   const exportarUrl = `/associacoes/mensalidades/exportar?mes=${filtros.mes}${selecionadas.length ? `&ids=${selecionadas.join(',')}` : ''}`;
-  const kpi = (chave: string, children: ReactNode) => (
-    <button type="button" className="text-left" aria-pressed={filtros.situacao === chave} onClick={() => filtrar({ situacao: filtros.situacao === chave ? '' : chave })}>{children}</button>
-  );
+  // O próprio KpiCard é o botão de filtro (foco, aria-pressed e seleção do DS).
+  const kpi = (chave: string) => ({ selected: filtros.situacao === chave, onClick: () => filtrar({ situacao: filtros.situacao === chave ? '' : chave }) });
 
   return (
     <div data-screen-label="Associação · Mensalidades">
@@ -108,10 +107,10 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
       <Stack gap={4} className="p-4">
         <ErroDaAcao mensagem={erroAcao} onFechar={() => setErroAcao(null)} />
         <Grid fit="sm" gap={3} data-contract="kpis">
-          {kpi('', <KpiCard label={`Previsto em ${rotuloMes(filtros.mes).split(' ')[0]?.toLowerCase()}`} value={moedaBR(kpis.previsto)} description={`${kpis.previsto_qtd} mensalidades`} selected={filtros.situacao === ''} />)}
-          {kpi('em_dia', <KpiCard label="Recebido" value={moedaBR(kpis.recebido)} description={`${kpis.recebido_qtd} pagas`} tone="success" selected={filtros.situacao === 'em_dia'} />)}
-          {kpi('inadimplentes', <KpiCard label="Em aberto" value={moedaBR(kpis.em_aberto)} description={`${kpis.inadimplentes} associadas`} tone="danger" selected={filtros.situacao === 'inadimplentes'} />)}
-          {kpi('sem_mensalidade', <KpiCard label="Sem mensalidade" value={String(kpis.sem_mensalidade)} description="gerar cobrança" tone="warning" selected={filtros.situacao === 'sem_mensalidade'} />)}
+          <KpiCard {...kpi('')} label={`Previsto em ${rotuloMes(filtros.mes).split(' ')[0]?.toLowerCase()}`} value={moedaBR(kpis.previsto)} description={`${kpis.previsto_qtd} mensalidades`} />
+          <KpiCard {...kpi('em_dia')} label="Recebido" value={moedaBR(kpis.recebido)} description={`${kpis.recebido_qtd} pagas`} tone="success" />
+          <KpiCard {...kpi('inadimplentes')} label="Em aberto" value={moedaBR(kpis.em_aberto)} description={`${kpis.inadimplentes} associadas`} tone="danger" />
+          <KpiCard {...kpi('sem_mensalidade')} label="Sem mensalidade" value={String(kpis.sem_mensalidade)} description="gerar cobrança" tone="warning" />
         </Grid>
         <Inline gap={3} wrap align="end" data-contract="filtros">
           <Stack gap={1} className="w-full sm:w-80">
@@ -159,11 +158,11 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
                 <caption className="sr-only">Mensalidades das associadas</caption>
                 <thead className="border-b border-border text-left text-xs text-muted-foreground">
                   <tr>
-                    <th className="w-10 p-3">{pode_editar && <Checkbox aria-label="Selecionar todas" checked={tudo} onCheckedChange={(v) => setSelecionadas(v === true ? todas : [])} />}</th>
-                    <th className="p-3">Associada</th>
-                    <th className="p-3">Mensalidade</th>
-                    <th className="p-3 text-right">Valor em aberto</th>
-                    <th className="p-3">Canal</th>
+                    <th scope="col" className="w-10 p-3">{pode_editar && <Checkbox aria-label="Selecionar todas" checked={tudo} onCheckedChange={(v) => setSelecionadas(v === true ? todas : [])} />}</th>
+                    <th scope="col" className="p-3">Associada</th>
+                    <th scope="col" className="p-3">Mensalidade</th>
+                    <th scope="col" className="p-3 text-right">Valor em aberto</th>
+                    <th scope="col" className="p-3">Canal</th>
                   </tr>
                 </thead>
                 <tbody>

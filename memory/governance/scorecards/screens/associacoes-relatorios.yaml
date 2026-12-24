@@ -13,14 +13,15 @@ archetype: report
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
 nota: 81
 nivel: "Advanced"
-baseline_anterior: 79   # nota antes do lote de usabilidade de 2026-12-12
+baseline_anterior: 81   # nota antes do lote de usabilidade de 2026-12-24
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-12-lote-usabilidade
-graded_at: "2026-12-12"
-resumo: 'Tabela de relatórios legível no celular (colunas descem para o título) e linha com rowheader. Nota 79→81 sobre as mesmas dimensões (rubrica por leitura do código entregue, sem render); brand_confidence 70 segue preso ao gate visual [W] e performance_perceived das telas sem defer não mudou.'
-dimensoes: { performance_perceived: 85, a11y_wcag: 82, mobile_fit: 78, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
-nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance, error_recovery]   # exigem render/uso real — não deriváveis do código
+source: leitura-codigo-rubrica-associacoes-2026-12-24-lote-usabilidade
+graded_at: "2026-12-24"
+resumo: 'Link do gabinete diz se copiou ou falhou; encerrar pesquisa mostra a recusa; blocos que não chegam oferecem nova tentativa. Nota 81→81 (rubrica por leitura do código entregue, sem render em produção); brand_confidence 70 segue preso ao gate visual [W].'
+dimensoes: { performance_perceived: 85, a11y_wcag: 82, mobile_fit: 78, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82, error_recovery: 82 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
+  error_recovery: 'Relatorios.tsx + PesquisasEParcerias.tsx: carga que falha vira aviso com "Tentar de novo" (DeferredComErro) em vez de esqueleto para sempre; gerar link sem rede avisa; copiar o link confirma ou diz para copiar à mão; erro `associacao_id` da pesquisa aparece'
   performance_perceived: "Relatorios.tsx:70 <Deferred>"
   a11y_wcag: 'Relatorios.tsx: título do relatório como th scope=row; caption + scope=col; regiões rotuladas'
   mobile_fit: 'Relatorios.tsx: Período/Formato somem no celular e descem para baixo do título; padding responsivo; checklist com wrap; ação com min-h-11'
@@ -31,11 +32,6 @@ evidencias:
   brand_confidence: "Relatorios.charter.md: status draft — gate visual [W] não fechado"
   preflight_conformance: "charter (draft) + casos.md ao lado; 5 âncoras data-contract"
 gaps:
-  - dim: "A11y-WCAG"
-    best_of_class: "GOV.UK Design System: tabela com caption/scope e região viva para mudança de estado"
-    fix: "Rotular regiões e controles (aria-label, caption/scope em tabela, aria-live no retorno de ação) e passar axe nesta tela"
-    esforco: baixo
-    origin: leitura-codigo-rubrica-associacoes-2026-12-06
   - dim: "Brand-confidence"
     best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
     fix: "Fechar o gate visual [W] (charter draft → live, ADR 0107/0114)"

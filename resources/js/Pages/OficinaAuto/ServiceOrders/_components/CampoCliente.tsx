@@ -28,7 +28,7 @@ export default function CampoCliente({ clientes, valor, erro, onEscolher }: Prop
 
   return (
     <div data-field="contact_id">
-      <Label htmlFor="contact_id">Cliente</Label>
+      <Label htmlFor="contact_id" variant="shadcn" className="mb-[5px] text-[12.5px]">Cliente</Label>
       <Popover open={aberto} onOpenChange={setAberto}>
         <PopoverTrigger asChild>
           <Button

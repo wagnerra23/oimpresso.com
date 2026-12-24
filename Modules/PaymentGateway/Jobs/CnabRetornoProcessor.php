@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Modules\PaymentGateway\Events\CobrancaCancelada;
+use Modules\PaymentGateway\Events\CobrancaCanceladaPaga;
 use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Events\CobrancaVencida;
@@ -346,12 +347,27 @@ class CnabRetornoProcessor implements ShouldQueue
                 return null;
             }
 
+            $estavaCancelada = $travada->getAttribute('status') === 'cancelada';
+
             $travada->update([
                 'status'              => 'paga',
                 'paga_em'             => $pagaEm,
                 'valor_pago_centavos' => $valorCentavos,
                 'forma_pagamento'     => 'boleto',
             ]);
+
+            // Decisão [W] 2026-12-23: boleto cancelado que recebe pagamento vira pendência, não baixa.
+            // Dentro da transação: sem a pendência gravada, a marcação volta e o arquivo acusa erro.
+            if ($estavaCancelada) {
+                event(new CobrancaCanceladaPaga(
+                    cobrancaId: (int) $travada->getKey(),
+                    businessId: (int) $cred->business_id,
+                    valorPagoCentavos: $valorCentavos,
+                    pagaEm: $pagaEm,
+                ));
+
+                return null;
+            }
 
             return $travada;
         });

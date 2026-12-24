@@ -1521,6 +1521,9 @@ _PR 3 — decidir:_
 - [x] Devolver ao cliente: entrada registrada (título a receber quitado + baixa na conta) e título a pagar aberto no valor; nada sai do banco sozinho (UC-COB-10).
 - [x] Cada ação fecha a pendência com quem, quando e destino (`activity_log`), é idempotente e exige `financeiro.contas_receber.baixar`; Tier 0 98 × 99.
 
+_PR 4 — cobrança cancelada (decisão [W] 2026-12-23):_
+- [x] Cobrança cancelada que recebe pagamento, de qualquer origem e empresa, vira pendência `cobranca_cancelada` em vez de quitar título, venda, fatura ou licença (UC-COB-22 · `Modules/Financeiro/Listeners/OnCobrancaCanceladaPagaRegistraPendencia.php`).
+
 _Próximos PRs:_
 - [ ] Usar como crédito do cliente — espera decisão [W]: o saldo de Adiantamento (`contacts.balance`) é do núcleo UltimatePOS e o lançamento padrão dele (`TransactionUtil::payContact`) também abate vendas em aberto e cria pagamento na conta.
 - [ ] Cancelar título cancela o boleto vivo no banco (`PaymentGatewayService::cancelar`, como a `ReemissaoBoletoDoTitulo`), por job depois do commit.
@@ -2503,3 +2506,20 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [ ] Contagem, por empresa, dos títulos importados cujo `origem_id` coincide com uma venda existente.
 - [ ] Decisão [W]: tirar a ligação falsa dos dados (`origem = 'manual'` e `origem_id` nulo, como o importador atual já grava) ou filtrar em cada leitor. Mexe em dado do Financeiro: dry-run com antes→depois antes de gravar.
 - [ ] Multi-tenant Tier 0: `business_id` explícito (ADR 0093).
+
+### US-FIN-095 · Recorrência uma vez por ciclo, conta da própria empresa e mês certo no dia 31 — **P0**
+
+> owner: — · priority: p0 · status: done · type: bug
+
+**Implementado em:** `app/Console/Commands/RecurringInvoice.php` · `app/Console/Commands/RecurringExpense.php` · `app/Account.php` (`exigirDaEmpresa`) · `app/Http/Controllers/AccountController.php` · `app/Http/Controllers/TransactionPaymentController.php` · `app/Utils/TransactionUtil.php` · `Modules/Financeiro/Services/DreService.php` · `Modules/Financeiro/Http/Controllers/UnificadoController.php` · `Modules/Financeiro/Http/Controllers/ConciliacaoController.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/RecorrenciaContaEMesContratoTest.php`
+
+**Origem:** avaliação do Financeiro de 2026-12-24, pedida por [W].
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): nenhum valor gravado muda. Vendas e despesas recorrentes que já nasceram a mais pedem levantamento à parte.
+
+**Aceite:**
+- [x] Venda recorrente mensal de 100,00 feita em 10/01 gera a próxima em 10/02, e não em 11, 12 e 13/01. O mesmo para a anual e para a despesa fixa.
+- [x] Transferência, depósito, recebimento, pagamento pela ficha do contato e extrato importado só aceitam conta da empresa da sessão (98 × 99).
+- [x] Novembro escolhido num dia 31 mostra novembro na DRE, no balancete e em "mês anterior".
