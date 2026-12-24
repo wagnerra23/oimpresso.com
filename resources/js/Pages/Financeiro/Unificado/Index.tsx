@@ -235,6 +235,9 @@ interface Pagination {
   per_page: number;
   total: number;
   total_pages: number;
+  /** Somas da lista inteira filtrada, não só da página (US-FIN-102). */
+  entrada?: number;
+  saida?: number;
 }
 
 // Onda 12.7 (2026-05-19) — Plano de Contas hierárquico substitui Categorias.
@@ -1600,8 +1603,9 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
     const saida = lancamentos
       .filter((l) => l.kind === 'payable')
       .reduce((acc, l) => acc + (l.valor ?? 0), 0);
-    return { count: lancamentos.length, entrada, saida };
-  }, [lancamentos]);
+    // O servidor manda a soma da lista inteira; sem ela, vale a da página.
+    return { count: pagination?.total ?? lancamentos.length, entrada: pagination?.entrada ?? entrada, saida: pagination?.saida ?? saida };
+  }, [lancamentos, pagination]);
 
   return (
     <div className="fin-curadoria">
@@ -1798,6 +1802,12 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               onChange={(ini, fim) => aplicar({ data_inicio: ini, data_fim: fim })}
             />
           </div>
+          {/* US-FIN-102: os cartões seguem o período; com busca ou filtro, este é o total do que a lista mostra. */}
+          {(filters.busca || filters.conta || filters.categoria || filters.overdue || filters.aging.length > 0 || filters.lifecycle.length > 0) && (
+            <p className="m-0 w-full text-right text-sm text-muted-foreground" data-contract="total-da-lista">
+              Na lista filtrada: entrada {brl(footerSummary.entrada)} · saída {brl(footerSummary.saida)}
+            </p>
+          )}
         </div>
       </div>
 

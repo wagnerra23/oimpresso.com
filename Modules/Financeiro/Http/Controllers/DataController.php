@@ -18,12 +18,21 @@ use Menu;
 class DataController extends Controller
 {
     /**
-     * Texto do sino para o resumo da conferência do dinheiro (só a equipe da plataforma recebe).
+     * Texto do sino: o aviso da manhã da empresa e o resumo da conferência do dinheiro (este, só a equipe da plataforma recebe).
      *
      * @return array<string, mixed>
      */
     public function parse_notification($notification): array
     {
+        if ($notification->type === \Modules\Financeiro\Notifications\AvisoDoDiaNotification::class) { // US-FIN-102
+            return [
+                'msg' => e((string) (((array) $notification->data)['texto'] ?? '')),
+                'icon_class' => 'fas fa-calendar-day bg-yellow',
+                'link' => url('/financeiro/unificado'),
+                'read_at' => $notification->read_at,
+                'created_at' => $notification->created_at?->diffForHumans(),
+            ];
+        }
         if ($notification->type !== \Modules\Financeiro\Notifications\ConferenciaDoDinheiroNotification::class) {
             return [];
         }

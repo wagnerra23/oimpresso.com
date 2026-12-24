@@ -323,7 +323,7 @@ it('US-FIN-099 · conta em dia sai pelo valor dela, e a multa nunca passa de 2%'
     expect($a->calcular($this->biz, 10000, '2031-05-10', $em))->toBe(['dias' => 10, 'multa' => 200, 'juros' => 100, 'total' => 300]);
 });
 
-it('US-FIN-099 · UC-FUNI-30 · dívida perdida sai do que há a receber sem virar dinheiro recebido', function () {
+it('US-FIN-099 · UC-FUNI-33 · dívida perdida sai do que há a receber sem virar dinheiro recebido', function () {
     ffiLigar($this, 'perda');
     $this->travelTo('2031-04-20 10:00:00');
     $venda = $this->transacao('sell', 100, ['transaction_date' => '2031-02-01 10:00:00']);

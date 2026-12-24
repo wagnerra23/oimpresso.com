@@ -2705,7 +2705,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 **Implementado em:** `Modules/Financeiro/Services/Rotinas/DevolverPix.php` · `Modules/Financeiro/Services/Recursos/ClientesPausados.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Recursos/DivisaoDoRecebimento.php` · `Modules/Financeiro/Services/EmissaoDeBoletoDoTitulo.php` · `Modules/Financeiro/Http/Controllers/Api/CobrancaPorIntegracaoController.php` · `Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php` · `Modules/Financeiro/Jobs/ExportarContasJob.php` · `Modules/Financeiro/Http/Controllers/ConciliacaoController.php`
 
-**Testado em:** `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php` · `tests/js/financeiro-portal-do-contador.test.tsx`
+**Testado em:** `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php` · `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` · `tests/js/financeiro-portal-do-contador.test.tsx`
 
 ⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda sozinho.
 
@@ -2720,9 +2720,11 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | `exportar_arquivo` | planilha pequena na hora | arquivo grande em fila, baixado só pela própria empresa |
 | `chave_de_integracao` | não há | outro sistema cria e consulta cobrança com a chave da empresa; a chave aparece uma vez |
 | `por_loja` | todos veem todas as lojas | quem é de uma loja vê só as contas dela |
+| `aviso_do_dia` | ninguém é avisado | às 7h, no sino da pessoa escolhida: 1 a receber vence hoje (120,00); 1 a pagar em atraso (20,00) |
 | `portal_do_contador` | o portal não abre o cliente | o contador convidado vê o mês e baixa as contas, só leitura |
 
 **Aceite:**
 - [x] Devolução, boleto e arquivo passam por fila depois de gravar; repetir não devolve nem emite de novo.
+- [x] Para todos: o total da Visão Unificada é o da lista filtrada inteira, e a Jana responde o total em aberto a receber e a pagar.
 - [x] A senha do contador só nasce pelo link enviado ao e-mail dele.
 - [x] Multi-tenant Tier 0: chave, arquivo e contador só enxergam a própria empresa.

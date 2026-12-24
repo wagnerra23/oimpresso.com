@@ -215,6 +215,7 @@ class FinanceiroServiceProvider extends ServiceProvider
                 // US-FIN-099 — liga e desliga por empresa as funções novas.
                 \Modules\Financeiro\Console\Commands\RecursosDoFinanceiroCommand::class,
                 \Modules\Financeiro\Console\Commands\ConciliarSozinhoCommand::class,
+                \Modules\Financeiro\Console\Commands\AvisoDoDiaCommand::class,
                 // Backfill plano_conta_id em titulos NULL — DRE depende disso.
                 // Wagner 2026-05-20: 18.054 titulos biz=4 com plano_conta_id NULL
                 // (criados antes do schema fin_planos_conta). DRE renderiza vazia.
@@ -291,6 +292,13 @@ class FinanceiroServiceProvider extends ServiceProvider
                 ->everyFifteenMinutes()
                 ->environments(['live'])
                 ->when(fn () => (bool) config('financeiro.pagamento_banco.enabled', false))
+                ->withoutOverlapping()
+                ->onOneServer();
+
+            // US-FIN-102 — aviso da manhã no sino, só nas empresas que ligaram a função (nasce desligada).
+            $schedule->command('financeiro:aviso-do-dia')
+                ->dailyAt('07:00')
+                ->environments(['live'])
                 ->withoutOverlapping()
                 ->onOneServer();
 

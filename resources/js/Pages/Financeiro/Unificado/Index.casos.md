@@ -1424,9 +1424,9 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** juros virar valor da conta ou sumir.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
-## UC-FUNI-30 · Dar como perda a conta que não vai ser recebida
+## UC-FUNI-33 · Dar como perda a conta que não vai ser recebida
 - **Aceite:** Dado a função ligada e uma conta a receber vencida · Quando dou como perda com o motivo · Então ela sai do que há a receber e não conta como recebida · E conta em dia, a pagar ou de outra empresa não passa.
-- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-30`.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-33`.
 - **Regressão que defende:** perda virar dinheiro recebido.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
@@ -1434,6 +1434,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Aceite:** Dado a função ligada e uma conta igual (pessoa, valor, vencimento perto) · Quando lanço outra · Então a tela avisa e só grava se eu confirmar.
 - **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-31`.
 - **Regressão que defende:** a mesma conta paga duas vezes.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-32 · O total é o da lista filtrada
+- **Aceite:** Dado uma busca ou filtro com mais de uma página · Quando olho o total da lista · Então ele soma todas as páginas do filtro, e só as contas da empresa.
+- **Teste:** `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` — `UC-FUNI-32`.
+- **Regressão que defende:** o total de uma página lido como o total do cliente.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

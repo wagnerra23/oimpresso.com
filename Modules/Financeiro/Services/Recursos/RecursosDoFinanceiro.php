@@ -73,6 +73,7 @@ final class RecursosDoFinanceiro
         'chave_de_integracao' => ['Cobrança por outro sistema', 'Uma chave própria para outro sistema criar e consultar cobrança. Dá para revogar.'],
         'por_loja' => ['Contas só da própria loja', 'Quem não tem acesso a todas as lojas vê só as contas das lojas dele.'],
         'portal_do_contador' => ['Portal do contador', 'Cria a senha do contador, que vê o resultado e baixa os lançamentos, sem gravar nada.'],
+        'aviso_do_dia' => ['Aviso da manhã', 'O que vence hoje e o que atrasou, no sino da pessoa escolhida.'],
         'trilha' => ['Trilha do financeiro', 'Registro encadeado do que foi feito: apagar ou mudar uma linha aparece.'],
     ];
 

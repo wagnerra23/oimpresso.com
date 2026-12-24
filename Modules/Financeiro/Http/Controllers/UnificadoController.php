@@ -307,7 +307,9 @@ class UnificadoController extends Controller
         // fixo — biz grande passaria desse limite e perderia dados visualmente.
         $perPage = max(20, min(500, (int) ($filters['per_page'] ?? 100)));
         $page = max(1, (int) ($filters['page'] ?? 1));
-        $totalRows = (clone $q)->count();
+        // O total é o da lista inteira filtrada, não o da página (US-FIN-102).
+        $soma = (clone $q)->toBase()->groupBy('tipo')->selectRaw('tipo, COUNT(*) n, SUM(valor_total) total')->get()->keyBy('tipo');
+        $totalRows = (int) $soma->sum('n');
         $rows = $q->orderBy($sortCol, $sortDir)
             ->offset(($page - 1) * $perPage)
             ->limit($perPage)
@@ -331,6 +333,8 @@ class UnificadoController extends Controller
             'per_page' => $perPage,
             'total' => $totalRows,
             'total_pages' => max(1, (int) ceil($totalRows / $perPage)),
+            'entrada' => round((float) ($soma['receber']->total ?? 0), 2),
+            'saida' => round((float) ($soma['pagar']->total ?? 0), 2),
         ];
 
         // ───────────────── KPIs ─────────────────
