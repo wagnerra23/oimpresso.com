@@ -20,7 +20,7 @@ class PainelController extends GestaoController
         $loja = $request->integer('loja') ?: null;
         $dela = $u->permitted_locations($this->biz());
 
-        return Inertia::render('Gestao/Painel/Index', [
+        return Inertia::render('Gestao/Painel', [
             'cartoes' => (object) $painel->montar($u, $loja), 'ordem' => $painel->escolhidos($u),
             'disponiveis' => array_map(fn ($c) => ['chave' => $c, 'nome' => PainelDoDono::CARTOES[$c][0], 'area' => PainelDoDono::CARTOES[$c][1]], $painel->permitidos($u)),
             'loja' => $loja,

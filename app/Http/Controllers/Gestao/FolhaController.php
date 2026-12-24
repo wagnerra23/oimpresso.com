@@ -29,7 +29,7 @@ class FolhaController extends GestaoController
         $this->pessoas->anotarLeitura($request->user(), null, 'folha_do_mes');
         $sim = $request->validate(['sim_salario' => ['nullable', 'numeric', 'min:0', 'max:9999999'], 'sim_quantas' => ['nullable', 'integer', 'between:0,1000'], 'sim_reajuste' => ['nullable', 'numeric', 'between:-100,1000']]);
 
-        return Inertia::render('Gestao/Folha/Index', [
+        return Inertia::render('Gestao/Folha', [
             'mes' => $mes->format('Y-m'), 'resumo' => $this->folha->resumo($biz, $mes), 'campos' => FolhaDoContador::CAMPOS, 'rubricas' => (object) $this->folha->rubricas($biz),
             'custo' => $this->folha->custo($biz, $request->user()->can('profit_loss_report.view') ? $lucro->noPeriodo($biz, $mes, $mes->endOfMonth())['receita'] : null),
             'config' => $custo->config($biz), 'ausencias' => $this->folha->ausencias($biz, $mes, $mes->endOfMonth()),

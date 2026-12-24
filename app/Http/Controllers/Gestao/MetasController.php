@@ -26,7 +26,7 @@ class MetasController extends GestaoController
         $tudo = $u->can('essentials.access_sales_target');
         $setores = $tudo ? null : $equipe->setoresDe($this->biz(), (int) $u->id);
 
-        return Inertia::render('Gestao/Metas/Index', [
+        return Inertia::render('Gestao/Metas', [
             'mes' => $mes->format('Y-m'),
             'metas' => $this->metas->doMes($u, $mes),
             'historico' => $this->metas->historico($u),

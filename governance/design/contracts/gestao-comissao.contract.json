@@ -1,0 +1,27 @@
+{
+  "_nota": "Contrato de tela de Gestao/Comissao. Sem protótipo Cowork: a estrutura é a da própria tela.",
+  "tela": "Gestao/Comissao",
+  "fonte": "resources/js/Pages/Gestao/Comissao.tsx",
+  "alvo": [
+    "resources/js/Pages/Gestao/Comissao.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Comissão do mês"
+      ]
+    },
+    {
+      "id": "kpis",
+      "copy": []
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "kpis"
+  ],
+  "_pendente_w": [
+    "COPY das outras seções é decisão [W]."
+  ]
+}

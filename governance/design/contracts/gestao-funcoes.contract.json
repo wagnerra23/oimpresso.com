@@ -1,0 +1,27 @@
+{
+  "_nota": "Contrato de tela de Gestao/Funcoes. Sem protótipo Cowork: a estrutura é a da própria tela.",
+  "tela": "Gestao/Funcoes",
+  "fonte": "resources/js/Pages/Gestao/Funcoes.tsx",
+  "alvo": [
+    "resources/js/Pages/Gestao/Funcoes.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Funções da gestão"
+      ]
+    },
+    {
+      "id": "funcoes",
+      "copy": []
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "funcoes"
+  ],
+  "_pendente_w": [
+    "COPY das outras seções é decisão [W]."
+  ]
+}

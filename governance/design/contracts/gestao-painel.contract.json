@@ -1,0 +1,27 @@
+{
+  "_nota": "Contrato de tela de Gestao/Painel. Sem protótipo Cowork: a estrutura é a da própria tela.",
+  "tela": "Gestao/Painel",
+  "fonte": "resources/js/Pages/Gestao/Painel.tsx",
+  "alvo": [
+    "resources/js/Pages/Gestao/Painel.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Painel"
+      ]
+    },
+    {
+      "id": "cartoes",
+      "copy": []
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "cartoes"
+  ],
+  "_pendente_w": [
+    "COPY das outras seções é decisão [W]."
+  ]
+}

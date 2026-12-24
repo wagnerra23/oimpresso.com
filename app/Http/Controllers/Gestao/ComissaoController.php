@@ -31,7 +31,7 @@ class ComissaoController extends GestaoController
         $gerencia = $request->user()->can('commission_agent.manage');
         $so = $todos ? null : (int) $request->user()->id;
 
-        return Inertia::render('Gestao/Comissao/Index', [
+        return Inertia::render('Gestao/Comissao', [
             'comissao' => $this->comissao->doMes($biz, $mes, $so),
             'mes' => $mes->format('Y-m'),
             'pode' => ['ver_todos' => $todos, 'gerenciar' => $gerencia, 'fechar' => $gerencia && $mes->endOfMonth()->isPast()],

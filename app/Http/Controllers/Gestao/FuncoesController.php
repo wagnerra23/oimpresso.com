@@ -19,7 +19,7 @@ class FuncoesController extends Controller
         abort_unless($request->user()->can('business_settings.access'), 403);
         $ligadas = $funcoes->todas((int) session('user.business_id'));
 
-        return Inertia::render('Gestao/Funcoes/Index', [
+        return Inertia::render('Gestao/Funcoes', [
             'funcoes' => collect(FuncoesDaGestao::FUNCOES)->map(fn ($f, $chave) => ['chave' => $chave, 'nome' => $f[0], 'ajuda' => $f[1], 'ligada' => $ligadas[$chave]])->values(),
         ]);
     }

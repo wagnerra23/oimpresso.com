@@ -40,7 +40,7 @@ class PessoasController extends GestaoController
         $ano = $request->integer('ano') ?: (int) now()->year;
         $registros = $this->pessoas->registros($u, $quem);
 
-        return Inertia::render('Gestao/Pessoas/Index', [
+        return Inertia::render('Gestao/Pessoas', [
             'aba' => $request->query('aba', $gestor ? 'equipe' : 'minha'), 'pessoa' => $quem, 'ano' => $ano,
             'pode' => ['rh' => $rh, 'gestor' => $gestor, 'editar' => $u->can('user.update'), 'apagar' => $u->can('user.delete'), 'salario' => $u->can('essentials.view_all_payroll'), 'eu' => (int) $u->id],
             'lista' => $this->pessoas->lista($u)->values(),

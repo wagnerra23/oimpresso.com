@@ -28,7 +28,7 @@ class LucroClienteController extends GestaoController
         [$de, $ate] = $this->periodo($request);
         $cliente = $request->integer('cliente') ?: null;
 
-        return Inertia::render('Gestao/LucroCliente/Index', [
+        return Inertia::render('Gestao/LucroCliente', [
             'de' => $de->toDateString(), 'ate' => $ate->toDateString(), 'cliente' => $cliente,
             'resultado' => $this->lucro->noPeriodo($this->biz(), $de, $ate),
             'vendedores' => $this->lucro->porVendedor($this->biz(), $de, $ate),

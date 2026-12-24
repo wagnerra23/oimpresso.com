@@ -1,0 +1,89 @@
+// Gestao/LucroCliente — receita menos o vendido, as horas e o custo direto, por cliente.
+import { useState, type ReactNode } from 'react';
+import { router } from '@inertiajs/react';
+import AppShellV2 from '@/Layouts/AppShellV2';
+import { PageHeader } from '@/Components/PageHeader';
+import KpiCard from '@/Components/shared/KpiCard';
+import KpiGrid from '@/Components/shared/KpiGrid';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
+import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Inline, Stack } from '@/Components/layout';
+import { apagar, brl, dia, horas, nomeDoMes, pct } from './_components/formatos';
+import { Bloco, Formulario, Recusa, Tabela } from './_components/gestao';
+
+interface Cliente { id: number; nome: string; receita: number; mensalidade: number; custo_vendido: number; minutos: number; custo_horas: number; custos_diretos: number; lucro: number; margem_pct: number | null; prejuizo: boolean; participacao_pct: number; acumulado_pct: number; nos_80: boolean }
+interface Props {
+  de: string; ate: string; cliente: number | null;
+  resultado: { clientes: Cliente[]; receita: number; lucro: number; maiores: { quantos: number; pct: number }; oitenta_pct: number; minutos_sem_custo: number };
+  vendedores: { id: number; nome: string; receita: number; lucro: number }[];
+  serie: { mes: string; receita: number; lucro: number; mensalidade: number; reajuste_pct: number | null }[] | null;
+  custos: { id: number; data: string; descricao: string; valor: string; repete: number; repete_ate: string | null }[];
+  errors?: Record<string, string>;
+}
+
+export default function LucroCliente({ de, ate, cliente, resultado: r, vendedores, serie, custos, errors }: Props) {
+  const [periodo, setPeriodo] = useState({ de, ate });
+  const abrir = (extra: Record<string, unknown> = {}) => router.get('/gestao/lucro-por-cliente', { ...periodo, ...extra } as never, { preserveScroll: true, preserveState: true });
+  const atual = r.clientes.find((c) => c.id === cliente);
+
+  return (
+    <>
+      <div data-contract="cabecalho">
+        <PageHeader title="Lucro por cliente" subtitle="Receita menos o que foi vendido, as horas e os custos diretos" below={<ModuleTabs modulo="Gestão" />} />
+      </div>
+      <Stack gap={4}>
+        <Recusa errors={errors} />
+        <Inline gap={3} align="end" wrap data-contract="filtros">
+          <Stack gap={1}><Label htmlFor="lc-de">De</Label><Input id="lc-de" type="date" value={periodo.de} onChange={(e) => setPeriodo({ ...periodo, de: e.target.value })} /></Stack>
+          <Stack gap={1}><Label htmlFor="lc-ate">Até</Label><Input id="lc-ate" type="date" value={periodo.ate} onChange={(e) => setPeriodo({ ...periodo, ate: e.target.value })} /></Stack>
+          <Button type="button" onClick={() => abrir()}>Ver</Button>
+          <Button asChild variant="outline"><a href={`/gestao/lucro-por-cliente/csv?de=${de}&ate=${ate}`}>Baixar planilha</a></Button>
+          <Formulario botao="Lançar horas" titulo="Minhas horas de trabalho" url="/gestao/lucro-por-cliente/horas" campos={[
+            { nome: 'contact_id', rotulo: 'Cliente', tipo: 'busca', fonte: 'cliente' }, { nome: 'data', rotulo: 'Dia', tipo: 'data' }, { nome: 'minutos', rotulo: 'Minutos', tipo: 'numero' }, { nome: 'descricao', rotulo: 'O que foi feito', opcional: true }]} />
+          <Formulario botao="Custo da hora" titulo="Quanto custa a hora de cada pessoa" descricao="O salário do cadastro mais os encargos que o seu contador informar." url="/gestao/lucro-por-cliente/encargos" campos={[
+            { nome: 'encargos_pct', rotulo: 'Encargos (%)', tipo: 'numero' }, { nome: 'provisao', rotulo: 'Somar 13º e férias com um terço', tipo: 'sim' }, { nome: 'horas_mes', rotulo: 'Horas no mês', tipo: 'numero', inicial: '220' }]} />
+        </Inline>
+        <div data-contract="kpis">
+          <KpiGrid cols={4}>
+            <KpiCard label="Receita" value={brl(r.receita)} />
+            <KpiCard label="Lucro" value={brl(r.lucro)} />
+            <KpiCard label={`${r.maiores.quantos} maiores clientes`} value={pct(r.maiores.pct)} description="da receita" />
+            <KpiCard label="Fazem 80% do lucro" value={r.oitenta_pct} description={r.oitenta_pct === 1 ? 'cliente' : 'clientes'} />
+          </KpiGrid>
+        </div>
+        {r.minutos_sem_custo > 0 && <p role="status" className="rounded-md border px-3 py-2 text-sm">{horas(r.minutos_sem_custo)} de trabalho são de pessoas sem salário no cadastro e ainda não entram como custo.</p>}
+
+        <Bloco titulo="Clientes" ancora="clientes">
+          <Tabela linhas={r.clientes} chave={(c) => c.id} destaque={(c) => c.prejuizo} vazio="Nenhuma venda, mensalidade ou custo no período." rodape={['Total', brl(r.receita), '', '', '', '', brl(r.lucro), '']} colunas={[
+            { titulo: 'Cliente', valor: (c) => <Button type="button" variant="link" size="sm" onClick={() => abrir({ cliente: c.id })}>{c.nome}{c.prejuizo && ' (prejuízo)'}</Button> },
+            { titulo: 'Receita', direita: true, valor: (c) => brl(c.receita) }, { titulo: 'Custo do vendido', direita: true, valor: (c) => brl(c.custo_vendido) },
+            { titulo: 'Horas', direita: true, valor: (c) => (c.minutos ? `${horas(c.minutos)} · ${brl(c.custo_horas)}` : '—') }, { titulo: 'Custo direto', direita: true, valor: (c) => (c.custos_diretos ? brl(c.custos_diretos) : '—') },
+            { titulo: 'Da receita', direita: true, valor: (c) => pct(c.participacao_pct) }, { titulo: 'Lucro', direita: true, valor: (c) => brl(c.lucro) }, { titulo: 'Margem', direita: true, valor: (c) => pct(c.margem_pct) },
+          ]} />
+        </Bloco>
+
+        {cliente && serie && (
+          <Bloco titulo={atual?.nome ?? 'Cliente'} ancora="cliente" acao={
+            <Formulario botao="Lançar custo" titulo="Custo direto deste cliente" url="/gestao/lucro-por-cliente/custos" extra={{ contact_id: cliente }} campos={[
+              { nome: 'descricao', rotulo: 'O que é' }, { nome: 'valor', rotulo: 'Valor', tipo: 'numero' }, { nome: 'data', rotulo: 'Data', tipo: 'data' }, { nome: 'repete', rotulo: 'Repete todo mês', tipo: 'sim' }, { nome: 'repete_ate', rotulo: 'Repete até', tipo: 'data', opcional: true, quando: (v) => v.repete === true }]} />
+          }>
+            <Tabela linhas={serie} chave={(s) => s.mes} vazio="" colunas={[
+              { titulo: 'Mês', valor: (s) => nomeDoMes(s.mes) }, { titulo: 'Receita', direita: true, valor: (s) => brl(s.receita) }, { titulo: 'Mensalidade', direita: true, valor: (s) => (s.mensalidade ? brl(s.mensalidade) : '—') },
+              { titulo: 'Reajuste', direita: true, valor: (s) => pct(s.reajuste_pct) }, { titulo: 'Lucro', direita: true, valor: (s) => brl(s.lucro) }]} />
+            {custos.length > 0 && <Tabela linhas={custos} chave={(c) => c.id} vazio="" colunas={[
+              { titulo: 'Custo direto', valor: (c) => c.descricao }, { titulo: 'Quando', valor: (c) => (c.repete ? `Todo mês desde ${dia(c.data)}${c.repete_ate ? ` até ${dia(c.repete_ate)}` : ''}` : dia(c.data)) }, { titulo: 'Valor', direita: true, valor: (c) => brl(c.valor) },
+              { titulo: '', direita: true, valor: (c) => <Button type="button" size="sm" variant="ghost" onClick={() => apagar(`/gestao/lucro-por-cliente/custos/${c.id}`)}>Apagar</Button> }]} />}
+          </Bloco>
+        )}
+
+        <Bloco titulo="Por vendedor" ancora="vendedores">
+          <Tabela linhas={vendedores} chave={(v) => v.id} vazio="Nenhuma venda no período." colunas={[{ titulo: 'Pessoa', valor: (v) => v.nome }, { titulo: 'Receita', direita: true, valor: (v) => brl(v.receita) }, { titulo: 'Lucro da venda', direita: true, valor: (v) => brl(v.lucro) }]} />
+        </Bloco>
+      </Stack>
+    </>
+  );
+}
+
+LucroCliente.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
