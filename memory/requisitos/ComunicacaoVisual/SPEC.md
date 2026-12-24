@@ -1563,6 +1563,171 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
+### US-COMVIS-039 · Fila de impressão com urgência e prazo por peça — **P1**
+
+> owner: — · priority: p1 · estimate: 6h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/FilaDaProducao.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/PainelDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPNL-01..04. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** A fila sai pelo prazo com a previsão pelo ritmo da gráfica, e passar alguém na frente mostra antes quem atrasa.
+
+---
+
+### US-COMVIS-040 · Refugo, lote e números do mês — **P1**
+
+> owner: — · priority: p1 · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/NumerosDaProducao.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/PainelDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPNL-05..07. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Perda com motivo, produção por máquina, pontualidade e lote misturado saem do apontamento; por pessoa só com permissão.
+
+---
+
+### US-COMVIS-041 · Compra somando as OS — **P1**
+
+> owner: — · priority: p1 · estimate: 3h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/MaterialParaComprar.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/PainelDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPNL-08. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Quanto comprar de cada material para todas as OS abertas, sem criar pedido nem mexer no estoque.
+
+---
+
+### US-COMVIS-042 · Rota do dia — **P2**
+
+> owner: — · priority: p2 · estimate: 3h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/RotaDoDia.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/PainelDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPNL-09. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Instalações e entregas do dia com horário, quem recebe e endereço.
+
+---
+
+### US-COMVIS-043 · Combinado com o cliente — **P1**
+
+> owner: — · priority: p1 · estimate: 6h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/CombinadoComCliente.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/CombinadoMediaEGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMGR-01..04. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Quem aprova, padrão de cor com prova, multa por atraso, entregar a outro e pedido de compra.
+
+---
+
+### US-COMVIS-044 · Duas aprovações no orçamento grande — **P1**
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/DuasAprovacoes.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/CombinadoMediaEGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMGR-05. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Acima do valor da empresa, comercial e financeiro aprovam aquele total, pessoas diferentes.
+
+---
+
+### US-COMVIS-045 · Dado variável — **P2**
+
+> owner: — · priority: p2 · estimate: 3h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/DadoVariavel.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/CombinadoMediaEGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMGR-06. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Vazio e repetido são achados antes de imprimir; só os que falharam voltam para reimprimir.
+
+---
+
+### US-COMVIS-046 · Faturar por entrega — **P1**
+
+> owner: — · priority: p1 · estimate: 6h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/FaturaPorEntrega.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/FaturaPorEntregaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVFPE-01..04. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Cada entrega vira uma venda e a final cobra o que falta; a soma é o total do orçamento ao centavo.
+
+---
+
+### US-COMVIS-047 · Manutenção segura a máquina — **P2**
+
+> owner: — · priority: p2 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/Producao/Services/ParadasDaMaquina.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/PainelDaGraficaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVPNL-10. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Com a parada marcada, nenhuma etapa entra naquele horário, e a parada não entra por cima de etapa.
+
+---
+
+### US-COMVIS-048 · Laudo de qualidade — **P2**
+
+> owner: — · priority: p2 · estimate: 3h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/LaudoDaOs.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/CombinadoMediaEGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMGR-07. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** Conferência por item, aprovada só com tudo certo, em PDF.
+
+---
+
+### US-COMVIS-049 · Link de andamento — **P1**
+
+> owner: — · priority: p1 · estimate: 3h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/AndamentoDaOs.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/CombinadoMediaEGrandeContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVAND-01..02. Desligada por empresa em `comvis_recursos`.
+
+**Aceite:** O cliente vê a etapa e o prazo, sem valor nem dado pessoal.
+
+---
+
 ## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 15 de dezembro = 53 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |

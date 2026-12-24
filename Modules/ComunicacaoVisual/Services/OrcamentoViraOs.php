@@ -54,6 +54,7 @@ final class OrcamentoViraOs
                 throw new \DomainException("Orçamento {$orc->status} não pode virar OS.");
             }
 
+            app(DuasAprovacoes::class)->conferir($businessId, $orc); // US-COMVIS-044, só com a função ligada
             if ($orc->status !== 'aprovado') {
                 $orc->status = 'aprovado';
                 $orc->save();

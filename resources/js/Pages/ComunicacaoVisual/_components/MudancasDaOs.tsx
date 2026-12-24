@@ -32,7 +32,7 @@ export interface Mudancas {
   }[];
   fornecedores: { id: number; nome: string }[];
   saldo: { id: number; descricao: string; quantidade: number; entregue: number; falta: number }[];
-  entregas: { id: number; tipo: string; recebido_por: string | null; volumes: number; observacoes: string | null; quando: string }[];
+  entregas: { id: number; tipo: string; recebido_por: string | null; volumes: number; observacoes: string | null; quando: string; transportadora?: string | null; rastreio?: string | null }[];
   prateleira: string | null;
   /** Dia a dia (US-COMVIS-034..038). Opcionais: servidor antigo não manda. */
   parada?: { desde: string; dias: number; motivo: string; passou_do_limite: boolean } | null;
@@ -46,6 +46,17 @@ export interface Mudancas {
   }[];
   garantia?: { descricao: string; vale_ate: string; vencida: boolean }[];
   arquivos_conferidos?: Record<string, { situacao: string; avisos: string[] }>;
+  /** Gráfica média e grande (US-COMVIS-039..049). */
+  urgente?: boolean | null;
+  motivos_de_refugo?: string[];
+  combinado?: {
+    entregar_a: string | null; entregar_endereco: string | null; pedido_cliente: string | null;
+    padroes: { id: number; nome: string; referencia: string; vale_ate: string | null; situacao: string }[];
+    multa: { dias: number; valor: number; teto: boolean } | null;
+  } | null;
+  laudos?: { feitos: { id: number; aprovado: boolean; responsavel: string; quando: string }[]; sugeridas: string[] } | null;
+  dados_variaveis?: { id: number; descricao: string; total: number; falhou: { linha: number; valor: string }[] }[] | null;
+  faturado?: { entrega_id: number; venda_id: number; valor: number }[] | null;
   pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean }[];
 }
 export type Agir = (fn: () => Promise<unknown>) => void;
@@ -231,12 +242,13 @@ export function Terceiros({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) 
   );
 }
 
-export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFaturar = false }: Bloco & { podeFaturar?: boolean }) {
   const [modo, setModo] = useState<'entrega' | 'avaria' | null>(null);
   const [qtd, setQtd] = useState<Record<number, string>>({});
   const [recebeu, setRecebeu] = useState('');
   const [volumes, setVolumes] = useState('1');
   const [obs, setObs] = useState('');
+  const [frete, setFrete] = useState({ transportadora: '', rastreio: '' });
   const [lugar, setLugar] = useState(m.prateleira ?? '');
   const falta = m.saldo.reduce((s, p) => s + p.falta, 0);
 
@@ -250,7 +262,7 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
     agir(async () => {
       await enviar(`${API}/os/${osId}/entregas`, {
         tipo: modo, itens: m.saldo.map((p) => ({ id: p.id, quantidade: Number(qtd[p.id] || 0) })).filter((i) => i.quantidade > 0),
-        recebido_por: recebeu || null, volumes: Number(volumes) || 1, observacoes: obs || null,
+        recebido_por: recebeu || null, volumes: Number(volumes) || 1, observacoes: obs || null, transportadora: frete.transportadora || null, rastreio: frete.rastreio || null,
       });
       setModo(null);
     });
@@ -310,6 +322,14 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
                         <Label htmlFor="e-vol">Volumes</Label>
                         <Input id="e-vol" type="number" min={1} max={999} value={volumes} onChange={(e) => setVolumes(e.target.value)} />
                       </Stack>
+                      <Stack gap={1}>
+                        <Label htmlFor="e-transp">Transportadora (opcional)</Label>
+                        <Input id="e-transp" value={frete.transportadora} maxLength={100} onChange={(e) => setFrete({ ...frete, transportadora: e.target.value })} />
+                      </Stack>
+                      <Stack gap={1}>
+                        <Label htmlFor="e-rastreio">Código de rastreio (opcional)</Label>
+                        <Input id="e-rastreio" value={frete.rastreio} maxLength={60} onChange={(e) => setFrete({ ...frete, rastreio: e.target.value })} />
+                      </Stack>
                     </>
                   )}
                   <Stack gap={1}>
@@ -330,7 +350,12 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
                 <Inline asChild wrap gap={2} key={e.id}>
                   <li className="py-2 text-sm text-muted-foreground">
                     <span className="tabular-nums">{dia(e.quando)} {e.quando.slice(11, 16)}</span>
-                    <span>{e.tipo === 'entrega' ? `recebido por ${e.recebido_por}` : 'avaria ou extravio'}{e.observacoes ? ` · ${e.observacoes}` : ''}</span>
+                    <span>{e.tipo === 'entrega' ? `recebido por ${e.recebido_por}` : 'avaria ou extravio'}{e.transportadora ? ` · ${[e.transportadora, e.rastreio].filter(Boolean).join(' ')}` : ''}{e.observacoes ? ` · ${e.observacoes}` : ''}</span>
+                    {e.tipo === 'entrega' && m.faturado && (() => {
+                      const f = m.faturado.find((x) => x.entrega_id === e.id);
+                      return f ? <a href={`/sells/${f.venda_id}`} className="text-primary underline-offset-2 hover:underline">Cobrada: {brl(f.valor)}</a>
+                        : podeFaturar && podeMudar && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/entregas/${e.id}/faturar`, {}))}>Cobrar esta entrega</Button>;
+                    })()}
                     {e.tipo === 'entrega' && (
                       <Button type="button" size="sm" variant="ghost" className="ml-auto" asChild>
                         <a href={`${API}/entregas/${e.id}/etiquetas`} target="_blank" rel="noreferrer">

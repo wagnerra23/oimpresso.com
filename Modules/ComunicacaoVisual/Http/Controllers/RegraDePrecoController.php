@@ -101,7 +101,7 @@ class RegraDePrecoController extends Controller
         if (in_array($d['tipo'], ['faixa_m2', 'faixa_unidade', 'contrato'], true) && empty($d['material_id'])) {
             $erros['material_id'] = 'Escolha o material.';
         }
-        if ($d['tipo'] === 'contrato' && empty($d['contato_id'])) {
+        if (in_array($d['tipo'], ['contrato', 'multa_atraso'], true) && empty($d['contato_id'])) {
             $erros['contato_id'] = 'Escolha o cliente do contrato.';
         }
         if ($d['modo'] === 'percentual' && (float) $d['valor'] > ($d['tipo'] === 'faixa_m2' ? 99 : 1000)) {
@@ -111,7 +111,7 @@ class RegraDePrecoController extends Controller
             throw ValidationException::withMessages($erros);
         }
 
-        return ['a_partir_de' => $d['a_partir_de'] ?? 0, 'material_id' => $d['material_id'] ?? null, 'contato_id' => $d['tipo'] === 'contrato' ? $d['contato_id'] : null,
+        return ['a_partir_de' => $d['a_partir_de'] ?? 0, 'material_id' => $d['material_id'] ?? null, 'contato_id' => in_array($d['tipo'], ['contrato', 'multa_atraso'], true) ? $d['contato_id'] : null,
             'vale_de' => $d['vale_de'] ?? null, 'vale_ate' => $d['vale_ate'] ?? null] + $d;
     }
 

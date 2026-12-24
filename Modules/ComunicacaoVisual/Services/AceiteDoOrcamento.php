@@ -53,6 +53,7 @@ final class AceiteDoOrcamento
             if (DB::table('comvis_os')->where('business_id', $businessId)->where('orcamento_id', $orcamentoId)->exists()) {
                 throw new \DomainException('Este orçamento já virou OS.');
             }
+            app(DuasAprovacoes::class)->conferir($businessId, Orcamento::query()->where('comvis_orcamentos.business_id', $businessId)->whereKey($orcamentoId)->firstOrFail()); // US-COMVIS-044
 
             $agora = now();
             $this->fecharLinksAbertos($businessId, $orcamentoId);
@@ -121,6 +122,7 @@ final class AceiteDoOrcamento
             'situacao' => $this->situacao($link, $orc),
             'decisao'  => $link->decisao,
             'aceita_parte' => $aceitaParte,
+            'pede_nome' => app(CombinadoComCliente::class)->pedeNome($biz, $orc->contato_id === null ? null : (int) $orc->contato_id),
         ];
     }
 
@@ -132,7 +134,7 @@ final class AceiteDoOrcamento
      * @return array{decisao: string, os_numero: string|null}
      * @throws \DomainException o cliente não pode decidir por este link
      */
-    public function decidir(string $token, string $decisao, ?string $comentario = null, ?string $ip = null, ?string $userAgent = null, ?array $itens = null, ?string $totalVisto = null): array
+    public function decidir(string $token, string $decisao, ?string $comentario = null, ?string $ip = null, ?string $userAgent = null, ?array $itens = null, ?string $totalVisto = null, ?string $quem = null): array
     {
         if (! in_array($decisao, ['aceito', 'ajuste'], true)) {
             throw new \DomainException('Escolha aceitar ou pedir ajuste.');
@@ -142,7 +144,7 @@ final class AceiteDoOrcamento
             throw new \DomainException('Conte o que precisa mudar no orçamento.');
         }
 
-        return DB::transaction(function () use ($token, $decisao, $comentario, $ip, $userAgent, $itens, $totalVisto) {
+        return DB::transaction(function () use ($token, $decisao, $comentario, $ip, $userAgent, $itens, $totalVisto, $quem) {
             $achado = $this->link($token);
             if ($achado === null) {
                 throw new \DomainException('Este link não existe.');
@@ -168,6 +170,9 @@ final class AceiteDoOrcamento
             $retrato = $this->retrato($biz, $orc);
             $osNumero = null;
             if ($decisao === 'aceito') {
+                // US-COMVIS-043: com pessoas autorizadas cadastradas, só o nome de uma delas aprova; fica no retrato.
+                app(CombinadoComCliente::class)->conferirQuemAprova($biz, $orc->contato_id === null ? null : (int) $orc->contato_id, $quem);
+                $retrato['aprovado_por'] = $quem === null ? null : mb_substr(trim($quem), 0, 120);
                 if ($itens !== null) {
                     $retrato['resto_orcamento_id'] = $this->aceitarParte($biz, $orc, $itens, $totalVisto);
                 }

@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ComunicacaoVisual\Services;
+
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\Os;
+
+/**
+ * A fila do que falta imprimir (US-COMVIS-039), peça por peça, com previsão pelo ritmo da gráfica.
+ *
+ *  falta        m² da peça − m² já apontado nela (apontamento cancelado não conta)
+ *  ordem        urgente primeiro, depois o prazo mais próximo (o da peça ganha do da OS), depois a mais antiga
+ *  previsão     dias úteis = soma da falta até ela ÷ m² por dia, arredondado para cima, e mais a secagem do material
+ *  atrasa       a previsão passa do prazo
+ *
+ * O ritmo (`m2_por_dia`) quem cuida da gráfica informa no painel; sem ele a fila sai sem previsão.
+ * `seForUrgente` compara a fila de hoje com a fila com aquela OS na frente e diz quem passa a atrasar.
+ * Só lê, menos `urgente`. Tier 0 (ADR 0093): filtra o `$businessId`.
+ */
+final class FilaDaProducao
+{
+    /** @return list<array<string, mixed>> */
+    public function montar(int $businessId, ?float $m2PorDia, ?int $urgenteId = null): array
+    {
+        $feito = DB::table('comvis_apontamentos')->where('business_id', $businessId)->whereNotNull('finalizado_em')
+            ->where(fn ($q) => $q->whereNull('observacoes')->orWhere('observacoes', 'not like', '[CANCELADO]%'))
+            ->groupBy('os_id', 'orcamento_item_id')->get(['os_id', 'orcamento_item_id', DB::raw('SUM(m2_produzido) as m2')])
+            ->mapWithKeys(fn ($a) => [$a->os_id.'-'.($a->orcamento_item_id ?? 0) => (float) $a->m2])->all();
+
+        $pecas = DB::table('comvis_os_itens as i')
+            ->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
+            ->leftJoin('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'i.material_id')->on('m.business_id', '=', 'i.business_id'))
+            ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+            ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
+            ->where('i.business_id', $businessId)->whereNull('o.deleted_at')->whereIn('o.status_etapa', ['arte', 'producao'])
+            ->orderBy('i.ordem')->orderBy('i.id')
+            ->get(['i.id', 'i.os_id', 'i.orcamento_item_id', 'i.descricao', 'i.area_m2', 'i.data_prazo as prazo_peca', 'i.material_id',
+                'o.numero', 'o.data_prazo', 'o.urgente', 'o.parada_desde', 'm.nome as material', 'm.secagem_horas', 'c.name as cliente'])
+            ->map(function ($i) use (&$feito, $urgenteId) {
+                $falta = (float) $i->area_m2;
+                foreach ([$i->os_id.'-'.($i->orcamento_item_id ?? 0), $i->os_id.'-0'] as $k) { // o da peça, e o que não disse a peça
+                    $usa = min($falta, $feito[$k] ?? 0.0);
+                    $feito[$k] = ($feito[$k] ?? 0.0) - $usa;
+                    $falta = round($falta - $usa, 3);
+                }
+
+                return ['item_id' => (int) $i->id, 'os_id' => (int) $i->os_id, 'numero' => (string) $i->numero, 'cliente' => $i->cliente, 'descricao' => (string) $i->descricao,
+                    'material' => $i->material, 'falta_m2' => $falta, 'prazo' => ($p = $i->prazo_peca ?? $i->data_prazo) === null ? null : Carbon::parse($p)->toDateString(),
+                    'prazo_da_peca' => $i->prazo_peca !== null, 'urgente' => (bool) $i->urgente || (int) $i->os_id === $urgenteId, 'parada' => $i->parada_desde !== null,
+                    'secagem_horas' => $i->secagem_horas === null ? null : (int) $i->secagem_horas];
+            })->filter(fn (array $p) => $p['falta_m2'] > 0)
+            ->sortBy([fn ($a, $b) => $b['urgente'] <=> $a['urgente'], fn ($a, $b) => ($a['prazo'] ?? '9999') <=> ($b['prazo'] ?? '9999'), fn ($a, $b) => $a['os_id'] <=> $b['os_id']]);
+
+        return $this->prever($pecas->values()->all(), $m2PorDia);
+    }
+
+    /** @return list<array{os_id: int, numero: string, cliente: string|null, prazo: string, previsao: string}> OS que passam a atrasar */
+    public function seForUrgente(int $businessId, int $osId, ?float $m2PorDia): array
+    {
+        $this->existe($businessId, $osId);
+        $jaAtrasa = collect($this->montar($businessId, $m2PorDia))->where('atrasa', true)->pluck('item_id')->all();
+
+        return collect($this->montar($businessId, $m2PorDia, $osId))->where('atrasa', true)->where('os_id', '!=', $osId)->whereNotIn('item_id', $jaAtrasa)
+            ->unique('os_id')->map(fn (array $p) => ['os_id' => $p['os_id'], 'numero' => $p['numero'], 'cliente' => $p['cliente'], 'prazo' => $p['prazo'], 'previsao' => $p['previsao']])->values()->all();
+    }
+
+    public function urgente(int $businessId, int $osId, bool $urgente): void
+    {
+        $this->existe($businessId, $osId);
+        DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->update(['urgente' => $urgente, 'updated_at' => now()]);
+    }
+
+    public function prazoDaPeca(int $businessId, int $itemId, ?string $prazo): void
+    {
+        $item = DB::table('comvis_os_itens as i')->join('comvis_os as o', 'o.id', '=', 'i.os_id')->where('i.business_id', $businessId)->where('o.business_id', $businessId)->where('i.id', $itemId)->first(['i.id', 'o.status_etapa'])
+            ?? throw (new ModelNotFoundException)->setModel(Os::class, [$itemId]);
+        if (in_array($item->status_etapa, ['concluida', 'cancelada'], true)) {
+            throw new \DomainException('A OS está encerrada.');
+        }
+        DB::table('comvis_os_itens')->where('business_id', $businessId)->where('id', $itemId)->update(['data_prazo' => $prazo, 'updated_at' => now()]);
+    }
+
+    /** @param list<array<string, mixed>> $pecas @return list<array<string, mixed>> */
+    private function prever(array $pecas, ?float $m2PorDia): array
+    {
+        $soma = 0.0;
+
+        return array_map(function (array $p) use (&$soma, $m2PorDia) {
+            $previsao = null;
+            if ($m2PorDia !== null && $m2PorDia > 0 && ! $p['parada']) {
+                $soma += $p['falta_m2'];
+                $dia = Carbon::today();
+                while ($dia->isWeekend()) {
+                    $dia->addDay();
+                }
+                $dia->addWeekdays(max(0, (int) ceil(round($soma / $m2PorDia, 6)) - 1));
+                $previsao = $dia->addDays((int) ceil(($p['secagem_horas'] ?? 0) / 24))->toDateString();
+            }
+
+            return $p + ['previsao' => $previsao, 'atrasa' => $previsao !== null && $p['prazo'] !== null && $previsao > $p['prazo']];
+        }, $pecas);
+    }
+
+    private function existe(int $businessId, int $osId): void
+    {
+        Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->exists() || throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
+    }
+}

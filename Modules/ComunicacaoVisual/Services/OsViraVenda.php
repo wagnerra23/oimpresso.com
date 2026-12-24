@@ -92,69 +92,138 @@ final class OsViraVenda
             $itens = OrcamentoItem::query()->where('business_id', $businessId)
                 ->where('orcamento_id', $orc->id)->orderBy('ordem')->orderBy('id')->get();
 
+            // US-COMVIS-046: o que as entregas já cobraram sai da venda final. Sem entrega faturada, nada muda.
+            $cobrado = FaturaPorEntrega::cobrado($businessId, (int) $os->id);
+            $porItem = $cobrado === [] ? [] : DB::table('comvis_os_itens')->where('business_id', $businessId)->where('os_id', $os->id)->pluck('id', 'orcamento_item_id')->all();
+            $descontar = fn (OrcamentoItem $i): int => $cobrado[(int) ($porItem[$i->id] ?? 0)] ?? 0;
             $plano = self::montar(
                 $itens->map(fn (OrcamentoItem $i) => [
                     'descricao' => (string) $i->descricao,
                     'largura_m' => $i->largura_m, 'altura_m' => $i->altura_m,
                     'quantidade' => (int) $i->quantidade, 'area_m2' => $i->area_m2,
-                    'subtotal' => (string) $i->subtotal, 'valor_acabamentos' => (string) ($i->valor_acabamentos ?? 0),
+                    'subtotal' => $descontar($i) === 0 ? (string) $i->subtotal
+                        : self::decimal(self::centavos((string) $i->subtotal) + self::centavos((string) ($i->valor_acabamentos ?? 0)) - $descontar($i)),
+                    'valor_acabamentos' => $descontar($i) === 0 ? (string) ($i->valor_acabamentos ?? 0) : '0',
                 ])->all(),
                 [
                     'extras' => (string) $orc->extras, 'custo_instalacao' => (string) $orc->custo_instalacao,
                     'custo_entrega' => (string) $orc->custo_entrega, 'desconto' => (string) $orc->desconto,
-                    'total' => (string) $orc->total,
+                    'total' => $cobrado === [] ? (string) $orc->total : self::decimal(self::centavos((string) $orc->total) - (int) array_sum($cobrado)),
                 ],
                 $this->visitasACobrar($businessId, (int) $os->id),
             );
 
-            $material = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_material'));
-            $servico = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_servico'));
-
-            $local = $this->localQueNumera($businessId);
-            $cliente = $this->cliente($businessId, $orc->contato_id);
-            $business = Business::query()->findOrFail($businessId);
-            $autor = $userId ?? (int) $business->owner_id;
-
-            $linhas = array_map(fn (array $l) => [
-                'product_id' => $l['natureza'] === 'servico' ? $servico['product_id'] : $material['product_id'],
-                'variation_id' => $l['natureza'] === 'servico' ? $servico['variation_id'] : $material['variation_id'],
-                'quantity' => 1,
-                'unit_price' => $l['valor'],
-                'unit_price_inc_tax' => $l['valor'],
-                'item_tax' => 0,
-                'tax_id' => null,
-                'sell_line_note' => $l['nota'],
-            ], $plano['linhas']);
-
-            $venda = $this->transactionUtil->createSellTransaction($businessId, [
-                'location_id' => (int) $local->id,
-                'status' => 'final',
-                'contact_id' => (int) $cliente->id,
-                'transaction_date' => now()->format('Y-m-d H:i:s'),
-                'final_total' => $plano['final_total'],
-                'discount_type' => 'fixed',
-                'discount_amount' => $plano['desconto'],
-                'shipping_charges' => $plano['frete'],
-                'source' => self::SOURCE,
-                'staff_note' => "OS {$os->numero} · orçamento {$orc->numero}",
-                'is_direct_sale' => 1,
-            ], ['total_before_tax' => $plano['soma_linhas'], 'tax' => 0], $autor, false);
-
-            $this->transactionUtil->createOrUpdateSellLines($venda, $linhas, (int) $local->id, false, null, [], false);
-            // Sem pagamento lançado: o próprio núcleo deixa a venda "a receber" e o Financeiro cria o título.
-            $this->transactionUtil->updatePaymentStatus($venda->id, $venda->final_total);
-
-            // Só aponta o caso para o contador; nunca decide nem desfaz decisão (D-NATUREZA).
-            if (NaturezaFiscalService::disponivel()) {
-                $natureza = app(NaturezaFiscalService::class);
-                $natureza->marcarPendente($businessId, $material['product_id']);
-                $natureza->marcarPendente($businessId, $servico['product_id']);
-            }
+            $venda = $this->gravarVenda($businessId, $os, $orc, $plano, $userId, "OS {$os->numero} · orçamento {$orc->numero}".($cobrado === [] ? '' : ' · parte final'));
 
             $os->forceFill(['transaction_id' => (int) $venda->id])->save();
 
             return [(int) $venda->id, true];
         });
+    }
+
+    /**
+     * Venda das peças de uma entrega em partes (US-COMVIS-046). Idempotente: a mesma entrega devolve a mesma venda.
+     *
+     * @return array{0: int, 1: float, 2: bool} id da venda, valor e se foi criada agora
+     *
+     * @throws \DomainException faturamento desligado, OS já faturada, nada novo a cobrar, ou o desconto não caberia no fim
+     */
+    public function faturarEntrega(int $businessId, int $entregaId, ?int $userId = null): array
+    {
+        if (! (bool) config('comunicacao-visual.faturamento.ligado')) {
+            throw new \DomainException('Faturamento da Comunicação Visual desligado.');
+        }
+
+        return DB::transaction(function () use ($businessId, $entregaId, $userId) {
+            $entrega = DB::table('comvis_entregas')->where('business_id', $businessId)->where('id', $entregaId)->where('tipo', 'entrega')->first()
+                ?? throw (new \Illuminate\Database\Eloquent\ModelNotFoundException)->setModel(Os::class, [$entregaId]);
+            $os = Os::query()->where('business_id', $businessId)->whereKey($entrega->os_id)->lockForUpdate()->firstOrFail();
+            $ja = DB::table('comvis_faturas_parciais')->where('business_id', $businessId)->where('entrega_id', $entregaId)->first();
+            if ($ja !== null) {
+                return [(int) $ja->transaction_id, (float) $ja->valor, false];
+            }
+            if ($os->transaction_id !== null || $os->orcamento_id === null || $os->status_etapa === 'cancelada') {
+                throw new \DomainException("A OS {$os->numero} já foi faturada, foi cancelada ou não tem orçamento.");
+            }
+            $orc = Orcamento::query()->where('business_id', $businessId)->whereKey($os->orcamento_id)->firstOrFail();
+            $itens = DB::table('comvis_os_itens as i')->join('comvis_orcamento_itens as q', fn ($j) => $j->on('q.id', '=', 'i.orcamento_item_id')->on('q.business_id', '=', 'i.business_id'))
+                ->where('i.business_id', $businessId)->where('i.os_id', $os->id)->orderBy('i.ordem')->get(['i.id', 'i.descricao', 'i.quantidade', 'q.subtotal', 'q.valor_acabamentos'])->keyBy('id');
+            $pecas = $itens->map(fn ($i) => ['cent' => self::centavos((string) $i->subtotal) + self::centavos((string) ($i->valor_acabamentos ?? '0')), 'quantidade' => (int) $i->quantidade])->all();
+            $entregue = array_map(fn (array $p) => $p['entregue'], app(EntregasDaOs::class)->saldo($businessId, (int) $os->id));
+            $cobrado = FaturaPorEntrega::cobrado($businessId, (int) $os->id);
+            $agora = FaturaPorEntrega::parcela($pecas, $entregue, $cobrado);
+            if ($agora === []) {
+                throw new \DomainException('Não há valor novo para cobrar nesta entrega.');
+            }
+            $resta = array_sum(array_column($pecas, 'cent')) - array_sum($cobrado) - array_sum($agora) + max(self::centavos((string) $orc->extras), 0) + max(self::centavos((string) $orc->custo_instalacao), 0)
+                + max(self::centavos((string) $orc->custo_entrega), 0) - max(self::centavos((string) $orc->desconto), 0) - max(-self::centavos((string) $orc->extras), 0);
+            if ($resta <= 0) {
+                throw new \DomainException('Esta é a última parte do pedido: ela sai na venda da OS, ao concluir.');
+            }
+            $linhas = [];
+            foreach ($agora as $id => $cent) {
+                $linhas[] = $itens[$id]->descricao.': R$ '.self::num($cent / 100, 2);
+            }
+            $valor = array_sum($agora) / 100;
+            $plano = ['linhas' => [['natureza' => 'mercadoria', 'valor' => $valor, 'nota' => implode(' · ', $linhas)]], 'soma_linhas' => $valor, 'frete' => 0.0, 'desconto' => 0.0, 'final_total' => $valor];
+            $venda = $this->gravarVenda($businessId, $os, $orc, $plano, $userId, "OS {$os->numero} · orçamento {$orc->numero} · entrega {$entregaId}");
+            DB::table('comvis_faturas_parciais')->insert(['business_id' => $businessId, 'os_id' => $os->id, 'entrega_id' => $entregaId, 'transaction_id' => $venda->id,
+                'itens_json' => json_encode($agora), 'valor' => $valor, 'created_at' => now(), 'updated_at' => now()]);
+
+            return [(int) $venda->id, $valor, true];
+        });
+    }
+
+    /** @param array<string, mixed> $plano saída de `montar` */
+    private function gravarVenda(int $businessId, Os $os, Orcamento $orc, array $plano, ?int $userId, string $nota): \App\Transaction
+    {
+            $material = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_material'));
+        $servico = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_servico'));
+
+        $local = $this->localQueNumera($businessId);
+        $cliente = $this->cliente($businessId, $orc->contato_id);
+        $business = Business::query()->findOrFail($businessId);
+        $autor = $userId ?? (int) $business->owner_id;
+
+        $linhas = array_map(fn (array $l) => [
+            'product_id' => $l['natureza'] === 'servico' ? $servico['product_id'] : $material['product_id'],
+            'variation_id' => $l['natureza'] === 'servico' ? $servico['variation_id'] : $material['variation_id'],
+            'quantity' => 1,
+            'unit_price' => $l['valor'],
+            'unit_price_inc_tax' => $l['valor'],
+            'item_tax' => 0,
+            'tax_id' => null,
+            'sell_line_note' => $l['nota'],
+        ], $plano['linhas']);
+
+        $venda = $this->transactionUtil->createSellTransaction($businessId, [
+            'location_id' => (int) $local->id,
+            'status' => 'final',
+            'contact_id' => (int) $cliente->id,
+            'transaction_date' => now()->format('Y-m-d H:i:s'),
+            'final_total' => $plano['final_total'],
+            'discount_type' => 'fixed',
+            'discount_amount' => $plano['desconto'],
+            'shipping_charges' => $plano['frete'],
+            'source' => self::SOURCE,
+            'staff_note' => $nota,
+            // US-COMVIS-043: o pedido de compra do cliente vai na observação da venda, que sai na cobrança.
+            ...(empty($orc->pedido_cliente) ? [] : ['sale_note' => 'Pedido de compra do cliente: '.$orc->pedido_cliente]),
+            'is_direct_sale' => 1,
+        ], ['total_before_tax' => $plano['soma_linhas'], 'tax' => 0], $autor, false);
+
+        $this->transactionUtil->createOrUpdateSellLines($venda, $linhas, (int) $local->id, false, null, [], false);
+        // Sem pagamento lançado: o próprio núcleo deixa a venda "a receber" e o Financeiro cria o título.
+        $this->transactionUtil->updatePaymentStatus($venda->id, $venda->final_total);
+
+        // Só aponta o caso para o contador; nunca decide nem desfaz decisão (D-NATUREZA).
+        if (NaturezaFiscalService::disponivel()) {
+            $natureza = app(NaturezaFiscalService::class);
+            $natureza->marcarPendente($businessId, $material['product_id']);
+            $natureza->marcarPendente($businessId, $servico['product_id']);
+        }
+
+        return $venda;
     }
 
     /**
@@ -258,6 +327,11 @@ final class OsViraVenda
         $c = ((int) $int) * 100 + intdiv((int) $dec, 10) + (((int) $dec) % 10 >= 5 ? 1 : 0);
 
         return $neg ? -$c : $c;
+    }
+
+    private static function decimal(int $cent): string
+    {
+        return sprintf('%s%d.%02d', $cent < 0 ? '-' : '', intdiv(abs($cent), 100), abs($cent) % 100);
     }
 
     private static function num(mixed $v, int $casas): string

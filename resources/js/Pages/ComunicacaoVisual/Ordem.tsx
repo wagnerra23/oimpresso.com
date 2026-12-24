@@ -31,6 +31,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { ConferenciaDaArte, EsperaDoCliente, Garantia, PecasDoCliente, Retalhos } from './_components/DiaADiaDaOs';
+import { CombinadoDaOs, DadosVariaveis, Laudos, LinkDeAndamento } from './_components/MediaEGrandeDaOs';
 import { Entregas, Historico, MudarInstalacao, MudarOuCancelar, Pendencias, Terceiros, type Mudancas } from './_components/MudancasDaOs';
 
 export interface FichaOs {
@@ -246,6 +247,7 @@ export default function Ordem({
                   {ROTULO_ETAPA[os.etapa] ?? os.etapa}
                 </Badge>
                 {atrasada && <Badge variant="danger">Atrasada</Badge>}
+                {mudancas?.urgente && <Badge variant="warning">Urgente</Badge>}
               </Inline>
               <Grid fit="xs" gap={4}>
                 <Fato rotulo="Prazo prometido" valor={dataBr(os.prazo)} />
@@ -299,6 +301,7 @@ export default function Ordem({
               {mudancas && !encerrada && (
                 <MudarOuCancelar osId={os.id} m={mudancas} podeMudar={podeAvancar} podeMudarPedido={podeMudarPedido} ocupado={ocupado} agir={agir} enviar={enviar} />
               )}
+              {mudancas?.ligado.andamento_link && podeAvancar && os.etapa !== 'cancelada' && <LinkDeAndamento osId={os.id} ocupado={ocupado} agir={agir} enviar={enviar} />}
               {/* UC-CVOSF-10: a nota de serviço sai da venda da OS, só com a parte de serviço (`separada=1`). */}
               {podeEmitirNfse && os.etapa === 'concluida' && (
                 <div data-contract="nfse">
@@ -314,6 +317,8 @@ export default function Ordem({
             </Stack>
           </CardContent>
         </Card>
+
+        {mudancas && <CombinadoDaOs m={mudancas} />}
 
         <Card data-contract="pecas">
           <CardHeader>
@@ -393,6 +398,7 @@ export default function Ordem({
           apontamentos={apontamentos}
           meu={meuApontamento}
           podeApontar={podeApontar && !encerrada}
+          motivosDeRefugo={mudancas?.motivos_de_refugo ?? []}
           ocupado={ocupado}
           agir={agir}
         />
@@ -400,6 +406,8 @@ export default function Ordem({
         {mudancas && <EsperaDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas?.ligado.retalhos && !encerrada && <Retalhos osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
+        {mudancas && <DadosVariaveis osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
+        {mudancas && <Laudos osId={os.id} m={mudancas} podeMudar={podeAvancar && os.etapa !== 'arte' && os.etapa !== 'cancelada'} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas && <Garantia m={mudancas} />}
         {mudancas?.ligado.terceiros && (
           <Terceiros osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
@@ -459,7 +467,7 @@ export default function Ordem({
         </Card>
 
         {mudancas?.ligado.entregas && itens.length > 0 && (
-          <Entregas osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
+          <Entregas osId={os.id} m={mudancas} podeFaturar={podeMudarPedido} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
         )}
         {mudancas && <Historico m={mudancas} />}
       </div>
@@ -550,6 +558,7 @@ export function Producao({
   apontamentos,
   meu,
   podeApontar,
+  motivosDeRefugo = [],
   ocupado,
   agir,
 }: {
@@ -558,6 +567,8 @@ export function Producao({
   apontamentos: ApontamentoOs[];
   meu: MeuApontamento | null;
   podeApontar: boolean;
+  /** US-COMVIS-040: vazio = função desligada, e a tela não pergunta perda nem lote. */
+  motivosDeRefugo?: string[];
   ocupado: boolean;
   agir: (fn: () => Promise<unknown>) => void;
 }) {
@@ -565,6 +576,8 @@ export function Producao({
   const [maquina, setMaquina] = useState('');
   const [m2, setM2] = useState('');
   const [obs, setObs] = useState('');
+  const [perda, setPerda] = useState({ m2: '', motivo: '', lote: '' });
+  const perdeu = Number(perda.m2.replace(',', '.')) > 0;
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const pecasApontaveis = itens.filter((p) => p.orcamento_item_id !== null);
@@ -589,6 +602,7 @@ export function Producao({
       enviar(`/comunicacao-visual/api/apontamentos/${meu.id}/finalizar`, {
         m2_produzido: m2.replace(',', '.'),
         observacoes: obs.trim() || null,
+        ...(motivosDeRefugo.length > 0 ? { m2_refugo: perdeu ? perda.m2.replace(',', '.') : null, refugo_motivo: perdeu ? perda.motivo : null, lote: perda.lote.trim() || null } : {}),
       }),
     );
   }
@@ -636,9 +650,30 @@ export function Producao({
                         <Label htmlFor="ap-obs">Observação (opcional)</Label>
                         <Input id="ap-obs" value={obs} maxLength={500} onChange={(e) => setObs(e.target.value)} />
                       </Stack>
+                      {motivosDeRefugo.length > 0 && (
+                        <>
+                          <Stack gap={1}>
+                            <Label htmlFor="ap-refugo">m² perdidos (opcional)</Label>
+                            <Input id="ap-refugo" inputMode="decimal" value={perda.m2} onChange={(e) => setPerda({ ...perda, m2: e.target.value })} />
+                          </Stack>
+                          {perdeu && (
+                            <Stack gap={1}>
+                              <Label htmlFor="ap-refugo-motivo">Por que se perdeu</Label>
+                              <Select value={perda.motivo} onValueChange={(motivo) => setPerda({ ...perda, motivo })}>
+                                <SelectTrigger id="ap-refugo-motivo"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                                <SelectContent>{motivosDeRefugo.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+                              </Select>
+                            </Stack>
+                          )}
+                          <Stack gap={1}>
+                            <Label htmlFor="ap-lote">Lote da bobina (opcional)</Label>
+                            <Input id="ap-lote" value={perda.lote} maxLength={60} onChange={(e) => setPerda({ ...perda, lote: e.target.value })} />
+                          </Stack>
+                        </>
+                      )}
                     </Grid>
                     <Inline wrap gap={2}>
-                      <Button type="submit" size="sm" disabled={ocupado || m2.trim() === ''}>
+                      <Button type="submit" size="sm" disabled={ocupado || m2.trim() === '' || (perdeu && motivosDeRefugo.length > 0 && perda.motivo === '')}>
                         <Square className="mr-1 h-4 w-4" aria-hidden="true" /> Finalizar produção
                       </Button>
                       <Button type="button" size="sm" variant="ghost" onClick={() => setCancelando(true)}>

@@ -43,7 +43,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import { Inline } from '@/Components/layout';
-import { AcoesDoOrcamento, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
+import { AcoesDoOrcamento, type CombinadoDoOrcamento, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
 import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type RegrasDePreco } from './_components/RegrasNaCalculadora';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
@@ -141,6 +141,9 @@ interface OrcamentoResumo {
   data_emissao: string | null;
   itens: number;
   os: string | null;
+  /** US-COMVIS-043 e 044: só com a função ligada. */
+  faltam_aprovar?: string[];
+  combinado?: CombinadoDoOrcamento | null;
 }
 
 interface Props {
@@ -1755,7 +1758,7 @@ function ListaOrcamentos({ itens, abertoId, funcoes = null }: { itens: Orcamento
               <Link href={`/comunicacao-visual?orcamento=${o.id}`}>Abrir</Link>
             </Button>
           )}
-          {funcoes && <AcoesDoOrcamento id={o.id} numero={o.numero} aberto={EDITAVEIS.includes(o.status)} funcoes={funcoes} />}
+          {funcoes && <AcoesDoOrcamento id={o.id} numero={o.numero} aberto={EDITAVEIS.includes(o.status)} funcoes={funcoes} combinado={o.combinado} faltam={o.faltam_aprovar} />}
         </li>
         </Inline>
       ))}

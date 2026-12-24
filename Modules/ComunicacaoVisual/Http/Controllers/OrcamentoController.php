@@ -180,7 +180,9 @@ class OrcamentoController extends Controller
             ->withCount('itens')
             ->orderByDesc('id')
             ->limit($limite)
-            ->get(['id', 'numero', 'status', 'total', 'data_emissao']);
+            ->get(['id', 'numero', 'status', 'total', 'data_emissao', 'entregar_a', 'entregar_endereco', 'pedido_cliente']);
+        $duas = app(\Modules\ComunicacaoVisual\Services\DuasAprovacoes::class);
+        $combina = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'combinado_cliente');
 
         // UC-FLX-01: número da OS de cada orçamento aprovado, numa consulta só.
         /** @var array<int, string> $osPorOrcamento */
@@ -198,6 +200,9 @@ class OrcamentoController extends Controller
                 // cast 'date' (Carbon), mas o @property da entity diz string: normaliza pelos dois.
                 'data_emissao' => $o->data_emissao ? Carbon::parse($o->data_emissao)->toDateString() : null,
                 'itens'        => (int) $o->getAttribute('itens_count'),
+                // US-COMVIS-044: aprovações que faltam (vazio com a função desligada ou abaixo do valor).
+                'faltam_aprovar' => $duas->situacao($businessId, $o)['faltam'],
+                'combinado'    => $combina ? ['entregar_a' => $o->getAttribute('entregar_a'), 'entregar_endereco' => $o->getAttribute('entregar_endereco'), 'pedido_cliente' => $o->getAttribute('pedido_cliente')] : null,
             ])
             ->values()
             ->all();

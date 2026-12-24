@@ -44,6 +44,7 @@ export interface MaterialRow {
   chapa_altura_m?: number | null;
   preco_aplicacao_m2?: number | null;
   garantia_meses?: number | null;
+  secagem_horas?: number | null;
   /** Produto da venda que usa este preço (UC-CVMAT-06). Opcional: servidor antigo não manda. */
   product_id?: number | null;
   produto?: string | null;
@@ -292,7 +293,7 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
       <Sheet open={edicao !== null} onOpenChange={(aberto) => !aberto && setEdicao(null)}>
         <SheetContent className="w-full sm:max-w-md">
           {edicao?.tipo === 'material' && (
-            <FormMaterial key={edicao.item?.id ?? 'novo'} item={edicao.item} comRegras={regrasDePreco !== null} comGarantia={funcoes?.some((f) => f.recurso === 'garantia' && f.ligado) ?? false} aoSalvar={() => { setEdicao(null); recarregar(); }} />
+            <FormMaterial key={edicao.item?.id ?? 'novo'} item={edicao.item} comRegras={regrasDePreco !== null} comGarantia={funcoes?.some((f) => f.recurso === 'garantia' && f.ligado) ?? false} comSecagem={funcoes?.some((f) => f.recurso === 'painel_producao' && f.ligado) ?? false} aoSalvar={() => { setEdicao(null); recarregar(); }} />
           )}
           {edicao?.tipo === 'acabamento' && (
             <FormAcabamento key={edicao.item?.id ?? 'novo'} item={edicao.item} aoSalvar={() => { setEdicao(null); recarregar(); }} />
@@ -399,7 +400,7 @@ function Ativo({ ativo, setAtivo }: { ativo: boolean; setAtivo: (v: boolean) => 
   );
 }
 
-function FormMaterial({ item, aoSalvar, comRegras, comGarantia }: { item: MaterialRow | null; aoSalvar: () => void; comRegras: boolean; comGarantia: boolean }) {
+function FormMaterial({ item, aoSalvar, comRegras, comGarantia, comSecagem }: { item: MaterialRow | null; aoSalvar: () => void; comRegras: boolean; comGarantia: boolean; comSecagem: boolean }) {
   const txt = (n: number | null | undefined) => (n == null ? '' : String(n));
   const [nome, setNome] = useState(item?.nome ?? '');
   const [categoria, setCategoria] = useState(item?.categoria ?? '');
@@ -414,6 +415,7 @@ function FormMaterial({ item, aoSalvar, comRegras, comGarantia }: { item: Materi
   const [chapaA, setChapaA] = useState(txt(item?.chapa_altura_m));
   const [aplicacao, setAplicacao] = useState(txt(item?.preco_aplicacao_m2));
   const [garantia, setGarantia] = useState(txt(item?.garantia_meses));
+  const [secagem, setSecagem] = useState(txt(item?.secagem_horas));
   const [produto, setProduto] = useState<{ id: number; nome: string } | null>(
     item?.product_id ? { id: item.product_id, nome: item.produto ?? `Produto ${item.product_id}` } : null,
   );
@@ -435,6 +437,7 @@ function FormMaterial({ item, aoSalvar, comRegras, comGarantia }: { item: Materi
       preco_solda_m: numero(solda),
       ...(comRegras ? { chapa_largura_m: numero(chapaL), chapa_altura_m: numero(chapaA), preco_aplicacao_m2: numero(aplicacao) } : {}),
       ...(comGarantia ? { garantia_meses: numero(garantia) } : {}),
+      ...(comSecagem ? { secagem_horas: numero(secagem) } : {}),
       product_id: unidade === 'm2' ? (produto?.id ?? null) : null,
     };
     if (item) corpo.ativo = ativo;
@@ -481,6 +484,7 @@ function FormMaterial({ item, aoSalvar, comRegras, comGarantia }: { item: Materi
               </>
             )}
             {comGarantia && <Campo id="mat-gar" rotulo="Garantia (meses)"><Input id="mat-gar" inputMode="numeric" value={garantia} onChange={(e) => setGarantia(e.target.value)} /></Campo>}
+            {comSecagem && <Campo id="mat-sec" rotulo="Secagem ou cura (horas)"><Input id="mat-sec" inputMode="numeric" value={secagem} onChange={(e) => setSecagem(e.target.value)} /></Campo>}
           </Grid>
           {unidade === 'm2' && <ProdutoDaVenda produto={produto} aoMudar={setProduto} />}
           {item && <Ativo ativo={ativo} setAtivo={setAtivo} />}

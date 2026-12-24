@@ -1,0 +1,33 @@
+---
+id: resources-js-pages-comunicacao-visual-painel-charter
+page: /comunicacao-visual/painel
+component: resources/js/Pages/ComunicacaoVisual/Painel.tsx
+runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-painel.md
+related_us: [US-COMVIS-039, US-COMVIS-040, US-COMVIS-041, US-COMVIS-042, US-COMVIS-043, US-COMVIS-047]
+related_prototype: n/a (segue Pages/ComunicacaoVisual/Ordens.tsx e Agenda.tsx)
+status: draft
+---
+
+# Charter — Pages/ComunicacaoVisual/Painel.tsx
+
+## Persona-alvo
+
+Quem coordena a produção de uma gráfica com vários operadores e muitas OS ao mesmo tempo. Monitor 1280px, aberto o dia todo.
+
+## Objetivo desta página
+
+1. **Fila de impressão** — peça por peça, na ordem do prazo, com o que falta, a previsão e quem vai atrasar; passar na frente mostra antes quem atrasa.
+2. **O que comprar** — por material, somando as OS abertas.
+3. **Rota do dia** — entregas e instalações com horário e endereço.
+4. **Como foi o mês** — pontualidade, perda por motivo, m² por hora e lote misturado.
+5. **Manutenção** — parada marcada que segura a agenda da máquina.
+6. **Combinado com cada cliente** — quem aprova e padrão de cor com prova.
+
+Contrato comportamental: [`Painel.casos.md`](Painel.casos.md).
+
+## Non-Goals
+
+- ❌ Bloco com a função desligada na empresa.
+- ❌ Calcular na tela: ordem, previsão, compra e porcentagem vêm do servidor.
+- ❌ Produção por pessoa sem a permissão `producao.desempenho.ver`.
+- ❌ Criar pedido de compra ou mexer no estoque.

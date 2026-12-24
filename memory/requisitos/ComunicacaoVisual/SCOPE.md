@@ -42,6 +42,9 @@ contains:
   - "RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo (regras de preço e modelos de produto — /comunicacao-visual/api/regras-de-preco e /modelos, US-COMVIS-032 e 033 · UC-CVREG-01..15)"
   - "OsDiaADiaController + Services/EsperaDoCliente, RetalhosDaGrafica, PecasDoCliente, ConferenciaDoArquivo (dia a dia da OS — US-COMVIS-034..038 · UC-CVDIA-01..08)"
   - "Events/OsPronta (aviso de pronto, ouvido pelo Modules/Whatsapp — US-COMVIS-031 · UC-CVMUD-12)"
+  - "PainelController + Services/FilaDaProducao, NumerosDaProducao, MaterialParaComprar, RotaDoDia, CombinadoComCliente (painel da gráfica média e grande — /comunicacao-visual/painel, US-COMVIS-039..043 e 047 · UC-CVPNL-01..10)"
+  - "OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs (US-COMVIS-043..049 · UC-CVMGR-01..07, UC-CVFPE-01..04)"
+  - "Public/AndamentoPublicoController (andamento para o cliente, sem login — /andamento-cv/{token}, US-COMVIS-049 · UC-CVAND-01..02)"
   # Mora em `database/seeders/` (convenção do projeto pros seeders de FSM canon), NÃO sob
   # Modules/ComunicacaoVisual/ — o SDD §5.4.5 já registra isso. Path anotado em 2026-08-10
   # porque a ausência sob o módulo já foi lida como "nunca construído": é código real,

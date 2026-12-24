@@ -52,8 +52,8 @@ final class MudancasDaFicha
             'fornecedores' => ! $ligado['terceiros'] ? [] : DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')
                 ->orderBy('name')->limit(300)->get(['id', 'name'])->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->all(),
             'saldo' => $ligado['entregas'] ? array_values($this->entregas->saldo($businessId, $osId)) : [],
-            'entregas' => ! $ligado['entregas'] ? [] : $da('comvis_entregas')->orderByDesc('id')->limit(50)->get(['id', 'tipo', 'recebido_por', 'volumes', 'observacoes', 'created_at'])
-                ->map(fn ($e) => ['id' => (int) $e->id, 'tipo' => (string) $e->tipo, 'recebido_por' => $e->recebido_por, 'volumes' => (int) $e->volumes,
+            'entregas' => ! $ligado['entregas'] ? [] : $da('comvis_entregas')->orderByDesc('id')->limit(50)->get(['id', 'tipo', 'recebido_por', 'volumes', 'observacoes', 'created_at', 'transportadora', 'rastreio'])
+                ->map(fn ($e) => ['id' => (int) $e->id, 'tipo' => (string) $e->tipo, 'recebido_por' => $e->recebido_por, 'volumes' => (int) $e->volumes, 'transportadora' => $e->transportadora, 'rastreio' => $e->rastreio,
                     'observacoes' => $e->observacoes, 'quando' => Carbon::parse($e->created_at)->toIso8601String()])->all(),
             'prateleira' => $ligado['entregas'] ? DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('prateleira') : null,
             // Dia a dia (US-COMVIS-035..038)
@@ -69,9 +69,29 @@ final class MudancasDaFicha
                     'dano' => $p->dano, 'devolvida_em' => $dia($p->devolvida_em), 'devolvida_a' => $p->devolvida_a, 'recebida_em' => $dia($p->created_at)])->all(),
             'garantia' => $ligado['garantia'] ? $this->garantia($businessId, $osId) : [],
             'arquivos_conferidos' => $ligado['conferir_arquivo'] ? $this->arquivos($businessId, $osId) : [],
+            // Gráfica média e grande (US-COMVIS-039..049)
+            'urgente' => $ligado['painel_producao'] ? (bool) DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('urgente') : null,
+            'motivos_de_refugo' => $ligado['painel_producao'] ? NumerosDaProducao::MOTIVOS : [],
+            'combinado' => $ligado['combinado_cliente'] ? $this->combinado($businessId, $osId, $veValor) : null,
+            'laudos' => $ligado['laudo'] ? ['feitos' => app(LaudoDaOs::class)->daOs($businessId, $osId), 'sugeridas' => LaudoDaOs::SUGERIDAS] : null,
+            'dados_variaveis' => ! $ligado['dado_variavel'] ? null : DB::table('comvis_os_itens')->where('business_id', $businessId)->where('os_id', $osId)->orderBy('ordem')->orderBy('id')->get(['id', 'descricao'])
+                ->map(fn ($i) => ['id' => (int) $i->id, 'descricao' => (string) $i->descricao] + app(DadoVariavel::class)->resumo($businessId, (int) $i->id))->all(),
+            'faturado' => $ligado['faturar_partes'] && $veValor ? DB::table('comvis_faturas_parciais')->where('business_id', $businessId)->where('os_id', $osId)->orderBy('id')->get(['entrega_id', 'transaction_id', 'valor'])
+                ->map(fn ($f) => ['entrega_id' => (int) $f->entrega_id, 'venda_id' => (int) $f->transaction_id, 'valor' => (float) $f->valor])->all() : null,
             'pendencias' => ! $ligado['pendencias'] ? [] : $da('comvis_os_pendencias')->orderBy('id')->get(['id', 'tipo', 'descricao', 'validade', 'resolvida_em'])
                 ->map(fn ($p) => ['id' => (int) $p->id, 'tipo' => (string) $p->tipo, 'descricao' => (string) $p->descricao, 'validade' => $dia($p->validade), 'resolvida' => $p->resolvida_em !== null])->all(),
         ];
+    }
+
+    /** O combinado com o cliente desta OS (US-COMVIS-043). A multa só para quem vê valor. @return array<string, mixed> */
+    private function combinado(int $businessId, int $osId, bool $veValor): array
+    {
+        $o = DB::table('comvis_os as o')->join('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+            ->where('o.business_id', $businessId)->where('o.id', $osId)->first(['q.contato_id', 'q.entregar_a', 'q.entregar_endereco', 'q.pedido_cliente']);
+        $com = app(CombinadoComCliente::class);
+
+        return ['entregar_a' => $o?->entregar_a, 'entregar_endereco' => $o?->entregar_endereco, 'pedido_cliente' => $o?->pedido_cliente,
+            'padroes' => $com->padroes($businessId, $o?->contato_id === null ? null : (int) $o->contato_id), 'multa' => $veValor ? $com->multa($businessId, $osId) : null];
     }
 
     /** @return array{desde: string, dias: int, motivo: string, passou_do_limite: bool}|null */

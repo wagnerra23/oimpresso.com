@@ -14,9 +14,9 @@ module: ComunicacaoVisual
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ComunicacaoVisual/**` + `resources/js/Pages/ComunicacaoVisual/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 241 arquivos em 19 papéis.
+**Total mapeado:** 267 arquivos em 19 papéis.
 
-## Controllers — 27
+## Controllers — 30
 
 - [AgendaController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/AgendaController.php)
 - [ApontamentoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/ApontamentoController.php)
@@ -35,10 +35,13 @@ module: ComunicacaoVisual
 - [OrcamentoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/OrcamentoController.php)
 - [OrcamentoVersaoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/OrcamentoVersaoController.php)
 - [OrdemController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/OrdemController.php)
+- [OsCombinadoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/OsCombinadoController.php)
 - [OsDiaADiaController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/OsDiaADiaController.php)
 - [OsMudancaController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/OsMudancaController.php)
 - [OsPosCalculoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/OsPosCalculoController.php)
+- [PainelController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/PainelController.php)
 - [PrecoDaLinhaDaVendaController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/PrecoDaLinhaDaVendaController.php)
+- [AndamentoPublicoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/Public/AndamentoPublicoController.php)
 - [OrcamentoAceitePublicoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/Public/OrcamentoAceitePublicoController.php)
 - [ProtocoloInstalacaoPublicoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/Public/ProtocoloInstalacaoPublicoController.php)
 - [RecursosController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/RecursosController.php)
@@ -55,19 +58,25 @@ module: ComunicacaoVisual
 
 - [ComunicacaoVisualLiberado.php](../../../Modules/ComunicacaoVisual/Http/Middleware/ComunicacaoVisualLiberado.php)
 
-## Services — 44
+## Services — 54
 
 - [AceiteDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php)
 - [AgendaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/AgendaInstalacao.php)
+- [AndamentoDaOs.php](../../../Modules/ComunicacaoVisual/Services/AndamentoDaOs.php)
 - [ApontamentoTracker.php](../../../Modules/ComunicacaoVisual/Services/ApontamentoTracker.php)
 - [CancelarOs.php](../../../Modules/ComunicacaoVisual/Services/CancelarOs.php)
 - [CatalogoInicial.php](../../../Modules/ComunicacaoVisual/Services/CatalogoInicial.php)
 - [CatalogoPronto.php](../../../Modules/ComunicacaoVisual/Services/CatalogoPronto.php)
+- [CombinadoComCliente.php](../../../Modules/ComunicacaoVisual/Services/CombinadoComCliente.php)
 - [ComprovanteInstalacao.php](../../../Modules/ComunicacaoVisual/Services/ComprovanteInstalacao.php)
 - [ConferenciaDoArquivo.php](../../../Modules/ComunicacaoVisual/Services/ConferenciaDoArquivo.php)
+- [DadoVariavel.php](../../../Modules/ComunicacaoVisual/Services/DadoVariavel.php)
+- [DuasAprovacoes.php](../../../Modules/ComunicacaoVisual/Services/DuasAprovacoes.php)
 - [EntregasDaOs.php](../../../Modules/ComunicacaoVisual/Services/EntregasDaOs.php)
 - [EsperaDoCliente.php](../../../Modules/ComunicacaoVisual/Services/EsperaDoCliente.php)
+- [FaturaPorEntrega.php](../../../Modules/ComunicacaoVisual/Services/FaturaPorEntrega.php)
 - [FichaDaOs.php](../../../Modules/ComunicacaoVisual/Services/FichaDaOs.php)
+- [FilaDaProducao.php](../../../Modules/ComunicacaoVisual/Services/FilaDaProducao.php)
 - [DesfazPrazoDoOrcamentoAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/DesfazPrazoDoOrcamentoAoLado.php)
 - [EtapaDaOsAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/EtapaDaOsAoLado.php)
 - [OrcamentoAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/OrcamentoAoLado.php)
@@ -77,11 +86,14 @@ module: ComunicacaoVisual
 - [OsAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/OsAoLado.php)
 - [OsEncontradaAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/OsEncontradaAoLado.php)
 - [PrazoDoOrcamentoAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/PrazoDoOrcamentoAoLado.php)
+- [LaudoDaOs.php](../../../Modules/ComunicacaoVisual/Services/LaudoDaOs.php)
 - [MargemDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/MargemDoOrcamento.php)
+- [MaterialParaComprar.php](../../../Modules/ComunicacaoVisual/Services/MaterialParaComprar.php)
 - [MontagemPorModelo.php](../../../Modules/ComunicacaoVisual/Services/MontagemPorModelo.php)
 - [InstalacaoEmRiscoSinal.php](../../../Modules/ComunicacaoVisual/Services/Motor/InstalacaoEmRiscoSinal.php)
 - [MudancaDaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/MudancaDaInstalacao.php)
 - [MudancasDaFicha.php](../../../Modules/ComunicacaoVisual/Services/MudancasDaFicha.php)
+- [NumerosDaProducao.php](../../../Modules/ComunicacaoVisual/Services/NumerosDaProducao.php)
 - [OrcamentoCalculator.php](../../../Modules/ComunicacaoVisual/Services/OrcamentoCalculator.php)
 - [OrcamentoGravador.php](../../../Modules/ComunicacaoVisual/Services/OrcamentoGravador.php)
 - [OrcamentoParaCliente.php](../../../Modules/ComunicacaoVisual/Services/OrcamentoParaCliente.php)
@@ -97,6 +109,7 @@ module: ComunicacaoVisual
 - [RecursosDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/RecursosDaGrafica.php)
 - [RegrasDePreco.php](../../../Modules/ComunicacaoVisual/Services/RegrasDePreco.php)
 - [RetalhosDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/RetalhosDaGrafica.php)
+- [RotaDoDia.php](../../../Modules/ComunicacaoVisual/Services/RotaDoDia.php)
 - [RoteiroPadraoDaOs.php](../../../Modules/ComunicacaoVisual/Services/RoteiroPadraoDaOs.php)
 - [ServicoDeTerceiro.php](../../../Modules/ComunicacaoVisual/Services/ServicoDeTerceiro.php)
 - [PrecoPorMedidaDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/Venda/PrecoPorMedidaDaGrafica.php)
@@ -149,7 +162,7 @@ module: ComunicacaoVisual
 
 - [web.php](../../../Modules/ComunicacaoVisual/Routes/web.php)
 
-## Migrations (schema) — 25
+## Migrations (schema) — 26
 
 - [2026_05_10_000040_create_comvis_materiais_table.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_05_10_000040_create_comvis_materiais_table.php)
 - [2026_05_10_000041_create_comvis_orcamentos_table.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_05_10_000041_create_comvis_orcamentos_table.php)
@@ -176,6 +189,7 @@ module: ComunicacaoVisual
 - [2026_12_24_150000_create_comvis_mudancas_do_combinado.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_150000_create_comvis_mudancas_do_combinado.php)
 - [2026_12_24_160000_create_comvis_regras_de_preco.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_160000_create_comvis_regras_de_preco.php)
 - [2026_12_24_170000_create_comvis_dia_a_dia_da_os.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_170000_create_comvis_dia_a_dia_da_os.php)
+- [2026_12_24_180000_create_comvis_media_e_grande.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_180000_create_comvis_media_e_grande.php)
 
 ## Seeders — 3
 
@@ -188,62 +202,71 @@ module: ComunicacaoVisual
 - [config.php](../../../Modules/ComunicacaoVisual/Config/config.php)
 - [retention.php](../../../Modules/ComunicacaoVisual/Config/retention.php)
 
-## Views (Blade) — 3
+## Views (Blade) — 4
 
 - [etiquetas-volume.blade.php](../../../Modules/ComunicacaoVisual/Resources/views/pdf/etiquetas-volume.blade.php)
+- [laudo.blade.php](../../../Modules/ComunicacaoVisual/Resources/views/pdf/laudo.blade.php)
 - [orcamento.blade.php](../../../Modules/ComunicacaoVisual/Resources/views/pdf/orcamento.blade.php)
 - [protocolo-instalacao.blade.php](../../../Modules/ComunicacaoVisual/Resources/views/pdf/protocolo-instalacao.blade.php)
 
-## Telas (Inertia/React) — 7
+## Telas (Inertia/React) — 9
 
 - [AceitePublico.tsx](../../../resources/js/Pages/ComunicacaoVisual/AceitePublico.tsx)
 - [Agenda.tsx](../../../resources/js/Pages/ComunicacaoVisual/Agenda.tsx)
+- [AndamentoPublico.tsx](../../../resources/js/Pages/ComunicacaoVisual/AndamentoPublico.tsx)
 - [Index.tsx](../../../resources/js/Pages/ComunicacaoVisual/Index.tsx)
 - [Instalacao.tsx](../../../resources/js/Pages/ComunicacaoVisual/Instalacao.tsx)
 - [Materiais.tsx](../../../resources/js/Pages/ComunicacaoVisual/Materiais.tsx)
 - [Ordem.tsx](../../../resources/js/Pages/ComunicacaoVisual/Ordem.tsx)
 - [Ordens.tsx](../../../resources/js/Pages/ComunicacaoVisual/Ordens.tsx)
+- [Painel.tsx](../../../resources/js/Pages/ComunicacaoVisual/Painel.tsx)
 
-## Componentes / apoio de tela — 8
+## Componentes / apoio de tela — 9
 
 - [AcoesDoOrcamento.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/AcoesDoOrcamento.tsx)
 - [CatalogoPronto.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/CatalogoPronto.tsx)
 - [DiaADiaDaOs.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/DiaADiaDaOs.tsx)
 - [FuncoesDaGraficaCard.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/FuncoesDaGraficaCard.tsx)
+- [MediaEGrandeDaOs.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/MediaEGrandeDaOs.tsx)
 - [MudancasDaOs.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/MudancasDaOs.tsx)
 - [RegrasDePrecoCard.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/RegrasDePrecoCard.tsx)
 - [RegrasNaCalculadora.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/RegrasNaCalculadora.tsx)
 - [RoteiroPadraoCard.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/RoteiroPadraoCard.tsx)
 
-## Charters (lei da tela) — 7
+## Charters (lei da tela) — 9
 
 - [AceitePublico.charter.md](../../../resources/js/Pages/ComunicacaoVisual/AceitePublico.charter.md)
 - [Agenda.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Agenda.charter.md)
+- [AndamentoPublico.charter.md](../../../resources/js/Pages/ComunicacaoVisual/AndamentoPublico.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Index.charter.md)
 - [Instalacao.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Instalacao.charter.md)
 - [Materiais.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Materiais.charter.md)
 - [Ordem.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Ordem.charter.md)
 - [Ordens.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Ordens.charter.md)
+- [Painel.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Painel.charter.md)
 
-## Casos (contrato UC) — 7
+## Casos (contrato UC) — 9
 
 - [AceitePublico.casos.md](../../../resources/js/Pages/ComunicacaoVisual/AceitePublico.casos.md)
 - [Agenda.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Agenda.casos.md)
+- [AndamentoPublico.casos.md](../../../resources/js/Pages/ComunicacaoVisual/AndamentoPublico.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Index.casos.md)
 - [Instalacao.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Instalacao.casos.md)
 - [Materiais.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Materiais.casos.md)
 - [Ordem.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Ordem.casos.md)
 - [Ordens.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Ordens.casos.md)
+- [Painel.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Painel.casos.md)
 
-## Testes (Pest) — 68
+## Testes (Pest) — 71
 
-- 68 em [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
+- 71 em [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 5
+## Demais arquivos (manifestos, docs, assets e misc) — 6
 
 - [comunicacao-visual.php](../../../Modules/ComunicacaoVisual/Resources/lang/pt-BR/comunicacao-visual.php)
 - [composer.json](../../../Modules/ComunicacaoVisual/composer.json)
 - [module.json](../../../Modules/ComunicacaoVisual/module.json)
 - [SCOPE.md](../../../memory/requisitos/ComunicacaoVisual/SCOPE.md)
+- [linhasDe.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/linhasDe.ts)
 - [parteDoOrcamento.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/parteDoOrcamento.ts)

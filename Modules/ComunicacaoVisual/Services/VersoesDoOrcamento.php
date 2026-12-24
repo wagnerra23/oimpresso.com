@@ -40,12 +40,15 @@ final class VersoesDoOrcamento
         private readonly OrcamentoGravador $gravador,
     ) {}
 
-    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null} */
+    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null, combinado: bool, aprovar: list<string>} */
     public static function funcoesDaLista(int $businessId): array
     {
         $ligado = app(RecursosDaGrafica::class)->daEmpresa($businessId);
 
-        return ['repetir' => $ligado['repetir_orcamento'], 'perder' => $ligado['perder_orcamento'] ? self::MOTIVOS_DE_PERDA : null];
+        return ['repetir' => $ligado['repetir_orcamento'], 'perder' => $ligado['perder_orcamento'] ? self::MOTIVOS_DE_PERDA : null,
+            // US-COMVIS-043 e 044: o combinado do pedido e as aprovações que esta pessoa pode dar.
+            'combinado' => $ligado['combinado_cliente'],
+            'aprovar' => $ligado['aprovacao_dupla'] ? array_keys(array_filter(DuasAprovacoes::PAPEIS, fn (string $p) => auth()->user()?->can('superadmin') || auth()->user()?->can($p))) : []];
     }
 
     /** @return array{orcamento: Orcamento, antes: string, depois: string} */
@@ -297,7 +300,8 @@ final class VersoesDoOrcamento
     {
         $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->lockForUpdate()->first()
             ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
-        if (in_array($os->status_etapa, ['concluida', 'cancelada'], true) || $os->transaction_id !== null) {
+        if (in_array($os->status_etapa, ['concluida', 'cancelada'], true) || $os->transaction_id !== null
+            || DB::table('comvis_faturas_parciais')->where('business_id', $os->business_id)->where('os_id', $os->id)->exists()) {
             throw new \DomainException("A OS {$os->numero} está encerrada: faça um pedido novo.");
         }
 

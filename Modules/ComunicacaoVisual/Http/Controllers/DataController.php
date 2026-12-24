@@ -112,11 +112,22 @@ class DataController extends Controller
             $abas[] = ['key' => 'ordens', 'label' => 'Ordens de serviço', 'href' => '/comunicacao-visual/ordens', 'icon' => 'clipboard-list'];
             $abas[] = ['key' => 'agenda', 'label' => 'Agenda de instalação', 'href' => '/comunicacao-visual/agenda', 'icon' => 'calendar-days'];
         }
+        if ($pode('comvis.os.view', 'comvis.os.update_status') && self::temPainel()) {
+            $abas[] = ['key' => 'painel', 'label' => 'Painel', 'href' => '/comunicacao-visual/painel', 'icon' => 'gauge'];
+        }
         if ($pode('comvis.material.manage')) {
             $abas[] = ['key' => 'materiais', 'label' => 'Materiais e acabamentos', 'href' => '/comunicacao-visual/materiais', 'icon' => 'layers'];
         }
 
         return $abas;
+    }
+
+    /** A aba do painel só aparece na empresa que ligou algum bloco dele (US-COMVIS-039). */
+    private static function temPainel(): bool
+    {
+        $biz = (int) (session('user.business_id') ?? session('business.id'));
+
+        return $biz > 0 && in_array(true, array_intersect_key(app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->daEmpresa($biz), array_flip(PainelController::BLOCOS)), true);
     }
 
     public function modifyAdminMenu(): void

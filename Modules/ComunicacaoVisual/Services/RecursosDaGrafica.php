@@ -33,6 +33,16 @@ final class RecursosDaGrafica
         'pecas_do_cliente' => ['Peça do cliente', 'Registra o estado da peça ou do veículo na entrada, o dano e a devolução.'],
         'conferir_arquivo' => ['Conferir a arte antes de imprimir', 'Mostra se a imagem tem qualidade para o tamanho da peça, se a proporção bate e se a cor é de tela.'],
         'garantia' => ['Garantia por material', 'Mostra na OS entregue até quando vale a garantia e avisa quando já passou.'],
+        'painel_producao' => ['Painel da produção', 'Fila do que falta imprimir com urgência e previsão, prazo por peça, pontualidade, refugo, lote e produção por máquina.'],
+        'compra_das_os' => ['Compra somando as OS', 'Mostra quanto comprar de cada material para todas as OS abertas.'],
+        'rota_do_dia' => ['Rota do dia', 'Entregas e instalações do dia, por horário e com o endereço.'],
+        'andamento_link' => ['Link de andamento', 'O cliente vê em que etapa está o pedido, sem valor nem dado pessoal.'],
+        'combinado_cliente' => ['Combinado com o cliente', 'Quem pode aprovar, padrão de cor com prova, multa por atraso, quem recebe e o pedido de compra.'],
+        'aprovacao_dupla' => ['Duas aprovações', 'Acima do valor escolhido, o orçamento espera o comercial e o financeiro.'],
+        'laudo' => ['Laudo de qualidade', 'Registra a conferência da OS e gera o laudo para mandar com o lote.'],
+        'dado_variavel' => ['Dado variável', 'Confere nome, número ou código repetido e separa só os que falharam para reimprimir.'],
+        'manutencao_maquina' => ['Manutenção da máquina', 'A máquina parada para manutenção não recebe etapa naquele horário.'],
+        'faturar_partes' => ['Faturar por entrega', 'Cada entrega em partes pode virar uma venda; a venda final cobra só o que falta.'],
         'aviso_pronto' => ['Avisar que está pronto', 'Manda WhatsApp ao cliente quando a OS chega à etapa Entrega.'],
     ];
 
@@ -40,6 +50,19 @@ final class RecursosDaGrafica
     {
         return isset(self::CATALOGO[$recurso]) && DB::table('comvis_recursos')
             ->where('business_id', $businessId)->where('recurso', $recurso)->where('ligado', true)->exists();
+    }
+
+    /** @return array<string, mixed> ajustes da função nesta empresa (ex.: m² por dia, valor que pede duas aprovações) */
+    public function config(int $businessId, string $recurso): array
+    {
+        return json_decode((string) DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', $recurso)->value('config_json'), true) ?: [];
+    }
+
+    /** @param array<string, mixed> $config só a função já ligada se ajusta */
+    public function ajustar(int $businessId, string $recurso, array $config): void
+    {
+        DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', $recurso)->where('ligado', true)
+            ->update(['config_json' => json_encode($config), 'updated_at' => now()]) || throw new \DomainException('Ligue a função antes de ajustar.');
     }
 
     /** @return array<string, bool> todas as chaves, ligadas ou não */

@@ -1,0 +1,98 @@
+---
+id: resources-js-pages-comunicacao-visual-painel-casos
+casos: Painel da gráfica · /comunicacao-visual/painel
+irmaos: Painel.charter.md (lei) · Painel.tsx (código)
+tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
+por_que: com muitas OS abertas, quem coordena precisa saber o que imprimir primeiro, o que comprar e aonde ir sem abrir uma por uma.
+owner: wagner
+last_run: "2026-12-24"
+last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na máquina de desenvolvimento, o veredito vem do CI do PR."
+---
+
+# Casos de Uso & Aceite — Painel da gráfica (`/comunicacao-visual/painel`)
+
+> **Âncora:** SPEC [US-COMVIS-039 a 049](../../../../memory/requisitos/ComunicacaoVisual/SPEC.md). A compra só lê o estoque.
+
+| UC | Caso | Prioridade | Teste | Status |
+|---|---|---|---|---|
+| UC-CVPNL-01 | Só o que está ligado, só para quem pode | must | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-02 | A fila pelo prazo, com previsão | must | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-03 | Urgente mostra quem atrasa | must | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-04 | Prazo só de uma peça | should | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-05 | Refugo, produtividade e lote | must | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-06 | Desligada, o apontamento é o de sempre | must | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-07 | Pontualidade justa | should | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-08 | Compra somando as OS | must `[V0]` | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-09 | Rota do dia | should | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-10 | Manutenção segura a máquina | must | `PainelDaGraficaContratoTest` | 🧪 |
+
+## UC-CVPNL-01 · Só o que está ligado, só para quem pode · `must`
+
+**Dado** uma empresa sem nenhum bloco ligado **Quando** quem produz abre o painel **Então** recebe 404; com a fila ligada abre só ela e os números, e quem não vê OS recebe 403.
+Teste: `PainelDaGraficaContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-02 · A fila pelo prazo, com previsão · `must`
+
+**Dado** 10, 15 e 40 m² por imprimir e um ritmo de 20 m² por dia **Quando** abro a fila **Então** as peças saem pelo prazo, prontas em 1, 2 e 4 dias úteis, e a última ainda soma 48 horas de secagem.
+Teste: `PainelDaGraficaContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-03 · Urgente mostra quem atrasa · `must`
+
+**Dado** a mesma fila **Quando** quero passar a maior na frente **Então** a tela diz antes quais OS passam a atrasar e para quando; só depois grava.
+Teste: `PainelDaGraficaContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-04 · Prazo só de uma peça · `should`
+
+**Dado** um pedido com peças para dias diferentes **Quando** dou prazo próprio a uma peça **Então** a fila usa esse prazo no lugar do prazo da OS.
+Teste: `PainelDaGraficaContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-05 · Refugo, produtividade e lote · `must`
+
+**Dado** uma impressão com perda **Quando** finalizo dizendo quanto, por quê e o lote **Então** o mês mostra a perda por motivo, os m² por hora de cada máquina e as peças com lotes misturados; por pessoa só com permissão.
+Teste: `PainelDaGraficaContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-06 · Desligada, o apontamento é o de sempre · `must`
+
+**Dado** a função desligada **Quando** finalizo uma impressão **Então** perda e lote não são gravados.
+Teste: `PainelDaGraficaContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-07 · Pontualidade justa · `should`
+
+**Dado** uma OS atrasada porque o cliente remarcou **Quando** vejo a porcentagem do mês **Então** ela fica fora da conta e a tela diz quantas ficaram.
+Teste: `PainelDaGraficaContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-08 · Compra somando as OS · `must` `[V0]`
+
+**Dado** 25 m² por imprimir, 10% de perda, mínimo de 5 e saldo de 20 **Quando** abro a compra **Então** ela pede 12,5 m²; material sem produto ligado não inventa saldo, e nada muda no estoque.
+Teste: `PainelDaGraficaContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-09 · Rota do dia · `should`
+
+**Dado** instalação às 14h30 e uma entrega para hoje **Quando** abro a rota **Então** as duas aparecem com horário, quem recebe e endereço, e a tela avisa as que não têm endereço.
+Teste: `PainelDaGraficaContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-10 · Manutenção segura a máquina · `must`
+
+**Dado** uma parada marcada das 10h às 12h **Quando** alguém tenta pôr uma etapa nesse horário **Então** a agenda recusa e diz até quando; e a parada não entra por cima de etapa marcada.
+Teste: `PainelDaGraficaContratoTest`.
+
+Status: 🧪
+

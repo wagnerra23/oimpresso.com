@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1480,
-    "edges": 2010,
+    "nodes": 1484,
+    "edges": 2014,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 913,
+      "component": 917,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 922,
+      "hasComponent": 926,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -3580,6 +3580,13 @@
       "desc": "/comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
     },
     {
+      "id": "component:ComunicacaoVisual/OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs",
+      "desc": ""
+    },
+    {
       "id": "component:ComunicacaoVisual/OsDiaADiaController + Services/EsperaDoCliente, RetalhosDaGrafica, PecasDoCliente, ConferenciaDoArquivo",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3601,6 +3608,13 @@
       "desc": "US-COMVIS-005)"
     },
     {
+      "id": "component:ComunicacaoVisual/PainelController + Services/FilaDaProducao, NumerosDaProducao, MaterialParaComprar, RotaDoDia, CombinadoComCliente",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "PainelController + Services/FilaDaProducao, NumerosDaProducao, MaterialParaComprar, RotaDoDia, CombinadoComCliente",
+      "desc": "/comunicacao-visual/painel, US-COMVIS-039..043 e 047 · UC-CVPNL-01..10)"
+    },
+    {
       "id": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3613,6 +3627,13 @@
       "module": "ComunicacaoVisual",
       "name": "ProtocoloInstalacaoPublicoController",
       "desc": "link público SEM login do protocolo da instalação concluída, que vai ao cliente (/instalacao-cv/{biz}/{id}/protocolo, URL assinada com validade de 7 dias, throttle 30/1, US-COMVIS-007 · UC-CVINST-15..16)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/Public/AndamentoPublicoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "Public/AndamentoPublicoController",
+      "desc": "/andamento-cv/{token}, US-COMVIS-049 · UC-CVAND-01..02)"
     },
     {
       "id": "component:ComunicacaoVisual/Public/OrcamentoAceitePublicoController",
@@ -7813,6 +7834,13 @@
       "module": "Producao",
       "name": "Sells/ProducaoDaVendaController",
       "desc": "núcleo, frente F3 do núcleo da gráfica V3): GET /sells/{id}/producao e /sells/{id}/cartoes-do-gerente, leitura com a permissão de ver a venda; lê a Produção pelo contrato ProducaoDaVenda e o motor da Forja pelo contrato Motor/CartoesDoTrabalho"
+    },
+    {
+      "id": "component:Producao/Services/ParadasDaMaquina",
+      "type": "component",
+      "module": "Producao",
+      "name": "Services/ParadasDaMaquina",
+      "desc": "manutenção marcada segura a máquina: alocar, reprogramar e o roteiro respeitam a parada; quem marca é o painel da gráfica (US-COMVIS-047 · UC-CVPNL-10)"
     },
     {
       "id": "component:Producao/SinalDaOrdem",
@@ -14631,6 +14659,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OsDiaADiaController + Services/EsperaDoCliente, RetalhosDaGrafica, PecasDoCliente, ConferenciaDoArquivo",
       "type": "hasComponent",
       "source": "contains"
@@ -14649,6 +14683,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/PainelController + Services/FilaDaProducao, NumerosDaProducao, MaterialParaComprar, RotaDoDia, CombinadoComCliente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/PrecoDaLinhaDaVendaController + Services/Venda/PrecoPorMedidaDaGrafica",
       "type": "hasComponent",
       "source": "contains"
@@ -14656,6 +14696,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/ProtocoloInstalacaoPublicoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/Public/AndamentoPublicoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -22256,6 +22302,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/Sells/ProducaoDaVendaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/Services/ParadasDaMaquina",
       "type": "hasComponent",
       "source": "contains"
     },

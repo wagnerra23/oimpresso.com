@@ -30,13 +30,16 @@ final class ProgramacaoDoRoteiro implements ProgramacaoDaOs
         $etapas = DB::table('pcp_roteiro_etapas')->where('business_id', $businessId)->where('roteiro_id', $roteiroId)
             ->whereNull('opcional_por')->orderBy('bloco')->orderBy('trilha')->orderBy('ordem')->get();
         $cursor = Carbon::now();
+        $paradas = app(ParadasDaMaquina::class);
         $criadas = 0;
         foreach ($etapas->groupBy('bloco') as $bloco) {
             $fimBloco = $cursor->copy();
             foreach ($bloco->groupBy('trilha') as $trilha) {
                 $inicio = $cursor->copy();
                 foreach ($trilha as $e) {
-                    $fim = $inicio->copy()->addMinutes((int) round(((float) $e->horas) * 60));
+                    $minutos = (int) round(((float) $e->horas) * 60);
+                    $inicio = $paradas->depois($businessId, $e->posto_id === null ? null : (int) $e->posto_id, $inicio, $minutos); // US-COMVIS-047
+                    $fim = $inicio->copy()->addMinutes($minutos);
                     Programacao::create([
                         'business_id' => $businessId, 'os_tipo' => $osTipo, 'os_id' => $osId,
                         'posto_id' => $e->posto_id, 'roteiro_etapa_id' => $e->id, 'bloco' => $e->bloco, 'trilha' => $e->trilha,

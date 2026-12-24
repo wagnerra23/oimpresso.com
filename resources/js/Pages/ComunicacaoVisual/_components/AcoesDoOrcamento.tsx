@@ -4,19 +4,22 @@ import { router } from '@inertiajs/react';
 
 import { Button } from '@/Components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+import { Badge } from '@/Components/ui/badge';
+import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Inline, Stack } from '@/Components/layout';
 
-export interface FuncoesDoOrcamento { repetir: boolean; perder: Record<string, string> | null }
+export interface FuncoesDoOrcamento { repetir: boolean; perder: Record<string, string> | null; combinado?: boolean; aprovar?: string[] }
+export interface CombinadoDoOrcamento { entregar_a: string | null; entregar_endereco: string | null; pedido_cliente: string | null }
 interface Repetido { id: number; numero: string; antes: string; depois: string }
 
 const brl = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-async function enviar(url: string, corpo: unknown): Promise<unknown> {
+async function enviar(url: string, corpo: unknown, metodo = 'POST'): Promise<unknown> {
   const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
   const res = await fetch(url, {
-    method: 'POST',
+    method: metodo,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
     body: JSON.stringify(corpo),
   });
@@ -25,12 +28,15 @@ async function enviar(url: string, corpo: unknown): Promise<unknown> {
   return data;
 }
 
-export function AcoesDoOrcamento({ id, numero, aberto, funcoes }: { id: number; numero: string; aberto: boolean; funcoes: FuncoesDoOrcamento }) {
+export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null, faltam = [] }: {
+  id: number; numero: string; aberto: boolean; funcoes: FuncoesDoOrcamento; combinado?: CombinadoDoOrcamento | null; faltam?: string[];
+}) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [repetido, setRepetido] = useState<Repetido | null>(null);
   const [perdendo, setPerdendo] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [pedido, setPedido] = useState<{ entregar_a: string; entregar_endereco: string; pedido_cliente: string } | null>(null);
 
   async function agir(fn: () => Promise<void>) {
     setOcupado(true);
@@ -47,7 +53,17 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes }: { id: number; 
         </Button>
       )}
       {aberto && funcoes.perder && <Button type="button" variant="ghost" size="sm" onClick={() => setPerdendo(true)}>Perdido</Button>}
-      {erro && !perdendo && <span role="alert" className="basis-full text-xs text-destructive">{erro}</span>}
+      {faltam.length > 0 && <Badge variant="warning">Falta aprovar: {faltam.join(' e ')}</Badge>}
+      {faltam.filter((p) => funcoes.aprovar?.includes(p)).map((papel) => (
+        <Button key={papel} type="button" variant="outline" size="sm" disabled={ocupado}
+          onClick={() => agir(async () => { await enviar(`/comunicacao-visual/api/orcamentos/${id}/aprovacoes`, { papel }); router.reload({ only: ['recentes'] }); })}>
+          Aprovar pelo {papel}
+        </Button>
+      ))}
+      {funcoes.combinado && combinado && (
+        <Button type="button" variant="ghost" size="sm" onClick={() => setPedido({ entregar_a: combinado.entregar_a ?? '', entregar_endereco: combinado.entregar_endereco ?? '', pedido_cliente: combinado.pedido_cliente ?? '' })}>Entrega e pedido</Button>
+      )}
+      {erro && !perdendo && !pedido && <span role="alert" className="basis-full text-xs text-destructive">{erro}</span>}
 
       <Dialog open={repetido !== null} onOpenChange={(v) => { if (!v) { setRepetido(null); router.reload({ only: ['recentes'] }); } }}>
         <DialogContent data-contract="orcamento-repetido">
@@ -63,6 +79,29 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes }: { id: number; 
           )}
           <DialogFooter>
             <Button type="button" onClick={() => repetido && router.visit(`/comunicacao-visual?orcamento=${repetido.id}`)}>Abrir para conferir</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={pedido !== null} onOpenChange={(v) => { if (!v) setPedido(null); }}>
+        <DialogContent data-contract="orcamento-combinado">
+          <DialogHeader>
+            <DialogTitle>Entrega e pedido do {numero}</DialogTitle>
+            <DialogDescription>Aparece no orçamento, na OS e na cobrança. O valor não muda.</DialogDescription>
+          </DialogHeader>
+          {pedido && (
+            <Stack asChild gap={3}>
+              <form id={`cb-${id}`} onSubmit={(e) => { e.preventDefault(); void agir(async () => { await enviar(`/comunicacao-visual/api/orcamentos/${id}/combinado`, Object.fromEntries(Object.entries(pedido).map(([k, v]) => [k, v.trim() || null])), 'PUT'); setPedido(null); router.reload({ only: ['recentes'] }); }); }}>
+                <Stack gap={1}><Label htmlFor={`ea-${id}`}>Entregar a (se não for quem compra)</Label><Input id={`ea-${id}`} maxLength={150} value={pedido.entregar_a} onChange={(e) => setPedido({ ...pedido, entregar_a: e.target.value })} /></Stack>
+                <Stack gap={1}><Label htmlFor={`ee-${id}`}>Endereço da entrega</Label><Input id={`ee-${id}`} maxLength={255} value={pedido.entregar_endereco} onChange={(e) => setPedido({ ...pedido, entregar_endereco: e.target.value })} /></Stack>
+                <Stack gap={1}><Label htmlFor={`pc-${id}`}>Número do pedido de compra do cliente</Label><Input id={`pc-${id}`} maxLength={60} value={pedido.pedido_cliente} onChange={(e) => setPedido({ ...pedido, pedido_cliente: e.target.value })} /></Stack>
+              </form>
+            </Stack>
+          )}
+          {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setPedido(null)}>Voltar</Button>
+            <Button type="submit" form={`cb-${id}`} disabled={ocupado}>Salvar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

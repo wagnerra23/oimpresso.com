@@ -51,6 +51,12 @@
         @if ($data_prazo)
             <tr><th>Prazo de entrega</th><td>{{ $data($data_prazo) }}</td></tr>
         @endif
+        @if (! empty($pedido_cliente))
+            <tr><th>Seu pedido de compra</th><td>{{ $pedido_cliente }}</td></tr>
+        @endif
+        @if (! empty($entregar_a) || ! empty($entregar_endereco))
+            <tr><th>Entregar a</th><td>{{ implode(', ', array_filter([$entregar_a ?? null, $entregar_endereco ?? null])) }}</td></tr>
+        @endif
     </table>
 
     <table class="itens">

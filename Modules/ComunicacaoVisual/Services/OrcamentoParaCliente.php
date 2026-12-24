@@ -65,6 +65,10 @@ final class OrcamentoParaCliente
             'custo_instalacao' => (float) $orc->custo_instalacao,
             'custo_entrega'    => (float) $orc->custo_entrega,
             'total'            => (float) $orc->total,
+            // US-COMVIS-043: combinado do pedido, só quando preenchido.
+            'entregar_a'       => $orc->entregar_a ?? null,
+            'entregar_endereco' => $orc->entregar_endereco ?? null,
+            'pedido_cliente'   => $orc->pedido_cliente ?? null,
         ];
     }
 
