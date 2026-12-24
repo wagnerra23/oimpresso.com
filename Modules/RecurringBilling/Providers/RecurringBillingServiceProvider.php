@@ -104,13 +104,16 @@ class RecurringBillingServiceProvider extends ServiceProvider
     }
 
     /**
-     * As mensalidades para a Jana (ficha `mensalidades`) e para o motor da Forja (sinal
-     * `mensalidade_paga_sem_nota`), pelos contratos do núcleo: nenhum dos dois lê `rb_*`.
+     * As mensalidades para a Jana (ficha `mensalidades`) e para o motor da Forja (sinais
+     * `mensalidade_paga_sem_nota` e `mensalidade_sem_boleto`), pelos contratos do núcleo: nenhum dos dois lê `rb_*`.
      */
     protected function registerContratosDoNucleo(): void
     {
         $this->app->tag([\Modules\RecurringBilling\Services\Jana\MensalidadesAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
-        $this->app->tag([\Modules\RecurringBilling\Services\Motor\MensalidadePagaSemNotaSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
+        $this->app->tag([
+            \Modules\RecurringBilling\Services\Motor\MensalidadePagaSemNotaSinal::class,
+            \Modules\RecurringBilling\Services\Motor\MensalidadeSemBoletoSinal::class,
+        ], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     /**
@@ -219,7 +222,12 @@ class RecurringBillingServiceProvider extends ServiceProvider
                 ->when(fn () => (bool) config('recurringbilling.boleto_da_fatura', false)
                     && config('fiscal.boleto_fatura_recorrente_business_ids', []) !== [])
                 ->withoutOverlapping()
-                ->environments(['live']);
+                ->environments(['live'])
+                ->onFailure(function () {
+                    \Illuminate\Support\Facades\Log::channel('single')->error(
+                        'Schedule rb:emitir-boletos FALHOU — mensalidade pode estar sem boleto antes do lembrete das 09:00. Ver o log da rotina.'
+                    );
+                });
 
             // US-RB-021 — Pix Automático BCB (decisão [W] 2026-10-26): cobra as faturas das assinaturas
             // com recorrência aprovada na janela de 10 a 2 dias. Só roda com a flag ligada.
