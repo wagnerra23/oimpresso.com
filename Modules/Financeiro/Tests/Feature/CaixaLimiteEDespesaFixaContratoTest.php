@@ -71,21 +71,28 @@ it('US-FIN-096 · recebido em parte no Financeiro libera a mesma parte do limite
     expect($passa(40))->toBeFalse()->and($passa(40.01))->toBeTrue();
 });
 
-it('US-FIN-096 · a despesa fixa está no agendador e nasce uma vez por mês, com a conta a pagar', function () {
+it('US-FIN-096 · a despesa fixa nasce uma vez por mês, com a conta a pagar, só na empresa ligada', function () {
     app()->detectEnvironment(fn () => 'live');
     config(['app.env' => 'live']);
     $agenda = new \Illuminate\Console\Scheduling\Schedule();
     (fn () => $this->schedule($agenda))->call(app(\App\Console\Kernel::class));
-    expect(collect($agenda->events())->filter(fn ($e) => str_contains((string) $e->command, 'pos:generateRecurringExpense')))->toHaveCount(1);
+    expect(collect($agenda->events())->filter(fn ($e) => str_contains((string) $e->command, 'pos:generateRecurringExpense --ligadas')))->toHaveCount(1);
 
     DB::table('business')->where('id', $this->biz)->update(['owner_id' => $this->eu->id]);
     $this->travelTo('2031-01-10 08:00:00');
     $d = $this->transacao('expense', 200, ['is_recurring' => 1, 'recur_interval' => 1, 'recur_interval_type' => 'months', 'recur_repetitions' => 0]);
     $filhas = fn () => DB::table('transactions')->where('recur_parent_id', $d->id)->orderBy('id')->get();
+    // Desligada (o padrão): um mês depois, nada nasce.
+    config(['despesa_fixa.business_ids' => []]);
+    $this->travelTo('2031-02-10 23:35:00');
+    $this->artisan('pos:generateRecurringExpense', ['--ligadas' => true]);
+    expect($filhas())->toHaveCount(0);
+
+    config(['despesa_fixa.business_ids' => [$this->biz]]);
     // Toda noite de 10/01 a 11/03: nascem a de 10/02 e a de 10/03.
     for ($dia = \Carbon\CarbonImmutable::parse('2031-01-10 23:35:00'); $dia->toDateString() <= '2031-03-11'; $dia = $dia->addDay()) {
         $this->travelTo($dia);
-        $this->artisan('pos:generateRecurringExpense');
+        $this->artisan('pos:generateRecurringExpense', ['--ligadas' => true]);
     }
     expect($filhas()->map(fn ($f) => substr((string) $f->transaction_date, 0, 10))->all())->toBe(['2031-02-10', '2031-03-10']);
     expect(DB::table('fin_titulos')->where('origem', 'despesa')->whereIn('origem_id', $filhas()->pluck('id'))->pluck('valor_aberto')->map(fn ($v) => (float) $v)->all())
