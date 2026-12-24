@@ -1521,6 +1521,9 @@ _PR 3 — decidir:_
 - [x] Devolver ao cliente: entrada registrada (título a receber quitado + baixa na conta) e título a pagar aberto no valor; nada sai do banco sozinho (UC-COB-10).
 - [x] Cada ação fecha a pendência com quem, quando e destino (`activity_log`), é idempotente e exige `financeiro.contas_receber.baixar`; Tier 0 98 × 99.
 
+_PR 4 — cobrança cancelada (decisão [W] 2026-12-23):_
+- [x] Cobrança cancelada que recebe pagamento, de qualquer origem e empresa, vira pendência `cobranca_cancelada` em vez de quitar título, venda, fatura ou licença (UC-COB-22 · `Modules/Financeiro/Listeners/OnCobrancaCanceladaPagaRegistraPendencia.php`).
+
 _Próximos PRs:_
 - [ ] Usar como crédito do cliente — espera decisão [W]: o saldo de Adiantamento (`contacts.balance`) é do núcleo UltimatePOS e o lançamento padrão dele (`TransactionUtil::payContact`) também abate vendas em aberto e cria pagamento na conta.
 - [ ] Cancelar título cancela o boleto vivo no banco (`PaymentGatewayService::cancelar`, como a `ReemissaoBoletoDoTitulo`), por job depois do commit.
