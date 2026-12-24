@@ -5,6 +5,10 @@ Versionamento alinhado a Wave governance (`ModuleGradeService` D3.d — arquivo 
 
 ## [Não publicado]
 
+### Auditoria 2026-12-22, lote L1 (contato público)
+
+- **FIX** Sem JavaScript, a página de contato mostra se a mensagem foi enviada ou por que não foi, e mantém o que o visitante digitou. Antes voltava em branco, sem dizer nada.
+
 ### Auditoria 2026-12-22, lote L2 (código sem uso e rastreio)
 
 - **ADD** Analytics, Pixel e JavaScript livre de Detalhes do site saem também nas telas Inertia públicas, e só com aceite de cookies (decisão [W]). **FIX** A página de contato e as versões `/old` emitiam sem perguntar.

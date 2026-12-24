@@ -33,6 +33,21 @@
         </nav>
     </header>
     <main class="mx-auto grid max-w-6xl items-start gap-10 px-4 py-12 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:py-24">
+      {{-- Envio sem JavaScript: o servidor volta para cá com o resultado, e ele fica no topo, onde a página abre. --}}
+      @php $enviou = session('status')['success'] ?? null; @endphp
+      @if($errors->any() || $enviou !== null)
+        <div role="{{ $enviou ? 'status' : 'alert' }}" id="resultado-envio"
+             class="rounded-lg border bg-card p-4 lg:col-span-2 {{ $enviou ? 'border-primary' : 'border-destructive' }}">
+          @if($errors->any())
+            <p class="font-semibold">A mensagem não foi enviada.</p>
+            @foreach($errors->all() as $erro)<p>{{ $erro }}</p>@endforeach
+          @elseif($enviou)
+            <p>Mensagem enviada. Nossa equipe entrará em contato.</p>
+          @else
+            <p>Não foi possível enviar. Tente novamente em alguns minutos.</p>
+          @endif
+        </div>
+      @endif
       <section class="min-w-0 break-words">
         <p class="text-sm font-semibold text-primary">Demonstração e atendimento</p>
         @php
@@ -77,16 +92,16 @@
         @csrf
         <input type="hidden" name="_gotcha" value="">
         <label>Nome completo
-            <input class="mt-1 block w-full rounded-lg border border-input bg-background p-3" name="name" autocomplete="name" maxlength="120" required>
+            <input class="mt-1 block w-full rounded-lg border border-input bg-background p-3" name="name" autocomplete="name" maxlength="120" value="{{ old('name') }}" required>
         </label>
         <label>E-mail
-            <input class="mt-1 block w-full rounded-lg border border-input bg-background p-3" type="email" name="email" autocomplete="email" maxlength="191" required>
+            <input class="mt-1 block w-full rounded-lg border border-input bg-background p-3" type="email" name="email" autocomplete="email" maxlength="191" value="{{ old('email') }}" required>
         </label>
         <label>Celular
-            <input class="mt-1 block w-full rounded-lg border border-input bg-background p-3" type="tel" name="mobile" autocomplete="tel" maxlength="40" required>
+            <input class="mt-1 block w-full rounded-lg border border-input bg-background p-3" type="tel" name="mobile" autocomplete="tel" maxlength="40" value="{{ old('mobile') }}" required>
         </label>
         <label>Mensagem
-            <textarea class="mt-1 block w-full rounded-lg border border-input bg-background p-3" name="message" rows="4" maxlength="5000" required></textarea>
+            <textarea class="mt-1 block w-full rounded-lg border border-input bg-background p-3" name="message" rows="4" maxlength="5000" required>{{ old('message') }}</textarea>
         </label>
         <button id="submit-btn" class="cursor-pointer rounded-lg bg-primary p-3 font-semibold text-primary-foreground disabled:opacity-60" type="submit">Enviar mensagem</button>
         <p role="status" aria-live="polite" class="empty:hidden"></p>
