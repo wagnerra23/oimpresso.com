@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Manufacturing/Report
+path: resources/js/Pages/Manufacturing/Report.tsx
+archetype: report
+persona: sem-mapeamento
+nota: 66
+nivel: "Developing"
+baseline_anterior: 66   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Relatório de produção simples, com data que aplica na hora e vazio que orienta. Falta o básico de relatório: exportar, atalho de período, ordenar e chegar às ordens que formam o número."
+dimensoes: { density: 72, discoverability: 56, speed_to_task: 58, error_recovery: 66, cognitive_load: 78, aesthetic_usability: 72, affordance: 58, brand_confidence: 64, mobile_fit: 50, a11y_wcag: 68, i18n_ptbr: 80, performance_perceived: 56, information_hierarchy: 68, microcopy: 74, internal_consistency: 66, preflight_conformance: 72 }
+evidencias:
+  density: "Report.tsx:199-203 grade compacta por produto"
+  discoverability: "sem exportar, imprimir nem atalho de período na barra (Report.tsx:150-180)"
+  speed_to_task: "Report.tsx:159 e Report.tsx:172 duas datas digitadas à mão para ver \"este mês\""
+  error_recovery: "Report.tsx:208-211 vazio manda ampliar o período"
+  cognitive_load: "uma pergunta só, uma tabela só"
+  aesthetic_usability: "barra de porcentagem na linha; bundle próprio"
+  affordance: "a linha do produto não leva a nada"
+  brand_confidence: "Report.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "cowork-manufacturing-bundle.css só ajusta abaixo de 1080px"
+  a11y_wcag: "Report.tsx:159 e Report.tsx:172 datas nativas; grade do DS"
+  i18n_ptbr: "datas e valores em pt-BR"
+  performance_perceived: "Report.tsx:123-130 troca de data sem sinal de carregamento; sem Deferred"
+  information_hierarchy: "Report.tsx:214-218 total só no rodapé da grade"
+  microcopy: "Report.tsx:208-211 texto do vazio diz o que fazer"
+  internal_consistency: "Report.tsx:138 h1 próprio em vez do PageHeader"
+  preflight_conformance: "charter aponta manufacturing-producao.jsx, dividido com outras telas; casos citados por teste"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Stripe: \"Hoje, 7 dias, Este mês\" ao lado do intervalo"
+    fix: "Atalhos de período que preenchem as duas datas"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Metabase: todo resultado baixa em planilha"
+    fix: "Botão de exportar e imprimir com o período aplicado"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "Shopify Analytics: o número abre os pedidos que o formam"
+    fix: "Linha do produto abre as ordens do período"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Performance-percebida"
+    best_of_class: "Vercel: tabela esmaece enquanto recarrega"
+    fix: "Sinal de carregando ao trocar a data (linhas 123-130)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

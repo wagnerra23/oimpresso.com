@@ -126,9 +126,9 @@ check('toKebab: NfceStatus → nfce-status', toKebab('NfceStatus') === 'nfce-sta
 check('toKebab: Index → index', toKebab('Index') === 'index');
 check('toKebab: ModuleGrades → module-grades', toKebab('ModuleGrades') === 'module-grades');
 check('parsePagePath extrai módulo/subdir/tela (flat → subdir null)',
-  JSON.stringify(parsePagePath('resources/js/Pages/Sells/Create.tsx')) === '{"modulo":"Sells","subdir":null,"tela":"Create"}');
+  JSON.stringify(parsePagePath('resources/js/Pages/Sells/Create.tsx')) === '{"modulo":"Sells","subdir":null,"tela":"Create","moduloNwidart":null}');
 check('parsePagePath captura o subdir de tela aninhada',
-  JSON.stringify(parsePagePath('resources/js/Pages/governance/ModuleGrades/Index.tsx')) === '{"modulo":"governance","subdir":"ModuleGrades","tela":"Index"}');
+  JSON.stringify(parsePagePath('resources/js/Pages/governance/ModuleGrades/Index.tsx')) === '{"modulo":"governance","subdir":"ModuleGrades","tela":"Index","moduloNwidart":null}');
 check('runbookStatus: sem-pasta vs sem-runbook vs ok (string, back-compat)',
   runbookStatus('Ghost', 'x', root) === 'sem-pasta' &&
   runbookStatus('Sells', 'create', root) === 'sem-runbook' &&
@@ -206,6 +206,40 @@ check('E2E: JSON inválido → exit 0 (fail-open, NUNCA trava sessão)', runHook
     rodaEm(join(root, 'resources', 'js', 'Pages', 'Sells', 'Create.tsx'), outro) === 2);
   check('raizDoArquivo: path relativo cai no fallback', raizDoArquivo('resources/js/Pages/X/Y.tsx', 'FB') === 'FB');
   rmSync(outro, { recursive: true, force: true });
+}
+
+// ── ÁRVORE DE MÓDULO: Modules/<Mod>/Resources/js/Pages/... (2026-12-22, auditoria Crm P03) ──
+// Antes o regex só casava `resources/js/Pages` do núcleo: 93 telas de módulo passavam sem RUNBOOK.
+{
+  const M = (...p) => join(root, 'Modules', ...p);
+  mkdirSync(join(root, 'memory', 'requisitos', 'Crm'), { recursive: true });
+  writeFileSync(join(root, 'memory', 'requisitos', 'Crm', 'RUNBOOK-leads.md'), '# F1 ok');
+  writeFileSync(join(root, 'memory', 'requisitos', 'Crm', 'RUNBOOK-cliente-index.md'), '# F1 ok');
+  mkdirSync(join(root, 'memory', 'requisitos', 'Whatsapp'), { recursive: true });
+  writeFileSync(join(root, 'memory', 'requisitos', 'Whatsapp', 'RUNBOOK-csat.md'), '# F1 ok');
+  // Cliente: namespace sem RUNBOOK próprio, o charter declara o que mora em requisitos/Crm/.
+  mkdirSync(M('Crm', 'Resources', 'js', 'Pages', 'Cliente', 'Lista'), { recursive: true });
+  writeFileSync(M('Crm', 'Resources', 'js', 'Pages', 'Cliente', 'Lista', 'Index.charter.md'),
+    '---\nrunbook: memory/requisitos/Crm/RUNBOOK-cliente-index.md\n---\n# Charter');
+  const crm = 'Modules/Crm/Resources/js/Pages/Crm';
+  check('parsePagePath: árvore de módulo captura moduloNwidart',
+    JSON.stringify(parsePagePath(`${crm}/Leads/Index.tsx`)) === '{"modulo":"Crm","subdir":"Leads","tela":"Index","moduloNwidart":"Crm"}');
+  check('parsePagePath: `resources` minúsculo em módulo também casa',
+    parsePagePath('Modules/Crm/resources/js/Pages/Crm/Leads/Index.tsx')?.moduloNwidart === 'Crm');
+  check('parsePagePath: _components de módulo segue exempt',
+    parsePagePath(`${crm}/_components/Card.tsx`) === null && parsePagePath(`${crm}/Leads/_components/Card.tsx`) === null);
+  check('BITE: tela de módulo SEM RUNBOOK → bloqueia (antes passava)', decide('Edit', `${crm}/Painel/Index.tsx`, root) !== null);
+  check('CONTROLE: tela de módulo COM RUNBOOK por rota → libera', decide('Edit', `${crm}/Leads/Index.tsx`, root) === null);
+  check('ALLOW: namespace ≠ módulo — RUNBOOK na pasta do módulo nWidart (Whatsapp→Atendimento)',
+    decide('Edit', 'Modules/Whatsapp/Resources/js/Pages/Atendimento/Csat/Index.tsx', root) === null);
+  check('BITE: namespace ≠ módulo sem RUNBOOK → bloqueia e aponta a pasta do módulo',
+    /memory\/requisitos\/Whatsapp\/RUNBOOK-macros\.md/.test(decide('Edit', 'Modules/Whatsapp/Resources/js/Pages/Atendimento/Macros/Index.tsx', root) || ''));
+  check('ALLOW: charter de módulo declara runbook: em OUTRA pasta (Cliente → requisitos/Crm)',
+    decide('Edit', 'Modules/Crm/Resources/js/Pages/Cliente/Lista/Index.tsx', root) === null);
+  check('raizDoArquivo: path absoluto de módulo acha a raiz do repo',
+    raizDoArquivo(M('Crm', 'Resources', 'js', 'Pages', 'Crm', 'Leads', 'Index.tsx'), 'FB').replace(/\\/g, '/') === root.replace(/\\/g, '/'));
+  check('E2E: tela de módulo sem RUNBOOK → exit 2', runHook(j('Write', M('Crm', 'Resources', 'js', 'Pages', 'Crm', 'Painel', 'Index.tsx'))) === 2);
+  check('E2E: tela de módulo com RUNBOOK → exit 0', runHook(j('Write', M('Crm', 'Resources', 'js', 'Pages', 'Crm', 'Leads', 'Index.tsx'))) === 0);
 }
 
 rmSync(root, { recursive: true, force: true });

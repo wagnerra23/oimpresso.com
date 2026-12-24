@@ -28,7 +28,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children?: Re
 import AceitePublico from '@/Pages/ComunicacaoVisual/AceitePublico';
 import Ordem from '@/Pages/ComunicacaoVisual/Ordem';
 import { AcoesDoOrcamento } from '@/Pages/ComunicacaoVisual/_components/AcoesDoOrcamento';
-import type { Mudancas } from '@/Pages/ComunicacaoVisual/_components/MudancasDaOs';
+import { Terceiros, type Mudancas } from '@/Pages/ComunicacaoVisual/_components/MudancasDaOs';
 import { totaisDaParte } from '@/Pages/ComunicacaoVisual/_components/parteDoOrcamento';
 
 afterEach(() => { cleanup(); postar.mockClear(); vi.unstubAllGlobals(); });
@@ -115,6 +115,24 @@ const orcamento = {
     { id: 12, descricao: 'Adesivo', largura_m: 1, altura_m: 1, quantidade: 1, subtotal: 90, valor_acabamentos: 0 },
   ],
 };
+
+describe('valor digitado na ficha', () => {
+  it.each([
+    ['150.50', '150.5'],
+    ['150,50', '150.5'],
+    ['1.500,50', '1500.5'],
+  ])('UC-CVMUD-09 [V0] · custo do terceiro digitado "%s" vai como %s', async (digitado, esperado) => {
+    const enviar = vi.fn(async () => ({}));
+    const m = { terceiros: [], fornecedores: [], ligado: {} } as unknown as Mudancas;
+    render(<Terceiros osId={7} m={m} podeMudar ocupado={false} agir={(fn) => void fn()} enviar={enviar} />);
+    fireEvent.click(screen.getByRole('button', { name: /terceiro|registrar|mandar/i }));
+    fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Corte a laser' } });
+    fireEvent.change(screen.getByLabelText('Custo (R$)'), { target: { value: digitado } });
+    fireEvent.submit(screen.getByLabelText('Descrição').closest('form') as HTMLFormElement);
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+    expect(enviar).toHaveBeenCalledWith('/comunicacao-visual/api/os/7/terceiros', expect.objectContaining({ custo: esperado }));
+  });
+});
 
 describe('cliente aceita parte', () => {
   it('UC-CVACEP-09 [V0] · a conta da página é a do servidor: 297,50 para a faixa e 146,00 − 60 para o resto', () => {

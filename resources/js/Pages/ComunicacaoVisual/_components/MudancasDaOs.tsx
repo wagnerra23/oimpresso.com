@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { chamar } from '../_lib/campo';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
 const API = '/comunicacao-visual/api';
 
@@ -78,7 +79,8 @@ export type Enviar = (url: string, corpo: Record<string, unknown>, metodo?: stri
 const RESPONSAVEL: Record<string, string> = { cliente: 'Cliente', grafica: 'Gráfica', clima: 'Clima' };
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
-const numero = (v: string) => v.replace(/\./g, '').replace(',', '.').trim();
+/** "150.50" e "150,50" são o mesmo valor; apagar todo ponto mandava 15050. Vazio segue vazio: a API decide. */
+const numero = (v: string) => (v.trim() === '' ? '' : String(parseDecimalPtBR(v)));
 
 interface Bloco { osId: number; m: Mudancas; podeMudar: boolean; ocupado: boolean; agir: Agir; enviar: Enviar }
 

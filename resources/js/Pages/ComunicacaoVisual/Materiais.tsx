@@ -110,9 +110,13 @@ async function enviar(method: 'POST' | 'PUT', url: string, body: unknown): Promi
   return data;
 }
 
-/** Texto do campo numérico → número ou null (vazio). Aceita vírgula decimal. */
+/**
+ * Texto do campo numérico → número ou null (vazio). Com vírgula, ponto é milhar: "1.234,56" virava null e o preço
+ * ia vazio, sem aviso. Sem vírgula, ponto segue decimal, porque aqui também se digita medida ("1.234" m).
+ */
 function numero(v: string): number | null {
-  const t = v.trim().replace(',', '.');
+  const digitado = v.trim();
+  const t = digitado.includes(',') ? digitado.replace(/\./g, '').replace(',', '.') : digitado;
   if (t === '') return null;
   const n = Number(t);
   return Number.isFinite(n) ? n : null;

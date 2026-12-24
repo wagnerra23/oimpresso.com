@@ -14,7 +14,7 @@
     ],
     "escopo": "full-tree",
     "nota_verde": "req_teste_vermelho (--junit) NÃO entra neste baseline — verde é gate à parte (G1b Phase B), dormente sem --junit.",
-    "total": 655
+    "total": 652
   },
   "grandfathered": [
     "entry-aceite:US-ADM-001..010",
@@ -119,8 +119,6 @@
     "entry-aceite:US-COPI-115",
     "entry-aceite:US-COPI-116",
     "entry-aceite:US-COPI-117",
-    "entry-aceite:US-CRM-014",
-    "entry-aceite:US-CRM-032",
     "entry-aceite:US-DASH-001",
     "entry-aceite:US-FIN-015",
     "entry-aceite:US-FIN-035",
@@ -403,7 +401,6 @@
     "entry-teste:US-COPI-116",
     "entry-teste:US-COPI-117",
     "entry-teste:US-CRM-014",
-    "entry-teste:US-CRM-032",
     "entry-teste:US-DASH-001",
     "entry-teste:US-FIN-001",
     "entry-teste:US-FIN-004",

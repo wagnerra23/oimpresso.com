@@ -5,13 +5,16 @@ irmaos: Index.charter.md (lei) · ../../../../../memory/requisitos/OficinaAuto/S
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-23"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
 related_us: [US-OFICINA-001, US-AUTO-001]
 related_cu: [CU-OFI-02, CU-OFI-15]
 ---
 
 # Casos de Uso & Aceite — Frota dos clientes (Index)
+
+> **2026-12-23 — forma nova.** A tela seguiu o protótipo aprovado (`oficina-page.jsx` §Veiculos). Entraram
+> UC-OVI-05 a 09; o UC-OVI-04 perdeu a parte da barra "Lista / Grade Avançada", que não existe mais.
 
 > **Revalidação 2026-11-06 (barra de abas do módulo, `last_run`).** A tela ganhou a barra de abas do
 > módulo no topo (`ModuleTabs`, a mesma lista do sidebar — pedido [W] 2026-11-06, PR #10561). Nada do
@@ -37,10 +40,15 @@ related_cu: [CU-OFI-02, CU-OFI-15]
 
 | UC | O que defende | Peso | Âncora (CU/US) | Teste |
 |---|---|---|---|---|
-| UC-OVI-01 | a lista mostra a frota do meu negócio | must | CU-OFI-02 · US-OFICINA-001 | `VehicleCrudTest` |
-| UC-OVI-02 | veículo de outro negócio não aparece | must | CU-OFI-15 · US-AUTO-001 | `VehicleMultiTenantTest` |
+| UC-OVI-01 | a lista mostra a frota do meu negócio | must | CU-OFI-02 · US-OFICINA-001 | `VehicleCrudTest` · `ListaDeVeiculosTest` |
+| UC-OVI-02 | veículo de outro negócio não aparece | must | CU-OFI-15 · US-AUTO-001 | `VehicleMultiTenantTest` · `ListaDeVeiculosTest` |
 | UC-OVI-03 | remover um veículo preserva o histórico | must | CU-OFI-02 · US-OFICINA-001 | `VehicleCrudTest` |
-| UC-OVI-04 | "/" leva à busca; sem seletor de visão que não muda nada | should | CU-OFI-02 · US-OFICINA-001 | `tests/js/oficina-veiculo-ux.test.tsx` |
+| UC-OVI-04 | "/" leva à busca | should | CU-OFI-02 · US-OFICINA-001 | `tests/js/oficina-veiculos.test.tsx` |
+| UC-OVI-05 | sei quem está na oficina agora | must | CU-OFI-02 · US-OFICINA-001 | `ListaDeVeiculosTest` · `tests/js/oficina-veiculos.test.tsx` |
+| UC-OVI-06 | vejo a revisão vencida, por km ou por data | must | CU-OFI-02 · US-OFICINA-001 | `ListaDeVeiculosTest` · `tests/js/oficina-veiculos.test.tsx` |
+| UC-OVI-07 | acho o veículo pela placa, modelo ou cliente | must | CU-OFI-02 · US-OFICINA-001 | `ListaDeVeiculosTest` · `tests/js/oficina-veiculos.test.tsx` |
+| UC-OVI-08 | a lista não fica lenta com mais veículos | should | CU-OFI-02 · US-OFICINA-001 | `ListaDeVeiculosTest` |
+| UC-OVI-09 | a linha abre a ficha | must | CU-OFI-02 · US-OFICINA-001 | `tests/js/oficina-veiculos.test.tsx` |
 
 ---
 
@@ -74,22 +82,41 @@ related_cu: [CU-OFI-02, CU-OFI-15]
 
 ## UC-OVI-04 · Achar um veículo pelo teclado
 - **Persona:** atendente no balcão com o caminhão parado na porta.
-- **Aceite:** Dado a lista de veículos · Quando aperta "/" fora de um campo · Então o foco vai para a busca (o atalho aparece no próprio campo). Quem já está digitando num campo não perde a barra. A barra de ferramentas não oferece "Lista / Grade Avançada": as duas opções mostravam a mesma tabela.
-- **Regressão que defende:** controle que parece mudar a visão e não muda nada (afordância falsa) e busca só pelo mouse.
-- **Teste:** `tests/js/oficina-veiculo-ux.test.tsx`
+- **Aceite:** Dado a lista de veículos · Quando aperta "/" fora de um campo · Então o foco vai para a busca (o atalho aparece no próprio campo). Quem já está digitando num campo não perde a barra.
+- **Regressão que defende:** busca só pelo mouse.
+- **Teste:** `tests/js/oficina-veiculos.test.tsx`
+- **Status: 🧪**
+
+## UC-OVI-05 · Saber quem está na oficina agora
+- **Persona:** atendente ao telefone: "o meu caminhão está aí?".
+- **Aceite:** Dado um veículo com OS aberta · Quando escolhe "Na oficina agora" · Então ele aparece com a etapa da OS. Quem só tem OS entregue, ou nunca veio, aparece como "Fora da oficina" em Todos. Cada opção mostra a contagem, e trocar de opção mantém a busca digitada.
+- **Regressão que defende:** usar a situação antiga do cadastro, que ninguém atualiza, e responder errado ao cliente.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/ListaDeVeiculosTest.php` · `tests/js/oficina-veiculos.test.tsx`
+- **Status: 🧪**
+
+## UC-OVI-06 · Ver a revisão vencida
+- **Aceite:** Dado a próxima revisão marcada em km ou data · Quando o km da última visita passa do marcado, ou a data passa · Então a linha diz "vencida". O km é o da última OS que o informou; sem nenhuma, o do cadastro. Faltando até 3.000 km ou 30 dias, aparece em alerta. Sem marcação, "Não definida". Sem km para comparar, nada é dado como vencido.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/ListaDeVeiculosTest.php` · `tests/js/oficina-veiculos.test.tsx`
+- **Status: 🧪**
+
+## UC-OVI-07 · Achar o veículo
+- **Aceite:** Dado um cadastro com placa "ABC-1D23" · Quando digita com ou sem hífen, a segunda placa, a marca com o modelo ou o cliente · Então ele aparece. Veículo sem dono no cadastro é achado pelo cliente da OS dele. A busca espera parar de digitar e volta para a página 1.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/ListaDeVeiculosTest.php` · `tests/js/oficina-veiculos.test.tsx`
+- **Status: 🧪**
+
+## UC-OVI-08 · A lista não fica lenta com mais veículos
+- **Aceite:** Dado 2 ou 8 veículos na página · Quando a lista é montada · Então o número de consultas ao banco é o mesmo.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/ListaDeVeiculosTest.php`
+- **Status: 🧪**
+
+## UC-OVI-09 · Abrir a ficha pela linha
+- **Aceite:** Dado a lista · Quando clica em qualquer ponto da linha · Então abre a ficha. A placa é um link de verdade, para teclado e nova aba. Sem permissão de cadastrar, não há "Novo veículo".
+- **Teste:** `tests/js/oficina-veiculos.test.tsx`
 - **Status: 🧪**
 
 ---
 
 ## Backlog (prosa honesta — vira UC quando ganhar teste que o cite)
 
-- `[BACKLOG]` Os filtros da lista (tipo, placa parcial, dono) devolvem o subconjunto certo — hoje
-  sem teste que afirme o contrato dos filtros.
-- `[BACKLOG]` A coluna de OS abertas por veículo chega por carga adiada (prop cara) e não trava a
-  primeira pintura.
-- `[BACKLOG]` A placa é apresentada no padrão visual brasileiro (diferencial de UX registrado pelo
-  charter após feedback do cliente) — sem prova automatizada. Em 2026-09-23 a coluna passou a
-  renderizar a placa pelo componente compartilhado (antes era texto puro, contra o anti-padrão do
-  charter), com a placa secundária ao lado e o número interno como rótulo secundário; o mesmo
-  componente entrou no cabeçalho do Show e como prévia nos forms Create/Edit. Continua `[BACKLOG]`
-  até um teste de render citar o UC.
+- `[BACKLOG]` A placa no padrão visual brasileiro (diferencial registrado após feedback do cliente) segue
+  sem teste de aparência.

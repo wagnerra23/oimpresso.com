@@ -1,0 +1,56 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Producao/Postos/Index
+path: Modules/Producao/Resources/js/Pages/Producao/Postos/Index.tsx
+archetype: settings
+persona: nao-resolvida
+nota: 78
+nivel: "Advanced"
+baseline_anterior: 78   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Cadastro com erro do servidor ao lado do campo e custo só para quem pode ver. Seguram a nota: campos sem rótulo visível, sem busca e nenhuma confirmação visível ao salvar."
+dimensoes: { performance_perceived: 74, error_recovery: 80, a11y_wcag: 74, mobile_fit: 74, i18n_ptbr: 90, microcopy: 84, information_hierarchy: 78, internal_consistency: 78, brand_confidence: 70, preflight_conformance: 80 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "PostosController.php:41-46 defer; falta: Index.tsx:160 um <Deferred> só, tudo espera o mais lento"
+  error_recovery: "Index.tsx:73 erro do servidor com role=alert; falta: sucesso sem mensagem"
+  a11y_wcag: "Index.tsx:93-94,110-112 rótulo só em aria-label/placeholder; :66 editar só com ícone"
+  mobile_fit: "Index.tsx:160 blocos empilham"
+  i18n_ptbr: "Index.tsx textos em PT-BR"
+  microcopy: "Index.tsx vazios explicam para que serve o posto"
+  information_hierarchy: "Index.tsx:160 postos antes de ferramentas"
+  internal_consistency: "Index.tsx:76-103 edição na linha com componentes do DS"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft (protótipo n/a) + casos.md com 47 UCs; ProducaoPostosOperadoresTelaTest.php"
+gaps:
+  - dim: "A11y (WCAG)"
+    best_of_class: "GOV.UK: rótulo sempre visível"
+    fix: "Label visível nos campos de Index.tsx:93-94,110-112"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Stripe: salvar confirma o que mudou"
+    fix: "Aviso de sucesso ao desativar, editar e excluir"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: cada bloco carrega sozinho"
+    fix: "Separar o <Deferred> de Index.tsx:160 por bloco"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Notion: busca no topo de lista longa"
+    fix: "Busca por nome ou código de posto e ferramenta"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: troca de aba sem recarregar a página"
+    fix: "_components/ProducaoAbas.tsx:20 usa window.location.assign entre abas; trocar por router.visit do Inertia"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

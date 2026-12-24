@@ -41,10 +41,9 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
     // ── 2. Criar a OS (veículo + tipo + cliente) ───────────────────────────────
     await page.goto('/oficina-auto/ordens-servico/create');
 
-    // Veículo (combobox shadcn Command)
-    await page.getByRole('combobox').filter({ hasText: /Selecione um veículo/i }).click();
-    await page.getByPlaceholder(/Buscar por placa ou tipo/i).fill(PLACA);
-    await page.getByRole('option', { name: new RegExp(PLACA, 'i') }).first().click();
+    // Veículo (busca com até cinco resultados)
+    await page.getByLabel(/Buscar por placa, modelo ou cliente/i).fill(PLACA);
+    await page.getByRole('list', { name: 'Veículos encontrados' }).getByRole('button', { name: new RegExp(PLACA, 'i') }).first().click();
 
     // Tipo de OS = Mecânica (usa o quadro de etapas Recepção → Pronto p/ retirar)
     await page.locator('#order_type').click();
@@ -60,8 +59,8 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
     await page.getByPlaceholder(/Buscar cliente/i).fill('Walk');
     await page.getByRole('option', { name: /Walk-In Customer/i }).first().click();
 
-    await page.getByLabel(/Defeito \/ Observações/i).fill('E2E UC-11 — barulho no freio dianteiro.');
-    await page.getByRole('button', { name: /Criar OS/i }).click();
+    await page.locator('#notes').fill('E2E UC-11 — barulho no freio dianteiro.');
+    await page.getByRole('button', { name: /Abrir OS/i }).click();
     // Sucesso REAL = redirect pro Show da OS (/ordens-servico/{id}). Sem isso o resto do
     // fluxo falha longe da causa (lição do run 27273605033: falha silenciosa de submit
     // só apareceu no drawer, 3 passos depois).

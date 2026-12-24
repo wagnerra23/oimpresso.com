@@ -12,6 +12,7 @@ use Modules\Financeiro\Services\EnvioDeCobrancaAoCliente;
 use Modules\Financeiro\Services\ReguaCobrancaConfig;
 use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Models\Cobranca;
+use Modules\PaymentGateway\Services\Cnab\Inter\BoletoInterPorArquivo;
 
 /**
  * Manda a cobrança ao cliente assim que ela é emitida — US-RB-060 (+ US-RB-061: um registro por canal).
@@ -55,8 +56,9 @@ class EnviarCobrancaEmitidaAoCliente implements ShouldQueue
             ->where('business_id', $biz)
             ->whereKey($evento->cobrancaId)
             ->first(['id', 'business_id', 'contact_id', 'status', 'tipo', 'valor_centavos', 'vencimento',
-                'descricao', 'linha_digitavel', 'pix_emv', 'boleto_pdf_url']);
-        if ($cobranca === null || $cobranca->getAttribute('status') !== 'emitida') {
+                'descricao', 'linha_digitavel', 'pix_emv', 'boleto_pdf_url', 'payload_gateway']);
+        // Boleto por arquivo ainda sem linha digitável: o evento volta quando o retorno do banco a trouxer.
+        if ($cobranca === null || $cobranca->getAttribute('status') !== 'emitida' || BoletoInterPorArquivo::esperaOBanco($cobranca)) {
             return;
         }
 

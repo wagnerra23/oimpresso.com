@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do pesquisador + critério de aceite verificável (Dado/Quando/Então)
 por_que: estudo observacional da clínica com a universidade (etapa 07); o comitê de ética exige consentimento por estudo, código sem identificação e registro de quem saiu.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioEstudoTest e FisioPesquisaTelaTest."
 related_us: []
 ---
@@ -42,6 +42,7 @@ related_us: []
 | UC-FES-20 | questionário aparece pelo nome curto, nunca pelo código interno | should | `FisioPesquisaTelaTest` |
 | UC-FES-21 | momento que ainda não abriu não vai ao modelo como falta | should | `FisioAssistentePesquisaTest` |
 | UC-FES-22 | a sugestão grava o modelo que respondeu | should | `FisioAssistentePesquisaTest` |
+| UC-FES-23 | participantes, pendências e eventos em tabela; a coluna Nome só existe para quem pode ver nome | should | `fisio-usabilidade-onda3.test.tsx` |
 
 ---
 
@@ -162,7 +163,14 @@ related_us: []
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioAssistentePesquisaTest.php`
 - **Status: 🧪**
 
+## UC-FES-23 · Listas do estudo com coluna nomeada · `should`
+- **Aceite:** As três listas são tabelas com cabeçalho e nome acessível. Sem permissão de nome, a coluna "Nome" não existe (nem vazia). Quem já saiu mostra o motivo e não tem "Registrar saída"; o botão diz de qual código é.
+- **Regressão que defende:** linha sem rótulo, em que a pesquisadora adivinhava o que era cada data; coluna de nome aparecendo para o pesquisador externo.
+- **Teste:** `tests/js/fisio-usabilidade-onda3.test.tsx`
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-24 · usabilidade, onda 3 — listas em tabela do DS (UC-FES-23), paciente por busca em "Incluir participante", estado vazio com ação e aviso quando uma aba não carrega. UC-FES-01..22 inalterados.
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-11 · UC-FES-21..22 — o assistente não acusa momento futuro e grava o modelo que respondeu (achados do smoke de staging).
 - 2026-11-11 · UC-FES-20 — rótulo curto do questionário no Novo estudo e nas Pendências (achado do smoke de staging).

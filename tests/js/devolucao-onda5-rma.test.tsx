@@ -270,6 +270,28 @@ describe('Lista e gaveta do RMA (UC-RMA-02..06)', () => {
     );
   });
 
+  it.each([
+    ['150.50', 150.5],
+    ['150,50', 150.5],
+    ['1.500,50', 1500.5],
+    ['1.500', 1500],
+  ])('UC-RMA-04 [V0] · crédito digitado "%s" vai como %d, com ponto ou com vírgula', async (digitado, esperado) => {
+    enviar.mockResolvedValue(ok());
+    render(
+      <RmaIndex
+        {...propsLista(
+          rmaDetalhe({ estado: 'enviado', acoes: { enviar: false, resolver: true, substituir: true, creditar: true, cancelar: true } }),
+        )}
+      />,
+    );
+    fireEvent.click(document.querySelector('[data-contract="rma-resolver"]') as HTMLButtonElement);
+    fireEvent.click(screen.getByRole('radio', { name: 'Creditado' }));
+    fireEvent.change(screen.getByLabelText('Valor do crédito'), { target: { value: digitado } });
+    fireEvent.click(document.querySelector('[data-contract="rma-resolver-confirmar"]') as HTMLButtonElement);
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+    expect(enviar.mock.calls[0][2]).toMatchObject({ resultado: 'creditado', valor_credito: esperado });
+  });
+
   it('UC-RMA-03 · com item em Perdas, "Substituído" fica desligado e o aviso explica — controle negativo', () => {
     render(
       <RmaIndex
