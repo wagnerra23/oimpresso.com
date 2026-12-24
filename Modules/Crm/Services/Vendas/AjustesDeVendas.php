@@ -29,6 +29,7 @@ final class AjustesDeVendas
         'migracao' => ['por_semana' => 2, 'parada' => false, 'motivo' => null],
         'trilhas' => ['trilhas' => []],
         'mensagens' => ['por_etapa' => []],
+        // ramos: [{ramo, perguntas: [{chave, texto}]}]
         'perguntas' => ['ramos' => []],
     ];
 
@@ -133,6 +134,17 @@ final class AjustesDeVendas
 
                     return ['quando' => $quando, 'etapa' => (string) ($r['etapa'] ?? ''), 'fazer' => $fazer, 'titulo' => mb_substr(trim((string) $r['titulo']), 0, 191), 'dias' => max(0, min(365, (int) ($r['dias'] ?? 1)))];
                 }, array_values((array) $v['regras']));
+                break;
+            case 'perguntas':
+                // A resposta fica guardada pela chave, então mudar a ordem das perguntas não troca resposta de lugar.
+                $v['ramos'] = array_map(fn ($r) => ['ramo' => isset(ModelosDeImplantacao::RAMOS[$r['ramo'] ?? '']) ? $r['ramo'] : throw new \DomainException('Escolha o ramo das perguntas.'),
+                    'perguntas' => array_map(fn ($t) => ['chave' => 'p_'.mb_substr(\Illuminate\Support\Str::slug($t, '_'), 0, 60), 'texto' => mb_substr($t, 0, 160)], array_slice($lista(array_map(fn ($p) => is_array($p) ? ($p['texto'] ?? '') : $p, (array) ($r['perguntas'] ?? []))), 0, 20))], array_values((array) $v['ramos']));
+                if (count(array_unique(array_column($v['ramos'], 'ramo'))) !== count($v['ramos'])) {
+                    throw new \DomainException('Cada ramo entra uma vez só.');
+                }
+                break;
+            case 'mensagens':
+                $v['por_etapa'] = array_filter(array_map(fn ($t) => mb_substr(trim((string) $t), 0, 1000), (array) $v['por_etapa']), fn ($t) => $t !== '');
                 break;
             case 'trilhas':
                 $v['trilhas'] = array_map(fn ($t) => ['funcao' => mb_substr(trim((string) ($t['funcao'] ?? '')) ?: throw new \DomainException('Diga a função da trilha.'), 0, 60),

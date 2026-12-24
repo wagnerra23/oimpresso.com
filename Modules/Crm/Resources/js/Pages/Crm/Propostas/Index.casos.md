@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista de propostas mostra e-mails comerciais enviados a contatos (assunto, corpo, cc, bcc, anexos). Errar o escopo vaza proposta de outro negócio ou de colega; errar o desvio Inertia × DataTables entrega JSON cru no lugar da tela.
 owner: wagner
-last_run: "2026-12-14"
-last_run_nota: "2026-12-14 onda F-backend: reenviar a proposta da gaveta (UC-CRMPRO-09). 2026-12-14 onda F de usabilidade (só apresentação): molde de Leads (cartão com contador, busca na barra, Confortável/Compacto), gaveta CrmGaveta com \"Cópia\"/\"Cópia oculta\", vazio que diz o próximo passo, carga adiada com \"Tentar de novo\". Nenhuma prop mudou. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
+last_run: "2026-12-24"
+last_run_nota: "2026-12-24: envio sem permissão, sem e-mail configurado e em dobro (só servidor). 2026-12-14 onda F-backend: reenviar a proposta da gaveta (UC-CRMPRO-09). 2026-12-14 onda F de usabilidade (só apresentação): molde de Leads (cartão com contador, busca na barra, Confortável/Compacto), gaveta CrmGaveta com \"Cópia\"/\"Cópia oculta\", vazio que diz o próximo passo, carga adiada com \"Tentar de novo\". Nenhuma prop mudou. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
 last_run_ci: "_pendente_ — o trio nasce na thread Crm/14 (F3). O veredito por UC entra quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -113,3 +113,33 @@ do envio original (`SendProposalNotification`) e a gaveta avisa "Proposta reenvi
 (em vez de erro 500), e nada é enviado.
 
 Status: 🧪 — onda F-backend 2026-12-14; `CrmPropostasContratoTest` com `Notification::fake()` (nada sai a contato real).
+
+---
+
+## UC-CRMPRO-10 · E-mail não configurado · `must`
+
+E-mail não configurado: a proposta não fica gravada como enviada e a tela diz por quê.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php` — `UC-CRMPRO-10 · e-mail não configurado: a proposta não fica gravada como enviada e a tela diz por quê`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CRMPRO-11 · Sem crm.access_proposal não grava nem envia · `must`
+
+Sem crm.access_proposal não grava nem envia.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php` — `UC-CRMPRO-11 · sem crm.access_proposal não grava nem envia`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CRMPRO-12 · Dois cliques gravam e mandam uma proposta só · `must`
+
+Dois cliques gravam e mandam uma proposta só.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php` — `UC-CRMPRO-12 · dois cliques gravam e mandam uma proposta só`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

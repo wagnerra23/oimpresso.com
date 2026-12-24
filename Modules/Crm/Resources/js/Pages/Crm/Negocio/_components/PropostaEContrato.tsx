@@ -1,0 +1,132 @@
+import { useState } from 'react';
+import { Link } from '@inertiajs/react';
+import { toast } from 'sonner';
+import { Copy, FileText, Plus, Send } from 'lucide-react';
+import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
+import { Textarea } from '@/Components/ui/textarea';
+import { Inline, Stack } from '@/Components/layout';
+import { CRM_BOTAO, CrmCartao, CrmGaveta, CrmMini, CrmPilula, type TomPilula } from '../../_components/CrmBlocos';
+import { crmJson } from '../../_components/crmJson';
+import { Campo } from '../../_components/vendas';
+import { brl, copiar, useEnviar } from '../../_components/vendasUtil';
+import type { Contrato, Proposta } from './tipos';
+
+const SITUACAO: Record<string, [string, TomPilula]> = {
+  rascunho: ['Rascunho', 'mute'], aprovacao: ['Espera aprovação', 'warn'], liberada: ['Aprovada para mandar', 'info'], enviada: ['Com o cliente', 'info'], aceita: ['Aceita', 'ok'],
+  recusada: ['Recusada', 'neg'], vencida: ['Vencida', 'warn'], substituida: ['Versão antiga', 'mute'],
+};
+
+export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir, aberto }: { negocioId: number; propostas: Proposta[]; podeEditar: boolean; podeGerir: boolean; aberto: boolean }) {
+  const [link, setLink] = useState<{ url: string; texto: string } | null>(null);
+  const [gerando, setGerando] = useState<number | null>(null);
+  const [aprovar, setAprovar] = useState<Proposta | null>(null);
+  const gerar = async (p: Proposta) => {
+    setGerando(p.id);
+    const r = await crmJson<{ url: string; texto: string }>(`/crm/ofertas/${p.id}/link`, 'POST');
+    setGerando(null);
+    if (r.ok && r.dados) setLink(r.dados);
+    else toast.error(r.msg ?? 'Não foi possível gerar o link.');
+  };
+  return (
+    <CrmCartao data-contract="negocio-propostas" titulo="Propostas"
+      acao={podeEditar && aberto ? <Button asChild size="sm" className={CRM_BOTAO}><Link href={`/crm/negocios/${negocioId}/proposta`}><Plus aria-hidden /> Nova proposta</Link></Button> : undefined}>
+      {propostas.length === 0 && <p className="m-0 py-2 text-sm text-muted-foreground">Nenhuma proposta ainda.</p>}
+      <ul className="m-0 list-none divide-y divide-border p-0">
+        {propostas.map((p) => {
+          const [rotulo, tom] = SITUACAO[p.situacao] ?? [p.situacao, 'mute' as const];
+          const vai = ['rascunho', 'liberada', 'enviada'].includes(p.situacao) && !(p.situacao === 'rascunho' && p.niveis_exigidos > 0);
+          return (
+            <li key={p.id} className="py-3">
+              <Inline justify="between" gap={3} wrap>
+                <span className="min-w-0 flex-1">
+                  <Inline gap={2} wrap><span className="text-sm font-medium">{p.titulo}</span><CrmPilula tom={tom}>{rotulo}</CrmPilula></Inline>
+                  <span className="mt-1 block text-xs text-muted-foreground">Nº {p.numero}, versão {p.versao}{p.autor ? ` · ${p.autor}` : ''} · válida até {p.valida_ate}{p.desconto_pct > 0 ? ` · desconto ${p.desconto_pct.toLocaleString('pt-BR')}%` : ''}</span>
+                </span>
+                <Inline gap={1} wrap>
+                  <Button asChild variant="ghost" size="sm" className={CRM_BOTAO}><a href={`/crm/ofertas/${p.id}/pdf`} target="_blank" rel="noreferrer"><FileText aria-hidden /> PDF</a></Button>
+                  {podeEditar && aberto && !['aceita', 'substituida'].includes(p.situacao) && <Button asChild variant="ghost" size="sm" className={CRM_BOTAO}><Link href={`/crm/negocios/${negocioId}/proposta/${p.id}`}>{['rascunho', 'aprovacao', 'liberada'].includes(p.situacao) ? 'Editar' : 'Nova versão'}</Link></Button>}
+                  {podeGerir && p.situacao === 'aprovacao' && <Button size="sm" className={CRM_BOTAO} onClick={() => setAprovar(p)}>Decidir desconto</Button>}
+                  {podeEditar && vai && <Button variant="outline" size="sm" className={CRM_BOTAO} disabled={gerando !== null} onClick={() => gerar(p)}><Send aria-hidden /> {gerando === p.id ? 'Gerando…' : 'Mandar ao cliente'}</Button>}
+                </Inline>
+              </Inline>
+              <ul className="m-0 mt-2 list-none p-0 text-sm">
+                {p.opcoes.map((o) => (
+                  <Inline asChild key={o.opcao} justify="between" gap={3} className="py-0.5">
+                    <li><span className="text-muted-foreground">{p.opcoes.length > 1 ? o.nome : 'Total'}{p.opcao_aceita === o.opcao ? ' (escolhida)' : ''}</span>
+                      <span className="tabular-nums">{[o.mensal > 0 ? `${brl(o.mensal)} por mês` : null, o.unico > 0 ? `${brl(o.unico)} uma vez` : null].filter(Boolean).join(' + ') || brl(0)}</span></li>
+                  </Inline>
+                ))}
+              </ul>
+              {(p.decidida_em || p.motivo || p.situacao === 'enviada' || p.aberturas > 0) && (
+                <p className="m-0 mt-1 text-xs text-muted-foreground">
+                  {p.decidida_em ? `${p.situacao === 'aceita' ? 'Aceita' : 'Respondida'} por ${p.decidida_por ?? 'cliente'} em ${p.decidida_em}.` : p.aberturas > 0 ? `O cliente abriu ${p.aberturas} ${p.aberturas > 1 ? 'vezes' : 'vez'}, a última em ${p.ultima_abertura_em}.` : p.situacao === 'enviada' ? 'O cliente ainda não abriu.' : ''}
+                  {p.motivo ? ` Motivo: ${p.motivo}` : ''}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {link && (
+        <CrmGaveta titulo="Proposta pronta para mandar" subtitulo="Copie e mande pelo WhatsApp ou e-mail. O sistema não manda sozinho." onFechar={() => setLink(null)}
+          rodape={<><Button variant="outline" onClick={() => copiar(link.url, 'Link copiado.')}><Copy aria-hidden /> Só o link</Button><Button onClick={() => copiar(link.texto, 'Texto copiado.')}><Copy aria-hidden /> Copiar o texto</Button></>}>
+          <Stack gap={3} className="px-[18px] pb-4">
+            <Textarea aria-label="Texto para o cliente" readOnly rows={6} value={link.texto} />
+            <p className="m-0 text-xs text-muted-foreground">O link anterior desta proposta deixou de valer.</p>
+          </Stack>
+        </CrmGaveta>
+      )}
+      {aprovar && <DecidirDesconto p={aprovar} onFechar={() => setAprovar(null)} />}
+    </CrmCartao>
+  );
+}
+
+function DecidirDesconto({ p, onFechar }: { p: Proposta; onFechar: () => void }) {
+  const { ocupado, enviar } = useEnviar();
+  const [comentario, setComentario] = useState('');
+  const mandar = (aprova: boolean) => enviar('post', `/crm/ofertas/${p.id}/aprovar`, { aprova, comentario: comentario.trim() || null }, onFechar);
+  return (
+    <CrmGaveta titulo="Aprovar o desconto?" subtitulo={`${p.titulo}: ${p.desconto_pct.toLocaleString('pt-BR')}% de desconto, pedido por ${p.autor ?? 'vendedor'}`} onFechar={onFechar}
+      rodape={<><Button variant="outline" disabled={ocupado} onClick={() => mandar(false)}>Devolver</Button><Button disabled={ocupado} onClick={() => mandar(true)}>Aprovar</Button></>}>
+      <div className="px-[18px] pb-4"><Campo id="ap-coment" rotulo="Comentário (opcional)"><Input id="ap-coment" maxLength={500} value={comentario} onChange={(e) => setComentario(e.target.value)} /></Campo></div>
+    </CrmGaveta>
+  );
+}
+
+export function ContratoDoNegocio({ negocioId, c, podeGerir, comMensalidade }: { negocioId: number; c: Contrato; podeGerir: boolean; comMensalidade: boolean }) {
+  const { ocupado, erros, enviar } = useEnviar();
+  const [criando, setCriando] = useState(false);
+  const [dia, setDia] = useState('');
+  return (
+    <CrmCartao data-contract="negocio-contrato" titulo={c.aditivo ? 'Contrato (acréscimo)' : 'Contrato'}
+      acao={<Button asChild variant="outline" size="sm" className={CRM_BOTAO}><a href={`/crm/negocios/${negocioId}/contrato/pdf`} target="_blank" rel="noreferrer"><FileText aria-hidden /> PDF para assinar</a></Button>}>
+      <CrmMini linhas={[
+        ['Por mês', brl(c.valor_mensal)], ['Uma vez', brl(c.valor_unico)],
+        ...(c.aditivos.length || c.aditivo ? [['Por mês, com os acréscimos', brl(c.mensal_com_aditivos)]] : []),
+        ...(c.aceito_por ? [['Aceito por', `${c.aceito_por}, ${c.aceito_em}`]] : []),
+        ...(c.cobra_hoje !== null ? [['Mensalidade cobrada hoje', brl(c.cobra_hoje)]] : []),
+      ]} />
+      {c.prometido && <p className="m-0 mt-3 whitespace-pre-line rounded-md bg-muted p-3 text-sm"><strong className="font-medium">Prometido ao cliente:</strong> {c.prometido}</p>}
+      {comMensalidade && podeGerir && c.mensal_com_aditivos > 0 && (
+        c.assinatura_id === null ? (
+          <Inline justify="between" gap={3} wrap className="mt-3">
+            <span className="text-sm text-muted-foreground">Este contrato ainda não vira cobrança.</span>
+            <Button size="sm" onClick={() => setCriando(true)}>Criar mensalidade</Button>
+          </Inline>
+        ) : c.mensalidade_diferente && (
+          <Inline justify="between" gap={3} wrap className="mt-3 rounded-md border border-warning/40 bg-warning/10 p-3">
+            <span className="text-sm">O contrato soma {brl(c.mensal_com_aditivos)} e a cobrança está em {brl(c.cobra_hoje ?? 0)}.</span>
+            <Button size="sm" disabled={ocupado} onClick={() => enviar('patch', `/crm/negocios/${negocioId}/mensalidade`, { valor_visto: c.mensal_com_aditivos })}>Cobrar {brl(c.mensal_com_aditivos)}</Button>
+          </Inline>
+        )
+      )}
+      {criando && (
+        <CrmGaveta titulo="Criar mensalidade" subtitulo={`${brl(c.mensal_com_aditivos)} por mês, a partir da data que você escolher.`} onFechar={() => setCriando(false)}
+          rodape={<><Button variant="outline" onClick={() => setCriando(false)}>Cancelar</Button><Button disabled={ocupado || !dia} onClick={() => enviar('post', `/crm/negocios/${negocioId}/mensalidade`, { primeira_cobranca: dia }, () => setCriando(false))}>{ocupado ? 'Criando…' : 'Criar'}</Button></>}>
+          <div className="px-[18px] pb-4"><Campo id="m-dia" rotulo="Dia da primeira cobrança" erro={erros.primeira_cobranca} ajuda="Nada é cobrado antes deste dia. Se combinou carência, ponha a data depois dela."><Input id="m-dia" type="date" value={dia} onChange={(e) => setDia(e.target.value)} /></Campo></div>
+        </CrmGaveta>
+      )}
+    </CrmCartao>
+  );
+}

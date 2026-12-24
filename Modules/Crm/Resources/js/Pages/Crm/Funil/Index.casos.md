@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do vendedor + critério de aceite verificável (Dado/Quando/Então)
 por_que: o funil mostra valores de negócio e clientes. Errar o escopo vaza negócio de outra empresa; errar a etapa final deixa um ganho voltar a aberto e distorce a previsão.
 owner: wagner
-last_run: "2026-12-14"
-last_run_nota: "2026-12-14 onda F-backend: busca e filtro por responsável no servidor; KPIs seguem do funil inteiro (UC-CRMFN-06). 2026-12-14 onda F de usabilidade (só apresentação): mover recusado avisa e recarrega o quadro, erros do Novo negócio ligados ao campo, \"Criar negócio\" desativado diz o que falta, carga adiada com \"Tentar de novo\". Valor e conta não mudaram; UCs relidos contra o diff, nenhum muda. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
+last_run: "2026-12-24"
+last_run_nota: "2026-12-24: soma e quantidade da coluna vêm do banco; o casco do sistema (menu) faltava e entrou; com funções ligadas, funis próprios, motivo da perda, vários de uma vez, planilha e WhatsApp. UCs 01 a 06 relidos contra o diff; o 06 passa a somar a etapa inteira, não só os cartões à mostra. 2026-12-14 onda F-backend: busca e filtro por responsável no servidor; KPIs seguem do funil inteiro (UC-CRMFN-06). 2026-12-14 onda F de usabilidade (só apresentação): mover recusado avisa e recarrega o quadro, erros do Novo negócio ligados ao campo, \"Criar negócio\" desativado diz o que falta, carga adiada com \"Tentar de novo\". Valor e conta não mudaram; UCs relidos contra o diff, nenhum muda. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
 ---
 
 # Casos de Uso & Aceite — Crm · Funil de vendas (`/crm/funil`)
@@ -97,3 +97,73 @@ os indicadores do topo (Em aberto, Ganhos, Previsão do mês) seguem do funil in
 as opções de responsável são só pessoas desta empresa · responsável inválido é ignorado · sem `crm.funil.ver`, 403.
 
 Status: 🧪 — onda F-backend 2026-12-14; `CrmFunilContratoTest` (lane Verticais). Mexe em soma exibida (coluna): ver tabela antes→depois no PR.
+
+---
+
+## UC-CRMFN-07 · Com mais de 100 negócios na etapa · `must`
+
+Com mais de 100 negócios na etapa, a soma da coluna vem do banco e bate com o topo.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-CRMFN-07 · com mais de 100 negócios na etapa, a soma da coluna vem do banco e bate com o topo`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CRMFN-08 · Repetir a etapa não grava passagem falsa · `must`
+
+Repetir a etapa não grava passagem falsa, e quem mudou fica gravado.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-CRMFN-08 · repetir a etapa não grava passagem falsa, e quem mudou fica gravado`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-09 · Vendedor vê só os seus · `must`
+
+Vendedor vê só os seus, gerente de equipe vê a equipe, quem gerencia vendas vê todos.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-VDNEG-09 · vendedor vê só os seus, gerente de equipe vê a equipe, quem gerencia vendas vê todos`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-10 · Passar tudo de quem saiu para outro · `must`
+
+Passar tudo de quem saiu para outro, com as tarefas abertas; fechado não muda.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-VDNEG-10 · passar tudo de quem saiu para outro, com as tarefas abertas; fechado não muda`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-11 · Mudança em massa passa pelas mesmas regras e diz quem ficou · `must`
+
+Mudança em massa passa pelas mesmas regras e diz quem ficou.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-VDNEG-11 · mudança em massa passa pelas mesmas regras e diz quem ficou`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-12 · Exporta o funil em planilha · `must`
+
+Exporta o funil em planilha, com acento, e texto perigoso não vira fórmula.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-VDNEG-12 · exporta o funil em planilha, com acento, e texto perigoso não vira fórmula`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDCON-04 · Conversa do WhatsApp vira negócio com o contato certo · `must` [T0]
+
+Conversa do WhatsApp vira negócio com o contato certo, e o segundo clique abre o mesmo; a da vizinha dá 404.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-VDCON-04 · conversa do WhatsApp vira negócio com o contato certo, e o segundo clique abre o mesmo; a da vizinha dá 404 [T0]`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

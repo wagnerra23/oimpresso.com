@@ -5,7 +5,7 @@ component: Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx
 related_prototype: n/a (herda PT-05 Kanban; segue o Padrão de Tela)
 owner: wagner
 status: draft
-last_validated: "2026-10-26"
+last_validated: "2026-12-24"
 parent_module: Crm
 related_adrs: [93, 441]
 alcance:
@@ -15,7 +15,7 @@ alcance:
   menu_hook: Modules/Crm/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: crm_module
 tier: B
-charter_version: 1
+charter_version: 2
 ---
 
 # Page Charter — /crm/funil (DRAFT · funil de vendas em kanban)
@@ -38,12 +38,14 @@ vale cada etapa e quanto deve fechar no mês, e deixar mover o negócio de etapa
 - Clique no card abre o painel do negócio: valor, cliente, responsável, botões de etapa e link para o cadastro do cliente.
 - "Novo negócio" (só com `crm.funil.editar`): título, cliente do cadastro, valor (entrada pt-BR canon) e fechamento previsto; nasce em Lead.
 - PT-BR em todo label, placeholder e mensagem.
+- Soma e quantidade de cada coluna vêm do banco; a coluna mostra os primeiros cartões e diz quantos faltam.
+- Com as funções ligadas na empresa (US-CRM-099 a 103): funis próprios, dias parados e próxima tarefa no cartão, motivo da perda, vários de uma vez, planilha e conversa do WhatsApp que vira negócio. Desligadas, o quadro é o de sempre.
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ Etapas por empresa — fixas nesta versão (ADR 0441 §4).
+- ❌ Etapas por empresa com a função "Funis e etapas da empresa" desligada: valem as seis fixas (ADR 0441 §4).
 - ❌ Leads, propostas, campanhas e follow-ups do pipeline antigo — seguem em depreciação (ADR 0301); o negócio aponta para o cliente do cadastro.
-- ❌ Reabrir negócio ganho ou perdido.
+- ❌ Reabrir negócio ganho ou perdido pelo quadro: com "Negócio completo" ligado, é na página do negócio, com motivo.
 
 ## UX Targets
 

@@ -47,6 +47,7 @@ final class MigracaoService
     public function fila(int $operadora): array
     {
         EmpresaOperadora::exigir($operadora);
+        $nomes = DB::table('users')->where('business_id', $operadora)->pluck('first_name', 'id');
         $uso = DB::table('licenca_computador')->groupBy('business_id')->selectRaw('business_id, COUNT(*) as maquinas, MAX(dt_ultimo_acesso) as ultimo, MAX(versao_exe) as versao');
 
         return DB::table('crm_migracoes as m')->join('business as b', 'b.id', '=', 'm.empresa_id')->leftJoinSub($uso, 'l', 'l.business_id', '=', 'm.empresa_id')->leftJoin('users as u', 'u.id', '=', 'm.responsavel_id')
@@ -54,7 +55,7 @@ final class MigracaoService
             ->limit(1000)->get(['m.*', 'b.name', 'l.maquinas', 'l.ultimo', 'l.versao', 'u.first_name'])
             ->map(fn ($m) => ['id' => (int) $m->id, 'empresa_id' => (int) $m->empresa_id, 'empresa' => (string) $m->name, 'situacao' => (string) $m->situacao, 'proximos' => self::PASSOS[$m->situacao], 'onda' => $m->onda !== null ? (int) $m->onda : null, 'prioridade' => (int) $m->prioridade,
                 'maquinas' => (int) $m->maquinas, 'ultimo_uso' => $m->ultimo ? Carbon::parse($m->ultimo)->format('d/m/Y') : null, 'versao' => $m->versao, 'virada_em' => $m->virada_em, 'juntos_ate' => $m->juntos_ate, 'responsavel' => $m->first_name,
-                'conferencia' => json_decode((string) $m->conferencia, true), 'historico' => array_reverse(json_decode((string) $m->historico, true) ?: [])])->all();
+                'conferencia' => json_decode((string) $m->conferencia, true), 'historico' => array_map(fn ($h) => array_diff_key($h, ['user_id' => 1]) + ['quem' => $nomes[$h['user_id'] ?? 0] ?? null], array_reverse(json_decode((string) $m->historico, true) ?: []))])->all();
     }
 
     /** @return array{por_situacao: array<string, int>, total: int, faltam: int, parada: bool, motivo: string|null, por_semana: int} */

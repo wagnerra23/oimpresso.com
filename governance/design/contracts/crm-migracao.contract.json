@@ -1,0 +1,29 @@
+{
+  "_nota": "Contrato de tela (US-CRM-112). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
+  "tela": "Crm/Migracao/Index",
+  "fonte": "n/a — herda PT-01 Lista",
+  "alvo": [
+    "Modules/Crm/Resources/js/Pages/Crm/Migracao/Index.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "migracao-parada",
+      "copy": []
+    },
+    {
+      "id": "migracao-numeros",
+      "copy": []
+    },
+    {
+      "id": "migracao-filtros",
+      "copy": []
+    },
+    {
+      "id": "migracao-fila",
+      "copy": []
+    }
+  ],
+  "_pendente_w": [
+    "COPY DE CADA SEÇÃO — vazia de propósito; copy literal é decisão [W]."
+  ]
+}

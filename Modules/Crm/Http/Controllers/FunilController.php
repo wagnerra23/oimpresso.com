@@ -77,6 +77,7 @@ class FunilController extends Controller
             'motivos' => NegocioService::MOTIVOS,
             'pode_gerir' => (bool) auth()->user()?->can('crm.vendas.gerir'),
             'pede_prometido' => $funcoes['fechamento'],
+            'equipe' => $funcoes['negocio_completo'] && auth()->user()?->can('crm.vendas.gerir') ? $this->equipe($businessId) : [],
             'pode_editar' => (bool) auth()->user()?->can('crm.funil.editar'),
             'negocios' => Inertia::defer(fn () => $this->negocios($businessId, $filtros, $escopo, $etapas, $funcoes['negocio_completo'])),
             // Soma e quantidade de cada coluna saem do banco: o quadro mostra até POR_ETAPA cartões por etapa.
@@ -237,6 +238,13 @@ class FunilController extends Controller
             'proxima_tarefa' => $r->proxima ? Carbon::parse($r->proxima)->format('d/m') : null,
             'tarefa_atrasada' => $r->proxima !== null && Carbon::parse($r->proxima)->isPast(),
         ];
+    }
+
+    /** @return list<array{value: string, label: string}> */
+    private function equipe(int $businessId): array
+    {
+        return DB::table('users')->where('business_id', $businessId)->whereNull('deleted_at')->where('allow_login', 1)->where('user_type', 'user')->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
+            ->map(fn ($u) => ['value' => (string) $u->id, 'label' => trim($u->first_name.' '.$u->last_name) ?: 'Sem nome'])->all();
     }
 
     /**

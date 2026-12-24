@@ -55,6 +55,7 @@ class NegocioController extends VendasController
             'motivos' => NegocioService::MOTIVOS,
             'tipos_de_tarefa' => TarefasDoNegocio::TIPOS,
             'perguntas' => app(\Modules\Crm\Services\Vendas\AjustesDeVendas::class)->ler($biz, 'perguntas')['ramos'],
+            'ramos' => \Modules\Crm\Services\Vendas\ModelosDeImplantacao::RAMOS,
             'equipe' => $this->equipe($biz),
             'pode_editar' => $this->pessoa()->can('crm.funil.editar'),
             'pode_gerir' => $this->pessoa()->can('crm.vendas.gerir'),

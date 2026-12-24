@@ -1,0 +1,29 @@
+{
+  "_nota": "Contrato de tela (US-CRM-110). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
+  "tela": "Crm/ImplantacaoPublica/Index",
+  "fonte": "n/a — herda página pública fora do casco; segue ComunicacaoVisual/AceitePublico",
+  "alvo": [
+    "Modules/Crm/Resources/js/Pages/Crm/ImplantacaoPublica/Index.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "implantacao-publica",
+      "copy": []
+    },
+    {
+      "id": "andamento",
+      "copy": []
+    },
+    {
+      "id": "sua-vez",
+      "copy": []
+    },
+    {
+      "id": "etapas",
+      "copy": []
+    }
+  ],
+  "_pendente_w": [
+    "COPY DE CADA SEÇÃO — vazia de propósito; copy literal é decisão [W]."
+  ]
+}

@@ -1,0 +1,107 @@
+---
+id: modules-crm-pages-crm-vendas-index-casos
+casos: Crm · Meu dia e números de venda · /crm/vendas
+irmaos: Index.charter.md (lei) · Index.tsx (tela)
+tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável
+por_que: meta, comissão e previsão são cobradas de gente. Número errado ou de outro vendedor quebra a confiança na tela.
+owner: wagner
+last_run: "2026-12-24"
+last_run_nota: "2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
+related_us: [US-CRM-102, US-CRM-108, US-CRM-113]
+---
+
+# Casos de Uso & Aceite — Crm · Meu dia e números de venda (`/crm/vendas`)
+
+> **Âncora:** SPEC Crm US-CRM-102, US-CRM-108, US-CRM-113 e o [charter](Index.charter.md). Os UCs não derivam do `.tsx`.
+> A tela em si (abre com dado real e vazia, sem erro grave de acessibilidade, botões mandam o pedido certo) é
+> provada por `tests/js/crm-vendas-telas.test.tsx`, com o retrato conferido por UC-VDAJU-05.
+
+---
+
+## UC-VDREL-01 · Motivos de perda por período · `must`
+
+Motivos de perda por período, etapa e vendedor.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` — `UC-VDREL-01 · motivos de perda por período, etapa e vendedor`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDREL-02 · Conversão e tempo médio em cada etapa · `must`
+
+Conversão e tempo médio em cada etapa.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` — `UC-VDREL-02 · conversão e tempo médio em cada etapa`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDREL-03 · Meta por vendedor e equipe · `must`
+
+Meta por vendedor e equipe, quanto falta, previsão e comissão.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` — `UC-VDREL-03 · meta por vendedor e equipe, quanto falta, previsão e comissão`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDREL-04 · De onde vêm os ganhos e o tempo até o primeiro retorno por vendedor · `must`
+
+De onde vêm os ganhos e o tempo até o primeiro retorno por vendedor.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` — `UC-VDREL-04 · de onde vêm os ganhos e o tempo até o primeiro retorno por vendedor`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDREL-05 · Chance de fechar pelo histórico da própria empresa · `must`
+
+Chance de fechar pelo histórico da própria empresa, e nada com poucos casos.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` — `UC-VDREL-05 · chance de fechar pelo histórico da própria empresa, e nada com poucos casos`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDREL-06 · Renovação avisada 60 dias antes do aniversário da mensalidade · `must`
+
+Renovação avisada 60 dias antes do aniversário da mensalidade, só da minha empresa.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` — `UC-VDREL-06 · renovação avisada 60 dias antes do aniversário da mensalidade, só da minha empresa`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-12 · Proposta vencendo ou nunca aberta aparece para retorno · `must`
+
+Proposta vencendo ou nunca aberta aparece para retorno.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` — `UC-VDPRO-12 · proposta vencendo ou nunca aberta aparece para retorno`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-06 · Parado além do prazo da etapa e negócio sem próxima tarefa aparecem em destaque · `must`
+
+Parado além do prazo da etapa e negócio sem próxima tarefa aparecem em destaque.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-VDNEG-06 · parado além do prazo da etapa e negócio sem próxima tarefa aparecem em destaque`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDCON-09 · Indicação fica gravada e a soma por quem indicou aparece no relatório · `must`
+
+Indicação fica gravada e a soma por quem indicou aparece no relatório.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-VDCON-09 · indicação fica gravada e a soma por quem indicou aparece no relatório`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

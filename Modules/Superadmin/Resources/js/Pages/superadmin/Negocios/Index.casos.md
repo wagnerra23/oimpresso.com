@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a lista que enxerga TODOS os negócios da plataforma — cross-tenant por desenho, o inverso do resto do ERP. Sem casos, a próxima sessão "conserta" isso aplicando escopo de tenant e quebra o produto. E a paginação server-side tem uma armadilha silenciosa (join 1-para-N que faz o total mentir) que só um caso pega.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 revalidacao_2026_12_22: "Lista única de Clientes ([W] 2026-12-22): Office e online separados, uso e contrato por sistema. Reescritos os UC-SANEG-02, 04 e 05 (operadora fora, filtros novos) e criados os 15 a 19; os demais não mudam."
 revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 revalidacao_2026_10_05: "O G-6 acusou stale porque o `.tsx` mudou na thread Superadmin 02: o drawer ganhou as seções que eram da página show (cadastro, locais, usuários) e o cabeçalho migrou para o PageHeader canon. Os UC-SANEG-01..08 não mudam de veredito — a lista, os filtros e as 4 seções do drawer ficaram iguais. O que a mudança acrescenta está nos UC-SANEG-09 e 10 (PR-1) e 11 a 13 (PR-2, drawer Novo negócio), novos e com teste. O bump de data é higiene do gate, não afirmação de re-execução."
@@ -279,3 +279,43 @@ Status: 🧪
   nome de negócio longo.
 - Permissão: admin de negócio barrado; superadmin 200.
 - Plural PT-BR: 1 negócio / 2 negócios.
+
+---
+
+## UC-SANEG-20 · Empresa criada com plano escolhido tem uma assinatura só · `must`
+
+Empresa criada com plano escolhido tem uma assinatura só, e a cobrança do fim do teste não vai atrás dela.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-20 · empresa criada com plano escolhido tem uma assinatura só, e a cobrança do fim do teste não vai atrás dela`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-21 · O comando que conta assinaturas em dobro acha a empresa e não muda nada · `must`
+
+O comando que conta assinaturas em dobro acha a empresa e não muda nada.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-21 · o comando que conta assinaturas em dobro acha a empresa e não muda nada`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-22 · Em teste a empresa usa o plano até o último dia · `must`
+
+Em teste a empresa usa o plano até o último dia; no dia seguinte, não.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-22 · em teste a empresa usa o plano até o último dia; no dia seguinte, não`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-23 · O mesmo CNPJ não cria duas empresas · `must`
+
+O mesmo CNPJ não cria duas empresas, escrito de qualquer jeito, e a senha digitada não volta para a tela.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-23 · o mesmo CNPJ não cria duas empresas, escrito de qualquer jeito, e a senha digitada não volta para a tela`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

@@ -236,9 +236,9 @@ final class OfertaService
         return DB::table('crm_ofertas as o')->leftJoin('users as u', 'u.id', '=', 'o.created_by')->where('o.business_id', $businessId)->where('o.deal_id', $dealId)
             ->orderByDesc('o.numero')->orderByDesc('o.versao')->get(['o.*', 'u.first_name'])
             ->map(fn ($o) => ['id' => (int) $o->id, 'numero' => (int) $o->numero, 'versao' => (int) $o->versao, 'titulo' => (string) $o->titulo, 'situacao' => $this->situacaoParaEquipe($o),
-                'opcoes' => json_decode($o->opcoes, true), 'desconto_pct' => (float) $o->desconto_pct, 'niveis_exigidos' => (int) $o->niveis_exigidos, 'valida_ate' => Carbon::parse($o->valida_ate)->format('d/m/Y'),
+                'opcoes' => array_map(fn ($op) => ['opcao' => (int) $op['opcao'], 'nome' => (string) $op['nome'], 'mensal' => (float) $op['mensal'], 'unico' => (float) $op['unico'], 'desconto' => (float) $op['desconto']], (array) json_decode($o->opcoes, true)), 'desconto_pct' => (float) $o->desconto_pct, 'niveis_exigidos' => (int) $o->niveis_exigidos, 'valida_ate' => Carbon::parse($o->valida_ate)->format('d/m/Y'),
                 'aberturas' => (int) $o->aberturas, 'aberta_em' => $o->aberta_em ? Carbon::parse($o->aberta_em)->format('d/m/Y H:i') : null, 'ultima_abertura_em' => $o->ultima_abertura_em ? Carbon::parse($o->ultima_abertura_em)->format('d/m/Y H:i') : null,
-                'decidida_por' => $o->decidida_por, 'decidida_em' => $o->decidida_em ? Carbon::parse($o->decidida_em)->format('d/m/Y H:i') : null, 'opcao_aceita' => $o->opcao_aceita, 'motivo' => $o->motivo, 'autor' => $o->first_name, 'autor_id' => (int) $o->created_by])->all();
+                'decidida_por' => $o->decidida_por, 'decidida_em' => $o->decidida_em ? Carbon::parse($o->decidida_em)->format('d/m/Y H:i') : null, 'opcao_aceita' => $o->opcao_aceita !== null ? (int) $o->opcao_aceita : null, 'motivo' => $o->motivo, 'autor' => $o->first_name, 'autor_id' => (int) $o->created_by])->all();
     }
 
     /** @return array<string, mixed>|null rascunho para o formulário */
