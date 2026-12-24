@@ -706,7 +706,9 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
               </div>
               <div className="bg-muted/40 border border-border rounded p-3 text-[11px] text-foreground">
                 O gateway fica disponível só para esta empresa.{' '}
-                {AVISO_PELO_OIMPRESSO.includes(d.key as GatewayKey)
+                {d.key === 'inter_cnab'
+                  ? <>O pagamento aparece quando você envia aqui o arquivo de retorno do Inter.</>
+                  : AVISO_PELO_OIMPRESSO.includes(d.key as GatewayKey)
                   ? <>O aviso automático de pagamento do {d.nome} é ativado pelo suporte do oimpresso depois de salvar.</>
                   : <>Depois de salvar, abra o gateway na lista, copie o endereço do aviso de pagamento e cole no painel do {d.nome}.</>}
               </div>
