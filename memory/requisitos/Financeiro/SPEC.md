@@ -2698,3 +2698,31 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Pagamento e boleto em lote só entram em fila depois de gravar; repetir não paga nem emite de novo.
 - [x] A trilha acusa linha mudada ou apagada direto no banco de dados.
 - [x] Multi-tenant Tier 0: a empresa do grupo é lida só com o aceite dela e a função ligada nela, e só o total do mês.
+
+### US-FIN-102 · Integração, parceiro, loja e contador, desligados por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/DevolverPix.php` · `Modules/Financeiro/Services/Recursos/ClientesPausados.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Recursos/DivisaoDoRecebimento.php` · `Modules/Financeiro/Services/EmissaoDeBoletoDoTitulo.php` · `Modules/Financeiro/Http/Controllers/Api/CobrancaPorIntegracaoController.php` · `Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php` · `Modules/Financeiro/Jobs/ExportarContasJob.php` · `Modules/Financeiro/Http/Controllers/ConciliacaoController.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php` · `tests/js/financeiro-portal-do-contador.test.tsx`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda sozinho.
+
+| Função (chave) | Desligada (como é hoje) | Ligada (exemplo) |
+|---|---|---|
+| `pausar_lembretes` | o lembrete segue até pagar | parado até a data escolhida ou prometida; depois volta sozinho |
+| `comissao_por_faixa` | um percentual por vendedor | faixa pelo vendido no mês, mais o percentual do gerente sobre a equipe |
+| `devolver_pix` | só no site do banco | Pix de 200,00 com 50,00 devolvidos: a conta reabre em 50,00 depois do sim do banco |
+| `boletos_recebidos` | digitar cada um | a lista do banco vira conta a pagar e avisa a parecida |
+| `banco_reserva` | banco fora, sem boleto | se o banco recusa, sai pelo reserva; se ele não responde, não troca, para não sair boleto em dobro |
+| `dividir_recebimento` | tudo cai na empresa | venda de 100,00 com 20% do parceiro: receita de 100,00 e despesa paga de 20,00 |
+| `exportar_arquivo` | planilha pequena na hora | arquivo grande em fila, baixado só pela própria empresa |
+| `chave_de_integracao` | não há | outro sistema cria e consulta cobrança com a chave da empresa; a chave aparece uma vez |
+| `por_loja` | todos veem todas as lojas | quem é de uma loja vê só as contas dela |
+| `portal_do_contador` | o portal não abre o cliente | o contador convidado vê o mês e baixa as contas, só leitura |
+
+**Aceite:**
+- [x] Devolução, boleto e arquivo passam por fila depois de gravar; repetir não devolve nem emite de novo.
+- [x] A senha do contador só nasce pelo link enviado ao e-mail dele.
+- [x] Multi-tenant Tier 0: chave, arquivo e contador só enxergam a própria empresa.

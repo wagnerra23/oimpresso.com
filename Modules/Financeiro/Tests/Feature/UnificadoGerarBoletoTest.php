@@ -45,7 +45,8 @@ describe('Gerar Boleto — Controller (emissão título-aware)', function () {
     it('Tier 0: escopa Titulo por business_id da session + findOrFail', function () {
         $src = file_get_contents(FIN_GB_CONTROLLER);
         expect($src)->toContain("session('user.business_id')");
-        expect($src)->toContain("Titulo::where('business_id', \$businessId)->findOrFail(\$tituloId)");
+        expect($src)->toContain("\$this->titulos(\$businessId)->findOrFail(\$tituloId)");
+        expect($src)->toContain("limitar(Titulo::where('business_id', \$businessId), \$businessId");
     });
 
     // 2026-12-09: a conta deixou de ser só Banco Inter (077). O comportamento (qual conta sai)

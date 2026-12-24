@@ -18,7 +18,6 @@ use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
-use Modules\PaymentGateway\Exceptions\PaymentGatewayException;
 use Modules\RecurringBilling\Services\BoletoDaFatura;
 use Throwable;
 
@@ -133,7 +132,7 @@ final class EmissaoDeBoletoDoTitulo
             return ['ok' => false, 'mensagem' => 'Pagador inválido (CPF/CNPJ/endereço incompletos): '.$e->getMessage()];
         } catch (GatewayUnavailableException $e) {
             return ['ok' => false, 'mensagem' => 'Banco indisponível agora: '.$e->getMessage()];
-        } catch (PaymentGatewayException | Throwable $e) {
+        } catch (Throwable $e) {
             report($e);
             return ['ok' => false, 'mensagem' => 'Falha ao gerar boleto. Detalhe registrado no log.'];
         }

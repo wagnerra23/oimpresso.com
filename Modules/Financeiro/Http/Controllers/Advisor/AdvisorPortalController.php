@@ -88,7 +88,7 @@ class AdvisorPortalController extends Controller
         $mes = $this->mes($request);
 
         return Inertia::render('Financeiro/Advisor/Cliente', [
-            'empresa' => ['id' => $empresa, 'nome' => (string) Business::query()->whereKey($empresa)->value('name')],
+            'empresa' => ['id' => $empresa, 'nome' => (string) DB::table('business')->where('id', $empresa)->value('name')],
             'mes' => $mes,
             'quadro' => $resultado->doMes($empresa, $mes),
         ]);

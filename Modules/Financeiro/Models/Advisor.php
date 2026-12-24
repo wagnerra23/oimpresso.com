@@ -102,4 +102,16 @@ class Advisor extends Model implements Authenticatable
             substr($cnpj, 8, 4)
         );
     }
+
+    /** Contador convidado que ainda não criou a senha. Contador não é de uma empresa: o acesso a cada uma está em AdvisorBusinessAccess. */
+    public static function semSenha(int $id): ?self
+    {
+        return self::query()->where('ativo', true)->whereNull('password_hash')->whereKey($id)->first();
+    }
+
+    /** Cria a senha uma vez só. Quem já tem senha não troca por aqui. */
+    public static function criarSenha(int $id, string $hash): bool
+    {
+        return self::query()->where('ativo', true)->whereNull('password_hash')->whereKey($id)->update(['password_hash' => $hash]) === 1;
+    }
 }

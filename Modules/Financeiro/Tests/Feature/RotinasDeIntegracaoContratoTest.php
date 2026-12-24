@@ -221,7 +221,7 @@ it('US-FIN-102 · contas só da própria loja: na lista e na ficha', function ()
     expect($ids)->toContain($titulo($daqui))->not->toContain($titulo($deLa));
 });
 
-it('US-FIN-102 · contador: o convite vai só para o e-mail dele, cria a senha uma vez e vê só quem deu acesso', function () {
+it('US-FIN-102 · UC-ADVS-01 · UC-ADVC-01 · contador: o convite vai só para o e-mail dele, cria a senha uma vez e vê só quem deu acesso', function () {
     Mail::fake();
     Queue::fake();
     rfLigar($this, 'portal_do_contador');
@@ -257,7 +257,7 @@ it('US-FIN-102 · a retirada do caixa com destino entra na conta do banco e sai 
     expect(rfSaldo($this) - $antes)->toBe(300.0)->and((float) DB::table('account_transactions')->where('account_id', $dinheiro)->selectRaw("SUM(IF(type = 'credit', amount, -amount)) s")->value('s'))->toBe(-300.0);
 });
 
-it('US-FIN-102 · extrato com mais de 200 linhas: páginas sem repetir nem pular, e a busca acha a mais antiga', function () {
+it('US-FIN-102 · UC-FCC-27 · extrato com mais de 200 linhas: páginas sem repetir nem pular, e a busca acha a mais antiga', function () {
     DB::table('fin_bank_statement_lines')->where('business_id', $this->biz)->delete();
     DB::table('fin_extrato_lancamentos')->where('business_id', $this->biz)->delete();
     $linhas = [];

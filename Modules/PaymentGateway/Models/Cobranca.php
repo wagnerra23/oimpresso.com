@@ -82,6 +82,7 @@ class Cobranca extends Model
         return (int) $this->getAttribute('valor_centavos') - (int) $this->getAttribute('acrescimo_centavos');
     }
 
+    /** @return BelongsTo<PaymentGatewayCredential, $this> */
     public function credential(): BelongsTo
     {
         return $this->belongsTo(PaymentGatewayCredential::class, 'payment_gateway_credential_id');

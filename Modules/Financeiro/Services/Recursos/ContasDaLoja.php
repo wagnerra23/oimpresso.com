@@ -18,7 +18,10 @@ final class ContasDaLoja
     {
     }
 
-    /** @param Builder<Titulo> $q @return Builder<Titulo> */
+    /**
+     * @param  Builder<Titulo>  $q
+     * @return Builder<Titulo>
+     */
     public function limitar(Builder $q, int $businessId, ?User $quem): Builder
     {
         if ($quem === null || ! $this->recursos->ligado($businessId, 'por_loja')) {
@@ -28,7 +31,7 @@ final class ContasDaLoja
         if ($lojas === 'all') {
             return $q;
         }
-        $lojas = array_map('intval', (array) $lojas) ?: [0];
+        $lojas = [0, ...array_map('intval', (array) $lojas)]; // sem loja nenhuma, só as contas que a própria pessoa lançou
         $daLoja = "SELECT 1 FROM transactions v WHERE v.business_id = fin_titulos.business_id AND v.location_id IN (".implode(',', $lojas).')';
 
         return $q->where(fn (Builder $w) => $w

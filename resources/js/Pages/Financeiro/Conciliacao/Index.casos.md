@@ -356,3 +356,7 @@ arquivo não alimenta o manifesto por construção.
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 
 - 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.
+
+## UC-FCC-27 — Extrato grande: páginas e busca
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php`)
+Dado mais de 200 linhas no período · Quando a pessoa avança a página ou busca por texto ou valor · Então nenhuma linha se repete nem some, e a busca acha também a mais antiga.

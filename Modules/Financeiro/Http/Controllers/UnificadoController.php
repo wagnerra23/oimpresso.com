@@ -80,13 +80,17 @@ class UnificadoController extends Controller
         return Titulo::tiposVisiveisPara($request->user());
     }
 
-    /** 403 quando o título é de um tipo que a pessoa não pode ver. */
-    /** Os títulos que a pessoa alcança: com a função "por_loja" ligada, só os das lojas dela (US-FIN-102). */
+    /**
+     * Os títulos que a pessoa alcança: com a função "por_loja" ligada, só os das lojas dela (US-FIN-102).
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Titulo>
+     */
     private function titulos(int $businessId): \Illuminate\Database\Eloquent\Builder
     {
         return app(\Modules\Financeiro\Services\Recursos\ContasDaLoja::class)->limitar(Titulo::where('business_id', $businessId), $businessId, auth()->user());
     }
 
+    /** 403 quando o título é de um tipo que a pessoa não pode ver. */
     private function autorizarTitulo(Request $request, ?Titulo $titulo): void
     {
         if ($titulo && ! in_array((string) $titulo->tipo, $this->tiposVisiveis($request), true)) {
