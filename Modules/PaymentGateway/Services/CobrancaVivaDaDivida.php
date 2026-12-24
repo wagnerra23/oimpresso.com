@@ -45,6 +45,29 @@ final class CobrancaVivaDaDivida
             ->first();
     }
 
+    /**
+     * Boletos pedidos ao banco para esta dívida, com qualquer um dos nomes, e que ficaram sem resposta.
+     * Podem ter saído. O que já venceu fica de fora: é a mesma régua da venda e do app.
+     *
+     * @return \Illuminate\Support\Collection<int, Cobranca>
+     */
+    public function boletosSemResposta(int $businessId, ?string $origemType, ?int $origemId): \Illuminate\Support\Collection
+    {
+        if ($origemType === null || ! $origemId) {
+            return new \Illuminate\Support\Collection;
+        }
+        [$tipo, $ids] = $this->outroNome($businessId, $origemType, $origemId);
+
+        // SUPERADMIN: também roda em rotina sem sessão; o business_id de quem chama filtra.
+        return Cobranca::withoutGlobalScopes()
+            ->where('business_id', $businessId)->where('tipo', 'boleto')->where('status', 'pending')
+            ->whereNull('gateway_external_id')->whereDate('vencimento', '>=', now()->toDateString())
+            ->where(fn ($q) => $q
+                ->where(fn ($m) => $m->where('origem_type', $origemType)->where('origem_id', $origemId))
+                ->when($ids !== [], fn ($o) => $o->orWhere(fn ($n) => $n->where('origem_type', $tipo)->whereIn('origem_id', $ids))))
+            ->orderBy('id')->get()->toBase();
+    }
+
     /** @return array{0: string, 1: list<int>} */
     private function outroNome(int $businessId, string $origemType, int $origemId): array
     {

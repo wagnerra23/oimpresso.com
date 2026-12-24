@@ -56,8 +56,11 @@ class EmitirNfseJob implements ShouldQueue
         // SUPERADMIN: job failed handler sem session — business_id no payload do constructor
         // Marca nota como erro se o job esgotar todas as tentativas
         NfseEmissao::withoutGlobalScopes()
-            ->where('idempotency_key', $this->payload->idempotencyKey())
             ->where('business_id', $this->payload->businessId)
+            ->where(fn ($q) => $q->where('idempotency_key', $this->payload->idempotencyKey())
+                ->when($this->payload->transactionId !== null, fn ($q) => $q->orWhere(fn ($q) => $q
+                    ->where('idempotency_key', $this->payload->idempotencyKeyAnterior())
+                    ->where('transaction_id', $this->payload->transactionId))))
             ->where('status', 'processando')
             ->update([
                 'status'        => 'erro',

@@ -37,6 +37,8 @@ use Modules\OficinaAuto\Services\ServiceOrderItemService;
  */
 class ServiceOrderItemController extends Controller
 {
+    private const MSG_FECHADA = 'Esta OS já foi concluída ou cancelada: a venda e o estoque dela já foram lançados. Abra outra OS para o serviço a mais.';
+
     public function __construct(private readonly ServiceOrderItemService $service) {}
 
     /**
@@ -49,6 +51,7 @@ class ServiceOrderItemController extends Controller
     {
         // Policy sameTenant — defesa em profundidade (Service ainda rechecará).
         $this->authorize('update', $order);
+        abort_if($order->itensFechados(), 422, self::MSG_FECHADA);
 
         $businessId = (int) ($request->user()->business_id ?? 0);
 
@@ -81,6 +84,7 @@ class ServiceOrderItemController extends Controller
         ServiceOrderItem $item,
     ): JsonResponse {
         $this->authorize('update', $order);
+        abort_if($order->itensFechados(), 422, self::MSG_FECHADA);
 
         // Tier 0 hardening: garante que o item pertence à OS da URL (não só ao biz).
         // Sem isso, biz=164 poderia editar item da OS #1 passando como /ordens-servico/2/items/1.
@@ -107,6 +111,7 @@ class ServiceOrderItemController extends Controller
     public function destroy(Request $request, ServiceOrder $order, ServiceOrderItem $item): JsonResponse
     {
         $this->authorize('update', $order);
+        abort_if($order->itensFechados(), 422, self::MSG_FECHADA);
 
         abort_unless($item->service_order_id === $order->id, 404);
 

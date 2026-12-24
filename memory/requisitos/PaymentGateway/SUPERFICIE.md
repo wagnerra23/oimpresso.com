@@ -14,7 +14,7 @@ module: PaymentGateway
 >
 > **O que isto é:** o inventário completo das raízes `Modules/PaymentGateway/**` + `resources/js/Pages/PaymentGateway/**` + `resources/js/Pages/Settings/**` (namespaces Inertia `PaymentGateway`, `Settings`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `PaymentGateway` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 219 arquivos em 16 papéis.
+**Total mapeado:** 220 arquivos em 16 papéis.
 
 ## Controllers — 16
 
@@ -188,7 +188,7 @@ module: PaymentGateway
 - 6 em [Modules/PaymentGateway/Tests/Feature/Settings/](../../../Modules/PaymentGateway/Tests/Feature/Settings)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 27
+## Demais arquivos (manifestos, docs, assets e misc) — 28
 
 - [CobrancaRecorrenteDriver.php](../../../Modules/PaymentGateway/Contracts/CobrancaRecorrenteDriver.php)
 - [LocalizaBoletoDriver.php](../../../Modules/PaymentGateway/Contracts/LocalizaBoletoDriver.php)
@@ -205,6 +205,7 @@ module: PaymentGateway
 - [CredentialMisconfiguredException.php](../../../Modules/PaymentGateway/Exceptions/CredentialMisconfiguredException.php)
 - [DividaJaCobradaException.php](../../../Modules/PaymentGateway/Exceptions/DividaJaCobradaException.php)
 - [DriverNotSupportedException.php](../../../Modules/PaymentGateway/Exceptions/DriverNotSupportedException.php)
+- [EmissaoSemRespostaException.php](../../../Modules/PaymentGateway/Exceptions/EmissaoSemRespostaException.php)
 - [GatewayUnavailableException.php](../../../Modules/PaymentGateway/Exceptions/GatewayUnavailableException.php)
 - [IdempotencyConflictException.php](../../../Modules/PaymentGateway/Exceptions/IdempotencyConflictException.php)
 - [InvalidPayerException.php](../../../Modules/PaymentGateway/Exceptions/InvalidPayerException.php)

@@ -28,6 +28,23 @@ class TaxonomyController extends Controller
         'hrm_designation' => ['users', 'essentials_designation_id'],
     ];
 
+    /** Quem mexe em cada lista: a mesma permissão que mostra o item no menu do módulo. */
+    private const PERMISSAO_POR_TIPO = [
+        'source' => ['crm.access_sources'],
+        'life_stage' => ['crm.access_life_stage'],
+        'followup_category' => ['crm.access_life_stage'],
+        'hrm_department' => ['essentials.crud_department'],
+        'hrm_designation' => ['essentials.crud_designation'],
+        'device' => ['repair.create', 'repair.update', 'job_sheet.create', 'job_sheet.edit'],
+        'asset' => ['only_admin'],
+    ];
+
+    private function exigirPermissao(?string $tipo, string $acao): void
+    {
+        $permissoes = self::PERMISSAO_POR_TIPO[(string) $tipo] ?? ['category.'.$acao];
+        abort_unless(auth()->user()->canAny($permissoes), 403, 'Unauthorized action.');
+    }
+
     /**
      * All Utils instance.
      */
@@ -206,9 +223,7 @@ class TaxonomyController extends Controller
     public function create()
     {
         $category_type = request()->get('type');
-        if ($category_type == 'product' && ! auth()->user()->can('category.create')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirPermissao($category_type, 'create');
         $business_id = request()->session()->get('user.business_id');
 
         $module_category_data = $this->moduleUtil->getTaxonomyData($category_type);
@@ -247,9 +262,7 @@ class TaxonomyController extends Controller
     public function store(Request $request)
     {
         $category_type = request()->input('category_type');
-        if ($category_type == 'product' && ! auth()->user()->can('category.create')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirPermissao($category_type, 'create');
 
         try {
             $input = $request->only(['name', 'short_code', 'category_type', 'description']);
@@ -302,9 +315,7 @@ class TaxonomyController extends Controller
     public function edit($id)
     {
         $category_type = request()->get('type');
-        if ($category_type == 'product' && ! auth()->user()->can('category.update')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigirPermissao($category_type, 'update');
 
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
@@ -347,9 +358,7 @@ class TaxonomyController extends Controller
 
                 $category = Category::where('business_id', $business_id)->findOrFail($id);
 
-                if ($category->category_type == 'product' && ! auth()->user()->can('category.update')) {
-                    abort(403, 'Unauthorized action.');
-                }
+                $this->exigirPermissao($category->category_type, 'update');
 
                 $category->name = $input['name'];
                 $category->description = $input['description'];
@@ -371,6 +380,8 @@ class TaxonomyController extends Controller
                 $output = ['success' => true,
                     'msg' => __('category.updated_success'),
                 ];
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                throw $e;
             } catch (\DomainException $e) {
                 $output = ['success' => false, 'msg' => $e->getMessage()];
             } catch (\Exception $e) {
@@ -399,9 +410,7 @@ class TaxonomyController extends Controller
 
                 $category = Category::where('business_id', $business_id)->findOrFail($id);
 
-                if ($category->category_type == 'product' && ! auth()->user()->can('category.delete')) {
-                    abort(403, 'Unauthorized action.');
-                }
+                $this->exigirPermissao($category->category_type, 'delete');
 
                 // Playbook Produto · thread 02 (charter Cadastros R4): categoria de produto em uso ou com
                 // subcategorias não sai. Antes o legado apagava só o pai (soft delete) e deixava as
@@ -436,6 +445,8 @@ class TaxonomyController extends Controller
                         'msg' => __('category.deleted_success'),
                     ];
                 }
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                throw $e;
             } catch (\Exception $e) {
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 

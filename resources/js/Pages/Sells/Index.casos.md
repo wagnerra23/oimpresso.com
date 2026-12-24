@@ -951,3 +951,54 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Não muda:** o que é enviado ao emitir (tipo, vencimento, chave de idempotência) nem o valor.
 - **Teste:** `tests/js/sells-cobranca-gaveta-tema.test.tsx` — os `UC-SIDX-20 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+> Excluir venda (UC-VEXC): a conferência fica em `app/Services/Sells/ExclusaoDaVenda.php` e vale na lista, no caixa, na API e ao reverter importação.
+
+## UC-VEXC-01 · Venda cancelada não se exclui `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda de 3 unidades cancelada, com saldo de volta em 10 · Quando mando excluir · Então a exclusão é recusada, a venda fica no histórico e o saldo segue 10.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-01`.
+- **Regressão que defende:** o estoque voltar duas vezes (10 virava 13).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VEXC-02 · Venda com nota autorizada não se exclui `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda com NF-e, NFC-e ou NFS-e válida · Quando mando excluir · Então é recusada e a mensagem manda cancelar a venda, que cancela a nota junto.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-02`.
+- **Regressão que defende:** nota valendo na Receita sem venda no sistema.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VEXC-03 · Venda recebida pelo Financeiro não se exclui `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda com o título recebido na tela do Financeiro · Quando mando excluir · Então é recusada e o título continua quitado.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-03`.
+- **Regressão que defende:** título cancelado com o dinheiro dentro.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VEXC-04 · Venda com boleto ou Pix em aberto não se exclui `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda com cobrança pendente, emitida ou vencida, ligada à venda ou ao título dela · Quando mando excluir · Então é recusada; com a cobrança cancelada, exclui e o estoque volta uma vez só (7 vira 10).
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-04`.
+- **Regressão que defende:** cliente pagar boleto de venda que não existe mais.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VEXC-05 · Pedido de venda não mexe no estoque `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado um pedido de 10 unidades e saldo 50 · Quando mudo para 4 ou excluo o pedido · Então o saldo segue 50, porque o pedido nunca baixou estoque.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-05`.
+- **Regressão que defende:** saldo inventado (56 ao editar, 60 ao excluir).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+> API do Connector (UC-VAPI): integrações externas lançam e editam vendas por `/connector/api/sell`.
+
+## UC-VAPI-01 · Pela API valem as permissões da tela `[T0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado um token de usuário sem permissão de venda · Quando ele cria, edita, exclui ou devolve venda pela API · Então recebe 403 e nada é gravado.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VAPI-01`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VAPI-02 · Pela API valem as travas da venda com nota `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda com nota autorizada · Quando a API manda editar ou excluir · Então nada muda: itens, valor e saldo ficam como estavam.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VAPI-02`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.

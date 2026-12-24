@@ -94,7 +94,25 @@ final class NfseEmissaoPayload
         return $this->issRetido ? round($this->valorServicos * $this->aliquotaIss, 2) : 0.0;
     }
 
+    /**
+     * Com venda, a chave leva a venda: duas vendas iguais do mesmo cliente no mês são duas notas.
+     */
     public function idempotencyKey(): string
+    {
+        return $this->chave($this->transactionId !== null ? ["venda-{$this->transactionId}"] : []);
+    }
+
+    /**
+     * A chave como era até 2026-12, sem a venda. Só para achar a linha gravada antes da mudança: a
+     * nota que estava na fila (ou em `erro`) na hora da troca não pode virar uma segunda.
+     */
+    public function idempotencyKeyAnterior(): string
+    {
+        return $this->chave([]);
+    }
+
+    /** @param list<string> $extra */
+    private function chave(array $extra): string
     {
         return hash('sha256', implode('|', [
             $this->businessId,
@@ -104,6 +122,7 @@ final class NfseEmissaoPayload
             $this->competencia->format('Y-m'),
             // Só entra quando marcado: nota sem a marcação mantém a chave de antes.
             ...($this->retencaoFederalSujeito ? ['ret-fed'] : []),
+            ...$extra,
         ]));
     }
 }

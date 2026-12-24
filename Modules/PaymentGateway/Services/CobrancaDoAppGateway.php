@@ -13,6 +13,7 @@ use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
+use Modules\PaymentGateway\Exceptions\EmissaoSemRespostaException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\IdempotencyConflictException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
@@ -76,8 +77,17 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
         } catch (CredentialMisconfiguredException | DriverNotSupportedException $e) {
             $this->marcarErro($businessId, $chave);
             throw new FalhaCobranca('sem_configuracao', 'O gateway de cobrança não está configurado para isso.', $e);
+        } catch (EmissaoSemRespostaException $e) {
+            throw new FalhaCobranca('ja_existe', $e->getMessage(), $e);
         } catch (GatewayUnavailableException $e) {
-            $this->marcarErro($businessId, $chave);
+            // Boleto sem resposta segue `pending`: ele pode ter saído, e a próxima tentativa confere no banco.
+            // O Pix sem resposta não chegou a ninguém: pode ser pedido de novo.
+            if ($dados['metodo'] === 'pix') {
+                $this->marcarErro($businessId, $chave);
+            } elseif ($e->recusado()) {
+                throw new FalhaCobranca('pagador_invalido', 'O banco recusou o boleto'
+                    .($e->motivo !== null ? ': '.rtrim($e->motivo, '. ') : '').'. Corrija e gere de novo.', $e);
+            }
             throw new FalhaCobranca('provedor_indisponivel', 'O banco não respondeu. Tente de novo em instantes.', $e);
         } catch (InvalidPayerException $e) {
             $this->marcarErro($businessId, $chave);

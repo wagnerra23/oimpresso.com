@@ -853,7 +853,8 @@ class ImportProductsController extends Controller
             'exp_date' => ! empty($opening_stock['exp_date']) ? $opening_stock['exp_date'] : null,
         ]);
         //Update variation location details
-        $this->productUtil->updateProductQuantity($opening_stock['location_id'], $product->id, $variation->id, $opening_stock['quantity']);
+        // UC-EST-20: o mesmo número gravado no lote acima ("1.125" = 1,125), sem o parser pt-BR.
+        $this->productUtil->updateProductQuantity($opening_stock['location_id'], $product->id, $variation->id, (float) $opening_stock['quantity'], 0, null, false);
 
         //Add product location
         $this->__addProductLocation($product, $opening_stock['location_id']);
@@ -931,7 +932,8 @@ class ImportProductsController extends Controller
                         'exp_date' => ! empty($opening_stock['exp_date']) ? $opening_stock['exp_date'] : null,
                     ]);
                     //Update variation location details
-                    $this->productUtil->updateProductQuantity($location_id, $product->id, $variation->id, $opening_stock['quantity']);
+                    // UC-EST-20: idem, para cada variação.
+                    $this->productUtil->updateProductQuantity($location_id, $product->id, $variation->id, (float) $opening_stock['quantity'], 0, null, false);
                 }
             }
 

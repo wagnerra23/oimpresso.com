@@ -63,6 +63,8 @@ class DviInspectionController extends Controller
 
         abort_unless((int) $item->service_order_id === (int) $order->id, 404);
 
+        abort_if($order->itensFechados(), 422, 'Esta OS já foi concluída ou cancelada: o orçamento dela não muda mais.');
+
         // Já convertido? (idempotência via metadata) → 409 com o item existente.
         if (is_array($item->metadata) && ! empty($item->metadata['budget_item_id'])) {
             return response()->json([
