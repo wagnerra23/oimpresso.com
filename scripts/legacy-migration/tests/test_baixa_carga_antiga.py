@@ -94,5 +94,28 @@ class BaixaDeOutraCarga(unittest.TestCase):
         self.assertEqual(self.baixas(), [("1-12-1-7", f"leg-{BIZ}-1-12-1-7", 80)])
 
 
+    def status(self):
+        return dict(self.oi.ver(f"SELECT legacy_id, status FROM fin_titulos WHERE business_id={BIZ}"))
+
+    def test_titulo_da_carga_antiga_que_o_delphi_zerou_agrupou_ou_excluiu_fica_cancelado(self):
+        """Decisão [W] 2026-12-24 (WR2): os 903 títulos antigos que hoje o Delphi tem zerados,
+        agrupados ou excluídos ficam cancelados. Com pagamento ativo, não cancela e avisa."""
+        zerado = (1, "20-1", 1, "A RECEBER", "ATIVO", "S", 0, "2026-11-02", "2026-11-30", None, None)
+        agrupado = (2, "21-1", 1, "A RECEBER", "INATIVO AGRUPADO", "S", 30, "2026-11-02", "2026-11-30", None, None)
+        excluido = (3, "22-1", 1, "A PAGAR", "INATIVO EXCLUIDO", "S", 40, "2026-11-02", "2026-11-30", None, None)
+        pago = (4, "23-1", 1, "A RECEBER", "INATIVO EXCLUIDO", "S", 50, "2026-11-02", "2026-11-30", None, None)
+        self.delphi.tabela("FINANCEIRO", COLS, [zerado, agrupado, excluido, pago, linha(9, "24-1", 70)])
+        for pk, valor in (("1-20-1-1", 10), ("1-21-1-2", 30), ("1-22-1-3", 40), ("1-24-1-9", 70)):
+            self.titulo_ja_carregado(pk, valor)
+        self.titulo_ja_carregado("1-23-1-4", 50, baixa=(UUID, 50, "2026-11-30"))
+        saida = self.rodar()
+        self.assertEqual(self.status(), {"1-20-1-1": "cancelado", "1-21-1-2": "cancelado", "1-22-1-3": "cancelado",
+                                         "1-23-1-4": "quitado", "1-24-1-9": "aberto"})
+        self.assertIn("Títulos antigos cancelados (zerados, agrupados ou excluídos no Delphi): 3", saida)
+        self.assertIn("com pagamento ativo, não cancelados: 1", saida)
+        saida = self.rodar()
+        self.assertIn("Títulos antigos cancelados (zerados, agrupados ou excluídos no Delphi): 0", saida)
+
+
 if __name__ == "__main__":
     unittest.main()
