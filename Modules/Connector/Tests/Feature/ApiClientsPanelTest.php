@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// @covers-us US-CONN-021
+
 namespace Modules\Connector\Tests\Feature;
 
 use App\Business;
