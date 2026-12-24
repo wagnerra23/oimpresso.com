@@ -399,6 +399,16 @@ class RelatoriosController extends Controller
             ->groupBy('t.commission_agent')
             ->selectRaw('t.commission_agent as agente, SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as total')
             ->pluck('total', 'agente');
+        // UC-VLOJ-13: a mesma chave e a mesma conta do relatório da tela (getTotalPaymentWithCommission).
+        if (app(\App\Services\Loja\RegrasDaLoja::class)->ligada($bizId, 'comissao_desconta_devolucao')) {
+            $devolvido = app(\App\Services\Loja\ReembolsoNaComissao::class)->porVendedora($bizId, $periodo[0], $periodo[1], fn ($q) => $q
+                ->whereNotNull('t.commission_agent')
+                ->when($locais !== 'all', fn ($w) => $w->whereIn('t.location_id', $locais ?: [0]))
+                ->when($escopo === 'propria', fn ($w) => $w->where('t.commission_agent', (int) $user->id)));
+            foreach ($devolvido as $agente => $valor) {
+                $recebido[$agente] = (float) ($recebido[$agente] ?? 0) - $valor;
+            }
+        }
         $aberto = $base === 'payment_received'
             ? $vendas()
                 ->whereBetween(DB::raw('date(t.transaction_date)'), $periodo)

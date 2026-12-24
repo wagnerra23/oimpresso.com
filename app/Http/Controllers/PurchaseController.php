@@ -614,6 +614,9 @@ class PurchaseController extends Controller
             'purchases.*.product_id.required' => 'Há item sem produto do cadastro.',
             'purchases.*.variation_id.required' => 'Há item sem produto do cadastro.',
         ]);
+        // UC-VLOJ-20: só grava em loja do usuário (chave `conferir_loja_ao_gravar`). Fora do try, senão o 403 vira erro genérico.
+        app(\App\Services\Loja\LojaDoUsuario::class)
+            ->exigir((int) $request->session()->get('user.business_id'), 'compra', $request->input('location_id'));
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -1263,6 +1266,10 @@ class PurchaseController extends Controller
         $this->assertPurchaseLinesBelongTo($request, (int) $id);
         $this->assertPurchaseOrderRefsBelongTo($request); // US-COM-029
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
+        // UC-VLOJ-22: a edição não troca a loja da compra; o que vale é a loja dela.
+        $empresa = (int) $request->session()->get('user.business_id');
+        app(\App\Services\Loja\LojaDoUsuario::class)->exigir($empresa, 'editar compra',
+            Transaction::where('business_id', $empresa)->whereKey($id)->value('location_id'));
 
         try {
             $business_id = request()->session()->get('user.business_id');

@@ -971,6 +971,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // COEXISTE com /cash-register/* Blade legacy (decisão Wagner 2026-05-25 ~15h).
     // Permission gate dentro do controller (direct_sell.view + variants).
     Route::get('/vendas/caixa', [SellController::class, 'inertiaCaixa'])->name('vendas.caixa');
+    // UC-VLOJ-36 — saldo de cada tamanho em todas as lojas da empresa, para quem vende (só leitura).
+    Route::get('/vendas/saldo-nas-lojas/{produto}', \App\Http\Controllers\SaldoNasLojasController::class)
+        ->whereNumber('produto')->name('vendas.saldo-nas-lojas');
     Route::post('/sells/{id}/quick-payment', [SellController::class, 'quickPayment']);
     // Onda 4d.5 — Wire-up emissão real via PaymentGatewayContract::emitirX().
     // Chip "Emitir cobrança" no footer drawer Sells (ADR 0144 + 0170).

@@ -731,9 +731,20 @@ class SellController extends Controller
         // Agregações do dia: deferidas (RUNBOOK-caixa §3). As 4 props saem do MESMO
         // cálculo, feito uma vez só por request (memo). A troca de data pede as 4 no
         // `only:` e elas são calculadas na hora. REGRA MESTRE valor: nenhuma conta mudou.
+        // UC-VLOJ-32: só as lojas do usuário (como as listas de venda), ou uma delas com `?location_id=`.
+        // Nulo = todas, sem filtro: a venda sem loja continua na conta de quem tem acesso a tudo.
+        $lojas = auth()->user()->permitted_locations($business_id);
+        $lojas = $lojas === 'all' ? null : array_map('intval', (array) $lojas);
+        if ($request->filled('location_id')) {
+            $escolhida = $request->integer('location_id');
+            $daEmpresa = \App\BusinessLocation::where('business_id', $business_id)->whereKey($escolhida)->exists();
+            abort_unless($daEmpresa && ($lojas === null || in_array($escolhida, $lojas, true)), 404);
+            $lojas = [$escolhida];
+        }
+
         $memoDia = null;
-        $dia = function () use (&$memoDia, $business_id, $dayStart, $dayEnd, $payMethodLabels) {
-            return $memoDia ??= $this->buildCaixaDiaPayload($business_id, $dayStart, $dayEnd, $payMethodLabels);
+        $dia = function () use (&$memoDia, $business_id, $dayStart, $dayEnd, $payMethodLabels, $lojas) {
+            return $memoDia ??= $this->buildCaixaDiaPayload($business_id, $dayStart, $dayEnd, $payMethodLabels, $lojas);
         };
 
         // ── Caixa aberto (UPOS canonical) ──────────────────────────────────────
@@ -758,6 +769,8 @@ class SellController extends Controller
             'porOrigem' => \Inertia\Inertia::defer(fn () => $dia()['porOrigem'], 'dia'),
             'totalDia' => \Inertia\Inertia::defer(fn () => $dia()['totalDia'], 'dia'),
             'countDia' => \Inertia\Inertia::defer(fn () => $dia()['countDia'], 'dia'),
+            // UC-VLOJ-33: fechamento por loja. `optional`: só é calculado quando a tela pede (`only: ['porLoja']`).
+            'porLoja' => \Inertia\Inertia::optional(fn () => app(\App\Services\Loja\CaixaPorLoja::class)->doDia($business_id, $dayStart, $dayEnd, $lojas)),
             'caixaAberto' => fn () => $openCashRegister() !== null,
             'cashRegisterId' => fn () => $openCashRegister()?->id,
             'dateSelected' => $date->format('Y-m-d'),
@@ -775,14 +788,17 @@ class SellController extends Controller
      * Agregações do dia da Caixa (UC-SCAIXA-01, 05, 06): total, contagem, por forma de
      * pagamento e por origem. Código movido de inertiaCaixa sem mudar nenhuma query.
      * Multi-tenant Tier 0: business_id explícito em toda query.
+     *
+     * @param  list<int>|null  $lojas  lojas do usuário; nulo = todas (UC-VLOJ-32)
      */
-    private function buildCaixaDiaPayload(int $business_id, \Carbon\Carbon $dayStart, \Carbon\Carbon $dayEnd, array $payMethodLabels): array
+    private function buildCaixaDiaPayload(int $business_id, \Carbon\Carbon $dayStart, \Carbon\Carbon $dayEnd, array $payMethodLabels, ?array $lojas): array
     {
         // Base query Transactions vendas final do dia (Tier 0 multi-tenant).
         $base = \App\Transaction::where('transactions.business_id', $business_id)
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')
+            ->when($lojas !== null, fn ($q) => $q->whereIn('transactions.location_id', $lojas))
             ->whereBetween('transactions.transaction_date', [$dayStart, $dayEnd]);
 
         // Total/count dia.
@@ -798,6 +814,7 @@ class SellController extends Controller
             ->where('t.type', 'sell')
             ->where('t.status', 'final')
             ->whereNull('t.sub_type')
+            ->when($lojas !== null, fn ($q) => $q->whereIn('t.location_id', $lojas))
             ->whereBetween('t.transaction_date', [$dayStart, $dayEnd])
             ->where('tp.is_return', 0)
             ->selectRaw('tp.method as method, COUNT(DISTINCT tp.transaction_id) as cnt, SUM(tp.amount) as tot')
@@ -1136,6 +1153,8 @@ class SellController extends Controller
                 : $taxes,
             'priceGroups'          => $price_groups,
             'defaultPriceGroupId'  => $default_price_group_id,
+            // Regras da loja `tabela_por_loja` e `promocao_no_caixa` (null com as duas desligadas).
+            'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
             'shippingStatuses'     => $shipping_statuses,
             // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
             // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito

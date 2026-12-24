@@ -288,6 +288,9 @@ class StockAdjustmentController extends Controller
         if (! auth()->user()->can('purchase.create')) {
             abort(403, 'Unauthorized action.');
         }
+        // UC-VLOJ-20: só ajusta loja do usuário (chave `conferir_loja_ao_gravar`).
+        app(\App\Services\Loja\LojaDoUsuario::class)
+            ->exigir((int) $request->session()->get('user.business_id'), 'ajuste de estoque', $request->input('location_id'));
 
         try {
             DB::beginTransaction();

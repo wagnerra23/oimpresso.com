@@ -994,7 +994,7 @@ class ReportController extends Controller
                         AND (TSL.variation_id=v.id OR TPL.variation_id=v.id)) as total_sold"),
                 DB::raw("(SELECT SUM(IF(transactions.type='sell_transfer', TSL.quantity, 0) ) FROM transactions 
                         LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                        WHERE transactions.status='final' AND transactions.type='sell_transfer' $location_filter 
+                        WHERE (transactions.status='final' OR transactions.sub_status='origem_baixada') AND transactions.type='sell_transfer' $location_filter 
                         AND (TSL.variation_id=v.id)) as total_transfered"),
                 DB::raw("(SELECT SUM(IF(transactions.type='stock_adjustment', SAL.quantity, 0) ) FROM transactions 
                         LEFT JOIN stock_adjustment_lines AS SAL ON transactions.id=SAL.transaction_id

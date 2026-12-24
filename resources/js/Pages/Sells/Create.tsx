@@ -31,6 +31,13 @@ import ProductSearchAutocomplete, {
   type ProductSearchResult,
 } from './_components/ProductSearchAutocomplete';
 import { precoDaBusca } from './_components/precoDaBusca';
+import {
+  comPrecosNovos,
+  marcarPrecoDaTabela,
+  precoVeioDaTabela,
+  tabelaDaLoja,
+  type PrecoDaLojaProps,
+} from './_components/tabelaPorLoja';
 import CustomerSearchAutocomplete, {
   type CustomerSearchResult,
   type VehicleOption,
@@ -110,6 +117,8 @@ export interface SellsCreatePageProps {
   taxes: Record<number, string>;
   priceGroups: OptionMap;
   defaultPriceGroupId: number | null;
+  /** Regras da loja `tabela_por_loja` e `promocao_no_caixa`; null = desligadas (tela de sempre). */
+  precoDaLoja?: PrecoDaLojaProps | null;
   shippingStatuses: Record<string, string>;
   defaultDatetime: string;
   commissionAgents: OptionMap;
@@ -242,7 +251,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       : reparoInicial(props.repairPos?.defaultStatusId),
     // UC-S07 — peças da OS entram como se adicionadas à mão (preço do /products/list).
     // US-SELL-080 — produto do link entra com o preço que teria se adicionado à mão.
-    products: (osOrigem ? pecasParaCarrinho(osOrigem.pecas) : itensIniciais(prefill)) as Array<{
+    products: marcarPrecoDaTabela(osOrigem ? pecasParaCarrinho(osOrigem.pecas) : itensIniciais(prefill)) as Array<{
       product_id: number;
       variation_id: number | null;
       name: string;
@@ -258,6 +267,8 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       discount_type: 'fixed' | 'percentage';
       // Paridade Edit — IMEI/serial opcional por linha (Blade legacy).
       imei_number?: string;
+      /** Preço com que a linha veio da tabela; diferente do unit_price = a vendedora digitou (tabelaPorLoja.ts). */
+      preco_tabela?: number;
     }>,
     payments: [
       {
@@ -319,6 +330,8 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     }
   };
 
+  // Regras da loja `tabela_por_loja` e `promocao_no_caixa`; nulo = as duas desligadas (tela de sempre).
+  const precoDaLoja = props.precoDaLoja ?? null;
   const hasMultiplePriceGroups = Object.keys(props.priceGroups).length > 1;
   const hasCommissionAgent = Object.keys(props.commissionAgents).length > 0;
   const hasTypesOfService = Object.keys(props.typesOfService).length > 0;
@@ -434,6 +447,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
         quantity: 1,
         // Preço do grupo quando a busca veio com `price_group` (ver precoDaBusca.ts).
         unit_price: precoDaBusca(p),
+        preco_tabela: precoDaBusca(p),
         discount: 0,
         discount_type: 'fixed' as const,
         imei_number: '',
@@ -459,6 +473,9 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   // ou submit (PR R4 outro agent vai trabalhar handler add).
   const handlePriceGroupChange = async (newGroupId: number | null) => {
     setData('price_group_id', newGroupId);
+
+    // Com uma das regras de preço da loja ligada, o preço digitado pela vendedora fica (ver recalcularDaTabela).
+    if (precoDaLoja) return recalcularDaTabela(data.location_id, newGroupId, data.contact_id);
 
     // Sem linhas adicionadas → nada a refetchar
     if (data.products.length === 0) return;
@@ -516,9 +533,61 @@ export default function SellsCreate(props: SellsCreatePageProps) {
         (r) => r && r.variation_id === line.variation_id,
       );
       if (!found) return line; // failsafe: mantém preço atual
-      return { ...line, unit_price: found.unit_price };
+      return { ...line, unit_price: found.unit_price, preco_tabela: found.unit_price };
     });
     setData('products', updated);
+  };
+
+  // UC-VLOJ-55/56 — preço por loja e promoção no caixa. Refaz o preço das linhas que vieram da tabela; o preço que a
+  // vendedora digitou fica. `vez` descarta a resposta de uma troca que já foi trocada de novo.
+  const vezDoRecalculo = useRef(0);
+  const recalcularDaTabela = async (lojaId: number | null, tabelaId: number | null, contactId: number) => {
+    const vez = ++vezDoRecalculo.current;
+    const linhas = data.products.filter((l) => l.variation_id !== null && precoVeioDaTabela(l));
+    if (!lojaId || linhas.length === 0) return;
+    const novos = new Map<number, number>();
+    await Promise.all(
+      linhas.map(async (l) => {
+        const params = new URLSearchParams({ term: l.name, location_id: String(lojaId) });
+        if (tabelaId) params.set('price_group', String(tabelaId));
+        if (precoDaLoja?.promocaoNoCaixa) params.set('contact_id', String(contactId));
+        try {
+          const res = await fetch(`/products/list?${params.toString()}`, {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+          });
+          if (!res.ok) return;
+          const achada = ((await res.json()) as ProductSearchResult[]).find((r) => r.variation_id === l.variation_id);
+          if (achada) novos.set(achada.variation_id, precoDaBusca(achada));
+        } catch {
+          // Sem resposta: a linha fica com o preço que tinha e entra no aviso abaixo.
+        }
+      }),
+    );
+    if (vez !== vezDoRecalculo.current) return;
+    setData((d) => ({ ...d, products: comPrecosNovos(d.products, novos).linhas }));
+    const { semPreco } = comPrecosNovos(linhas, novos);
+    if (semPreco > 0) {
+      toast.warning(`${semPreco} item(ns) sem preço nesta loja: confira o valor antes de salvar.`, { duration: 8000 });
+    }
+  };
+
+  // Tabela própria do cliente escolhido (nulo = não tem): vence a tabela da loja.
+  const [tabelaDoCliente, setTabelaDoCliente] = useState<number | null>(null);
+  const handleLocationChange = (lojaId: number | null) => {
+    setData('location_id', lojaId);
+    if (!precoDaLoja) return;
+    const tabelaId = tabelaDaLoja(precoDaLoja.tabelaPorLoja, lojaId, data.price_group_id, tabelaDoCliente);
+    if (tabelaId !== data.price_group_id) setData('price_group_id', tabelaId);
+    void recalcularDaTabela(lojaId, tabelaId, data.contact_id);
+  };
+  // Trocou (ou tirou) o cliente: vale a tabela dele, senão a da loja; e a promoção pode não valer para o grupo dele.
+  const refazerPrecoDoCliente = (contactId: number, tabelaDele: number | null, atual: number | null) => {
+    setTabelaDoCliente(tabelaDele);
+    if (!precoDaLoja) return;
+    const tabelaId = tabelaDaLoja(precoDaLoja.tabelaPorLoja, data.location_id, tabelaDele ?? atual, tabelaDele);
+    setData('price_group_id', tabelaId);
+    void recalcularDaTabela(data.location_id, tabelaId, contactId);
   };
 
   // R8 (2026-05-28) — Bug 2 hotfix Larissa "preço diferenciado" ainda aberto.
@@ -566,6 +635,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     if (c.selling_price_group_id !== null && c.selling_price_group_id !== undefined) {
       void handlePriceGroupChange(c.selling_price_group_id);
     }
+    refazerPrecoDoCliente(c.id, c.selling_price_group_id ?? null, data.price_group_id);
     // ADR 0251 — catálogo de veículos do cliente alimenta o seletor. Auto-seleciona
     // quando o cliente tem 1 veículo só (caso comum oficina); senão deixa o vendedor
     // escolher. Troca de cliente reseta o veículo (não vaza veículo de outro dono).
@@ -590,6 +660,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     if (props.defaultPriceGroupId !== data.price_group_id) {
       void handlePriceGroupChange(props.defaultPriceGroupId);
     }
+    refazerPrecoDoCliente(props.walkInCustomer.id, null, props.defaultPriceGroupId);
   };
 
   const handleProductChange = (
@@ -813,6 +884,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       // TransactionUtil.php:297-394 createOrUpdateSellLines.
       products: d.products.map((p) => ({
         ...p,
+        preco_tabela: undefined, // só da tela
         unit_price_inc_tax: p.unit_price, // sem tax separado por linha (tax via tax_rate_id pedido)
         item_tax: 0,
         tax_id: null,
@@ -1304,7 +1376,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
             <Label htmlFor="location_id">Local</Label>
             <Select
               value={data.location_id ? String(data.location_id) : ''}
-              onValueChange={(v) => setData('location_id', v ? Number(v) : null)}
+              onValueChange={(v) => handleLocationChange(v ? Number(v) : null)}
             >
               <SelectTrigger id="location_id">
                 <SelectValue placeholder="Selecionar local" />
@@ -1406,6 +1478,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
             <ProductSearchAutocomplete
               locationId={data.location_id}
               priceGroupId={data.price_group_id}
+              contactId={precoDaLoja?.promocaoNoCaixa ? data.contact_id : null}
               onSelect={handleAddProduct}
             />
           </div>

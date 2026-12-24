@@ -28,6 +28,7 @@ final class RegrasDaLoja
         'conferir_loja_ao_gravar' => 'Venda, compra e transferência só gravam em loja que o usuário tem permissão de usar.',
         'tabela_por_loja' => 'Trocar a loja no caixa troca a tabela de preço para a daquela loja.',
         'alerta_por_tamanho' => 'O aviso de estoque baixo olha cada tamanho e cor, e não a soma do produto.',
+        'troca_pelo_valor_pago' => 'A troca e a devolução creditam o que a cliente pagou na peça que teve desconto na linha.',
         'aniversario_da_ficha_na_regua' => 'A régua de relacionamento usa o aniversário preenchido na ficha do cliente.',
     ];
 

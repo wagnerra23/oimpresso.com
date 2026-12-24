@@ -51,6 +51,10 @@ export interface ProductSearchResult {
   sku: string;
   selling_price?: number;
   variation_group_price?: number; // quando price_group filtra
+  // Regra `promocao_no_caixa`: os dois preços acima já vêm com o desconto da promoção.
+  preco_sem_promocao?: number;
+  promocao_id?: number;
+  promocao_nome?: string;
   qty_available?: number;
   unit?: string;
   // Quando search_fields inclui 'lot':
@@ -63,6 +67,8 @@ interface Props {
   // Grupo de preço da venda. Com ele, `/products/list` devolve `variation_group_price`
   // e o produto entra pelo preço do grupo (paridade pos.js). Sem ele, preço base.
   priceGroupId?: number | null;
+  // Cliente da venda: há promoção que não vale para cliente com grupo (regra `promocao_no_caixa`).
+  contactId?: number | null;
   onSelect: (product: ProductSearchResult) => void;
   placeholder?: string;
   disabled?: boolean;
@@ -165,6 +171,7 @@ function formatBRL(value: number) {
 export default function ProductSearchAutocomplete({
   locationId,
   priceGroupId = null,
+  contactId = null,
   onSelect,
   placeholder = 'Buscar por nome, SKU, código de barras ou lote…',
   disabled = false,
@@ -221,6 +228,7 @@ export default function ProductSearchAutocomplete({
     const params = new URLSearchParams({ term });
     params.set('location_id', String(locationId));
     if (priceGroupId) params.set('price_group', String(priceGroupId));
+    if (contactId) params.set('contact_id', String(contactId));
     // R10 — searchFields configurável via popover, persistido em localStorage
     searchFields.forEach((f) => params.append('search_fields[]', f));
     const res = await fetch(`/products/list?${params.toString()}`, {
@@ -265,7 +273,7 @@ export default function ProductSearchAutocomplete({
   //  - enabled gate evita disparar com termo curto ou sem local
   const productQuery = useQuery({
     // priceGroupId na key: trocar o grupo não pode servir o resultado em cache do grupo anterior.
-    queryKey: ['products', debouncedQuery, locationId, searchFields, priceGroupId],
+    queryKey: ['products', debouncedQuery, locationId, searchFields, priceGroupId, contactId],
     queryFn: ({ signal }) => fetchProducts(debouncedQuery, signal),
     enabled: debouncedQuery.length >= MIN_QUERY_LENGTH && !!locationId,
   });

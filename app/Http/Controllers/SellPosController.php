@@ -311,6 +311,8 @@ class SellPosController extends Controller
                 : $taxes,
             'priceGroups'          => $price_groups,
             'defaultPriceGroupId'  => $default_price_group_id,
+            // Regras da loja `tabela_por_loja` e `promocao_no_caixa` (null com as duas desligadas).
+            'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
             'shippingStatuses'     => $shipping_statuses,
             // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
             // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
@@ -493,6 +495,17 @@ class SellPosController extends Controller
         $offlineBiz = (int) $request->session()->get('user.business_id');
         $offlineUuid = VendaOffline::chave($request, $offlineBiz);
 
+        // UC-VLOJ-20: vendedora só grava em loja sua (chave `conferir_loja_ao_gravar`). Recusa na forma de quem pediu.
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($offlineBiz, 'venda', $request->input('location_id'));
+        if ($lojaAlheia !== null) {
+            if ($request->filled('offline_uuid')) {
+                return response()->json(VendaOffline::resposta(false, null, $lojaAlheia), 422);
+            }
+            $output = ['success' => 0, 'msg' => $lojaAlheia];
+
+            return $is_direct_sale ? back()->withErrors(['venda' => $lojaAlheia])->with('status', $output) : $output;
+        }
+
         try {
             if ($offlineUuid && ($jaGravada = VendaOffline::jaRecebida($offlineBiz, $offlineUuid))) {
                 return response()->json(VendaOffline::resposta(true, $jaGravada, trans('sale.pos_sale_added'), true));
@@ -545,6 +558,14 @@ class SellPosController extends Controller
                 }
             }
 
+            // UC-VLOJ-08: a mesma porta do limite, para quem está com parcela vencida (chave por empresa).
+            $atraso = app(\App\Services\Loja\BloqueioPorAtraso::class)->recusa((int) $request->session()->get('user.business_id'), $input);
+            if ($atraso !== null) {
+                $output = ['success' => 0, 'msg' => $atraso];
+
+                return $is_direct_sale ? back()->withErrors(['venda' => $atraso])->with('status', $output) : $output;
+            }
+
             if (!empty($input['products'])) {
                 $business_id = $request->session()->get('user.business_id');
 
@@ -569,6 +590,11 @@ class SellPosController extends Controller
                 );
                 $input['rp_redeemed'] = $resgate['pontos'];
                 $input['rp_redeemed_amount'] = $resgate['valor'];
+
+                // Regra da loja `promocao_no_caixa`: a linha vendida pelo preço da promoção guarda qual foi (desligada, nada muda).
+                $promocaoNoCaixa = app(\App\Services\Loja\PromocaoNoCaixa::class);
+                $input['products'] = $promocaoNoCaixa->marcar((int) $business_id, $input['products'],
+                    $promocaoNoCaixa->naVenda((int) $business_id, $input), fn ($v) => (float) $this->productUtil->num_uf($v ?? 0));
 
                 // UC-VALC-01..04 — total, teto de desconto e preço conferidos no servidor. A venda feita sem internet
                 // já aconteceu no balcão: entra como foi.
@@ -794,6 +820,7 @@ class SellPosController extends Controller
                         }
                     }
                     //update product stock
+                    $this->productUtil->travarSaldos($this->productUtil->variacoesDoPedido($input['products']), [$input['location_id']]); // UC-VLOJ-25
                     foreach ($input['products'] as $product) {
                         $decrease_qty = $this->productUtil
                             ->num_uf($product['quantity']);
@@ -1629,6 +1656,18 @@ class SellPosController extends Controller
             // (is_direct_sale = 0) reaberto nela recebe o redirect da venda direta; o resto do
             // caminho do PDV (caixa aberto, updateSellPayments) segue igual.
             $da_tela_v3 = $request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM;
+            // UC-VLOJ-22: a loja da venda e a do pedido (é dela que o estoque sai) têm de ser do usuário.
+            $empresaDaVenda = (int) $request->session()->get('user.business_id');
+            $daVenda = Transaction::where('business_id', $empresaDaVenda)->find($id, ['id', 'location_id', 'is_direct_sale']);
+            $lojas = app(\App\Services\Loja\LojaDoUsuario::class);
+            $lojaAlheia = $daVenda === null ? null : ($lojas->recusa($empresaDaVenda, 'editar venda', $daVenda->location_id)
+                ?? ((int) $daVenda->location_id === (int) $request->input('location_id') ? null
+                    : $lojas->recusa($empresaDaVenda, 'editar venda', $request->input('location_id'))));
+            if ($lojaAlheia !== null) {
+                $output = ['success' => 0, 'msg' => $lojaAlheia];
+
+                return $daVenda->is_direct_sale == 1 || $da_tela_v3 ? back()->with('status', $output) : $output;
+            }
             $travada = $this->travaDaVenda($request, (int) $id, $input);
             if ($travada !== null) {
                 return $travada;
@@ -1683,6 +1722,15 @@ class SellPosController extends Controller
                 );
                 if ($recusa !== null) {
                     $output = ['success' => 0, 'msg' => $recusa];
+
+                    return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
+                }
+
+                // UC-VLOJ-08: orçamento que vira venda a prazo passa pela mesma conferência da venda nova.
+                $atraso = $transaction_before->type == 'sell' && $transaction_before->status === 'draft'
+                    ? app(\App\Services\Loja\BloqueioPorAtraso::class)->recusa((int) $request->session()->get('user.business_id'), $input) : null;
+                if ($atraso !== null) {
+                    $output = ['success' => 0, 'msg' => $atraso];
 
                     return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
                 }
@@ -1940,6 +1988,7 @@ class SellPosController extends Controller
                     }
 
                     //Update product stock
+                    $this->productUtil->travarSaldos($this->productUtil->variacoesDoPedido($input['products']), [$input['location_id']]); // UC-VLOJ-25
                     $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input);
 
                     //Allocate the quantity from purchase and add mapping of
@@ -3383,6 +3432,11 @@ class SellPosController extends Controller
                 return redirect()
                     ->back()
                     ->with('status', $output);
+            }
+
+            $atraso = app(\App\Services\Loja\BloqueioPorAtraso::class)->recusa((int) $business_id, $data);
+            if ($atraso !== null) {
+                return redirect()->back()->with('status', ['success' => 0, 'msg' => $atraso]);
             }
 
             DB::beginTransaction();

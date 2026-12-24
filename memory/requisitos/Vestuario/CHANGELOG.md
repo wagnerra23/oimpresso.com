@@ -6,6 +6,23 @@ id: requisitos-vestuario-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-24 — casos da loja de roupa por porte
+
+Contrato: [`_telas/regras-da-loja.casos.md`](_telas/regras-da-loja.casos.md). Pedido do [W].
+
+### Added
+
+- Chaves por empresa em `common_settings.regras_da_loja`, todas desligadas, ligadas com `php artisan loja:regras`: promoção no caixa, desconto do item no limite, bloqueio por atraso, comissão desconta devolução, trânsito fora do saldo, loja conferida ao gravar, tabela por loja, alerta por tamanho, troca pelo valor pago e aniversário da ficha na régua.
+- `GET /vendas/saldo-nas-lojas/{produto}`: saldo de cada tamanho em todas as lojas da empresa.
+
+### Fixed
+
+- Limite de crédito e prazo digitados na ficha do cliente são gravados; o limite desconta o que entrou pelo Financeiro.
+- "Receber a dívida do cliente" baixa também o título, na ordem do vencimento.
+- Última peça vendida em dois caixas ao mesmo tempo: só uma venda grava.
+- Pedido de compra só fecha quando cada tamanho chegou; a tela Caixa soma só as lojas do usuário.
+- Ponto vencido sai uma vez só; o aniversário da ficha aparece na lista de aniversariantes.
+
 ## [Unreleased] - 2026-11-12 — auditoria do módulo, lotes 0 a 4
 
 ### Fixed

@@ -1218,7 +1218,7 @@ final class OcorrenciaDevolucaoVenda
             'transaction_sell_line_id' => $linha->id,
             'quantidade' => round($quantidadeBase, 4),
             'sub_unit_id' => $linha->sub_unit_id,
-            'preco_unitario' => round((float) $linha->unit_price_inc_tax, 4),
+            'preco_unitario' => round((float) $linha->unit_price_inc_tax * app(\App\Services\Loja\PrecoPagoDaLinha::class)->fator($businessId, $linha), 4),
             'total' => round($total, 4),
             'motivo' => $motivo,
             'destino_location_id' => $destinoLocalId,
@@ -1372,6 +1372,8 @@ final class OcorrenciaDevolucaoVenda
             $naSubUnidade = $this->transactionUtil->recalculateSellLineTotals($businessId, clone $linha);
             $preco = (float) $naSubUnidade->unit_price_inc_tax;
         }
+        // UC-VLOJ-69: peça com desconto na linha volta pelo que foi pago (chave `troca_pelo_valor_pago`).
+        $preco *= app(\App\Services\Loja\PrecoPagoDaLinha::class)->fator($businessId, $linha);
 
         return round($preco, $precisao);
     }

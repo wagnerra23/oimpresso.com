@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Regua;
 
+use App\Services\Loja\RegrasDaLoja;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,8 @@ use Modules\Whatsapp\Services\Notify\ResultadoNotificacao;
  * campanha, ADR 0268) — e o `NotificadorClienteWhatsapp` ainda confere a recusa de WhatsApp,
  * celular e canal no ar.
  *
- * - **Aniversário:** `aniversario_mmdd` (MM-DD) do dia; sem ele, o mês/dia de `dob`. Uma vez por ano.
+ * - **Aniversário:** `aniversario_mmdd` (MM-DD) do dia; sem ele, o mês/dia de `dob` (e o `nascimento` da ficha,
+ *   com a chave `aniversario_da_ficha_na_regua`). Uma vez por ano.
  * - **Recompra:** a última venda final do cliente foi há exatamente `dias_sem_compra` dias. Uma vez
  *   por última compra.
  *
@@ -86,6 +88,10 @@ final class ReguaDeRelacionamento
     private function aniversariantes(int $businessId, CarbonImmutable $hoje): iterable
     {
         $mmdd = $hoje->format('m-d');
+        // UC-VLOJ-18: a ficha do cliente grava `nascimento`, que a régua não lia. Isto MANDA MENSAGEM para quem
+        // nunca recebeu, então só com a chave da empresa. Mesma ordem do painel do CRM: ficha, depois `dob`.
+        $data = app(RegrasDaLoja::class)->ligada($businessId, 'aniversario_da_ficha_na_regua')
+            ? DB::raw('COALESCE(nascimento, dob)') : 'dob';
 
         return DB::table('contacts')
             ->where('business_id', $businessId)
@@ -94,7 +100,7 @@ final class ReguaDeRelacionamento
             ->whereNotNull('whatsapp_opt_in_at')
             ->where(fn ($q) => $q->where('aniversario_mmdd', $mmdd)
                 ->orWhere(fn ($q2) => $q2->whereNull('aniversario_mmdd')
-                    ->whereMonth('dob', $hoje->month)->whereDay('dob', $hoje->day)))
+                    ->whereMonth($data, $hoje->month)->whereDay($data, $hoje->day)))
             ->orderBy('id')
             ->get(['id', 'name']);
     }
