@@ -1,0 +1,108 @@
+name: Teste de vaga do CT100 para o deploy
+
+# TEMPORÁRIO, não mergear. Responde duas perguntas antes de reservar uma vaga do CT100 para o
+# deploy (DEPLOY_RUNNER, #12947): a vaga alcança a Hostinger? O build das telas cabe nela?
+# Não publica nada: sem chave SSH, sem login no servidor, sem artefato. Do servidor só lê a
+# página pública de login e a saudação da porta SSH.
+#
+# RESULTADO (2026-12-22, run 51077837770, vaga ct100-leve-11): passou.
+#   • Rota: 10 de 10 GETs com HTTP 200 (1,1 a 1,7 s) e 6 de 6 na porta SSH (0,4 s), antes e depois do build.
+#   • Build: 94 s de checkout a CSS (instalar 13 s, telas 61 s), contra 82 s no ubuntu-latest (run 51055993081).
+#   • Pico: 6,2 GB dos 8 GB de memória e 2,2 GB dos 4 GB do _work. Nenhuma ferramenta do deploy falta.
+#   • Não testado: entrar no servidor com a chave.
+on:
+  push:
+    branches: [claude/teste-vaga-ct100]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: teste-vaga-ct100
+  cancel-in-progress: true
+
+jobs:
+  teste:
+    name: Rota e build numa vaga ct100-leve
+    runs-on: [self-hosted, ct100-leve]
+    timeout-minutes: 20   # o mesmo teto do job build do deploy.yml
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # igual ao deploy.yml
+          persist-credentials: false
+
+      - name: Ferramentas que o deploy usa
+        run: |
+          faltam=""
+          for t in bash curl git gh jq md5sum sha256sum tar gzip node npm ssh scp ssh-keyscan python3 timeout; do
+            if p=$(command -v "$t"); then echo "tem    $t  $p"; else echo "FALTA  $t"; faltam="$faltam $t"; fi
+          done
+          echo "FALTAM:${faltam:- nada}"
+          echo "cpu.max: $(cat /sys/fs/cgroup/cpu.max 2>/dev/null) | memory.max: $(cat /sys/fs/cgroup/memory.max 2>/dev/null) | nproc: $(nproc)"
+          df -h "$GITHUB_WORKSPACE" "$HOME" | cat
+
+      - name: Amostra de memória e disco (em segundo plano)
+        run: |
+          cat > "$RUNNER_TEMP/amostra.sh" <<'EOF'
+          mm=0; dm=0
+          while :; do
+            m=$(cat /sys/fs/cgroup/memory.current 2>/dev/null || echo 0)
+            d=$(df --output=used -B1M "$1" | tail -1 | tr -d ' ')
+            [ "$m" -gt "$mm" ] && mm=$m; [ "$d" -gt "$dm" ] && dm=$d
+            echo "memoria_pico_mb=$((mm/1048576)) work_pico_mb=$dm" > "$2"
+            sleep 1
+          done
+          EOF
+          nohup bash "$RUNNER_TEMP/amostra.sh" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/pico.txt" >/dev/null 2>&1 &
+
+      - name: Rota até a Hostinger, antes do build
+        env: &rota
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: &sonda |
+          ok=0
+          for i in 1 2 3 4 5; do
+            curl -4 -s -o /dev/null -w "GET $i: HTTP %{http_code} em %{time_total}s\n" --max-time 15 https://oimpresso.com/login || true
+          done
+          for i in 1 2 3; do
+            t0=$(date +%s%3N)
+            b=$(timeout 30 bash -c 'exec 3<>"/dev/tcp/$1/$2" && IFS= read -r -t 25 l <&3 && printf %s "$l"' _ "$SSH_HOST" "$SSH_PORT" 2>/dev/null | tr -d '\r' || true)
+            t1=$(date +%s%3N)
+            case "$b" in SSH-*) ok=$((ok+1)); echo "SSH $i: porta respondeu em $((t1-t0)) ms";; *) echo "SSH $i: sem resposta em $((t1-t0)) ms";; esac
+            sleep 3
+          done
+          echo "SSH_OK=$ok/3"
+          bash scripts/deploy/sonda-rota.sh
+
+      - name: Setup Node 24
+        if: always()
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: npm ci
+        if: always()
+        run: npm ci --no-audit --no-fund
+
+      - name: Build Inertia bundles
+        run: npm run build:inertia
+
+      - name: Build Tailwind/Blade legacy
+        run: npm run build
+
+      - name: Confere o que foi montado
+        run: |
+          ls public/build-inertia/assets | wc -l
+          du -sh public/build-inertia public/css
+          find public/build-inertia -name manifest.json | head
+
+      - name: Rota até a Hostinger, depois do build
+        if: always()
+        env: *rota
+        run: *sonda
+
+      - name: Pico de memória e disco
+        if: always()
+        run: cat "$RUNNER_TEMP/pico.txt"
