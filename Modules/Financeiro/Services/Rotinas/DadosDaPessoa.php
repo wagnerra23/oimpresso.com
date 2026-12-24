@@ -33,7 +33,8 @@ final class DadosDaPessoa extends Consulta
             ->concat($junta('fin_titulo_comments')->map(fn ($c) => ['Anotação', self::dia($c->created_at), (string) $c->body, '']))
             ->concat($junta('fin_promessas')->map(fn ($x) => ['Promessa', self::dia($x->created_at), 'Para '.self::dia($x->para).": {$x->conversa}", self::reais(self::centavos($x->valor))]))
             ->concat($junta('fin_cheques')->map(fn ($x) => ['Cheque', self::dia($x->bom_para), "{$x->banco} {$x->numero}, {$x->situacao}", self::reais(self::centavos($x->valor))]))
-            ->concat(DB::table('cobrancas')->where('business_id', $biz)->where('contact_id', $p->id)->orderBy('id')->get(['tipo', 'status', 'valor_centavos', 'created_at'])
+            // SUPERADMIN: a empresa vem explícita; pelo model do dono, não pela tabela.
+            ->concat(\Modules\PaymentGateway\Models\Cobranca::withoutGlobalScopes()->toBase()->where('business_id', $biz)->where('contact_id', $p->id)->orderBy('id')->get(['tipo', 'status', 'valor_centavos', 'created_at'])
                 ->map(fn ($c) => ['Cobrança', self::dia($c->created_at), "{$c->tipo}, {$c->status}", self::reais((int) $c->valor_centavos)]));
 
         return $this->quadro(['O que é', 'Data', 'Detalhe', 'Valor'], $linhas->values()->all(), [['Pessoa', (string) ($p->name ?: $p->supplier_business_name)], ['Registros', (string) $linhas->count()]],
