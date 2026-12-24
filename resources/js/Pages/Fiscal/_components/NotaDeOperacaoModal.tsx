@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -14,12 +15,13 @@ import { brl } from '../_lib/fiscal-helpers';
 import { Inline, Stack } from '@/Components/layout';
 
 export interface OperacoesDaTela {
-  lista: { chave: string; nome: string; origem: boolean; filial: boolean }[];
+  /** `campos` e `campos_item`: o que a operação pede a mais (país, declaração, SUFRAMA). `fabrica`: o CFOP muda para quem fabrica. */
+  lista: { chave: string; nome: string; origem: boolean; filial: boolean; fabrica: boolean; campos: Record<string, string>; campos_item: Record<string, string> }[];
   filiais: { id: number; nome: string }[];
 }
 interface Achado { id: number; nome: string; detalhe: string; valor?: number; itens?: ItemDaNota[] }
 interface ItemDaNota { n_item: number; nome: string; quantidade: number; valor: number; icms: number }
-interface Linha { n_item?: number; product_id?: number; nome: string; quantidade: string; valor: string }
+interface Linha { n_item?: number; product_id?: number; nome: string; quantidade: string; valor: string; extra?: Record<string, string> }
 interface Previa { natureza: string; tipo: string; para: string; cfops: string[]; total: number; icms: number; cobra: boolean }
 
 // "1.234,56" e "1234.56" valem o mesmo.
@@ -62,6 +64,8 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
   const [filial, setFilial] = useState('');
   const [origem, setOrigem] = useState<Achado | null>(null);
   const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [extra, setExtra] = useState<Record<string, string>>({});
+  const [fabricado, setFabricado] = useState(false);
   const [obs, setObs] = useState('');
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,11 +84,13 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
     local_destino: filial ? Number(filial) : null,
     origem_id: origem?.id ?? null,
     observacao: obs || null,
+    fabricado,
+    extra,
     itens: estorno
       ? []
       : linhas
           .filter((l) => (complemento ? num(l.valor) : num(l.quantidade)) > 0)
-          .map((l) => ({ n_item: l.n_item ?? null, product_id: l.product_id ?? null, quantidade: complemento ? 0 : num(l.quantidade), valor: num(l.valor) })),
+          .map((l) => ({ n_item: l.n_item ?? null, product_id: l.product_id ?? null, quantidade: complemento ? 0 : num(l.quantidade), valor: num(l.valor), extra: l.extra ?? {} })),
   });
 
   const conferir = async () => {
@@ -120,7 +126,7 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
         <Stack gap={4}>
           <Stack gap={2}>
             <Label htmlFor="op-chave">O que você vai fazer</Label>
-            <Select value={chave} onValueChange={(v) => mudar(() => { setChave(v); setPara(null); setOrigem(null); setFilial(''); setLinhas([]); })}>
+            <Select value={chave} onValueChange={(v) => mudar(() => { setChave(v); setPara(null); setOrigem(null); setFilial(''); setLinhas([]); setExtra({}); setFabricado(false); })}>
               <SelectTrigger id="op-chave"><SelectValue placeholder="Escolha" /></SelectTrigger>
               <SelectContent>
                 {operacoes.lista.map((o) => <SelectItem key={o.chave} value={o.chave}>{o.nome}</SelectItem>)}
@@ -158,12 +164,25 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
             <Busca tipo="contato" rotulo="Para quem vai" aoEscolher={(a) => mudar(() => setPara(a))} />
           ))}
 
+          {Object.entries(op?.campos ?? {}).map(([campo, rotulo]) => (
+            <Stack key={campo} gap={1}>
+              <Label htmlFor={`op-x-${campo}`}>{rotulo}</Label>
+              <Input id={`op-x-${campo}`} maxLength={60} value={extra[campo] ?? ''} onChange={(e) => mudar(() => setExtra((x) => ({ ...x, [campo]: e.target.value })))} />
+            </Stack>
+          ))}
+          {op?.fabrica && (
+            <Inline gap={2} align="center">
+              <Checkbox id="op-fabricado" checked={fabricado} onCheckedChange={(v) => mudar(() => setFabricado(v === true))} />
+              <Label htmlFor="op-fabricado">A empresa fabrica este produto ou usa na produção</Label>
+            </Inline>
+          )}
+
           {op && !op.origem && (
             <Busca tipo="produto" rotulo="Adicionar produto" aoEscolher={(a) => mudar(() => setLinhas((ls) => [...ls, { product_id: a.id, nome: a.nome, quantidade: '1', valor: String(a.valor ?? '') }]))} />
           )}
 
           {!estorno && linhas.map((l, i) => (
-            <Inline key={`${l.n_item ?? 'p'}-${l.product_id ?? i}-${i}`} gap={2} align="end">
+            <Inline key={`${l.n_item ?? 'p'}-${l.product_id ?? i}-${i}`} gap={2} align="end" wrap>
               <span className="flex-1 text-sm">{l.nome}</span>
               {!complemento && (
                 <div className="w-24">
@@ -177,6 +196,17 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
                   <Input id={`op-v-${i}`} inputMode="decimal" value={l.valor} onChange={(e) => linha(i, 'valor', e.target.value)} />
                 </div>
               )}
+              {Object.entries(op?.campos_item ?? {}).map(([campo, rotulo]) => (
+                <div key={campo} className="w-32">
+                  <Label htmlFor={`op-i-${i}-${campo}`}>{rotulo}</Label>
+                  <Input
+                    id={`op-i-${i}-${campo}`}
+                    maxLength={60}
+                    value={l.extra?.[campo] ?? ''}
+                    onChange={(e) => mudar(() => setLinhas((ls) => ls.map((x, j) => (j === i ? { ...x, extra: { ...x.extra, [campo]: e.target.value } } : x))))}
+                  />
+                </div>
+              ))}
             </Inline>
           ))}
 

@@ -91,7 +91,7 @@ class NfeCockpitController extends Controller
         }
 
         return [
-            'lista' => array_map(fn (string $c) => ['chave' => $c] + array_intersect_key(CatalogoDeOperacoes::de($c), array_flip(['nome', 'origem', 'filial'])),
+            'lista' => array_map(fn (string $c) => ['chave' => $c] + array_intersect_key(CatalogoDeOperacoes::de($c), array_flip(['nome', 'origem', 'filial', 'fabrica', 'campos', 'campos_item'])),
                 array_keys(CatalogoDeOperacoes::OPERACOES)),
             'filiais' => DB::table('nfe_locais_emissores as e')->join('business_locations as l', 'l.id', '=', 'e.location_id')
                 ->where('e.business_id', $biz)->where('l.business_id', $biz)->orderBy('l.name')->get(['l.id', 'l.name'])
