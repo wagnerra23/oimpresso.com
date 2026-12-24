@@ -316,7 +316,7 @@ nem enviar, e a janela avisa nota do mesmo cliente e valor nos últimos 7 dias, 
 - **Status: 🧪** — roda na lane `sells-pest`.
 
 ## UC-VCAN-11 · Nota fora do prazo recusa o cancelamento e a venda fica como estava `[must]`
-- **Aceite:** Dado uma NF-e com mais de 168 horas ou NFC-e com mais de 24 horas · Quando a venda é cancelada · Então a recusa diz o prazo, a venda segue `final`, o estoque não volta e nenhum job sai.
+- **Aceite:** Dado uma NF-e ou NFC-e depois do prazo que a SEFAZ do estado aceita (24 horas e 30 minutos, salvo o estado com prazo próprio em `nfebrasil.prazo_cancelamento`) · Quando a venda é cancelada · Então a recusa diz o prazo, a venda segue `final`, o estoque não volta e nenhum job sai.
 - **Teste:** `tests/Feature/Sells/CancelamentoDaVendaContratoTest.php` — `UC-VCAN-11`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
