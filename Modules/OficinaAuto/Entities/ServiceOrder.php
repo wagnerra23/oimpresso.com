@@ -137,6 +137,9 @@ class ServiceOrder extends Model
 
     protected static function booted(): void
     {
+        // Função `unidades` (por empresa, desligada por padrão): quem só trabalha numa unidade só vê as OS dela.
+        static::addGlobalScope('unidade', fn ($q) => app(\Modules\OficinaAuto\Services\Recursos\UnidadesDaOficina::class)->filtrar($q));
+
         // Escopo por empresa: trait EscopoPorNegocioDaSessao (mesmo filtro, movido para trait).
         static::creating(function (ServiceOrder $row) {
             if ($row->business_id === null) {

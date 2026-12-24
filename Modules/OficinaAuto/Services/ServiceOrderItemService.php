@@ -28,6 +28,9 @@ use Modules\OficinaAuto\Entities\ServiceOrderItem;
  */
 class ServiceOrderItemService
 {
+    /** @var list<array{produto:int,local:int,qtd:float}> de onde a última conclusão tirou cada peça */
+    public array $movimentos = [];
+
     /**
      * Adiciona item a uma OS.
      *
@@ -149,8 +152,21 @@ class ServiceOrderItemService
             ->get();
 
         $baixados = 0;
+        $this->movimentos = [];
+        // Peça separada na aprovação (função `pecas`) já saiu do saldo; peça do cliente não é do estoque.
+        $fichas = DB::table('oficina_os_item_fichas')->where('business_id', $businessId)->where('service_order_id', $osId)->get()->keyBy('item_id');
 
         foreach ($itens as $item) {
+            $ficha = $fichas[$item->id] ?? null;
+            if ($ficha?->origem === 'cliente') {
+                continue;
+            }
+            $reservado = min((float) ($ficha->reservado_qtd ?? 0), (float) $item->quantidade);
+            if ($reservado > 0) {
+                $this->movimentos[] = ['produto' => (int) $item->product_id, 'local' => (int) $ficha->reservado_local, 'qtd' => $reservado];
+                DB::table('oficina_os_item_fichas')->where('id', $ficha->id)->update(['reservado_qtd' => 0, 'reservado_local' => null, 'updated_at' => now()]);
+            }
+
             // SUPERADMIN: Service sem session — resolve produto com business_id explícito
             // pra impedir baixar estoque de catálogo de outro tenant (Tier 0, ADR 0093).
             $product = \App\Product::withoutGlobalScopes()
@@ -163,8 +179,10 @@ class ServiceOrderItemService
                 continue;
             }
 
-            $qty = (float) $item->quantidade;
+            $qty = round((float) $item->quantidade - $reservado, 4);
             if ($qty <= 0) {
+                $reservado <= 0 ?: $baixados++;
+
                 continue;
             }
 
@@ -187,6 +205,7 @@ class ServiceOrderItemService
                 // Caminho auditável (INV-1): save() no modelo dispara LogsActivity 'inventory.stock'.
                 $vld->qty_available = (float) $vld->qty_available - $tira;
                 $vld->save();
+                $this->movimentos[] = ['produto' => (int) $item->product_id, 'local' => (int) $vld->location_id, 'qtd' => $tira];
                 $falta -= $tira;
             }
             // Saldo nunca fica negativo (DOC-RAIZ §5); a peça que faltou fica registrada.

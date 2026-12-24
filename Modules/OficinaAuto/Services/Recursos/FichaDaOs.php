@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\OficinaAuto\Services\Recursos;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Modules\OficinaAuto\Entities\ServiceOrder;
+use Modules\OficinaAuto\Entities\ServiceOrderItem;
+
+/**
+ * O que as funções novas guardam sobre a OS, o item e o que aconteceu. Tier 0 (ADR 0093): toda leitura e
+ * escrita leva o `business_id` da OS ou do item já carregado, nunca o da requisição.
+ */
+final class FichaDaOs
+{
+    public function os(ServiceOrder $os): object
+    {
+        return DB::table('oficina_os_fichas')->where('business_id', $os->business_id)->where('service_order_id', $os->id)->first()
+            ?? $this->vazia('oficina_os_fichas');
+    }
+
+    public function salvarOs(ServiceOrder $os, array $dados): void
+    {
+        $this->gravar('oficina_os_fichas', ['business_id' => (int) $os->business_id, 'service_order_id' => (int) $os->id], $dados);
+    }
+
+    public function item(ServiceOrderItem $item): object
+    {
+        return DB::table('oficina_os_item_fichas')->where('business_id', $item->business_id)->where('item_id', $item->id)->first()
+            ?? $this->vazia('oficina_os_item_fichas');
+    }
+
+    public function salvarItem(ServiceOrderItem $item, array $dados): void
+    {
+        $this->gravar('oficina_os_item_fichas', ['business_id' => (int) $item->business_id, 'item_id' => (int) $item->id],
+            ['service_order_id' => (int) $item->service_order_id] + $dados);
+    }
+
+    /** @return Collection<int,object> itens vivos da OS com a ficha (campos `f_*` nulos quando não há) */
+    public function itens(ServiceOrder $os): Collection
+    {
+        $fichas = DB::table('oficina_os_item_fichas')->where('business_id', $os->business_id)->where('service_order_id', $os->id)->get()->keyBy('item_id');
+        $vazia = $this->vazia('oficina_os_item_fichas');
+
+        return ServiceOrderItem::withoutGlobalScope('business_id') // SUPERADMIN: business_id da OS, explícito
+            ->where('business_id', $os->business_id)->where('service_order_id', $os->id)->orderBy('id')->get()
+            ->map(fn (ServiceOrderItem $i) => (object) ['item' => $i, 'ficha' => $fichas[$i->id] ?? $vazia]);
+    }
+
+    public function evento(int $businessId, string $tipo, array $dados, ?int $osId = null, ?int $veiculoId = null, ?int $userId = null): int
+    {
+        return (int) DB::table('oficina_os_eventos')->insertGetId([
+            'business_id' => $businessId, 'service_order_id' => $osId, 'vehicle_id' => $veiculoId, 'tipo' => $tipo,
+            'dados' => json_encode($dados, JSON_UNESCAPED_UNICODE), 'user_id' => $userId ?? auth()->id(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /** @return Collection<int,object> com `dados` já como array */
+    public function eventos(int $businessId, array $filtro): Collection
+    {
+        return DB::table('oficina_os_eventos')->where('business_id', $businessId)->where($filtro)->orderBy('id')->get()
+            ->map(function (object $e) {
+                $e->dados = (array) json_decode((string) $e->dados, true);
+
+                return $e;
+            });
+    }
+
+    private function gravar(string $tabela, array $chave, array $dados): void
+    {
+        $novo = DB::table($tabela)->where($chave)->doesntExist();
+        DB::table($tabela)->updateOrInsert($chave, $dados + ['updated_at' => now()] + ($novo ? ['created_at' => now()] : []));
+    }
+
+    private function vazia(string $tabela): object
+    {
+        static $colunas = [];
+        $colunas[$tabela] ??= array_fill_keys(\Illuminate\Support\Facades\Schema::getColumnListing($tabela), null);
+
+        return (object) $colunas[$tabela];
+    }
+}

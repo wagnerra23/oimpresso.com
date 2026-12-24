@@ -89,6 +89,9 @@ class ServiceOrderItemController extends Controller
         // Tier 0 hardening: garante que o item pertence à OS da URL (não só ao biz).
         // Sem isso, biz=164 poderia editar item da OS #1 passando como /ordens-servico/2/items/1.
         abort_unless($item->service_order_id === $order->id, 404);
+        if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
+            app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
+        }
 
         $item->fill($request->validated())->save();
 
