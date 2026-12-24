@@ -281,6 +281,19 @@ class ConversationContactLinker
     }
 
     /**
+     * Vincula pelo e-mail igual ao do cadastro. Com dois cadastros no mesmo endereço, quem decide é a pessoa.
+     * Filtra pelo business da própria conversa (Tier 0, ADR 0093).
+     */
+    public function tryLinkByEmail(Conversation $conversation): ?Contact
+    {
+        // SUPERADMIN: chega por webhook, sem sessão; empresa explícita.
+        $achados = Contact::query()->withoutGlobalScope(ScopeByBusiness::class)->where('business_id', (int) $conversation->business_id)
+            ->where('email', (string) $conversation->customer_external_id)->whereNull('deleted_at')->limit(2)->get(['id', 'name', 'business_id']);
+
+        return $achados->count() === 1 ? $this->linkFirstMatch($conversation, $achados) : null;
+    }
+
+    /**
      * Chave de telefone BR: DDD + 8 últimos dígitos. Tira o DDI 55, o zero de operadora e
      * ignora o nono dígito (o celular cadastrado sem ele casa com o que chega com ele).
      * Devolve null quando o número não tem DDD (menos de 10 dígitos) — sem DDD não casa.

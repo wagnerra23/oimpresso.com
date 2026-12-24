@@ -698,6 +698,13 @@ last_run: "2026-12-24"
 - **Regressão que defende:** o teste olhava só a tela, não o que saía.
 - **Status: 🧪** — MySQL local 2026-12-24.
 
+## UC-CXU-94 · O e-mail do cliente vira conversa · `[T0]`
+- **Persona:** cliente que prefere e-mail.
+- **Aceite:** Dado a função ligada e um canal de e-mail com a chave do serviço · Quando o e-mail chega assinado · Então vira conversa, ligada ao cliente do cadastro da própria empresa, com os anexos aceitos · A resposta volta no mesmo assunto e na mesma linha do e-mail do cliente · Sem assinatura certa, nada entra · Resposta automática não abre atendimento.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-94 · …`.
+- **Regressão que defende:** função nova; o e-mail só saía, não chegava.
+- **Status: 🧪** — MySQL e vitest locais 2026-12-24. O serviço de e-mail é simulado.
+
 ---
 
 ## Backlog (prosa honesta — sem UC até ganhar teste que o cite)

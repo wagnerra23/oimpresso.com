@@ -229,10 +229,18 @@ final class EnvioDeTextoNoCanal
             return $this->falhou($message, 'sem_token', 'Falta o endereço de e-mail do canal ou do cliente.');
         }
         // SUPERADMIN: pode rodar na agenda, sem sessão; empresa explícita.
-        $assunto = Message::query()->withoutGlobalScopes()->where('business_id', $conversation->business_id)->where('conversation_id', $conversation->id)->where('direction', 'inbound')->whereNotNull('subject')->orderByDesc('id')->value('subject');
-        $assunto = 'Re: '.trim((string) preg_replace('/^((re|res|fwd|enc)\s*:\s*)+|[\r\n]+/i', '', (string) ($assunto ?: 'Atendimento')));
+        $ultima = Message::query()->withoutGlobalScopes()->where('business_id', $conversation->business_id)->where('conversation_id', $conversation->id)->where('direction', 'inbound')->whereNotNull('subject')->orderByDesc('id')->first(['subject', 'payload']);
+        $original = trim((string) ($ultima?->payload['message_id'] ?? ''), '<> ');
+        $original = preg_match('/^[^\s<>@]+@[^\s<>@]+$/', $original) === 1 ? $original : null;
+        $assunto = 'Re: '.trim((string) preg_replace('/^((re|res|fwd|enc)\s*:\s*)+|[\r\n]+/i', '', (string) ($ultima?->subject ?: 'Atendimento')));
         try {
-            Mail::raw($texto, fn ($m) => $m->to($para)->replyTo($caixa)->subject($assunto));
+            Mail::raw($texto, function ($m) use ($para, $caixa, $assunto, $original): void {
+                $m->to($para)->replyTo($caixa)->subject($assunto);
+                if ($original !== null) { // o programa de e-mail do cliente junta a resposta na mesma conversa
+                    $m->getHeaders()->addIdHeader('In-Reply-To', $original);
+                    $m->getHeaders()->addIdHeader('References', $original);
+                }
+            });
             $message->forceFill(['status' => 'sent', 'type' => 'email', 'subject' => mb_substr($assunto, 0, 255)])->save();
 
             return ['ok' => true, 'motivo' => null, 'erro' => null];

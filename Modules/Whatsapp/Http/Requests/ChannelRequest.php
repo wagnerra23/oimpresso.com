@@ -70,6 +70,20 @@ class ChannelRequest extends FormRequest
                 // o número e o LGPD ack são inputs do usuário.
                 $rules['config.whatsmeow_phone_e164'] = ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'];
                 break;
+
+            case Channel::TYPE_EMAIL_IMAP:
+                if (! app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->ligado((int) session('user.business_id'), 'canal_email')) {
+                    $rules['type'][] = fn (string $campo, mixed $valor, \Closure $falha) => $falha('Ligue a função de e-mail no Painel do atendimento antes de criar o canal.');
+                }
+                // Um endereço, um canal: dois canais com o mesmo e-mail dividiriam o mesmo cliente em duas caixas.
+                $rules['config.email_endereco'] = ['required', 'string', 'email:rfc', 'max:100', function (string $campo, mixed $valor, \Closure $falha): void {
+                    // SUPERADMIN: conferência da plataforma, só existência do endereço (ADR 0093).
+                    if (is_string($valor) && Channel::query()->withoutGlobalScopes()->where('type', Channel::TYPE_EMAIL_IMAP)->where('display_identifier', mb_strtolower($valor))->exists()) {
+                        $falha('Este e-mail já está em outro canal.');
+                    }
+                }];
+                $rules['config.email_chave'] = ['required', 'string', 'min:16', 'max:200'];
+                break;
         }
 
         return $rules;
@@ -80,6 +94,10 @@ class ChannelRequest extends FormRequest
         return [
             'config.baileys_phone_e164.regex' => 'Telefone deve estar no formato E.164 (ex: +5511987654321).',
             'config.whatsmeow_phone_e164.regex' => 'Telefone deve estar no formato E.164 (ex: +5511987654321).',
+            'config.email_endereco.required' => 'Informe o e-mail do atendimento.',
+            'config.email_endereco.email' => 'Este e-mail não é válido.',
+            'config.email_chave.required' => 'Informe a chave de assinatura do serviço de e-mail.',
+            'config.email_chave.min' => 'A chave de assinatura está incompleta.',
             'lgpd_acknowledged.accepted_if' => 'Driver não-oficial (Baileys/Whatsmeow) exige aceite explícito do termo LGPD.',
         ];
     }

@@ -35,6 +35,7 @@ final class RecursosDoAtendimento
         'contratos' => 'Contrato de suporte com prazo próprio, horas do mês e apontamento de tempo',
         'esconder_dados' => 'Cartão e senha que o cliente mandou aparecem escondidos',
         'ia' => 'IA classifica a conversa, usa os artigos da base e rascunha artigo (gasta o limite de IA da empresa)',
+        'canal_email' => 'O e-mail do cliente vira conversa (cadastre o endereço em Canais)',
         'mostrar_nome' => 'O cliente vê o nome de quem respondeu, no começo da mensagem',
         'rever_artigos' => 'Artigo que ninguém confere há meses volta para o autor rever',
         'robo_de_ajuda' => 'Assistente responde com os artigos liberados ao cliente e chama uma pessoa quando não sabe (gasta o limite de IA)',

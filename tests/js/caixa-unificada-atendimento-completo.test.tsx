@@ -30,6 +30,7 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 vi.mock('@/Layouts/AppShellV2', () => ({ default: (p: { children: React.ReactNode }) => p.children }));
 
 import Painel from '../../Modules/Whatsapp/Resources/js/Pages/Atendimento/Painel/Index';
+import EntradaDeEmail from '../../Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/_components/EntradaDeEmailCard';
 import Ajustes from '../../Modules/Whatsapp/Resources/js/Pages/Atendimento/Painel/_components/Ajustes';
 import { lerFaixas } from '../../Modules/Whatsapp/Resources/js/Pages/Atendimento/Painel/_components/horario';
 import Lado from '../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/LadoDoAtendimento';
@@ -139,6 +140,17 @@ describe('US-WA-335 · painel do atendimento', () => {
     expect(lerFaixas('18:00-8:00')).toBeNull();
     expect(lerFaixas('')).toEqual([]);
   });
+});
+
+it('UC-CXU-94 · o canal de e-mail mostra o endereço para copiar, e se a cópia falhar a pessoa sabe', async () => {
+  const writeText = vi.fn().mockRejectedValueOnce(new Error('sem permissão')).mockResolvedValueOnce(undefined);
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  render(<EntradaDeEmail email="suporte@exemplo.com.br" endereco="https://x.example/entrada" />);
+  expect((screen.getByLabelText('Endereço de entrada') as HTMLInputElement).value).toBe('https://x.example/entrada');
+  fireEvent.click(screen.getByText('Copiar'));
+  await waitFor(() => expect(erro).toHaveBeenCalled());
+  fireEvent.click(screen.getByText('Copiar'));
+  await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('https://x.example/entrada'));
 });
 
 describe('US-WA-335 · ao lado da conversa', () => {

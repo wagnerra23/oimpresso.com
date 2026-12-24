@@ -10,6 +10,7 @@ use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
+use Modules\Whatsapp\Services\Contacts\ConversationContactLinker;
 
 /**
  * Grava a mensagem de Instagram Direct, Messenger ou e-mail na MESMA conversa,
@@ -103,6 +104,10 @@ class RecebimentoNoCanal
             'unread_count' => (int) $conversa->unread_count + ($m->enviadaPorNos ? 0 : 1),
             'status' => $m->enviadaPorNos ? $conversa->status : $conversa->situacaoDepoisDe($m->tipo, $m->texto),
         ])->save();
+
+        if ($conversa->contact_id === null && $canal->type === Channel::TYPE_EMAIL_IMAP) {
+            app(ConversationContactLinker::class)->tryLinkByEmail($conversa);
+        }
 
         $mensagem = new Message();
         $mensagem->forceFill([

@@ -1656,3 +1656,60 @@ it('UC-CXU-67 · nota baixa e silêncio também põem o cliente em risco', funct
 
     expect($risco[$bravo]['motivos'])->toBe(['nota 1 na pesquisa'])->and($risco[$sumido]['motivos'][0])->toStartWith('sem contato desde')->and($risco->has($bem))->toBeFalse();
 });
+
+it('UC-CXU-94 · o e-mail do cliente vira conversa ligada ao cadastro, com anexo, e a resposta volta no mesmo assunto', function () {
+    \Illuminate\Support\Facades\Storage::fake(config('whatsapp.media.disk', 'public'));
+    ($this->entrar)([...ATD_TUDO, 'whatsapp.settings.manage']);
+    $novo = ['label' => 'E-mail', 'type' => 'email_imap', 'handles_outbound_default' => true, 'config' => ['email_endereco' => 'Suporte@Exemplo.com.br', 'email_chave' => 'chave-de-teste-0001']];
+    $this->post(route('atendimento.channels.store'), $novo)->assertSessionHasErrors('type'); // desligada, não cria
+    ($this->ligar)('canal_email');
+    $this->post(route('atendimento.channels.store'), ['config' => ['email_endereco' => 'torto', 'email_chave' => '']] + $novo)->assertSessionHasErrors(['config.email_endereco', 'config.email_chave']);
+    $this->post(route('atendimento.channels.store'), $novo)->assertSessionHasNoErrors();
+    $this->post(route('atendimento.channels.store'), $novo)->assertSessionHasErrors('config.email_endereco');
+    $canal = Channel::query()->withoutGlobalScopes()->where('business_id', $this->biz->id)->where('type', 'email_imap')->sole();
+    expect($canal->status)->toBe('active')->and($canal->display_identifier)->toBe('suporte@exemplo.com.br')->and((bool) $canal->handles_outbound_default)->toBeFalse();
+    $cadastro = fn (int $biz) => (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => 'Loja Exemplo', 'email' => 'joana@loja.example', 'created_by' => auth()->id(), 'mobile' => '', 'created_at' => now(), 'updated_at' => now()]);
+    $cadastro($this->outra->id);
+    $cliente = $cadastro($this->biz->id);
+
+    $manda = function (array $mais = [], string $chave = 'chave-de-teste-0001', array $cab = []) use ($canal) {
+        $quando = (string) ($mais['timestamp'] ?? now()->getTimestamp());
+
+        return $this->post(route('whatsapp.webhook.email.receber', $canal->channel_uuid), $mais + ['timestamp' => $quando, 'token' => 'tok', 'signature' => hash_hmac('sha256', $quando.'tok', $chave),
+            'from' => 'Joana Prado <Joana@Loja.example>', 'sender' => 'bounce@x.example', 'subject' => 'Boleto errado', 'body-plain' => "O boleto saiu errado\n> citado", 'stripped-text' => 'O boleto saiu errado',
+            'message-headers' => json_encode($cab ?: [['Message-Id', '<abc@loja.example>']])]);
+    };
+    $conversas = fn () => DB::table('conversations')->where('channel_id', $canal->id);
+
+    $manda([], 'outra-chave')->assertStatus(401);
+    ($this->ligar)();
+    $manda()->assertStatus(503); // desligou depois: o serviço tenta de novo mais tarde
+    ($this->ligar)('canal_email');
+    $manda(['timestamp' => now()->subDay()->getTimestamp()])->assertStatus(401); // cópia velha do pedido
+    $manda([], 'chave-de-teste-0001', [['Message-Id', '<f@x>'], ['Auto-Submitted', 'auto-replied']])->assertOk()->assertJson(['resultado' => 'ignorada']);
+    $manda(['from' => 'suporte@exemplo.com.br'])->assertJson(['resultado' => 'ignorada']); // a própria caixa
+    expect($conversas()->count())->toBe(0);
+
+    $anexos = ['attachment-1' => \Illuminate\Http\UploadedFile::fake()->create('../../boleto.pdf', 5, 'application/pdf'), 'attachment-2' => \Illuminate\Http\UploadedFile::fake()->createWithContent('x.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>')];
+    $anexos['attachment-1'] = \Illuminate\Http\UploadedFile::fake()->createWithContent('../../boleto.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+    $manda($anexos)->assertOk()->assertJson(['resultado' => 'gravada']);
+    $manda($anexos)->assertOk()->assertJson(['resultado' => 'repetida']); // o serviço tentou de novo
+    $c = $conversas()->sole();
+    $m = DB::table('messages')->where('conversation_id', $c->id)->orderBy('id')->get();
+    expect($c->contact_id)->toBe($cliente)->and($c->contact_name)->toBe('Joana Prado')->and($c->customer_external_id)->toBe('joana@loja.example')
+        ->and($m)->toHaveCount(3)->and($m[0]->body)->toBe('O boleto saiu errado')->and($m[0]->subject)->toBe('Boleto errado')
+        ->and($m[1]->media_filename)->toBe('boleto.pdf')->and($m[1]->type)->toBe('document')->and($m[2]->media_url)->toBeNull()->and($m[2]->body)->toContain('x.svg');
+    \Illuminate\Support\Facades\Storage::disk(config('whatsapp.media.disk', 'public'))->assertExists($m[1]->media_url);
+    expect(($this->atendimento)($c->id))->not->toBeNull(); // entra na fila e nos números como as outras
+
+    $email = null;
+    \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, function ($e) use (&$email) {
+        $email = $e->message;
+    });
+    $this->post(route('atendimento.inbox.send', $c->id), ['kind' => 'freeform', 'body' => 'Já corrigimos.'])->assertSessionHasNoErrors();
+    expect($email->getSubject())->toBe('Re: Boleto errado')->and($email->getTo()[0]->getAddress())->toBe('joana@loja.example')->and($email->getReplyTo()[0]->getAddress())->toBe('suporte@exemplo.com.br')
+        ->and($email->getHeaders()->get('In-Reply-To')->getBodyAsString())->toBe('<abc@loja.example>');
+
+    $manda([], 'chave-de-teste-0001', [['Message-Id', '<def@loja.example>']])->assertJson(['resultado' => 'gravada']);
+    expect($conversas()->count())->toBe(1); // a resposta dela cai na mesma conversa
+});

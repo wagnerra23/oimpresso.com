@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Whatsapp\Http\Controllers\Api\CanalEmailWebhookController;
 use Modules\Whatsapp\Http\Controllers\Api\CanalSocialWebhookController;
 use Modules\Whatsapp\Http\Controllers\Api\MetaWebhookController;
 use Modules\Whatsapp\Http\Controllers\Api\WhatsmeowWebhookController;
@@ -56,6 +57,9 @@ Route::group(['prefix' => 'whatsapp/webhook'], function () {
     // Instagram e Messenger (US-WA-335): a assinatura é conferida com o segredo do próprio canal, no controller.
     Route::get('/social/{channel_uuid}', [CanalSocialWebhookController::class, 'verificar'])->middleware('throttle:60,1')->name('whatsapp.webhook.social.verificar');
     Route::post('/social/{channel_uuid}', [CanalSocialWebhookController::class, 'receber'])->middleware('throttle:300,1')->name('whatsapp.webhook.social.receber');
+
+    // E-mail do cliente (US-WA-335): a assinatura é conferida com a chave do próprio canal, no controller.
+    Route::post('/email/{channel_uuid}', [CanalEmailWebhookController::class, 'receber'])->middleware('throttle:300,1')->name('whatsapp.webhook.email.receber');
 });
 
 // Omnichannel webhook Baileys `/atendimento/channels/baileys/{channel_uuid}`
