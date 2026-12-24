@@ -21,7 +21,7 @@ export function PlanilhaDeLojas({ campanhaId, campos, comIa }: { campanhaId: num
   const conferir = () => void agir(async () => setConf(await chamar<Conferida>('POST', `${url}/importar`, { linhas: lida!.linhas, mapa: lida!.mapa })));
   const gravar = () => void agir(async () => {
     const r = await chamar<{ novas: number; mudadas: number; ignoradas: string[] }>('POST', `${url}/importar`, { linhas: lida!.linhas, mapa: lida!.mapa, gravar: true, pular_erros: conf!.erros.length > 0 });
-    setFeito(`${r.novas} lojas novas e ${r.mudadas} atualizadas.${r.ignoradas.length ? ` Já liberadas, não mudaram: ${r.ignoradas.join(', ')}.` : ''}`);
+    setFeito(`Lojas novas: ${r.novas}. Atualizadas: ${r.mudadas}.${r.ignoradas.length ? ` Já liberadas, não mudaram: ${r.ignoradas.join(', ')}.` : ''}`);
     setLida(null); setConf(null);
   });
   const sugerir = () => void agir(async () => { const r = await chamar<{ mapa: Record<string, number | null> }>('POST', `${API}/ia/colunas`, { campanha_id: campanhaId, titulos: lida!.titulos, amostra: lida!.linhas.slice(0, 5) }); setConf(null); setLida({ ...lida!, mapa: { ...lida!.mapa, ...r.mapa } }); });
