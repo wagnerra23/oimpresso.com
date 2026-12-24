@@ -112,7 +112,7 @@ final class VisitaTecnica
     /**
      * Grava uma medida. Com `$corrige`, a antiga sai da conta e fica no histórico.
      *
-     * @param  array{descricao: string, largura_m: string|int|float, altura_m: string|int|float, quantidade?: int, material_id?: ?int, orcamento_item_id?: ?int, observacoes?: ?string}  $d
+     * @param  array{descricao?: string, largura_m: string|int|float, altura_m: string|int|float, quantidade?: int, material_id?: ?int, orcamento_item_id?: ?int, observacoes?: ?string}  $d
      */
     public function medir(int $businessId, int $visitaId, array $d, ?int $corrige, ?int $userId): VisitaMedida
     {
@@ -147,7 +147,7 @@ final class VisitaTecnica
                     throw new \DomainException('Esta peça já foi medida nesta visita: corrija a medida dela.');
                 }
             }
-            $descricao = trim($d['descricao']) !== '' ? trim($d['descricao']) : (string) $antiga?->descricao;
+            $descricao = trim((string) ($d['descricao'] ?? '')) ?: (string) $antiga?->descricao;
             if ($descricao === '') {
                 throw new \DomainException('Diga qual peça foi medida.');
             }
