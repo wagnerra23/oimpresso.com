@@ -3,23 +3,46 @@
 import { useState } from 'react';
 import { ToggleRight } from 'lucide-react';
 
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { Inline, Stack } from '@/Components/layout';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
-export interface Funcao { recurso: string; nome: string; efeito: string; ligado: boolean }
+export interface Funcao { recurso: string; nome: string; efeito: string; ligado: boolean; so_administrador?: boolean; ajuste?: { campo: string; rotulo: string; valor: number | null } | null }
 
-async function gravar(recurso: string, ligado: boolean): Promise<Funcao[]> {
+async function mandar(caminho: string, corpo: Record<string, unknown>) {
   const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
-  const res = await fetch(`/comunicacao-visual/api/recursos/${recurso}`, {
+  const res = await fetch(`/comunicacao-visual/api/recursos/${caminho}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
-    body: JSON.stringify({ ligado }),
+    body: JSON.stringify(corpo),
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.message || `Não consegui falar com o servidor agora (erro ${res.status}).`);
-  return data.recursos;
+  return data;
+}
+
+/** O número que a função deixa escolher, como o sinal pedido para produzir. */
+function Ajuste({ recurso, ajuste, onErro }: { recurso: string; ajuste: NonNullable<Funcao['ajuste']>; onErro: (m: string | null) => void }) {
+  const [valor, setValor] = useState(ajuste.valor === null ? '' : String(ajuste.valor).replace('.', ','));
+  const [salvo, setSalvo] = useState(false);
+  async function salvar() {
+    onErro(null);
+    try { await mandar(`${recurso}/ajustes`, { [ajuste.campo]: valor.trim() === '' ? '' : String(parseDecimalPtBR(valor)) }); setSalvo(true); } catch (e) { onErro(e instanceof Error ? e.message : 'Falha ao gravar.'); }
+  }
+  return (
+    <form className="pt-1" onSubmit={(e) => { e.preventDefault(); void salvar(); }}>
+      <Label htmlFor={`a-${recurso}`} className="text-xs text-muted-foreground">{ajuste.rotulo}</Label>
+      <Inline gap={2}>
+        <Input id={`a-${recurso}`} inputMode="decimal" className="h-8 w-28" value={valor} onChange={(e) => { setValor(e.target.value); setSalvo(false); }} />
+        <Button type="submit" size="sm" variant="outline" disabled={valor.trim() === '' || salvo}>{salvo ? 'Salvo' : 'Salvar'}</Button>
+      </Inline>
+    </form>
+  );
 }
 
 export function FuncoesDaGraficaCard({ iniciais, aoMudar }: { iniciais: Funcao[]; aoMudar?: () => void }) {
@@ -31,7 +54,7 @@ export function FuncoesDaGraficaCard({ iniciais, aoMudar }: { iniciais: Funcao[]
     setMudando(f.recurso);
     setErro(null);
     try {
-      setFuncoes(await gravar(f.recurso, ligado));
+      setFuncoes((await mandar(f.recurso, { ligado })).recursos);
       aoMudar?.();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha ao gravar.');
@@ -58,8 +81,9 @@ export function FuncoesDaGraficaCard({ iniciais, aoMudar }: { iniciais: Funcao[]
               <Inline asChild key={f.recurso} align="start" gap={4}>
                 <li className="py-3">
                   <Stack gap={1} className="min-w-0 flex-1">
-                    <Label htmlFor={`f-${f.recurso}`} className="text-sm font-medium text-foreground">{f.nome}</Label>
+                    <Inline wrap gap={2}><Label htmlFor={`f-${f.recurso}`} className="text-sm font-medium text-foreground">{f.nome}</Label>{f.so_administrador && <Badge variant="outline">Só o administrador liga</Badge>}</Inline>
                     <span className="text-sm text-muted-foreground">{f.efeito}</span>
+                    {f.ajuste && <Ajuste recurso={f.recurso} ajuste={f.ajuste} onErro={setErro} />}
                   </Stack>
                   <Switch id={`f-${f.recurso}`} checked={f.ligado} disabled={mudando !== null} onCheckedChange={(v) => mudar(f, v)} />
                 </li>

@@ -24,18 +24,22 @@ final class CelularDoContato
     /** Contato da empresa com este celular (o mais antigo), ou null. */
     public function contatoPorCelular(int $businessId, string $celular): ?int
     {
+        return $this->contatosPorCelular($businessId, $celular)[0] ?? null;
+    }
+
+    /** Todos os contatos da empresa com este celular, do mais antigo ao mais novo. @return list<int> */
+    public function contatosPorCelular(int $businessId, string $celular): array
+    {
         $candidatos = self::variantesNacionais($celular);
         if ($candidatos === []) {
-            return null;
+            return [];
         }
         $digitos = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(mobile, ''), ' ', ''), '-', ''), '(', ''), ')', ''), '+', ''), '.', '')";
         $semZero = "(CASE WHEN LEFT({$digitos}, 1) = '0' AND LENGTH({$digitos}) IN (11, 12, 13, 14) THEN SUBSTRING({$digitos}, 2) ELSE {$digitos} END)";
         $nacional = "(CASE WHEN LENGTH({$semZero}) IN (12, 13) AND LEFT({$semZero}, 2) = '55' THEN SUBSTRING({$semZero}, 3) ELSE {$semZero} END)";
-        $id = DB::table('contacts')->where('business_id', $businessId)->whereNull('deleted_at')
+        return DB::table('contacts')->where('business_id', $businessId)->whereNull('deleted_at')
             ->whereRaw($nacional.' IN ('.implode(', ', array_fill(0, count($candidatos), '?')).')', $candidatos)
-            ->orderBy('id')->value('id');
-
-        return $id === null ? null : (int) $id;
+            ->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     /** Número nacional (DDD + número): sem DDI 55 e sem zero de operadora; '' se não for número BR. */

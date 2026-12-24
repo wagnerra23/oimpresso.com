@@ -207,7 +207,7 @@ lifecycle: ativo
 | `usabilidade-historico-publish.yml` | cron+manual | `memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md` | Usabilidade por tarefa — série histórica: colhe o artifact usabilidade-tarefas de TODOS os runs do e2e-gate no main (push + agendamento) ainda fora da série, aterrissa em… |
 | `verticais-pest.yml` | pr+push+manual | `memory/requisitos/ComunicacaoVisual/SPEC.md` +43 | Verticais · Pest (MySQL) — ComunicacaoVisual/Repair/Vestuario rodam no MySQL real (skip no sqlite = verde mente); catraca allowlist verde |
 | `visual-regression.yml` | pr+manual | `memory/decisions/0411-snapshot-de-pixel-fora-do-passo-3-da-0409.md` +156 | Browser E2E (Pest 4 Browser) |
-| `whatsapp-pest.yml` | pr+push+manual | `memory/requisitos/Atendimento/RUNBOOK-channels.md` +3 | Whatsapp · Pest (MySQL) |
+| `whatsapp-pest.yml` | pr+push+manual | `memory/requisitos/Whatsapp/SPEC.md` +4 | Whatsapp · Pest (MySQL) |
 | `xss-content-gate.yml` | pr+push | — | XSS content ratchet (.tsx · dSIH + scheme · funde dsih-gate + scheme-gate · oráculo de conteúdo) |
 
 ## 2. Hooks (PreToolUse/PostToolUse/SessionStart) — 52 arquivos

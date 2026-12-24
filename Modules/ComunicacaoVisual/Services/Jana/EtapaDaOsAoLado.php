@@ -65,7 +65,7 @@ final class EtapaDaOsAoLado implements PreencheAoLado
             ->where('business_id', $businessId)
             ->where('id', $id)
             ->whereNull('deleted_at')
-            ->first(['numero', 'status_etapa']);
+            ->first(['numero', 'status_etapa', 'parada_desde']);
         if ($os === null) {
             return $naoAchei;
         }
@@ -78,6 +78,15 @@ final class EtapaDaOsAoLado implements PreencheAoLado
         // volta simples. Fica na tela, pelo botão, até o Salvar saber dizer isso antes (UC-JUNICA-38).
         if ($para === 'concluida') {
             return ['ok' => false, 'erro' => "Marcar a OS {$os->numero} como entregue gera a venda: faça pelo botão na tela da OS."];
+        }
+        if ($os->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'espera_cliente')) {
+            return ['ok' => false, 'erro' => "A OS {$os->numero} está parada esperando o cliente. Marque que ela voltou antes de mudar a etapa."];
+        }
+        if ($para === 'producao') { // US-COMVIS-082: sem arte aprovada e sinal pago ela não vai para a produção
+            $ordem = \Modules\ComunicacaoVisual\Entities\Os::query()->where('comvis_os.business_id', $businessId)->whereKey($id)->first();
+            if ($ordem !== null && ($segura = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->oQueSegura($businessId, $ordem)) !== null) {
+                return ['ok' => false, 'erro' => $segura];
+            }
         }
         $atual = (string) $os->status_etapa;
         $permitidas = OrdemController::proximas($atual);

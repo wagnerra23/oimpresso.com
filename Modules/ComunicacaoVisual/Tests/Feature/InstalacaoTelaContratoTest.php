@@ -121,6 +121,23 @@ it('UC-CVCEL-01 · a tela mostra OS, cliente, endereço, horário, equipe e o qu
         ->and($c['assinatura'])->toBeNull()->and($c['pode_concluir'])->toBeFalse();
 });
 
+it('UC-CVCEL-13 · quem só é da rua vê peças, medidas, material e arte sem preço, e não recebe o atalho da OS', function () {
+    $os = (int) DB::table('cv_instalacoes')->where('id', $this->inst)->value('os_id');
+    $mat = DB::table('comvis_materiais')->insertGetId(['business_id' => $this->biz->id, 'nome' => 'ACM 3 mm', 'categoria' => 'chapa', 'unidade' => 'm2', 'preco_venda_m2' => 987.65, 'ativo' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('comvis_os_itens')->insert(['business_id' => $this->biz->id, 'os_id' => $os, 'material_id' => $mat, 'descricao' => 'Fachada em ACM', 'largura_m' => 4.5, 'altura_m' => 1.2, 'quantidade' => 2, 'created_at' => now(), 'updated_at' => now()]);
+    \App\Media::create(['business_id' => $this->biz->id, 'file_name' => '1700000000_1_arte-final.pdf', 'uploaded_by' => $this->instalador->id, 'model_type' => \Modules\ComunicacaoVisual\Entities\Os::class, 'model_id' => $os]);
+    $doCampo = $this->usuarioComPermissoes(['comvis.campo'], $this->biz);
+    DB::table('cv_instalacoes')->where('id', $this->inst)->update(['equipe_user_ids_json' => json_encode([$doCampo->id]), 'observacoes' => 'Levar escada de 6 m']);
+
+    $p = cvCampoPagina($this, $doCampo, $this->inst)['props'];
+    expect($p['servico']['itens'])->toBe([['descricao' => 'Fachada em ACM', 'material' => 'ACM 3 mm', 'largura_m' => 4.5, 'altura_m' => 1.2, 'quantidade' => 2, 'observacoes' => null]])
+        ->and($p['servico']['observacoes'])->toBe('Levar escada de 6 m')
+        ->and($p['servico']['arquivos'][0]['url'])->toContain('arte-final.pdf')
+        ->and($p['podeVerOs'])->toBeFalse()
+        ->and(json_encode($p['servico']))->not->toContain('987')->not->toContain('valor')->not->toContain('preco');
+    expect(cvCampoPagina($this, $this->usuarioComPermissoes(['comvis.os.view'], $this->biz), $this->inst)['props']['podeVerOs'])->toBeTrue();
+});
+
 it('UC-CVCEL-02 · instalação de outra empresa é não encontrada', function () {
     $user = $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz);
     expect(cvCampoPagina($this, $user, $this->instOutra)['status'])->toBe(404);

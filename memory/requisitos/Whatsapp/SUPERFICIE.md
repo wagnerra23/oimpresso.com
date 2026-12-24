@@ -14,7 +14,7 @@ module: Whatsapp
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Whatsapp/**` + `resources/js/Pages/Whatsapp/**` + `resources/js/Pages/Atendimento/**` (namespaces Inertia `Whatsapp`, `Atendimento`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Whatsapp` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 502 arquivos em 20 papéis.
+**Total mapeado:** 507 arquivos em 20 papéis.
 
 ## Controllers — 26
 
@@ -63,11 +63,13 @@ module: Whatsapp
 - [VerifyWhatsmeowSignature.php](../../../Modules/Whatsapp/Http/Middleware/VerifyWhatsmeowSignature.php)
 - [VerifyZapiSignature.php](../../../Modules/Whatsapp/Http/Middleware/VerifyZapiSignature.php)
 
-## Services — 66
+## Services — 68
 
 - [AudioTranscriber.php](../../../Modules/Whatsapp/Services/Audio/Contracts/AudioTranscriber.php)
 - [WhisperTranscriber.php](../../../Modules/Whatsapp/Services/Audio/WhisperTranscriber.php)
+- [AssistenteVirtual.php](../../../Modules/Whatsapp/Services/BotMenu/AssistenteVirtual.php)
 - [MenuDeAtendimento.php](../../../Modules/Whatsapp/Services/BotMenu/MenuDeAtendimento.php)
+- [RegistrosDoAssistente.php](../../../Modules/Whatsapp/Services/BotMenu/RegistrosDoAssistente.php)
 - [PlanoDeDisparo.php](../../../Modules/Whatsapp/Services/Broadcast/PlanoDeDisparo.php)
 - [MensagemRecebida.php](../../../Modules/Whatsapp/Services/Canais/MensagemRecebida.php)
 - [NormalizadorMetaGraph.php](../../../Modules/Whatsapp/Services/Canais/NormalizadorMetaGraph.php)
@@ -169,7 +171,7 @@ module: Whatsapp
 - [MessageObserver.php](../../../Modules/Whatsapp/Observers/MessageObserver.php)
 - [WhatsappMessageObserver.php](../../../Modules/Whatsapp/Observers/WhatsappMessageObserver.php)
 
-## Jobs — 22
+## Jobs — 23
 
 - [BackfillLidConversationsJob.php](../../../Modules/Whatsapp/Jobs/BackfillLidConversationsJob.php)
 - [DeleteBaileysInstanceJob.php](../../../Modules/Whatsapp/Jobs/DeleteBaileysInstanceJob.php)
@@ -187,6 +189,7 @@ module: Whatsapp
 - [ProcessRemindersJob.php](../../../Modules/Whatsapp/Jobs/ProcessRemindersJob.php)
 - [RebuildCustomerMemoryJob.php](../../../Modules/Whatsapp/Jobs/RebuildCustomerMemoryJob.php)
 - [RebuildEmployeePerformanceJob.php](../../../Modules/Whatsapp/Jobs/RebuildEmployeePerformanceJob.php)
+- [ResponderComoAssistenteJob.php](../../../Modules/Whatsapp/Jobs/ResponderComoAssistenteJob.php)
 - [RetryFailedMediaDownloadsJob.php](../../../Modules/Whatsapp/Jobs/RetryFailedMediaDownloadsJob.php)
 - [SendInteractiveJob.php](../../../Modules/Whatsapp/Jobs/SendInteractiveJob.php)
 - [SendMediaJob.php](../../../Modules/Whatsapp/Jobs/SendMediaJob.php)
@@ -263,7 +266,7 @@ module: Whatsapp
 - [api.php](../../../Modules/Whatsapp/Routes/api.php)
 - [web.php](../../../Modules/Whatsapp/Routes/web.php)
 
-## Migrations (schema) — 53
+## Migrations (schema) — 54
 
 - [2026_05_07_000001_create_whatsapp_business_configs_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_05_07_000001_create_whatsapp_business_configs_table.php)
 - [2026_05_07_000002_create_whatsapp_conversations_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_05_07_000002_create_whatsapp_conversations_table.php)
@@ -318,6 +321,7 @@ module: Whatsapp
 - [2026_10_26_000003_create_whatsapp_regua_relacionamento_tables.php](../../../Modules/Whatsapp/Database/Migrations/2026_10_26_000003_create_whatsapp_regua_relacionamento_tables.php)
 - [2026_12_11_000001_add_transcreve_audio_to_channels.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_11_000001_add_transcreve_audio_to_channels.php)
 - [2026_12_12_600000_create_whatsapp_numeros_internos_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_12_600000_create_whatsapp_numeros_internos_table.php)
+- [2026_12_24_230000_create_whatsapp_robo_registros_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_24_230000_create_whatsapp_robo_registros_table.php)
 
 ## Config — 1
 
@@ -407,9 +411,9 @@ module: Whatsapp
 - [Settings.casos.md](../../../resources/js/Pages/Whatsapp/Settings.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Whatsapp/Templates/Index.casos.md)
 
-## Testes (Pest) — 145
+## Testes (Pest) — 146
 
-- 145 em [Modules/Whatsapp/Tests/Feature/](../../../Modules/Whatsapp/Tests/Feature)
+- 146 em [Modules/Whatsapp/Tests/Feature/](../../../Modules/Whatsapp/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 20

@@ -2287,3 +2287,27 @@ próprio contato. Casos de uso: UC-CXU-27, UC-CXU-28 e UC-CXU-29 em
    vínculo à mão atualiza a memória (método `manual`).
 4. Backfill por `whatsapp:auto-link-contacts --pelo-telefone` (com `--dry-run`), idempotente; o
    agendamento semanal não usa esse modo. Rodar em produção só com o sim do [W].
+
+### US-WA-333 · Assistente virtual no canal escolhido: quando fala, quando se cala e o que registra
+
+**Implementado em:** `Modules/Whatsapp/Services/BotMenu/AssistenteVirtual.php` · `Modules/Whatsapp/Services/BotMenu/RegistrosDoAssistente.php` · `Modules/Whatsapp/Jobs/ResponderComoAssistenteJob.php` · `Modules/Whatsapp/Listeners/ResponderMenuDeAtendimento.php` · `app/Contracts/Motor/AtendenteDoCliente.php`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/AssistenteVirtualContratoTest.php` (lane `whatsapp-pest.yml`)
+
+> owner: — · priority: p2 · estimate: 12h · type: story
+> origem: pedido [W] 2026-12-24 (construir desligado; ligar pede outro sim)
+
+Estende o menu da US-WA-324: mesmas guardas e mesmo envio. O que dizer vem do módulo do ramo, pelo contrato
+`AtendenteDoCliente`; a Comunicação Visual é a primeira (US-COMVIS-080). Passo a passo em
+`memory/requisitos/ComunicacaoVisual/RUNBOOK-robo.md`.
+
+**Critérios de aceite:**
+1. Só responde com `robo_whatsapp.enabled`, a função da empresa, o canal escolhido e a trava de envio liberada; com a
+   trava ligada a IA nem é chamada. Onde ele cuida, o menu não responde junto.
+2. A primeira resposta diz que é um assistente virtual e como chamar uma pessoa ou parar.
+3. Não fala em conversa assumida, bloqueada, com mensagem recente da equipe ou com o robô desligado para o contato.
+4. Passar para uma pessoa põe a conversa em `awaiting_human` e cala o assistente; arquivo, falha, envio que não saiu,
+   limite do dia e limite de IA também terminam assim.
+5. PARAR vale até VOLTAR.
+6. Mensagens seguidas recebem uma resposta só, e a mesma mensagem nunca é respondida duas vezes.
+7. Cada resposta fica em `whatsapp_robo_registros`; nada de outra empresa é lido (Tier 0, ADR 0093).
