@@ -38,9 +38,9 @@
  *   é raso) · §5 2026-08-03 (consertar UM comprimento da família e não medir os
  *   irmãos) · LC-08 · PR #5727.
  */
-import { execSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { execFileSync, execSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
 
 /** @type {Map<string, boolean>} cwd → veredito (o detector custa 1-3 execSync) */
 const _cache = new Map();
@@ -89,19 +89,103 @@ export function isShallowHistory({ cwd = process.cwd() } = {}) {
   return veredito;
 }
 
+// ── LOTE: a mesma resposta do `git log -1 -- <path>`, com a history lida UMA vez ─────────
+// Medido em 2026-12-24: o ratchet do sdd-scorecard levava 525 s por push, quase tudo em
+// milhares de `git log -1 -- <path>`, cada um andando a history desde o HEAD. Depois de
+// LOTE_A_PARTIR_DE perguntas no mesmo processo, lê-se a history inteira e anda-se em memória.
+//
+// A resposta é a mesma do git porque a caminhada segue a regra de simplificação dele:
+// commit comum que toca o path responde; no merge, segue o primeiro pai em que o path é
+// idêntico, e só responde o próprio merge quando ele difere de todos os pais.
+// O que o lote não sabe responder (pasta, glob, nome com aspas, path nunca visto) volta
+// para o `git log` individual. Prova: git-history.test.mjs, seção LOTE.
+const LOTE_A_PARTIR_DE = 12;
+/** @type {Map<string, number>} cwd → perguntas individuais já feitas */
+const _perguntas = new Map();
+/** @type {Map<string, ReturnType<typeof lerLote>|null>} cwd → lote (null = não deu pra ler) */
+const _lotes = new Map();
+
+function lerLote(cwd) {
+  const git = (args, input) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], {
+    cwd, input, stdio: ['pipe', 'pipe', 'ignore'], maxBuffer: 1024 * 1024 * 1024,
+  }).toString();
+  const topo = git(['rev-parse', '--show-toplevel']).trim();
+  const head = git(['rev-parse', 'HEAD']).trim();
+  /** @type {Map<string, {pais:string[], data:string, paths:Set<string>}>} */
+  const commits = new Map();
+  const vistos = new Set();
+  for (const bloco of git(['log', '--no-renames', '--name-only', '--format=%x00%H|%P|%cs', head]).split('\0').slice(1)) {
+    const [cab, ...linhas] = bloco.split('\n');
+    const [sha, pais, data] = cab.split('|');
+    const paths = new Set(linhas.filter(Boolean));
+    for (const p of paths) vistos.add(p);
+    commits.set(sha, { pais: pais ? pais.split(' ') : [], data, paths });
+  }
+  // Merge não lista arquivo no `git log`; a diferença contra CADA pai vem do diff-tree.
+  const pares = [...commits].filter(([, c]) => c.pais.length > 1).flatMap(([m, c]) => c.pais.map((p) => [m, p]));
+  /** @type {Map<string, Set<string>[]>} */
+  const difs = new Map();
+  if (pares.length) {
+    const eMerge = new Set(pares.map(([m]) => m));
+    let atual = null;
+    for (const l of git(['diff-tree', '--stdin', '--always', '-r', '--name-only', '--no-renames'], pares.map((x) => x.join(' ')).join('\n') + '\n').split('\n')) {
+      if (eMerge.has(l)) { atual = new Set(); difs.set(l, [...(difs.get(l) ?? []), atual]); }
+      else if (l && atual) atual.add(l);
+    }
+  }
+  return { topo, head, commits, difs, vistos };
+}
+
+/** @returns {string|undefined} a data, ou `undefined` quando o lote não cobre este path */
+function dataPeloLote(relPath, cwd) {
+  if (/["\\*?[\]:\n\t]/.test(relPath)) return undefined;
+  let lote = _lotes.get(cwd);
+  if (lote === undefined) {
+    try { lote = lerLote(cwd); } catch { lote = null; }
+    _lotes.set(cwd, lote);
+  }
+  if (!lote) return undefined;
+  const abs = resolve(cwd, relPath);
+  const path = relative(lote.topo, abs).split(sep).join('/');
+  if (!lote.vistos.has(path)) return undefined;
+  if (existsSync(abs) && statSync(abs).isDirectory()) return undefined;
+  for (let sha = lote.head; ;) {
+    const c = lote.commits.get(sha);
+    if (!c) return undefined;
+    if (c.pais.length > 1) {
+      const difs = lote.difs.get(sha);
+      if (difs?.length !== c.pais.length) return undefined;
+      const igual = difs.findIndex((d) => !d.has(path));
+      if (igual < 0) return c.data;
+      sha = c.pais[igual];
+    } else {
+      if (c.paths.has(path)) return c.data;
+      if (!c.pais.length) return undefined;
+      sha = c.pais[0];
+    }
+  }
+}
+
 /**
  * Data do último commit que tocou um path (`%cs`, ISO curta) — frescor REAL.
  *
  * @param {string} relPath
- * @param {{raso?:boolean, cwd?:string, ausente?:any}} [opts]
+ * @param {{raso?:boolean, cwd?:string, ausente?:any, loteApartirDe?:number}} [opts]
  *   `raso` é injetável SÓ pro bite-test: guard que não pode ser exercitado é
  *   promessa, não defesa (LC-15). `ausente` é o valor de "não medido" — default
  *   `null`, mas o `memory-health` contrata `''`, e mudar o tipo de retorno dele
- *   por baixo seria trocar um bug por outro.
+ *   por baixo seria trocar um bug por outro. `loteApartirDe` existe para o teste
+ *   comparar os dois caminhos (0 = lote já na 1ª pergunta, Infinity = nunca).
  * @returns {any} a data, ou `ausente` quando não deu pra medir
  */
-export function gitLastDate(relPath, { raso, cwd = process.cwd(), ausente = null } = {}) {
+export function gitLastDate(relPath, { raso, cwd = process.cwd(), ausente = null, loteApartirDe = LOTE_A_PARTIR_DE } = {}) {
   if (raso ?? isShallowHistory({ cwd })) return ausente;
+  const n = (_perguntas.get(cwd) ?? 0) + 1;
+  _perguntas.set(cwd, n);
+  if (n > loteApartirDe) {
+    const data = dataPeloLote(relPath, cwd);
+    if (data) return data;
+  }
   try {
     const out = execSync(`git log -1 --format=%cs -- "${relPath}"`, {
       cwd, stdio: ['ignore', 'pipe', 'ignore'],
@@ -132,4 +216,4 @@ export function gitLogRaw(cmd, { raso, cwd = process.cwd(), maxBuffer = 256 * 10
 }
 
 /** Limpa o memo — só pro self-test; produção mede uma vez por processo. */
-export function _resetCacheParaTeste() { _cache.clear(); }
+export function _resetCacheParaTeste() { _cache.clear(); _perguntas.clear(); _lotes.clear(); }
