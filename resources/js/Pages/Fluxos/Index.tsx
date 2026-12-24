@@ -147,6 +147,7 @@ export default function FluxosIndex({
               estados={estados_caso}
               dominios={dominios}
               portes={portes}
+              atividades={atividades}
               modelos={modelos}
               emUsoId={emUso?.id ?? null}
             />
