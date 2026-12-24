@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 552 arquivos em 21 papéis.
+**Total mapeado:** 561 arquivos em 21 papéis.
 
 ## Controllers — 28
 
@@ -64,7 +64,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 54
+## Services — 57
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -72,9 +72,11 @@ module: Financeiro
 - [BoletoOcrService.php](../../../Modules/Financeiro/Services/BoletoOcrService.php)
 - [BoletoPdfDosTitulos.php](../../../Modules/Financeiro/Services/BoletoPdfDosTitulos.php)
 - [CanaisDeCobranca.php](../../../Modules/Financeiro/Services/CanaisDeCobranca.php)
+- [CobrancaAbertaDoTitulo.php](../../../Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php)
 - [CobrancaDasVendas.php](../../../Modules/Financeiro/Services/CobrancaDasVendas.php)
 - [CobrancaNoFinanceiro.php](../../../Modules/Financeiro/Services/CobrancaNoFinanceiro.php)
 - [RegrasConciliacaoService.php](../../../Modules/Financeiro/Services/Conciliacao/RegrasConciliacaoService.php)
+- [ConferenciaDoDinheiro.php](../../../Modules/Financeiro/Services/ConferenciaDoDinheiro.php)
 - [ContaAClassificar.php](../../../Modules/Financeiro/Services/ContaAClassificar.php)
 - [CusteioRkwService.php](../../../Modules/Financeiro/Services/CusteioRkwService.php)
 - [DdaService.php](../../../Modules/Financeiro/Services/DdaService.php)
@@ -82,6 +84,7 @@ module: Financeiro
 - [DevolucaoVendaTituloService.php](../../../Modules/Financeiro/Services/DevolucaoVendaTituloService.php)
 - [DreService.php](../../../Modules/Financeiro/Services/DreService.php)
 - [EnvioDeCobrancaAoCliente.php](../../../Modules/Financeiro/Services/EnvioDeCobrancaAoCliente.php)
+- [EsperaDoBanco.php](../../../Modules/Financeiro/Services/EsperaDoBanco.php)
 - [ExportacaoContabilService.php](../../../Modules/Financeiro/Services/ExportacaoContabilService.php)
 - [ImportarExtratoOfxService.php](../../../Modules/Financeiro/Services/Extrato/ImportarExtratoOfxService.php)
 - [FinanceiroAuditLogger.php](../../../Modules/Financeiro/Services/FinanceiroAuditLogger.php)
@@ -161,7 +164,7 @@ module: Financeiro
 - [CriarTituloDeVendaJob.php](../../../Modules/Financeiro/Jobs/CriarTituloDeVendaJob.php)
 - [ReguaCobrancaJob.php](../../../Modules/Financeiro/Jobs/ReguaCobrancaJob.php)
 
-## Events / Listeners — 11
+## Events / Listeners — 12
 
 - [CashRegisterClosed.php](../../../Modules/Financeiro/Events/CashRegisterClosed.php)
 - [TituloCriado.php](../../../Modules/Financeiro/Events/TituloCriado.php)
@@ -173,9 +176,10 @@ module: Financeiro
 - [OnCobrancaPagaCreateFinanceiroTitulo.php](../../../Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php)
 - [OnTituloCriadoLog.php](../../../Modules/Financeiro/Listeners/OnTituloCriadoLog.php)
 - [ProcessAsaasPixWebhookListener.php](../../../Modules/Financeiro/Listeners/ProcessAsaasPixWebhookListener.php)
+- [RefazerReguaAposRetorno.php](../../../Modules/Financeiro/Listeners/RefazerReguaAposRetorno.php)
 - [SincronizarTitulosDoPlanoDeParcelas.php](../../../Modules/Financeiro/Listeners/SincronizarTitulosDoPlanoDeParcelas.php)
 
-## Console / Commands — 24
+## Console / Commands — 25
 
 - [AbaterSobraComoDescontoCommand.php](../../../Modules/Financeiro/Console/Commands/AbaterSobraComoDescontoCommand.php)
 - [AplicarRegraD2Command.php](../../../Modules/Financeiro/Console/Commands/AplicarRegraD2Command.php)
@@ -183,6 +187,7 @@ module: Financeiro
 - [BackfillPlanoContaCommand.php](../../../Modules/Financeiro/Console/Commands/BackfillPlanoContaCommand.php)
 - [BaixarPagamentosSemBaixaCommand.php](../../../Modules/Financeiro/Console/Commands/BaixarPagamentosSemBaixaCommand.php)
 - [BridgeExpenseToTitulosCommand.php](../../../Modules/Financeiro/Console/Commands/BridgeExpenseToTitulosCommand.php)
+- [ConferirDinheiroCommand.php](../../../Modules/Financeiro/Console/Commands/ConferirDinheiroCommand.php)
 - [CorrigirTipoLegadoCommand.php](../../../Modules/Financeiro/Console/Commands/CorrigirTipoLegadoCommand.php)
 - [CusteioRkwCommand.php](../../../Modules/Financeiro/Console/Commands/CusteioRkwCommand.php)
 - [DdaSyncCommand.php](../../../Modules/Financeiro/Console/Commands/DdaSyncCommand.php)
@@ -411,14 +416,14 @@ module: Financeiro
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Index.casos.md)
 - [Novo.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Novo.casos.md)
 
-## Testes (Pest) — 152
+## Testes (Pest) — 155
 
-- 145 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
+- 148 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
 - 2 em [Modules/Financeiro/Tests/Feature/Advisor/](../../../Modules/Financeiro/Tests/Feature/Advisor)
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 62
+## Demais arquivos (manifestos, docs, assets e misc) — 63
 
 - [.gitkeep](../../../Modules/Financeiro/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Console/.gitkeep)
@@ -438,6 +443,7 @@ module: Financeiro
 - [.gitkeep](../../../Modules/Financeiro/Http/Requests/.gitkeep)
 - [CobrancaAoClienteMail.php](../../../Modules/Financeiro/Mail/CobrancaAoClienteMail.php)
 - [LembreteCobrancaMail.php](../../../Modules/Financeiro/Mail/LembreteCobrancaMail.php)
+- [ConferenciaDoDinheiroNotification.php](../../../Modules/Financeiro/Notifications/ConferenciaDoDinheiroNotification.php)
 - [.gitkeep](../../../Modules/Financeiro/Providers/.gitkeep)
 - [BaixaRepository.php](../../../Modules/Financeiro/Repositories/BaixaRepository.php)
 - [TituloRepository.php](../../../Modules/Financeiro/Repositories/TituloRepository.php)

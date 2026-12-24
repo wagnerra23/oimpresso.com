@@ -2,13 +2,29 @@
 
 > As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
 
+## 2026-12-24 — A API exige as permissões da tela
+
+- Venda, devolução, entrega, despesa, caixa, contato e usuário pela API passam a exigir a mesma permissão da tela; sem ela, 403. **Quem integra precisa de um usuário com essas permissões.**
+- Venda com nota, paga ou cancelada tem na API as mesmas travas da tela (UC-VAPI-02).
+- Venda final pela API volta a gravar: a leitura do client do token usava uma classe que não existe mais e respondia 500.
+
+## 2026-12-23 — Follow-up do CRM só com ids da empresa
+
+- Criar e editar follow-up pela API recusa (422) contato, responsável ou categoria de outra empresa. Com ids próprios nada muda.
+
 ## 2026-12-23 — Cadastro de destino de webhook (servidor)
 
 - `POST /connector/webhooks` cadastra e `DELETE /connector/webhooks/{id}` desativa o destino, só para superadmin e só na empresa da sessão. O painel passa a receber os destinos e os últimos 20 avisos; a aba que os mostra vem no PR seguinte (US-CONN-021).
 
 ## 2026-12-23 — Testes com token de verdade
 
+- Isolamento entre empresas provado pela API, com token real de 98 e de 99: 20 leituras de lista e por id, mais `business-details`. O `MultiTenantIsolationTest` volta para a lane, reescrito. Chamada sem token passa a exigir 401 exato, e o `connector:health` é conferido nos dois resultados (0 e 1).
 - Os 3 casos do contrato do desktop que exigem token válido voltam para a lane. `Tests\Support\TokenPassport` emite token real da empresa pedida. O 401 antigo vinha da fixture: client pessoal com segredo, sem dono e com o mesmo id do usuário.
+
+## 2026-12-23 — Filial e contato só da própria empresa no cadastro de usuário
+
+- `POST user-registration` responde 422 e não grava nada quando `location_permissions` ou `selected_contact_ids` trazem id de outra empresa. A conferência vale também para `createUser`, `giveLocationPermissions` e a tela `/users`.
+- `location_permissions` aceita o id puro da filial, como a documentação da API já dizia. Antes, o número era lido como id de permissão.
 
 ## 2026-12-22 — Contratos de teste
 

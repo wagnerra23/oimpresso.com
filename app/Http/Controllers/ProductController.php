@@ -17,7 +17,6 @@ use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
 use App\Variation;
 use App\VariationGroupPrice;
-use App\VariationLocationDetails;
 use App\VariationTemplate;
 use App\Warranty;
 use Excel;
@@ -2575,10 +2574,14 @@ class ProductController extends Controller
                     'alert_quantity' => $duplicate_product->alert_quantity,
                     'weight' => $duplicate_product->weight,
                     'product_description' => $duplicate_product->product_description,
+                    // UC-PCAD-41: duplicar o simples leva os preços, como o Blade (null nos outros tipos).
+                    'preco' => $this->precoSimplesDoProduto($duplicate_product),
                     'type' => $duplicate_product->type,
                     // UC-PCAD-26 · UC-PCAD-27: duplicar leva as sub-unidades e o IMEI, como o Blade.
                     'sub_unit_ids' => array_map('intval', (array) ($duplicate_product->sub_unit_ids ?? [])),
                     'enable_sr_no' => (int) $duplicate_product->enable_sr_no,
+                    // UC-PCAD-40: duplicar o variável leva a grade, como o Blade.
+                    'grade' => $this->gradeParaDuplicar($duplicate_product),
                 ] : null,
                 'subCategories' => $sub_categories,
                 'rackDetails' => $rack_details,
@@ -3444,6 +3447,7 @@ class ProductController extends Controller
     /**
      * UC-PEDIT-16 — preço gravado do produto simples para a tela Editar React: a variação única,
      * com os valores sem imposto (os "com imposto" a tela deriva da alíquota, como no cadastro).
+     * Também é o preço com que a cópia do simples abre no Novo produto (UC-PCAD-41).
      *
      * @return array{variacaoId: int, compra: float, margem: float, venda: float}|null
      */
@@ -3472,6 +3476,35 @@ class ProductController extends Controller
      *
      * @return array{modelo: string, linhas: list<array{variacaoId: int, valor: string, subSku: string, compra: float, margem: float, venda: float}>}|null
      */
+    /**
+     * UC-PCAD-40: a grade do variável para a cópia, como o `getProductVariationFormPart` com
+     * `action=duplicate` monta no Blade (`edit_product_variation_row.blade.php`): o mesmo modelo,
+     * os mesmos valores e os preços sem imposto de cada um, e o sub-SKU em branco para o servidor
+     * gerar um novo (o do original já é de outro produto). Só variações do produto duplicado, que
+     * já veio da empresa da sessão [T0].
+     */
+    private function gradeParaDuplicar(Product $product): ?array
+    {
+        if ($product->type !== 'variable') {
+            return null;
+        }
+        $modeloId = ProductVariation::where('product_id', $product->id)->orderBy('id')->value('variation_template_id');
+        $valores = Variation::where('product_id', $product->id)
+            ->orderBy('product_variation_id')->orderBy('id')
+            ->get(['name', 'default_purchase_price', 'profit_percent', 'default_sell_price'])
+            ->map(fn (Variation $v) => [
+                'nome' => (string) $v->name,
+                'compra' => (float) $v->default_purchase_price,
+                'margem' => (float) $v->profit_percent,
+                'venda' => (float) $v->default_sell_price,
+            ])->values()->all();
+        if ($valores === []) {
+            return null;
+        }
+
+        return ['modeloId' => $modeloId !== null ? (int) $modeloId : null, 'valores' => $valores];
+    }
+
     private function gradeDoProdutoVariavel(Product $product): ?array
     {
         if ($product->type !== 'variable') {
@@ -5661,17 +5694,15 @@ class ProductController extends Controller
         if (request()->ajax() && ! request()->header('X-Inertia')) {
 
             //for ajax call $id is variation id else it is product id
+            // Escopo da empresa (ADR 0093).
+            Variation::whereIn('product_id', Product::where('business_id', $business_id)->select('id'))->findOrFail($id);
+            BusinessLocation::where('business_id', $business_id)->findOrFail(request()->input('location_id'));
+
             $stock_details = $this->productUtil->getVariationStockDetails($business_id, $id, request()->input('location_id'));
             $stock_history = $this->productUtil->getVariationStockHistory($business_id, $id, request()->input('location_id'));
 
-            //if mismach found update stock in variation location details
-            if (isset($stock_history[0]) && (float) $stock_details['current_stock'] != (float) $stock_history[0]['stock']) {
-                VariationLocationDetails::where('variation_id',
-                                            $id)
-                                    ->where('location_id', request()->input('location_id'))
-                                    ->update(['qty_available' => $stock_history[0]['stock']]);
-                $stock_details['current_stock'] = $stock_history[0]['stock'];
-            }
+            // Consultar não grava (UC-EST-26). Aqui o saldo era regravado pela conta do histórico, sem
+            // trilha; a diferença se corrige no relatório de estoque (stock.adjust_mismatch).
 
             return view('product.stock_history_details')
                 ->with(compact('stock_details', 'stock_history'));

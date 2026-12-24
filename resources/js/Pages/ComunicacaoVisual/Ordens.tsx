@@ -28,6 +28,11 @@ export interface OrdemRow {
   concluida_em: string | null;
   orcamento: string | null;
   cliente: string | null;
+  /** UC-CVMUD-14: dias que a peça pronta espera a retirada (só com a função "entregas" ligada). */
+  pronta_ha_dias?: number | null;
+  prateleira?: string | null;
+  /** UC-CVDIA-01: dias parada esperando o cliente (null = andando). */
+  parada_ha_dias?: number | null;
 }
 
 interface Filtros {
@@ -57,6 +62,8 @@ const ETAPAS: Array<[string, string]> = [
   ['concluida', 'Entregue'],
   ['cancelada', 'Cancelada'],
 ];
+/** A partir de quantos dias a peça pronta e não retirada chama atenção. */
+const DIAS_ESPERANDO = 7;
 const ROTULO: Record<string, string> = Object.fromEntries(ETAPAS);
 
 /** Rótulo do botão que leva a OS para a etapa `para`. */
@@ -136,9 +143,22 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, 
       id: 'etapa',
       header: 'Etapa',
       cell: ({ row }) => (
-        <Badge variant={row.original.etapa === 'concluida' ? 'success' : row.original.etapa === 'cancelada' ? 'neutral' : 'info'}>
-          {ROTULO[row.original.etapa] ?? row.original.etapa}
-        </Badge>
+        <Inline gap={1} wrap>
+          <Badge variant={row.original.etapa === 'concluida' ? 'success' : row.original.etapa === 'cancelada' ? 'neutral' : 'info'}>
+            {ROTULO[row.original.etapa] ?? row.original.etapa}
+          </Badge>
+          {row.original.pronta_ha_dias != null && row.original.pronta_ha_dias > 0 && (
+            <Badge variant={row.original.pronta_ha_dias >= DIAS_ESPERANDO ? 'warning' : 'neutral'} data-testid={`espera-${row.original.id}`}>
+              Esperando há {row.original.pronta_ha_dias} {row.original.pronta_ha_dias === 1 ? 'dia' : 'dias'}
+            </Badge>
+          )}
+          {row.original.parada_ha_dias != null && (
+            <Badge variant={row.original.parada_ha_dias > DIAS_ESPERANDO ? 'warning' : 'neutral'}>
+              Parada pelo cliente há {row.original.parada_ha_dias} {row.original.parada_ha_dias === 1 ? 'dia' : 'dias'}
+            </Badge>
+          )}
+          {row.original.prateleira && <span className="text-xs text-muted-foreground">Prateleira {row.original.prateleira}</span>}
+        </Inline>
       ),
     },
     {

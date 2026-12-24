@@ -80,6 +80,9 @@ class FinanceiroServiceProvider extends ServiceProvider
         // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
         $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);
 
+        // Boleto por arquivo: o lembrete que esperava o retorno do dia sai quando ele é lido (só com a régua ligada).
+        $events->listen(\Modules\PaymentGateway\Events\RetornoCnabAplicado::class, [\Modules\Financeiro\Listeners\RefazerReguaAposRetorno::class, 'handle']);
+
         // ADR 0183 — Ponte cash_registers → fin_titulos (multi-caixa canon)
         $events->listen(CashRegisterClosed::class, [OnCashRegisterClosedCreateFinanceiroTitulo::class, 'handle']);
 
@@ -198,6 +201,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\AbaterSobraComoDescontoCommand::class,
                 // Wave 17 D9.c — Health check do módulo (governance v3 saturação 66→81).
                 \Modules\Financeiro\Console\Commands\FinanceiroHealthCommand::class,
+                // Conferência baixas × títulos × vendas × caixa (só leitura; o agendamento nasce desligado).
+                \Modules\Financeiro\Console\Commands\ConferirDinheiroCommand::class,
                 // Backfill plano_conta_id em titulos NULL — DRE depende disso.
                 // Wagner 2026-05-20: 18.054 titulos biz=4 com plano_conta_id NULL
                 // (criados antes do schema fin_planos_conta). DRE renderiza vazia.
@@ -274,6 +279,15 @@ class FinanceiroServiceProvider extends ServiceProvider
                 ->everyFifteenMinutes()
                 ->environments(['live'])
                 ->when(fn () => (bool) config('financeiro.pagamento_banco.enabled', false))
+                ->withoutOverlapping()
+                ->onOneServer();
+
+            // Conferência do dinheiro, só leitura, depois do backup das 01:30 e antes do expediente.
+            // Ligada por padrão (2026-12-24 [W]); desliga com FINANCEIRO_CONFERENCIA_DIARIA_ENABLED=false.
+            $schedule->command('financeiro:conferir-dinheiro --avisar')
+                ->dailyAt('05:40')
+                ->environments(['live'])
+                ->when(fn () => (bool) config('financeiro.conferencia_diaria.enabled', false))
                 ->withoutOverlapping()
                 ->onOneServer();
         });

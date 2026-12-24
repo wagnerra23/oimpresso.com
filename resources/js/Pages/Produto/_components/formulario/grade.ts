@@ -46,6 +46,29 @@ export function gradeInicial(margemPadrao: number): Grade {
   return { modeloId: null, formato: 'with_out_variation', valores: [valorNovo(margemPadrao)] };
 }
 
+/** A grade do produto duplicado, como o `ProductController::gradeParaDuplicar` manda. */
+export interface GradeDoOriginal {
+  modeloId: number | null;
+  valores: { nome: string; compra: number; margem: number; venda: number }[];
+}
+
+/**
+ * UC-PCAD-40: a cópia de um variável começa com o modelo, os valores e os preços do original, como
+ * o Blade ao duplicar. O sub-SKU fica em branco: o do original já é de outro produto e o servidor
+ * gera um novo. Sem grade (outro tipo, ou sem duplicar), a grade nova de sempre.
+ */
+export function gradeDaCopia(original: GradeDoOriginal | null | undefined, margemPadrao: number): Grade {
+  if (!original || original.valores.length === 0) return gradeInicial(margemPadrao);
+  return {
+    modeloId: original.modeloId,
+    formato: 'with_out_variation',
+    valores: original.valores.map((v) => ({
+      nome: v.nome,
+      preco: { compra: Number(v.compra) || 0, margem: Number(v.margem) || 0, venda: Number(v.venda) || 0 },
+    })),
+  };
+}
+
 /** O valor do modelo com o mesmo nome (sem diferença de maiúsculas), como o servidor casa. */
 export function valorDoModelo(nome: string, modelo: ModeloVariacao | undefined): number | null {
   const alvo = nome.trim().toLowerCase();

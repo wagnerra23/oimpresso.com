@@ -17,7 +17,8 @@ import { AcoesDoCadastro } from './_components/formulario/AcoesDoCadastro';
 import { tipoDeEnvio } from './_components/formulario/envio';
 import { camposPersonalizadosGravados, definidorDe, opcoesDe, tipoSemEditor } from './_components/formulario/tipos';
 import type { CampoDaEmpresa, OptionMap, OptionStringMap, SubUnidade } from './_components/formulario/tipos';
-import { aliquotaDoImposto, camposDePreco, precoInicial } from './_components/formulario/precos';
+import { aliquotaDoImposto, camposDePreco, precoDaCopia } from './_components/formulario/precos';
+import type { PrecoSimples } from './_components/formulario/precos';
 import { ncmDoCadastro } from './_components/formulario/ncm';
 import { cestDoCadastro } from './_components/formulario/cest';
 import { camposDoMetodoCusto, valorInicialDoMetodo } from './_components/formulario/metodoCusto';
@@ -26,8 +27,8 @@ import { armazenagemInicial, camposDaArmazenagem } from './_components/formulari
 import type { EnderecoNoEstoque } from './_components/formulario/armazenagem';
 import { camposDaPolitica, politicaInicial } from './_components/formulario/politicaPreco';
 import { apagarRascunho, gravarRascunho, lerRascunho, semArquivos, useAvisoAoSair } from './_components/formulario/rascunho';
-import { camposDaGrade, erroDaGrade, fotosDaGrade, gradeInicial, gradeSemArquivos } from './_components/formulario/grade';
-import type { ModeloVariacao } from './_components/formulario/grade';
+import { camposDaGrade, erroDaGrade, fotosDaGrade, gradeDaCopia, gradeSemArquivos } from './_components/formulario/grade';
+import type { GradeDoOriginal, ModeloVariacao } from './_components/formulario/grade';
 
 function localUnico(locais: OptionMap): number[] {
   const ids = opcoesDe(locais).map(([id]) => Number(id));
@@ -55,9 +56,13 @@ interface ProdutoDuplicate {
   alert_quantity: number | null;
   weight: number | null;
   product_description: string | null;
+  /** UC-PCAD-41: os preços sem imposto do simples duplicado; null nos outros tipos. */
+  preco?: PrecoSimples | null;
   type: 'single' | 'variable' | 'combo';
   sub_unit_ids?: number[];
   enable_sr_no?: number;
+  /** UC-PCAD-40: a grade do variável duplicado; null nos outros tipos. */
+  grade?: GradeDoOriginal | null;
 }
 
 export interface ProdutoCreatePageProps {
@@ -110,10 +115,12 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
 
   // Preço do produto simples (precos.ts). Só os valores sem imposto; os "com imposto" saem da
   // alíquota do imposto escolhido, no envio e na tela.
-  const [preco, setPreco] = useState(() => precoInicial(Number(props.defaultProfitPercent)));
+  // UC-PCAD-41: a cópia de um simples começa com os preços do original.
+  const [preco, setPreco] = useState(() => precoDaCopia(dup?.preco, Number(props.defaultProfitPercent)));
   const [metodoCusto, setMetodoCusto] = useState(() => valorInicialDoMetodo(props.metodoCusto));
   // UC-PCAD-32: grade do produto variável (grade.ts). O erro local some quando a grade muda.
-  const [grade, setGrade] = useState(() => gradeInicial(Number(props.defaultProfitPercent)));
+  // UC-PCAD-40: a cópia de um variável começa com a grade do original.
+  const [grade, setGrade] = useState(() => gradeDaCopia(dup?.grade, Number(props.defaultProfitPercent)));
   const [erroGrade, setErroGrade] = useState<string | null>(null);
   const mudarGrade = (g: typeof grade) => {
     setGrade(g);

@@ -323,3 +323,18 @@ it('UC-FUNI-27 · quem só vê contas a receber não altera título a pagar', fu
     'baixar em lote' => ['post', 'bulk', ['action' => 'baixar'], 'status', 'quitado'],
     'conferir' => ['post', '{id}/conferir', [], 'conferido_by', 'USUARIO'],
 ]);
+
+// ── UC-FUNI-29 · baixa parcial de título de outro módulo ────────────────────
+
+it('UC-FUNI-29 · título com origem_chave (mensalidade, agrupamento, devolução) só aceita o valor inteiro', function () {
+    $id = frqTitulo($this->biz, 'receber', 200, ['origem_chave' => 'agrupamento:987655']);
+
+    frqBaixar($this, $id, ['valor_baixa' => 120])->assertRedirect()
+        ->assertSessionHas('error', 'Este lançamento veio de outro cadastro (mensalidade, agrupamento ou devolução, por exemplo) e só aceita o valor inteiro.');
+    expect(frqBaixas($id))->toBe([0, 0.0]);
+    expect((float) frqLinha($id)->valor_aberto)->toBe(200.0);
+    expect(DB::table('fin_titulos')->where('titulo_pai_id', $id)->count())->toBe(0);
+
+    frqBaixar($this, $id, ['valor_baixa' => 200])->assertRedirect();
+    expect(frqBaixas($id))->toBe([1, 200.0]);
+});

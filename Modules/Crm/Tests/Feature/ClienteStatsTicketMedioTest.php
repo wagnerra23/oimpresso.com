@@ -30,7 +30,7 @@ uses(Tests\TestCase::class);
  * Regra mestre de valor: números esperados calculados À MÃO (caminho 1) e conferidos por SQL
  * direto, sem passar pelo controller (caminho 2).
  *
- * Tenant fictício 98 (ADR 0358) × outra empresa. NUNCA biz=4. ⚠️ SKIP em SQLite — leia
+ * Tenant fictício 98 (ADR 0358) × adversário 99. NUNCA biz=4. ⚠️ SKIP em SQLite — leia
  * assertions (LC-13).
  */
 const TM_BIZ = 98;
@@ -164,10 +164,10 @@ it('saldo pago a mais: a fonte devolve o número cru (−50,00); a aba IA manté
 });
 
 it('CROSS-TENANT: venda do mesmo contact_id em outra empresa não entra na conta', function () {
-    $outraBiz = (int) DB::table('business')->where('id', '!=', TM_BIZ)->where('id', '!=', 4)->value('id');
-    if ($outraBiz === 0) {
-        $this->markTestSkipped('Lane sem segunda empresa para o caso cross-tenant.');
-    }
+    // Adversário fixo 99 (ADR 0358): antes era "qualquer outra empresa", que numa base clonada
+    // de produção é empresa real. Sem o 99 o caso não prova nada: falha em vez de pular (LC-13).
+    $outraBiz = 99;
+    expect(DB::table('business')->where('id', $outraBiz)->exists())->toBeTrue('adversário 99 ausente: o setup MySQL da lane semeia o 99');
     tmVenda($outraBiz, $this->contatoId, $this->user, '9000.0000', 'final', 'due');
 
     $s = tmStats($this->contatoId);

@@ -4405,7 +4405,14 @@ class ReportController extends Controller
             && request()->has('stock')) {
             $business_id = request()->session()->get('user.business_id');
 
-            $this->productUtil->fixVariationStockMisMatch($business_id, request()->input('variation_id'), request()->input('location_id'), request()->input('stock'));
+            // UC-PFIX-04: o saldo gravado é a conta do servidor, como número. O `stock` da URL é texto
+            // de máquina ("12.125") e o num_uf o lia como milhar: 12,125 virava 12.125.
+            $variation_id = (int) request()->input('variation_id');
+            $location_id = (int) request()->input('location_id');
+            $calculado = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id)->first();
+            if ($calculado !== null) {
+                $this->productUtil->fixVariationStockMisMatch($business_id, $variation_id, $location_id, (float) $calculado->total_stock_calculated);
+            }
         }
 
         return redirect()->back()->with(['status' => [

@@ -194,18 +194,22 @@ it('segunda cobrança para o mesmo documento em aberto → 409 ja_existe com o i
     expect($box->input)->toBeNull();
 });
 
-it('provedor fora → 503 provedor_indisponivel e a linha pending vira erro (não aparece, não bloqueia nova tentativa)', function () {
+it('provedor fora → 503 provedor_indisponivel e a linha não aparece: Pix vira erro, boleto fica a conferir no banco', function (string $metodo, string $status) {
     $box = new stdClass();
     appPgeGateway($box, new GatewayUnavailableException('fora'));
     Passport::actingAs(appPgeUsuario($this->biz, ['financeiro.access', 'direct_sell.view', 'access_all_locations']), [], 'api');
 
-    $this->postJson('/api/app/pagamentos', ['referencia' => ['tipo' => 'pedido', 'id' => $this->venda], 'metodo' => 'boleto', 'vencimento_dias' => 7])
+    $this->postJson('/api/app/pagamentos', ['referencia' => ['tipo' => 'pedido', 'id' => $this->venda], 'metodo' => $metodo, 'vencimento_dias' => 7])
         ->assertStatus(503)->assertJsonPath('erro', 'provedor_indisponivel');
 
-    expect(DB::table('cobrancas')->where('origem_id', $this->venda)->where('origem_type', 'sale')->pluck('status')->all())->toBe(['erro']);
+    expect(DB::table('cobrancas')->where('origem_id', $this->venda)->where('origem_type', 'sale')->pluck('status')->all())->toBe([$status]);
     expect(array_column($this->getJson('/api/app/pagamentos')->assertOk()->json('itens'), 'descricao'))
         ->each->not->toContain((string) DB::table('transactions')->where('id', $this->venda)->value('invoice_no'));
-});
+})->with([
+    'pix' => ['pix', 'erro'],
+    // O boleto pode ter saído mesmo sem resposta: marcar erro abriria caminho para um segundo boleto.
+    'boleto' => ['boleto', 'pending'],
+]);
 
 it('validação, cartão, documento de outro business (404) e sem conta configurada (503 sem_configuracao)', function () {
     $box = new stdClass();
@@ -282,4 +286,67 @@ it('consultar/cancelar cobrança de outro business → 404 e nada muda', functio
     $this->postJson("/api/app/pagamentos/{$alheia}/consultar")->assertStatus(404);
     $this->postJson("/api/app/pagamentos/{$alheia}/cancelar", ['motivo' => 'cliente desistiu'])->assertStatus(404);
     expect(DB::table('cobrancas')->where('id', $alheia)->value('status'))->toBe('emitida');
+});
+
+it('o que o Financeiro já recebeu sai do saldo do link: parte cobra só o resto; tudo recebido não se oferece nem se cobra', function () {
+    $box = new stdClass();
+    appPgeGateway($box);
+    $eu = appPgeUsuario($this->biz, ['financeiro.access', 'direct_sell.view', 'access_all_locations']);
+    Passport::actingAs($eu, [], 'api');
+    // Venda de 500 com 150 líquidos pagos no núcleo (beforeEach). No título, a baixa espelha os 150 e o Financeiro recebe mais.
+    $titulo = (int) DB::table('fin_titulos')->insertGetId([
+        'business_id' => $this->biz, 'numero' => 'APPPG-' . Str::random(8), 'tipo' => 'receber', 'status' => 'aberto', 'valor_total' => 500, 'valor_aberto' => 350,
+        'emissao' => now()->toDateString(), 'vencimento' => now()->toDateString(), 'competencia_mes' => now()->format('Y-m'), 'origem' => 'venda',
+        'origem_id' => $this->venda, 'created_by' => $eu->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $baixa = fn (int $t, float $v) => DB::table('fin_titulo_baixas')->insert(['business_id' => $this->biz, 'titulo_id' => $t, 'valor_baixa' => $v,
+        'data_baixa' => now()->toDateString(), 'meio_pagamento' => 'pix', 'idempotency_key' => (string) Str::uuid(), 'created_by' => $eu->id, 'created_at' => now()]);
+    $ref = fn () => collect($this->getJson('/api/app/pagamentos/referencias')->assertOk()->json('itens'))->first(fn ($i) => $i['tipo'] === 'pedido' && $i['id'] === $this->venda);
+    $corpo = ['referencia' => ['tipo' => 'pedido', 'id' => $this->venda], 'metodo' => 'pix', 'vencimento_dias' => 3];
+
+    $baixa($titulo, 150);
+    expect((float) $ref()['valor'])->toBe(350.0); // o espelho do núcleo não conta duas vezes
+
+    // Pagamento em partes: o filho leva os 100 recebidos.
+    $filho = (int) DB::table('fin_titulos')->insertGetId(['numero' => 'APPPG-' . Str::random(8), 'status' => 'quitado', 'valor_total' => 100, 'valor_aberto' => 0,
+        'origem' => 'manual', 'origem_id' => null, 'titulo_pai_id' => $titulo] + collect((array) DB::table('fin_titulos')->find($titulo))->except('id')->all());
+    $baixa($filho, 100);
+    expect((float) $ref()['valor'])->toBe(250.0);
+
+    $baixa($titulo, 250);
+    expect($ref())->toBeNull();
+    $this->postJson('/api/app/pagamentos', $corpo)->assertStatus(422)->assertJsonPath('campos.referencia', 'Este documento não tem saldo em aberto.');
+    expect($box->input ?? null)->toBeNull();
+
+    // Desconto da parte pela conta à mão no gateway: 500 − (150 + 100) = 250.
+    DB::table('fin_titulo_baixas')->where('titulo_id', $titulo)->where('valor_baixa', 250)->update(['valor_baixa' => 0.01]);
+    $this->postJson('/api/app/pagamentos', $corpo)->assertStatus(201);
+    expect($box->input->valorCentavos)->toBe(24999);
+});
+
+it('troco devolvido sai do recebido, e a compensação do agrupamento sai do que se cobra: no link do app e no do computador', function () {
+    $eu = appPgeUsuario($this->biz, ['financeiro.access', 'direct_sell.view', 'access_all_locations']);
+    $titulo = (int) DB::table('fin_titulos')->insertGetId([
+        'business_id' => $this->biz, 'numero' => 'APPPG-' . Str::random(8), 'tipo' => 'receber', 'status' => 'aberto', 'valor_total' => 500, 'valor_aberto' => 250,
+        'emissao' => now()->toDateString(), 'vencimento' => now()->toDateString(), 'competencia_mes' => now()->format('Y-m'), 'origem' => 'venda',
+        'origem_id' => $this->venda, 'created_by' => $eu->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $baixa = fn (float $v, string $meio, ?int $tp = null) => DB::table('fin_titulo_baixas')->insert(['business_id' => $this->biz, 'titulo_id' => $titulo, 'valor_baixa' => $v,
+        'data_baixa' => now()->toDateString(), 'meio_pagamento' => $meio, 'transaction_payment_id' => $tp, 'idempotency_key' => (string) Str::uuid(), 'created_by' => $eu->id, 'created_at' => now()]);
+    // O espelho do núcleo grava 200 e 50 positivos, também quando os 50 são troco devolvido (is_return).
+    foreach (DB::table('transaction_payments')->where('transaction_id', $this->venda)->get() as $tp) {
+        $baixa((float) $tp->amount, 'dinheiro', (int) $tp->id);
+    }
+    $falta = function () {
+        $computador = new ReflectionMethod(\App\Http\Controllers\SellController::class, 'saldoEmAbertoCentavos');
+        $app = new ReflectionMethod(\App\Http\Controllers\Api\App\PagamentosEscritaController::class, 'saldoEmAberto');
+
+        return [$computador->invoke(app(\App\Http\Controllers\SellController::class), $this->venda, $this->biz),
+            (int) round($app->invoke(app(\App\Http\Controllers\Api\App\PagamentosEscritaController::class), $this->biz, $this->venda, 500.0) * 100)];
+    };
+    expect($falta())->toBe([35000, 35000]);
+    $baixa(120, 'pix'); // recebido no Financeiro: 150 + 120
+    expect($falta())->toBe([23000, 23000]);
+    $baixa(230, 'compensacao'); // o resto foi para um agrupamento
+    expect($falta())->toBe([0, 0]);
 });

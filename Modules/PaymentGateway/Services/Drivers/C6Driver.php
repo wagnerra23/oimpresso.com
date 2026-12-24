@@ -88,7 +88,8 @@ class C6Driver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "C6 boleto falhou ({$response->status()}): " . substr($response->body(), 0, 300)
+                "C6 boleto falhou ({$response->status()}): " . substr($response->body(), 0, 300),
+                $response->status(),
             );
         }
 
@@ -140,7 +141,8 @@ class C6Driver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "C6 cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 300)
+                "C6 cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 300),
+                $response->status(),
             );
         }
     }
@@ -160,7 +162,8 @@ class C6Driver implements PaymentDriverContract
         $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/v2/bank_slips/{$ref}"));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "C6 consultar falhou ({$response->status()}): " . substr($response->body(), 0, 300)
+                "C6 consultar falhou ({$response->status()}): " . substr($response->body(), 0, 300),
+                $response->status(),
             );
         }
 

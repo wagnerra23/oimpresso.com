@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
+
+> ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): a gaveta abre pelo link.** `/cliente?contact_id={id}` passa a abrir
+> a ficha pedida (UC-CIDX-54). Lista, filtros, abas e gravação não mudaram.
 
 > ℹ️ **`last_run` 2026-12-20 → 2026-12-22 (G-6): nome em tela larga e um rótulo.** A partir de 1536px o nome do
 > cliente ocupa até 460px antes de quebrar (eram 260px, com a coluna quase vazia ao lado); abaixo disso nada muda.
@@ -638,7 +641,16 @@ last_run: "2026-12-22"
 2. **Manifesto:** `npm run casos:results` → 🧪 vira ✅.
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
+## UC-CIDX-54 · Abrir um cliente pelo link abre a ficha dele `[T0]` `[must]`
+- **Persona:** quem recebe o link de um cliente ou clica nele em outra tela (a conversa da Jana, por exemplo).
+- **Como usa:** abre `/cliente/{id}`, que redireciona para `/cliente?contact_id={id}&tab=…`.
+- **Aceite:** Dado um cliente que não está na página atual da lista · Quando abro o link dele · Então a gaveta abre com a ficha dele, na aba pedida · E fechada, não reabre quando a lista recarrega · E contato de outra empresa, de papel que não posso ver ou de colega (quando só vejo os meus) não vem.
+- **Âncora de contrato:** charter `drawer_pattern.trigger` ("deeplink /cliente/{id} → /cliente?contact_id={id}&tab=identificacao") · `routes/web.php` (`/cliente/{id}`) · `PessoaEscopo` (UC-CIDX-39 e "só os próprios").
+- **Teste:** `tests/js/cliente-abre-pelo-link.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteAbrePeloLinkTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-54 …`.
+- **Status: 🧪** — roda na CI.
+
 ## Trilha do tempo
+- 2026-12-23 · [W+C] **UC-CIDX-54**: o link do cliente abre a gaveta. O redirecionamento já existia, mas a tela não lia o `contact_id`; achado no diagnóstico do teste "cliente ao lado" (UC-CIDX-52).
 - 2026-12-20 · [C] screen-qa da lista: **UC-CIDX-53** (axe na lista, nos filtros e na busca rápida; tokens do DS na situação; rodapé da gaveta sem o "1 pendência" fixo) e o id duplicado `UC-CIDX-48` do "cliente ao lado" vira **UC-CIDX-52**. `last_run` 2026-12-16 → 2026-12-20: mudou ARIA, cor e o rodapé da gaveta em `Index.tsx`; nenhuma rota, prop, filtro nem gravação mudou. Saíram também 4 componentes mortos (`KpiCard`, `SheetKpi`, `DrawerTabPlaceholder`, avatar cinza) e as 3 cores oklch sem uso.
 - 2026-12-18 · [W+C] **UC-CIDX-51** (G-24): a aba Assinaturas da gaveta mostra a mensalidade da Cobrança Recorrente (assinatura, faturas e NFS-e) acima da recorrência antiga, que fica rotulada. Não mexe em `Index.tsx`; `last_run` não muda.
 - 2026-12-16 · [F+C] **UC-CIDX-50** (G-18): Vendas na gaveta mantém a consulta completa e ganha o visual do protótipo (pílula de situação, tabela sem moldura, vazio tracejado). Decisão [F]: não trocar pela tabela simples.

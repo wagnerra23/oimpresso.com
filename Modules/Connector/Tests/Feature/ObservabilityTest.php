@@ -56,18 +56,32 @@ it('ConnectorHealthCommand está registrado em artisan', function () {
     expect($commands)->toHaveKey('connector:health');
 });
 
-it('connector:health executa sem fatal (smoke)', function () {
+it('connector:health sai 1 sem uso em 24 h e 0 com token e licença recentes', function () {
     if (DB::connection()->getDriverName() === 'sqlite') {
         $this->markTestSkipped('SQLite-incompatível: connector:health usa tabelas MySQL UltimatePOS');
     }
 
-    $exit = Artisan::call('connector:health');
+    DB::beginTransaction();
+    try {
+        // Estado conhecido: nenhum uso nas últimas 24 h, seja qual for o dado do banco.
+        $ontem = now()->subHours(24);
+        DB::table('oauth_access_tokens')->where('updated_at', '>=', $ontem)->update(['updated_at' => now()->subDays(3)]);
+        DB::table('licenca_computador')->where('dt_ultimo_acesso', '>=', $ontem)->update(['dt_ultimo_acesso' => now()->subDays(3)]);
+        $semUso = [Artisan::call('connector:health'), Artisan::output()];
 
-    // 0 (OK) ou 1 (FAIL com issues) ambos aceitáveis; o que importa é não fatal.
-    expect($exit)->toBeIn([0, 1]);
+        DB::table('oauth_access_tokens')->insert([
+            'id' => uniqid('saude'), 'client_id' => 1, 'revoked' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('licenca_computador')->insert(['business_id' => 98, 'hd' => uniqid('SAUDE'), 'dt_ultimo_acesso' => now()]); // SUPERADMIN: fixture
+        $comUso = [Artisan::call('connector:health'), Artisan::output()];
+    } finally {
+        DB::rollBack();
+    }
 
-    $output = Artisan::output();
-    expect(str_contains($output, 'connector:health'))->toBeTrue();
+    expect($semUso[0])->toBe(1);
+    expect($semUso[1])->toContain('connector:health FAIL — tokens_active_24h=0', 'licencas_recent_24h=0');
+    expect($comUso[0])->toBe(0);
+    expect($comUso[1])->toContain('connector:health OK');
 });
 
 it('connector:health --detail mostra tabela com 3 checks', function () {

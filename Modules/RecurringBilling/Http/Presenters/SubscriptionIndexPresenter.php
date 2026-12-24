@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Modules\RecurringBilling\Models\ChargeAttempt;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
 
 /**
@@ -46,7 +47,7 @@ class SubscriptionIndexPresenter
             'cnpj'       => $sub->contact?->tax_number ?? null,
             'plan_id'    => $sub->plan_id,
             'plan_name'  => $sub->plan?->name ?? '—',
-            'plan_cycle' => self::translateCycle($sub->plan?->ciclo ?? 'monthly'),
+            'plan_cycle' => self::translateCycle(CicloDaAssinatura::de($sub) ?? 'monthly'),
             'since'      => optional($sub->start_date)->toDateString(),
             'method'     => $method,
             'status'     => $status,
@@ -270,7 +271,7 @@ class SubscriptionIndexPresenter
     private static function monthlyEquivalent(Subscription $sub): float
     {
         $value = self::nextValueCents($sub);
-        $cycle = $sub->plan?->ciclo ?? 'monthly';
+        $cycle = CicloDaAssinatura::doPlano(CicloDaAssinatura::de($sub)) ?? 'monthly';
 
         return match ($cycle) {
             'monthly'    => $value,

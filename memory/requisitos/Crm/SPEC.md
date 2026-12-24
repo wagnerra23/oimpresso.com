@@ -4,8 +4,8 @@ module: Crm
 owner: wagner
 alias: crm
 version: "1.0"
-last_updated: "2026-06-13"
-status: rascunho
+last_updated: "2026-12-22"
+status: ativo
 proposal_date: 2026-05-12
 proposed_by: opus-4.7 (discovery + research)
 needs_wagner_approval: true
@@ -21,7 +21,6 @@ related_adrs:
 related_modules: [Whatsapp, Sells (FSM canon), Jana, Repair, RecurringBilling]
 fsm_handoff: lead_won → transactions.current_stage_id = "quote_draft" (US-SELL-033 processo "Venda Com Produção")
 na_justified:
-  D6.a: "Crm é módulo Blade legacy (21 controllers AJAX), sem Inertia::render — Inertia::defer N/A (migração MWART em backlog)."
   D8.b: "Crm Blade tem @csrf padrão preservado — auto-pattern UltimatePOS legacy."
 ---
 
@@ -31,7 +30,9 @@ na_justified:
 
 > Convenção do ID: `US-CRM-NNN`. Campo `implementado_em` linka com a Page React que atende a story.
 
-> ⚠️ **Draft de proposta** — todas as US abaixo são **propostas** que dependem de aprovação Wagner via ADR-mãe (`memory/decisions/proposals/drafts/crm-pre-venda-pipeline.md`). Não criar tasks MCP nem PR sem decisão D1-D5 dessa ADR fechada.
+> ℹ️ **Estado em 2026-12-22:** o módulo já tem 15 controllers com `Inertia::render` (17 chamadas; `grep -rn "Inertia::render" Modules/Crm/Http`). As US-CRM-060 e 062 têm tela React, e as US-CRM-092 a 098 (depois do §9) têm código. Se as demais propostas do §6 seguem, foram substituídas ou caem é decisão do [W] (ADR 0301 × ADR 0441), e este SPEC não a toma.
+
+> ⚠️ **Draft de proposta** — as US dos Blocos A a F do §6 são **propostas** que dependem de aprovação Wagner via ADR-mãe (`memory/decisions/proposals/drafts/crm-pre-venda-pipeline.md`). Não criar tasks MCP nem PR sem decisão D1-D5 dessa ADR fechada.
 
 > 🔍 **Princípio guia**: este SPEC parte do que JÁ EXISTE no Modules/Crm legacy (herdado UltimatePOS, 21 controllers + 11 entities + 26 migrations) e propõe SOMENTE features incrementais. Cada US cita o gap concreto encontrado no §0.
 
@@ -416,6 +417,11 @@ Provider Groq Llama 3 default (custo <$0.001 per call) + fallback Sonnet quando 
 
 **Implementado em:** _parcial_ · `Modules/Whatsapp/Services/Contacts/ConversationContactLinker.php` · `Modules/Whatsapp/Console/Commands/AutoLinkConversationContactsCommand.php` · verificado@176f9bc (2026-07-01) — infra genérica (US-WA-078) já popula whatsapp_conversations.contact_id por match de phone sem filtro de type (linka leads); falta o wiring imediato ao fluxo de criação de lead do Bloco B (dep. US-CRM-012, não construído)
 
+**DoD:**
+1. A conversa de WhatsApp de um contato com `type='lead'` fica com `whatsapp_conversations.contact_id` apontando para ele, só dentro da mesma empresa (ADR 0093).
+2. O vínculo acontece quando o lead é criado pelo fluxo do Bloco B (US-CRM-012), não só no passe em lote do `AutoLinkConversationContactsCommand`.
+3. Um teste declara `@covers-us US-CRM-014` e usa um contato do tipo lead. Hoje nenhum faz isso: os testes do linker (`Modules/Whatsapp/Tests/Feature/AutoLinkContactTest.php`) não criam lead.
+
 ### Bloco C — Handoff Lead → Sells FSM (gap crítico ADR 0143)
 
 #### US-CRM-020 · `ConvertLeadToSaleService` cria Transaction + inicia FSM `quote_draft` · **P0** · 6H
@@ -448,13 +454,22 @@ Substitui `LeadController::convertToCustomer` que só flipa coluna. DoD: cria Tr
 
 #### US-CRM-032 · Dashboard pipeline com forecast (sum valor_estimado per stage) · **P2** · 6H
 
-**Implementado em:** _parcial_ · `Modules/Crm/Services/DealPipelineService.php` · `Modules/Crm/Entities/Deal.php` · verificado@176f9bc (2026-07-01) — backend do forecast pronto (`pipelineSummary` = SUM(valor_estimado) por stage + `forecastFechamento` weighted, coberto por `Wave27DealPipelineTest`); falta a tela dashboard e o wiring por rota/controller (service não é chamado por nenhum controller)
+**Implementado em:** _parcial_ · `Modules/Crm/Services/DealPipelineService.php` · `Modules/Crm/Entities/Deal.php` · `Modules/Crm/Http/Controllers/FunilController.php` · `Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx` · verificado@3fd5961 (2026-12-22) — o `FunilController` chama o `DealPipelineService`, e a tela do Funil (US-CRM-092) mostra o resumo por etapa e a previsão ponderada do mês. A nota de 2026-07-01 ("service não é chamado por nenhum controller") caducou. Falta só o painel de pipeline separado do kanban, se ele ainda for desejado
+
+**Testado em:** `Modules/Crm/Tests/Feature/Wave27DealPipelineTest.php` · `Modules/Crm/Tests/Feature/CrmFunilContratoTest.php` (UC-CRMFN-05)
+
+**DoD:**
+1. `pipelineSummary` soma `valor_estimado` por etapa e `forecastFechamento` pondera pela probabilidade da etapa, só com negócios da empresa (`Modules/Crm/Tests/Feature/Wave27DealPipelineTest.php`).
+2. A soma e a previsão chegam à tela por um controller com permissão: hoje o resumo do Funil, `crm.funil.ver` (UC-CRMFN-05 em `Modules/Crm/Tests/Feature/CrmFunilContratoTest.php`).
+3. Painel de pipeline próprio, fora do kanban: não construído.
 
 ### Bloco E — Captura externa
 
 #### US-CRM-040 · API REST pública `/api/v1/crm/leads` (token `business_uuid` + reCAPTCHA + rate-limit) · **P1** · 6H
 
 **Implementado em:** _pendente_ — rota/controller `/api/v1/crm/leads` inexistentes (US proposta)
+
+> **Sucedida na prática pela [US-CRM-096](#us-crm-096--captura-de-lead-com-origem-e-utm--o-lead-entra-no-funil-já-com-a-origem)** (2026-10-27): a captura pública de lead existe como `POST /api/crm/captura/{chave}` (`Modules/Crm/Routes/api.php`). Ela difere desta proposta em três pontos: a empresa vem da chave do formulário, não de um `business_uuid`; não há reCAPTCHA (o anti-spam é o campo-armadilha `website` e 10 envios por minuto por IP); e o lead vira negócio em `crm_deals`, não `contacts.type='lead'`. A rota `/api/v1/crm/leads` não existe.
 
 #### US-CRM-041 · Form embed JS oimpresso.com captura → POST API · **P2** · 4H
 
@@ -472,7 +487,14 @@ Bloqueador pra escala fora de WR2/ROTA LIVRE — sem isso, lead capturado sem co
 
 #### US-CRM-060 · MWART tela Lead Kanban (atual `crm::lead.index lead_view=kanban`) · **P1** · 12H
 
-**Implementado em:** _pendente_ — tela Blade legacy; sem `resources/js/Pages/Crm/*.tsx` nem charter (migração MWART em backlog)
+**Implementado em:** `Modules/Crm/Resources/js/Pages/Crm/Leads/Index.tsx` · `Modules/Crm/Resources/js/Pages/Crm/Leads/_components/LeadsKanban.tsx` · `Modules/Crm/Http/Controllers/LeadController.php` · verificado@3fd5961 (2026-12-22) — a lista `/crm/leads` abre em Inertia e o kanban vive dentro dela (`?vista=kanban`, prop `kanban`); arrastar o cartão muda o estágio pelo `postLifeStage`. `?classico=1` e `lead_view=kanban` seguem devolvendo a Blade. Charter: `Modules/Crm/Resources/js/Pages/Crm/Leads/Index.charter.md` (status `draft`)
+
+**Testado em:** `Modules/Crm/Tests/Feature/CrmLeadsContratoTest.php` (UC-CRMLD-15/16/17)
+
+**DoD:**
+1. O kanban traz todos os leads do escopo da lista, sem paginação, com o estágio, só quando pedido (UC-CRMLD-15).
+2. Arrastar muda o estágio só de lead que o usuário vê, e só para estágio da própria empresa (UC-CRMLD-16).
+3. Converter alcança só lead visível (UC-CRMLD-17).
 
 5 fases ADR 0104 — esta tela é alta-fricção (drag-drop + ajax patch life_stage). Charter + visual comparison obrigatórios.
 
@@ -482,7 +504,15 @@ Bloqueador pra escala fora de WR2/ROTA LIVRE — sem isso, lead capturado sem co
 
 #### US-CRM-062 · MWART CrmDashboard com Recharts · **P2** · 10H
 
-**Implementado em:** _pendente_ — dashboard Blade legacy; sem Page Inertia/Recharts nem charter (migração MWART em backlog)
+**Implementado em:** _parcial_ · `Modules/Crm/Resources/js/Pages/Crm/Painel/Index.tsx` · `Modules/Crm/Http/Controllers/CrmDashboardController.php` · verificado@3fd5961 (2026-12-22) — `/crm/dashboard` abre em Inertia (PT-04), com KPIs, tabelas e seletor de período filtrando no servidor; `?classico=1` mantém a Blade. Não há gráfico: o painel não usa Recharts nem outra biblioteca de gráfico. Charter: `Modules/Crm/Resources/js/Pages/Crm/Painel/Index.charter.md`
+
+**Testado em:** `Modules/Crm/Tests/Feature/CrmPainelContratoTest.php` (UC-CRMPAI-01..08)
+
+**DoD:**
+1. O painel responde em Inertia, e os números ("meus leads convertidos", quadro do negócio) contam só a empresa da sessão (UC-CRMPAI-01..03).
+2. Quem não é Admin não recebe o quadro do negócio, e as seções pessoais seguem a permissão (UC-CRMPAI-04/05).
+3. O seletor de período recorta os eventos no servidor (UC-CRMPAI-08).
+4. Gráficos do pipeline: não construídos.
 
 ### Bloco F — Canon migração legacy (gap descoberto 2026-05-27)
 
@@ -612,6 +642,7 @@ E sale_stage_history mantém audit (LGPD Art. 7º permite preservar dados legais
 ## §9 — Histórico
 
 - **2026-05-12** — Draft inicial proposta (opus-4.7 discovery + research). Discovery encontrou 21 controllers + 11 entities + 26 migrations já existentes no Modules/Crm legacy UltimatePOS. 5 gaps principais mapeados: Whatsapp↔CRM desconectado, conversão FSM órfã, sem Jana intencao classifier, sem scoring/SLA/motivo-perda, sem LGPD compliance formal. 21 US propostas em 7 blocos. Aguarda Wagner aprovar ADR-mãe D1-D5 antes de criar tasks MCP.
+- **2026-12-22** — Âncoras alinhadas ao código (auditoria do Crm, lote de documentação): US-CRM-060 e 062 apontam as telas React que já existem; a nota da US-CRM-032 caducou (o `FunilController` chama o service); a US-CRM-040 registra que a 096 a sucede na prática; DoD da 014 e da 032. Frontmatter: `status: ativo` (há US com código em produção) e saiu o `na_justified.D6.a`, que dizia não haver `Inertia::render`. O destino das demais propostas do §6 segue com o [W].
 
 ---
 
@@ -620,7 +651,7 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 
 ### US-CRM-092 · Funil de vendas em kanban — negócios por etapa (ADR 0441)
 
-**Implementado em:** `Modules/Crm/Http/Controllers/FunilController.php` · `Modules/Crm/Services/DealPipelineService.php` · `Modules/Crm/Routes/web.php`
+**Implementado em:** `Modules/Crm/Http/Controllers/FunilController.php` · `Modules/Crm/Services/DealPipelineService.php` · `Modules/Crm/Routes/web.php` · `Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx`
 
 **Testado em:** `Modules/Crm/Tests/Feature/CrmFunilContratoTest.php`
 
@@ -635,7 +666,7 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 3. `POST /crm/funil` exige `crm.funil.editar`: cliente obrigatório e da mesma empresa, valor numérico ≥ 0 arredondado a 2 casas; nasce em Lead com o usuário como responsável.
 4. `PATCH /crm/funil/{id}/etapa` exige `crm.funil.editar`: grava a transição (de, para, razão, quando) pelo `DealPipelineService`; ganho/perdido não mudam de etapa; negócio de outra empresa dá 404.
 5. Resumo (prop deferida) por etapa e previsão ponderada do mês, só com negócios da empresa.
-6. Tela kanban (PT-05) em `Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx`, ancorada no protótipo `prototipo-ui/cowork/Felipe/erp-shell-v2/crm-page.jsx` — PR seguinte.
+6. Tela kanban (PT-05) em `Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx`, ancorada no protótipo `prototipo-ui/cowork/Felipe/erp-shell-v2/crm-page.jsx` — feita (a tela existe, com charter e casos ao lado).
 
 ### US-CRM-094 · Chamado de garantia com SLA — prazo por tipo, fila, responsável e alerta
 

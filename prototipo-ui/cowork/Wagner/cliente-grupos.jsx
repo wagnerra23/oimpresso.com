@@ -22,6 +22,7 @@ function ClienteGruposPage() {
   const [grupos, setGruposState] = useStateCG(() => (window.cliGruposLer ? window.cliGruposLer() : []));
   const setGrupos = (fn) => setGruposState((gs) => { const n = typeof fn === "function" ? fn(gs) : fn; window.cliGruposGravar?.(n); return n; });
   const [edicao, setEdicao] = useStateCG(null); // {id?, nome, ajuste, desc}
+  const [estado, setEstado] = useStateCG("dados"); // só no protótipo — ver CliSeletorEstado (clientes-page.jsx)
 
   // Contagem vem do MESMO grupo que a lista de clientes usa (derived.grupo),
   // senão a tela promete um número e a lista entrega outro.
@@ -66,12 +67,16 @@ function ClienteGruposPage() {
         </div>
       </header>
 
+      {window.CliSeletorEstado && <window.CliSeletorEstado value={estado} onChange={setEstado}/>}
+
+      {estado !== "dados" && window.CliEstadoTela ? <window.CliEstadoTela estado={estado} onTentar={() => setEstado("dados")} permissao="customer.view"
+        vazio={{ title: "Nenhum grupo de cliente ainda", description: "Crie um grupo para aplicar desconto ou tabela de preço própria na venda." }}/> :
       <div className="os-table-wrap">
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
-            <th>Grupo</th><th>Cálculo do preço</th>
-            <th className="num">Desconto</th><th>Tabela de preço</th>
-            <th className="num">Cadastros</th><th></th>
+            <th scope="col">Grupo</th><th scope="col">Cálculo do preço</th>
+            <th scope="col" className="num">Desconto</th><th scope="col">Tabela de preço</th>
+            <th scope="col" className="num">Cadastros</th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {grupos.map((g) => (
@@ -99,7 +104,7 @@ function ClienteGruposPage() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
 
       {edicao && (
         <div className="cli-modal-scrim" onClick={() => setEdicao(null)}>
