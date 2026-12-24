@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\PaymentGateway\Services\Cnab;
 
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Storage;
 use Modules\PaymentGateway\Models\CnabRetornoUpload;
 
@@ -16,7 +16,7 @@ use Modules\PaymentGateway\Models\CnabRetornoUpload;
  */
 final class RetornoDoDia
 {
-    public function lido(int $businessId, int $credentialId, Carbon $dia): bool
+    public function lido(int $businessId, int $credentialId, CarbonInterface $dia): bool
     {
         // SUPERADMIN: a régua roda em fila, sem sessão; empresa e credencial explícitas.
         $uploads = CnabRetornoUpload::query()->withoutGlobalScopes()
