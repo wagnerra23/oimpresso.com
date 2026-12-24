@@ -1008,6 +1008,12 @@
       "terminal": "automacao",
       "anchor": "pedidos [W] 2026-12-23: só teste para nossos números, e envie as mensagens para o meu número; a sessão não tem SSH"
     },
+    "conferencia-dinheiro-confere.yml": {
+      "nome": "Financeiro — confere uma vez, só lendo, que a conferência diária do dinheiro ficou ligada, agendada para 5h40 e com alguém da equipe para receber; não roda a conferência nem imprime dado de cliente",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-24: ligar a conferência diária do dinheiro em produção; a sessão não tem SSH"
+    },
     "jana-aviso-dono-teste-biz1.yml": {
       "nome": "Jana — lê de onde sai o celular do dono e o canal de WhatsApp da empresa 1 (4 últimos dígitos) e manda um único aviso de teste ao dono, só se ele é reconhecido; nunca a cliente",
       "classe": "automacao",
