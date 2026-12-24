@@ -47,6 +47,9 @@ final class RecursosDaOficina
         'margens' => [['ate' => 50.0, 'pct' => 100.0], ['ate' => 300.0, 'pct' => 60.0], ['ate' => null, 'pct' => 40.0]],
     ];
 
+    /** @var array<int,array<string,mixed>> uma leitura por empresa por requisição (o provider registra como `scoped`) */
+    private array $lido = [];
+
     public function ligado(int $businessId, string $recurso): bool
     {
         return in_array($recurso, $this->ligados($businessId), true);
@@ -93,12 +96,16 @@ final class RecursosDaOficina
             $tudo[self::CHAVE] = $novo + (array) ($tudo[self::CHAVE] ?? []);
             DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($tudo)]);
         });
+        unset($this->lido[$businessId]);
     }
 
     private function ler(int $businessId): array
     {
-        $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
+        if (! isset($this->lido[$businessId])) {
+            $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
+            $this->lido[$businessId] = is_array($tudo) ? (array) ($tudo[self::CHAVE] ?? []) : [];
+        }
 
-        return is_array($tudo) ? (array) ($tudo[self::CHAVE] ?? []) : [];
+        return $this->lido[$businessId];
     }
 }
