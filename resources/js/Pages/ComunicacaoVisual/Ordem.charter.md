@@ -34,7 +34,7 @@ apontamentos (US-COMVIS-004) não tinha tela ("Apontamentos — em breve" no hub
 ## Goals — Features (faz)
 
 - Cabeçalho: etapa, selo Atrasada, prazo prometido, data da entrega, orçamento de origem (link só para quem vê orçamento) e venda gerada (UC-CVOSF-01, 03, 07)
-- Peças: descrição, material, largura × altura, quantidade, área e o nome dos acabamentos, sem preço (UC-CVOSF-02)
+- Peças: descrição, material, largura × altura, quantidade, área e os acabamentos com a quantidade, sem preço (UC-CVOSF-02)
 - Arquivos da OS (a arte e a foto do local que vieram do orçamento ao aprovar) (UC-CVOSF-01)
 - Avançar a etapa com os mesmos botões da lista, pela mesma API (`POST /comunicacao-visual/api/os/{id}/etapa`)
 - Produção: iniciar o apontamento (peça e máquina opcionais), finalizar com os m² produzidos ou cancelar com motivo; um aberto por pessoa, e se ele está noutra OS a tela leva até lá (UC-CVOSF-04)
