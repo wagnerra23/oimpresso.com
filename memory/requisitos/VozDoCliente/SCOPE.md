@@ -1,12 +1,14 @@
 ---
 module: VozDoCliente
-purpose: "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica o item do menu com as seis abas, aceita o chamado (que vira o trabalho CHAM de mesmo número), fecha com motivo, reabre e acompanha o trabalho. O roteamento por módulo não está ligado."
+purpose: "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica os itens Chamados e Equipe do menu, aceita o chamado (que vira o trabalho CHAM de mesmo número), pergunta, responde a quem relatou, fecha com motivo, reabre e acompanha o trabalho (ADR 0509). O roteamento por módulo não está ligado."
 depends_on:
   - Jana
 migracao_ui: "concluida — a Blade saiu no F5 de 2026-10-27; a única tela é a Page VozDoCliente/Caixa"
 contains:
   - "SinalController — grava o sinal (store), mostra a Entrada (index) e aceita, fecha e reabre o chamado"
-  - "DataController — 3 hooks UltimatePOS (pacote superadmin, permissões, sidebar com as abas de Chamados)"
+  - "DataController — 3 hooks UltimatePOS (pacote superadmin, permissões, sidebar com Chamados e as abas da Equipe)"
+  - "MeusChamadosController — o que a própria pessoa relatou: ler, responder, dizer que não resolveu e ver a foto"
+  - "DecisaoController — o que espera o dono, lido pelo canal Chamados da Jana (superadmin)"
   - "InstallController — instalação 1-clique (ADR 0024)"
   - "Entities/Sinal — global scope business_id Tier 0 + dedup por hash + limiar de triagem"
   - "Entities/SinalMovimento — histórico do chamado (quem, quando, motivo), append-only"
@@ -17,13 +19,13 @@ contains:
 excludes:
   - "Captura automática de erro do browser → sinal (é o wire da US-INFRA-003, ainda não construído)"
   - "Roteamento automático ao módulo pelo dicionário de domínio (coluna existe, preenchimento é PR seguinte)"
-  - "As telas das outras abas de Chamados (Aprovar, Em andamento, Concluídos, Planejamento, Técnico): o código é da Forja"
+  - "As telas da Equipe (Lista, Quadro, Planejamento, Entregas, Aprovar): o código é da Forja. O canal Chamados: o código é da Jana"
   - "Tools MCP client-signals-* (previstas na US-INFRA-002, PR seguinte)"
   - "Contagem no brief diário (previsto na US-INFRA-002, PR seguinte)"
 owner: wagner
 status: em construção
 url_prefixes:
-  - /voz-do-cliente/* (única superfície — caixa de triagem `GET /` · gravação `POST /sinal` · ações `POST /{id}/aceitar|fechar|reabrir`, Routes/web.php:15; install 1-clique em :33)
+  - /voz-do-cliente/* (única superfície — caixa de triagem `GET /` · gravação `POST /sinal` · ações `POST /{id}/aceitar|perguntar|fechar|reabrir` · quem relatou `/meus` · decisão `/decisoes`, Routes/web.php:15; install 1-clique em :33)
 ---
 
 # Modules/VozDoCliente

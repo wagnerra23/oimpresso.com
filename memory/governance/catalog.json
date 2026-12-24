@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1466,
-    "edges": 1996,
+    "nodes": 1472,
+    "edges": 2002,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 899,
+      "component": 905,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 908,
+      "hasComponent": 914,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -4455,11 +4455,25 @@
       "desc": "Onda 31 US-FIN-037 grant/revoke acesso contador parceiro (biz-side, consent LGPD)"
     },
     {
+      "id": "component:Financeiro/Api/FinanceiroAnexosController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "Api/FinanceiroAnexosController",
+      "desc": "API do app: comprovantes do lançamento em /api/app/financeiro/lancamentos/{id}/anexos (listar, enviar e conteúdo por link assinado)"
+    },
+    {
+      "id": "component:Financeiro/Api/FinanceiroHojeController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "Api/FinanceiroHojeController",
+      "desc": "API do app: visão do dia em /api/app/financeiro/hoje (vencidos, hoje, próximos e clientes em atraso), por empresa e por permissão de cada lado"
+    },
+    {
       "id": "component:Financeiro/Api/FinanceiroLancamentoAcoesController",
       "type": "component",
       "module": "Financeiro",
       "name": "Api/FinanceiroLancamentoAcoesController",
-      "desc": "API do app (tela 06, LANCAMENTO_ACOES): detalhe, alterar, baixar, retornar, excluir, reativar e recibo em /api/app/financeiro/lancamentos/{id}; movido de app/Http/Controllers/Api/App (DependencyDirectionTest)"
+      "desc": "API do app (tela 06, LANCAMENTO_ACOES): detalhe, alterar, baixar, retornar, excluir, reativar, pedir aprovação e recibo em /api/app/financeiro/lancamentos/{id}; movido de app/Http/Controllers/Api/App (DependencyDirectionTest)"
     },
     {
       "id": "component:Financeiro/AssinaturaController",
@@ -7010,6 +7024,20 @@
       "desc": ""
     },
     {
+      "id": "component:OficinaAuto/AgendaController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "AgendaController",
+      "desc": "aba Agenda (US-OFICINA-049): entradas marcadas na tabela oficina_agendamentos, a mesma do app das lojas."
+    },
+    {
+      "id": "component:OficinaAuto/AprovacoesController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "AprovacoesController",
+      "desc": "aba Aprovações (US-OFICINA-041): lista só-leitura dos orçamentos à espera do cliente; aprovar, recusar e reenviar seguem nas rotas da própria OS."
+    },
+    {
       "id": "component:OficinaAuto/DataController",
       "type": "component",
       "module": "OficinaAuto",
@@ -7157,6 +7185,13 @@
       "desc": "adapta boleto → layout CNAB (ponte pro contrato do módulo)"
     },
     {
+      "id": "component:PaymentGateway/Services/Cnab/CnabRetornoLeitura",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Cnab/CnabRetornoLeitura",
+      "desc": "regra de leitura do retorno, compartilhada entre a prévia da tela e o processador"
+    },
+    {
       "id": "component:PaymentGateway/Services/Cnab/Drivers/*",
       "type": "component",
       "module": "PaymentGateway",
@@ -7238,7 +7273,7 @@
       "type": "component",
       "module": "PaymentGateway",
       "name": "Settings/PaymentGatewaysCnabRetornoController",
-      "desc": "POST /settings/payment-gateways/{credential}/cnab-retorno (upload arquivo retorno + histórico processamento, Onda 4f.0)"
+      "desc": "POST /settings/payment-gateways/{credential}/cnab-retorno (upload arquivo retorno + prévia + histórico, Onda 4f.0) e POST …/cnab-retorno/{upload}/confirmar (aplica o arquivo depois da prévia)"
     },
     {
       "id": "component:PaymentGateway/Settings/PaymentGatewaysController",
@@ -8393,7 +8428,14 @@
       "type": "component",
       "module": "VozDoCliente",
       "name": "DataController",
-      "desc": "3 hooks UltimatePOS (pacote superadmin, permissões, sidebar com as abas de Chamados)"
+      "desc": "3 hooks UltimatePOS (pacote superadmin, permissões, sidebar com Chamados e as abas da Equipe)"
+    },
+    {
+      "id": "component:VozDoCliente/DecisaoController",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "DecisaoController",
+      "desc": "o que espera o dono, lido pelo canal Chamados da Jana (superadmin)"
     },
     {
       "id": "component:VozDoCliente/Entities/Sinal",
@@ -8422,6 +8464,13 @@
       "module": "VozDoCliente",
       "name": "Listeners/AcompanharTarefaDoChamado",
       "desc": "ouve a mudança de situação da tarefa CHAM (McpTask, da Jana)"
+    },
+    {
+      "id": "component:VozDoCliente/MeusChamadosController",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "MeusChamadosController",
+      "desc": "o que a própria pessoa relatou: ler, responder, dizer que não resolveu e ver a foto"
     },
     {
       "id": "component:VozDoCliente/Services/AbrirChamado",
@@ -8660,13 +8709,6 @@
       "module": "Whatsapp",
       "name": "Publico/FeedbackFormController",
       "desc": "canal web_form: o CLIENTE reporta direto em /feedback (link assinado 30d), sem o [W] transcrever do inbox. Órgão sensor da ADR 0334; grava na mesma clients_feedbacks do canal whatsapp. Tier 0: sem auth o global scope é no-op — business_id vem do HMAC da URL, nunca do input"
-    },
-    {
-      "id": "component:Whatsapp/Publico/MidiaParaProvedorController",
-      "type": "component",
-      "module": "Whatsapp",
-      "name": "Publico/MidiaParaProvedorController",
-      "desc": "o provedor de WhatsApp baixa a mídia que vamos enviar, em GET /atendimento/midia-provedor/{mensagem} (US-WA-072); link assinado que expira, uma mensagem por link. Tier 0: sem auth o global scope é no-op — só serve mídia de saída e só do diretório da empresa dona da mensagem"
     },
     {
       "id": "component:Whatsapp/Services/Centrifugo/{CentrifugoPublisher, CentrifugoTokenIssuer}",
@@ -9507,7 +9549,7 @@
       "id": "module:VozDoCliente",
       "type": "module",
       "module": "VozDoCliente",
-      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica o item do menu com as seis abas, aceita o chamado (que vira o trabalho CHAM de mesmo número), fecha com motivo, reabre e acompanha o trabalho. O roteamento por módulo não está ligado.",
+      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica os itens Chamados e Equipe do menu, aceita o chamado (que vira o trabalho CHAM de mesmo número), pergunta, responde a quem relatou, fecha com motivo, reabre e acompanha o trabalho (ADR 0509). O roteamento por módulo não está ligado.",
       "trust": "",
       "owner": "wagner",
       "permission_prefix": "",
@@ -15899,6 +15941,18 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/Api/FinanceiroAnexosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/Api/FinanceiroHojeController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/Api/FinanceiroLancamentoAcoesController",
       "type": "hasComponent",
       "source": "contains"
@@ -21135,6 +21189,18 @@
     },
     {
       "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/AgendaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/AprovacoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:OficinaAuto",
       "to": "component:OficinaAuto/DataController",
       "type": "hasComponent",
       "source": "contains"
@@ -21402,6 +21468,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Services/Cnab/CnabBoletoAdapter",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Cnab/CnabRetornoLeitura",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23487,6 +23559,12 @@
     },
     {
       "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/DecisaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Entities/Sinal",
       "type": "hasComponent",
       "source": "contains"
@@ -23506,6 +23584,12 @@
     {
       "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Listeners/AcompanharTarefaDoChamado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/MeusChamadosController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23828,12 +23912,6 @@
     {
       "from": "module:Whatsapp",
       "to": "component:Whatsapp/Publico/FeedbackFormController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Whatsapp",
-      "to": "component:Whatsapp/Publico/MidiaParaProvedorController",
       "type": "hasComponent",
       "source": "contains"
     },

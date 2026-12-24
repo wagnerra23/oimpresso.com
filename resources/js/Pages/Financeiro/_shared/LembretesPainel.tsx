@@ -36,6 +36,7 @@ const MOTIVOS: Record<string, string> = {
   sem_canal: 'Nenhum WhatsApp conectado',
   sem_consentimento: 'Cliente recusou WhatsApp',
   sem_celular: 'Cliente sem celular',
+  trava_de_envio: 'Envio automático a clientes pausado',
   sem_whatsapp: 'Módulo WhatsApp desligado',
   fallback_whatsapp: 'Enviado por e-mail porque o WhatsApp não saiu',
 };

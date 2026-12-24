@@ -1292,7 +1292,7 @@
 .fx-drawer.is-scrolled .fx-drawer-h {
   padding: 10px 20px;
   border-bottom: 1px solid var(--fx-border-2);
-  background: rgba(255,255,255,.92);
+  background: color-mix(in oklch, var(--fx-surface) 92%, transparent);
   backdrop-filter: blur(6px);
 }
 .fx-drawer.is-scrolled .fx-drawer-h h2 {

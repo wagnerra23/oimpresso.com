@@ -36,6 +36,15 @@ class SinalMovimento extends Model
 
     public const REABERTO = 'reaberto';
 
+    /** A equipe perguntou; o texto da pergunta vai em `motivo`. */
+    public const PERGUNTOU = 'perguntou';
+
+    /** Quem relatou respondeu a pergunta. */
+    public const RESPONDEU = 'respondeu';
+
+    /** Quem relatou disse que ainda não resolveu. */
+    public const VOLTOU = 'voltou';
+
     protected $table = 'voz_sinal_movimentos';
 
     public const UPDATED_AT = null;

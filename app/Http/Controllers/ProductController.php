@@ -2579,6 +2579,8 @@ class ProductController extends Controller
                     // UC-PCAD-26 · UC-PCAD-27: duplicar leva as sub-unidades e o IMEI, como o Blade.
                     'sub_unit_ids' => array_map('intval', (array) ($duplicate_product->sub_unit_ids ?? [])),
                     'enable_sr_no' => (int) $duplicate_product->enable_sr_no,
+                    // UC-PCAD-40: duplicar o variável leva a grade, como o Blade.
+                    'grade' => $this->gradeParaDuplicar($duplicate_product),
                 ] : null,
                 'subCategories' => $sub_categories,
                 'rackDetails' => $rack_details,
@@ -3062,26 +3064,40 @@ class ProductController extends Controller
      *
      * Aceita o que a tela e o Blade mandam: vírgula decimal com ou sem milhar ("1.234,56", "1234,56"),
      * ponto decimal ("50.0000", "204.99605"), inteiro, "R$" e espaços na frente, e o número do JSON.
-     * Vazio não valida, como antes. O sinal de menos continua aceito: recusar negativo é outra regra,
-     * ainda sem decisão. Fora do `try`, como os outros. Não muda o `num_uf`, que serve o sistema todo.
+     * Vazio não valida, como antes. O sinal de menos continua aceito aqui: o negativo é recusado pelo
+     * `recusarPrecoNegativo`. Fora do `try`, como os outros. Não muda o `num_uf`, que serve o sistema todo.
+     *
+     * Vale também nos preços da grade do variável (`product_variation`, `product_variation_edit` e
+     * `variacoes_editadas`), que o `ProductUtil` passa ao mesmo `num_uf`: as mesmas chaves que o
+     * `recusarPrecoNegativo` percorre, mais o % de lucro da linha.
      */
     protected function recusarNumeroMalFormado(Request $request): void
     {
-        $erros = [];
-        foreach (self::NUMEROS_DO_PRODUTO as $campo => $rotulo) {
-            $valor = $request->input($campo);
-            if ($valor === null || is_int($valor) || is_float($valor) || is_array($valor)) {
-                continue;
+        $malFormado = function (mixed $valor): bool {
+            if ($valor === null || is_int($valor) || is_float($valor) || is_array($valor) || is_bool($valor)) {
+                return false;
             }
             $texto = preg_replace('/^R\$|\s+/u', '', trim((string) $valor));
             if ($texto === '') {
-                continue;
+                return false;
             }
             $ptBr = '/^-?(\d{1,3}(\.\d{3})+|\d+)?(,\d*)?$/';
             $pontoDecimal = '/^-?\d*\.\d+$/';
             $temDigito = preg_match('/\d/', $texto) === 1;
-            if (! $temDigito || (! preg_match($ptBr, $texto) && ! preg_match($pontoDecimal, $texto))) {
+
+            return ! $temDigito || (! preg_match($ptBr, $texto) && ! preg_match($pontoDecimal, $texto));
+        };
+        $erros = [];
+        foreach (self::NUMEROS_DO_PRODUTO as $campo => $rotulo) {
+            if ($malFormado($request->input($campo))) {
                 $erros[$campo] = "O {$rotulo} não é um número válido. Use vírgula para os centavos, como 12,34.";
+            }
+        }
+        $naGrade = ['dpp', 'dpp_inc_tax', 'dsp', 'dsp_inc_tax', 'default_purchase_price', 'default_sell_price', 'sell_price_inc_tax', 'profit_percent'];
+        $grade = \Illuminate\Support\Arr::dot($request->only(['product_variation', 'product_variation_edit', 'variacoes_editadas']));
+        foreach ($grade as $caminho => $valor) {
+            if (in_array(\Illuminate\Support\Str::afterLast((string) $caminho, '.'), $naGrade, true) && $malFormado($valor)) {
+                $erros['product_variation'] = 'Um preço da variação não é um número válido. Use vírgula para os centavos, como 12,34.';
             }
         }
         if ($erros !== []) {
@@ -3458,6 +3474,35 @@ class ProductController extends Controller
      *
      * @return array{modelo: string, linhas: list<array{variacaoId: int, valor: string, subSku: string, compra: float, margem: float, venda: float}>}|null
      */
+    /**
+     * UC-PCAD-40: a grade do variável para a cópia, como o `getProductVariationFormPart` com
+     * `action=duplicate` monta no Blade (`edit_product_variation_row.blade.php`): o mesmo modelo,
+     * os mesmos valores e os preços sem imposto de cada um, e o sub-SKU em branco para o servidor
+     * gerar um novo (o do original já é de outro produto). Só variações do produto duplicado, que
+     * já veio da empresa da sessão [T0].
+     */
+    private function gradeParaDuplicar(Product $product): ?array
+    {
+        if ($product->type !== 'variable') {
+            return null;
+        }
+        $modeloId = ProductVariation::where('product_id', $product->id)->orderBy('id')->value('variation_template_id');
+        $valores = Variation::where('product_id', $product->id)
+            ->orderBy('product_variation_id')->orderBy('id')
+            ->get(['name', 'default_purchase_price', 'profit_percent', 'default_sell_price'])
+            ->map(fn (Variation $v) => [
+                'nome' => (string) $v->name,
+                'compra' => (float) $v->default_purchase_price,
+                'margem' => (float) $v->profit_percent,
+                'venda' => (float) $v->default_sell_price,
+            ])->values()->all();
+        if ($valores === []) {
+            return null;
+        }
+
+        return ['modeloId' => $modeloId !== null ? (int) $modeloId : null, 'valores' => $valores];
+    }
+
     private function gradeDoProdutoVariavel(Product $product): ?array
     {
         if ($product->type !== 'variable') {

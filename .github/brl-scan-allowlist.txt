@@ -484,3 +484,6 @@ getByText('R$ 1.234,50 a R$ 1.300,00')
 getByText('R$ 10,00')
 # Produto (UC-PCAD-39): vetor fictício de formato "R$ na frente" no contrato do cadastro, tenant 98
 R$ 2.500,80
+# 2026-12-23 — cartão da oficina na Jana (OrcamentoOficinaEsperandoFonteTest): título esperado com a soma
+# dos itens do fixture, tenant fictício 98 e cliente inventado; não é valor de cliente (ADR 0407).
+Orçamento da OS 501 de Transportes Alfa espera resposta há 3 dias, R$ 1.200,75

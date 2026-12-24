@@ -22,6 +22,7 @@ const MOTIVO_NAO_ENVIADO: Record<string, string> = {
   sem_email: 'o cliente não tem e-mail válido no cadastro',
   opt_out_email: 'o cliente pediu para não receber e-mail',
   sem_celular: 'o cliente não tem celular no cadastro',
+  trava_de_envio: 'o envio automático a clientes está pausado no sistema',
   sem_canal: 'a empresa não tem um WhatsApp para cobrança',
   sem_whatsapp: 'o módulo WhatsApp não está ativo nesta empresa',
   sem_consentimento: 'o cliente pediu para não receber WhatsApp',

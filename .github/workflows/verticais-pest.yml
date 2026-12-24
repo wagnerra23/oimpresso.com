@@ -1193,6 +1193,7 @@ jobs:
             Modules/Cms/Tests/Feature/PaginaPublicadaTest.php \
             Modules/Cms/Tests/Feature/ImporterWpTest.php \
             Modules/Cms/Tests/Feature/InicioContatoPublicadoTest.php \
+            Modules/Cms/Tests/Feature/RastreioComAceiteTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AbrirOrcamentoAoLadoPelaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AgendaTelaContratoTest.php \
@@ -1556,16 +1557,21 @@ jobs:
             Modules/Repair/Tests/Feature/RepairAbasDoTopoContratoTest.php \
             Modules/Repair/Tests/Feature/RepairDashboardContratoTest.php \
             Modules/Repair/Tests/Feature/RepairDashboardIndicadoresContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairErrosPecasStatusContratoTest.php \
             Modules/Repair/Tests/Feature/RepairFormVendaContratoTest.php \
             Modules/Repair/Tests/Feature/RepairIndexContratoTest.php \
             Modules/Repair/Tests/Feature/RepairIndexMwartTest.php \
             Modules/Repair/Tests/Feature/RepairJobSheetIndexContratoTest.php \
             Modules/Repair/Tests/Feature/RepairListResourceDatasTest.php \
+            Modules/Repair/Tests/Feature/RepairRotasAbasVinculosContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairPermissoesCadastrosImpressaoContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairPermissoesBancadaPainelContratoTest.php \
             Modules/Repair/Tests/Feature/RepairNotificacaoOptInTest.php \
             Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php \
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php \
+            Modules/Repair/Tests/Feature/VendaDaOsFalhaVisivelTest.php \
             Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \

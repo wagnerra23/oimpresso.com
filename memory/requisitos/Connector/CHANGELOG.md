@@ -2,6 +2,14 @@
 
 > As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
 
+## 2026-12-23 — Follow-up do CRM só com ids da empresa
+
+- Criar e editar follow-up pela API recusa (422) contato, responsável ou categoria de outra empresa. Com ids próprios nada muda.
+
+## 2026-12-23 — Testes com token de verdade
+
+- Os 3 casos do contrato do desktop que exigem token válido voltam para a lane. `Tests\Support\TokenPassport` emite token real da empresa pedida. O 401 antigo vinha da fixture: client pessoal com segredo, sem dono e com o mesmo id do usuário.
+
 ## 2026-12-22 — Contratos de teste
 
 - Testes do Connector que falhavam no main voltam a passar ([#12965](https://github.com/wagnerra23/oimpresso.com/pull/12965)).
