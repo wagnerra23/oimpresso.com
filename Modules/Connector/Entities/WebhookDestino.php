@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property array<int, string>|null $eventos
  * @property bool $ativo
  * @property int|null $created_by
+ * @property \Illuminate\Support\Carbon|null $created_at
  * @property-read Business|null $empresa
  */
 class WebhookDestino extends Model
