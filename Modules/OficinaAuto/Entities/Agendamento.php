@@ -60,6 +60,8 @@ class Agendamento extends Model
         'confirmado_em' => 'datetime',
         'os_id' => 'integer',
         'created_by' => 'integer',
+        'mecanico_id' => 'integer',
+        'duracao_min' => 'integer',
     ];
 
     protected static function booted(): void

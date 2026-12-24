@@ -33,5 +33,8 @@ class RouteServiceProvider extends ServiceProvider
     {
         Route::middleware('web')
             ->group(__DIR__ . '/../Routes/web.php');
+
+        Route::middleware('web')
+            ->group(__DIR__ . '/../Routes/recursos.php');
     }
 }

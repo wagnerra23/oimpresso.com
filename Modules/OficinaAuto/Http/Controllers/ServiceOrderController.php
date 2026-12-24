@@ -71,7 +71,7 @@ class ServiceOrderController extends Controller
 
         return Inertia::render('OficinaAuto/ServiceOrders/Index', [
             'filters'   => ['situacao' => $situacao, 'q' => $q, 'mecanico' => $mecanico],
-            'ordens'    => Inertia::defer(fn () => $lista->listar($businessId, $usuario, $situacao, $q, $mecanico)),
+            'ordens'    => Inertia::defer(fn () => app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->filtrar($lista->listar($businessId, $usuario, $situacao, $q, $mecanico))),
             'contagens' => Inertia::defer(fn () => $lista->contagens($businessId, $usuario)),
             'mecanicos' => Inertia::defer(fn () => $this->buildBoardFilterOptions(
                 static function ($todas): void {
@@ -211,13 +211,13 @@ class ServiceOrderController extends Controller
             'count' => count($cardsByStage[$s->key] ?? []),
         ])->all();
 
-        return Inertia::render('OficinaAuto/ServiceOrders/Board', [
+        return Inertia::render('OficinaAuto/ServiceOrders/Board', app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->filtrar([
             'columns'      => $columns,
             'kpis'         => $this->buildBoardKpis($columns, count($boxOptions)),
             'process_seeded' => $boardStages->isNotEmpty(),
             'filters'      => ['q' => $q, 'mecanico' => $mecanico, 'box' => $box !== '' ? $box : null],
             'filterOptions' => ['boxes' => $boxOptions, 'mecanicos' => $mecanicoOptions],
-        ]);
+        ]));
     }
 
     /**
@@ -515,6 +515,8 @@ class ServiceOrderController extends Controller
         }
 
         return Inertia::render('OficinaAuto/ServiceOrders/Create', [
+            // Avisos antes de abrir (dívida, garantia, recusado, km): só na empresa que ligou alguma função.
+            'avisos_ligados' => app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligados($businessId) !== [],
             'agendamento' => $entrada === null ? null : [
                 'id'         => (int) $entrada->id,
                 'quando'     => $entrada->inicio->format('d/m') . ' às ' . $entrada->inicio->format('H:i'),
@@ -637,7 +639,8 @@ class ServiceOrderController extends Controller
         ]);
 
         // A gaveta e a tela cheia mostram o mesmo detalhe: um payload só para as duas.
-        $detalhe = $this->payloadDoDetalhe($order);
+        // Função `equipe`: preço e custo saem em branco para quem não pode ver valores.
+        $detalhe = app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->filtrar($this->payloadDoDetalhe($order));
 
         return $request->wantsJson()
             ? response()->json($detalhe)
@@ -656,7 +659,10 @@ class ServiceOrderController extends Controller
         // Campos de locação (delivery_address/expected_return_date/daily_rate/
         // dias_locacao) ERRADICADOS do payload (ADR 0265) — colunas ficam no DB
         // como dado histórico; UI/contrato não.
-        return [
+        $recursos = app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligados((int) $order->business_id);
+
+        // `recursos` só existe na empresa que ligou alguma função: sem ela, o contrato da tela é o de antes.
+        return ($recursos === [] ? [] : ['recursos' => $recursos]) + [
             'id'                    => $order->id,
             'number'                => 'OS-' . str_pad((string) $order->id, 5, '0', STR_PAD_LEFT),
             'status'                => $order->status,
@@ -830,12 +836,15 @@ class ServiceOrderController extends Controller
         ])->values()->all();
 
         return Inertia::render('OficinaAuto/ServiceOrders/Edit', [
-            'order'    => array_merge($order->toArray(), [
+            'order'    => app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->filtrar(array_merge($order->toArray(), [
                 'items' => $itemsPayload,
-            ]),
+            ])),
             'vehicles' => $vehicles,
             'statuses' => self::statuses(),
             'contacts' => $this->clientes((int) (session('user.business_id') ?? session('business.id') ?? 0)),
+            // Função `controle`: quem salva manda a versão que abriu, para não apagar o que outro fez.
+            'versao'   => app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')
+                ? app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->versao($order) : null,
         ]);
     }
 
@@ -844,6 +853,9 @@ class ServiceOrderController extends Controller
         // D8 Security Wave 15: Policy multi-tenant + FormRequest validation.
         $this->authorize('update', $order);
 
+        if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
+            app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
+        }
         $order->update($request->validated());
 
         return redirect('/oficina-auto/ordens-servico/' . $order->id)
@@ -924,6 +936,9 @@ class ServiceOrderController extends Controller
         try {
             $order->delete();
         } catch (\Throwable $e) {
+            if ($e instanceof \Modules\OficinaAuto\Exceptions\RegraDaOficina) {
+                return redirect('/oficina-auto/ordens-servico')->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
+            }
             // D7 LGPD: redaciona PII (endereço entrega/contact pode aparecer em FK errors) antes de logar.
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
 
@@ -999,6 +1014,8 @@ class ServiceOrderController extends Controller
             || auth()->user()->can('oficinaauto.service_order.view'),
             403
         );
+        // A folha da OS é a via do cliente, com preço: quem não vê valores não imprime.
+        abort_unless(app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->podeVer(), 403);
 
         try {
             $order->load([
@@ -1022,6 +1039,7 @@ class ServiceOrderController extends Controller
                 'location' => $location,
                 'orderNumber' => $orderNumber,
                 'generatedAt' => now(),
+                'extras' => app(\Modules\OficinaAuto\Services\Recursos\ExtrasDaImpressao::class)->da($order),
             ])->render();
 
             return response()->json([
