@@ -1,0 +1,49 @@
+---
+id: requisitos-oficina-auto-runbook-recursos-por-empresa
+title: "RUNBOOK — Funções da oficina ligadas por empresa"
+module: OficinaAuto
+owner: W
+status: ativo
+last_validated: "2026-12-24"
+related_adrs:
+  - "0093-multi-tenant-isolation-tier-0"
+  - "0265-oficina-reparo-erradica-locacao"
+preconditions:
+  - "Migração 2026_12_24_150000 aplicada"
+  - "Prévia da tela mostrada ao Wagner e aprovada antes de ligar"
+steps:
+  - "Ver o que está ligado: php artisan oficinaauto:recursos {empresa}"
+  - "Ligar: php artisan oficinaauto:recursos {empresa} --ligar=controle --ligar=venda"
+  - "Desligar: mesma chamada com --desligar"
+---
+
+# RUNBOOK — Funções da oficina ligadas por empresa
+
+Pedido do Wagner em 2026-12-24: casos de uso de oficina pequena, média e grande. Toda função nova nasce
+**desligada**. A empresa que não ligar nada segue pelo código de sempre, sem tabela, rota ou aviso novo.
+
+| Função | O que muda |
+|---|---|
+| `controle` | Cancelar, reabrir, encerrar cobrando o que foi feito e excluir OS com venda, título e estoque certos. Placa antiga e Mercosul, km menor, dívida do cliente, edição simultânea |
+| `venda` | A venda da OS leva as peças em linha. O total é o mesmo de antes |
+| `orcamento` | Serviço pronto, aprovação de parte, recusados, aprovação no balcão, desconto com limite, material de consumo |
+| `pecas` | Peça separada na aprovação, falta, encomenda, terceiro, casco, compra, cotação, margem e lucro |
+| `entrega` | Conta paga ou liberação do gerente, qualidade, teste de rua, dano, resíduo, carro parado, aviso de pronto |
+| `garantia` | Prazo por item e retorno ligado à OS original |
+| `equipe` | Mecânico por serviço, tempo, comissão, escala, agenda por box. Quem não tem `oficinaauto.valores.view` deixa de ver preço |
+| `cobranca` | Seguradora com franquia, complemento e glosa; cobrança por etapa |
+| `frota` | Contrato, limite e gestor que aprova, pedido, planos, custo por carro, fatura do mês, página da frota |
+| `unidades` | OS por unidade: quem só trabalha numa delas só vê as OS dela |
+| `acompanhamento` | Link do cliente e conversa do WhatsApp presa à OS |
+
+## Regras que não mudam
+
+- `service_orders` e `oficina_service_order_items` não ganharam coluna: o que é novo mora em `oficina_os_fichas` e `oficina_os_item_fichas`.
+- A comissão é só controle: não lança pagamento.
+- Nenhuma mensagem sai sozinha. O aviso de pronto é no clique; a pesquisa depende do ajuste `pesquisa` e do comando com `--pesquisar`.
+- Venda com dinheiro recebido ou nota emitida não é desfeita: a mensagem diz o que resolver antes.
+
+## Desfazer
+
+Desligar a função devolve o comportamento de antes na hora. Peça separada continua presa à OS e é solta quando a OS conclui ou o item sai.
+O `down()` da migração apaga as tabelas novas.

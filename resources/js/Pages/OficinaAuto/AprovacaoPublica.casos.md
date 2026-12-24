@@ -5,7 +5,7 @@ irmaos: AprovacaoPublica.charter.md (lei) · ../../../../memory/requisitos/Ofici
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-24"
 last_run_ci: "UC-OAP-11..12 revalidados contra o .tsx de 2026-11-09: Pest na run 42696198529 (lane oficinaauto-pest) e vitest no Frontend da run 42709584363; o último commit da tela só troca a cor do ícone"
 related_us: [US-OFICINA-014, US-AUTO-009]
 related_cu: [CU-OFI-12, CU-OFI-15]
@@ -170,3 +170,9 @@ related_cu: [CU-OFI-12, CU-OFI-15]
 - `[BACKLOG]` Abrir o link em rede lenta responde em ≤800ms p50 (UX target do charter) — sem medição no CI.
 - `[BACKLOG]` Toda aprovação/rejeição gera registro auditável com IP e horário (charter G3) — o
   comportamento existe no serviço, mas nenhum teste o afirma como contrato.
+
+## UC-OAP-14 · O cliente aprova só parte do orçamento (função `orcamento`)
+- **Persona:** cliente final, no celular.
+- **Aceite:** Dado a função ligada na oficina · Quando desmarca um item · Então o total mostra só o que ficou e o botão diz "Aprovar os marcados" · E desmarcar item de segurança pede o nome dele, ciente do risco · Dado a função desligada · Então aprova ou recusa tudo, como antes.
+- **Teste:** `tests/js/oficina-aprovacao-publica-aviso.test.tsx` + `Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php`
+- **Status: 🧪**
