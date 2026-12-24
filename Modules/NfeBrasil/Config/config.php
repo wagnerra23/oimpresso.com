@@ -10,6 +10,13 @@ return [
     'ambiente_default' => 'homologacao',
 
     /**
+     * NFC-e com série e contador próprios (`business.numero_serie_nfce` / `ultimo_numero_nfce`). Desligada, as
+     * duas usam a sequência da NF-e, como sempre. Antes de ligar: `nfe:acertar-contador-nfce --business=ID` em
+     * cada empresa que emite, com o sim de [W], porque muda a numeração fiscal.
+     */
+    'nfce_contador_proprio' => (bool) env('NFEBRASIL_NFCE_CONTADOR_PROPRIO', false),
+
+    /**
      * IBS e CBS "pelo padrão do ano" das naturezas da tela (RUNBOOK-tributacao §Naturezas).
      * Frações (0,001 = 0,1%). LC 214/2025, transição: 2026 é o ano de teste (IBS 0,1% e CBS 0,9%);
      * em 2027 e 2028 o IBS fica em 0,05% estadual + 0,05% municipal e a CBS é a alíquota de

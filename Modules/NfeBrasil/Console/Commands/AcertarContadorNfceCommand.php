@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
-use Illuminate\Database\Migrations\Migration;
+namespace Modules\NfeBrasil\Console\Commands;
+
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * A NFC-e passa a numerar por `business.numero_serie_nfce` / `ultimo_numero_nfce`. Até aqui o emissor
- * usava a série e o contador da NF-e para as duas: cada NFC-e empurrava a NF-e e abria buraco na
- * sequência dela, e o contrário também.
+ * Prepara a NFC-e para numerar sozinha (`nfebrasil.nfce_contador_proprio`). Sem `--aplicar` só mostra
+ * o que mudaria; nada roda no deploy. Aplicar altera a numeração fiscal da empresa: peça o sim de [W],
+ * rode uma empresa por vez e só depois ligue a chave.
  *
- * As colunas já existem (o emissor antigo as usava) e podem estar com valor que não é o da sequência
- * em uso. Esta migração as alinha pelo que já foi emitido, sem reiniciar nem pular número:
+ * As colunas `business.numero_serie_nfce` e `ultimo_numero_nfce` já existem e podem estar com valor que
+ * não é o da sequência em uso. O comando as alinha pelo que já foi emitido:
  *
  *  - série da NFC-e: a da última NFC-e emitida pela matriz. Sem nenhuma, fica a que já estava
  *    configurada; se nunca foi configurada (série 1, contador 0), copia a da NF-e, que era a usada;
@@ -22,33 +24,39 @@ use Illuminate\Support\Facades\Schema;
  *    todos os números entre a última NF-e e o contador são de NFC-e desta empresa. Na dúvida fica como
  *    está: pular um número se resolve com inutilização, repetir não.
  *
- * Nota de local emissor próprio (filial) tem série própria e fica de fora. Rodar de novo não muda nada.
+ * Quem emitia NFC-e em outro sistema informa o último número de lá antes. Local emissor próprio (filial)
+ * tem série própria e fica de fora. Rodar de novo não muda nada.
  */
-return new class extends Migration
+class AcertarContadorNfceCommand extends Command
 {
-    public function up(): void
+    protected $signature = 'nfe:acertar-contador-nfce {--business= : id da empresa (obrigatório)} {--aplicar : grava; sem isto só mostra}';
+
+    protected $description = 'Mostra (ou grava, com --aplicar) a série e o último número próprios da NFC-e de uma empresa.';
+
+    public function handle(): int
     {
-        if (! Schema::hasTable('nfe_emissoes') || ! Schema::hasColumn('business', 'numero_serie_nfce')
-            || ! Schema::hasColumn('business', 'ultimo_numero_nfce') || ! Schema::hasColumn('business', 'ultimo_numero_nfe')) {
-            return;
+        $id = (int) $this->option('business');
+        if ($id <= 0 || DB::table('business')->where('id', $id)->doesntExist()) {
+            $this->error('Informe a empresa: --business=ID.');
+
+            return self::FAILURE;
         }
 
-        DB::table('business')->select(['id'])->orderBy('id')->each(function (object $b): void {
-            DB::transaction(function () use ($b): void {
-                // Mesma trava do emissor (NfeService::proximoNumeroLocked).
-                $negocio = DB::table('business')->where('id', $b->id)->lockForUpdate()
-                    ->first(['id', 'numero_serie_nfe', 'ultimo_numero_nfe', 'numero_serie_nfce', 'ultimo_numero_nfce']);
-                $novo = [...$this->nfce($negocio), ...$this->nfe($negocio)];
-                if ($novo !== []) {
-                    DB::table('business')->where('id', $negocio->id)->update($novo);
-                }
-            });
+        DB::transaction(function () use ($id): void {
+            // Mesma trava do emissor (NfeService::proximoNumeroLocked).
+            $negocio = DB::table('business')->where('id', $id)->lockForUpdate()
+                ->first(['id', 'numero_serie_nfe', 'ultimo_numero_nfe', 'numero_serie_nfce', 'ultimo_numero_nfce']);
+            $novo = [...$this->nfce($negocio), ...$this->nfe($negocio)];
+            foreach ($novo as $coluna => $valor) {
+                $this->line("{$coluna}: {$negocio->{$coluna}} -> {$valor}");
+            }
+            if ($this->option('aplicar') && $novo !== []) {
+                DB::table('business')->where('id', $id)->update($novo);
+            }
         });
-    }
+        $this->info($this->option('aplicar') ? 'Gravado.' : 'Nada foi gravado. Use --aplicar para gravar.');
 
-    public function down(): void
-    {
-        // Não volta: as notas emitidas depois daqui já seguem a sequência nova.
+        return self::SUCCESS;
     }
 
     /** @return array<string,int> */
@@ -103,4 +111,4 @@ return new class extends Migration
         return DB::table('nfe_emissoes')->where('business_id', $businessId)->where('modelo', $modelo)
             ->when(Schema::hasColumn('nfe_emissoes', 'location_id'), fn ($q) => $q->whereNull('location_id'));
     }
-};
+}

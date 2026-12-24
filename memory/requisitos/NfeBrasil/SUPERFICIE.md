@@ -158,8 +158,9 @@ module: NfeBrasil
 - [EnviarDanfePorEmail.php](../../../Modules/NfeBrasil/Listeners/EnviarDanfePorEmail.php)
 - [SyncFiscalRuleToTaxRate.php](../../../Modules/NfeBrasil/Listeners/SyncFiscalRuleToTaxRate.php)
 
-## Console / Commands — 7
+## Console / Commands — 8
 
+- [AcertarContadorNfceCommand.php](../../../Modules/NfeBrasil/Console/Commands/AcertarContadorNfceCommand.php)
 - [EnviarXmlContadorCommand.php](../../../Modules/NfeBrasil/Console/Commands/EnviarXmlContadorCommand.php)
 - [ImportarRegrasCsvCommand.php](../../../Modules/NfeBrasil/Console/Commands/ImportarRegrasCsvCommand.php)
 - [MigrateCertFromBusiness.php](../../../Modules/NfeBrasil/Console/Commands/MigrateCertFromBusiness.php)
@@ -178,7 +179,7 @@ module: NfeBrasil
 - [api.php](../../../Modules/NfeBrasil/Routes/api.php)
 - [web.php](../../../Modules/NfeBrasil/Routes/web.php)
 
-## Migrations (schema) — 49
+## Migrations (schema) — 48
 
 - [2026_05_06_002000_create_nfe_certificados_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_05_06_002000_create_nfe_certificados_table.php)
 - [2026_05_06_002001_create_nfe_emissoes_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_05_06_002001_create_nfe_emissoes_table.php)
@@ -228,7 +229,6 @@ module: NfeBrasil
 - [2026_12_17_000000_liga_reforma_tributaria_para_todas_as_empresas.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_17_000000_liga_reforma_tributaria_para_todas_as_empresas.php)
 - [2026_12_21_000001_create_nfe_transporte_tables.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_21_000001_create_nfe_transporte_tables.php)
 - [2026_12_22_000000_segura_reforma_tributaria_ate_marco.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_22_000000_segura_reforma_tributaria_ate_marco.php)
-- [2026_12_24_000000_contador_proprio_da_nfce.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_24_000000_contador_proprio_da_nfce.php)
 
 ## Seeders — 2
 

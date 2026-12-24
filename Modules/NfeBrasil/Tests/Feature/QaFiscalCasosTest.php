@@ -641,7 +641,19 @@ it('a mesma devolução pedida duas vezes seguidas devolve a quantidade uma vez 
 
 // ── Numeração ──────────────────────────────────────────────────────────────────────────────────
 
-it('NF-e e NFC-e da mesma série seguem cada uma a sua sequência', function () {
+it('com a chave desligada, NF-e e NFC-e seguem na mesma sequência de sempre', function () {
+    DB::table('business')->where('id', $this->biz)->update([
+        'numero_serie_nfe' => 77, 'ultimo_numero_nfe' => 500, 'numero_serie_nfce' => 3, 'ultimo_numero_nfce' => 9,
+    ]);
+
+    expect(config('nfebrasil.nfce_contador_proprio'))->toBeFalse()
+        ->and(NfeService::colunaUltimoNumero('65'))->toBe('ultimo_numero_nfe')
+        ->and(NfeService::serieDoNegocio(DB::table('business')->where('id', $this->biz)->first(), '65'))->toBe('77')
+        ->and((new NfeService(qafCertificado()))->proximoNumeroLocked($this->biz, '65', '77'))->toBe(501);
+});
+
+it('com a chave ligada, NF-e e NFC-e da mesma série seguem cada uma a sua sequência', function () {
+    config(['nfebrasil.nfce_contador_proprio' => true]);
     DB::table('business')->where('id', $this->biz)->update([
         'numero_serie_nfe' => 77, 'ultimo_numero_nfe' => 500, 'numero_serie_nfce' => 77, 'ultimo_numero_nfce' => 0,
     ]);
@@ -653,15 +665,21 @@ it('NF-e e NFC-e da mesma série seguem cada uma a sua sequência', function () 
         ->and($svc->proximoNumeroLocked($this->biz, '55', '77'))->toBe(501);
 });
 
-it('a migração parte do maior número já usado por modelo: não reinicia nem pula', function (array $antes, array $notas, array $depois) {
+it('o acerto do contador só grava com --aplicar e parte do maior número já usado por modelo', function (array $antes, array $notas, array $depois) {
+    config(['nfebrasil.nfce_contador_proprio' => true]);
     DB::table('business')->where('id', $this->biz)->update($antes);
     foreach ($notas as $nota) {
         qafNfe($this->biz, $nota);
     }
 
-    $migracao = require base_path('Modules/NfeBrasil/Database/Migrations/2026_12_24_000000_contador_proprio_da_nfce.php');
-    $migracao->up();
-    $migracao->up(); // rodar de novo não muda nada
+    $colunas = array_keys($antes);
+    $this->artisan('nfe:acertar-contador-nfce', ['--business' => $this->biz])->assertSuccessful();
+    expect(array_map('intval', (array) DB::table('business')->where('id', $this->biz)->first($colunas)))->toBe($antes);
+
+    $this->artisan('nfe:acertar-contador-nfce', ['--business' => $this->biz, '--aplicar' => true])->assertSuccessful();
+    $gravado = DB::table('business')->where('id', $this->biz)->first($colunas);
+    $this->artisan('nfe:acertar-contador-nfce', ['--business' => $this->biz, '--aplicar' => true])->assertSuccessful();
+    expect(DB::table('business')->where('id', $this->biz)->first($colunas))->toEqual($gravado); // rodar de novo não muda nada
 
     $negocio = DB::table('business')->where('id', $this->biz)->first();
     $svc = new NfeService(qafCertificado());
@@ -696,7 +714,8 @@ it('a migração parte do maior número já usado por modelo: não reinicia nem 
     ],
 ]);
 
-it('NFC-e autorizada anda só o contador dela', function () {
+it('com a chave ligada, NFC-e autorizada anda só o contador dela', function () {
+    config(['nfebrasil.nfce_contador_proprio' => true]);
     qafConfigurarVenda($this);
     $tools = Mockery::mock(Tools::class);
     $tools->shouldReceive('signNFe')->andReturnUsing(fn (string $xml) => $xml);

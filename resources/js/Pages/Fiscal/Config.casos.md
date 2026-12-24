@@ -363,7 +363,7 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
 
 **Dado** uma empresa com notas emitidas em duas séries e uma vizinha com notas em outra
 **Quando** ela abre a aba Séries
-**Então** vê cada série com o próximo número que o emissor daria (maior número emitido + 1, contando notas excluídas, e na série padrão também o contador do modelo: `business.ultimo_numero_nfe` na NF-e, `business.ultimo_numero_nfce` na NFC-e), quantas notas já saíram nela e onde ela vale (empresa ou local emissor); as séries da vizinha não aparecem, e o dado de demonstração (filial inventada, série 9 com 9013) não existe mais.
+**Então** vê cada série com o próximo número que o emissor daria (maior número emitido + 1, contando notas excluídas, e na série padrão também o contador do modelo: `business.ultimo_numero_nfe`; na NFC-e, `ultimo_numero_nfce` quando `NFEBRASIL_NFCE_CONTADOR_PROPRIO` está ligada), quantas notas já saíram nela e onde ela vale (empresa ou local emissor); as séries da vizinha não aparecem, e o dado de demonstração (filial inventada, série 9 com 9013) não existe mais.
 
 - **Por que existe:** decisão [W] de 2026-08-24 (registrada em `cowork-inbox/fiscal/Config.divergencia.md`: "Séries → leitura real, filial inventada removida"), feita em 2026-11-19.
 - **Fonte:** `ConfigController::seriesFiscais`, que espelha `NfeService::proximoNumeroLocked` sem o lock e as séries de `nfe_locais_emissores`.

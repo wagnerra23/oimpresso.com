@@ -10,8 +10,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ### Casos de uso do QA — 2026-12-24
 
-- **NFC-e com sequência própria:** série e último número em `business.numero_serie_nfce`/`ultimo_numero_nfce`. A
-  migração `2026_12_24_000000_contador_proprio_da_nfce` parte do maior número já usado por modelo.
+- **NFC-e com sequência própria, atrás de chave desligada** (`NFEBRASIL_NFCE_CONTADOR_PROPRIO`): série e último número em
+  `business.numero_serie_nfce`/`ultimo_numero_nfce`. Desligada, nada muda. Antes de ligar, `nfe:acertar-contador-nfce
+  --business=ID` mostra o acerto e só grava com `--aplicar`; altera numeração fiscal, então pede o sim de [W].
 - **Arquivo da nota com o modelo no nome** (`{modelo}-{serie}-{numero}.xml`); o nome antigo continua sendo lido.
 - **Cancelamento:** 155 cancela a nota; 573 (evento duplicado) é decidido pela consulta da chave.
 - **Reemissão na mesma venda** depois de cancelar só a nota, pelo botão; `EmitirNovaAposCancelamento` não clona mais a venda.

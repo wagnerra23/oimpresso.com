@@ -2500,18 +2500,18 @@ class NfeService
         return self::serieDoNegocio(DB::table('business')->where('id', $businessId)->first(), $modelo);
     }
 
-    /** Sem a coluna da NFC-e (schema antigo) vale a da NF-e, como era até a separação das sequências. */
+    /** Com `nfebrasil.nfce_contador_proprio` desligada, ou sem a coluna, a NFC-e usa a série e o contador da NF-e. */
     public static function serieDoNegocio(?object $business, string $modelo): string
     {
         $daNfe = $business->numero_serie_nfe ?? '1';
 
-        return (string) ($modelo === '65' ? ($business->numero_serie_nfce ?? $daNfe) : $daNfe);
+        return (string) ($modelo === '65' && config('nfebrasil.nfce_contador_proprio', false) ? ($business->numero_serie_nfce ?? $daNfe) : $daNfe);
     }
 
     /** Coluna de `business` com o último número da série padrão do modelo. */
     public static function colunaUltimoNumero(string $modelo): string
     {
-        return $modelo === '65' && Schema::hasColumn('business', 'ultimo_numero_nfce')
+        return $modelo === '65' && config('nfebrasil.nfce_contador_proprio', false) && Schema::hasColumn('business', 'ultimo_numero_nfce')
             ? 'ultimo_numero_nfce'
             : 'ultimo_numero_nfe';
     }
