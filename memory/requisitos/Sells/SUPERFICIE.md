@@ -26,7 +26,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [SellReturnController.php](../../../app/Http/Controllers/SellReturnController.php)
 - [SellTranscriptPdfController.php](../../../app/Http/Controllers/SellTranscriptPdfController.php)
 
-## Motor (Utils/Domínio) — 44
+## Motor (Utils/Domínio) — 45
 
 - [RecomendarModeloFluxoAgent.php](../../../app/Domain/Fsm/Ai/RecomendarModeloFluxoAgent.php)
 - [GuardsFsmTransitions.php](../../../app/Domain/Fsm/Concerns/GuardsFsmTransitions.php)
@@ -37,6 +37,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [ResetFsmAuthorizationFlag.php](../../../app/Domain/Fsm/Listeners/ResetFsmAuthorizationFlag.php)
 - [AplicarModelo.php](../../../app/Domain/Fsm/Modelos/AplicarModelo.php)
 - [CasosDoPrototipo.php](../../../app/Domain/Fsm/Modelos/CasosDoPrototipo.php)
+- [CasosDosRamos.php](../../../app/Domain/Fsm/Modelos/CasosDosRamos.php)
 - [CatalogoModelos.php](../../../app/Domain/Fsm/Modelos/CatalogoModelos.php)
 - [CatalogoProcessos.php](../../../app/Domain/Fsm/Modelos/CatalogoProcessos.php)
 - [ProcessosDoPrototipo.php](../../../app/Domain/Fsm/Modelos/ProcessosDoPrototipo.php)
