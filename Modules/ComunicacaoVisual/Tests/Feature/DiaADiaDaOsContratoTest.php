@@ -187,3 +187,38 @@ it('UC-CVDIA-08 [V0] OS, retalho e peça de outra empresa são 404', function ()
     expect(app(RetalhosDaGrafica::class)->paraAOs($this->biz->id, $this->os->id))->toBe([])
         ->and(EsperaDoCliente::alteracoes($this->biz->id, $alheia))->toBe(0);
 });
+
+it('UC-CVDIA-09 a OS parada não muda de etapa antes de voltar', function () {
+    ($this->ligar)('espera_cliente');
+    ($this->api)('POST', "os/{$this->os->id}/parar", ['motivo' => 'sinal'])->assertOk();
+    $r = ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'producao'])->assertStatus(422);
+    expect($r->json('message'))->toContain('falta pagar o sinal')
+        ->and(DB::table('comvis_os')->where('id', $this->os->id)->value('status_etapa'))->toBe('arte');
+    $jana = app(\Modules\ComunicacaoVisual\Services\Jana\EtapaDaOsAoLado::class)->propor($this->user, $this->biz->id, $this->os->id, ['etapa' => 'producao']);
+    expect($jana['ok'])->toBeFalse();
+
+    ($this->api)('POST', "os/{$this->os->id}/retomar")->assertOk();
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'producao'])->assertOk();
+
+    // Desligar a função com a OS parada não a deixa presa.
+    DB::table('comvis_os')->where('id', $this->os->id)->update(['parada_desde' => '2026-10-20', 'parada_motivo' => 'arte']);
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'espera_cliente', false, null);
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'finalizando'])->assertOk();
+});
+
+it('UC-CVDIA-10 retalho marcado por engano volta para a sobra, com registro', function () {
+    ($this->ligar)('retalhos');
+    $r = (int) ($this->api)('POST', 'retalhos', ['material_id' => $this->mat, 'largura_m' => 3, 'altura_m' => 1.5])->assertCreated()->json('id');
+    ($this->api)('POST', "retalhos/{$r}/desfazer")->assertStatus(422);
+    ($this->api)('POST', "retalhos/{$r}/baixar", ['os_id' => $this->os->id])->assertOk();
+    expect(array_column(($this->ficha)()['retalhos_usados'], 'id'))->toBe([$r])->and(($this->ficha)()['retalhos'])->toBe([]);
+
+    ($this->api)('POST', "retalhos/{$r}/desfazer")->assertOk();
+    $f = ($this->ficha)();
+    expect($f['retalhos_usados'])->toBe([])->and(array_column($f['retalhos'], 'id'))->toBe([$r])
+        ->and(array_column($f['historico'], 'tipo'))->toBe(['retalho_devolvido', 'retalho_usado'])
+        ->and($f['historico'][0]['motivo'])->toContain('3 × 1,5 m');
+
+    $alheio = (int) DB::table('comvis_retalhos')->insertGetId(['business_id' => $this->outra->id, 'material_id' => ($this->material)($this->outra->id), 'largura_m' => 1, 'altura_m' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    ($this->api)('POST', "retalhos/{$alheio}/desfazer")->assertNotFound();
+});

@@ -15,7 +15,7 @@ use Modules\ComunicacaoVisual\Services\MudancaDaInstalacao;
 
 /**
  * Remarcar, cancelar e "não deu para instalar" (US-COMVIS-025), com a função "mudar_instalacao" ligada:
- *   POST /comunicacao-visual/api/instalacoes/{id}/remarcar  { inicio, fim, motivo, responsavel }
+ *   POST /comunicacao-visual/api/instalacoes/{id}/remarcar  { inicio, fim, motivo, responsavel, avisar_cliente? }
  *   POST /comunicacao-visual/api/instalacoes/{id}/cancelar  { motivo, responsavel }
  *   POST /comunicacao-visual/api/instalacoes/{id}/nao-deu   { instalou_parte, motivo, responsavel, valor_cobrar }
  * Permissão `comvis.os.update_status`, a mesma da agenda. Outra empresa = 404.
@@ -29,9 +29,9 @@ class InstalacaoMudancaController extends Controller
     public function remarcar(Request $request, int $id): JsonResponse
     {
         $biz = $this->entrar('mudar_instalacao', ['comvis.os.update_status']);
-        $d = $request->validate($this->regras() + ['inicio' => ['required', 'date'], 'fim' => ['required', 'date']], $this->mensagens());
+        $d = $request->validate($this->regras() + ['inicio' => ['required', 'date'], 'fim' => ['required', 'date'], 'avisar_cliente' => ['sometimes', 'boolean']], $this->mensagens());
 
-        return $this->tentar(fn () => $this->formato($this->mudanca->remarcar($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['motivo'], $d['responsavel'], (int) auth()->id())));
+        return $this->tentar(fn () => $this->formato($this->mudanca->remarcar($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['motivo'], $d['responsavel'], (int) auth()->id(), (bool) ($d['avisar_cliente'] ?? false))));
     }
 
     public function cancelar(Request $request, int $id): JsonResponse

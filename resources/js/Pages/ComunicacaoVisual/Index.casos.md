@@ -1523,6 +1523,13 @@ Status: ⬜ — medição na primeira rodada do CI.
 - **Teste:** `tests/js/cv-hoje-no-fuso-do-brasil.test.tsx` — `UC-CVSAL-09` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CVSAL-10 · O reaberto mostra o que está gravado · `must` `[V0]`
+
+**Dado** um orçamento de 591,00 com pedido mínimo de 1.000,00 já salvo **Quando** reabro sem mexer **Então** a tela mostra 1.000,00, o mesmo do PDF, da lista e da OS, e não a prévia sem as regras. Aprovado ou perdido não oferece "Conferir no servidor", e o perdido mostra o motivo na lista.
+Teste: `tests/js/cv-salvar-confere.test.tsx` · `RegrasDePrecoContratoTest` (UC-CVREG-16) · `VersoesDoOrcamentoContratoTest`.
+
+Status: 🧪
+
 ## Orçamento que nasce de outro (US-COMVIS-030, 2026-12-24)
 
 ### UC-CVVER-01 · Repetir com o preço de hoje · `must` `[V0]`
@@ -1651,6 +1658,13 @@ Status: 🧪
 ### UC-CVREG-13 · Regra que não fecha é recusada · `should`
 
 **Dado** uma regra sem material, com forma de cobrar errada ou validade invertida **Quando** gravo **Então** a mensagem diz o campo.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-16 · Quem produz não vê a linha que é só preço · `must` `[V0]`
+
+**Dado** uma peça de 50,00 com impressão de 20,00 e pedido mínimo de 400,00 **Quando** salvo e reabro **Então** o total volta 400,00 com 50,00 de peças e 350,00 de acabamentos e regras; na OS, "O que produzir" lista a impressão, e não o mínimo, a urgência nem o preparo.
 Teste: `RegrasDePrecoContratoTest`.
 
 Status: 🧪

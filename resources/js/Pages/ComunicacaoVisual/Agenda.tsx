@@ -33,6 +33,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { comPrefixo } from './_components/rotulos';
 
 interface Pessoa { id: number; nome: string }
 /** `prazo` = prazo de entrega prometido ao cliente (AAAA-MM-DD), ou null (UC-CVPRZ-05). */
@@ -119,7 +120,7 @@ export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osIn
           </span>
         </Inline>
 
-        <Grid cols={1} gap={6} className="items-start xl:grid-cols-[minmax(0,1fr)_390px]">
+        <Grid cols={1} gap={6} className="items-start 2xl:grid-cols-[minmax(0,1fr)_390px]">
           <Card data-contract="agenda">
             <CardHeader>
               <CardTitle>Semana × equipe</CardTitle>
@@ -160,10 +161,10 @@ export function GradeSemana({ dias, equipe, instalacoes, hoje }: {
     instalacoes.filter((i) => diaDe(i.inicio) === dia && i.equipe.some((p) => p.id === pessoa));
 
   return (
-    <table className="w-full min-w-[880px] border-collapse text-sm" aria-label="Agenda de instalação da semana por pessoa da equipe">
+    <table className="w-full min-w-[760px] border-collapse text-sm" aria-label="Agenda de instalação da semana por pessoa da equipe">
       <thead>
         <tr>
-          <th scope="col" className="w-40 border-b border-border px-3 py-2 text-left text-xs font-semibold text-muted-foreground">
+          <th scope="col" className="w-32 border-b border-border px-3 py-2 text-left text-xs font-semibold text-muted-foreground">
             Equipe
           </th>
           {dias.map((d) => (
@@ -211,7 +212,7 @@ export function BlocoInstalacao({ instalacao: i }: { instalacao: InstalacaoAgend
         data-instalacao={i.id}
       >
       <span className="font-mono text-xs font-semibold">{horaDe(i.inicio)}–{horaDe(i.fim)}</span>
-      <span className="text-xs">{i.os_numero ? `OS ${i.os_numero}` : `Instalação #${i.id}`}</span>
+      <span className="text-xs">{i.os_numero ? comPrefixo(i.os_numero) : `Instalação #${i.id}`}</span>
       {i.veiculo && (
         <Inline gap={1} className="text-xs text-muted-foreground">
           <Truck className="h-3 w-3" aria-hidden="true" /> {i.veiculo}
@@ -324,7 +325,7 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '' }
               <SelectContent>
                 {os.map((o) => (
                   <SelectItem key={o.id} value={String(o.id)}>
-                    {o.numero ? `OS ${o.numero}` : `OS #${o.id}`} · {ETAPA[o.etapa] ?? o.etapa}
+                    {o.numero ? comPrefixo(o.numero) : `OS #${o.id}`} · {ETAPA[o.etapa] ?? o.etapa}
                     {o.prazo ? ` · prazo ${ddmm(o.prazo)}` : ''}
                   </SelectItem>
                 ))}

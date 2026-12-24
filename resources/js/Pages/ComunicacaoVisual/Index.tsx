@@ -44,6 +44,7 @@ import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import { Inline } from '@/Components/layout';
 import { AcoesDoOrcamento, type CombinadoDoOrcamento, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
+import { comPrefixo } from './_components/rotulos';
 import { LerPedido, PrecoParecido, type PecaLida } from './_components/Automacao';
 import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type RegrasDePreco } from './_components/RegrasNaCalculadora';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
@@ -91,6 +92,9 @@ interface OrcamentoTela {
   custo_instalacao: number;
   custo_entrega: number;
   total: number;
+  /** UC-CVSAL-10: gravados; a tela mostra estes enquanto ninguém mexe. Opcionais: servidor antigo não manda. */
+  subtotal?: number;
+  total_acabamentos?: number;
   /** Prazo de entrega prometido ao cliente, AAAA-MM-DD (UC-CVPRZ-01). Null = sem prazo. */
   data_prazo?: string | null;
   /** OS que o orçamento gerou ao ser aprovado (UC-FLX-01). */
@@ -111,6 +115,7 @@ interface OrcamentoTela {
     altura_m: number;
     quantidade: number;
     preco_unitario_m2: number;
+    subtotal?: number;
     preco_automatico?: boolean;
     material_do_cliente?: boolean;
     regras?: number[];
@@ -146,6 +151,7 @@ interface OrcamentoResumo {
   faltam_aprovar?: string[];
   combinado?: CombinadoDoOrcamento | null;
   pela_internet?: boolean;
+  motivo_perda?: string | null;
   empenho_id?: number | null;
   contato_id?: number | null;
 }
@@ -565,7 +571,9 @@ export default function Index({
   );
 
   const daConta = regrasDePreco ? conferido : null;
-  const totalVisto = daConta?.total ?? totalLocal;
+  // UC-CVSAL-10: orçamento reaberto sem mudança mostra o que está gravado, não a prévia (que não conhece mínimo, perda e regra).
+  const gravado = orcamento && salvo?.id === orcamento.id && !alterado && !conferido && orcamento.itens.length > 0 ? orcamento : null;
+  const totalVisto = gravado?.total ?? daConta?.total ?? totalLocal;
 
   // TODAS as linhas: o servidor recusa o orçamento inteiro por causa de uma só
   // (com `some`, uma peça boa liberava o botão e a linha vazia voltava 422).
@@ -902,7 +910,7 @@ export default function Index({
           <CardContent className="space-y-3">
             {orcamento?.altera_os && editavel && (
               <p data-contract="versao-nova" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
-                Versão {orcamento.altera_os.versao} do pedido da {orcamento.altera_os.numero}. A OS só muda quando o cliente aceitar esta versão.
+                Versão {orcamento.altera_os.versao} do pedido da {comPrefixo(orcamento.altera_os.numero)}. A OS só muda quando esta versão for aprovada; peça nova ou maior leva a OS de volta para a produção.
               </p>
             )}
             {rascunho && !salvo && (
@@ -1073,19 +1081,19 @@ export default function Index({
             {/* Cabeçalho das colunas (>= md) */}
             <div aria-hidden="true" className="hidden gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground md:grid md:grid-cols-12">
               <span className="md:col-span-3">Material</span>
-              <span className="md:col-span-3">Descrição</span>
+              <span className="md:col-span-2">Descrição</span>
               <span className="md:col-span-1">Larg. (m)</span>
               <span className="md:col-span-1">Alt. (m)</span>
               <span className="md:col-span-1">Qtd</span>
               <span className="md:col-span-1">R$/m²</span>
               <span className="md:col-span-1 text-right">m²</span>
-              <span className="md:col-span-1 text-right">Subtotal</span>
+              <span className="pr-10 text-right md:col-span-2">Subtotal</span>
             </div>
 
             {itens.map((item, idx) => {
               const area = areaDe(item);
               // US-COMVIS-032: com regras de preço, vale a conta do servidor assim que ela chega.
-              const subtotal = regrasDePreco && conferido ? (conferido.itens[idx]?.subtotal ?? subtotalDe(item)) : subtotalDe(item);
+              const subtotal = gravado?.itens[idx]?.subtotal ?? (regrasDePreco && conferido ? (conferido.itens[idx]?.subtotal ?? subtotalDe(item)) : subtotalDe(item));
               const doServidor = conferido?.margem ? conferido.itens[idx] : undefined;
               const cobranca = conferido?.itens[idx];
               const paraEscolher = acabamentos.filter((c) => !item.acabamentos.some((a) => a.acabamento_id === c.id));
@@ -1117,7 +1125,7 @@ export default function Index({
                   </div>
 
                   {/* Descrição */}
-                  <div className="col-span-2 md:col-span-3">
+                  <div className="col-span-2 md:col-span-2">
                     <Label htmlFor={`desc-${item.id}`} className="text-xs md:hidden">Descrição</Label>
                     <Input
                       id={`desc-${item.id}`}
@@ -1202,7 +1210,7 @@ export default function Index({
                   </div>
 
                   {/* Subtotal + remover */}
-                  <div className="flex items-center justify-end gap-1 md:col-span-1">
+                  <div className="flex items-center justify-end gap-1 md:col-span-2">
                     <div className="text-right">
                       <Label className="text-xs text-muted-foreground md:hidden">Subtotal</Label>
                       <p className="text-sm font-semibold tabular-nums text-foreground">
@@ -1498,7 +1506,7 @@ export default function Index({
                 </ul>
               )}
               {osCriada && arquivos.length > 0 && (
-                <p className="text-xs text-muted-foreground">Estes arquivos foram para a OS {osCriada}.</p>
+                <p className="text-xs text-muted-foreground">Estes arquivos foram para a {comPrefixo(osCriada)}.</p>
               )}
             </div>
 
@@ -1514,8 +1522,8 @@ export default function Index({
                 <dl data-contract="total-linhas" className="space-y-0.5 text-sm text-muted-foreground">
                   {(
                     [
-                      ['Subtotal das peças', daConta?.subtotal ?? subtotalLocal],
-                      [regrasDePreco ? 'Acabamentos e regras' : 'Acabamentos', daConta?.acabamentos ?? acabamentosLocal],
+                      ['Subtotal das peças', gravado?.subtotal ?? daConta?.subtotal ?? subtotalLocal],
+                      [regrasDePreco ? 'Acabamentos e regras' : 'Acabamentos', gravado?.total_acabamentos ?? daConta?.acabamentos ?? acabamentosLocal],
                       ['Instalação', arred(Math.max(0, instalacao), 2)],
                       ['Entrega', arred(Math.max(0, entrega), 2)],
                       ['Outros acréscimos', arred(Math.max(0, extras), 2)],
@@ -1531,7 +1539,7 @@ export default function Index({
                     ))}
                 </dl>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-sm text-muted-foreground">Total estimado</span>
+                  <span className="text-sm text-muted-foreground">{gravado ? 'Total do orçamento' : 'Total estimado'}</span>
                   <span className="text-2xl font-semibold tabular-nums text-foreground">
                     {BRL.format(totalVisto)}
                   </span>
@@ -1562,7 +1570,7 @@ export default function Index({
                   <Inline asChild gap={1}>
                     <p data-contract="os-criada" className="text-xs">
                       <Badge className="bg-success-soft text-success-fg border-success/20">
-                        Aprovado · OS {osCriada} criada
+                        Aprovado · {comPrefixo(osCriada)} criada
                       </Badge>
                       <span className="text-muted-foreground">vai para a arte com as peças, medidas e arquivos.</span>
                     </p>
@@ -1584,21 +1592,23 @@ export default function Index({
               </div>
 
               <Inline wrap>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={conferirNoServidor}
-                  disabled={!temItemValido || conferindo}
-                >
-                  {conferindo ? (
-                    <>Conferindo…</>
-                  ) : (
-                    <>
-                      <ServerCog className="mr-2 h-4 w-4" />
-                      Conferir no servidor
-                    </>
-                  )}
-                </Button>
+                {editavel && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={conferirNoServidor}
+                    disabled={!temItemValido || conferindo}
+                  >
+                    {conferindo ? (
+                      <>Conferindo…</>
+                    ) : (
+                      <>
+                        <ServerCog className="mr-2 h-4 w-4" />
+                        Conferir no servidor
+                      </>
+                    )}
+                  </Button>
+                )}
                 {podeCriar && !podeAprovar && !osCriada && (
                   <Button type="button" onClick={salvarOrcamento} disabled={!podeSalvar || salvando}>
                     <Save className="mr-2 h-4 w-4" />
@@ -1623,7 +1633,7 @@ export default function Index({
                     disabled={gerandoLink}
                   >
                     <Send className="mr-2 h-4 w-4" />
-                    {gerandoLink ? 'Gerando link…' : 'Enviar no WhatsApp'}
+                    {gerandoLink ? 'Gerando link…' : 'Link para o cliente'}
                   </Button>
                 )}
                 {podeAprovar && !confirmandoAprovar && (
@@ -1762,6 +1772,7 @@ function ListaOrcamentos({ itens, abertoId, funcoes = null }: { itens: Orcamento
         <li className="gap-y-1 py-2 text-sm">
           <span className="font-mono text-foreground">{o.numero}</span>
           <Badge variant="outline">{STATUS_LABEL[o.status] ?? o.status}</Badge>
+          {o.motivo_perda && <span className="text-muted-foreground">Perdido: {o.motivo_perda.toLowerCase()}</span>}
           {o.pela_internet && <Badge variant="info">Pela internet</Badge>}
           {o.os && <span className="font-mono text-xs text-muted-foreground">{o.os}</span>}
           <span className="text-muted-foreground">
@@ -1776,7 +1787,7 @@ function ListaOrcamentos({ itens, abertoId, funcoes = null }: { itens: Orcamento
               <Link href={`/comunicacao-visual?orcamento=${o.id}`}>Abrir</Link>
             </Button>
           )}
-          {funcoes && <AcoesDoOrcamento id={o.id} numero={o.numero} aberto={EDITAVEIS.includes(o.status)} funcoes={funcoes} combinado={o.combinado} faltam={o.faltam_aprovar} clienteId={o.contato_id} empenho={o.empenho_id} />}
+          {funcoes && <AcoesDoOrcamento id={o.id} numero={o.numero} aberto={EDITAVEIS.includes(o.status)} funcoes={funcoes} combinado={o.combinado} faltam={o.faltam_aprovar} clienteId={o.contato_id} empenho={o.empenho_id} naTela={o.id === abertoId} />}
         </li>
         </Inline>
       ))}

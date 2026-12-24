@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { FuncoesDaGraficaCard, type Funcao } from './_components/FuncoesDaGraficaCard';
+import { rotuloDaCategoria } from './_components/rotulos';
 import { RegrasDePrecoCard } from './_components/RegrasDePrecoCard';
 import type { RegrasDePreco } from './_components/RegrasNaCalculadora';
 import { CatalogoPronto, type Confirmado, type Sugestao } from './_components/CatalogoPronto';
@@ -136,6 +137,7 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [catalogoAberto, setCatalogoAberto] = useState(false);
   const [feito, setFeito] = useState<string | null>(null);
+  const temMaterial = !!sugestao && sugestao.materiais.length > 0 && sugestao.materiais.every((m) => m.id !== null);
   const falta = !!sugestao && sugestao.materiais.length + sugestao.acabamentos.length > 0;
 
   async function criarCatalogo(confirmado: Confirmado) {
@@ -147,7 +149,7 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
 
   const colunasMaterial: ColumnDef<MaterialRow>[] = [
     { accessorKey: 'nome', header: 'Material' },
-    { accessorKey: 'categoria', header: 'Categoria' },
+    { id: 'categoria', header: 'Categoria', cell: ({ row }) => rotuloDaCategoria(row.original.categoria) },
     { id: 'unidade', header: 'Unidade', cell: ({ row }) => UNIDADES[row.original.unidade] ?? row.original.unidade },
     {
       id: 'preco',
@@ -176,6 +178,7 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
     {
       id: 'acoes',
       header: '',
+      meta: { align: 'right' },
       cell: ({ row }) => (
         <Button type="button" variant="ghost" size="sm" onClick={() => setEdicao({ tipo: 'material', item: row.original })}>
           <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden /> Editar
@@ -197,6 +200,7 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
     {
       id: 'acoes',
       header: '',
+      meta: { align: 'right' },
       cell: ({ row }) => (
         <Button type="button" variant="ghost" size="sm" onClick={() => setEdicao({ tipo: 'acabamento', item: row.original })}>
           <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden /> Editar
@@ -239,8 +243,12 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
               <PackageOpen className="h-4 w-4" aria-hidden />
               <AlertDescription>
                 <Inline gap={3} className="flex-wrap">
-                  <span>Comece pelo catálogo pronto: confira os preços e saia com materiais, acabamentos e produtos prontos para orçar por m².</span>
-                  <Button type="button" size="sm" onClick={() => setCatalogoAberto(true)}>Montar catálogo pronto</Button>
+                  <span>
+                    {temMaterial
+                      ? 'Seus materiais ainda não estão ligados a produtos da venda. Confira os preços e ligue todos de uma vez.'
+                      : 'Comece pelo catálogo pronto: confira os preços e saia com materiais, acabamentos e produtos prontos para orçar por m².'}
+                  </span>
+                  <Button type="button" size="sm" onClick={() => setCatalogoAberto(true)}>{temMaterial ? 'Ligar aos produtos' : 'Montar catálogo pronto'}</Button>
                 </Inline>
               </AlertDescription>
             </Alert>

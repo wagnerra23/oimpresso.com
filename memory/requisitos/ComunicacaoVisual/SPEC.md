@@ -1335,7 +1335,7 @@ Como quem orça, quero ver quanto cada peça custa e quanto sobra, para não dar
 > owner: — · priority: p1 · estimate: 10h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php` · `Modules/ComunicacaoVisual/Http/Controllers/OrcamentoAceiteController.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_10_26_200000_create_comvis_orcamento_aceites_table.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_11_10_100000_add_retrato_ao_comvis_orcamento_aceites.php` · `Modules/ComunicacaoVisual/Http/Controllers/Public/OrcamentoAceitePublicoController.php` · `resources/js/Pages/ComunicacaoVisual/AceitePublico.tsx` — gerar o link e decidir (aceitar / pedir ajuste) no serviço, a rota autenticada que gera o link, a página pública `/orcamento-cv/{token}` e o botão "Enviar no WhatsApp" da calculadora (tela ComunicacaoVisual/Index, servida pela rota do próprio módulo; abre o WhatsApp do vendedor com o link); faltam o envio automático pelo WhatsApp da empresa com opt-in e o PDF
+**Implementado em:** _parcial_ · `Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php` · `Modules/ComunicacaoVisual/Http/Controllers/OrcamentoAceiteController.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_10_26_200000_create_comvis_orcamento_aceites_table.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_11_10_100000_add_retrato_ao_comvis_orcamento_aceites.php` · `Modules/ComunicacaoVisual/Http/Controllers/Public/OrcamentoAceitePublicoController.php` · `resources/js/Pages/ComunicacaoVisual/AceitePublico.tsx` — gerar o link e decidir (aceitar / pedir ajuste) no serviço, a rota autenticada que gera o link, a página pública `/orcamento-cv/{token}` e o botão "Link para o cliente" da calculadora (tela ComunicacaoVisual/Index, servida pela rota do próprio módulo; abre o WhatsApp do vendedor com o link); faltam o envio automático pelo WhatsApp da empresa com opt-in e o PDF
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoAceiteLinkContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoAceitePublicoContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoAceiteRetratoContratoTest.php` (lane `verticais-pest.yml`).
 
@@ -1350,7 +1350,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 - Cliente aceita → orçamento aprovado e OS criada pelo mesmo `OrcamentoViraOs` (sem recalcular valor: a OS leva o total gravado). Cliente pede ajuste → volta a rascunho com o comentário (obrigatório).
 - Link vencido, já usado, de orçamento aprovado/recusado/expirado ou fora da validade não decide nada.
 - Tier 0: o token resolve o orçamento e a empresa; tudo depois filtra pelo `business_id` do link.
-- Fora: envio pelo sistema (o botão "Enviar no WhatsApp" abre o WhatsApp do próprio vendedor com a mensagem pronta) e PDF.
+- Fora: envio pelo sistema (o botão "Link para o cliente" abre o WhatsApp do próprio vendedor com a mensagem pronta) e PDF.
 
 ### US-COMVIS-024 · Funções da gráfica ligadas por empresa — **P1**
 

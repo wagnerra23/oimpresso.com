@@ -17,6 +17,7 @@ vi.mock('@inertiajs/react', () => ({
   router: { reload: (...a: unknown[]) => reload(...a) },
   Head: () => null,
 }));
+vi.mock('@/Components/shared/ModuleTabs', () => ({ default: () => null }));
 vi.mock('@/Components/shared/QuadroAssinatura', () => ({
   QuadroAssinatura: ({ onChange }: { onChange: (png: string | null) => void }) => (
     <button type="button" onClick={() => onChange('data:image/png;base64,AAAA')}>assinar no quadro</button>

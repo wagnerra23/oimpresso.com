@@ -33,6 +33,8 @@ import { Label } from '@/Components/ui/label';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Inline, Stack } from '@/Components/layout';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
+import { comPrefixo } from './_components/rotulos';
 
 export interface InstalacaoCampo {
   id: number;
@@ -153,7 +155,7 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
       <Head title={`Instalação ${instalacao.os_numero ?? `#${instalacao.id}`}`} />
 
       <div data-contract="cabecalho">
-        <PageHeader title="Instalação" subtitle={instalacao.os_numero ? `OS ${instalacao.os_numero}` : undefined} />
+        <PageHeader title="Instalação" subtitle={instalacao.os_numero ? comPrefixo(instalacao.os_numero) : undefined} below={<ModuleTabs modulo="Comunicação Visual" active="agenda" />} />
       </div>
 
       <div className="mx-auto w-full max-w-md space-y-4 p-4">

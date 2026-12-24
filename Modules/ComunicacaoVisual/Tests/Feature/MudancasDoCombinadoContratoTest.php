@@ -63,6 +63,7 @@ beforeEach(function () {
         return app(OrcamentoViraOs::class)->aprovar($biz, $orc->id)[0];
     };
     $this->os = ($this->nova)($this->biz->id);
+    $this->ficha = fn () => app(\Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->biz->id, $this->os->id, true, true);
     $this->instalar = fn (int $biz, int $os, string $inicio, string $fim, string $status = 'agendada') => (int) DB::table('cv_instalacoes')->insertGetId([
         'business_id' => $biz, 'os_id' => $os, 'equipe_user_ids_json' => json_encode([$this->instalador->id]), 'veiculo' => 'Fiorino',
         'data_agendada' => $inicio, 'data_fim' => $fim, 'status' => $status, 'created_at' => now(), 'updated_at' => now(),
@@ -94,7 +95,7 @@ it('UC-CVMUD-01 toda função nasce desligada: a rota responde 404 e nada muda; 
     ($this->api)('PUT', 'recursos/cancelar_os', ['ligado' => false])->assertForbidden();
 });
 
-it('UC-CVMUD-02 remarcar guarda o motivo, avisa como no agendamento e recusa data passada ou equipe ocupada', function () {
+it('UC-CVMUD-02 remarcar guarda o motivo, só avisa o cliente quando a pessoa pede e recusa data passada ou equipe ocupada', function () {
     ($this->ligar)('mudar_instalacao');
     Event::fake([InstalacaoAgendada::class]);
     $i = ($this->instalar)($this->biz->id, $this->os->id, '2026-10-21 09:00:00', '2026-10-21 11:00:00');
@@ -111,6 +112,10 @@ it('UC-CVMUD-02 remarcar guarda o motivo, avisa como no agendamento e recusa dat
     expect((string) DB::table('cv_instalacoes')->where('id', $i)->value('data_agendada'))->toBe('2026-10-21 10:00:00')
         ->and([$m->tipo, $m->motivo, $m->responsavel, (int) $m->business_id])->toBe(['instalacao_remarcada', 'Chuva', 'clima', $this->biz->id])
         ->and(json_decode($m->dados_json, true)['de']['inicio'])->toContain('2026-10-21T09:00');
+    Event::assertNotDispatched(InstalacaoAgendada::class); // nada sai para o cliente sem alguém pedir
+    expect(($this->ficha)()['historico'][0]['detalhe'])->toBe('de 21/10/2026 09:00 para 21/10/2026 10:00');
+
+    ($this->api)('POST', "instalacoes/{$i}/remarcar", $base + ['inicio' => '2026-10-21 11:00', 'fim' => '2026-10-21 12:00', 'avisar_cliente' => true])->assertOk();
     Event::assertDispatchedTimes(InstalacaoAgendada::class, 1);
 });
 
@@ -324,4 +329,25 @@ it('UC-CVMUD-15 a ficha traz só o que está ligado, com o valor e o custo só p
     $sem = $f(false, false);
     expect([$sem['terceiros'][0]['custo'], $sem['historico'][0]['valor_cobrar']])->toBe([null, null]);
     expect(app(\Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->outra->id, $this->os->id, true, true)['historico'])->toBe([]);
+});
+
+it('UC-CVMUD-17 a entrega registrada diz o que saiu', function () {
+    ($this->ligar)('entregas');
+    ($this->etapa)('entrega');
+    $item = (int) DB::table('comvis_os_itens')->where('os_id', $this->os->id)->value('id');
+    ($this->api)('POST', "os/{$this->os->id}/entregas", ['tipo' => 'entrega', 'recebido_por' => 'Ana', 'itens' => [['id' => $item, 'quantidade' => 1]]])->assertCreated();
+    expect(($this->ficha)()['entregas'][0]['pecas'])->toBe([['descricao' => 'Faixa lona', 'quantidade' => 1]]);
+});
+
+it('UC-CVMUD-18 OS cancelada ainda fecha o que ficou fora: serviço do terceiro e peça do cliente', function () {
+    ($this->ligar)('terceiros', 'pecas_do_cliente');
+    $t = ($this->api)('POST', "os/{$this->os->id}/terceiros", ['tipo' => 'servico', 'descricao' => 'Laser'])->assertCreated()->json('id');
+    $p = ($this->api)('POST', "os/{$this->os->id}/pecas-do-cliente", ['descricao' => 'Placa', 'estado' => 'Sem marcas', 'conferido_com' => 'Ana'])->assertCreated()->json('id');
+    ($this->etapa)('cancelada');
+
+    ($this->api)('POST', "os/{$this->os->id}/terceiros", ['tipo' => 'servico', 'descricao' => 'Outro'])->assertStatus(422);
+    ($this->api)('POST', "terceiros/{$t}/volta", ['situacao' => 'cancelado', 'motivo' => 'OS cancelada'])->assertOk();
+    ($this->api)('POST', "pecas-do-cliente/{$p}/devolver", ['devolvida_a' => 'Ana'])->assertOk();
+    expect(DB::table('comvis_terceiros')->where('id', $t)->value('situacao'))->toBe('cancelado')
+        ->and(DB::table('comvis_pecas_do_cliente')->where('id', $p)->value('devolvida_a'))->toBe('Ana');
 });

@@ -64,7 +64,14 @@ class OsDiaADiaController extends Controller
         $biz = $this->entrar('retalhos', self::MUDAR);
         $os = $request->validate(['os_id' => ['nullable', 'integer', 'min:1']])['os_id'] ?? null;
 
-        return $this->tentar(fn () => ['id' => $retalhos->baixar($biz, $id, $os === null ? null : (int) $os)->id]);
+        return $this->tentar(fn () => ['id' => $retalhos->baixar($biz, $id, $os === null ? null : (int) $os, (int) auth()->id())->id]);
+    }
+
+    public function desfazerRetalho(int $id, RetalhosDaGrafica $retalhos): JsonResponse
+    {
+        $biz = $this->entrar('retalhos', self::MUDAR);
+
+        return $this->tentar(fn () => ['id' => $retalhos->desfazerUso($biz, $id, (int) auth()->id())->id]);
     }
 
     public function receberPeca(Request $request, int $os, PecasDoCliente $pecas): JsonResponse

@@ -41,6 +41,8 @@ last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam 
 | UC-CVMUD-13 | Nada de outra empresa | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-15 | A ficha mostra valor e custo só para quem pode | must `[LGPD]` | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-16 | Ligar por empresa, em grupos | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-17 | A entrega diz o que saiu, e mudar o pedido pede confirmação | must | `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` | 🧪 |
+| UC-CVMUD-18 | OS cancelada ainda fecha terceiro e peça do cliente | must | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVDIA-01 | Parar esperando o cliente | must | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-02 | Parada há mais de 30 dias | should | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-03 | Alteração de arte além do combinado | must `[V0]` | `DiaADiaDaOsContratoTest` | 🧪 |
@@ -49,6 +51,8 @@ last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam 
 | UC-CVDIA-06 | Garantia por material | should | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-07 | Conferir a arte | must | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-08 | Nada de outra empresa | must `[T0]` | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-09 | OS parada não muda de etapa | must | `DiaADiaDaOsContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` | 🧪 |
+| UC-CVDIA-10 | Desfazer o uso do retalho | should `[T0]` | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVMGR-01 | Só quem o cliente autorizou aprova | must | `CombinadoMediaEGrandeContratoTest` | 🧪 |
 | UC-CVMGR-02 | Padrão de cor com prova | should | `CombinadoMediaEGrandeContratoTest` | 🧪 |
 | UC-CVMGR-03 | Multa por atraso do contrato | must `[V0]` | `CombinadoMediaEGrandeContratoTest` | 🧪 |
@@ -162,7 +166,7 @@ Status: 🧪
 
 ### UC-CVMUD-02 · Remarcar guarda o motivo e respeita a agenda · `must`
 
-**Dado** uma instalação agendada **Quando** remarco com dia, hora, motivo e causa **Então** a janela muda, o histórico guarda o antes e o depois, e o cliente recebe o mesmo aviso do agendamento. Data passada e equipe ou veículo ocupados são recusados; a própria janela antiga não conta como conflito.
+**Dado** uma instalação agendada **Quando** remarco com dia, hora, motivo e causa **Então** a janela muda, o histórico guarda o antes e o depois, e o cliente só recebe a nova data se a pessoa marcar isso na hora. Data passada e equipe ou veículo ocupados são recusados; a própria janela antiga não conta como conflito.
 Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪
@@ -262,6 +266,34 @@ Status: 🧪
 
 > Origem: a mesma lista de casos da gráfica. Tudo desligado por empresa.
 
+### UC-CVMUD-17 · A entrega diz o que saiu · `must`
+
+**Dado** uma OS com duas faixas **Quando** entrego uma **Então** o registro mostra "1 × Faixa" e quem recebeu. "Mudar o pedido" explica o que acontece e só abre a versão nova depois da confirmação.
+Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMUD-18 · OS cancelada fecha o que ficou fora · `must`
+
+**Dado** uma OS cancelada com serviço no terceiro e uma peça do cliente **Quando** registro a volta ou o cancelamento e devolvo a peça **Então** os dois fecham; nada novo entra na OS.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVDIA-09 · OS parada não muda de etapa · `must`
+
+**Dado** uma OS parada esperando o cliente **Quando** alguém (ou a Jana) tenta mudar a etapa **Então** a tela recusa, diz o motivo e pede "Voltar a produzir". Com a função desligada, a OS não fica presa.
+Teste: `DiaADiaDaOsContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVDIA-10 · Desfazer o uso do retalho · `should` `[T0]`
+
+**Dado** um retalho marcado na OS por engano **Quando** toco em "Não usei" **Então** ele volta para a sobra e o histórico guarda os dois registros. Depois da entrega não volta; o de outra empresa responde 404.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
 ### UC-CVDIA-01 · Parar esperando o cliente · `must`
 
 **Dado** uma OS com prazo **Quando** paro porque falta aprovar a arte e volto seis dias depois **Então** o prazo anda seis dias e o histórico mostra os dois momentos.
@@ -331,6 +363,7 @@ Status: 🧪
 - 2026-12-15 · [CC] UC-CVOSF-09: o aviso diz antes do Salvar que a etapa não tem volta (UC-JUNICA-38).
 - 2026-12-21 · [CC] UC-CVOSF-10: "Emitir NFS-e" na ficha entregue, da régua de usabilidade (T26).
 - 2026-12-24 · [CC] UC-CVDIA-01..08: espera do cliente, alteração de arte, retalho, peça do cliente, garantia e conferência da arte, desligados por empresa.
+- 2026-12-24 · [CC] UC-CVMUD-17, 18, UC-CVDIA-09, 10: consertos do primeiro uso numa empresa de demonstração.
 - 2026-12-24 · [CC] UC-CVMUD-01..15: remarcar, cancelar, terceiro, entrega em partes, pendências e aviso de pronto, desligados por empresa.
 
 ## Gráfica média e grande (US-COMVIS-043 a 048), cada parte com a sua função ligada

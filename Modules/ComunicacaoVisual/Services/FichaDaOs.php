@@ -103,6 +103,9 @@ class FichaDaOs
             ])->values()->all();
     }
 
+    /** Linhas que só mudam o preço: quem produz não faz nada com elas (UC-CVOSF-11). */
+    private const SO_PRECO = ['regra_preparo', 'regra_urgencia', 'regra_pedido_minimo'];
+
     /** Só o nome de cada acabamento (o valor fica no orçamento). @return list<string> */
     public static function nomesDosAcabamentos(mixed $json): array
     {
@@ -113,7 +116,7 @@ class FichaDaOs
 
         return array_values(array_map(
             fn (array $a) => (string) ($a['nome'] ?? 'Acabamento'),
-            array_filter($lista, 'is_array'),
+            array_filter($lista, fn ($a) => is_array($a) && ! in_array($a['tipo'] ?? '', self::SO_PRECO, true)),
         ));
     }
 

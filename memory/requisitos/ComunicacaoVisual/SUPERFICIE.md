@@ -14,7 +14,7 @@ module: ComunicacaoVisual
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ComunicacaoVisual/**` + `resources/js/Pages/ComunicacaoVisual/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 294 arquivos em 19 papéis.
+**Total mapeado:** 295 arquivos em 19 papéis.
 
 ## Controllers — 32
 
@@ -283,7 +283,7 @@ module: ComunicacaoVisual
 - 73 em [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 10
+## Demais arquivos (manifestos, docs, assets e misc) — 11
 
 - [LeitorDePedidoAgent.php](../../../Modules/ComunicacaoVisual/Ai/LeitorDePedidoAgent.php)
 - [RevisorDeArteAgent.php](../../../Modules/ComunicacaoVisual/Ai/RevisorDeArteAgent.php)
@@ -295,3 +295,4 @@ module: ComunicacaoVisual
 - [chamarDaGrafica.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/chamarDaGrafica.ts)
 - [linhasDe.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/linhasDe.ts)
 - [parteDoOrcamento.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/parteDoOrcamento.ts)
+- [rotulos.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/rotulos.ts)

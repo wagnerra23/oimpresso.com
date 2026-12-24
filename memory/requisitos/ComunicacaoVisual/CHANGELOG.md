@@ -24,6 +24,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 
 ### Fixed
 
+- **Primeiro uso na demonstração**: OS parada não muda de etapa; o orçamento reaberto mostra o total gravado; remarcar só avisa o cliente quando a pessoa marca; retalho marcado por engano volta; OS cancelada fecha terceiro e peça do cliente; a entrega diz o que saiu; "Mudar o pedido" pede confirmação. UC-CVSAL-10 · UC-CVMUD-17, 18 · UC-CVDIA-09, 10 · UC-CVREG-16.
 - Repetir uma venda leva a medida, o acabamento e a arte de cada item (UC-SDUP-13, módulo Sells).
 
 ## [Unreleased] - 2026-12-21 — o cadastro de materiais dá o preço na Venda V3

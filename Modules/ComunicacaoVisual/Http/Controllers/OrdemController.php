@@ -165,6 +165,13 @@ class OrdemController extends Controller
                 return response()->json(['message' => $msg], 422);
             }
 
+            // UC-CVDIA-09: a OS parada esperando o cliente não anda sem alguém dizer que ela voltou.
+            if ($ordem->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'espera_cliente')) {
+                $motivo = \Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[(string) $ordem->parada_motivo] ?? 'esperando o cliente';
+
+                return response()->json(['message' => "A OS {$ordem->numero} está parada: ".mb_strtolower($motivo).'. Toque em "Voltar a produzir" antes de mudar a etapa.'], 422);
+            }
+
             // UC-CVJOR-05: entrega com instalação marcada só depois do comprovante (fotos e assinatura).
             if ($dados['etapa'] === 'concluida' && \Modules\ComunicacaoVisual\Entities\Instalacao::query()
                 ->where('cv_instalacoes.business_id', $biz)->where('os_id', $ordem->id)

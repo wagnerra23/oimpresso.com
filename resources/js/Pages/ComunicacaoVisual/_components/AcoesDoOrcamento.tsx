@@ -29,8 +29,10 @@ async function enviar(url: string, corpo: unknown, metodo = 'POST'): Promise<unk
   return data;
 }
 
-export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null, faltam = [], clienteId = null, empenho = null }: {
+export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null, faltam = [], clienteId = null, empenho = null, naTela = false }: {
   id: number; numero: string; aberto: boolean; funcoes: FuncoesDoOrcamento; combinado?: CombinadoDoOrcamento | null; faltam?: string[]; clienteId?: number | null; empenho?: number | null;
+  /** É o orçamento aberto na calculadora: depois de perder, a tela reabre com o que ficou gravado. */
+  naTela?: boolean;
 }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -136,7 +138,7 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setPerdendo(false)}>Voltar</Button>
             <Button type="button" disabled={ocupado || motivo === ''}
-              onClick={() => agir(async () => { await enviar(`/comunicacao-visual/api/orcamentos/${id}/perder`, { motivo }); setPerdendo(false); router.reload({ only: ['recentes'] }); })}>
+              onClick={() => agir(async () => { await enviar(`/comunicacao-visual/api/orcamentos/${id}/perder`, { motivo }); setPerdendo(false); if (naTela) router.visit(`/comunicacao-visual?orcamento=${id}`); else router.reload({ only: ['recentes'] }); })}>
               Marcar como perdido
             </Button>
           </DialogFooter>

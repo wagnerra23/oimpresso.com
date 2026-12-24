@@ -90,6 +90,6 @@ describe('Agenda CV · bloqueio sem janela', () => {
 
   it('UC-CVAG-05 · cada instalação da grade abre a tela da instalação', () => {
     render(<BlocoInstalacao instalacao={{ id: 12, os_id: 40, os_numero: 'OS-40', inicio: '2026-10-21T09:00:00-03:00', fim: '2026-10-21T11:00:00-03:00', equipe: [], veiculo: null, status: 'agendada' }} />);
-    expect(screen.getByRole('link', { name: /OS OS-40/ }).getAttribute('href')).toBe('/comunicacao-visual/instalacoes/12');
+    expect(screen.getByRole('link', { name: /OS-40/ }).getAttribute('href')).toBe('/comunicacao-visual/instalacoes/12');
   });
 });

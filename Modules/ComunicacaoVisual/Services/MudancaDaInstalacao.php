@@ -33,7 +33,7 @@ final class MudancaDaInstalacao
     public function __construct(private readonly AgendaInstalacao $agenda) {}
 
     /** @throws \DomainException|ModelNotFoundException */
-    public function remarcar(int $businessId, int $id, CarbonInterface $inicio, CarbonInterface $fim, string $motivo, string $responsavel, ?int $userId): Instalacao
+    public function remarcar(int $businessId, int $id, CarbonInterface $inicio, CarbonInterface $fim, string $motivo, string $responsavel, ?int $userId, bool $avisar = false): Instalacao
     {
         if ($fim <= $inicio) {
             throw new \DomainException('O fim da instalação tem que ser depois do início.');
@@ -51,7 +51,9 @@ final class MudancaDaInstalacao
 
             return $i;
         });
-        InstalacaoAgendada::dispatch($businessId, (int) $instalacao->id); // avisa o cliente, como no agendamento
+        if ($avisar) { // só quando quem remarcou pediu: a mensagem sai para o cliente
+            InstalacaoAgendada::dispatch($businessId, (int) $instalacao->id);
+        }
 
         return $instalacao;
     }
