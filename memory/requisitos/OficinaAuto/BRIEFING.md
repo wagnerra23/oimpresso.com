@@ -3,7 +3,7 @@ id: requisitos-oficina-auto-briefing
 module: OficinaAuto
 status: piloto
 status_nota: "piloto LIVE em produção (Martinho, mecânica pesada)"
-updated_at: "2026-12-22"
+updated_at: "2026-12-24"
 distilled_at: "2026-12-21"
 distilled_by: "agente (2026-12-21: capacidades e gaps conferidos no código por amostragem, e re-leitura do que entrou desde 12-06 — #12028, #12049, #12169 e a cobrança da OS; antes, 2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
 related_adrs:
@@ -31,6 +31,10 @@ Contagens vivas não se restateiam aqui: US e casos em
 SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFICIE.md`.
 
 ## Capacidades
+- **Funções por empresa, todas desligadas** (`RecursosDaOficina`, comando `oficinaauto:recursos`): controle da OS,
+  venda com as peças em linha, orçamento, peças, entrega, garantia, equipe, cobrança dividida, frota, unidades e
+  acompanhamento. O que cada uma muda e como ligar: [`RUNBOOK-recursos-por-empresa.md`](RUNBOOK-recursos-por-empresa.md).
+  Só servidor por enquanto: as telas entram depois da prévia aprovada pelo Wagner.
 - **OS no quadro Kanban** (`ServiceOrders/Board.tsx`, processo FSM `oficina_mecanica_os`, recepção →
   … → entregue). A transição passa por `ExecuteStageActionService`; o `ServiceOrder` usa o trait
   `GuardsFsmTransitions` (#9840), então UPDATE direto em `current_stage_id` é barrado no Model.

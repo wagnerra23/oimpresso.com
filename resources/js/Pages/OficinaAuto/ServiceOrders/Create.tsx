@@ -56,6 +56,8 @@ import {
 } from '@/Components/ui/sheet';
 import EntryCheckinFields from './_components/EntryCheckinFields';
 import QuickAddVehicleSheet from '@/Pages/Sells/_components/QuickAddVehicleSheet';
+import AvisosDaAbertura from '../_components/recursos/AvisosDaAbertura';
+import ConfirmarKm from '../_components/recursos/ConfirmarKm';
 import { ConfirmarAcaoDialog } from '../_components/ConfirmarAcaoDialog';
 import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
 
@@ -92,6 +94,8 @@ interface Props {
   contacts?: ContactOption[];
   /** Tipos de veículo — habilita o cadastro rápido de veículo dentro do drawer. */
   vehicleTypes?: Record<string, string>;
+  /** A empresa ligou alguma função da oficina: mostra dívida, garantia, recusados e km antes de abrir. */
+  avisos_ligados?: boolean;
   /** Entrada da Agenda que esta OS atende ("Chegou, abrir OS"); null = OS fora da agenda. */
   agendamento?: { id: number; quando: string; vehicle_id: number; contact_id: number | null; motivo: string | null } | null;
 }
@@ -101,7 +105,7 @@ function vehicleLabel(v: Vehicle): string {
   return `${v.plate}${secondary} (${v.vehicle_type})`;
 }
 
-export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, statuses, contacts, vehicleTypes, agendamento }: Props) {
+export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, statuses, contacts, vehicleTypes, agendamento, avisos_ligados = false }: Props) {
   // Lista local: o veículo cadastrado no drawer rápido entra aqui sem recarregar a página
   // (a OS em preparo não se perde — antes o link levava a outra tela).
   const [vehicles, setVehicles] = useState<Vehicle[]>(veiculosIniciais);
@@ -133,6 +137,7 @@ export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, status
     order_type: 'mecanica',
     transaction_id: '',
     mileage_at_service: '',
+    km_confirmado: false,
     fuel_level_at_entry: '',
     entry_damages: [] as string[],
     status: 'aberta',
@@ -252,6 +257,8 @@ export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, status
                 Entrada marcada para {agendamento.quando}. Ao criar a OS, ela sai da agenda.
               </p>
             ) : null}
+
+            {avisos_ligados ? <AvisosDaAbertura veiculo={data.vehicle_id} cliente={data.contact_id} km={data.mileage_at_service} /> : null}
 
             {/* Veículo — combobox com busca (placa/tipo); lista até 500 (ADR 0137) */}
             <div data-field="vehicle_id">
@@ -448,6 +455,7 @@ export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, status
                 {errors.mileage_at_service && (
                   <p className="text-sm text-destructive mt-1">{errors.mileage_at_service}</p>
                 )}
+                <ConfirmarKm erro={errors.mileage_at_service} marcado={data.km_confirmado} onMarcar={(v) => setData('km_confirmado', v)} />
               </div>
               <div data-field="entered_at">
                 <Label htmlFor="entered_at">Data entrada</Label>

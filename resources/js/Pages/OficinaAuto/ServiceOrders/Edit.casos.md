@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 last_run_ci: "0 UC executado — UC-OED-06/07/08 nascem neste PR; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
 related_us: [US-OFICINA-001, US-OFICINA-003]
 related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
@@ -204,3 +204,8 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 - 2026-12-07 · UC-OED-14..18: a conclusão da OS passa pelo fluxo (gap D1). Lane oficinaauto-pest.
 - 2026-12-21 · [W+CC] UC-OED-20: sem cliente não conclui. Decisão do [W].
 - 2026-12-21 · [CC] UC-OED-19: cliente na edição, até a OS ser faturada. Pest escrito, ainda sem run.
+
+## UC-OED-21 · Duas pessoas editando a mesma OS (função `controle`) `[V0]`
+- **Aceite:** Dado que outra pessoa mudou a OS depois que esta tela abriu · Quando salva · Então o servidor recusa e diz para atualizar · E lançar item nesta mesma tela não conta como outra pessoa.
+- **Teste:** `tests/js/oficina-os-excluir-item.test.tsx` + `Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php`
+- **Status: 🧪**
