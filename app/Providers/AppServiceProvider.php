@@ -385,6 +385,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
         // Orçamento pela conversa (RUNBOOK-tela-unica, etapa 7): a Forja monta o cartão; sem ela, ninguém pede.
         $this->app->bindIf(\App\Contracts\Motor\OrcamentoNaConversa::class, \App\Contracts\Motor\Nulo\SemOrcamentoNaConversa::class);
+        // Instalações, visitas e pedidos na conversa (US-COMVIS-079): a Comunicação Visual responde; sem ela, ninguém pergunta.
+        $this->app->bindIf(\App\Contracts\Motor\AtendenteDoCliente::class, \App\Contracts\Motor\Nulo\SemAtendenteDoCliente::class); // US-WA-333
+        $this->app->bindIf(\App\Contracts\Motor\RuaNaConversa::class, \App\Contracts\Motor\Nulo\SemRuaNaConversa::class);
         // Memória única do dono (UC-MEM-11): a conversa da Jana lê o que ele disse e guarda como
         // palpite o que deduzir. Sem implementação, a Jana segue só com a memória dela.
         $this->app->bindIf(\App\Contracts\Motor\MemoriaDoDono::class, \App\Contracts\Motor\Nulo\SemMemoriaDoDono::class);

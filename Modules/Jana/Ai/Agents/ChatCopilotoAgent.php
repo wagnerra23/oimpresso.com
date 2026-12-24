@@ -26,6 +26,7 @@ use Modules\Jana\Ai\Tools\BriefDiario\VendasPeriodoTool;
 use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Ai\Tools\Orcamento\OrcamentoPelaConversaTool;
 use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
+use Modules\Jana\Ai\Tools\Rua\RuaNaConversaTool;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Services\Modulos\MudouAoLado;
 use Modules\Jana\Support\ContextoNegocio;
@@ -223,6 +224,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $pecas;
         }
 
+        $rua = $this->toolDaRua($businessId);
+        if ($rua !== null) {
+            $tools[] = $rua;
+        }
+
         return $tools;
     }
 
@@ -352,6 +358,22 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
     }
 
+    /** US-COMVIS-079: o que tem para instalar, o que atrasou e onde está o pedido. Só com a função ligada e para quem vê a OS. */
+    protected function toolDaRua(int $businessId): ?RuaNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return app(\App\Contracts\Motor\RuaNaConversa::class)->disponivelPara($businessId, $userId) ? new RuaNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     /**
      * UC-VLOJ-577 — "o que mais vendeu no fim de semana, por tamanho?" com a conta da tela Mais vendidas. Com a chave da
      * tela ligada na empresa e usuário na conversa; a permissão e as lojas da pessoa são conferidas a cada pergunta.
@@ -444,6 +466,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temCompra = false;
         $temMensalidades = false;
         $temPecas = false;
+        $temRua = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -461,6 +484,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temMensalidades = true;
             } elseif ($tool instanceof PecasDaLojaTool) {
                 $temPecas = true;
+            } elseif ($tool instanceof RuaNaConversaTool) {
+                $temRua = true;
             } else {
                 $temConsulta = true;
             }
@@ -534,6 +559,15 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             use a ferramenta do caixa e responda aqui, com os números que ela devolver: o saldo, o que entra e o que sai no
             prazo e o dia mais apertado. Não abra a tela do caixa para isso; abra ao lado só se a pessoa pedir para abrir
             ou mostrar o caixa. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
+            PROMPT;
+        }
+
+        // US-COMVIS-079 — só quando a tool da rua foi de fato declarada (função ligada e permissão de ver a OS).
+        if ($temRua) {
+            $partes[] = <<<PROMPT
+            INSTALAÇÕES, VISITAS E PEDIDOS DA COMUNICAÇÃO VISUAL (responda na conversa, só leitura):
+            Quando a pessoa perguntar o que tem para instalar ou visitar, o que atrasou ou onde está um pedido, use a
+            ferramenta da rua. Responda só com o que ela devolver. Você não marca, não remarca e não manda nada ao cliente.
             PROMPT;
         }
 

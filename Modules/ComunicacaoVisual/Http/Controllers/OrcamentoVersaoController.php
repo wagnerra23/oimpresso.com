@@ -36,6 +36,19 @@ class OrcamentoVersaoController extends Controller
         }, 201);
     }
 
+    /** US-COMVIS-067: mais uma opção na mesma proposta. */
+    public function opcao(Request $request, int $id, \Modules\ComunicacaoVisual\Services\OpcoesDaProposta $opcoes): JsonResponse
+    {
+        $biz = $this->entrar('proposta_com_opcoes', ['comvis.orcamento.create']);
+        $nome = (string) $request->validate(['nome' => ['required', 'string', 'max:60']], ['nome.required' => 'Dê um nome à opção.'])['nome'];
+
+        return $this->tentar(function () use ($biz, $id, $nome, $opcoes) {
+            $o = $opcoes->acrescentar($biz, $id, $nome, (int) auth()->id());
+
+            return ['id' => $o->id, 'numero' => $o->numero, 'opcao' => $o->opcao_nome];
+        }, 201);
+    }
+
     public function perder(Request $request, int $id): JsonResponse
     {
         $biz = $this->entrar('perder_orcamento', ['comvis.orcamento.create']);

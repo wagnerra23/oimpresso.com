@@ -17,7 +17,8 @@ vi.mock('@inertiajs/react', () => ({
   Link: ({ href, children, ...resto }: { href: string; children: unknown }) => <a href={href} {...resto}>{children as never}</a>,
 }));
 
-import Agenda, { BlocoInstalacao, FormAgendar } from '@/Pages/ComunicacaoVisual/Agenda';
+import Agenda, { BlocoInstalacao, FormAgendar, GradeSemana, type InstalacaoAgenda } from '@/Pages/ComunicacaoVisual/Agenda';
+import { folga, ocupaNoDia } from '@/Pages/ComunicacaoVisual/_lib/semana';
 
 const EQUIPE = [{ id: 7, nome: 'Instalador Alfa' }];
 const OS = [{ id: 41, numero: 'OS-41', etapa: 'instalacao' }];
@@ -69,7 +70,7 @@ describe('Agenda CV · bloqueio sem janela', () => {
 
     await screen.findByText('Instalação agendada.');
     expect(document.querySelector('[data-contract="bloqueio"]')).toBeNull();
-    await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['instalacoes'] }));
+    await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['instalacoes', 'visitas'] }));
   });
 
   it.each([
@@ -86,6 +87,33 @@ describe('Agenda CV · bloqueio sem janela', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('UC-CVAG-09 · a semana mostra, por pessoa e dia, quem está cheio, quem está livre e por quantas horas', () => {
+    const i = (id: number, inicio: string, fim: string, quem: number[], status = 'agendada'): InstalacaoAgenda => ({ id, os_id: id, os_numero: `OS-${id}`, inicio: `${inicio}:00-03:00`, fim: `${fim}:00-03:00`, equipe: quem.map((p) => ({ id: p, nome: null })), veiculo: null, status });
+    const dias = ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22'].map((iso) => ({ rotulo: iso.slice(8), iso }));
+    render(<GradeSemana dias={dias} hoje="2026-10-19" equipe={[{ id: 7, nome: 'Alfa' }, { id: 8, nome: 'Beta' }]}
+      visitas={[{ id: 3, inicio: '2026-10-21T14:00:00-03:00', fim: '2026-10-21T15:30:00-03:00', pessoa: 8 }]}
+      instalacoes={[i(1, '2026-10-19T08:00', '2026-10-19T12:00', [7, 8]), i(2, '2026-10-19T13:00', '2026-10-19T17:00', [7]), i(4, '2026-10-20T14:00', '2026-10-22T10:00', [7]), i(5, '2026-10-22T08:00', '2026-10-22T18:00', [8], 'aguardando_reagendamento')]} />);
+    const celula = (p: number, dia: string) => document.querySelector(`[data-celula="${p}:${dia}"]`)!;
+    const estado = (p: number) => dias.map((d) => celula(p, d.iso).querySelector('[data-folga]')?.getAttribute('data-folga'));
+    // Alfa: 4 h + 4 h; das 14h às 18h; o dia inteiro; das 8h às 10h. Beta: 4 h; nada; visita de 1h30; a que espera data não segura.
+    expect(estado(7)).toEqual(['Cheio', 'Livre por 4h', 'Cheio', 'Livre por 6h']);
+    expect(estado(8)).toEqual(['Livre por 4h', 'Livre', 'Livre por 6h30', 'Livre']);
+    expect(celula(8, '2026-10-21').querySelector('a')?.getAttribute('href')).toBe('/comunicacao-visual/visitas/3');
+    expect(celula(7, '2026-10-19').querySelectorAll('a')).toHaveLength(2);
+    expect([ocupaNoDia({ inicio: '2026-10-19T08:00', fim: '2026-10-19T09:00' }, '2026-10-20'), folga(600)[0]]).toEqual([0, 'Cheio']);
+  });
+
+  it('UC-CVAG-08 · o endereço da obra vai no agendamento só quando é outro', async () => {
+    responde(201, { id: 99 });
+    render(<FormAgendar equipe={EQUIPE} os={OS} diaPadrao="2026-10-21" osInicial="41" />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.change(screen.getByLabelText('Endereço da obra'), { target: { value: ' Shopping T, loja 22 ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agendar' }));
+    await screen.findByText('Instalação agendada.');
+    const corpo = JSON.parse((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![1].body);
+    expect(corpo.endereco).toBe('Shopping T, loja 22');
   });
 
   it('UC-CVAG-05 · cada instalação da grade abre a tela da instalação', () => {
