@@ -18,9 +18,28 @@ final class ArtigosParaOAtendimento implements ArtigosDaBase
 
     public function procurar(int $businessId, string $texto, ?User $para = null, int $limite = 5, bool $soPublicos = false): array
     {
+        return $this->achar($businessId, $texto, $para, $limite, $soPublicos, exigirAssunto: ! $soPublicos);
+    }
+
+    public function paraOCliente(int $businessId, string $texto, int $limite = 3): array
+    {
+        return $this->achar($businessId, $texto, null, $limite, soPublicos: true, exigirAssunto: true);
+    }
+
+    public function paraRever(int $businessId, int $meses, int $limite = 100): array
+    {
+        // SUPERADMIN: contrato com empresa explícita; pode rodar na agenda, sem sessão.
+        return KbNode::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('business_id', $businessId)->where('type', 'article')->where('status', 'ok')->whereNull('source_doc_id')
+            ->whereRaw('COALESCE(last_verified_at, created_at) < ?', [now()->subMonths($meses)])->orderByRaw('COALESCE(last_verified_at, created_at)')->limit($limite)->get()
+            ->map(fn (KbNode $n) => ['id' => (int) $n->id, 'titulo' => (string) $n->title, 'desde' => (string) ($n->last_verified_at ?? $n->created_at), 'autor_id' => $n->author_user_id !== null ? (int) $n->author_user_id : null])->values()->all();
+    }
+
+    /** @return list<array{id: int, titulo: string, resumo: string, texto: string, revisado_em: ?string}> */
+    private function achar(int $businessId, string $texto, ?User $para, int $limite, bool $soPublicos, bool $exigirAssunto): array
+    {
         $palavras = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($texto)) ?: [])
             ->filter(fn (string $p) => mb_strlen($p) >= 4 && ! in_array($p, self::VAZIAS, true))->unique()->take(12)->values();
-        if ($palavras->isEmpty() && ! $soPublicos) {
+        if ($palavras->isEmpty() && $exigirAssunto) {
             return [];
         }
         // SUPERADMIN: contrato com empresa explícita; pode rodar sem sessão.
@@ -43,8 +62,14 @@ final class ArtigosParaOAtendimento implements ArtigosDaBase
 
         return $q->limit(100)->get()->map(fn (KbNode $n) => $this->ver($n))
             ->map(fn (array $a) => $a + ['peso' => $palavras->sum(fn (string $p) => (str_contains(mb_strtolower($a['titulo']), $p) ? 3 : 0) + (str_contains(mb_strtolower($a['resumo'].' '.$a['texto']), $p) ? 1 : 0))])
-            ->filter(fn (array $a) => $soPublicos || $a['peso'] >= 2)
+            ->filter(fn (array $a) => ! $exigirAssunto || $a['peso'] >= 2)
             ->sortByDesc('peso')->take($limite)->map(fn (array $a) => array_diff_key($a, ['peso' => 1]))->values()->all();
+    }
+
+    public function conferir(int $businessId, int $id): bool
+    {
+        // SUPERADMIN: contrato com empresa explícita.
+        return KbNode::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('business_id', $businessId)->where('id', $id)->where('type', 'article')->update(['last_verified_at' => now()]) > 0;
     }
 
     public function publico(int $businessId, int $id): ?array

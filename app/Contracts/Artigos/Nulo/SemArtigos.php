@@ -16,6 +16,21 @@ final class SemArtigos implements ArtigosDaBase
         return [];
     }
 
+    public function paraOCliente(int $businessId, string $texto, int $limite = 3): array
+    {
+        return [];
+    }
+
+    public function paraRever(int $businessId, int $meses, int $limite = 100): array
+    {
+        return [];
+    }
+
+    public function conferir(int $businessId, int $id): bool
+    {
+        return false;
+    }
+
     public function publico(int $businessId, int $id): ?array
     {
         return null;

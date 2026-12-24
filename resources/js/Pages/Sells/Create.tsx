@@ -273,7 +273,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     // US-SELL-079 — pontos resgatados e o valor deles (o servidor confere os dois).
     rp_redeemed: 0,
     rp_redeemed_amount: '0.00',
-    notes: '',
+    notes: prefill?.nota ?? '',
     /** Nota interna pra equipe (separada de notes/additional_notes). Backend: TransactionUtil staff_note. */
     staff_note: '',
     /** Assinatura recorrente (Blade legacy is_recurring). Paridade com Edit.tsx. */

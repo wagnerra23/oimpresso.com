@@ -513,6 +513,7 @@ Route::group([
             Route::post('/configurar', 'configurar')->name('configurar');
             Route::post('/revisoes/{atendimento}', 'revisar')->whereNumber('atendimento')->name('revisar');
             Route::post('/transferir', 'transferir')->name('transferir');
+            Route::post('/artigos/{id}/conferir', 'conferirArtigo')->whereNumber('id')->name('conferir_artigo');
             Route::post('/contratos', 'guardarContrato')->name('guardar_contrato');
             Route::delete('/contratos/{id}', 'encerrarContrato')->whereNumber('id')->name('encerrar_contrato');
             Route::post('/problema-geral', 'problemaGeral')->name('problema_geral');

@@ -6,6 +6,7 @@ namespace Modules\VozDoCliente\Services;
 
 use App\Contracts\Chamados\ChamadoDoAtendimento;
 use App\Events\ChamadoRespondido;
+use Illuminate\Support\Facades\DB;
 use Modules\VozDoCliente\Entities\Sinal;
 
 /** Implementação de {@see ChamadoDoAtendimento}: passa pela mesma porta dos outros canais ({@see AbrirChamado}). */
@@ -31,6 +32,15 @@ final class ChamadoPeloAtendimento implements ChamadoDoAtendimento
                 Sinal::STATUS_FECHADO => 'Concluído', Sinal::STATUS_TRIADO => 'Em andamento', default => 'Recebido',
             },
         ];
+    }
+
+    public function esquecerPessoa(int $businessId, array $chamados): void
+    {
+        // O texto do chamado é prova e não se reescreve (Sinal); a exceção é o pedido da própria pessoa (LGPD, art. 18).
+        foreach ($chamados as $id) {
+            DB::table('voz_sinais')->where('business_id', $businessId)->where('id', $id)->where('canal', 'whatsapp')
+                ->update(['autor_nome' => null, 'texto' => 'Texto removido a pedido da pessoa.', 'documento' => null, 'hash_origem' => hash('sha256', 'removido|'.$id)]);
+        }
     }
 
     /** `eloquent.updated` do chamado: avisa quem abriu por fora do sistema, uma vez por fechamento. */

@@ -92,7 +92,32 @@ final class AssistenteVirtual
         $this->sessao($conversa)->updateOrInsert(['business_id' => $businessId, 'conversation_id' => $conversa->id],
             ['estado' => ['pessoa' => 'robo_pessoa', 'parar' => 'robo_parou'][$r['desfecho']] ?? 'robo', 'tentativas' => 0, 'updated_at' => now(), 'created_at' => now()]);
         $conversa->forceFill(['bot_handling' => ! in_array($r['desfecho'], ['pessoa', 'parar'], true)] + ($r['desfecho'] === 'pessoa' ? ['status' => Conversation::STATUS_AWAITING_HUMAN] : []))->save();
+        if ($r['desfecho'] === 'pessoa') {
+            $this->resumirParaAEquipe($conversa, $canal->type, $r);
+        }
         $registro->update(['resposta_id' => $saiu?->id, 'desfecho' => $r['desfecho'], 'motivo' => $r['motivo'], 'dados_json' => $r['dados'] === [] ? null : json_encode($r['dados'], JSON_UNESCAPED_UNICODE), 'updated_at' => now()]);
+    }
+
+    private const MOTIVOS = ['pediu' => 'o cliente pediu uma pessoa', 'nao_sei' => 'não achei a resposta', 'arquivo' => 'o cliente mandou um arquivo', 'reclamacao' => 'é uma reclamação', 'desconto' => 'o cliente pediu desconto',
+        'limite_do_dia' => 'a conversa passou do limite do dia', 'limite_de_ia' => 'o limite de IA da empresa acabou', 'nao_saiu' => 'a minha resposta não chegou ao cliente'];
+
+    /**
+     * Nota interna para quem recebe a conversa: o que o cliente disse e por que o assistente saiu. Sem IA.
+     *
+     * @param array{motivo: string|null, dados: array<string, mixed>} $r
+     */
+    private function resumirParaAEquipe(Conversation $conversa, string $canal, array $r): void
+    {
+        $falas = array_slice(array_column(array_filter($this->contexto($conversa), fn (array $m) => $m['de'] === 'cliente'), 'texto'), -3);
+        $linhas = ['Assistente virtual passou a conversa: '.(self::MOTIVOS[$r['motivo'] ?? ''] ?? 'precisa de uma pessoa').'.'];
+        foreach ($falas as $f) {
+            $linhas[] = '- "'.mb_substr(str_replace("\n", ' ', $f), 0, 200).'"';
+        }
+        if (($r['dados']['artigos'] ?? []) !== []) {
+            $linhas[] = 'Artigos que consultei: '.DB::table('kb_nodes')->where('business_id', $conversa->business_id)->whereIn('id', $r['dados']['artigos'])->pluck('title')->implode(', ').'.';
+        }
+        Message::query()->create(['business_id' => $conversa->business_id, 'conversation_id' => $conversa->id, 'direction' => Message::DIRECTION_OUTBOUND, 'provider' => $canal, 'type' => 'text',
+            'body' => implode("\n", $linhas), 'status' => 'sent', 'sender_kind' => 'system', 'is_internal_note' => true]);
     }
 
     /** @return array{texto: string, desfecho: string, motivo: string|null, dados: array<string, mixed>} */

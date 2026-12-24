@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Services\Atendimento\EnvioAutomatico;
 use Modules\Whatsapp\Services\Inbox\EnvioDeTextoNoCanal;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
@@ -151,6 +152,9 @@ final class MenuDeAtendimento
     /** Grava e manda como robô; se o envio falha, a conversa segue na fila humana. Devolve a mensagem gravada. */
     public function responder(Conversation $conversa, Channel $canal, string $texto): ?Message
     {
+        if (EnvioAutomatico::demais($conversa)) {
+            return null;
+        }
         try {
             $msg = Message::query()->create([
                 'business_id' => $conversa->business_id,

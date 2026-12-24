@@ -1045,12 +1045,16 @@ it('UC-CXU-82 · quem dá suporte vê a versão do sistema e o certificado do cl
     DB::table('business')->where('id', $this->outra->id)->update(['cnpj' => $cnpj]);
     $contato = DB::table('contacts')->insertGetId(['business_id' => $this->biz->id, 'type' => 'customer', 'name' => 'Cliente do sistema', 'cpf_cnpj' => $cnpj, 'mobile' => '0', 'created_by' => auth()->id(), 'created_at' => now(), 'updated_at' => now()]);
     DB::table('licenca_computador')->insert(['business_id' => $this->outra->id, 'versao_exe' => '9.9.1', 'dt_ultimo_acesso' => now()->addYear()]);
+    DB::table('nfe_certificados')->where('business_id', $this->outra->id)->delete();
+    $vence = now()->addDays(10)->startOfDay();
+    \Modules\NfeBrasil\Models\NfeCertificado::withoutGlobalScopes()->forceCreate(['business_id' => $this->outra->id, 'cnpj_titular' => $cnpj, 'valido_ate' => $vence, 'ativo' => true]);
     $c = ($this->conversa)(['contact_id' => $contato]);
 
     config(['constants.operator_business_id' => 1]);
     expect($this->getJson(route('atendimento.conversa.lado', $c))->assertOk()->json('sistema'))->toBeNull();
     config(['constants.operator_business_id' => $this->biz->id]);
-    expect($this->getJson(route('atendimento.conversa.lado', $c))->assertOk()->json('sistema.versao'))->toBe('9.9.1');
+    $sistema = $this->getJson(route('atendimento.conversa.lado', $c))->assertOk()->json('sistema');
+    expect($sistema['versao'])->toBe('9.9.1')->and(substr((string) $sistema['certificado_ate'], 0, 10))->toBe($vence->toDateString())->and($sistema['certificado_vencendo'])->toBeTrue();
 });
 
 it('UC-CXU-83 · conversa resolvida vira rascunho de artigo, que só sai depois de aprovado', function () {
@@ -1332,3 +1336,323 @@ it('UC-CXU-89 · o painel diz quando o envio automático está travado', functio
 
     $this->get(route('atendimento.painel.index'))->assertOk()->assertInertia(fn ($p) => $p->where('envioTravado', $trava));
 })->with([true, false]);
+
+// ---- Segunda leva da avaliação ----
+
+/** Limite de IA que só anota o que foi gasto. */
+function atdLimite(): object
+{
+    $l = new class implements \App\Contracts\Ia\LimiteDeIa
+    {
+        public array $usos = [];
+
+        public function estado(int $businessId): array
+        {
+            return ['respostas' => 0, 'franquia' => 100, 'parada' => false, 'conversa_parada' => false, 'volta_em' => null];
+        }
+
+        public function usar(int $businessId, string $funcao, callable $chamada, ?int $userId = null): mixed
+        {
+            $this->usos[] = $funcao;
+
+            return $chamada();
+        }
+    };
+    app()->instance(\App\Contracts\Ia\LimiteDeIa::class, $l);
+
+    return $l;
+}
+
+function atdArtigo(int $biz, string $titulo, string $texto, array $extra = []): int
+{
+    return (int) DB::table('kb_nodes')->insertGetId($extra + ['business_id' => $biz, 'type' => 'article', 'slug' => Str::random(12), 'title' => $titulo, 'excerpt' => '', 'is_editable' => true, 'status' => 'ok',
+        'body_blocks' => json_encode([['kind' => 'para', 'text' => $texto]]), 'tags' => '["publico"]', 'created_at' => now(), 'updated_at' => now()]);
+}
+
+it('UC-CXU-90 · o assistente responde só com artigo liberado, diz de onde tirou e passa o resumo para a pessoa', function () {
+    config(['robo_whatsapp.enabled' => true, 'robo_whatsapp.espera_segundos' => 0, 'envio_cliente.trava_ligada' => false, 'copiloto.dry_run' => false]);
+    $limite = atdLimite();
+    atdArtigo($this->biz->id, 'Certificado digital: como configurar', 'Abra Fiscal e envie o arquivo do certificado.');
+    atdArtigo($this->biz->id, 'Certificado: senha do servidor', 'Segredo interno.', ['tags' => '[]']);
+    atdArtigo($this->outra->id, 'Certificado digital de outra empresa', 'Alheio.');
+    $pedidos = [];
+    $diz = 'ARTIGO 1: Abra Fiscal e envie o arquivo.';
+    \Modules\Whatsapp\Ai\Agents\InboxAssistAgent::fake(function ($p) use (&$pedidos, &$diz) {
+        $pedidos[] = (string) $p;
+
+        return $diz;
+    });
+    $lid = random_int(10000000000000, 99999999999999).'@lid';
+    $c = fn () => (int) DB::table('conversations')->where('customer_external_id', $lid)->value('id');
+
+    ($this->clienteEscreve)($lid, 'como configuro o certificado digital?');
+    expect(($this->saidas)($c()))->toBe([]); // desligado
+    ($this->ligar)('robo_de_ajuda');
+    ($this->clienteEscreve)($lid, 'como configuro o certificado digital?');
+    expect(($this->saidas)($c()))->toBe([]); // ligado, sem canal escolhido
+    $this->recursos->ajustar($this->biz->id, ['robo_canais' => [$this->suporte->id]]);
+
+    ($this->clienteEscreve)($lid, 'como configuro o certificado digital? meu fone é 47 98888 7777');
+    $r = ($this->saidas)($c());
+    expect($r)->toHaveCount(1)->and($r[0])->toContain('assistente virtual')->toContain('Abra Fiscal e envie o arquivo.')->toContain('Fonte: Certificado digital: como configurar')
+        ->and($pedidos)->toHaveCount(1)->and($pedidos[0])->not->toContain('Segredo interno')->not->toContain('Alheio')->not->toContain('98888')->and($limite->usos)->toBe(['atendimento.robo']);
+
+    $diz = 'NAO SEI';
+    ($this->clienteEscreve)($lid, 'o certificado digital muda o preço?');
+    $l = ($this->ler)($c());
+    $nota = (string) DB::table('messages')->where('conversation_id', $c())->where('is_internal_note', true)->value('body');
+    expect($l->status)->toBe('awaiting_human')->and($nota)->toContain('não achei a resposta')->toContain('o certificado digital muda o preço?')->toContain('Certificado digital: como configurar');
+
+    ($this->clienteEscreve)($lid, 'alguém?');
+    expect(DB::table('messages')->where('conversation_id', $c())->where('sender_kind', 'bot')->count())->toBe(2); // com a pessoa, ele se cala
+});
+
+it('UC-CXU-90 · assunto sem artigo não gasta IA e chama uma pessoa; a trava segura o assistente', function () {
+    config(['robo_whatsapp.enabled' => true, 'robo_whatsapp.espera_segundos' => 0, 'envio_cliente.trava_ligada' => true, 'envio_cliente.liberados' => []]);
+    $limite = atdLimite();
+    ($this->ligar)('robo_de_ajuda');
+    $this->recursos->ajustar($this->biz->id, ['robo_canais' => [$this->suporte->id]]);
+    $c = ($this->conversa)();
+
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, 'impressora fiscal soltando fumaça');
+    expect(($this->saidas)($c))->toBe([]);
+    config(['envio_cliente.trava_ligada' => false]);
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, 'impressora fiscal soltando fumaça');
+
+    expect(($this->ler)($c)->status)->toBe('awaiting_human')->and($limite->usos)->toBe([]);
+});
+
+it('UC-CXU-91 · dois robôs conversando não viram laço: depois de dez mensagens na hora o sistema se cala', function () {
+    config(['envio_cliente.trava_ligada' => false]);
+    $c = \Modules\Whatsapp\Entities\Conversation::query()->withoutGlobalScopes()->findOrFail(($this->conversa)());
+    $envio = app(\Modules\Whatsapp\Services\Atendimento\EnvioAutomatico::class);
+    $saiu = 0;
+    foreach (range(1, 14) as $i) {
+        $saiu += $envio->enviar($c, "aviso {$i}", 'teste') !== null ? 1 : 0;
+    }
+    expect($saiu)->toBe(10);
+    $this->travel(61)->minutes();
+    expect($envio->enviar($c, 'mais tarde', 'teste'))->not->toBeNull();
+});
+
+it('UC-CXU-92 · artigo que ninguém confere há meses volta para quem escreveu, uma vez, até alguém conferir', function () {
+    $autor = ($this->entrar)(ATD_TUDO);
+    ($this->ligar)('rever_artigos');
+    $velho = atdArtigo($this->biz->id, 'Como emitir a nota', 'x', ['created_at' => now()->subMonths(8), 'author_user_id' => $autor->id]);
+    atdArtigo($this->biz->id, 'Artigo antigo, conferido há pouco', 'x', ['created_at' => now()->subMonths(8), 'last_verified_at' => now()->subMonth()]);
+    atdArtigo($this->outra->id, 'De outra empresa', 'x', ['created_at' => now()->subMonths(8)]);
+    $lista = fn () => array_column(app(\App\Contracts\Artigos\ArtigosDaBase::class)->paraRever($this->biz->id, 6), 'titulo');
+    $avisos = fn () => DB::table('whatsapp_avisos')->where('user_id', $autor->id)->where('tipo', 'rever_artigo')->pluck('texto')->all();
+    expect($lista())->toBe(['Como emitir a nota']);
+
+    $this->travelTo(\Illuminate\Support\Carbon::now('America/Sao_Paulo')->addDay()->setTime(9, 5));
+    $this->artisan('whatsapp:atendimento-rotina')->assertSuccessful();
+    $this->artisan('whatsapp:atendimento-rotina')->assertSuccessful();
+    expect($avisos())->toBe(['Artigo para rever: Como emitir a nota']);
+
+    $alheio = (int) DB::table('kb_nodes')->where('business_id', $this->outra->id)->where('title', 'De outra empresa')->value('id');
+    $this->postJson(route('atendimento.painel.conferir_artigo', $alheio))->assertNotFound();
+    $this->postJson(route('atendimento.painel.conferir_artigo', $velho))->assertOk();
+    expect($lista())->toBe([]);
+});
+
+it('UC-CXU-59 · o serviço à parte leva tempo e descrição para o orçamento, e o orçamento aparece no atendimento', function () {
+    ($this->ligar)('contratos');
+    ($this->entrar)([...ATD_TUDO, 'sell.create', 'direct_sell.access']);
+    $cliente = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz->id, 'type' => 'customer', 'name' => 'Gráfica Teste', 'created_by' => auth()->id(), 'mobile' => '', 'created_at' => now(), 'updated_at' => now()]);
+    $c = ($this->conversa)(['contact_id' => $cliente]);
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, 'preciso de treinamento');
+    $this->postJson(route('atendimento.conversa.apontar', $c), ['minutos' => 90, 'a_parte' => true, 'descricao' => 'Treinamento extra'])->assertOk();
+
+    $o = $this->getJson(route('atendimento.conversa.lado', $c))->assertOk()->json('orcamento');
+    expect($o['origem'])->toBe('atendimento:'.($this->atendimento)($c)->id)->and($o['nota'])->toContain('Treinamento extra (1 h 30)')->and($o['feitos'])->toBe([]);
+    $prefill = app(\App\Services\Sells\VendaPreenchida::class)->paraTela($this->biz->id, ['contact_id' => (string) $cliente, 'origem' => $o['origem'], 'nota' => $o['nota']], null, null);
+    expect($prefill['nota'])->toBe($o['nota'])->and($prefill['origem'])->toBe($o['origem'])->and($prefill['cliente']['id'])->toBe($cliente);
+
+    $venda = fn (int $biz, string $situacao, string $numero) => DB::table('transactions')->insert(['business_id' => $biz, 'location_id' => DB::table('business_locations')->where('business_id', $biz)->value('id'), 'type' => 'sell', 'status' => $situacao, 'sub_status' => $situacao === 'draft' ? 'quotation' : null,
+        'payment_status' => 'due', 'is_direct_sale' => 1, 'contact_id' => $cliente, 'invoice_no' => $numero, 'transaction_date' => now(), 'created_by' => auth()->id(), 'origem' => $o['origem'], 'created_at' => now(), 'updated_at' => now()]);
+    $venda($this->biz->id, 'draft', 'ORC-1');
+    $venda($this->outra->id, 'draft', 'ALHEIO');
+    expect(array_column($this->getJson(route('atendimento.conversa.lado', $c))->json('orcamento.feitos'), 'situacao', 'numero'))->toBe(['ORC-1' => 'esperando aprovação']);
+
+    // O cliente aprovou: o orçamento vira venda e a conversa mostra.
+    DB::table('invoice_schemes')->insert(['business_id' => $this->biz->id, 'name' => 'P', 'scheme_type' => 'blank', 'prefix' => '', 'start_number' => 1, 'invoice_count' => 0, 'total_digits' => 4, 'is_default' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    $this->withSession(['business.date_format' => 'd/m/Y', 'business.time_format' => 24]);
+    $this->get('/sells/convert-to-draft/'.DB::table('transactions')->where('business_id', $this->biz->id)->where('origem', $o['origem'])->value('id'));
+    expect(array_column($this->getJson(route('atendimento.conversa.lado', $c))->json('orcamento.feitos'), 'situacao'))->toBe(['aprovado, virou venda']);
+});
+
+it('UC-CXU-57 · quando a versão sai, quem pediu pelo WhatsApp é avisado, e só então', function () {
+    require_once base_path('Modules/Forja/Tests/Support/desenvolvimento.php');
+    config(['envio_cliente.trava_ligada' => false]);
+    dvPreparar('versoes');
+    ($this->ligar)('aviso_do_chamado');
+    $dono = dvUser([...ATD_TUDO, 'superadmin', 'jana.mcp.usage.all'], $this->biz);
+    $this->actingAs($dono);
+    session(['user.business_id' => $this->biz->id, 'user.id' => $dono->id]);
+    $c = ($this->conversa)();
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, 'relatório trava');
+    $r = $this->postJson(route('atendimento.conversa.chamado', $c), ['texto' => 'Relatório trava ao filtrar '.Str::random(6)])->assertOk()->json();
+    $tarefa = 'CHAM-'.$r['id'];
+    app(\Modules\VozDoCliente\Services\TriarChamado::class)->aceitar($r['id'], 'Corrigir o relatório', $dono);
+    \Modules\Jana\Entities\Mcp\McpTask::where('task_id', $tarefa)->update(['status' => 'review']);
+    $versoes = app(\Modules\Forja\Services\Desenvolvimento\Versoes::class);
+    $v = $versoes->planejar(['produto' => 'online', 'numero' => '8.'.random_int(1000, 9999), 'urgente' => true], $dono);
+    $versoes->incluir($v, [$tarefa], $dono);
+    expect(($this->saidas)($c))->toBe([]); // pronto, mas ainda não está no ar
+
+    expect($versoes->publicar($v, $dono))->toBe([]);
+
+    expect(($this->saidas)($c))->toHaveCount(1)->and(($this->saidas)($c)[0])->toContain('O chamado '.$r['numero'].' foi concluído. Ficou pronto');
+});
+
+it('UC-CXU-72 · conversa nova, volta do cliente e troca de responsável também avisam o outro sistema', function (string $por) {
+    ($this->entrar)(ATD_TUDO);
+    $outro = $this->usuarioComPermissoes(ATD_TUDO, $this->biz);
+    $viu = [];
+    \Illuminate\Support\Facades\Event::listen(\App\Events\ConversaMudouDeSituacao::class, function ($e) use (&$viu) {
+        $viu[] = $e->dados['o_que'];
+    });
+    $canal = $por === 'whatsmeow' ? $this->suporte : Channel::query()->withoutGlobalScopes()->forceCreate(['business_id' => $this->biz->id, 'channel_uuid' => (string) Str::uuid(), 'label' => 'I', 'type' => 'instagram', 'status' => 'active', 'display_identifier' => '@x', 'config_json' => []]);
+    $c = ($this->conversa)(['channel_id' => $canal->id, 'customer_external_id' => $por === 'whatsmeow' ? random_int(10000000000000, 99999999999999).'@lid' : (string) random_int(100000, 999999)]);
+    $escreve = fn (string $t) => $por === 'whatsmeow' ? ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, $t)
+        : app(\Modules\Whatsapp\Services\Canais\RecebimentoNoCanal::class)->receber($canal, new \Modules\Whatsapp\Services\Canais\MensagemRecebida(remetenteExterno: ($this->ler)($c)->customer_external_id, idNoProvedor: (string) Str::uuid(), texto: $t));
+    $semSessao = function (callable $f) {
+        $u = auth()->user();
+        auth()->logout();
+        $f();
+        $this->actingAs($u);
+    };
+
+    $semSessao(fn () => $escreve('oi'));
+    $this->patch(route('atendimento.inbox.assign', $c), ['assigned_user_id' => $outro->id])->assertSessionHasNoErrors();
+    $this->patch(route('atendimento.inbox.update_status', $c), ['status' => 'resolved'])->assertSessionHasNoErrors();
+    $semSessao(fn () => $escreve('voltou a dar erro'));
+
+    expect($viu)->toBe(['nova', 'responsavel', 'situacao', 'cliente_voltou'])
+        ->and(DB::table('whatsapp_atendimentos')->where('conversation_id', $c)->count())->toBe(2)
+        ->and(collect($this->getJson(route('atendimento.conversa.lado', $c))->json('historico'))->firstWhere('quem', 'Cliente')['o_que'] ?? null)->toBe('Voltou a escrever');
+})->with(['whatsmeow', 'instagram']);
+
+it('UC-CXU-62 · apagar a pessoa alcança a memória do contato, o telefone extra e o relato no chamado', function () {
+    ($this->entrar)([...ATD_TUDO, 'superadmin']);
+    $cliente = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz->id, 'type' => 'customer', 'name' => 'Joana', 'created_by' => auth()->id(), 'mobile' => '', 'created_at' => now(), 'updated_at' => now()]);
+    $c = ($this->conversa)(['phone_e164' => '+5547999990011', 'contact_id' => $cliente, 'contact_name' => 'Joana Prado']);
+    $outra = ($this->conversa)(['contact_name' => 'Outro']);
+    $lid = ($this->ler)($c)->customer_external_id;
+    foreach ([$c, $outra] as $i) {
+        ($this->clienteEscreve)(($this->ler)($i)->customer_external_id, 'erro');
+    }
+    $so = $this->postJson(route('atendimento.conversa.chamado', $c), ['texto' => 'Joana disse que o boleto sai errado '.Str::random(5)])->json('id');
+    $comum = $this->postJson(route('atendimento.conversa.chamado', $outra), ['texto' => 'Relatório trava '.Str::random(5)])->json('id');
+    DB::table('whatsapp_atendimentos')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'chamado_id' => $comum, 'aberto_em' => now(), 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('whatsapp_dados_do_cliente')->insert(['business_id' => $this->biz->id, 'contact_id' => $cliente, 'tipo' => 'telefone', 'rotulo' => 'mãe da Joana', 'valor' => '47988112233', 'criado_por' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('customer_memory')->insertOrIgnore(['business_id' => $this->biz->id, 'customer_external_id' => $lid, 'display_name' => 'Joana Prado', 'created_at' => now(), 'updated_at' => now()]);
+
+    $this->postJson(route('atendimento.conversa.apagar_pessoa', $c), ['confirmo' => 'APAGAR'])->assertOk();
+
+    expect(DB::table('whatsapp_dados_do_cliente')->where('contact_id', $cliente)->count())->toBe(0)->and(DB::table('customer_memory')->where('customer_external_id', $lid)->count())->toBe(0)
+        ->and((array) DB::table('voz_sinais')->where('id', $so)->first(['autor_nome', 'texto']))->toBe(['autor_nome' => null, 'texto' => 'Texto removido a pedido da pessoa.'])
+        ->and(DB::table('voz_sinais')->where('id', $comum)->value('texto'))->toStartWith('Relatório trava'); // o relato é de outra pessoa também
+});
+
+it('UC-CXU-93 · o cliente recebe o nome de quem respondeu só na empresa que ligou', function () {
+    $u = ($this->entrar)(ATD_TUDO);
+    $c = ($this->conversa)();
+    $recebeu = function () {
+        $corpos = [];
+        Http::assertSent(function ($r) use (&$corpos) {
+            $corpos[] = $r['Body'] ?? null;
+
+            return true;
+        });
+
+        return end($corpos);
+    };
+    $this->post(route('atendimento.inbox.send', $c), ['kind' => 'freeform', 'body' => 'já vejo'])->assertSessionHasNoErrors();
+    expect($recebeu())->toBe('já vejo');
+    ($this->ligar)('mostrar_nome');
+    $this->post(route('atendimento.inbox.send', $c), ['kind' => 'freeform', 'body' => 'pronto'])->assertSessionHasNoErrors();
+    expect($recebeu())->toContain($u->first_name)->toContain('pronto');
+});
+
+it('UC-CXU-71 · o resumo da conversa vem da IA, sem dado pessoal e contado no limite', function () {
+    ($this->entrar)(ATD_TUDO);
+    config(['copiloto.dry_run' => false]);
+    $limite = atdLimite();
+    $c = ($this->conversa)(['contact_name' => 'Joana Prado']);
+    DB::table('messages')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'direction' => 'inbound', 'provider' => 'whatsmeow', 'type' => 'text', 'body' => 'Joana Prado aqui, 47 98888 7777, a nota não sai', 'status' => 'received', 'created_at' => now()]);
+    $pedido = '';
+    \Modules\Whatsapp\Ai\Agents\InboxAssistAgent::fake(function ($p) use (&$pedido) {
+        $pedido = (string) $p;
+
+        return 'O cliente não consegue emitir a nota.';
+    });
+
+    $r = $this->postJson(route('atendimento.inbox.ai.summarize', $c))->assertOk();
+
+    expect($r->getContent())->toContain('emitir a nota')->and($pedido)->toContain('a nota não sai')->not->toContain('Joana')->not->toContain('98888')->and($limite->usos)->toBe(['atendimento.resumo']);
+});
+
+it('UC-CXU-45 · o prazo pula o feriado do calendário da empresa', function () {
+    ($this->ligar)('prazos');
+    $this->recursos->ajustar($this->biz->id, ['horario' => array_fill(1, 5, [['08:00', '18:00']])]);
+    ($this->fila)('comercial', ['sla_minutes' => 60]);
+    DB::table('essentials_holidays')->insert(['business_id' => $this->biz->id, 'name' => 'Aniversário da cidade', 'start_date' => '2027-02-02', 'end_date' => '2027-02-02', 'created_at' => now(), 'updated_at' => now()]);
+    $c = ($this->conversa)();
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2027-02-01 17:30', 'America/Sao_Paulo')); // segunda; terça é feriado
+
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, 'sistema parado');
+
+    expect(substr((string) ($this->atendimento)($c)->responder_ate, 0, 16))->toBe('2027-02-03 08:30');
+});
+
+it('UC-CXU-52 · prazo cumprido sai certo por fila, atendente e cliente', function () {
+    $ana = $this->usuarioComPermissoes(['whatsapp.access'], $this->biz);
+    $bia = $this->usuarioComPermissoes(['whatsapp.access'], $this->biz);
+    $cli = fn (string $n) => (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz->id, 'type' => 'customer', 'name' => $n, 'created_by' => $ana->id, 'mobile' => '', 'created_at' => now(), 'updated_at' => now()]);
+    [$x, $y] = [$cli('X'), $cli('Y')];
+    $c = ($this->conversa)();
+    foreach ([['fiscal', $ana->id, $x, 1], ['fiscal', $ana->id, $x, 1], ['fiscal', $bia->id, $y, 0], ['comercial', $bia->id, $y, 1], ['comercial', $bia->id, $x, null]] as [$fila, $quem, $de, $ok]) {
+        DB::table('whatsapp_atendimentos')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'fila' => $fila, 'responsavel_id' => $quem, 'contact_id' => $de, 'cumpriu_prazo' => $ok, 'aberto_em' => now()->subHour(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $pct = fn (string $por) => collect(app(\Modules\Whatsapp\Services\Atendimento\NumerosDoAtendimento::class)->por($this->biz->id, $por, now()->subDay(), now()))->pluck('prazo_cumprido_pct', 'chave')->map(fn ($p) => round((float) $p, 1))->all();
+
+    expect($pct('fila'))->toEqual(['fiscal' => 66.7, 'comercial' => 100.0])
+        ->and($pct('responsavel_id'))->toEqual([$ana->id => 100.0, $bia->id => 50.0])
+        ->and($pct('contact_id'))->toEqual([$x => 100.0, $y => 50.0]); // o sem prazo não conta
+});
+
+it('UC-CXU-69 · a amostra traz até dez resolvidos do período, sem os já avaliados e sem os de outra empresa', function () {
+    $eu = ($this->entrar)(ATD_TUDO);
+    $quem = $this->usuarioComPermissoes(['whatsapp.access'], $this->biz);
+    $c = ($this->conversa)();
+    $novo = fn (int $biz, $resolvido, ?int $dono) => (int) DB::table('whatsapp_atendimentos')->insertGetId(['business_id' => $biz, 'conversation_id' => $c, 'responsavel_id' => $dono, 'aberto_em' => now()->subDay(), 'resolvido_em' => $resolvido, 'created_at' => now(), 'updated_at' => now()]);
+    $bons = array_map(fn () => $novo($this->biz->id, now()->subHour(), $quem->id), range(1, 13));
+    $fora = [$novo($this->biz->id, null, $quem->id), $novo($this->biz->id, now()->subDays(60), $quem->id), $novo($this->biz->id, now()->subHour(), null), $novo($this->outra->id, now()->subHour(), $quem->id)];
+    $amostra = fn () => array_column($this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'Atendimento/Painel/Index', 'X-Inertia-Partial-Data' => 'amostra'])
+        ->get(route('atendimento.painel.index'))->assertOk()->json('props.amostra'), 'id');
+
+    $a = $amostra();
+    expect($a)->toHaveCount(10)->and(array_diff($a, $bons))->toBe([])->and(array_intersect($a, $fora))->toBe([])->and($amostra())->toBe($a); // a mesma durante o dia
+    $this->postJson(route('atendimento.painel.revisar', $a[0]), ['nota' => 4])->assertOk();
+    expect($amostra())->not->toContain($a[0]);
+});
+
+it('UC-CXU-67 · nota baixa e silêncio também põem o cliente em risco', function () {
+    $cli = fn (string $n) => (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz->id, 'type' => 'customer', 'name' => $n, 'created_by' => 1, 'mobile' => '', 'created_at' => now(), 'updated_at' => now()]);
+    [$bravo, $sumido, $bem] = [$cli('Bravo'), $cli('Sumido'), $cli('Bem')];
+    foreach ([[$bravo, 1, 5], [$sumido, null, 90], [$bem, 5, 5]] as [$de, $nota, $dias]) {
+        $c = ($this->conversa)(['contact_id' => $de]);
+        foreach (range(1, 3) as $i) {
+            DB::table('whatsapp_atendimentos')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'contact_id' => $de, 'aberto_em' => now()->subDays($dias + $i), 'resolvido_em' => now()->subDays($dias), 'created_at' => now(), 'updated_at' => now()]);
+        }
+        if ($nota !== null) {
+            DB::table('whatsapp_csat_responses')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'resolved_message_id' => 0, 'score' => $nota, 'asked_at' => now()->subDay(), 'responded_at' => now()->subDay(), 'created_at' => now(), 'updated_at' => now()]);
+        }
+    }
+
+    $risco = collect(app(\Modules\Whatsapp\Services\Atendimento\NumerosDoAtendimento::class)->emRisco($this->biz->id, 60))->keyBy('contact_id');
+
+    expect($risco[$bravo]['motivos'])->toBe(['nota 1 na pesquisa'])->and($risco[$sumido]['motivos'][0])->toStartWith('sem contato desde')->and($risco->has($bem))->toBeFalse();
+});

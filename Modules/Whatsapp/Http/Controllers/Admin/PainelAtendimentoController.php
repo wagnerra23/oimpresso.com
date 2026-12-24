@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Http\Controllers\Admin;
 
+use App\Contracts\Artigos\ArtigosDaBase;
 use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\User;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,7 @@ use Modules\Whatsapp\Services\Atendimento\Avisos;
 use Modules\Whatsapp\Services\Atendimento\Contratos;
 use Modules\Whatsapp\Services\Atendimento\HorarioDeTrabalho;
 use Modules\Whatsapp\Services\Atendimento\NumerosDoAtendimento;
+use Modules\Whatsapp\Services\BotMenu\RegistrosDoAssistente;
 use Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -47,6 +49,8 @@ class PainelAtendimentoController extends Controller
             'contratos' => Inertia::defer(fn () => $this->contratos($biz), 'mais'),
             'funcoes' => collect(RecursosDoAtendimento::RECURSOS)->map(fn (string $rotulo, string $chave) => ['chave' => $chave, 'rotulo' => $rotulo, 'ligada' => $this->recursos->ligado($biz, $chave), 'manda_mensagem' => in_array($chave, RecursosDoAtendimento::MANDAM_MENSAGEM, true)])->values(),
             'ajustes' => $this->recursos->ajustes($biz),
+            'artigosParaRever' => Inertia::defer(fn () => $this->recursos->ligado($biz, 'rever_artigos') ? app(ArtigosDaBase::class)->paraRever($biz, (int) $this->recursos->ajuste($biz, 'meses_para_rever'), 30) : [], 'mais'),
+            'canais' => app(RegistrosDoAssistente::class)->canais($biz),
             'envioTravado' => app(TravaDeEnvioAoCliente::class)->ligada(),
             'equipe' => $this->equipe($biz),
         ]);
@@ -109,6 +113,7 @@ class PainelAtendimentoController extends Controller
             'ajustes.texto_fora_do_horario' => ['sometimes', 'required', 'string', 'max:500'], 'ajustes.texto_do_aviso' => ['sometimes', 'required', 'string', 'max:500'], 'ajustes.texto_do_chamado' => ['sometimes', 'required', 'string', 'max:500'],
             'ajustes.horas_do_aviso' => ['sometimes', 'integer', 'between:1,720'], 'ajustes.horas_para_encerrar' => ['sometimes', 'integer', 'between:2,1440', 'gt:ajustes.horas_do_aviso'],
             'ajustes.minutos_de_aviso' => ['sometimes', 'integer', 'between:1,1440'], 'ajustes.nota_baixa' => ['sometimes', 'integer', 'between:1,4'], 'ajustes.dias_de_silencio' => ['sometimes', 'integer', 'between:7,730'],
+            'ajustes.meses_para_rever' => ['sometimes', 'integer', 'between:1,36'], 'ajustes.robo_canais' => ['sometimes', 'array', 'max:50'], 'ajustes.robo_canais.*' => ['integer', Rule::exists('channels', 'id')->where('business_id', $biz)],
             'ajustes.supervisor_id' => ['sometimes', 'nullable', 'integer', $this->daEmpresa($biz)], 'ajustes.em_treinamento' => ['sometimes', 'array'], 'ajustes.em_treinamento.*' => ['integer', $this->daEmpresa($biz)],
             'ajustes.assuntos' => ['sometimes', 'array', 'max:60'], 'ajustes.assuntos.*' => ['string', 'max:80'],
             'ajustes.formularios' => ['sometimes', 'array'], 'ajustes.formularios.*' => ['array', 'max:12'], 'ajustes.formularios.*.*' => ['string', 'max:60'],
@@ -230,6 +235,14 @@ class PainelAtendimentoController extends Controller
     public function lerAvisos(Request $r, Avisos $avisos): JsonResponse
     {
         $avisos->ler($this->biz(), (int) auth()->id(), $r->integer('id') ?: null);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function conferirArtigo(int $id): JsonResponse
+    {
+        abort_unless(app(ArtigosDaBase::class)->conferir($this->biz(), $id), 404);
+        activity('atendimento')->causedBy(auth()->user())->withProperties(['business_id' => $this->biz(), 'artigo_id' => $id])->log('Artigo conferido');
 
         return response()->json(['ok' => true]);
     }

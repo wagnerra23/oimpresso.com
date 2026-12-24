@@ -44,7 +44,7 @@ let responder: (url: string) => { ok: boolean; dados: unknown };
 
 const ajustes = {
   horario: { 1: [['08:00', '12:00'], ['13:00', '18:00']] } as Record<string, [string, string][]>, texto_fora_do_horario: 'Voltamos {{volta}}', texto_do_aviso: 'Ainda precisa?', texto_do_chamado: 'Pronto', horas_do_aviso: 24, horas_para_encerrar: 48,
-  minutos_de_aviso: 15, nota_baixa: 2, supervisor_id: null, em_treinamento: [], assuntos: ['Nota fiscal'], formularios: { 'Nota fiscal': ['Número da rejeição'] }, artigos_codigo: null, horas_do_chamado: { 4: 4, 3: 24, 2: 72 }, dias_de_silencio: 60,
+  minutos_de_aviso: 15, nota_baixa: 2, supervisor_id: null, em_treinamento: [], assuntos: ['Nota fiscal'], formularios: { 'Nota fiscal': ['Número da rejeição'] }, artigos_codigo: null, horas_do_chamado: { 4: 4, 3: 24, 2: 72 }, dias_de_silencio: 60, meses_para_rever: 6, robo_canais: [],
 };
 const lado = {
   ligados: [], atendimento: { aberto_em: '2027-01-04 09:00:00', responder_ate: null, estourou: false, esperando_cliente: false, nivel: 1, assunto: null }, anteriores: [], chamado: null, contrato: null, dados: [],
@@ -106,6 +106,28 @@ describe('US-WA-335 · painel do atendimento', () => {
     expect(screen.queryByTestId('painel-envio-travado')).toBeNull();
   });
 
+  it('UC-CXU-90 · o assistente nasce sem canal, e só responde no que a pessoa marcar', () => {
+    render(<Ajustes equipe={[]} canais={[{ id: 11, nome: 'Suporte' }, { id: 12, nome: 'Comercial' }]} ajustes={ajustes} funcoes={[{ chave: 'robo_de_ajuda', rotulo: 'Assistente', ligada: true, manda_mensagem: true }]} />);
+    expect((screen.getByLabelText('Suporte') as HTMLElement).getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(screen.getByLabelText('Comercial'));
+    fireEvent.click(screen.getByText('Salvar'));
+    expect((post.mock.calls[0]![1] as { ajustes: { robo_canais: number[] } }).ajustes.robo_canais).toEqual([12]);
+  });
+
+  it('UC-CXU-92 · artigo para rever só aparece na empresa que ligou, e some depois de conferido', async () => {
+    const zero = { abertos: 0, resolvidos: 0, sem_resposta: 0, primeira_resposta_s: null, resolver_s: null, prazo_medidos: 0, prazo_cumprido_pct: null, notas: 0, nota_media: null };
+    const painel = (ligada: boolean) => (<Painel de="2027-01-01" ate="2027-01-31" por="fila" aoVivo={{ filas: [], equipe: [] }} numeros={{ agora: zero, antes: zero }} tabela={[]} emRisco={[]} amostra={[]} contratos={[]} equipe={[]} ajustes={ajustes}
+      artigosParaRever={[{ id: 8, titulo: 'Como emitir a nota', desde: '2026-05-02 10:00:00' }]} funcoes={[{ chave: 'rever_artigos', rotulo: 'Rever', ligada, manda_mensagem: false }]} />);
+    const { unmount } = render(painel(false));
+    expect(screen.queryByText('Artigos para rever')).toBeNull();
+    unmount();
+    render(painel(true));
+    expect(screen.getByTestId('painel-artigos').textContent).toContain('Como emitir a nota · conferido em 02/05/2026');
+    fireEvent.click(screen.getByText('Continua certo'));
+    await screen.findByText('Todos os artigos estão em dia.');
+    expect(pedidos[0]).toMatchObject({ url: '/atendimento.painel.conferir_artigo/8', metodo: 'POST' });
+  });
+
   it('UC-CXU-45 · horário que não dá para entender não é gravado', () => {
     render(<Ajustes equipe={[]} ajustes={ajustes} funcoes={[]} />);
     fireEvent.change(screen.getByLabelText('Terça'), { target: { value: 'manhã' } });
@@ -137,6 +159,16 @@ describe('US-WA-335 · ao lado da conversa', () => {
     responder = () => ({ ok: true, dados: { ...lado, ligados: ['contratos'], contrato: { tem: false, nome: null, fim: null, usados: 0, a_parte: 0, saldo: null, prazo_minutos: null } } });
     render(<Lado thread={{ ...(conversa as object), cliente } as never} equipe={[]} />);
     expect((await screen.findByText('Fazer orçamento do serviço à parte')).getAttribute('href')).toBe('/sells/create?sub_status=quotation&contact_id=9');
+  });
+
+  it('UC-CXU-59 · o orçamento leva o atendimento e o serviço, e o que já foi feito aparece', async () => {
+    const cliente = { contact_id: 9, nome: 'Loja', codigo_delphi: null };
+    responder = () => ({ ok: true, dados: { ...lado, ligados: ['contratos'], contrato: { tem: false, nome: null, fim: null, usados: 0, a_parte: 90, saldo: null, prazo_minutos: null },
+      orcamento: { origem: 'atendimento:5', nota: 'Treinamento extra (1 h 30)', feitos: [{ id: 3, numero: 'ORC-1', situacao: 'esperando aprovação' }] } } });
+    render(<Lado thread={{ ...(conversa as object), cliente } as never} equipe={[]} />);
+    const url = new URL((await screen.findByText('Fazer orçamento do serviço à parte')).getAttribute('href')!, 'http://x');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ sub_status: 'quotation', contact_id: '9', origem: 'atendimento:5', nota: 'Treinamento extra (1 h 30)' });
+    expect(screen.getByText('ORC-1').parentElement!.textContent).toBe('Orçamento ORC-1: esperando aprovação');
   });
 
   it('UC-CXU-57 · abrir chamado manda o relato, e se falhar o texto não se perde', async () => {

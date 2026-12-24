@@ -20,12 +20,13 @@ type Faixas = Record<string, [string, string][]>;
 export interface AjustesDoAtendimento {
   horario: Faixas | []; texto_fora_do_horario: string; texto_do_aviso: string; texto_do_chamado: string; horas_do_aviso: number; horas_para_encerrar: number; minutos_de_aviso: number; nota_baixa: number;
   supervisor_id: number | null; em_treinamento: number[]; assuntos: string[]; formularios: Record<string, string[]> | []; artigos_codigo: string | null; horas_do_chamado: Record<string, number>; dias_de_silencio: number;
+  meses_para_rever: number; robo_canais: number[];
 }
 const ROTULO = 'text-xs text-muted-foreground';
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const linhas = (t: string) => t.split('\n').map(l => l.trim()).filter(Boolean);
 
-export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false }: { funcoes: Funcao[]; ajustes: AjustesDoAtendimento; equipe: { id: number; nome: string }[]; envioTravado?: boolean }) {
+export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false, canais = [] }: { funcoes: Funcao[]; ajustes: AjustesDoAtendimento; equipe: { id: number; nome: string }[]; envioTravado?: boolean; canais?: { id: number; nome: string }[] }) {
   const [ligadas, setLigadas] = useState(funcoes.filter(f => f.ligada).map(f => f.chave));
   const [a, setA] = useState(ajustes);
   const gravado: Faixas = Array.isArray(ajustes.horario) ? {} : ajustes.horario;
@@ -56,7 +57,7 @@ export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false
   const texto = (campo: 'texto_fora_do_horario' | 'texto_do_aviso' | 'texto_do_chamado', rotulo: string) => (
     <Stack gap={1}><Label htmlFor={`ajuste-${campo}`} className={ROTULO}>{rotulo}</Label><Textarea id={`ajuste-${campo}`} rows={2} value={a[campo]} onChange={e => setA({ ...a, [campo]: e.target.value })} /></Stack>
   );
-  const numero = (campo: 'horas_do_aviso' | 'horas_para_encerrar' | 'minutos_de_aviso' | 'nota_baixa' | 'dias_de_silencio', rotulo: string) => (
+  const numero = (campo: 'horas_do_aviso' | 'horas_para_encerrar' | 'minutos_de_aviso' | 'nota_baixa' | 'dias_de_silencio' | 'meses_para_rever', rotulo: string) => (
     <Stack gap={1}><Label htmlFor={`ajuste-${campo}`} className={ROTULO}>{rotulo}</Label><Input id={`ajuste-${campo}`} type="number" min={1} className="w-28" value={a[campo]} onChange={e => setA({ ...a, [campo]: Number(e.target.value) })} /></Stack>
   );
   const on = (c: string) => ligadas.includes(c);
@@ -102,6 +103,7 @@ export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false
         {on('prazo_do_chamado') && [['4', 'Chamado que impede de trabalhar (horas)'], ['3', 'Que atrapalha muito (horas)'], ['2', 'Que atrapalha (horas)']].map(([g, rotulo]) => (
           <Stack key={g} gap={1}><Label htmlFor={`chamado-${g}`} className={ROTULO}>{rotulo}</Label><Input id={`chamado-${g}`} type="number" min={1} className="w-28" value={a.horas_do_chamado[g!] ?? ''} onChange={e => setA({ ...a, horas_do_chamado: { ...a.horas_do_chamado, [g!]: Number(e.target.value) } })} /></Stack>
         ))}
+        {on('rever_artigos') && numero('meses_para_rever', 'Rever artigo após (meses)')}
         {numero('nota_baixa', 'Avisar nota até')}
         {numero('dias_de_silencio', 'Cliente em silêncio (dias)')}
       </Inline>
@@ -110,6 +112,13 @@ export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false
         <Stack gap={1}>
           <b className="text-sm font-medium">Em treinamento</b>
           <Inline gap={3} wrap>{equipe.map(p => <Inline key={p.id} gap={1} align="center"><Checkbox id={`treino-${p.id}`} checked={a.em_treinamento.includes(p.id)} onCheckedChange={v => setA({ ...a, em_treinamento: v === true ? [...a.em_treinamento, p.id] : a.em_treinamento.filter(x => x !== p.id) })} /><Label htmlFor={`treino-${p.id}`}>{p.nome}</Label></Inline>)}</Inline>
+        </Stack>
+      )}
+      {on('robo_de_ajuda') && (
+        <Stack gap={1}>
+          <b className="text-sm font-medium">Canais em que o assistente responde</b>
+          <p className="text-xs text-muted-foreground">Ele só usa artigo aprovado com a etiqueta "publico". Sem canal marcado, não responde em nenhum.</p>
+          <Inline gap={3} wrap>{canais.map(c => <Inline key={c.id} gap={1} align="center"><Checkbox id={`robo-${c.id}`} checked={a.robo_canais.includes(c.id)} onCheckedChange={v => setA({ ...a, robo_canais: v === true ? [...a.robo_canais, c.id] : a.robo_canais.filter(x => x !== c.id) })} /><Label htmlFor={`robo-${c.id}`}>{c.nome}</Label></Inline>)}</Inline>
         </Stack>
       )}
       {on('artigos_publicos') && ajustes.artigos_codigo && <p className="text-sm">Página de ajuda do cliente: <a className="text-primary hover:underline" href={route('atendimento.ajuda.index', ajustes.artigos_codigo)} target="_blank" rel="noreferrer">abrir</a>. Aparece o artigo aprovado com a etiqueta "publico".</p>}

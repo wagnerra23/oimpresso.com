@@ -18,6 +18,7 @@ interface Lado {
   anteriores: { aberto_em: string; resolvido_em: string; assunto: string | null; solucao: string | null }[];
   chamado: { id: number; numero: string; situacao: string; resposta: string | null } | null;
   contrato: { tem: boolean; nome: string | null; fim: string | null; usados: number; a_parte: number; saldo: number | null; prazo_minutos: number | null } | null;
+  orcamento?: { origem: string; nota: string; feitos: { id: number; numero: string; situacao: string }[] } | null;
   dados: { id: number; tipo: 'telefone' | 'acesso_remoto'; rotulo: string | null; valor: string }[];
   outras_conversas: { id: number; nome: string; canal: string | null }[];
   sistema: { empresa_id: number; versao: string | null; ultimo_acesso: string | null; certificado_ate: string | null; certificado_vencendo: boolean } | null;
@@ -133,7 +134,8 @@ export default function LadoDoAtendimento({ thread, equipe, onAbrir, podeApagar 
           {k.tem ? (
             <span className="text-[12.5px]"><b className="font-medium">{k.nome}</b>{k.saldo !== null ? (k.saldo >= 0 ? ` · restam ${duracao(k.saldo * 60)} no mês` : ` · passou ${duracao(-k.saldo * 60)} do mês`) : ''}{k.a_parte > 0 ? ` · ${duracao(k.a_parte * 60)} à parte` : ''}</span>
           ) : <span className="text-[12.5px] text-warning-fg">Sem contrato de suporte.</span>}
-          {(k.a_parte > 0 || !k.tem) && thread.cliente && <a className={LINK} href={`/sells/create?sub_status=quotation&contact_id=${thread.cliente.contact_id}`}>Fazer orçamento do serviço à parte</a>}
+          {(k.a_parte > 0 || !k.tem) && thread.cliente && <a className={LINK} href={`/sells/create?sub_status=quotation&contact_id=${thread.cliente.contact_id}${lado.orcamento ? `&origem=${encodeURIComponent(lado.orcamento.origem)}&nota=${encodeURIComponent(lado.orcamento.nota)}` : ''}`}>Fazer orçamento do serviço à parte</a>}
+          {lado.orcamento?.feitos.map(o => <span key={o.id} className="text-[12px]">Orçamento <a className="text-primary hover:underline" href={`/sells/${o.id}`}>{o.numero}</a>: {o.situacao}</span>)}
         </Secao>
       )}
 

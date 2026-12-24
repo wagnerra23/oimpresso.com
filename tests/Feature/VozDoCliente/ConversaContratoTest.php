@@ -169,7 +169,10 @@ test('UC-VOZ-30 repetidos recebem a mesma resposta quando o original termina', f
     $espera = convMeus($this, $this->relator, $outra)[0];
     expect($espera)->toMatchArray(['fim' => 'Já estamos cuidando', 'pode_voltar' => false]);
     // [T0] o número do outro chamado não chega a quem é de outra empresa.
-    expect(json_encode($espera))->not->toContain((string) $original);
+    // Compara campo a campo e palavra a palavra: solto no JSON, o número batia com pedaço de data ou de outro número.
+    foreach (\Illuminate\Support\Arr::dot($espera) as $campo => $valor) {
+        expect(is_scalar($valor) && ((string) $valor === (string) $original || preg_match('/(chamado|n[ºo°]|#)\s*'.$original.'\b/iu', (string) $valor) === 1))->toBeFalse("{$campo} mostra o número do outro chamado");
+    }
 
     convAgir($this, $original, 'fechar', ['motivo' => 'resolvido', 'resposta' => 'O link voltou.']);
     foreach ([$original, $repetido, $andando] as $id) {

@@ -42,6 +42,8 @@ interface Props {
   funcoes: Funcao[];
   ajustes: AjustesDoAtendimento;
   envioTravado?: boolean;
+  canais?: { id: number; nome: string }[];
+  artigosParaRever?: { id: number; titulo: string; desde: string }[];
   equipe: { id: number; nome: string }[];
 }
 
@@ -60,12 +62,13 @@ function Bloco({ titulo, children, acao }: { titulo: string; children: ReactNode
   );
 }
 
-export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tabela, emRisco, amostra, contratos, funcoes, ajustes, envioTravado = false, equipe }: Props) {
+export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tabela, emRisco, amostra, contratos, funcoes, ajustes, envioTravado = false, equipe, canais = [], artigosParaRever }: Props) {
   const [agora, setAgora] = useState(aoVivo);
   const [periodo, setPeriodo] = useState({ de, ate });
   const [saiu, setSaiu] = useState('');
   const [para, setPara] = useState('');
   const [avaliadas, setAvaliadas] = useState<number[]>([]);
+  const [conferidos, setConferidos] = useState<number[]>([]);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -76,6 +79,15 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
 
   const ver = (mudou: Partial<{ de: string; ate: string; por: Por }>) =>
     router.get(route('atendimento.painel.index'), { ...periodo, por, ...mudou }, { preserveState: true, preserveScroll: true, only: ['de', 'ate', 'por', 'numeros', 'tabela', 'amostra'] });
+
+  async function conferirArtigo(id: number) {
+    try {
+      await pedir(route('atendimento.painel.conferir_artigo', id), 'POST');
+      setConferidos(c => [...c, id]);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
 
   async function avaliar(id: number, nota: number) {
     try {
@@ -179,6 +191,21 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
         </Bloco>
       )}
 
+      {funcoes.some(f => f.chave === 'rever_artigos' && f.ligada) && (
+        <Bloco titulo="Artigos para rever">
+          <Deferred data="artigosParaRever" fallback={<Skeleton className="h-24 w-full" />}>
+            <>{!artigosParaRever?.filter(x => !conferidos.includes(x.id)).length ? <p className="text-sm text-muted-foreground">Todos os artigos estão em dia.</p> : (
+              <ul className="text-sm" data-testid="painel-artigos">{artigosParaRever.filter(x => !conferidos.includes(x.id)).map(x => (
+                <li key={x.id} className="flex flex-wrap items-center gap-2 border-t py-1.5 first:border-t-0">
+                  <span className="min-w-0 flex-1 basis-40 truncate">{x.titulo}<span className="text-muted-foreground"> · conferido em {x.desde.slice(0, 10).split('-').reverse().join('/')}</span></span>
+                  <Button size="sm" variant="outline" onClick={() => conferirArtigo(x.id)}>Continua certo</Button>
+                </li>
+              ))}</ul>
+            )}</>
+          </Deferred>
+        </Bloco>
+      )}
+
       <Bloco titulo="Passar as conversas de quem saiu">
         <Stack gap={2}>
           <Inline gap={2} wrap align="center">
@@ -190,7 +217,7 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
         </Stack>
       </Bloco>
 
-      <Bloco titulo="O que está ligado"><Ajustes funcoes={funcoes} ajustes={ajustes} equipe={equipe} envioTravado={envioTravado} /></Bloco>
+      <Bloco titulo="O que está ligado"><Ajustes funcoes={funcoes} ajustes={ajustes} equipe={equipe} envioTravado={envioTravado} canais={canais} /></Bloco>
     </div>
   );
 }

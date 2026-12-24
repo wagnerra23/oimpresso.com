@@ -18,4 +18,6 @@ final class SemChamados implements ChamadoDoAtendimento
     {
         return null;
     }
+
+    public function esquecerPessoa(int $businessId, array $chamados): void {}
 }

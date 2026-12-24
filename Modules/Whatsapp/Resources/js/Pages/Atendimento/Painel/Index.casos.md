@@ -24,7 +24,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-59 · Contrato de suporte dá prazo e horas
 - **Persona:** dono que vende suporte.
-- **Aceite:** Dado a função ligada · Então o cliente tem o prazo do contrato, o tempo anotado desconta das horas do mês e o que passa aparece à parte · Nada vira cobrança sozinho.
+- **Aceite:** Dado a função ligada · Então o cliente tem o prazo do contrato, o tempo anotado desconta das horas do mês e o que passa aparece à parte · O serviço à parte abre um orçamento com o cliente e a descrição, e o orçamento feito aparece na conversa · Nada vira cobrança sozinho.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-59 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -63,3 +63,10 @@ last_run: "2026-12-24"
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-89 · …`.
 - **Regressão que defende:** a pessoa lia "Salvo" e nada saía.
 - **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-92 · Artigo velho volta para conferir
+- **Persona:** quem escreve a ajuda.
+- **Aceite:** Dado a função ligada e um artigo sem conferir há seis meses · Então o autor é avisado uma vez e o painel lista o artigo · Quando alguém marca "Continua certo" · Então ele sai da lista.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-92 · …`.
+- **Regressão que defende:** função nova.
+- **Status: 🧪** — MySQL e vitest locais 2026-12-24.

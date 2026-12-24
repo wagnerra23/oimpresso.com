@@ -41,7 +41,7 @@ class DisparadorWebhookSaida
 
     public const VENDA_FINALIZADA = 'venda.finalizada';
 
-    /** Conversa do atendimento aberta, resolvida ou arquivada. */
+    /** Conversa do atendimento começou, voltou, mudou de situação ou de responsável (`o_que`). */
     public const CONVERSA_SITUACAO = 'conversa.situacao';
 
     /** Eventos que esta versão emite. Destino só pode assinar estes. */

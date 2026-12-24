@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Atendimento;
 
+use App\Contracts\Artigos\ArtigosDaBase;
 use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Tenancy\ContextoEmpresa;
 use Illuminate\Support\Carbon;
@@ -34,13 +35,14 @@ final class RotinaDoAtendimento
         private readonly EnvioAutomatico $automatico,
         private readonly EnvioDeTextoNoCanal $envio,
         private readonly ContextoEmpresa $contexto,
+        private readonly ArtigosDaBase $artigos,
     ) {}
 
     /** @return array<string, int> quantos em cada passo */
     public function rodar(): array
     {
-        $feito = ['avisados' => 0, 'estourados' => 0, 'agendadas' => 0, 'paradas' => 0];
-        foreach ([['prazos', 'prazos'], ['agendar', 'agendadas'], ['encerrar_parada', 'paradas']] as [$recurso, $passo]) {
+        $feito = ['avisados' => 0, 'estourados' => 0, 'agendadas' => 0, 'paradas' => 0, 'artigos' => 0];
+        foreach ([['prazos', 'prazos'], ['agendar', 'agendadas'], ['encerrar_parada', 'paradas'], ['rever_artigos', 'artigos']] as [$recurso, $passo]) {
             foreach ($this->recursos->empresasCom($recurso) as $biz) {
                 try {
                     foreach ($this->contexto->comEmpresa($biz, fn () => $this->{$passo}($biz)) as $k => $n) {
@@ -185,6 +187,27 @@ final class RotinaDoAtendimento
         }
 
         return ['paradas' => $n];
+    }
+
+    /** Artigo que ninguém confere há meses: avisa quem escreveu, ou o supervisor, uma vez a cada vencimento. @return array{artigos: int} */
+    public function artigos(int $biz): array
+    {
+        $agora = $this->horario->agora($biz);
+        if ($agora->hour !== 9) { // de manhã; repetir na mesma hora não avisa de novo
+            return ['artigos' => 0];
+        }
+        $meses = max(1, (int) $this->recursos->ajuste($biz, 'meses_para_rever'));
+        $n = 0;
+        foreach ($this->artigos->paraRever($biz, $meses) as $a) {
+            $texto = 'Artigo para rever: '.$a['titulo'];
+            if (DB::table('whatsapp_avisos')->where('business_id', $biz)->where('tipo', Avisos::REVER_ARTIGO)->where('texto', mb_substr($texto, 0, 240))->where('created_at', '>', \Illuminate\Support\Carbon::parse($a['desde'])->addMonths($meses))->exists()) {
+                continue;
+            }
+            $this->avisos->avisar($biz, [$a['autor_id'] ?? (int) $this->recursos->ajuste($biz, 'supervisor_id')], Avisos::REVER_ARTIGO, $texto);
+            $n++;
+        }
+
+        return ['artigos' => $n];
     }
 
     /** Fora do expediente, na primeira mensagem do atendimento: quando a equipe volta. */

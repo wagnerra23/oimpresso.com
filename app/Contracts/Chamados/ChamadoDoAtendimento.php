@@ -18,4 +18,12 @@ interface ChamadoDoAtendimento
 
     /** @return array{id: int, numero: string, situacao: string, resposta: ?string, tarefa: ?string}|null */
     public function situacao(int $businessId, int $chamadoId): ?array;
+
+    /**
+     * Pedido de exclusão da pessoa: tira o nome e o que ela escreveu dos chamados abertos pelo atendimento. O número, a
+     * situação e a tarefa ficam.
+     *
+     * @param  list<int>  $chamados
+     */
+    public function esquecerPessoa(int $businessId, array $chamados): void;
 }

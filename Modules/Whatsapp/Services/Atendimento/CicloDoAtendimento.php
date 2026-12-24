@@ -52,6 +52,9 @@ final class CicloDoAtendimento
             } elseif ($anunciar) {
                 app(AssistenteVirtual::class)->assume($m); // tem a chave dele; sem ela, não faz nada
             }
+            if ($novo) {
+                $this->anunciarQueOClienteChegou($biz, $conversaId);
+            }
             $this->semQuemAtenda($biz, $conversaId, $novo);
             if (! $novo || $this->comRobo($biz, $conversaId, (int) ($m->conversation?->getAttribute('channel_id') ?? 0))) {
                 return;
@@ -116,14 +119,18 @@ final class CicloDoAtendimento
             if ($c->wasChanged('status')) {
                 if (in_array($c->status, $fechada, true)) {
                     $registro->encerrar($biz, (int) $c->id, $quem !== null ? (int) $quem : null);
-                } elseif (in_array($c->getPrevious()['status'] ?? null, $fechada, true)) {
-                    $registro->reabrir($biz, (int) $c->id);
+                } elseif ($quem !== null && in_array($c->getPrevious()['status'] ?? null, $fechada, true)) {
+                    $registro->reabrir($biz, (int) $c->id); // reaberta à mão; quando é o cliente que volta, é outro atendimento
                 }
-                $a = DB::table('whatsapp_atendimentos')->where('business_id', $biz)->where('conversation_id', $c->id)->orderByDesc('id')->first(['id', 'fila', 'assunto', 'chamado_id']);
-                event(new ConversaMudouDeSituacao($biz, ['conversa_id' => (int) $c->id, 'situacao' => (string) $c->status, 'atendimento_id' => $a?->id, 'fila' => $a?->fila, 'assunto' => $a?->assunto, 'chamado_id' => $a?->chamado_id]));
+                if ($quem !== null || in_array($c->status, $fechada, true)) { // o cliente que volta é anunciado ao abrir o atendimento
+                    $this->anunciar($c, 'situacao');
+                }
             }
             if ($c->wasChanged(['queue_override', 'assigned_user_id', 'contact_id'])) {
                 $registro->conversaMudou($biz, (int) $c->id);
+            }
+            if ($c->wasChanged('assigned_user_id') && ! $c->wasChanged('status')) {
+                $this->anunciar($c, 'responsavel');
             }
             if ($c->wasChanged('assigned_user_id') && $c->assigned_user_id !== null && (int) $c->assigned_user_id !== (int) $quem) {
                 app(Avisos::class)->avisar($biz, [$c->assigned_user_id], Avisos::ATRIBUIDA, 'Conversa com você: '.($c->contact_name ?: 'cliente'), (int) $c->id);
@@ -134,6 +141,29 @@ final class CicloDoAtendimento
                 app(Distribuicao::class)->distribuir($biz, (int) $c->id);
             }
         });
+    }
+
+    /** Primeira conversa ou volta do cliente: outro sistema fica sabendo, e a volta entra no histórico. */
+    private function anunciarQueOClienteChegou(int $biz, int $conversaId): void
+    {
+        // SUPERADMIN: roda na fila, sem sessão; empresa explícita.
+        $c = Conversation::query()->withoutGlobalScopes()->where('business_id', $biz)->find($conversaId);
+        if ($c === null) {
+            return;
+        }
+        $voltou = DB::table('whatsapp_atendimentos')->where('business_id', $biz)->where('conversation_id', $conversaId)->whereNotNull('resolvido_em')->exists();
+        if ($voltou) {
+            activity('atendimento')->performedOn($c)->withProperties(['cliente_voltou' => true])->log('O cliente voltou a escrever');
+        }
+        $this->anunciar($c, $voltou ? 'cliente_voltou' : 'nova');
+    }
+
+    private function anunciar(Conversation $c, string $oQue): void
+    {
+        $biz = (int) $c->business_id;
+        $a = DB::table('whatsapp_atendimentos')->where('business_id', $biz)->where('conversation_id', $c->id)->orderByDesc('id')->first(['id', 'fila', 'assunto', 'chamado_id']);
+        event(new ConversaMudouDeSituacao($biz, ['conversa_id' => (int) $c->id, 'o_que' => $oQue, 'situacao' => (string) $c->status, 'responsavel_id' => $c->assigned_user_id !== null ? (int) $c->assigned_user_id : null,
+            'atendimento_id' => $a?->id, 'fila' => $a?->fila, 'assunto' => $a?->assunto, 'chamado_id' => $a?->chamado_id]));
     }
 
     /** O menu ou o robô está cuidando? Então a fila espera ele terminar. */

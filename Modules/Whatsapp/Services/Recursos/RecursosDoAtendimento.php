@@ -36,10 +36,12 @@ final class RecursosDoAtendimento
         'esconder_dados' => 'Cartão e senha que o cliente mandou aparecem escondidos',
         'ia' => 'IA classifica a conversa, usa os artigos da base e rascunha artigo (gasta o limite de IA da empresa)',
         'mostrar_nome' => 'O cliente vê o nome de quem respondeu, no começo da mensagem',
+        'rever_artigos' => 'Artigo que ninguém confere há meses volta para o autor rever',
+        'robo_de_ajuda' => 'Assistente responde com os artigos liberados ao cliente e chama uma pessoa quando não sabe (gasta o limite de IA)',
         'artigos_publicos' => 'O cliente consulta os artigos liberados por um link',
     ];
 
-    public const MANDAM_MENSAGEM = ['respostas_automaticas', 'pesquisa', 'fora_do_horario', 'encerrar_parada', 'aviso_do_chamado', 'agendar'];
+    public const MANDAM_MENSAGEM = ['respostas_automaticas', 'pesquisa', 'fora_do_horario', 'encerrar_parada', 'aviso_do_chamado', 'agendar', 'robo_de_ajuda'];
 
     public const AJUSTES = [
         // dia da semana (0 = domingo) => faixas. Vazio = o expediente cadastrado no RH; sem ele, 24 horas.
@@ -60,6 +62,8 @@ final class RecursosDoAtendimento
         'assuntos' => [],
         'artigos_codigo' => null,
         'dias_de_silencio' => 60,
+        'meses_para_rever' => 6,
+        'robo_canais' => [],
     ];
 
     /** @var array<int, array<string, mixed>> uma leitura por empresa (o provider registra como `scoped`) */

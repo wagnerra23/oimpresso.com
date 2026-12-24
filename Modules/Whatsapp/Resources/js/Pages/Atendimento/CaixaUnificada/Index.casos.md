@@ -490,7 +490,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-57 · A conversa vira chamado
 - **Persona:** suporte que achou um defeito.
-- **Aceite:** Quando abro o chamado pela conversa · Então ele nasce com número e a situação aparece ao lado · O cliente só é avisado do fim se a empresa ligou.
+- **Aceite:** Quando abro o chamado pela conversa · Então ele nasce com número e a situação aparece ao lado · O cliente só é avisado do fim se a empresa ligou, e depois que a versão com o conserto foi publicada.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-57 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
 - **Regressão que defende:** o atendente copiava o relato para outra tela.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -518,7 +518,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-62 · Apagar os dados a pedido da pessoa
 - **Persona:** dono que recebeu o pedido.
-- **Aceite:** Quando apago · Então some o nome, o telefone e o que ela escreveu, e os números do período ficam.
+- **Aceite:** Quando apago · Então some o nome, o telefone, o que ela escreveu, a memória do contato, os telefones extras e o relato no chamado que era só dela, e os números do período ficam.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-62 · …`.
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -560,7 +560,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-72 · Outro sistema sabe que a conversa mudou
 - **Persona:** integrador.
-- **Aceite:** Quando a situação muda · Então o aviso sai sem nome, telefone nem texto.
+- **Aceite:** Quando a conversa nasce, o cliente volta, a situação ou o responsável muda · Então o aviso sai uma vez, sem nome, telefone nem texto.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-72 · …`.
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -675,6 +675,27 @@ last_run: "2026-12-24"
 - **Aceite:** Dado `?q[]=x` ou um número enorme no endereço · Então a caixa, a busca e a ajuda abrem, ou dizem que não existe.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-88 · …`.
 - **Regressão que defende:** davam erro 500.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-90 · O assistente responde só com artigo liberado
+- **Persona:** cliente com uma dúvida comum.
+- **Aceite:** Dado a função ligada e o canal marcado · Quando a dúvida está num artigo aprovado com a etiqueta "publico" · Então a resposta diz que é do assistente e de qual artigo saiu · Sem artigo, ou se a IA não sabe · Então chama uma pessoa, com o resumo numa nota interna · Ninguém ligou, nada responde.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-90 · …`.
+- **Regressão que defende:** função nova; artigo interno, de outra empresa ou dado pessoal não vai para a IA nem para o cliente.
+- **Status: 🧪** — MySQL e vitest locais 2026-12-24.
+
+## UC-CXU-91 · Dois robôs não conversam para sempre
+- **Persona:** cliente que também usa resposta automática.
+- **Aceite:** Dado dez mensagens automáticas na mesma conversa em uma hora · Então o sistema para de responder sozinho até a hora passar.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-91 · …`.
+- **Regressão que defende:** a resposta de um robô chamava a do outro, sem fim.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-93 · O nome de quem respondeu chega ao cliente
+- **Persona:** cliente que quer saber com quem fala.
+- **Aceite:** Dado a função ligada · Quando a pessoa responde · Então o cliente recebe o nome no começo · Desligada, recebe só o texto.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-93 · …`.
+- **Regressão que defende:** o teste olhava só a tela, não o que saía.
 - **Status: 🧪** — MySQL local 2026-12-24.
 
 ---

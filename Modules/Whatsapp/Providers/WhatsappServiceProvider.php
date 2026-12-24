@@ -274,6 +274,8 @@ class WhatsappServiceProvider extends ServiceProvider
         $this->app->scoped(\Modules\Whatsapp\Services\Atendimento\HorarioDeTrabalho::class);
         $this->app->bind(\App\Contracts\Chamados\PrazoDoChamado::class, \Modules\Whatsapp\Services\Recursos\PrazoDoChamadoDaEmpresa::class);
         $this->app->scoped(\Modules\Whatsapp\Services\Atendimento\Filas::class);
+        // O assistente de ajuda fica por cima do assistente do ramo, seja qual for o módulo que o registrou.
+        $this->app->extend(\App\Contracts\Motor\AtendenteDoCliente::class, fn ($doRamo, $app) => $app->makeWith(\Modules\Whatsapp\Services\BotMenu\AtendenteComArtigos::class, ['doRamo' => $doRamo]));
 
         // Drivers como singletons (stateless — só lógica HTTP).
         // Resolução por business é feita em runtime via DriverFactory::make($config).
