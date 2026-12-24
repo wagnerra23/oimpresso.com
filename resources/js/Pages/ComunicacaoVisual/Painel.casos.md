@@ -70,7 +70,7 @@ Status: 🧪
 
 ## UC-CVPNL-05 · Refugo, produtividade e lote · `must`
 
-**Dado** uma impressão com perda **Quando** finalizo dizendo quanto, por quê e o lote **Então** o mês mostra a perda por motivo, os m² por hora de cada máquina e as peças com lotes misturados; por pessoa só com permissão.
+**Dado** uma impressão com perda **Quando** finalizo dizendo quanto, por quê e o lote **Então** o mês mostra a perda por motivo, os m² por hora de cada máquina e as peças com lotes misturados; por pessoa só com permissão. A ficha da OS diz a peça e quanto se perdeu em cada impressão, a próxima começa em branco, e menos de cinco minutos no mês não vira ritmo por hora.
 Teste: `PainelDaGraficaContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
 
 Status: 🧪

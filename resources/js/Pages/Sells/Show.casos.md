@@ -457,6 +457,17 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-VSHOW-31 · A venda diz o que foi feito e quanto falta · `should`
+
+**Dado** a venda que nasceu de uma OS, com um produto só e a nota da linha listando as peças
+**Quando** abro a venda
+**Então** leio as peças embaixo do produto, com medida e valor, e, sem pagamento, "Falta receber" com o valor no lugar de "Venda à vista zerada ou a receber".
+
+- **Âncora:** ensaio de demonstração da gráfica de 2026-12-24 · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` (grava a nota).
+- **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` · `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-31 …`.
+
+Status: 🧪
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão (e o `casos-gate` é required com

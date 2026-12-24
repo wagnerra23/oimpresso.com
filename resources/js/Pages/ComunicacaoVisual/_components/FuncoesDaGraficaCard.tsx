@@ -38,7 +38,7 @@ function Ajuste({ recurso, ajuste, onErro }: { recurso: string; ajuste: NonNulla
     <form className="pt-1" onSubmit={(e) => { e.preventDefault(); void salvar(); }}>
       <Label htmlFor={`a-${recurso}`} className="text-xs text-muted-foreground">{ajuste.rotulo}</Label>
       <Inline gap={2}>
-        <Input id={`a-${recurso}`} inputMode="decimal" className="h-8 w-28" value={valor} onChange={(e) => { setValor(e.target.value); setSalvo(false); }} />
+        <Input id={`a-${recurso}`} inputMode="decimal" className="h-8 w-28!" value={valor} onChange={(e) => { setValor(e.target.value); setSalvo(false); }} />
         <Button type="submit" size="sm" variant="outline" disabled={valor.trim() === '' || salvo}>{salvo ? 'Salvo' : 'Salvar'}</Button>
       </Inline>
     </form>

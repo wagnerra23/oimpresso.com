@@ -692,3 +692,17 @@ Status: 🧪
 Teste: `SaldoDaOsContratoTest`.
 
 Status: 🧪
+
+### UC-CVSDO-11 · As formas de receber começam pelo Pix · `should`
+
+**Dado** uma empresa que não deu nome às vagas livres de forma de pagamento **Quando** registro o sinal **Então** a lista começa pelo Pix e não mostra "Pagamento personalizado". A vaga que a empresa nomeou aparece com o nome dela.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-12 · OS concluída vira venda só na empresa que ligou · `must` `[V0]` `[T0]`
+
+**Dado** a função "OS concluída vira venda" ligada numa empresa **Quando** a OS paga é concluída nela **Então** nasce a venda com o total aceito, já paga. Nas outras empresas nada muda. Não emite nota: os dois produtos ficam com a tributação pendente.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪

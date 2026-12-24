@@ -127,3 +127,10 @@ Status: 🧪
 Teste: `VisitaTecnicaContratoTest`.
 
 Status: 🧪
+
+### UC-CVVIS-20 · O endereço leva número e bairro · `must`
+
+**Dado** um cliente com número e bairro no cadastro **Quando** marco a visita ou abro o dia da equipe **Então** o endereço (e o mapa) traz a porta certa, sem repetir o número que já esteja na rua, e o número da OS continua sendo o da OS.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪

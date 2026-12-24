@@ -2874,6 +2874,8 @@ class SellController extends Controller
                             'subtotal' => (float) ($line->unit_price_inc_tax * $line->quantity),
                             'tax_amount' => (float) ($line->item_tax * $line->quantity),
                             'unit' => optional(optional($line->product)->unit)->short_name ?? '',
+                            // UC-VSHOW-31: a venda da OS tem um produto só; a nota da linha diz as peças.
+                            'note' => trim((string) $line->sell_line_note) ?: null,
                         ];
                     })->values()->toArray(),
                     // UC-VSHOW-28: itens de venda importada cujo produto não existe mais, só como texto (decisão [W] 2026-12-15, 2A).

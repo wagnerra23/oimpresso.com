@@ -54,6 +54,24 @@ it('UC-VSHOW-30 · o histórico da venda fala português: Pix pelo nome e nada d
         ->and($de('activity')[0]['description'])->toBeNull();
 });
 
+it('UC-VSHOW-31 · a venda manda a nota da linha, que diz as peças da OS', function () {
+    $user = $this->usuarioComPermissoes(['direct_sell.view', 'sell.view'], $this->biz);
+    $p = \Tests\Support\EstoqueFixture::singleProduct($this->biz->id);
+    $venda = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $this->biz->id, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'invoice_no' => 'VS31-'.uniqid(), 'is_direct_sale' => 1,
+        'transaction_date' => now(), 'final_total' => 10, 'created_by' => $user->id, 'created_at' => now(), 'updated_at' => now(),
+        'location_id' => DB::table('business_locations')->where('business_id', $this->biz->id)->value('id'),
+        'contact_id' => DB::table('contacts')->where('business_id', $this->biz->id)->value('id'),
+    ]);
+    DB::table('transaction_sell_lines')->insert(['transaction_id' => $venda, 'product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'], 'quantity' => 1, 'unit_price' => 10,
+        'unit_price_inc_tax' => 10, 'unit_price_before_discount' => 10, 'item_tax' => 0, 'sell_line_note' => "Banner = 8,00\nAdesivo = 2,00", 'created_at' => now(), 'updated_at' => now()]);
+    $versao = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+
+    $detalhe = $this->actingAs($user)->withSession(['user.business_id' => $this->biz->id, 'business.id' => $this->biz->id, 'user.id' => $user->id])
+        ->get("/sells/{$venda}", ['X-Inertia' => 'true', 'X-Inertia-Version' => $versao, 'X-Inertia-Partial-Component' => 'Sells/Show', 'X-Inertia-Partial-Data' => 'detail'])->assertOk()->json('props.detail');
+    expect($detalhe['lines'][0]['note'])->toBe("Banner = 8,00\nAdesivo = 2,00");
+});
+
 it('o menu lê os módulos instalados de uma vez só, com a mesma resposta de perguntar um a um', function () {
     System::addProperty('financeiro_version', '1.0');
     System::removeProperty('kb_version');

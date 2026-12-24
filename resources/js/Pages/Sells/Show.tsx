@@ -88,6 +88,8 @@ interface Headline {
   prazo_prometido?: string | null;
 }
 
+const quantos = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
 /** "2026-10-26" → "26/10/2026" sem passar por Date (fuso não desloca o dia). */
 function formatDiaMesAno(iso: string | null | undefined): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
@@ -104,6 +106,8 @@ interface SaleLine {
   subtotal: number;
   tax_amount: number;
   unit: string;
+  /** UC-VSHOW-31: o que foi feito, uma linha por peça ou serviço. */
+  note?: string | null;
 }
 
 interface SalePayment {
@@ -939,7 +943,7 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
           <Package className="h-4 w-4 text-muted-foreground" />
           <h2 className="font-semibold text-sm">Itens da venda</h2>
           <span className="ml-auto text-xs text-muted-foreground">
-            {detail.lines.length + itensTexto.length} item(s)
+            {quantos(detail.lines.length + itensTexto.length, 'item', 'itens')}
           </span>
         </div>
         {detail.acesso && <AcessoDoOrcamento acesso={detail.acesso} />}
@@ -972,9 +976,10 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                     {line.product_sku && (
                       <div className="text-xs text-muted-foreground">{line.product_sku}</div>
                     )}
+                    {line.note && <div className="mt-1 whitespace-pre-line text-xs text-muted-foreground">{line.note}</div>}
                     <CustoDaLinha linha={detail.custo?.linhas.find((c) => c.id === line.id)} />
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
+                  <td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">
                     {line.quantity} {line.unit}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">
@@ -1018,13 +1023,13 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
         <div className="flex items-center gap-2 px-5 py-3 border-b border-border bg-muted/30">
           <CreditCard className="h-4 w-4 text-muted-foreground" />
           <h2 className="font-semibold text-sm">Pagamentos</h2>
-          <span className="ml-auto text-xs text-muted-foreground">{detail.payments.length} lançamento(s)</span>
+          <span className="ml-auto text-xs text-muted-foreground">{quantos(detail.payments.length, 'lançamento', 'lançamentos')}</span>
         </div>
         {detail.payments.length === 0 ? (
           <EmptyState
             icon="credit-card"
             title="Nenhum pagamento registrado"
-            description="Venda à vista zerada ou a receber."
+            description={headline.final_total > headline.total_paid ? `Falta receber ${formatBRL(headline.final_total - headline.total_paid)}.` : 'Esta venda não tem valor a receber.'}
           />
         ) : (
           <div className="divide-y divide-border">

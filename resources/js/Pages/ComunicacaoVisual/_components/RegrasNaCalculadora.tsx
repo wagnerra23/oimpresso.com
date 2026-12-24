@@ -29,6 +29,16 @@ const efeito = (r: Regra) => (r.modo === 'percentual' ? `+${num(r.valor)}%` : `$
 export interface EscolhasDaPeca { preco_automatico?: boolean; material_do_cliente?: boolean; regras?: number[]; regra_peca_id?: number | null }
 export interface ContaDaPeca { preco_unitario_m2: number; regra_do_preco?: string | null; preco_origem?: string; chapas?: number | null; sobra_m2?: number | null }
 
+/** Subtotal da peça cobrada por unidade (letra pela altura, parte de veículo), espelho de RegrasDePreco::porPeca no servidor.
+ *  Nulo = cobra por m², ou a letra é menor que a menor da tabela (o servidor recusa). */
+export function subtotalPorPeca(peca: { regra_peca_id?: number | null; altura_m: number; quantidade: number }, regras: Regra[]): number | null {
+  const r = regras.find((x) => x.id === peca.regra_peca_id);
+  if (!r) return null;
+  const faixa = r.tipo !== 'letra' ? r : regras.filter((x) => x.tipo === 'letra' && x.nome === r.nome && x.a_partir_de <= Math.round(peca.altura_m * 1e5) / 1e3)
+    .sort((a, b) => b.a_partir_de - a.a_partir_de)[0];
+  return faixa ? Math.round(faixa.valor * peca.quantidade * 100) / 100 : null;
+}
+
 /** Linha de escolhas de uma peça, embaixo das medidas. */
 export function RegrasNaPeca({ id, peca, temMaterial, regras, conta, editavel, mudar }: {
   id: string; peca: EscolhasDaPeca; temMaterial: boolean; regras: RegrasDePreco; conta?: ContaDaPeca; editavel: boolean; mudar: (p: EscolhasDaPeca) => void;
@@ -175,9 +185,9 @@ export function MontarModelo({ modelos, montar }: { modelos: Modelo[]; montar: (
         </Stack>
         {id !== '' && (
           <>
-            <Stack gap={1}><Label htmlFor="mm-l" className="text-xs">Largura (m)</Label><Input id="mm-l" inputMode="decimal" className="w-24" value={l} onChange={(e) => setL(e.target.value)} /></Stack>
-            <Stack gap={1}><Label htmlFor="mm-a" className="text-xs">Altura (m)</Label><Input id="mm-a" inputMode="decimal" className="w-24" value={a} onChange={(e) => setA(e.target.value)} /></Stack>
-            <Stack gap={1}><Label htmlFor="mm-q" className="text-xs">Quantos</Label><Input id="mm-q" inputMode="numeric" className="w-20" value={q} onChange={(e) => setQ(e.target.value)} /></Stack>
+            <Stack gap={1}><Label htmlFor="mm-l" className="text-xs">Largura (m)</Label><Input id="mm-l" inputMode="decimal" className="w-24!" value={l} onChange={(e) => setL(e.target.value)} /></Stack>
+            <Stack gap={1}><Label htmlFor="mm-a" className="text-xs">Altura (m)</Label><Input id="mm-a" inputMode="decimal" className="w-24!" value={a} onChange={(e) => setA(e.target.value)} /></Stack>
+            <Stack gap={1}><Label htmlFor="mm-q" className="text-xs">Quantos</Label><Input id="mm-q" inputMode="numeric" className="w-20!" value={q} onChange={(e) => setQ(e.target.value)} /></Stack>
             <Button type="submit" variant="outline" disabled={indo || n(l) <= 0 || n(a) <= 0}>Montar as peças</Button>
           </>
         )}

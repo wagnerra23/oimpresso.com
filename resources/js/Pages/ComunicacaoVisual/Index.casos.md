@@ -1465,7 +1465,7 @@ Status: 🧪
 
 **Dado** uma peça abaixo do mínimo, com perda, ou maior que a bobina **Quando** o vendedor confere no servidor
 **Então** a peça mostra a área cobrada e os acabamentos que o servidor acrescentou (a emenda), para o vendedor
-entender por que o "vale este" difere da prévia.
+saber explicar o valor.
 
 Teste: `tests/js/cv-acabamentos-orcamento.test.tsx`
 
@@ -1816,5 +1816,21 @@ Status: 🧪
 
 **Dado** o envelopamento ligado **Quando** toco em criar **Então** o roteiro do veículo nasce e já fica escolhido; desligado, nada aparece.
 Teste: `tests/js/cv-roteiro-padrao.test.tsx`.
+
+Status: 🧪
+
+## Letra caixa na calculadora (24/12)
+
+### UC-CVFAC-13 · Letra caixa sem preço por m² · `must` `[V0]`
+
+**Dado** uma peça cobrada por letra, sem preço por m² **Quando** informo altura e quantidade **Então** a tela soma pela faixa da altura, mostra "por peça" no lugar da área e deixa conferir e salvar. Antes o botão ficava preso, e o valor aparecia em cima da área.
+Teste: `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFAC-14 · A prévia cobra o que o servidor cobra · `must` `[V0]`
+
+**Dado** uma lona de 5 × 3 m maior que a bobina e 50 adesivos abaixo do mínimo por peça **Quando** monto o orçamento **Então** a tela já soma a emenda, o mínimo e a perda do material enquanto digito, e conferir não muda o total. Conferido, todas as linhas mostram a conta do servidor. Antes a tela dizia um total e o servidor outro, quase o dobro, na frente do cliente.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `ContratoTelaOrcamentoTest`.
 
 Status: 🧪

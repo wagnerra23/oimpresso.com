@@ -7,8 +7,10 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 
+const comDetalhe = vi.hoisted(() => ({ ligado: false }));
 vi.mock('@inertiajs/react', () => ({
-  Deferred: () => null,
+  // Só o UC-VSHOW-31 manda `detail`; sem ele o bloco adiado segue fora da tela.
+  Deferred: ({ children }: any) => (comDetalhe.ligado ? <>{children}</> : null),
   Head: () => null,
   Link: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
   router: { visit: vi.fn(), reload: vi.fn() },
@@ -25,7 +27,7 @@ vi.mock('@/Pages/Sells/_components/SaleTimeline', () => ({ default: () => null }
 vi.mock('@/Pages/Sells/_components/SaleJourneyStepper', () => ({ default: () => null }));
 vi.mock('@/Components/shared/MercosulPlate', () => ({ default: () => null }));
 vi.mock('@/Components/shared/KpiCard', () => ({ default: ({ label }: any) => <div>{label}</div> }));
-vi.mock('@/Components/shared/EmptyState', () => ({ default: ({ title }: any) => <p>{title}</p> }));
+vi.mock('@/Components/shared/EmptyState', () => ({ default: ({ title, description }: any) => <p>{title} {description}</p> }));
 const toastErro = vi.fn();
 vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastErro(...a), success: vi.fn() } }));
 
@@ -85,5 +87,17 @@ describe('Sells/Show · confirmações pelo DS', () => {
     const [url, init] = (fetch as any).mock.calls[0];
     expect(url).toBe('/sells/7');
     expect(init.method).toBe('DELETE');
+  });
+});
+
+describe('Sells/Show — o que foi feito e quanto falta', () => {
+  afterEach(() => { comDetalhe.ligado = false; cleanup(); });
+  it('UC-VSHOW-31 · mostra as peças da nota da linha e o valor que falta', () => {
+    comDetalhe.ligado = true;
+    const linha = { id: 1, product_name: 'Material', product_sku: 'CV', quantity: 1, unit_price: 10, discount: 0, subtotal: 10, tax_amount: 0, unit: 'Un', note: 'Banner · 5 × 3 m = 8,00\nAdesivo = 2,00' };
+    render(<Show {...(props as any)} headline={{ ...props.headline, total_paid: 4 }} detail={{ lines: [linha], payments: [], notes: null, shipping: { cost: 0 } } as any} />);
+    expect(screen.getByText(/Banner · 5 × 3 m/).textContent).toContain('Adesivo');
+    expect(screen.getByText('1 item')).toBeTruthy();
+    expect(screen.getByText(/Falta receber R\$\s6,00/)).toBeTruthy();
   });
 });
