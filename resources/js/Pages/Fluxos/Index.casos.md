@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então), provado por teste citando o id.
 por_que: quem configura o fluxo muda como toda venda anda — o acesso é fronteira de permissão, e o encaixe tem de bater com o catálogo.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 ---
 
 # Casos de Uso & Aceite — Fluxos/Index
@@ -32,9 +32,9 @@ last_run: "2026-12-22"
 - **Teste:** `FluxosTelaContratoTest` ("UC-FLXT-02").
 - **Status: 🧪**
 
-## UC-FLXT-03 · Aba Modelos mostra os 7 modelos com o encaixe do catálogo
+## UC-FLXT-03 · Aba Modelos mostra os 8 modelos com o encaixe do catálogo
 - **Persona:** gerente de uma comunicação visual pequena.
-- **Aceite:** Dado o catálogo de 7 modelos · Quando a tela abre · Então vêm os 7 modelos com os
+- **Aceite:** Dado o catálogo de 8 modelos · Quando a tela abre · Então vêm os 8 modelos com os
   processos e, para Pequena · Comunicação visual, "Comunicação visual · pequena" vem Recomendado
   (encaixe 4, "Porte e atividade batem") e "Oficina mecânica" vem Parcial com porte igual e outra atividade.
 - **Teste:** `FluxosTelaContratoTest` ("UC-FLXT-03").
@@ -233,6 +233,31 @@ last_run: "2026-12-22"
   ligada · Quando desliga · Então fica desligada · E dado um valor que não é sim/não · Então recebe
   erro e nada muda · E sem `fluxos.configurar` recebe 403.
 - **Teste:** `FluxosTelaContratoTest` ("UC-FLXT-24").
+- **Status: 🧪**
+
+## UC-FLXT-26 · A aba Casos de uso junta os casos prontos de cada ramo
+- **Persona:** dono que quer ver o que o sistema já faz no ramo dele.
+- **Fonte:** [W] 2026-12-24, "Vai ficar junto nos casos de uso do fluxo do sistema ?".
+- **Aceite:** Dado os 38 casos do protótipo e os prontos de gráfica, comunicação visual, oficina e loja de roupa
+  (`CasosDosRamos`) · Quando abre a aba · Então vêm numa lista só, sem número nem título repetido, com o filtro Ramo ·
+  E cada caso de ramo diz o processo, a etapa, o que faz, o porte, onde liga quando nasce desligado, e os testes que o
+  provam · E caso cujo teste sumiu, mudou de nome ou foi para quarentena reprova a suíte: o estado sai do teste.
+- **Teste:** `CasosDosRamosTest` e `FluxosTelaContratoTest` ("UC-FLXT-26").
+- **Status: 🧪**
+
+## UC-FLXT-27 · Loja de roupa tem atividade e modelo, e usar o modelo não mexe em mais nada
+- **Persona:** dona de loja de roupa.
+- **Aceite:** Dado a atividade Loja de roupa · Então o modelo dela vem Recomendado em qualquer porte e não tem processo
+  de produção (a venda segue no caminho de sempre) · Quando a empresa usa o modelo · Então a empresa vizinha que já usa
+  um modelo, a venda em andamento e as etapas do modelo anterior ficam iguais.
+- **Teste:** `CasosDosRamosTest` e `FluxosTelaContratoTest` ("UC-FLXT-27").
+- **Status: 🧪**
+
+## UC-FLXT-28 · Usar de novo o mesmo modelo não apaga o que a empresa mudou
+- **Persona:** gerente que ajustou a regra de custo da compra e depois mudou só o porte.
+- **Aceite:** Dado a regra de custo da compra mudada pela empresa · Quando aplica de novo o mesmo modelo · Então a regra
+  fica como ela deixou · E trocar por outro modelo segue trazendo a regra dele (UC-FLXT-15).
+- **Teste:** `FluxosTelaContratoTest` ("UC-FLXT-28").
 - **Status: 🧪**
 
 ---
