@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · Edit.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: os três gates de escrita (tenant, janela temporal, devolução existente) são duráveis — não mudam quando o formulário ganhar campo novo.
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-24"
 last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841). Medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. Os 7 UC desta tela tem lane; 1 com defesa de COMPORTAMENTO (UpdateCrossTenantIdorTest - o IDOR de escrita cross-tenant em dinheiro; nao esta em quarantine.list nenhuma, e o markTestSkipped que sobrou so protege sqlite) e 6 ESTRUTURAL (Wave2Edit*, presence-gate LC-11). Nao restatear a mao: rode scripts/qa/uc-lane-coverage.mjs. ⚠ O TEXTO A SEGUIR ESTA SUPERADO e fica como fato datado - os dois numeros dele ja nasciam falsos: 🔴 NENHUM teste de tests/Feature/Purchase/ roda em lane alguma — 8 arquivos órfãos de CI; o do IDOR soma quarentena por cima. Ver §Dívida de prova."
 ---
 
@@ -101,6 +101,7 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 | UC-PUREDT-07 | A Page não decide tenant — `business_id` vem das props | must `[T0]` | RUNBOOK §3 | `Wave2EditInertiaTest` | 🧪 estrutural · na lane |
 | UC-PUREDT-08 | Salvar a edição atualiza a linha existente e o estoque pela diferença | must `[T0]` `[V0]` | reclamação ROTA LIVRE 2026-10-16 · charter R-PUR-001 | `PurchaseGradeMatrixTest` | 🧪 comportamento · na lane |
 | UC-PUREDT-09 | Salvar preserva as despesas adicionais e o total as inclui | must `[V0]` | decisão 2 de 2026-12-17 · `PurchaseController@update` | `PurchaseGradeMatrixTest` · `purchase-despesas-adicionais.test.ts` | 🧪 comportamento · na lane |
+| UC-PUREDT-10 | Quantidade, custo e total com três casas chegam ao servidor iguais à tela | must `[V0]` | US-ESTOQUE-006 | `purchase-numeros-da-compra.test.ts` · `PortaDoMovimentoTest` | 🧪 comportamento · na lane |
 
 ---
 
@@ -250,6 +251,22 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 - **Teste:** [`PurchaseGradeMatrixTest`](../../../../tests/Feature/Purchase/PurchaseGradeMatrixTest.php) (bloco MySQL, transação revertida) e [`purchase-despesas-adicionais.test.ts`](../../../../tests/purchase-despesas-adicionais.test.ts) (a tela devolve as 4 posições, arredondadas a 2 casas, e as soma).
 - **Contrato:** decisão 2 de [`2026-12-16-compra-importada-impostos-no-total-decisao-w.md`](../../../../memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md) · `PurchaseController@update` grava zero em toda despesa adicional que não vem no pedido · o total da compra no sistema base soma as despesas (`public/js/purchase.js`).
 - **Status: 🧪 comportamento · na lane**
+
+---
+
+## UC-PUREDT-10 · Quantidade, custo e total com três casas chegam ao servidor iguais à tela · `must` `[V0]`
+
+- **Persona:** quem lança a compra com desconto em porcentagem ou quantidade quebrada (2,125 kg).
+- **Aceite:** Dado custo 22,50 com 5% de desconto (21,375) ou quantidade 2,125 · Quando a pessoa salva · Então o
+  servidor recebe "21,375" e "2,125", com vírgula, e grava esses números. Antes ia com ponto, e o servidor lia
+  "ponto e três dígitos" como milhar: 21375 e 2125.
+- **Teste:** [`purchase-numeros-da-compra.test.ts`](../../../../tests/purchase-numeros-da-compra.test.ts) (o que a
+  tela manda, lido com a regra do servidor) · [`PortaDoMovimentoTest.php`](../../../../tests/Feature/Estoque/PortaDoMovimentoTest.php)
+  (o saldo e o lote gravados).
+- **Contrato:** US-ESTOQUE-006.
+- **Status: 🧪 comportamento**
+
+---
 
 ## `[BACKLOG]` — achados sem contrato em 2 fontes, ou sem teste que os defenda
 

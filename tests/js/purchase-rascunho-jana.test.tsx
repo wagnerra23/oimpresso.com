@@ -76,9 +76,9 @@ it('UC-PURCRE-22 · fornecedor e 2 rolos da Jana entram com o custo do cadastro;
   await waitFor(() => expect(postado).toHaveBeenCalled());
   const [, enviado] = postado.mock.calls[0];
   // 2 × 49,00 = 98,00: a quantidade é a da Jana, o custo é o da tela.
-  expect(enviado).toMatchObject({ contact_id: '5', rascunho: 31, total_before_tax: 98, final_total: 98 });
+  expect(enviado).toMatchObject({ contact_id: '5', rascunho: 31, total_before_tax: '98', final_total: '98' });
   expect(enviado.purchases).toHaveLength(1);
-  expect(enviado.purchases[0]).toMatchObject({ product_id: 7, variation_id: 70, quantity: 2, purchase_price_inc_tax: 49 });
+  expect(enviado.purchases[0]).toMatchObject({ product_id: 7, variation_id: 70, quantity: '2', purchase_price_inc_tax: '49' });
 });
 
 it('UC-PURCRE-22 · item com grade abre a grade e para: os seguintes a pessoa escolhe na busca', async () => {

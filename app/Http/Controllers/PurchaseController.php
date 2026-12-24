@@ -9,6 +9,7 @@ use App\Contact;
 use App\CustomerGroup;
 use App\Product;
 use App\PurchaseLine;
+use App\Services\Estoque\PortaDoMovimento;
 use App\TaxRate;
 use App\Transaction;
 use App\User;
@@ -29,6 +30,9 @@ use Inertia\Inertia;
 
 class PurchaseController extends Controller
 {
+    /** Valores do item que nunca são negativos (US-ESTOQUE-006). */
+    private const CUSTOS_DO_ITEM = ['pp_without_discount', 'purchase_price', 'purchase_price_inc_tax', 'item_tax'];
+
     /**
      * All Utils instance.
      */
@@ -592,6 +596,7 @@ class PurchaseController extends Controller
         $this->assertPurchaseLinesBelongTo($request, 0);
         $this->assertPurchaseOrderRefsBelongTo($request); // US-COM-029
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
+        $negocio = (int) $request->session()->get('user.business_id');
 
         // Validação FORA do try: dentro dele a ValidationException era engolida pelo catch
         // genérico e virava "algo deu errado" — a tela React nunca recebia o erro do campo.
@@ -614,6 +619,12 @@ class PurchaseController extends Controller
             'purchases.*.product_id.required' => 'Há item sem produto do cadastro.',
             'purchases.*.variation_id.required' => 'Há item sem produto do cadastro.',
         ]);
+        // US-ESTOQUE-006: filial da empresa e do usuário, itens e total conferidos antes de gravar.
+        $porta = app(PortaDoMovimento::class);
+        $porta->filial($negocio, $request->input('location_id'));
+        $porta->situacao($request->input('status'), $this->productUtil->orderStatuses());
+        $porta->itens($negocio, $request->input('purchases'), 'purchases', self::CUSTOS_DO_ITEM);
+        $porta->totalDaCompra($request->all());
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -1264,20 +1275,28 @@ class PurchaseController extends Controller
         $this->assertPurchaseOrderRefsBelongTo($request); // US-COM-029
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
 
+        $business_id = (int) request()->session()->get('user.business_id');
+        // Só compra desta empresa (US-ESTOQUE-006): sem o tipo, o id de uma venda entrava aqui e a venda era
+        // regravada como compra. Fora do try: outra empresa ou outro tipo é 404.
+        $atual = Transaction::where('business_id', $business_id)->where('type', 'purchase')->findOrFail($id);
+        $porta = app(PortaDoMovimento::class);
+        $porta->filial($business_id, $atual->location_id);
+        if ($request->has('contact_id')) { // sem o campo, a edição mantém o fornecedor gravado
+            $porta->contato($business_id, $request->input('contact_id'));
+        }
+        $porta->situacao($request->input('status'), $this->productUtil->orderStatuses());
+        $porta->itens($business_id, $request->input('purchases'), 'purchases', self::CUSTOS_DO_ITEM);
+        $porta->totalDaCompra($request->all());
+        $this->assertNaoFicaAbaixoDoDevolvido($atual, $request);
+
         try {
-            $business_id = request()->session()->get('user.business_id');
-
-            //Scope by business_id to prevent cross-tenant IDOR (matches edit()/destroy())
-            $transaction = Transaction::where('business_id', $business_id)
-                                ->where('id', $id)
-                                ->firstOrFail();
-
             //Validate document size
             $request->validate([
                 'document' => 'file|max:'.(config('constants.document_size_limit') / 1000),
             ]);
 
             $transaction = Transaction::where('business_id', $business_id)
+                                ->where('type', 'purchase')
                                 ->where('id', $id)
                                 ->firstOrFail();
             $before_status = $transaction->status;
@@ -1412,9 +1431,14 @@ class PurchaseController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Só compra desta empresa e de filial do usuário (US-ESTOQUE-006). A busca era só pelo id: o número de
+        // uma venda caía no ramo "não recebida" e a venda era apagada. Fora do try: o catch responderia 200.
+        $business_id = (int) request()->session()->get('user.business_id');
+        $compra = Transaction::where('business_id', $business_id)->where('type', 'purchase')->findOrFail($id);
+        app(PortaDoMovimento::class)->filial($business_id, $compra->location_id);
+
         try {
             if (request()->ajax()) {
-                $business_id = request()->session()->get('user.business_id');
 
                 //Check if return exist then not allowed
                 if ($this->transactionUtil->isReturnExist($id)) {
@@ -1428,8 +1452,9 @@ class PurchaseController extends Controller
 
                 $transaction = Transaction::where('id', $id)
                                 ->where('business_id', $business_id)
+                                ->where('type', 'purchase')
                                 ->with(['purchase_lines'])
-                                ->first();
+                                ->firstOrFail();
 
                 //Check if lot numbers from the purchase is selected in sale
                 if (request()->session()->get('business.enable_lot_number') == 1 && $this->transactionUtil->isLotUsed($transaction)) {
@@ -1449,6 +1474,12 @@ class PurchaseController extends Controller
                     'ref_no' => $transaction->ref_no,
                 ];
                 $this->transactionUtil->activityLog($transaction, 'purchase_deleted', $log_properities);
+
+                // A compra que atendia um pedido devolve a quantidade a ele: o pedido volta a esperar a mercadoria.
+                foreach ($delete_purchase_lines as $purchase_line) {
+                    $this->productUtil->updatePurchaseOrderLine($purchase_line->purchase_order_line_id, 0, (float) $purchase_line->quantity);
+                }
+                $this->transactionUtil->updatePurchaseOrderStatus($transaction->purchase_order_ids ?? []);
 
                 $transaction_status = $transaction->status;
                 if ($transaction_status != 'received') {
@@ -1734,6 +1765,24 @@ class PurchaseController extends Controller
         $bloqueados = app(\Modules\Compras\Services\AlcadaDoPedido::class)
             ->bloqueiaRecebimento((int) $request->session()->get('user.business_id'), $ids);
         abort_if($bloqueados !== [], 422, 'Há pedido de compra aguardando aprovação da alçada (ou recusado).');
+    }
+
+    /** A linha que já teve devolução ao fornecedor não pode ficar menor que o devolvido, nem sair da compra. */
+    private function assertNaoFicaAbaixoDoDevolvido(Transaction $compra, Request $request): void
+    {
+        $porta = app(PortaDoMovimento::class);
+        $unidades = \App\Unit::where('business_id', $compra->business_id)->pluck('base_unit_multiplier', 'id');
+        $novas = [];
+        foreach ((array) $request->input('purchases', []) as $item) {
+            $fator = (float) ($unidades[(int) ($item['sub_unit_id'] ?? 0)] ?? 1) ?: 1.0;
+            $novas[(int) ($item['purchase_line_id'] ?? 0)] = $porta->numero($item['quantity'] ?? null) * $fator;
+        }
+        foreach (PurchaseLine::where('transaction_id', $compra->id)->where('quantity_returned', '>', 0)->get() as $linha) {
+            $devolvido = (float) $linha->quantity_returned;
+            if (($novas[(int) $linha->id] ?? 0.0) < $devolvido - 0.00005) {
+                $porta->recusar('purchases', 'Um item desta compra já teve '.rtrim(rtrim(number_format($devolvido, 4, ',', '.'), '0'), ',').' devolvido ao fornecedor. A quantidade não pode ficar abaixo disso.');
+            }
+        }
     }
 
     private function assertPurchaseVariationsOwnership(Request $request): void
@@ -2240,6 +2289,12 @@ class PurchaseController extends Controller
         if (! auth()->user()->can('purchase.update') && ! auth()->user()->can('purchase.update_status')) {
             abort(403, 'Unauthorized action.');
         }
+        $negocio = (int) $request->session()->get('user.business_id');
+        $compra = Transaction::where('business_id', $negocio)->where('type', 'purchase')->findOrFail($request->integer('purchase_id'));
+        $porta = app(PortaDoMovimento::class);
+        $porta->filial($negocio, $compra->location_id);
+        $porta->situacao($request->input('status'), $this->productUtil->orderStatuses());
+
         //Check if the transaction can be edited or not.
         $edit_days = request()->session()->get('business.transaction_edit_days');
         if (! $this->transactionUtil->canBeEdited($request->input('purchase_id'), $edit_days)) {
@@ -2250,16 +2305,19 @@ class PurchaseController extends Controller
         try {
             $business_id = request()->session()->get('user.business_id');
 
+            DB::beginTransaction();
+
+            // Lida com trava, dentro da transação: dois cliques em "recebida" liam os dois "pendente" e o
+            // saldo entrava duas vezes.
             $transaction = Transaction::where('business_id', $business_id)
                                 ->where('type', 'purchase')
                                 ->with(['purchase_lines'])
+                                ->lockForUpdate()
                                 ->findOrFail($request->input('purchase_id'));
 
             $before_status = $transaction->status;
 
             $update_data['status'] = $request->input('status');
-
-            DB::beginTransaction();
 
             //update transaction
             $transaction->update($update_data);

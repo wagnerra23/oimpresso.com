@@ -238,7 +238,9 @@ function gmUsuario(int $bizId): User
         ['name' => 'gm-purchase-test#' . $bizId, 'guard_name' => 'web'],
         ['business_id' => $bizId]
     );
-    $role->givePermissionTo($perm, $permUpdate);
+    // A tela só oferece as filiais do usuário e o servidor confere (US-ESTOQUE-006).
+    $permFiliais = Permission::firstOrCreate(['name' => 'access_all_locations', 'guard_name' => 'web']);
+    $role->givePermissionTo($perm, $permUpdate, $permFiliais);
 
     // Username determinístico: a base do CT 100 persiste entre runs e users viram FK em
     // várias tabelas — user novo a cada execução vazaria linha impossível de limpar.

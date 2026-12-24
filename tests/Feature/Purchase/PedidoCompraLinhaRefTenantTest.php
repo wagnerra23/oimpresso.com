@@ -150,7 +150,9 @@ beforeEach(function () {
         'business_id' => PEDREF_TENANT, 'username' => 'ct_pedref_' . uniqid(),
         'user_type' => 'user', 'allow_login' => 1,
     ]);
-    $this->user->givePermissionTo(['purchase_order.create', 'purchase_order.update']);
+    // A tela só oferece as filiais do usuário e o servidor confere (US-ESTOQUE-006).
+    Permission::findOrCreate('access_all_locations', 'web');
+    $this->user->givePermissionTo(['purchase_order.create', 'purchase_order.update', 'access_all_locations']);
     $this->donoVitima = User::factory()->create([
         'business_id' => (int) $this->vitima->id, 'username' => 'ct_pedref_v_' . uniqid(),
         'user_type' => 'user', 'allow_login' => 1,

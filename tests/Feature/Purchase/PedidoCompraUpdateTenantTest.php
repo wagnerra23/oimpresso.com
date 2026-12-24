@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Compras\Services\AlcadaDoPedido;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\EstoqueFixture;
 
 /**
  * Contrato do `PurchaseOrderController@update` (auditoria Compras 2026-11-05, lote 0 PR 0.3).
@@ -69,11 +70,19 @@ function pedupdPedido(int $bizId, int $locId, int $userId, string $total, string
 /** Payload do form de edição. Valores sem separador: `num_uf('5000')` = 5000 em qualquer formato. */
 function pedupdPayload(string $ref, string $total): array
 {
+    // Um item que fecha com o total: o servidor recusa pedido sem item (US-ESTOQUE-006).
+    $produto = EstoqueFixture::singleProduct(PEDUPD_TENANT, false);
+
     return [
         'ref_no' => $ref, 'transaction_date' => now()->format('m/d/Y H:i'),
         'total_before_tax' => $total, 'discount_type' => 'fixed', 'discount_amount' => '0',
         'tax_amount' => '0', 'shipping_charges' => '0', 'final_total' => $total,
-        'exchange_rate' => 1, 'purchases' => [],
+        'exchange_rate' => 1,
+        'purchases' => [[
+            'product_id' => $produto->productId, 'variation_id' => $produto->variationId(), 'quantity' => '1',
+            'pp_without_discount' => $total, 'discount_percent' => '0', 'purchase_price' => $total,
+            'purchase_price_inc_tax' => $total, 'item_tax' => '0', 'purchase_line_tax_id' => '',
+        ]],
     ];
 }
 
@@ -94,7 +103,9 @@ beforeEach(function () {
         'business_id' => PEDUPD_TENANT, 'username' => 'ct_pedupd_' . uniqid(),
         'user_type' => 'user', 'allow_login' => 1,
     ]);
-    $this->user->givePermissionTo('purchase_order.update');
+    // A tela só oferece as filiais do usuário e o servidor confere (US-ESTOQUE-006).
+    Permission::findOrCreate('access_all_locations', 'web');
+    $this->user->givePermissionTo('purchase_order.update', 'access_all_locations');
     $this->donoVitima = User::factory()->create([
         'business_id' => (int) $this->vitima->id, 'username' => 'ct_pedupd_v_' . uniqid(),
         'user_type' => 'user', 'allow_login' => 1,
