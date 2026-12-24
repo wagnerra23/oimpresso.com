@@ -130,7 +130,7 @@ return [
     'add_description' => 'Adicionar descrição',
     'cash' => 'Dinheiro',
     'card' => 'Cartão',
-    'cheque' => 'Check',
+    'cheque' => 'Cheque',
     'bank_transfer' => 'Transferência bancária',
     'other' => 'Outro',
     'payment' => 'Pagamento',

@@ -435,6 +435,28 @@ Na venda finalizada, para quem vê custo, o detalhe traz a margem pelo custo mé
 
 Status: 🧪
 
+## UC-VSHOW-29 · A venda aberta direto pelo endereço mostra o menu lateral · `must`
+
+**Dado** quem abre `/sells/{id}` por um link, pelo F5 ou vindo de outra tela com carga inteira
+**Quando** a página carrega
+**Então** o menu lateral vem montado (antes: "Menu vazio, sem itens disponíveis"). O mesmo vale para `/purchases/{id}`.
+
+- **Âncora:** ensaio de demonstração de 2026-12-24 · `app/Http/Middleware/AdminSidebarMenu.php` (é ele que monta o menu do shell).
+- **Teste:** `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-29 …`.
+
+Status: 🧪
+
+## UC-VSHOW-30 · O histórico da venda fala português · `should`
+
+**Dado** uma venda com pagamento nas vagas livres de forma (a primeira é o Pix) e registro de criação
+**Quando** abre o Histórico
+**Então** lê "Pix" (ou o nome que a empresa deu) e "Venda criada", sem `custom_pay_1`, `Created` nem `sales.transaction`.
+
+- **Âncora:** ensaio de demonstração de 2026-12-24 · `App\Services\AppLojas\RegistrarVendaRapida` (custom_pay_1 = Pix).
+- **Teste:** `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-30 …`.
+
+Status: 🧪
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão (e o `casos-gate` é required com

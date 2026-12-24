@@ -211,6 +211,7 @@ on:
       - 'app/Contracts/Fiscal/NotaDaVenda.php'
       - 'app/Http/Controllers/TransactionPaymentController.php'
       - 'app/TransactionPayment.php'
+      - 'app/Utils/ModuleUtil.php'  # menu em uma leitura (VendaAbertaDiretoContratoTest)
       - 'app/Services/AppLojas/RegistrarVendaRapida.php'
       - 'app/Domain/Devolucao/Services/FinanceiroDaDevolucao.php'
       - 'app/Services/Sells/**'
@@ -281,6 +282,7 @@ jobs:
               - 'app/Contracts/Fiscal/NotaDaVenda.php'
               - 'app/Http/Controllers/TransactionPaymentController.php'
               - 'app/TransactionPayment.php'
+              - 'app/Utils/ModuleUtil.php'
               - 'app/Services/AppLojas/RegistrarVendaRapida.php'
               - 'app/Domain/Devolucao/Services/FinanceiroDaDevolucao.php'
               - 'tests/Feature/Sells/**'
@@ -686,6 +688,7 @@ jobs:
             --log-junit test-results/pest-sells-junit.xml \
             tests/Feature/Sells/SellsShowContratoTest.php             tests/Feature/Sells/SellsPrazoEntregaContratoTest.php \
             tests/Feature/Sells/PesquisaSatisfacaoEntregaContratoTest.php \
+            tests/Feature/Sells/VendaAbertaDiretoContratoTest.php \
             tests/Feature/Sells/SmokeDailyClientesVivosTest.php \
             tests/Feature/Sells/OrcamentoCustoPrevistoContratoTest.php \
             tests/Feature/Sells/SellsShowCustoOrcamentoContratoTest.php \
