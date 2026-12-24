@@ -91,6 +91,46 @@ last_run: "2026-11-19"
 - **Teste:** `CnabRetornoUploadContratoTest` — `UC-PGCNAB-12 …` (3 casos, MySQL) + `tests/js/paymentgateway-cnab-previa.test.tsx` (3 casos, com axe)
 - **Status: 🧪** sem veredito.
 
+## Inter por arquivo (CNAB 400, carteira 112)
+
+> **Fonte:** [W] 2026-12-24 ("Inter está trancado para mim, a api não está disponível… vai ter que achar outro jeito") e o manual do banco, *CNAB 400 — Cobrança Inter*, versão 2.2 (26/08/2024). Na carteira 112 quem dá o nosso número é o banco: a cobrança nasce sem linha digitável, e ela só existe depois do retorno. Nada fala com o banco: a pessoa sobe e baixa os arquivos no Internet Banking.
+
+## UC-PGCNAB-13 · `💰` O lote sai num arquivo só, no layout do manual
+- **Aceite:** Dado os boletos emitidos na conta · Quando gero o arquivo · Então sai um `CI400_001_NNNNNNN.REM` com todos, 400 posições por linha, valor, vencimento, juros e multa como na emissão e nosso número em zeros; gerar de novo não repete boleto e o número do arquivo sobe.
+- **Teste:** `BoletoInterPorArquivoPontaAPontaTest` — `UC-PGCNAB-13 …` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-14 · `💰` A entrada confirmada grava nosso número, linha digitável e PDF
+- **Aceite:** Dado o retorno com ocorrência 02 · Quando é processado · Então a cobrança é achada pelo número de controle, o código de barras sai como no item 7 do manual e só então `CobrancaEmitida` volta a disparar; o mesmo boleto num arquivo seguinte não muda nada.
+- **Teste:** `BoletoInterPorArquivoPontaAPontaTest` — `UC-PGCNAB-14 …` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-15 · `💰` O pagamento dá a baixa pelo valor do arquivo
+- **Aceite:** Dado ocorrência 06, com ou sem a entrada lida antes · Quando processo · Então a cobrança fica paga com o valor e a data de crédito do arquivo e `CobrancaPaga` dispara uma vez.
+- **Teste:** `BoletoInterPorArquivoPontaAPontaTest` — `UC-PGCNAB-15 …` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-16 · `💰` Recusa, valor trocado ou operação faltando não viram boleto pagável
+- **Aceite:** Dado ocorrência 03, valor ou vencimento diferente do nosso, ou arquivo sem o número da operação · Quando processo · Então nenhuma linha digitável é gravada e o motivo aparece nos erros do envio; a recusa já aparece na prévia.
+- **Teste:** `BoletoInterPorArquivoPontaAPontaTest` — `UC-PGCNAB-16 …` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-17 · Cancelar conforme onde o boleto está
+- **Aceite:** Dado um boleto na fila, no arquivo ou registrado · Quando cancelo · Então, na fila, ele não vai ao banco; no arquivo sem retorno, o cancelamento é recusado com o motivo; registrado, o pedido de baixa (07) vai no próximo arquivo, e a entrada repetida não o traz de volta.
+- **Teste:** `BoletoInterPorArquivoPontaAPontaTest` — `UC-PGCNAB-17 …` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-18 · Boleto vencido antes de ir ao banco
+- **Aceite:** Dado um boleto na fila com vencimento passado · Quando gero o arquivo · Então ele não entra, fica com erro e o motivo, e a rotina das mensalidades pode emitir outro.
+- **Teste:** `BoletoInterPorArquivoPontaAPontaTest` — `UC-PGCNAB-18 …` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-19 · `[T0]` Lote, download e retorno só da própria empresa
+- **Aceite:** Dado contas do 98 e do 99 · Quando o 98 gera, baixa ou lê um retorno com boleto do 99 · Então nada do 99 aparece nem muda; arquivo alheio ou inexistente devolve 404 ([ADR 0093]).
+- **Teste:** `BoletoInterPorArquivoPontaAPontaTest` — `[T0] UC-PGCNAB-19 …` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-20 · O retorno do dia é o que o banco gravou hoje
+- **Aceite:** Dado um arquivo gravado ontem e enviado hoje · Quando a régua pergunta se o retorno do dia foi lido · Então não; com o gravado hoje, sim, e só naquela conta (UC-CRREG-25 usa isto).
+- **Teste:** `BoletoInterPorArquivoPontaAPontaTest` — `UC-PGCNAB-20 …` · **Status: 🧪** sem veredito.
+
+## UC-PGCNAB-21 · A tela diz o que espera ir ao banco e entrega o arquivo
+- **Aceite:** Dado boletos e cancelamentos na fila · Quando abro o retorno da conta do Inter por arquivo · Então vejo quantos e quanto, gero o arquivo e baixo; sem nada na fila o botão fica desligado; nos outros bancos o quadro não aparece.
+- **Teste:** `tests/js/paymentgateway-inter-por-arquivo.test.tsx` — `UC-PGCNAB-21 …` (com axe) · **Status: 🧪** sem veredito.
+
 ---
 
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
@@ -105,6 +145,7 @@ last_run: "2026-11-19"
 2. **Cadência:** rodar ao fim de toda mexida. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-24 · [W+C] Inter por arquivo: `UC-PGCNAB-13..21` (arquivo de envio com o lote, retorno que traz a linha digitável, baixa e a tela).
 - 2026-12-23 · [CC] Cabeçalho da tela passa ao `@/Components/PageHeader` (ADR 0409: tela tocada quita a dívida). Só apresentação; nenhum UC mudou.
 - 2026-12-22 · [CC] Lote 4.3, parte 1: `UC-PGCNAB-11` (cálculo da prévia, com a mesma regra do processador).
 - 2026-12-22 · [CC] Lote 4.3, parte 2: `UC-PGCNAB-12` (confirmação antes de aplicar). O bullet P0 do backlog saiu; `UC-PGCNAB-08` passa a distinguir "Aguardando confirmação" de "Pendente".

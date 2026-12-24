@@ -177,6 +177,11 @@ last_run: "2026-12-23"
 - **Regressão que defende:** o endereço aparecia com o texto `{businessId}`, "Copiar" não tinha ação e "Rotacionar" só abria um campo que não gravava.
 - **Status: 🧪** sem veredito.
 
+## UC-PGSET-17 · Conta do Inter por arquivo pede só a conta e a empresa
+- **Aceite:** Dado que a API do Inter não está liberada · Quando cadastro "Inter por arquivo" · Então informo conta, dígito, nome e CNPJ da empresa, sem certificado nem chave, e a conta nasce em produção (o banco não tem sandbox por arquivo).
+- **Teste:** `tests/js/paymentgateway-inter-por-arquivo.test.tsx` — `UC-PGSET-17 …`
+- **Status: 🧪** sem veredito.
+
 ---
 
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
@@ -193,6 +198,7 @@ last_run: "2026-12-23"
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-24 · [W+C] `UC-PGSET-17`: Inter por arquivo no cadastro.
 - 2026-12-22 · [W+C] Aba Webhook: endereço completo vindo do servidor, "Copiar" ligado e segredo gravado pelo Salvar; sai o "Rotacionar". Novo `UC-PGSET-16`.
 - 2026-12-22 · [W+C] Gavetas e janelas passam a `Sheet`/`Dialog`/`Input`/`Button`/`Switch`/`Segmented` do DS; o foco volta por `useDevolverFoco` (hook compartilhado, no lugar do `useFocoNoDialogo` desta pasta). Novo `UC-PGSET-15`.
 - 2026-12-16 · [W+C] Acessibilidade: liga/desliga vira `switch` com o nome do gateway, cabeçalho "Ações", abas do drawer com setas e painel, e foco preso e devolvido nos 4 diálogos (`useFocoNoDialogo`). Novo `UC-PGSET-14`.
