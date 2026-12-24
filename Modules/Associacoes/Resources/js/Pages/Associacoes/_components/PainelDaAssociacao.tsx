@@ -3,7 +3,7 @@
 // Esquerda: dados, diretoria e a regra da mensalidade. Direita: 4 KPIs, prontidão para as
 // oportunidades, documentos com validade e atalhos (assembleias e projetos).
 // As âncoras `data-contract` cabecalho · kpis · prontidao seguem o contrato da tela.
-import { Deferred, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -16,6 +16,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Switch } from '@/Components/ui/switch';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import AssociacaoHeader from './AssociacaoHeader';
 import { AvisoSemContaBancaria, VazioPrimeiraVez } from './VaziosDaGestao';
 import { moedaBR } from './mensalidade-formato';
@@ -77,7 +78,7 @@ function RegraMensalidade({ ficha, podeEditar }: { ficha: FichaPainel; podeEdita
             <Stack gap={1}>
               <Label htmlFor="painel-mens-valor">Valor</Label>
               <NumericInputPtBR id="painel-mens-valor" value={form.data.mensalidade_valor ?? 0} disabled={!podeEditar} onChange={(n) => form.setData('mensalidade_valor', n > 0 ? n : null)} />
-              {form.errors.mensalidade_valor && <Text size="xs" tone="destructive">{form.errors.mensalidade_valor}</Text>}
+              {form.errors.mensalidade_valor && <Text size="xs" tone="destructive" role="alert">{form.errors.mensalidade_valor}</Text>}
             </Stack>
             <Stack gap={1}>
               <Label>Vencimento</Label>
@@ -85,7 +86,7 @@ function RegraMensalidade({ ficha, podeEditar }: { ficha: FichaPainel; podeEdita
                 <SelectTrigger aria-label="Dia do vencimento"><SelectValue placeholder="Escolha" /></SelectTrigger>
                 <SelectContent>{Array.from({ length: 28 }, (_, i) => String(i + 1)).map((d) => <SafeSelectItem key={d} value={d}>Todo dia {d}</SafeSelectItem>)}</SelectContent>
               </Select>
-              {form.errors.mensalidade_dia && <Text size="xs" tone="destructive">{form.errors.mensalidade_dia}</Text>}
+              {form.errors.mensalidade_dia && <Text size="xs" tone="destructive" role="alert">{form.errors.mensalidade_dia}</Text>}
             </Stack>
           </Grid>
           <Stack gap={1}>
@@ -145,7 +146,7 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
           ) : undefined}
         />
       </div>
-      <Deferred data="ficha" fallback={<Skeleton className="m-4 h-64" />}>
+      <DeferredComErro data="ficha" titulo="Não foi possível carregar a ficha da associação." className="m-4" fallback={<Skeleton className="m-4 h-64" />}>
         {!ficha ? (
           <Card className="m-4 p-0">
             <VazioPrimeiraVez
@@ -197,7 +198,7 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
                   <Text weight="semibold">Prontidão para as oportunidades</Text>
                   <Text size="xs" tone="muted">O que esta associação já pode pedir · os mesmos documentos alimentam as exigências dos projetos</Text>
                 </Stack>
-                <Deferred data="prontidao" fallback={<Skeleton className="m-4 h-24" />}>
+                <DeferredComErro data="prontidao" titulo="Não foi possível carregar a prontidão." className="m-4" fallback={<Skeleton className="m-4 h-24" />}>
                   {oportunidades.length === 0 ? <Text size="sm" tone="muted" className="p-4">Sem oportunidades no catálogo.</Text> : (
                     <Stack gap={0} divider>
                       {oportunidades.map((o) => (
@@ -209,7 +210,7 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
                       ))}
                     </Stack>
                   )}
-                </Deferred>
+                </DeferredComErro>
               </Card>
               <Grid cols={2} gap={4}>
                 <Card className="p-0" data-contract="documentos">
@@ -245,7 +246,7 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
             </Stack>
           </Grid>
         )}
-      </Deferred>
+      </DeferredComErro>
     </div>
   );
 }

@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Officeimpresso/Clientes/Index
+path: Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Clientes/Index.tsx
+archetype: list
+persona: wagner
+nota: 65
+nivel: "Developing"
+baseline_anterior: 65   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Credenciais dos desktops, com o segredo mostrado uma única vez. Para ação que derruba todos os clientes a proteção é uma janela do navegador, e o Client ID precisa ser caçado na lista."
+dimensoes: { density: 70, discoverability: 64, speed_to_task: 58, error_recovery: 46, cognitive_load: 72, aesthetic_usability: 68, affordance: 54, brand_confidence: 62, mobile_fit: 68, a11y_wcag: 58, i18n_ptbr: 74, performance_perceived: 80, information_hierarchy: 70, microcopy: 62, internal_consistency: 62, preflight_conformance: 72 }
+evidencias:
+  density: "Index.tsx:118 tabela de 3 colunas"
+  discoverability: "Index.tsx:52 criar no topo; sem busca"
+  speed_to_task: "Index.tsx:96 Client ID não vem no bloco da credencial"
+  error_recovery: "Index.tsx:48 e Index.tsx:112 confirm nativo; Index.tsx:65-73 erro do nome não aparece"
+  cognitive_load: "uma lista e um formulário"
+  aesthetic_usability: "bloco de credencial à mão (Index.tsx:90)"
+  affordance: "Index.tsx:47 regenerar todas as chaves tem peso de botão comum"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:117 rolagem própria; formulário quebra linha"
+  a11y_wcag: "Index.tsx:120 cabeçalho vazio; bloco da credencial não é anunciado"
+  i18n_ptbr: "mistura \"password-grant\" e \"Secret\" (Index.tsx:42 e Index.tsx:98)"
+  performance_perceived: "Index.tsx:75 Deferred com esqueleto"
+  information_hierarchy: "credencial nova acima da lista"
+  microcopy: "Index.tsx:95 aviso bom; Index.tsx:42 subtítulo em jargão"
+  internal_consistency: "confirm nativo onde o resto usa AlertDialog"
+  preflight_conformance: "charter com protótipo próprio (officeimpresso-page.jsx) e casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "GitHub: digitar o nome para confirmar"
+    fix: "AlertDialog do DS dizendo quantos desktops caem (linhas 48 e 112)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "Stripe: chave e identificador juntos, cada um com Copiar"
+    fix: "Client ID no bloco da credencial (linha 96)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "AWS IAM: data de criação e último uso"
+    fix: "Coluna de último uso para saber o que pode sair"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "cópia só confirma quando copiou"
+    fix: "Esperar o resultado da área de transferência (linha 99)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

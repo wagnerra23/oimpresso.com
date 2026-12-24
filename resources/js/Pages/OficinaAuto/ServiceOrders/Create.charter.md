@@ -1,11 +1,11 @@
 ---
 page: /oficina-auto/service-orders/create
 component: resources/js/Pages/OficinaAuto/ServiceOrders/Create.tsx
-related_prototype: prototipo-ui/cowork/Wagner/oficina-forms.jsx (OsCreateDrawer — create/store)
-related_us: [US-OFICINA-001]
+related_prototype: prototipo-ui/cowork/Wagner/oficina-forms.jsx (OsFormulario)
+related_us: [US-OFICINA-001, US-OFICINA-027, US-OFICINA-038, US-OFICINA-039]
 owner: wagner
 status: live
-last_validated: "2026-06-09"
+last_validated: "2026-12-24"
 parent_module: OficinaAuto
 related_adrs:
   - 0137-modules-oficinaauto-qualificada
@@ -15,7 +15,7 @@ related_adrs:
   - 0194-correcao-dominio-oficinaauto-martinho-mecanica-pesada
   - 0265-oficina-reparo-erradica-locacao
 tier: A
-charter_version: 3
+charter_version: 4
 ---
 
 # Page Charter — /oficina-auto/service-orders/create
@@ -32,11 +32,13 @@ Permitir abertura rápida de OS pelo atendente em ≤ 30s — escolher vehicle (
 
 ## Goals — Features (faz)
 
-- Sheet lateral 720px (título "Nova Ordem de Serviço")
-- Select `order_type`: mecânica (default — caminhão, roda o pipeline FSM) vs manutenção simples — **sem locação** (ADR 0265)
-- Autocomplete vehicle por placa (Mercosul + legacy) — se não existe, link "Cadastrar veículo"
+- Página dentro da moldura do módulo, com as abas da Oficina Auto. Grupos, nesta ordem: Veículo, O que o cliente relatou, Estado na chegada, Quem faz e para quando, Dados da OS. Rodapé fixo com Cancelar e Abrir OS
+- Select `order_type`, no último grupo: mecânica (default — caminhão, roda o pipeline FSM) vs manutenção simples — **sem locação** (ADR 0265)
+- Busca de veículo por placa, modelo ou cliente (UC-OCR-12); escolhido, vira cartão com "Trocar". Se não existe, "Cadastrar veículo novo" abre por cima (UC-OCR-09)
+- Avisa a OS que o veículo já tem aberta e o último km (UC-OCR-14)
 - Combobox contact (cliente) — Martinho atende caminhões de terceiros (sub-vertical 4 ADR 0194); renderiza quando o controller envia a prop `contacts`. Submete `contact_id` (exists escopado por business — Tier 0)
-- Campos do trabalho: mileage_at_service, entered_at, expected_completion, notes + check-in de entrada (combustível/avarias)
+- Relato obrigatório na tela, com atalhos (UC-OCR-11 e 15); quilometragem, combustível e avarias; entrada e prazo
+- Mecânico e box, opcionais (UC-OCR-16)
 - Status **não** é campo do form — nasce `aberta`; quem move é o FSM (ADR 0265)
 - Submit → POST /oficina-auto/ordens-servico → redirect Show
 - Aberta com `?agendamento={id}` (Agenda, "Chegou, abrir OS"): nasce com veículo, cliente e motivo, e criar a OS atende a entrada (UC-OAG-04 e 05)
@@ -45,21 +47,21 @@ Permitir abertura rápida de OS pelo atendente em ≤ 30s — escolher vehicle (
 ## Non-Goals — Features (NÃO faz)
 
 - Criar items (peças/serviços) — pós-criação na Edit page ou drawer
-- Atribuir mecânico — fica na transição FSM `aberta → em_servico`
+- Marcar "Urgente" — está no protótipo, mas não há coluna nem regra na fila
+- Preencher o km com o da última visita — seria leitura que ninguém fez
 - Gerar NFe automática — fica em status `entregue`/`concluida` via Modules/NfeBrasil action
 
 ## UX Targets
 
 - p95 submit response < 500ms
-- Autocomplete vehicle responde < 150ms (debounce 250ms)
+- Busca de veículo responde enquanto digita (a lista já está na tela)
 - Validação inline antes de submit (sem round-trip)
 - Mobile-friendly (atendente usa tablet 1024px Vargas / mobile 360px Martinho)
 
 ## UX Anti-patterns
 
 - Submit sem CSRF (canon = Inertia useForm)
-- Campos sempre visíveis ignorando order_type (clutter)
-- Autocomplete sem debounce (flood backend)
+- Perder o que foi digitado ao trocar de aba (UC-OCR-17)
 - Toast genérico "Erro" sem detalhe acionável
 
 ## Tests anti-regressão
@@ -85,4 +87,5 @@ Permitir abertura rápida de OS pelo atendente em ≤ 30s — escolher vehicle (
 > Append-only (L-22 — não reescrever histórico).
 
 - **2026-05-26** (v2) — refator Page fullscreen → Sheet 720px; toggle locação mantido "por compat".
+- **2026-12-24** (v4) — forma do protótipo aprovado por [W]: gaveta 720px → página no módulo; mecânico e box deixam de ser Non-Goal. O que saiu e onde ficou: [RUNBOOK-create.md](../../../../../memory/requisitos/OficinaAuto/RUNBOOK-create.md).
 - **2026-06-09** (v3) — sweep ADR 0265 no front ([sessão](../../../../../memory/sessions/2026-06-09-sweep-os-front-adr0265.md) · [avaliação CC](../../../../../memory/reference/prototipo-ui/AVALIACAO_OS_GIT_2026-06-09.md)): opção **Locação removida** do select (backend rejeita `in:manutencao,mecanica`); **select de Status removido** (FSM manda, nasce `aberta`); **combobox Cliente** via prop `contacts` + submete `contact_id` escopado. Goal "toggle locação" aposentado.

@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Produto/Cadastros/Index
+path: resources/js/Pages/Produto/Cadastros/Index.tsx
+archetype: config
+persona: larissa
+nota: 75
+nivel: "Advanced"
+baseline_anterior: 75   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Seis cadastros numa tela, com ajuda por aba e a recusa de exclusão explicada antes do clique. As abas não ficam na URL e as tabelas não rolam em tela estreita."
+dimensoes: { density: 78, discoverability: 82, speed_to_task: 78, error_recovery: 80, cognitive_load: 74, aesthetic_usability: 76, affordance: 78, brand_confidence: 68, mobile_fit: 54, a11y_wcag: 74, i18n_ptbr: 74, performance_perceived: 76, information_hierarchy: 76, microcopy: 84, internal_consistency: 64, preflight_conformance: 78 }
+evidencias:
+  density: "Index.tsx:331-363 linhas compactas com uso e ações"
+  discoverability: "Index.tsx:288-294 abas com contagem; Index.tsx:302-305 atalho da busca à vista"
+  speed_to_task: "Index.tsx:140-149 tecla /; Index.tsx:345 uso leva aos produtos filtrados"
+  error_recovery: "Index.tsx:239-242 e Index.tsx:387-391 diz por que recusa e o que fazer; Index.tsx:253 falha da chave avisa"
+  cognitive_load: "uma aba por vez, ajuda curta (Index.tsx:318)"
+  aesthetic_usability: "Index.tsx:410-426 aviso no desenho do DS"
+  affordance: "Index.tsx:315 criar sem permissão diz quem libera; Index.tsx:356 \"Preços\" do grupo leva à planilha geral"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:331 tabela sem rolagem e colunas de largura fixa"
+  a11y_wcag: "Index.tsx:303 e Index.tsx:164 rótulos; Index.tsx:334 scope=col; Index.tsx:315 motivo só ao passar o mouse"
+  i18n_ptbr: "Index.tsx:154 e Index.tsx:185 \"valor(es)\", \"subcategoria(s)\""
+  performance_perceived: "Index.tsx:322 Deferred com esqueleto; Index.tsx:248 chave de grupo grava por GET"
+  information_hierarchy: "aba, barra, ajuda e tabela"
+  microcopy: "Index.tsx:74-118 ajuda e primeiro uso escritos por cadastro"
+  internal_consistency: "Index.tsx:331 tabela à mão e botões com classes próprias"
+  preflight_conformance: "charter com protótipo próprio (produto-cadastros.jsx), contrato de tela e casos citados por teste"
+gaps:
+  - dim: "Mobile-fit"
+    best_of_class: "Polaris: tabela com rolagem própria"
+    fix: "overflow-x-auto em volta da tabela (linha 331)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "GitHub Settings: aba tem endereço"
+    fix: "Guardar a aba na URL ao trocar (linha 292)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "plural resolvido"
+    fix: "Escrever \"1 valor\" e \"3 valores\" no lugar de \"(es)\" (linhas 154, 185 e 240)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "leitura não muda dado"
+    fix: "Trocar a chave do grupo de GET para POST (linha 248)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24

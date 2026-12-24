@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Produto/Importacao/Index
+path: resources/js/Pages/Produto/Importacao/Index.tsx
+archetype: form
+persona: larissa
+nota: 65
+nivel: "Developing"
+baseline_anterior: 65   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Só envia depois de conferir a mesma planilha, e diz que nada entra pela metade. O arquivo é escolhido por botão comum, a conferência não tem limite e a planilha ainda pede palavras em inglês."
+dimensoes: { density: 60, discoverability: 76, speed_to_task: 66, error_recovery: 72, cognitive_load: 58, aesthetic_usability: 72, affordance: 66, brand_confidence: 66, mobile_fit: 46, a11y_wcag: 60, i18n_ptbr: 52, performance_perceived: 52, information_hierarchy: 70, microcopy: 80, internal_consistency: 74, preflight_conformance: 76 }
+evidencias:
+  density: "Index.tsx:240-253 manual de 37 linhas sempre aberto"
+  discoverability: "Index.tsx:157-167 escolher, conferir, enviar e baixar modelo"
+  speed_to_task: "não aceita arrastar o arquivo"
+  error_recovery: "Index.tsx:171-176 recusa com a linha; Index.tsx:119-129 falha de rede não é tratada"
+  cognitive_load: "Index.tsx:47-85 37 colunas numa tabela só"
+  aesthetic_usability: "respiro e cabeçalho iguais aos do protótipo (Index.tsx:142)"
+  affordance: "Index.tsx:165-166 enviar explica por título ao passar o mouse; Index.tsx:162 campo só de leitura parece editável"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:182 e Index.tsx:208 tabelas de 7 e 8 colunas sem rolagem"
+  a11y_wcag: "Index.tsx:158 arquivo escondido fora do teclado, só pelo botão; tabelas sem legenda"
+  i18n_ptbr: "Index.tsx:58-61 planilha pede days, months, inclusive, single; Index.tsx:71 data mês-dia-ano"
+  performance_perceived: "Index.tsx:118-128 sem dizer \"Conferindo\""
+  information_hierarchy: "aviso, ações, resultado e instruções"
+  microcopy: "Index.tsx:149-152 diz o que acontece em caso de erro"
+  internal_consistency: "Index.tsx:102 cabeçalho de tabela comum aos cadastros"
+  preflight_conformance: "charter com protótipo próprio (produto-acoes.jsx) e casos citados por teste"
+gaps:
+  - dim: "Performance-percebida"
+    best_of_class: "Stripe: botão vira \"Conferindo planilha\""
+    fix: "Sinal de andamento nos dois envios (linhas 164-166)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "tabela com rolagem própria"
+    fix: "overflow-x-auto e limite de altura na conferência (linhas 182 e 208)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "I18n-PT-BR"
+    best_of_class: "Bling: planilha em português"
+    fix: "Aceitar dias, meses, simples e variável, e data dia-mês-ano, no servidor (linhas 58-71)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Cognitive-load"
+    best_of_class: "colunas obrigatórias primeiro"
+    fix: "Separar obrigatórias das opcionais, com as opcionais recolhidas"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

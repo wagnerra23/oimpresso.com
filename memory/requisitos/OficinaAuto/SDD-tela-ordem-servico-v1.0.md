@@ -160,8 +160,8 @@ core; mão-de-obra e serviço de terceiro **não** têm produto e **não** tocam
 ## 4. Design system aplicável
 
 Herda a [Constituição UI v2](../_DesignSystem/adr/ui/0013-constituicao-ui-v2-camadas.md):
-Shell `AppShellV2` + `PageHeader`; Board segue padrão kanban; Create/Edit em modo FOCO (sem
-SubNav); Show é documento vivo com seções (resumo · itens · vistoria · aprovação · fiscal ·
+Shell `AppShellV2` + `PageHeader`; Board segue padrão kanban; Create/Edit são uma página só,
+em grupos, com as abas do módulo; Show é documento vivo com seções (resumo · itens · vistoria · aprovação · fiscal ·
 linha do tempo). `AprovacaoPublica` é a **exceção**: página pública sem shell, mobile-first
 360px, porque a persona P3 não tem conta.
 
@@ -354,7 +354,7 @@ e `PlacaLookupServiceTest.php`) mas **fora** da área de escrita do chip (§8). 
 #### CU-OFI-04 — Abrir a OS ligada a veículo e cliente `[must]` ✅
 A OS nasce no estado inicial da FSM; `status` não é campo do formulário; veículo/contato de outro
 business são recusados.
-→ `UC-OCR-01` · `UC-OCR-03` · `UC-OCR-04` · US-OFICINA-001 · US-AUTO-005
+→ `UC-OCR-01` · `UC-OCR-03` · `UC-OCR-04` · `UC-OCR-11` · `UC-OCR-16` · `UC-OCR-18` · US-OFICINA-001 · US-AUTO-005
 
 #### CU-OFI-05 — Itens da OS e o total `[V0]` ✅
 Peça · mão-de-obra · serviço de terceiro. **O total é calculado no servidor** somando os itens —

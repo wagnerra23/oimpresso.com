@@ -1,0 +1,56 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Documentacao/CasosDeUso
+path: resources/js/Pages/Documentacao/CasosDeUso.tsx
+archetype: list
+persona: nao-resolvida
+nota: 72
+nivel: "Advanced"
+baseline_anterior: 72   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Aparece na hora com a própria tabela enquanto os dados chegam. Seguram a nota: sem busca por texto, filtro fora da URL, reticências eternas se a carga falhar e tabela sem cabeçalho acessível."
+dimensoes: { performance_perceived: 84, error_recovery: 64, a11y_wcag: 62, mobile_fit: 70, i18n_ptbr: 84, microcopy: 66, information_hierarchy: 76, internal_consistency: 66, brand_confidence: 70, preflight_conformance: 74 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "CasosDeUso.tsx:214 <Deferred> com a mesma tabela de reserva"
+  error_recovery: "CasosDeUso.tsx:138 \"…\" para sempre se falhar; :153 vazio sem limpar"
+  a11y_wcag: "CasosDeUso.tsx:113-123 th sem scope e tabela sem caption"
+  mobile_fit: "CasosDeUso.tsx tabela com rolagem"
+  i18n_ptbr: "CasosDeUso.tsx textos em PT-BR"
+  microcopy: "CasosDeUso.tsx subtítulo com jargão"
+  information_hierarchy: "CasosDeUso.tsx:196-209 filtros antes da tabela"
+  internal_consistency: "CasosDeUso.tsx:113 <table> própria em vez do DataTable"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft (protótipo n/a, PT-01) + casos.md"
+gaps:
+  - dim: "Discoverability"
+    best_of_class: "Linear: busca e filtro na URL"
+    fix: "Busca por texto e filtros na URL (CasosDeUso.tsx:160-161)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: bloco que falhou diz que falhou"
+    fix: "Estado de falha no lugar das reticências (CasosDeUso.tsx:138) e Limpar no vazio (:153)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "GOV.UK: tabela com legenda e scope"
+    fix: "caption e scope=col (CasosDeUso.tsx:113-123)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "Docs do GitHub: navegação é link de verdade"
+    fix: "DocRail.tsx:54,72 e LenteBar.tsx:27 usam Link as=\"button\": trocar por link com aria-current, para abrir em nova aba e ser lido como navegação"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

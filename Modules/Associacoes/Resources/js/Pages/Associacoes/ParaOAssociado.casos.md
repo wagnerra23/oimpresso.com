@@ -5,7 +5,7 @@ irmaos: ParaOAssociado.charter.md (lei) · ParaOAssociado.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que a associação cadastra aqui aparece no celular de pessoas com fibromialgia; parceiro de outra empresa ou nome de quem se inscreveu numa aula é vazamento.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — o trio nasce com a onda D. O veredito entra quando a lane verticais-pest rodar AssociacoesGestaoParceriasExtrasContratoTest."
 related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 ---
@@ -103,6 +103,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 
 ## Histórico
 
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": prévia da tabela do parceiro avisa quando está sem rede; bloco que não carrega mostra aviso com "Tentar de novo". Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-04 · [CC] trio nasce com a onda D (US-ASSOC-044 e US-ASSOC-046).
 - 2026-12-08 · [CC] voucher dos parceiros (US-ASSOC-048): UC-PARAAS-04/05.
 - 2026-12-08 · [CC] uso do voucher (US-ASSOC-049): UC-PARAAS-06.
