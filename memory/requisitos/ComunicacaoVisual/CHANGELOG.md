@@ -6,6 +6,21 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-24 — a OS da calculadora anda como o pedido de venda (tudo desligado por empresa)
+
+### Added
+
+- **Só produzir com arte e sinal**: a OS espera sozinha e volta sozinha, com o prazo. US-COMVIS-082 · UC-CVLIB-01..04.
+- **Material sai do estoque** pelo custo do lote, com a perda. US-COMVIS-083 · UC-CVBXA-01..03.
+- **Venda da OS por empresa** com comissão, parcelas e valor do cancelamento. US-COMVIS-084 · UC-CVFEC-01..05.
+
+### Fixed
+
+- Desconto maior que o pedido não deixa mais o total negativo. UC-CVPRC-05.
+- O lucro do mês usa o que foi gasto, não só o previsto; a previsão pula feriado do RH. UC-CVPNL-17 e 18.
+- Data ou texto em formato errado vira aviso nas 167 rotas, sem erro 500. UC-CVHIG-04.
+- Dois aceites na mesma hora não disputam o mesmo número de OS.
+
 ## [Unreleased] - 2026-12-24 — consertos da avaliação independente (tudo desligado por empresa)
 
 ### Added

@@ -13,7 +13,7 @@ use Modules\ComunicacaoVisual\Tests\Support\CenarioDaGrafica;
 
 /**
  * Dado torto (lista no lugar de data, texto no lugar de número, número enorme) em toda rota da API da gráfica vira aviso,
- * nunca erro 500. Contrato: `Ordens.casos.md` UC-CVHIG-04. Percorre as rotas registradas: rota nova entra sozinha.
+ * nunca erro 500. Contrato: `Index.casos.md` UC-CVHIG-04. Percorre as rotas registradas: rota nova entra sozinha.
  * Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDaGrafica::class);

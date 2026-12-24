@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceit
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
+last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o estoque e vira venda (UC-CVLIB, UC-CVBXA, UC-CVFEC); veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
 # Casos de Uso & Aceite — Ficha da OS (`/comunicacao-visual/ordens/{id}`)
@@ -560,5 +560,95 @@ Status: 🧪
 
 **Quando** registro o que o cliente pagou **Então** a tela pede valor e forma; depois da venda, não dá para mexer.
 Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+## Arte aprovada e sinal pago antes de produzir (US-COMVIS-082, desligada)
+
+### UC-CVLIB-01 · Não produz sem arte e sinal · `must` `[V0]`
+
+**Dado** a função ligada com sinal de 40% **Quando** a OS nasce da calculadora **Então** ela fica parada, a etapa Produção é recusada com o que falta, e quando a arte é aprovada e o sinal entra inteiro ela volta sozinha com o prazo da OS e o de cada peça andando os mesmos dias.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`.
+
+Status: 🧪
+
+### UC-CVLIB-02 · O sinal do cliente vale antes · `must` `[V0]`
+
+**Dado** um cliente com sinal próprio no cadastro **Então** vale o dele; zero dispensa. Sem o registro de pagamentos ligado, só a arte conta.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVLIB-03 · Mudou a arte, aprova de novo · `must`
+
+**Quando** o cliente pede alteração **Então** a aprovação cai e a OS espera outra; a Jana ao lado também não passa por cima.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`.
+
+Status: 🧪
+
+### UC-CVLIB-04 · Desligar não deixa OS presa · `must` `[T0]`
+
+**Então** outra empresa é 404, quem não muda OS é 403, a OS que já produzia segue, e desligar a função solta a que estava esperando.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+## Material que sai do estoque (US-COMVIS-083, desligada)
+
+### UC-CVBXA-01 · Sai o impresso e o perdido · `must` `[V0]`
+
+**Dado** dois lotes de lona **Quando** a impressão termina com perda **Então** sai a soma dos dois pelo custo de cada lote, e a entrega tira só o que ninguém apontou, uma vez.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-02 · O que não dá para baixar aparece · `must`
+
+**Então** material do cliente não sai; sem compra lançada sai sem custo e a ficha avisa; material sem produto com estoque é listado. Nada trava a produção.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`.
+
+Status: 🧪
+
+### UC-CVBXA-03 · Desligada não mexe no estoque · `must` `[T0]`
+
+**Então** nada sai com a função desligada, nem na outra empresa.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+## A OS entregue vira venda, por empresa (US-COMVIS-084, desligada)
+
+### UC-CVFEC-01 · Venda com comissão, sinal e parcelas · `must` `[V0]`
+
+**Dado** que o administrador ligou **Quando** a OS é entregue **Então** nasce uma venda com o total do orçamento, o vendedor na comissão, o sinal como pagamento e o saldo nas parcelas combinadas, fechando no centavo. Sem nota nem boleto.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFEC-02 · Cancelada com valor vira venda · `must` `[V0]`
+
+**Quando** cancelo cobrando parte **Então** a venda é só desse valor, o que foi pago entra até ele e a ficha mostra quanto devolver.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFEC-03 · Receber o cancelamento pela OS · `must` `[V0]`
+
+**Dado** a venda desligada **Então** recebo pela própria OS até o valor combinado no cancelamento.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVFEC-04 · Produto e serviço separados · `must` `[V0]`
+
+**Então** a venda se divide na parte da NF-e e na da NFS-e, com o desconto na proporção, e a natureza segue pendente até o contador decidir.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVFEC-05 · Só liga com o cadastro certo · `must`
+
+**Dado** o produto do faturamento controlando estoque **Então** a função não liga e diz por quê; pelo terminal também não.
+Teste: `OsDaCalculadoraContratoTest`.
 
 Status: 🧪

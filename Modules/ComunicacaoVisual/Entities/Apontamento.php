@@ -34,6 +34,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property \Carbon\Carbon|null $finalizado_em
  * @property int|null       $duracao_segundos
  * @property float|null     $m2_produzido
+ * @property string|null $m2_refugo
  * @property float|null     $m2_orcado
  * @property float|null     $drift_percent
  * @property string|null    $observacoes

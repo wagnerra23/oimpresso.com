@@ -14,7 +14,7 @@ module: ComunicacaoVisual
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ComunicacaoVisual/**` + `resources/js/Pages/ComunicacaoVisual/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 428 arquivos em 19 papéis.
+**Total mapeado:** 435 arquivos em 19 papéis.
 
 ## Controllers — 45
 
@@ -73,7 +73,7 @@ module: ComunicacaoVisual
 
 - [ComunicacaoVisualLiberado.php](../../../Modules/ComunicacaoVisual/Http/Middleware/ComunicacaoVisualLiberado.php)
 
-## Services — 97
+## Services — 99
 
 - [AceiteDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php)
 - [AgendaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/AgendaInstalacao.php)
@@ -86,6 +86,7 @@ module: ComunicacaoVisual
 - [PrecoParecido.php](../../../Modules/ComunicacaoVisual/Services/Automacao/PrecoParecido.php)
 - [RitmoDaMaquina.php](../../../Modules/ComunicacaoVisual/Services/Automacao/RitmoDaMaquina.php)
 - [TextoDeRetorno.php](../../../Modules/ComunicacaoVisual/Services/Automacao/TextoDeRetorno.php)
+- [BaixaDeMaterial.php](../../../Modules/ComunicacaoVisual/Services/BaixaDeMaterial.php)
 - [CampanhaEmRede.php](../../../Modules/ComunicacaoVisual/Services/CampanhaEmRede.php)
 - [CampoDaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/CampoDaInstalacao.php)
 - [CancelarOs.php](../../../Modules/ComunicacaoVisual/Services/CancelarOs.php)
@@ -125,6 +126,7 @@ module: ComunicacaoVisual
 - [RuaNaConversaDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/Jana/RuaNaConversaDaGrafica.php)
 - [JornadaDeRua.php](../../../Modules/ComunicacaoVisual/Services/JornadaDeRua.php)
 - [LaudoDaOs.php](../../../Modules/ComunicacaoVisual/Services/LaudoDaOs.php)
+- [LiberacaoDaOs.php](../../../Modules/ComunicacaoVisual/Services/LiberacaoDaOs.php)
 - [LimiteDoCliente.php](../../../Modules/ComunicacaoVisual/Services/LimiteDoCliente.php)
 - [LinksDoCliente.php](../../../Modules/ComunicacaoVisual/Services/LinksDoCliente.php)
 - [LucroDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/LucroDaGrafica.php)
@@ -241,7 +243,7 @@ module: ComunicacaoVisual
 
 - [web.php](../../../Modules/ComunicacaoVisual/Routes/web.php)
 
-## Migrations (schema) — 34
+## Migrations (schema) — 35
 
 - [2026_05_10_000040_create_comvis_materiais_table.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_05_10_000040_create_comvis_materiais_table.php)
 - [2026_05_10_000041_create_comvis_orcamentos_table.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_05_10_000041_create_comvis_orcamentos_table.php)
@@ -277,6 +279,7 @@ module: ComunicacaoVisual
 - [2026_12_24_200000_create_comvis_equipes_e_empenhos.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_200000_create_comvis_equipes_e_empenhos.php)
 - [2026_12_24_210000_create_comvis_leituras_ia.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_210000_create_comvis_leituras_ia.php)
 - [2026_12_24_220000_add_dados_do_documento_as_pendencias.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_220000_add_dados_do_documento_as_pendencias.php)
+- [2026_12_24_230000_add_liberacao_e_consumo_a_os_cv.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_230000_add_liberacao_e_consumo_a_os_cv.php)
 
 ## Seeders — 3
 
@@ -397,16 +400,17 @@ module: ComunicacaoVisual
 - [Visita.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Visita.casos.md)
 - [Visitas.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Visitas.casos.md)
 
-## Testes (Pest) — 84
+## Testes (Pest) — 86
 
-- 83 em [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
+- 85 em [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
 - 1 em [Modules/ComunicacaoVisual/Tests/Support/](../../../Modules/ComunicacaoVisual/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 14
+## Demais arquivos (manifestos, docs, assets e misc) — 16
 
 - [LeitorDePedidoAgent.php](../../../Modules/ComunicacaoVisual/Ai/LeitorDePedidoAgent.php)
 - [RevisorDeArteAgent.php](../../../Modules/ComunicacaoVisual/Ai/RevisorDeArteAgent.php)
+- [DepoisDe.php](../../../Modules/ComunicacaoVisual/Http/Support/DepoisDe.php)
 - [AtencaoDoDiaNotification.php](../../../Modules/ComunicacaoVisual/Notifications/AtencaoDoDiaNotification.php)
 - [AvisoDoDiaNotification.php](../../../Modules/ComunicacaoVisual/Notifications/AvisoDoDiaNotification.php)
 - [comunicacao-visual.php](../../../Modules/ComunicacaoVisual/Resources/lang/pt-BR/comunicacao-visual.php)
@@ -416,6 +420,7 @@ module: ComunicacaoVisual
 - [chamarDaGrafica.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/chamarDaGrafica.ts)
 - [linhasDe.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/linhasDe.ts)
 - [parteDoOrcamento.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/parteDoOrcamento.ts)
+- [rotulos.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/rotulos.ts)
 - [campo.ts](../../../resources/js/Pages/ComunicacaoVisual/_lib/campo.ts)
 - [perspectiva.ts](../../../resources/js/Pages/ComunicacaoVisual/_lib/perspectiva.ts)
 - [semana.ts](../../../resources/js/Pages/ComunicacaoVisual/_lib/semana.ts)

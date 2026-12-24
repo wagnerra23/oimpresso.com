@@ -31,6 +31,8 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 | UC-CVPNL-14 | Vender aqui, produzir lá | should `[T0]` | `GraficaGrandeContratoTest` | 🧪 |
 | UC-CVPNL-15 | Mesmos preços em todas as unidades | must | `GraficaGrandeContratoTest` | 🧪 |
 | UC-CVPNL-16 | Cliente sem limite | must `[V0]` | `GraficaGrandeContratoTest` | 🧪 |
+| UC-CVPNL-17 | Lucro com o que foi gasto | must `[V0]` | `OsDaCalculadoraContratoTest` | 🧪 |
+| UC-CVPNL-18 | Previsão pula o feriado | should | `OsDaCalculadoraContratoTest` | 🧪 |
 | UC-CVAUT-01 | Ritmo que a máquina mostra | must `[V0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
 | UC-CVAUT-02 | O que pede atenção | must | `AutomacaoDaGraficaContratoTest` | 🧪 |
 | UC-CVAUT-03 | Aviso no sino | should `[T0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
@@ -147,6 +149,20 @@ Status: 🧪
 
 **Dado** um cliente com limite de 1.000, 400 em aberto e 600 em produção **Quando** aprovo mais um pedido **Então** ele não vira OS; com conta vencida também não. Pelo link o cliente lê só "Fale com a gráfica".
 Teste: `GraficaGrandeContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-17 · Lucro com o que foi gasto · `must` `[V0]`
+
+**Dado** a OS entregue **Então** o material é o que saiu do estoque pelo custo do lote; sem isso, o impresso mais o perdido, nunca menos que o vendido; sem apontamento, o previsto. O painel diz em quantas OS o custo é o gasto.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-18 · Previsão pula o feriado · `should`
+
+**Dado** um feriado cadastrado no RH **Então** a previsão da fila não conta aquele dia; feriado de outra empresa não vale.
+Teste: `OsDaCalculadoraContratoTest`.
 
 Status: 🧪
 

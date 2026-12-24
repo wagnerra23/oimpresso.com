@@ -2193,6 +2193,51 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
+### US-COMVIS-082 · Arte aprovada e sinal pago antes de produzir — **P1**
+
+> owner: — · priority: p1 · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/LiberacaoDaOs.php` · `Modules/ComunicacaoVisual/Services/EsperaDoCliente.php` · `resources/js/Pages/ComunicacaoVisual/_components/DiaADiaDaOs.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVLIB-01..04.
+
+**Aceite:** A OS da calculadora fica parada até a arte e o sinal; quando chegam, volta sozinha e o prazo anda junto.
+
+---
+
+### US-COMVIS-083 · A OS tira do estoque o material que usou — **P1**
+
+> owner: — · priority: p1 · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/BaixaDeMaterial.php` · `app/Services/Estoque/SaidaParaProducao.php` · `Modules/ComunicacaoVisual/Services/LucroDaGrafica.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVBXA-01..03, UC-CVPNL-17.
+
+**Aceite:** Impresso e perdido saem pelo custo do lote, uma vez só, e o lucro do mês usa esse custo.
+
+---
+
+### US-COMVIS-084 · Venda da OS por empresa, com comissão, parcelas e cancelamento — **P1**
+
+> owner: — · priority: p1 · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/OsViraVenda.php` · `Modules/ComunicacaoVisual/Services/CancelarOs.php` · `Modules/ComunicacaoVisual/Services/SaldoDaOs.php` · `Modules/ComunicacaoVisual/Services/RecursosDaGrafica.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVFEC-01..05.
+
+**Aceite:** Só o administrador liga. A OS entregue vira uma venda que fecha no centavo; a cancelada, só o combinado. Nota e boleto não saem daqui.
+
+---
+
 ## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 57 de dezembro = 95 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
