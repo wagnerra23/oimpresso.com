@@ -36,6 +36,8 @@ Dar a quem vende, numa página só, tudo o que precisa para o próximo contato: 
 - Contrato do negócio ganho, com o prometido, o PDF para assinar e a mensalidade criada só quando alguém pede e escolhe o dia.
 - Dados, perguntas do ramo, pessoas da negociação, nota de interesse com o porquê e texto pronto para copiar.
 - História com quem mudou e quando.
+- Anotação livre na história, e mudança com antes e depois.
+- Propostas aceitas somam no contrato; proposta aberta pode ser cancelada.
 
 ## Non-Goals — Features (NÃO faz)
 

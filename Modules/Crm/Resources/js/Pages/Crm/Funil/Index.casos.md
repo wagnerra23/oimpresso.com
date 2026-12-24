@@ -204,7 +204,7 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 O que a tela faz a integração faz: painel, história, anotação, conversas, planilha, ajustes e migração, sempre em JSON.
 
-- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDINT-06 · o que a tela faz a integração faz: painel, história, anotação, conversas, planilha, ajustes e migração, sempre em JSON`.
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` — `UC-VDINT-06 · o que a tela faz a integração faz: painel, história, anotação, conversas, planilha, ajustes e migração, sempre em JSON`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
 
@@ -214,6 +214,6 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 Chamada repetida com nao_repetir devolve o contato e o negócio que já existem.
 
-- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDINT-07 · chamada repetida com nao_repetir devolve o contato e o negócio que já existem`.
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` — `UC-VDINT-07 · chamada repetida com nao_repetir devolve o contato e o negócio que já existem`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

@@ -1322,6 +1322,7 @@ jobs:
             Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php \
             Modules/Crm/Tests/Feature/Vendas/PropostaTest.php \
             Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php \
             Modules/Crm/Tests/Feature/Vendas/TelasTest.php \
             Modules/Crm/Tests/Feature/CrmAbasDoTopoContratoTest.php \
             Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php \

@@ -12,7 +12,7 @@ import { usePage } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { Inline, Stack } from '@/Components/layout';
 import FotosDoChamado from '@/Components/shared/FotosDoChamado';
-import { DarNota, Novidades, Plano } from '@/Components/shared/NovidadesDoSistema';
+import { DarNota, Novidades, PlanoPublicado } from '@/Components/shared/NovidadesDoSistema';
 import SubNav from '@/Components/shared/SubNav';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -350,7 +350,7 @@ export default function RelatarChamado() {
           )}
 
           {aba === 'novidades' && <Novidades token={token} />}
-          {aba === 'plano' && <Plano token={token} />}
+          {aba === 'plano' && <PlanoPublicado token={token} />}
           {aba === 'meus' && (
             <Stack gap={3}>
               {ok && <p role="status" className="text-sm font-medium">{ok}</p>}

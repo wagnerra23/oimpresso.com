@@ -34,6 +34,7 @@ Levar quem usa o programa instalado para o sistema online em ondas, sem perder n
 - Passo a passo que não pula: preparar, simular com totais iguais, marcar, virar, confirmar depois de 30 dias.
 - Conferência do que ficou do lado errado ou entrou nos dois.
 - Voltar atrás exige o programa antigo liberado e para as próximas viradas até alguém liberar.
+- Na simulação, o lado novo vem contado do sistema; até o fim do prazo de rodar os dois juntos, venda do antigo é aceita.
 
 ## Non-Goals — Features (NÃO faz)
 

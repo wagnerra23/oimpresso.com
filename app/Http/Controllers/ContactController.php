@@ -1186,7 +1186,7 @@ class ContactController extends Controller
                 ->keyBy('contact_id');
         }
 
-        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
+        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
             $row = $stats->get($contact->id);
             $totalOs = $row ? (int) $row->total_os : 0;
             $abertas = $row ? (int) $row->os_abertas : 0;

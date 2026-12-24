@@ -76,6 +76,7 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVHIG-02 | A demo não roda em produção | must | ADR 0093 · auditoria 2026-11-05 I-12 | `ComvisHigieneContratoTest` | 🧪 |
 | UC-CVHIG-03 | O health-check diário está agendado só em produção | must | ADR 0093 · auditoria 2026-11-05 I-11 | `ComvisHigieneContratoTest` | 🧪 |
 | UC-CVHIG-04 | Dado torto vira aviso em toda rota, nunca erro 500 | must | Avaliação independente 2026-12-24 | `DadoTortoContratoTest` | 🧪 |
+| UC-CVHIG-05 | A demonstração não entra em empresa protegida | must | Avaliação independente 2026-12-24 | `DemoSeedCommandTest` | 🧪 |
 | UC-CVPRC-01 | Peça menor que o mínimo do material é cobrada pelo mínimo | must `[V0]` | `CU-CV-02` · DoD US-COMVIS-001 (mínimo) | `OrcamentoMinimoAcabamentoContratoTest` | 🧪 |
 | UC-CVPRC-02 | Acabamento do catálogo entra no total pela base do tipo dele | must `[V0]` `[T0]` | `CU-CV-02` · DoD US-COMVIS-001 (acabamentos) · SPEC §12.1 | `OrcamentoMinimoAcabamentoContratoTest` | 🧪 |
 | UC-CVPRC-03 | Perda % do material soma na área cobrada | must `[V0]` | Decisão [W] 2026-10-26 · US-COMVIS-001 | `OrcamentoPerdaEmendaContratoTest` | 🧪 |
@@ -497,6 +498,13 @@ Status: 🧪
 
 **Quando** uma lista chega no lugar de uma data ou de um texto **Então** a API da gráfica responde com aviso. O teste percorre as rotas registradas, então rota nova entra sozinha.
 Teste: `DadoTortoContratoTest`.
+
+Status: 🧪
+
+## UC-CVHIG-05 · A demonstração não entra em empresa protegida · `must`
+
+**Dado** uma empresa protegida **Quando** rodo `comvis:demo-seed` nela, para criar ou para limpar **Então** é recusado e nada muda.
+Teste: `RevisaoDeVendasTest` e `DemoSeedCommandTest`.
 
 Status: 🧪
 

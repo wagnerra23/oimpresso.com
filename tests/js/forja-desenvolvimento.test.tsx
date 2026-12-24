@@ -20,7 +20,7 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('sonner', () => ({ toast: { error: erro, success: sucesso } }));
 
-import { AvisoNoAlto, DarNota, Novidades, Plano } from '@/Components/shared/NovidadesDoSistema';
+import { AvisoNoAlto, DarNota, Novidades, PlanoPublicado } from '@/Components/shared/NovidadesDoSistema';
 import AcoesDoChamado from '@/Pages/VozDoCliente/_components/AcoesDoChamado';
 import Desenvolvimento from '../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/Index';
 import { lerHoras } from '../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/_components/comum';
@@ -249,7 +249,7 @@ describe('UC-DEV-133 · o que o cliente vê', () => {
     expect(await screen.findByText('Relatório por dia')).toBeTruthy();
     await waitFor(() => expect(pedidos.filter((p) => p.url === '/novidades/lidas')).toHaveLength(1));
     cleanup();
-    render(<Plano />);
+    render(<PlanoPublicado />);
     fireEvent.click(await screen.findByRole('button', { name: 'Também preciso: Nota em lote' }));
     await waitFor(() => expect(pedidos.some((p) => p.url === '/novidades/plano/4')).toBe(true));
     cleanup();

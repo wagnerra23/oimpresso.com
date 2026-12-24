@@ -91,3 +91,50 @@ it('UC-VDINT-05 · proposta, contrato e ficha da implantação por integração,
     $this->postJson('/connector/api/crm/implantacoes', ['titulo' => 'x'])->assertForbidden();
     $this->postJson('/connector/api/crm/negocios/transferir', ['de' => 1, 'para' => 2])->assertForbidden();
 });
+
+it('UC-VDINT-06 · o que a tela faz a integração faz: painel, história, anotação, conversas, planilha, ajustes e migração, sempre em JSON', function () {
+    config(['constants.operator_business_id' => 98, 'officeimpresso.mensalidade_business_id' => 0]);
+    vdLigar(['negocio_completo', 'metas_e_relatorios', 'implantacao', 'fila_de_migracao', 'proposta_com_itens', 'formulario_do_site', 'funis_proprios']);
+    $g = vdPessoa('operador', ['crm.funil.ver', 'crm.funil.editar', 'crm.vendas.gerir', 'crm.implantacao.ver', 'crm.implantacao.editar', 'officeimpresso.access', 'superadmin']);
+    Passport::actingAs($g, [], 'api');
+    $n = vdNegocio($g);
+    $b = '/connector/api/crm';
+    $this->getJson("{$b}/painel")->assertOk()->assertJsonStructure(['hoje' => ['tarefas', 'parados'], 'metas' => ['pessoas'], 'relatorio' => ['ganhos', 'origens']]);
+    $this->postJson("{$b}/negocios/{$n}/anotacoes", ['texto' => 'Pela integração'])->assertOk()->assertJson(['message' => 'Anotado.']);
+    expect($this->getJson("{$b}/negocios/{$n}/historia")->assertOk()->json('data.0.texto'))->toBe('Pela integração');
+    $novo = vdContato(['name' => 'Cliente Trocado']);
+    expect($this->patchJson("{$b}/negocios/{$n}", ['versao' => 0, 'contact_id' => $novo])->assertOk()->json('data.contact_id'))->toBe($novo);
+    $this->patchJson("{$b}/negocios/{$n}", ['versao' => 1, 'contact_id' => vdContato([], 99)])->assertStatus(422);
+    $this->putJson("{$b}/negocios/{$n}/pessoas", ['versao' => 1, 'pessoas' => [['nome' => 'Rosa', 'papel' => 'decide']]])->assertOk()->assertJsonStructure(['message']);
+    $this->postJson("{$b}/negocios/em-massa", ['ids' => [$n], 'etapa' => 'proposta'])->assertOk()->assertJson(['feitos' => 1]);
+    $this->postJson("{$b}/negocios/em-massa", ['ids' => [$n], 'etapa' => 'perdido'])->assertStatus(422)->assertJsonStructure(['message', 'recusados']);
+    $this->getJson("{$b}/conversas")->assertOk()->assertJsonStructure(['conversas']);
+    expect($this->get("{$b}/funil/exportar")->assertOk()->streamedContent())->toContain('Cliente Trocado');
+    $this->getJson("{$b}/ajustes")->assertOk()->assertJsonPath('funcoes.negocio_completo', true);
+    $this->putJson("{$b}/ajustes/valor/comissao", ['valor' => ['pct' => 7]])->assertOk();
+    $this->putJson("{$b}/ajustes/valor/comissao", ['valor' => ['pct' => 700]])->assertStatus(422);
+    $this->postJson("{$b}/ajustes/precos", ['nome' => 'Plano', 'tipo' => 'mensal', 'preco' => 10])->assertOk();
+    $this->postJson("{$b}/ajustes/funcao", ['recurso' => 'importar_contatos', 'ligado' => true])->assertOk();
+    vdAjuste('capacidade', ['por_mes' => 1]);
+    $imp = ['contact_id' => $novo, 'titulo' => 'Loja', 'ramo' => 'geral', 'inicio' => '2027-03-01', 'responsavel_id' => $g->id];
+    $i = $this->postJson("{$b}/implantacoes", $imp)->assertOk()->json('id');
+    expect($i)->toBeInt();
+    $this->postJson("{$b}/implantacoes", ['titulo' => 'Outra'] + $imp)->assertStatus(422)->assertJsonStructure(['message', 'errors' => ['capacidade']]);
+    DB::table('business')->where('id', 99)->update(['is_officeimpresso' => 1, 'is_active' => 1]);
+    $this->postJson("{$b}/migracao/preencher")->assertOk()->assertJsonStructure(['message']);
+    $m = collect($this->getJson("{$b}/migracao")->assertOk()->json('data'))->firstWhere('empresa_id', 99)['id'];
+    $this->postJson("{$b}/migracao/{$m}/situacao", ['para' => 'preparando'])->assertOk();
+    $this->getJson("{$b}/migracao/{$m}/totais")->assertOk()->assertJsonStructure(['totais' => ['Clientes', 'Vendas']]);
+    $this->postJson("{$b}/migracao/liberar")->assertOk();
+});
+
+it('UC-VDINT-07 · chamada repetida com nao_repetir devolve o contato e o negócio que já existem', function () {
+    vdLigar('negocio_completo');
+    Passport::actingAs(vdPessoa('ana', ['crm.funil.ver', 'crm.funil.editar', 'customer.create', 'customer.view']), [], 'api');
+    $c = ['type' => 'customer', 'first_name' => 'Lia', 'mobile' => '48977776666', 'nao_repetir' => true];
+    $um = $this->postJson('/connector/api/contactapi', $c)->assertSuccessful()->json('data.id');
+    expect($this->postJson('/connector/api/contactapi', ['mobile' => '(48) 97777-6666'] + $c)->assertSuccessful()->json('data.id'))->toBe($um);
+    $n = ['titulo' => 'Pedido 12', 'contact_id' => $um, 'nao_repetir' => true];
+    $d = $this->postJson('/connector/api/crm/negocios', $n)->assertCreated()->json('data.id');
+    expect($this->postJson('/connector/api/crm/negocios', $n)->assertOk()->json('data.id'))->toBe($d);
+});

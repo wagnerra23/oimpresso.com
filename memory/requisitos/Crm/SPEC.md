@@ -752,7 +752,7 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 
 **Implementado em:** `Modules/Crm/Services/Vendas/NegocioService.php` · `Modules/Crm/Services/Vendas/TarefasDoNegocio.php` · `Modules/Crm/Services/Vendas/HistoriaDoNegocio.php` · `Modules/Crm/Http/Controllers/Vendas/NegocioController.php` · `Modules/Crm/Resources/js/Pages/Crm/Negocio/Index.tsx`
 
-**Testado em:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -766,6 +766,8 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 4. Passar negócios de quem saiu e mudar vários de uma vez passam pelas mesmas regras.
 5. Planilha do funil respeita a visão de quem baixa, e texto que começa como fórmula vai como texto.
 6. Demonstração tem link da sala, o que o cliente viu, o que faltou e o próximo passo; o roteiro do ramo aparece enquanto ela está marcada.
+7. Qualquer um que edita o negócio pode anotar; a história mostra o valor de antes e o de depois.
+8. Duas pessoas mexendo nas pessoas do negócio: a segunda é avisada, e nada some.
 
 ### US-CRM-101 · Funis e etapas da empresa
 
@@ -804,7 +806,7 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 
 **Implementado em:** `Modules/Crm/Services/Vendas/ContatoNovo.php` · `Modules/Crm/Services/Vendas/PrazoDeRetorno.php` · `Modules/Crm/Services/Vendas/ImportacaoDeLista.php` · `Modules/Crm/Jobs/ImportarListaJob.php` · `Modules/Crm/Services/ContatoRepetido.php` · `Modules/Crm/Services/CapturaDeLead.php`
 
-**Testado em:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -817,12 +819,14 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 3. Prazo do primeiro retorno conta só no horário de atendimento.
 4. Conversa do WhatsApp vira negócio com o contato certo; o segundo clique abre o mesmo.
 5. Planilha entra em pedaços na fila, diz quem ficou de fora e por quê, não repete e pode ser desfeita sem tirar quem já foi usado.
+6. O formulário do site é criado e desligado em Ajustes de venda, sem comando no servidor.
+7. A ficha do cliente marca se ele aceita WhatsApp, SMS e e-mail; a campanha respeita.
 
 ### US-CRM-104 · Proposta com itens, versões e PDF
 
 **Implementado em:** `Modules/Crm/Services/Vendas/OfertaService.php` · `Modules/Crm/Services/Vendas/OfertaPdf.php` · `Modules/Crm/Http/Controllers/Vendas/OfertaController.php` · `Modules/Crm/Resources/js/Pages/Crm/Proposta/Index.tsx` · `Modules/Crm/Resources/views/vendas/proposta.blade.php`
 
-**Testado em:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -835,12 +839,15 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 3. Com "Preço só da tabela", o preço vem dela e só o desconto muda.
 4. Item da tabela sai pelo preço dela: a diferença aparece como desconto.
 5. A proposta pode começar de outra já feita, só entre as que a pessoa pode ver.
+6. Com a tabela ligada, a quantidade é inteira e o nome é o da tabela.
+7. Mudança no rascunho entra na história, e quem salva por cima de outra pessoa é avisado.
+8. Proposta que não vale mais pode ser cancelada; o link passa a dizer isso.
 
 ### US-CRM-105 · O cliente aceita ou recusa pelo link
 
 **Implementado em:** `Modules/Crm/Http/Controllers/Vendas/OfertaPublicaController.php` · `Modules/Crm/Services/Vendas/OfertaService.php` · `Modules/Crm/Resources/js/Pages/Crm/PropostaPublica/Index.tsx`
 
-**Testado em:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -852,12 +859,15 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 2. Aceitar pede nome e leitura; guarda o retrato do que foi visto com resumo criptográfico, data, IP e navegador.
 3. Vencida, substituída ou respondida não aceita outra resposta; o segundo clique não grava outra.
 4. Aceite com registro, não assinatura digital com certificado: essa depende de serviço contratado.
+5. Negócio fechado, função desligada ou proposta cancelada: o link não aceita resposta.
+6. A resposta do cliente sempre vira tarefa do responsável.
+7. A prévia que o WhatsApp monta não conta como abertura.
 
 ### US-CRM-106 · Aprovação de desconto
 
 **Implementado em:** `Modules/Crm/Services/Vendas/OfertaService.php` · `Modules/Crm/Http/Controllers/Vendas/OfertaController.php`
 
-**Testado em:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -868,12 +878,13 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 1. Conta o maior desconto de uma linha, para um item caro não esconder o desconto dado em outro.
 2. Acima do limite, a proposta não gera link até ser aprovada; quem fez não aprova.
 3. Acima do segundo limite, duas pessoas diferentes; mudar a proposta pede aprovação de novo.
+4. Quem mudou os valores também não aprova, mesmo sem ter criado a proposta.
 
 ### US-CRM-107 · Fechar com contrato, mensalidade e implantação
 
 **Implementado em:** `Modules/Crm/Services/Vendas/FechamentoService.php` · `Modules/Crm/Http/Controllers/Vendas/ContratoController.php` · `Modules/Crm/Resources/views/vendas/contrato.blade.php` · `Modules/Crm/Services/Vendas/AssinaturaDoContrato.php`
 
-**Testado em:** `Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -887,6 +898,8 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 4. Acréscimo soma no contrato e só muda a cobrança quando alguém confirma o valor que viu.
 5. Reabrir desfaz o que ninguém tocou e recusa se já há cobrança ou tarefa feita.
 6. O contrato assinado no gov.br ou com certificado só é guardado se for o deste negócio e se nada mudou depois da assinatura; a cadeia do certificado se confere no validador do ITI.
+7. Propostas aceitas do mesmo negócio somam no contrato e na mensalidade.
+8. Cancelada a implantação ou a mensalidade, o negócio pode ser reaberto; o que foi feito fica guardado.
 
 ### US-CRM-108 · O que pede atenção e regras automáticas
 
@@ -908,7 +921,7 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 
 **Implementado em:** `Modules/Crm/Services/Vendas/ImplantacaoService.php` · `Modules/Crm/Services/Vendas/ModelosDeImplantacao.php` · `Modules/Crm/Services/Vendas/DiasUteis.php` · `Modules/Crm/Http/Controllers/Vendas/ImplantacaoController.php` · `Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Index.tsx` · `Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Ficha.tsx`
 
-**Testado em:** `Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -921,6 +934,9 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 3. Horas gastas contra as vendidas e o que sobrou.
 4. Treino diz quem participou; risco tem dono e data e segura o encerramento; aceite por fase guarda quem aprovou.
 5. Mês cheio avisa antes de aceitar mais uma. Rede de lojas liga as implantações entre si.
+6. Feriado cadastrado no RH da empresa não conta como dia útil.
+7. Reabrir tarefa de fase aceita desfaz o aceite e guarda quem tinha aprovado.
+8. Quem implanta liga os primeiros passos na empresa do cliente pela ficha.
 
 ### US-CRM-110 · O cliente acompanha a implantação pelo link
 
@@ -958,7 +974,7 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 
 **Implementado em:** `Modules/Crm/Services/Vendas/MigracaoService.php` · `Modules/Crm/Http/Controllers/Vendas/MigracaoController.php` · `Modules/Crm/Resources/js/Pages/Crm/Migracao/Index.tsx`
 
-**Testado em:** `Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -970,12 +986,14 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 2. Não pula passo: simulada só com totais iguais, limite de viradas por semana, confirmada depois de 30 dias e sem lançamento do lado errado.
 3. Voltar exige o programa antigo liberado, diz o que refazer e para as próximas viradas até alguém liberar.
 4. Não copia dado nem avisa cliente.
+5. Na simulação, o lado novo é contado no sistema; a pessoa só digita o do programa antigo.
+6. Enquanto os dois rodam juntos, a venda do antigo é aceita; depois do prazo, é apontada.
 
 ### US-CRM-113 · Relatórios de venda, ajuda da IA e guarda de dados
 
 **Implementado em:** `Modules/Crm/Services/Vendas/RelatoriosDeVendas.php` · `Modules/Crm/Services/Vendas/AjudaDaIa.php` · `Modules/Crm/Ai/Agents/VendaAgent.php` · `Modules/Crm/Console/Commands/EsquecerContatosCommand.php` · `Modules/Crm/Http/Controllers/Vendas/VendasApiController.php` · `Modules/Connector/Routes/api.php`
 
-**Testado em:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` · `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` · `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` · `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` · `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
 
 > owner: — · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
@@ -988,3 +1006,5 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 3. A IA só roda ligada e dentro do limite da empresa, sem telefone nem e-mail no pedido; o texto é rascunho.
 4. Dados de quem não virou cliente somem no prazo, só com a configuração e o comando em modo de valer.
 5. As ações das telas de venda e implantação respondem também por integração em `/connector/api/crm/*`, com a mesma permissão, função ligada e visão. Ajustes e fila de migração ficam só na tela.
+6. Origem e indicação contam o ganho no dia em que o negócio fechou.
+7. A guarda de dados roda sozinha no dia 1º, só na empresa que ligou.

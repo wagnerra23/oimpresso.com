@@ -54,7 +54,7 @@ class VisregVendasSeeder extends Seeder
 
         $aberto = $ids[2];
         DB::table('crm_deals')->where('id', $aberto)->update(['qualificacao' => json_encode(['ramo' => 'grafica', 'porte' => 'pequena', 'urgencia' => 'este_mes'])]);
-        $negocios->definirPessoas(self::BIZ, $aberto, [['nome' => 'Joana Lima', 'papel' => 'decide', 'email' => 'joana@example.test'], ['nome' => 'Rui Alves', 'papel' => 'usa']], $eu);
+        $negocios->definirPessoas(self::BIZ, $aberto, [['nome' => 'Joana Lima', 'papel' => 'decide', 'email' => 'joana@example.test'], ['nome' => 'Rui Alves', 'papel' => 'usa']], 0, $eu);
         $t = $tarefas->criar(self::BIZ, $aberto, 'ligacao', 'Tirar dúvida sobre o prazo', now()->subDay(), $eu);
         $tarefas->concluir(self::BIZ, $aberto, $t, 'Pediu a proposta por escrito', $eu);
         $tarefas->criar(self::BIZ, $aberto, 'demonstracao', 'Mostrar o orçamento na prática', now()->addDays(2), $eu, null, 'https://sala.example.test/demo');

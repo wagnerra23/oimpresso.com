@@ -55,7 +55,7 @@ export function Novidades({ token }: { token?: string }) {
   );
 }
 
-export function Plano({ token }: { token?: string }) {
+export function PlanoPublicado({ token }: { token?: string }) {
   const { dados, espera, ler } = useLeitura();
   const [erro, setErro] = useState<string | null>(null);
   if (!dados) return <>{espera}</>;

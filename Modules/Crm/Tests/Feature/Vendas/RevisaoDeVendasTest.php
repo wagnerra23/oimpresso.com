@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use Laravel\Passport\Passport;
 use Modules\Crm\Services\Vendas\FechamentoService;
 use Modules\Crm\Services\Vendas\ImplantacaoService;
 use Modules\Crm\Services\Vendas\ImportacaoDeLista;
@@ -333,53 +332,6 @@ it('UC-VDMIG-08 · enquanto os dois rodam juntos a venda do antigo é aceita; de
     expect(fn () => $s->mudar(98, $id, 'confirmada', [], 1))->toThrow(DomainException::class, 'Os dois ainda rodam juntos');
 });
 
-it('UC-VDINT-06 · o que a tela faz a integração faz: painel, história, anotação, conversas, planilha, ajustes e migração, sempre em JSON', function () {
-    config(['constants.operator_business_id' => 98, 'officeimpresso.mensalidade_business_id' => 0]);
-    vdLigar(['negocio_completo', 'metas_e_relatorios', 'implantacao', 'fila_de_migracao', 'proposta_com_itens', 'formulario_do_site', 'funis_proprios']);
-    $g = vdPessoa('operador', ['crm.funil.ver', 'crm.funil.editar', 'crm.vendas.gerir', 'crm.implantacao.ver', 'crm.implantacao.editar', 'officeimpresso.access', 'superadmin']);
-    Passport::actingAs($g, [], 'api');
-    $n = vdNegocio($g);
-    $b = '/connector/api/crm';
-    $this->getJson("{$b}/painel")->assertOk()->assertJsonStructure(['hoje' => ['tarefas', 'parados'], 'metas' => ['pessoas'], 'relatorio' => ['ganhos', 'origens']]);
-    $this->postJson("{$b}/negocios/{$n}/anotacoes", ['texto' => 'Pela integração'])->assertOk()->assertJson(['message' => 'Anotado.']);
-    expect($this->getJson("{$b}/negocios/{$n}/historia")->assertOk()->json('data.0.texto'))->toBe('Pela integração');
-    $novo = vdContato(['name' => 'Cliente Trocado']);
-    expect($this->patchJson("{$b}/negocios/{$n}", ['versao' => 0, 'contact_id' => $novo])->assertOk()->json('data.contact_id'))->toBe($novo);
-    $this->patchJson("{$b}/negocios/{$n}", ['versao' => 1, 'contact_id' => vdContato([], 99)])->assertStatus(422);
-    $this->putJson("{$b}/negocios/{$n}/pessoas", ['versao' => 1, 'pessoas' => [['nome' => 'Rosa', 'papel' => 'decide']]])->assertOk()->assertJsonStructure(['message']);
-    $this->postJson("{$b}/negocios/em-massa", ['ids' => [$n], 'etapa' => 'proposta'])->assertOk()->assertJson(['feitos' => 1]);
-    $this->postJson("{$b}/negocios/em-massa", ['ids' => [$n], 'etapa' => 'perdido'])->assertStatus(422)->assertJsonStructure(['message', 'recusados']);
-    $this->getJson("{$b}/conversas")->assertOk()->assertJsonStructure(['conversas']);
-    expect($this->get("{$b}/funil/exportar")->assertOk()->streamedContent())->toContain('Cliente Trocado');
-    $this->getJson("{$b}/ajustes")->assertOk()->assertJsonPath('funcoes.negocio_completo', true);
-    $this->putJson("{$b}/ajustes/valor/comissao", ['valor' => ['pct' => 7]])->assertOk();
-    $this->putJson("{$b}/ajustes/valor/comissao", ['valor' => ['pct' => 700]])->assertStatus(422);
-    $this->postJson("{$b}/ajustes/precos", ['nome' => 'Plano', 'tipo' => 'mensal', 'preco' => 10])->assertOk();
-    $this->postJson("{$b}/ajustes/funcao", ['recurso' => 'importar_contatos', 'ligado' => true])->assertOk();
-    vdAjuste('capacidade', ['por_mes' => 1]);
-    $imp = ['contact_id' => $novo, 'titulo' => 'Loja', 'ramo' => 'geral', 'inicio' => '2027-03-01', 'responsavel_id' => $g->id];
-    $i = $this->postJson("{$b}/implantacoes", $imp)->assertOk()->json('id');
-    expect($i)->toBeInt();
-    $this->postJson("{$b}/implantacoes", ['titulo' => 'Outra'] + $imp)->assertStatus(422)->assertJsonStructure(['message', 'errors' => ['capacidade']]);
-    DB::table('business')->where('id', 99)->update(['is_officeimpresso' => 1, 'is_active' => 1]);
-    $this->postJson("{$b}/migracao/preencher")->assertOk()->assertJsonStructure(['message']);
-    $m = collect($this->getJson("{$b}/migracao")->assertOk()->json('data'))->firstWhere('empresa_id', 99)['id'];
-    $this->postJson("{$b}/migracao/{$m}/situacao", ['para' => 'preparando'])->assertOk();
-    $this->getJson("{$b}/migracao/{$m}/totais")->assertOk()->assertJsonStructure(['totais' => ['Clientes', 'Vendas']]);
-    $this->postJson("{$b}/migracao/liberar")->assertOk();
-});
-
-it('UC-VDINT-07 · chamada repetida com nao_repetir devolve o contato e o negócio que já existem', function () {
-    vdLigar('negocio_completo');
-    Passport::actingAs(vdPessoa('ana', ['crm.funil.ver', 'crm.funil.editar', 'customer.create', 'customer.view']), [], 'api');
-    $c = ['type' => 'customer', 'first_name' => 'Lia', 'mobile' => '48977776666', 'nao_repetir' => true];
-    $um = $this->postJson('/connector/api/contactapi', $c)->assertSuccessful()->json('data.id');
-    expect($this->postJson('/connector/api/contactapi', ['mobile' => '(48) 97777-6666'] + $c)->assertSuccessful()->json('data.id'))->toBe($um);
-    $n = ['titulo' => 'Pedido 12', 'contact_id' => $um, 'nao_repetir' => true];
-    $d = $this->postJson('/connector/api/crm/negocios', $n)->assertCreated()->json('data.id');
-    expect($this->postJson('/connector/api/crm/negocios', $n)->assertOk()->json('data.id'))->toBe($d);
-});
-
 it('UC-CAP-10 · a empresa cria, desliga e religa o formulário do site pela tela, sem comando e sem chave no servidor', function () {
     config(['crm.captura_lead_enabled' => false]);
     $g = vdGerente();
@@ -425,13 +377,15 @@ it('UC-VDCON-15 · a agenda apaga dado de contato parado só na empresa que ligo
 });
 
 it('UC-CRMCAM-13 · a ficha do cliente marca que ele não quer receber, e a campanha o deixa de fora', function () {
-    $u = vdPessoa('ana', ['customer.update']);
-    $c = vdContato(['email' => 'n@teste.local', 'mobile' => '48999990000']);
+    $u = vdPessoa('ana', ['customer.update', 'customer.view']);
+    $c = vdContato(['name' => 'Nina Fictícia', 'is_customer' => 1, 'email' => 'n@teste.local', 'mobile' => '48999990000']);
     $marca = fn (string $v) => $this->actingAs($u)->withSession(['user.business_id' => 98])->patchJson("/cliente/{$c}/contato", ['recebe' => $v]);
     $recebe = fn (string $tipo) => \Modules\Crm\Entities\CrmContact::withoutGlobalScopes()->where('id', $c)->aceitaMensagem($tipo)->exists();
     expect($recebe('email'))->toBeTrue();
     $marca('sem_email')->assertOk()->assertJsonPath('contact.recebe', 'sem_email');
     expect($recebe('email'))->toBeFalse()->and($recebe('sms'))->toBeTrue()->and(DB::table('contacts')->where('id', $c)->value('consent_updated_at'))->not->toBeNull();
+    $linha = collect(vdProp($u, '/contacts?type=customer&q=Nina', 'Cliente/Index', 'customers')['data'] ?? [])->firstWhere('id', $c);
+    expect($linha['recebe'] ?? null)->toBe('sem_email'); // é o que a ficha abre mostrando
     $marca('nada')->assertOk();
     expect($recebe('sms'))->toBeFalse();
     $marca('talvez')->assertStatus(422);
@@ -491,4 +445,13 @@ it('UC-SANEG-24 · o documento de quem veio do programa instalado também barra 
     $confere = fn (string $doc) => \Illuminate\Support\Facades\Validator::make(['d' => $doc], ['d' => [new \Modules\Superadmin\Rules\CnpjSemEmpresa]]);
     expect($confere('11222333000181')->fails())->toBeTrue()->and($confere('11222333000181')->errors()->first())->toContain('nº 99')->and($confere('99.888.777/0001-66')->fails())->toBeFalse();
     expect($confere('00.000.000/0000-00')->fails())->toBeFalse(); // valor padrão da coluna não é documento de ninguém
+});
+
+it('UC-CVHIG-05 · a demonstração da gráfica não entra em empresa protegida, nem para limpar', function () {
+    config(['app.protected_business_ids' => [98]]);
+    $conta = fn () => array_map(fn ($t) => DB::table($t)->where('business_id', 98)->count(), ['comvis_orcamentos', 'comvis_os', 'comvis_materiais', 'contacts']);
+    $antes = $conta();
+    $this->artisan('comvis:demo-seed', ['--business' => 98])->expectsOutputToContain('é protegida')->assertFailed();
+    $this->artisan('comvis:demo-seed', ['--business' => 98, '--clean' => true])->assertFailed();
+    expect($conta())->toBe($antes);
 });

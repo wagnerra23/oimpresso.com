@@ -34,6 +34,7 @@ Ligar só o que a empresa vai usar e deixar cada função do jeito dela.
 - O assunto de uma função desligada não aparece ao lado.
 - Funis e etapas, quem recebe contato novo, prazo do primeiro retorno, equipes, metas, preços, desconto, mensagens, perguntas, regras, listas de tarefas e trilhas de treino.
 - Importar planilha com origem, andamento, quem ficou de fora e desfazer.
+- Formulário do site: criar, desligar e copiar o código para colar no site.
 
 ## Non-Goals — Features (NÃO faz)
 
