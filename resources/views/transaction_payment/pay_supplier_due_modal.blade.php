@@ -5,6 +5,8 @@
 
     {!! Form::hidden("contact_id", $contact_details->contact_id); !!}
     {!! Form::hidden("due_payment_type", $due_payment_type); !!}
+    {{-- Uma chave por janela aberta: o clique duplo não grava dois pagamentos (US-FIN-096). --}}
+    {!! Form::hidden('idempotency_key', (string) \Illuminate\Support\Str::uuid(), ['id' => 'pagamento_idempotency_key']); !!}
     <div class="modal-header">
       <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
       <h4 class="modal-title">@lang( 'purchase.add_payment' )</h4>
