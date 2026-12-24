@@ -17,7 +17,8 @@ use Modules\ComunicacaoVisual\Entities\FotoDeCampo;
 final class FotosDeCampo
 {
     /** dono => tabela que ele tem de existir, nesta empresa */
-    public const DONOS = ['visita' => 'comvis_visitas', 'ocorrencia' => 'comvis_ocorrencias', 'peca' => 'comvis_pecas_do_cliente'];
+    public const DONOS = ['visita' => 'comvis_visitas', 'ocorrencia' => 'comvis_ocorrencias', 'peca' => 'comvis_pecas_do_cliente',
+        'ponto' => 'comvis_pontos', 'local' => 'comvis_locais', 'loja' => 'comvis_campanha_lojas', 'chamado' => 'comvis_chamados', 'campanha' => 'comvis_campanhas'];
 
     public function __construct(private readonly AnexosDoApp $anexos) {}
 

@@ -75,7 +75,7 @@ class ComprovanteInstalacao
             ->where('i.id', $instalacaoId)
             ->first(['i.id', 'o.id as os_id', 'o.numero as os_numero', 'c.name as cliente', 'c.mobile', 'c.address_line_1', 'c.address_line_2',
                 'c.city', 'c.state', 'i.data_agendada', 'i.data_fim', 'i.data_realizada', 'i.equipe_user_ids_json',
-                'i.veiculo', 'i.status']);
+                'i.veiculo', 'i.status', 'i.endereco_json', 'i.parceiro_id']);
         if ($linha === null) {
             throw (new ModelNotFoundException)->setModel(Instalacao::class, [$instalacaoId]);
         }
@@ -87,6 +87,11 @@ class ComprovanteInstalacao
             implode(', ', array_filter([$linha->address_line_1, $linha->address_line_2])),
             implode('/', array_filter([$linha->city, $linha->state])),
         ]));
+        $daLoja = json_decode((string) $linha->endereco_json, true) ?: []; // US-COMVIS-051: loja da campanha tem o endereço dela
+        $endereco = trim((string) ($daLoja['texto'] ?? '')) !== '' ? (string) $daLoja['texto'] : $endereco;
+        if ($linha->parceiro_id !== null) {
+            $nomes = array_filter([DB::table('comvis_parceiros')->where('business_id', $businessId)->where('id', $linha->parceiro_id)->value('nome')]);
+        }
         $iso = fn ($v) => $v !== null ? Carbon::parse($v)->toIso8601String() : null;
 
         return [
@@ -94,8 +99,8 @@ class ComprovanteInstalacao
             // UC-CVOSF-06: a tela do instalador leva à ficha da OS (só OS desta empresa; o join já filtra).
             'os_id' => $linha->os_id !== null ? (int) $linha->os_id : null,
             'os_numero' => $linha->os_numero,
-            'cliente' => $linha->cliente,
-            'telefone' => $linha->mobile ?: null,
+            'cliente' => ($daLoja['loja'] ?? null) ? $linha->cliente.' · '.$daLoja['loja'] : $linha->cliente,
+            'telefone' => ($daLoja['telefone'] ?? null) ?: ($linha->mobile ?: null),
             'endereco' => $endereco !== '' ? $endereco : null,
             'inicio' => $iso($linha->data_agendada),
             'fim' => $iso($linha->data_fim),
@@ -158,7 +163,9 @@ class ComprovanteInstalacao
             $this->exigirAberta($instalacao);
             if ($instalacao->os_id !== null) {
                 app(PendenciasDaOs::class)->exigirParaConcluir($businessId, (int) $instalacao->os_id);
-                app(EquipeDeRua::class)->exigirPronta($businessId, (int) $instalacao->os_id);
+                if ($instalacao->ida === 'instalacao') {
+                    app(EquipeDeRua::class)->exigirPronta($businessId, (int) $instalacao->os_id);
+                }
             }
             $falta = array_diff(InstalacaoComprovante::TIPOS, array_keys($this->presentes($businessId, $instalacao->id)));
             if ($falta !== []) {

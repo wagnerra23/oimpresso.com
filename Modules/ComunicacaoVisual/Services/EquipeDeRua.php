@@ -38,7 +38,9 @@ final class EquipeDeRua
             if ($i->chegada_em !== null && $i->saida_em === null) {
                 throw new \DomainException('A chegada já foi registrada às '.$i->chegada_em->format('H:i').'.');
             }
-            $this->exigirPronta($businessId, (int) $i->os_id);
+            if ($i->ida === 'instalacao') { // garantia e manutenção voltam a uma OS já entregue
+                $this->exigirPronta($businessId, (int) $i->os_id);
+            }
             app(PendenciasDaOs::class)->exigirParaComecar($businessId, (int) $i->os_id);
             app(Envelopamento::class)->exigirVistoria($businessId, (int) $i->os_id);
             if (in_array('risco', (array) $i->exige_json, true) && ! $this->riscoAssinadoHoje($businessId, (int) $i->id)) {
@@ -136,10 +138,10 @@ final class EquipeDeRua
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
             ->where('i.business_id', $businessId)->whereNull('i.deleted_at')->whereIn('i.status', ['agendada', 'em_execucao', 'concluida'])
             ->where('i.data_agendada', '<', $ate)->where('i.data_fim', '>', $de)
-            ->get(['i.id', 'i.data_agendada', 'i.data_fim', 'i.equipe_user_ids_json', 'i.veiculo', 'i.status', 'i.ida', 'i.chegada_em', 'i.saida_em', 'o.numero', ...$doContato])
+            ->get(['i.id', 'i.data_agendada', 'i.data_fim', 'i.equipe_user_ids_json', 'i.veiculo', 'i.status', 'i.ida', 'i.chegada_em', 'i.saida_em', 'i.endereco_json', 'o.numero', ...$doContato])
             ->filter(fn ($i) => $userId === null || in_array($userId, self::ids($i->equipe_user_ids_json), true))
             ->map(fn ($i) => ['tipo' => $i->ida, 'id' => (int) $i->id, 'titulo' => "OS {$i->numero}", 'inicio' => $i->data_agendada, 'fim' => $i->data_fim, 'cliente' => $i->cliente, 'telefone' => $i->mobile,
-                'endereco' => self::endereco($i), 'pessoas' => self::ids($i->equipe_user_ids_json), 'veiculo' => $i->veiculo, 'situacao' => $i->status,
+                'endereco' => (json_decode((string) $i->endereco_json, true)['texto'] ?? null) ?: self::endereco($i), 'pessoas' => self::ids($i->equipe_user_ids_json), 'veiculo' => $i->veiculo, 'situacao' => $i->status,
                 'chegada' => $i->chegada_em, 'saida' => $i->saida_em, 'href' => "/comunicacao-visual/instalacoes/{$i->id}"]);
         $visitas = DB::table('comvis_visitas as v')->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))
             ->where('v.business_id', $businessId)->whereIn('v.status', ['agendada', 'feita'])->where('v.inicio', '<', $ate)->where('v.fim', '>', $de)

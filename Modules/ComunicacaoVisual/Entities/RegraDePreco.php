@@ -55,6 +55,8 @@ class RegraDePreco extends Model
         'fonte' => ['Luminoso: fonte', ['unidade']],
         'custo_hora_campo' => ['Equipe de rua: custo da hora de cada pessoa', ['unidade']],
         'pagamento_instalacao' => ['Equipe de rua: valor pago por instalação', ['fixo']],
+        'garantia_parte' => ['Garantia de cada parte, em meses', ['fixo']],
+        'prazo_chamado' => ['Manutenção: horas para atender', ['fixo']],
         'alteracao_arte' => ['Alteração de arte além do combinado', ['fixo']],
     ];
 

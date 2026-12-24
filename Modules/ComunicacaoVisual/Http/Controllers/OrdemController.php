@@ -185,6 +185,9 @@ class OrdemController extends Controller
                 $ordem->data_conclusao = Carbon::today()->toDateString();
             }
             $ordem->save();
+            if ($dados['etapa'] === 'concluida') { // US-COMVIS-047: o prazo de cada parte vale o do dia da entrega
+                app(\Modules\ComunicacaoVisual\Services\GarantiaPorParte::class)->fixar($biz, (int) $ordem->id);
+            }
             // Salvou o rascunho que a Jana preencheu (UC-JUNICA-34): fecha só o desta pessoa, desta OS.
             if (! empty($dados['rascunho'])) {
                 app(\App\Services\Jana\RascunhosAoLado::class)->fechar($biz, (int) auth()->id(), (int) $dados['rascunho'], 'salvo', 'os_grafica', (int) $ordem->id);

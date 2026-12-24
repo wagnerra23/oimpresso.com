@@ -46,6 +46,11 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null    $minutos_no_local
  * @property list<string>|null $exige_json  altura, eletrica ou risco
  * @property string      $ida      instalacao, garantia ou manutencao
+ * @property int|null    $parceiro_id     terceirizado que faz esta instalação
+ * @property string|null $parceiro_valor
+ * @property \Illuminate\Support\Carbon|null $parceiro_pago_em
+ * @property int|null    $responsavel_id
+ * @property int|null    $filial_id
  * @property string      $status   agendada|em_execucao|concluida|cancelada|aguardando_reagendamento
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md §12.1 US-COMVIS-007
@@ -65,7 +70,7 @@ class Instalacao extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'data_agendada', 'data_realizada', 'nfse_emissao_id', 'comissao_calculada'])
+            ->logOnly(['status', 'data_agendada', 'data_fim', 'veiculo', 'equipe_user_ids_json', 'data_realizada', 'nfse_emissao_id', 'comissao_calculada'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('comvis.instalacao');
@@ -79,6 +84,10 @@ class Instalacao extends Model
         'os_id',
         'catalogo_id',
         'equipe_user_ids_json',
+        'parceiro_id',
+        'parceiro_valor',
+        'responsavel_id',
+        'filial_id',
         'veiculo',
         'data_agendada',
         'data_fim',
@@ -111,6 +120,11 @@ class Instalacao extends Model
         'chegada_em'           => 'datetime',
         'saida_em'             => 'datetime',
         'minutos_no_local'     => 'integer',
+        'parceiro_id'          => 'integer',
+        'parceiro_valor'       => 'decimal:2',
+        'parceiro_pago_em'     => 'datetime',
+        'responsavel_id'       => 'integer',
+        'filial_id'            => 'integer',
         'exige_json'           => 'array',
     ];
 

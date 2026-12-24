@@ -24,6 +24,11 @@ use Modules\ComunicacaoVisual\Http\Controllers\OsDiaADiaController;
 use Modules\ComunicacaoVisual\Http\Controllers\PrecoDaLinhaDaVendaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsPosCalculoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\ExtraPublicoController;
+use Modules\ComunicacaoVisual\Http\Controllers\Public\LinkPublicoController;
+use Modules\ComunicacaoVisual\Http\Controllers\ManutencaoController;
+use Modules\ComunicacaoVisual\Http\Controllers\PontoController;
+use Modules\ComunicacaoVisual\Http\Controllers\RedeController;
+use Modules\ComunicacaoVisual\Http\Controllers\TerceirizadoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\OrcamentoAceitePublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\ProtocoloInstalacaoPublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\RoteiroPadraoController;
@@ -162,6 +167,16 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::get('visitas', [VisitaController::class, 'index'])->name('comunicacao-visual.visitas');
         Route::get('visitas/{id}', [VisitaController::class, 'show'])->whereNumber('id')->name('comunicacao-visual.visita');
         Route::get('dia', [EquipeDeRuaController::class, 'dia'])->name('comunicacao-visual.dia');
+
+        // US-COMVIS-047 a 054: manutenção, rede de lojas, pontos instalados e terceirizados. 404 com a função desligada.
+        Route::get('manutencao', [ManutencaoController::class, 'index'])->name('comunicacao-visual.manutencao');
+        Route::get('rede', [RedeController::class, 'index'])->name('comunicacao-visual.rede');
+        Route::get('rede/{id}', [RedeController::class, 'show'])->whereNumber('id')->name('comunicacao-visual.campanha');
+        Route::get('rede/{id}/etiquetas', [RedeController::class, 'etiquetas'])->whereNumber('id')->name('comunicacao-visual.campanha.etiquetas');
+        Route::get('rede/{id}/relatorio', [RedeController::class, 'relatorio'])->whereNumber('id')->name('comunicacao-visual.campanha.relatorio');
+        Route::get('pontos', [PontoController::class, 'index'])->name('comunicacao-visual.pontos');
+        Route::get('pontos/{local}/etiquetas', [PontoController::class, 'etiquetas'])->whereNumber('local')->name('comunicacao-visual.pontos.etiquetas');
+        Route::get('terceirizados', [TerceirizadoController::class, 'index'])->name('comunicacao-visual.terceirizados');
 
         // US-COMVIS-007 · UC-PCV-25: tela do instalador no celular. Só lê; fotos, assinatura e concluir são a API do comprovante.
         Route::get('instalacoes/{id}', [InstalacaoCampoController::class, 'show'])
@@ -308,6 +323,40 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('fotos', [EquipeDeRuaController::class, 'foto'])->name('comvis.api.campo.foto');
         Route::get('fotos/{id}', [EquipeDeRuaController::class, 'verFoto'])->whereNumber('id')->name('comvis.api.campo.ver-foto');
         Route::put('fotos/{id}', [EquipeDeRuaController::class, 'marcar'])->whereNumber('id')->name('comvis.api.campo.marcar');
+        // US-COMVIS-047 a 054: manutenção, contratos, portfólio, rede de lojas, pontos e terceirizados. 404 com a função desligada.
+        Route::post('chamados', [ManutencaoController::class, 'abrir'])->name('comvis.api.chamados.abrir');
+        Route::post('chamados/{id}/agendar', [ManutencaoController::class, 'agendar'])->whereNumber('id')->name('comvis.api.chamados.agendar.agendar');
+        Route::post('chamados/{id}/orcamento', [ManutencaoController::class, 'orcar'])->whereNumber('id')->name('comvis.api.chamados.orcamento.orcar');
+        Route::post('chamados/{id}/fechar', [ManutencaoController::class, 'fechar'])->whereNumber('id')->name('comvis.api.chamados.fechar.fechar');
+        Route::get('os/{os}/garantias', [ManutencaoController::class, 'garantias'])->whereNumber('os')->name('comvis.api.os.garantias.garantias');
+        Route::post('contratos', [ManutencaoController::class, 'contratoStore'])->name('comvis.api.contratos.contratoStore');
+        Route::put('contratos/{id}', [ManutencaoController::class, 'contratoUpdate'])->whereNumber('id')->name('comvis.api.contratos.contratoUpdate');
+        Route::post('contratos/{id}/medicoes', [ManutencaoController::class, 'medir'])->whereNumber('id')->name('comvis.api.contratos.medicoes.medir');
+        Route::post('medicoes/{id}/link', [ManutencaoController::class, 'linkDaMedicao'])->whereNumber('id')->name('comvis.api.medicoes.link.linkDaMedicao');
+        Route::post('medicoes/{id}/faturar', [ManutencaoController::class, 'faturar'])->whereNumber('id')->name('comvis.api.medicoes.faturar.faturar');
+        Route::get('portfolio', [ManutencaoController::class, 'portfolio'])->name('comvis.api.portfolio.portfolio');
+        Route::post('os/{os}/portfolio', [ManutencaoController::class, 'pedirPortfolio'])->whereNumber('os')->name('comvis.api.os.portfolio.pedirPortfolio');
+        Route::get('os/{os}/historico', [TerceirizadoController::class, 'historico'])->whereNumber('os')->name('comvis.api.os.historico.historico');
+        Route::post('campanhas', [RedeController::class, 'store'])->name('comvis.api.campanhas.store');
+        Route::put('campanhas/{id}', [RedeController::class, 'update'])->whereNumber('id')->name('comvis.api.campanhas.update');
+        Route::post('campanhas/{id}/planilha', [RedeController::class, 'ler'])->whereNumber('id')->name('comvis.api.campanhas.planilha.ler');
+        Route::post('campanhas/{id}/importar', [RedeController::class, 'importar'])->whereNumber('id')->name('comvis.api.campanhas.importar.importar');
+        Route::post('campanhas/{id}/piloto', [RedeController::class, 'piloto'])->whereNumber('id')->name('comvis.api.campanhas.piloto.piloto');
+        Route::post('campanhas/{id}/link', [RedeController::class, 'link'])->whereNumber('id')->name('comvis.api.campanhas.link.link');
+        Route::get('campanhas/{id}/ondas', [RedeController::class, 'sugerirOndas'])->whereNumber('id')->name('comvis.api.campanhas.ondas.sugerirOndas');
+        Route::put('campanha-lojas/{id}', [RedeController::class, 'loja'])->whereNumber('id')->name('comvis.api.campanha-lojas.loja');
+        Route::post('campanha-lojas/{id}/medidas', [RedeController::class, 'medidas'])->whereNumber('id')->name('comvis.api.campanha-lojas.medidas.medidas');
+        Route::post('locais', [PontoController::class, 'local'])->name('comvis.api.locais.local');
+        Route::put('locais/{id}', [PontoController::class, 'local'])->whereNumber('id')->name('comvis.api.locais.local');
+        Route::post('locais/{local}/pontos', [PontoController::class, 'store'])->whereNumber('local')->name('comvis.api.locais.pontos.store');
+        Route::post('locais/{local}/aprovar', [PontoController::class, 'aprovar'])->whereNumber('local')->name('comvis.api.locais.aprovar.aprovar');
+        Route::put('pontos/{id}', [PontoController::class, 'update'])->whereNumber('id')->name('comvis.api.pontos.update');
+        Route::post('terceirizados', [TerceirizadoController::class, 'gravar'])->name('comvis.api.terceirizados.gravar');
+        Route::put('terceirizados/{id}', [TerceirizadoController::class, 'gravar'])->whereNumber('id')->name('comvis.api.terceirizados.gravar');
+        Route::post('terceirizados/{id}/escalar', [TerceirizadoController::class, 'escalar'])->whereNumber('id')->name('comvis.api.terceirizados.escalar.escalar');
+        Route::post('terceirizados/servicos/{id}/link', [TerceirizadoController::class, 'link'])->whereNumber('id')->name('comvis.api.terceirizados.servicos.link.link');
+        Route::post('terceirizados/servicos/{id}/pago', [TerceirizadoController::class, 'pago'])->whereNumber('id')->name('comvis.api.terceirizados.servicos.pago.pago');
+        Route::post('campanhas/{id}/{acao}', [RedeController::class, 'acao'])->whereNumber('id')->whereIn('acao', ['liberar', 'cancelar', 'arte', 'medir', 'onda', 'agendar', 'faturar'])->name('comvis.api.campanhas.acao');
         Route::get('tipos-instalacao', [TipoInstalacaoController::class, 'index'])->name('comvis.api.tipos-instalacao.index');
         Route::post('tipos-instalacao', [TipoInstalacaoController::class, 'store'])->name('comvis.api.tipos-instalacao.store');
         Route::put('tipos-instalacao/{id}', [TipoInstalacaoController::class, 'update'])
@@ -402,4 +451,27 @@ Route::middleware(['web', 'throttle:30,1'])
     ->group(function () {
         Route::get('{token}', [ExtraPublicoController::class, 'mostrar'])->where('token', '[A-Za-z0-9]{48}')->name('mostrar');
         Route::post('{token}', [ExtraPublicoController::class, 'decidir'])->where('token', '[A-Za-z0-9]{48}')->name('decidir');
+    });
+
+// ── US-COMVIS-050 · páginas sem login: campanha, loja, terceirizado, serviços do mês e portfólio ──
+// A empresa vem do token (só o sha256 fica no banco). Throttle por IP contra varredura de token.
+Route::middleware(['web', 'throttle:60,1,comvis-link'])
+    ->prefix('cv/{token}')
+    ->where(['token' => '[A-Za-z0-9]{48}'])
+    ->name('comvis.link.')
+    ->group(function () {
+        Route::get('/', [LinkPublicoController::class, 'mostrar'])->name('mostrar');
+        Route::post('/', [LinkPublicoController::class, 'responder'])->name('responder');
+        Route::post('foto', [LinkPublicoController::class, 'foto'])->name('foto');
+        Route::get('foto/{origem}/{id}', [LinkPublicoController::class, 'verFoto'])->whereIn('origem', ['loja', 'equipe'])->whereNumber('id')->name('ver-foto');
+    });
+
+// ── US-COMVIS-053 · a etiqueta com QR colada na placa abre a ficha e o pedido de manutenção ──
+Route::middleware(['web', 'throttle:20,1,comvis-ponto'])
+    ->prefix('ponto-cv/{codigo}')
+    ->where(['codigo' => '[a-z0-9]{16}'])
+    ->name('comvis.ponto.')
+    ->group(function () {
+        Route::get('/', [LinkPublicoController::class, 'ponto'])->name('mostrar');
+        Route::post('/', [LinkPublicoController::class, 'chamado'])->name('chamado');
     });

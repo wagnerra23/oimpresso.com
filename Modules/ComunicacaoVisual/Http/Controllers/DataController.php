@@ -124,6 +124,16 @@ class DataController extends Controller
         if (($ligado['equipe_de_rua'] ?? false) && $pode('comvis.os.view', 'comvis.os.update_status', 'comvis.campo')) {
             $abas[] = ['key' => 'meu-dia', 'label' => 'Dia da equipe', 'href' => '/comunicacao-visual/dia', 'icon' => 'map-pin'];
         }
+        if ($pode('comvis.os.view', 'comvis.os.update_status')) {
+            foreach (['manutencao' => ['Manutenção', 'manutencao', 'wrench'], 'rede_de_lojas' => ['Rede de lojas', 'rede', 'store'], 'pontos_instalados' => ['Pontos instalados', 'pontos', 'map-pinned']] as $chave => [$rotulo, $rota, $icone]) {
+                if ($ligado[$chave] ?? false) {
+                    $abas[] = ['key' => $rota, 'label' => $rotulo, 'href' => "/comunicacao-visual/{$rota}", 'icon' => $icone];
+                }
+            }
+        }
+        if (($ligado['terceirizados'] ?? false) && $pode('comvis.os.update_status')) {
+            $abas[] = ['key' => 'terceirizados', 'label' => 'Terceirizados', 'href' => '/comunicacao-visual/terceirizados', 'icon' => 'handshake'];
+        }
         if ($pode('comvis.material.manage')) {
             $abas[] = ['key' => 'materiais', 'label' => 'Materiais e acabamentos', 'href' => '/comunicacao-visual/materiais', 'icon' => 'layers'];
         }
