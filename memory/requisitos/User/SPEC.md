@@ -18,6 +18,8 @@ pii: false
 
 Histórias das telas de pessoas, funções, perfil e segurança da empresa. O comportamento de cada tela está no `*.casos.md` ao lado dela; aqui fica só a história e onde ela mora no código.
 
+## User stories
+
 ### US-USER-001 · Cadastrar as pessoas da empresa, uma a uma ou por planilha — **P1**
 
 Quem administra cria e edita pessoas, importa uma planilha com prévia antes de gravar e manda um link para cada uma criar a própria senha. O limite de usuários do plano vale nos dois caminhos.
@@ -77,3 +79,12 @@ O agente informa o motivo para acessar. A empresa que ligar a regra só recebe o
 **Testado em:** `tests/Feature/Support/SupportAcessarComoTest.php`
 
 **Aceite:** Sem motivo o acesso é recusado; com a regra ligada, só entra dentro do prazo autorizado, e cada acesso fica registrado.
+
+## Referências
+
+- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) · [ADR 0104](../../decisions/0104-processo-mwart-canonico-unico-caminho.md) · [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
+- [Funções](RUNBOOK-funcoes.md) · [Perfil](RUNBOOK-perfil.md) · [Usuários](RUNBOOK-usuarios.md)
+
+## Histórico
+
+- 2026-12-24: criada com as seis histórias das telas de usuários, funções, perfil e segurança.
