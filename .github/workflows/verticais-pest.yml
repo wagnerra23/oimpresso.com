@@ -1214,6 +1214,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/FuncoesCommandContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MaterialSeederTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MigrationsTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MultiTenantTest.php \

@@ -1,0 +1,96 @@
+name: Gráfica · mostrar e ligar funções por empresa (prod, sob demanda)
+
+# US-COMVIS-024 · UC-CVMUD-16 · roda `php artisan comunicacao-visual:funcoes` no Hostinger.
+# Só sob demanda. Sem `ligar` nem `desligar`, só lê. É o mesmo caminho da tela Materiais
+# (RecursosDaGrafica::definir); função que manda mensagem ao cliente o comando recusa.
+# O resumo do job traz id da empresa e contagens, nunca nome, valor ou cliente.
+# Desligar: rode de novo com a mesma lista em `desligar`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      empresas:
+        description: 'ids separados por vírgula, ou "todas" as que têm o pacote'
+        required: true
+        default: 'todas'
+        type: string
+      ligar:
+        description: 'funções a ligar, separadas por vírgula (vazio = nenhuma)'
+        required: false
+        default: ''
+        type: string
+      desligar:
+        description: 'funções a desligar, separadas por vírgula (vazio = nenhuma)'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: grafica-funcoes
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  funcoes:
+    name: Mostra e liga as funções da gráfica
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RDIR: /home/u906587222/domains/oimpresso.com/public_html
+      EMPRESAS: ${{ inputs.empresas }}
+      LIGAR: ${{ inputs.ligar }}
+      DESLIGAR: ${{ inputs.desligar }}
+    steps:
+      - name: Confere as entradas (só letra minúscula, número, vírgula e sublinhado)
+        run: |
+          set -euo pipefail
+          for v in "$EMPRESAS" "$LIGAR" "$DESLIGAR"; do
+            if [[ ! "$v" =~ ^[a-z0-9_,]*$ ]]; then echo "::error::entrada com caractere não aceito"; exit 1; fi
+          done
+
+      - name: Setup SSH (receita do deploy.yml)
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+          cat > "$RUNNER_TEMP/ssh_exec.sh" <<'SH'
+          #!/bin/bash
+          ssh -4 \
+              -o BatchMode=yes \
+              -o StrictHostKeyChecking=accept-new \
+              -o ConnectTimeout=180 \
+              -o ConnectionAttempts=3 \
+              -o ServerAliveInterval=3 \
+              -o ServerAliveCountMax=200 \
+              -i ~/.ssh/id_ed25519 -p ${{ secrets.SSH_PORT }} \
+              ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+              "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ssh_exec.sh"
+
+      - name: Roda o comando
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php artisan comunicacao-visual:funcoes '$EMPRESAS' --ligar='$LIGAR' --desligar='$DESLIGAR' --json --no-ansi" \
+            | tee "$RUNNER_TEMP/raw.txt"
+          node - "$RUNNER_TEMP/raw.txt" <<'JS'
+          const fs = require('fs');
+          const raw = fs.readFileSync(process.argv[2], 'utf8');
+          const ini = raw.indexOf('{'), fim = raw.lastIndexOf('}');
+          if (ini < 0 || fim <= ini) { console.error('::error::saída sem JSON — o comando não rodou'); process.exit(2); }
+          const j = JSON.parse(raw.slice(ini, fim + 1));
+          if (j?._meta?.schema !== 'comvis-funcoes/v1') { console.error('::error::schema inesperado'); process.exit(2); }
+          const md = [
+            '## Funções da gráfica', '', '| empresa | materiais | orçamentos | OS abertas | antes | agora |', '|---|---|---|---|---|---|',
+            ...j.empresas.map(e => `| ${e.empresa} | ${e.materiais} | ${e.orcamentos} | ${e.os_abertas} | ${e.antes.join(', ') || 'nenhuma'} | ${e.agora.join(', ') || 'nenhuma'} |`),
+          ].join('\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
+          JS
+
+      - name: O site continua no ar
+        run: |
+          code=$(curl -4 -s -o /dev/null -w '%{http_code}' https://oimpresso.com/login --max-time 30)
+          echo "login: $code"; [ "$code" = "200" ]

@@ -40,6 +40,7 @@ last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam 
 | UC-CVMUD-12 | Aviso de pronto | should | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-13 | Nada de outra empresa | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-15 | A ficha mostra valor e custo só para quem pode | must `[LGPD]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-16 | Ligar por empresa, em grupos | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
 | UC-CVDIA-01 | Parar esperando o cliente | must | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-02 | Parada há mais de 30 dias | should | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-03 | Alteração de arte além do combinado | must `[V0]` | `DiaADiaDaOsContratoTest` | 🧪 |
@@ -235,6 +236,13 @@ Status: 🧪
 
 **Dado** um terceiro com custo e uma visita a cobrar **Quando** quem não vê orçamento nem custo abre a ficha **Então** esses números não chegam à página.
 Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMUD-16 · Ligar por empresa, em grupos · `must` `[T0]`
+
+**Dado** funções publicadas e desligadas **Quando** ligo um grupo delas numa empresa pelo comando **Então** só essa empresa muda, a saída diz como estava e como ficou, e função que manda mensagem ao cliente é recusada.
+Teste: `FuncoesCommandContratoTest`.
 
 Status: 🧪
 
