@@ -162,7 +162,7 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
   });
 
   await m.passo('voltar à OS pelo veículo', async () => {
-    await m.clicar(page.getByRole('link', { name: /Nova OS/i }).first());
+    await m.clicar(page.getByRole('link', { name: /Abrir OS/i }).first());
     await expect(page).toHaveURL(/ordens-servico\/create/);
   });
 

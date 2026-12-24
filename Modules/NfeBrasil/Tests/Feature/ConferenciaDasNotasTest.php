@@ -79,6 +79,8 @@ it('UC-FNFE-122 · o relatório do mês traz o imposto de cada nota, só da empr
     cdnNota($this->biz, 31, $mes, ['xml_path' => 'teste/cdn.xml', 'valor_total' => 105]);
     cdnNota($this->biz, 32, $mes, ['xml_path' => 'teste/cdn.xml', 'valor_total' => 105, 'status' => 'cancelada']);
     cdnNota($this->outra, 33, $mes, ['xml_path' => 'teste/cdn.xml']);
+    Storage::disk('local')->put('teste/homologacao.xml', str_replace('<infNFe>', '<infNFe><ide><tpAmb>2</tpAmb></ide>', $xml));
+    cdnNota($this->biz, 34, $mes, ['xml_path' => 'teste/homologacao.xml']); // nota de teste fica fora
 
     $sessao = ['business.id' => $this->biz, 'user.business_id' => $this->biz];
     $url = '/fiscal/contabilidade/relatorio?competencia=' . $this->comp;

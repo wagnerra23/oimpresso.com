@@ -37,8 +37,8 @@ beforeEach(function () {
     $contato = fn (string $uf, string $cidade, string $cod, string $cnpj) => (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'created_by' => EstoqueFixture::userId($this->biz),
         'type' => 'customer', 'name' => 'Oficina de Teste Ltda', 'is_default' => 0, 'tax_number' => $cnpj, 'state' => $uf, 'city' => $cidade, 'city_code' => $cod,
         'address_line_1' => 'Rua D', 'numero' => '5', 'neighborhood' => 'Centro', 'zip_code' => '88701000', 'created_at' => now(), 'updated_at' => now()]);
-    $this->contato = $contato('SC', 'Tubarao', '4218707', '99.888.777/0001-99');
-    $this->contatoPr = $contato('PR', 'Curitiba', '4106902', '99.888.777/0002-70');
+    $this->contato = $contato('SC', 'Tubarao', '4218707', '99.888.777/0001-99'); // pii-allowlist (documento fictício)
+    $this->contatoPr = $contato('PR', 'Curitiba', '4106902', '99.888.777/0002-70'); // pii-allowlist (documento fictício)
 });
 
 function ndoRegime(object $t, string $regime): void

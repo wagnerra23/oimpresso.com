@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->loc = (int) DB::table('business_locations')->where('business_id', $this->biz)->value('id');
     DB::table('business_locations')->where('id', $this->loc)->update(['state' => 'SC']);
     $this->cliente = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'created_by' => EstoqueFixture::userId($this->biz), 'type' => 'customer',
-        'name' => 'Cliente de Teste', 'is_default' => 0, 'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707',
+        'name' => 'Cliente de Teste', 'is_default' => 0, 'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', // pii-allowlist (documento fictício)
         'address_line_1' => 'Rua D', 'numero' => '5', 'neighborhood' => 'Centro', 'zip_code' => '88701000', 'created_at' => now(), 'updated_at' => now()]);
 });
 
@@ -140,7 +140,7 @@ it('UC-FNFE-108 · o pedido do cliente vai em cada item, do campo que a empresa 
 });
 
 it('UC-FNFE-109 · os autorizados baixam o XML, e quem já é parte da nota não se repete', function () {
-    FuncoesDoFiscal::definir($this->biz, ['autorizados'], ['autorizados' => ['99.888.777/0001-99', '11.222.333/0001-81', '123.456.789-09']]);
+    FuncoesDoFiscal::definir($this->biz, ['autorizados'], ['autorizados' => ['99.888.777/0001-99', '11.222.333/0001-81', '123.456.789-09']]); // pii-allowlist (documento fictício)
     $a = fdnNota(fdnVenda($this, [], 100))->autXML;
     expect(array_map(fn ($x) => (string) ($x->CNPJ ?: $x->CPF), iterator_to_array($a, false)))->toBe(['99888777000199', '12345678909']);
     expect(fn () => FuncoesDoFiscal::definir($this->biz, [], ['autorizados' => ['123']]))->toThrow(InvalidArgumentException::class);
@@ -181,7 +181,7 @@ it('UC-FNFE-110 · a carta de correção avisa o que não pode corrigir, e quem 
 
 it('UC-FCFG-24 · a tela liga as funções só na empresa da sessão, com permissão', function () {
     $sessao = ['business.id' => $this->biz, 'user.business_id' => $this->biz];
-    $dados = ['ligadas' => ['parcelas', 'autorizados'], 'tributos_pct' => '', 'pedido_campo' => 'ref_no', 'autorizados' => '99.888.777/0001-99, 123.456.789-09'];
+    $dados = ['ligadas' => ['parcelas', 'autorizados'], 'tributos_pct' => '', 'pedido_campo' => 'ref_no', 'autorizados' => '99.888.777/0001-99, 123.456.789-09']; // pii-allowlist (documento fictício)
     $this->actingAs($this->usuarioComPermissoes(['fiscal.access']))->withSession($sessao)->post('/fiscal/config/funcoes', $dados)->assertStatus(403);
     $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.config.edit']))->withSession($sessao);
     $this->post('/fiscal/config/funcoes', $dados)->assertSessionHasNoErrors();

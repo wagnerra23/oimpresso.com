@@ -38,7 +38,7 @@ export interface ContabilResumo {
   competencias: { valor: string; rotulo: string }[];
   contador: { nome: string; email: string } | null;
   validacoes: ContabilValidacao[];
-  conteudo: { nfe: number; nfce: number; canceladas: number; fora: number };
+  conteudo: { nfe: number; nfce: number; canceladas: number; fora: number; teste: number };
   historico: ContabilEnvio[];
   jaEnviadoEm: string | null;
   podeEnviar: boolean;
@@ -94,7 +94,7 @@ export default function SendToContabilDrawer({ open, onClose }: { open: boolean;
   const periodo = dados?.competencias.find((x) => x.valor === dados.competencia)?.rotulo ?? '';
   const semNada = !c || c.nfe + c.nfce + c.canceladas === 0;
   const motivoZip = !dados ? '' : !dados.podeEnviar ? 'Sem permissão para tirar o pacote do sistema'
-    : semNada ? 'Nenhuma nota autorizada ou cancelada no período' : '';
+    : semNada ? (c?.teste ? 'Nenhuma nota com valor fiscal no período' : 'Nenhuma nota autorizada ou cancelada no período') : '';
   const motivoEmail = motivoZip || (dados && !dados.contador ? 'Cadastre o contador em Fiscal › Configurações' : '');
 
   const confirmar = async () => {

@@ -148,7 +148,7 @@ class PaymentGatewaysController extends Controller
         }
 
         $validated = $request->validate([
-            'gateway_key'      => 'required|string|in:inter,c6,asaas,bcb_pix,pagarme,sicoob_api,bb_api,cora,sicredi_api',
+            'gateway_key'      => 'required|string|in:inter,c6,asaas,bcb_pix,pagarme,sicoob_api,bb_api,cora,sicredi_api,inter_cnab',
             'ambiente'         => 'required|string|in:production,sandbox',
             'nome_display'     => 'nullable|string|max:191',
             'conta_bancaria_id' => 'nullable|integer|exists:accounts,id',

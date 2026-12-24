@@ -32,7 +32,7 @@ beforeEach(function () {
     ]);
     DB::table('business_locations')->where('id', $this->loc)->update(['state' => 'SC']);
     // A NF-e exige destinatário identificado; a NFC-e, não.
-    $this->comCpf = ['contact_id' => vnnCliente($this, ['tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707',
+    $this->comCpf = ['contact_id' => vnnCliente($this, ['tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', // pii-allowlist (documento fictício)
         'address_line_1' => 'Rua D', 'numero' => '5', 'neighborhood' => 'Centro', 'zip_code' => '88701000'])];
     DB::table('business')->where('id', $this->biz)->update([
         'custom_labels' => json_encode(['payments' => ['custom_pay_4' => 'Vale troca', 'custom_pay_5' => 'Permuta']]),
@@ -110,7 +110,7 @@ function vnnPagos(SimpleXMLElement $nota): array
     return array_map(fn ($d) => $d->tPag . ':' . $d->vPag, iterator_to_array($nota->pag->detPag, false));
 }
 
-it('UC-FNFE-98 · a nota diz como a venda foi paga: dinheiro com troco, cartão, Pix e o que ficou a prazo', function () {
+it('UC-FNFE-123 · a nota diz como a venda foi paga: dinheiro com troco, cartão, Pix e o que ficou a prazo', function () {
     // 100,00 = 60,00 em dinheiro (entregou 70,00, troco 10,00) + 40,00 no débito.
     $n = vnnNota(vnnVenda($this, 100.0, [], [
         ['method' => 'cash', 'amount' => 70], ['method' => 'cash', 'amount' => 10, 'is_return' => 1],
@@ -160,7 +160,7 @@ it('UC-FNFE-99 · a soma dos pagamentos fecha sempre com o total da nota, inclus
 
 it('UC-FNFE-100 · a NFC-e leva o CPF informado na venda ou o do cadastro, e só quando ele confere', function () {
     $pago = [['method' => 'cash', 'amount' => 50]];
-    $cliente = vnnCliente($this, ['name' => 'Maria de Teste', 'tax_number' => '123.456.789-09']);
+    $cliente = vnnCliente($this, ['name' => 'Maria de Teste', 'tax_number' => '123.456.789-09']); // pii-allowlist (documento fictício)
 
     $n = vnnNota(vnnVenda($this, 50.0, ['contact_id' => $cliente], $pago), '65');
     expect((string) $n->dest->CPF)->toBe('12345678909')
@@ -168,25 +168,25 @@ it('UC-FNFE-100 · a NFC-e leva o CPF informado na venda ou o do cadastro, e só
         ->and(isset($n->dest->enderDest))->toBeFalse();
 
     // O CPF pedido no caixa vence o do cadastro.
-    $n = vnnNota(vnnVenda($this, 50.0, ['contact_id' => $cliente, 'cpf_nota' => '529.982.247-25'], $pago), '65');
+    $n = vnnNota(vnnVenda($this, 50.0, ['contact_id' => $cliente, 'cpf_nota' => '529.982.247-25'], $pago), '65'); // pii-allowlist (documento fictício)
     expect((string) $n->dest->CPF)->toBe('52998224725');
 
     // CPF errado, CNPJ e venda sem cliente: consumidor anônimo, como antes.
-    foreach ([['tax_number' => '123.456.789-00'], ['tax_number' => '11.222.333/0001-81']] as $doc) {
+    foreach ([['tax_number' => '123.456.789-00'], ['tax_number' => '11.222.333/0001-81']] as $doc) { // pii-allowlist (documento fictício)
         expect(isset(vnnNota(vnnVenda($this, 50.0, ['contact_id' => vnnCliente($this, $doc)], $pago), '65')->dest))->toBeFalse();
     }
     expect(isset(vnnNota(vnnVenda($this, 50.0, [], $pago), '65')->dest))->toBeFalse();
 
     // Cliente de outra empresa nunca entra na nota.
     $outra = (int) $this->seededSupportClientTenant()->id;
-    $alheio = vnnCliente($this, ['business_id' => $outra, 'tax_number' => '529.982.247-25']);
+    $alheio = vnnCliente($this, ['business_id' => $outra, 'tax_number' => '529.982.247-25']); // pii-allowlist (documento fictício)
     expect(DadosDaVendaNaNota::consumidor((object) ['business_id' => $this->biz, 'contact_id' => $alheio]))->toBeNull();
 });
 
 it('UC-FNFE-101 · a NF-e leva o frete, a transportadora, o veículo e os volumes da venda', function () {
     $cidade = (int) DB::table('cities')->insertGetId(['nome' => 'Tubarao', 'uf' => 'SC', 'business_id' => $this->biz, 'created_at' => now(), 'updated_at' => now()]);
     $transp = (int) DB::table('transportadoras')->insertGetId([
-        'razao_social' => 'Transportes de Teste Ltda', 'cnpj_cpf' => '11.222.333/0001-81', 'logradouro' => 'Rua C, 10', 'cidade_id' => $cidade,
+        'razao_social' => 'Transportes de Teste Ltda', 'cnpj_cpf' => '11.222.333/0001-81', 'logradouro' => 'Rua C, 10', 'cidade_id' => $cidade, // pii-allowlist (documento fictício)
         'business_id' => $this->biz, 'created_at' => now(), 'updated_at' => now(),
     ]);
     $venda = $this->comCpf + ['mod_frete' => 1, 'transportadora_id' => $transp, 'placa' => 'ABC1D23', 'uf' => 'SC', 'qtd_volumes' => 3, 'especie' => 'CAIXA',

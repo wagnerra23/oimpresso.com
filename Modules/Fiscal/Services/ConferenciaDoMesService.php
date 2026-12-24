@@ -86,10 +86,14 @@ class ConferenciaDoMesService
         $linhas = [];
         foreach (NfeEmissao::where('business_id', $businessId)->whereIn('status', ['autorizada', 'cancelada'])->whereBetween('emitido_em', [$ini, $fim])
             ->orderBy('modelo')->orderBy('serie')->orderBy('numero')->cursor() as $n) {
+            $doXml = $this->doXml($n);
+            if ($doXml === null) {
+                continue; // nota de teste (homologação) não tem valor fiscal
+            }
             $linhas[] = [
                 'Modelo' => (string) $n->modelo === '65' ? 'NFC-e' : 'NF-e', 'Série' => (string) $n->serie, 'Número' => (string) $n->numero,
                 'Data' => (string) $n->emitido_em?->format('d/m/Y'), 'Situação' => $n->status === 'cancelada' ? 'Cancelada' : 'Autorizada',
-            ] + $this->doXml($n) + ['Chave' => (string) $n->chave_44];
+            ] + $doXml + ['Chave' => (string) $n->chave_44];
         }
 
         return $linhas;
@@ -119,8 +123,8 @@ class ConferenciaDoMesService
         return "\xEF\xBB\xBF" . implode("\r\n", [implode(';', $colunas), ...array_map($linha, $notas), $linha($total)]) . "\r\n";
     }
 
-    /** @return array<string,string|float> */
-    private function doXml(NfeEmissao $n): array
+    /** @return array<string,string|float>|null nulo quando a nota é de teste */
+    private function doXml(NfeEmissao $n): ?array
     {
         $r = ['Cliente' => '', 'CFOP' => ''] + array_fill_keys(array_keys(self::VALORES), 0.0);
         $r['Valor'] = (float) $n->valor_total;
@@ -130,6 +134,9 @@ class ConferenciaDoMesService
             return $r;
         }
         $x = new DOMXPath($dom);
+        if ($x->evaluate('string(//*[local-name()="ide"]/*[local-name()="tpAmb"])') === '2') {
+            return null;
+        }
         $r['Cliente'] = (string) $x->evaluate('string(//*[local-name()="dest"]/*[local-name()="xNome"])');
         $cfops = [];
         foreach ($x->query('//*[local-name()="CFOP"]') ?: [] as $c) {

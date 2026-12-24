@@ -214,6 +214,18 @@ it('M29 · mecânico não recebe preço nem custo em nenhuma resposta', function
     expect((float) $this->getJson("/oficina-auto/service-orders/{$os}")->json('items_total'))->toBe(480.0);
 });
 
+it('M29 · a ficha do veículo mostra as OS ao mecânico sem o valor delas', function () {
+    $this->f->ligar('equipe');
+    [$os] = $this->f->osOrcada('em_execucao');
+    $carro = DB::table('service_orders')->where('id', $os)->value('vehicle_id');
+    $doHistorico = fn () => $this->get("/oficina-auto/veiculos/{$carro}")->assertOk()->viewData('page')['props']['veiculo']['historico'][0];
+    $ve = ['oficinaauto.vehicle.view', 'oficinaauto.service_order.view'];
+    $this->f->como($this->f->usuario($ve));
+    expect($doHistorico())->toMatchArray(['id' => $os, 'total' => null]);
+    $this->f->como($this->f->usuario([...$ve, 'oficinaauto.valores.view']));
+    expect($doHistorico())->toMatchArray(['id' => $os, 'total' => 480.0]);
+});
+
 it('G21 · fila da recepção por consultor, na ordem de chegada', function () {
     $this->f->ligar('equipe');
     $ana = mecanico($this->f, 'Ana');
