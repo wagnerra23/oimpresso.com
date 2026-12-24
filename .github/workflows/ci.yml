@@ -189,7 +189,7 @@ jobs:
       - name: Build production bundle (Inertia/React pipeline)
         run: npm run build:inertia
 
-      - name: Comportamento React — Devoluções, RMA: crédito digitado com ponto ou vírgula (UC-RMA-04)
+      - name: Comportamento React — Devoluções, crédito do RMA digitado com ponto ou vírgula (UC-RMA-04)
         run: npx vitest run tests/js/devolucao-onda5-rma.test.tsx
 
       - name: Comportamento React — DiagnosticoFibro, conta inteira no componente regulado (US-DFIB-009)
