@@ -35,11 +35,17 @@ return [
 
     /**
      * Último dia com PIS e Cofins na nota (comunicado conjunto da RFB e do CGIBS de 23/12/2026: a cobrança da
-     * CBS e o fim do PIS e da Cofins ficam para 01/03/2027). Se a decisão mudar, é só esta data: dela saem
-     * também o dia em que o total da nota passa a somar IBS e CBS (NfeService::semTotalDaReforma) e o "desde"
-     * do simulador de preço.
+     * CBS e o fim do PIS e da Cofins ficam para 01/03/2027). Se a decisão mudar, é só esta data: o
+     * "desde" do simulador de preço também sai dela.
      */
     'pis_cofins_ate' => '2027-02-28',
+
+    /**
+     * Dia em que a SEFAZ passa a exigir o total com IBS e CBS (`vItem` e `vNFTot`): NT 2025.002 v1.61, regras
+     * VB01-05 e W60-05. Antes dele os dois campos não saem (NfeService::semTotalDaReforma). Antes de chegar, a
+     * venda precisa fechar com esse total: o pagamento menor que ele é recusado (865).
+     */
+    'vnftot_desde' => ['homologacao' => '2027-03-29', 'producao' => '2027-04-26'],
 
     /**
      * Prazo para cancelar, em minutos depois da autorização, que é o que a SEFAZ do estado aceita.

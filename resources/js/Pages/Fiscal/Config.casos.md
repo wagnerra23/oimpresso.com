@@ -500,9 +500,9 @@ recusados. Tudo nasce desligado. O comando `fiscal:funcoes {empresa}` mostra, li
 
 ## UC-FCFG-25 — O roteiro de notas de teste só vai à homologação `[must]` `[T0]`
 
-**Dado** uma empresa em **produção** com a função `notas_de_teste` ligada **Quando** os 14 passos do roteiro rodam (serviço,
+**Dado** uma empresa em **produção** com a função `notas_de_teste` ligada **Quando** os 16 passos do roteiro rodam (serviço,
 NF-e no estado, fora do estado e a prazo, carta de correção, devolução, cancelamento, inutilização, NFC-e com e sem CPF,
-cancelamento, NFC-e emitida sem internet, NFS-e na produção restrita nacional e o cancelamento dela) **Então** toda conexão e todo XML saem com ambiente 2, na série 889, válidos no
+cancelamento, NFC-e emitida sem internet, NF-e e NFC-e com CBS e IBS em destaque, NFS-e na produção restrita nacional e o cancelamento dela) **Então** toda conexão e todo XML saem com ambiente 2, na série 889, válidos no
 esquema oficial; o último número da empresa, o estoque e os avisos ao cliente não mudam. A NFS-e de teste não é gravada como nota.
 
 - **Uso:** `php artisan fiscal:notas-de-teste {empresa}` ou o card da aba *Certificado e regime*.

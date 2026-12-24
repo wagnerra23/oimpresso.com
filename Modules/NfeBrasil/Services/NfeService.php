@@ -2704,7 +2704,8 @@ class NfeService
         // Legacy → new Make(null) ≡ new Make() (byte-idêntico); full → new Make('PL_010_V1').
         // O mesmo modo governa a serialização do grupo UB (IBS/CBS) nos itens (PR-D).
         // ADR 0442: o CRT decide antes do Make (mesma conta do bloco emit, abaixo).
-        $schemaReforma = $this->schemaReforma($business->id, $this->crtDaNota($business, $emitOverride));
+        $schemaReforma = $this->schemaReforma($business->id, $this->crtDaNota($business, $emitOverride))
+            ?? (! empty($dadosNfe['teste']) && ! empty($dadosNfe['teste_reforma']) ? 'PL_010_V1' : null);
         // Onda 2 Devolução V3.2 · a referência por item (det/DFeReferenciado, NT 2025.002-RTC VC02-14)
         // só existe no leiaute PL_010: a lib descarta o grupo no PL_009 sem avisar. Nota de devolução
         // com referência por item sai no PL_010 mesmo em empresa fora da reforma; o grupo IBS/CBS dos
@@ -3031,15 +3032,16 @@ class NfeService
     }
 
     /**
-     * De 01/01/2027 até `nfebrasil.pis_cofins_ate`, IBS e CBS vão na nota só como teste, sem cobrança
-     * (comunicado conjunto da RFB e do CGIBS de 23/12/2026). A biblioteca soma os dois em `vItem` e `vNFTot`
-     * a partir do ano 2027, e a nota sairia com um total que o cliente não deve. Os dois campos são opcionais
-     * até 26/04/2027 (NT 2025.002 v1.61, VB01-05 e W60-05), então saem fora: o único total é o `vNF`.
+     * A partir do ano 2027 a biblioteca soma IBS e CBS em `vItem` e `vNFTot`. O cliente paga o `vNF`, e com
+     * `vNFTot` maior que o pagamento a SEFAZ recusa a NFC-e (865) e o troco (869): NT 2025.002 v1.61, YA03-10 e
+     * YA09-10, que só valem "se informado vNFTot". Os dois campos só passam a ser exigidos em
+     * `nfebrasil.vnftot_desde` (VB01-05 e W60-05); até lá não saem, e o único total é o `vNF` (W16-10).
      */
     private static function semTotalDaReforma(string $xml): string
     {
         $dia = preg_match('#<dhEmi>(\d{4}-\d{2}-\d{2})#', $xml, $m) ? $m[1] : '';
-        if ($dia < '2027-01-01' || $dia > (string) config('nfebrasil.pis_cofins_ate', '')) {
+        $ambiente = str_contains($xml, '<tpAmb>2</tpAmb>') ? 'homologacao' : 'producao';
+        if ($dia < '2027-01-01' || $dia >= (string) config("nfebrasil.vnftot_desde.{$ambiente}", '')) {
             return $xml;
         }
 

@@ -110,7 +110,7 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 | UC-NFTR-97 | A saúde fiscal aponta produto com NCM que saiu da tabela oficial, e o que vai sair em 60 dias | must `[T0]` `[fiscal]` | Siscomex, comunicado Importação 2024/020 | `NcmOficialTest` | 🧪 |
 | UC-NFTR-98 | O simulador diz o preço de 2027 para sobrar o mesmo e quanto sobra no mesmo preço | must `[fiscal]` | LC 214/2025, arts. 12 e 343 a 348 | `PrecoNaReformaTest` | 🧪 |
 | UC-NFTR-99 | PIS e Cofins saem na nota até 28/02/2027 e zeram em 01/03/2027 | must `[fiscal]` | comunicado RFB e CGIBS de 23/12/2026 | `IbsCbsDaNota2027Test` | 🧪 |
-| UC-NFTR-100 | Em janeiro e fevereiro de 2027 a CBS e o IBS destacados não entram no total, no pagamento nem nas parcelas | must `[fiscal]` | comunicado RFB e CGIBS de 23/12/2026 · NT 2025.002 v1.61 | `IbsCbsDaNota2027Test` | 🧪 |
+| UC-NFTR-100 | Até a SEFAZ exigir, a CBS e o IBS destacados não entram no total, no pagamento nem nas parcelas | must `[fiscal]` | comunicado RFB e CGIBS de 23/12/2026 · NT 2025.002 v1.61 | `IbsCbsDaNota2027Test` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -1036,11 +1036,12 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 - **Contrato:** `nfebrasil.pis_cofins_ate`. O código 08 é a escolha até a SEFAZ publicar outra forma.
 - **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
-## UC-NFTR-100 · Em janeiro e fevereiro de 2027 a CBS e o IBS não entram no total · `must` `[fiscal]`
+## UC-NFTR-100 · A CBS e o IBS destacados não entram no total enquanto a SEFAZ não exige · `must` `[fiscal]`
 
-- **Aceite:** **Dado** a nota de 01/01 a 28/02/2027 **Então** a CBS e o IBS aparecem no grupo próprio, o total da nota, o pagamento e as parcelas ficam no valor da venda, a nota sai sem `vItem` e `vNFTot`, e a venda e o Financeiro não mudam.
+- **Aceite:** **Dado** a nota de 01/01 a 25/04/2027 **Então** a CBS e o IBS aparecem no grupo próprio, o total da nota, o pagamento e as parcelas ficam no valor da venda, a nota sai sem `vItem` e `vNFTot`, e a venda e o Financeiro não mudam.
 - **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-100 …` (3).
-- **Contrato:** comunicado da RFB e do CGIBS de 23/12/2026 (destaque de teste, sem cobrança até 28/02) · NT 2025.002 v1.61 (`vItem` e `vNFTot` opcionais até 26/04/2027) · a data é a mesma do UC-NFTR-99.
+- **Contrato:** comunicado da RFB e do CGIBS de 23/12/2026 (destaque de teste, sem cobrança até 28/02) · NT 2025.002 v1.61: W16-10 (o `vNF` não soma IBS nem CBS), W60-05 e VB01-05 (`vNFTot` e `vItem` exigidos em 29/03/2027 na homologação e 26/04/2027 na produção) e YA03-10 (pagamento menor que o `vNFTot` informado: 865 na NFC-e) · `nfebrasil.vnftot_desde`.
+- **Falta antes de 26/04/2027:** a venda fechar com o total que inclui CBS e IBS.
 - **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ## UC-NFTR-92 · O MEI sai com o código de regime dele · `must` `[fiscal]`

@@ -228,18 +228,21 @@ it('UC-NFTR-100 · em janeiro e fevereiro a CBS e o IBS aparecem na nota e não 
         ->and($xml)->not->toContain('<vNFTot>')->not->toContain('<vItem>');
 })->with(['2027-01-01', '2027-01-15', '2027-02-28']);
 
-it('UC-NFTR-100 · o total com IBS e CBS só sai da nota entre 01/01/2027 e a data da virada', function () {
-    // O que a biblioteca monta quando o relógio é 2027: 1.000,00 + 82,52 + 0,80 = 1.083,32.
-    $nota = fn (string $dia) => "<x><dhEmi>{$dia}T10:00:00-03:00</dhEmi><vItem>1083.32</vItem><vNF>1000.00</vNF><vNFTot>1083.32</vNFTot></x>";
+it('UC-NFTR-100 · o total com IBS e CBS só vai na nota quando a SEFAZ passa a exigir, em cada ambiente', function () {
+    // O que a biblioteca monta quando o relógio é 2027: 1.000,00 + 82,52 + 0,80 = 1.083,32. Com esse total e o
+    // pagamento de 1.000,00 a SEFAZ recusa a NFC-e (865, regra YA03-10); sem o campo, a regra não se aplica.
+    $nota = fn (string $dia, int $amb) => "<x><dhEmi>{$dia}T10:00:00-03:00</dhEmi><tpAmb>{$amb}</tpAmb><vItem>1083.32</vItem><vNF>1000.00</vNF><vNFTot>1083.32</vNFTot></x>";
     $m = new ReflectionMethod(NfeService::class, 'semTotalDaReforma');
-    $sai = fn (string $dia) => ! str_contains((string) $m->invoke(null, $nota($dia)), '1083.32');
-    expect(array_map($sai, ['2026-12-31', '2027-01-01', '2027-02-28', '2027-03-01']))->toBe([false, true, true, false])
-        ->and($m->invoke(null, $nota('2027-01-01')))->toContain('<vNF>1000.00</vNF>');
+    $sai = fn (string $dia, int $amb = 1) => ! str_contains((string) $m->invoke(null, $nota($dia, $amb)), '1083.32');
+    expect(array_map($sai, ['2026-12-31', '2027-01-01', '2027-02-28', '2027-03-01', '2027-04-25', '2027-04-26']))->toBe([false, true, true, true, true, false])
+        ->and([$sai('2027-03-28', 2), $sai('2027-03-29', 2)])->toBe([true, false])
+        ->and($m->invoke(null, $nota('2027-01-01', 1)))->toContain('<vNF>1000.00</vNF>');
+});
 
-    // Uma data só: mudou a virada, muda aqui, no PIS e Cofins e no simulador.
+it('UC-NFTR-99 · a data da virada mora num lugar só', function () {
     config(['nfebrasil.pis_cofins_ate' => '2027-04-30']);
-    expect($sai('2027-04-30'))->toBeTrue()->and($sai('2027-05-01'))->toBeFalse()
-        ->and(ibs27Itens([], '2027-04-30')['dets'][0]['pis']['vpis'])->toBe(6.5);
+    expect(ibs27Itens([], '2027-04-30')['dets'][0]['pis']['vpis'])->toBe(6.5)
+        ->and(ibs27Itens([], '2027-05-01')['dets'][0]['pis']['vpis'])->toBe(0.0);
 });
 
 it('UC-NFTR-100 · a venda a prazo de janeiro cobra o valor da venda, e o Financeiro não muda', function () {

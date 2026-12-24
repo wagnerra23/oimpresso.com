@@ -133,18 +133,25 @@ it('UC-FCFG-25 · com a empresa em produção, o roteiro inteiro vai só para a 
     }
 
     expect(array_unique(array_column($this->sefaz->chamadas, 1)))->toBe([2])
-        ->and(array_count_values(array_column($this->sefaz->chamadas, 0)))->toBe(['status' => 1, 'lote' => 7, 'carta' => 1, 'cancela' => 2, 'inutiliza' => 1]);
+        ->and(array_count_values(array_column($this->sefaz->chamadas, 0)))->toBe(['status' => 1, 'lote' => 9, 'carta' => 1, 'cancela' => 2, 'inutiliza' => 1]);
     foreach (array_filter(array_column($this->sefaz->chamadas, 2)) as $xml) {
         $n = simplexml_load_string(str_replace(' xmlns="http://www.portalfiscal.inf.br/nfe"', '', $xml))->infNFe;
         expect((string) $n->ide->tpAmb)->toBe('2')->and((string) $n->ide->serie)->toBe('889');
         $dom = new DOMDocument();
         $dom->loadXML($xml);
         libxml_use_internal_errors(true);
-        $dom->schemaValidate(base_path('vendor/nfephp-org/sped-nfe/schemes/PL_009_V4/nfe_v4.00.xsd'));
+        $dom->schemaValidate(base_path('vendor/nfephp-org/sped-nfe/schemes/' . (isset($n->det->imposto->IBSCBS) ? 'PL_010_V1' : 'PL_009_V4') . '/nfe_v4.00.xsd'));
         $erros = array_values(array_filter(array_map(fn ($e) => trim($e->message), libxml_get_errors()), fn ($e) => ! str_contains($e, 'Signature') && ! str_contains($e, 'infNFeSupl')));
         libxml_clear_errors();
         libxml_use_internal_errors(false);
         expect($erros)->toBe([]);
+    }
+
+    // Com CBS e IBS em destaque, NF-e e NFC-e: o cliente paga o total da nota, sem os dois.
+    $comReforma = array_values(array_filter(array_column($this->sefaz->chamadas, 2), fn ($x) => str_contains($x, '<IBSCBS>')));
+    expect($comReforma)->toHaveCount(2);
+    foreach ($comReforma as $xml) {
+        expect($xml)->toContain('<vNF>20.00</vNF>')->toContain('<vPag>20.00</vPag>');
     }
 
     // NFS-e: duas chamadas, as duas na produção restrita, com tpAmb 2 e a série de teste; nada gravado.

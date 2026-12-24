@@ -94,10 +94,12 @@ final class NotaDeTeste
         if (NfeService::serieDoNegocio($b, '55') === self::SERIE || NfeService::serieDoNegocio($b, '65') === self::SERIE) {
             return true;
         }
+        // SUPERADMIN: a série de teste vale para a empresa do argumento, também fora de sessão (comando); o where a fixa.
         if (NfeEmissao::withoutGlobalScopes()->withTrashed()->where('business_id', $businessId)->where('serie', self::SERIE)->whereNull('metadata->teste')->exists()) {
             return true;
         }
 
+        // SUPERADMIN: mesma razão, empresa fixada no where.
         return Schema::hasTable('nfe_locais_emissores') && NfeLocalEmissor::withoutGlobalScopes()->where('business_id', $businessId)->get()
             ->contains(fn (NfeLocalEmissor $l) => $l->seriePara('55') === self::SERIE || $l->seriePara('65') === self::SERIE);
     }

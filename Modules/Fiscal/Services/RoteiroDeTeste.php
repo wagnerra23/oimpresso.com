@@ -13,6 +13,7 @@ use Modules\NfeBrasil\Services\MotorTributarioService;
 use Modules\NfeBrasil\Services\NfeCartaCorrecaoService;
 use Modules\NfeBrasil\Services\NfeInutilizacaoService;
 use Modules\NfeBrasil\Services\NfeService;
+use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\NfeBrasil\Support\NotaDeTeste;
 use Modules\NFSe\Exceptions\NfseException;
@@ -41,6 +42,8 @@ final class RoteiroDeTeste
         'nfce_cpf'       => 'NFC-e com CPF',
         'nfce_cancelar'  => 'Cancelamento da NFC-e com CPF',
         'nfce_offline'   => 'NFC-e emitida sem internet e transmitida depois',
+        'nfe_reforma'    => 'NF-e com CBS e IBS em destaque, fora do total',
+        'nfce_reforma'   => 'NFC-e com CBS e IBS em destaque, fora do total',
         'nfse'           => 'NFS-e do serviço padrão, na produção restrita',
         'nfse_cancelar'  => 'Cancelamento da NFS-e',
     ];
@@ -97,6 +100,8 @@ final class RoteiroDeTeste
             'nfce'           => $this->emitir($biz, $passo, '65'),
             'nfce_cpf'       => $this->emitir($biz, $passo, '65', ajuste: fn (array $d) => ['dest' => ['cpf' => self::CPF, 'nome' => 'CONSUMIDOR', 'ind_ie_dest' => '9']] + $d),
             'nfce_offline'   => $this->offline($biz),
+            'nfe_reforma'    => $this->emitir($biz, $passo, '55', ajuste: self::comReforma(...)),
+            'nfce_reforma'   => $this->emitir($biz, $passo, '65', ajuste: self::comReforma(...)),
             'nfe_carta'      => $this->evento($this->carta->aplicar($biz, (int) $this->nota($biz, 'nfe_estado')->id, 'Correção de teste: volume da mercadoria com 2 kg.', 1), 'Carta registrada'),
             'nfe_cancelar'   => $this->cancelar($biz, 'nfe_prazo'),
             'nfce_cancelar'  => $this->cancelar($biz, 'nfce_cpf'),
@@ -233,6 +238,25 @@ final class RoteiroDeTeste
                 ['numero' => '002', 'vencimento' => now()->addDays(60)->toDateString(), 'valor' => round($total - $metade, 2)],
             ]],
         ] + $d;
+    }
+
+    /**
+     * A nota do regime normal de 2027, com o CRT da própria empresa: a CBS e o IBS do ano em destaque, sem
+     * entrar no total. Responde se a SEFAZ aceita a nota sem `vNFTot` (UC-NFTR-100); vale a partir de 01/01/2027.
+     *
+     * @param array<string,mixed> $d @return array<string,mixed>
+     */
+    private static function comReforma(array $d): array
+    {
+        $ano = IbsCbsDoItem::doAno((int) now()->year, fn (string $m): Throwable => new RuntimeException($m));
+        $dets = array_map(function (array $det) use ($ano): array {
+            $c = IbsCbsDoItem::campos('000', (float) $det['vprod'], $ano);
+
+            return ['ibscbs' => ['cst' => '000', 'cst_cbs' => '000', 'c_class_trib' => '000001', 'vbc' => $c['ibs_cbs']['base'], 'aliquota_ibs' => $c['aliquota_ibs'],
+                'aliquota_cbs' => $c['aliquota_cbs'], 'valor_ibs' => $c['valor_ibs'], 'valor_cbs' => $c['valor_cbs'], 'partes' => $c['ibs_cbs']]] + $det;
+        }, $d['dets']);
+
+        return ['teste_reforma' => true, 'dets' => $dets] + $d;
     }
 
     /** Quem vendeu recebe de volta do consumidor: entrada, 1202, sem cobrança. @param array<string,mixed> $d @return array<string,mixed> */
