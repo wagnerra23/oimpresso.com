@@ -405,6 +405,7 @@ class ProposalTemplateController extends Controller
         if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module'))) {
             abort(403, 'Unauthorized action.');
         }
+        abort_unless(auth()->user()->can('crm.add_proposal_template'), 403, 'Unauthorized action.');
 
         if (request()->ajax()) {
             try {

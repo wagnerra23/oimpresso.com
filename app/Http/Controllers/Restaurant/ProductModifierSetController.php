@@ -58,6 +58,8 @@ class ProductModifierSetController extends Controller
      */
     public function update($modifier_set_id, Request $request)
     {
+        abort_unless(auth()->user()->can('product.update'), 403, 'Unauthorized action.');
+
         try {
             DB::beginTransaction();
 

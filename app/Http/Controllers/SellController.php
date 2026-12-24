@@ -2295,7 +2295,9 @@ class SellController extends Controller
             ->where('origem_id', $transactionId)
             ->where(fn ($q) => $q
                 ->where(fn ($a) => $a->whereIn('status', ['pending', 'emitida'])
-                    ->whereDate('vencimento', '>=', now()->toDateString()))
+                    ->whereDate('vencimento', '>=', now()->toDateString())
+                    // Boleto que ficou sem resposta: quem emite confere no banco antes (nunca em dobro).
+                    ->whereNot(fn ($s) => $s->where('tipo', 'boleto')->where('status', 'pending')->whereNull('gateway_external_id')))
                 ->orWhere(fn ($p) => $p->where('status', 'paga')
                     ->whereNotExists(fn ($s) => $s->from('transaction_payments')
                         ->where('transaction_payments.business_id', $businessId)
@@ -2573,6 +2575,9 @@ class SellController extends Controller
 
         if ($sale->payment_status === 'paid') {
             return response()->json(['success' => false, 'msg' => 'Venda já está totalmente paga.'], 422);
+        }
+        if ((string) $sale->getRawOriginal('status') === 'cancelled') { // UC-SEDIT-21
+            return response()->json(['success' => false, 'msg' => \App\Services\Sells\TravaDaVenda::MSG_CANCELADA], 422);
         }
 
         $data = $request->validate([
@@ -4003,7 +4008,14 @@ class SellController extends Controller
                 $duplicate_sell_lines_data[] = $new_sell_line;
             }
 
-            $duplicate_transaction->sell_lines()->createMany($duplicate_sell_lines_data);
+            $linhasNovas = $duplicate_transaction->sell_lines()->createMany($duplicate_sell_lines_data);
+
+            // Medidas, acabamento e arte de cada item moram em `sell_line_producao`: sem copiar, o pedido
+            // repetido chegava à produção sem altura, largura nem arquivo (UC-SDUP-13).
+            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar(
+                $duplicate_transaction,
+                array_combine($transaction->sell_lines->pluck('id')->all(), $linhasNovas->pluck('id')->all()),
+            );
 
             // D-05 — a cópia sai com o preço da tabela de hoje do cliente (item sem preço na
             // tabela, ou cliente sem tabela, fica com o preço da origem).

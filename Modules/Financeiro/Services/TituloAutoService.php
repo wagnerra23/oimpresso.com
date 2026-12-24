@@ -91,6 +91,14 @@ class TituloAutoService
             return $this->cancelarTituloDeBonificacao($tx);
         }
 
+        // UC-FUNI-30 — orçamento e rascunho não são conta a receber: o cliente ainda não aprovou. A venda que volta a
+        // rascunho perde o título em aberto; se o título já recebeu alguma baixa, fica como está (é dinheiro).
+        if ($tx->type === 'sell' && $tx->status === 'draft') {
+            $titulo = $this->tituloDaVendaSemBaixa($tx);
+
+            return $titulo === null ? null : $this->cancelarSeExistir($tx, motivo: 'a venda voltou a orçamento ou rascunho');
+        }
+
         // US-FIN-072 — título que recebeu baixa de RETENÇÃO da NFS-e. O aberto da venda parcial
         // já vem das baixas no caminho geral (US-FIN-073); o que este desvio ainda segura é a
         // venda PAGA: o caminho geral cancela o título ("quitada no caixa"), e aqui a retenção
@@ -246,6 +254,28 @@ class TituloAutoService
         }
 
         return $titulo;
+    }
+
+    /** Título vivo da venda, só se nem ele nem as parcelas têm baixa. */
+    private function tituloDaVendaSemBaixa(Transaction $tx): ?Titulo
+    {
+        // SUPERADMIN: Observer sem session — business_id da Transaction recebida
+        $titulos = Titulo::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $tx->business_id)
+            ->where('origem', 'venda')
+            ->where('origem_id', $tx->id)
+            ->where('status', '!=', 'cancelado')
+            ->get();
+        if ($titulos->isEmpty() || TituloBaixa::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $tx->business_id)
+            ->whereIn('titulo_id', $titulos->pluck('id'))
+            ->exists()) {
+            return null;
+        }
+
+        return $titulos->firstWhere('parcela_numero', null);
     }
 
     /**
@@ -1336,11 +1366,22 @@ class TituloAutoService
      *
      * P3 — NÃO usar whereNull('parent_id') (coluna não existe em cash_register_transactions).
      * Estornos viram type=debit nova linha — overcount mínimo.
+     *
+     * UC-FCX-08 (2026-12-24): a venda da tela passou a entrar no turno, então este total só leva o que o Financeiro
+     * ainda não tem. Fica de fora a venda (ou despesa) com conta própria, que já tem a baixa dela, e a abertura do
+     * caixa, que é troco e não receita.
      */
     private function computeCashRegisterTotals(CashRegister $cr): array
     {
         $rows = DB::table('cash_register_transactions')
             ->where('cash_register_id', $cr->id)
+            ->where(fn ($q) => $q->whereNull('transaction_type')->orWhere('transaction_type', '<>', 'initial'))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('transactions as v')
+                ->join('fin_titulos as f', fn ($j) => $j->on('f.business_id', '=', 'v.business_id')->whereNull('f.deleted_at')
+                    ->where('f.status', '<>', 'cancelado')->whereIn('f.origem', ['venda', 'despesa'])
+                    ->on('f.origem_id', '=', DB::raw('COALESCE(v.return_parent_id, v.id)')))
+                ->where('v.business_id', $cr->business_id)
+                ->whereColumn('v.id', 'cash_register_transactions.transaction_id'))
             ->selectRaw('
                 SUM(CASE WHEN pay_method="cash"            AND type="credit" THEN amount ELSE 0 END) as cash_credit,
                 SUM(CASE WHEN pay_method="cash"            AND type="debit"  THEN amount ELSE 0 END) as cash_debit,

@@ -14,7 +14,7 @@ alcance:
 tier: B
 charter_version: 1
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-materiais.md
-related_us: [US-COMVIS-002]
+related_us: [US-COMVIS-002, US-COMVIS-024, US-COMVIS-032, US-COMVIS-033, US-COMVIS-034]
 ---
 
 # Page Charter — ComunicacaoVisual/Materiais (DRAFT · PT-01 Lista)
@@ -40,6 +40,9 @@ A gráfica cadastra os materiais (preço de venda e custo por m², mínimo cobra
 - Ligar o material ao produto da venda, para a Venda V3 cobrar por este cadastro (UC-CVMAT-06)
 - Abas do módulo no topo, a mesma lista do sidebar (UC-CVMENU-01)
 - PT-BR em todo label/placeholder/mensagem
+
+- Ligar e desligar as funções da gráfica da empresa, todas desligadas por padrão (UC-CVMUD-01)
+- Com "Regras de preço" ligada: cadastrar e desativar regras e modelos de produto, e a chapa, a aplicação e a garantia do material (UC-CVREG-02..13)
 
 ## Non-Goals — Features (NÃO faz)
 

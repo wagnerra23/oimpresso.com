@@ -23,8 +23,9 @@ use Modules\ComunicacaoVisual\Events\InstalacaoAgendada;
  * Depois de gravar, dispara `InstalacaoAgendada`; o aviso ao cliente é do módulo Whatsapp
  * (`NotifyInstalacaoCvCustomer`, com opt-in LGPD).
  *
- * Fora do escopo: checklist de EPI/ferramentas, reagendamento (nenhum código grava
- * `aguardando_reagendamento`) e instalações antigas sem `data_fim` (não ocupam a agenda).
+ * Remarcar, cancelar e "não deu para instalar" moram em `MudancaDaInstalacao` (US-COMVIS-025), que usa a
+ * mesma regra de janela (`exigirJanela`). Pendência aberta do local ou de documento trava o agendamento quando a
+ * função "pendencias" está ligada (US-COMVIS-029). Instalações antigas sem `data_fim` não ocupam a agenda.
  *
  * Tier 0 (ADR 0093): todo acesso filtra `business_id` explícito — o escopo de sessão do model não
  * filtra fora de request.
@@ -56,6 +57,10 @@ final class AgendaInstalacao
         if ($fim <= $inicio) {
             throw new \DomainException('O fim da instalação tem que ser depois do início.');
         }
+        // UC-CVJOR-06: o dia de hoje vale (registrar a que começou de manhã); o que passou, não.
+        if ($inicio->lt(Carbon::today())) {
+            throw new \DomainException('A data da instalação já passou. Escolha hoje ou um dia à frente.');
+        }
         $equipe = array_values(array_unique(array_map('intval', $equipe)));
         if ($equipe === []) {
             throw new \DomainException('Informe ao menos uma pessoa da equipe.');
@@ -65,31 +70,10 @@ final class AgendaInstalacao
             throw new \DomainException('A equipe só pode ter pessoas desta empresa.');
         }
         $veiculo = $veiculo !== null && trim($veiculo) !== '' ? trim($veiculo) : null;
+        app(PendenciasDaOs::class)->exigirParaAgendar($businessId, $osId, $inicio);
 
         $instalacao = DB::transaction(function () use ($businessId, $os, $inicio, $fim, $equipe, $veiculo, $observacoes) {
-            $sobrepostas = DB::table('cv_instalacoes')
-                ->where('business_id', $businessId)
-                ->whereNull('deleted_at')
-                ->whereIn('status', self::OCUPAM)
-                ->where('data_agendada', '<', $fim)
-                ->where('data_fim', '>', $inicio)
-                ->lockForUpdate()
-                ->get(['id', 'os_id', 'equipe_user_ids_json', 'veiculo', 'data_agendada', 'data_fim']);
-
-            foreach ($sobrepostas as $outra) {
-                $motivo = $this->motivoDoConflito($outra, $equipe, $veiculo);
-                if ($motivo !== null) {
-                    $numero = $outra->os_id ? DB::table('comvis_os')->where('id', $outra->os_id)->value('numero') : null;
-                    throw new \DomainException(sprintf(
-                        'Sem janela: %s na instalação #%d%s, de %s a %s.',
-                        $motivo,
-                        $outra->id,
-                        $numero ? " (OS {$numero})" : '',
-                        Carbon::parse($outra->data_agendada)->format('d/m/Y H:i'),
-                        Carbon::parse($outra->data_fim)->format('H:i'),
-                    ));
-                }
-            }
+            $this->exigirJanela($businessId, $inicio, $fim, $equipe, $veiculo);
 
             return Instalacao::create([ // business_id explícito: o creating hook só preenche quando null
                 'business_id' => $businessId,
@@ -107,6 +91,42 @@ final class AgendaInstalacao
         InstalacaoAgendada::dispatch($businessId, (int) $instalacao->id);
 
         return $instalacao;
+    }
+
+    /**
+     * Recusa a janela que se sobrepõe a outra instalação da empresa com a mesma equipe ou veículo. Chame dentro de
+     * uma transação (trava as linhas lidas). `$ignorar` é a própria instalação, ao remarcar.
+     *
+     * @param  list<int>  $equipe
+     *
+     * @throws \DomainException
+     */
+    public function exigirJanela(int $businessId, CarbonInterface $inicio, CarbonInterface $fim, array $equipe, ?string $veiculo, ?int $ignorar = null): void
+    {
+        $sobrepostas = DB::table('cv_instalacoes')
+            ->where('business_id', $businessId)
+            ->whereNull('deleted_at')
+            ->whereIn('status', self::OCUPAM)
+            ->when($ignorar !== null, fn ($q) => $q->where('id', '!=', $ignorar))
+            ->where('data_agendada', '<', $fim)
+            ->where('data_fim', '>', $inicio)
+            ->lockForUpdate()
+            ->get(['id', 'os_id', 'equipe_user_ids_json', 'veiculo', 'data_agendada', 'data_fim']);
+
+        foreach ($sobrepostas as $outra) {
+            $motivo = $this->motivoDoConflito($outra, $equipe, $veiculo);
+            if ($motivo !== null) {
+                $numero = $outra->os_id ? DB::table('comvis_os')->where('id', $outra->os_id)->value('numero') : null;
+                throw new \DomainException(sprintf(
+                    'Sem janela: %s na instalação #%d%s, de %s a %s.',
+                    $motivo,
+                    $outra->id,
+                    $numero ? " (OS {$numero})" : '',
+                    Carbon::parse($outra->data_agendada)->format('d/m/Y H:i'),
+                    Carbon::parse($outra->data_fim)->format('H:i'),
+                ));
+            }
+        }
     }
 
     /** Instalações da empresa que tocam a janela, sem as canceladas, em ordem de início. */

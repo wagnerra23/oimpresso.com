@@ -204,6 +204,18 @@ return [
     ],
 
     /*
+    | Limite de IA da empresa ([W] 2026-12-24). O do Jana Pro é a franquia acima; aqui, o que ainda depende dele:
+    | - respostas_sem_pro: limite da empresa sem o Pro. Nulo = sem limite definido, função nova de IA paga não roda.
+    | - gasto_maximo_brl: teto de gasto por empresa no mês, por segurança; não aparece para o cliente. Nulo = sem teto.
+    | - para_conversa_desde: a conversa da Jana e as funções antigas só param no limite a partir desta data.
+    */
+    'limite_ia' => [
+        'respostas_sem_pro'   => null,
+        'gasto_maximo_brl'    => null,
+        'para_conversa_desde' => '2027-01-01',
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | MCP server (ADR 0053 / MEM-MCP-1)
     |--------------------------------------------------------------------------

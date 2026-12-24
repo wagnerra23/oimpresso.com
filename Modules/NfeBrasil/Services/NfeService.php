@@ -13,11 +13,13 @@ use Closure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use Modules\NfeBrasil\Events\NFCeAutorizada;
 use Modules\NfeBrasil\Events\NFeAutorizada;
 use Modules\NfeBrasil\Exceptions\AliquotaInternaNaoCadastradaException;
 use Modules\NfeBrasil\Exceptions\NcmPadraoAusenteException;
+use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeIcmsUf;
@@ -44,7 +46,7 @@ use RuntimeException;
  *   - Idempotência por (business_id, transaction_id)
  *   - Próximo número fiscal via nfe_emissoes.max(numero) + lock
  *   - Assinatura + transmissão SEFAZ (mockável via $toolsFactory)
- *   - Persiste XML em storage/app/nfe-brasil/{biz}/notas/{serie}-{numero}.xml
+ *   - Persiste XML em storage/app/nfe-brasil/{biz}/notas/{modelo}-{serie}-{numero}.xml
  *   - Grava NfeEmissao com status/cstat/chave_44/motivo
  *   - Atualiza business.ultimo_numero_nfe na autorização
  *
@@ -308,6 +310,8 @@ class NfeService
     ): NfeEmissao
     {
         $businessId = (int) $tx->business_id;
+
+        VendaNaoFechadaException::exigirFechada($tx);
 
         if ((float) $tx->final_total <= 0) {
             throw new RuntimeException(
@@ -1317,7 +1321,8 @@ class NfeService
         //   - autorizada → número usado oficialmente, imutável
         //   - cancelada (via evento SEFAZ) → número usado oficialmente, NÃO pode ser
         //     reaproveitado nem deletado (CONFAZ SINIEF 07/2005 Art. 14). Bloqueia
-        //     retry com mensagem instrutiva — nova emissão exige nova transaction.
+        //     retry automático com mensagem instrutiva — outra nota na mesma venda só
+        //     por ato da pessoa, que solta a cancelada antes (`liberarNotaCancelada`).
         //   - rejeitada/denegada/erro_envio → número NÃO foi declarado pra Receita.
         //     Permite retry, mas preserva registro como `inutilizado` (não hard
         //     delete) pra rastreabilidade fiscal. Inutilização SEFAZ formal via
@@ -1330,12 +1335,8 @@ class NfeService
             if ($existente) {
                 // Envio que caiu no meio pode ter sido autorizado na SEFAZ: pergunta antes de
                 // liberar o número. Sem resposta, para aqui e a venda não ganha nota nova.
-                if (in_array($existente->status, ['erro_envio', 'enviando'], true) && ArquivoFiscal::existe($this->caminhoXmlEnviado($existente))) {
-                    if ($this->reconciliarComSefaz($existente, $dadosNfe['emit'] ?? []) === 'indefinida') {
-                        throw new RuntimeException(
-                            "Não foi possível confirmar na SEFAZ se a nota {$existente->numero} foi autorizada. Tente de novo em instantes."
-                        );
-                    }
+                if (in_array($existente->status, ['erro_envio', 'enviando'], true)) {
+                    $this->confirmarEnvio($existente, $dadosNfe['emit'] ?? []);
                     $existente->refresh();
                 }
 
@@ -1358,7 +1359,7 @@ class NfeService
                     ]);
                     throw new RuntimeException(
                         "NFe {$existente->numero} foi cancelada via SEFAZ — número permanece usado oficialmente. " .
-                        'Pra emitir nova NFe execute action FSM `emitir_nova_apos_cancelamento` (cria nova transaction).'
+                        'Pra emitir outra nesta venda use o botão de emitir nota da venda ou execute action FSM `emitir_nova_apos_cancelamento`.'
                     );
                 }
 
@@ -1400,7 +1401,7 @@ class NfeService
         }
 
         $emitOverride = $dadosNfe['emit'] ?? [];
-        $serie  = $dadosNfe['serie'] ?? ((string) ($business->numero_serie_nfe ?? '1'));
+        $serie  = $dadosNfe['serie'] ?? self::serieDoNegocio($business, $modelo);
         $numero = isset($dadosNfe['numero']) ? (int) $dadosNfe['numero'] : null;
 
         // ── 2b. Modo de emissão (US-NFE-006 / ADR TECH-0002) ────────────────
@@ -1549,15 +1550,16 @@ class NfeService
             ->where('serie', $serie)
             ->max('numero') ?? 0;
 
-        // Thread 26 · R-NFE-032: `business.ultimo_numero_nfe` é o contador da série padrão do
+        // Thread 26 · R-NFE-032: `business.ultimo_numero_*` é o contador da série padrão do
         // business. Série de filial (outra série) não herda esse número — senão a filial começaria
-        // do número da matriz e, ao autorizar, empurraria o contador dela.
+        // do número da matriz e, ao autorizar, empurraria o contador dela. NF-e e NFC-e são
+        // sequências separadas na SEFAZ, cada uma com o seu contador.
         $legado = 0;
-        if ($serie === $this->seriePadrao($businessId)) {
+        if ($serie === $this->seriePadrao($businessId, $modelo)) {
             try {
                 $legado = (int) (DB::table('business')
                     ->where('id', $businessId)
-                    ->value('ultimo_numero_nfe') ?? 0);
+                    ->value(self::colunaUltimoNumero($modelo)) ?? 0);
             } catch (\Throwable) {
                 $legado = 0; // coluna ausente no ambiente sem UltimatePOS 3.7
             }
@@ -1839,7 +1841,18 @@ class NfeService
         $cstat   = (string) ($infEvento->cStat ?? $std->cStat ?? '999');
         $xMotivo = (string) ($infEvento->xMotivo ?? $std->xMotivo ?? '');
 
-        $aceito = in_array($cstat, ['135', '136'], true);
+        // 155 = cancelamento homologado fora do prazo: a nota está cancelada do mesmo jeito.
+        $aceito = in_array($cstat, ['135', '136', '155'], true);
+
+        // 573 = a SEFAZ já tem este evento (a resposta da tentativa anterior se perdeu). Quem diz se
+        // a nota está cancelada é a consulta pela chave, não a rejeição.
+        if ($cstat === '573') {
+            $situacao = $this->situacaoNaSefaz($tools, $chave);
+            if (in_array($situacao, ['101', '151', '155'], true)) {
+                $aceito = true;
+                $xMotivo = "Cancelamento já registrado na SEFAZ (situação {$situacao}): {$xMotivo}";
+            }
+        }
 
         // ── 8. Persistir evento + atualizar status ──────────────────────────
         if (! $aceito) {
@@ -1853,7 +1866,7 @@ class NfeService
             );
         }
 
-        // cstat 135 ou 136 → cancelamento aceito
+        // cstat 135, 136 ou 155 (ou 573 confirmado pela consulta) → cancelamento aceito
         return DB::transaction(function () use ($emissao, $justificativa, $cstat, $xMotivo, $xmlResp) {
             $emissao->update(['status' => 'cancelada']);
 
@@ -1970,19 +1983,14 @@ class NfeService
             );
         }
 
+        // Antes de soltar a nota antiga: venda que não emite não pode perder o vínculo com ela.
+        VendaNaoFechadaException::exigirFechada($tx);
+
         $modelo = (string) $emissao->modelo;
         $numeroOriginal = $emissao->numero;
         $serieOriginal = $emissao->serie;
-        if ($emissao->status === 'erro_envio' && ArquivoFiscal::existe($this->caminhoXmlEnviado($emissao))) {
-            $desfecho = $this->reconciliarComSefaz($emissao, []);
-            if ($desfecho === 'indefinida') {
-                throw new RuntimeException(
-                    "Não foi possível confirmar na SEFAZ se a nota {$emissao->numero} foi autorizada. Tente de novo em instantes."
-                );
-            }
-            if ($desfecho === 'registrada') {
-                return $emissao->refresh();
-            }
+        if ($emissao->status === 'erro_envio' && $this->confirmarEnvio($emissao) === 'registrada') {
+            return $emissao->refresh();
         }
 
         $statusOriginal = $emissao->status;
@@ -2441,9 +2449,9 @@ class NfeService
     /**
      * US-NFE-006 / ADR TECH-0002 — persiste o XML assinado da nota em contingência.
      *
-     * Mesmo path de `processarRetorno` (`nfe-brasil/{biz}/notas/{serie}-{numero}.xml`)
+     * Mesmo path de `processarRetorno` (`nfe-brasil/{biz}/notas/{modelo}-{serie}-{numero}.xml`)
      * de propósito: o DANFE e o `DanfeService` já procuram ali, e o path é derivado de
-     * (serie, numero), que não mudam quando a nota for transmitida depois.
+     * (modelo, serie, numero), que não mudam quando a nota for transmitida depois.
      *
      * NÃO grava `chave_44`, `cstat` nem `emitido_em`: nada disso existe ainda — quem
      * emite esses campos é a SEFAZ, e ela não foi chamada. Preencher com placeholder
@@ -2456,7 +2464,7 @@ class NfeService
         string $serie,
         int $numero,
     ): void {
-        $xmlPath = sprintf('nfe-brasil/%d/notas/%s-%s.xml', $businessId, $serie, $numero);
+        $xmlPath = self::caminhoXml($businessId, (string) $emissao->modelo, $serie, $numero);
         ArquivoFiscal::gravar($xmlPath, $xmlSigned);
 
         $emissao->update([
@@ -2483,16 +2491,29 @@ class NfeService
     }
 
     /**
-     * Série padrão do business (`business.numero_serie_nfe`, default "1") — a mesma que
-     * `emitirInterno` usa quando a emissão não informa série.
+     * Série padrão do business para o modelo (`business.numero_serie_nfe` na NF-e,
+     * `business.numero_serie_nfce` na NFC-e, default "1") — a mesma que `emitirInterno` usa quando a
+     * emissão não informa série.
      */
-    private function seriePadrao(int $businessId): string
+    private function seriePadrao(int $businessId, string $modelo): string
     {
-        try {
-            return (string) (DB::table('business')->where('id', $businessId)->value('numero_serie_nfe') ?? '1');
-        } catch (\Throwable) {
-            return '1';
-        }
+        return self::serieDoNegocio(DB::table('business')->where('id', $businessId)->first(), $modelo);
+    }
+
+    /** Com `fiscal.nfce_contador_proprio` desligada, ou sem a coluna, a NFC-e usa a série e o contador da NF-e. */
+    public static function serieDoNegocio(?object $business, string $modelo): string
+    {
+        $daNfe = $business->numero_serie_nfe ?? '1';
+
+        return (string) ($modelo === '65' && config('fiscal.nfce_contador_proprio', false) ? ($business->numero_serie_nfce ?? $daNfe) : $daNfe);
+    }
+
+    /** Coluna de `business` com o último número da série padrão do modelo. */
+    public static function colunaUltimoNumero(string $modelo): string
+    {
+        return $modelo === '65' && config('fiscal.nfce_contador_proprio', false) && Schema::hasColumn('business', 'ultimo_numero_nfce')
+            ? 'ultimo_numero_nfce'
+            : 'ultimo_numero_nfe';
     }
 
     /**
@@ -2550,7 +2571,7 @@ class NfeService
         if ($crt !== null && ! in_array($crt, NfeLocalEmissor::CRTS, true)) {
             throw new RuntimeException("Local {$locationId} tem regime (CRT) {$crt}, que não existe — use 1, 2, 3 ou 4.");
         }
-        if ($serie === $this->seriePadrao((int) $business->id)) {
+        if ($serie === $this->seriePadrao((int) $business->id, $modelo)) {
             throw new RuntimeException(
                 "Local {$locationId} usa a série {$serie}, que é a série padrão da empresa — cada estabelecimento precisa de série própria."
             );
@@ -3162,7 +3183,7 @@ class NfeService
 
         // cStat 100 = Autorizado NF-e; 150 = Autorizado fora do prazo
         if (in_array($cstat, ['100', '150'], true)) {
-            $xmlPath = sprintf('nfe-brasil/%d/notas/%s-%s.xml', $businessId, $serie, $numero);
+            $xmlPath = self::caminhoXml($businessId, (string) $emissao->modelo, $serie, $numero);
             $xmlAutorizado = $this->comProtocolo($xmlSigned, $responseXml, (int) $emissao->id);
             ArquivoFiscal::gravar($xmlPath, $xmlAutorizado ?? $xmlSigned);
 
@@ -3196,15 +3217,19 @@ class NfeService
             // duplicada (ou pior: aceita 2 NFes com mesmo nNF). report() + throw
             // garantem que o job retentar visivelmente.
             try {
-                // Thread 26 · R-NFE-032: só a série padrão escreve no contador do business.
-                if ((string) $serie === $this->seriePadrao($businessId)) {
+                // Thread 26 · R-NFE-032: só a série padrão escreve no contador do business, cada
+                // modelo no seu, e nunca para trás (contingência antiga pode ser autorizada depois).
+                $modelo = (string) $emissao->modelo;
+                if ((string) $serie === $this->seriePadrao($businessId, $modelo)) {
+                    $coluna = self::colunaUltimoNumero($modelo);
                     DB::table('business')
                         ->where('id', $businessId)
-                        ->update(['ultimo_numero_nfe' => $numero]);
+                        ->where(fn ($q) => $q->whereNull($coluna)->orWhere($coluna, '<', $numero))
+                        ->update([$coluna => $numero]);
                 }
             } catch (\Throwable $e) {
                 report($e);
-                Log::error('NfeService: FALHA ao atualizar ultimo_numero_nfe — abortando pra evitar duplicidade', [
+                Log::error('NfeService: FALHA ao atualizar o último número da série — abortando pra evitar duplicidade', [
                     'business_id' => $businessId,
                     'emissao_id'  => $emissao->id,
                     'numero'      => $numero,
@@ -3275,9 +3300,129 @@ class NfeService
         ]);
     }
 
+    /** O modelo entra no nome: NF-e e NFC-e da mesma série e número são documentos diferentes. */
+    private static function caminhoXml(int $businessId, string $modelo, string $serie, int $numero): string
+    {
+        return sprintf('nfe-brasil/%d/notas/%s-%s-%d.xml', $businessId, $modelo, $serie, $numero);
+    }
+
     private function caminhoXmlEnviado(NfeEmissao $emissao): string
     {
-        return sprintf('nfe-brasil/%d/notas/%s-%s.xml', $emissao->business_id, $emissao->serie, $emissao->numero);
+        return self::caminhoXml((int) $emissao->business_id, (string) $emissao->modelo, (string) $emissao->serie, (int) $emissao->numero);
+    }
+
+    /**
+     * XML assinado que foi (ou ia ser) à SEFAZ. Até 2026-12 o arquivo se chamava `{serie}-{numero}.xml`,
+     * sem o modelo: a NF-e e a NFC-e de mesmo número gravavam uma por cima da outra. O nome antigo
+     * continua valendo para leitura, desde que o conteúdo seja do modelo desta nota.
+     *
+     * @return array{xml:?string, sobrescrito:bool} `sobrescrito`: o arquivo ficou com a nota do outro modelo
+     */
+    private function xmlEnviado(NfeEmissao $emissao): array
+    {
+        $xml = ArquivoFiscal::ler($this->caminhoXmlEnviado($emissao));
+        if ($xml !== null) {
+            return ['xml' => $xml, 'sobrescrito' => false];
+        }
+
+        $antigo = ArquivoFiscal::ler(sprintf('nfe-brasil/%d/notas/%s-%s.xml', $emissao->business_id, $emissao->serie, $emissao->numero));
+        if ($antigo === null) {
+            return ['xml' => null, 'sobrescrito' => false];
+        }
+        // Dígitos 21 e 22 da chave de acesso = modelo do documento.
+        $doOutroModelo = preg_match('/<infNFe[^>]*\bId="NFe\d{20}(\d{2})\d{22}"/', $antigo, $m) === 1
+            && ((string) $emissao->modelo === '65' ? $m[1] === '55' : $m[1] === '65');
+
+        return $doOutroModelo ? ['xml' => null, 'sobrescrito' => true] : ['xml' => $antigo, 'sobrescrito' => false];
+    }
+
+    /**
+     * Nota sem resposta da SEFAZ (`erro_envio` ou `enviando`): pergunta o que aconteceu com ela antes
+     * de alguém emitir outra no lugar. Grava a resposta na nota. Recusa quando não dá para saber.
+     *
+     * @param  array<string,mixed>  $emitOverride  emitente da nota, quando não é o business (filial)
+     * @return 'registrada'|'livre'|'nao_enviada'
+     *
+     * @throws RuntimeException sem confirmação da SEFAZ
+     */
+    public function confirmarEnvio(NfeEmissao $emissao, array $emitOverride = []): string
+    {
+        ['xml' => $xml, 'sobrescrito' => $sobrescrito] = $this->xmlEnviado($emissao);
+        if ($xml === null && ! $sobrescrito) {
+            return 'nao_enviada'; // o XML é gravado antes de transmitir: sem ele, nada saiu daqui
+        }
+
+        if ($sobrescrito) {
+            // Sem o XML não há chave para consultar. A inutilização responde a mesma pergunta: a SEFAZ
+            // só a aceita se o número nunca foi usado.
+            if ($this->numeroInutilizado($emissao)) {
+                return 'livre';
+            }
+            $nome = (string) $emissao->modelo === '65' ? 'NFC-e' : 'NF-e';
+            Log::warning('nfe.reconciliacao.xml_de_outro_modelo', ['business_id' => $emissao->business_id, 'emissao_id' => $emissao->id]);
+
+            throw new RuntimeException(
+                "Não dá para confirmar se a {$nome} {$emissao->numero} (série {$emissao->serie}) foi autorizada: o arquivo dela foi substituído. "
+                . 'Inutilize esse número na tela Fiscal; se a SEFAZ aceitar, ele não foi usado e a nota pode ser emitida de novo.'
+            );
+        }
+
+        $desfecho = $this->reconciliarComSefaz($emissao, $emitOverride);
+        if ($desfecho === 'indefinida') {
+            throw new RuntimeException(
+                "Não foi possível confirmar na SEFAZ se a nota {$emissao->numero} foi autorizada. Tente de novo em instantes."
+            );
+        }
+
+        return $desfecho;
+    }
+
+    private function numeroInutilizado(NfeEmissao $emissao): bool
+    {
+        return Schema::hasTable('nfe_inutilizacoes') && DB::table('nfe_inutilizacoes')
+            ->where('business_id', $emissao->business_id)
+            ->where('modelo', (string) $emissao->modelo)
+            ->where('serie', (string) $emissao->serie)
+            ->where('status', 'autorizado')
+            ->where('numero_de', '<=', $emissao->numero)
+            ->where('numero_ate', '>=', $emissao->numero)
+            ->exists();
+    }
+
+    /**
+     * Solta da venda a nota cancelada, para a mesma venda receber outra. A cancelada continua
+     * registrada com o status e o número dela (CONFAZ SINIEF 07/2005 Art. 14); a venda de origem fica
+     * em `metadata.original_transaction_id`. Só por ato da pessoa: a emissão automática não chama isto,
+     * senão refaria sozinha a nota que alguém cancelou.
+     *
+     * @return bool havia nota cancelada presa à venda
+     */
+    public function liberarNotaCancelada(int $businessId, int $transactionId): bool
+    {
+        return $this->comTravaDaVenda($businessId, $transactionId, function () use ($businessId, $transactionId): bool {
+            // SUPERADMIN: a ação FSM pode rodar sem sessão; business_id explícito no where.
+            $cancelada = NfeEmissao::withoutGlobalScopes()
+                ->where('business_id', $businessId)
+                ->where('transaction_id', $transactionId)
+                ->where('status', 'cancelada')
+                ->first();
+            if ($cancelada === null) {
+                return false;
+            }
+
+            $cancelada->update([
+                'transaction_id' => null,
+                'metadata' => array_merge((array) ($cancelada->metadata ?? []), [
+                    'original_transaction_id' => $transactionId,
+                    'liberada_para_reemissao_em' => now()->toIso8601String(),
+                ]),
+            ]);
+            Log::info('NfeService: nota cancelada solta para reemitir na mesma venda', [
+                'business_id' => $businessId, 'transaction_id' => $transactionId, 'emissao_id' => $cancelada->id,
+            ]);
+
+            return true;
+        });
     }
 
     /**
@@ -3339,7 +3484,7 @@ class NfeService
      */
     private function consultarNaSefaz(NfeEmissao $emissao, Tools $tools): string
     {
-        $xmlAssinado = (string) ArquivoFiscal::ler($this->caminhoXmlEnviado($emissao));
+        $xmlAssinado = (string) $this->xmlEnviado($emissao)['xml'];
         if (! preg_match('/<infNFe[^>]*\bId="NFe(\d{44})"/', $xmlAssinado, $m)) {
             return 'indefinida';
         }
@@ -3375,6 +3520,18 @@ class NfeService
 
         // 217: a SEFAZ não conhece esta chave, então este número não foi usado por ela.
         return $cstat === '217' ? 'livre' : 'indefinida';
+    }
+
+    /** cStat da nota na SEFAZ pela chave; '' quando a consulta não respondeu. */
+    private function situacaoNaSefaz(Tools $tools, string $chave): string
+    {
+        try {
+            return (string) ((new Standardize($tools->sefazConsultaChave($chave)))->toStd()->cStat ?? '');
+        } catch (\Throwable $e) {
+            Log::warning('nfe.cancelar.consulta_falhou', ['erro' => $e::class]);
+
+            return '';
+        }
     }
 
     /**
@@ -3444,7 +3601,7 @@ class NfeService
             throw new RuntimeException("Business {$businessId} não encontrado.");
         }
         $modelo = (string) ($dadosNfe['modelo'] ?? '55');
-        $serie  = (string) ($dadosNfe['serie'] ?? ($business->numero_serie_nfe ?? '1'));
+        $serie  = (string) ($dadosNfe['serie'] ?? self::serieDoNegocio($business, $modelo));
         $ultimo = (int) NfeEmissao::where('business_id', $businessId)
             ->where('modelo', $modelo)
             ->where('serie', $serie)

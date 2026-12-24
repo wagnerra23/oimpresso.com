@@ -24,7 +24,7 @@ related_adrs:
 > **Fonte visual:** `prototipo-ui/cowork/Wagner/fluxos-page.jsx` (rota do protótipo `fluxos`).
 > **Decisão de produto:** ADR 0435 "Fluxos por modelo (porte × atividade)" — PR #9488.
 
-A tela mostra os 7 modelos de fluxo do catálogo, ordenados pelo encaixe com o porte e a atividade
+A tela mostra os 8 modelos de fluxo do catálogo, ordenados pelo encaixe com o porte e a atividade
 escolhidos, e (nos PRs seguintes) os processos, os fluxos em uso na empresa e os casos de uso.
 
 ## Entrega em PRs empilhados

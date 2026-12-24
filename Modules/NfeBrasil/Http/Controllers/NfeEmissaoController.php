@@ -15,6 +15,7 @@ use Modules\Arquivos\Services\ArquivosService;
 use Modules\NfeBrasil\Events\NFCeAutorizada;
 use Modules\NfeBrasil\Events\NFeAutorizada;
 use Modules\NfeBrasil\Exceptions\NcmPadraoAusenteException;
+use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Http\Requests\StoreEmissaoRequest;
 use Modules\NfeBrasil\Listeners\EnviarDanfeNFCePorEmail;
 use Modules\NfeBrasil\Listeners\EnviarDanfePorEmail;
@@ -112,10 +113,20 @@ class NfeEmissaoController extends Controller
         }
 
         try {
+            VendaNaoFechadaException::exigirFechada($transaction);
+
+            // Cancelou só a nota e apertou emitir de novo: a venda segue a mesma e recebe outra nota.
+            // Só aqui, por ato da pessoa; a emissão automática não refaz nota que alguém cancelou.
+            if (NfeEmissao::where('business_id', $businessId)->where('transaction_id', $tx)->where('status', 'cancelada')->exists()) {
+                $this->nfeService->liberarNotaCancelada($businessId, $tx);
+            }
+
             $emissao = $this->nfeService->emitirParaTransaction($transaction, $modelo, $separada, operacaoId: $operacaoId);
         } catch (\Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException $e) {
             // Onda 5: natureza que não serve para esta emissão — recusa explicada, não falha do servidor.
             return response()->json(['error' => 'natureza_invalida', 'message' => $e->getMessage()], 422);
+        } catch (VendaNaoFechadaException $e) {
+            return response()->json(['error' => VendaNaoFechadaException::ERRO, 'message' => $e->getMessage()], 422);
         } catch (NcmPadraoAusenteException $e) {
             // R-NFE-022: bloqueio de configuração, não falha do servidor. Devolve a saída de 1 clique.
             return response()->json([

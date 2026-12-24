@@ -889,6 +889,8 @@ class SellController extends ApiController
      */
     public function store(Request $request)
     {
+        $this->exigirPermissao('sell.create', 'direct_sell.access');
+
         //TODO::Check customer credit limit
         try {
             $sells = $request->input('sells');
@@ -909,9 +911,8 @@ class SellController extends ApiController
                     $sell_data['business_id'] = $user->business_id;
                     $input = $this->__formatSellData($sell_data);
 
-                    //TODO: temporarily used false to bypass the check, bcz of session issue in can_access_this_location function
-                    //Check if location allowed
-                    if (false && ! $user->can_access_this_location($input['location_id'])) {
+                    //Check if location allowed (a empresa vai junto: a API não tem sessão)
+                    if (! $user->can_access_this_location($input['location_id'], $business_id)) {
                         throw new \Exception('User not allowed to access location with id '.$input['location_id']);
                     }
 
@@ -995,7 +996,7 @@ class SellController extends ApiController
 
                         $client = $this->getClient();
 
-                        $this->transactionUtil->activityLog($transaction, 'added', null, ['from_api' => $client->name]);
+                        $this->transactionUtil->activityLog($transaction, 'added', null, ['from_api' => $client?->name]);
                     }
 
                     $transaction->invoice_url = $this->transactionUtil->getInvoiceUrl($transaction->id, $business_id);
@@ -1246,6 +1247,8 @@ class SellController extends ApiController
      */
     public function update(Request $request, $id)
     {
+        $this->exigirPermissao('sell.update', 'direct_sell.update');
+
         try {
             $user = Auth::user();
 
@@ -1259,14 +1262,20 @@ class SellController extends ApiController
                                     ->findOrFail($id);
 
             //Check if location allowed
-            if (! $user->can_access_this_location($transaction_before->location_id)) {
-                throw new \Exception('User not allowed to access location with id '.$input['location_id']);
+            if (! $user->can_access_this_location($transaction_before->location_id, $business_id)) {
+                throw new \Exception('User not allowed to access location with id '.$transaction_before->location_id);
             }
 
             // Consignação (onda 8): a venda do acerto não se altera por fora do acerto.
             $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daVenda((int) $business_id, (int) $transaction_before->id);
             if ($trava !== null) {
                 return $this->otherExceptions($trava);
+            }
+
+            // UC-VAPI-02: as mesmas travas da tela. Sem isto, a API mudava item e valor de venda com nota ou paga.
+            $motivo = $this->travaDaEdicao($transaction_before, $sell_data, $business->transaction_edit_days);
+            if ($motivo !== null) {
+                return ['success' => false, 'msg' => $motivo];
             }
 
             $status_before = $transaction_before->status;
@@ -1332,7 +1341,7 @@ class SellController extends ApiController
 
             $client = $this->getClient();
 
-            $this->transactionUtil->activityLog($updated_transaction, 'edited', $transaction_before, ['from_api' => $client->name]);
+            $this->transactionUtil->activityLog($updated_transaction, 'edited', $transaction_before, ['from_api' => $client?->name]);
             DB::commit();
         } catch (ModelNotFoundException $e) {
             DB::rollback();
@@ -1346,6 +1355,28 @@ class SellController extends ApiController
         }
 
         return $output;
+    }
+
+    /**
+     * Por que esta venda não pode ser alterada pela API (null = pode). A API não separa "mudou valor" de
+     * "mudou texto": com nota, acerto, pagamento, devolução ou prazo vencido, recusa o pedido inteiro.
+     *
+     * @param  array<string, mixed>  $pedido
+     */
+    private function travaDaEdicao(Transaction $venda, array $pedido, mixed $dias): ?string
+    {
+        if ((string) $venda->getRawOriginal('status') === 'cancelled') {
+            return \App\Services\Sells\TravaDaVenda::MSG_CANCELADA;
+        }
+        if (! $this->transactionUtil->canBeEdited($venda, $dias)) {
+            return __('messages.transaction_edit_not_allowed', ['days' => $dias]);
+        }
+        if ($this->transactionUtil->isReturnExist($venda->id)) {
+            return __('lang_v1.return_exist');
+        }
+        $estado = app(\App\Services\Sells\TravaDaVenda::class)->estado($venda);
+
+        return $estado['itens_valores'] ? (string) $estado['motivo'] : null;
     }
 
     private function __getValue($key, $data, $obj, $default = null, $db_key = null)
@@ -1618,6 +1649,12 @@ class SellController extends ApiController
      */
     public function destroy($id)
     {
+        $empresa = (int) auth()->user()?->business_id;
+        if (! $this->transactionUtil->podeExcluirComoRascunho(auth()->user(), $empresa, $id)
+            && ! $this->transactionUtil->podeExcluirComoCotacao(auth()->user(), $empresa, $id)) {
+            $this->exigirPermissao('sell.delete', 'direct_sell.delete', 'so.delete');
+        }
+
         try {
             $user = Auth::user();
             $business_id = $user->business_id;
@@ -1647,6 +1684,8 @@ class SellController extends ApiController
      */
     public function updateSellShippingStatus(Request $request)
     {
+        $this->exigirPermissao('access_shipping', 'access_own_shipping', 'access_commission_agent_shipping');
+
         try {
             $user = Auth::user();
             $business_id = $user->business_id;
@@ -1792,6 +1831,8 @@ class SellController extends ApiController
      */
     public function addSellReturn(Request $request)
     {
+        $this->exigirPermissao('access_sell_return', 'access_own_sell_return');
+
         try {
             $input = $request->except('_token');
 

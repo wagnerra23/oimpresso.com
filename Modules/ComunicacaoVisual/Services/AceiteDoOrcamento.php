@@ -109,17 +109,30 @@ final class AceiteDoOrcamento
             return null;
         }
 
+        $aceitaParte = ($orc->os_alterada_id ?? null) === null && count($documento['itens']) > 1
+            && app(RecursosDaGrafica::class)->ligado($biz, 'aceite_parcial');
+        if ($aceitaParte) { // o cliente marca as peças: a página precisa do id de cada uma
+            $ids = DB::table('comvis_orcamento_itens')->where('business_id', $biz)->where('orcamento_id', $orc->id)
+                ->orderBy('ordem')->orderBy('id')->pluck('id')->all();
+            $documento['itens'] = array_map(fn (array $i, $id) => $i + ['id' => (int) $id], $documento['itens'], $ids);
+        }
+
         return $documento + [
             'situacao' => $this->situacao($link, $orc),
             'decisao'  => $link->decisao,
+            'aceita_parte' => $aceitaParte,
         ];
     }
 
     /**
+     * `$itens` (ids) = o cliente aceitou só essas peças (US-COMVIS-030, função "aceite_parcial" ligada): o resto vira
+     * outro orçamento em aberto. `$totalVisto` é o valor que a página mostrou; se não for o do servidor, nada é gravado.
+     *
+     * @param  list<int>|null  $itens
      * @return array{decisao: string, os_numero: string|null}
      * @throws \DomainException o cliente não pode decidir por este link
      */
-    public function decidir(string $token, string $decisao, ?string $comentario = null, ?string $ip = null, ?string $userAgent = null): array
+    public function decidir(string $token, string $decisao, ?string $comentario = null, ?string $ip = null, ?string $userAgent = null, ?array $itens = null, ?string $totalVisto = null): array
     {
         if (! in_array($decisao, ['aceito', 'ajuste'], true)) {
             throw new \DomainException('Escolha aceitar ou pedir ajuste.');
@@ -129,7 +142,7 @@ final class AceiteDoOrcamento
             throw new \DomainException('Conte o que precisa mudar no orçamento.');
         }
 
-        return DB::transaction(function () use ($token, $decisao, $comentario, $ip, $userAgent) {
+        return DB::transaction(function () use ($token, $decisao, $comentario, $ip, $userAgent, $itens, $totalVisto) {
             $achado = $this->link($token);
             if ($achado === null) {
                 throw new \DomainException('Este link não existe.');
@@ -155,6 +168,9 @@ final class AceiteDoOrcamento
             $retrato = $this->retrato($biz, $orc);
             $osNumero = null;
             if ($decisao === 'aceito') {
+                if ($itens !== null) {
+                    $retrato['resto_orcamento_id'] = $this->aceitarParte($biz, $orc, $itens, $totalVisto);
+                }
                 [$os] = $this->viraOs->aprovar($biz, (int) $orc->id, null);
                 $osNumero = $os->numero;
             } else {
@@ -170,6 +186,26 @@ final class AceiteDoOrcamento
 
             return ['decisao' => $decisao, 'os_numero' => $osNumero];
         });
+    }
+
+    /** @param list<int> $itens @return int|null orçamento com o que ficou de fora (null = aceitou tudo) */
+    private function aceitarParte(int $biz, object $orc, array $itens, ?string $totalVisto): ?int
+    {
+        $todos = DB::table('comvis_orcamento_itens')->where('business_id', $biz)->where('orcamento_id', $orc->id)->pluck('id')->map(fn ($i) => (int) $i)->all();
+        $itens = array_values(array_unique(array_map('intval', $itens)));
+        if (array_diff($todos, $itens) === [] && count($itens) === count($todos)) {
+            return null;
+        }
+        if (! app(RecursosDaGrafica::class)->ligado($biz, 'aceite_parcial') || $orc->os_alterada_id !== null) {
+            throw new \DomainException('Este orçamento só pode ser aceito inteiro.');
+        }
+        $resto = app(VersoesDoOrcamento::class)->separar($biz, (int) $orc->id, $itens);
+        $total = (string) DB::table('comvis_orcamentos')->where('business_id', $biz)->where('id', $orc->id)->value('total');
+        if ($totalVisto === null || abs((float) $totalVisto - (float) $total) >= 0.005) {
+            throw new \DomainException('O valor mudou. Abra o link de novo, confira e aceite.'); // desfaz a separação
+        }
+
+        return (int) $resto->id;
     }
 
     /**

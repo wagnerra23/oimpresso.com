@@ -41,9 +41,9 @@ function flxProtoModelos(): array
     return $modelos;
 }
 
-it('tem os 7 modelos do protótipo, na mesma ordem', function () {
+it('tem os 8 modelos do protótipo, na mesma ordem', function () {
     expect(array_keys(CatalogoModelos::modelos()))
-        ->toBe(['balcao', 'cv-pequena', 'cv-pcp', 'grafica', 'brindes', 'instalacao', 'oficina'])
+        ->toBe(['balcao', 'cv-pequena', 'cv-pcp', 'grafica', 'brindes', 'instalacao', 'oficina', 'loja-roupa'])
         ->and(array_keys(flxProtoModelos()))->toBe(array_keys(CatalogoModelos::modelos()));
 });
 
@@ -63,7 +63,7 @@ it('cada processo tem as etapas na ordem do protótipo e as mesmas regras etapa 
     }
 
     // Anti-vácuo: se o parser do .jsx quebrar, o laço acima não compara nada.
-    expect($comparados)->toBe(19);
+    expect($comparados)->toBe(21);
 });
 
 it('a venda do Balcão é Orçamento → Aprovado → Pronto → Entregue → Pago', function () {
@@ -78,12 +78,12 @@ it('toda regra cai numa etapa do próprio processo e aponta para UC existente', 
             foreach ($proc['regras'] as [$etapa, , $uc]) {
                 expect(in_array($etapa, $proc['etapas'], true))->toBeTrue("{$id}/{$dom}: etapa {$etapa}");
                 if ($uc !== '') {
-                    expect(CatalogoModelos::CASOS)->toHaveKey($uc);
+                    expect(CatalogoModelos::titulos())->toHaveKey($uc);
                 }
             }
         }
         foreach ($modelo['casos'] as $uc) {
-            expect(CatalogoModelos::CASOS)->toHaveKey($uc);
+            expect(CatalogoModelos::titulos())->toHaveKey($uc);
         }
     }
 });
@@ -135,7 +135,7 @@ it('encaixe igual ao protótipo: porte 2, porte vizinho 1, atividade 2', functio
 
     $rec = CatalogoModelos::recomendar('pequena', 'cv');
     expect($rec[0])->toBe(['id' => 'cv-pequena', 'encaixe' => 4, 'rotulo' => 'Recomendado'])
-        ->and(count($rec))->toBe(7);
+        ->and(count($rec))->toBe(8);
 });
 
 /** Pares `chave: "texto"` e `chave: ["a", "b"]` de uma linha de objeto JS do fluxos-data.jsx. */
@@ -211,7 +211,7 @@ it('casos de uso, fontes, portes e estados são os do protótipo', function () {
         expect(array_diff($c['fontes'], array_keys($fontes)))->toBe([], $c['id'])
             ->and(array_key_exists($c['porte'], $portes))->toBeTrue($c['id'])
             ->and(array_key_exists($c['estado'], $estados))->toBeTrue($c['id'])
-            ->and(CatalogoModelos::CASOS[$c['id']])->toBe([$c['titulo'], $c['processo']], $c['id']);
+            ->and(CatalogoModelos::titulos()[$c['id']])->toBe([$c['titulo'], $c['processo']], $c['id']);
     }
 });
 
@@ -231,7 +231,7 @@ it('cada modelo traz o inspirado em e a regra de custo da compra do protótipo',
             $compra[$atual] = flxObjeto($m[1]);
         }
     }
-    expect(count($insp))->toBe(7)->and(count($compra))->toBe(7);
+    expect(count($insp))->toBe(8)->and(count($compra))->toBe(8);
     foreach (CatalogoModelos::modelos() as $id => $m) {
         expect($m['insp'])->toBe($insp[$id], "insp de {$id}")
             ->and($m['compra'])->toBe($compra[$id], "compra de {$id}")

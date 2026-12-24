@@ -1247,6 +1247,24 @@ Prova: `Modules/Financeiro/Tests/Feature/CobrancaComValorAntigoContratoTest.php`
 
 Status: 🧪
 
+## UC-FBT-21 · Boleto recusado ou sem resposta não é boleto gerado `[V0]` `[must]`
+**Dado** um boleto pedido ao banco **Quando** o banco recusa (CEP, por exemplo) **Então** a tela mostra o erro, e gerar
+de novo fala com o banco outra vez. **Quando** o banco não responde **Então** nada novo sai na dúvida, nem pelo
+Financeiro, nem pela venda, nem pelo app; depois de 15 minutos o sistema confere no banco: se o boleto saiu, usa ele;
+se não saiu, emite um. Banco sem consulta por aqui: a tela pede para conferir no banco antes.
+Prova: `Modules/Financeiro/Tests/Feature/QaBoletosCasosTest.php`.
+
+Status: 🧪
+
+## UC-FBT-22 · Quitado sem dinheiro não emite nota `[V0]` `[must]`
+**Dado** uma mensalidade agrupada com outra parcela, ou dada como perda **Quando** o título dela fica quitado **Então**
+o aviso de pagamento, que emite a nota, não sai. Na agrupada, ele sai quando a parcela do agrupamento é recebida, com o
+valor da mensalidade e a data do recebimento. Se o crédito do cliente cobriu tudo e nada ficou a receber, sai na hora.
+Segue como estava: a fatura aparece como paga desde o agrupamento.
+Prova: `Modules/Financeiro/Tests/Feature/QaBoletosCasosTest.php`.
+
+Status: 🧪
+
 ---
 
 ## Cancelar título com pagamento (decisão [W] 2026-12-10)
@@ -1349,6 +1367,13 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 - **Aceite:** Dado um título de 200,00 com `origem_chave` (mensalidade, agrupamento ou devolução) · Quando recebo 120,00 · Então a tela explica que só aceita o valor inteiro e nada é gravado; com 200,00, recebe. Antes dava erro sem explicação. Separar a parte faria desfazer o agrupamento, refazer a devolução ou cobrar a mensalidade contarem o mesmo dinheiro de novo.
 - **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-29`.
 - **Status: 🧪** (verde em MySQL local em 2026-12-23; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-30 · Orçamento não é conta a receber `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado um orçamento de 1.000,00 · Quando salvo de novo sem aprovar · Então nenhuma conta a receber nasce; quando ele vira venda, nasce a de 1.000,00; se a venda voltar a rascunho sem recebimento, a conta sai.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-FUNI-30`.
+- **Regressão que defende:** orçamento que ninguém aprovou somando no a receber.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
 **Dado** um título a receber da empresa
