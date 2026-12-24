@@ -47,6 +47,7 @@ contains:
   - "Services/EstruturaEmBarras, OpcoesDaProposta (letra caixa, luminoso, estrutura e opções na proposta — US-COMVIS-066 e 067 · UC-CVFAC-01..12)"
   - "EnvelopamentoController + Services/Envelopamento (vistoria, vaga, painéis e histórico do veículo — US-COMVIS-068 · UC-CVENV-01..08)"
   - "ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso (depois da entrega — /comunicacao-visual/manutencao, US-COMVIS-069 a 071 · UC-CVMAN-01..12)"
+  - "SaldoController + Services/SaldoDaOs (sinal, recebimentos, devolução e saldo da OS — /comunicacao-visual/api/os/{os}/saldo, US-COMVIS-081 · UC-CVSDO-01..11)"
   - "RedeController + Services/CampanhaEmRede, PlanilhaDaRede (campanha em rede de lojas — /comunicacao-visual/rede, US-COMVIS-073 e 074 · UC-CVRED-01..15)"
   - "PontoController + Services/PontosInstalados (placas numeradas com QR — /comunicacao-visual/pontos, US-COMVIS-075 · UC-CVPTO-01..07)"
   - "TerceirizadoController + Services/Terceirizados, HistoricoDaOs (instalador terceirizado e quem mudou o quê — /comunicacao-visual/terceirizados, US-COMVIS-076 · UC-CVTER-01..06)"

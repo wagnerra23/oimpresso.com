@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1513,
-    "edges": 2047,
+    "nodes": 1514,
+    "edges": 2048,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 943,
+      "component": 944,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 952,
+      "hasComponent": 953,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -3770,6 +3770,13 @@
       "module": "ComunicacaoVisual",
       "name": "RoteiroPadraoController",
       "desc": "GET/PUT /comunicacao-visual/api/roteiro-padrao, US-COMVIS-003 · UC-CVOS-09..11)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/SaldoController + Services/SaldoDaOs",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "SaldoController + Services/SaldoDaOs",
+      "desc": "/comunicacao-visual/api/os/{os}/saldo, US-COMVIS-081 · UC-CVSDO-01..11)"
     },
     {
       "id": "component:ComunicacaoVisual/Services/AgendaInstalacao",
@@ -15004,6 +15011,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/RoteiroPadraoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/SaldoController + Services/SaldoDaOs",
       "type": "hasComponent",
       "source": "contains"
     },
