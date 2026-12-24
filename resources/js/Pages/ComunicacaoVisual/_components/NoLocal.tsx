@@ -13,7 +13,8 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, BotaoDeFoto, Campo, Recusa, brl, chamar, ddmm, hora, medidaDigitada, useAcao } from './campo';
+import { BotaoDeFoto, Campo, Recusa } from './campo';
+import { API, brl, chamar, ddmm, hora, medidaDigitada, useAcao } from '../_lib/campo';
 
 interface Ocorrencia { id: number; tipo: string; descricao: string; responsavel: string | null; acerto: string | null; custo: number | null; resolvida: boolean; quando: string; dados: Record<string, unknown> | null; fotos: { id: number; url: string }[] }
 interface Extra { id: number; descricao: string; valor: number | null; situacao: string; decidido_por: string | null }

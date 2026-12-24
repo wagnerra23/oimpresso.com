@@ -19,7 +19,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, BotaoDeFoto, Recusa, chamar, dia, medidaDigitada, useAcao } from './_components/campo';
+import { BotaoDeFoto, Recusa } from './_components/campo';
+import { API, chamar, dia, medidaDigitada, tipoPelaDescricao, useAcao } from './_lib/campo';
 import { LerEdital } from './_components/LeiturasComIa';
 import { EscolherUm, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 
@@ -64,12 +65,6 @@ function Locais({ locais, pode, clientes }: { locais: Props['locais']; pode: boo
       </CardContent></Card>}
     </Grid>
   );
-}
-
-/** O edital diz "placa de porta" ou "saída de emergência"; a pessoa muda depois, se não for. */
-export function tipoPelaDescricao(d: string): string {
-  const t = d.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  return ([[/sanit|banheiro|lavabo|wc/, 'sanitario'], [/fuga|emergencia|saida|extintor/, 'rota_de_fuga'], [/porta|sala/, 'porta'], [/totem/, 'totem'], [/fachada|letreiro/, 'fachada']] as const).find(([r]) => r.test(t))?.[1] ?? 'direcional';
 }
 
 export function UmLocal({ a, tipos, pode, comManutencao, ia }: { a: LocalAberto; tipos: Record<string, string>; pode: boolean; comManutencao: boolean; ia: boolean }) {

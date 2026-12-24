@@ -13,7 +13,8 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Inline, Stack } from '@/Components/layout';
-import { BotaoDeFoto, ComoChegar, ate3Casas, brl, ddmm, dia, hora } from './_components/campo';
+import { BotaoDeFoto, ComoChegar } from './_components/campo';
+import { ate3Casas, brl, ddmm, dia, hora } from './_lib/campo';
 
 interface Foto { origem: string; id: number }
 interface Peca { descricao: string; largura_m: number; altura_m: number; quantidade: number }

@@ -20,10 +20,10 @@ import Atencao, { type PropsAtencao } from '@/Pages/ComunicacaoVisual/Atencao';
 import Campanha, { type DadosDaCampanha, type Loja } from '@/Pages/ComunicacaoVisual/Campanha';
 import Frota from '@/Pages/ComunicacaoVisual/Frota';
 import LinkPublico from '@/Pages/ComunicacaoVisual/LinkPublico';
-import { tipoPelaDescricao } from '@/Pages/ComunicacaoVisual/Pontos';
+import { tipoPelaDescricao } from '@/Pages/ComunicacaoVisual/_lib/campo';
 import Terceirizados from '@/Pages/ComunicacaoVisual/Terceirizados';
 import { LerEdital, MedirPelaFoto } from '@/Pages/ComunicacaoVisual/_components/LeiturasComIa';
-import { projetar, type Canto } from '@/Pages/ComunicacaoVisual/_components/SimularNaFoto';
+import { projetar, type Canto } from '@/Pages/ComunicacaoVisual/_lib/perspectiva';
 
 const responde = (corpo: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } })));
 const chamadas = () => (fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls;

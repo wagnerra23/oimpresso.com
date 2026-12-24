@@ -14,7 +14,8 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Inline, Stack } from '@/Components/layout';
-import { API, Recusa, brl, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_components/campo';
+import { Recusa } from './_components/campo';
+import { API, brl, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_lib/campo';
 import { EscolherJanela, EscolherUm, LinkPronto, Painelzinho, Texto } from './_components/Formulario';
 
 export interface Terceirizado {

@@ -25,7 +25,7 @@ import ExtraPublico from '@/Pages/ComunicacaoVisual/ExtraPublico';
 import { NoLocal, type CampoProps } from '@/Pages/ComunicacaoVisual/_components/NoLocal';
 import { FotoComCotas } from '@/Pages/ComunicacaoVisual/_components/FotoComCotas';
 import { GradeSemana } from '@/Pages/ComunicacaoVisual/Agenda';
-import { medidaDigitada, useFila, type Deposito, type Pendente } from '@/Pages/ComunicacaoVisual/_components/campo';
+import { medidaDigitada, useFila, type Deposito, type Pendente } from '@/Pages/ComunicacaoVisual/_lib/campo';
 
 const P: PropsVisita = {
   visita: { id: 7, tipo: 'interna', tipo_nome: 'Sinalização interna', status: 'agendada', inicio: '2026-10-21T09:00:00-03:00', fim: '2026-10-21T10:00:00-03:00', endereco: 'Rua A, 10', contato: 'Portaria', telefone: '48 90000-0000', tecnico: 'Ana', relatorio: null, cliente: 'Cliente Teste', taxa: null },

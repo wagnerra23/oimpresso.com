@@ -18,7 +18,8 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Inline, Stack } from '@/Components/layout';
-import { API, BotaoDeFoto, Recusa, ate3Casas, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_components/campo';
+import { BotaoDeFoto, Recusa } from './_components/campo';
+import { API, ate3Casas, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_lib/campo';
 import { EscolherEquipe, EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 import { PlanilhaDeLojas } from './_components/PlanilhaDeLojas';
 
@@ -33,7 +34,7 @@ export interface DadosDaCampanha {
 }
 interface Props { campanha: DadosDaCampanha; podeMudar: boolean; podeOrcar: boolean; campos: Record<string, string>; tipos: Record<string, string>; materiais: Opcao[]; equipe: Opcao[]; ia?: boolean; padrao?: { id: number; url: string }[] }
 
-export const ETAPAS: Record<string, [string, 'neutral' | 'info' | 'warning' | 'success' | 'destructive']> = {
+const ETAPAS: Record<string, [string, 'neutral' | 'info' | 'warning' | 'success' | 'destructive']> = {
   aberta: ['Sem medida', 'neutral'], a_medir: ['Visita marcada', 'info'], medida: ['Medida', 'info'], liberada: ['Na fila', 'info'], em_producao: ['Em produção', 'warning'], pronta: ['Pronta', 'success'], instalada: ['Instalada', 'success'],
   problema: ['Com problema', 'destructive'], cancelada: ['Cancelada', 'neutral'],
 };

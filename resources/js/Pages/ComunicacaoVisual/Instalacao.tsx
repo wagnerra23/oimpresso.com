@@ -33,7 +33,8 @@ import { Label } from '@/Components/ui/label';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Inline, Stack } from '@/Components/layout';
-import { AvisoDaFila, depositoDoNavegador, useFila, type CorpoDaFila } from './_components/campo';
+import { AvisoDaFila } from './_components/campo';
+import { depositoDoNavegador, useFila, type CorpoDaFila } from './_lib/campo';
 import { CompararFoto } from './_components/LeiturasComIa';
 import { NoLocal, type CampoProps } from './_components/NoLocal';
 

@@ -19,7 +19,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, Campo, ComoChegar, Recusa, chamar, dia as fmtDia, hora, ate3Casas, somaDias, useAcao } from './_components/campo';
+import { Campo, ComoChegar, Recusa } from './_components/campo';
+import { API, TREINO, chamar, dia as fmtDia, hora, ate3Casas, somaDias, useAcao } from './_lib/campo';
 
 export interface ItemDoDia {
   tipo: string; id: number; titulo: string; inicio: string; fim: string; cliente: string | null; telefone: string | null; endereco: string | null; pessoas: string[]; veiculo: string | null;
@@ -32,7 +33,6 @@ const TIPO: Record<string, string> = { instalacao: 'Instalação', garantia: 'Ga
 const SITUACAO: Record<string, [string, 'info' | 'warning' | 'success' | 'neutral']> = {
   agendada: ['A fazer', 'info'], em_execucao: ['No local', 'warning'], concluida: ['Feita', 'success'], feita: ['Feita', 'success'],
 };
-export const TREINO: Record<string, string> = { altura: 'Altura (NR-35)', eletrica: 'Elétrica (NR-10)' };
 
 export default function Dia({ dia, itens, rota, coordena, soMeu, treinamentos, pessoas }: PropsDia) {
   const ir = (d: string, meu = soMeu) => router.get('/comunicacao-visual/dia', { dia: d, ...(coordena && meu ? { meu: 1 } : {}) }, { preserveScroll: true });

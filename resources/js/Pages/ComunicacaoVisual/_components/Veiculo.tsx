@@ -12,7 +12,8 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, BotaoDeFoto, Campo, Recusa, chamar, ddmm, dia, hora, medidaDigitada, ate3Casas } from './campo';
+import { BotaoDeFoto, Campo, Recusa } from './campo';
+import { API, chamar, ddmm, dia, hora, medidaDigitada, ate3Casas } from '../_lib/campo';
 
 export interface VeiculoNaOs {
   id: number; placa: string | null; devolvida_em: string | null;

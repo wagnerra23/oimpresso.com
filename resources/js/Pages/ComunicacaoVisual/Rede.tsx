@@ -12,7 +12,8 @@ import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Grid, Inline } from '@/Components/layout';
-import { API, Recusa, chamar, dia, useAcao } from './_components/campo';
+import { Recusa } from './_components/campo';
+import { API, chamar, dia, useAcao } from './_lib/campo';
 import { EscolherUm, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 
 interface Props { campanhas: { id: number; nome: string; prazo: string | null; situacao: string; cliente: string | null; lojas: number }[]; podeMudar: boolean; clientes: Opcao[] }

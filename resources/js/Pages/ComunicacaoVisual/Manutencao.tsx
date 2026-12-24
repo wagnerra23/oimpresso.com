@@ -18,7 +18,8 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, Recusa, brl, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_components/campo';
+import { Recusa } from './_components/campo';
+import { API, brl, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_lib/campo';
 import { EscolherEquipe, EscolherJanela, EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 
 export interface Chamado {

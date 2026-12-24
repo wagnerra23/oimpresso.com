@@ -13,7 +13,7 @@ import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Inline, Stack } from '@/Components/layout';
-import { dia } from './_components/campo';
+import { dia } from './_lib/campo';
 import { EscolherUm } from './_components/Formulario';
 
 export interface PropsFrota {

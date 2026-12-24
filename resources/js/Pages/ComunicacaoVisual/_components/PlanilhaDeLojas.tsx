@@ -5,7 +5,8 @@ import { Upload } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, Recusa, chamar, useAcao } from './campo';
+import { Recusa } from './campo';
+import { API, chamar, useAcao } from '../_lib/campo';
 import { EscolherUm } from './Formulario';
 
 interface Lida { titulos: string[]; linhas: string[][]; mapa: Record<string, number | null> }

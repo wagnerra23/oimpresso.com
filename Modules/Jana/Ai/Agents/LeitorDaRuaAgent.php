@@ -38,7 +38,7 @@ class LeitorDaRuaAgent implements Agent, HasStructuredOutput
             'foto' => 'Você compara duas imagens. A primeira é a arte aprovada ou o padrão combinado; a segunda é a foto do que foi instalado. resultado é "igual", "diferente" ou "nao_sei" (foto escura, cortada ou de longe). '
                 .'Em "diferencas", liste só diferença que se vê: texto, cor, logotipo, posição, peça faltando, torta ou danificada. Ângulo, luz e reflexo da foto não são diferença.',
             'colunas' => 'Você diz qual coluna de uma planilha corresponde a cada campo pedido, olhando os títulos e as linhas de exemplo. Responda com o número da coluna, começando em 0. Campo que não existe na planilha fica de fora. Não use a mesma coluna em dois campos.',
-            'edital' => 'Você tira de um edital, memorial ou lista a relação de placas e peças de sinalização. Para cada uma: codigo, descricao, texto escrito nela, largura e altura em metros (converta centímetros e milímetros), quantidade, material e onde está no documento (página ou item). '
+            default => 'Você tira de um edital, memorial ou lista a relação de placas e peças de sinalização. Para cada uma: codigo, descricao, texto escrito nela, largura e altura em metros (converta centímetros e milímetros), quantidade, material e onde está no documento (página ou item). '
                 .'Copie do documento. O que não está escrito fica null. Não junte peças diferentes nem repita a mesma.',
         };
 
@@ -56,7 +56,7 @@ class LeitorDaRuaAgent implements Agent, HasStructuredOutput
                 'medidas' => $schema->array()->items($schema->object(['descricao' => $schema->string()->required(), 'largura_m' => $metros(), 'altura_m' => $metros(), 'quantidade' => $schema->integer()->nullable()]))->required()],
             'foto' => ['resultado' => $schema->string()->enum(['igual', 'diferente', 'nao_sei'])->required(), 'diferencas' => $schema->array()->items($schema->string())->required()],
             'colunas' => ['colunas' => $schema->array()->items($schema->object(['campo' => $schema->string()->required(), 'coluna' => $schema->integer()->required()]))->required()],
-            'edital' => ['placas' => $schema->array()->items($schema->object(['codigo' => $schema->string()->nullable(), 'descricao' => $schema->string()->required(), 'texto' => $schema->string()->nullable(), 'largura_m' => $metros(), 'altura_m' => $metros(),
+            default => ['placas' => $schema->array()->items($schema->object(['codigo' => $schema->string()->nullable(), 'descricao' => $schema->string()->required(), 'texto' => $schema->string()->nullable(), 'largura_m' => $metros(), 'altura_m' => $metros(),
                 'quantidade' => $schema->integer()->nullable(), 'material' => $schema->string()->nullable(), 'onde' => $schema->string()->nullable()]))->required()],
         };
     }

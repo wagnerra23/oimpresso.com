@@ -91,7 +91,7 @@ final class CampanhaEmRede
             if ($l->situacao !== 'aberta') {
                 throw new \DomainException('Esta loja já foi liberada: mude pelo pedido da OS dela.');
             }
-            $l->itens_json = $this->itens($businessId, $d['itens'] ?? []);
+            $l->itens_json = $this->itens($businessId, $d['itens']);
         }
         if (array_key_exists('problema', $d)) {
             $l->problema = trim((string) $d['problema']) !== '' ? mb_substr(trim((string) $d['problema']), 0, 500) : null;
@@ -456,12 +456,12 @@ final class CampanhaEmRede
     {
         $daEmpresa = DB::table('comvis_materiais')->where('business_id', $businessId)->whereNull('deleted_at')->whereIn('id', array_column($itens, 'material_id'))->pluck('id')->flip();
 
-        return array_values(array_map(function (array $i) use ($daEmpresa) {
+        return array_map(function (array $i) use ($daEmpresa) {
             if (! $daEmpresa->has((int) ($i['material_id'] ?? 0)) || trim((string) ($i['descricao'] ?? '')) === '' || (float) ($i['largura_m'] ?? 0) <= 0 || (float) ($i['altura_m'] ?? 0) <= 0 || (int) ($i['quantidade'] ?? 0) < 1) {
                 throw new \DomainException('Cada item precisa de nome, material do cadastro, medida e quantidade.');
             }
 
             return ['descricao' => mb_substr(trim((string) $i['descricao']), 0, 200), 'material_id' => (int) $i['material_id'], 'largura_m' => (float) $i['largura_m'], 'altura_m' => (float) $i['altura_m'], 'quantidade' => (int) $i['quantidade']];
-        }, $itens));
+        }, $itens);
     }
 }

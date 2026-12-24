@@ -6,7 +6,8 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Inline, Stack } from '@/Components/layout';
-import { API, Recusa, chamar, ddmm, dia, hora } from './campo';
+import { Recusa } from './campo';
+import { API, chamar, ddmm, dia, hora } from '../_lib/campo';
 import { EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './Formulario';
 
 /** Lê ao abrir a ficha; sem resposta, o bloco não aparece. */

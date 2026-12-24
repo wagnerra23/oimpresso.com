@@ -10,7 +10,8 @@ import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import { Inline, Stack } from '@/Components/layout';
 import useLimiteDaIa from '@/Hooks/useLimiteDaIa';
-import { API, Campo, Recusa, ate3Casas, chamar, medidaDigitada } from './campo';
+import { Campo, Recusa } from './campo';
+import { API, ate3Casas, chamar, medidaDigitada } from '../_lib/campo';
 import { Painelzinho, Texto } from './Formulario';
 
 /** Usa a IA e guarda só o resultado: diferente do `useAcao`, não recarrega a tela, porque nada mudou nela. */

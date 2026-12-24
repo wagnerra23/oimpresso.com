@@ -14,7 +14,7 @@ import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { dia as emDia, hora } from './_components/campo';
+import { dia as emDia, hora } from './_lib/campo';
 import { TextoPronto } from './_components/Formulario';
 
 export interface Aviso { tipo: string; nivel: 'agora' | 'logo'; titulo: string; acao: string; link: string | null; texto: string | null; telefone: string | null }

@@ -18,11 +18,11 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { API, AvisoDaFila, BotaoDeFoto, Campo, ComoChegar, Recusa, brl, chamar, ddmm, depositoDoNavegador, dia, hora, medidaDigitada, ate3Casas, useAcao, useFila } from './_components/campo';
+import { AvisoDaFila, BotaoDeFoto, Campo, ComoChegar, Recusa } from './_components/campo';
+import { API, ESTADO, brl, chamar, ddmm, depositoDoNavegador, dia, hora, medidaDigitada, ate3Casas, useAcao, useFila } from './_lib/campo';
 import { FotoComCotas, type Foto } from './_components/FotoComCotas';
 import { RelatorioFalado } from './_components/LeiturasComIa';
 import { SimularNaFoto } from './_components/SimularNaFoto';
-import { ESTADO } from './Visitas';
 
 interface Pergunta { chave: string; pergunta: string; opcoes: 'texto' | 'numero' | 'sim_nao' | string[] }
 interface Medida { id: number; descricao: string; largura_m: number; altura_m: number; quantidade: number; observacoes: string | null; material_id: number | null; orcamento_item_id: number | null; substituida_por: number | null; quem: string | null; quando: string | null }
