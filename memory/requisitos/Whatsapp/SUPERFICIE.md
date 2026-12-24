@@ -412,11 +412,12 @@ module: Whatsapp
 - 145 em [Modules/Whatsapp/Tests/Feature/](../../../Modules/Whatsapp/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 20
+## Demais arquivos (manifestos, docs, assets e misc) — 21
 
 - [.env.canary.example](../../../Modules/Whatsapp/.env.canary.example)
 - [InboxAssistAgent.php](../../../Modules/Whatsapp/Ai/Agents/InboxAssistAgent.php)
 - [helpers.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/helpers.ts)
+- [novaConversaNaUrl.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/novaConversaNaUrl.ts)
 - [reconnectState.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/reconnectState.ts)
 - [trocaDeConversa.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/trocaDeConversa.ts)
 - [useInboxFavs.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/useInboxFavs.ts)
