@@ -404,7 +404,7 @@ it('lançamento com origem_chave (mensalidade, agrupamento, devolução) só ace
     $id = appAcaoTitulo($this, 20000, ['origem_chave' => $chave]);
     $antes = appAcaoRetrato($this);
     appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 120, 'vencimento_restante' => '2031-03-01'])
-        ->assertStatus(422)->assertJsonPath('campos.valor', 'Este lançamento veio de uma mensalidade, de um agrupamento ou de uma devolução e só aceita o valor inteiro.');
+        ->assertStatus(422)->assertJsonPath('campos.valor', 'Este lançamento veio de outro cadastro (mensalidade, agrupamento ou devolução, por exemplo) e só aceita o valor inteiro.');
     expect(appAcaoDelta($antes, appAcaoRetrato($this)))->toBe(['total' => 0, 'aberto' => 0, 'baixado' => 0, 'kpi_receber' => 0, 'recebido' => 0]);
     expect(DB::table('fin_titulos')->where('titulo_pai_id', $id)->count())->toBe(0);
 
@@ -431,4 +431,65 @@ it('UC-SH-19 · parte recebida no Financeiro e o resto pago na venda deixam a ve
         'paid_on' => now(), 'created_by' => $this->eu->id, 'is_return' => 0]);
     app(\App\Utils\TransactionUtil::class)->updatePaymentStatus($venda);
     expect(DB::table('transactions')->where('id', $venda)->value('payment_status'))->toBe('paid');
+    expect(appAcaoFamilia($venda))->toBe(['aberto' => 0, 'baixado' => 50000]); // o restante recebeu os 300; nada sobra a cobrar
 });
+
+it('UC-SH-19 · venda recebida em parte no Financeiro: mudar o prazo não dobra o que falta, e mudar o total muda só a diferença', function (string $onde) {
+    [$venda, $id] = appAcaoVenda($this, 100000);
+    if ($onde === 'app') {
+        appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 400, 'vencimento_restante' => '2031-03-01'])->assertOk();
+    } else {
+        // O computador deixa o que falta no título da venda e separa o recebido num filho (UnificadoController::baixar).
+        $filho = appAcaoTitulo($this, 40000, ['titulo_pai_id' => $id, 'status' => 'quitado', 'valor_aberto' => 0]);
+        DB::table('fin_titulo_baixas')->insert(['business_id' => $this->tenant->id, 'titulo_id' => $filho, 'valor_baixa' => 400, 'data_baixa' => $this->hoje,
+            'meio_pagamento' => 'pix', 'idempotency_key' => (string) Str::uuid(), 'created_by' => $this->eu->id, 'created_at' => now()]);
+        DB::table('fin_titulos')->where('id', $id)->update(['valor_total' => 600, 'valor_aberto' => 600]);
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->sincronizarDoTitulo((int) $this->tenant->id, $id);
+    }
+    expect(appAcaoFamilia($venda))->toBe(['aberto' => 60000, 'baixado' => 40000]);
+
+    \App\Transaction::findOrFail($venda)->update(['pay_term_number' => 45, 'pay_term_type' => 'days']);
+    expect(appAcaoFamilia($venda))->toBe(['aberto' => 60000, 'baixado' => 40000]);
+
+    \App\Transaction::findOrFail($venda)->update(['final_total' => 1100]);
+    expect(appAcaoFamilia($venda))->toBe(['aberto' => 70000, 'baixado' => 40000]);
+})->with(['app', 'computador']);
+
+it('UC-SH-19 · pagamento apagado ao editar a venda não a deixa paga nem some do que se cobra', function () {
+    [$venda] = appAcaoVenda($this, 10000);
+    $pagar = fn (float $v) => \App\TransactionPayment::create(['transaction_id' => $venda, 'business_id' => $this->tenant->id, 'amount' => $v,
+        'method' => 'cash', 'paid_on' => now(), 'created_by' => $this->eu->id, 'is_return' => 0]);
+    $util = app(\App\Utils\TransactionUtil::class);
+    $pagar(40);
+    $velho = $pagar(30);
+    $util->updatePaymentStatus($venda);
+    // A edição da venda troca a linha: apaga em massa (sem evento, a baixa fica) e grava outra.
+    \App\TransactionPayment::where('transaction_id', $venda)->whereIn('id', [$velho->id])->delete();
+    $pagar(30);
+    $util->updatePaymentStatus($venda);
+
+    expect(DB::table('transactions')->where('id', $venda)->value('payment_status'))->toBe('partial');
+    $saldo = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->saldos((int) $this->tenant->id, [$venda => 3000], [$venda => 10000]);
+    expect($saldo)->toBe([$venda => 3000]);
+});
+
+it('boleto do título de venda pago no banco não se retorna pelo app: a venda continuaria paga', function () {
+    [, $id] = appAcaoVenda($this, 15000);
+    DB::table('fin_titulos')->where('id', $id)->update(['status' => 'quitado', 'valor_aberto' => 0]);
+    $cob = (int) DB::table('cobrancas')->insertGetId(['business_id' => $this->tenant->id, 'tipo' => 'boleto', 'status' => 'paga', 'valor_centavos' => 15000,
+        'vencimento' => $this->hoje, 'descricao' => 'x', 'idempotency_key' => (string) Str::uuid(), 'origem_type' => 'fin_titulo', 'origem_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('fin_titulo_baixas')->insert(['business_id' => $this->tenant->id, 'titulo_id' => $id, 'valor_baixa' => 150, 'data_baixa' => $this->hoje, 'cobranca_id' => $cob,
+        'meio_pagamento' => 'boleto', 'idempotency_key' => (string) Str::uuid(), 'created_by' => $this->eu->id, 'created_at' => now()]);
+    appAcao($this, 'POST', "{$id}/estornar")->assertStatus(409)->assertJsonPath('erro', 'estado');
+    expect(DB::table('fin_titulos')->where('id', $id)->value('status'))->toBe('quitado');
+});
+
+/** O título da venda e os que nasceram dele, em centavos: o que falta e o que entrou. */
+function appAcaoFamilia(int $venda): array
+{
+    $ids = DB::table('fin_titulos')->where('origem', 'venda')->where('origem_id', $venda)->pluck('id');
+    $ids = $ids->merge(DB::table('fin_titulos')->whereIn('titulo_pai_id', $ids)->pluck('id'));
+
+    return ['aberto' => (int) round(DB::table('fin_titulos')->whereIn('id', $ids)->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto') * 100),
+        'baixado' => (int) round(DB::table('fin_titulo_baixas')->whereIn('titulo_id', $ids)->sum('valor_baixa') * 100)];
+}

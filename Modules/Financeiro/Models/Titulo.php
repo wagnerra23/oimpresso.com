@@ -128,7 +128,7 @@ class Titulo extends Model
     public function bloqueioDeBaixaParcial(): ?string
     {
         return $this->getAttribute('origem_chave') === null ? null
-            : 'Este lançamento veio de uma mensalidade, de um agrupamento ou de uma devolução e só aceita o valor inteiro.';
+            : 'Este lançamento veio de outro cadastro (mensalidade, agrupamento ou devolução, por exemplo) e só aceita o valor inteiro.';
     }
 
     /**

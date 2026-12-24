@@ -120,6 +120,10 @@ class FinanceiroLancamentoAcoesController extends Controller
             if ($ativas->contains(fn ($b) => $b->transaction_payment_id !== null)) {
                 return $this->estado('Pagamento registrado na venda ou compra: retorne por lá.');
             }
+            // O boleto do título também pagou a venda: retornar só aqui reabriria o que o banco já recebeu.
+            if ($t->origem === 'venda' && $ativas->contains(fn ($b) => $b->cobranca_id !== null)) {
+                return $this->estado('O banco já recebeu esta venda: cancele o recebimento na venda, no computador.');
+            }
 
             return $this->aplicarEstorno($t, $user, $ativas);
         });

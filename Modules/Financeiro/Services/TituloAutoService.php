@@ -102,10 +102,8 @@ class TituloAutoService
             return $marcado;
         }
 
-        // UC-SH-19: venda paga porque o Financeiro recebeu (baixa sem pagamento no núcleo). Mexer no prazo dela não
-        // pode cancelar nem refazer o título: o recebimento sumiria do Financeiro.
-        if ($tx->type === 'sell' && $tx->payment_status === 'paid' && empty($tx->cancelled_at)
-            && ($recebido = $this->tituloRecebidoNoFinanceiro($tx)) !== null) {
+        // UC-SH-19: o que o Financeiro recebeu ou dividiu não se refaz pelo total da venda.
+        if ($tx->type === 'sell' && empty($tx->cancelled_at) && ($recebido = $this->sincronizarRecebidoNoFinanceiro($tx)) !== null) {
             return $recebido;
         }
 
@@ -483,10 +481,12 @@ class TituloAutoService
     }
 
     /**
-     * O título da venda que tem recebimento ativo feito no Financeiro (baixa sem `transaction_payment_id`), dele ou do
-     * restante de uma baixa em partes; null = tudo veio do núcleo, e vale a regra de sempre.
+     * Venda com baixa em partes, ou paga por recebimento do Financeiro (baixa sem `transaction_payment_id`): a soma do
+     * título com os que nasceram dele já é o total da venda. Devolver o título ao total cheio contaria a parte separada
+     * duas vezes, e cancelá-lo ("quitada no caixa") sumiria com o recebimento. Aqui só entram o prazo novo, a diferença
+     * se o total da venda mudou e os pagamentos do núcleo ainda sem baixa. null = segue a regra de sempre.
      */
-    private function tituloRecebidoNoFinanceiro(Transaction $tx): ?Titulo
+    private function sincronizarRecebidoNoFinanceiro(Transaction $tx): ?Titulo
     {
         // SUPERADMIN: Observer Transaction sem session — título da venda pelo business_id dela
         $titulo = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
@@ -495,12 +495,51 @@ class TituloAutoService
         if ($titulo === null) {
             return null;
         }
-        $ids = DB::table('fin_titulos')->where('business_id', $tx->business_id)->whereNull('deleted_at')
-            ->where(fn ($q) => $q->where('id', $titulo->id)->orWhere('titulo_pai_id', $titulo->id))->pluck('id')->map(fn ($v) => (int) $v)->all();
-        $recebidos = DB::table('fin_titulo_baixas')->where('business_id', $tx->business_id)->whereIn('titulo_id', $ids)
-            ->whereNull('transaction_payment_id')->whereNotIn('meio_pagamento', TituloBaixa::MEIOS_SEM_CAIXA)->sum('valor_baixa');
+        $divididos = $this->nascidosDe((int) $tx->business_id, (int) $titulo->id);
+        if ($divididos->isEmpty() && ! ($tx->payment_status === 'paid' && $this->temRecebimentoDoFinanceiro($titulo))) {
+            return null;
+        }
 
-        return (float) $recebidos > 0.005 ? $titulo : null;
+        $emAberto = in_array($tx->payment_status, ['due', 'partial'], true);
+        if ($emAberto && $titulo->status !== 'quitado') {
+            $titulo->vencimento = $this->calcularVencimento($tx);
+        }
+        if ($tx->wasChanged('final_total')) {
+            $titulo->valor_total = max(0.0, round((float) $titulo->valor_total + (float) $tx->final_total - (float) $tx->getOriginal('final_total'), 2));
+        }
+        $this->recalcularTitulo($titulo);
+        if ($emAberto) {
+            $this->baixasQueFaltam($tx, aplicar: true);
+        }
+
+        return $titulo->fresh() ?? $titulo;
+    }
+
+    private function temRecebimentoDoFinanceiro(Titulo $titulo): bool
+    {
+        return (float) DB::table('fin_titulo_baixas')->where('business_id', $titulo->business_id)->where('titulo_id', $titulo->id)
+            ->whereNull('transaction_payment_id')->whereNotIn('meio_pagamento', TituloBaixa::MEIOS_SEM_CAIXA)->sum('valor_baixa') > 0.005;
+    }
+
+    /**
+     * Títulos vivos que nasceram deste numa baixa em partes, em qualquer nível, do mais antigo ao mais novo. As parcelas
+     * do plano da venda também têm `titulo_pai_id`, mas são `origem = venda` e ficam de fora.
+     *
+     * @return \Illuminate\Support\Collection<int, Titulo>
+     */
+    private function nascidosDe(int $businessId, int $tituloId): \Illuminate\Support\Collection
+    {
+        $todos = collect();
+        $fronteira = [$tituloId];
+        for ($nivel = 0; $nivel < 12 && $fronteira !== []; $nivel++) {
+            // SUPERADMIN: Observer sem session — filhos pelo business_id recebido
+            $filhos = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)
+                ->whereIn('titulo_pai_id', $fronteira)->where('origem', 'manual')->where('status', '!=', 'cancelado')->orderBy('id')->get();
+            $fronteira = $filhos->pluck('id')->diff($todos->pluck('id'))->values()->all();
+            $todos = $todos->concat($filhos->whereIn('id', $fronteira));
+        }
+
+        return $todos;
     }
 
     /** Status da `transactions` (core), não do título — mesma convenção do SimuladorRegrasDre. */
@@ -735,6 +774,18 @@ class TituloAutoService
             $existenteAtiva = $this->baixaAtivaPorTp($tx->business_id, $tp);
             if ($existenteAtiva) {
                 return $existenteAtiva;
+            }
+
+            // Baixa em partes pelo app: o título da venda ficou quitado e o que falta está no restante. O pagamento
+            // entra nele; no título quitado, o restante seguiria a receber e seria cobrado de novo.
+            if ($origem === 'venda' && $titulo->status === 'quitado' && ! $tp->is_return) {
+                $resto = $this->nascidosDe((int) $tx->business_id, (int) $titulo->id)
+                    ->first(fn (Titulo $t) => (float) $t->valor_aberto > 0.005 && (float) $t->valor_aberto + 0.005 >= (float) $tp->amount);
+                if ($resto !== null) {
+                    // SUPERADMIN: re-lido com trava pelo id achado acima, na mesma empresa
+                    $titulo = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $tx->business_id)
+                        ->lockForUpdate()->findOrFail($resto->id);
+                }
             }
 
             // ADR 0175 (2026-05-20) — conta_bancaria_id agora é nullable em fin_titulo_baixas

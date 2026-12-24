@@ -200,6 +200,8 @@ final class PagamentoDaVendaPeloFinanceiro
         $porTitulo = DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)->whereIn('b.titulo_id', array_keys($vendaDe))
             ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', $semDinheiro))
             ->leftJoin('transaction_payments as tp', fn ($j) => $j->on('tp.id', '=', 'b.transaction_payment_id')->on('tp.business_id', '=', 'b.business_id'))
+            // Editar a venda apaga pagamentos em massa, sem evento: a baixa daquele pagamento fica, mas o dinheiro não.
+            ->where(fn ($q) => $q->whereNull('b.transaction_payment_id')->orWhereNotNull('tp.id'))
             ->groupBy('b.titulo_id')->selectRaw('b.titulo_id, SUM(IF(tp.is_return = 1, -b.valor_baixa, b.valor_baixa)) AS soma')->pluck('soma', 'titulo_id');
         $recebido = array_fill_keys(array_values($vendaDe), 0);
         foreach ($porTitulo as $titulo => $soma) {
