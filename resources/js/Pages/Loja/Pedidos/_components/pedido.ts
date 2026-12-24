@@ -10,9 +10,7 @@ export interface PedidoAberto extends PedidoLinha {
 }
 export interface PecaDoPedido { variation_id: number; nome: string; quantidade: number; preco: number; estoque: number | null }
 
-export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-export const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
-export const primeiro = (erros: Record<string, string>) => Object.values(erros)[0] ?? '';
+export { brl, dia, primeiroErro as primeiro } from '../../_shared/texto';
 const centavos = (v: number) => Math.round(v * 100);
 
 export function contaDoPedido(pecas: PecaDoPedido[], frete: number, sinal: number) {
