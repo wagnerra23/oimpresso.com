@@ -16,13 +16,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Modules\PaymentGateway\Events\CobrancaCancelada;
+use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Events\CobrancaVencida;
+use Modules\PaymentGateway\Events\RetornoCnabAplicado;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\CnabRetornoUpload;
 use Modules\PaymentGateway\Models\GatewayWebhookEvent;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Cnab\CnabRetornoLeitura;
+use Modules\PaymentGateway\Services\Cnab\Inter\InterRetorno;
 
 /**
  * Processador de arquivo de RETORNO CNAB (240/400).
@@ -40,9 +43,12 @@ use Modules\PaymentGateway\Services\Cnab\CnabRetornoLeitura;
  *      - Vencimento ultrapassado em registradas → dispatch CobrancaVencida
  *      - ENTRADA → volta para 'emitida', exceto cobrança já paga
  *      - ALTERACAO/OUTROS → sem mudança
+ *      - Inter por arquivo: a primeira ENTRADA grava nosso número, linha digitável e PDF e só aí dispara
+ *        CobrancaEmitida (antes não havia o que mandar ao cliente); ERRO vira cobrança com erro e motivo
  *   5. Atualiza CnabRetornoUpload com qtd_* + erros_json + processado_em
  *   6. Grava 1 GatewayWebhookEvent com source='cnab_retorno_upload' (audit)
- *   7. OTel span paymentgateway.cnab.retorno.processed
+ *   7. Arquivo lido até o fim → RetornoCnabAplicado (libera o lembrete que esperava o retorno do dia)
+ *   8. OTel span paymentgateway.cnab.retorno.processed
  *
  * Multi-tenant Tier 0: SEMPRE filtra Cobranca por business_id (worker queue
  * sem session → withoutGlobalScopes + where explícito, padrão ADR 0093).
@@ -110,6 +116,9 @@ class CnabRetornoProcessor implements ShouldQueue
 
         $absolutePath = Storage::disk($this->disk)->path($this->arquivoRetornoPath);
         $payloadResumo = ['banco' => null, 'layout' => null, 'detalhes' => 0];
+        $operacoes = $this->leitura()->interPorArquivo($cred)
+            ? InterRetorno::operacoes((string) Storage::disk($this->disk)->get($this->arquivoRetornoPath)) : [];
+        $lidoAteOFim = false;
 
         try {
             $retorno = RetornoFactory::make($absolutePath);
@@ -120,7 +129,10 @@ class CnabRetornoProcessor implements ShouldQueue
             foreach ($retorno->getDetalhes() as $detalhe) {
                 /** @var DetalheContract $detalhe */
                 try {
-                    $this->processarDetalhe($detalhe, $cred, $contadores);
+                    $aviso = $this->processarDetalhe($detalhe, $cred, $contadores, $operacoes);
+                    if ($aviso !== null) {
+                        $erros[] = $aviso;
+                    }
                 } catch (\Throwable $eDet) {
                     $erros[] = sprintf(
                         'detalhe %s: %s',
@@ -129,6 +141,7 @@ class CnabRetornoProcessor implements ShouldQueue
                     );
                 }
             }
+            $lidoAteOFim = true;
         } catch (\Throwable $eParse) {
             $erros[] = 'parse_error: ' . substr($eParse->getMessage(), 0, 200);
             Log::error('cnab.retorno.processor: parse error', [
@@ -163,6 +176,9 @@ class CnabRetornoProcessor implements ShouldQueue
         }
 
         $this->finalizeUpload($contadores, $erros);
+        if ($lidoAteOFim) {
+            RetornoCnabAplicado::dispatch((int) $cred->business_id, (int) $cred->id);
+        }
 
         Log::info('cnab.retorno.processor: done', [
             'business_id'   => $cred->business_id,
@@ -179,26 +195,39 @@ class CnabRetornoProcessor implements ShouldQueue
         ]);
     }
 
+    /**
+     * @param  array<string, int>  $contadores
+     * @param  array<string, string>  $operacoes  Inter por arquivo: nosso número => número da operação
+     * @return string|null o que alguém precisa ver (vai para os erros do upload)
+     */
     private function processarDetalhe(
         DetalheContract $detalhe,
         PaymentGatewayCredential $cred,
         array &$contadores,
-    ): void {
-        $nossoNumero = trim((string) $detalhe->getNossoNumero());
-        if ($nossoNumero === '') {
+        array $operacoes = [],
+    ): ?string {
+        $porArquivo = $this->leitura()->interPorArquivo($cred);
+        if (trim((string) $detalhe->getNossoNumero()) === '' && ! $porArquivo) {
             $contadores['ignorada']++;
 
-            return;
+            return null;
         }
 
         $tipo = (int) $detalhe->getOcorrenciaTipo();
 
-        $cobranca = $this->leitura()->cobrancaDoDetalhe($nossoNumero, $cred);
+        $cobranca = $this->leitura()->cobrancaDaLinha($detalhe, $cred);
 
         if (! $cobranca) {
             $contadores['sem_match']++;
 
-            return;
+            return null;
+        }
+
+        if ($porArquivo) {
+            if (in_array($tipo, [DetalheContract::OCORRENCIA_ENTRADA, DetalheContract::OCORRENCIA_ERRO], true)) {
+                return $this->registrarOuRecusar($cobranca, $detalhe, $tipo, $cred, $contadores, $operacoes);
+            }
+            (new InterRetorno())->guardarNossoNumero($cobranca, $detalhe);
         }
 
         switch ($tipo) {
@@ -234,6 +263,44 @@ class CnabRetornoProcessor implements ShouldQueue
                 $contadores['ignorada']++;
                 break;
         }
+
+        return null;
+    }
+
+    /**
+     * Inter por arquivo: a primeira entrada traz o que faltava para o cliente pagar; a recusa traz o motivo.
+     *
+     * @param  array<string, int>  $contadores
+     * @param  array<string, string>  $operacoes
+     */
+    private function registrarOuRecusar(Cobranca $cobranca, DetalheContract $detalhe, int $tipo, PaymentGatewayCredential $cred, array &$contadores, array $operacoes): ?string
+    {
+        $acao = InterRetorno::acao($cobranca, $tipo);
+        if ($acao === InterRetorno::RECUSAR) {
+            return (new InterRetorno())->recusar($cobranca, $detalhe);
+        }
+        if ($acao !== InterRetorno::REGISTRAR) {
+            $contadores['ignorada']++;
+
+            return null;
+        }
+
+        (new InterRetorno())->registrar($cobranca, $detalhe, $cred, $operacoes);
+        $contadores['registrada']++;
+        $vencimento = (string) $cobranca->getRawOriginal('vencimento');
+        CobrancaEmitida::dispatch(
+            (int) $cobranca->getKey(),
+            (int) $cobranca->getAttribute('business_id'),
+            'boleto',
+            (int) $cobranca->getAttribute('valor_centavos'),
+            new \DateTimeImmutable(substr($vencimento, 0, 10)),
+            new \DateTimeImmutable(),
+            $cobranca->origem_type,
+            $cobranca->origem_id !== null ? (int) $cobranca->origem_id : null,
+        );
+        $this->maybeDispatchVencida($cobranca, $contadores);
+
+        return null;
     }
 
     /**
@@ -338,6 +405,8 @@ class CnabRetornoProcessor implements ShouldQueue
 
     /**
      * Se entrada confirmada mas vencimento já passou, dispatch CobrancaVencida.
+     *
+     * @param  array<string, int>  $contadores
      */
     private function maybeDispatchVencida(Cobranca $cobranca, array &$contadores): void
     {

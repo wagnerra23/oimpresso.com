@@ -875,6 +875,22 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-CRREG-25 · Com boleto por arquivo, o lembrete espera o retorno do dia · `must` · `💰`
+
+**Dado** a conta que troca arquivo com o banco, uma mensalidade paga e uma em aberto, e o retorno de hoje ainda não lido
+**Quando** a régua roda **Então** nada sai, e o lembrete fica com o motivo "Esperando o retorno do banco de hoje"; o arquivo gravado ontem não serve.
+**Quando** o retorno de hoje é lido e a régua roda de novo **Então** só quem deve recebe, uma vez.
+
+Status: 🧪
+
+## UC-CRREG-26 · A mensagem da mensalidade não sai sem linha digitável · `must`
+
+**Dado** a empresa que cobra a mensalidade por boleto, com uma fatura sem boleto e outra com o boleto ainda no banco
+**Quando** a régua roda **Então** nenhuma mensagem sai, e o motivo é "Boleto ainda sem linha digitável".
+**Quando** o retorno do banco é lido entre 9h e 20h, com a régua ligada **Então** a régua roda de novo 10 minutos depois e a mensagem sai com a linha.
+
+Status: 🧪
+
 ---
 
 ## Rastro da baixa automática (US-FIN-086, 2026-12-09)

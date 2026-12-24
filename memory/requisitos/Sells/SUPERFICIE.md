@@ -15,7 +15,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 >
 > **O que isto é:** o módulo `Sells` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Sells/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`transactions`, `transaction_sell_lines`, `transaction_payments`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 278 arquivos em 9 papéis.
+**Total mapeado:** 285 arquivos em 9 papéis.
 
 ## Controllers — 6
 
@@ -165,7 +165,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.tsx](../../../resources/js/Pages/Sells/Show.tsx)
 - [Subscriptions.tsx](../../../resources/js/Pages/Sells/Subscriptions.tsx)
 
-## Componentes / apoio de tela — 71
+## Componentes / apoio de tela — 76
 
 - [EditarRemessaSheet.tsx](../../../resources/js/Pages/Sells/Shipments/_components/EditarRemessaSheet.tsx)
 - [FiltroCliente.tsx](../../../resources/js/Pages/Sells/Shipments/_components/FiltroCliente.tsx)
@@ -180,23 +180,28 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [CriarOsButton.tsx](../../../resources/js/Pages/Sells/_components/CriarOsButton.tsx)
 - [CustomerSearchAutocomplete.tsx](../../../resources/js/Pages/Sells/_components/CustomerSearchAutocomplete.tsx)
 - [DescontosDaLojaNaVenda.tsx](../../../resources/js/Pages/Sells/_components/DescontosDaLojaNaVenda.tsx)
+- [FilaSemInternet.tsx](../../../resources/js/Pages/Sells/_components/FilaSemInternet.tsx)
 - [FiscalSection.tsx](../../../resources/js/Pages/Sells/_components/FiscalSection.tsx)
 - [FsmActionPanel.tsx](../../../resources/js/Pages/Sells/_components/FsmActionPanel.tsx)
 - [ImprimirCupomDePresente.tsx](../../../resources/js/Pages/Sells/_components/ImprimirCupomDePresente.tsx)
 - [LiberarDesconto.tsx](../../../resources/js/Pages/Sells/_components/LiberarDesconto.tsx)
 - [ListaSimplesApoio.tsx](../../../resources/js/Pages/Sells/_components/ListaSimplesApoio.tsx)
+- [MandarAjustar.tsx](../../../resources/js/Pages/Sells/_components/MandarAjustar.tsx)
 - [NaturezaLancamentoSelect.tsx](../../../resources/js/Pages/Sells/_components/NaturezaLancamentoSelect.tsx)
 - [PadraoDesbloqueio.tsx](../../../resources/js/Pages/Sells/_components/PadraoDesbloqueio.tsx)
 - [PagarRestanteEm.tsx](../../../resources/js/Pages/Sells/_components/PagarRestanteEm.tsx)
 - [PaymentRow.tsx](../../../resources/js/Pages/Sells/_components/PaymentRow.tsx)
+- [PedidoPorGrade.tsx](../../../resources/js/Pages/Sells/_components/PedidoPorGrade.tsx)
 - [ProductLineCard.tsx](../../../resources/js/Pages/Sells/_components/ProductLineCard.tsx)
 - [ProductSearchAutocomplete.tsx](../../../resources/js/Pages/Sells/_components/ProductSearchAutocomplete.tsx)
 - [QuickAddCustomerSheet.tsx](../../../resources/js/Pages/Sells/_components/QuickAddCustomerSheet.tsx)
 - [QuickAddVehicleSheet.tsx](../../../resources/js/Pages/Sells/_components/QuickAddVehicleSheet.tsx)
 - [QuickPaymentDialog.tsx](../../../resources/js/Pages/Sells/_components/QuickPaymentDialog.tsx)
 - [QuickPaymentPopover.tsx](../../../resources/js/Pages/Sells/_components/QuickPaymentPopover.tsx)
+- [ReceberPix.tsx](../../../resources/js/Pages/Sells/_components/ReceberPix.tsx)
 - [ReparoSection.tsx](../../../resources/js/Pages/Sells/_components/ReparoSection.tsx)
 - [ResgatePontos.tsx](../../../resources/js/Pages/Sells/_components/ResgatePontos.tsx)
+- [SaidaDeOutraLoja.tsx](../../../resources/js/Pages/Sells/_components/SaidaDeOutraLoja.tsx)
 - [SaleAiPanel.tsx](../../../resources/js/Pages/Sells/_components/SaleAiPanel.tsx)
 - [SaleAuditTrail.tsx](../../../resources/js/Pages/Sells/_components/SaleAuditTrail.tsx)
 - [SaleItemComments.tsx](../../../resources/js/Pages/Sells/_components/SaleItemComments.tsx)
@@ -271,7 +276,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.casos.md](../../../resources/js/Pages/Sells/Show.casos.md)
 - [Subscriptions.casos.md](../../../resources/js/Pages/Sells/Subscriptions.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 48
+## Demais arquivos (manifestos, docs, assets e misc) — 50
 
 - [consignacao.ts](../../../resources/js/Pages/Sells/Consignacao/_components/consignacao.ts)
 - [Create.design-spec.json](../../../resources/js/Pages/Sells/Create.design-spec.json)
@@ -290,12 +295,14 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [listaSimplesHooks.ts](../../../resources/js/Pages/Sells/_components/listaSimplesHooks.ts)
 - [metodosRapidos.ts](../../../resources/js/Pages/Sells/_components/metodosRapidos.ts)
 - [naturezaLancamento.ts](../../../resources/js/Pages/Sells/_components/naturezaLancamento.ts)
+- [pedidoPorGrade.ts](../../../resources/js/Pages/Sells/_components/pedidoPorGrade.ts)
 - [prazoPagamento.ts](../../../resources/js/Pages/Sells/_components/prazoPagamento.ts)
 - [precoDaBusca.ts](../../../resources/js/Pages/Sells/_components/precoDaBusca.ts)
 - [rascunhoJanaVenda.ts](../../../resources/js/Pages/Sells/_components/rascunhoJanaVenda.ts)
 - [reparoVenda.ts](../../../resources/js/Pages/Sells/_components/reparoVenda.ts)
 - [resgate-pontos-valor.ts](../../../resources/js/Pages/Sells/_components/resgate-pontos-valor.ts)
 - [abasDaVenda.ts](../../../resources/js/Pages/Sells/_components/sale-sheet/abasDaVenda.ts)
+- [semInternet.ts](../../../resources/js/Pages/Sells/_components/semInternet.ts)
 - [subtipoVenda.ts](../../../resources/js/Pages/Sells/_components/subtipoVenda.ts)
 - [tabelaPorLoja.ts](../../../resources/js/Pages/Sells/_components/tabelaPorLoja.ts)
 - [totaisDoFiltro.ts](../../../resources/js/Pages/Sells/_components/totaisDoFiltro.ts)

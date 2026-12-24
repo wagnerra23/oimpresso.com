@@ -14,15 +14,19 @@ module: Compras
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Compras/**` + `resources/js/Pages/Compras/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 90 arquivos em 19 papéis.
+**Total mapeado:** 100 arquivos em 19 papéis.
 
-## Controllers — 5
+## Controllers — 9
 
+- [AlcadaDaCompraController.php](../../../Modules/Compras/Http/Controllers/AlcadaDaCompraController.php)
 - [ComprasController.php](../../../Modules/Compras/Http/Controllers/ComprasController.php)
 - [DataController.php](../../../Modules/Compras/Http/Controllers/DataController.php)
+- [EntradaXmlController.php](../../../Modules/Compras/Http/Controllers/EntradaXmlController.php)
 - [InstallController.php](../../../Modules/Compras/Http/Controllers/InstallController.php)
 - [InsumoMetodoCustoController.php](../../../Modules/Compras/Http/Controllers/InsumoMetodoCustoController.php)
+- [PrecoDaCompraController.php](../../../Modules/Compras/Http/Controllers/PrecoDaCompraController.php)
 - [PropostasPrecoController.php](../../../Modules/Compras/Http/Controllers/PropostasPrecoController.php)
+- [QualidadeController.php](../../../Modules/Compras/Http/Controllers/QualidadeController.php)
 
 ## Requests (validação) — 1
 
@@ -32,23 +36,27 @@ module: Compras
 
 - [ComprasLiberado.php](../../../Modules/Compras/Http/Middleware/ComprasLiberado.php)
 
-## Services — 15
+## Services — 19
 
 - [AlcadaDoPedido.php](../../../Modules/Compras/Services/AlcadaDoPedido.php)
 - [AplicarCustoDoRecebimento.php](../../../Modules/Compras/Services/AplicarCustoDoRecebimento.php)
 - [AvisoDeFalhaDaAgenda.php](../../../Modules/Compras/Services/AvisoDeFalhaDaAgenda.php)
+- [CompraPelaNota.php](../../../Modules/Compras/Services/CompraPelaNota.php)
 - [ComprasService.php](../../../Modules/Compras/Services/ComprasService.php)
 - [CotacaoDeCompra.php](../../../Modules/Compras/Services/CotacaoDeCompra.php)
 - [CurvaAbcReposicao.php](../../../Modules/Compras/Services/CurvaAbcReposicao.php)
 - [CustoDoInsumoService.php](../../../Modules/Compras/Services/CustoDoInsumoService.php)
 - [CustoMedioMovel.php](../../../Modules/Compras/Services/CustoMedioMovel.php)
+- [EntradaXml.php](../../../Modules/Compras/Services/EntradaXml.php)
 - [InspecaoDoRecebimento.php](../../../Modules/Compras/Services/InspecaoDoRecebimento.php)
 - [MetodoCustoDoProduto.php](../../../Modules/Compras/Services/MetodoCustoDoProduto.php)
 - [NecessidadeDeCompra.php](../../../Modules/Compras/Services/NecessidadeDeCompra.php)
 - [PrecoPelaPolitica.php](../../../Modules/Compras/Services/PrecoPelaPolitica.php)
 - [PropostasDePreco.php](../../../Modules/Compras/Services/PropostasDePreco.php)
+- [QualidadeDaCompra.php](../../../Modules/Compras/Services/QualidadeDaCompra.php)
 - [ReconciliacaoCustoMedio.php](../../../Modules/Compras/Services/ReconciliacaoCustoMedio.php)
 - [RequisicaoEstoqueMinimoService.php](../../../Modules/Compras/Services/RequisicaoEstoqueMinimoService.php)
+- [SugestaoPeloMarkup.php](../../../Modules/Compras/Services/SugestaoPeloMarkup.php)
 
 ## Models / Entities — 1
 
@@ -78,7 +86,7 @@ module: Compras
 
 - [web.php](../../../Modules/Compras/Routes/web.php)
 
-## Migrations (schema) — 10
+## Migrations (schema) — 12
 
 - [2026_10_20_000001_create_compras_insumo_metodo_custo_table.php](../../../Modules/Compras/Database/Migrations/2026_10_20_000001_create_compras_insumo_metodo_custo_table.php)
 - [2026_10_20_120000_create_compras_propostas_preco_table.php](../../../Modules/Compras/Database/Migrations/2026_10_20_120000_create_compras_propostas_preco_table.php)
@@ -90,6 +98,8 @@ module: Compras
 - [2026_10_27_400000_create_compras_inspecoes_table.php](../../../Modules/Compras/Database/Migrations/2026_10_27_400000_create_compras_inspecoes_table.php)
 - [2026_11_09_100000_add_estorno_to_compras_custo_medio_movimentos.php](../../../Modules/Compras/Database/Migrations/2026_11_09_100000_add_estorno_to_compras_custo_medio_movimentos.php)
 - [2026_11_30_120000_grava_compras_version_no_system.php](../../../Modules/Compras/Database/Migrations/2026_11_30_120000_grava_compras_version_no_system.php)
+- [2026_12_24_160100_add_abre_grade_to_compras_produto_fornecedor.php](../../../Modules/Compras/Database/Migrations/2026_12_24_160100_add_abre_grade_to_compras_produto_fornecedor.php)
+- [2026_12_24_160103_add_amostra_to_compras_inspecoes.php](../../../Modules/Compras/Database/Migrations/2026_12_24_160103_add_amostra_to_compras_inspecoes.php)
 
 ## Config — 1
 

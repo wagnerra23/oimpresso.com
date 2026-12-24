@@ -1815,6 +1815,10 @@ class Util
         $role = $user_details['user_type'] == 'user'
             ? Role::where('business_id', $business_id)->findOrFail($request->input('role'))
             : null;
+        if ($role !== null) {
+            $this->recusarIdDeFora((int) $business_id, 'business_locations', $request->input('location_permissions'));
+            $this->recusarIdDeFora((int) $business_id, 'contacts', $request->input('selected_contact_ids'));
+        }
 
         if (empty($user_details['allow_login']) || ! $user_details['allow_login']) {
             unset($user_details['username']);
@@ -1903,10 +1907,45 @@ class Util
     }
 
     /**
+     * Tier 0 (ADR 0093): algum id do corpo não é da empresa? A filial vem como id ou como `location.{id}`;
+     * qualquer outro texto conta como de fora, porque viraria outra permissão.
+     */
+    public function temIdDeFora(int $business_id, string $tabela, mixed $ids): bool
+    {
+        $inteiros = [];
+        foreach ((array) $ids as $id) {
+            if ($id === null || $id === '') {
+                continue;
+            }
+            $texto = is_scalar($id) ? (string) $id : '';
+            if ($tabela === 'business_locations' && str_starts_with($texto, 'location.')) {
+                $texto = substr($texto, strlen('location.'));
+            }
+            if ($texto === '' || (string) (int) $texto !== $texto) {
+                return true;
+            }
+            $inteiros[(int) $texto] = (int) $texto;
+        }
+
+        return $inteiros !== []
+            && DB::table($tabela)->where('business_id', $business_id)->whereIn('id', $inteiros)->count() !== count($inteiros);
+    }
+
+    /** Recusa a gravação inteira; chamar ANTES de gravar. */
+    public function recusarIdDeFora(int $business_id, string $tabela, mixed $ids): void
+    {
+        if ($this->temIdDeFora($business_id, $tabela, $ids)) {
+            throw new \Illuminate\Database\Eloquent\ModelNotFoundException("Registro não encontrado nesta empresa: {$tabela}");
+        }
+    }
+
+    /**
      * Adds or updates location permissions of a user
      */
     public function giveLocationPermissions($user, $request)
     {
+        $this->recusarIdDeFora((int) $user->business_id, 'business_locations', $request->input('location_permissions'));
+
         $permitted_locations = $user->permitted_locations();
         $permissions = $request->input('access_all_locations');
         $location_permissions = $request->input('location_permissions');
@@ -1933,7 +1972,8 @@ class Util
         if (empty($permissions) && ! empty($location_permissions)) {
             $permissions = [];
             foreach ($location_permissions as $location_permission) {
-                $permissions[] = $location_permission;
+                // A API documenta o id puro; sem o prefixo o Spatie daria a permissão que tem esse id.
+                $permissions[] = is_numeric($location_permission) ? 'location.'.$location_permission : $location_permission;
             }
 
             if (is_array($permitted_locations)) {

@@ -27,6 +27,7 @@ const MOTIVO_NAO_ENVIADO: Record<string, string> = {
   sem_whatsapp: 'o módulo WhatsApp não está ativo nesta empresa',
   sem_consentimento: 'o cliente pediu para não receber WhatsApp',
   falha_envio: 'o envio falhou; tente de novo',
+  sem_linha_digitavel: 'o banco ainda não devolveu a linha digitável; envie o arquivo de retorno antes',
 };
 
 function csrf(): string {

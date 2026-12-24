@@ -15,7 +15,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 >
 > **O que isto é:** o módulo `Cliente` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Cliente/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`contacts`, `customer_groups`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 428 arquivos em 18 papéis.
+**Total mapeado:** 431 arquivos em 18 papéis.
 
 ## Controllers — 30
 
@@ -283,7 +283,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [Map.tsx](../../../resources/js/Pages/Cliente/Map.tsx)
 - [Show.tsx](../../../resources/js/Pages/Cliente/Show.tsx)
 
-## Componentes / apoio de tela — 52
+## Componentes / apoio de tela — 53
 
 - [DrawerAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/DrawerAcompanhamento.tsx)
 - [FormAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/FormAcompanhamento.tsx)
@@ -327,6 +327,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [AddDiscountModal.tsx](../../../resources/js/Pages/Cliente/_show/AddDiscountModal.tsx)
 - [AutorizadosCrediario.tsx](../../../resources/js/Pages/Cliente/_show/AutorizadosCrediario.tsx)
 - [ContactPicker.tsx](../../../resources/js/Pages/Cliente/_show/ContactPicker.tsx)
+- [DadosPessoaisDoCliente.tsx](../../../resources/js/Pages/Cliente/_show/DadosPessoaisDoCliente.tsx)
 - [DocumentsTab.tsx](../../../resources/js/Pages/Cliente/_show/DocumentsTab.tsx)
 - [LedgerTab.tsx](../../../resources/js/Pages/Cliente/_show/LedgerTab.tsx)
 - [MensalidadesRecorrencia.tsx](../../../resources/js/Pages/Cliente/_show/MensalidadesRecorrencia.tsx)
@@ -390,9 +391,9 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [Map.casos.md](../../../resources/js/Pages/Cliente/Map.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Cliente/Show.casos.md)
 
-## Testes (Pest) — 49
+## Testes (Pest) — 51
 
-- 49 em [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
+- 51 em [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 54

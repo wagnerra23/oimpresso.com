@@ -14,7 +14,7 @@ module: Marketplaces
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Marketplaces/**` + `resources/js/Pages/Marketplaces/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 62 arquivos em 16 papéis.
+**Total mapeado:** 65 arquivos em 17 papéis.
 
 ## Controllers — 7
 
@@ -30,7 +30,7 @@ module: Marketplaces
 
 - [MarketplacesLiberado.php](../../../Modules/Marketplaces/Http/Middleware/MarketplacesLiberado.php)
 
-## Services — 10
+## Services — 11
 
 - [ContasVendedor.php](../../../Modules/Marketplaces/Services/ContasVendedor.php)
 - [FalhaDoPedido.php](../../../Modules/Marketplaces/Services/FalhaDoPedido.php)
@@ -40,6 +40,7 @@ module: Marketplaces
 - [DestinatarioMercadoLivre.php](../../../Modules/Marketplaces/Services/MercadoLivre/DestinatarioMercadoLivre.php)
 - [MercadoLivreOAuth.php](../../../Modules/Marketplaces/Services/MercadoLivre/MercadoLivreOAuth.php)
 - [RefreshRecusado.php](../../../Modules/Marketplaces/Services/MercadoLivre/RefreshRecusado.php)
+- [SaldoNoAnuncio.php](../../../Modules/Marketplaces/Services/MercadoLivre/SaldoNoAnuncio.php)
 - [NuvemshopOAuth.php](../../../Modules/Marketplaces/Services/Nuvemshop/NuvemshopOAuth.php)
 - [PedidoParaVenda.php](../../../Modules/Marketplaces/Services/PedidoParaVenda.php)
 
@@ -51,12 +52,17 @@ module: Marketplaces
 - [PedidoMarketplace.php](../../../Modules/Marketplaces/Entities/PedidoMarketplace.php)
 - [WebhookRecebido.php](../../../Modules/Marketplaces/Entities/WebhookRecebido.php)
 
-## Jobs — 4
+## Jobs — 5
 
 - [EmitirNfeDoPedidoJob.php](../../../Modules/Marketplaces/Jobs/EmitirNfeDoPedidoJob.php)
+- [EnviarSaldoMercadoLivreJob.php](../../../Modules/Marketplaces/Jobs/EnviarSaldoMercadoLivreJob.php)
 - [ProcessarNotificacaoMercadoLivreJob.php](../../../Modules/Marketplaces/Jobs/ProcessarNotificacaoMercadoLivreJob.php)
 - [RenovarTokenContaJob.php](../../../Modules/Marketplaces/Jobs/RenovarTokenContaJob.php)
 - [VirarVendaJob.php](../../../Modules/Marketplaces/Jobs/VirarVendaJob.php)
+
+## Events / Listeners — 1
+
+- [EstoqueMudouParaMercadoLivre.php](../../../Modules/Marketplaces/Listeners/EstoqueMudouParaMercadoLivre.php)
 
 ## Console / Commands — 2
 

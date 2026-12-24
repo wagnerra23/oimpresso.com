@@ -1,170 +1,222 @@
 // @memcofre tela=/oficina-auto/veiculos/{id} module=OficinaAuto
-// V0 scaffold (US-OFICINA-001) — ADR 0137. Detalhe veículo + histórico OS.
-// RUNBOOK: memory/requisitos/OficinaAuto/RUNBOOK-show.md
+// Ficha do veículo: o que já foi feito nele aqui, a próxima revisão, o dono e os dados do cadastro.
+// Forma: prototipo-ui/cowork/Wagner/oficina-page.jsx §VeiculoFicha, aprovado [W] 2026-12-22.
+// Contrato em Show.charter.md + Show.casos.md. RUNBOOK: memory/requisitos/OficinaAuto/RUNBOOK-show.md
 
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Edit, Plus } from 'lucide-react';
-import { Button } from '@/Components/ui/button';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { PageHeader } from '@/Components/PageHeader';
-import MercosulPlate from '@/Components/shared/MercosulPlate';
-import VehicleStatusBadge, { type VehicleStatus } from './_components/VehicleStatusBadge';
-import ServiceOrderStatusBadge from '../ServiceOrders/_components/ServiceOrderStatusBadge';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
+import { Button } from '@/Components/ui/button';
+import { cn } from '@/Lib/utils';
+import ServiceOrderRichSheet from '../ProducaoOficina/_components/ServiceOrderRichSheet';
+import { toneForColor } from '../ServiceOrders/_components/board/boardTone';
+import PlacaVeiculo from '../ServiceOrders/_components/board/PlacaVeiculo';
+import Secao from '../ServiceOrders/_components/detalhe/Secao';
+import { reais } from '../ServiceOrders/_components/detalhe/tipos';
+import { alvoDaRevisao, detalheDaRevisao, kmBr, type Revisao } from './_components/revisao';
 
-interface ServiceOrder {
+interface OsDoVeiculo {
   id: number;
-  status: string;
-  entered_at: string | null;
-  notes: string | null;
+  servico: string | null;
+  etapa: string | null;
+  cor: string | null;
+  aberta: boolean;
+  entrada: string | null;
+  km: number | null;
+  /** null = a pessoa não vê ordens de serviço */
+  total: number | null;
 }
 
-interface Vehicle {
+interface Ficha {
   id: number;
-  plate: string;
-  secondary_plate: string | null;
-  chassis: string | null;
-  secondary_chassis: string | null;
-  vehicle_type: string;
-  manufacture_year: number | null;
-  model_year: number | null;
+  placa: string;
+  placa2: string | null;
+  nome: string | null;
+  tipo: string | null;
+  ano: string | null;
+  km: number | null;
+  motor: string | null;
+  combustivel: string | null;
+  cor: string | null;
+  chassi: string | null;
+  chassi2: string | null;
   renavam: string | null;
-  engine: string | null;
-  mileage_at_entry: number | null;
-  fuel_type: string | null;
-  color: string | null;
-  current_status: VehicleStatus | null;
-  notes: string | null;
-  legacy_id: string | null;
-  service_orders: ServiceOrder[];
+  observacoes: string | null;
+  codigo_antigo: string | null;
+  revisao: Revisao | null;
+  dono: { nome: string | null; fone: string | null } | null;
+  historico: OsDoVeiculo[];
 }
 
 interface Props {
-  vehicle: Vehicle;
+  veiculo: Ficha;
+  pode: { editar: boolean; ver_os: boolean; abrir_os: boolean };
 }
 
-/** Quantas OS o histórico mostra antes do "Ver todas" — veículo com dezenas de OS estourava a coluna. */
+/** Quantas OS o histórico mostra antes do "Ver todas". */
 const HISTORICO_INICIAL = 8;
 
-export default function VehiclesShow({ vehicle }: Props) {
-  const [verTodas, setVerTodas] = useState(false);
-  // A relação não vem ordenada do servidor: mais recente primeiro (entrada, depois nº da OS).
-  const historico = [...(vehicle.service_orders ?? [])].sort((a, b) => {
-    const ta = a.entered_at ? new Date(a.entered_at).getTime() : 0;
-    const tb = b.entered_at ? new Date(b.entered_at).getTime() : 0;
-    return tb - ta || b.id - a.id;
-  });
-  const visiveis = verTodas ? historico : historico.slice(0, HISTORICO_INICIAL);
+const Etapa = ({ os }: { os: Pick<OsDoVeiculo, 'etapa' | 'cor'> }) => (
+  <span className="whitespace-nowrap text-[13px] text-foreground">
+    <span className={cn('mr-1.5 inline-block h-2 w-2 rounded-full', toneForColor(os.cor).dot)} aria-hidden />
+    {os.etapa ?? 'Sem etapa'}
+  </span>
+);
 
+function Dado({ rotulo, valor }: { rotulo: string; valor: string | null | undefined }) {
   return (
-    <>
-      <Head title={`${vehicle.plate} · Oficina Auto`} />
-      <div className="px-4 py-6 max-w-5xl mx-auto">
-        <PageHeader
-          title={vehicle.plate}
-          subtitle={vehicle.secondary_plate ? `+ ${vehicle.secondary_plate} (reboque)` : 'Veículo cadastrado'}
-          actions={
-            <div className="flex items-center gap-2">
-              <MercosulPlate plate={vehicle.plate} size="md" />
-              {vehicle.secondary_plate && <MercosulPlate plate={vehicle.secondary_plate} size="md" />}
-              {vehicle.current_status && (
-                <VehicleStatusBadge status={vehicle.current_status} />
-              )}
-              <Link href="/oficina-auto/veiculos">
-                <Button variant="ghost">
-                  <ArrowLeft className="size-4 mr-1" />
-                  Voltar
-                </Button>
-              </Link>
-              <Link href={`/oficina-auto/veiculos/${vehicle.id}/edit`}>
-                <Button variant="ghost">
-                  <Edit className="size-4 mr-1" />
-                  Editar
-                </Button>
-              </Link>
-              <Link href={`/oficina-auto/ordens-servico/create?vehicle=${vehicle.id}`}>
-                <Button>
-                  <Plus className="size-4 mr-1" />
-                  Nova OS
-                </Button>
-              </Link>
-            </div>
-          }
-        />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-md border bg-card p-4">
-            <h3 className="font-semibold mb-3">Dados do veículo</h3>
-            <dl className="space-y-2 text-sm">
-              <Row label="Tipo" value={vehicle.vehicle_type} />
-              <Row label="Placa principal" value={vehicle.plate} mono />
-              <Row label="Placa secundária" value={vehicle.secondary_plate} mono />
-              <Row label="Chassi" value={vehicle.chassis} mono />
-              <Row label="Chassi secundário" value={vehicle.secondary_chassis} mono />
-              <Row label="Renavam" value={vehicle.renavam} mono />
-              <Row label="Ano" value={vehicle.manufacture_year ? `${vehicle.manufacture_year}${vehicle.model_year && vehicle.model_year !== vehicle.manufacture_year ? `/${vehicle.model_year}` : ''}` : null} />
-              <Row label="Cor" value={vehicle.color} />
-              <Row label="Motor" value={vehicle.engine} />
-              <Row label="Combustível" value={vehicle.fuel_type} />
-              <Row label="KM entrada" value={vehicle.mileage_at_entry?.toLocaleString('pt-BR') ?? null} />
-              {vehicle.legacy_id && <Row label="Legacy ID" value={vehicle.legacy_id} mono />}
-            </dl>
-            {vehicle.notes && (
-              <div className="mt-4 pt-4 border-t">
-                <p className="text-sm font-medium mb-1">Observações</p>
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{vehicle.notes}</p>
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-md border bg-card p-4">
-            <h3 className="font-semibold mb-3">Histórico de OS ({vehicle.service_orders?.length ?? 0})</h3>
-            {!vehicle.service_orders || vehicle.service_orders.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma OS registrada para este veículo.</p>
-            ) : (
-              <>
-              <ul className="space-y-2" data-testid="historico-os">
-                {visiveis.map((os) => (
-                  <li key={os.id} className="flex items-center gap-2 text-sm border-b pb-2 last:border-0">
-                    <Link href={`/oficina-auto/ordens-servico/${os.id}`} className="font-medium hover:underline">
-                      OS #{os.id}
-                    </Link>
-                    <ServiceOrderStatusBadge status={os.status} />
-                    {os.entered_at && (
-                      <span className="ml-auto text-xs text-muted-foreground">
-                        {new Date(os.entered_at).toLocaleDateString('pt-BR')}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              {historico.length > HISTORICO_INICIAL && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="mt-2"
-                  aria-expanded={verTodas}
-                  onClick={() => setVerTodas((v) => !v)}
-                >
-                  {verTodas ? 'Mostrar só as recentes' : `Ver todas as ${historico.length} OS`}
-                </Button>
-              )}
-              </>
-            )}
-          </div>
-        </div>
+    <Inline asChild justify="between" align="start" gap={3} className="py-1">
+      <div>
+        <dt className="flex-none text-muted-foreground">{rotulo}</dt>
+        <dd className={cn('min-w-0 text-right [overflow-wrap:anywhere]', valor ? 'text-foreground' : 'text-muted-foreground')}>{valor || 'Não informado'}</dd>
       </div>
-    </>
+    </Inline>
   );
 }
 
-function Row({ label, value, mono }: { label: string; value: string | number | null; mono?: boolean }) {
+function LinhaDoHistorico({ os, onAbrir }: { os: OsDoVeiculo; onAbrir?: () => void }) {
+  const detalhe = [
+    `OS #${os.id}`,
+    os.entrada ? `aberta em ${new Date(os.entrada).toLocaleDateString('pt-BR')}` : null,
+    os.km !== null ? kmBr(os.km) : null,
+  ].filter(Boolean).join(' · ');
+  const corpo = (
+    <>
+      <span className="min-w-0 max-sm:col-span-2">
+        <b className={cn('line-clamp-2 font-semibold text-foreground', onAbrir && 'group-hover:underline group-hover:underline-offset-2')}>{os.servico || 'Serviço não descrito'}</b>
+        <small className="mt-0.5 block text-xs text-muted-foreground">{detalhe}</small>
+      </span>
+      <Etapa os={os} />
+      <span className="text-right text-sm font-semibold tabular-nums text-foreground">
+        {os.total === null ? null : os.total > 0 ? reais(os.total) : <span className="text-[13px] font-normal text-muted-foreground">{os.aberta ? 'a orçar' : '—'}</span>}
+      </span>
+    </>
+  );
+
   return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className={mono ? 'font-mono' : ''}>{value ?? '—'}</dd>
-    </div>
+    <Grid
+      asChild
+      gap={0}
+      className={cn(
+        'group w-full grid-cols-[minmax(0,1fr)_auto_100px] items-center gap-3.5 p-3 text-left text-[13px] max-sm:grid-cols-[1fr_auto] max-sm:gap-y-1.5',
+        onAbrir && 'rounded-md hover:bg-muted/50',
+      )}
+    >
+      {onAbrir ? <button type="button" onClick={onAbrir}>{corpo}</button> : <div>{corpo}</div>}
+    </Grid>
+  );
+}
+
+export default function VehiclesShow({ veiculo: v, pode }: Props) {
+  const [verTodas, setVerTodas] = useState(false);
+  const [osAberta, setOsAberta] = useState<number | null>(null);
+  const recarregar = useCallback(() => { router.reload({ only: ['veiculo'] }); }, []);
+
+  const visiveis = verTodas ? v.historico : v.historico.slice(0, HISTORICO_INICIAL);
+  const naOficina = v.historico.find((o) => o.aberta);
+  const r = v.revisao;
+
+  return (
+    <>
+      <Head title={`${v.placa} · Oficina Auto`} />
+      <Stack className="min-h-0 flex-1 bg-background">
+        <PageHeader title="Oficina Auto" below={<ModuleTabs modulo="Oficina Auto" />} />
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-8 pt-5 max-md:px-4">
+          <Link href="/oficina-auto/veiculos" className="mb-2 inline-block text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+            ‹ Veículos
+          </Link>
+          <Inline wrap justify="between" gap={3}>
+            <Inline wrap className="min-w-0 gap-x-3">
+              <PlacaVeiculo placa={v.placa} />
+              {v.placa2 ? <PlacaVeiculo placa={v.placa2} /> : null}
+              <h2 className="text-xl font-semibold leading-tight tracking-tight text-foreground">{v.nome ?? 'Veículo'}</h2>
+              {naOficina ? <Etapa os={naOficina} /> : null}
+            </Inline>
+            <Inline className="flex-none">
+              {pode.editar ? (
+                <Button variant="outline" size="sm" asChild><Link href={`/oficina-auto/veiculos/${v.id}/edit`}>Editar</Link></Button>
+              ) : null}
+              {naOficina && pode.ver_os ? (
+                <Button size="sm" asChild><Link href={`/oficina-auto/ordens-servico/${naOficina.id}`}>Ver OS #{naOficina.id}</Link></Button>
+              ) : null}
+              {!naOficina && pode.abrir_os ? (
+                <Button size="sm" asChild><Link href={`/oficina-auto/ordens-servico/create?vehicle=${v.id}`}>Abrir OS</Link></Button>
+              ) : null}
+            </Inline>
+          </Inline>
+
+          <Grid gap={0} className="mt-6 grid-cols-[minmax(0,1fr)_300px] items-start gap-7 max-lg:grid-cols-1 max-lg:gap-4">
+            <section>
+              <h3 className="mb-2.5 text-[15px] font-semibold tracking-tight text-foreground">
+                Serviços feitos aqui <span className="ml-1 font-normal text-muted-foreground">{v.historico.length}</span>
+              </h3>
+              {v.historico.length === 0 ? (
+                <div className="space-y-1 rounded-lg border border-border bg-card py-12 text-center">
+                  <p className="text-sm font-semibold text-foreground">Nenhum serviço ainda</p>
+                  <p className="text-[13px] text-muted-foreground">A primeira OS deste veículo aparece aqui.</p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-border/60 rounded-lg border border-border bg-card" data-testid="historico-os">
+                  {visiveis.map((os) => (
+                    <li key={os.id}><LinhaDoHistorico os={os} onAbrir={pode.ver_os ? () => setOsAberta(os.id) : undefined} /></li>
+                  ))}
+                </ul>
+              )}
+              {v.historico.length > HISTORICO_INICIAL ? (
+                <Button type="button" variant="ghost" size="sm" className="mt-2" aria-expanded={verTodas} onClick={() => setVerTodas((x) => !x)}>
+                  {verTodas ? 'Mostrar só as recentes' : `Ver todas as ${v.historico.length} OS`}
+                </Button>
+              ) : null}
+            </section>
+
+            <aside aria-label="Dados do veículo" className="[&>section:first-child]:pt-0">
+              <Secao titulo="Próxima revisão">
+                {r ? (
+                  <>
+                    <p className={cn('text-xl font-semibold tracking-tight', r.situacao === 'vencida' ? 'text-destructive-fg' : 'text-foreground')}>{alvoDaRevisao(r)}</p>
+                    <p className="mt-0.5 text-muted-foreground">{detalheDaRevisao(r)}</p>
+                  </>
+                ) : <p className="text-muted-foreground">Defina os quilômetros ou a data da próxima revisão ao editar o veículo.</p>}
+              </Secao>
+              <Secao titulo="Dono">
+                <dl>
+                  <Dado rotulo="Cliente" valor={v.dono?.nome} />
+                  <Dado rotulo="Telefone" valor={v.dono?.fone} />
+                </dl>
+              </Secao>
+              <Secao titulo="Veículo">
+                <dl>
+                  <Dado rotulo="Km atual" valor={v.km?.toLocaleString('pt-BR')} />
+                  <Dado rotulo="Tipo" valor={v.tipo} />
+                  <Dado rotulo="Ano" valor={v.ano} />
+                  <Dado rotulo="Motor" valor={v.motor} />
+                  <Dado rotulo="Combustível" valor={v.combustivel} />
+                  <Dado rotulo="Cor" valor={v.cor} />
+                  <Dado rotulo="Chassi" valor={v.chassi} />
+                  <Dado rotulo="Renavam" valor={v.renavam} />
+                  {v.chassi2 ? <Dado rotulo="Segundo chassi" valor={v.chassi2} /> : null}
+                  {v.codigo_antigo ? <Dado rotulo="Código no sistema antigo" valor={v.codigo_antigo} /> : null}
+                </dl>
+              </Secao>
+              {v.observacoes ? (
+                <Secao titulo="Observações"><p className="whitespace-pre-wrap text-muted-foreground">{v.observacoes}</p></Secao>
+              ) : null}
+            </aside>
+          </Grid>
+        </div>
+      </Stack>
+
+      <ServiceOrderRichSheet
+        serviceOrderId={osAberta}
+        open={osAberta !== null}
+        onOpenChange={(aberta) => { if (!aberta) setOsAberta(null); }}
+        onOrderChanged={recarregar}
+      />
+    </>
   );
 }
 

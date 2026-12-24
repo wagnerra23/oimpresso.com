@@ -24,13 +24,17 @@ class AgendaController extends Controller
         abort_unless($this->pode('service_order.view'), 403);
         $businessId = $this->empresa();
         $podeAgir = $this->pode('service_order.create');
+        $recursos = app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class);
+        $equipe = $recursos->ligado($businessId, 'equipe');
 
         return Inertia::render('OficinaAuto/Agenda', [
             // O dia é o do servidor: o relógio do computador do balcão pode estar errado.
             'hoje'             => now()->format('Y-m-d'),
             'pode_agir'        => $podeAgir,
             'pode_ver_veiculo' => $this->pode('vehicle.view'),
-            'entradas'         => Inertia::defer(fn () => $this->agenda->listar($businessId)),
+            // Função `equipe`: box, mecânico, remarcar e falta. null = desligada, a tela é a de sempre.
+            'boxes'            => $equipe ? array_values((array) $recursos->ajuste($businessId, 'boxes')) : null,
+            'entradas'         => Inertia::defer(fn () => $this->agenda->listar($businessId, $equipe ? app(\Modules\OficinaAuto\Services\Recursos\OpcoesDaOficina::class)->nomes($businessId, 'users') : null)),
             'veiculos'         => Inertia::defer(fn () => $podeAgir ? $this->agenda->veiculos($businessId) : [], 'veiculos'),
         ]);
     }
