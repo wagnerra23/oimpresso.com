@@ -100,5 +100,6 @@ final class CasosDoPrototipo
         'brindes' => [['mubisys', 'shopvox'], ['etapa' => 'recebido', 'metodo' => 'ultimo', 'preco' => 'aplicar', 'regraEm' => 'categoria', 'aprovacao' => 'recebimento', 'ops' => 'vivo']],
         'instalacao' => [['holdprint', 'visua', 'shopvox'], ['etapa' => 'recebido', 'metodo' => 'medio', 'preco' => 'propor', 'regraEm' => 'produto', 'aprovacao' => 'recebimento', 'ops' => 'congela']],
         'oficina' => [['corebridge'], ['etapa' => 'recebido', 'metodo' => 'medio', 'preco' => 'so_custo', 'regraEm' => 'produto', 'aprovacao' => 'recebimento', 'ops' => 'congela']],
+        'loja-roupa' => [['oimpresso'], ['etapa' => 'conferido', 'metodo' => 'medio', 'preco' => 'propor', 'regraEm' => 'categoria', 'aprovacao' => 'recebimento', 'ops' => 'congela']],
     ];
 }
