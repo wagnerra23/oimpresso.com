@@ -356,6 +356,9 @@ jobs:
       - name: Comportamento React — Fisio, "hoje" é o dia de Brasília também depois das 21h (UC-FSO-06)
         run: npx vitest run tests/js/fisio-hoje-no-fuso-do-brasil.test.tsx
 
+      - name: Comportamento React — Fisio, busca de paciente, confirmação e recuperação
+        run: npx vitest run tests/js/fisio-usabilidade-onda3.test.tsx
+
       - name: Comportamento React — gaveta do cliente, extrato por e-mail, desconto e anotação (UC-CIDX-12..14) · cadastro e edição em página inteira (UC-CCRE-05 · UC-CEDI-05)
         run: npx vitest run tests/js/cliente-extrato-email.test.tsx tests/js/cliente-ficha-recusa-servidor.test.tsx tests/js/cliente-form-grupo-nenhum.test.tsx
 
