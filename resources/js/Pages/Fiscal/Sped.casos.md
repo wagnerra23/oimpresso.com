@@ -228,6 +228,14 @@ Status: 🧪 (`SpedBlocosNoArquivoTest::UC-FSPED-17`)
 Dado qualquer competência · Então `H001` = 1, `H990` = 2 e nenhum `H005`/`H010`. O inventário real (declaração
 de 31/12) depende da integração com o Estoque e segue fora deste caso.
 
+## UC-FSPED-18 — As notas do mês batem com o SPED antes de entregar
+
+Status: 🧪 (`ConferenciaDasNotasTest::UC-FSPED-18`)
+
+**Dado** as notas de um mês **Quando** se pede "Conferir com as notas" **Então** o sistema gera o SPED sem baixar, compara
+cada nota com o registro C100 (valor, base, ICMS, ST, IPI, PIS e Cofins, lidos do XML autorizado) e lista a nota e o campo
+que não batem, a que falta e a cancelada fora do arquivo. Só da empresa; exige `fiscal.sped.export`. Não libera o download.
+
 ## UC-FSF1-03 — Competência em aberto é recusada antes de qualquer query
 Status: 🧪 (`SpedOndaF1Test` — 10 casos: 4 sobre a guarda do Service + 6 sobre a régua da tela. **14 passed (182 assertions)** medidos no CT 100 em 2026-09-03; o manifesto do G-7 é alimentado pelas lanes de CI, não por rodada local — daí 🧪 e não ✅)
 Dado uma competência cujo mês ainda não terminou · Quando alguém pede a geração — pela tela ou

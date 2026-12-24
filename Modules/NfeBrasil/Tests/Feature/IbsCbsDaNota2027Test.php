@@ -190,3 +190,28 @@ it('UC-NFTR-90 · a devolução lê da nota de origem as duas partes do IBS, a a
         'base' => 396.75, 'p_uf' => 0.0005, 'p_mun' => 0.0005, 'p_cbs' => 0.104, 'red' => 0.6, 'v_uf' => 0.08, 'v_mun' => 0.08,
     ]);
 });
+
+it('UC-NFTR-99 · PIS e Cofins saem até 28/02/2027 e somem em 01/03/2027, sem mexer na regra gravada', function () {
+    // À mão, item de 1.000,00 com ICMS de 17%, PIS 0,65% e Cofins 3%:
+    //   até 28/02: PIS 6,50 e Cofins 30,00; base do IBS e da CBS = 1.000 - 170 - 6,50 - 30 = 793,50.
+    //   de 01/03:  PIS e Cofins zero;       base = 1.000 - 170 = 830,00; CBS 10,4% = 86,32; IBS 0,05% + 0,05% = 0,42 e 0,42 (0,415 arredondado).
+    $total = fn (string $dia) => ibs27Itens([], $dia)['total'];
+    $det = fn (string $dia) => ibs27Itens([], $dia)['dets'][0];
+
+    $antes = $det('2027-02-28');
+    expect($antes['pis'])->toMatchArray(['cst' => '01', 'vpis' => 6.5])->and($antes['cofins'])->toMatchArray(['cst' => '01', 'vcofins' => 30.0])
+        ->and((float) $antes['ibscbs']['vbc'])->toBe(793.5);
+
+    $depois = $det('2027-03-01');
+    expect($depois['pis'])->toMatchArray(['cst' => '08', 'vbc' => 0.0, 'ppis' => 0.0, 'vpis' => 0.0])
+        ->and($depois['cofins'])->toMatchArray(['cst' => '08', 'vbc' => 0.0, 'pcofins' => 0.0, 'vcofins' => 0.0])
+        ->and((float) $depois['ibscbs']['vbc'])->toBe(830.0)
+        ->and((float) $depois['ibscbs']['valor_cbs'])->toBe(86.32)
+        ->and($total('2027-03-01'))->toMatchArray(['v_pis' => 0.0, 'v_cofins' => 0.0, 'v_icms' => 170.0]);
+
+    // CST que já não tributava fica como o cadastro diz; a regra gravada não muda.
+    expect(ibs27Itens(['cst_pis' => '06', 'cst_cofins' => '06', 'aliquota_pis' => 0, 'aliquota_cofins' => 0], '2027-03-01')['dets'][0]['pis']['cst'])->toBe('06');
+    $xml = ibs27Xml(ibs27Itens([], '2027-03-01'));
+    expect($xml)->toContain('<PISNT><CST>08</CST></PISNT>')->toContain('<COFINSNT><CST>08</CST></COFINSNT>')
+        ->and((float) DB::table('nfe_fiscal_rules')->where('business_id', ibs27Biz())->where('ncm', IBS27_NCM)->value('aliquota_cofins'))->toBe(0.03);
+});

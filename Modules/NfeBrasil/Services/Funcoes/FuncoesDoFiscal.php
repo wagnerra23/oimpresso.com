@@ -26,6 +26,7 @@ final class FuncoesDoFiscal
         'carta' => 'A carta de correção avisa quando o texto trata do que ela não pode corrigir',
         'operacoes' => 'Notas de remessa, retorno, consignação, entrega futura, transferência, complemento e estorno',
         'corrigir_recusa' => 'Nota recusada pela inscrição do cliente: busca o cadastro na SEFAZ, mostra o que muda e reenvia com um clique',
+        'substituir_nfse' => 'Trocar uma NFS-e errada por outra, com o cancelamento da antiga feito pela prefeitura',
         'notas_de_teste' => 'Notas de teste: roteiro na homologação da SEFAZ, sem valor fiscal, numa série só de teste',
     ];
 

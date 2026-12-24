@@ -41,10 +41,47 @@ interface Resultado {
   base: number;
   tributos: Tributo[];
   total_destacado: number;
+  reforma?: Reforma;
 }
+
+/** Preço do mesmo item em 2027 (PrecoNaReforma): só mostra, não muda o cadastro. */
+type Reforma =
+  | { muda: false; motivo: string }
+  | {
+      muda: true;
+      desde: string;
+      aliquota_por_fora: number;
+      aliquota_cheia_presumida: boolean;
+      pago_hoje: number;
+      sobra_hoje: number;
+      preco_para_sobrar_igual: number;
+      sobra_no_mesmo_preco: number;
+      margem_hoje: number | null;
+      margem_no_mesmo_preco: number | null;
+    }
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const pct = (v: number) => `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 4 })}%`;
+
+function PrecoEm2027({ r }: { r: Reforma }) {
+  if (!r.muda) return <p className="text-sm" data-contract="preco-reforma"><b>Em 2027:</b> {r.motivo}</p>;
+  const margem = (m: number | null) => (m === null ? '' : `, margem de ${(m * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`);
+  return (
+    <div className="grid gap-1 text-sm" data-contract="preco-reforma">
+      <b>Com a reforma, a partir de {r.desde}</b>
+      <p>Hoje o cliente paga {brl(r.pago_hoje)} e sobram {brl(r.sobra_hoje)} depois do imposto{margem(r.margem_hoje)}.</p>
+      <ul className="list-disc pl-5">
+        <li>Para sobrar o mesmo, o cliente passa a pagar <b>{brl(r.preco_para_sobrar_igual)}</b>.</li>
+        <li>Se ele continuar pagando {brl(r.pago_hoje)}, sobram <b>{brl(r.sobra_no_mesmo_preco)}</b>{margem(r.margem_no_mesmo_preco)}.</li>
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        CBS e IBS de {pct(r.aliquota_por_fora)} por fora, sem PIS e Cofins.{' '}
+        {r.aliquota_cheia_presumida ? 'O produto não tem regra de CBS: usei a alíquota cheia. ' : ''}
+        O custo é o do cadastro, sem contar o crédito de CBS da compra. Nenhum preço é alterado.
+      </p>
+    </div>
+  );
+}
 
 export default function SimuladorNota({
   localPadrao,
@@ -189,6 +226,7 @@ export default function SimuladorNota({
                   </tr>
                 </tbody>
               </table>
+              {resultado.reforma && <PrecoEm2027 r={resultado.reforma} />}
               <p className="text-xs text-muted-foreground">
                 Prévia: usa o mesmo motor da emissão, com o cadastro de agora. Se o cadastro do produto ou do
                 cliente mudar, a nota muda junto. Não é garantia do valor que a SEFAZ vai validar.

@@ -14,14 +14,15 @@ module: Fiscal
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fiscal/**` + `resources/js/Pages/Fiscal/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 163 arquivos em 13 papéis.
+**Total mapeado:** 167 arquivos em 13 papéis.
 
-## Controllers — 16
+## Controllers — 17
 
 - [AcoesController.php](../../../Modules/Fiscal/Http/Controllers/AcoesController.php)
 - [CockpitController.php](../../../Modules/Fiscal/Http/Controllers/CockpitController.php)
 - [ConfigController.php](../../../Modules/Fiscal/Http/Controllers/ConfigController.php)
 - [ContabilidadeController.php](../../../Modules/Fiscal/Http/Controllers/ContabilidadeController.php)
+- [CorrecaoDaRecusaController.php](../../../Modules/Fiscal/Http/Controllers/CorrecaoDaRecusaController.php)
 - [DasController.php](../../../Modules/Fiscal/Http/Controllers/DasController.php)
 - [DataController.php](../../../Modules/Fiscal/Http/Controllers/DataController.php)
 - [DfeController.php](../../../Modules/Fiscal/Http/Controllers/DfeController.php)
@@ -39,9 +40,10 @@ module: Fiscal
 
 - [FiscalLiberado.php](../../../Modules/Fiscal/Http/Middleware/FiscalLiberado.php)
 
-## Services — 9
+## Services — 10
 
 - [ConferenciaDoMesService.php](../../../Modules/Fiscal/Services/ConferenciaDoMesService.php)
+- [ConferenciaSpedService.php](../../../Modules/Fiscal/Services/ConferenciaSpedService.php)
 - [FiscalPacote.php](../../../Modules/Fiscal/Services/FiscalPacote.php)
 - [NotaDetalheService.php](../../../Modules/Fiscal/Services/NotaDetalheService.php)
 - [NotasUnifiedService.php](../../../Modules/Fiscal/Services/NotasUnifiedService.php)
@@ -83,11 +85,13 @@ module: Fiscal
 - [Sped.tsx](../../../resources/js/Pages/Fiscal/Sped.tsx)
 - [Transporte.tsx](../../../resources/js/Pages/Fiscal/Transporte.tsx)
 
-## Componentes / apoio de tela — 26
+## Componentes / apoio de tela — 28
 
 - [AcoesNota.tsx](../../../resources/js/Pages/Fiscal/_components/AcoesNota.tsx)
 - [AlertasFiscais.tsx](../../../resources/js/Pages/Fiscal/_components/AlertasFiscais.tsx)
 - [CmdKPalette.tsx](../../../resources/js/Pages/Fiscal/_components/CmdKPalette.tsx)
+- [ConferirSped.tsx](../../../resources/js/Pages/Fiscal/_components/ConferirSped.tsx)
+- [CorrigirRecusa.tsx](../../../resources/js/Pages/Fiscal/_components/CorrigirRecusa.tsx)
 - [DebitosConhecidos.tsx](../../../resources/js/Pages/Fiscal/_components/DebitosConhecidos.tsx)
 - [DecisaoPendente.tsx](../../../resources/js/Pages/Fiscal/_components/DecisaoPendente.tsx)
 - [DensidadeToggle.tsx](../../../resources/js/Pages/Fiscal/_components/DensidadeToggle.tsx)

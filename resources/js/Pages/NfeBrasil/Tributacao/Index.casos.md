@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: esta tela liga a emissão automática de NFe e edita a cascade tributária — o comportamento é durável mesmo se o layout mudar.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-92 a 96). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
+last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-92 a 99). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
 ---
 
 > ℹ️ **`last_run` 2026-11-15 → 2026-11-23 (G-6).** O editor da natureza ganhou "Importar nota de referência"
@@ -108,6 +108,8 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 | UC-NFTR-95 | A saúde fiscal avisa a NFS-e sem a classificação da reforma | must `[fiscal]` | Ato Conjunto RFB/CGIBS 4 e 7/2026 | `SimplesEReformaNaRegraTest` | 🧪 |
 | UC-NFTR-96 | No CSOSN 101 a nota leva o percentual e o valor do crédito do Simples; sem percentual, recusa com o caminho | must `[fiscal]` | LC 123/2006 art. 23 | `SimplesEReformaNaRegraTest` | 🧪 |
 | UC-NFTR-97 | A saúde fiscal aponta produto com NCM que saiu da tabela oficial, e o que vai sair em 60 dias | must `[T0]` `[fiscal]` | Siscomex, comunicado Importação 2024/020 | `NcmOficialTest` | 🧪 |
+| UC-NFTR-98 | O simulador diz o preço de 2027 para sobrar o mesmo e quanto sobra no mesmo preço | must `[fiscal]` | LC 214/2025, arts. 12 e 343 a 348 | `PrecoNaReformaTest` | 🧪 |
+| UC-NFTR-99 | PIS e Cofins saem na nota até 28/02/2027 e zeram em 01/03/2027 | must `[fiscal]` | comunicado RFB e CGIBS de 23/12/2026 | `IbsCbsDaNota2027Test` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -1017,6 +1019,20 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 - **Aceite:** **Dado** a tabela do Siscomex carregada (`php artisan fiscal:ncm-atualizar`) **Quando** um produto ativo tem NCM fora dela ou com data para sair em até 60 dias **Então** a saúde fiscal mostra quantos e quais, só da empresa, sem bloquear a emissão nem trocar o NCM. Sem tabela carregada, nada aparece; arquivo cortado ou site fora do ar mantém a anterior.
 - **Teste:** [`NcmOficialTest`](../../../../../Modules/NfeBrasil/Tests/Feature/NcmOficialTest.php) — `UC-NFTR-97 …`.
 - **Contrato:** `NcmOficial` · a busca semanal só começa depois da primeira carga, feita à mão.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-98 · O preço do item em 2027 · `must` `[fiscal]`
+
+- **Aceite:** **Dado** um item do regime normal com ICMS, PIS e Cofins **Quando** se simula **Então** mostra por quanto vender para sobrar o mesmo depois do imposto, quanto sobra se o cliente pagar o mesmo e a margem pelo custo do cadastro; com redução ou isenção usa a alíquota do item; no Simples e no MEI diz que não muda. Nenhum preço é gravado.
+- **Teste:** [`PrecoNaReformaTest`](../../../../../Modules/NfeBrasil/Tests/Feature/PrecoNaReformaTest.php) — `UC-NFTR-98 …`, com a conta à mão ao lado.
+- **Contrato:** `PrecoNaReforma` · `ibs_cbs_por_ano`. O crédito de CBS da compra não entra na conta, e a tela diz isso.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-NFTR-99 · PIS e Cofins param na data certa · `must` `[fiscal]`
+
+- **Aceite:** **Dado** a regra com PIS e Cofins **Então** a nota de 28/02/2027 leva os dois e a de 01/03/2027 sai com CST 08 e zero, e a base do IBS e da CBS deixa de descontar os dois; a regra gravada não muda.
+- **Teste:** [`IbsCbsDaNota2027Test`](../../../../../Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php) — `UC-NFTR-99 …`.
+- **Contrato:** `nfebrasil.pis_cofins_ate`. O código 08 é a escolha até a SEFAZ publicar outra forma.
 - **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ## UC-NFTR-92 · O MEI sai com o código de regime dele · `must` `[fiscal]`

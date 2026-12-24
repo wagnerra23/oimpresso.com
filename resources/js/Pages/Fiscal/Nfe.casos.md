@@ -247,6 +247,8 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-120 | A tela confere antes de emitir | `[must]` `[fiscal]` | LGPD e Tier 0 | `NotaDeOperacaoTest` | 🧪 |
 | UC-FNFE-121 | O sistema acha sozinho os números que pularam | `[must]` `[fiscal]` | Ajuste SINIEF 7/2005, cláusula 14 | `ConferenciaDasNotasTest` | 🧪 |
 | UC-FNFE-122 | O relatório do mês traz o imposto de cada nota | `[must]` `[fiscal]` | fechamento do contador | `ConferenciaDasNotasTest` | 🧪 |
+| UC-FNFE-124 | Recusa pela inscrição do cliente: mostra o cadastro da SEFAZ e, com o sim, corrige e reenvia | `[must]` `[T0]` | MOC, recusas 210, 232, 233, 234 e 805 | `CorrecaoDaRecusaTest` | 🧪 |
+| UC-FNFE-125 | Não corrige inscrição não habilitada, outra recusa, outra empresa, sem permissão nem com a função desligada | `[must]` `[T0]` | ADR 0093 | `CorrecaoDaRecusaTest` · `fiscal-corrigir-recusa.test.tsx` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -1433,6 +1435,18 @@ que só tem nota de teste não gera ZIP nem e-mail, e os botões dizem por quê.
 nota: trocar o ambiente da empresa não muda as notas já emitidas. Nota sem XML guardado segue a regra do
 UC-FNFE-37 (contada como sem XML), e XML sem a marca de ambiente continua no pacote, para nenhuma nota sumir em
 silêncio.
+
+## UC-FNFE-124 · A nota recusada pela inscrição do cliente é corrigida e reenviada com um clique · `must` `[T0]`
+
+Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-124 · …`; função `corrigir_recusa` desligada por empresa, UC-FCFG-24)
+
+**Dado** uma nota recusada com 210, 232, 233, 234 ou 805 **Quando** se pede a correção **Então** a gaveta mostra o que muda no cliente, pelo cadastro da SEFAZ do estado dele, e nada é gravado; com o sim, o cliente é corrigido e a nota vai de novo. Se a resposta da SEFAZ mudou desde a prévia, recusa.
+
+## UC-FNFE-125 · A correção não passa do que a SEFAZ confirmou · `must` `[T0]`
+
+Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fiscal-corrigir-recusa.test.tsx`)
+
+**Dado** inscrição baixada ou suspensa, SEFAZ sem resposta, outra recusa ou nota de outra empresa **Então** explica o motivo e nada muda; sem permissão de alterar cliente, 403; com a função desligada, 404 e o quadro some.
 
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 

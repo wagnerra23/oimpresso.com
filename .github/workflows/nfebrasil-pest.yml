@@ -400,6 +400,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/ContingenciaModoTest.php \
             Modules/NfeBrasil/Tests/Feature/ContingenciaRetransmissaoTest.php \
             Modules/NfeBrasil/Tests/Feature/ContingenciaSchemaContratoTest.php \
+            Modules/NfeBrasil/Tests/Feature/CorrecaoDaRecusaTest.php \
             Modules/NfeBrasil/Tests/Feature/DanfeNfceEContingenciaTest.php \
             Modules/NfeBrasil/Tests/Feature/DanfeServiceTest.php \
             Modules/NfeBrasil/Tests/Feature/DfeCnpjEAlarmeTest.php \
@@ -477,6 +478,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/OndaIbsCbsScaffoldTest.php \
             Modules/NfeBrasil/Tests/Feature/OperacaoFiscalTenantTest.php \
             Modules/NfeBrasil/Tests/Feature/PacoteFiscalRotasContratoTest.php \
+            Modules/NfeBrasil/Tests/Feature/PrecoNaReformaTest.php \
             Modules/NfeBrasil/Tests/Feature/ProdutoFiscalToolTest.php \
             Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php \
             Modules/NfeBrasil/Tests/Feature/RecorrenciaNotaDoPlanoTest.php \

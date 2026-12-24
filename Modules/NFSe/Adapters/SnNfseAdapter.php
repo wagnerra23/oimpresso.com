@@ -369,6 +369,11 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 // 1.02: finNFSe 0 = NFS-e regular (TSRTCFinNFSe, único valor).
                 'finNFSe'  => $v102 ? '0' : null,
                 'cLocEmi'  => $payload->municipioIbge,
+                'subst'    => $payload->substituiChave === null ? null : [
+                    'chSubstda' => $payload->substituiChave,
+                    'cMotivo'   => $payload->substituiCodigo,
+                    'xMotivo'   => $payload->substituiMotivo,
+                ],
                 'prest'    => [
                     'CNPJ'    => $cnpjPrestador,
                     'IM'      => $payload->prestadorIm ?: null,

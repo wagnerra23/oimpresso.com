@@ -34,6 +34,12 @@ return [
     ],
 
     /**
+     * Último dia com PIS e Cofins na nota (comunicado conjunto da RFB e do CGIBS de 23/12/2026: a cobrança da
+     * CBS e o fim do PIS e da Cofins ficam para 01/03/2027). Se a lei mudar, é só esta data.
+     */
+    'pis_cofins_ate' => '2027-02-28',
+
+    /**
      * Prazo para cancelar, em minutos depois da autorização, que é o que a SEFAZ do estado aceita.
      * NFC-e: 30 minutos (Ajuste SINIEF 19/2016, cláusula 15), e o estado só pode encurtar. NF-e: 24 horas;
      * PR e RS aceitam até 168 horas e SP até 480, com multa depois das 24. A chave é o código IBGE do

@@ -434,12 +434,14 @@ class MotorTributarioService
             ? $this->fmt($baseIcms * (float) $regra->aliquota_icms)
             : $this->fmt($produto->valor * (float) $regra->aliquota_icms);
         $cBenef    = trim((string) ($regra->c_benef ?? ''));
-        $valorPis    = $this->fmt($produto->valor * (float) $regra->aliquota_pis);
-        $valorCofins = $this->fmt($produto->valor * (float) $regra->aliquota_cofins);
+        [$cstPis, $aliqPis] = $this->pisCofinsNaData($data, $regra->cst_pis ?? null, (float) $regra->aliquota_pis);
+        [$cstCofins, $aliqCofins] = $this->pisCofinsNaData($data, $regra->cst_cofins ?? null, (float) $regra->aliquota_cofins);
+        $valorPis    = $this->fmt($produto->valor * $aliqPis);
+        $valorCofins = $this->fmt($produto->valor * $aliqCofins);
         $ibsCbs = $this->ibsCbsDigitado(
             $regra->cst_ibs, (float) $regra->aliquota_ibs, (float) $regra->aliquota_cbs, $data,
             $this->baseIbsCbs($produto->valor, (int) $regra->business_id, $regra->csosn, $regra->cst, $valorIcms,
-                $regra->cst_pis ?? null, $valorPis, $regra->cst_cofins ?? null, $valorCofins, $extra, $destino, $data),
+                $cstPis, $valorPis, $cstCofins, $valorCofins, $extra, $destino, $data),
         );
 
         return new TributoCalculado(
@@ -447,8 +449,8 @@ class MotorTributarioService
             csosn:           $regra->csosn,
             cst:             $regra->cst,
             aliquota_icms:   (float) $regra->aliquota_icms,
-            aliquota_pis:    (float) $regra->aliquota_pis,
-            aliquota_cofins: (float) $regra->aliquota_cofins,
+            aliquota_pis:    $aliqPis,
+            aliquota_cofins: $aliqCofins,
             aliquota_ipi:    (float) $regra->aliquota_ipi,
             valor_icms:      $valorIcms,
             valor_pis:       $valorPis,
@@ -476,8 +478,8 @@ class MotorTributarioService
             reducao_base:    $reducao > 0 ? $reducao : 0.0,
             base_icms:       $baseIcms,
             c_benef:         $cBenef !== '' ? $cBenef : null,
-            cst_pis:         $this->cstPisCofins($regra->cst_pis ?? null),
-            cst_cofins:      $this->cstPisCofins($regra->cst_cofins ?? null),
+            cst_pis:         $this->cstPisCofins($cstPis),
+            cst_cofins:      $this->cstPisCofins($cstCofins),
         );
     }
 
@@ -711,6 +713,7 @@ class MotorTributarioService
                 'origem' => throw $recusa(strtoupper($k) . ' "da nota de origem" só existe na devolução, que tem fluxo próprio.'),
                 default  => self::PIS_COFINS_DO_REGIME[$regime][$k] ?? 0.0,
             };
+            [$cst, $aliq] = $this->pisCofinsNaData($data, $cst, $aliq);
             // "Tirar o ICMS da base" (Tema 69 do STF): base = valor − ICMS próprio destacado. Só o
             // ICMS próprio sai; o ICMS-ST não entra nesta conta.
             $base = (bool) ($x['exclICMS'] ?? false) && $tributado && $valorIcms > 0
@@ -909,8 +912,8 @@ class MotorTributarioService
         $csosn         = isset($defaults['csosn']) ? (string) $defaults['csosn'] : null;
         $cst           = isset($defaults['cst']) ? (string) $defaults['cst'] : null;
         $aliqIcms      = (float) ($defaults['aliquota_icms'] ?? 0);
-        $aliqPis       = (float) ($defaults['aliquota_pis'] ?? 0);
-        $aliqCofins    = (float) ($defaults['aliquota_cofins'] ?? 0);
+        [$cstPis, $aliqPis]       = $this->pisCofinsNaData($data, $defaults['cst_pis'] ?? null, (float) ($defaults['aliquota_pis'] ?? 0));
+        [$cstCofins, $aliqCofins] = $this->pisCofinsNaData($data, $defaults['cst_cofins'] ?? null, (float) ($defaults['aliquota_cofins'] ?? 0));
         $aliqIpi       = (float) ($defaults['aliquota_ipi'] ?? 0);
         // IBS/CBS defaults do business (US-FISCAL-021) — ausentes hoje (Simples) → null/0.
         $cClassTrib    = isset($defaults['c_class_trib']) ? (string) $defaults['c_class_trib'] : null;
@@ -936,7 +939,7 @@ class MotorTributarioService
         $valorCofins = $this->fmt($produto->valor * $aliqCofins);
         $ibsCbs = $this->ibsCbsDigitado($cstIbs, $aliqIbs, $aliqCbs, $data, $this->baseIbsCbs(
             $produto->valor, $businessId, $csosn, $cst, $valorIcms,
-            $defaults['cst_pis'] ?? null, $valorPis, $defaults['cst_cofins'] ?? null, $valorCofins, $extra, $destino, $data,
+            $cstPis, $valorPis, $cstCofins, $valorCofins, $extra, $destino, $data,
         ));
 
         return new TributoCalculado(
@@ -968,9 +971,25 @@ class MotorTributarioService
             valor_fcp:       $extra['valor_fcp'],
             valor_difal:     $extra['valor_difal'],
             aviso:           $extra['aviso'],
-            cst_pis:         $this->cstPisCofins($defaults['cst_pis'] ?? null),
-            cst_cofins:      $this->cstPisCofins($defaults['cst_cofins'] ?? null),
+            cst_pis:         $this->cstPisCofins($cstPis),
+            cst_cofins:      $this->cstPisCofins($cstCofins),
         );
+    }
+
+    /**
+     * PIS e Cofins acabam em `nfebrasil.pis_cofins_ate`. Depois dele, o que era tributado sai como operação
+     * sem incidência (CST 08), sem valor, mesmo que a regra gravada ainda traga a alíquota.
+     *
+     * @return array{0:?string,1:float} CST e alíquota
+     */
+    private function pisCofinsNaData(?string $data, mixed $cst, float $aliquota): array
+    {
+        $cst = $cst === null ? null : (string) $cst;
+        if ($aliquota <= 0 || substr($data ?? now()->toDateString(), 0, 10) <= (string) config('nfebrasil.pis_cofins_ate', '9999-12-31')) {
+            return [$cst, $aliquota];
+        }
+
+        return ['08', 0.0];
     }
 
     /** R-NFE-025b: '1' vira '01'; vazio vira null (a emissão cai no 07 de antes). */
