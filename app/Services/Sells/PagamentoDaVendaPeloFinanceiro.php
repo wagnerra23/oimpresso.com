@@ -182,13 +182,11 @@ final class PagamentoDaVendaPeloFinanceiro
         for ($nivel = 0; $nivel < self::NIVEIS && $fronteira !== []; $nivel++) {
             $filhos = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('titulo_pai_id', $fronteira)
                 ->whereNull('deleted_at')->pluck('titulo_pai_id', 'id')->all();
-            $fronteira = [];
-            foreach ($filhos as $id => $pai) {
-                if (! isset($vendaDe[(int) $id])) {
-                    $vendaDe[(int) $id] = $vendaDe[(int) $pai];
-                    $fronteira[] = (int) $id;
-                }
+            $novos = array_diff_key($filhos, $vendaDe); // título já visitado não volta (laço na árvore)
+            foreach ($novos as $id => $pai) {
+                $vendaDe[(int) $id] = $vendaDe[(int) $pai];
             }
+            $fronteira = array_keys($novos);
         }
 
         $porTitulo = DB::table('fin_titulo_baixas')->where('business_id', $businessId)->whereIn('titulo_id', array_keys($vendaDe))
