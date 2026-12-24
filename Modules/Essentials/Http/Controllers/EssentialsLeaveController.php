@@ -622,7 +622,7 @@ class EssentialsLeaveController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) || ! auth()->user()->can('essentials.approve_leave')) {
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) || ! $this->podeAprovar((int) $business_id, (int) $request->input('leave_id'))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -690,6 +690,22 @@ class EssentialsLeaveController extends Controller
         }
 
         return $output;
+    }
+
+    /**
+     * Quem tem a permissão aprova qualquer pedido. Com a ficha das pessoas ligada, o responsável do setor
+     * (ou o substituto dele, nas datas combinadas) aprova os da própria equipe.
+     */
+    private function podeAprovar(int $businessId, int $leaveId): bool
+    {
+        $user = auth()->user();
+        if ($user->can('essentials.approve_leave')) {
+            return true;
+        }
+        $deQuem = app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada($businessId, 'pessoas')
+            ? EssentialsLeave::where('business_id', $businessId)->whereKey($leaveId)->value('user_id') : null;
+
+        return $deQuem !== null && app(\App\Services\Gestao\Equipe::class)->comanda($user, (int) $deQuem);
     }
 
     /**

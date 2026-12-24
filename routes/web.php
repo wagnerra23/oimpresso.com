@@ -1179,6 +1179,67 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('business-location/activate-deactivate/{location_id}', [BusinessLocationController::class, 'activateDeactivateLocation']);
 
     //Business Location Settings...
+    // Gestão da empresa: cada função nasce desligada e só existe para a empresa que a ligou (404 sem ela).
+    Route::prefix('gestao')->name('gestao.')->group(function () {
+        Route::get('funcoes', [\App\Http\Controllers\Gestao\FuncoesController::class, 'index'])->name('funcoes');
+        Route::post('funcoes', [\App\Http\Controllers\Gestao\FuncoesController::class, 'update'])->name('funcoes.update');
+        Route::prefix('comissao')->name('comissao')->middleware('gestao:comissao')->controller(\App\Http\Controllers\Gestao\ComissaoController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('csv', 'planilha')->name('.csv');
+            Route::post('fechar', 'fechar')->name('.fechar');
+            Route::post('ajustes', 'ajustar')->name('.ajustar');
+            Route::post('contestar', 'contestar')->name('.contestar');
+            Route::post('contestar/{id}', 'responder')->whereNumber('id')->name('.responder');
+            Route::post('regras', 'salvarRegra')->name('.regras');
+            Route::delete('regras/{tipo}/{id}', 'apagarRegra')->where('tipo', 'regra|faixa')->whereNumber('id')->name('.regras.apagar');
+        });
+        Route::prefix('metas')->name('metas')->middleware('gestao:metas')->controller(\App\Http\Controllers\Gestao\MetasController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'salvar')->name('.criar');
+            Route::put('{id}', 'salvar')->whereNumber('id')->name('.salvar');
+            Route::delete('{id}', 'apagar')->whereNumber('id')->name('.apagar');
+            Route::post('{id}/andamento', 'andar')->whereNumber('id')->name('.andar');
+        });
+        Route::prefix('lucro-por-cliente')->name('lucro')->middleware('gestao:lucro_cliente')->controller(\App\Http\Controllers\Gestao\LucroClienteController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('csv', 'planilha')->name('.csv');
+            Route::post('custos', 'custo')->name('.custos');
+            Route::delete('custos/{id}', 'apagarCusto')->whereNumber('id')->name('.custos.apagar');
+            Route::post('horas', 'horas')->name('.horas');
+            Route::post('encargos', 'encargos')->name('.encargos');
+        });
+        Route::prefix('folha')->name('folha')->middleware('gestao:folha')->controller(\App\Http\Controllers\Gestao\FolhaController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('csv/{formato}', 'planilha')->where('formato', 'resumo|rubricas')->name('.csv');
+            Route::post('fechar', 'fechar')->name('.fechar');
+            Route::post('rubricas', 'rubricas')->name('.rubricas');
+        });
+        Route::prefix('painel')->name('painel')->middleware('gestao:painel')->controller(\App\Http\Controllers\Gestao\PainelController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('cartoes', 'escolher')->name('.cartoes');
+        });
+        Route::prefix('pessoas')->name('pessoas')->middleware('gestao:pessoas')->controller(\App\Http\Controllers\Gestao\PessoasController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('registros', 'registrar')->name('.registrar');
+            Route::post('registros/{id}/concluir', 'concluir')->whereNumber('id')->name('.concluir');
+            Route::get('registros/{id}/arquivo', 'arquivo')->whereNumber('id')->name('.arquivo');
+            Route::post('pedidos', 'pedir')->name('.pedir');
+            Route::post('pedidos/{id}', 'decidir')->whereNumber('id')->name('.decidir');
+            Route::post('listas', 'lista')->name('.lista');
+            Route::post('cargo', 'cargo')->name('.cargo');
+            Route::put('setores/{id}', 'setor')->whereNumber('id')->name('.setor');
+            Route::post('ferias/venda', 'vender')->name('.ferias.venda');
+            Route::post('ferias/coletivas', 'coletivas')->name('.ferias.coletivas');
+            Route::get('{id}/dados', 'copia')->whereNumber('id')->name('.dados');
+            Route::delete('{id}/dados', 'apagarDados')->whereNumber('id')->name('.dados.apagar');
+            Route::post('vagas', 'vaga')->name('.vagas');
+            Route::post('vagas/{id}/candidatos', 'candidato')->whereNumber('id')->name('.candidatos');
+            Route::post('candidatos/{id}', 'etapa')->whereNumber('id')->name('.etapa');
+            Route::post('pesquisas', 'pesquisa')->name('.pesquisas');
+            Route::post('pesquisas/{id}', 'responder')->whereNumber('id')->name('.pesquisas.responder');
+        });
+    });
+
     Route::prefix('business-location/{location_id}')->name('location.')->group(function () {
         Route::get('settings', [LocationSettingsController::class, 'index'])->name('settings');
         Route::post('settings', [LocationSettingsController::class, 'updateSettings'])->name('settings_update');

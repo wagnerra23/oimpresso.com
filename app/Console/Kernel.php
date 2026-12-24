@@ -71,6 +71,9 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Gestão — cargo que começa hoje, metas do mês terminado e resumos. Só empresas que ligaram a função.
+        $schedule->command('gestao:diario')->dailyAt('05:10')->withoutOverlapping()->environments(['live']);
+
         // Ponto — lembrete de bater ponto por push (ADR 0423). Avisa o colaborador alguns minutos
         // antes de cada horário da escala de hoje, se a marcação ainda não foi feita. Com a fila
         // `sync` o Job roda no mesmo tick (sem worker no Hostinger). Desligado até
