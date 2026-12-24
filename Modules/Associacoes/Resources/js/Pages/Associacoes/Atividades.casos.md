@@ -5,7 +5,7 @@ irmaos: Atividades.charter.md (lei) · Atividades.tsx (tela)
 tecnica: Caso de uso = narrativa de quem registra as atividades + critério de aceite verificável (Dado/Quando/Então)
 por_que: atividade sem lista não entra na prestação de contas; atividade de outra empresa ou projeto alheio no relatório é vazamento e erro de prestação.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — o trio nasce com a US-ASSOC-035. O veredito entra quando a lane MySQL rodar AssociacoesAtividadesContratoTest."
 related_us: [US-ASSOC-035, US-ASSOC-011, US-ASSOC-012]
 ---
@@ -33,6 +33,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 | UC-ASSOCA-07 | nada de saúde nem nome de associada nas props | must | `AssociacoesAtividadesContratoTest` |
 | UC-ASSOCA-08 | presença pelo celular: só o número muda, sem nome `[T0]` | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
 | UC-ASSOCA-09 | relatório do mês sem digitação; presença ligada à meta do plano de trabalho | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
+| UC-ASSOCA-11 | presença que não gravou avisa | must | `tests/js/associacoes-falhas-visiveis.test.tsx` |
 
 ---
 
@@ -86,11 +87,18 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 - **Teste:** `tests/js/associacoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-ASSOCA-10` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-ASSOCA-11 · presença que não gravou avisa · `must`
+- **Aceite:** Dado um encontro com 7 presenças · Quando o "+" falha (sem rede ou recusa) · Então a linha diz "Não gravou. Toque de novo." e o número continua 7.
+- **Prioridade:** must · **US:** US-ASSOC-012
+- **Teste:** `tests/js/associacoes-falhas-visiveis.test.tsx` — `UC-ASSOCA-11`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - _(presença pelo celular e relatório do mês saíram do backlog em 2026-12-04: UC-ASSOCA-08 e UC-ASSOCA-09.)_
 
 ## Histórico
 
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": UC-ASSOCA-11 novo; bloco que não carrega mostra aviso com "Tentar de novo". Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-04 · [CC] onda D: presença pelo celular (UC-ASSOCA-08) e relatório do mês com a meta do plano de trabalho (UC-ASSOCA-09).
