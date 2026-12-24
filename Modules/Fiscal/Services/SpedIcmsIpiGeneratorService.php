@@ -13,9 +13,11 @@ use Modules\Fiscal\Services\Sped\EfdIcmsIpiLeiaute;
 use Modules\NfeBrasil\Exceptions\NcmObrigatorioException;
 use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
 use Modules\NfeBrasil\Services\MotorTributarioService;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
 use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
+use Modules\NfeBrasil\Support\CnpjDoEmitente;
 use RuntimeException;
 
 /**
@@ -58,6 +60,8 @@ use RuntimeException;
  */
 class SpedIcmsIpiGeneratorService
 {
+    use ResolveUfEmitente;
+
     /**
      * Fallback Simples Nacional (CSOSN 102 — sem permissão crédito ICMS).
      *
@@ -254,10 +258,32 @@ class SpedIcmsIpiGeneratorService
     /**
      * Leitura isolada em método próprio pra o teste de contrato rodar o gerador
      * inteiro sem banco (a lane Pest do Fiscal é SQLite sem schema).
+     *
+     * A tabela `business` não tem `state`, `tax_number`, `inscricao_estadual`, endereço nem cidade: o
+     * arquivo saía com CNPJ vazio e UF SP para todo mundo. O CNPJ vem de onde os eventos da SEFAZ o
+     * leem e o endereço, do primeiro local da empresa, como na emissão.
      */
     protected function carregarBusiness(int $businessId): ?object
     {
-        return DB::table('business')->where('id', $businessId)->first();
+        $business = DB::table('business')->where('id', $businessId)->first();
+        if ($business === null) {
+            return null;
+        }
+        $local = DB::table('business_locations')->where('business_id', $businessId)->orderBy('id')->first();
+
+        $business->state = $this->resolverUfEmitente($businessId);
+        $business->tax_number = CnpjDoEmitente::obrigatorio($businessId);
+        // As colunas de `business` nascem com valor de enfeite ("*" e só zeros), que não é dado.
+        $preenchido = fn (?string $v): string => trim((string) $v, " *0-") === '' ? '' : trim((string) $v);
+        $digitos = fn (?string $v): string => (string) preg_replace('/\D/', '', (string) $v);
+        $business->inscricao_estadual = $digitos($preenchido($business->ie) ?: ($local->inscricao_estadual ?? ''));
+        $business->zip_code = $digitos($preenchido($business->cep) ?: ($local->zip_code ?? ''));
+        $business->landmark = trim($preenchido($business->rua) . ' ' . $preenchido($business->numero)) ?: ($local->landmark ?? null);
+        $business->city = $local->city ?? null;
+        $business->mobile = $local->mobile ?? null;
+        $business->email = $local->email ?? null;
+
+        return $business;
     }
 
     /** NF-e autorizadas do período (saídas — modelo 55/65), sempre do business pedido. */

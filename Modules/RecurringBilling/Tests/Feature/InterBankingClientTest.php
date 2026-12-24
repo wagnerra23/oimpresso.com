@@ -6,6 +6,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Modules\RecurringBilling\Services\Banking\InterBankingClient;
+use Modules\RecurringBilling\Tests\Support\CertInterDeTeste;
 
 uses(Tests\TestCase::class);
 
@@ -21,12 +22,8 @@ function interBankingDummyConfig(): array
     return [
         'client_id'           => 'inter-id',
         'client_secret'       => 'inter-secret',
-        'certificado_crt_b64' => base64_encode(
-            "-----BEGIN CERTIFICATE-----\n".base64_encode(random_bytes(64))."\n-----END CERTIFICATE-----\n"
-        ),
-        'certificado_key_b64' => base64_encode(
-            "-----BEGIN PRIVATE KEY-----\n".base64_encode(random_bytes(64))."\n-----END PRIVATE KEY-----\n"
-        ),
+        'certificado_crt_b64' => base64_encode(CertInterDeTeste::crt()),
+        'certificado_key_b64' => base64_encode(CertInterDeTeste::key()),
         'conta_corrente'      => '12345678',
     ];
 }
@@ -36,12 +33,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    foreach (glob(sys_get_temp_dir().'/inter_crt_*.pem') as $f) {
-        @unlink($f);
-    }
-    foreach (glob(sys_get_temp_dir().'/inter_key_*.pem') as $f) {
-        @unlink($f);
-    }
+    CertInterDeTeste::apaga();
 });
 
 it('busca saldo via OAuth + Banking API v2', function () {
@@ -151,14 +143,11 @@ it('grava cert em /tmp com permissão 0600 (POSIX) e idempotente por md5', funct
     $client = new InterBankingClient(interBankingDummyConfig(), businessId: 1);
     $client->getSaldo();
 
-    $crts = glob(sys_get_temp_dir().'/inter_crt_*.pem');
-    $keys = glob(sys_get_temp_dir().'/inter_key_*.pem');
-
-    expect($crts)->toHaveCount(1)
-        ->and($keys)->toHaveCount(1);
+    expect(CertInterDeTeste::caminhoCrt())->toBeFile()
+        ->and(CertInterDeTeste::caminhoKey())->toBeFile();
 
     if (PHP_OS_FAMILY !== 'Windows') {
-        expect(fileperms($crts[0]) & 0777)->toBe(0600)
-            ->and(fileperms($keys[0]) & 0777)->toBe(0600);
+        expect(fileperms(CertInterDeTeste::caminhoCrt()) & 0777)->toBe(0600)
+            ->and(fileperms(CertInterDeTeste::caminhoKey()) & 0777)->toBe(0600);
     }
 });

@@ -307,5 +307,12 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
   0143 (lazy)"). Contrato do charter à frente do código — pela precedência (`proibicoes.md`),
   corrigir o perdedor é ato de quem fechar esse item, não conserto silencioso aqui.
 
+## UC-SEDIT-21 · Venda cancelada não volta a valer pela edição `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda cancelada · Quando salvo a edição dela como finalizada · Então é recusado, ela segue cancelada, o título segue cancelado e o saldo não muda.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-21`.
+- **Regressão que defende:** venda valendo de novo, com a cobrança reaberta e o estoque sem baixar.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
 ## Trilha do tempo
 - 2026-12-06 · [CL] revalidação G-6 (lote ux-vendas): o aviso de anexo acima de 5 MB saiu do `window.alert` para mensagem no próprio campo (`role="alert"` + `aria-describedby`). O limite de 5 MB e o envio não mudam — nenhum UC desta tela muda. Não toca cálculo de valor nem estoque. A pergunta "recuperar rascunho" segue no `window.confirm` de propósito: tela Tier 0, fora deste lote de baixo risco.

@@ -731,6 +731,10 @@ class HomeController extends Controller
                 $model = $request->input('model_type');
                 $model_media_type = $request->input('model_media_type');
 
+                // Só a tela de entrega da venda usa esta rota: a classe não vem livre do pedido.
+                abort_unless($model === \App\Transaction::class, 422);
+                abort_unless(auth()->user()->canAny(['access_shipping', 'access_own_shipping', 'access_commission_agent_shipping', 'sell.update', 'direct_sell.update']), 403, 'Unauthorized action.');
+
                 DB::beginTransaction();
 
                 //find model to which medias are to be attached
@@ -745,6 +749,10 @@ class HomeController extends Controller
                     'success' => true,
                     'msg' => __('lang_v1.success'),
                 ];
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                DB::rollBack();
+
+                throw $e;
             } catch (Exception $e) {
                 DB::rollBack();
 

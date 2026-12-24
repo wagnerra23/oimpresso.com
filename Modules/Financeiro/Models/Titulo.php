@@ -121,6 +121,18 @@ class Titulo extends Model
     ];
 
     /**
+     * Motivo de não aceitar baixa em PARTE, ou null. O título com `origem_chave` (mensalidade, agrupamento, devolução)
+     * é seguido por quem o criou só por ele mesmo: desfazer o agrupamento, refazer a devolução e marcar a fatura como
+     * paga não olham o pedaço que a baixa parcial separa, e o mesmo dinheiro seria cobrado ou lançado de novo.
+     */
+    public function bloqueioDeBaixaParcial(): ?string
+    {
+        // `origem_chave` nasceu em 2026-12-01: a mensalidade lançada antes é reconhecida pela origem.
+        return $this->getAttribute('origem_chave') === null && $this->getAttribute('origem') !== 'recurring' ? null
+            : 'Este lançamento veio de outro cadastro (mensalidade, agrupamento ou devolução, por exemplo) e só aceita o valor inteiro.';
+    }
+
+    /**
      * Por que este título não pode ser pago agora, ou null. Só título a pagar: rejeitado e
      * pendente esperam o sim (UC-FUNI-22); sem aprovação pedida (null) paga direto.
      */

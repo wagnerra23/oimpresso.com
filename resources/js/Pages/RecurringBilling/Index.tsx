@@ -221,7 +221,8 @@ function nextLabel(iso: string | null): string {
 
 function nextDateBR(iso: string | null): string | null {
   if (!iso) return null;
-  const d = new Date(iso);
+  // Só a data: sem a hora, o navegador lê como UTC e mostra o dia anterior no Brasil.
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
   if (isNaN(d.getTime())) return null;
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
 }
@@ -1182,7 +1183,13 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
               label="Reativar"
               hint="R"
               primary
-              onClick={() => postAction(`/recurring-billing/${sub.id}/reativar`, {}, 'Reativar esta assinatura?')}
+              onClick={() => postAction(
+                `/recurring-billing/${sub.id}/reativar`,
+                {},
+                sub.next_at && sub.next_at < new Date().toLocaleDateString('en-CA')
+                  ? `Reativar esta assinatura? O que venceu desde ${nextDateBR(sub.next_at)}, durante a pausa, não será cobrado.`
+                  : 'Reativar esta assinatura?',
+              )}
             />
           )}
         </div>

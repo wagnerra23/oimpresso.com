@@ -2,6 +2,12 @@
 
 > As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
 
+## 2026-12-24 — A API exige as permissões da tela
+
+- Venda, devolução, entrega, despesa, caixa, contato e usuário pela API passam a exigir a mesma permissão da tela; sem ela, 403. **Quem integra precisa de um usuário com essas permissões.**
+- Venda com nota, paga ou cancelada tem na API as mesmas travas da tela (UC-VAPI-02).
+- Venda final pela API volta a gravar: a leitura do client do token usava uma classe que não existe mais e respondia 500.
+
 ## 2026-12-23 — Follow-up do CRM só com ids da empresa
 
 - Criar e editar follow-up pela API recusa (422) contato, responsável ou categoria de outra empresa. Com ids próprios nada muda.

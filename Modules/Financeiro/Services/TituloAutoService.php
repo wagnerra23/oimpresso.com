@@ -91,6 +91,14 @@ class TituloAutoService
             return $this->cancelarTituloDeBonificacao($tx);
         }
 
+        // UC-FUNI-30 — orçamento e rascunho não são conta a receber: o cliente ainda não aprovou. A venda que volta a
+        // rascunho perde o título em aberto; se o título já recebeu alguma baixa, fica como está (é dinheiro).
+        if ($tx->type === 'sell' && $tx->status === 'draft') {
+            $titulo = $this->tituloDaVendaSemBaixa($tx);
+
+            return $titulo === null ? null : $this->cancelarSeExistir($tx, motivo: 'a venda voltou a orçamento ou rascunho');
+        }
+
         // US-FIN-072 — título que recebeu baixa de RETENÇÃO da NFS-e. O aberto da venda parcial
         // já vem das baixas no caminho geral (US-FIN-073); o que este desvio ainda segura é a
         // venda PAGA: o caminho geral cancela o título ("quitada no caixa"), e aqui a retenção
@@ -100,6 +108,11 @@ class TituloAutoService
             $this->recalcularTitulo($marcado);
 
             return $marcado;
+        }
+
+        // UC-SH-19: o que o Financeiro recebeu ou dividiu não se refaz pelo total da venda.
+        if ($tx->type === 'sell' && empty($tx->cancelled_at) && ($recebido = $this->sincronizarRecebidoNoFinanceiro($tx)) !== null) {
+            return $recebido;
         }
 
         // Filosofia divergente sell/purchase vs expense (Fase 5.5 2026-05-21):
@@ -241,6 +254,28 @@ class TituloAutoService
         }
 
         return $titulo;
+    }
+
+    /** Título vivo da venda, só se nem ele nem as parcelas têm baixa. */
+    private function tituloDaVendaSemBaixa(Transaction $tx): ?Titulo
+    {
+        // SUPERADMIN: Observer sem session — business_id da Transaction recebida
+        $titulos = Titulo::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $tx->business_id)
+            ->where('origem', 'venda')
+            ->where('origem_id', $tx->id)
+            ->where('status', '!=', 'cancelado')
+            ->get();
+        if ($titulos->isEmpty() || TituloBaixa::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $tx->business_id)
+            ->whereIn('titulo_id', $titulos->pluck('id'))
+            ->exists()) {
+            return null;
+        }
+
+        return $titulos->firstWhere('parcela_numero', null);
     }
 
     /**
@@ -475,6 +510,72 @@ class TituloAutoService
         }
     }
 
+    /**
+     * Venda com baixa em partes, ou paga por recebimento do Financeiro (baixa sem `transaction_payment_id`): a soma do
+     * título com os que nasceram dele já é o total da venda. Devolver o título ao total cheio contaria a parte separada
+     * duas vezes, e cancelá-lo ("quitada no caixa") sumiria com o recebimento. Aqui só entram o prazo novo, a diferença
+     * se o total da venda mudou e os pagamentos do núcleo ainda sem baixa. null = segue a regra de sempre.
+     */
+    private function sincronizarRecebidoNoFinanceiro(Transaction $tx): ?Titulo
+    {
+        // SUPERADMIN: Observer Transaction sem session — título da venda pelo business_id dela
+        $titulo = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $tx->business_id)->where('origem', 'venda')->where('origem_id', $tx->id)
+            ->whereNull('parcela_numero')->where('status', '!=', 'cancelado')->first();
+        if ($titulo === null) {
+            return null;
+        }
+        $divididos = $this->nascidosDe((int) $tx->business_id, (int) $titulo->id);
+        if ($divididos->isEmpty() && ! ($tx->payment_status === 'paid' && $this->temRecebimentoDoFinanceiro($titulo))) {
+            return null;
+        }
+
+        $emAberto = in_array($tx->payment_status, ['due', 'partial'], true);
+        if ($emAberto && $titulo->status !== 'quitado') {
+            $titulo->fill(['vencimento' => $this->calcularVencimento($tx)]);
+        }
+        if ($tx->wasChanged('final_total')) {
+            $titulo->valor_total = max(0.0, round((float) $titulo->valor_total + (float) $tx->final_total - (float) $tx->getOriginal('final_total'), 2));
+        }
+        $this->recalcularTitulo($titulo);
+        if ($emAberto) {
+            $this->baixasQueFaltam($tx, aplicar: true);
+        }
+
+        return $titulo->fresh() ?? $titulo;
+    }
+
+    /**
+     * Baixa dada por uma pessoa no Financeiro. O boleto do título pago no banco (`cobranca_id`) fica de fora: ele também
+     * lança o pagamento na venda, e o destino do título da venda paga ali é a chave D2 da empresa (ADR 0482).
+     */
+    private function temRecebimentoDoFinanceiro(Titulo $titulo): bool
+    {
+        return (float) DB::table('fin_titulo_baixas')->where('business_id', $titulo->business_id)->where('titulo_id', $titulo->id)
+            ->whereNull('transaction_payment_id')->whereNull('cobranca_id')->whereNotIn('meio_pagamento', TituloBaixa::MEIOS_SEM_CAIXA)->sum('valor_baixa') > 0.005;
+    }
+
+    /**
+     * Títulos vivos que nasceram deste numa baixa em partes, em qualquer nível, do mais antigo ao mais novo. As parcelas
+     * do plano da venda também têm `titulo_pai_id`, mas são `origem = venda` e ficam de fora.
+     *
+     * @return \Illuminate\Support\Collection<int, Titulo>
+     */
+    private function nascidosDe(int $businessId, int $tituloId): \Illuminate\Support\Collection
+    {
+        $todos = collect();
+        $fronteira = [$tituloId];
+        for ($nivel = 0; $nivel < 12 && $fronteira !== []; $nivel++) {
+            // SUPERADMIN: Observer sem session — filhos pelo business_id recebido
+            $filhos = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)
+                ->whereIn('titulo_pai_id', $fronteira)->where('origem', 'manual')->where('status', '!=', 'cancelado')->orderBy('id')->get();
+            $fronteira = $filhos->pluck('id')->diff($todos->pluck('id'))->values()->all();
+            $todos = $todos->concat($filhos->whereIn('id', $fronteira));
+        }
+
+        return $todos;
+    }
+
     /** Status da `transactions` (core), não do título — mesma convenção do SimuladorRegrasDre. */
     private const VENDA_FINAL = 'final';
 
@@ -707,6 +808,18 @@ class TituloAutoService
             $existenteAtiva = $this->baixaAtivaPorTp($tx->business_id, $tp);
             if ($existenteAtiva) {
                 return $existenteAtiva;
+            }
+
+            // Baixa em partes pelo app: o título da venda ficou quitado e o que falta está no restante. O pagamento
+            // entra nele; no título quitado, o restante seguiria a receber e seria cobrado de novo.
+            if ($origem === 'venda' && $titulo->status === 'quitado' && ! $tp->is_return) {
+                $resto = $this->nascidosDe((int) $tx->business_id, (int) $titulo->id)
+                    ->first(fn (Titulo $t) => (float) $t->valor_aberto > 0.005 && (float) $t->valor_aberto + 0.005 >= (float) $tp->amount);
+                if ($resto !== null) {
+                    // SUPERADMIN: re-lido com trava pelo id achado acima, na mesma empresa
+                    $titulo = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $tx->business_id)
+                        ->lockForUpdate()->findOrFail($resto->id);
+                }
             }
 
             // ADR 0175 (2026-05-20) — conta_bancaria_id agora é nullable em fin_titulo_baixas
@@ -1253,11 +1366,22 @@ class TituloAutoService
      *
      * P3 — NÃO usar whereNull('parent_id') (coluna não existe em cash_register_transactions).
      * Estornos viram type=debit nova linha — overcount mínimo.
+     *
+     * UC-FCX-08 (2026-12-24): a venda da tela passou a entrar no turno, então este total só leva o que o Financeiro
+     * ainda não tem. Fica de fora a venda (ou despesa) com conta própria, que já tem a baixa dela, e a abertura do
+     * caixa, que é troco e não receita.
      */
     private function computeCashRegisterTotals(CashRegister $cr): array
     {
         $rows = DB::table('cash_register_transactions')
             ->where('cash_register_id', $cr->id)
+            ->where(fn ($q) => $q->whereNull('transaction_type')->orWhere('transaction_type', '<>', 'initial'))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('transactions as v')
+                ->join('fin_titulos as f', fn ($j) => $j->on('f.business_id', '=', 'v.business_id')->whereNull('f.deleted_at')
+                    ->where('f.status', '<>', 'cancelado')->whereIn('f.origem', ['venda', 'despesa'])
+                    ->on('f.origem_id', '=', DB::raw('COALESCE(v.return_parent_id, v.id)')))
+                ->where('v.business_id', $cr->business_id)
+                ->whereColumn('v.id', 'cash_register_transactions.transaction_id'))
             ->selectRaw('
                 SUM(CASE WHEN pay_method="cash"            AND type="credit" THEN amount ELSE 0 END) as cash_credit,
                 SUM(CASE WHEN pay_method="cash"            AND type="debit"  THEN amount ELSE 0 END) as cash_debit,

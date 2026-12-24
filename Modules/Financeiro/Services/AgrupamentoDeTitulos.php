@@ -56,6 +56,37 @@ class AgrupamentoDeTitulos
         return Schema::hasTable('fin_titulo_agrupamentos') && Schema::hasTable('fin_titulo_agrupamento_itens');
     }
 
+    /** A parcela está dentro de um agrupamento vivo que gerou valor a receber: ainda não é dinheiro. */
+    public static function deixouAReceber(int $businessId, int $tituloId): bool
+    {
+        return self::disponivel() && DB::table('fin_titulo_agrupamento_itens as i')
+            ->join('fin_titulo_agrupamentos as g', 'g.id', '=', 'i.agrupamento_id')
+            ->where('i.business_id', $businessId)->where('g.business_id', $businessId)
+            ->where('i.titulo_id', $tituloId)->whereNull('i.estorno_baixa_id')
+            ->whereNull('g.desfeito_em')->where('g.saldo', '>', self::EPS)
+            ->exists();
+    }
+
+    /**
+     * As parcelas a receber que o agrupamento desta `origem_chave` juntou.
+     *
+     * @return list<object{id: int, origem: ?string, origem_id: ?int, origem_chave: ?string}>
+     */
+    public static function parcelasDe(int $businessId, ?string $origemChave): array
+    {
+        if ($origemChave === null || ! str_starts_with($origemChave, self::PREFIXO_CHAVE) || ! self::disponivel()) {
+            return [];
+        }
+
+        /** @var list<object{id: int, origem: ?string, origem_id: ?int, origem_chave: ?string}> */
+        return DB::table('fin_titulo_agrupamento_itens as i')
+            ->join('fin_titulos as t', 't.id', '=', 'i.titulo_id')
+            ->where('i.business_id', $businessId)->where('t.business_id', $businessId)
+            ->where('i.agrupamento_id', (int) substr($origemChave, strlen(self::PREFIXO_CHAVE)))
+            ->where('i.tipo', 'receber')->whereNull('i.estorno_baixa_id')
+            ->orderBy('i.id')->get(['t.id', 't.origem', 't.origem_id', 't.origem_chave'])->all();
+    }
+
     /**
      * Agrupa as parcelas `$ids` (2 ou mais, do mesmo cliente, em aberto) numa parcela nova pelo saldo.
      *

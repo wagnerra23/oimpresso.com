@@ -13,10 +13,11 @@ vi.mock('@inertiajs/react', () => ({
   router: { reload: (...a: unknown[]) => reload(...a), get: vi.fn() },
   Deferred: ({ children }: { children: unknown }) => children,
   Head: () => null,
+  usePage: () => ({ props: { shell: { menu: [] } }, url: '/comunicacao-visual/agenda' }),
   Link: ({ href, children, ...resto }: { href: string; children: unknown }) => <a href={href} {...resto}>{children as never}</a>,
 }));
 
-import { BlocoInstalacao, FormAgendar } from '@/Pages/ComunicacaoVisual/Agenda';
+import Agenda, { BlocoInstalacao, FormAgendar } from '@/Pages/ComunicacaoVisual/Agenda';
 
 const EQUIPE = [{ id: 7, nome: 'Instalador Alfa' }];
 const OS = [{ id: 41, numero: 'OS-41', etapa: 'instalacao' }];
@@ -69,6 +70,22 @@ describe('Agenda CV · bloqueio sem janela', () => {
     await screen.findByText('Instalação agendada.');
     expect(document.querySelector('[data-contract="bloqueio"]')).toBeNull();
     await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['instalacoes'] }));
+  });
+
+  it.each([
+    ['a semana de hoje', '2026-12-21', '2026-12-24'],
+    ['uma semana que passou', '2026-12-14', '2026-12-24'],
+    ['uma semana à frente', '2026-12-28', '2026-12-28'],
+  ])('UC-CVAG-06 · com %s aberta, o dia sugerido nunca é um que já passou', (_caso, semana, esperado) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 24, 9, 0) });
+    try {
+      render(<Agenda semana={semana} equipe={EQUIPE} os={OS} instalacoes={[]} podeAgendar />);
+      const dia = document.getElementById('ag-dia') as HTMLInputElement;
+      expect(dia.value).toBe(esperado);
+      expect(dia.min).toBe('2026-12-24');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('UC-CVAG-05 · cada instalação da grade abre a tela da instalação', () => {

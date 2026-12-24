@@ -9,6 +9,7 @@ use DOMDocument;
 use DOMElement;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Services\Devolucao\EmissaoSemRepetir;
 use Modules\NfeBrasil\Services\Devolucao\LeituraDaNotaDeOrigem;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use RuntimeException;
@@ -46,10 +47,14 @@ use RuntimeException;
  */
 class DevolucaoService
 {
+    use EmissaoSemRepetir;
     use LeituraDaNotaDeOrigem;
 
     /** Status de devolução que já consomem saldo (número declarado ou a caminho). */
     public const STATUS_QUE_CONSOMEM_SALDO = ['autorizada', 'pendente', 'enviando', 'contingencia'];
+
+    /** O mesmo pedido de devolução (origem e itens) neste prazo é o clique repetido, não outra devolução. */
+    private const REPETICAO_SEGUNDOS = 120;
 
     public const REFERENCIA_ITEM = 'item';
 
@@ -122,7 +127,8 @@ class DevolucaoService
     // ── Emissão a partir de uma nota autorizada (tela do Fiscal e o caminho antigo) ────────────
 
     /**
-     * Emite a NF-e (modelo 55) de devolução de uma nota autorizada.
+     * Emite a NF-e (modelo 55) de devolução de uma nota autorizada. A tentativa anterior sem resposta
+     * é confirmada na SEFAZ antes, e o mesmo pedido repetido em seguida devolve a nota que já saiu.
      *
      * @param array<int,float> $quantidades nItem da origem => quantidade a devolver
      * @param array<string,mixed> $destOverride destinatário quando a origem não tem (NFC-e anônima)
@@ -130,7 +136,33 @@ class DevolucaoService
      */
     public function emitirDevolucao(int $businessId, int $origemEmissaoId, array $quantidades, array $destOverride = [], array $contexto = []): NfeEmissao
     {
-        return $this->nfeService->emitir($businessId, $this->dadosDaDevolucao($businessId, $origemEmissaoId, $quantidades, $destOverride, $contexto));
+        $mesma = fn (NfeEmissao $n): bool => self::itensIguais((array) ($n->metadata['devolucao']['itens'] ?? []), $quantidades)
+            && ($n->metadata['devolucao']['ocorrencia_id'] ?? null) == ($contexto['ocorrencia_id'] ?? null);
+        $daOrigem = fn () => NfeEmissao::where('business_id', $businessId)->where('metadata->devolucao->origem_id', $origemEmissaoId);
+
+        return $this->emitirSemRepetir($businessId, "nota-{$origemEmissaoId}", $daOrigem(), function () use ($businessId, $origemEmissaoId, $quantidades, $destOverride, $contexto, $mesma, $daOrigem) {
+            $repetida = $daOrigem()->whereIn('status', self::STATUS_QUE_CONSOMEM_SALDO)
+                ->where('created_at', '>=', now()->subSeconds(self::REPETICAO_SEGUNDOS))
+                ->orderByDesc('id')->get()->first($mesma);
+
+            return $repetida ?? $this->nfeService->emitir($businessId, $this->dadosDaDevolucao($businessId, $origemEmissaoId, $quantidades, $destOverride, $contexto));
+        }, $mesma);
+    }
+
+    /**
+     * @param  array<int|string,mixed>  $a  nItem => quantidade
+     * @param  array<int|string,mixed>  $b
+     */
+    private static function itensIguais(array $a, array $b): bool
+    {
+        $normal = function (array $itens): array {
+            $q = array_map(fn ($v) => self::q4((float) $v), $itens);
+            ksort($q);
+
+            return $q;
+        };
+
+        return $normal($a) === $normal($b);
     }
 
     /**
@@ -406,7 +438,9 @@ class DevolucaoService
     /** Emite a NF-e de devolução de uma ocorrência (ver `planoDaOcorrencia`). */
     public function emitirDaOcorrencia(int $businessId, int $ocorrenciaId): NfeEmissao
     {
-        return $this->nfeService->emitir($businessId, $this->dadosDaOcorrencia($businessId, $ocorrenciaId));
+        return $this->emitirSemRepetir($businessId, "ocorrencia-{$ocorrenciaId}",
+            NfeEmissao::where('business_id', $businessId)->where('metadata->devolucao->ocorrencia_id', $ocorrenciaId),
+            fn () => $this->nfeService->emitir($businessId, $this->dadosDaOcorrencia($businessId, $ocorrenciaId)));
     }
 
     /**
@@ -717,7 +751,9 @@ class DevolucaoService
     /** Emite a Nota de Crédito de uma ocorrência (ver `planoDaNotaDeCredito`). */
     public function emitirNotaDeCreditoDaOcorrencia(int $businessId, int $ocorrenciaId): NfeEmissao
     {
-        return $this->nfeService->emitir($businessId, $this->dadosDaNotaDeCredito($businessId, $ocorrenciaId));
+        return $this->emitirSemRepetir($businessId, "credito-{$ocorrenciaId}",
+            NfeEmissao::where('business_id', $businessId)->where('metadata->nota_credito->ocorrencia_id', $ocorrenciaId),
+            fn () => $this->nfeService->emitir($businessId, $this->dadosDaNotaDeCredito($businessId, $ocorrenciaId)));
     }
 
     /** A Nota de Crédito que vale para a ocorrência (autorizada ou a caminho), se houver. */

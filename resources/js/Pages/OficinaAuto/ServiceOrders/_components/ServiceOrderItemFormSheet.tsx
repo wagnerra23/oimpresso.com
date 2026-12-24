@@ -32,6 +32,7 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Label } from '@/Components/ui/label';
 import { PageHeaderPrimary } from '@/Components/PageHeader/PageHeaderPrimary';
 import type { ItemTipo, ServiceOrderItemDto } from './ServiceOrderItemRow';
+import { AVISO_NOVO_SIM } from './avisoNovoSim';
 
 interface Props {
   serviceOrderId: number;
@@ -164,8 +165,9 @@ export default function ServiceOrderItemFormSheet({
           return;
         }
 
-        const json = (await res.json()) as ServiceOrderItemDto;
+        const json = (await res.json()) as ServiceOrderItemDto & { precisa_nova_aprovacao?: boolean };
         toast.success(isEdit ? 'Item atualizado.' : 'Item adicionado.');
+        if (json.precisa_nova_aprovacao) toast.info(AVISO_NOVO_SIM);
         onSaved(json);
         onOpenChange(false);
       } catch (err) {
