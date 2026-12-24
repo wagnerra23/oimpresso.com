@@ -8,6 +8,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\CatalogoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoCampoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoComprovanteController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoController;
+use Modules\ComunicacaoVisual\Http\Controllers\EquipeDeRuaController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstallController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoAceiteController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoArquivoController;
@@ -21,10 +22,12 @@ use Modules\ComunicacaoVisual\Http\Controllers\RegraDePrecoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsDiaADiaController;
 use Modules\ComunicacaoVisual\Http\Controllers\PrecoDaLinhaDaVendaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsPosCalculoController;
+use Modules\ComunicacaoVisual\Http\Controllers\Public\ExtraPublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\OrcamentoAceitePublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\ProtocoloInstalacaoPublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\RoteiroPadraoController;
 use Modules\ComunicacaoVisual\Http\Controllers\TipoInstalacaoController;
+use Modules\ComunicacaoVisual\Http\Controllers\VisitaController;
 use Modules\ComunicacaoVisual\Http\Middleware\ComunicacaoVisualLiberado;
 
 // Rota raiz do módulo: renderiza Index.tsx — calculadora de orçamento por m²
@@ -154,6 +157,11 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // US-COMVIS-007 · UC-FLX-21: agenda de instalação em semana × equipe. Só lê; agendar é o POST da API.
         Route::get('agenda', [AgendaController::class, 'index'])->name('comunicacao-visual.agenda');
 
+        // US-COMVIS-040 a 042: visita técnica e o dia da equipe de rua. 404 com a função da empresa desligada.
+        Route::get('visitas', [VisitaController::class, 'index'])->name('comunicacao-visual.visitas');
+        Route::get('visitas/{id}', [VisitaController::class, 'show'])->whereNumber('id')->name('comunicacao-visual.visita');
+        Route::get('dia', [EquipeDeRuaController::class, 'dia'])->name('comunicacao-visual.dia');
+
         // US-COMVIS-007 · UC-PCV-25: tela do instalador no celular. Só lê; fotos, assinatura e concluir são a API do comprovante.
         Route::get('instalacoes/{id}', [InstalacaoCampoController::class, 'show'])
             ->whereNumber('id')->name('comunicacao-visual.instalacao');
@@ -269,6 +277,29 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('modelos', [RegraDePrecoController::class, 'modeloStore'])->name('comvis.api.modelos.store');
         Route::put('modelos/{id}', [RegraDePrecoController::class, 'modeloUpdate'])->whereNumber('id')->name('comvis.api.modelos.update');
         Route::post('modelos/{id}/montar', [RegraDePrecoController::class, 'montar'])->whereNumber('id')->name('comvis.api.modelos.montar');
+        // US-COMVIS-040 a 043: visita técnica, equipe de rua e serviço a mais. 404 com a função desligada.
+        Route::post('visitas', [VisitaController::class, 'store'])->name('comvis.api.visitas.store');
+        Route::post('visitas/{id}/remarcar', [VisitaController::class, 'remarcar'])->whereNumber('id')->name('comvis.api.visitas.remarcar');
+        Route::post('visitas/{id}/ausente', [VisitaController::class, 'ausente'])->whereNumber('id')->name('comvis.api.visitas.ausente');
+        Route::post('visitas/{id}/cancelar', [VisitaController::class, 'cancelar'])->whereNumber('id')->name('comvis.api.visitas.cancelar');
+        Route::put('visitas/{id}/respostas', [VisitaController::class, 'responder'])->whereNumber('id')->name('comvis.api.visitas.responder');
+        Route::post('visitas/{id}/medidas', [VisitaController::class, 'medir'])->whereNumber('id')->name('comvis.api.visitas.medir');
+        Route::post('visitas/{id}/concluir', [VisitaController::class, 'concluir'])->whereNumber('id')->name('comvis.api.visitas.concluir');
+        Route::post('visitas/{id}/taxa-paga', [VisitaController::class, 'taxaPaga'])->whereNumber('id')->name('comvis.api.visitas.taxaPaga');
+        Route::get('visitas/{id}/orcamento', [VisitaController::class, 'previa'])->whereNumber('id')->name('comvis.api.visitas.previa');
+        Route::post('visitas/{id}/orcamento', [VisitaController::class, 'orcar'])->whereNumber('id')->name('comvis.api.visitas.orcar');
+        Route::post('instalacoes/{id}/chegar', [EquipeDeRuaController::class, 'chegar'])->whereNumber('id')->name('comvis.api.campo.chegar');
+        Route::post('instalacoes/{id}/sair', [EquipeDeRuaController::class, 'sair'])->whereNumber('id')->name('comvis.api.campo.sair');
+        Route::post('instalacoes/{id}/ocorrencias', [EquipeDeRuaController::class, 'ocorrencia'])->whereNumber('id')->name('comvis.api.campo.ocorrencia');
+        Route::post('instalacoes/{id}/material', [EquipeDeRuaController::class, 'material'])->whereNumber('id')->name('comvis.api.campo.material');
+        Route::post('instalacoes/{id}/extras', [EquipeDeRuaController::class, 'extra'])->whereNumber('id')->name('comvis.api.campo.extra');
+        Route::get('equipe-de-rua/materiais', [EquipeDeRuaController::class, 'materiais'])->name('comvis.api.campo.materiais');
+        Route::get('equipe-de-rua/desempenho', [EquipeDeRuaController::class, 'desempenho'])->name('comvis.api.campo.desempenho');
+        Route::post('ocorrencias/{id}/acerto', [EquipeDeRuaController::class, 'acertar'])->whereNumber('id')->name('comvis.api.campo.acertar');
+        Route::put('treinamentos', [EquipeDeRuaController::class, 'treinamento'])->name('comvis.api.campo.treinamento');
+        Route::post('fotos', [EquipeDeRuaController::class, 'foto'])->name('comvis.api.campo.foto');
+        Route::get('fotos/{id}', [EquipeDeRuaController::class, 'verFoto'])->whereNumber('id')->name('comvis.api.campo.ver-foto');
+        Route::put('fotos/{id}', [EquipeDeRuaController::class, 'marcar'])->whereNumber('id')->name('comvis.api.campo.marcar');
         Route::get('tipos-instalacao', [TipoInstalacaoController::class, 'index'])->name('comvis.api.tipos-instalacao.index');
         Route::post('tipos-instalacao', [TipoInstalacaoController::class, 'store'])->name('comvis.api.tipos-instalacao.store');
         Route::put('tipos-instalacao/{id}', [TipoInstalacaoController::class, 'update'])
@@ -354,3 +385,12 @@ Route::middleware(['signed', 'throttle:30,1'])
     ->get('instalacao-cv/{biz}/{id}/protocolo', [ProtocoloInstalacaoPublicoController::class, 'baixar'])
     ->whereNumber(['biz', 'id'])
     ->name('comvis.instalacao.protocolo.publico');
+
+// ── US-COMVIS-043 · serviço a mais no local, aceito pelo cliente (sem login) ──
+Route::middleware(['web', 'throttle:30,1'])
+    ->prefix('extra-cv')
+    ->name('comvis.extra.')
+    ->group(function () {
+        Route::get('{token}', [ExtraPublicoController::class, 'mostrar'])->where('token', '[A-Za-z0-9]{48}')->name('mostrar');
+        Route::post('{token}', [ExtraPublicoController::class, 'decidir'])->where('token', '[A-Za-z0-9]{48}')->name('decidir');
+    });

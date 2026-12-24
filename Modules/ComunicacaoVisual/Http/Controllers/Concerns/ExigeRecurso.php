@@ -24,19 +24,33 @@ trait ExigeRecurso
         return $biz;
     }
 
+    /** @param array<int, string> $permissoes */
+    private function pode(array $permissoes): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->can('superadmin') || collect($permissoes)->contains(fn (string $p) => $user->can($p)));
+    }
+
     /** @param list<string> $permissoes */
     private function exigirPermissao(array $permissoes): void
     {
-        $user = auth()->user() ?? abort(403);
-        if ($user->can('superadmin')) {
-            return;
+        auth()->user() ?? abort(403);
+        $this->pode($permissoes) || abort(403, 'Sem permissão ('.implode(' ou ', $permissoes).').');
+    }
+
+    /**
+     * Quem mexe na OS entra em qualquer instalação; quem só tem `comvis.campo` entra nas da equipe dele. As outras
+     * respondem 404, como se não existissem (US-COMVIS-042).
+     */
+    private function exigirCampo(int $instalacaoId, string $inteira = 'comvis.os.update_status'): void
+    {
+        $this->exigirPermissao([$inteira, 'comvis.os.update_status', 'comvis.campo']);
+        $user = auth()->user();
+        if (! $user->can('superadmin') && ! $user->can($inteira) && ! $user->can('comvis.os.update_status')
+            && ! app(\Modules\ComunicacaoVisual\Services\EquipeDeRua::class)->daEquipe($this->biz(), $instalacaoId, (int) $user->id)) {
+            abort(404, 'Instalação não encontrada.');
         }
-        foreach ($permissoes as $p) {
-            if ($user->can($p)) {
-                return;
-            }
-        }
-        abort(403, 'Sem permissão ('.implode(' ou ', $permissoes).').');
     }
 
     /** Regra de negócio vira 422 com a mensagem; registro de outra empresa vira 404. */

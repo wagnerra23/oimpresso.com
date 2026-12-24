@@ -74,6 +74,11 @@ class DataController extends Controller
                 'label'   => 'Com. Visual: registrar apontamentos',
                 'default' => false,
             ],
+            [
+                'value'   => 'comvis.campo',
+                'label'   => 'Com. Visual: equipe de rua (vê e registra só o que é dela, sem preço)',
+                'default' => false,
+            ],
         ];
     }
 
@@ -111,6 +116,13 @@ class DataController extends Controller
         if ($pode('comvis.os.view', 'comvis.os.update_status')) {
             $abas[] = ['key' => 'ordens', 'label' => 'Ordens de serviço', 'href' => '/comunicacao-visual/ordens', 'icon' => 'clipboard-list'];
             $abas[] = ['key' => 'agenda', 'label' => 'Agenda de instalação', 'href' => '/comunicacao-visual/agenda', 'icon' => 'calendar-days'];
+        }
+        $ligado = $user === null ? [] : app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->daEmpresa((int) (session('user.business_id') ?? session('business.id')));
+        if (($ligado['visitas'] ?? false) && $pode('comvis.os.view', 'comvis.os.update_status', 'comvis.orcamento.create', 'comvis.campo')) {
+            $abas[] = ['key' => 'visitas', 'label' => 'Visitas', 'href' => '/comunicacao-visual/visitas', 'icon' => 'ruler'];
+        }
+        if (($ligado['equipe_de_rua'] ?? false) && $pode('comvis.os.view', 'comvis.os.update_status', 'comvis.campo')) {
+            $abas[] = ['key' => 'meu-dia', 'label' => 'Dia da equipe', 'href' => '/comunicacao-visual/dia', 'icon' => 'map-pin'];
         }
         if ($pode('comvis.material.manage')) {
             $abas[] = ['key' => 'materiais', 'label' => 'Materiais e acabamentos', 'href' => '/comunicacao-visual/materiais', 'icon' => 'layers'];

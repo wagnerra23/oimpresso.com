@@ -44,6 +44,8 @@ class RegraDePreco extends Model
         'instalacao_hora' => ['Instalação: hora de cada pessoa', ['unidade']],
         'instalacao_altura' => ['Instalação: trabalho em altura', ['percentual', 'fixo']],
         'instalacao_equipamento' => ['Instalação: equipamento', ['fixo']],
+        'custo_hora_campo' => ['Equipe de rua: custo da hora de cada pessoa', ['unidade']],
+        'pagamento_instalacao' => ['Equipe de rua: valor pago por instalação', ['fixo']],
         'alteracao_arte' => ['Alteração de arte além do combinado', ['fixo']],
     ];
 

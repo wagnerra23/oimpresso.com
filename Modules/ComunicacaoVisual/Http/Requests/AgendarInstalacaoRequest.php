@@ -36,6 +36,9 @@ class AgendarInstalacaoRequest extends FormRequest
             'equipe.*' => ['integer', 'min:1', 'distinct'],
             'veiculo' => ['nullable', 'string', 'max:60'],
             'observacoes' => ['nullable', 'string', 'max:1000'],
+            'exige' => ['nullable', 'array'], // US-COMVIS-042
+            'exige.*' => [\Illuminate\Validation\Rule::in(\Modules\ComunicacaoVisual\Services\TreinamentosDaEquipe::EXIGENCIAS)],
+            'ida' => ['nullable', 'in:instalacao,garantia,manutencao'],
         ];
     }
 

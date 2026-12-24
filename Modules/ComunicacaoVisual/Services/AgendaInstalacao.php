@@ -37,6 +37,8 @@ final class AgendaInstalacao
 
     /**
      * @param  list<int>  $equipe  ids de users da empresa
+     * @param  list<string>  $exige  altura, eletrica ou risco (US-COMVIS-042)
+     * @param  string  $ida  instalacao, garantia ou manutencao
      *
      * @throws \Illuminate\Database\Eloquent\ModelNotFoundException OS de outra empresa ou inexistente
      * @throws \DomainException horário inválido, equipe de fora ou conflito (mensagem em PT-BR)
@@ -49,6 +51,8 @@ final class AgendaInstalacao
         array $equipe,
         ?string $veiculo = null,
         ?string $observacoes = null,
+        array $exige = [],
+        string $ida = 'instalacao',
     ): Instalacao {
         $os = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->whereNull('deleted_at')->first(['id', 'numero']);
         if ($os === null) {
@@ -71,8 +75,9 @@ final class AgendaInstalacao
         }
         $veiculo = $veiculo !== null && trim($veiculo) !== '' ? trim($veiculo) : null;
         app(PendenciasDaOs::class)->exigirParaAgendar($businessId, $osId, $inicio);
+        app(TreinamentosDaEquipe::class)->exigir($businessId, $equipe, $exige, $fim);
 
-        $instalacao = DB::transaction(function () use ($businessId, $os, $inicio, $fim, $equipe, $veiculo, $observacoes) {
+        $instalacao = DB::transaction(function () use ($businessId, $os, $inicio, $fim, $equipe, $veiculo, $observacoes, $exige, $ida) {
             $this->exigirJanela($businessId, $inicio, $fim, $equipe, $veiculo);
 
             return Instalacao::create([ // business_id explícito: o creating hook só preenche quando null
@@ -84,7 +89,7 @@ final class AgendaInstalacao
                 'data_fim' => $fim,
                 'status' => 'agendada',
                 'observacoes' => $observacoes,
-            ]);
+            ] + ($exige === [] ? [] : ['exige_json' => array_values($exige)]) + ($ida === 'instalacao' ? [] : ['ida' => $ida]));
         });
 
         // Depois do commit: ouvinte de fora (aviso ao cliente) nunca vê instalação que não foi gravada.
@@ -101,7 +106,7 @@ final class AgendaInstalacao
      *
      * @throws \DomainException
      */
-    public function exigirJanela(int $businessId, CarbonInterface $inicio, CarbonInterface $fim, array $equipe, ?string $veiculo, ?int $ignorar = null): void
+    public function exigirJanela(int $businessId, CarbonInterface $inicio, CarbonInterface $fim, array $equipe, ?string $veiculo, ?int $ignorar = null, ?int $ignorarVisita = null): void
     {
         $sobrepostas = DB::table('cv_instalacoes')
             ->where('business_id', $businessId)
@@ -113,6 +118,7 @@ final class AgendaInstalacao
             ->lockForUpdate()
             ->get(['id', 'os_id', 'equipe_user_ids_json', 'veiculo', 'data_agendada', 'data_fim']);
 
+        VisitaTecnica::exigirForaDeVisita($businessId, $equipe, $inicio, $fim, $ignorarVisita);
         foreach ($sobrepostas as $outra) {
             $motivo = $this->motivoDoConflito($outra, $equipe, $veiculo);
             if ($motivo !== null) {

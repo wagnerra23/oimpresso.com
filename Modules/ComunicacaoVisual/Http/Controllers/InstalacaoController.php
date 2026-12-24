@@ -60,6 +60,8 @@ class InstalacaoController extends Controller
                 $dados['equipe'],
                 $dados['veiculo'] ?? null,
                 $dados['observacoes'] ?? null,
+                $dados['exige'] ?? [],
+                $dados['ida'] ?? 'instalacao',
             );
         } catch (ModelNotFoundException) {
             abort(404, 'OS não encontrada.');

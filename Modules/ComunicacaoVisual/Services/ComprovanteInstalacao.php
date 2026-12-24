@@ -61,7 +61,7 @@ class ComprovanteInstalacao
      * Cabeçalho da instalação para a tela e o protocolo: OS, cliente e endereço do cliente (pelo orçamento
      * que virou a OS), horários, equipe, veículo e estado. Instalação de outra empresa → ModelNotFoundException.
      *
-     * @return array{id: int, os_numero: ?string, cliente: ?string, endereco: ?string, inicio: ?string, fim: ?string,
+     * @return array{id: int, os_numero: ?string, cliente: ?string, telefone: ?string, endereco: ?string, inicio: ?string, fim: ?string,
      *               realizada: ?string, equipe: list<string>, veiculo: ?string, status: string}
      */
     public function cabecalho(int $businessId, int $instalacaoId): array
@@ -73,7 +73,7 @@ class ComprovanteInstalacao
             ->where('i.business_id', $businessId)
             ->whereNull('i.deleted_at')
             ->where('i.id', $instalacaoId)
-            ->first(['i.id', 'o.id as os_id', 'o.numero as os_numero', 'c.name as cliente', 'c.address_line_1', 'c.address_line_2',
+            ->first(['i.id', 'o.id as os_id', 'o.numero as os_numero', 'c.name as cliente', 'c.mobile', 'c.address_line_1', 'c.address_line_2',
                 'c.city', 'c.state', 'i.data_agendada', 'i.data_fim', 'i.data_realizada', 'i.equipe_user_ids_json',
                 'i.veiculo', 'i.status']);
         if ($linha === null) {
@@ -95,6 +95,7 @@ class ComprovanteInstalacao
             'os_id' => $linha->os_id !== null ? (int) $linha->os_id : null,
             'os_numero' => $linha->os_numero,
             'cliente' => $linha->cliente,
+            'telefone' => $linha->mobile ?: null,
             'endereco' => $endereco !== '' ? $endereco : null,
             'inicio' => $iso($linha->data_agendada),
             'fim' => $iso($linha->data_fim),
@@ -157,11 +158,16 @@ class ComprovanteInstalacao
             $this->exigirAberta($instalacao);
             if ($instalacao->os_id !== null) {
                 app(PendenciasDaOs::class)->exigirParaConcluir($businessId, (int) $instalacao->os_id);
+                app(EquipeDeRua::class)->exigirPronta($businessId, (int) $instalacao->os_id);
             }
             $falta = array_diff(InstalacaoComprovante::TIPOS, array_keys($this->presentes($businessId, $instalacao->id)));
             if ($falta !== []) {
                 $nomes = ['foto_antes' => 'foto antes', 'foto_depois' => 'foto depois', 'assinatura' => 'assinatura do cliente'];
                 throw new \DomainException('Para concluir falta: '.implode(', ', array_map(fn ($t) => $nomes[$t], $falta)).'.');
+            }
+            if ($instalacao->chegada_em !== null && $instalacao->saida_em === null) { // US-COMVIS-042: concluir encerra a ida
+                app(EquipeDeRua::class)->sair($businessId, $instalacaoId);
+                $instalacao->refresh();
             }
             $instalacao->forceFill(['status' => 'concluida', 'data_realizada' => now()])->save();
         });

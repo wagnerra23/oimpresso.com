@@ -37,6 +37,7 @@ class MudancaDaOs extends Model
         'parada_do_cliente' => 'Parou esperando o cliente',
         'retomada' => 'Voltou a andar',
         'alteracao_arte' => 'Alteração de arte',
+        'extra_no_local' => 'Serviço a mais aceito no local',
         'pedido_alterado' => 'Pedido alterado com novo aceite',
     ];
 

@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ComunicacaoVisual\Services;
+
+use App\Exceptions\PurchaseSellMismatch;
+use App\Transaction;
+use App\TransactionSellLine;
+use App\Utils\ProductUtil;
+use App\Utils\TransactionUtil;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\Ocorrencia;
+
+/**
+ * Material gasto no local (parafuso, silicone, fita) sai do estoque (US-COMVIS-042), pelo mesmo caminho do núcleo que a
+ * produção usa: uma saída `production_sell` por baixa, ligada aos lotes da compra pelo método da empresa, e o custo é o
+ * do lote que saiu. Não há conta própria de estoque aqui. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
+ */
+final class MaterialDeCampo
+{
+    public function __construct(private readonly ProductUtil $produtos, private readonly TransactionUtil $transacoes) {}
+
+    /** @throws \DomainException|ModelNotFoundException */
+    public function gastar(int $businessId, int $instalacaoId, int $variationId, string|int|float $quantidade, ?int $localId, int $userId): Ocorrencia
+    {
+        $q = round((float) $quantidade, 4);
+        if ($q <= 0 || $q > 999999) {
+            throw new \DomainException('Informe quanto foi gasto.');
+        }
+        $i = DB::table('cv_instalacoes as i')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
+            ->where('i.business_id', $businessId)->where('i.id', $instalacaoId)->whereNull('i.deleted_at')->first(['i.id', 'i.status', 'o.id as os_id', 'o.numero', 'o.status_etapa'])
+            ?? throw (new ModelNotFoundException)->setModel(Ocorrencia::class, [$instalacaoId]);
+        if (in_array($i->status_etapa, ['concluida', 'cancelada'], true)) {
+            throw new \DomainException("A OS {$i->numero} já foi encerrada.");
+        }
+        $m = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)->where('v.id', $variationId)->whereNull('v.deleted_at')
+            ->first(['v.id', 'v.product_id', 'p.name', 'p.enable_stock']) ?? throw (new ModelNotFoundException)->setModel(Ocorrencia::class, [$variationId]);
+        if ((int) $m->enable_stock !== 1) {
+            throw new \DomainException('Este produto não controla estoque.');
+        }
+        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->pluck('id')->map(fn ($l) => (int) $l)->all();
+        $local = $localId ?? (count($locais) === 1 ? $locais[0] : null);
+        if ($local === null || ! in_array($local, $locais, true)) {
+            throw new \DomainException('Escolha de qual local o material saiu.');
+        }
+
+        try {
+            return DB::transaction(function () use ($businessId, $i, $m, $q, $local, $userId) {
+                $saida = Transaction::create(['business_id' => $businessId, 'location_id' => $local, 'type' => 'production_sell', 'status' => 'final', 'payment_status' => 'due',
+                    'transaction_date' => now(), 'ref_no' => 'CV-'.$i->numero, 'created_by' => $userId, 'final_total' => 0, 'total_before_tax' => 0, 'essentials_duration' => 0]);
+                $linha = TransactionSellLine::create(['transaction_id' => $saida->id, 'product_id' => (int) $m->product_id, 'variation_id' => (int) $m->id, 'quantity' => $q,
+                    'unit_price_before_discount' => 0, 'unit_price' => 0, 'unit_price_inc_tax' => 0, 'item_tax' => 0, 'line_discount_amount' => 0]);
+                $empresa = DB::table('business')->where('id', $businessId)->first(['accounting_method', 'pos_settings']);
+                $this->transacoes->mapPurchaseSell(['id' => $businessId, 'location_id' => $local, 'accounting_method' => $empresa?->accounting_method ?? 'fifo', 'pos_settings' => $empresa?->pos_settings],
+                    [$linha], 'production_purchase', false);
+                $this->produtos->decreaseProductQuantity((int) $m->product_id, (int) $m->id, $local, $q);
+                $custo = (string) DB::table('transaction_sell_lines_purchase_lines as x')->join('purchase_lines as c', 'c.id', '=', 'x.purchase_line_id')->where('x.sell_line_id', $linha->id)
+                    ->selectRaw('ROUND(COALESCE(SUM(x.quantity * c.purchase_price_inc_tax), 0), 2) as c')->value('c');
+                DB::table('transactions')->where('business_id', $businessId)->where('id', $saida->id)->update(['final_total' => $custo, 'total_before_tax' => $custo]);
+
+                return Ocorrencia::create(['business_id' => $businessId, 'os_id' => (int) $i->os_id, 'instalacao_id' => (int) $i->id, 'tipo' => 'material', 'descricao' => mb_substr((string) $m->name, 0, 500),
+                    'custo' => $custo, 'dados_json' => ['variation_id' => (int) $m->id, 'quantidade' => $q, 'transaction_id' => (int) $saida->id], 'user_id' => $userId]);
+            });
+        } catch (PurchaseSellMismatch) {
+            throw new \DomainException('Não há estoque deste material neste local.');
+        }
+    }
+}

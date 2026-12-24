@@ -44,6 +44,7 @@ final class MudancaDaInstalacao
         $instalacao = DB::transaction(function () use ($businessId, $id, $inicio, $fim, $motivo, $responsavel, $userId) {
             $i = $this->travar($businessId, $id, self::MUDA_DE_DATA, 'remarcada');
             app(PendenciasDaOs::class)->exigirParaAgendar($businessId, (int) $i->os_id, $inicio);
+            app(TreinamentosDaEquipe::class)->exigir($businessId, array_map('intval', (array) $i->equipe_user_ids_json), (array) $i->exige_json, $fim);
             $this->agenda->exigirJanela($businessId, $inicio, $fim, array_map('intval', (array) $i->equipe_user_ids_json), $i->veiculo, (int) $i->id);
             $antes = $this->janela($i);
             $i->forceFill(['data_agendada' => $inicio, 'data_fim' => $fim, 'status' => 'agendada'])->save();

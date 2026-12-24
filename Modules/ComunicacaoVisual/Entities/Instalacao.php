@@ -88,6 +88,7 @@ class Instalacao extends Model
         'comissao_calculada',
         'status',
         'observacoes',
+        'chegada_em', 'saida_em', 'minutos_no_local', 'exige_json', 'ida', // US-COMVIS-042
     ];
 
     protected $casts = [
@@ -102,6 +103,10 @@ class Instalacao extends Model
         'data_fim'             => 'datetime',
         'data_realizada'       => 'datetime',
         'comissao_calculada'   => 'decimal:2',
+        'chegada_em'           => 'datetime',
+        'saida_em'             => 'datetime',
+        'minutos_no_local'     => 'integer',
+        'exige_json'           => 'array',
     ];
 
     public const STATUSES = [
