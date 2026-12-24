@@ -52,7 +52,7 @@ final class MudancasDaFicha
                     'refaz_id' => $t->refaz_id !== null ? (int) $t->refaz_id : null])->all(),
             'fornecedores' => ! $ligado['terceiros'] ? [] : DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')
                 ->orderBy('name')->limit(300)->get(['id', 'name'])->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->all(),
-            'saldo' => $ligado['entregas'] ? array_values($this->entregas->saldo($businessId, $osId)) : [],
+            'saldo' => $ligado['entregas'] ? $this->saldo($businessId, $osId) : [],
             'entregas' => ! $ligado['entregas'] ? [] : $da('comvis_entregas')->orderByDesc('id')->limit(50)->get(['id', 'tipo', 'recebido_por', 'volumes', 'observacoes', 'created_at', 'transportadora', 'rastreio'])
                 ->map(fn ($e) => ['id' => (int) $e->id, 'tipo' => (string) $e->tipo, 'pecas' => $this->pecasDaEntrega($businessId, (int) $e->id), 'recebido_por' => $e->recebido_por, 'volumes' => (int) $e->volumes, 'transportadora' => $e->transportadora, 'rastreio' => $e->rastreio,
                     'observacoes' => $e->observacoes, 'quando' => Carbon::parse($e->created_at)->toIso8601String()])->all(),
@@ -106,6 +106,16 @@ final class MudancasDaFicha
             $prazoDe !== null && $prazoPara !== null && $prazoDe !== $prazoPara => "prazo de {$prazoDe} para {$prazoPara}",
             default => null,
         };
+    }
+
+    /** OS entregue de uma vez, sem registrar entrega: tudo saiu com ela, não "falta 1". @return list<array<string, mixed>> */
+    private function saldo(int $businessId, int $osId): array
+    {
+        $pecas = array_values($this->entregas->saldo($businessId, $osId));
+        $deUmaVez = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('status_etapa') === 'concluida'
+            && ! DB::table('comvis_entregas')->where('business_id', $businessId)->where('os_id', $osId)->exists();
+
+        return $deUmaVez ? array_map(fn (array $p) => ['entregue' => $p['quantidade'], 'falta' => 0] + $p, $pecas) : $pecas;
     }
 
     /** O que saiu (ou voltou) nesta entrega. @return list<array{descricao: string, quantidade: int}> */

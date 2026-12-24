@@ -162,6 +162,10 @@ it('UC-CVDIA-07 a arte é conferida contra a medida da peça: qualidade, propor�
     $ruim = implode(' ', ConferenciaDoArquivo::conferir($img(1000, 2000), $peca)['avisos']);
     expect($ruim)->toContain('25 pontos')->not->toContain('proporção');
     expect(implode(' ', ConferenciaDoArquivo::conferir($img(3000, 3000), $peca)['avisos']))->toContain('proporção');
+    // Peça grande, vista de longe: 3 m = 118,1 pol; 6000 px dão 50 ppp e passam (mínimo 45); 4500 px dão 38 e avisam.
+    $grande = [['descricao' => 'Lona', 'largura_m' => 3.0, 'altura_m' => 1.0]];
+    expect(implode(' ', ConferenciaDoArquivo::conferir($img(6000, 2000), $grande)['avisos']))->not->toContain('Qualidade')
+        ->and(implode(' ', ConferenciaDoArquivo::conferir($img(4500, 1500), $grande)['avisos']))->toContain('38 pontos por polegada, e o mínimo para esse tamanho é 45');
     Storage::put('media/a.pdf', "%PDF-1.4\n<< /MediaBox [0 0 200 100] >>");
     Storage::put('media/b.pdf', "%PDF-1.4\n<< /MediaBox [0 0 100 100] >>");
     Storage::put('media/c.cdr', 'x');

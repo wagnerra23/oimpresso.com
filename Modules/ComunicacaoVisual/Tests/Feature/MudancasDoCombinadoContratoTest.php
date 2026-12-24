@@ -247,8 +247,8 @@ it('UC-CVMUD-10 entrega em partes: nunca mais do que falta, a avaria volta a fal
 
     $pdf = ($this->api)('GET', "entregas/{$e}/etiquetas")->assertOk();
     expect(substr($pdf->getContent(), 0, 4))->toBe('%PDF');
-    $html = view('comunicacao-visual::pdf.etiquetas-volume', ['e' => (object) ['volumes' => 3, 'numero' => 'OS-1', 'cliente' => 'Loja', 'created_at' => now(), 'prateleira' => 'B2'], 'empresa' => 'Gráfica'])->render();
-    expect($html)->toContain('1 de 3')->toContain('2 de 3')->toContain('3 de 3')->toContain('Prateleira B2')->not->toContain('4 de 3');
+    $html = view('comunicacao-visual::pdf.etiquetas-volume', ['e' => (object) ['volumes' => 3, 'numero' => 'OS-1', 'cliente' => 'Loja', 'created_at' => now(), 'prateleira' => 'B2'], 'pecas' => '2 × Faixa lona', 'empresa' => 'Gráfica'])->render();
+    expect($html)->toContain('1 de 3')->toContain('2 de 3')->toContain('3 de 3')->toContain('Prateleira B2')->toContain('2 × Faixa lona')->not->toContain('4 de 3');
 });
 
 it('UC-CVMUD-11 pendência do local ou documento vencido trava o agendamento; segurança e carga travam a conclusão', function () {
@@ -336,7 +336,13 @@ it('UC-CVMUD-17 a entrega registrada diz o que saiu', function () {
     ($this->etapa)('entrega');
     $item = (int) DB::table('comvis_os_itens')->where('os_id', $this->os->id)->value('id');
     ($this->api)('POST', "os/{$this->os->id}/entregas", ['tipo' => 'entrega', 'recebido_por' => 'Ana', 'itens' => [['id' => $item, 'quantidade' => 1]]])->assertCreated();
-    expect(($this->ficha)()['entregas'][0]['pecas'])->toBe([['descricao' => 'Faixa lona', 'quantidade' => 1]]);
+    expect(($this->ficha)()['entregas'][0]['pecas'])->toBe([['descricao' => 'Faixa lona', 'quantidade' => 1]])
+        ->and(($this->ficha)()['saldo'][0]['falta'])->toBe(1);
+    // Entregue de uma vez, sem registrar entrega: a ficha não diz que falta.
+    DB::table('comvis_entrega_itens')->delete();
+    DB::table('comvis_entregas')->where('os_id', $this->os->id)->delete();
+    ($this->etapa)('concluida');
+    expect([($this->ficha)()['saldo'][0]['entregue'], ($this->ficha)()['saldo'][0]['falta']])->toBe([2, 0]);
 });
 
 it('UC-CVMUD-18 OS cancelada ainda fecha o que ficou fora: serviço do terceiro e peça do cliente', function () {

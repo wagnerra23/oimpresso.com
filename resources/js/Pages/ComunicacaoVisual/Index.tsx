@@ -702,7 +702,10 @@ export default function Index({
     try {
       const r = (await chamarApi('POST', `/comunicacao-visual/api/orcamentos/${salvo.id}/link`, {})) as { url: string };
       setLinkCliente(r.url);
-      if (salvo.status === 'rascunho') setSalvo({ ...salvo, status: 'enviado' });
+      if (salvo.status === 'rascunho') {
+        setSalvo({ ...salvo, status: 'enviado' });
+        router.reload({ only: ['recentes'] });
+      }
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha inesperada ao gerar o link do cliente.');
     } finally {

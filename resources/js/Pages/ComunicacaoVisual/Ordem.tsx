@@ -101,6 +101,8 @@ interface Props {
   /** US-COMVIS-024..030: funções que a empresa ligou para quando o combinado muda, e o histórico. */
   mudancas?: Mudancas;
   podeMudarPedido?: boolean;
+  /** A OS entregue vira venda sozinha nesta instalação (config do faturamento). Opcional: servidor antigo não manda. */
+  viraVenda?: boolean;
 }
 
 const ROTULO_ETAPA: Record<string, string> = {
@@ -124,7 +126,7 @@ const dataBr = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5
 // Data e hora saem do texto ISO do servidor, sem conversão para o fuso do navegador (mesma regra da Agenda).
 const quando = (iso: string | null) => (iso ? `${dataBr(iso.slice(0, 10))} ${iso.slice(11, 16)}` : '—');
 const metros = (n: number | null) => (n == null ? '—' : n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }));
-const rotuloAcao = (para: string) => (para === 'concluida' ? 'Marcar entregue' : `Mandar para ${ROTULO_ETAPA[para] ?? para}`);
+const rotuloAcao = (para: string) => (para === 'concluida' ? 'Marcar entregue' : para === 'entrega' ? 'Marcar pronta para entrega' : `Mandar para ${ROTULO_ETAPA[para] ?? para}`);
 
 function duracao(seg: number | null): string {
   if (seg == null) return '—';
@@ -181,6 +183,7 @@ export default function Ordem({
   rascunho = null,
   mudancas,
   podeMudarPedido = false,
+  viraVenda = true,
 }: Props) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -279,7 +282,7 @@ export default function Ordem({
                         {venda.numero}
                       </a>
                     ) : (
-                      'Ainda não faturada'
+                      viraVenda || !encerrada ? 'Ainda não faturada' : os.etapa === 'cancelada' ? 'Sem venda' : <a href="/sells/create" className="text-primary underline-offset-2 hover:underline">Lançar a venda</a>
                     )
                   }
                 />
@@ -314,7 +317,7 @@ export default function Ordem({
                       <Link href={`/nfse/emitir?transaction_id=${venda.id}&separada=1`}>Emitir NFS-e</Link>
                     </Button>
                   ) : (
-                    <p className="text-sm text-muted-foreground">A NFS-e sai depois que a OS virar venda.</p>
+                    <p className="text-sm text-muted-foreground">{viraVenda ? 'A NFS-e sai depois que a OS virar venda.' : 'Para emitir a NFS-e, lance a venda deste pedido.'}</p>
                   )}
                 </div>
               )}

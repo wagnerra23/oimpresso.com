@@ -273,6 +273,8 @@ Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.t
 
 Status: 🧪
 
+A OS entregue de uma vez, sem registro de entrega, aparece completa; a etiqueta do volume traz as peças.
+
 ### UC-CVMUD-18 · OS cancelada fecha o que ficou fora · `must`
 
 **Dado** uma OS cancelada com serviço no terceiro e uma peça do cliente **Quando** registro a volta ou o cancelamento e devolvo a peça **Então** os dois fecham; nada novo entra na OS.
