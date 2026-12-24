@@ -68,7 +68,7 @@ it('fotografa as telas', function () {
     [$pronta] = $f->osOrcada('em_execucao', $v('TST4B56'), ['mileage_at_service' => 51000]);
     $f->fazer('post', $pronta, 'qualidade', ['aprovada' => true]);
     $f->acao($pronta, 'concluir_servico');
-    DB::table('service_orders')->where('id', $pronta)->update(['completed_at' => now()->subDays(8)]);
+    DB::table('service_orders')->where('id', $pronta)->update(['entered_at' => now()->subDays(12), 'completed_at' => now()->subDays(8)]);
     // Orçamento para o cliente aprovar
     [$orc, $io] = $f->osOrcada('em_diagnostico', $v('TST7C89'));
     $f->fazer('patch', $orc, "items/{$io['peca']}/ficha", ['seguranca' => true, 'condicao' => 'original']);
@@ -89,6 +89,7 @@ it('fotografa as telas', function () {
     app(\Modules\OficinaAuto\Services\Automacao\HorariosDaOficina::class)->pedir($biz, ['nome' => 'Cliente Exemplo', 'celular' => '48900000000', 'placa' => 'TST5E67', 'dia' => now()->addDays(2)->toDateString(), 'periodo' => 'manha', 'motivo' => 'Revisão antes de viajar']);
     app(\Modules\OficinaAuto\Services\Automacao\HorariosDaOficina::class)->pedir($biz, ['nome' => 'Outro Exemplo', 'celular' => '48900000001', 'placa' => 'TST9Z99', 'dia' => now()->addDays(3)->toDateString(), 'periodo' => 'tarde', 'motivo' => 'Barulho no freio']);
     $linkHora = parse_url((string) $this->getJson('/oficina-auto/automacao/pedidos')->json('link'), PHP_URL_PATH);
+    config(['copiloto.limite_ia.respostas_sem_pro' => 1000, 'copiloto.pro_franquia.respostas' => 1000]);
     $servico = (int) DB::table('oficina_servicos')->where('business_id', $biz)->where('nome', 'Revisão de freios')->value('id');
     \Modules\OficinaAuto\Ai\Agents\LeitorDaOficinaAgent::fake([['servicos' => [['id' => $servico, 'motivo' => 'A queixa é de barulho no freio e a pastilha está no fim.']], 'faltando' => ['Retífica do disco'],
         'causas' => [], 'entendi' => true, 'situacao' => 'prontas', 'dias' => 3, 'termo' => null]]);
@@ -124,6 +125,8 @@ it('fotografa as telas', function () {
     foto('42-marcar-pedido', fn () => $abrir('/oficina-auto/gestao#automacao')->assertSee('Pedidos de horário')->press('Marcar')->assertSee('Horários livres'));
     foto('43-assistente-servicos', fn () => $abrir($tela, 1280, 1200)->assertSee('Assistente')->press('Sugerir serviços')->wait(2));
     foto('44-assistente-texto', fn () => $abrir($tela, 1280, 1200)->assertSee('Assistente')->press('Explicar ao cliente')->press('Escrever para o cliente')->wait(2));
+    \Illuminate\Support\Facades\Cache::flush(); // o limite de acessos por minuto já foi gasto pelas fotos acima
+    foto('46-assistente-mais', fn () => $abrir($tela, 1280, 1200)->assertSee('Assistente')->press('Mais')->wait(1));
     foto('45-cliente-horario', fn () => visit($linkHora)->resize(390, 860)->assertSee('Pedir um horário'));
     expect(true)->toBeTrue();
 });
