@@ -57,6 +57,7 @@ class RegraDePreco extends Model
         'pagamento_instalacao' => ['Equipe de rua: valor pago por instalação', ['fixo']],
         'garantia_parte' => ['Garantia de cada parte, em meses', ['fixo']],
         'prazo_chamado' => ['Manutenção: horas para atender', ['fixo']],
+        'multa_atraso' => ['Multa por dia de atraso, do contrato', ['percentual']],
         'alteracao_arte' => ['Alteração de arte além do combinado', ['fixo']],
     ];
 

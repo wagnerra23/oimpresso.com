@@ -104,6 +104,8 @@ class OrcamentoController extends Controller
             return $mudou;
         }
 
+        // US-COMVIS-050: sem vendedor escolhido, é de quem fez. Antes ficava vazio e nada somava por vendedor.
+        $calculado['vendedor_id'] ??= (int) auth()->id();
         $orcamento = $this->gravador->gravar($this->businessId(), $calculado);
         // UC-JUNICA-39: salvou o orçamento que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
         if ($rascunho > 0) {
@@ -180,7 +182,9 @@ class OrcamentoController extends Controller
             ->withCount('itens')
             ->orderByDesc('id')
             ->limit($limite)
-            ->get(['id', 'numero', 'status', 'total', 'data_emissao']);
+            ->get(['id', 'numero', 'status', 'total', 'data_emissao', 'entregar_a', 'entregar_endereco', 'pedido_cliente', 'pela_internet', 'empenho_id', 'contato_id']);
+        $duas = app(\Modules\ComunicacaoVisual\Services\DuasAprovacoes::class);
+        $combina = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'combinado_cliente');
 
         // UC-FLX-01: número da OS de cada orçamento aprovado, numa consulta só.
         /** @var array<int, string> $osPorOrcamento */
@@ -198,6 +202,12 @@ class OrcamentoController extends Controller
                 // cast 'date' (Carbon), mas o @property da entity diz string: normaliza pelos dois.
                 'data_emissao' => $o->data_emissao ? Carbon::parse($o->data_emissao)->toDateString() : null,
                 'itens'        => (int) $o->getAttribute('itens_count'),
+                'pela_internet' => (bool) $o->getAttribute('pela_internet'),
+                'empenho_id'   => $o->getAttribute('empenho_id') === null ? null : (int) $o->getAttribute('empenho_id'),
+                'contato_id'   => $o->contato_id,
+                // US-COMVIS-044: aprovações que faltam (vazio com a função desligada ou abaixo do valor).
+                'faltam_aprovar' => $duas->situacao($businessId, $o)['faltam'],
+                'combinado'    => $combina ? ['entregar_a' => $o->getAttribute('entregar_a'), 'entregar_endereco' => $o->getAttribute('entregar_endereco'), 'pedido_cliente' => $o->getAttribute('pedido_cliente')] : null,
             ])
             ->values()
             ->all();
@@ -307,6 +317,7 @@ class OrcamentoController extends Controller
 
             // UC-JUNICA-38: o que havia antes, para saber se só o prazo mudou (aí o Salvar tem volta).
             $antes = self::retrato($orcamento);
+            $calculado['vendedor_id'] ??= $orcamento->vendedor_id;
             $gravado = $this->gravador->regravar($businessId, $orcamento, $calculado);
             // UC-CVACE-04: o link aberto mostra a versão antiga; o cliente não pode aceitá-la.
             $linksFechados = app(AceiteDoOrcamento::class)->fecharLinksAbertos($businessId, (int) $orcamento->id);

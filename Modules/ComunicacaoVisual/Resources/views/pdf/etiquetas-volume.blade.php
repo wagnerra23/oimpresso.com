@@ -19,9 +19,9 @@
     <div class="etiqueta">
         <div class="empresa">{{ $empresa }}</div>
         <div class="numero">{{ $e->numero }}</div>
-        <div class="cliente">{{ $e->cliente ?? 'Balcão' }}</div>
+        <div class="cliente">{{ ($e->entregar_a ?? null) ?: ($e->cliente ?? 'Balcão') }}</div>
         <div class="volume">{{ $n }} de {{ (int) $e->volumes }}</div>
-        <div class="rodape">{{ \Illuminate\Support\Carbon::parse($e->created_at)->format('d/m/Y') }}@if ($e->prateleira) · Prateleira {{ $e->prateleira }}@endif</div>
+        <div class="rodape">{{ \Illuminate\Support\Carbon::parse($e->created_at)->format('d/m/Y') }}@if ($e->prateleira) · Prateleira {{ $e->prateleira }}@endif @if (! empty($e->transportadora)) · {{ $e->transportadora }}@endif @if (! empty($e->rastreio)) · {{ $e->rastreio }}@endif</div>
     </div>
 @endfor
 </body>

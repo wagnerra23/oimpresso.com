@@ -103,7 +103,7 @@ final class CancelarOs
         if (in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
             throw new \DomainException("A OS {$os->numero} já está ".($os->status_etapa === 'concluida' ? 'entregue' : 'cancelada').'.');
         }
-        if ($os->transaction_id !== null) {
+        if ($os->transaction_id !== null || \Illuminate\Support\Facades\DB::table('comvis_faturas_parciais')->where('business_id', $os->business_id)->where('os_id', $os->id)->exists()) {
             throw new \DomainException("A OS {$os->numero} já virou venda: cancele pela venda.");
         }
         if (DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $os->id)->whereNull('finalizado_em')->exists()) {

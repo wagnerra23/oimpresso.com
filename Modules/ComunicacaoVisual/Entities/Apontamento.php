@@ -77,6 +77,9 @@ class Apontamento extends Model
         'm2_orcado',
         'drift_percent',
         'observacoes',
+        'm2_refugo',
+        'refugo_motivo',
+        'lote',
     ];
 
     protected $casts = [

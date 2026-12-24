@@ -49,6 +49,18 @@ last_run_ci: "2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs segu
 | UC-CVDIA-06 | Garantia por material | should | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-07 | Conferir a arte | must | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-08 | Nada de outra empresa | must `[T0]` | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVMGR-01 | Só quem o cliente autorizou aprova | must | `CombinadoMediaEGrandeContratoTest` | 🧪 |
+| UC-CVMGR-02 | Padrão de cor com prova | should | `CombinadoMediaEGrandeContratoTest` | 🧪 |
+| UC-CVMGR-03 | Multa por atraso do contrato | must `[V0]` | `CombinadoMediaEGrandeContratoTest` | 🧪 |
+| UC-CVMGR-04 | Entregar a outro e pedido de compra | should | `CombinadoMediaEGrandeContratoTest` | 🧪 |
+| UC-CVMGR-05 | Duas aprovações | must `[V0]` | `CombinadoMediaEGrandeContratoTest` | 🧪 |
+| UC-CVMGR-06 | Dado variável | must | `CombinadoMediaEGrandeContratoTest` | 🧪 |
+| UC-CVMGR-07 | Laudo de qualidade | should | `CombinadoMediaEGrandeContratoTest` | 🧪 |
+| UC-CVFPE-01 | A soma das vendas é o total | must `[V0]` | `FaturaPorEntregaContratoTest` | 🧪 |
+| UC-CVFPE-02 | Centavo que não divide | must `[V0]` | `FaturaPorEntregaContratoTest` | 🧪 |
+| UC-CVFPE-03 | O que não pode ser cobrado | must | `FaturaPorEntregaContratoTest` | 🧪 |
+| UC-CVFPE-04 | Quem não usa segue igual | must `[T0] | `FaturaPorEntregaContratoTest` | 🧪 |
+| UC-CVAUT-07 | A IA revisa o texto da arte | should `[T0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
 
 ## UC-CVOSF-01 · A ficha abre a OS desta empresa com peças, arquivo e instalação; a OS da 99 é 404 · `must` `[T0]`
 
@@ -376,5 +388,91 @@ Status: 🧪
 
 **Quando** toco em painéis **Então** vejo o desenho numerado e a posição de cada um.
 Teste: `tests/js/cv-fachada-e-veiculo.test.tsx`.
+
+Status: 🧪
+
+## Gráfica média e grande (US-COMVIS-043 a 048), cada parte com a sua função ligada
+
+### UC-CVMGR-01 · Só quem o cliente autorizou aprova · `must`
+
+**Dado** pessoas autorizadas cadastradas para o cliente **Quando** alguém aceita pelo link **Então** a página pede o nome, só aceita o de uma delas e guarda quem foi; sem cadastro, aceita como sempre.
+Teste: `CombinadoMediaEGrandeContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMGR-02 · Padrão de cor com prova · `should`
+
+**Dado** a cor da marca do cliente cadastrada **Quando** abro uma OS dele **Então** vejo a referência e se a prova está aprovada, vencida ou se falta.
+Teste: `CombinadoMediaEGrandeContratoTest`.
+
+Status: 🧪
+
+### UC-CVMGR-03 · Multa por atraso do contrato · `must` `[V0]`
+
+**Dado** 2% ao dia até 10% sobre um pedido de 1.000,00 **Quando** a OS atrasa 3 e depois 10 dias **Então** a ficha mostra 60,00 e depois 100,00, só para quem vê valor, e o valor da OS não muda.
+Teste: `CombinadoMediaEGrandeContratoTest`.
+
+Status: 🧪
+
+### UC-CVMGR-04 · Entregar a outro e pedido de compra · `should`
+
+**Dado** uma agência que compra e outro que recebe **Quando** preencho no orçamento **Então** sai no documento, na OS, na etiqueta e na cobrança.
+Teste: `CombinadoMediaEGrandeContratoTest`.
+
+Status: 🧪
+
+### UC-CVMGR-05 · Duas aprovações · `must` `[V0]`
+
+**Dado** um orçamento acima do valor da empresa **Quando** quero mandar o link ou criar a OS **Então** espera o comercial e o financeiro, pessoas diferentes; se o total muda, aprova de novo.
+Teste: `CombinadoMediaEGrandeContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMGR-06 · Dado variável · `must`
+
+**Dado** uma lista de nomes ou números **Quando** colo na peça **Então** vazio e repetido são recusados com o número da linha, e depois só os que falharam aparecem para reimprimir.
+Teste: `CombinadoMediaEGrandeContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMGR-07 · Laudo de qualidade · `should`
+
+**Dado** uma OS em acabamento **Quando** registro a conferência **Então** o lote só sai aprovado com tudo certo, e o laudo abre em PDF.
+Teste: `CombinadoMediaEGrandeContratoTest`.
+
+Status: 🧪
+
+### UC-CVFPE-01 · A soma das vendas é o total · `must` `[V0]`
+
+**Dado** um pedido de 750,00 entregue em partes **Quando** cobro duas entregas e concluo a OS **Então** as vendas somam 750,00 ao centavo, pela conta e pelas linhas gravadas; tocar duas vezes não cobra de novo.
+Teste: `FaturaPorEntregaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFPE-02 · Centavo que não divide · `must` `[V0]`
+
+**Dado** três peças por 100,00 **Quando** cobro uma de cada vez **Então** saem 33,33, 33,33 e 33,34.
+Teste: `FaturaPorEntregaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFPE-03 · O que não pode ser cobrado · `must`
+
+**Dado** a última parte do pedido ou uma OS com parte já cobrada **Quando** tento cobrar a última ou cancelar a OS **Então** a tela recusa e diz o que fazer.
+Teste: `FaturaPorEntregaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFPE-04 · Quem não usa segue igual · `must` `[T0]`
+
+**Dado** uma OS sem entrega cobrada **Quando** ela é concluída **Então** sai uma venda só, como sempre; e outra empresa não cobra esta entrega.
+Teste: `FaturaPorEntregaContratoTest`.
+
+Status: 🧪
+
+## UC-CVAUT-07 · A IA revisa o texto da arte · `should` `[T0]`
+
+**Dado** uma arte em imagem ou PDF na OS **Quando** peço a revisão **Então** a IA aponta o trecho, a correção e o motivo; o mesmo arquivo não é pago duas vezes, e no limite de IA do mês a tela diz isso. Arquivo de outra empresa responde 404.
+Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
 
 Status: 🧪

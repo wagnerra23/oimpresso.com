@@ -67,6 +67,10 @@ final class OrcamentoParaCliente
             'total'            => (float) $orc->total,
             'por_conta_cliente' => $orc->por_conta_cliente ?? null,
             'opcao'            => $orc->opcao_nome ?? null,
+            // US-COMVIS-043: combinado do pedido, só quando preenchido.
+            'entregar_a'       => $orc->entregar_a ?? null,
+            'entregar_endereco' => $orc->entregar_endereco ?? null,
+            'pedido_cliente'   => $orc->pedido_cliente ?? null,
         ];
     }
 

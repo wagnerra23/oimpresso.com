@@ -43,6 +43,7 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
                 PrepararFaturamentoCommand::class,
                 \Modules\ComunicacaoVisual\Console\Commands\FuncoesCommand::class,
                 \Modules\ComunicacaoVisual\Console\Commands\ManhaCommand::class,
+                \Modules\ComunicacaoVisual\Console\Commands\AvisosDoDiaCommand::class,
             ]);
         }
 
@@ -50,6 +51,7 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('comvis:health --notify')->dailyAt('06:40')->environments(['live'])->withoutOverlapping();
             $schedule->command('comunicacao-visual:manha')->dailyAt('06:50')->environments(['live'])->withoutOverlapping(); // US-COMVIS-077
+            $schedule->command('comunicacao-visual:avisos-do-dia')->weekdays()->at('07:00')->environments(['live'])->withoutOverlapping();
         });
     }
 

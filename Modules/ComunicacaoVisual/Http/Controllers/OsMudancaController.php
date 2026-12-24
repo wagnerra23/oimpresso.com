@@ -74,10 +74,10 @@ class OsMudancaController extends Controller
         $biz = $this->entrar('entregas', self::MUDAR);
         $d = $request->validate(['tipo' => ['required', Rule::in(['entrega', 'avaria'])], 'itens' => ['required', 'array', 'min:1'], 'itens.*.id' => ['required', 'integer', 'distinct'],
             'itens.*.quantidade' => ['required', 'integer', 'min:0'], 'recebido_por' => ['nullable', 'string', 'max:120'], 'volumes' => ['nullable', 'integer', 'min:1', 'max:999'],
-            'observacoes' => ['nullable', 'string', 'max:500']]);
+            'observacoes' => ['nullable', 'string', 'max:500'], 'transportadora' => ['nullable', 'string', 'max:100'], 'rastreio' => ['nullable', 'string', 'max:60']]);
 
         return $this->tentar(fn () => [
-            'id' => $entregas->registrar($biz, $os, $d['tipo'], array_column($d['itens'], 'quantidade', 'id'), $d['recebido_por'] ?? null, (int) ($d['volumes'] ?? 1), $d['observacoes'] ?? null, (int) auth()->id())->id,
+            'id' => $entregas->registrar($biz, $os, $d['tipo'], array_column($d['itens'], 'quantidade', 'id'), $d['recebido_por'] ?? null, (int) ($d['volumes'] ?? 1), $d['observacoes'] ?? null, (int) auth()->id(), ['transportadora' => $d['transportadora'] ?? null, 'rastreio' => $d['rastreio'] ?? null])->id,
             'saldo' => array_values($entregas->saldo($biz, $os)),
         ], 201);
     }
@@ -90,7 +90,7 @@ class OsMudancaController extends Controller
             ->leftJoin('comvis_orcamentos as orc', fn ($j) => $j->on('orc.id', '=', 'o.orcamento_id')->on('orc.business_id', '=', 'e.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'orc.contato_id')->on('c.business_id', '=', 'e.business_id'))
             ->where('e.business_id', $biz)->where('e.id', $id)->where('e.tipo', 'entrega')
-            ->first(['e.volumes', 'e.created_at', 'o.numero', 'o.prateleira', 'c.name as cliente']) ?? abort(404);
+            ->first(['e.volumes', 'e.created_at', 'o.numero', 'o.prateleira', 'e.transportadora', 'e.rastreio', 'orc.entregar_a', 'c.name as cliente']) ?? abort(404);
 
         return Pdf::loadView('comunicacao-visual::pdf.etiquetas-volume', ['e' => $e, 'empresa' => (string) DB::table('business')->where('id', $biz)->value('name')])
             ->setPaper([0, 0, 283.46, 170.08])->stream('etiquetas-'.preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $e->numero).'.pdf');

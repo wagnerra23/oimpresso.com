@@ -21,8 +21,9 @@ interface MaterialCurto { id: number; nome: string; ativo: boolean }
 type Enviar = (metodo: 'POST' | 'PUT', url: string, corpo: unknown) => Promise<unknown>;
 
 const MODO: Record<string, string> = { preco: 'R$ por m²', percentual: '%', unidade: 'R$ cada', m2: 'R$ por m²', fixo: 'R$', metro: 'R$ por metro', barra: 'R$ a barra inteira' };
-const PARTIDA: Record<string, string> = { faixa_m2: 'A partir de (m²)', faixa_unidade: 'A partir de (peças)', instalacao_altura: 'A partir de (m de altura)', alteracao_arte: 'Alterações já inclusas', letra: 'A partir de (cm de altura)', estrutura: 'Comprimento da barra (m)', led: 'Módulos por m²', fonte: 'Watts da fonte' };
+const PARTIDA: Record<string, string> = { faixa_m2: 'A partir de (m²)', faixa_unidade: 'A partir de (peças)', instalacao_altura: 'A partir de (m de altura)', alteracao_arte: 'Alterações já inclusas', multa_atraso: 'Teto (% do valor)', letra: 'A partir de (cm de altura)', estrutura: 'Comprimento da barra (m)', led: 'Módulos por m²', fonte: 'Watts da fonte' };
 const FATOR: Record<string, string> = { estrutura: 'Uma travessa a cada (m)', led: 'Watts de cada módulo' };
+const DO_CLIENTE = ['contrato', 'multa_atraso'];
 const FORMA: Record<string, string> = { area: 'Frente inteira (largura × altura)', perimetro: 'Volta toda (metros corridos)', fixa: 'Quantidade fixa' };
 const COM_MATERIAL = ['faixa_m2', 'faixa_unidade', 'contrato', 'preparo'];
 const n = (v: string) => { const x = Number(v.trim().replace(',', '.')); return v.trim() === '' || !Number.isFinite(x) ? null : x; };
@@ -129,7 +130,7 @@ function FormRegra({ item, tipos, materiais, enviar, aoSalvar }: { item: Regra |
     e.preventDefault();
     void gravar('/comunicacao-visual/api/regras-de-preco', item?.id, {
       tipo: f.tipo, nome: f.nome, modo: f.modo, valor: n(f.valor), a_partir_de: n(f.de), ...(FATOR[f.tipo] ? { fator: n(f.fator) } : {}), material_id: COM_MATERIAL.includes(f.tipo) && f.material ? Number(f.material) : null,
-      contato_id: f.tipo === 'contrato' ? f.cliente : null, vale_de: f.vale_de || null, vale_ate: f.vale_ate || null, ativo: f.ativo,
+      contato_id: DO_CLIENTE.includes(f.tipo) ? f.cliente : null, vale_de: f.vale_de || null, vale_ate: f.vale_ate || null, ativo: f.ativo,
     });
   }
   return (
@@ -143,7 +144,7 @@ function FormRegra({ item, tipos, materiais, enviar, aoSalvar }: { item: Regra |
           <Escolha id="rg-tipo" rotulo="Tipo" valor={f.tipo} aoMudar={(tipo) => setF({ ...f, tipo, modo: tipos[tipo]?.modos[0] ?? 'fixo' })} opcoes={Object.entries(tipos).map(([k, t]) => [k, t.nome])} />
           <Stack gap={1}><Label htmlFor="rg-nome">Nome</Label><Input id="rg-nome" value={f.nome} maxLength={80} onChange={(e) => setF({ ...f, nome: e.target.value })} required /></Stack>
           {COM_MATERIAL.includes(f.tipo) && <Escolha id="rg-mat" rotulo={f.tipo === 'preparo' ? 'Só neste material (opcional)' : 'Material'} valor={f.material} aoMudar={(material) => setF({ ...f, material })} opcoes={materiais.filter((m) => m.ativo).map((m) => [String(m.id), m.nome])} />}
-          {f.tipo === 'contrato' && (
+          {DO_CLIENTE.includes(f.tipo) && (
             <Stack gap={1}>
               <Label>Cliente</Label>
               <CustomerSearchAutocomplete defaultName={item?.cliente ?? ''} placeholder="Buscar cliente…" onSelect={(c) => setF({ ...f, cliente: c.id })} onClear={() => setF({ ...f, cliente: null })} />

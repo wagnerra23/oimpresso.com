@@ -40,12 +40,20 @@ final class VersoesDoOrcamento
         private readonly OrcamentoGravador $gravador,
     ) {}
 
-    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null} */
+    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null, combinado: bool, aprovar: list<string>, empenhos: list<array{id: int, numero: string, contato_id: int}>, preco_parecido: bool, ler_pedido: bool} */
     public static function funcoesDaLista(int $businessId): array
     {
         $ligado = app(RecursosDaGrafica::class)->daEmpresa($businessId);
 
-        return ['repetir' => $ligado['repetir_orcamento'], 'opcoes' => $ligado['proposta_com_opcoes'], 'perder' => $ligado['perder_orcamento'] ? self::MOTIVOS_DE_PERDA : null];
+        return ['repetir' => $ligado['repetir_orcamento'], 'opcoes' => $ligado['proposta_com_opcoes'], 'perder' => $ligado['perder_orcamento'] ? self::MOTIVOS_DE_PERDA : null,
+            // US-COMVIS-043 e 044: o combinado do pedido e as aprovações que esta pessoa pode dar.
+            'combinado' => $ligado['combinado_cliente'],
+            'aprovar' => $ligado['aprovacao_dupla'] ? array_keys(array_filter(DuasAprovacoes::PAPEIS, fn (string $p) => auth()->user()?->can('superadmin') || auth()->user()?->can($p))) : [],
+            // US-COMVIS-059 e 061: ajudas da calculadora.
+            'preco_parecido' => $ligado['automacao'],
+            'ler_pedido' => $ligado['ia_pedido'],
+            'empenhos' => ! $ligado['empenho'] ? [] : array_map(fn (array $e) => ['id' => $e['id'], 'numero' => $e['numero'], 'contato_id' => $e['contato_id']],
+                array_values(array_filter(app(EmpenhoDoGoverno::class)->listar($businessId), fn (array $e) => ! $e['vencido'])))];
     }
 
     /** @return array{orcamento: Orcamento, antes: string, depois: string} */
@@ -104,7 +112,7 @@ final class VersoesDoOrcamento
             }
             $atual = $this->orcamento($businessId, (int) $os->orcamento_id);
             $novo = $this->copiar($businessId, $atual, $this->itens($businessId, (int) $atual->id), [
-                'versao' => (int) $atual->versao + 1, 'origem_id' => $atual->id, 'origem_tipo' => 'mudanca', 'os_alterada_id' => $osId,
+                'versao' => (int) $atual->versao + 1, 'origem_id' => $atual->id, 'origem_tipo' => 'mudanca', 'os_alterada_id' => $osId, 'empenho_id' => $atual->getAttribute('empenho_id'),
             ]);
             if (self::cent($novo->total) !== self::cent($atual->total)) {
                 throw new \DomainException('Os valores gravados neste orçamento não fecham com o total: refaça o orçamento.');
@@ -162,7 +170,7 @@ final class VersoesDoOrcamento
         }
         $parte = self::totaisDaParte($o, $itens, $dentro);
         $descontoFora = self::cent($o->desconto) - $parte['desconto'];
-        $resto = $this->copiar($businessId, $o, $fora, ['origem_id' => $o->id, 'origem_tipo' => 'parte'], [
+        $resto = $this->copiar($businessId, $o, $fora, ['origem_id' => $o->id, 'origem_tipo' => 'parte', 'empenho_id' => $o->getAttribute('empenho_id')], [
             'subtotal' => self::cent($o->subtotal) - $parte['subtotal'], 'acabamentos' => self::cent($o->acabamentos) - $parte['acabamentos'],
             'desconto' => $descontoFora, 'extras' => 0, 'custo_instalacao' => 0, 'custo_entrega' => 0,
         ]);
@@ -300,7 +308,8 @@ final class VersoesDoOrcamento
     {
         $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->lockForUpdate()->first()
             ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
-        if (in_array($os->status_etapa, ['concluida', 'cancelada'], true) || $os->transaction_id !== null) {
+        if (in_array($os->status_etapa, ['concluida', 'cancelada'], true) || $os->transaction_id !== null
+            || DB::table('comvis_faturas_parciais')->where('business_id', $os->business_id)->where('os_id', $os->id)->exists()) {
             throw new \DomainException("A OS {$os->numero} está encerrada: faça um pedido novo.");
         }
 

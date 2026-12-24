@@ -8,6 +8,7 @@ import { AlertTriangle, Check, CheckCircle2, Download, FileText, MessageSquare }
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
+import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline } from '@/Components/layout';
@@ -49,6 +50,11 @@ interface Orcamento {
   por_conta_cliente?: string | null;
   opcoes?: { id: number; nome: string; total: number }[];
   opcao_id?: number | null;
+  /** US-COMVIS-043: a empresa do cliente cadastrou quem pode aprovar. */
+  pede_nome?: boolean;
+  entregar_a?: string | null;
+  entregar_endereco?: string | null;
+  pedido_cliente?: string | null;
 }
 
 interface Props {
@@ -74,6 +80,7 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
   const todas = orcamento.itens.flatMap((i) => (i.id != null ? [i.id] : []));
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<number>>(new Set(todas));
   const ajuste = useForm({ comentario: '' });
+  const [quem, setQuem] = useState('');
   const ocupado = aceite.processing || ajuste.processing;
   const aberto = orcamento.situacao === 'aberto' && !feito;
   const escolhe = aberto && !!orcamento.aceita_parte;
@@ -82,7 +89,7 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
   const total = parte?.total ?? orcamento.total;
 
   function aceitar() {
-    aceite.transform(() => (parte ? { itens: [...escolhidas], total_visto: parte.total } : {}));
+    aceite.transform(() => ({ ...(parte ? { itens: [...escolhidas], total_visto: parte.total } : {}), ...(orcamento.pede_nome ? { quem } : {}) }));
     aceite.post(`/orcamento-cv/${token}/aceitar`, { preserveScroll: true });
   }
 
@@ -106,6 +113,8 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
           </div>
           <p className="text-sm text-muted-foreground">{orcamento.empresa}</p>
           <h1 className="text-xl font-bold">Orçamento {orcamento.numero}</h1>
+          {orcamento.pedido_cliente && <p className="text-sm text-muted-foreground">Seu pedido de compra: {orcamento.pedido_cliente}</p>}
+          {(orcamento.entregar_a || orcamento.entregar_endereco) && <p className="text-sm text-muted-foreground">Entregar a {[orcamento.entregar_a, orcamento.entregar_endereco].filter(Boolean).join(', ')}</p>}
           {orcamento.data_validade && (
             <p className="text-sm text-muted-foreground mt-1">Válido até {fmtDataBr(orcamento.data_validade)}</p>
           )}
@@ -206,13 +215,21 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
           </section>
         )}
 
+        {aberto && !pedindoAjuste && orcamento.pede_nome && (
+          <div className="space-y-1" data-contract="quem-aprova">
+            <Label htmlFor="quem">Seu nome completo</Label>
+            <Input id="quem" autoComplete="name" maxLength={120} value={quem} onChange={(e) => setQuem(e.target.value)} />
+            <p className="text-xs text-muted-foreground">Só pessoas autorizadas pela sua empresa podem aceitar.</p>
+          </div>
+        )}
+
         {aberto && !pedindoAjuste && (
           <Grid cols={2} gap={2} data-contract="acoes">
             <Button type="button" variant="outline" disabled={ocupado} onClick={() => setPedindoAjuste(true)}>
               <MessageSquare className="size-4 mr-1.5" aria-hidden="true" />
               Pedir ajuste
             </Button>
-            <Button type="button" disabled={ocupado || (escolhe && escolhidas.size === 0)} onClick={aceitar}>
+            <Button type="button" disabled={ocupado || (escolhe && escolhidas.size === 0) || (!!orcamento.pede_nome && quem.trim() === '')} onClick={aceitar}>
               <Check className="size-4 mr-1.5" aria-hidden="true" />
               {aceite.processing ? 'Enviando…' : parte ? `Aceitar ${escolhidas.size} de ${todas.length} peças` : 'Aceitar orçamento'}
             </Button>

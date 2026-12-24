@@ -148,11 +148,33 @@ class DataController extends Controller
         if (($ligado['terceirizados'] ?? false) && $pode('comvis.os.update_status')) {
             $abas[] = ['key' => 'terceirizados', 'label' => 'Terceirizados', 'href' => '/comunicacao-visual/terceirizados', 'icon' => 'handshake'];
         }
+        if ($pode('comvis.os.view', 'comvis.os.update_status') && self::temPainel()) {
+            $abas[] = ['key' => 'painel', 'label' => 'Painel', 'href' => '/comunicacao-visual/painel', 'icon' => 'gauge'];
+        }
         if ($pode('comvis.material.manage')) {
             $abas[] = ['key' => 'materiais', 'label' => 'Materiais e acabamentos', 'href' => '/comunicacao-visual/materiais', 'icon' => 'layers'];
         }
 
         return $abas;
+    }
+
+    /** O aviso do dia no sino (US-COMVIS-057). @return array<string, mixed> */
+    public function parse_notification($notification): array
+    {
+        if ($notification->type !== \Modules\ComunicacaoVisual\Notifications\AvisoDoDiaNotification::class) {
+            return [];
+        }
+
+        return ['msg' => (string) ($notification->data['texto'] ?? ''), 'icon_class' => 'fas fa-print bg-yellow', 'link' => url('/comunicacao-visual/painel'),
+            'read_at' => $notification->read_at, 'created_at' => $notification->created_at?->diffForHumans()];
+    }
+
+    /** A aba do painel só aparece na empresa que ligou algum bloco dele (US-COMVIS-039). */
+    private static function temPainel(): bool
+    {
+        $biz = (int) (session('user.business_id') ?? session('business.id'));
+
+        return $biz > 0 && in_array(true, array_intersect_key(app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->daEmpresa($biz), array_flip(PainelController::BLOCOS)), true);
     }
 
     public function modifyAdminMenu(): void
