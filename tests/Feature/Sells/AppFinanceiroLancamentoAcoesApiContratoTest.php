@@ -480,7 +480,7 @@ it('UC-SH-19 · pagamento apagado ao editar a venda não a deixa paga nem some d
 });
 
 it('boleto do título de venda pago no banco não se retorna pelo app: a venda continuaria paga', function () {
-    [, $id] = appAcaoVenda($this, 15000);
+    [$venda, $id] = appAcaoVenda($this, 15000);
     DB::table('fin_titulos')->where('id', $id)->update(['status' => 'quitado', 'valor_aberto' => 0]);
     $cob = (int) DB::table('cobrancas')->insertGetId(['business_id' => $this->tenant->id, 'tipo' => 'boleto', 'status' => 'paga', 'valor_centavos' => 15000,
         'vencimento' => $this->hoje, 'descricao' => 'x', 'idempotency_key' => (string) Str::uuid(), 'origem_type' => 'fin_titulo', 'origem_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
@@ -488,6 +488,10 @@ it('boleto do título de venda pago no banco não se retorna pelo app: a venda c
         'meio_pagamento' => 'boleto', 'idempotency_key' => (string) Str::uuid(), 'created_by' => $this->eu->id, 'created_at' => now()]);
     appAcao($this, 'POST', "{$id}/estornar")->assertStatus(409)->assertJsonPath('erro', 'estado');
     expect(DB::table('fin_titulos')->where('id', $id)->value('status'))->toBe('quitado');
+
+    // Com a chave D2 desligada, a venda paga pelo boleto segue como antes: o título sai como "quitada no caixa".
+    \App\Transaction::findOrFail($venda)->update(['payment_status' => 'paid']);
+    expect(DB::table('fin_titulos')->where('id', $id)->value('status'))->toBe('cancelado');
 });
 
 /** O título da venda e os que nasceram dele, em centavos: o que falta e o que entrou. */

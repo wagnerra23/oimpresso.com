@@ -515,10 +515,14 @@ class TituloAutoService
         return $titulo->fresh() ?? $titulo;
     }
 
+    /**
+     * Baixa dada por uma pessoa no Financeiro. O boleto do título pago no banco (`cobranca_id`) fica de fora: ele também
+     * lança o pagamento na venda, e o destino do título da venda paga ali é a chave D2 da empresa (ADR 0482).
+     */
     private function temRecebimentoDoFinanceiro(Titulo $titulo): bool
     {
         return (float) DB::table('fin_titulo_baixas')->where('business_id', $titulo->business_id)->where('titulo_id', $titulo->id)
-            ->whereNull('transaction_payment_id')->whereNotIn('meio_pagamento', TituloBaixa::MEIOS_SEM_CAIXA)->sum('valor_baixa') > 0.005;
+            ->whereNull('transaction_payment_id')->whereNull('cobranca_id')->whereNotIn('meio_pagamento', TituloBaixa::MEIOS_SEM_CAIXA)->sum('valor_baixa') > 0.005;
     }
 
     /**
