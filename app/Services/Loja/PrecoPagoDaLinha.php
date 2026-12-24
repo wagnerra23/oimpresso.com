@@ -37,10 +37,7 @@ final class PrecoPagoDaLinha
             return 1.0;
         }
         $vendaId = (int) $linha->transaction_id;
-        if (! isset($this->memo[$vendaId])) {
-            $venda = Transaction::query()->where('business_id', $businessId)->find($vendaId);
-            $this->memo[$vendaId] = $venda === null ? [] : $this->fatores($venda);
-        }
+        $this->memo[$vendaId] ??= $this->fatores(Transaction::query()->where('business_id', $businessId)->findOrFail($vendaId));
 
         return $this->memo[$vendaId][(int) $linha->id] ?? 1.0;
     }

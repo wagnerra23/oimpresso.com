@@ -3263,8 +3263,9 @@ class TransactionUtil extends Util
     /**
      * Pay contact due at once
      *
-     * @param  obj  $parent_payment, string $type
-     * @return void
+     * @param  TransactionPayment  $parent_payment
+     * @param  string  $type
+     * @return float|int  o que sobrou do recebimento
      */
     public function payAtOnce($parent_payment, $type)
     {
@@ -4185,7 +4186,7 @@ class TransactionUtil extends Util
 
         // UC-VLOJ-13: chave por empresa; desligada, a base segue só com o que entrou.
         if (app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'comissao_desconta_devolucao')) {
-            $output['total_payment_with_commission'] = (float) $payment_details->total_paid - (float) app(\App\Services\Loja\ReembolsoNaComissao::class)
+            $output['total_payment_with_commission'] = (float) $output['total_payment_with_commission'] - (float) app(\App\Services\Loja\ReembolsoNaComissao::class)
                 ->porVendedora((int) $business_id, $start_date, $end_date, fn ($q) => $q
                     ->when($permitted_locations != 'all', fn ($w) => $w->whereIn('t.location_id', $permitted_locations))
                     ->when(! empty($location_id), fn ($w) => $w->where('t.location_id', $location_id))
