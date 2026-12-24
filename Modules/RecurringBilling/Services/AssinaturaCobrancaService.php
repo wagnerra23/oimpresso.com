@@ -63,6 +63,50 @@ class AssinaturaCobrancaService
         ]);
     }
 
+    /**
+     * UC-RBSUB-24 — as faturas em aberto de um contrato que acabou de ser cancelado.
+     *
+     * A que já venceu é dívida e nunca é mexida. A que ainda vai vencer só é cancelada se quem cancelou pediu: pelo
+     * mesmo caminho do botão Cancelar da fatura, que cancela também no banco e na conta a receber.
+     *
+     * @return list<array{id: int, numero: string, vencimento: string, valor: float, situacao: string, motivo: ?string}>
+     *         situacao: vencida | mantida | cancelada | falhou
+     */
+    public function faturasDoContratoCancelado(int $businessId, int $subscriptionId, bool $cancelarAVencer): array
+    {
+        $hoje = now()->toDateString();
+        $saida = [];
+        $abertas = Invoice::where('business_id', $businessId)->where('subscription_id', $subscriptionId)
+            ->whereIn('status', ['open', 'overdue'])->orderBy('vencimento')->orderBy('id')->get();
+        foreach ($abertas as $f) {
+            $vencimento = (string) $f->vencimento?->toDateString();
+            $situacao = $f->status === 'overdue' || $vencimento < $hoje ? 'vencida' : 'mantida';
+            $motivo = null;
+            if ($situacao === 'mantida' && $cancelarAVencer) {
+                $r = $this->cancelInvoice($businessId, (int) $f->id, 'ACERTOS');
+                $situacao = $r['ok'] ? 'cancelada' : 'falhou';
+                $motivo = $r['ok'] ? null : (string) ($r['error'] ?? 'O banco não respondeu.');
+            }
+            $saida[] = ['id' => (int) $f->id, 'numero' => (string) $f->numero_documento, 'vencimento' => $vencimento,
+                'valor' => (float) $f->valor, 'situacao' => $situacao, 'motivo' => $motivo];
+        }
+
+        return $saida;
+    }
+
+    /** @param  list<array{situacao: string}>  $faturas */
+    public static function resumoDasFaturas(array $faturas): string
+    {
+        $n = array_count_values(array_column($faturas, 'situacao'));
+        $frase = fn (string $s, string $uma, string $varias) => ($n[$s] ?? 0) === 0 ? ''
+            : ' '.$n[$s].' '.($n[$s] === 1 ? $uma : $varias);
+
+        return $frase('cancelada', 'fatura a vencer foi cancelada.', 'faturas a vencer foram canceladas.')
+            .$frase('mantida', 'fatura ainda vai vencer e segue em cobrança.', 'faturas ainda vão vencer e seguem em cobrança.')
+            .$frase('vencida', 'fatura vencida segue em aberto.', 'faturas vencidas seguem em aberto.')
+            .$frase('falhou', 'fatura não foi cancelada no banco: cancele pela tela Faturas.', 'faturas não foram canceladas no banco: cancele pela tela Faturas.');
+    }
+
     private function cancelInvoiceInternal(
         int $businessId,
         int $invoiceId,
