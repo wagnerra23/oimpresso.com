@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Modules\RecurringBilling\Jobs\SyncBankStatementsJob;
+use Modules\RecurringBilling\Tests\Support\CertInterDeTeste;
 
 uses(Tests\TestCase::class);
 
@@ -93,12 +94,7 @@ afterEach(function () {
             Schema::dropIfExists($tbl);
         }
     }
-    foreach (glob(sys_get_temp_dir().'/inter_crt_*.pem') as $f) {
-        @unlink($f);
-    }
-    foreach (glob(sys_get_temp_dir().'/inter_key_*.pem') as $f) {
-        @unlink($f);
-    }
+    CertInterDeTeste::apaga();
 });
 
 function fakeInterCredential(int $businessId, ?int $accountId = null): int
@@ -118,8 +114,8 @@ function fakeInterCredential(int $businessId, ?int $accountId = null): int
         'config_json'       => Crypt::encryptString(json_encode([
             'client_id'           => 'cid',
             'client_secret'       => 'csec',
-            'certificado_crt_b64' => base64_encode("-----BEGIN CERTIFICATE-----\nfake\n-----END CERTIFICATE-----\n"),
-            'certificado_key_b64' => base64_encode("-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----\n"),
+            'certificado_crt_b64' => base64_encode(CertInterDeTeste::crt()),
+            'certificado_key_b64' => base64_encode(CertInterDeTeste::key()),
             'conta_corrente'      => '12345678',
         ])),
         'created_at'        => now(),
@@ -287,8 +283,8 @@ it('vínculo antigo: fin_contas_bancarias.payment_gateway_credential_id também 
         'config_json' => Crypt::encryptString(json_encode([
             'client_id'           => 'cid',
             'client_secret'       => 'csec',
-            'certificado_crt_b64' => base64_encode("-----BEGIN CERTIFICATE-----\nfake\n-----END CERTIFICATE-----\n"),
-            'certificado_key_b64' => base64_encode("-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----\n"),
+            'certificado_crt_b64' => base64_encode(CertInterDeTeste::crt()),
+            'certificado_key_b64' => base64_encode(CertInterDeTeste::key()),
             'conta_corrente'      => '12345678',
         ])),
         'created_at'  => now(),
