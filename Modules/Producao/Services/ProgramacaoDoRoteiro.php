@@ -54,6 +54,23 @@ final class ProgramacaoDoRoteiro implements ProgramacaoDaOs
         return $criadas;
     }
 
+    public function cancelar(int $businessId, string $osTipo, int $osId): int
+    {
+        return DB::transaction(function () use ($businessId, $osTipo, $osId): int {
+            $abertas = DB::table('pcp_programacoes')->where('business_id', $businessId)->where('os_tipo', $osTipo)
+                ->where('os_id', $osId)->whereIn('status', ['pendente', 'iniciada'])->lockForUpdate()->pluck('id');
+            $rodando = DB::table('pcp_apontamentos as a')->where('a.business_id', $businessId)->where('a.os_tipo', $osTipo)
+                ->where('a.os_id', $osId)->where('a.tipo', 'inicio')
+                ->whereNotExists(fn ($q) => $q->from('pcp_apontamentos as f')->whereColumn('f.inicio_id', 'a.id'))->exists();
+            if ($rodando) {
+                throw new \DomainException('Há uma etapa em andamento nesta OS: encerre o apontamento antes de cancelar.');
+            }
+
+            return $abertas->isEmpty() ? 0 : DB::table('pcp_programacoes')->where('business_id', $businessId)
+                ->whereIn('id', $abertas->all())->update(['status' => 'cancelada', 'updated_at' => now()]);
+        });
+    }
+
     public function roteiros(int $businessId): array
     {
         return DB::table('pcp_roteiros')->where('business_id', $businessId)->where('ativo', true)

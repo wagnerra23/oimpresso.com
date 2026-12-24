@@ -3664,6 +3664,10 @@ class SellPosController extends Controller
             }
 
             $quotation->sell_lines()->saveMany($new_sell_lines);
+            // Medida e arte de cada item acompanham a cópia (UC-SDUP-13).
+            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar(
+                $quotation, array_combine($sell_lines->pluck('id')->all(), array_map(fn ($l) => (int) $l->id, $new_sell_lines)),
+            );
 
             // D-05 — mesma regra da venda duplicada: preço da tabela de hoje do cliente.
             app(\App\Services\Sells\PrecoDaTabelaNaCopia::class)->aplicar($quotation);

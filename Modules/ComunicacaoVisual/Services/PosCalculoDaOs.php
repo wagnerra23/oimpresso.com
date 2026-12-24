@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
  *                    contaria o mesmo m² duas vezes.
  *   real.maquina   = horas de máquina apontadas nas etapas do roteiro (contrato CustoRealDaOs)
  *   real.pessoa    = horas de pessoa idem
+ *   real.terceiros = custo do serviço ou equipamento de fora (US-COMVIS-027; zero sem lançamento)
  *   margem         = preço − custo ; margem_pct = margem ÷ preço × 100 (1 casa)
  *
  * Conta em inteiros: m² impresso (milésimos) × Σ custo (centavos) ÷ Σ m² (milésimos), arredonda UMA
@@ -73,7 +74,7 @@ final class PosCalculoDaOs
             'material' => $material,
             'maquina'  => self::centavos($horas['maquina']),
             'pessoa'   => self::centavos($horas['pessoa']),
-            'terceiros' => 0,
+            'terceiros' => ServicoDeTerceiro::custoEmCentavos($businessId, $osId),
         ];
         $real['total'] = $material === null ? null : array_sum($real);
         $orcado = $orcadoCompleto ? ['material' => $orcadoMaterial, 'maquina' => $orcadoMaquina, 'total' => $orcadoMaterial + $orcadoMaquina] : null;
