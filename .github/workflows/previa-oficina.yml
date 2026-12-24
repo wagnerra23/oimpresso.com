@@ -2,8 +2,9 @@ name: Prévia da oficina (temporário)
 on:
   push:
     branches: [claude/oficina-previa-fotos]
+    paths-ignore: ['previa-oficina/**']
 permissions:
-  contents: read
+  contents: write # só para gravar as fotos neste ramo, autorizado pelo Wagner em 24/12
 jobs:
   fotos:
     runs-on: ubuntu-24.04
@@ -185,9 +186,10 @@ jobs:
           sed -i '/VISREG_FREEZE_CLOCK/d' .env
           php artisan config:clear
           ./vendor/bin/pest tests/Browser/OficinaAuto/PreviaOficinaTest.php
-      - uses: actions/upload-artifact@v4
+      - name: Guardar as fotos no ramo
         if: always()
-        with:
-          name: fotos
-          path: tests/Browser/Screenshots
-          retention-days: 3
+        run: |
+          mkdir -p previa-oficina && rm -f previa-oficina/*.png
+          cp tests/Browser/Screenshots/[0-9]*.png previa-oficina/
+          git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f previa-oficina && git commit -m "fotos das telas (dados fictícios)" && git push origin HEAD:claude/oficina-previa-fotos

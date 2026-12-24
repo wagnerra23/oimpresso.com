@@ -84,6 +84,16 @@ it('fotografa as telas', function () {
     $linkFrota = parse_url((string) $this->getJson("/oficina-auto/frotas/{$f->cliente}/link")->json('url'), PHP_URL_PATH);
     $g = app(AprovacaoOsService::class)->gerarTokenAprovacao(\Modules\OficinaAuto\Entities\ServiceOrder::withoutGlobalScopes()->find($orc)); // SUPERADMIN: teste
 
+    // Automação e IA, com resposta simulada
+    DB::table('service_orders')->where('id', $orc)->update(['approval_requested_at' => now()->subDays(3)]);
+    app(\Modules\OficinaAuto\Services\Automacao\HorariosDaOficina::class)->pedir($biz, ['nome' => 'Cliente Exemplo', 'celular' => '48900000000', 'placa' => 'TST5E67', 'dia' => now()->addDays(2)->toDateString(), 'periodo' => 'manha', 'motivo' => 'Revisão antes de viajar']);
+    app(\Modules\OficinaAuto\Services\Automacao\HorariosDaOficina::class)->pedir($biz, ['nome' => 'Outro Exemplo', 'celular' => '48900000001', 'placa' => 'TST9Z99', 'dia' => now()->addDays(3)->toDateString(), 'periodo' => 'tarde', 'motivo' => 'Barulho no freio']);
+    $linkHora = parse_url((string) $this->getJson('/oficina-auto/automacao/pedidos')->json('link'), PHP_URL_PATH);
+    $servico = (int) DB::table('oficina_servicos')->where('business_id', $biz)->where('nome', 'Revisão de freios')->value('id');
+    \Modules\OficinaAuto\Ai\Agents\LeitorDaOficinaAgent::fake([['servicos' => [['id' => $servico, 'motivo' => 'A queixa é de barulho no freio e a pastilha está no fim.']], 'faltando' => ['Retífica do disco'],
+        'causas' => [], 'entendi' => true, 'situacao' => 'prontas', 'dias' => 3, 'termo' => null]]);
+    \Modules\OficinaAuto\Ai\Agents\RedatorDaOficinaAgent::fake(['A pastilha do freio dianteiro está no fim. Ela é a peça que segura a roda, e com ela gasta o carro demora mais para parar. O conserto leva 3 horas.']);
+
     $abrir = fn (string $rota, int $w = 1280, int $h = 900) => visit('/_visreg-login/'.$f->gerente->id.'?to='.urlencode($rota))->resize($w, $h);
     $tela = "/oficina-auto/ordens-servico/{$os}";
     foto('01-os-servico', fn () => $abrir($tela, 1280, 1650)->assertSee('Quem deixa e retira'));
@@ -109,5 +119,11 @@ it('fotografa as telas', function () {
     foto('31-cliente-acompanhar', fn () => visit($linkOs)->resize(390, 780)->assertSee('Situação agora'));
     foto('32-frota-celular', fn () => visit($linkFrota)->resize(390, 1100)->assertSee('Sua frota'));
     foto('33-frota', fn () => visit($linkFrota)->resize(1280, 1000)->assertSee('Sua frota'));
+    foto('40-automacao', fn () => $abrir('/oficina-auto/gestao#automacao', 1280, 2000)->assertSee('Mensagens prontas')->wait(2));
+    foto('41-automacao-celular', fn () => $abrir('/oficina-auto/gestao#automacao', 390, 1600)->assertSee('Mensagens prontas')->wait(2));
+    foto('42-marcar-pedido', fn () => $abrir('/oficina-auto/gestao#automacao')->assertSee('Pedidos de horário')->press('Marcar')->assertSee('Horários livres'));
+    foto('43-assistente-servicos', fn () => $abrir($tela, 1280, 1200)->assertSee('Assistente')->press('Sugerir serviços')->wait(2));
+    foto('44-assistente-texto', fn () => $abrir($tela, 1280, 1200)->assertSee('Assistente')->press('Explicar ao cliente')->press('Escrever para o cliente')->wait(2));
+    foto('45-cliente-horario', fn () => visit($linkHora)->resize(390, 860)->assertSee('Pedir um horário'));
     expect(true)->toBeTrue();
 });
