@@ -499,13 +499,9 @@ class StockTransferController extends Controller
     private function exigirFilialDaTransferencia(PortaDoMovimento $porta, int $business_id, int $id): void
     {
         $origem = Transaction::where('business_id', $business_id)->where('type', 'sell_transfer')->findOrFail($id);
-        $permitidas = auth()->user()->permitted_locations($business_id);
         $destino = Transaction::where('business_id', $business_id)->where('type', 'purchase_transfer')
             ->where('transfer_parent_id', $id)->value('location_id');
-        if ($permitidas === 'all' || in_array((int) $destino, array_map('intval', (array) $permitidas), true)) {
-            return;
-        }
-        $porta->filial($business_id, $origem->location_id);
+        $porta->filial($business_id, $origem->location_id, 'location_id', true, $destino);
     }
 
     private function stockTransferStatuses()

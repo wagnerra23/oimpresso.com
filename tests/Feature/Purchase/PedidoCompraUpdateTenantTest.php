@@ -103,9 +103,7 @@ beforeEach(function () {
         'business_id' => PEDUPD_TENANT, 'username' => 'ct_pedupd_' . uniqid(),
         'user_type' => 'user', 'allow_login' => 1,
     ]);
-    // A tela só oferece as filiais do usuário e o servidor confere (US-ESTOQUE-006).
-    Permission::findOrCreate('access_all_locations', 'web');
-    $this->user->givePermissionTo('purchase_order.update', 'access_all_locations');
+    $this->user->givePermissionTo('purchase_order.update');
     $this->donoVitima = User::factory()->create([
         'business_id' => (int) $this->vitima->id, 'username' => 'ct_pedupd_v_' . uniqid(),
         'user_type' => 'user', 'allow_login' => 1,

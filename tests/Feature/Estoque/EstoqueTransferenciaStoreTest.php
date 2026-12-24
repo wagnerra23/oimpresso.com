@@ -39,9 +39,7 @@ beforeEach(function () {
     $this->userId = EstoqueFixture::userId($this->biz);
     $this->usuario = User::find($this->userId);
     Permission::firstOrCreate(['name' => 'purchase.create', 'guard_name' => 'web']);
-    // A tela só oferece as filiais do usuário e o servidor confere (US-ESTOQUE-006).
-    Permission::firstOrCreate(['name' => 'access_all_locations', 'guard_name' => 'web']);
-    $this->usuario->givePermissionTo('purchase.create', 'access_all_locations');
+    $this->usuario->givePermissionTo('purchase.create');
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
     // Sessão como o SetSessionData monta em produção: `business` é o MODEL completo

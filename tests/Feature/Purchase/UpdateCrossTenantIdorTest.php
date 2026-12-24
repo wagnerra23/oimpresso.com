@@ -122,9 +122,7 @@ function idorUsuario(int $bizId): User
         ['name' => 'idor-purchase-test#' . $bizId, 'guard_name' => 'web'],
         ['business_id' => $bizId]
     );
-    // A tela só oferece as filiais do usuário e o servidor confere (US-ESTOQUE-006).
-    $filiais = Permission::firstOrCreate(['name' => 'access_all_locations', 'guard_name' => 'web']);
-    $role->givePermissionTo($perm, $filiais);
+    $role->givePermissionTo($perm);
 
     // user_type='user' + allow_login=1: sem eles o middleware CheckUserLogin aborta 403.
     $user = User::where('business_id', $bizId)->where('username', 'idor_purchase_' . $bizId)->first()

@@ -272,8 +272,8 @@ last_run: "2026-07-02"
 ---
 
 ## UC-EST-38 · A filial é uma das que o usuário pode usar
-- **Fluxo:** a mesma lista de filiais que a tela oferece vale no servidor.
-- **Aceite:** Dado usuário só da filial A · Quando envia compra, ajuste ou transferência saindo da filial B · Então nada é gravado. Controle: na filial A, a compra grava.
+- **Fluxo:** a mesma lista de filiais que a tela oferece vale no servidor, na empresa que ligar `conferir_loja_ao_gravar`. Nasce desligada.
+- **Aceite:** Dado usuário só da filial A · Quando envia compra, ajuste ou transferência saindo da filial B · Então, com a chave ligada, nada é gravado; desligada, grava como antes e fica um aviso no registro. Controle: na filial A, a compra grava.
 - **Contrato:** US-ESTOQUE-006.
 - **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
 - **Status: 🧪**

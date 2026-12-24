@@ -181,7 +181,7 @@ Compra, pedido, requisição, ajuste, transferência e ordem de fabricação con
 
 **Aceite:**
 - [x] Tier 0: filial, fornecedor, produto e lote são da empresa do usuário; a tela de compra só alcança compra.
-- [x] A filial é uma das que o usuário pode usar (as mesmas que a tela oferece).
+- [x] A filial é uma das que o usuário pode usar (as mesmas que a tela oferece), só na empresa que ligar `conferir_loja_ao_gravar`. Nasce desligada: grava como antes e deixa um aviso no registro.
 - [x] Quantidade maior que zero, custo não negativo e ao menos um item.
 - [x] O total da compra e do pedido fecha com itens, desconto, imposto, frete e despesas, com folga só de arredondamento; o valor do ajuste é calculado no servidor.
 - [x] A quantidade entra e volta exata, com até quatro casas.

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Estoque;
 
+use App\Business;
 use App\BusinessLocation;
 use App\Contact;
 use App\Utils\Util;
 use App\Variation;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -15,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  * requisição, ajuste, transferência, estoque inicial, ordem de fabricação).
  *
  * Antes cada tela conferia uma parte e só no navegador. Aqui a regra é uma só, no servidor e ANTES de
- * qualquer gravação: a filial é desta empresa e o usuário pode usá-la, o produto e o fornecedor são desta
+ * qualquer gravação: a filial é desta empresa (e do usuário, na empresa que ligar a chave), o produto e o fornecedor são desta
  * empresa, a quantidade é maior que zero, o custo não é negativo e o total fecha com os itens (ADR 0093).
  *
  * A recusa é uma `ValidationException` (volta à tela com o erro do campo; em AJAX, 422) e também vai no
@@ -23,24 +25,41 @@ use Illuminate\Validation\ValidationException;
  */
 final class PortaDoMovimento
 {
+    /** Chave da empresa, a mesma das regras da loja. Ausente = desligada. */
+    private const CHAVE_FILIAL_DO_USUARIO = 'regras_da_loja.conferir_loja_ao_gravar';
+
     public function __construct(private readonly Util $util) {}
 
-    /** A filial é desta empresa e, com `$exigirPermissao`, está entre as que o usuário pode usar. */
-    public function filial(int $businessId, mixed $locationId, string $campo = 'location_id', bool $exigirPermissao = true): int
+    /**
+     * A filial é desta empresa: vale sempre (ADR 0093). Estar entre as que o usuário pode usar (basta uma de
+     * `$ouUmaDestas`) só recusa com a chave `conferir_loja_ao_gravar` da empresa ligada; desligada, grava como
+     * antes e deixa um aviso no registro, para a empresa ver quem seria barrado antes de ligar.
+     */
+    public function filial(int $businessId, mixed $locationId, string $campo = 'location_id', bool $exigirPermissao = true, mixed ...$ouUmaDestas): int
     {
         $id = is_scalar($locationId) ? (int) $locationId : 0;
         if ($id <= 0 || ! BusinessLocation::where('business_id', $businessId)->whereKey($id)->exists()) {
             $this->recusar($campo, 'Filial não encontrada nesta empresa.');
         }
-        if ($exigirPermissao) {
-            $user = auth()->user();
-            $permitidas = $user?->can('superadmin') ? 'all' : $user?->permitted_locations($businessId);
-            if ($permitidas !== 'all' && ! in_array($id, array_map('intval', (array) $permitidas), true)) {
+        if ($exigirPermissao && ! $this->usuarioPodeUsar($businessId, [$id, ...array_map('intval', $ouUmaDestas)])) {
+            if ((bool) data_get(Business::find($businessId)?->common_settings, self::CHAVE_FILIAL_DO_USUARIO)) {
                 $this->recusar($campo, 'Você não tem acesso a esta filial.');
             }
+            Log::warning('Gravação em filial sem permissão do usuário (chave conferir_loja_ao_gravar desligada)', [
+                'business_id' => $businessId, 'user_id' => (int) auth()->id(), 'location_id' => $id,
+            ]);
         }
 
         return $id;
+    }
+
+    /** @param  list<int>  $filiais basta uma */
+    private function usuarioPodeUsar(int $businessId, array $filiais): bool
+    {
+        $user = auth()->user();
+        $permitidas = $user?->can('superadmin') ? 'all' : $user?->permitted_locations($businessId);
+
+        return $permitidas === 'all' || array_intersect($filiais, array_map('intval', (array) $permitidas)) !== [];
     }
 
     public function contato(int $businessId, mixed $contactId, string $campo = 'contact_id'): void

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Business;
 use App\Services\Estoque\PortaDoMovimento;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -441,20 +442,25 @@ it('UC-EST-37 · desconto, imposto, frete e despesa entram na conta; diferença 
 
 // ─── UC-EST-38 · a filial é uma das que o usuário pode usar ─────────────────
 
-it('UC-EST-38 · quem só usa a filial A não compra, não ajusta e não transfere a partir da filial B', function () {
+it('UC-EST-38 · com a chave da empresa ligada, quem só usa a filial A não compra, não ajusta e não transfere saindo da B', function (bool $ligada) {
+    $empresa = Business::findOrFail(S::BIZ);
+    $empresa->common_settings = ['regras_da_loja' => ['conferir_loja_ao_gravar' => $ligada]] + (array) $empresa->common_settings;
+    $empresa->save();
     $a = S::local();
     $b = S::local();
     S::entrar($this, PORTA_COMPRA, [$a]);
     $p = S::produtoComSaldo($b, 10);
-    $compra = S::compra($b, S::fornecedor(), [S::item($p, '3')], '30');
+    $compra = S::compra($b, S::fornecedor(), [S::item($p, '5')], '50');
 
     $this->post('/purchases', $compra);
     $this->post('/stock-adjustments', S::ajuste($b, $p, '3'));
-    $this->post('/stock-transfers', S::transferencia($b, $a, $p, '3'));
+    $this->post('/stock-transfers', S::transferencia($b, $a, $p, '2'));
 
-    expect(S::compraGravada($compra['ref_no']))->toBeNull()
-        ->and([S::saldo($p, $a), S::saldo($p, $b)])->toBe([0.0, 10.0]);
-});
+    // Desligada (como nasce) grava como antes: 10 + 5 - 3 - 2 na B, 2 na A.
+    expect(S::compraGravada($compra['ref_no']) !== null)->toBe(! $ligada)
+        ->and([S::saldo($p, $a), S::saldo($p, $b)])->toBe($ligada ? [0.0, 10.0] : [2.0, 10.0]);
+    expect(portaConta('stock_adjustment', $b))->toBe($ligada ? 0 : 1);
+})->with(['ligada' => [true], 'desligada, como nasce' => [false]]);
 
 it('UC-EST-38 · controle: na filial dele, o mesmo usuário compra', function () {
     $a = S::local();

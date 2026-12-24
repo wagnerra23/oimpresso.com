@@ -67,9 +67,7 @@ beforeEach(function () {
     $this->usuario->givePermissionTo('purchase.update');
     // `update()` (PUT) exige OUTRA permissão — é o 2o caminho do mesmo defeito.
     \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'purchase.create', 'guard_name' => 'web']);
-    // A tela só oferece as filiais do usuário e o servidor confere (US-ESTOQUE-006).
-    \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'access_all_locations', 'guard_name' => 'web']);
-    $this->usuario->givePermissionTo('purchase.create', 'access_all_locations');
+    $this->usuario->givePermissionTo('purchase.create');
     app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
     // Sessão IDÊNTICA à que o middleware SetSessionData monta em produção (:58-61).
