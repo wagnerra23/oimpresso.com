@@ -257,8 +257,6 @@
     "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx": 8,
     "resources/js/Pages/OficinaAuto/Vehicles/Create.tsx": 6,
     "resources/js/Pages/OficinaAuto/Vehicles/Edit.tsx": 6,
-    "resources/js/Pages/OficinaAuto/Vehicles/Index.tsx": 7,
-    "resources/js/Pages/OficinaAuto/Vehicles/Show.tsx": 4,
     "resources/js/Pages/Ponto/Aprovacoes/Index.tsx": 5,
     "resources/js/Pages/Ponto/BancoHoras/Index.tsx": 2,
     "resources/js/Pages/Ponto/BancoHoras/Show.tsx": 2,
