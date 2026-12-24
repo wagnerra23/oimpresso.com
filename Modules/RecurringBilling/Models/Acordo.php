@@ -7,7 +7,7 @@ namespace Modules\RecurringBilling\Models;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 
-/** US-RB-071 — ver a migration `2026_12_24_180000_contrato_da_mensalidade`. Tier 0: business_id em toda linha. */
+/** US-RB-072 — ver a migration `2026_12_24_180000_contrato_da_mensalidade`. Tier 0: business_id em toda linha. */
 class Acordo extends Model
 {
     use HasBusinessScope;

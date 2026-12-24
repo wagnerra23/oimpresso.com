@@ -102,6 +102,14 @@ class CobradorPixAutomatico
                 continue;
             }
 
+            // US-RB-073: depois de tantas recusas seguidas, para de tentar e deixa para a pessoa resolver.
+            if ($tentativas->filter(fn ($s) => $s === 'erro')->count() >= max(1, (int) config('recurringbilling.tentativas_maximas', 3))) {
+                $linha['acao'] = 'limite_de_tentativas';
+                $resultado[] = $linha;
+
+                continue;
+            }
+
             if ($dryRun) {
                 $resultado[] = $linha;
 

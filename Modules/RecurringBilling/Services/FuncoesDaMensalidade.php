@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 /**
- * US-RB-071 — as funções do contrato da mensalidade, ligadas por empresa em `business.common_settings['rb_funcoes']`.
+ * US-RB-072 — as funções do contrato da mensalidade, ligadas por empresa em `business.common_settings['rb_funcoes']`.
  *
  * Todas nascem desligadas: sem ligar, a empresa segue com a mensalidade de sempre. Ligar é decisão do dono, pelo
  * comando `rb:funcoes`, que mostra antes o que cada uma muda. Tier 0: lê e grava só a empresa recebida.
@@ -31,6 +31,8 @@ final class FuncoesDaMensalidade
         'encargos' => 'Multa e juros do atraso, no acordo e na próxima fatura.',
         'portal' => 'O cliente abre um link com contrato, faturas e segunda via, e troca a forma de pagamento.',
         'fatura_unica' => 'Contratos do mesmo cliente com o mesmo vencimento saem numa fatura só.',
+        'cupom' => 'Cupom de desconto com prazo e limite de uso.',
+        'foto_do_mes' => 'No primeiro dia do mês, guarda como a carteira fechou, para comparar os meses.',
         'segunda_aprovacao' => 'Desconto acima do limite espera a aprovação de outra pessoa.',
     ];
 
@@ -41,6 +43,7 @@ final class FuncoesDaMensalidade
         'juros_ao_mes' => 1.0,
         'dias_para_quebrar_acordo' => 5,
         'desconto_sem_aprovacao' => 10.0,
+        'avisar_dias_antes' => 30,
     ];
 
     public function ligada(int $businessId, string $funcao): bool
@@ -88,6 +91,18 @@ final class FuncoesDaMensalidade
             ];
             DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($tudo)]);
         });
+    }
+
+    /** @return list<int> as empresas com alguma função ligada: a rotina diária só passa por elas. */
+    public function empresasComFuncao(): array
+    {
+        if (! self::esquemaPronto()) {
+            return [];
+        }
+
+        // SUPERADMIN: o agendamento percorre as empresas; cada uma é tratada só com o business_id dela.
+        return DB::table('business')->where('common_settings', 'like', '%"'.self::CHAVE.'"%')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => in_array(true, $this->todas($id), true))->values()->all();
     }
 
     /** @return array{ligadas?: array<string, mixed>, parametros?: array<string, mixed>} */

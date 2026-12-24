@@ -7,9 +7,10 @@ namespace Modules\RecurringBilling\Services;
 use Illuminate\Support\Carbon;
 use Modules\RecurringBilling\Models\Lancamento;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
 
 /**
- * US-RB-071 — de que a fatura é feita: a mensalidade mais o que foi lançado no contrato. Tudo em centavos inteiros.
+ * US-RB-072 — de que a fatura é feita: a mensalidade mais o que foi lançado no contrato. Tudo em centavos inteiros.
  *
  * Ordem: mensalidade, o que soma (item, único), o desconto em % (sobre a mensalidade), o desconto em reais e, por
  * último, o crédito, que só abate até zerar e guarda o resto para a próxima. A fatura nunca fica negativa.
@@ -82,6 +83,36 @@ final class ValorDaFatura
         return ['total' => $total, 'linhas' => $linhas];
     }
 
+    /**
+     * Fatura única: os contratos ligados a este (filiais, outros produtos) que vencem no mesmo dia e no mesmo prazo.
+     *
+     * @return \Illuminate\Support\Collection<int, Subscription>
+     */
+    public function contratosJuntos(Subscription $principal, string $ciclo): \Illuminate\Support\Collection
+    {
+        $biz = (int) $principal->getAttribute('business_id');
+        if (! $this->funcoes->ligada($biz, 'fatura_unica') || $principal->getAttribute('contrato_principal_id') !== null) {
+            return collect();
+        }
+
+        return Subscription::query()->where('business_id', $biz)->where('contrato_principal_id', $principal->getKey())->where('status', 'active')
+            ->whereDate('next_due_date', Carbon::parse($principal->getAttribute('next_due_date'))->toDateString())->with('plan')->orderBy('id')->get()
+            ->filter(fn (Subscription $s) => CicloDaAssinatura::doPlano(CicloDaAssinatura::de($s)) === $ciclo)->toBase()->values();
+    }
+
+    /** Este contrato vai na fatura do principal? Só se o principal está vivo e vence junto; senão ele fatura sozinho. */
+    public function vaiNaDoPrincipal(Subscription $sub, string $ciclo): bool
+    {
+        $id = $sub->getAttribute('contrato_principal_id');
+        if ($id === null || ! $this->funcoes->ligada((int) $sub->getAttribute('business_id'), 'fatura_unica')) {
+            return false;
+        }
+        $p = Subscription::query()->where('business_id', $sub->getAttribute('business_id'))->where('status', 'active')->with('plan')->find($id);
+
+        return $p !== null && CicloDaAssinatura::doPlano(CicloDaAssinatura::de($p)) === $ciclo
+            && Carbon::parse($p->getAttribute('next_due_date'))->isSameDay(Carbon::parse($sub->getAttribute('next_due_date')));
+    }
+
     /** @param  list<array{id: int|null, tipo: string, descricao: string, centavos: int}>  $linhas */
     public function consumir(int $businessId, array $linhas): void
     {
@@ -122,7 +153,7 @@ final class ValorDaFatura
 
         // SUPERADMIN: roda no agendamento, sem sessão; a empresa do contrato filtra.
         return Lancamento::withoutGlobalScopes()->where('business_id', $sub->getAttribute('business_id'))
-            ->where('subscription_id', $sub->getKey())->whereNull('encerrado_em')
+            ->where('subscription_id', $sub->getKey())->whereNull('encerrado_em')->where('aguarda_aprovacao', false)
             ->where(fn ($q) => $q->whereNull('a_partir_de')->orWhereDate('a_partir_de', '<=', $vencimento->toDateString()))
             ->orderBy('id')->get()
             ->filter(fn (Lancamento $l) => $l->tipo === 'credito'

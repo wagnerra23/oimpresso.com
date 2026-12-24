@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * US-RB-071 — o contrato da mensalidade: vigência, renovação, preço por licença, itens que entram na fatura,
+ * US-RB-072 — o contrato da mensalidade: vigência, renovação, preço por licença, itens que entram na fatura,
  * acordo de dívida, bloqueio por atraso, índice de reajuste e a foto da carteira no fim do mês.
  *
  * Tudo aditivo e nulo: nenhuma linha existente muda, e nada disso é usado enquanto a empresa não ligar a função
@@ -18,7 +18,8 @@ return new class extends Migration
     private const COLUNAS = [
         'trial_ends_at', 'vigencia_fim', 'renovacao', 'vigencia_meses', 'fidelidade_ate', 'multa_fidelidade_percentual',
         'cancelar_em', 'preco_por_licenca_centavos', 'reajuste_indice', 'reajuste_em', 'pagador_contact_id',
-        'contrato_principal_id', 'pedido_do_cliente', 'vendedor_id', 'comissao_percentual', 'nivel_atendimento', 'envio_chave',
+        'contrato_principal_id', 'pedido_do_cliente', 'vendedor_id', 'comissao_percentual', 'revenda_contact_id',
+        'repasse_percentual', 'nivel_atendimento', 'envio_chave',
     ];
 
     public function up(): void
@@ -40,6 +41,8 @@ return new class extends Migration
                 $t->string('pedido_do_cliente', 60)->nullable();
                 $t->unsignedInteger('vendedor_id')->nullable();
                 $t->decimal('comissao_percentual', 5, 2)->nullable();
+                $t->unsignedInteger('revenda_contact_id')->nullable();
+                $t->decimal('repasse_percentual', 5, 2)->nullable();
                 $t->string('nivel_atendimento', 60)->nullable();
                 // Clique duplo em "Criar": a mesma tela não grava dois contratos.
                 $t->uuid('envio_chave')->nullable();
@@ -62,12 +65,31 @@ return new class extends Migration
                 $t->bigInteger('consumido_centavos')->default(0);
                 $t->date('a_partir_de')->nullable();
                 $t->dateTime('encerrado_em')->nullable();
+                $t->boolean('aguarda_aprovacao')->default(false);
+                $t->unsignedInteger('aprovado_por')->nullable();
                 $t->string('origem', 80)->nullable()->comment('chave de quem criou: não lança duas vezes');
                 $t->unsignedInteger('created_by')->nullable();
                 $t->timestamps();
                 $t->index(['subscription_id', 'encerrado_em'], 'rb_lanc_sub_idx');
                 $t->unique(['business_id', 'origem'], 'rb_lanc_biz_origem_unique');
                 $t->foreign('business_id', 'rb_lancamentos_business_fk')->references('id')->on('business')->cascadeOnDelete();
+            });
+        }
+
+        if (! Schema::hasTable('rb_cupons')) {
+            Schema::create('rb_cupons', function (Blueprint $t) {
+                $t->id();
+                $t->unsignedInteger('business_id')->index();
+                $t->string('codigo', 30);
+                $t->decimal('percentual', 5, 2)->nullable();
+                $t->bigInteger('valor_centavos')->nullable();
+                $t->unsignedSmallInteger('vezes')->nullable()->comment('em quantas faturas vale; null = todas');
+                $t->date('valido_ate')->nullable();
+                $t->unsignedInteger('limite')->nullable()->comment('quantos contratos podem usar');
+                $t->unsignedInteger('usados')->default(0);
+                $t->timestamps();
+                $t->unique(['business_id', 'codigo'], 'rb_cupons_unique');
+                $t->foreign('business_id', 'rb_cupons_business_fk')->references('id')->on('business')->cascadeOnDelete();
             });
         }
 
@@ -138,7 +160,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['rb_carteira_mensal', 'rb_indices', 'rb_bloqueios', 'rb_acordos', 'rb_lancamentos'] as $tabela) {
+        foreach (['rb_carteira_mensal', 'rb_cupons', 'rb_indices', 'rb_bloqueios', 'rb_acordos', 'rb_lancamentos'] as $tabela) {
             Schema::dropIfExists($tabela);
         }
         if (Schema::hasColumn('rb_subscriptions', 'vigencia_fim')) {

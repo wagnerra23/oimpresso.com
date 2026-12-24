@@ -50,6 +50,8 @@ class StoreAssinaturaRequest extends FormRequest
             'ativa' => ['nullable', 'boolean'],
             // UC-JUNICA-83: a mensalidade veio preenchida pela Jana; o store só fecha o rascunho desta pessoa.
             'rascunho_id' => ['nullable', 'integer', 'min:1'],
+            // UC-RBSUB-26: uma chave por formulário aberto; repetir o envio não cria outro contrato.
+            'envio_chave' => ['nullable', 'uuid'],
         ] + NotaDaAssinatura::regras();
     }
 

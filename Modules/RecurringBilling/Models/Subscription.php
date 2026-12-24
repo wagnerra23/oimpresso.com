@@ -49,7 +49,8 @@ class Subscription extends Model
                 'status', 'plan_id', 'contact_id', 'next_due_date',
                 'canceled_at', 'paused_at', 'payment_method', 'churn_reason',
                 'licencas_contratadas', 'preco_por_licenca_centavos', 'vigencia_fim', 'renovacao', 'cancelar_em',
-                'pagador_contact_id', 'reajuste_indice', 'reajuste_em',
+                'pagador_contact_id', 'reajuste_indice', 'reajuste_em', 'fidelidade_ate', 'contrato_principal_id',
+                'comissao_percentual', 'repasse_percentual',
                 // Valor/ciclo/forma negociados vivem em metadata (store + AssinaturaCobrancaService).
                 // Só as chaves de cobrança: o resto da metadata (mandato Pix, refs de gateway) fica
                 // fora da trilha. Auditoria RB d4, 2026-11-19.
@@ -71,10 +72,11 @@ class Subscription extends Model
         'paused_until', 'churn_reason', 'contact_phone_cached',
         // Licenças do Office Impresso contratadas (decisão [W] 2026-12-21). null = não informado.
         'licencas_contratadas',
-        // US-RB-071 — contrato: vigência, renovação, preço por licença, reajuste, pagador.
+        // US-RB-072 — contrato: vigência, renovação, preço por licença, reajuste, pagador.
         'trial_ends_at', 'vigencia_fim', 'renovacao', 'vigencia_meses', 'fidelidade_ate', 'multa_fidelidade_percentual',
         'cancelar_em', 'preco_por_licenca_centavos', 'reajuste_indice', 'reajuste_em', 'pagador_contact_id',
-        'contrato_principal_id', 'pedido_do_cliente', 'vendedor_id', 'comissao_percentual', 'nivel_atendimento', 'envio_chave',
+        'contrato_principal_id', 'pedido_do_cliente', 'vendedor_id', 'comissao_percentual', 'revenda_contact_id', 'repasse_percentual',
+        'nivel_atendimento', 'envio_chave',
     ];
 
     protected $casts = [

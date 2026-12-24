@@ -23,6 +23,7 @@ use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
+use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Services\MandatoPixAutomatico;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
 use Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana;
@@ -154,19 +155,30 @@ class RecurringBillingController extends Controller
         $businessId = (int) session('user.business_id');
         $data = $request->validated();
 
+        // UC-RBSUB-26: o mesmo envio do formulário (clique duplo, tela lenta) não cria dois contratos.
+        $chave = FuncoesDaMensalidade::esquemaPronto() ? ($data['envio_chave'] ?? null) : null;
+        if ($chave !== null && ($ja = Subscription::query()->where('business_id', $businessId)->where('envio_chave', $chave)->first()) !== null) {
+            return redirect()->route('recurring-billing.index')->with('success', sprintf('Assinatura #%d criada.', $ja->id));
+        }
+
         $plan = Plan::query()
             ->where('business_id', $businessId)
             ->whereKey($this->resolvePlanIdFromCiclo($businessId, $data))
             ->first();
 
+        // UC-RBSUB-27: plano com dias grátis nasce em teste (função `teste_gratis`); a rotina diária passa a cobrar no fim.
+        $fimDoTeste = $plan !== null && (int) $plan->trial_days > 0 && app(FuncoesDaMensalidade::class)->ligada($businessId, 'teste_gratis')
+            ? Carbon::today()->addDays((int) $plan->trial_days)->toDateString() : null;
+        $primeira = $fimDoTeste !== null ? max($fimDoTeste, Carbon::parse($data['data_proxima_cobranca'])->toDateString()) : $data['data_proxima_cobranca'];
+
         $sub = Subscription::create([
             'business_id'         => $businessId,
             'plan_id'             => $plan?->id,
             'contact_id'          => (int) $data['contact_id'],
-            'status'              => 'active',
+            'status'              => $fimDoTeste !== null ? 'trialing' : 'active',
             'start_date'          => Carbon::today()->toDateString(),
-            'next_due_date'       => $data['data_proxima_cobranca'],
-            'billing_anchor_date' => $data['data_proxima_cobranca'],
+            'next_due_date'       => $primeira,
+            'billing_anchor_date' => $primeira,
             'payment_method'      => $this->mapFormaPagamento($data['forma_pagamento'] ?? 'boleto'),
             // metadata.nota: só entra quando a assinatura escolhe a própria nota; sem ela, herda do plano.
             'metadata'            => NotaDaAssinatura::aplicar([
@@ -176,7 +188,7 @@ class RecurringBillingController extends Controller
                 'descricao'   => $data['descricao'] ?? null,
                 'created_via' => 'recurring-billing.store',
             ], $data['nota'] ?? null),
-        ]);
+        ] + ($chave === null ? [] : ['envio_chave' => $chave]) + ($fimDoTeste === null ? [] : ['trial_ends_at' => $fimDoTeste]));
 
         // UC-JUNICA-83: salvou a mensalidade que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
         if ((int) ($data['rascunho_id'] ?? 0) > 0) {
@@ -643,6 +655,8 @@ class RecurringBillingController extends Controller
             ->where('business_id', $businessId)
             ->where('ciclo', $cicloDb)
             ->where('valor', $data['valor'])
+            // UC-RBSUB-28: plano desativado não recebe contrato novo só porque o preço combinado é igual ao dele.
+            ->where('ativo', true)
             ->value('id');
     }
 }
