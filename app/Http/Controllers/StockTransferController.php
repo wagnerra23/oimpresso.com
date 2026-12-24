@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\BusinessLocation;
 use App\PurchaseLine;
+use App\Services\Estoque\PortaDoMovimento;
 use App\Transaction;
 use App\TransactionSellLinesPurchaseLines;
 use App\Utils\ModuleUtil;
@@ -480,6 +481,29 @@ class StockTransferController extends Controller
         ];
     }
 
+    /** Itens e situação da transferência conferidos no servidor (US-ESTOQUE-006). */
+    private function conferirItensESituacao(PortaDoMovimento $porta, int $business_id, Request $request): void
+    {
+        $porta->situacao($request->input('status'), $this->stockTransferStatuses());
+        $porta->itens($business_id, $request->input('products'), 'products', ['unit_price']);
+        foreach ((array) $request->input('products') as $i => $item) {
+            $lote = (int) ($item['lot_no_line_id'] ?? 0);
+            if ($lote > 0 && ! PurchaseLine::whereKey($lote)->where('variation_id', (int) $item['variation_id'])
+                ->whereIn('transaction_id', Transaction::where('business_id', $business_id)->select('id'))->exists()) {
+                $porta->recusar("products.{$i}.lot_no_line_id", 'Lote não encontrado para este produto.');
+            }
+        }
+    }
+
+    /** Quem mexe na transferência precisa ter acesso à origem ou ao destino dela. */
+    private function exigirFilialDaTransferencia(PortaDoMovimento $porta, int $business_id, int $id): void
+    {
+        $origem = Transaction::where('business_id', $business_id)->where('type', 'sell_transfer')->findOrFail($id);
+        $destino = Transaction::where('business_id', $business_id)->where('type', 'purchase_transfer')
+            ->where('transfer_parent_id', $id)->value('location_id');
+        $porta->filial($business_id, $origem->location_id, 'location_id', true, $destino);
+    }
+
     private function stockTransferStatuses()
     {
         return [
@@ -500,6 +524,16 @@ class StockTransferController extends Controller
         if (! auth()->user()->can('purchase.create')) {
             abort(403, 'Unauthorized action.');
         }
+
+        // US-ESTOQUE-006: origem e destino desta empresa, origem do usuário, itens válidos, antes de gravar.
+        $negocio = (int) $request->session()->get('user.business_id');
+        $porta = app(PortaDoMovimento::class);
+        $origem = $porta->filial($negocio, $request->input('location_id'));
+        $destino = $porta->filial($negocio, $request->input('transfer_location_id'), 'transfer_location_id', false);
+        if ($origem === $destino) {
+            $porta->recusar('transfer_location_id', 'O destino precisa ser diferente da origem.');
+        }
+        $this->conferirItensESituacao($porta, $negocio, $request);
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -1116,6 +1150,11 @@ class StockTransferController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $negocio = (int) $request->session()->get('user.business_id');
+        $porta = app(PortaDoMovimento::class);
+        $this->exigirFilialDaTransferencia($porta, $negocio, (int) $id);
+        $this->conferirItensESituacao($porta, $negocio, $request);
+
         try {
             $business_id = $request->session()->get('user.business_id');
 
@@ -1348,12 +1387,21 @@ class StockTransferController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $negocio = (int) $request->session()->get('user.business_id');
+        $porta = app(PortaDoMovimento::class);
+        $porta->situacao($request->input('status'), $this->stockTransferStatuses());
+        $this->exigirFilialDaTransferencia($porta, $negocio, (int) $id);
+
+        $nivel = DB::transactionLevel();
         try {
             $business_id = request()->session()->get('user.business_id');
 
+            DB::beginTransaction();
+            // Lida com trava: dois cliques em "concluir" liam os dois "pendente" e o saldo andava duas vezes.
             $sell_transfer = Transaction::where('business_id', $business_id)
                     ->where('type', 'sell_transfer')
                     ->with(['sell_lines', 'sell_lines.product'])
+                    ->lockForUpdate()
                     ->findOrFail($id);
 
             $purchase_transfer = Transaction::where('business_id',
@@ -1376,15 +1424,16 @@ class StockTransferController extends Controller
             // status PERSISTIDO com `'completed'`, que é vocabulário de ENTRADA e nunca é
             // gravado (ver self::SELL_TRANSFER_TERMINAL), logo era sempre verdadeiro.
             //
-            // Fica ANTES do `beginTransaction`: recusa não abre transação.
+            // A recusa não gravou nada: só solta a trava.
             if ($sell_transfer->status === self::SELL_TRANSFER_TERMINAL) {
+                DB::rollBack($nivel);
+
                 return [
                     'success' => 0,
                     'msg' => __('lang_v1.stock_transfer_already_completed'),
                 ];
             }
 
-            DB::beginTransaction();
             // O `&& status != completed` que existia aqui era o guard quebrado; a recusa
             // acima já garante que uma transferência terminal nunca chega neste ponto.
             if ($status == 'completed') {
@@ -1430,11 +1479,13 @@ class StockTransferController extends Controller
                 'msg' => __('lang_v1.updated_succesfully'),
             ];
         } catch (\Exception $e) {
-            DB::rollBack();
+            if (DB::transactionLevel() > $nivel) {
+                DB::rollBack($nivel);
+            }
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+                'msg' => $e instanceof \App\Exceptions\PurchaseSellMismatch ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
         }
 
