@@ -1043,6 +1043,12 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-12-15 'confere as telas do Ponto em produção' após #12460/#12462; a sessão não tem SSH nem login e a empresa 98 não tem usuário em produção"
+    },
+    "oficina-demonstracao.yml": {
+      "nome": "Oficina — testa as funções novas na empresa de demonstração (248) com dado fictício, tudo desfeito no fim, quando o arquivo chega ao main; à mão, vê, liga ou desliga cada função só nessa empresa",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-24 'Pode ligar tudo', primeiro na demonstração; a sessão não tem SSH nem login"
     }
   }
 }
