@@ -5,7 +5,7 @@ irmaos: Ordens.charter.md (lei) · Ordens.tsx (código)
 tecnica: Caso de uso = narrativa do gerente da gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a OS da CV nascia em "arte" e nada a avançava; ficava aberta para sempre e não havia onde vê-las fora do quadro do PCP.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-24"
 last_run_ci: "2026-12-14 — onda E parte 1: o número da OS virou link para a ficha (Ordem.casos.md UC-CVOSF-01) e o menu passou a aparecer para quem só cuida do catálogo ou só muda a etapa (UC-CVMENU-02); os casos rodam na lane verticais-pest (OsFichaContratoTest). Os outros UCs não foram rodados nesta data. ---- 2026-12-07 — a tela ganhou o filtro Atrasadas, a ordem pelo prazo e o selo Atrasada (UC-CVPRZ-03/04); rodam na lane verticais-pest (PrazoPrometidoContratoTest) e no vitest cv-prazo deste PR; os outros UCs não foram rodados nesta data. ---- 2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-materiais.test.tsx 5 passed (UC-CVOSL-03..05). Os casos de API rodam na lane verticais-pest deste PR (OrdensCvContratoTest)."
 ---
 
@@ -183,6 +183,13 @@ Status: ⬜ — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 - **Aceite:** Dado uma OS pronta para instalar · Quando marco para ontem · Então é recusado com a mensagem para escolher hoje ou um dia à frente, e nada é gravado; para hoje, mesmo num horário que já passou, marca.
 - **Teste:** `tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php` — `UC-CVJOR-06`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+### UC-CVMUD-14 · A peça pronta que ninguém busca aparece com os dias de espera · `should`
+
+**Dado** duas OS na etapa Entrega e a função "entregas" ligada **Quando** abro o filtro Pronta para entrega **Então** a que espera há mais tempo vem primeiro, com "Esperando há N dias" e a prateleira. Desligada, a lista é a de antes.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
 
 ## Backlog — prosa honesta, sem id
 

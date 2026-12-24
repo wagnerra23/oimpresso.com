@@ -58,6 +58,13 @@ final class OrcamentoViraOs
                 $orc->status = 'aprovado';
                 $orc->save();
             }
+            // US-COMVIS-030: versão nova de um pedido já aceito muda a OS que existe, sem criar outra.
+            if ($orc->os_alterada_id !== null) {
+                $os = app(VersoesDoOrcamento::class)->aplicarNaOs($businessId, $orc, $userId);
+                $this->copiarArquivos($businessId, $orc, $os, $userId);
+
+                return [$os->load('itens'), false];
+            }
 
             $os = Os::create([
                 'business_id'  => $businessId,

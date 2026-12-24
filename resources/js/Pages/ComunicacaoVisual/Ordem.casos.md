@@ -5,7 +5,7 @@ irmaos: Ordem.charter.md (lei) · Ordem.tsx (código)
 tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-24"
 last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
@@ -26,6 +26,29 @@ last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam 
 | UC-CVOSF-05 | A Agenda aberta pela ficha já vem com a OS escolhida; OS da 99 é ignorada | should `[T0]` | `OsFichaContratoTest` | 🧪 |
 | UC-CVOSF-06 | A tela do instalador sabe a OS da instalação, para abrir a ficha | should `[T0]` | `OsFichaContratoTest` | 🧪 |
 | UC-CVOSF-07 | OS faturada mostra a venda gerada, só se a venda for desta empresa | should `[T0]` | `OsFichaContratoTest` | 🧪 |
+| UC-CVMUD-01 | Toda função nova nasce desligada | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-02 | Remarcar guarda o motivo e respeita a agenda | must | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-03 | Cancelar a instalação libera a equipe | must | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-04 | A equipe foi e não instalou | must | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-05 | Instalação incompleta guarda o que faltou | should | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-06 | A visita cobrada entra na venda como serviço | must `[V0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-07 | Cancelar a OS com a produção começada | must `[V0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-08 | Quando não dá para cancelar | must | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-09 | Serviço de terceiro | must `[V0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-10 | Entrega em partes | must | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-11 | Pendências antes de instalar | must | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-12 | Aviso de pronto | should | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-13 | Nada de outra empresa | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-15 | A ficha mostra valor e custo só para quem pode | must `[LGPD]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-16 | Ligar por empresa, em grupos | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVDIA-01 | Parar esperando o cliente | must | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-02 | Parada há mais de 30 dias | should | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-03 | Alteração de arte além do combinado | must `[V0]` | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-04 | Retalho que serve | should | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-05 | Peça do cliente | must | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-06 | Garantia por material | should | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-07 | Conferir a arte | must | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVDIA-08 | Nada de outra empresa | must `[T0]` | `DiaADiaDaOsContratoTest` | 🧪 |
 
 ## UC-CVOSF-01 · A ficha abre a OS desta empresa com peças, arquivo e instalação; a OS da 99 é 404 · `must` `[T0]`
 
@@ -114,6 +137,175 @@ Teste: `tests/js/cv-ordem-nfse.test.tsx` · `OsFichaContratoTest` (`UC-CVOSF-10 
 
 Status: 🧪
 
+## Quando o combinado muda (US-COMVIS-024..031, 2026-12-24)
+
+> Origem: lista de casos da gráfica por porte pedida pelo [W]. Cada bloco só aparece com a função ligada na empresa.
+
+### UC-CVMUD-01 · Toda função nova nasce desligada · `must` `[T0]`
+
+**Dado** uma empresa que não ligou nada **Quando** alguém chama remarcar, cancelar, terceiro, entrega, pendência, mudar ou repetir **Então** a rota responde 404 e nada muda; a ficha não mostra nenhum bloco novo. Só quem cuida do cadastro (`comvis.material.manage`) liga, e só na própria empresa.
+Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMUD-02 · Remarcar guarda o motivo e respeita a agenda · `must`
+
+**Dado** uma instalação agendada **Quando** remarco com dia, hora, motivo e causa **Então** a janela muda, o histórico guarda o antes e o depois, e o cliente recebe o mesmo aviso do agendamento. Data passada e equipe ou veículo ocupados são recusados; a própria janela antiga não conta como conflito.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-03 · Cancelar a instalação libera a equipe · `must`
+
+**Dado** uma instalação agendada **Quando** cancelo com motivo **Então** a equipe e o veículo podem ser agendados no mesmo horário. Sem motivo, ou já cancelada, é recusado.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-04 · A equipe foi e não instalou · `must`
+
+**Dado** uma instalação que já começou **Quando** marco "Não deu" **Então** ela espera nova data e segura a entrega da OS; só dá para cobrar a visita quando a causa foi do cliente.
+Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMUD-05 · Instalação incompleta guarda o que faltou · `should`
+
+**Dado** que instalou só uma parte **Quando** registro **Então** o que faltou fica no histórico da OS e a entrega continua segura.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-06 · A visita cobrada entra na venda como serviço · `must` `[V0]`
+
+**Dado** a OS de 600,00 com uma visita de 80,00 a cobrar **Quando** ela vira venda **Então** o total é 680,00 e a visita está na linha de serviço; sem visita, a venda é idêntica à de antes.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-07 · Cancelar a OS com a produção começada · `must` `[V0]`
+
+**Dado** 4 de 10 m² impressos de uma OS de 600,00 **Quando** abro o cancelamento **Então** vejo a parte feita (240,00), o gasto e a sugestão; ao confirmar, a OS, as etapas pendentes e a instalação são canceladas e o valor a cobrar fica anotado. O valor da OS não muda e nenhuma venda, nota ou boleto nasce.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-08 · Quando não dá para cancelar · `must`
+
+**Dado** uma impressão em andamento, ou uma OS entregue ou faturada **Quando** tento cancelar **Então** é recusado, com o motivo.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-09 · Serviço de terceiro · `must` `[V0]`
+
+**Dado** um corte a laser enviado com custo 120,50 **Quando** tento mandar a OS para a entrega **Então** é recusado até ele voltar; voltou com defeito, tem de ser refeito. O custo entra no custo real da OS e não muda o preço. Equipamento alugado custa e não segura a saída. Fornecedor de outra empresa é recusado.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-10 · Entrega em partes · `must`
+
+**Dado** 2 faixas **Quando** entrego 1 **Então** falta 1 e a OS não conclui; não dá para entregar mais do que falta; a peça que voltou com avaria volta a faltar; as etiquetas saem numeradas "1 de 3".
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-11 · Pendências antes de instalar · `must`
+
+**Dado** uma pendência do local ou de documento **Quando** tento agendar **Então** é recusado, e documento que vence antes do dia também; pendência de segurança ou de carga trava a conclusão da instalação. Desligada a função, nada trava.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-12 · Aviso de pronto · `should`
+
+**Dado** a OS chegando à etapa Entrega **Quando** a função está ligada **Então** o cliente recebe um aviso, uma vez; desligada, nada sai. A data em que ficou pronta é guardada sempre.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-13 · Nada de outra empresa · `must` `[T0]`
+
+**Dado** OS, instalação, terceiro e pendência da empresa 99 **Quando** a 98 chama qualquer uma das rotas novas **Então** recebe 404 e nada muda.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-15 · A ficha mostra valor e custo só para quem pode · `must` `[LGPD]`
+
+**Dado** um terceiro com custo e uma visita a cobrar **Quando** quem não vê orçamento nem custo abre a ficha **Então** esses números não chegam à página.
+Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMUD-16 · Ligar por empresa, em grupos · `must` `[T0]`
+
+**Dado** funções publicadas e desligadas **Quando** ligo um grupo delas numa empresa pelo comando **Então** só essa empresa muda, a saída diz como estava e como ficou, e função que manda mensagem ao cliente é recusada.
+Teste: `FuncoesCommandContratoTest`.
+
+Status: 🧪
+
+## Dia a dia da OS (US-COMVIS-034..038, 2026-12-24)
+
+> Origem: a mesma lista de casos da gráfica. Tudo desligado por empresa.
+
+### UC-CVDIA-01 · Parar esperando o cliente · `must`
+
+**Dado** uma OS com prazo **Quando** paro porque falta aprovar a arte e volto seis dias depois **Então** o prazo anda seis dias e o histórico mostra os dois momentos.
+Teste: `DiaADiaDaOsContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVDIA-02 · Parada há mais de 30 dias · `should`
+
+**Dado** uma OS parada **Quando** passa de 30 dias **Então** a ficha pede para rever o preço.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVDIA-03 · Alteração de arte além do combinado · `must` `[V0]`
+
+**Dado** duas alterações inclusas e 35,00 cada extra **Quando** registro a terceira e a quarta **Então** 70,00 entram na venda da OS como serviço.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVDIA-04 · Retalho que serve · `should`
+
+**Dado** sobras guardadas com a medida **Quando** abro uma OS do mesmo material **Então** aparecem as que cabem na peça, a menor primeiro, e cada uma sai uma vez só.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVDIA-05 · Peça do cliente · `must`
+
+**Dado** um veículo deixado para envelopar **Quando** registro o estado, um dano e tento entregar a OS **Então** a OS só conclui depois da devolução.
+Teste: `DiaADiaDaOsContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVDIA-06 · Garantia por material · `should`
+
+**Dado** material com 12 meses de garantia **Quando** abro a OS entregue **Então** vejo até quando vale e se já venceu.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVDIA-07 · Conferir a arte · `must`
+
+**Dado** uma imagem ou PDF na OS **Quando** abro a ficha **Então** aviso de qualidade baixa, proporção diferente da peça ou cor de tela; arquivo vetorial não é medido.
+Teste: `DiaADiaDaOsContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVDIA-08 · Nada de outra empresa · `must` `[T0]`
+
+**Dado** OS, retalho e peça da empresa 99 **Quando** a 98 tenta mexer **Então** é 404 em todas as rotas.
+Teste: `DiaADiaDaOsContratoTest`.
+
+Status: 🧪
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` Imprimir a ficha da OS para a produção (folha de produção em PDF), no mesmo padrão do PDF do orçamento.
@@ -126,3 +318,5 @@ Status: 🧪
 - 2026-12-15 · [CC] UC-CVOSF-09: o Salvar sobre OS que um colega mudou não grava e mostra a etapa de agora (UC-JUNICA-37).
 - 2026-12-15 · [CC] UC-CVOSF-09: o aviso diz antes do Salvar que a etapa não tem volta (UC-JUNICA-38).
 - 2026-12-21 · [CC] UC-CVOSF-10: "Emitir NFS-e" na ficha entregue, da régua de usabilidade (T26).
+- 2026-12-24 · [CC] UC-CVDIA-01..08: espera do cliente, alteração de arte, retalho, peça do cliente, garantia e conferência da arte, desligados por empresa.
+- 2026-12-24 · [CC] UC-CVMUD-01..15: remarcar, cancelar, terceiro, entrega em partes, pendências e aviso de pronto, desligados por empresa.

@@ -7,12 +7,16 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { AlertTriangle, Check, CheckCircle2, Download, FileText, MessageSquare } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline } from '@/Components/layout';
 import { fmtDataBr } from '@/Lib/datetime-br';
+import { totaisDaParte } from './_components/parteDoOrcamento';
 
 interface Item {
+  /** Só vem quando o cliente pode escolher as peças (US-COMVIS-030). */
+  id?: number;
   descricao: string;
   largura_m: number;
   altura_m: number;
@@ -38,6 +42,7 @@ interface Orcamento {
   total: number;
   situacao: 'aberto' | 'decidido' | 'vencido' | 'fora_da_validade' | 'indisponivel';
   decisao: 'aceito' | 'ajuste' | null;
+  aceita_parte?: boolean;
 }
 
 interface Props {
@@ -60,17 +65,28 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
   const { errors } = usePage<{ errors: Record<string, string> }>().props;
   const [pedindoAjuste, setPedindoAjuste] = useState(false);
   const aceite = useForm({});
+  const todas = orcamento.itens.flatMap((i) => (i.id != null ? [i.id] : []));
+  const [escolhidas, setEscolhidas] = useState<ReadonlySet<number>>(new Set(todas));
   const ajuste = useForm({ comentario: '' });
   const ocupado = aceite.processing || ajuste.processing;
   const aberto = orcamento.situacao === 'aberto' && !feito;
+  const escolhe = aberto && !!orcamento.aceita_parte;
+  // Com todas marcadas valem os números gravados; com parte, a conta que o servidor confere antes de aceitar.
+  const parte = escolhe && escolhidas.size < todas.length ? totaisDaParte(orcamento, escolhidas) : null;
+  const total = parte?.total ?? orcamento.total;
+
+  function aceitar() {
+    aceite.transform(() => (parte ? { itens: [...escolhidas], total_visto: parte.total } : {}));
+    aceite.post(`/orcamento-cv/${token}/aceitar`, { preserveScroll: true });
+  }
 
   const linhas: Array<[string, number]> = [
-    ['Subtotal das peças', orcamento.subtotal],
-    ['Acabamentos', orcamento.acabamentos ?? 0],
+    ['Subtotal das peças', parte?.subtotal ?? orcamento.subtotal],
+    ['Acabamentos', parte?.acabamentos ?? orcamento.acabamentos ?? 0],
     ['Instalação', orcamento.custo_instalacao],
     ['Entrega', orcamento.custo_entrega],
     ['Outros acréscimos', orcamento.extras],
-    ['Desconto', -orcamento.desconto],
+    ['Desconto', -(parte?.desconto ?? orcamento.desconto)],
   ];
 
   return (
@@ -114,11 +130,25 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
           <h2 id="itens-titulo" className="font-semibold text-sm uppercase text-muted-foreground tracking-wide mb-3">
             Itens
           </h2>
+          {escolhe && <p className="mb-2 text-sm text-muted-foreground">Desmarque o que não quiser agora. A gráfica guarda o resto para depois.</p>}
           <ul className="divide-y">
             {orcamento.itens.map((item, i) => (
               <Inline asChild key={i} align="stretch" justify="between" gap={4} className="py-2 text-sm">
               <li>
-                <div className="min-w-0">
+                {escolhe && item.id != null && (
+                  <Checkbox
+                    className="mt-0.5"
+                    aria-label={`Quero: ${item.descricao}`}
+                    checked={escolhidas.has(item.id)}
+                    onCheckedChange={(v) => {
+                      const novo = new Set(escolhidas);
+                      if (v === true) novo.add(item.id!);
+                      else novo.delete(item.id!);
+                      setEscolhidas(novo);
+                    }}
+                  />
+                )}
+                <div className={escolhe ? 'min-w-0 flex-1' : 'min-w-0'}>
                   <p className="font-medium break-words">{item.descricao}</p>
                   <p className="text-muted-foreground tabular-nums">
                     {medida(item.largura_m)} × {medida(item.altura_m)} m · {item.quantidade} un.
@@ -144,7 +174,7 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
             ))}
             <Inline align="stretch" justify="between" gap={4} className="pt-2 border-t">
               <dt className="font-medium">Total</dt>
-              <dd className="font-bold tabular-nums">{brl(orcamento.total)}</dd>
+              <dd className="font-bold tabular-nums">{brl(total)}</dd>
             </Inline>
           </dl>
         </section>
@@ -155,9 +185,9 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
               <MessageSquare className="size-4 mr-1.5" aria-hidden="true" />
               Pedir ajuste
             </Button>
-            <Button type="button" disabled={ocupado} onClick={() => aceite.post(`/orcamento-cv/${token}/aceitar`, { preserveScroll: true })}>
+            <Button type="button" disabled={ocupado || (escolhe && escolhidas.size === 0)} onClick={aceitar}>
               <Check className="size-4 mr-1.5" aria-hidden="true" />
-              {aceite.processing ? 'Enviando…' : 'Aceitar orçamento'}
+              {aceite.processing ? 'Enviando…' : parte ? `Aceitar ${escolhidas.size} de ${todas.length} peças` : 'Aceitar orçamento'}
             </Button>
           </Grid>
         )}

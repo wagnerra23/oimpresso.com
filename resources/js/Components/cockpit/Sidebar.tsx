@@ -1601,7 +1601,7 @@ function usePresencaGuardada(): string | undefined {
   }
 }
 
-type UsoDoPlano = { pro: boolean; uso?: { respostas: number; franquia: number } | null };
+type UsoDoPlano = { pro: boolean; uso?: { respostas: number; franquia: number; parada?: boolean; conversa?: boolean } | null };
 
 /** `jana.pro`/`jana.uso` do servidor. Fora do Inertia (specs do rodapé) volta vazio, como a presença. */
 function usePlanoDaJana(): UsoDoPlano | null {
@@ -1614,8 +1614,9 @@ function usePlanoDaJana(): UsoDoPlano | null {
 }
 
 /**
- * Anel de uso da Jana Pro no rodapé (UC-SB-24): enche com as respostas da IA do mês contra a
- * franquia. Laranja a partir de 90%, vermelho cheio quando a franquia acaba. Leva ao Plano.
+ * Anel de uso da IA no rodapé (UC-SB-24): enche com o que a empresa usou de IA no mês contra o limite
+ * dela (uma conta só, do servidor: conversa da Jana e as outras funções). Laranja a partir de 90%,
+ * vermelho cheio no limite. No menu recolhido fica em cima do avatar. Leva ao Plano.
  */
 const COR_DO_ANEL = { ok: 'var(--accent)', alto: 'var(--color-warning)', esgotado: 'var(--color-destructive)' } as const;
 
@@ -1627,18 +1628,18 @@ function reiniciaEm(hoje = new Date()): string {
     .replace('.', '');
 }
 
-export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia: number }) {
+export function AnelDeUso({ respostas, franquia, parada = false, conversa = false, pro = true }: { respostas: number; franquia: number; parada?: boolean; conversa?: boolean; pro?: boolean }) {
   // [W] 2026-12-18 ("pode copiar", print do rodapé do Claude): passar o mouse ou focar o anel abre o
   // cartão de uso acima do rodapé, como no protótipo (`sidebar.jsx`, AnelDeUso). Substitui o title.
   const [aberto, setAberto] = useState(false);
   const fecha = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (fecha.current) clearTimeout(fecha.current); }, []);
-  const parte = franquia > 0 ? Math.min(respostas / franquia, 1) : 0;
+  const parte = parada || franquia <= 0 ? 1 : Math.min(respostas / franquia, 1);
   const nivel = parte >= 1 ? 'esgotado' : parte >= 0.9 ? 'alto' : 'ok';
   const volta = 2 * Math.PI * 14;
   const fmt = (n: number) => n.toLocaleString('pt-BR');
   const pct = Math.round(parte * 100);
-  const texto = `Respostas da IA: ${fmt(respostas)} de ${fmt(franquia)} neste mês`;
+  const texto = `Respostas da IA: ${fmt(respostas)} de ${fmt(franquia)} neste mês${parada ? ', limite atingido' : ''}`;
   const mostra = () => {
     if (fecha.current) clearTimeout(fecha.current);
     setAberto(true);
@@ -1649,7 +1650,7 @@ export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia
   return (
     <>
     <a
-      className="sb-anel absolute right-4 top-1/2 block size-5.5 -translate-y-1/2 rounded-full p-0.5 hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:hidden"
+      className="sb-anel absolute right-4 top-1/2 block size-5.5 -translate-y-1/2 rounded-full p-0.5 hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:static [.sb--rail_&]:translate-y-0"
       data-nivel={nivel}
       href="/ia/unica?lado=ajustes"
       aria-label={texto}
@@ -1683,14 +1684,15 @@ export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia
         data-contract="sb-uso"
         onMouseEnter={mostra}
         onMouseLeave={esconde}
-        className="[.sb--rail_&]:hidden"
+        // Aberto, o cartão cobre a largura do menu; recolhido, sai ao lado dele.
+        className="absolute bottom-[calc(100%+6px)] left-2 right-2 [.sb--rail_&]:bottom-0 [.sb--rail_&]:left-[calc(100%+14px)] [.sb--rail_&]:right-auto [.sb--rail_&]:w-60"
         style={{
-          position: 'absolute', left: 8, right: 8, bottom: 'calc(100% + 6px)', zIndex: 40, background: 'var(--sb-bg)',
+          zIndex: 40, background: 'var(--sb-bg)',
           border: '1px solid var(--sb-border)', borderRadius: 10, boxShadow: '0 8px 24px rgb(0 0 0 / .35)', color: 'var(--sb-text)', fontSize: 12,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px' }}>
-          <span>Uso da Jana · Pro</span>
+          <span>{pro ? 'Uso da IA · Jana Pro' : 'Uso da IA'}</span>
           <a href="/ia/unica?lado=ajustes" style={{ color: 'var(--sb-text-hi)', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>
             Ver tudo →
           </a>
@@ -1706,6 +1708,11 @@ export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia
           <div style={{ marginTop: 6 }}>
             {fmt(respostas)} de {fmt(franquia)} · reinicia {reiniciaEm()}
           </div>
+          {parada && (
+            <div data-contract="sb-uso-parada" style={{ marginTop: 6, color: 'var(--sb-text-hi)' }}>
+              {conversa ? `As funções com IA pararam até ${reiniciaEm()}. A conversa com a Jana` : `A IA parou até ${reiniciaEm()}. O resto do sistema`} funciona normalmente.
+            </div>
+          )}
         </div>
       </div>
     )}
@@ -2209,11 +2216,14 @@ export function SidebarFooter({
   userMenuItems = [],
   vibe,
   onVibe,
+  recolhido = false,
 }: {
   nome: string;
   email: string;
   cargo: string;
   iniciais: string;
+  /** Menu recolhido: só o avatar, com o anel de uso em cima. */
+  recolhido?: boolean;
   superadminItems: ShellMenuItem[];
   userMenuItems?: ShellMenuItem[];
   /** Vibes — quando ambos passados, exibe entrada "Modo de trabalho" no menu user. */
@@ -2254,7 +2264,7 @@ export function SidebarFooter({
           type="button"
           // Espaço para o anel, que fica fora do botão (link dentro de botão não vale). Inline porque
           // o `.sb-user-btn` do cockpit.css está fora de @layer e venceria uma classe utilitária.
-          style={plano?.pro && plano.uso ? { paddingRight: 40 } : undefined}
+          style={plano?.uso && !recolhido ? { paddingRight: 40 } : undefined}
           onClick={() => setOpenUser((v) => !v)}
           // Nome acessível explícito: sem ele o botão só tem nome quando `nome`/`cargo` vêm
           // preenchidos — com usuário sem nome (o tenant de teste, 2026-09-23) o axe acusa
@@ -2281,10 +2291,16 @@ export function SidebarFooter({
             ) : (
               <small>{cargo}</small>
             )}
+            {/* O limite de IA fica à vista, sem depender de passar o mouse: no celular não há mouse. */}
+            {plano?.uso && (
+              <span className="sb-ia" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text)', fontSize: 'var(--fs-2)' }}>
+                IA: {plano.uso.respostas.toLocaleString('pt-BR')} de {plano.uso.franquia.toLocaleString('pt-BR')}
+              </span>
+            )}
           </div>
           <ChevronUp size={12} />
         </button>
-        {plano?.pro && plano.uso && <AnelDeUso respostas={plano.uso.respostas} franquia={plano.uso.franquia} />}
+        {plano?.uso && <AnelDeUso respostas={plano.uso.respostas} franquia={plano.uso.franquia} parada={plano.uso.parada} conversa={plano.uso.conversa} pro={plano.pro} />}
       </div>
     </div>
   );

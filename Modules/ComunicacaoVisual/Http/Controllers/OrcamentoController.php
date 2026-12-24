@@ -94,6 +94,10 @@ class OrcamentoController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
+        if (($baixo = $this->abaixoDaMargem($calculado)) !== null) {
+            return $baixo;
+        }
+
         // UC-JUNICA-36: o orçamento que a Jana preencheu grava exatamente o total que a tela mostrou.
         $rascunho = $request->integer('rascunho');
         if (($mudou = $this->valorMudou($request, $rascunho, $calculado)) !== null) {
@@ -109,6 +113,22 @@ class OrcamentoController extends Controller
         }
 
         return response()->json($orcamento, 201);
+    }
+
+    /**
+     * UC-CVREG-05: abaixo da margem mínima da empresa, só quem cuida do custo salva. A resposta não diz o custo nem a
+     * margem. Sem custo cadastrado em todas as peças não há margem para conferir, e o orçamento passa.
+     */
+    private function abaixoDaMargem(array $calculado): ?JsonResponse
+    {
+        $minima = $calculado['margem_minima'] ?? null;
+        if ($minima === null || self::podeVerCusto()) {
+            return null;
+        }
+        $margem = app(MargemDoOrcamento::class)->aplicar($this->businessId(), $calculado)['margem']['margem_pct'];
+
+        return $margem === null || $margem >= $minima ? null
+            : response()->json(['message' => 'O valor está abaixo do mínimo da gráfica. Diminua o desconto ou peça a quem cuida dos preços para salvar.'], 422);
     }
 
     /**
@@ -212,8 +232,14 @@ class OrcamentoController extends Controller
             // UC-CVPRZ-01: o prazo prometido volta ao reabrir (null = sem prazo).
             'data_prazo'       => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
             // UC-FLX-01: a OS que o orçamento gerou ao ser aprovado (null antes disso).
+            // US-COMVIS-030: versão nova de um pedido aceito; a OS só muda quando esta for aprovada.
+            'altera_os'        => $o->os_alterada_id !== null && $os === null
+                ? ['numero' => (string) Os::query()->where('comvis_os.business_id', $businessId)->whereKey($o->os_alterada_id)->value('numero'), 'versao' => (int) $o->versao] : null,
             'os'               => $os ? ['id' => $os->id, 'numero' => $os->numero] : null,
             'cliente'          => $cliente ? ['id' => (int) $cliente->id, 'nome' => (string) $cliente->name, 'celular' => $cliente->mobile] : null,
+            // US-COMVIS-032: urgência e componentes da instalação escolhidos.
+            'regra_urgencia_id' => $o->regra_urgencia_id,
+            'instalacao'       => $o->instalacao_json['entrada'] ?? null,
             'arquivos'         => OrcamentoArquivoController::doOrcamento($businessId, $o->id),
             'itens'            => $itens->map(fn (OrcamentoItem $i) => [
                 'material_id'       => $i->material_id,
@@ -222,15 +248,11 @@ class OrcamentoController extends Controller
                 'altura_m'          => (float) $i->altura_m,
                 'quantidade'        => (int) $i->quantidade,
                 'preco_unitario_m2' => (float) $i->preco_unitario_m2,
+                'preco_automatico'  => $i->preco_origem !== null && $i->preco_origem !== 'manual',
+                'material_do_cliente' => (bool) $i->material_do_cliente,
+                'regras'            => \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::regrasEscolhidas($i),
                 // US-COMVIS-001: reabrir devolve os acabamentos escolhidos (o preço é recalculado).
-                'acabamentos'       => array_map(fn (array $a) => array_filter([
-                    'acabamento_id' => (int) $a['acabamento_id'],
-                    'metros'        => $a['tipo'] === 'm_linear' ? (float) $a['base'] : null,
-                    'quantidade'    => $a['tipo'] === 'unitario' ? (float) $a['base'] : null,
-                ], fn ($v) => $v !== null), array_values(array_filter(
-                    $i->acabamentos_json ?? [],
-                    fn (array $a) => ! empty($a['acabamento_id']), // a emenda é recalculada, não escolhida
-                ))),
+                'acabamentos'       => \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::acabamentosEscolhidos($i),
             ])->values()->all(),
         ];
     }
@@ -251,6 +273,10 @@ class OrcamentoController extends Controller
             $calculado = $this->calculator->calcular($validated, $this->businessId());
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        if (($baixo = $this->abaixoDaMargem($calculado)) !== null) {
+            return $baixo;
         }
 
         // UC-JUNICA-34/36: o prazo que a Jana preencheu salva aqui, com o total que a tela mostrou.
@@ -506,6 +532,16 @@ class OrcamentoController extends Controller
             'custo_entrega'  => ['nullable', 'numeric', 'min:0'],
             'observacoes'    => ['nullable', 'string', 'max:2000'],
 
+            // US-COMVIS-032: só têm efeito com a função "regras_preco" ligada na empresa.
+            'regra_urgencia_id'       => ['nullable', 'integer', 'min:1'],
+            'instalacao'              => ['nullable', 'array'],
+            'instalacao.km'           => ['nullable', 'numeric', 'min:0', 'max:99999'],
+            'instalacao.pessoas'      => ['nullable', 'numeric', 'min:0', 'max:999'],
+            'instalacao.horas'        => ['nullable', 'numeric', 'min:0', 'max:9999'],
+            'instalacao.altura_m'     => ['nullable', 'numeric', 'min:0', 'max:999'],
+            'instalacao.equipamentos' => ['nullable', 'array', 'max:20'],
+            'instalacao.equipamentos.*' => ['integer', 'min:1'],
+
             // Itens (mínimo 1)
             'itens'          => ['required', 'array', 'min:1'],
             'itens.*.material_id'       => ['nullable', 'integer', 'min:1'],
@@ -515,6 +551,10 @@ class OrcamentoController extends Controller
             'itens.*.quantidade'        => ['required', 'integer', 'min:1'],
             'itens.*.preco_unitario_m2' => ['nullable', 'numeric', 'gt:0'],
             'itens.*.observacoes'       => ['nullable', 'string', 'max:500'],
+            'itens.*.preco_automatico'    => ['nullable', 'boolean'],
+            'itens.*.material_do_cliente' => ['nullable', 'boolean'],
+            'itens.*.regras'              => ['nullable', 'array', 'max:10'],
+            'itens.*.regras.*'            => ['integer', 'min:1'],
             // UC-FLX-33: posto e horas de máquina só alimentam o custo previsto, não o preço.
             'itens.*.posto_id'          => $this->regraPosto(),
             'itens.*.horas_maquina'     => ['nullable', 'numeric', 'min:0', 'max:999999'],
