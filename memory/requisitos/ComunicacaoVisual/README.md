@@ -55,7 +55,7 @@ Fora do módulo: telas em `resources/js/Pages/ComunicacaoVisual/` (Index, Agenda
 2. Vendedora abre `/comunicacao-visual`, escolhe o material no catálogo e digita as medidas
 3. "Conferir no servidor" devolve área, mínimo por peça, perda, emenda e acabamentos; o total oficial é o do servidor
 4. Salva o orçamento e anexa a arte
-5. "Enviar no WhatsApp" gera o link de aceite e abre o WhatsApp da própria vendedora com a mensagem pronta
+5. "Link para o cliente" gera o link de aceite e abre o WhatsApp da própria vendedora com a mensagem pronta
 
 ### 3.2 Aprovação → produção
 6. Cliente abre `/orcamento-cv/{token}` no celular e aceita (ou pede ajuste, que volta o orçamento a rascunho)

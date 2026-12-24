@@ -17,6 +17,7 @@ use Modules\ComunicacaoVisual\Entities\Terceiro;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Services\CancelarOs;
 use Modules\ComunicacaoVisual\Services\EntregasDaOs;
+use Modules\ComunicacaoVisual\Services\FotosDeCampo;
 use Modules\ComunicacaoVisual\Services\PendenciasDaOs;
 use Modules\ComunicacaoVisual\Services\ServicoDeTerceiro;
 
@@ -31,6 +32,8 @@ use Modules\ComunicacaoVisual\Services\ServicoDeTerceiro;
 class OsMudancaController extends Controller
 {
     use ExigeRecurso;
+
+    private const DOCUMENTO = ['numero' => ['nullable', 'string', 'max:60'], 'responsavel' => ['nullable', 'string', 'max:120'], 'hora_de' => ['nullable', 'date_format:H:i'], 'hora_ate' => ['nullable', 'date_format:H:i']];
 
     private const MUDAR = ['comvis.os.update_status'];
 
@@ -74,10 +77,10 @@ class OsMudancaController extends Controller
         $biz = $this->entrar('entregas', self::MUDAR);
         $d = $request->validate(['tipo' => ['required', Rule::in(['entrega', 'avaria'])], 'itens' => ['required', 'array', 'min:1'], 'itens.*.id' => ['required', 'integer', 'distinct'],
             'itens.*.quantidade' => ['required', 'integer', 'min:0'], 'recebido_por' => ['nullable', 'string', 'max:120'], 'volumes' => ['nullable', 'integer', 'min:1', 'max:999'],
-            'observacoes' => ['nullable', 'string', 'max:500']]);
+            'observacoes' => ['nullable', 'string', 'max:500'], 'transportadora' => ['nullable', 'string', 'max:100'], 'rastreio' => ['nullable', 'string', 'max:60']]);
 
         return $this->tentar(fn () => [
-            'id' => $entregas->registrar($biz, $os, $d['tipo'], array_column($d['itens'], 'quantidade', 'id'), $d['recebido_por'] ?? null, (int) ($d['volumes'] ?? 1), $d['observacoes'] ?? null, (int) auth()->id())->id,
+            'id' => $entregas->registrar($biz, $os, $d['tipo'], array_column($d['itens'], 'quantidade', 'id'), $d['recebido_por'] ?? null, (int) ($d['volumes'] ?? 1), $d['observacoes'] ?? null, (int) auth()->id(), ['transportadora' => $d['transportadora'] ?? null, 'rastreio' => $d['rastreio'] ?? null])->id,
             'saldo' => array_values($entregas->saldo($biz, $os)),
         ], 201);
     }
@@ -90,9 +93,10 @@ class OsMudancaController extends Controller
             ->leftJoin('comvis_orcamentos as orc', fn ($j) => $j->on('orc.id', '=', 'o.orcamento_id')->on('orc.business_id', '=', 'e.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'orc.contato_id')->on('c.business_id', '=', 'e.business_id'))
             ->where('e.business_id', $biz)->where('e.id', $id)->where('e.tipo', 'entrega')
-            ->first(['e.volumes', 'e.created_at', 'o.numero', 'o.prateleira', 'c.name as cliente']) ?? abort(404);
+            ->first(['e.volumes', 'e.created_at', 'o.numero', 'o.prateleira', 'e.transportadora', 'e.rastreio', 'orc.entregar_a', 'c.name as cliente']) ?? abort(404);
 
-        return Pdf::loadView('comunicacao-visual::pdf.etiquetas-volume', ['e' => $e, 'empresa' => (string) DB::table('business')->where('id', $biz)->value('name')])
+        return Pdf::loadView('comunicacao-visual::pdf.etiquetas-volume', ['e' => $e, 'pecas' => DB::table('comvis_entrega_itens as ei')->join('comvis_os_itens as i', fn ($j) => $j->on('i.id', '=', 'ei.os_item_id')->on('i.business_id', '=', 'ei.business_id'))
+            ->where('ei.business_id', $biz)->where('ei.entrega_id', $id)->orderBy('i.ordem')->get(['i.descricao', 'ei.quantidade'])->map(fn ($p) => (int) $p->quantidade.' × '.$p->descricao)->implode(', '), 'empresa' => (string) DB::table('business')->where('id', $biz)->value('name')])
             ->setPaper([0, 0, 283.46, 170.08])->stream('etiquetas-'.preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $e->numero).'.pdf');
     }
 
@@ -111,18 +115,38 @@ class OsMudancaController extends Controller
     public function pendencia(Request $request, int $os, PendenciasDaOs $pendencias): JsonResponse
     {
         $biz = $this->entrar('pendencias', self::MUDAR);
-        $d = $request->validate(['tipo' => ['required', Rule::in(PendenciaDaOs::TIPOS)], 'descricao' => ['required', 'string', 'max:255'], 'validade' => ['nullable', 'date']],
+        $d = $request->validate(['tipo' => ['required', Rule::in(PendenciaDaOs::TIPOS)], 'descricao' => ['required', 'string', 'max:255'], 'validade' => ['nullable', 'date']] + self::DOCUMENTO,
             ['descricao.required' => 'Diga o que falta.']);
 
-        return $this->tentar(fn () => ['id' => $pendencias->criar($biz, $os, $d['tipo'], $d['descricao'], $d['validade'] ?? null, (int) auth()->id())->id], 201);
+        return $this->tentar(fn () => ['id' => $pendencias->criar($biz, $os, $d['tipo'], $d['descricao'], $d['validade'] ?? null, (int) auth()->id(), $d)->id], 201);
     }
 
     public function resolverPendencia(Request $request, int $id, PendenciasDaOs $pendencias): JsonResponse
     {
         $biz = $this->entrar('pendencias', self::MUDAR);
-        $d = $request->validate(['resolvida' => ['required', 'boolean'], 'validade' => ['nullable', 'date']]);
+        $d = $request->validate(['resolvida' => ['required', 'boolean'], 'validade' => ['nullable', 'date']] + self::DOCUMENTO);
 
-        return $this->tentar(fn () => ['id' => $id, 'resolvida' => $pendencias->resolver($biz, $id, (bool) $d['resolvida'], (int) auth()->id(), $d['validade'] ?? null)->resolvida_em !== null]);
+        return $this->tentar(fn () => ['id' => $id, 'resolvida' => $pendencias->resolver($biz, $id, (bool) $d['resolvida'], (int) auth()->id(), $d['validade'] ?? null, $d)->resolvida_em !== null]);
+    }
+
+    /** O arquivo da licença, da ART ou da autorização (US-COMVIS-064). */
+    public function arquivoDoDocumento(Request $request, int $id, FotosDeCampo $fotos): JsonResponse
+    {
+        $biz = $this->entrar('pendencias', self::MUDAR);
+        $d = $request->validate(['arquivo' => ['required', 'file', 'max:20480', 'mimetypes:image/jpeg,image/png,image/webp,application/pdf']], ['arquivo.mimetypes' => 'Mande PDF ou imagem.']);
+        DB::table('comvis_os_pendencias')->where('business_id', $biz)->where('id', $id)->where('tipo', 'documento')->exists() || abort(404);
+
+        return $this->tentar(fn () => ['id' => $fotos->anexar($biz, 'documento', $id, $d['arquivo'], null, null, null, (int) auth()->id())->id], 201);
+    }
+
+    public function verDocumento(int $id, FotosDeCampo $fotos): Response
+    {
+        $biz = $this->entrar('pendencias', ['comvis.os.view', 'comvis.os.update_status']);
+        DB::table('comvis_os_pendencias')->where('business_id', $biz)->where('id', $id)->exists() || abort(404);
+        $ultimo = DB::table('comvis_fotos')->where('business_id', $biz)->where('dono', 'documento')->where('dono_id', $id)->max('id') ?? abort(404);
+        $c = $fotos->conteudo($biz, (int) $ultimo) ?? abort(404);
+
+        return response($c['corpo'], 200, ['Content-Type' => $c['tipo'], 'Content-Disposition' => 'inline', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }
 
     private function entrarParaCancelar(): int

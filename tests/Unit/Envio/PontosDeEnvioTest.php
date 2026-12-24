@@ -77,6 +77,7 @@ const PONTOS_DE_ENVIO = [
     // ── Dono, equipe e monitoramento ──
     'Modules/AssetManagement/Utils/AssetUtil.php' => 'equipe',
     'Modules/Cms/Services/CmsLeadService.php' => 'equipe (contato novo do site)',
+    'Modules/ComunicacaoVisual/Console/Commands/AvisosDoDiaCommand.php' => 'equipe (só o sino)',
     'Modules/Essentials/Http/Controllers/DocumentShareController.php' => 'equipe',
     'Modules/Essentials/Http/Controllers/EssentialsLeaveController.php' => 'equipe',
     'Modules/Essentials/Http/Controllers/EssentialsMessageController.php' => 'equipe',

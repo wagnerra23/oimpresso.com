@@ -45,6 +45,7 @@ class ApontamentoRecusado extends DomainException
     /** Linha do tempo (UC-PCV-30): máquina de outro setor, horário ocupado, ou responsável que não opera o destino. */
     public const OUTRO_SETOR = 'outro_setor';
     public const CHOQUE_DE_HORARIO = 'choque_de_horario';
+    public const MAQUINA_PARADA = 'maquina_parada';
     public const OPERADOR_DESTINO = 'operador_destino';
 
     /** Link de aprovação da arte já respondido ou vencido → 410 (UC-FLX-02). */
