@@ -34,6 +34,12 @@ final class EntregaDaOs
         }
     }
 
+    /** Com a função ligada agora, esta OS pronta ficaria sem poder sair? (AntesDeLigar) */
+    public function prenderia(ServiceOrder $os): bool
+    {
+        return $this->recursos->ajuste((int) $os->business_id, 'exige_pagamento') && ! $this->liberada($os) && $this->faltaReceber($os) > 0;
+    }
+
     public function faltaReceber(ServiceOrder $os): float
     {
         $falta = 0.0;
