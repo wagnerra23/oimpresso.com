@@ -786,7 +786,7 @@ Então NÃO cria revenue_event (sem take rate)
 
 **Implementado em:** `Modules/RecurringBilling/Services/BoletoDaFatura.php` · `Modules/RecurringBilling/Http/Controllers/InvoiceController.php` (método boleto, rota POST /financeiro/rb-invoices/{invoice}/boleto) · `resources/js/Pages/RecurringBilling/Faturas/Index.tsx` ("Gerar boleto", "Imprimir boleto", "Copiar linha") · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · 2026-12-18. A fatura emite pelo `PaymentGatewayContract::emitirBoleto` (qualquer banco da conta de boleto, não só Asaas), e o PDF e a linha ficam em `cobrancas` (`origem_type = invoice`), não em `pg_charge_attempts`. O e-mail ao gerar não é um `SendBoletoEmailJob`: é o `EnviarCobrancaEmitidaAoCliente` da US-RB-060, que escuta toda emissão (opção por empresa). Chave `recurringbilling.boleto_da_fatura`, desligada por padrão: ligar é decisão [W]. O `ChargeRequested` automático (gerar sem clique) é da US-RECURRINGBILLING-002.
 
-**Testado em:** `Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php` (UC-RBFAT-14..17 e 22..23: `rb:emitir-boletos`, boleto automático por empresa, desligado por padrão, 2026-12-21)
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php` (UC-RBFAT-14..17 e 22..23: `rb:emitir-boletos`, boleto automático por empresa, desligado por padrão, 2026-12-21; UC-RBFAT-27..30, 2026-12-22: boleto recusado tenta de novo até 3 vezes, banco sem resposta é consultado antes de emitir outro, cancelado não volta) · `Modules/Forja/Tests/Feature/Motor/Fontes/BoletoDaMensalidadeFonteTest.php` (UC-MOTOR-509: o que não se resolve vira cartão do Financeiro)
 
 - No `ChargeRequested` com forma=boleto: Asaas adapter gera boleto + retorna `boleto_pdf_url` + `boleto_barcode`
 - Persiste em `pg_charge_attempts.boleto_pdf_url`
@@ -1161,6 +1161,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - **A** `InvoiceGeneratorService::avancarCiclo` — enum **EN** (`monthly/quarterly/semiannual/yearly/custom`), **NoOverflow**, default = +1 mês.
 - **B** `AssinaturaService::calcularProximoVencimento` — enum **PT** (`mensal/trimestral/semestral/anual`), **Overflow**, default = **NO-OP** (retorna a base).
 - **C** `AssinaturaCobrancaService::recalcularProximaCobranca` — igual ao B (PT, Overflow, default NO-OP). O docblock do B diz "helper compartilhado com C", mas são **duplicados**.
+  *(C removida em 2026-12-24: trocar o ciclo não mexe mais no próximo vencimento. Reativar passou a usar `Support/CicloDaAssinatura`, NoOverflow e com os dois vocabulários.)*
 
 **Vocabulário SPLIT no storage:** `rb_plans.ciclo` é enum **EN**; `rb_subscriptions.metadata['ciclo']` (path de edição FIN-004) é **PT**.
 

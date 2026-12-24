@@ -29,9 +29,9 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-const montar = (jana?: object) => {
+const montar = (jana?: object, recolhido = false) => {
   pagina.props = jana ? { jana } : {};
-  render(<SidebarFooter nome="Wagner Rocha" email="w@x" cargo="Admin" iniciais="WR" superadminItems={[]} />);
+  render(<SidebarFooter nome="Wagner Rocha" email="w@x" cargo="Admin" iniciais="WR" superadminItems={[]} recolhido={recolhido} />);
 };
 const linha = () => document.querySelector('.sb-user-btn .who :is(small, .sb-plano)')?.textContent;
 const anel = () => document.querySelector<HTMLAnchorElement>('.sb-anel');
@@ -43,7 +43,9 @@ const cheio = () => {
 describe('UC-SB-24 · plano e anel de uso no rodapé', () => {
   it('UC-SB-24: com o Pro mostra "Jana Pro" no lugar do cargo e o anel com o uso do mês', () => {
     montar({ pro: true, uso: { respostas: 7, franquia: 1000 } });
+    // O limite fica à vista, sem passar o mouse ([W] 2026-12-24: "Limite da ia deve ir junto no rodapé do sidebar").
     expect(linha()).toBe('Jana Pro');
+    expect(document.querySelector('.sb-ia')?.textContent).toBe('IA: 7 de 1.000');
     expect(anel()?.getAttribute('aria-label')).toBe('Respostas da IA: 7 de 1.000 neste mês');
     // O title saiu: passar o mouse abre o cartão de uso, como no protótipo ([W] 2026-12-18).
     expect(anel()?.getAttribute('title')).toBeNull();
@@ -52,7 +54,7 @@ describe('UC-SB-24 · plano e anel de uso no rodapé', () => {
     const cartao = document.getElementById('sb-uso')!;
     expect(cartao.getAttribute('role')).toBe('tooltip');
     expect(anel()?.getAttribute('aria-describedby')).toBe('sb-uso');
-    expect(cartao.textContent).toContain('Uso da Jana · Pro');
+    expect(cartao.textContent).toContain('Uso da IA · Jana Pro');
     expect(cartao.textContent).toContain('1%');
     expect(cartao.textContent).toContain('7 de 1.000');
     fireEvent.keyDown(anel()!, { key: 'Escape' });
@@ -73,6 +75,45 @@ describe('UC-SB-24 · plano e anel de uso no rodapé', () => {
     montar({ pro: true, uso: { respostas: 1250, franquia: 1000 } });
     expect(anel()?.dataset.nivel).toBe('esgotado');
     expect(cheio()).toBeCloseTo(1, 2);
+  });
+
+  it('UC-SB-24: no limite o anel fecha e o cartão diz que só a IA parou', () => {
+    montar({ pro: true, uso: { respostas: 1000, franquia: 1000, parada: true } });
+    expect(anel()?.dataset.nivel).toBe('esgotado');
+    expect(anel()?.getAttribute('aria-label')).toBe('Respostas da IA: 1.000 de 1.000 neste mês, limite atingido');
+    fireEvent.focus(anel()!);
+    expect(document.querySelector('[data-contract="sb-uso-parada"]')?.textContent).toMatch(/^A IA parou até 1 .+ O resto do sistema funciona normalmente\.$/);
+    cleanup();
+    // Até a data em que a conversa também para, só as outras funções param.
+    montar({ pro: true, uso: { respostas: 1000, franquia: 1000, parada: true, conversa: true } });
+    fireEvent.focus(anel()!);
+    expect(document.querySelector('[data-contract="sb-uso-parada"]')?.textContent).toMatch(/^As funções com IA pararam até 1 .+ A conversa com a Jana funciona normalmente\.$/);
+    cleanup();
+    // Parada pelo teto de gasto da plataforma: o anel fecha mesmo com resposta sobrando.
+    montar({ pro: true, uso: { respostas: 40, franquia: 1000, parada: true } });
+    expect(anel()?.dataset.nivel).toBe('esgotado');
+    expect(cheio()).toBeCloseTo(1, 2);
+    cleanup();
+    montar({ pro: true, uso: { respostas: 999, franquia: 1000, parada: false } });
+    fireEvent.focus(anel()!);
+    expect(document.querySelector('[data-contract="sb-uso-parada"]')).toBeNull();
+  });
+
+  it('UC-SB-24: empresa sem o Pro com limite definido também vê o uso', () => {
+    montar({ pro: false, uso: { respostas: 12, franquia: 100, parada: false } });
+    expect(linha()).toBe('Jana');
+    expect(document.querySelector('.sb-ia')?.textContent).toBe('IA: 12 de 100');
+    fireEvent.focus(anel()!);
+    expect(document.getElementById('sb-uso')!.textContent).toContain('Uso da IA');
+    expect(document.getElementById('sb-uso')!.textContent).not.toContain('Pro');
+  });
+
+  it('UC-SB-24: no menu recolhido o anel continua, em cima do avatar', () => {
+    montar({ pro: true, uso: { respostas: 7, franquia: 1000 } }, true);
+    expect(anel()).not.toBeNull();
+    expect(anel()!.className).not.toContain('sb--rail_&]:hidden');
+    // O botão não reserva o espaço do anel, que aqui fica fora da linha.
+    expect(document.querySelector<HTMLElement>('.sb-user-btn')!.style.paddingRight).toBe('');
   });
 
   it('UC-SB-24: sem o Pro só o nome do plano, sem anel; sem a Jana, o cargo de antes', () => {

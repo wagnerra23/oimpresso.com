@@ -33,9 +33,11 @@ use App\Account;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
+use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Exceptions\PaymentGatewayException;
+use Modules\RecurringBilling\Services\BoletoDaFatura;
 use Modules\Financeiro\Services\LinkDePagamentoDoTitulo;
 use Spatie\Activitylog\Models\Activity;
 use Throwable;
@@ -310,10 +312,11 @@ class UnificadoController extends Controller
             ->dosTitulos($businessId, $rows->map(fn (Titulo $t) => (int) $t->id)->values()->all());
         // UC-FIN-BOLETO-PDF: quais boletos da página têm PDF para reimprimir, numa consulta só.
         $boletosComPdf = app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->comPdf($businessId, $rows->all());
+        $boletosForaDeUso = app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->foraDeUso($businessId, $rows->all());
         // Decisão [W] 2026-12-14: valores novos à espera do dono, numa consulta só para a página.
         $valoresPendentes = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class)
             ->pendentesPorTitulo($businessId, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
-        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null]);
+        $rows = $rows->map(fn (Titulo $t) => (isset($boletosForaDeUso[(int) $t->id]) ? ['boleto' => null] : []) + $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null]);
 
         $pagination = [
             'page' => $page,
@@ -952,6 +955,9 @@ class UnificadoController extends Controller
             $valor = $informado === null ? $aberto : min((float) $informado, $aberto);
             $restante = round($aberto - $valor, 2);
             $parcial = $restante > 0.001;
+            if ($parcial && ($inteiro = $titulo->bloqueioDeBaixaParcial()) !== null) {
+                return back()->with('error', $inteiro);
+            }
             if ($plano) {
                 $titulo->plano_conta_id = $plano->id;
             }
@@ -1034,6 +1040,9 @@ class UnificadoController extends Controller
         $msg = $parcial
             ? "{$base} parcial de R$ ".number_format($valor, 2, ',', '.')." — {$paiNum} segue com R$ ".number_format($restante, 2, ',', '.')
             : "{$base} confirmado";
+        if ($parcial && ($antiga = app(\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::class)->comValorAntigo($businessId, (int) $titulo->id)) !== null) {
+            $msg .= '. '.\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::aviso($antiga);
+        }
 
         return back()->with('success', $msg);
     }
@@ -1107,12 +1116,36 @@ class UnificadoController extends Controller
         if (in_array($titulo->status, ['quitado', 'cancelado'], true)) {
             return back()->with('error', 'Título já '.$titulo->status.' — não gera boleto.');
         }
+        // UC-FBT-19: a cobrança que ficou com o valor antigo segue aberta no banco. Outra só depois de cancelar.
+        $cobrancas = app(\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::class);
+        $antiga = $cobrancas->comValorAntigo($businessId, (int) $titulo->id);
+        if ($antiga !== null) {
+            return back()->with('error', \Modules\Financeiro\Services\CobrancaAbertaDoTitulo::aviso($antiga));
+        }
+        // A cobrança certa já existe, gerada na venda, na fatura ou pelo link do cliente: é ela que vale.
+        $aberta = $cobrancas->abertas($businessId, (int) $titulo->id)->first();
+        if ($aberta !== null) {
+            return back()->with('success', 'Boleto já emitido: '.($aberta->getAttribute('linha_digitavel')
+                ?: 'a cobrança desta dívida está em Cobrança. Para trocar por outra, cancele antes.'));
+        }
+        // O boleto guardado que foi cancelado, ou pago por outro valor, não é "já emitido": sai do título, e a chave do novo é outra.
+        if (app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->foraDeUso($businessId, [$titulo]) !== []) {
+            $titulo->metadata = \Illuminate\Support\Arr::except((array) $titulo->metadata, ['boleto']);
+        }
 
         // Idempotência leve: se já tem boleto emitido, devolve a linha digitável
         // (a idempotencyKey determinística abaixo também protege no gateway).
         $metadata = $titulo->metadata ?? [];
         if (! empty($metadata['boleto']['linha_digitavel'])) {
             return back()->with('success', 'Boleto já emitido: '.$metadata['boleto']['linha_digitavel']);
+        }
+
+        // Mensalidade: com o boleto da fatura ligado, é ele que emite (líquido de quem retém, uma vez só).
+        if ($titulo->getAttribute('origem') === 'recurring' && $titulo->origem_id
+            && app(BoletoDaFatura::class)->habilitado()) {
+            $r = app(BoletoDaFatura::class)->emitir($businessId, (int) $titulo->origem_id);
+
+            return back()->with($r['ok'] ? 'success' : 'error', rtrim($r['mensagem'].' '.($r['linha_digitavel'] ?? '')));
         }
 
         // Conta ativa para boleto neste business, em qualquer banco (o driver vem da credencial).
@@ -1148,7 +1181,7 @@ class UnificadoController extends Controller
             valorCentavos: $valorCentavos,
             vencimento: $vencimento,
             descricao: $descricao,
-            idempotencyKey: 'fintitulo-'.$titulo->id,
+            idempotencyKey: 'fintitulo-'.$titulo->id.$cobrancas->sufixoDaChave($businessId, (int) $titulo->id),
             origemType: 'fin_titulo',
             origemId: (int) $titulo->id,
             meta: [
@@ -1165,6 +1198,8 @@ class UnificadoController extends Controller
             // chegar via for(), cai no catch Throwable abaixo. Catch específico
             // removido pra não regredir o ratchet PHPStan (dead catch).
             return back()->with('error', 'Credencial do banco não configurada para boleto: '.$e->getMessage());
+        } catch (DividaJaCobradaException $e) {
+            return back()->with('error', $e->getMessage());
         } catch (InvalidPayerException $e) {
             return back()->with('error', 'Pagador inválido (CPF/CNPJ/endereço incompletos): '.$e->getMessage());
         } catch (GatewayUnavailableException $e) {

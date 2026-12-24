@@ -49,6 +49,24 @@ use Modules\OficinaAuto\Entities\ServiceOrder;
  */
 class ServiceOrderObserver
 {
+    public function __construct(private readonly \Modules\OficinaAuto\Services\Recursos\GanchosDaOs $ganchos) {}
+
+    /** Funções por empresa (RecursosDaOficina): com tudo desligado, estes ganchos não fazem nada. */
+    public function updating(ServiceOrder $so): void
+    {
+        $this->ganchos->antesDeSalvar($so);
+    }
+
+    public function created(ServiceOrder $so): void
+    {
+        $this->ganchos->aoCriar($so);
+    }
+
+    public function deleting(ServiceOrder $so): void
+    {
+        $this->ganchos->antesDeExcluir($so);
+    }
+
     public function updated(ServiceOrder $so): void
     {
         // Só age quando status mudou (filtragem cedo · skip noise).
@@ -71,6 +89,10 @@ class ServiceOrderObserver
 
         // Só dispara auto-faturar Transaction em terminal de SUCESSO (`concluida`).
         // NÃO em cancelada/recolhida/orcamento.
+        if ($so->status === 'aprovada') {
+            $this->ganchos->aoAprovar($so);
+        }
+
         if ($so->status !== 'concluida') {
             return;
         }
@@ -84,6 +106,7 @@ class ServiceOrderObserver
         $osRef = $this->buildOsRef($so);
         $exists = Transaction::where('business_id', $so->business_id)
             ->where('os_ref', $osRef)
+            ->when($this->ganchos->controla($so), fn ($q) => $q->where('status', '!=', 'cancelled')) // venda desfeita não conta
             ->exists();
 
         if ($exists) {
@@ -107,6 +130,16 @@ class ServiceOrderObserver
             return;
         }
 
+        // Função `venda`/`cobranca` por empresa: venda com as peças em linha, no mesmo valor.
+        if ($this->ganchos->cobrar($so, [
+            'business_id' => $so->business_id, 'contact_id' => $contactId, 'type' => 'sell', 'status' => 'final',
+            'sub_type' => null, 'payment_status' => 'due', 'source' => 'oficina', 'os_ref' => $osRef,
+            'transaction_date' => $so->delivered_at ?? $so->completed_at ?? Carbon::now(),
+            'created_by' => $this->quemConcluiu((int) $so->business_id),
+        ])) {
+            return;
+        }
+
         // Compute final_total: reparo soma items (peças + mão-de-obra); 0 se sem items (manual depois).
         $finalTotal = $this->computeFinalTotal($so);
 
@@ -124,7 +157,7 @@ class ServiceOrderObserver
                 'final_total' => $finalTotal,
                 'total_before_tax' => $finalTotal,
                 'transaction_date' => $so->delivered_at ?? $so->completed_at ?? Carbon::now(),
-                'created_by' => 1, // System default (NULL pode rejeitar UPOS constraint)
+                'created_by' => $this->quemConcluiu((int) $so->business_id),
             ]);
 
             // Completa o 1-1 ADR 0137 §"Escopo arquitetural V0".
@@ -135,8 +168,9 @@ class ServiceOrderObserver
             // Ancorado no mesmo caminho once-only do faturamento (transaction_id agora linkado),
             // então uma 2ª conclusão não re-baixa. Falha de baixa NÃO desfaz o faturamento.
             try {
-                $baixados = app(\Modules\OficinaAuto\Services\ServiceOrderItemService::class)
-                    ->baixarEstoqueConclusao((int) $so->business_id, (int) $so->id);
+                $itens = app(\Modules\OficinaAuto\Services\ServiceOrderItemService::class);
+                $baixados = $itens->baixarEstoqueConclusao((int) $so->business_id, (int) $so->id);
+                $this->ganchos->depoisDaVenda($so, $tx, $itens);
 
                 if ($baixados > 0) {
                     Log::info('ServiceOrderObserver: estoque baixado na conclusão da OS', [
@@ -201,5 +235,16 @@ class ServiceOrderObserver
         }
 
         return $total;
+    }
+
+    /** Quem está logado, se for da empresa; em fila ou importação, o dono dela. Nunca usuário de outra empresa. */
+    private function quemConcluiu(int $businessId): int
+    {
+        $user = auth()->user();
+        if ($user instanceof \App\User && (int) $user->business_id === $businessId) {
+            return (int) $user->id;
+        }
+
+        return (int) (\Illuminate\Support\Facades\DB::table('business')->where('id', $businessId)->value('owner_id') ?: 1);
     }
 }

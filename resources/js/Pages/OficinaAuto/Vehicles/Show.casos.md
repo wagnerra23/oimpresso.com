@@ -77,6 +77,7 @@ related_cu: [CU-OFI-02, CU-OFI-15]
 ## UC-OVS-05 · Quem não vê ordens de serviço não recebe o valor
 - **Persona:** pessoa com acesso só ao cadastro de veículos.
 - **Aceite:** Dado alguém sem permissão de ver OS · Quando abre a ficha · Então o histórico aparece sem valor (o servidor nem envia), as linhas não abrem e não há botão de OS.
+- **Com a função `equipe` ligada:** quem vê OS mas não tem `oficinaauto.valores.view` abre as linhas e também não recebe valor (`Casos/MediaEquipeTest`, M29).
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/ListaDeVeiculosTest.php` · `tests/js/oficina-veiculos.test.tsx`
 - **Status: 🧪**
 

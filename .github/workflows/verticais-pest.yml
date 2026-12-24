@@ -1211,6 +1211,10 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/InstalacaoProtocoloContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/InstalacaoProtocoloPublicoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/InstalacaoTelaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/FuncoesCommandContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MaterialSeederTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MigrationsTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MultiTenantTest.php \
@@ -1245,6 +1249,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/PrepararFaturamentoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/Tier0GuardTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/TipoInstalacaoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/VersoesDoOrcamentoContratoTest.php \
             Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php \
             Modules/Crm/Tests/Feature/CrmAbasDoTopoContratoTest.php \
             Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php \
@@ -1557,17 +1562,21 @@ jobs:
             Modules/Repair/Tests/Feature/RepairAbasDoTopoContratoTest.php \
             Modules/Repair/Tests/Feature/RepairDashboardContratoTest.php \
             Modules/Repair/Tests/Feature/RepairDashboardIndicadoresContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairErrosPecasStatusContratoTest.php \
             Modules/Repair/Tests/Feature/RepairFormVendaContratoTest.php \
             Modules/Repair/Tests/Feature/RepairIndexContratoTest.php \
             Modules/Repair/Tests/Feature/RepairIndexMwartTest.php \
             Modules/Repair/Tests/Feature/RepairJobSheetIndexContratoTest.php \
             Modules/Repair/Tests/Feature/RepairListResourceDatasTest.php \
+            Modules/Repair/Tests/Feature/RepairRotasAbasVinculosContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairPermissoesCadastrosImpressaoContratoTest.php \
             Modules/Repair/Tests/Feature/RepairPermissoesBancadaPainelContratoTest.php \
             Modules/Repair/Tests/Feature/RepairNotificacaoOptInTest.php \
             Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php \
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php \
+            Modules/Repair/Tests/Feature/VendaDaOsFalhaVisivelTest.php \
             Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \

@@ -45,7 +45,8 @@ Responder no balcão "esse caminhão já veio por causa disso?" e "quando é a p
 - Mudou algo na gaveta, recarrega só `veiculo`.
 
 ## Anti-hooks (o que NUNCA fazer aqui)
-- Nunca mandar valor de OS a quem não tem permissão de ver ordens de serviço (nem escondido na resposta).
+- Nunca mandar valor de OS a quem não tem permissão de ver ordens de serviço (nem escondido na resposta). Com a função
+  `equipe` ligada, também a quem não tem `oficinaauto.valores.view`.
 - Nunca somar o valor no navegador: vem pronto do servidor.
 - Nunca vocabulário de locação ou caçamba.
 

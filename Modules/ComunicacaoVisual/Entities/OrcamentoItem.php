@@ -36,6 +36,12 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property float       $subtotal
  * @property string|null $observacoes
  * @property int         $ordem
+ * @property int|null $posto_id
+ * @property string|null $preco_origem
+ * @property bool $material_do_cliente
+ * @property int|null $chapas
+ * @property string|null $horas_maquina_previstas
+ * @property string $valor_acabamentos
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md US-COMVIS-001
  */
@@ -106,6 +112,7 @@ class OrcamentoItem extends Model
         'area_cobrada_m2'  => 'decimal:3',
         'valor_acabamentos' => 'decimal:2',
         'acabamentos_json' => 'array',
+        'material_do_cliente' => 'boolean',
     ];
 
     // ------------------------------------------------------------------

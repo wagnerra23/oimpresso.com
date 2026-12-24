@@ -2112,6 +2112,10 @@ class SellController extends Controller
             default                      => 'none',
         };
 
+        // UC-FBT-20: parte já recebida, ou a venda mudou de valor. A cobrança segue aberta, mas o código dela não se copia.
+        $falta = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->emAberto((int) $sale->business_id, (int) $sale->id);
+        $vale = in_array($kind, ['pending', 'overdue'], true) && ($falta === null || $falta === (int) $cob->valor_centavos);
+
         return [
             'kind' => $kind,
             'cob' => [
@@ -2124,8 +2128,8 @@ class SellController extends Controller
                 'emitida_em' => $cob->created_at?->toIso8601String(),
                 'erro_msg' => null, // payload_gateway pode ter; backlog
                 // US-SELL-055 — o código para o cliente pagar só enquanto a cobrança vale.
-                'pix_emv' => in_array($kind, ['pending', 'overdue'], true) ? $cob->pix_emv : null,
-                'linha_digitavel' => in_array($kind, ['pending', 'overdue'], true) ? $cob->linha_digitavel : null,
+                'pix_emv' => $vale ? $cob->pix_emv : null,
+                'linha_digitavel' => $vale ? $cob->linha_digitavel : null,
             ],
         ];
     }
@@ -2180,7 +2184,9 @@ class SellController extends Controller
             return response()->json(['error' => 'Venda sem saldo em aberto — não há o que cobrar.'], 422);
         }
 
-        $existente = $this->cobrancaQueImpedeOutra($sale->id, $businessId);
+        $existente = $this->cobrancaQueImpedeOutra($sale->id, $businessId)
+            ?? Cobranca::query()->where('business_id', $businessId)
+                ->find(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->cobrancaPeloTitulo($businessId, $sale->id), ['id', 'status']);
         if ($existente !== null) {
             return response()->json([
                 'error' => $existente->status === 'paga'
@@ -2253,19 +2259,25 @@ class SellController extends Controller
     }
 
     /**
-     * Saldo em aberto da venda em centavos — total menos o que já foi pago (devolução subtrai).
+     * Saldo em aberto da venda em centavos — total menos o que já foi pago (devolução subtrai), ou menos o recebido
+     * no Financeiro quando ele é maior (a mesma conta do link do app, `PagamentoDaVendaPeloFinanceiro::saldos`).
      * Conta em DECIMAL no MySQL, como o LancarPagamentoDaCobrancaNaVenda: nenhum float no caminho.
      */
     private function saldoEmAbertoCentavos(int $transactionId, int $businessId): int
     {
         $linha = DB::selectOne(
-            'SELECT CAST(ROUND((t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, -tp.amount))
+            'SELECT CAST(ROUND(t.final_total * 100) AS SIGNED) AS total, CAST(ROUND((t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, -tp.amount))
                 FROM transaction_payments tp WHERE tp.transaction_id = t.id AND tp.business_id = t.business_id), 0)) * 100) AS SIGNED) AS centavos
              FROM transactions t WHERE t.id = ? AND t.business_id = ?',
             [$transactionId, $businessId],
         );
 
-        return (int) ($linha->centavos ?? 0);
+        if ($linha === null) {
+            return 0;
+        }
+
+        return app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+            ->saldos($businessId, [$transactionId => (int) $linha->centavos], [$transactionId => (int) $linha->total])[$transactionId];
     }
 
     /**
@@ -2283,7 +2295,9 @@ class SellController extends Controller
             ->where('origem_id', $transactionId)
             ->where(fn ($q) => $q
                 ->where(fn ($a) => $a->whereIn('status', ['pending', 'emitida'])
-                    ->whereDate('vencimento', '>=', now()->toDateString()))
+                    ->whereDate('vencimento', '>=', now()->toDateString())
+                    // Boleto que ficou sem resposta: quem emite confere no banco antes (nunca em dobro).
+                    ->whereNot(fn ($s) => $s->where('tipo', 'boleto')->where('status', 'pending')->whereNull('gateway_external_id')))
                 ->orWhere(fn ($p) => $p->where('status', 'paga')
                     ->whereNotExists(fn ($s) => $s->from('transaction_payments')
                         ->where('transaction_payments.business_id', $businessId)
@@ -2561,6 +2575,9 @@ class SellController extends Controller
 
         if ($sale->payment_status === 'paid') {
             return response()->json(['success' => false, 'msg' => 'Venda já está totalmente paga.'], 422);
+        }
+        if ((string) $sale->getRawOriginal('status') === 'cancelled') { // UC-SEDIT-21
+            return response()->json(['success' => false, 'msg' => \App\Services\Sells\TravaDaVenda::MSG_CANCELADA], 422);
         }
 
         $data = $request->validate([
@@ -3991,7 +4008,14 @@ class SellController extends Controller
                 $duplicate_sell_lines_data[] = $new_sell_line;
             }
 
-            $duplicate_transaction->sell_lines()->createMany($duplicate_sell_lines_data);
+            $linhasNovas = $duplicate_transaction->sell_lines()->createMany($duplicate_sell_lines_data);
+
+            // Medidas, acabamento e arte de cada item moram em `sell_line_producao`: sem copiar, o pedido
+            // repetido chegava à produção sem altura, largura nem arquivo (UC-SDUP-13).
+            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar(
+                $duplicate_transaction,
+                array_combine($transaction->sell_lines->pluck('id')->all(), $linhasNovas->pluck('id')->all()),
+            );
 
             // D-05 — a cópia sai com o preço da tabela de hoje do cliente (item sem preço na
             // tabela, ou cliente sem tabela, fica com o preço da origem).

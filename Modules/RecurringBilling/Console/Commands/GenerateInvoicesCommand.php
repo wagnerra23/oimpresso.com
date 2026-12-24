@@ -7,6 +7,7 @@ namespace Modules\RecurringBilling\Console\Commands;
 use App\Business;
 use App\Contracts\Financeiro\AntecedenciaDoLembrete;
 use Illuminate\Console\Command;
+use Modules\RecurringBilling\Services\BoletoDaFatura;
 use Modules\RecurringBilling\Services\InvoiceGeneratorService;
 
 /**
@@ -72,7 +73,7 @@ class GenerateInvoicesCommand extends Command
 
         foreach ($bizIds as $bizId) {
             // US-FIN-071: com lembrete antes do vencimento, a fatura (e o título) nasce a tempo dele.
-            $leadDays = $leadOpt !== null && $leadOpt !== '' ? (int) $leadOpt : $this->antecedenciaDaRegua($bizId);
+            $leadDays = $leadOpt !== null && $leadOpt !== '' ? (int) $leadOpt : max($this->antecedenciaDaRegua($bizId), $this->antecedenciaDoBoleto($bizId));
             $stats = $service->run($bizId, $date !== null && $date !== '' ? (string) $date : null, $dryRun, $leadDays);
             $totals['generated'] += $stats['generated'];
             $totals['skipped']   += $stats['skipped'];
@@ -107,6 +108,21 @@ class GenerateInvoicesCommand extends Command
         ));
 
         return $totals['errors'] > 0 ? 1 : 0;
+    }
+
+    /** Dias entre a fatura e o vencimento quando o boleto sai sozinho, mesmo com a régua desligada. */
+    private const ANTECEDENCIA_DO_BOLETO = 5;
+
+    /**
+     * Com boleto automático na empresa, a fatura nasce 5 dias antes: o boleto recusado ainda tem dias para
+     * tentar de novo, e o cliente não recebe boleto que vence no mesmo dia. Sem ele, 0 (nada muda).
+     */
+    private function antecedenciaDoBoleto(int $businessId): int
+    {
+        return app(BoletoDaFatura::class)->habilitado()
+            && in_array($businessId, array_map('intval', (array) config('fiscal.boleto_fatura_recorrente_business_ids', [])), true)
+            ? self::ANTECEDENCIA_DO_BOLETO
+            : 0;
     }
 
     /** Financeiro ausente ou régua desligada = 0: a fatura sai no próprio vencimento. */

@@ -48,6 +48,11 @@ Apresentação na tela (kanban de reparo): `recepcao → diagnostico → pecas �
     "oa_inspection_items.client_decision": ["pending", "approved", "rejected"],
     "oficina_lembretes_revisao.tipo": ["km", "data"]
   },
+  "vocab": {
+    "oficina_os_eventos.tipo": ["aprovacao", "aprovacao_dispensada", "contestacao", "contestacao_resolvida", "conversa", "desconto", "encerrada", "entrega_liberada", "estoque_baixado", "falta", "glosa", "leitura", "mensagem", "ocorrencia", "peca_com_defeito", "pedido_horario", "pedido_resolvido", "qualidade", "reaberta", "relato", "remarcado", "residuo", "retorno", "teste_de_rua"],
+    "oficina_os_eventos.dados.tipo": ["dano", "objeto"],
+    "fin_titulos.tipo": ["receber"]
+  },
   "forbidden_ui_terms": ["locacao", "cacamba"],
   "forbidden_ui_paths": [
     "resources/js/Pages/OficinaAuto",
@@ -121,3 +126,6 @@ novo com os termos = CI vermelho no `dominio-gate`.
   Pegou 11 ramificações de `order_type === 'locacao'` em código vivo (dead-code) que o enum-check não via
   → absorvidas no baseline como débito caçável (ratchet).
 - 2026-10-26 · `oficina_lembretes_revisao.tipo` = `{km, data}`: o lembrete de revisão avisa por km estimado ou pela data da próxima revisão (US-AUTO-014, decisão [W] 2026-10-26).
+- 2026-12-24 · `oficina_os_eventos.tipo`: o que as funções ligadas por empresa registram sobre a OS ou o veículo
+  (RUNBOOK-recursos-por-empresa). `dados.tipo` é o tipo da ocorrência na entrega (dano no veículo ou objeto que
+  sumiu), e `fin_titulos.tipo = receber` é lido do Financeiro para avisar a dívida do cliente ao abrir a OS.

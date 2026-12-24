@@ -30,6 +30,8 @@ import { Label } from '@/Components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { ConferenciaDaArte, EsperaDoCliente, Garantia, PecasDoCliente, Retalhos } from './_components/DiaADiaDaOs';
+import { Entregas, Historico, MudarInstalacao, MudarOuCancelar, Pendencias, Terceiros, type Mudancas } from './_components/MudancasDaOs';
 
 export interface FichaOs {
   id: number;
@@ -93,6 +95,9 @@ interface Props {
   podeVerOrcamento?: boolean;
   podeEmitirNfse?: boolean;
   rascunho?: RascunhoJana | null;
+  /** US-COMVIS-024..030: funções que a empresa ligou para quando o combinado muda, e o histórico. */
+  mudancas?: Mudancas;
+  podeMudarPedido?: boolean;
 }
 
 const ROTULO_ETAPA: Record<string, string> = {
@@ -135,23 +140,24 @@ class ErroDoServidor extends Error {
   }
 }
 
-async function enviar(url: string, corpo: Record<string, unknown>): Promise<void> {
+async function enviar(url: string, corpo: Record<string, unknown>, metodo = 'POST'): Promise<unknown> {
   const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
   const res = await fetch(url, {
-    method: 'POST',
+    method: metodo,
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
       'X-CSRF-TOKEN': csrf,
       'X-Requested-With': 'XMLHttpRequest',
     },
-    body: JSON.stringify(corpo),
+    ...(metodo === 'GET' ? {} : { body: JSON.stringify(corpo) }),
   });
+  const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const data = await res.json().catch(() => null);
     const primeiroErro = data?.errors ? (Object.values(data.errors)[0] as string[] | undefined)?.[0] : undefined;
     throw new ErroDoServidor(primeiroErro || data?.message || `Não deu certo agora (erro ${res.status}). Tente de novo.`, res.status);
   }
+  return data;
 }
 
 export default function Ordem({
@@ -170,13 +176,15 @@ export default function Ordem({
   podeVerOrcamento = false,
   podeEmitirNfse = false,
   rascunho = null,
+  mudancas,
+  podeMudarPedido = false,
 }: Props) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const encerrada = os.etapa === 'concluida' || os.etapa === 'cancelada';
   const atrasada = !!hoje && !!os.prazo && os.prazo < hoje && !encerrada;
 
-  async function agir(fn: () => Promise<void>) {
+  async function agir(fn: () => Promise<unknown>) {
     setOcupado(true);
     setErro(null);
     try {
@@ -288,6 +296,9 @@ export default function Ordem({
                   ))}
                 </Inline>
               )}
+              {mudancas && !encerrada && (
+                <MudarOuCancelar osId={os.id} m={mudancas} podeMudar={podeAvancar} podeMudarPedido={podeMudarPedido} ocupado={ocupado} agir={agir} enviar={enviar} />
+              )}
               {/* UC-CVOSF-10: a nota de serviço sai da venda da OS, só com a parte de serviço (`separada=1`). */}
               {podeEmitirNfse && os.etapa === 'concluida' && (
                 <div data-contract="nfse">
@@ -367,6 +378,7 @@ export default function Ordem({
                       <a href={a.url} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">
                         {a.nome}
                       </a>
+                      {mudancas?.arquivos_conferidos?.[a.id] && <ConferenciaDaArte c={mudancas.arquivos_conferidos[a.id]!} />}
                     </li>
                   ))}
                 </ul>
@@ -384,6 +396,17 @@ export default function Ordem({
           ocupado={ocupado}
           agir={agir}
         />
+
+        {mudancas && <EsperaDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
+        {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
+        {mudancas?.ligado.retalhos && !encerrada && <Retalhos osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
+        {mudancas && <Garantia m={mudancas} />}
+        {mudancas?.ligado.terceiros && (
+          <Terceiros osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
+        )}
+        {mudancas?.ligado.pendencias && (
+          <Pendencias osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
+        )}
 
         <Card data-contract="instalacoes">
           <CardHeader>
@@ -415,6 +438,9 @@ export default function Ordem({
                           <Button type="button" variant="ghost" size="sm" className="ml-auto" asChild>
                             <Link href={`/comunicacao-visual/instalacoes/${inst.id}`}>Abrir</Link>
                           </Button>
+                          {mudancas?.ligado.mudar_instalacao && podeAgendar && !encerrada && !['concluida', 'cancelada'].includes(inst.status) && (
+                            <MudarInstalacao inst={inst} veValor={podeVerOrcamento} ocupado={ocupado} agir={agir} enviar={enviar} />
+                          )}
                         </li>
                       </Inline>
                     );
@@ -431,6 +457,11 @@ export default function Ordem({
             </Stack>
           </CardContent>
         </Card>
+
+        {mudancas?.ligado.entregas && itens.length > 0 && (
+          <Entregas osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
+        )}
+        {mudancas && <Historico m={mudancas} />}
       </div>
     </>
   );
@@ -528,7 +559,7 @@ export function Producao({
   meu: MeuApontamento | null;
   podeApontar: boolean;
   ocupado: boolean;
-  agir: (fn: () => Promise<void>) => void;
+  agir: (fn: () => Promise<unknown>) => void;
 }) {
   const [peca, setPeca] = useState('');
   const [maquina, setMaquina] = useState('');

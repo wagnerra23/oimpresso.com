@@ -7,13 +7,16 @@ namespace Modules\Connector\Http\Requests;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 
 /**
  * D8.c Security Wave 10 — FormRequest extraido de Api\Crm\FollowUpController::store.
  *
- * Regras espelham o $request->validate inline original (linhas 357-364) sem expansao
- * de escopo. authorize() checa Passport + CRM module installed + permission, mantendo
- * o defense-in-depth do middleware auth:api ja aplicado no group routes/api.php.
+ * authorize() confere só o usuário do token e o módulo CRM instalado. NÃO confere permissão do
+ * CRM: qualquer usuário da empresa cria follow-up pela API (a edição exige permissão).
+ *
+ * Tier 0 (ADR 0093): contato, responsáveis e categoria têm de ser da empresa do token.
  */
 class StoreFollowUpRequest extends FormRequest
 {
@@ -33,13 +36,43 @@ class StoreFollowUpRequest extends FormRequest
 
     public function rules(): array
     {
+        $responsavel = ['required', 'integer', $this->daEmpresa('users')];
+
         return [
             'title' => ['required'],
-            'contact_id' => ['required'],
+            'contact_id' => ['required', 'integer', $this->daEmpresa('contacts')],
             'start_datetime' => ['required'],
             'end_datetime' => ['required'],
             'schedule_type' => ['required'],
-            'user_id' => ['required'],
+            // Lista (documentado) ou id avulso (sempre aceito). Item que não é inteiro é recusado:
+            // em `[id => []]` o sync() leria a chave como id.
+            ...(is_array($this->input('user_id'))
+                ? ['user_id' => ['required'], 'user_id.*' => $responsavel]
+                : ['user_id' => $responsavel]),
+            // Opcional: vazio e zero continuam valendo como "sem categoria".
+            'followup_category_id' => empty($this->input('followup_category_id'))
+                ? ['nullable']
+                : ['integer', $this->daEmpresa('categories')],
         ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'contact_id.integer' => 'Contato inválido.',
+            'contact_id.exists' => 'Contato não encontrado nesta empresa.',
+            'user_id.integer' => 'Responsável inválido.',
+            'user_id.exists' => 'Responsável não encontrado nesta empresa.',
+            'user_id.*.integer' => 'Responsável inválido.',
+            'user_id.*.exists' => 'Responsável não encontrado nesta empresa.',
+            'followup_category_id.integer' => 'Categoria inválida.',
+            'followup_category_id.exists' => 'Categoria não encontrada nesta empresa.',
+        ];
+    }
+
+    /** Confere só a posse: registro próprio já excluído continua aceito, como antes. */
+    private function daEmpresa(string $tabela): Exists
+    {
+        return Rule::exists($tabela, 'id')->where('business_id', (int) Auth::user()?->business_id);
     }
 }

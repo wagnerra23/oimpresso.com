@@ -70,7 +70,14 @@ it('manifestação usa o ambiente da empresa', function (int $ambiente) {
 it('inutilização monta o config com o tpAmb da empresa', function (int $ambiente) {
     comAmbienteDoTenant($ambiente, function (int $businessId) use ($ambiente) {
         $service = new NfeInutilizacaoService(Mockery::mock(CertificadoService::class));
-        $config = json_decode((string) chamarPrivado($service, 'buildConfig', $businessId), true);
+        // Sem CNPJ a inutilização é recusada (2026-12-24: antes ia à SEFAZ com CNPJ vazio).
+        $cnpj = DB::table('business')->where('id', $businessId)->value('cnpj');
+        DB::table('business')->where('id', $businessId)->update(['cnpj' => '11.222.333/0001-81']); // pii-allowlist (CNPJ fictício de documentação)
+        try {
+            $config = json_decode((string) chamarPrivado($service, 'buildConfig', $businessId, '55', '1'), true);
+        } finally {
+            DB::table('business')->where('id', $businessId)->update(['cnpj' => $cnpj]);
+        }
         expect($config['tpAmb'])->toBe($ambiente);
     });
 })->with([1, 2]);

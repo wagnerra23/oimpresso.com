@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 last_run_ci: "0 UC executado neste PR — os 4 UC já existiam; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
 related_us: [US-OFICINA-001, US-OFICINA-003, US-AUTO-005]
 related_cu: [CU-OFI-04, CU-OFI-07, CU-OFI-15, CU-OFI-19]
@@ -117,3 +117,9 @@ related_cu: [CU-OFI-04, CU-OFI-07, CU-OFI-15, CU-OFI-19]
 ## Trilha do tempo
 - 2026-12-22 · [CC] a OS aberta pela Agenda nasce preenchida e atende a entrada: casos UC-OAG-04 e UC-OAG-05, em `../Agenda.casos.md`.
 - 2026-07-03 · [CC] contrato inicial (4 UCs 🧪) a partir do charter + Pest existente (régua por tela Onda 0b). UC sobe pra ✅ quando um run CT100 alimentar o manifesto.
+
+## UC-OCR-10 · Avisos antes de abrir a OS (função ligada por empresa)
+- **Persona:** balcão da oficina, com o cliente na frente.
+- **Aceite:** Dado que a empresa ligou a função · Quando escolhe o veículo ou o cliente · Então vê dívida vencida, garantia, serviço recusado antes e revisão vencida, sem ser impedido de abrir · E km menor que o da última visita é recusado até marcar que conferiu o painel · E na empresa sem função ligada a tela não pede nada a mais.
+- **Teste:** `tests/js/oficina-recursos.test.tsx` + `Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php` + `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php`
+- **Status: 🧪**

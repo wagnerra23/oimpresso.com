@@ -178,9 +178,11 @@ class VehicleController extends Controller
 
         // Global scope garante isolamento — se vehicle.business_id != session, model binding falha (404)
         $veOrdens = Gate::any(['superadmin', 'oficinaauto.service_order.view']);
+        // Função `equipe`: quem não tem oficinaauto.valores.view não recebe valor do servidor.
+        $veValor = $veOrdens && app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->podeVer();
 
         return Inertia::render('OficinaAuto/Vehicles/Show', [
-            'veiculo' => app(ListaDeVeiculos::class)->ficha($vehicle, (int) $vehicle->business_id, $veOrdens),
+            'veiculo' => app(ListaDeVeiculos::class)->ficha($vehicle, (int) $vehicle->business_id, $veValor),
             'pode'    => [
                 'editar'   => Gate::allows('update', $vehicle),
                 'ver_os'   => $veOrdens,

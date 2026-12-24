@@ -43,6 +43,8 @@ class JanaServiceProvider extends ServiceProvider
         // (Agents ADR 0141 + chat blocking/streaming) emite trace+generation
         // no Langfuse. Ponto único — substitui instrumentação per-call-site.
         Event::subscribe(\Modules\Jana\Listeners\Telemetry\LangfuseAgentTelemetryListener::class);
+        // Limite de IA da empresa: gasto por chamada e a parada no limite (UC-IALIM-05).
+        Event::subscribe(\Modules\Jana\Listeners\LimiteDeIa\GuardaDoLimiteDeIa::class);
 
         // IA fora (incidente 10/12 → 14/12/2026): toda resposta HTTP dos hosts da IA alimenta o
         // MonitorDaIa, que avisa o dono da conta uma vez quando para e uma vez quando volta.
@@ -115,6 +117,7 @@ class JanaServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Chat com a Jana do app das lojas (tela 25): implementa o contrato do núcleo.
+        $this->app->bind(\App\Contracts\Ia\LimiteDeIa::class, \Modules\Jana\Services\LimiteDeIa\LimiteDeIaDaJana::class); // limite de IA da empresa (UC-IALIM-01)
         $this->app->bind(\App\Contracts\Chat\ChatAssistente::class, \Modules\Jana\Services\ChatDoApp::class);
         // O que o dono pergunta na tela do motor fica na conversa dele com a Jana (UC-MOTOR-417).
         $this->app->bind(\App\Contracts\Motor\HistoricoDaConversa::class, \Modules\Jana\Services\HistoricoNaConversaDaJana::class);

@@ -96,13 +96,13 @@ final class ListaDeVeiculos
     }
 
     /**
-     * Tudo o que a ficha mostra. O valor de cada OS só vai para quem pode ver OS.
+     * Tudo o que a ficha mostra. O valor de cada OS só vai quando $veValor.
      *
      * @return array<string, mixed>
      */
-    public function ficha(Vehicle $veiculo, int $businessId, bool $veOrdens): array
+    public function ficha(Vehicle $veiculo, int $businessId, bool $veValor): array
     {
-        $historico = $this->ordens->doVeiculo($veiculo, $businessId, $veOrdens);
+        $historico = $this->ordens->doVeiculo($veiculo, $businessId, $veValor);
         $veiculo->loadMissing('contact:id,name,mobile');
         $veiculo->setAttribute('km_da_os', self::kmDaUltimaOs($veiculo->id)->value('mileage_at_service'));
         $dono = $veiculo->contact ?? ServiceOrder::query()
