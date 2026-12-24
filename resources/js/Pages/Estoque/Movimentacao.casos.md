@@ -118,6 +118,78 @@ last_run: "2026-07-02"
 
 ---
 
+## UC-EST-20 · Quantidade com três casas entra igual no lote e no saldo
+- **Fluxo:** importação de estoque inicial e de produtos (único e com variações). O lote e o saldo gravam o mesmo número; a planilha usa ponto decimal.
+- **Aceite:** Dado a planilha com 1.125 · Quando importa · Então lote=1,125 e saldo=1,125.
+- **Teste:** `tests/Feature/Estoque/QaEstoqueCasosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-21 · Kit devolvido: as peças voltam ao estoque e só o kit tem valor
+- **Fluxo:** devolução de venda. O kit não tem saldo próprio, então as peças voltam na proporção do kit devolvido (saldo, lote e `quantity_returned`), e cancelar a devolução desfaz. A peça não é devolvida em separado.
+- **Aceite:** Dado 1 kit de 100,00 = 2 A + 1 B, com A=4 e B=4 depois da venda · Quando devolve o kit · Então crédito=100, A=6, B=5 · Quando pede a peça em separado · Então recusa e nada muda.
+- **Teste:** `tests/Feature/Estoque/QaEstoqueCasosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-22 · Finalizar rascunho em caixa baixa as unidades da caixa
+- **Fluxo:** `adjustProductStockForInvoice` converte a quantidade da tela pela unidade escolhida, como a gravação da linha já faz.
+- **Aceite:** Dado saldo 100 e rascunho de 2 caixas de 12 · Quando finaliza · Então linha=24, lote=24, saldo=76.
+- **Teste:** `tests/Feature/Estoque/QaEstoqueCasosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-23 · Ajuste de vários produtos: cada linha liga uma vez ao seu lote
+- **Fluxo:** `mapPurchaseSell` do ajuste. Sem lote de origem, a ligação aponta para a linha do ajuste, nunca para uma venda.
+- **Aceite:** Dado 3 produtos com lote de 10 · Quando ajusta 3 de cada · Então uma ligação por lote e 3 ajustados em cada · Quando exclui · Então 0 em cada lote e saldo 10.
+- **Teste:** `tests/Feature/Estoque/QaEstoqueCasosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-24 · Reduzir a venda que saiu de dois lotes devolve só a diferença
+- **Fluxo:** edição da venda (`mapDecrementPurchaseQuantity`): cada lote recebe só o que cedeu.
+- **Aceite:** Dado venda de 5 (3 do lote antigo + 2 do novo) e saldo 8 · Quando reduz para 1 · Então antigo=1, novo=0, saldo=12.
+- **Teste:** `tests/Feature/Estoque/QaEstoqueCasosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-25 · Reserva já consumida não baixa de novo ao virar venda
+- **Fluxo:** a etapa do processo pode dar saída no material ainda no rascunho. Ao finalizar (conversão ou edição), a saída da reserva volta e a venda faz a baixa única, com lote. A devolução da reserva é idempotente (`ReservaConsumidaDaVenda`).
+- **Aceite:** Dado saldo 10 e rascunho de 5 já consumido (saldo 5) · Quando converte ou finaliza · Então saldo=5 e lote=5 vendidos.
+- **Teste:** `tests/Feature/Estoque/QaEstoqueCasosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-26 · Abrir o histórico não grava saldo nem mostra outra empresa
+- **Fluxo:** `/products/stock-history/{id}` só lê. Ordem de produção pendente não entra na conta.
+- **Aceite:** Dado saldo 10 e uma ordem pendente de 100 · Quando abre o histórico · Então saldo=10 e a soma dos movimentos=10. Dado variação e local de outra empresa · Então nada dela aparece nem muda.
+- **Teste:** `tests/Feature/Estoque/QaEstoqueCasosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-27 · Excluir transferência que saiu de vários lotes devolve todos
+- **Fluxo:** `StockTransferController@destroy` percorre todas as ligações da linha; material já usado no destino (vendido, ajustado, devolvido ou consumido) segura a exclusão.
+- **Aceite:** Dado lotes de 3 e 10 e transferência de 5 · Quando exclui · Então os dois lotes voltam a 0 vendidos, origem=13, destino=0.
+- **Teste:** `tests/Feature/Estoque/QaEstoqueCasosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-28 · Excluir venda cancelada não devolve o estoque de novo
+- **Fluxo:** o cancelamento já devolveu o material. A exclusão depois dele é recusada ou não mexe no saldo.
+- **Aceite:** Dado venda de 3 cancelada (saldo 10, lote 0) · Quando exclui · Então saldo=10 e lote=0.
+- **Teste:** `tests/Feature/Estoque/QaEstoqueCasosTest.php`.
+- **Status: 🧪**
+
+---
+
 ## UC-INV-02 · INV-2: rascunho/cotação NÃO movimenta
 - **Contrato (§7 INV-2):** só status terminal (`final`/`received`) mexe saldo. Venda em RASCUNHO ou COTAÇÃO não toca `qty_available`.
 - **Aceite:** Dado `qty_available=10` · Quando `adjustProductStockForInvoice` draft→draft (ou quotation) · Então `qty_available=10` (intocado).
@@ -174,3 +246,4 @@ last_run: "2026-07-02"
 - 2026-07-02 · [CC] PR3 — invariantes UC-INV-02 (rascunho não move) · UC-INV-03 (DB::transaction atômica, behavioral) · UC-INV-05 (enable_stock=0 guard) · UC-INV-06 (isolamento tenant transitivo biz=1 vs biz=2). INV-1/INV-4 já cobertas alhures.
 - 2026-07-02 · [CC] UC-EST-04 fix — `Vestuario\DevolucaoService::registrarDevolucao` passa a reintegrar estoque (ProductUtil auditável + guard Tier 0). Red-spec ❌ → contrato vivo 🧪. Scaffold não-wired = zero impacto retroativo.
 - 2026-09-04 · [CC] UC-EST-09 — idempotência da transferência (R-XFER-003). Defeito confirmado no CT 100 (origem 7→4 numa repetição; 7→−2 em três) e corrigido nos DOIS caminhos (`updateStatus` e `update`), com 2 controles positivos travando o verde contra vácuo. Produção media ZERO transferências no dia, então o fix é preventivo e não houve backfill.
+- 2026-12-24 · [CC] UC-EST-20 a UC-EST-28: casos da revisão de qualidade de estoque (importação com três casas, kit na devolução, caixa, ajuste e transferência de vários lotes, redução de venda, reserva consumida, histórico só de leitura, venda cancelada).

@@ -148,7 +148,8 @@ class PagarmeDriver implements PaymentDriverContract
         }
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Pagar.me cartão falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Pagar.me cartão falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 
@@ -190,7 +191,8 @@ class PagarmeDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Pagar.me cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Pagar.me cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
     }
@@ -215,7 +217,8 @@ class PagarmeDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Pagar.me refund falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Pagar.me refund falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
     }
@@ -231,7 +234,8 @@ class PagarmeDriver implements PaymentDriverContract
         $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/charges/{$extId}"));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Pagar.me consultar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Pagar.me consultar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 
@@ -349,7 +353,8 @@ class PagarmeDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Pagar.me {$paymentMethod} falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Pagar.me {$paymentMethod} falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 

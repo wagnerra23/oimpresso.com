@@ -20,9 +20,11 @@ class RegisterUserRequest extends FormRequest
     public function authorize(): bool
     {
         // Endpoint exige user autenticado via Passport (auth:api).
-        // Sem permission check fina aqui — endpoint registerUser legacy permitia
-        // qualquer user autenticado criar outros; preservamos o comportamento.
-        return Auth::user() !== null;
+        // Mesma permissão da tela de usuários; o acesso do cliente ao portal segue a do contato.
+        $user = Auth::user();
+
+        return $user !== null && $user->canAny($this->input('user_type') === 'user_customer'
+            ? ['user.create', 'crm.access_contact_login'] : ['user.create']);
     }
 
     public function rules(): array

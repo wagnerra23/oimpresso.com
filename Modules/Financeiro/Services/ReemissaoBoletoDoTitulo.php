@@ -13,6 +13,7 @@ use Modules\Financeiro\Models\Titulo;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
+use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Models\Cobranca;
@@ -155,6 +156,8 @@ class ReemissaoBoletoDoTitulo
             return ['ok' => true, 'mensagem' => 'Boleto reemitido com o valor novo.', 'linha_digitavel' => $resultado->linhaDigitavel];
         } catch (CredentialMisconfiguredException $e) {
             return ['ok' => false, 'mensagem' => 'Credencial do banco não configurada para boleto: '.$e->getMessage(), 'linha_digitavel' => null];
+        } catch (DividaJaCobradaException $e) {
+            return ['ok' => false, 'mensagem' => $e->getMessage(), 'linha_digitavel' => null];
         } catch (InvalidPayerException $e) {
             return ['ok' => false, 'mensagem' => 'Dados do cliente incompletos para o boleto: '.$e->getMessage(), 'linha_digitavel' => null];
         } catch (GatewayUnavailableException $e) {

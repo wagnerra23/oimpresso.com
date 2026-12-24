@@ -189,7 +189,7 @@ _vazio_
 |---|---|---|---|
 | **C1** | Venda criada pela API deve avisar o webhook e emitir NFC-e como a da web? | não dispara o evento | [W] |
 | **C2** | Quem são os integradores do fluxo B hoje? | os documentos citam "app POS"; nenhum consumidor foi identificado no repositório | [W] |
-| **C3** | A API deve exigir permissão de venda e de filial do usuário? | não exige na criação | [W] |
+| **C3** | A API deve exigir permissão de venda e de filial do usuário? | exige as mesmas permissões da tela desde 2026-12-24 (venda, despesa, caixa, contato e usuário); filial de outra empresa é recusada | decidido por [W] em 2026-12-24, ao mandar consertar a revisão de QA |
 | **C4** | Quem pode ler a OpenAPI? | nada gerado (US-CONN-013) | [W] |
 | — | Cadastro do destino de webhook | só direto no banco | US-CONN-021 |
 | — | Item de venda na edição | `__formatSellData` lê o `sell_line_id` sem conferir a empresa e usa os valores dele como padrão; a gravação (`TransactionUtil::sellLineDoNegocio`) confere | engenharia, Tier 0 |

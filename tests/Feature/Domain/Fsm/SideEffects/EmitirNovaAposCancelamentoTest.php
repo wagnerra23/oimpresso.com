@@ -15,12 +15,12 @@ use Modules\NfeBrasil\Models\NfeEmissao;
 /**
  * US-SELL-029 — EmitirNovaAposCancelamento (SideEffect FSM).
  *
- * Specs FAILING-FIRST:
- *   1. Cria nova Transaction com mesmo business_id da parent (Tier 0)
- *   2. Linkage textual via additional_notes contém marker apontando pra original
- *   3. Clone de transaction_sell_lines preservado (1-pra-1 com FK nova)
+ * Regra (corrigida em 2026-12-24; antes a ação clonava a venda e as duas contavam no faturamento):
+ *   1. Não cria venda: a mesma venda fica pronta para receber outra nota
+ *   2. A nota cancelada continua registrada, com a venda de origem no metadata
+ *   3. As linhas da venda não são tocadas nem copiadas
  *   4. Bloqueia se subject não tem NFe cancelada via SEFAZ (InvalidArgumentException)
- *   5. Cross-tenant biz=99 — nova respeita business_id da parent (não vaza)
+ *   5. Cross-tenant biz=99 — só mexe na nota da empresa da venda, nunca na do payload
  *
  * Multi-tenant Tier 0 (ADR 0093) + biz=1 default + biz=99 cross-tenant (ADR 0101).
  *
@@ -175,55 +175,37 @@ function emitirHelperCriarVendaCancelada(int $bizId, ?int $stageId = null): Tran
 
 // ─── Specs ────────────────────────────────────────────────────────────────
 
-it('1. cria nova Transaction com mesmo business_id da parent (Tier 0)', function () {
+it('1. não cria outra venda: a mesma fica pronta para receber outra nota', function () {
     $stage = emitirHelperSeedProcessoVendaComProducao(1);
     $original = emitirHelperCriarVendaCancelada(1, $stage->id);
 
     (new EmitirNovaAposCancelamento())->execute($original, ['motivo' => 'Cliente pediu reemissão']);
 
-    $novas = Transaction::where('business_id', 1)
-        ->where('id', '!=', $original->id)
-        ->get();
-
-    expect($novas)->toHaveCount(1)
-        ->and((int) $novas->first()->business_id)->toBe(1);
+    expect(Transaction::where('business_id', 1)->count())->toBe(1)
+        ->and((float) Transaction::where('business_id', 1)->sum('final_total'))->toBe(100.0)
+        ->and(NfeEmissao::withoutGlobalScope(ScopeByBusiness::class)->where('transaction_id', $original->id)->exists())->toBeFalse();
 });
 
-it('2. linkage textual via additional_notes contém marker da original', function () {
+it('2. a nota cancelada continua registrada e guarda a venda de origem', function () {
     $stage = emitirHelperSeedProcessoVendaComProducao(1);
     $original = emitirHelperCriarVendaCancelada(1, $stage->id);
 
     (new EmitirNovaAposCancelamento())->execute($original, ['motivo' => 'Reemissão pós-cancelamento']);
 
-    $nova = Transaction::where('business_id', 1)
-        ->where('id', '!=', $original->id)
-        ->first();
+    $nota = NfeEmissao::withoutGlobalScope(ScopeByBusiness::class)->where('numero', 100)->sole();
 
-    expect($nova->additional_notes)->toContain('[FSM:emitido_apos_cancelamento_de=tx_id=' . $original->id)
-        ->and($nova->additional_notes)->toContain('ref_no=' . $original->ref_no)
-        ->and($nova->additional_notes)->toContain('motivo=Reemissão pós-cancelamento');
+    expect($nota->status)->toBe('cancelada')
+        ->and((int) $nota->metadata['original_transaction_id'])->toBe($original->id);
 });
 
-it('3. clona transaction_sell_lines preservado (FK nova transaction)', function () {
+it('3. as linhas da venda não são tocadas nem copiadas', function () {
     $stage = emitirHelperSeedProcessoVendaComProducao(1);
     $original = emitirHelperCriarVendaCancelada(1, $stage->id);
 
-    expect(DB::table('transaction_sell_lines')->where('transaction_id', $original->id)->count())->toBe(2);
-
     (new EmitirNovaAposCancelamento())->execute($original, []);
 
-    $nova = Transaction::where('business_id', 1)
-        ->where('id', '!=', $original->id)
-        ->first();
-
-    $linhasNovas = DB::table('transaction_sell_lines')->where('transaction_id', $nova->id)->get();
-
-    expect($linhasNovas)->toHaveCount(2)
-        ->and((int) $linhasNovas[0]->product_id)->toBe(10)
-        ->and((int) $linhasNovas[1]->product_id)->toBe(20);
-
-    // Linhas originais permanecem intocadas
-    expect(DB::table('transaction_sell_lines')->where('transaction_id', $original->id)->count())->toBe(2);
+    expect(DB::table('transaction_sell_lines')->count())->toBe(2)
+        ->and(DB::table('transaction_sell_lines')->where('transaction_id', $original->id)->count())->toBe(2);
 });
 
 it('4. bloqueia se subject não tem NFe cancelada via SEFAZ (InvalidArgumentException)', function () {
@@ -259,33 +241,24 @@ it('4. bloqueia se subject não tem NFe cancelada via SEFAZ (InvalidArgumentExce
         ->toThrow(InvalidArgumentException::class, 'não tem NFe cancelada via SEFAZ');
 });
 
-it('5. cross-tenant biz=99 — nova respeita business_id da parent (Tier 0 isolation)', function () {
-    // Seed processos em 2 bizs diferentes
+it('5. cross-tenant biz=99 — só a nota da empresa da venda é solta (Tier 0 isolation)', function () {
     $stage1 = emitirHelperSeedProcessoVendaComProducao(1);
     $stage99 = emitirHelperSeedProcessoVendaComProducao(99);
 
+    $doVizinho = emitirHelperCriarVendaCancelada(1, $stage1->id);
     $original99 = emitirHelperCriarVendaCancelada(99, $stage99->id);
 
-    // Mesmo se payload tentasse forçar business_id (não tenta, mas defesa em depth):
-    // SideEffect SEMPRE deriva business_id de subject->business_id
+    // Mesmo se payload tentasse forçar business_id, o SideEffect SEMPRE deriva de subject->business_id
     (new EmitirNovaAposCancelamento())->execute($original99, [
         'motivo' => 'Tentativa cross-tenant via payload',
-        'business_id' => 1, // ← payload spoof tentaria mover pra biz=1
+        'business_id' => 1, // ← payload spoof
     ]);
 
-    // Nova venda DEVE ter business_id=99 (da parent), NÃO biz=1 (do payload)
-    $nova = Transaction::withoutGlobalScopes()
-        ->where('id', '!=', $original99->id)
-        ->where('business_id', 99)
-        ->first();
+    $presa = fn (int $biz) => NfeEmissao::withoutGlobalScope(ScopeByBusiness::class)
+        ->where('business_id', $biz)->whereNotNull('transaction_id')->count();
 
-    expect($nova)->not->toBeNull()
-        ->and((int) $nova->business_id)->toBe(99);
-
-    // E biz=1 NÃO recebeu vazamento
-    $vazamento = Transaction::withoutGlobalScopes()
-        ->where('business_id', 1)
-        ->count();
-
-    expect($vazamento)->toBe(0);
+    expect($presa(99))->toBe(0)
+        ->and($presa(1))->toBe(1)
+        ->and(Transaction::withoutGlobalScopes()->count())->toBe(2)
+        ->and($doVizinho->fresh())->not->toBeNull();
 });

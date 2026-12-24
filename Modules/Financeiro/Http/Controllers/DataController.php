@@ -18,6 +18,26 @@ use Menu;
 class DataController extends Controller
 {
     /**
+     * Texto do sino para o resumo da conferência do dinheiro (só a equipe da plataforma recebe).
+     *
+     * @return array<string, mixed>
+     */
+    public function parse_notification($notification): array
+    {
+        if ($notification->type !== \Modules\Financeiro\Notifications\ConferenciaDoDinheiroNotification::class) {
+            return [];
+        }
+
+        return [
+            'msg' => e((string) (((array) $notification->data)['texto'] ?? 'Conferência do dinheiro: há divergências.')),
+            'icon_class' => 'fas fa-balance-scale bg-yellow',
+            'link' => '#',
+            'read_at' => $notification->read_at,
+            'created_at' => $notification->created_at?->diffForHumans(),
+        ];
+    }
+
+    /**
      * Feature flag do módulo para painel Superadmin > Packages.
      * 3 tiers: Free / Pro R$ [redacted Tier 0] / Enterprise R$ [redacted Tier 0] (ver requisitos/Financeiro/README.md).
      */
