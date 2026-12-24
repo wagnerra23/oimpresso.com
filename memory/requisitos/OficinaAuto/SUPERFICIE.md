@@ -14,7 +14,7 @@ module: OficinaAuto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/OficinaAuto/**` + `resources/js/Pages/OficinaAuto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 354 arquivos em 19 papéis.
+**Total mapeado:** 357 arquivos em 19 papéis.
 
 ## Controllers — 20
 
@@ -58,7 +58,7 @@ module: OficinaAuto
 - [OficinaAutoLiberado.php](../../../Modules/OficinaAuto/Http/Middleware/OficinaAutoLiberado.php)
 - [RecursoLigado.php](../../../Modules/OficinaAuto/Http/Middleware/RecursoLigado.php)
 
-## Services — 59
+## Services — 60
 
 - [AcoesOsDoApp.php](../../../Modules/OficinaAuto/Services/AcoesOsDoApp.php)
 - [AgendaDaOficina.php](../../../Modules/OficinaAuto/Services/AgendaDaOficina.php)
@@ -77,6 +77,7 @@ module: OficinaAuto
 - [EtapasDaOs.php](../../../Modules/OficinaAuto/Services/EtapasDaOs.php)
 - [LembreteDeRevisao.php](../../../Modules/OficinaAuto/Services/LembreteDeRevisao.php)
 - [ListaDeOrdens.php](../../../Modules/OficinaAuto/Services/ListaDeOrdens.php)
+- [ListaDeVeiculos.php](../../../Modules/OficinaAuto/Services/ListaDeVeiculos.php)
 - [OrcamentoEsperandoClienteSinal.php](../../../Modules/OficinaAuto/Services/Motor/OrcamentoEsperandoClienteSinal.php)
 - [OficinaAutoAcesso.php](../../../Modules/OficinaAuto/Services/OficinaAutoAcesso.php)
 - [OsDeGarantiaDaDevolucao.php](../../../Modules/OficinaAuto/Services/OsDeGarantiaDaDevolucao.php)
@@ -258,7 +259,7 @@ module: OficinaAuto
 - [PecasEServicos.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/detalhe/PecasEServicos.tsx)
 - [Secao.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/detalhe/Secao.tsx)
 - [RetornoConsultaPlaca.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/RetornoConsultaPlaca.tsx)
-- [VehicleStatusBadge.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/VehicleStatusBadge.tsx)
+- [TabelaDeVeiculos.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/TabelaDeVeiculos.tsx)
 - [ConfirmarAcaoDialog.tsx](../../../resources/js/Pages/OficinaAuto/_components/ConfirmarAcaoDialog.tsx)
 - [AssistenteDaOs.tsx](../../../resources/js/Pages/OficinaAuto/_components/automacao/AssistenteDaOs.tsx)
 - [Automacao.tsx](../../../resources/js/Pages/OficinaAuto/_components/automacao/Automacao.tsx)
@@ -311,13 +312,13 @@ module: OficinaAuto
 - [Index.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.casos.md)
 
-## Testes (Pest) — 77
+## Testes (Pest) — 78
 
-- 66 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
+- 67 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
 - 11 em [Modules/OficinaAuto/Tests/Feature/Casos/](../../../Modules/OficinaAuto/Tests/Feature/Casos)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 33
+## Demais arquivos (manifestos, docs, assets e misc) — 34
 
 - [LeitorDaOficinaAgent.php](../../../Modules/OficinaAuto/Ai/Agents/LeitorDaOficinaAgent.php)
 - [RedatorDaOficinaAgent.php](../../../Modules/OficinaAuto/Ai/Agents/RedatorDaOficinaAgent.php)
@@ -339,6 +340,7 @@ module: OficinaAuto
 - [etapas.ts](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/etapas.ts)
 - [patio.ts](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/patio.ts)
 - [tipos.ts](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/detalhe/tipos.ts)
+- [revisao.ts](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/revisao.ts)
 - [rotulosVeiculo.ts](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/rotulosVeiculo.ts)
 - [useConsultaPlaca.ts](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/useConsultaPlaca.ts)
 - [avisoDoLimite.ts](../../../resources/js/Pages/OficinaAuto/_components/automacao/avisoDoLimite.ts)

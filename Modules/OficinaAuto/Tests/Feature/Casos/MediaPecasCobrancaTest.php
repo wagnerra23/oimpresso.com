@@ -176,8 +176,15 @@ it('M37 · dá para saber quem mudou preço, item e situação da OS', function 
 it('M49 · frota se acha pelo nome da empresa dona', function () {
     $frota = $this->f->contato('Transportes Zetax Exemplo');
     $carros = [$this->f->veiculo($frota), $this->f->veiculo($frota)];
-    $achados = fn () => collect(data_get($this->get('/oficina-auto/veiculos?q=Zetax')->assertOk()->viewData('page')['props'], 'vehicles.data', []))->pluck('id')->sort()->values()->all();
-    expect($achados())->toBe([]);
+    $alheio = $this->f->veiculo();
+    // A lista chega depois da página (prop adiada): o pedido é o mesmo que o navegador faz.
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(\Illuminate\Http\Request::create('/'));
+    $achados = fn () => collect($this->get('/oficina-auto/veiculos?q=Zetax', [
+        'X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao,
+        'X-Inertia-Partial-Component' => 'OficinaAuto/Vehicles/Index', 'X-Inertia-Partial-Data' => 'veiculos',
+    ])->assertOk()->json('props.veiculos.data'))->pluck('id')->sort()->values()->all();
+    // Vale em qualquer empresa desde a tela nova de Veículos; antes dependia da função `controle`.
+    expect($achados())->toBe($carros)->not->toContain($alheio);
     $this->f->ligar('controle');
     expect($achados())->toBe($carros);
 });

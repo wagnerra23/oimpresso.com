@@ -248,8 +248,6 @@
     "resources/js/Pages/OficinaAuto/ServiceOrders/Edit.tsx|no-restricted-syntax": 2,
     "resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderItemFormSheet.tsx|no-restricted-syntax": 3,
     "resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderTimeline.tsx|no-restricted-syntax": 2,
-    "resources/js/Pages/OficinaAuto/Vehicles/Index.tsx|@typescript-eslint/no-unused-vars": 2,
-    "resources/js/Pages/OficinaAuto/Vehicles/Index.tsx|no-restricted-syntax": 2,
     "resources/js/Pages/Ponto/Aprovacoes/Index.tsx|no-restricted-syntax": 3,
     "resources/js/Pages/Ponto/Aprovacoes/Index.tsx|jsx-a11y/label-has-associated-control": 2,
     "resources/js/Pages/Ponto/BancoHoras/Index.tsx|no-restricted-syntax": 1,
