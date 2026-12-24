@@ -8,6 +8,7 @@ use App\Contracts\Motor\SinaisDoModulo;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\PaymentGateway\Models\Cobranca;
 
 /**
  * Mensalidade no boleto, em aberto, que ficou sem boleto e precisa de gente. Sinal da fonte
@@ -46,7 +47,8 @@ final class MensalidadeSemBoletoSinal implements SinaisDoModulo
             ->where('s.status', 'active')->whereNull('s.deleted_at')->where('s.payment_method', 'boleto')
             ->orderBy('i.id')
             ->get(['i.id', 'i.subscription_id', 'i.contact_id', 'i.numero_documento', 'i.valor', 'i.vencimento', 'i.created_at']);
-        $cobrancas = DB::table('cobrancas')->where('business_id', $businessId)->where('origem_type', 'invoice')
+        // SUPERADMIN: rotina sem sessão; a empresa pedida filtra as duas leituras de cobrança desta classe.
+        $cobrancas = Cobranca::withoutGlobalScopes()->toBase()->where('business_id', $businessId)->where('origem_type', 'invoice')
             ->whereIn('origem_id', $faturas->pluck('id')->all())->orderBy('id')
             ->get(['origem_id', 'tipo', 'status', 'payload_gateway', 'created_at'])->groupBy('origem_id');
         $automatico = (bool) config('recurringbilling.boleto_da_fatura', false)
@@ -93,7 +95,8 @@ final class MensalidadeSemBoletoSinal implements SinaisDoModulo
 
         return $status === null ? null : [
             'status' => (string) $status,
-            'tem_boleto' => DB::table('cobrancas')->where('business_id', $businessId)->where('origem_type', 'invoice')
+            // SUPERADMIN: idem.
+            'tem_boleto' => Cobranca::withoutGlobalScopes()->toBase()->where('business_id', $businessId)->where('origem_type', 'invoice')
                 ->where('origem_id', $id)->whereIn('status', ['emitida', 'vencida', 'paga'])->exists(),
         ];
     }
