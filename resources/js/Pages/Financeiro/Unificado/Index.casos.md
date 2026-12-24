@@ -1231,6 +1231,24 @@ Prova: `Modules/Financeiro/Tests/Feature/CobrancaComValorAntigoContratoTest.php`
 
 Status: 🧪
 
+## UC-FBT-21 · Boleto recusado ou sem resposta não é boleto gerado `[V0]` `[must]`
+**Dado** um boleto pedido ao banco **Quando** o banco recusa (CEP, por exemplo) **Então** a tela mostra o erro, e gerar
+de novo fala com o banco outra vez. **Quando** o banco não responde **Então** nada novo sai na dúvida, nem pelo
+Financeiro, nem pela venda, nem pelo app; depois de 15 minutos o sistema confere no banco: se o boleto saiu, usa ele;
+se não saiu, emite um. Banco sem consulta por aqui: a tela pede para conferir no banco antes.
+Prova: `Modules/Financeiro/Tests/Feature/QaBoletosCasosTest.php`.
+
+Status: 🧪
+
+## UC-FBT-22 · Quitado sem dinheiro não emite nota `[V0]` `[must]`
+**Dado** uma mensalidade agrupada com outra parcela, ou dada como perda **Quando** o título dela fica quitado **Então**
+o aviso de pagamento, que emite a nota, não sai. Na agrupada, ele sai quando a parcela do agrupamento é recebida, com o
+valor da mensalidade e a data do recebimento. Se o crédito do cliente cobriu tudo e nada ficou a receber, sai na hora.
+Segue como estava: a fatura aparece como paga desde o agrupamento.
+Prova: `Modules/Financeiro/Tests/Feature/QaBoletosCasosTest.php`.
+
+Status: 🧪
+
 ---
 
 ## Cancelar título com pagamento (decisão [W] 2026-12-10)

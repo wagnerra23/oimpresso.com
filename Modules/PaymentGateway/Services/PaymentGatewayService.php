@@ -17,7 +17,10 @@ use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
+use Modules\PaymentGateway\Exceptions\EmissaoSemRespostaException;
+use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\IdempotencyConflictException;
+use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Cnab\CnabBoletoAdapter;
@@ -364,8 +367,15 @@ class PaymentGatewayService implements PaymentGatewayContract
                 );
             }
 
-            // Status pending/emitida/vencida/erro — retorna existente (cliente já tem).
-            return $this->resultFromExisting($existing);
+            // Emitida ou vencida: o cliente já tem. O boleto que o banco recusou, ou não respondeu, não é
+            // "já emitido": ver saiuNoBanco().
+            $podeNaoTerSaido = $existing->status === 'erro' || ($existing->status === 'pending' && ! $existing->gateway_external_id);
+            if ($tipo !== 'boleto' || ! $podeNaoTerSaido) {
+                return $this->resultFromExisting($existing);
+            }
+            if ($this->saiuNoBanco($existing)) {
+                return $this->resultFromExisting($existing->refresh());
+            }
         }
 
         // A dívida já cobrada por outra tela (venda × título × fatura) não ganha uma segunda cobrança.
@@ -375,9 +385,12 @@ class PaymentGatewayService implements PaymentGatewayContract
         if ($viva !== null) {
             throw new DividaJaCobradaException($viva);
         }
+        if ($tipo === 'boleto') {
+            $this->conferirSemResposta($input);
+        }
 
-        // 2. Cria pending
-        $cobranca = Cobranca::query()->create([
+        // 2. Cria pending (ou reabre a que o banco recusou, com os dados de agora)
+        $dados = [
             'business_id'                   => $input->businessId,
             'payment_gateway_credential_id' => $cred->id,
             'tipo'                          => $tipo,
@@ -392,10 +405,26 @@ class PaymentGatewayService implements PaymentGatewayContract
             'idempotency_key'                => $input->idempotencyKey,
             'origem_type'                   => $input->origemType,
             'origem_id'                     => $input->origemId,
-        ]);
+        ];
+        $cobranca = $existing === null ? Cobranca::query()->create($dados) : $this->reabrir($existing, $dados);
 
         // 3. Driver
-        $result = $driverCall($driver, $cred);
+        try {
+            $result = $driverCall($driver, $cred);
+        } catch (GatewayUnavailableException $e) {
+            // O banco leu e disse não: nada foi criado lá, e a próxima tentativa pode falar com ele de novo.
+            // Sem resposta, a cobrança segue `pending`.
+            if ($e->recusado()) {
+                $cobranca->update(['status' => 'erro', 'payload_gateway' => ['recusa' => [
+                    'http' => $e->getCode(), 'motivo' => $e->motivo, 'em' => now()->toIso8601String(),
+                ]]]);
+            }
+            throw $e;
+        } catch (CredentialMisconfiguredException | DriverNotSupportedException | InvalidPayerException $e) {
+            // Nem chegou ao banco: falta acesso, ou dado do pagador.
+            $cobranca->update(['status' => 'erro']);
+            throw $e;
+        }
 
         // 4. Atualiza com artefatos
         $cobranca->update([
@@ -440,6 +469,61 @@ class PaymentGatewayService implements PaymentGatewayContract
             nossoNumero: $result->nossoNumero,
             payloadGateway: $result->payloadGateway,
         );
+    }
+
+    /**
+     * O pedido anterior com esta mesma chave. Verdadeiro = o banco tinha o boleto, e ele foi adotado.
+     * Falso = com certeza não saiu, pode pedir de novo. Na dúvida, lança: nada é emitido.
+     */
+    private function saiuNoBanco(Cobranca $anterior): bool
+    {
+        if ($anterior->status === 'erro') {
+            return false;
+        }
+
+        return match ((new ConferirEmissaoPendente($this))->conferir((int) $anterior->business_id, (int) $anterior->getKey())) {
+            ConferirEmissaoPendente::CONFIRMADA => true,
+            ConferirEmissaoPendente::NAO_SAIU => false,
+            ConferirEmissaoPendente::CANCELADA => throw new IdempotencyConflictException(
+                "A cobrança #{$anterior->getKey()} foi cancelada no banco. Gere de novo para emitir outra."
+            ),
+            ConferirEmissaoPendente::SEM_CONSULTA => throw new EmissaoSemRespostaException($anterior, false),
+            default => throw new EmissaoSemRespostaException($anterior),
+        };
+    }
+
+    /**
+     * Pedido de boleto da mesma dívida, com outra chave ou outro nome (venda × título), que ficou sem
+     * resposta. A mensalidade fica de fora: o BoletoDaFatura já conferiu a dela antes de chegar aqui.
+     */
+    private function conferirSemResposta(EmitirCobrancaInput $input): void
+    {
+        if ($input->origemType === 'invoice') {
+            return;
+        }
+        $semResposta = Container::getInstance()->make(CobrancaVivaDaDivida::class)
+            ->boletosSemResposta($input->businessId, $input->origemType, $input->origemId);
+        foreach ($semResposta as $anterior) {
+            if ($anterior->idempotency_key !== $input->idempotencyKey && $this->saiuNoBanco($anterior)) {
+                throw new DividaJaCobradaException($anterior->refresh());
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $dados
+     */
+    private function reabrir(Cobranca $recusada, array $dados): Cobranca
+    {
+        // Dois cliques: só um leva a linha de `erro` para `pending`. `created_at` é a hora deste pedido.
+        $minha = Cobranca::query()->where('business_id', $recusada->business_id)->whereKey($recusada->getKey())
+            ->where('status', 'erro')->update(['status' => 'pending', 'created_at' => now()]);
+        if ($minha === 0) {
+            throw new EmissaoSemRespostaException($recusada);
+        }
+        $recusada->refresh()->update($dados + ['gateway_external_id' => null, 'nosso_numero' => null, 'payload_gateway' => null]);
+
+        return $recusada;
     }
 
     private function resultFromExisting(Cobranca $existing): CobrancaEmitidaResult
