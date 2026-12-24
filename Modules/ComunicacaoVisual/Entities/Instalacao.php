@@ -128,12 +128,15 @@ class Instalacao extends Model
         'exige_json'           => 'array',
     ];
 
+    /** Só a MudancaDaInstalacao grava este status; quem lê usa a constante. */
+    public const A_REMARCAR = 'aguardando_reagendamento';
+
     public const STATUSES = [
         'agendada',
         'em_execucao',
         'concluida',
         'cancelada',
-        'aguardando_reagendamento',
+        self::A_REMARCAR,
     ];
 
     // ------------------------------------------------------------------

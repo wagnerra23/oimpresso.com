@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\Instalacao;
 
 /**
  * O que pede atenção na rua (US-COMVIS-077), com a função "atencao_do_dia" ligada: as instalações e visitas do dia, a
@@ -43,7 +44,7 @@ final class AtencaoDoDia
     public function ameacadas(int $businessId, Carbon $hoje): array
     {
         $linhas = DB::table('cv_instalacoes as i')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
-            ->where('i.business_id', $businessId)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereIn('i.status', ['agendada', 'em_execucao', 'aguardando_reagendamento'])
+            ->where('i.business_id', $businessId)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereIn('i.status', ['agendada', 'em_execucao', Instalacao::A_REMARCAR])
             ->where('i.data_agendada', '<', $hoje->copy()->addDays(8))->orderBy('i.data_agendada')
             ->get(['i.id', 'i.os_id', 'i.ida', 'i.status', 'i.data_agendada', 'i.data_fim', 'i.exige_json', 'i.equipe_user_ids_json', 'o.numero', 'o.status_etapa', 'o.parada_desde']);
         $os = $linhas->pluck('os_id')->all();
@@ -55,7 +56,7 @@ final class AtencaoDoDia
             $inicio = Carbon::parse($i->data_agendada);
             $quando = $this->quando($inicio, $hoje);
             $link = "/comunicacao-visual/instalacoes/{$i->id}";
-            if (Carbon::parse($i->data_fim ?? $i->data_agendada)->lt($hoje) || $i->status === 'aguardando_reagendamento') {
+            if (Carbon::parse($i->data_fim ?? $i->data_agendada)->lt($hoje) || $i->status === Instalacao::A_REMARCAR) {
                 $saida[] = $this->aviso('instalacao_atrasada', 'agora', "A instalação da OS {$i->numero} era {$quando} e não foi concluída.", 'Conclua ou marque outro dia.', $link);
 
                 continue;
