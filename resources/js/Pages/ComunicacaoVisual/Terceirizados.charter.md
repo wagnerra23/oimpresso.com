@@ -22,4 +22,4 @@ Contrato comportamental: [`Terceirizados.casos.md`](Terceirizados.casos.md).
 
 ## Fora desta versão
 
-Pagar pelo sistema: a tela só registra que foi pago.
+Pagar pelo sistema: a tela lança a conta a pagar no Financeiro, e a baixa é feita lá.

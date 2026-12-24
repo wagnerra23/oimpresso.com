@@ -6,7 +6,7 @@ tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Da
 por_que: volta na garantia que ninguém registra come a margem do pedido; serviço de contrato sem conferência vira fatura contestada.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Manutenção e contratos (`/comunicacao-visual/manutencao`)
@@ -108,6 +108,22 @@ Status: 🧪
 ### UC-CVMAN-12 · Quem só vê não mexe nem vê contrato · `must`
 
 **Dado** só `comvis.os.view` **Então** não abre chamado e não recebe valor de contrato.
+Teste: `ManutencaoContratoTest`.
+
+Status: 🧪
+
+## Depois da avaliação (24/12)
+
+### UC-CVMAN-13 · Visita inclusa não trava o mês · `must` `[V0]`
+
+**Dado** a visita que o contrato gera, ou um serviço de valor zero **Quando** fecho o mês **Então** ele entra incluso e o mês fecha.
+Teste: `ManutencaoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMAN-14 · Mensalidade com reajuste · `must` `[V0]`
+
+**Dado** o contrato com mensalidade **Quando** fecho o mês **Então** ela entra uma vez, com o valor que vale naquela data; mês que não terminou é recusado.
 Teste: `ManutencaoContratoTest`.
 
 Status: 🧪

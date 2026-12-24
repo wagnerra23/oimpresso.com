@@ -45,10 +45,11 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property \Illuminate\Support\Carbon|null $saida_em
  * @property int|null    $minutos_no_local
  * @property list<string>|null $exige_json  altura, eletrica ou risco
- * @property string      $ida      instalacao, garantia ou manutencao
+ * @property string      $ida      instalacao, garantia, manutencao ou retirada
  * @property int|null    $parceiro_id     terceirizado que faz esta instalação
  * @property string|null $parceiro_valor
  * @property \Illuminate\Support\Carbon|null $parceiro_pago_em
+ * @property int|null    $parceiro_transacao_id  despesa lançada no Financeiro
  * @property int|null    $responsavel_id
  * @property int|null    $filial_id
  * @property string      $status   agendada|em_execucao|concluida|cancelada|aguardando_reagendamento

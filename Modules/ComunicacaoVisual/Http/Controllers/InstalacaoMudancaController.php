@@ -29,9 +29,9 @@ class InstalacaoMudancaController extends Controller
     public function remarcar(Request $request, int $id): JsonResponse
     {
         $biz = $this->entrar('mudar_instalacao', ['comvis.os.update_status']);
-        $d = $request->validate($this->regras() + ['inicio' => ['required', 'date'], 'fim' => ['required', 'date']], $this->mensagens());
+        $d = $request->validate($this->regras() + ['inicio' => ['required', 'date'], 'fim' => ['required', 'date'], 'endereco' => ['nullable', 'string', 'max:255']], $this->mensagens());
 
-        return $this->tentar(fn () => $this->formato($this->mudanca->remarcar($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['motivo'], $d['responsavel'], (int) auth()->id())));
+        return $this->tentar(fn () => $this->formato($this->mudanca->remarcar($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['motivo'], $d['responsavel'], (int) auth()->id(), $d['endereco'] ?? null)));
     }
 
     public function cancelar(Request $request, int $id): JsonResponse
@@ -45,9 +45,9 @@ class InstalacaoMudancaController extends Controller
     public function naoDeu(Request $request, int $id): JsonResponse
     {
         $biz = $this->entrar('mudar_instalacao', ['comvis.os.update_status']);
-        $d = $request->validate($this->regras() + ['instalou_parte' => ['required', 'boolean'], 'valor_cobrar' => ['nullable', 'numeric', 'min:0', 'max:9999999']], $this->mensagens());
+        $d = $request->validate($this->regras() + ['instalou_parte' => ['required', 'boolean'], 'valor_cobrar' => ['nullable', 'numeric', 'min:0', 'max:9999999'], 'minutos' => ['nullable', 'integer', 'min:0', 'max:960']], $this->mensagens());
 
-        return $this->tentar(fn () => $this->formato($this->mudanca->naoDeu($biz, $id, (bool) $d['instalou_parte'], $d['motivo'], $d['responsavel'], $d['valor_cobrar'] ?? 0, (int) auth()->id())));
+        return $this->tentar(fn () => $this->formato($this->mudanca->naoDeu($biz, $id, (bool) $d['instalou_parte'], $d['motivo'], $d['responsavel'], $d['valor_cobrar'] ?? 0, (int) auth()->id(), (int) ($d['minutos'] ?? 0))));
     }
 
     /** @return array<string, mixed> */

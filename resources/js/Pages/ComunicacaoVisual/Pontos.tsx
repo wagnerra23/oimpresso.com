@@ -20,7 +20,7 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { BotaoDeFoto, Recusa } from './_components/campo';
-import { API, chamar, dia, medidaDigitada, tipoPelaDescricao, useAcao } from './_lib/campo';
+import { API, chamar, dataDoIso, medidaDigitada, tipoPelaDescricao, useAcao } from './_lib/campo';
 import { LerEdital } from './_components/LeiturasComIa';
 import { EscolherUm, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 
@@ -110,7 +110,7 @@ export function UmLocal({ a, tipos, pode, comManutencao, ia }: { a: LocalAberto;
               <li key={p.id} className="py-2" data-ponto={p.id}>
                 <button type="button" aria-expanded={sel === p.id} className="w-full text-left" onClick={() => setSel(sel === p.id ? null : p.id)}>
                   <Inline wrap gap={2}><span className="font-mono text-sm font-bold">{p.numero}</span><span className="text-sm font-medium">{p.descricao}</span>
-                    <Inline gap={2} className="ml-auto">{p.falhas.length > 0 && p.situacao === 'previsto' && <Badge variant="warning">Conferir</Badge>}{p.trocar && <Badge variant="warning">Trocar até {dia(p.trocar_em)}</Badge>}{p.quebras >= 3 && <Badge variant="destructive">{p.quebras} chamados em 12 meses</Badge>}<Badge variant={p.situacao === 'instalado' ? 'success' : 'neutral'}>{{ previsto: 'Prevista', aprovado: 'Aprovada', instalado: 'Instalada', retirado: 'Retirada' }[p.situacao] ?? p.situacao}</Badge></Inline></Inline>
+                    <Inline gap={2} className="ml-auto">{p.falhas.length > 0 && p.situacao === 'previsto' && <Badge variant="warning">Conferir</Badge>}{p.trocar && <Badge variant="warning">Trocar até {dataDoIso(p.trocar_em)}</Badge>}{p.quebras >= 3 && <Badge variant="destructive">{p.quebras} chamados em 12 meses</Badge>}<Badge variant={p.situacao === 'instalado' ? 'success' : 'neutral'}>{{ previsto: 'Prevista', aprovado: 'Aprovada', instalado: 'Instalada', retirado: 'Retirada' }[p.situacao] ?? p.situacao}</Badge></Inline></Inline>
                 </button>
                 {sel === p.id && <DetalheDoPonto p={p} tipos={tipos} localId={a.local.id} pode={pode} comManutencao={comManutencao} />}
               </li>
@@ -129,11 +129,11 @@ function DetalheDoPonto({ p, tipos, localId, pode, comManutencao }: { p: Ponto; 
   if (editar) return <FormPonto localId={localId} p={p} tipos={tipos} fechar={() => setEditar(false)} />;
   return (
     <Stack gap={2} className="mt-2 rounded-lg border bg-muted/30 p-4 text-sm">
-      <p>{[tipos[p.tipo], p.texto && `“${p.texto}”`, p.material, p.instalado_em && `instalada em ${dia(p.instalado_em)}`, p.os && `OS ${p.os}`].filter(Boolean).join(' · ')}</p>
+      <p>{[tipos[p.tipo], p.texto && `“${p.texto}”`, p.material, p.instalado_em && `instalada em ${dataDoIso(p.instalado_em)}`, p.os && `OS ${p.os}`].filter(Boolean).join(' · ')}</p>
       {p.falhas.length > 0 && <ul className="text-destructive">{p.falhas.map((x) => <li key={x}>{x}</li>)}</ul>}
       {p.conferencia.aprovado_por && <p className="text-muted-foreground">Aprovada por {p.conferencia.aprovado_por}</p>}
       {p.fotos.length > 0 && <Inline wrap gap={2}>{p.fotos.map((x) => <a key={x.id} href={x.url} target="_blank" rel="noreferrer"><img src={x.url} alt={x.legenda ?? `Foto do ponto ${p.numero}`} className="h-16 w-16 rounded object-cover" loading="lazy" /></a>)}</Inline>}
-      {p.historico.length > 0 && <ul aria-label={`Histórico do ponto ${p.numero}`}>{p.historico.map((h, i) => <li key={i}>{dia(h.quando)}: {h.o_que}{h.solucao ? `. ${h.solucao}` : ''}</li>)}</ul>}
+      {p.historico.length > 0 && <ul aria-label={`Histórico do ponto ${p.numero}`}>{p.historico.map((h, i) => <li key={i}>{dataDoIso(h.quando)}: {h.o_que}{h.solucao ? `. ${h.solucao}` : ''}</li>)}</ul>}
       <Recusa erro={erro} />
       {pode && <Inline wrap gap={2}><Button type="button" size="sm" variant="outline" onClick={() => setEditar(true)}>Editar</Button><BotaoDeFoto rotulo="Foto" ocupado={ocupado} onEscolher={foto} />{comManutencao && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${API}/chamados`, { ponto_id: p.id, descricao: `Manutenção do ponto ${p.numero}: ${p.descricao}` }))}>Abrir chamado</Button>}</Inline>}
     </Stack>

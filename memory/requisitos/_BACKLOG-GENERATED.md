@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1306 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1307 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -11,7 +11,7 @@
 | [`Jana`](#jana) | 88 | 2 | 0 | 0 | 86 |
 | [`Sells`](#sells) | 81 | 6 | 0 | 0 | 75 |
 | [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
-| [`ComunicacaoVisual`](#comunicacaovisual) | 79 | 0 | 0 | 0 | 79 |
+| [`ComunicacaoVisual`](#comunicacaovisual) | 80 | 0 | 0 | 0 | 80 |
 | [`Financeiro`](#financeiro) | 63 | 6 | 1 | 0 | 56 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
@@ -399,6 +399,7 @@
 - **US-COMVIS-073** — Campanha em rede de lojas — **P1** _(`p1`)_
 - **US-COMVIS-076** — Terceirizado, obra com várias equipes, frota e quem mudou — **P1** _(`p1`)_
 - **US-COMVIS-077** — Atenção do dia e sugestão de agenda — **P1** _(`p1`)_
+- **US-COMVIS-081** — Sinal recebido e saldo a cobrar da OS — **P1** _(`p1`)_
 - **US-COMVIS-034** — Garantia por material — **P2** _(`p2`)_
 - **US-COMVIS-036** — Retalho guardado — **P2** _(`p2`)_
 - **US-COMVIS-042** — Rota do dia — **P2** _(`p2`)_

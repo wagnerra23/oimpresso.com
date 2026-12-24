@@ -123,6 +123,7 @@ it('UC-CVTER-03 ele abre só o serviço dele pelo link, sem preço, e conclui co
     $this->por('comvis_os_itens', ['os_id' => $os, 'descricao' => 'Letreiro', 'largura_m' => 3, 'altura_m' => 1, 'quantidade' => 1]);
     $r = ($this->escalar)(($this->parceiro)(), $os)->json();
     $link = parse_url((string) $r['link'], PHP_URL_PATH);
+    Carbon::setTestNow('2026-10-22 09:30:00'); // o dia do serviço
     $this->semLogin();
     $p = $this->get($link)->assertOk()->viewData('page')['props'];
     expect($p['dados']['itens'][0]['descricao'])->toBe('Letreiro')->and($p['dados']['cabecalho']['endereco'])->toBe('Rua T, 1 — Cidade A')->and(json_encode($p))->not->toContain('220')->not->toContain('1000')->not->toContain('valor');
@@ -147,6 +148,59 @@ it('UC-CVTER-04 [V0] recebe por serviço feito, uma vez', function () {
     $this->api('POST', "terceirizados/servicos/{$i}/pago")->assertOk();
     $this->api('POST', "terceirizados/servicos/{$i}/pago")->assertStatus(422);
     expect($aPagar())->toBe('100.00');
+});
+
+it('UC-CVTER-07 não conclui antes do dia, nem com a OS em produção, nem assina no lugar do cliente', function () {
+    $os = $this->novaOs('producao', $this->cli);
+    $r = ($this->escalar)(($this->parceiro)(), $os)->json();
+    $link = parse_url((string) $r['link'], PHP_URL_PATH);
+    $this->semLogin();
+    foreach (['foto_antes', 'foto_depois'] as $m) {
+        $this->post("{$link}/foto", ['momento' => $m, 'arquivo' => $this->imagem()])->assertSessionHasNoErrors();
+    }
+    $motivo = fn (array $d) => (string) $this->post($link, $d)->getSession()->get('errors')?->first('resposta');
+    expect($motivo(['nome' => ' INSTALA  t. ', 'png' => self::png(), 'aceite' => 1]))->toContain('não quem instalou');
+    expect($motivo(['nome' => 'Cliente T', 'png' => self::png(), 'aceite' => 1]))->toBe('');
+    expect($motivo(['nome' => 'Instala T']))->toContain('marcado para 22/10');
+    Carbon::setTestNow('2026-10-22 09:30:00');
+    expect($motivo(['nome' => 'Instala T']))->toContain('ainda não está pronta'); // com "equipe de rua" desligada também
+    DB::table('comvis_os')->where('id', $os)->update(['status_etapa' => 'instalacao']);
+    expect($motivo(['nome' => 'Instala T']))->toBe('')->and(DB::table('cv_instalacoes')->where('id', $r['id'])->value('status'))->toBe('concluida');
+});
+
+it('UC-CVTER-08 [V0] o que o terceirizado cobrou entra no custo da obra, só depois de feito', function () {
+    $os = $this->novaOs('instalacao', $this->cli);
+    $i = ($this->escalar)(($this->parceiro)(), $os)->json('id');
+    $custo = fn () => app(\Modules\ComunicacaoVisual\Services\CustoDeCampo::class)->daOs($this->biz->id, $os);
+    $campo = fn () => app(\Modules\ComunicacaoVisual\Services\PosCalculoDaOs::class)->daOs($this->biz->id, $os)['real']['campo'] ?? null;
+    expect($custo()['terceiros'])->toBe('0.00');
+    DB::table('cv_instalacoes')->where('id', $i)->update(['status' => 'concluida']);
+    expect([$custo()['terceiros'], $custo()['total'], $campo()])->toBe(['220.40', '220.40', '220.40']);
+    $this->desligar('terceirizados');
+    expect($campo())->toBeNull(); // sem função de rua nenhuma, o custo da OS é o de antes
+});
+
+it('UC-CVTER-09 [V0] o serviço feito vira uma conta a pagar só, e a baixa é no Financeiro', function () {
+    $this->user = $this->usuarioComPermissoes(['comvis.os.update_status', 'comvis.os.view', 'comvis.orcamento.create', 'expense.add'], $this->biz);
+    $local = (int) DB::table('business_locations')->where('business_id', $this->biz->id)->where('is_active', 1)->whereNull('deleted_at')->value('id');
+    $p = ($this->parceiro)(['contato_id' => $this->cli]);
+    $i = ($this->escalar)($p, $this->novaOs())->json('id');
+    $mandar = fn (array $x = []) => $this->api('POST', "terceirizados/servicos/{$i}/financeiro", $x + ['location_id' => $local]);
+    $mandar()->assertStatus(422); // ainda não foi feito
+    DB::table('cv_instalacoes')->where('id', $i)->update(['status' => 'concluida']);
+    $outroLocal = (int) DB::table('business_locations')->where('business_id', $this->outra->id)->value('id');
+    $mandar(['location_id' => $outroLocal ?: 999999999])->assertStatus(422);
+    $t = $mandar()->assertCreated()->json('transacao_id');
+    $d = DB::table('transactions')->where('id', $t)->first();
+    expect([$d->type, (float) $d->final_total, $d->payment_status, (int) $d->contact_id, (int) $d->business_id])->toBe(['expense', 220.4, 'due', $this->cli, $this->biz->id]);
+    $mandar()->assertStatus(422); // uma vez só
+    $this->api('POST', "terceirizados/servicos/{$i}/pago")->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'baixa por lá'));
+    $lista = fn () => collect(app(Terceirizados::class)->listar($this->biz->id))->firstWhere('id', $p);
+    expect([$lista()['a_pagar'], $lista()['servicos'][0]['no_financeiro']])->toBe(['220.40', true]);
+    DB::table('transactions')->where('id', $t)->update(['payment_status' => 'paid']);
+    expect([$lista()['a_pagar'], $lista()['servicos']])->toBe(['0.00', []]);
+    $semDespesa = $this->usuarioComPermissoes(['comvis.orcamento.create'], $this->biz);
+    $this->como($semDespesa, 'POST', "api/terceirizados/servicos/{$i}/financeiro")->assertForbidden();
 });
 
 it('UC-CVTER-05 mostra quem mudou data, medida e situação, e quando', function () {

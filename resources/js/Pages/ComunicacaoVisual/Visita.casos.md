@@ -6,7 +6,7 @@ tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Da
 por_que: medida errada vira peça refeita; mudança de preço sem antes e depois vira briga com o cliente.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Visita técnica no celular (`/comunicacao-visual/visitas/{id}`)
@@ -109,5 +109,21 @@ Status: 🧪
 
 **Quando** marco dois pontos **Então** a posição vai em fração, e serve em qualquer tamanho de tela.
 Teste: `tests/js/cv-visita-e-rua.test.tsx`.
+
+Status: 🧪
+
+## Depois da avaliação (24/12)
+
+### UC-CVVIS-18 · Medida nova refaz o abatimento da taxa · `must` `[V0]`
+
+**Dado** a taxa da visita abatida **Quando** as medidas mudam **Então** o abatimento é refeito sobre o total novo, nunca passa dele, e o desconto do vendedor continua.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVVIS-19 · Desconto maior que o total novo · `must` `[V0]`
+
+**Dado** um desconto do vendedor maior que o total das medidas novas **Quando** aplico **Então** é recusado e nada muda.
+Teste: `VisitaTecnicaContratoTest`.
 
 Status: 🧪

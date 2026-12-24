@@ -147,7 +147,7 @@ class ManutencaoController extends Controller
     {
         $biz = $this->entrar('manutencao', self::VALOR);
         $d = $request->validate(['contato_id' => ['required', 'integer', 'min:1'], 'nome' => ['required', 'string', 'max:120'], 'inicio' => ['required', 'date'], 'fim' => ['nullable', 'date', 'after_or_equal:inicio'], 'a_cada_meses' => ['nullable', 'integer', 'min:1', 'max:24'],
-            'prazo_horas' => ['nullable', 'integer', 'min:1', 'max:8760'], 'ativo' => ['sometimes', 'boolean'], 'precos' => ['nullable', 'array', 'max:100'], 'precos.*.servico' => ['required', 'string', 'max:120'], 'precos.*.valor' => ['required', 'numeric', 'gt:0', 'max:9999999'],
+            'prazo_horas' => ['nullable', 'integer', 'min:1', 'max:8760'], 'ativo' => ['sometimes', 'boolean'], 'precos' => ['nullable', 'array', 'max:100'], 'precos.*.servico' => ['required', 'string', 'max:120'], 'precos.*.valor' => ['required', 'numeric', 'min:0', 'max:9999999'], 'precos.*.mensal' => ['sometimes', 'boolean'],
             'precos.*.vale_de' => ['nullable', 'date_format:Y-m-d'], 'precos.*.vale_ate' => ['nullable', 'date_format:Y-m-d']], ['contato_id.required' => 'Escolha o cliente.', 'nome.required' => 'Dê um nome ao contrato.']);
 
         return $this->tentar(fn () => ['id' => (int) $this->contratos->gravar($biz, $id, $d, (int) auth()->id())->id], $id === null ? 201 : 200);

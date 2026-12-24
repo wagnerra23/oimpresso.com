@@ -13,7 +13,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { BotaoDeFoto, Campo, Recusa } from './campo';
-import { API, chamar, ddmm, dia, hora, medidaDigitada, ate3Casas } from '../_lib/campo';
+import { API, chamar, ddmm, dataDoIso, hora, medidaDigitada, ate3Casas } from '../_lib/campo';
 
 export interface VeiculoNaOs {
   id: number; placa: string | null; devolvida_em: string | null;
@@ -49,7 +49,7 @@ export function Veiculo({ v, conferir, cuidados, pode, ocupado, agir }: Props) {
       </Inline>
       {antes && (
         <ul className="divide-y divide-border text-sm" aria-label={`Histórico de ${v.placa}`}>
-          {antes.map((a) => <li key={a.os_id} className="py-1"><a className="font-medium hover:underline" href={`/comunicacao-visual/ordens/${a.os_id}`}>OS {a.os}</a> <span className="text-muted-foreground">{[dia(a.entrou), a.km != null && `${a.km.toLocaleString('pt-BR')} km`, a.feito.join(', '), a.dano && `dano: ${a.dano}`].filter(Boolean).join(' · ')}</span></li>)}
+          {antes.map((a) => <li key={a.os_id} className="py-1"><a className="font-medium hover:underline" href={`/comunicacao-visual/ordens/${a.os_id}`}>OS {a.os}</a> <span className="text-muted-foreground">{[dataDoIso(a.entrou), a.km != null && `${a.km.toLocaleString('pt-BR')} km`, a.feito.join(', '), a.dano && `dano: ${a.dano}`].filter(Boolean).join(' · ')}</span></li>)}
         </ul>
       )}
       {aba === 'vistoria' && (

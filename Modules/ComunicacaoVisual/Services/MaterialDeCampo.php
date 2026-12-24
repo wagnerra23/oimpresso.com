@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 use App\Exceptions\PurchaseSellMismatch;
+use App\PurchaseLine;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\Utils\ProductUtil;
@@ -66,5 +67,39 @@ final class MaterialDeCampo
         } catch (PurchaseSellMismatch) {
             throw new \DomainException('Não há estoque deste material neste local.');
         }
+    }
+
+    /**
+     * Desfaz a baixa: a quantidade volta ao lote de onde saiu (a mesma coluna que a produção consumiu) e ao saldo do local, a
+     * saída vira rascunho e o custo sai da OS. O registro fica, com quem desfez e quando.
+     */
+    public function desfazer(int $businessId, int $instalacaoId, int $ocorrenciaId, int $userId): Ocorrencia
+    {
+        return DB::transaction(function () use ($businessId, $instalacaoId, $ocorrenciaId, $userId) {
+            $o = Ocorrencia::query()->where('comvis_ocorrencias.business_id', $businessId)->where('instalacao_id', $instalacaoId)->where('tipo', 'material')->whereKey($ocorrenciaId)->lockForUpdate()->first()
+                ?? throw (new ModelNotFoundException)->setModel(Ocorrencia::class, [$ocorrenciaId]);
+            $dados = $o->dados_json ?? [];
+            if (isset($dados['desfeito_em'])) {
+                throw new \DomainException('Esta baixa já foi desfeita.');
+            }
+            $os = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $o->os_id)->first(['numero', 'status_etapa']);
+            if ($os !== null && in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
+                throw new \DomainException("A OS {$os->numero} já foi encerrada.");
+            }
+            $saida = Transaction::query()->where('business_id', $businessId)->where('type', 'production_sell')->where('status', 'final')->whereKey((int) ($dados['transaction_id'] ?? 0))->lockForUpdate()->first()
+                ?? throw new \DomainException('A saída de estoque desta baixa não foi encontrada.');
+            foreach (DB::table('transaction_sell_lines')->where('transaction_id', $saida->id)->get(['product_id', 'variation_id', 'quantity']) as $l) {
+                $this->produtos->updateProductQuantity((int) $saida->location_id, (int) $l->product_id, (int) $l->variation_id, (float) $l->quantity, 0, null, false);
+            }
+            $lotes = DB::table('transaction_sell_lines_purchase_lines as x')->join('transaction_sell_lines as l', 'l.id', '=', 'x.sell_line_id')->where('l.transaction_id', $saida->id)->lockForUpdate()->get(['x.id', 'x.purchase_line_id', 'x.quantity']);
+            foreach ($lotes as $x) {
+                PurchaseLine::query()->whereKey($x->purchase_line_id)->decrement('mfg_quantity_used', (float) $x->quantity);
+            }
+            DB::table('transaction_sell_lines_purchase_lines')->whereIn('id', $lotes->pluck('id'))->delete();
+            $saida->forceFill(['status' => 'draft'])->save();
+            $o->forceFill(['custo' => 0, 'dados_json' => $dados + ['desfeito_em' => now()->toIso8601String(), 'desfeito_por' => $userId, 'custo_devolvido' => (string) $o->custo]])->save();
+
+            return $o;
+        });
     }
 }

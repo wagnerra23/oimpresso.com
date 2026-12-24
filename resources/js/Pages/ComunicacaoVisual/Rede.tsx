@@ -13,7 +13,7 @@ import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Grid, Inline } from '@/Components/layout';
 import { Recusa } from './_components/campo';
-import { API, chamar, dia, useAcao } from './_lib/campo';
+import { API, chamar, dataDoIso, useAcao } from './_lib/campo';
 import { EscolherUm, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 
 interface Props { campanhas: { id: number; nome: string; prazo: string | null; situacao: string; cliente: string | null; lojas: number }[]; podeMudar: boolean; clientes: Opcao[] }
@@ -34,7 +34,7 @@ export default function Rede({ campanhas, podeMudar, clientes }: Props) {
             {campanhas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma campanha ainda. Crie a primeira e traga as lojas pela planilha do cliente.</p> : (
               <ul className="divide-y divide-border">
                 {campanhas.map((c) => (
-                  <li key={c.id}><Link href={`/comunicacao-visual/rede/${c.id}`} className="block rounded-md px-2 py-3 hover:bg-muted"><Inline wrap gap={2}><span className="font-medium">{c.nome}</span><span className="text-sm text-muted-foreground">{c.cliente}</span><span className="ml-auto text-sm tabular-nums">{c.lojas} lojas{c.prazo ? ` · até ${dia(c.prazo)}` : ''}</span></Inline></Link></li>
+                  <li key={c.id}><Link href={`/comunicacao-visual/rede/${c.id}`} className="block rounded-md px-2 py-3 hover:bg-muted"><Inline wrap gap={2}><span className="font-medium">{c.nome}</span><span className="text-sm text-muted-foreground">{c.cliente}</span><span className="ml-auto text-sm tabular-nums">{c.lojas} lojas{c.prazo ? ` · até ${dataDoIso(c.prazo)}` : ''}</span></Inline></Link></li>
                 ))}
               </ul>
             )}

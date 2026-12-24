@@ -145,6 +145,40 @@ it('UC-CVMAN-07 lista contestada volta para corrigir e medir de novo', function 
     $this->api('POST', "contratos/{$c}/medicoes", ['mes' => '2026-10'])->assertCreated();
 });
 
+it('UC-CVMAN-13 [V0] a visita que o contrato gera entra inclusa e não trava o mês; serviço de valor zero também', function () {
+    $cli = $this->cliente();
+    $c = ($this->contrato)($cli, ['a_cada_meses' => 1, 'precos' => [['servico' => 'Troca de LED', 'valor' => 180.5], ['servico' => 'Limpeza', 'valor' => 0]]]);
+    app(ContratosDeManutencao::class)->gerarVisitas($this->biz->id);
+    $visita = DB::table('comvis_chamados')->where('contrato_id', $c)->value('id');
+    $fechar = fn (int $k) => $this->api('POST', "chamados/{$k}/fechar", ['solucao' => 'Feito'])->assertOk();
+    $fechar($visita);
+    foreach (['Troca de LED', 'Limpeza'] as $s) {
+        $fechar($this->api('POST', 'chamados', ['contato_id' => $cli, 'descricao' => $s, 'servico' => $s])->assertCreated()->json('id'));
+    }
+    $m = $this->api('POST', "contratos/{$c}/medicoes", ['mes' => '2026-10'])->assertCreated()->assertJsonPath('total', '180.50')->json('id');
+    expect(array_column(json_decode((string) DB::table('comvis_medicoes')->where('id', $m)->value('itens_json'), true), 'valor', 'servico'))->toBe(['Visita preventiva' => '0.00', 'Troca de LED' => '180.50', 'Limpeza' => '0.00']);
+    DB::table('comvis_medicoes')->where('id', $m)->update(['situacao' => 'conferida', 'conferido_por' => 'Cliente T']);
+    $orc = $this->api('POST', "medicoes/{$m}/faturar")->assertOk()->json('orcamento_id');
+    expect((float) DB::table('comvis_orcamentos')->where('id', $orc)->value('total'))->toBe(180.5)->and(DB::table('comvis_orcamento_itens')->where('orcamento_id', $orc)->count())->toBe(1);
+    // Serviço pedido por alguém, fora da tabela, continua pedindo preço.
+    $fechar($this->api('POST', 'chamados', ['contato_id' => $cli, 'descricao' => 'x', 'servico' => 'Pintura'])->json('id'));
+    $this->api('POST', "contratos/{$c}/medicoes", ['mes' => '2026-10'])->assertStatus(422)->assertJsonPath('message', fn ($t) => str_contains($t, 'não tem preço'));
+});
+
+it('UC-CVMAN-14 [V0] mensalidade entra uma vez por mês, com o reajuste valendo pela data', function () {
+    $c = ($this->contrato)($this->cliente(), ['precos' => [['servico' => 'Mensalidade', 'valor' => 300, 'mensal' => true, 'vale_ate' => '2026-10-31'], ['servico' => 'Mensalidade', 'valor' => 315.75, 'mensal' => true, 'vale_de' => '2026-11-01']]]);
+    $medir = fn (string $mes) => $this->api('POST', "contratos/{$c}/medicoes", ['mes' => $mes]);
+    $m = $medir('2026-10')->assertCreated()->assertJsonPath('total', '300.00')->json('id'); // sem chamado nenhum
+    $medir('2026-10')->assertStatus(422); // já cobrada
+    $medir('2026-11')->assertStatus(422); // ainda não começou
+    $medir('2026-09')->assertStatus(422); // antes do contrato
+    DB::table('comvis_medicoes')->where('id', $m)->update(['situacao' => 'contestada']);
+    $medir('2026-10')->assertCreated()->assertJsonPath('total', '300.00'); // contestada volta
+    Carbon::setTestNow('2026-11-15 08:00:00');
+    $medir('2026-11')->assertCreated()->assertJsonPath('total', '315.75');
+    $this->api('PUT', "contratos/{$c}", ['contato_id' => DB::table('comvis_contratos')->where('id', $c)->value('contato_id'), 'nome' => 'C', 'inicio' => '2026-10-01', 'precos' => [['servico' => 'Mensalidade', 'valor' => 0, 'mensal' => true]]])->assertStatus(422);
+});
+
 it('UC-CVMAN-08 [V0] o preço do contrato vale pela data em que o serviço foi feito', function () {
     $c = ($this->contrato)($cli = $this->cliente(), ['precos' => [['servico' => 'Limpeza', 'valor' => 90, 'vale_ate' => '2026-10-31'], ['servico' => 'limpeza', 'valor' => 110, 'vale_de' => '2026-11-01']]]);
     $s = app(ContratosDeManutencao::class);

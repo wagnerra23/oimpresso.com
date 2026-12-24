@@ -61,6 +61,7 @@ final class RecursosDaGrafica
         'rede_de_lojas' => ['Rede de lojas', 'Uma campanha em muitas lojas: planilha, medida e endereço de cada uma, loja piloto, ondas, andamento por link e relatório com fotos.'],
         'pontos_instalados' => ['Pontos instalados', 'Cada placa com número, planta, conferência, histórico e etiqueta com QR que abre o pedido de manutenção.'],
         'terceirizados' => ['Instalador terceirizado', 'Instalador de outra cidade, com documento em dia, que abre só o serviço dele por um link e recebe por serviço.'],
+        'saldo_da_os' => ['Sinal e saldo da OS', 'Registra o sinal e as parcelas que o cliente já pagou, mostra quanto falta e avisa quando a obra instalada ainda tem saldo.'],
         'portfolio' => ['Portfólio com o sim do cliente', 'A foto do trabalho só entra no portfólio depois que o cliente autoriza pelo link.'],
         'atencao_do_dia' => ['Atenção do dia', 'O que a equipe tem hoje, a instalação ameaçada, o que vence, o terceiro atrasado, o lembrete da véspera com o texto pronto e a sugestão de dia e equipe.'],
         'simular_arte' => ['Simular a arte na foto', 'Põe a arte em cima da foto da fachada, só para mostrar ao cliente.'],

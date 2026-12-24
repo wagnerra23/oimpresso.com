@@ -3555,6 +3555,13 @@
       "desc": "US-COMVIS-031 · UC-CVMUD-12)"
     },
     {
+      "id": "component:ComunicacaoVisual/ExtraPublicoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "ExtraPublicoController",
+      "desc": "/extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11 e 17)"
+    },
+    {
       "id": "component:ComunicacaoVisual/FsmProcessoComunicacaoVisualSeeder",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3609,6 +3616,13 @@
       "module": "ComunicacaoVisual",
       "name": "InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:ComunicacaoVisual/LinkPublicoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "LinkPublicoController",
+      "desc": "/cv/{token} e /ponto-cv/{codigo}, US-COMVIS-072)"
     },
     {
       "id": "component:ComunicacaoVisual/ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso",
@@ -3714,20 +3728,6 @@
       "module": "ComunicacaoVisual",
       "name": "ProtocoloInstalacaoPublicoController",
       "desc": "link público SEM login do protocolo da instalação concluída, que vai ao cliente (/instalacao-cv/{biz}/{id}/protocolo, URL assinada com validade de 7 dias, throttle 30/1, US-COMVIS-007 · UC-CVINST-15..16)"
-    },
-    {
-      "id": "component:ComunicacaoVisual/Public/ExtraPublicoController + Services/ExtrasNoLocal",
-      "type": "component",
-      "module": "ComunicacaoVisual",
-      "name": "Public/ExtraPublicoController + Services/ExtrasNoLocal",
-      "desc": "/extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11 e 17)"
-    },
-    {
-      "id": "component:ComunicacaoVisual/Public/LinkPublicoController + Services/LinksDoCliente",
-      "type": "component",
-      "module": "ComunicacaoVisual",
-      "name": "Public/LinkPublicoController + Services/LinksDoCliente",
-      "desc": "/cv/{token} e /ponto-cv/{codigo}, US-COMVIS-072)"
     },
     {
       "id": "component:ComunicacaoVisual/Public/OrcamentoAceitePublicoController",
@@ -14802,6 +14802,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/ExtraPublicoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/FsmProcessoComunicacaoVisualSeeder",
       "type": "hasComponent",
       "source": "contains"
@@ -14845,6 +14851,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/LinkPublicoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14935,18 +14947,6 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/ProtocoloInstalacaoPublicoController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:ComunicacaoVisual",
-      "to": "component:ComunicacaoVisual/Public/ExtraPublicoController + Services/ExtrasNoLocal",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:ComunicacaoVisual",
-      "to": "component:ComunicacaoVisual/Public/LinkPublicoController + Services/LinksDoCliente",
       "type": "hasComponent",
       "source": "contains"
     },

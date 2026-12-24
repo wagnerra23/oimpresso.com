@@ -28,6 +28,7 @@ use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
  *   - os            OS da empresa ainda abertas (sem concluída/cancelada), pelo prazo prometido
  *                   (o que vence antes em cima, UC-CVPRZ-05) · eager pelo mesmo motivo
  *   - instalacoes   AgendaInstalacao::listar da semana · Inertia::defer (é a query da janela)
+ *   - visitas       visitas técnicas da semana, que também ocupam a pessoa (UC-CVAG-09) · Inertia::defer
  *   - podeAgendar   comvis.os.update_status (ou superadmin) — o POST confere de novo
  *
  * Tier 0 (ADR 0093): business_id vem da sessão; toda query filtra explícito.
@@ -84,9 +85,17 @@ class AgendaController extends Controller
             'os' => $os,
             'osInicial' => $osInicial,
             'instalacoes' => Inertia::defer(fn () => $this->agenda->listar($businessId, $semana, $fimSemana)),
+            'visitas' => Inertia::defer(fn () => $recursos->ligado($businessId, 'visitas') ? self::visitas($businessId, $semana, $fimSemana) : []),
             'podeAgendar' => $superadmin || (bool) $user?->can('comvis.os.update_status'),
             'comExigencias' => $recursos->ligado($businessId, 'equipe_de_rua') || $recursos->ligado($businessId, 'treinamentos'), // US-COMVIS-064
         ]);
+    }
+
+    /** @return list<array{id: int, inicio: string, fim: string, pessoa: int}> */
+    private static function visitas(int $businessId, Carbon $de, Carbon $ate): array
+    {
+        return DB::table('comvis_visitas')->where('business_id', $businessId)->whereIn('status', ['agendada', 'feita'])->where('inicio', '<', $ate)->where('fim', '>', $de)->orderBy('inicio')->get(['id', 'inicio', 'fim', 'tecnico_id'])
+            ->map(fn ($v) => ['id' => (int) $v->id, 'inicio' => Carbon::parse($v->inicio)->toIso8601String(), 'fim' => Carbon::parse($v->fim)->toIso8601String(), 'pessoa' => (int) $v->tecnico_id])->values()->all();
     }
 
     /** Segunda-feira da semana da data pedida; data inválida ou ausente cai na semana de hoje. */

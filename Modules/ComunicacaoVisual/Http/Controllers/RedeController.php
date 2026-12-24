@@ -18,6 +18,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ListasDaTela;
 use Modules\ComunicacaoVisual\Services\CampanhaEmRede;
 use Modules\ComunicacaoVisual\Services\FotosDeCampo;
+use Modules\ComunicacaoVisual\Services\JornadaDeRua;
 use Modules\ComunicacaoVisual\Services\LinksDoCliente;
 use Modules\ComunicacaoVisual\Services\PlanilhaDaRede;
 use Modules\ComunicacaoVisual\Services\Portfolio;
@@ -143,15 +144,17 @@ class RedeController extends Controller
         $regras = ['lojas' => [in_array($acao, ['arte', 'agendar'], true) ? 'nullable' : 'required', 'array', 'max:2000'], 'lojas.*' => ['integer', 'min:1'], 'motivo' => [$acao === 'cancelar' ? 'required' : 'nullable', 'string', 'max:500'],
             'inicio' => [in_array($acao, ['medir', 'agendar'], true) ? 'required' : 'nullable', 'date'], 'minutos' => ['nullable', 'integer', 'min:10', 'max:1440'], 'tipo' => [$acao === 'medir' ? 'required' : 'nullable', Rule::in(array_keys(RoteiroDaVisita::TIPOS))],
             'tecnico_id' => [$acao === 'medir' ? 'required' : 'nullable', 'integer', 'min:1'], 'onda' => [in_array($acao, ['onda', 'agendar'], true) ? 'required' : 'nullable', 'integer', 'min:1', 'max:999'], 'dia' => ['nullable', 'date'],
-            'equipe' => [$acao === 'agendar' ? 'required' : 'nullable', 'array', 'min:1'], 'equipe.*' => ['integer', 'min:1'], 'veiculo' => ['nullable', 'string', 'max:60']];
+            'equipe' => [$acao === 'agendar' ? 'required' : 'nullable', 'array', 'min:1'], 'equipe.*' => ['integer', 'min:1'], 'veiculo' => ['nullable', 'string', 'max:60'],
+            'das' => ['nullable', 'date_format:H:i'], 'ate' => ['nullable', 'date_format:H:i'], 'entre_lojas' => ['nullable', 'integer', 'min:0', 'max:720'], 'fim_de_semana' => ['sometimes', 'boolean'], 'retirar' => ['sometimes', 'boolean']];
         $d = $request->validate($regras, ['lojas.required' => 'Escolha as lojas.', 'motivo.required' => 'Conte o motivo.']);
         $lojas = array_map('intval', $d['lojas'] ?? []);
         $quem = (int) auth()->id();
+        $jornada = fn () => JornadaDeRua::de(Carbon::parse($d['inicio']), $d['das'] ?? null, $d['ate'] ?? null, isset($d['entre_lojas']) ? (int) $d['entre_lojas'] : null, (bool) ($d['fim_de_semana'] ?? false));
 
         return $this->tentar(fn () => match ($acao) {
             'liberar' => $this->rede->liberar($biz, $id, $lojas, $quem), 'cancelar' => $this->rede->cancelar($biz, $id, $lojas, $d['motivo'], $quem), 'arte' => $this->rede->trocarArte($biz, $id),
-            'medir' => $this->rede->medirLojas($biz, $id, $lojas, $d['tipo'], (int) $d['tecnico_id'], Carbon::parse($d['inicio']), (int) ($d['minutos'] ?? 60), $quem), 'onda' => ['mudadas' => $this->rede->onda($biz, $id, $lojas, (int) $d['onda'], $d['dia'] ?? null)],
-            'agendar' => $this->rede->agendarOnda($biz, $id, (int) $d['onda'], Carbon::parse($d['inicio']), (int) ($d['minutos'] ?? 60), $d['equipe'], $d['veiculo'] ?? null), 'faturar' => $this->rede->faturar($biz, $id, $lojas, $quem),
+            'medir' => $this->rede->medirLojas($biz, $id, $lojas, $d['tipo'], (int) $d['tecnico_id'], Carbon::parse($d['inicio']), (int) ($d['minutos'] ?? 60), $quem, $jornada()), 'onda' => ['mudadas' => $this->rede->onda($biz, $id, $lojas, (int) $d['onda'], $d['dia'] ?? null)],
+            'agendar' => $this->rede->agendarOnda($biz, $id, (int) $d['onda'], Carbon::parse($d['inicio']), (int) ($d['minutos'] ?? 60), $d['equipe'], $d['veiculo'] ?? null, $jornada(), (bool) ($d['retirar'] ?? false)), 'faturar' => $this->rede->faturar($biz, $id, $lojas, $quem),
             default => throw new \LogicException('Ação sem rota.'),
         });
     }

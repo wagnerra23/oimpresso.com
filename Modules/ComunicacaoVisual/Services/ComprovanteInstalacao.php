@@ -141,6 +141,7 @@ class ComprovanteInstalacao
         if (! $consentimento) {
             throw new \DomainException('Sem o aceite do cliente para guardar a assinatura, ela não é gravada (LGPD).');
         }
+        $this->exigirAssinaturaDoCliente($businessId, $instalacaoId, $nome);
         $png = AssinaturaPng::decodificar($dataUrl);
         if ($png === null) {
             throw new \DomainException('Assinatura inválida: envie o desenho em PNG de até 200 KB.');
@@ -163,8 +164,11 @@ class ComprovanteInstalacao
             $this->exigirAberta($instalacao);
             if ($instalacao->os_id !== null) {
                 app(PendenciasDaOs::class)->exigirParaConcluir($businessId, (int) $instalacao->os_id);
+                if ($instalacao->parceiro_id !== null && $instalacao->data_agendada !== null && $instalacao->data_agendada->copy()->startOfDay()->gt(Carbon::today())) {
+                    throw new \DomainException('Este serviço está marcado para '.$instalacao->data_agendada->format('d/m').'. Só dá para concluir a partir desse dia.');
+                }
                 if ($instalacao->ida === 'instalacao') {
-                    app(EquipeDeRua::class)->exigirPronta($businessId, (int) $instalacao->os_id);
+                    app(EquipeDeRua::class)->exigirPronta($businessId, (int) $instalacao->os_id, $instalacao->parceiro_id !== null);
                 }
             }
             $falta = array_diff(InstalacaoComprovante::TIPOS, array_keys($this->presentes($businessId, $instalacao->id)));
@@ -173,8 +177,7 @@ class ComprovanteInstalacao
                 throw new \DomainException('Para concluir falta: '.implode(', ', array_map(fn ($t) => $nomes[$t], $falta)).'.');
             }
             if ($instalacao->chegada_em !== null && $instalacao->saida_em === null) { // US-COMVIS-064: concluir encerra a ida
-                app(EquipeDeRua::class)->sair($businessId, $instalacaoId);
-                $instalacao->refresh();
+                app(EquipeDeRua::class)->encerrarIda($businessId, $instalacao);
             }
             $instalacao->forceFill(['status' => 'concluida', 'data_realizada' => now()])->save();
         });
@@ -189,6 +192,19 @@ class ComprovanteInstalacao
             Log::warning('[comvis.instalacao_concluida] aviso ao cliente não saiu', [
                 'business_id' => $businessId, 'instalacao_id' => $instalacaoId, 'erro' => $e::class,
             ]);
+        }
+    }
+
+    /** No serviço do terceirizado quem assina é o cliente: o nome de quem instalou não vale. */
+    private function exigirAssinaturaDoCliente(int $businessId, int $instalacaoId, string $nome): void
+    {
+        $parceiro = $this->instalacao($businessId, $instalacaoId)->parceiro_id;
+        if ($parceiro === null) {
+            return;
+        }
+        $chave = fn (?string $v) => (string) preg_replace('/[^a-z0-9]/', '', mb_strtolower(\Illuminate\Support\Str::ascii((string) $v)));
+        if ($chave($nome) === $chave(DB::table('comvis_parceiros')->where('business_id', $businessId)->where('id', $parceiro)->value('nome'))) {
+            throw new \DomainException('Quem assina é o cliente que recebeu o serviço, não quem instalou.');
         }
     }
 

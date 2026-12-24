@@ -11,7 +11,7 @@ export const ate3Casas = (n: number) => n.toLocaleString('pt-BR', { maximumFract
 /** "4,50" ou "4.50" digitado no celular. */
 export const medidaDigitada = (v: string) => Number(v.trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
 // Data e hora saem do texto do servidor, sem converter para o fuso do navegador (mesma regra da Agenda).
-export const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
+export const dataDoIso = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 export const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 export const hora = (iso: string | null) => (iso ? iso.slice(11, 16) : '');
 export const somaDias = (iso: string, n: number) => {
@@ -21,6 +21,13 @@ export const somaDias = (iso: string, n: number) => {
 };
 
 export class SemConexao extends Error {}
+/** A API respondeu que não. Guarda o código para a fila saber se a recusa é da foto ou do momento. */
+export class Recusado extends Error {
+  constructor(mensagem: string, readonly status: number) { super(mensagem); }
+}
+/** Sessão vencida, limite de envios ou servidor com problema: a foto está boa e passa depois. 404 e 422 são resposta final. */
+const PASSAGEIRO = (e: unknown) => e instanceof SemConexao || (e instanceof Recusado && ([401, 403, 408, 409, 419, 425, 429].includes(e.status) || e.status >= 500));
+const SESSAO = (e: unknown) => e instanceof Recusado && (e.status === 401 || e.status === 419);
 
 const cabecalho = (json: boolean) => ({
   Accept: 'application/json',
@@ -39,7 +46,8 @@ export async function chamar<T = Record<string, unknown>>(metodo: string, url: s
     throw new SemConexao('Sem conexão. Tente de novo quando a internet voltar.');
   }
   const d = await r.json().catch(() => ({}));
-  if (r.status < 200 || r.status > 299) throw new Error(typeof d?.message === 'string' && d.message ? d.message : `Não deu certo (erro ${r.status}).`);
+  if (r.status === 401 || r.status === 419) throw new Recusado('Sua sessão venceu. Entre de novo.', r.status);
+  if (r.status < 200 || r.status > 299) throw new Recusado(typeof d?.message === 'string' && d.message ? d.message : `Não deu certo (erro ${r.status}).`, r.status);
   return d as T;
 }
 
@@ -116,12 +124,14 @@ export function depositoDoNavegador(): Deposito | null {
 }
 
 /**
- * Manda a foto ou a assinatura; sem rede, guarda no aparelho e manda sozinha quando a internet voltar. O que o servidor
- * recusou sai da fila e aparece como recusa: tentar de novo não mudaria a resposta.
+ * Manda a foto ou a assinatura. Sem rede, com a sessão vencida ou com o servidor fora do ar, guarda no aparelho e manda
+ * depois: quando a internet volta, ao abrir a tela de novo ou no botão. Só sai da fila o que foi recebido ou o que o
+ * servidor recusou de vez (404 e 422), que aparece como recusa: tentar de novo não mudaria a resposta.
  */
 export function useFila(deposito: Deposito | null, aoEnviar: () => void) {
   const [esperando, setEsperando] = useState<string[]>([]);
   const [recusa, setRecusa] = useState<string | null>(null);
+  const [sessaoVenceu, setSessaoVenceu] = useState(false);
 
   const esvaziar = useCallback(async () => {
     if (!deposito) return;
@@ -130,8 +140,16 @@ export function useFila(deposito: Deposito | null, aoEnviar: () => void) {
       try {
         await chamar('POST', p.url, montar(p.corpo));
         mandou = true;
+        setSessaoVenceu(false);
       } catch (e) {
-        if (e instanceof SemConexao) break;
+        if (e instanceof Recusado && e.status === 403) { // sem permissão agora: guarda e segue com os outros
+          setRecusa(`${p.oQue}: ${e.message}`);
+          continue;
+        }
+        if (PASSAGEIRO(e)) {
+          setSessaoVenceu(SESSAO(e));
+          break;
+        }
         setRecusa(`${p.oQue}: ${e instanceof Error ? e.message : 'recusado'}`);
       }
       await deposito.tirar(p.chave);
@@ -153,12 +171,13 @@ export function useFila(deposito: Deposito | null, aoEnviar: () => void) {
       aoEnviar();
       return 'enviado' as const;
     } catch (e) {
-      if (!(e instanceof SemConexao) || !deposito) throw e;
+      if (!PASSAGEIRO(e) || !deposito) throw e;
+      setSessaoVenceu(SESSAO(e));
       await deposito.guardar({ url, corpo, oQue });
       setEsperando((await deposito.ler()).map((p) => p.oQue));
       return 'guardado' as const;
     }
   }, [deposito, aoEnviar]);
 
-  return { enviar, esperando, recusa, esvaziar };
+  return { enviar, esperando, recusa, sessaoVenceu, esvaziar };
 }

@@ -15,16 +15,16 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Inline, Stack } from '@/Components/layout';
 import { Recusa } from './_components/campo';
-import { API, brl, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_lib/campo';
-import { EscolherJanela, EscolherUm, LinkPronto, Painelzinho, Texto } from './_components/Formulario';
+import { API, brl, chamar, ddmm, dataDoIso, hora, medidaDigitada, useAcao } from './_lib/campo';
+import { EscolherJanela, EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 
 export interface Terceirizado {
   id: number; contato_id: number | null; nome: string; cidade: string | null; telefone: string | null; valor_servico: string; ativo: boolean; documentos: { nome: string; validade: string; vencido: boolean }[]; a_pagar: string;
-  servicos: { id: number; os: string | null; dia: string; status: string; valor: string }[];
+  servicos: { id: number; os: string | null; dia: string; status: string; valor: string; no_financeiro?: boolean }[];
 }
-interface Props { terceirizados: Terceirizado[]; os: { id: number; numero: string; prazo: string | null }[] }
+interface Props { terceirizados: Terceirizado[]; os: { id: number; numero: string; prazo: string | null }[]; podeLancar?: boolean; unidades?: Opcao[] }
 
-export default function Terceirizados({ terceirizados, os }: Props) {
+export default function Terceirizados({ terceirizados, os, podeLancar = false, unidades = [] }: Props) {
   const [novo, setNovo] = useState(false);
   return (
     <>
@@ -36,27 +36,29 @@ export default function Terceirizados({ terceirizados, os }: Props) {
         <div>{!novo && <Button type="button" size="sm" onClick={() => setNovo(true)}>Novo terceirizado</Button>}</div>
         {novo && <Card><CardContent className="pt-6"><FormTerceirizado t={null} fechar={() => setNovo(false)} /></CardContent></Card>}
         {terceirizados.length === 0 && !novo && <p className="text-sm text-muted-foreground">Nenhum ainda. Cadastre o instalador com os documentos e a validade: vencido, ele não é escalado.</p>}
-        {terceirizados.map((t) => <UmTerceirizado key={t.id} t={t} os={os} />)}
+        {terceirizados.map((t) => <UmTerceirizado key={t.id} t={t} os={os} podeLancar={podeLancar} unidades={unidades} />)}
       </Stack>
     </>
   );
 }
 
-export function UmTerceirizado({ t, os }: { t: Terceirizado; os: Props['os'] }) {
+export function UmTerceirizado({ t, os, podeLancar = false, unidades = [] }: { t: Terceirizado; os: Props['os']; podeLancar?: boolean; unidades?: Opcao[] }) {
   const { ocupado, erro, agir } = useAcao(['terceirizados', 'os']);
   const [aba, setAba] = useState<'editar' | 'escalar' | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  const [unidade, setUnidade] = useState(unidades.length === 1 ? String(unidades[0]!.id) : '');
   const [f, setF] = useState({ os: '', valor: '' });
   const [j, setJ] = useState({ dia: '', de: '09:00', ate: '12:00' });
   return (
     <Card data-terceirizado={t.id}>
       <CardHeader><Inline wrap gap={2}><CardTitle>{t.nome}</CardTitle><span className="text-sm text-muted-foreground">{[t.cidade, t.telefone].filter(Boolean).join(' · ')}</span>{!t.ativo && <Badge variant="neutral">Desativado</Badge>}{Number(t.a_pagar) > 0 && <Badge variant="warning" className="ml-auto">A pagar {brl(Number(t.a_pagar))}</Badge>}</Inline></CardHeader>
       <CardContent><Stack gap={3}>
-        <Inline wrap gap={2}>{t.documentos.length === 0 ? <Badge variant="destructive">Sem documento</Badge> : t.documentos.map((d) => <Badge key={d.nome} variant={d.vencido ? 'destructive' : 'success'}>{d.nome} até {dia(d.validade)}</Badge>)}</Inline>
+        <Inline wrap gap={2}>{t.documentos.length === 0 ? <Badge variant="destructive">Sem documento</Badge> : t.documentos.map((d) => <Badge key={d.nome} variant={d.vencido ? 'destructive' : 'success'}>{d.nome} até {dataDoIso(d.validade)}</Badge>)}</Inline>
         {t.servicos.length > 0 && <ul className="divide-y divide-border text-sm">{t.servicos.map((s) => (
           <li key={s.id} className="py-2"><Inline wrap gap={2}><span>OS {s.os}, {ddmm(s.dia)} {hora(s.dia)}</span><span className="tabular-nums">{brl(Number(s.valor))}</span><Badge variant={s.status === 'concluida' ? 'success' : 'info'}>{s.status === 'concluida' ? 'Feito' : 'Marcado'}</Badge>
-            {s.status === 'concluida' ? <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${API}/terceirizados/servicos/${s.id}/pago`))}>Já paguei</Button> : <Button type="button" size="sm" variant="ghost" disabled={ocupado} onClick={() => void agir(async () => setLink((await chamar<{ link: string }>('POST', `${API}/terceirizados/servicos/${s.id}/link`)).link))}>Novo link</Button>}</Inline></li>
+            {s.no_financeiro ? <Badge variant="neutral">No Financeiro, a pagar</Badge> : s.status === 'concluida' ? <><Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${API}/terceirizados/servicos/${s.id}/pago`))}>Já paguei</Button>{podeLancar && Number(s.valor) > 0 && <Button type="button" size="sm" variant="outline" disabled={ocupado || unidade === ''} onClick={() => void agir(() => chamar('POST', `${API}/terceirizados/servicos/${s.id}/financeiro`, { location_id: Number(unidade) }))}>Lançar no Financeiro</Button>}</> : <Button type="button" size="sm" variant="ghost" disabled={ocupado} onClick={() => void agir(async () => setLink((await chamar<{ link: string }>('POST', `${API}/terceirizados/servicos/${s.id}/link`)).link))}>Novo link</Button>}</Inline></li>
         ))}</ul>}
+        {podeLancar && unidades.length > 1 && t.servicos.some((s) => s.status === 'concluida' && !s.no_financeiro) && <EscolherUm id={`un-${t.id}`} rotulo="Unidade que paga" valor={unidade} onMudar={setUnidade} opcoes={unidades} />}
         <Recusa erro={erro} />
         {link && <LinkPronto link={link} para={t.nome} />}
         {aba === null && <Inline gap={2}>{t.ativo && <Button type="button" size="sm" onClick={() => setAba('escalar')}>Escalar</Button>}<Button type="button" size="sm" variant="outline" onClick={() => setAba('editar')}>Editar</Button></Inline>}

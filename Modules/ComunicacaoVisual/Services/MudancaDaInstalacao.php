@@ -33,7 +33,7 @@ final class MudancaDaInstalacao
     public function __construct(private readonly AgendaInstalacao $agenda) {}
 
     /** @throws \DomainException|ModelNotFoundException */
-    public function remarcar(int $businessId, int $id, CarbonInterface $inicio, CarbonInterface $fim, string $motivo, string $responsavel, ?int $userId): Instalacao
+    public function remarcar(int $businessId, int $id, CarbonInterface $inicio, CarbonInterface $fim, string $motivo, string $responsavel, ?int $userId, ?string $endereco = null): Instalacao
     {
         if ($fim <= $inicio) {
             throw new \DomainException('O fim da instalação tem que ser depois do início.');
@@ -41,13 +41,17 @@ final class MudancaDaInstalacao
         if ($inicio->lt(Carbon::today())) { // mesma regra do agendamento (UC-CVJOR-06): hoje vale
             throw new \DomainException('A nova data já passou. Escolha hoje ou um dia à frente.');
         }
-        $instalacao = DB::transaction(function () use ($businessId, $id, $inicio, $fim, $motivo, $responsavel, $userId) {
+        $instalacao = DB::transaction(function () use ($businessId, $id, $inicio, $fim, $motivo, $responsavel, $userId, $endereco) {
             $i = $this->travar($businessId, $id, self::MUDA_DE_DATA, 'remarcada');
             app(PendenciasDaOs::class)->exigirParaAgendar($businessId, (int) $i->os_id, $inicio, $fim);
             app(TreinamentosDaEquipe::class)->exigir($businessId, array_map('intval', (array) $i->equipe_user_ids_json), (array) $i->exige_json, $fim);
             $this->agenda->exigirJanela($businessId, $inicio, $fim, array_map('intval', (array) $i->equipe_user_ids_json), $i->veiculo, (int) $i->id);
             $antes = $this->janela($i);
-            $i->forceFill(['data_agendada' => $inicio, 'data_fim' => $fim, 'status' => 'agendada'])->save();
+            $i->forceFill(['data_agendada' => $inicio, 'data_fim' => $fim, 'status' => 'agendada']);
+            if (($novo = AgendaInstalacao::texto($endereco)) !== null) {
+                $i->endereco_json = ['texto' => $novo] + ($i->endereco_json ?? []);
+            }
+            $i->save();
             $this->registrar($i, 'instalacao_remarcada', $motivo, $responsavel, 0, ['de' => $antes, 'para' => $this->janela($i)], $userId);
 
             return $i;
@@ -69,8 +73,11 @@ final class MudancaDaInstalacao
         });
     }
 
-    /** @param  string|int|float  $valorCobrar  só aceito quando a causa foi do cliente */
-    public function naoDeu(int $businessId, int $id, bool $instalouParte, string $motivo, string $responsavel, string|int|float $valorCobrar, ?int $userId): Instalacao
+    /**
+     * @param  string|int|float  $valorCobrar  só aceito quando a causa foi do cliente
+     * @param  int  $minutos  tempo perdido, para a ida que não teve chegada registrada: sem ele a viagem perdida não custa nada
+     */
+    public function naoDeu(int $businessId, int $id, bool $instalouParte, string $motivo, string $responsavel, string|int|float $valorCobrar, ?int $userId, int $minutos = 0): Instalacao
     {
         $valor = round((float) $valorCobrar, 2, PHP_ROUND_HALF_UP);
         if ($valor < 0) {
@@ -80,12 +87,17 @@ final class MudancaDaInstalacao
             throw new \DomainException('Só dá para cobrar a visita quando a causa foi do cliente.');
         }
 
-        return DB::transaction(function () use ($businessId, $id, $instalouParte, $motivo, $responsavel, $valor, $userId) {
+        return DB::transaction(function () use ($businessId, $id, $instalouParte, $motivo, $responsavel, $valor, $userId, $minutos) {
             $i = $this->travar($businessId, $id, ['agendada', 'em_execucao'], 'marcada como não concluída');
             if ($i->data_agendada !== null && Carbon::parse($i->data_agendada) > Carbon::now()) {
                 throw new \DomainException('A instalação ainda não começou: remarque ou cancele.');
             }
             $antes = $this->janela($i);
+            if ($i->chegada_em !== null && $i->saida_em === null) { // a ida perdida também custa: fecha a contagem dela
+                app(EquipeDeRua::class)->encerrarIda($businessId, $i);
+            } elseif ($minutos > 0) {
+                $i->minutos_no_local = (int) $i->minutos_no_local + min(EquipeDeRua::MAXIMO_POR_IDA, $minutos);
+            }
             $i->forceFill(['status' => 'aguardando_reagendamento'])->save();
             $this->registrar($i, $instalouParte ? 'instalacao_incompleta' : 'visita_improdutiva', $motivo, $responsavel, $valor, ['de' => $antes], $userId);
 

@@ -30,7 +30,7 @@ final class AtencaoDoDia
     public function montar(int $businessId, ?Carbon $dia = null): array
     {
         $hoje = ($dia ?? Carbon::today())->copy()->startOfDay();
-        $avisos = [...$this->ameacadas($businessId, $hoje), ...$this->terceirosAtrasados($businessId, $hoje), ...$this->chamadosEstourados($businessId), ...$this->prontasSemDia($businessId), ...$this->vencendo($businessId, $hoje)];
+        $avisos = [...$this->ameacadas($businessId, $hoje), ...$this->terceirosAtrasados($businessId, $hoje), ...$this->chamadosEstourados($businessId), ...$this->prontasSemDia($businessId), ...$this->comSaldo($businessId), ...$this->instaladasAbertas($businessId, $hoje), ...$this->vencendo($businessId, $hoje)];
         usort($avisos, fn ($a, $b) => ($a['nivel'] === 'agora' ? 0 : 1) <=> ($b['nivel'] === 'agora' ? 0 : 1));
 
         return ['dia' => $hoje->toDateString(), 'hoje' => $this->rua->dia($businessId, null, $hoje->copy())['itens'], 'avisos' => $avisos, 'lembretes' => $this->lembretes($businessId, $hoje)];
@@ -109,6 +109,23 @@ final class AtencaoDoDia
                 return $this->aviso('terceiro_atrasado', 'agora', "{$quem} não devolveu \"{$t->descricao}\" da OS {$t->numero}: ".($dias === 1 ? '1 dia' : "{$dias} dias").' de atraso.', 'Cobre a entrega ou refaça em outro lugar.', "/comunicacao-visual/ordens/{$t->os_id}",
                     'Olá'.($t->name ? ', '.$t->name : '').". O serviço \"{$t->descricao}\" estava combinado para ".Carbon::parse($t->prometido_para)->format('d/m').'. Consegue me dizer que dia fica pronto?', $t->mobile);
             })->all();
+    }
+
+    /** Tudo instalado desde ontem ou antes, e a OS continua aberta: sem fechar, ela não vira venda nem conta garantia. @return list<array<string, mixed>> */
+    public function instaladasAbertas(int $businessId, Carbon $hoje): array
+    {
+        return DB::table('comvis_os as o')->where('o.business_id', $businessId)->whereNull('o.deleted_at')->where('o.status_etapa', 'instalacao')
+            ->whereExists(fn ($q) => $q->from('cv_instalacoes as i')->whereColumn('i.os_id', 'o.id')->where('i.business_id', $businessId)->whereNull('i.deleted_at')->where('i.ida', 'instalacao')->where('i.status', 'concluida')->where('i.data_realizada', '<', $hoje))
+            ->whereNotExists(fn ($q) => $q->from('cv_instalacoes as x')->whereColumn('x.os_id', 'o.id')->where('x.business_id', $businessId)->whereNull('x.deleted_at')->whereNotIn('x.status', ['concluida', 'cancelada']))
+            ->orderBy('o.id')->limit(50)->get(['o.id', 'o.numero'])
+            ->map(fn ($o) => $this->aviso('instalada_aberta', 'logo', "A OS {$o->numero} já foi instalada e continua aberta.", 'Confira e conclua a OS.', "/comunicacao-visual/ordens/{$o->id}"))->all();
+    }
+
+    /** Obra instalada e ainda com saldo: o melhor dia de cobrar é o da entrega (US-COMVIS-081). O valor não vai na linha: a tela é de toda a equipe. @return list<array<string, mixed>> */
+    public function comSaldo(int $businessId): array
+    {
+        return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso('saldo_a_cobrar', 'logo', "A OS {$o['numero']}".($o['cliente'] ? ", de {$o['cliente']}," : '').' já foi instalada e ainda tem saldo a receber.', 'Cobre o saldo ou registre o pagamento na OS.', "/comunicacao-visual/ordens/{$o['os_id']}",
+            'Olá'.($o['cliente'] ? ', '.$o['cliente'] : '').". A instalação da OS {$o['numero']} foi concluída. Podemos acertar o saldo?", $o['telefone']), app(SaldoDaOs::class)->aCobrar($businessId));
     }
 
     /** Licença, autorização, treinamento, documento do terceirizado, contrato e peça no fim da vida útil. @return list<array<string, mixed>> */

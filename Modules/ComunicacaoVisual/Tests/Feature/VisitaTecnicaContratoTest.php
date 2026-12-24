@@ -201,6 +201,45 @@ it('UC-CVVIS-09 [V0] a taxa paga da visita é abatida uma vez só, e nunca passa
     ($this->api)('POST', "visitas/{$semTaxa}/taxa-paga")->assertStatus(422);
 });
 
+it('UC-CVVIS-18 [V0] medida nova refaz o abatimento da taxa: o total nunca fica negativo, e o desconto do vendedor não some', function () {
+    ($this->ligar)($this->biz->id, 'visitas');
+    $id = ($this->marcar)(['taxa' => 90])->json('id');
+    ($this->api)('POST', "visitas/{$id}/medidas", ['descricao' => 'Placa', 'largura_m' => 2, 'altura_m' => 1, 'material_id' => $this->mat])->assertCreated();
+    ($this->responderTudo)($id);
+    ($this->api)('POST', "visitas/{$id}/concluir")->assertOk();
+    ($this->api)('POST', "visitas/{$id}/taxa-paga")->assertOk();
+    $orc = ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->assertJsonPath('total', '70.00')->json('orcamento_id'); // 160 − 90
+    $corrigir = function (float $largura) use ($id) {
+        $m = DB::table('comvis_visita_medidas')->where('visita_id', $id)->whereNull('substituida_por')->value('id');
+        ($this->api)('POST', "visitas/{$id}/medidas", ['largura_m' => $largura, 'altura_m' => 1, 'corrige' => $m])->assertCreated();
+    };
+    // Achado do avaliador: 0,5 m² × 80 = 40 de peça com 90 já abatidos dava −50. Agora abate só 40.
+    $corrigir(0.5);
+    ($this->api)('GET', "visitas/{$id}/orcamento")->assertJson(['antes' => '70.00', 'depois' => '0.00', 'taxa_abatida' => '40.00']);
+    ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->assertJsonPath('total', '0.00');
+    expect((float) DB::table('comvis_orcamentos')->where('id', $orc)->value('desconto'))->toBe(40.0)
+        ->and((float) DB::table('comvis_visitas')->where('id', $id)->value('taxa_abatida'))->toBe(40.0);
+    $corrigir(3); // cresceu: a taxa inteira volta a caber. 240 − 90 = 150
+    ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->assertJsonPath('total', '150.00');
+    DB::table('comvis_orcamentos')->where('id', $orc)->update(['desconto' => 110, 'total' => 130]); // o vendedor deu mais 20
+    $corrigir(2);
+    ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->assertJsonPath('total', '50.00'); // 160 − 90 − 20
+    DB::table('comvis_orcamentos')->where('id', $orc)->update(['desconto' => 0, 'total' => 160]); // tirou a taxa à mão: não volta
+    ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->assertJsonPath('total', '160.00');
+});
+
+it('UC-CVVIS-19 [V0] desconto do vendedor maior que as medidas novas é recusado, e nada muda', function () {
+    ($this->ligar)($this->biz->id, 'visitas');
+    $orc = ($this->orcar)();
+    DB::table('comvis_orcamentos')->where('id', $orc->id)->update(['desconto' => 100, 'total' => 300]);
+    $id = ($this->marcar)(['orcamento_id' => $orc->id])->json('id');
+    ($this->api)('POST', "visitas/{$id}/medidas", ['descricao' => 'Fachada', 'largura_m' => 0.5, 'altura_m' => 1, 'orcamento_item_id' => ($this->item)($orc->id)->id])->assertCreated();
+    ($this->responderTudo)($id);
+    ($this->api)('POST', "visitas/{$id}/concluir")->assertOk();
+    ($this->api)('POST', "visitas/{$id}/orcamento")->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'desconto ficou maior'));
+    expect((float) DB::table('comvis_orcamentos')->where('id', $orc->id)->value('total'))->toBe(300.0);
+});
+
 it('UC-CVVIS-10 foto do local com cotas em cima, sem mudar a foto', function () {
     ($this->ligar)($this->biz->id, 'visitas');
     $id = ($this->marcar)()->json('id');

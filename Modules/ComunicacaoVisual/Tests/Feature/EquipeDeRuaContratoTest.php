@@ -90,7 +90,7 @@ it('UC-CVRUA-02 chegada e saída somam os minutos de várias idas e viram custo 
     Carbon::setTestNow('2026-10-21 08:30:00');
     ($this->api)('POST', "instalacoes/{$this->inst}/sair")->assertOk()->assertJsonPath('minutos_no_local', 180);
     // [V0] conta à mão: 3 h × 2 pessoas × 40 = 240, contra 300 previstos.
-    expect(app(CustoDeCampo::class)->daOs($this->biz->id, $this->os))->toBe(['previsto' => '300.00', 'mao_de_obra' => '240.00', 'material' => '0.00', 'danos' => '0.00', 'total' => '240.00', 'horas' => 6.0, 'sem_custo_da_hora' => false])
+    expect(app(CustoDeCampo::class)->daOs($this->biz->id, $this->os))->toBe(['previsto' => '300.00', 'mao_de_obra' => '240.00', 'material' => '0.00', 'danos' => '0.00', 'terceiros' => '0.00', 'total' => '240.00', 'horas' => 6.0, 'sem_custo_da_hora' => false])
         ->and(app(PosCalculoDaOs::class)->daOs($this->biz->id, $this->os)['real']['campo'])->toBe('240.00');
     app(RecursosDaGrafica::class)->definir($this->biz->id, 'equipe_de_rua', false, null);
     expect(app(PosCalculoDaOs::class)->daOs($this->biz->id, $this->os)['real'])->not->toHaveKey('campo');
@@ -183,6 +183,77 @@ it('UC-CVRUA-09 [V0] material gasto no local sai do estoque, ao custo do lote', 
     $alheio = ProdutoDeCampo::criar($this->outra->id, $this->user->id, 5, 1);
     ($this->api)('POST', "instalacoes/{$this->inst}/material", ['variation_id' => $alheio['variation_id'], 'quantidade' => 1, 'location_id' => $local])->assertNotFound();
     ($this->api)('POST', "instalacoes/{$this->inst}/material", ['variation_id' => $p['variation_id'], 'quantidade' => 1, 'location_id' => $alheio['location_id']])->assertStatus(422);
+});
+
+it('UC-CVRUA-19 [V0] baixa por engano: o material volta ao lote e ao saldo, e o custo sai da OS', function () {
+    ($this->ligar)('equipe_de_rua');
+    $p = ProdutoDeCampo::criar($this->biz->id, $this->user->id, 100, 2.5);
+    $saldo = fn () => [(float) DB::table('variation_location_details')->where('variation_id', $p['variation_id'])->where('location_id', $p['location_id'])->value('qty_available'), (float) DB::table('purchase_lines')->where('variation_id', $p['variation_id'])->value('mfg_quantity_used'), app(CustoDeCampo::class)->daOs($this->biz->id, $this->os)['material']];
+    $gastar = fn (float $q) => ($this->como)($this->ana, 'POST', "api/instalacoes/{$this->inst}/material", ['variation_id' => $p['variation_id'], 'quantidade' => $q, 'location_id' => $p['location_id']])->assertCreated()->json('id');
+    $engano = $gastar(12);
+    $gastar(4);
+    expect($saldo())->toBe([84.0, 16.0, '40.00']); // 16 × 2,50
+    ($this->como)($this->ana, 'POST', "api/instalacoes/{$this->inst}/material/{$engano}/desfazer")->assertOk();
+    expect($saldo())->toBe([96.0, 4.0, '10.00']);
+    ($this->api)('POST', "instalacoes/{$this->inst}/material/{$engano}/desfazer")->assertStatus(422); // uma vez só
+    expect($saldo())->toBe([96.0, 4.0, '10.00'])
+        ->and(json_decode((string) DB::table('comvis_ocorrencias')->where('id', $engano)->value('dados_json'), true)['custo_devolvido'])->toBe('30.00');
+    $outra = ($this->instalacao)($this->biz->id, $this->os, [$this->beto->id]);
+    ($this->api)('POST', "instalacoes/{$outra}/material/{$engano}/desfazer")->assertNotFound(); // é da outra ida
+    DB::table('comvis_os')->where('id', $this->os)->update(['status_etapa' => 'concluida']);
+    ($this->api)('POST', "instalacoes/{$this->inst}/material/".DB::table('comvis_ocorrencias')->where('instalacao_id', $this->inst)->max('id').'/desfazer')->assertStatus(422);
+});
+
+it('UC-CVRUA-20 saída esquecida não vira três dias de trabalho: pede a hora, e concluir usa a do último comprovante', function () {
+    ($this->ligar)('equipe_de_rua', 'mudar_instalacao');
+    ($this->api)('POST', "instalacoes/{$this->inst}/chegar")->assertOk(); // 20/10 às 8h
+    Carbon::setTestNow('2026-10-23 08:00:00');
+    ($this->api)('POST', "instalacoes/{$this->inst}/sair")->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'Informe a hora em que a equipe saiu'));
+    ($this->api)('POST', "instalacoes/{$this->inst}/sair", ['quando' => '2026-10-20 07:00'])->assertStatus(422); // antes de chegar
+    ($this->api)('POST', "instalacoes/{$this->inst}/sair", ['quando' => 'ontem à tarde'])->assertStatus(422);
+    ($this->api)('POST', "instalacoes/{$this->inst}/sair", ['quando' => '2026-10-20 11:30'])->assertOk()->assertJsonPath('minutos_no_local', 210);
+    // Outra ida, à noite, atravessando a meia-noite: vale.
+    Carbon::setTestNow('2026-10-23 22:00:00');
+    ($this->api)('POST', "instalacoes/{$this->inst}/chegar")->assertOk();
+    Carbon::setTestNow('2026-10-24 02:00:00');
+    ($this->api)('POST', "instalacoes/{$this->inst}/sair")->assertOk()->assertJsonPath('minutos_no_local', 450);
+    // Fecha sozinha: hora do comprovante; sem ele, o fim marcado; sem nada, zero minuto.
+    $nova = fn (array $x = []) => ($this->instalacao)($this->biz->id, $this->os, [$this->ana->id], $x + ['chegada_em' => '2026-10-20 09:00:00', 'status' => 'em_execucao']);
+    $minutos = function (int $id) {
+        $i = \Modules\ComunicacaoVisual\Entities\Instalacao::query()->findOrFail($id);
+        app(EquipeDeRua::class)->encerrarIda($this->biz->id, $i);
+
+        return $i->minutos_no_local;
+    };
+    $comFoto = $nova();
+    DB::table('cv_instalacao_comprovantes')->insert(['business_id' => $this->biz->id, 'instalacao_id' => $comFoto, 'tipo' => 'foto_depois', 'created_at' => '2026-10-20 10:45:00', 'updated_at' => '2026-10-20 10:45:00']);
+    expect([$minutos($comFoto), $minutos($nova()), $minutos($nova(['data_fim' => '2026-10-19 12:00:00']))])->toBe([105, 180, 0]);
+});
+
+it('UC-CVRUA-21 [V0] ida perdida também custa: fecha o tempo no local, ou o informado por quem não registrou a chegada', function () {
+    ($this->ligar)('equipe_de_rua', 'mudar_instalacao');
+    ($this->regra)('custo_hora_campo', 40);
+    ($this->api)('POST', "instalacoes/{$this->inst}/chegar")->assertOk();
+    Carbon::setTestNow('2026-10-20 09:30:00');
+    $naoDeu = ['instalou_parte' => false, 'motivo' => 'Loja fechada', 'responsavel' => 'cliente'];
+    ($this->api)('POST', "instalacoes/{$this->inst}/nao-deu", $naoDeu)->assertOk();
+    // 1h30 × 2 pessoas × 40 = 120
+    expect(app(CustoDeCampo::class)->daOs($this->biz->id, $this->os)['mao_de_obra'])->toBe('120.00');
+    $sem = ($this->instalacao)($this->biz->id, $this->os, [$this->ana->id], ['data_agendada' => '2026-10-20 09:00:00']);
+    ($this->api)('POST', "instalacoes/{$sem}/nao-deu", $naoDeu + ['minutos' => 45])->assertOk();
+    expect(app(CustoDeCampo::class)->daOs($this->biz->id, $this->os)['mao_de_obra'])->toBe('150.00'); // mais 0h45 × 40
+});
+
+it('UC-CVRUA-22 dois cliques ao mesmo tempo e dado que o banco recusa viram aviso, não erro 500', function () {
+    $c = new class { use \Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso; public function rodar(\Closure $f) { return $this->tentar($f); } };
+    $erro = fn (string $m) => fn () => throw new \Illuminate\Database\QueryException('mysql', 'x', [], new \PDOException($m));
+    $aviso = fn (\Closure $f) => [($r = $c->rodar($f))->getStatusCode(), $r->getData(true)['message']];
+    expect($aviso($erro('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock')))->toBe([409, 'Outra pessoa mexeu nisto agora mesmo. Tente de novo.'])
+        ->and($aviso(fn () => throw new \Illuminate\Database\DeadlockException('SQLSTATE[HY000]: 1205 Lock wait timeout exceeded'))[0])->toBe(409)
+        ->and($aviso($erro('SQLSTATE[23000]: 1062 Duplicate entry'))[0])->toBe(409)
+        ->and($aviso($erro("SQLSTATE[22007]: 1292 Incorrect datetime value: 'abc'"))[0])->toBe(422)
+        ->and($aviso(fn () => Carbon::parse('dia de São Nunca'))[0])->toBe(422);
+    expect(fn () => $c->rodar($erro('SQLSTATE[42S02]: 1146 Table does not exist')))->toThrow(\Illuminate\Database\QueryException::class); // erro de verdade continua erro
 });
 
 it('UC-CVRUA-10 sem treinamento em dia a pessoa não é escalada, nem ao remarcar', function () {

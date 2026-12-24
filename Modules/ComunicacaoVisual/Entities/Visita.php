@@ -30,6 +30,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
  * @property string $taxa
  * @property \Illuminate\Support\Carbon|null $taxa_paga_em
  * @property \Illuminate\Support\Carbon|null $taxa_abatida_em
+ * @property string|null $taxa_abatida
  * @property \Illuminate\Support\Carbon|null $feita_em
  * @property list<array<string, mixed>>|null $historico_json
  */
@@ -43,8 +44,8 @@ class Visita extends Model
 
     protected $table = 'comvis_visitas';
 
-    protected $fillable = ['business_id', 'contato_id', 'orcamento_id', 'tipo', 'tecnico_id', 'inicio', 'fim', 'endereco', 'contato_local', 'telefone_local', 'status', 'respostas_json', 'relatorio', 'taxa', 'taxa_paga_em', 'taxa_abatida_em', 'feita_em', 'historico_json', 'user_id'];
+    protected $fillable = ['business_id', 'contato_id', 'orcamento_id', 'tipo', 'tecnico_id', 'inicio', 'fim', 'endereco', 'contato_local', 'telefone_local', 'status', 'respostas_json', 'relatorio', 'taxa', 'taxa_paga_em', 'taxa_abatida_em', 'taxa_abatida', 'feita_em', 'historico_json', 'user_id'];
 
     protected $casts = ['business_id' => 'integer', 'contato_id' => 'integer', 'orcamento_id' => 'integer', 'tecnico_id' => 'integer', 'inicio' => 'datetime', 'fim' => 'datetime',
-        'respostas_json' => 'array', 'historico_json' => 'array', 'taxa' => 'decimal:2', 'taxa_paga_em' => 'datetime', 'taxa_abatida_em' => 'datetime', 'feita_em' => 'datetime'];
+        'respostas_json' => 'array', 'historico_json' => 'array', 'taxa' => 'decimal:2', 'taxa_paga_em' => 'datetime', 'taxa_abatida_em' => 'datetime', 'taxa_abatida' => 'decimal:2', 'feita_em' => 'datetime'];
 }

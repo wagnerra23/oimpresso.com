@@ -5,8 +5,9 @@ import type { ReactNode } from 'react';
 import { Camera, MapPin, Phone } from 'lucide-react';
 
 import { Alert, AlertDescription } from '@/Components/ui/alert';
+import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
-import { Stack } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 
 export function Recusa({ erro }: { erro: string | null }) {
   return erro ? <Alert variant="destructive" role="alert" data-contract="recusa"><AlertDescription>{erro}</AlertDescription></Alert> : null;
@@ -38,12 +39,17 @@ export function BotaoDeFoto({ rotulo, onEscolher, ocupado }: { rotulo: string; o
   );
 }
 
-export function AvisoDaFila({ esperando, recusa }: { esperando: string[]; recusa: string | null }) {
+export function AvisoDaFila({ esperando, recusa, sessaoVenceu = false, onMandar }: { esperando: string[]; recusa: string | null; sessaoVenceu?: boolean; onMandar?: () => void }) {
   return (
     <>
       {esperando.length > 0 && (
         <Alert role="status" data-contract="fila"><AlertDescription>
-          Sem internet: {esperando.length === 1 ? '1 item guardado' : `${esperando.length} itens guardados`} neste aparelho ({esperando.join(', ')}). Sobe sozinho quando a conexão voltar.
+          <Stack gap={2}>
+            <span>Falta mandar: {esperando.length === 1 ? '1 item guardado' : `${esperando.length} itens guardados`} neste aparelho ({esperando.join(', ')}). {sessaoVenceu ? 'Sua sessão venceu: entre de novo e volte a esta tela, que sobe sozinho.' : 'Sobe sozinho quando a conexão voltar.'}</span>
+            <Inline gap={2}>
+              {sessaoVenceu ? <Button type="button" size="sm" onClick={() => window.location.reload()}>Entrar de novo</Button> : onMandar && <Button type="button" size="sm" variant="outline" onClick={onMandar}>Mandar agora</Button>}
+            </Inline>
+          </Stack>
         </AlertDescription></Alert>
       )}
       <Recusa erro={recusa} />

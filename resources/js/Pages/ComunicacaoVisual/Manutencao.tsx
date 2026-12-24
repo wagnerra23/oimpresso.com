@@ -17,9 +17,10 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Recusa } from './_components/campo';
-import { API, brl, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_lib/campo';
+import { API, brl, chamar, ddmm, dataDoIso, hora, medidaDigitada, useAcao } from './_lib/campo';
 import { EscolherEquipe, EscolherJanela, EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 
 export interface Chamado {
@@ -27,7 +28,7 @@ export interface Chamado {
   quem: string | null; telefone: string | null; situacao: string; prazo_em: string | null; estourou: boolean; volta_em: string | null; volta: string | null; instalacao_id: number | null; orcamento_id: number | null;
   solucao: string | null; aberto_em: string | null; resolvido_em: string | null;
 }
-interface Preco { servico: string; valor: string; vale_de: string | null; vale_ate: string | null }
+interface Preco { servico: string; valor: string; vale_de: string | null; vale_ate: string | null; mensal?: boolean }
 interface Medicao { id: number; mes: string; total: string; situacao: string; conferido_por: string | null; observacao: string | null; itens: { dia: string; servico: string; feito: string; valor: string }[]; orcamento_id: number | null }
 export interface Contrato {
   id: number; contato_id: number; cliente: string | null; nome: string; inicio: string; fim: string | null; a_cada_meses: number | null; proxima_visita: string | null; prazo_horas: number | null; precos: Preco[]; ativo: boolean;
@@ -55,7 +56,7 @@ export default function Manutencao({ abertos, fechados, contratos, partes, equip
             <CardHeader><CardTitle>Últimos fechados</CardTitle></CardHeader>
             <CardContent>
               <Deferred data="fechados" fallback={<Skeleton className="h-20" />}>
-                <ul className="divide-y divide-border text-sm">{(fechados ?? []).map((c) => <li key={c.id} className="py-2"><span className="font-medium">{c.descricao}</span> <span className="text-muted-foreground">{[c.cliente, dia(c.resolvido_em), c.solucao].filter(Boolean).join(' · ')}</span></li>)}</ul>
+                <ul className="divide-y divide-border text-sm">{(fechados ?? []).map((c) => <li key={c.id} className="py-2"><span className="font-medium">{c.descricao}</span> <span className="text-muted-foreground">{[c.cliente, dataDoIso(c.resolvido_em), c.solucao].filter(Boolean).join(' · ')}</span></li>)}</ul>
               </Deferred>
             </CardContent>
           </Card>
@@ -164,7 +165,7 @@ export function Contratos({ contratos, clientes }: { contratos: Contrato[]; clie
                   {!c.ativo && <Badge variant="neutral">Parado</Badge>}{c.estourados > 0 && <Badge variant="destructive">{c.estourados} de {c.chamados} fora do prazo</Badge>}
                   <Inline gap={2} className="ml-auto"><Button type="button" size="sm" variant="ghost" onClick={() => setEditar(c)}>Editar</Button><Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${API}/contratos/${c.id}/medicoes`, { mes }))}>Fechar o mês</Button></Inline>
                 </Inline>
-                <p className="text-sm text-muted-foreground">{[c.proxima_visita && `próxima visita ${dia(c.proxima_visita)}`, c.prazo_horas && `atende em ${c.prazo_horas} h`, `${c.precos.length} serviços com preço`].filter(Boolean).join(' · ')}</p>
+                <p className="text-sm text-muted-foreground">{[c.proxima_visita && `próxima visita ${dataDoIso(c.proxima_visita)}`, c.prazo_horas && `atende em ${c.prazo_horas} h`, `${c.precos.length} serviços com preço`].filter(Boolean).join(' · ')}</p>
                 {c.medicoes.map((m) => (
                   <Inline key={m.id} wrap gap={2} className="text-sm" data-medicao={m.id}>
                     <span>{m.mes.slice(5)}/{m.mes.slice(0, 4)}: {m.itens.length} serviços, {brl(Number(m.total))}</span>
@@ -187,13 +188,13 @@ export function Contratos({ contratos, clientes }: { contratos: Contrato[]; clie
 function FormContrato({ c, clientes, fechar }: { c: Contrato | null; clientes: Opcao[]; fechar: () => void }) {
   const { ocupado, erro, agir } = useAcao(['contratos']);
   const [f, setF] = useState({ cliente: c ? String(c.contato_id) : '', nome: c?.nome ?? '', inicio: c?.inicio ?? '', fim: c?.fim ?? '', meses: c?.a_cada_meses ? String(c.a_cada_meses) : '', horas: c?.prazo_horas ? String(c.prazo_horas) : '', ativo: c?.ativo ?? true });
-  const [precos, setPrecos] = useState(c?.precos.map((p) => ({ servico: p.servico, valor: p.valor.replace('.', ','), de: p.vale_de ?? '', ate: p.vale_ate ?? '' })) ?? [{ servico: '', valor: '', de: '', ate: '' }]);
+  const [precos, setPrecos] = useState(c?.precos.map((p) => ({ servico: p.servico, valor: p.valor.replace('.', ','), de: p.vale_de ?? '', ate: p.vale_ate ?? '', mensal: p.mensal ?? false })) ?? [{ servico: '', valor: '', de: '', ate: '', mensal: false }]);
   const muda = (k: 'cliente' | 'nome' | 'inicio' | 'fim' | 'meses' | 'horas') => (v: string) => setF((a) => ({ ...a, [k]: v }));
   const preco = (i: number, x: Partial<(typeof precos)[number]>) => setPrecos((l) => l.map((p, n) => (n === i ? { ...p, ...x } : p)));
   return (
     <Painelzinho nome="Contrato" enviar="Salvar contrato" ocupado={ocupado} pronto={f.cliente !== '' && f.nome.trim() !== '' && f.inicio !== ''} onVoltar={fechar} onEnviar={() => void agir(() => chamar(c ? 'PUT' : 'POST', `${API}/contratos${c ? `/${c.id}` : ''}`, {
       contato_id: Number(f.cliente), nome: f.nome, inicio: f.inicio, fim: f.fim || null, a_cada_meses: f.meses ? Number(f.meses) : null, prazo_horas: f.horas ? Number(f.horas) : null, ativo: f.ativo,
-      precos: precos.filter((p) => p.servico.trim()).map((p) => ({ servico: p.servico, valor: medidaDigitada(p.valor), vale_de: p.de || null, vale_ate: p.ate || null })),
+      precos: precos.filter((p) => p.servico.trim()).map((p) => ({ servico: p.servico, valor: medidaDigitada(p.valor), vale_de: p.de || null, vale_ate: p.ate || null, ...(p.mensal ? { mensal: true } : {}) })),
     })).then((ok) => { if (ok) fechar(); })}>
       <Grid cols={2} gap={3}>
         <EscolherUm id="ct-cliente" rotulo="Cliente" valor={f.cliente} onMudar={muda('cliente')} opcoes={clientes} /><Texto id="ct-nome" rotulo="Nome do contrato" valor={f.nome} onMudar={muda('nome')} maxLength={120} />
@@ -204,9 +205,11 @@ function FormContrato({ c, clientes, fechar }: { c: Contrato | null; clientes: O
         <Grid key={i} cols={2} gap={2} className="sm:grid-cols-4">
           <Texto id={`pr-s${i}`} rotulo="Serviço" valor={p.servico} onMudar={(v) => preco(i, { servico: v })} maxLength={120} /><Texto id={`pr-v${i}`} rotulo="Valor (R$)" valor={p.valor} onMudar={(v) => preco(i, { valor: v })} inputMode="decimal" />
           <Texto id={`pr-d${i}`} rotulo="Vale de" tipo="date" valor={p.de} onMudar={(v) => preco(i, { de: v })} /><Texto id={`pr-a${i}`} rotulo="Até" tipo="date" valor={p.ate} onMudar={(v) => preco(i, { ate: v })} />
+          <Inline asChild gap={2} className="min-h-9 text-sm"><label htmlFor={`c-mensal-${i}`}><Checkbox id={`c-mensal-${i}`} checked={p.mensal} onCheckedChange={(v) => preco(i, { mensal: v === true })} />Cobrar todo mês</label></Inline>
         </Grid>
       ))}
-      <div><Button type="button" size="sm" variant="ghost" onClick={() => setPrecos((l) => [...l, { servico: '', valor: '', de: '', ate: '' }])}>Mais um serviço</Button></div>
+      <div><Button type="button" size="sm" variant="ghost" onClick={() => setPrecos((l) => [...l, { servico: '', valor: '', de: '', ate: '', mensal: false }])}>Mais um serviço</Button></div>
+      <p className="text-xs text-muted-foreground">Valor zero quer dizer incluso no contrato. Para reajustar, ponha a data em que o preço de hoje termina e acrescente outra linha com o preço novo.</p>
       <Recusa erro={erro} />
     </Painelzinho>
   );

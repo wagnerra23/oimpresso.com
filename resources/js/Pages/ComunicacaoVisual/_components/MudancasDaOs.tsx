@@ -557,13 +557,15 @@ export function MudarInstalacao({ inst, veValor, ocupado, agir, enviar }: {
   const [ate, setAte] = useState(inst.fim?.slice(11, 16) ?? '');
   const [parte, setParte] = useState(false);
   const [valor, setValor] = useState('');
-  const abrir = (a: typeof acao) => { setMotivo(''); setCausa(''); setValor(''); setParte(false); setAcao(a); };
+  const [endereco, setEndereco] = useState('');
+  const [minutos, setMinutos] = useState('');
+  const abrir = (a: typeof acao) => { setMotivo(''); setCausa(''); setValor(''); setParte(false); setEndereco(''); setMinutos(''); setAcao(a); };
   const TITULO = { remarcar: 'Remarcar a instalação', 'nao-deu': 'Não deu para instalar', cancelar: 'Cancelar a instalação' };
 
   function gravar() {
     const corpo: Record<string, unknown> = { motivo, responsavel: causa };
-    if (acao === 'remarcar') Object.assign(corpo, { inicio: `${data} ${de}`, fim: `${data} ${ate}` });
-    if (acao === 'nao-deu') Object.assign(corpo, { instalou_parte: parte, valor_cobrar: causa === 'cliente' && valor ? numero(valor) : 0 });
+    if (acao === 'remarcar') Object.assign(corpo, { inicio: `${data} ${de}`, fim: `${data} ${ate}`, ...(endereco.trim() ? { endereco: endereco.trim() } : {}) });
+    if (acao === 'nao-deu') Object.assign(corpo, { instalou_parte: parte, valor_cobrar: causa === 'cliente' && valor ? numero(valor) : 0, ...(Number(minutos) > 0 ? { minutos: Math.round(Number(minutos)) } : {}) });
     agir(async () => { await enviar(`${API}/instalacoes/${inst.id}/${acao}`, corpo); setAcao(null); });
   }
 
@@ -589,6 +591,10 @@ export function MudarInstalacao({ inst, veValor, ocupado, agir, enviar }: {
                 <Stack gap={1}><Label htmlFor={`i-${inst.id}`}>Começa</Label><Input id={`i-${inst.id}`} type="time" value={de} onChange={(e) => setDe(e.target.value)} /></Stack>
                 <Stack gap={1}><Label htmlFor={`f-${inst.id}`}>Termina</Label><Input id={`f-${inst.id}`} type="time" value={ate} onChange={(e) => setAte(e.target.value)} /></Stack>
               </Grid>
+            )}
+            {acao === 'remarcar' && <Stack gap={1}><Label htmlFor={`e-${inst.id}`}>Outro endereço (opcional)</Label><Input id={`e-${inst.id}`} value={endereco} maxLength={255} placeholder="Em branco, continua o de antes" onChange={(e) => setEndereco(e.target.value)} /></Stack>}
+            {acao === 'nao-deu' && inst.status !== 'em_execucao' && (
+              <Stack gap={1}><Label htmlFor={`m-${inst.id}`}>Minutos perdidos, com o caminho (opcional)</Label><Input id={`m-${inst.id}`} type="number" min={0} max={960} inputMode="numeric" value={minutos} onChange={(e) => setMinutos(e.target.value)} /><p className="text-xs text-muted-foreground">Entra no custo da OS. Com a chegada registrada, o tempo é contado sozinho.</p></Stack>
             )}
             {acao === 'nao-deu' && (
               <Inline gap={2}>
