@@ -4008,7 +4008,14 @@ class SellController extends Controller
                 $duplicate_sell_lines_data[] = $new_sell_line;
             }
 
-            $duplicate_transaction->sell_lines()->createMany($duplicate_sell_lines_data);
+            $linhasNovas = $duplicate_transaction->sell_lines()->createMany($duplicate_sell_lines_data);
+
+            // Medidas, acabamento e arte de cada item moram em `sell_line_producao`: sem copiar, o pedido
+            // repetido chegava à produção sem altura, largura nem arquivo (UC-SDUP-13).
+            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar(
+                $duplicate_transaction,
+                array_combine($transaction->sell_lines->pluck('id')->all(), $linhasNovas->pluck('id')->all()),
+            );
 
             // D-05 — a cópia sai com o preço da tabela de hoje do cliente (item sem preço na
             // tabela, ou cliente sem tabela, fica com o preço da origem).

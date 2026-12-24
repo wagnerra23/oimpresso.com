@@ -36,6 +36,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property float       $subtotal
  * @property string|null $observacoes
  * @property int         $ordem
+ * @property int|null $posto_id
+ * @property string|null $horas_maquina_previstas
+ * @property string $valor_acabamentos
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md US-COMVIS-001
  */

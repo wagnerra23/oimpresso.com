@@ -41,6 +41,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property float       $valor_total
  * @property int|null    $transaction_id             venda do core gerada ao concluir (OsViraVenda)
  * @property string|null $observacoes
+ * @property \Illuminate\Support\Carbon|null $pronta_em
+ * @property string|null $prateleira
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md
  */

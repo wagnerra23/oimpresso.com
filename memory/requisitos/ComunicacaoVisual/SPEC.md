@@ -1352,9 +1352,113 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 - Tier 0: o token resolve o orçamento e a empresa; tudo depois filtra pelo `business_id` do link.
 - Fora: envio pelo sistema (o botão "Enviar no WhatsApp" abre o WhatsApp do próprio vendedor com a mensagem pronta) e PDF.
 
+### US-COMVIS-024 · Funções da gráfica ligadas por empresa — **P1**
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/RecursosDaGrafica.php` · `Modules/ComunicacaoVisual/Http/Controllers/RecursosController.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_150000_create_comvis_mudancas_do_combinado.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMUD-01, 13, 15.
+
+**Aceite:** Toda função nova nasce desligada em `comvis_recursos`; desligada, a rota responde 404 e as telas ficam como antes.
+
+### US-COMVIS-025 · Remarcar, cancelar e "não deu para instalar" — **P0**
+
+> owner: — · priority: p0 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/MudancaDaInstalacao.php` · `Modules/ComunicacaoVisual/Http/Controllers/InstalacaoMudancaController.php` · `Modules/ComunicacaoVisual/Services/OsViraVenda.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMUD-02..06.
+
+**Aceite:** Motivo e causa obrigatórios, mesma regra de janela da agenda, visita cobrada só por causa do cliente e somada à venda como serviço.
+
+### US-COMVIS-026 · Cancelar a OS com a produção começada — **P0**
+
+> owner: — · priority: p0 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/CancelarOs.php` · `Modules/ComunicacaoVisual/Http/Controllers/OsMudancaController.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMUD-07, 08.
+
+**Aceite:** Mostra o gasto real e a parte feita; quem cancela decide o valor a cobrar; nada é faturado sozinho.
+
+### US-COMVIS-027 · Serviço de terceiro e equipamento alugado na OS — **P1**
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/ServicoDeTerceiro.php` · `Modules/ComunicacaoVisual/Services/PosCalculoDaOs.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMUD-09.
+
+**Aceite:** Custo no custo real da OS, prazo, defeito com reenvio; serviço fora segura a saída.
+
+### US-COMVIS-028 · Entrega em partes com etiqueta por volume — **P1**
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/EntregasDaOs.php` · `Modules/ComunicacaoVisual/Resources/views/pdf/etiquetas-volume.blade.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMUD-10, 14.
+
+**Aceite:** Saldo por peça, avaria volta a faltar, etiqueta "1 de 3", prateleira e dias de espera da peça pronta.
+
+### US-COMVIS-029 · Pendências antes de instalar — **P1**
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/PendenciasDaOs.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMUD-11.
+
+**Aceite:** Local e documento (com validade) travam o agendamento; segurança e carga travam a conclusão.
+
+### US-COMVIS-030 · Orçamento que nasce de outro: repetir, mudar, aceitar parte, perder — **P0**
+
+> owner: — · priority: p0 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/VersoesDoOrcamento.php` · `Modules/ComunicacaoVisual/Http/Controllers/OrcamentoVersaoController.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/VersoesDoOrcamentoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVVER-01..05 e UC-CVACEP-09..11.
+
+**Aceite:** Repetir recalcula pela calculadora; mudar e separar copiam os valores gravados e conferem a soma em centavos; a OS só muda com o aceite.
+
+### US-COMVIS-031 · Avisar o cliente que está pronto — **P1**
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Events/OsPronta.php` · `Modules/Whatsapp/Listeners/NotifyOsProntaCvCustomer.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMUD-12.
+
+**Aceite:** Evento ao chegar à etapa Entrega, uma vez, só com a função ligada e com o opt-in do cliente.
+
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro = 38 US)
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 8 de dezembro = 46 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
@@ -1362,9 +1466,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 | **P1** | COMVIS-004, 005, 007, 008, 011 + NEW-002, NEW-004, NEW-007, NEW-008, NEW-010, NEW-013 | ~95h |
 | **P2** | COMVIS-010, 012, 013, 014, 015 + NEW-005 | ~50h |
 | **P3** | COMVIS-016, 018 | ~22h |
-| **Total** | **33 US estimadas** (das 38) | **~277h IA-pair** |
+| **Total** | **33 US estimadas** (das 46) | **~277h IA-pair** |
 
-As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
+As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 8 de dezembro (024 a 031) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
 
 Recalibrado ADR 0106 fator 10x — tarefas codáveis. Tarefas humano-limitadas (treinamento, canary, monitor) mantém wallclock (ver ROADMAP.md).
 

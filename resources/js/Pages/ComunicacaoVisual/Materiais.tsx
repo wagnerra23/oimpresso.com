@@ -23,6 +23,7 @@ import { Alert, AlertDescription } from '@/Components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { FuncoesDaGraficaCard, type Funcao } from './_components/FuncoesDaGraficaCard';
 import { CatalogoPronto, type Confirmado, type Sugestao } from './_components/CatalogoPronto';
 
 export interface MaterialRow {
@@ -56,6 +57,8 @@ interface Props {
   acabamentos?: AcabamentoRow[];
   /** O que falta do catálogo pronto nesta empresa (UC-CVCAT-04). Opcional: servidor antigo não manda. */
   sugestao?: Sugestao;
+  /** US-COMVIS-024: funções da gráfica que a empresa pode ligar; todas desligadas ao nascer. */
+  funcoes?: Funcao[];
 }
 
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -119,7 +122,7 @@ function resumo(r: Resultado): string {
   return r.sem_produto.length ? `${feito} Sem produto: ${r.sem_produto.join(', ')}. ${r.motivo ?? ''}`.trim() : feito;
 }
 
-export default function Materiais({ bizName = 'oimpresso', materiais, acabamentos, sugestao }: Props) {
+export default function Materiais({ bizName = 'oimpresso', materiais, acabamentos, sugestao, funcoes }: Props) {
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [catalogoAberto, setCatalogoAberto] = useState(false);
   const [feito, setFeito] = useState<string | null>(null);
@@ -264,6 +267,10 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
             </Deferred>
           </Stack>
         </div>
+
+        {funcoes && (
+          <FuncoesDaGraficaCard iniciais={funcoes} />
+        )}
       </div>
 
       <Sheet open={catalogoAberto} onOpenChange={setCatalogoAberto}>

@@ -42,6 +42,12 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property float       $custo_entrega
  * @property float       $total
  * @property string|null $observacoes
+ * @property string $acabamentos
+ * @property int $versao
+ * @property int|null $origem_id
+ * @property string|null $origem_tipo
+ * @property int|null $os_alterada_id
+ * @property string|null $motivo_perda
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md US-COMVIS-001
  */
