@@ -36,7 +36,7 @@
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
-| [`PaymentGateway`](#paymentgateway) | 15 | 1 | 0 | 0 | 14 |
+| [`PaymentGateway`](#paymentgateway) | 15 | 0 | 0 | 0 | 15 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
@@ -1328,13 +1328,10 @@
 ## PaymentGateway
 
 
-### doing
-
-- **US-PG-016** — Trocar os arquivos do Inter por um caminho guiado _(`p1` · @wagner)_
-
 ### todo
 
 - **US-PG-015** — Cadastro da credencial BB API e smoke na homologação do BB _(`p1` · @wagner)_
+- **US-PG-016** — Trocar os arquivos do Inter por um caminho guiado _(`p1` · @wagner)_
 - **US-PG-001** — [SEC P0] Encrypted cast config_json (drift ADR 0170 §G) + rewrap command + 3 Pest
 - **US-PG-002** — [SEC P0] HMAC validation 4 webhooks legacy (espelhar Pagarme/InterPix) + WebhookProcessor refactor + 8 Pest
 - **US-PG-003** — [SEC P0] Throttle 120/min webhooks + timestamp window 5min + nonce-cache
