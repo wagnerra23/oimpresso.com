@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\BusinessLocation;
 use App\PurchaseLine;
+use App\Services\Estoque\PortaDoMovimento;
 use App\Transaction;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
@@ -289,6 +290,19 @@ class StockAdjustmentController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // US-ESTOQUE-006: conferido no servidor, antes de gravar.
+        $negocio = (int) $request->session()->get('user.business_id');
+        $porta = app(PortaDoMovimento::class);
+        $porta->filial($negocio, $request->input('location_id'));
+        $porta->situacao($request->input('adjustment_type'), ['normal' => '', 'abnormal' => ''], 'adjustment_type');
+        $porta->itens($negocio, $request->input('products'), 'products', ['unit_price']);
+        // O total é Σ quantidade × custo, a mesma conta da tela; o que o navegador manda não entra.
+        $total = round(collect((array) $request->input('products'))
+            ->sum(fn ($p) => $porta->numero($p['quantity']) * $porta->numero($p['unit_price'] ?? null)), 4);
+        if ($porta->numero($request->input('total_amount_recovered')) < 0) {
+            $porta->recusar('total_amount_recovered', 'O valor recuperado não pode ser negativo.');
+        }
+
         try {
             DB::beginTransaction();
 
@@ -302,6 +316,7 @@ class StockAdjustmentController extends Controller
 
             $user_id = $request->session()->get('user.id');
 
+            $input_data['final_total'] = $total;
             $input_data['type'] = 'stock_adjustment';
             $input_data['business_id'] = $business_id;
             $input_data['created_by'] = $user_id;
@@ -527,7 +542,10 @@ class StockAdjustmentController extends Controller
                             $stock_adjustment->location_id,
                             $stock_adjustment_line->product_id,
                             $stock_adjustment_line->variation_id,
-                            $this->productUtil->num_f($stock_adjustment_line->quantity)
+                            (float) $stock_adjustment_line->quantity,
+                            0,
+                            null,
+                            false
                         );
                         $line_ids[] = $stock_adjustment_line->id;
                     }

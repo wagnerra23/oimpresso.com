@@ -12,7 +12,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { pedir } from '../recursos/api';
 import EscolhaRemota, { type Opcao } from '../recursos/EscolhaRemota';
 import { duracao, reais } from '../recursos/tipos';
-import { EsperaDaLista, Parte, Tabela } from './Lista';
+import { ParteCarregando, Parte, Tabela } from './Lista';
 import { useLeitura } from './useLeitura';
 
 interface ItemPronto { tipo: string; descricao: string; quantidade: number | string; valor_unitario: number | string | null; product_id: number | null }
@@ -106,7 +106,7 @@ export default function ServicosProntos({ podeMexer }: { podeMexer: boolean }) {
   const { dados, erro, reler } = useLeitura<{ servicos: Servico[] }>(`servicos?v=${vez}`);
   return (
     <Parte titulo="Serviços prontos" nota="Na OS, o botão Serviço pronto lança tudo de uma vez." acao={podeMexer ? <Button type="button" size="sm" variant="outline" onClick={() => setAberto('novo')}><Plus className="size-3.5" aria-hidden />Novo serviço</Button> : undefined}>
-      {dados === null || erro ? <EsperaDaLista erro={erro} reler={reler} /> : (
+      {dados === null || erro ? <ParteCarregando erro={erro} reler={reler} /> : (
         <Tabela rotulo="Serviços prontos" linhas={dados.servicos} chave={(l) => l.id} vazio="Nenhum serviço pronto. Comece pela troca de óleo."
           colunas={[{ titulo: 'Serviço', valor: (l) => <><span className="font-medium">{l.nome}</span><span className="block text-xs text-muted-foreground">{l.itens.map((i) => i.descricao).join(', ')}</span></> },
             { titulo: 'Tempo', numero: true, valor: (l) => (l.minutos ? duracao(l.minutos) : '') },

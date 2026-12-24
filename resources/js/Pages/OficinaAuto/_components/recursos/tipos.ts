@@ -102,7 +102,8 @@ export interface RecursosDaOs {
 
 export const sim = (v: unknown): boolean => v === true || v === 1 || v === '1';
 
-export { reais } from '../../ServiceOrders/_components/detalhe/tipos'; // a mesma conta da tela da OS
+export const reais = (v: number | string | null | undefined): string =>
+  (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 /** "2026-12-28" ou "2026-12-28 10:00:00" vira "28/12/2026"; sem depender do fuso do navegador. */
 export function dia(v: string | null | undefined): string {

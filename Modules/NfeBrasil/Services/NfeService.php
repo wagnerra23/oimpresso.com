@@ -27,8 +27,10 @@ use Modules\NfeBrasil\Models\NfeLocalEmissor;
 use Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException;
 use Modules\NfeBrasil\Models\NfeOperacaoFiscal;
 use Modules\NfeBrasil\Models\NfeEvento;
+use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
 use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
+use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\RecurringBilling\Models\Invoice;
 use NFePHP\Common\Certificate;
@@ -227,11 +229,12 @@ class NfeService
                     'cst'          => $tributo->cst_ibs,
                     'cst_cbs'      => $tributo->cst_cbs,
                     'c_class_trib' => $tributo->c_class_trib,
-                    'vbc'          => (float) $invoice->valor,
+                    'vbc'          => $tributo->ibs_cbs['base'] ?? 0.0,
                     'aliquota_ibs' => $tributo->aliquota_ibs,
                     'aliquota_cbs' => $tributo->aliquota_cbs,
                     'valor_ibs'    => $tributo->valor_ibs,
                     'valor_cbs'    => $tributo->valor_cbs,
+                    'partes'       => $tributo->ibs_cbs,
                 ],
             ]],
             'total' => [
@@ -261,8 +264,8 @@ class NfeService
      * **Diferença vs `emitirParaInvoice`:**
      *   - Modelo 65 (NFC-e) em vez de 55 (NFe B2B)
      *   - Gatilho: venda balcão (Listener `SellCreatedOrModified`)
-     *   - Destinatário: pode ser anônimo (consumidor final) — CPF/CNPJ opcional
-     *     no NFC-e, diferente de NFe55 que exige doc válido
+     *   - Destinatário: pode ser anônimo (consumidor final) — o CPF é opcional
+     *     na NFC-e, diferente de NFe55 que exige doc válido
      *   - `ind_pres` = 1 (presencial — venda física no balcão)
      *   - `ind_final` = 1 (consumidor final B2C)
      *
@@ -278,12 +281,7 @@ class NfeService
      *   do produto e o motor chamado por item (`montarItensNfe`). Venda sem
      *   linha legível volta ao item genérico "Venda PDV #X" de antes, com log.
      *
-     * **Limitações que seguem** (cada uma é uma thread):
-     *   - CPF do consumidor não capturado da Transaction — fica anônimo (CNPJ
-     *     '99999999999999' fictício; SEFAZ aceita NFC-e sem doc destinatário
-     *     se valor < R$ [redacted Tier 0]).
-     *   - Pagamento `tpag='99'` (outros) — fase 2B detecta forma real via
-     *     `transaction_payments`.
+     * **Pagamento, CPF, transporte e canal** vêm da venda ({@see DadosDaVendaNaNota}).
      *
      * **Venda separada (US-NFE-069 · UC-FLX-27):** com `$separada = true`, a nota sai só com a parte
      *   MERCADORIA de {@see SeparacaoNotasDaVenda}: as linhas de mercadoria, o total dessa parte como
@@ -428,15 +426,17 @@ class NfeService
             $itens['dets'] = self::comCfop($itens['dets'], $cfop);
         }
 
+        // NFC-e: o CPF informado na venda ou o do cadastro do cliente vai na nota; sem ele, consumidor anônimo.
+        $consumidor = (string) $modelo === '65' ? DadosDaVendaNaNota::consumidor($tx) : null;
+        $pagamentos = DadosDaVendaNaNota::pagamentos($tx, (float) $itens['total']['v_nf'], $separada);
+
         $dadosNfe = [
             'transaction_id' => $tx->id,
             'modelo'         => $modelo,
             'nat_op'         => $natureza !== null
                 ? mb_substr(trim((string) $natureza->nome), 0, 60)
                 : ($destReal === null ? 'VENDA AO CONSUMIDOR' : 'VENDA DE MERCADORIA'),
-            'dest' => $destReal ?? [
-                // NFC-e B2C anônimo: doc é opcional. Se Transaction tiver contact_id
-                // com CPF, fase 2B preenche. Por ora, default anônimo.
+            'dest' => $destReal ?? (array) $consumidor + [
                 'nome'         => 'CONSUMIDOR FINAL',
                 'ind_ie_dest'  => '9', // 9 = não contribuinte (B2C balcão)
                 'logradouro'   => 'NAO INFORMADO',
@@ -456,10 +456,11 @@ class NfeService
                     'servico_total' => $separacao[SeparacaoNotasDaVenda::SERVICO]['total'],
                 ],
             ]),
-            // tpag='01' = dinheiro (default conservador). Fase 2B detecta via transaction_payments.
-            // R-NFE-043: com ICMS-ST o vNF passa do total da venda; o pagamento acompanha o vNF
-            // (sem ST, v_nf == $valorTotal, como antes).
-            'pag'         => [['tpag' => '01', 'vpag' => $itens['total']['v_nf']]],
+            // R-NFE-043: com ICMS-ST o vNF passa do total da venda; a soma dos pagamentos acompanha o vNF.
+            'pag'         => $pagamentos['pag'],
+            'troco'       => $pagamentos['troco'],
+            'transporte'  => (string) $modelo === '55' ? DadosDaVendaNaNota::transporte($tx, $ufDestino === $ufOrigem) : null,
+            'canal'       => (string) $modelo === '55' ? DadosDaVendaNaNota::canal($tx, $destinatarioExterno) : null,
             'valor_total' => $itens['total']['v_nf'],
             'inf_cpl'     => $separacao === null
                 ? "Venda PDV #{$tx->id}."
@@ -621,6 +622,7 @@ class NfeService
         $dadosNfe['dets']   = self::comCfop($dadosNfe['dets'], $cfop);
         $dadosNfe['nat_op'] = 'BONIFICACAO';
         $dadosNfe['pag']    = [['tpag' => '90', 'vpag' => 0]];
+        $dadosNfe['troco']  = 0;
 
         return $dadosNfe;
     }
@@ -1120,11 +1122,12 @@ class NfeService
                     'cst'          => $tributo->cst_ibs,
                     'cst_cbs'      => $tributo->cst_cbs,
                     'c_class_trib' => $tributo->c_class_trib,
-                    'vbc'          => $base,
+                    'vbc'          => $tributo->ibs_cbs['base'] ?? 0.0,
                     'aliquota_ibs' => $tributo->aliquota_ibs,
                     'aliquota_cbs' => $tributo->aliquota_cbs,
                     'valor_ibs'    => $tributo->valor_ibs,
                     'valor_cbs'    => $tributo->valor_cbs,
+                    'partes'       => $tributo->ibs_cbs,
                 ],
                 // Grupo IPI só quando o motor diz o CST (natureza da tela). Tributado (IPITrib) leva
                 // base, alíquota e valor; os demais CST vão sem valor (IPINT).
@@ -2724,7 +2727,12 @@ class NfeService
         if ((int) ($dadosNfe['ind_final'] ?? 0) === 1) {
             $stdIde->indFinal = 1;
         }
-        $stdIde->indPres   = 1;
+        // Canal da venda: 1 = presencial; na internet a SEFAZ exige dizer se houve intermediador.
+        $canal = (array) ($dadosNfe['canal'] ?? []);
+        $stdIde->indPres   = (int) ($canal['ind_pres'] ?? 1);
+        if (isset($canal['ind_intermed'])) {
+            $stdIde->indIntermed = (int) $canal['ind_intermed'];
+        }
         $stdIde->procEmi   = '0';
         $stdIde->verProc   = '1.0';
         $nfe->tagide($stdIde);
@@ -2800,6 +2808,10 @@ class NfeService
                 $stdDest->email = $dest['email'];
             }
             $nfe->tagdest($stdDest);
+        }
+
+        // NFC-e leva só o CPF e o nome: o endereço é da entrega em domicílio, que não sai por aqui.
+        if (! $isNfce) {
 
             // cod_municipio destinatário: tenta lookup cidades por UF+nome, fallback emitente
             $codMunDest = (string) ($dest['cod_municipio'] ?? null);
@@ -2879,19 +2891,36 @@ class NfeService
         }
 
         // ── transp ───────────────────────────────────────────────────────────
-        $stdTransp       = new \stdClass();
-        $stdTransp->modFrete = 9; // 9 = sem frete
-        $nfe->tagtransp($stdTransp);
+        $this->transporteNoXml($nfe, (array) ($dadosNfe['transporte'] ?? []));
 
         // ── pag ──────────────────────────────────────────────────────────────
         $stdPag = new \stdClass();
+        if ((float) ($dadosNfe['troco'] ?? 0) > 0) {
+            $stdPag->vTroco = $this->fmt((float) $dadosNfe['troco']);
+        }
         $nfe->tagpag($stdPag);
 
         foreach ($dadosNfe['pag'] as $pagamento) {
             $stdDetPag        = new \stdClass();
+            if (isset($pagamento['indpag'])) {
+                $stdDetPag->indPag = (int) $pagamento['indpag'];
+            }
             $stdDetPag->tPag  = (string) ($pagamento['tpag'] ?? '01');
+            if ($stdDetPag->tPag === '99') {
+                $stdDetPag->xPag = (string) ($pagamento['xpag'] ?? 'Outros'); // obrigatório no 99 (rejeição 441)
+            }
             $stdDetPag->vPag  = $this->fmt($pagamento['vpag'] ?? 0);
+            if (! empty($pagamento['card']['tpintegra'])) {
+                $stdDetPag->tpIntegra = (int) $pagamento['card']['tpintegra'];
+            }
             $nfe->tagdetPag($stdDetPag);
+        }
+
+        if (! empty($canal['intermediador'])) {
+            $stdIntermed               = new \stdClass();
+            $stdIntermed->CNPJ         = (string) $canal['intermediador']['cnpj'];
+            $stdIntermed->idCadIntTran = (string) $canal['intermediador']['id'];
+            $nfe->tagIntermed($stdIntermed);
         }
 
         // ── infAdic ──────────────────────────────────────────────────────────
@@ -3126,32 +3155,36 @@ class NfeService
             return false;
         }
 
-        // MODELAGEM v1 (documentada — decisão pra Wagner na REGRA MESTRE):
-        //  1. Split UF/Município: a régua fiscal (nfe_fiscal_rules) guarda UMA alíquota
-        //     IBS combinada, mas o grupo UB exige separar entre gIBSUF (UF) e gIBSMun
-        //     (Município). Sem coluna de split, lançamos o IBS combinado 100% em gIBSUF
-        //     e zeramos gIBSMun — o vIBS do item (=vIBSUF+vIBSMun) segue == valor_ibs do
-        //     motor. Refinar quando um business `full` precisar de split real (schema).
-        //  2. CST único: o grupo usa um só CST; adotamos cst_ibs (o cst_cbs guardado à
-        //     parte deve coincidir). Pilotos são Simples (alíquota 0) → caminho inerte.
-        // Alíquotas são frações (0.001 = 0,1%); o XML espera percentual → × 100 (4 casas).
-        $aliqIbs = (float) ($ibscbs['aliquota_ibs'] ?? 0);
-        $aliqCbs = (float) ($ibscbs['aliquota_cbs'] ?? 0);
+        // Um CST só para o grupo: o da CBS, guardado à parte, tem de coincidir com o do IBS.
+        // Alíquotas são frações (0.001 = 0,1%); o XML espera percentual, com 4 casas. A alíquota cheia
+        // vai em pIBSUF, pIBSMun e pCBS; a redução, no gRed. Sem as partes (linha montada à mão ou nota
+        // antiga), o IBS sai inteiro no estado, como antes.
+        $partes = $ibscbs['partes'] ?? [
+            'base' => (float) ($ibscbs['vbc'] ?? 0),
+            'p_uf' => (float) ($ibscbs['aliquota_ibs'] ?? 0), 'p_mun' => 0.0, 'p_cbs' => (float) ($ibscbs['aliquota_cbs'] ?? 0),
+            'red' => 0.0, 'v_uf' => (float) ($ibscbs['valor_ibs'] ?? 0), 'v_mun' => 0.0,
+        ];
 
         $stdIBSCBS                  = new \stdClass();
         $stdIBSCBS->item            = $item;
         $stdIBSCBS->CST             = (string) $ibscbs['cst'];
         $stdIBSCBS->cClassTrib      = (string) ($ibscbs['c_class_trib'] ?? '');
-        $stdIBSCBS->vBC             = $this->fmt((float) ($ibscbs['vbc'] ?? 0));
-        // gIBSUF — recebe o IBS combinado (pIBSUF = fração × 100, 4 casas)
-        $stdIBSCBS->gIBSUF_pIBSUF   = $this->fmt($aliqIbs * 100, 4);
-        $stdIBSCBS->gIBSUF_vIBSUF   = $this->fmt((float) ($ibscbs['valor_ibs'] ?? 0));
-        // gIBSMun — zerado (sem split; ver MODELAGEM v1 acima)
-        $stdIBSCBS->gIBSMun_pIBSMun = $this->fmt(0, 4);
-        $stdIBSCBS->gIBSMun_vIBSMun = $this->fmt(0);
-        // gCBS
-        $stdIBSCBS->gCBS_pCBS       = $this->fmt($aliqCbs * 100, 4);
-        $stdIBSCBS->gCBS_vCBS       = $this->fmt((float) ($ibscbs['valor_cbs'] ?? 0));
+        // Isenção e imunidade: a SEFAZ quer só o código, sem o gIBSCBS (rejeição 1021).
+        if ($partes['base'] !== null && ! in_array($stdIBSCBS->CST, IbsCbsDoItem::CST_SEM_VALOR, true)) {
+            $stdIBSCBS->vBC             = $this->fmt((float) $partes['base']);
+            $stdIBSCBS->gIBSUF_pIBSUF   = $this->fmt($partes['p_uf'] * 100, 4);
+            $stdIBSCBS->gIBSUF_vIBSUF   = $this->fmt((float) $partes['v_uf']);
+            $stdIBSCBS->gIBSMun_pIBSMun = $this->fmt($partes['p_mun'] * 100, 4);
+            $stdIBSCBS->gIBSMun_vIBSMun = $this->fmt((float) $partes['v_mun']);
+            $stdIBSCBS->gCBS_pCBS       = $this->fmt($partes['p_cbs'] * 100, 4);
+            $stdIBSCBS->gCBS_vCBS       = $this->fmt((float) ($ibscbs['valor_cbs'] ?? 0));
+            if ($partes['red'] > 0) {
+                foreach (['gIBSUF' => 'p_uf', 'gIBSMun' => 'p_mun', 'gCBS' => 'p_cbs'] as $grupo => $p) {
+                    $stdIBSCBS->{$grupo . '_pRedAliq'}  = $this->fmt($partes['red'] * 100, 4);
+                    $stdIBSCBS->{$grupo . '_pAliqEfet'} = $this->fmt($partes[$p] * (1 - $partes['red']) * 100, 4);
+                }
+            }
+        }
         $nfe->tagIBSCBS($stdIBSCBS);
 
         return true;
@@ -3615,6 +3648,34 @@ class NfeService
         $emissao->tp_emis     = NfeEmissao::TP_EMIS_NORMAL;
 
         return $this->buildXml($business, $emissao, $dadosNfe, (array) ($dadosNfe['emit'] ?? []));
+    }
+
+    /**
+     * Grupo X da NF-e, montado por {@see DadosDaVendaNaNota::transporte()}. Sem dados = 9 (sem frete), como antes.
+     *
+     * @param array<string,mixed> $t
+     */
+    private function transporteNoXml(Make $nfe, array $t): void
+    {
+        $nfe->tagtransp((object) ['modFrete' => (int) ($t['mod_frete'] ?? 9)]);
+        if (! empty($t['transportadora'])) {
+            $x = $t['transportadora'];
+            $nfe->tagtransporta((object) array_filter([
+                'CNPJ' => $x['cnpj'] ?? null, 'CPF' => $x['cpf'] ?? null, 'xNome' => $x['nome'] ?? null,
+                'xEnder' => $x['endereco'] ?? null, 'xMun' => $x['municipio'] ?? null, 'UF' => $x['uf'] ?? null,
+            ]));
+        }
+        if (! empty($t['veiculo'])) {
+            $x = $t['veiculo'];
+            $nfe->tagveicTransp((object) array_filter(['placa' => $x['placa'], 'UF' => $x['uf'] ?? null, 'RNTC' => $x['rntc'] ?? null]));
+        }
+        if (! empty($t['volumes'])) {
+            $x = $t['volumes'];
+            $nfe->tagvol((object) array_filter([
+                'item' => 1, 'qVol' => $x['quantidade'] ?? null, 'esp' => $x['especie'] ?? null, 'marca' => $x['marca'] ?? null,
+                'nVol' => $x['numeracao'] ?? null, 'pesoL' => $x['peso_liquido'] ?? null, 'pesoB' => $x['peso_bruto'] ?? null,
+            ]));
+        }
     }
 
     private function fmt(float $value, int $dec = 2): string
