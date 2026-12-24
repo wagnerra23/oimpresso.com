@@ -357,7 +357,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-36 · Menu e robô só respondem na empresa que ligou
 - **Persona:** dono que ainda não ligou nada.
-- **Aceite:** Dado menu e robô configurados · Quando a função está desligada, ou a trava de envio está ligada · Então nada sai · Ligada e com a trava aberta, o menu responde pelo WhatsMeow.
+- **Aceite:** Dado menu e robô configurados · Quando a função está desligada, ou a trava de envio está ligada · Então nada sai · Ligada e com a trava aberta, o menu responde, em qualquer canal · A nota da pesquisa não recebe menu.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-36 · …`.
 - **Regressão que defende:** o conserto do menu não pode fazer nenhuma empresa responder sozinha.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -385,7 +385,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-40 · A pesquisa sai ao resolver e a nota é gravada
 - **Persona:** gestor que acompanha a satisfação.
-- **Aceite:** Dado a pesquisa ligada · Quando resolvo · Então ela sai pelo canal da conversa e a nota de 1 a 5 é gravada sem reabrir · Número no meio de um pedido novo não vira nota.
+- **Aceite:** Dado a pesquisa ligada · Quando resolvo · Então ela sai pelo canal da conversa e a nota de 1 a 5 é gravada sem reabrir · Mensagem que começa com número e pede algo ("1 atendente por favor") não vira nota e volta para a fila · Nota com pedido junto grava a nota e reabre.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-40 · …`.
 - **Regressão que defende:** a pesquisa não saía no canal em uso.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -427,7 +427,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-46 · Esperando o cliente, o relógio para
 - **Persona:** atendente que pediu um dado.
-- **Aceite:** Quando marco que espero o cliente · Então o prazo para e esse tempo não entra na conta; a resposta dele volta a contar.
+- **Aceite:** Quando marco que espero o cliente · Então o prazo para e esse tempo não entra na conta; a resposta dele, ou voltar a contar à mão, devolve o prazo.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-46 · …`.
 - **Regressão que defende:** o tempo do cliente pesava contra a equipe.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -448,14 +448,14 @@ last_run: "2026-12-24"
 
 ## UC-CXU-49 · Conversa parada é avisada e só depois encerrada
 - **Persona:** supervisor com a caixa cheia.
-- **Aceite:** Dado a função ligada · Quando o cliente some · Então recebe um aviso e, sem resposta, a conversa encerra.
+- **Aceite:** Dado a função ligada · Quando o cliente some · Então recebe um aviso e, sem resposta, a conversa encerra · Se voltou a andar e parou de novo, recebe outro aviso antes.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-49 · …`.
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL local 2026-12-24.
 
 ## UC-CXU-50 · Mensagem agendada sai na hora, uma vez
 - **Persona:** vendedor que quer mandar amanhã cedo.
-- **Aceite:** Dado a função ligada · Quando agendo · Então sai uma vez só, e se não sair eu sou avisado.
+- **Aceite:** Dado a função ligada · Quando agendo · Então sai uma vez só, se a trava de envio deixar, e se não sair eu sou avisado · A que passou da hora não sai atrasada.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-50 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -511,7 +511,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-61 · Cartão e senha aparecem escondidos
 - **Persona:** cliente que mandou o cartão.
-- **Aceite:** Dado a função ligada · Então a tela mostra cartão e senha mascarados, e número de pedido não.
+- **Aceite:** Dado a função ligada · Então a conversa, a lista, a transcrição e o app mostram cartão e senha mascarados, e número de pedido não.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-61 · …`.
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -648,6 +648,34 @@ last_run: "2026-12-24"
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-84 · …`.
 - **Regressão que defende:** `{{telefone}}` mandava o código interno ao cliente, e a marca sem valor saía crua.
 - **Status: 🧪** — MySQL e vitest locais 2026-12-24.
+
+## UC-CXU-85 · Dois trabalhos ao mesmo tempo não repetem nada
+- **Persona:** cliente que recebe a mensagem.
+- **Aceite:** Dado dois processos ou dois cliques juntos · Então sai um aviso de parada e uma pesquisa, abre um atendimento e o limite de cada pessoa vale.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-85 · …`.
+- **Regressão que defende:** aviso, pesquisa e atendimento saíam em dobro, e o limite era passado.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-86 · Cliente que volta não espera por quem não está
+- **Persona:** cliente de um atendente que saiu ou está ausente.
+- **Aceite:** Dado que o responsável saiu da empresa · Então a conversa volta para a fila na hora · Dado que está ausente · Então a fila entrega a outra pessoa, se a empresa ligou, ou a equipe é avisada.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-86 · …`.
+- **Regressão que defende:** a conversa reabria com quem não ia responder, e ninguém sabia.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-87 · O segundo telefone liga ao cliente · `[T0]`
+- **Persona:** atendente que guardou o outro número do cliente.
+- **Aceite:** Quando o cliente escreve do segundo telefone · Então a conversa já vem ligada a ele, só na própria empresa.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-87 · …`.
+- **Regressão que defende:** o número guardado não servia para reconhecer quem escreveu.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-88 · Endereço estranho não derruba a tela
+- **Persona:** qualquer pessoa com um link torto.
+- **Aceite:** Dado `?q[]=x` ou um número enorme no endereço · Então a caixa, a busca e a ajuda abrem, ou dizem que não existe.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-88 · …`.
+- **Regressão que defende:** davam erro 500.
+- **Status: 🧪** — MySQL local 2026-12-24.
 
 ---
 

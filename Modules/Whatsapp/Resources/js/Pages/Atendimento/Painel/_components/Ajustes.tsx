@@ -1,8 +1,10 @@
 // O que está ligado no atendimento desta empresa. Tudo nasce desligado; aqui o dono decide (US-WA-335).
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
+import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { Inline, Stack } from '@/Components/layout';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -23,7 +25,7 @@ const ROTULO = 'text-xs text-muted-foreground';
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const linhas = (t: string) => t.split('\n').map(l => l.trim()).filter(Boolean);
 
-export default function Ajustes({ funcoes, ajustes, equipe }: { funcoes: Funcao[]; ajustes: AjustesDoAtendimento; equipe: { id: number; nome: string }[] }) {
+export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false }: { funcoes: Funcao[]; ajustes: AjustesDoAtendimento; equipe: { id: number; nome: string }[]; envioTravado?: boolean }) {
   const [ligadas, setLigadas] = useState(funcoes.filter(f => f.ligada).map(f => f.chave));
   const [a, setA] = useState(ajustes);
   const gravado: Faixas = Array.isArray(ajustes.horario) ? {} : ajustes.horario;
@@ -61,6 +63,13 @@ export default function Ajustes({ funcoes, ajustes, equipe }: { funcoes: Funcao[
 
   return (
     <Stack gap={4}>
+      {envioTravado && (
+        <Alert data-testid="painel-envio-travado">
+          <Lock />
+          <AlertTitle>O envio automático a clientes está travado</AlertTitle>
+          <AlertDescription>As funções que mandam mensagem podem ser ligadas, mas nada sai até o administrador do sistema liberar.</AlertDescription>
+        </Alert>
+      )}
       <ul data-testid="painel-funcoes">
         {funcoes.map(f => (
           <li key={f.chave} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t py-2 text-sm first:border-t-0">

@@ -41,6 +41,7 @@ interface Props {
   contratos?: Contrato[];
   funcoes: Funcao[];
   ajustes: AjustesDoAtendimento;
+  envioTravado?: boolean;
   equipe: { id: number; nome: string }[];
 }
 
@@ -59,7 +60,7 @@ function Bloco({ titulo, children, acao }: { titulo: string; children: ReactNode
   );
 }
 
-export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tabela, emRisco, amostra, contratos, funcoes, ajustes, equipe }: Props) {
+export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tabela, emRisco, amostra, contratos, funcoes, ajustes, envioTravado = false, equipe }: Props) {
   const [agora, setAgora] = useState(aoVivo);
   const [periodo, setPeriodo] = useState({ de, ate });
   const [saiu, setSaiu] = useState('');
@@ -189,7 +190,7 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
         </Stack>
       </Bloco>
 
-      <Bloco titulo="O que está ligado"><Ajustes funcoes={funcoes} ajustes={ajustes} equipe={equipe} /></Bloco>
+      <Bloco titulo="O que está ligado"><Ajustes funcoes={funcoes} ajustes={ajustes} equipe={equipe} envioTravado={envioTravado} /></Bloco>
     </div>
   );
 }

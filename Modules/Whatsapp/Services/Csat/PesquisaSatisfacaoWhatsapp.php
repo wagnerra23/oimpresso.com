@@ -31,7 +31,7 @@ class PesquisaSatisfacaoWhatsapp implements EnviaPesquisaSatisfacao
         }
 
         try {
-            $csat = $this->dispatcher->dispatchOnResolve($conversa, $userId);
+            $csat = $this->dispatcher->dispatchOnResolve($conversa, $userId, daEntrega: true);
         } catch (\Throwable $e) {
             Log::warning('[whatsapp.pesquisa_entrega] falha no envio', [
                 'business_id' => $businessId, 'transaction_id' => $transactionId, 'error' => class_basename($e),

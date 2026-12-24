@@ -47,7 +47,7 @@ final class MenuDeAtendimento
         $biz = (int) $inbound->business_id;
         $menu = DB::table('whatsapp_bot_menus')
             ->where('business_id', $biz)->where('channel_id', (int) $conversa->channel_id)->where('ativo', true)->first();
-        if ($menu === null || ! app(TravaDeEnvioAoCliente::class)->permite((string) $conversa->customer_external_id, 'whatsapp.bot_menu', $biz)) {
+        if ($menu === null || ! app(TravaDeEnvioAoCliente::class)->permite($conversa->getAttribute('phone_e164') ?: (string) $conversa->customer_external_id, 'whatsapp.bot_menu', $biz)) {
             return;
         }
         $canal = $this->canal($conversa);

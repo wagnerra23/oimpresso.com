@@ -31,7 +31,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-66 · As conversas de quem saiu são passadas
 - **Persona:** supervisor.
-- **Aceite:** Quando passo as conversas · Então vão para quem enxerga o canal, e as outras voltam para a fila.
+- **Aceite:** Quando passo as conversas · Então vão para quem enxerga o canal, e as outras voltam para a fila · As já encerradas também, para o cliente que voltar não cair em quem saiu.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-66 · …`.
 - **Regressão que defende:** ficavam com quem não trabalha mais ali.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -57,3 +57,9 @@ last_run: "2026-12-24"
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL local 2026-12-24.
 
+## UC-CXU-89 · O painel diz que o envio automático está travado
+- **Persona:** dono que ligou uma função.
+- **Aceite:** Dado a trava de envio ligada · Então o painel avisa, junto das funções, que nada sai para clientes.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-89 · …`.
+- **Regressão que defende:** a pessoa lia "Salvo" e nada saía.
+- **Status: 🧪** — MySQL local 2026-12-24.

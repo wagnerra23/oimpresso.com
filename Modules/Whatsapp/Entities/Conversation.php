@@ -94,6 +94,15 @@ class Conversation extends Model
         return self::STATUS_OPEN;
     }
 
+    /** O mesmo, sabendo o texto: só a nota da pesquisa não reabre (UC-CXU-40). */
+    public function situacaoDepoisDe(?string $tipo, ?string $texto, ?int $mensagemId = null): string
+    {
+        $nota = ($tipo ?? 'text') === 'text'
+            && app(\Modules\Whatsapp\Services\Csat\CsatResponseParser::class)->soRespondeAPesquisa((int) $this->business_id, (int) $this->id, $texto, $mensagemId);
+
+        return $nota ? (string) $this->status : self::statusQuandoOClienteEscreve($this->status, $tipo);
+    }
+
     protected $fillable = [
         'business_id', 'channel_id', 'contact_id',
         'customer_external_id', 'contact_name',

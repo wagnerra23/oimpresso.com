@@ -132,6 +132,12 @@ class MacroExecutor
         ];
     }
 
+    /** O texto pronto, sem mandar nem aplicar as ações: vai para o supervisor aprovar. */
+    public function texto(int $businessId, int $macroId, Conversation $conversa, int $userId): string
+    {
+        return $this->preencher((string) Macro::query()->where('business_id', $businessId)->findOrFail($macroId)->body, $conversa, $userId);
+    }
+
     /** Troca {{nome}}, {{primeiro_nome}}, {{atendente}} e {{empresa}}. Campo sem valor some, nunca vai "{{nome}}" ao cliente. */
     private function preencher(string $texto, Conversation $c, int $userId): string
     {

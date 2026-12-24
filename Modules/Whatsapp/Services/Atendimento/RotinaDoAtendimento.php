@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Atendimento;
 
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Tenancy\ContextoEmpresa;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,9 @@ use Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
  */
 final class RotinaDoAtendimento
 {
+    /** Mensagem agendada mais atrasada que isto não sai. */
+    private const HORAS_DE_ATRASO = 2;
+
     public function __construct(
         private readonly RecursosDoAtendimento $recursos,
         private readonly HorarioDeTrabalho $horario,
@@ -98,15 +102,20 @@ final class RotinaDoAtendimento
         $agora = $this->horario->agora($biz);
         $n = 0;
         foreach (DB::table('whatsapp_mensagens_agendadas')->where('business_id', $biz)->where('situacao', 'agendada')->where('enviar_em', '<=', $agora)->orderBy('enviar_em')->limit(100)->get() as $m) {
-            $this->mandar($biz, $m);
+            // Ficou para trás (função desligada, servidor parado): atrasada, ela confunde mais do que ajuda.
+            $motivo = $this->horario->ler($biz, $m->enviar_em)->lt($agora->copy()->subHours(self::HORAS_DE_ATRASO)) ? 'passou da hora marcada.' : null;
+            $this->mandar($biz, $m, sozinha: true, motivo: $motivo);
             $n++;
         }
 
         return ['agendadas' => $n];
     }
 
-    /** Manda uma mensagem agendada ou já aprovada, em nome de quem a escreveu. @return string|null o que deu errado */
-    public function mandar(int $biz, object $m): ?string
+    /**
+     * Manda uma mensagem agendada ou já aprovada, em nome de quem a escreveu. A agendada sai sozinha, então
+     * pergunta à trava de envio; a aprovada sai no clique do supervisor. @return string|null o que deu errado
+     */
+    public function mandar(int $biz, object $m, bool $sozinha = false, ?string $motivo = null): ?string
     {
         $agora = $this->horario->agora($biz);
         // Pega para si antes de mandar: a mesma mensagem não sai duas vezes.
@@ -117,8 +126,10 @@ final class RotinaDoAtendimento
         $conversa = Conversation::query()->withoutGlobalScopes()->with(['channel' => fn ($q) => $q->withoutGlobalScopes()])->where('business_id', $biz)->where('id', $m->conversation_id)->first();
         $canal = $conversa?->channel;
         $erro = match (true) {
+            $motivo !== null => $motivo,
             $conversa === null || ! $canal instanceof Channel => 'A conversa ou o canal não existe mais.',
             (bool) $conversa->is_blocked => 'O contato está bloqueado.',
+            $sozinha && ! app(TravaDeEnvioAoCliente::class)->permite($conversa->phone_e164 ?: (string) $conversa->customer_external_id, 'whatsapp.agendada', $biz) => 'O envio automático a clientes está travado.',
             default => null,
         };
         $msg = null;
@@ -156,11 +167,13 @@ final class RotinaDoAtendimento
             $conversa = Conversation::query()->withoutGlobalScopes()->where('business_id', $biz)->find($p->conversation_id);
             $avisado = $this->horario->ler($biz, $p->aviso_de_parada_em);
             if ($avisado === null) {
-                // Só marca se o aviso saiu: sem aviso, ninguém é encerrado.
-                if ($this->horario->aberto($biz, $agora) && $this->automatico->enviar($conversa, (string) $ajustes['texto_do_aviso'], 'whatsapp.encerrar_parada') !== null) {
-                    DB::table('whatsapp_atendimentos')->where('id', $p->id)->update(['aviso_de_parada_em' => $agora]);
-                    $n++;
+                // Marca antes de mandar, para duas rotinas não avisarem duas vezes. Se não saiu, desmarca: sem aviso,
+                // ninguém é encerrado.
+                $marca = fn (?Carbon $de, ?Carbon $para) => DB::table('whatsapp_atendimentos')->where('id', $p->id)->where('aviso_de_parada_em', $de)->update(['aviso_de_parada_em' => $para]);
+                if (! $this->horario->aberto($biz, $agora) || $marca(null, $agora) === 0) {
+                    continue;
                 }
+                $this->automatico->enviar($conversa, (string) $ajustes['texto_do_aviso'], 'whatsapp.encerrar_parada') !== null ? $n++ : $marca($agora, null);
 
                 continue;
             }

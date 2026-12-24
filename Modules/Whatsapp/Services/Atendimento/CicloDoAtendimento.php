@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Atendimento;
 
+use App\Contracts\Motor\AtendenteDoCliente;
 use App\Events\ConversaMudouDeSituacao;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,7 @@ use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Events\OmnichannelMessageReceived;
 use Modules\Whatsapp\Jobs\ClassificarAtendimentoJob;
+use Modules\Whatsapp\Services\BotMenu\AssistenteVirtual;
 use Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
 
 /**
@@ -47,7 +49,10 @@ final class CicloDoAtendimento
             // empresa que ligou: consertar o recebimento não faz ninguém começar a responder sozinho.
             if ($anunciar && app(RecursosDoAtendimento::class)->ligado($biz, 'respostas_automaticas')) {
                 OmnichannelMessageReceived::dispatch($m);
+            } elseif ($anunciar) {
+                app(AssistenteVirtual::class)->assume($m); // tem a chave dele; sem ela, não faz nada
             }
+            $this->semQuemAtenda($biz, $conversaId, $novo);
             if (! $novo || $this->comRobo($biz, $conversaId, (int) ($m->conversation?->getAttribute('channel_id') ?? 0))) {
                 return;
             }
@@ -61,6 +66,37 @@ final class CicloDoAtendimento
                 app(RotinaDoAtendimento::class)->foraDoHorario($biz, $conversa, $quando);
             }
         });
+    }
+
+    /**
+     * A conversa é de quem saiu da empresa: volta para a fila na hora. De quem está ausente ou sem o canal: ao
+     * começar outro atendimento, a fila distribui, se a empresa ligou. Se ninguém pegou, a equipe é avisada.
+     */
+    private function semQuemAtenda(int $biz, int $conversaId, bool $novo): void
+    {
+        // SUPERADMIN: roda na fila, sem sessão; empresa explícita.
+        $c = Conversation::query()->withoutGlobalScopes()->where('business_id', $biz)->whereNotNull('assigned_user_id')->find($conversaId);
+        $dono = $c === null ? null : (int) $c->assigned_user_id;
+        if ($dono === null || app(Distribuicao::class)->quePodem($biz, [$dono], (int) $c->channel_id) !== []) {
+            return;
+        }
+        $pessoa = \App\User::query()->where('business_id', $biz)->find($dono);
+        $saiu = $pessoa === null || $pessoa->status !== 'active';
+        if (! $saiu && ! $novo) {
+            return; // no meio de um atendimento, quem avisa é o prazo
+        }
+        if ($saiu || app(RecursosDoAtendimento::class)->ligado($biz, 'distribuicao')) {
+            $c->forceFill(['assigned_user_id' => null])->save();
+            app(Distribuicao::class)->distribuir($biz, $conversaId);
+            $c->refresh();
+        }
+        if ($c->assigned_user_id === null || (int) $c->assigned_user_id === $dono) {
+            $filas = app(Filas::class);
+            $slug = $filas->slugDaConversa($biz, $conversaId, $c->queue_override);
+            $supervisor = $filas->regras($biz, $slug)['supervisor_id'] ?? app(RecursosDoAtendimento::class)->ajuste($biz, 'supervisor_id');
+            $membros = array_diff($filas->daEmpresa($biz)[(string) $slug]->members ?? [], [$dono]);
+            app(Avisos::class)->avisar($biz, [$supervisor, ...$membros], Avisos::SEM_QUEM_ATENDA, ($c->contact_name ?: 'Um cliente').' escreveu e '.($saiu ? 'quem atendia não está mais aqui' : 'quem atende está ausente'), $conversaId);
+        }
     }
 
     /** Uma pessoa respondeu e a mensagem saiu (tela, celular ou app). */
@@ -103,17 +139,16 @@ final class CicloDoAtendimento
     /** O menu ou o robô está cuidando? Então a fila espera ele terminar. */
     private function comRobo(int $biz, int $conversaId, ?int $canalId): bool
     {
-        if (! app(RecursosDoAtendimento::class)->ligado($biz, 'respostas_automaticas')) {
+        $estado = DB::table('whatsapp_bot_menu_sessoes')->where('business_id', $biz)->where('conversation_id', $conversaId)->value('estado');
+        if (in_array($estado, ['aguardando_opcao', 'aguardando_nome'], true)) {
+            return app(RecursosDoAtendimento::class)->ligado($biz, 'respostas_automaticas');
+        }
+        if (! config('robo_whatsapp.enabled', false)) {
             return false;
         }
-        $estado = DB::table('whatsapp_bot_menu_sessoes')->where('business_id', $biz)->where('conversation_id', $conversaId)->value('estado');
-        if (in_array($estado, ['aguardando_opcao', 'aguardando_nome', 'robo'], true)) {
-            return true;
-        }
-        // O assistente responde alguns segundos depois; nesse meio tempo a conversa é dele.
-        $assistente = 'App\\Contracts\\Motor\\AtendenteDoCliente';
 
-        return $canalId !== null && config('robo_whatsapp.enabled', false) && app()->bound($assistente) && app($assistente)->ativo($biz, $canalId);
+        // O assistente responde alguns segundos depois; nesse meio tempo a conversa é dele.
+        return $estado === 'robo' || ($canalId !== null && app(AtendenteDoCliente::class)->ativo($biz, $canalId));
     }
 
     private function tentar(string $passo, Message|Conversation $de, callable $fazer): void

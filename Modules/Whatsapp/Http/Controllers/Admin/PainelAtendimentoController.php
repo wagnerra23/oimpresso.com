@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Http\Controllers\Admin;
 
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +47,7 @@ class PainelAtendimentoController extends Controller
             'contratos' => Inertia::defer(fn () => $this->contratos($biz), 'mais'),
             'funcoes' => collect(RecursosDoAtendimento::RECURSOS)->map(fn (string $rotulo, string $chave) => ['chave' => $chave, 'rotulo' => $rotulo, 'ligada' => $this->recursos->ligado($biz, $chave), 'manda_mensagem' => in_array($chave, RecursosDoAtendimento::MANDAM_MENSAGEM, true)])->values(),
             'ajustes' => $this->recursos->ajustes($biz),
+            'envioTravado' => app(TravaDeEnvioAoCliente::class)->ligada(),
             'equipe' => $this->equipe($biz),
         ]);
     }
@@ -162,6 +164,12 @@ class PainelAtendimentoController extends Controller
                     $vai ? $foi++ : $fila++;
                 }
             });
+
+        // As já encerradas mudam sem aviso nem conta: se o cliente voltar, não caem em quem saiu.
+        $encerradas = fn () => Conversation::query()->where('business_id', $biz)->where('assigned_user_id', $d['de']);
+        foreach ($encerradas()->distinct()->pluck('channel_id') as $canal) {
+            $encerradas()->where('channel_id', $canal)->update(['assigned_user_id' => $para !== null && AcessoAoCanal::enxerga($para, $biz, (int) $canal) ? $para->id : null]);
+        }
 
         return back()->with('success', trim(($foi > 0 ? "{$foi} conversa(s) passada(s). " : '').($fila > 0 ? "{$fila} voltou(aram) para a fila." : '')) ?: 'Nenhuma conversa aberta com esta pessoa.');
     }

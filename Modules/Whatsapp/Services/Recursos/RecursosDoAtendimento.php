@@ -22,7 +22,7 @@ final class RecursosDoAtendimento
 
     /** chave => o que muda para quem usa */
     public const RECURSOS = [
-        'respostas_automaticas' => 'Menu e robô respondem no WhatsApp, nos canais em que você os ativou',
+        'respostas_automaticas' => 'O menu responde sozinho, nos canais em que você o ativou',
         'pesquisa' => 'Pesquisa de satisfação sai sozinha ao resolver a conversa',
         'fora_do_horario' => 'Fora do expediente, o cliente recebe quando será atendido',
         'encerrar_parada' => 'Conversa sem resposta do cliente é encerrada sozinha, com aviso antes',

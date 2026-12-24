@@ -22,7 +22,7 @@ class AjudaController extends Controller
     public function index(Request $r, string $codigo): Response
     {
         $biz = $this->empresa($codigo);
-        $q = mb_substr(trim((string) $r->query('q')), 0, 80);
+        $q = is_string($r->query('q')) ? mb_substr(trim($r->query('q')), 0, 80) : '';
 
         return $this->pagina($biz, $codigo, ['q' => $q, 'artigos' => $this->artigos->procurar($biz, $q, null, 50, true), 'artigo' => null]);
     }

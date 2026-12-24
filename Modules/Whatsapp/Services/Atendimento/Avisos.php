@@ -27,6 +27,8 @@ final class Avisos
 
     public const APROVAR = 'aprovar';
 
+    public const SEM_QUEM_ATENDA = 'sem_quem_atenda';
+
     public function __construct(private readonly CentrifugoPublisher $tempoReal) {}
 
     /** @param iterable<int|null> $pessoas */

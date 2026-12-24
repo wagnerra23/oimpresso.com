@@ -27,6 +27,9 @@ final class Distribuicao
         }
 
         return DB::transaction(function () use ($biz, $conversaId) {
+            // Primeira leitura da transação: uma conversa da empresa é distribuída por vez, e quem vem depois já conta
+            // a anterior. Travar mais tarde deixava passar do limite da pessoa.
+            DB::table('whatsapp_queues')->where('business_id', $biz)->orderBy('id')->lockForUpdate()->pluck('id');
             $c = DB::table('conversations')->where('business_id', $biz)->where('id', $conversaId)->lockForUpdate()->first();
             if ($c === null || $c->assigned_user_id !== null || $c->bot_handling) {
                 return null;
@@ -36,8 +39,6 @@ final class Distribuicao
             if ($fila === null || in_array($fila->dist, ['manual', 'sticky'], true)) {
                 return null;
             }
-            // Trava a fila: duas conversas ao mesmo tempo não caem na mesma pessoa.
-            DB::table('whatsapp_queues')->where('id', $fila->id)->lockForUpdate()->first();
             $escolhido = $this->escolher($biz, $fila, (int) $c->channel_id, $conversaId);
             if ($escolhido === null) {
                 return null;

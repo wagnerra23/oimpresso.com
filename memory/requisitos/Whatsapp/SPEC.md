@@ -2315,7 +2315,7 @@ WhatsMeow (ADR 0204). Casos de uso: UC-CXU-31, UC-CXU-34 e UC-CXU-35 em
 > owner: — · priority: p1 · **status: done** · type: story
 > origem: revisão do atendimento de 2026-12-24
 
-Casos de uso: UC-CXU-30 a UC-CXU-84, em `CaixaUnificada/Index.casos.md` e `Painel/Index.casos.md`, e UC-VOZ-41.
+Casos de uso: UC-CXU-30 a UC-CXU-89, em `CaixaUnificada/Index.casos.md` e `Painel/Index.casos.md`, e UC-VOZ-41.
 
 **Critérios de aceite:**
 1. Função nova nasce desligada em toda empresa e só quem administra o atendimento liga (`business.common_settings`, chave `atendimento_recursos`).

@@ -51,21 +51,72 @@ class CsatResponseParser
             return null;
         }
 
-        // 1. Conta estrelas Unicode (⭐ U+2B50, ★ U+2605, ✩ U+2729, ☆ U+2606)
-        //    Mapeia 1-5 estrelas pro mesmo intervalo de score.
-        $starsCount = preg_match_all('/[\x{2B50}\x{2605}\x{2729}\x{2606}]/u', $body);
-        if ($starsCount >= 1 && $starsCount <= 5) {
-            return $starsCount;
+        // 1. Estrelas (⭐ U+2B50, ★ U+2605, ✩ U+2729, ☆ U+2606): a quantidade é a nota.
+        $estrelas = preg_match_all('/[\x{2B50}\x{2605}\x{2729}\x{2606}]/u', $body);
+        if ($estrelas >= 1 && $estrelas <= 5) {
+            return $estrelas;
         }
 
-        // 2. A nota abre a mensagem ("5", "nota 4!", "avalio 3 ok", "5/5"), com um comentário curto
-        //    depois. Número no meio de um pedido ("tenho 2 notas com erro") não é nota (UC-CXU-40).
-        if (preg_match('/^(?:(?:a\s+|minha\s+)*nota(?:\s+(?:é|e|eh))?|avalio(?:\s+(?:com|em))?|dou)?\s*:?\s*([1-5])(?![0-9])(?:\s*\/\s*5)?(.*)$/isu', $body, $m)
-            && ($m[2] === '' || preg_match('/^\s*(?:[!.,;)\-–]|\p{So}|estrelas?|ok|obrigad|valeu|muito|[óo]tim|bom|boa|excelente|show|top|gostei|adorei|parab|foi|atend|super|r[áa]pid|demor|p[ée]ssim|ruim|regular|nota\b(?!s))/iu', $m[2]))) {
-            return (int) $m[1];
+        // 2. A nota abre a mensagem ("5", "nota 4!", "avalio 3 ok", "5/5"). O que vem depois tem de ser opinião:
+        //    "1 atendente por favor" e "2 bom dia, a nota não sai" são pedidos (UC-CXU-40). Quem escreveu
+        //    "avalio", "dou" ou "/5" avaliou, mesmo pedindo algo junto.
+        if (preg_match(self::NOTA, $body, $m) !== 1) {
+            return null;
         }
 
-        return null;
+        return preg_match('/avalio|dou/iu', $m[1]) === 1 || trim($m[3]) !== '' || self::soOpiniao($m[4]) ? (int) $m[2] : null;
+    }
+
+    private const NOTA = '/^((?:(?:a\s+|minha\s+)*nota(?:\s+(?:é|e|eh))?|avalio(?:\s+(?:com|em))?|dou)?\s*:?)\s*([1-5])(?![0-9])(\s*\/\s*5)?(?!\s*[\/,.:]?\d)(.*)$/isu';
+
+    /** Elogio ou queixa sobre o atendimento que acabou. */
+    private const OPINIAO = '/^(?:obrigad[oa]s?|obg|vlw|valeu|agrade\w+|ok|bom|boa|bons|boas|[óo]tim\w+|excelentes?|perfeit\w*|show|top|gost\w+|ador\w+|amei|parab[ée]ns|super|r[áa]pid\w*|[áa]ge?is?|[áa]gil|demor\w+|lent\w+|p[ée]ssim\w+|ruim|ruins|horr[íi]ve\w+|regular\w*|razo[áa]ve\w+|mediano|(?:in)?satisfeit\w+|educad\w+|atencios\w+|simp[áa]tic\w+|prestativ\w+|eficient\w+|resolvid\w+|resolveu|resolveram)$/iu';
+
+    /** Palavra que só acompanha: sozinha não faz opinião ("1 suporte" é escolha de menu). */
+    private const LIGACAO = '/^(?:muit[oa]s?|mais|menos|bem|nota|dez|mil|demais|achei|recomendo|atendimento|atendid[oa]s?|atendeu|atenderam|suporte|equipe|voc[êe]s?|estrelas?|foi|foram|fui|s[ãa]o|est[ãa]o|estou|t[ôo]|fiquei|é|eh|a|o|as|os|um|uma|de|do|da|dos|das|em|no|na|com|por|pel[oa]s?|para|pra|e|que|tudo|todos|t[ãa]o|sempre|meu|minha|seu|sua|pessoal|gente|deus|abra[çc]os?|abs|beijos?|bjs?|ajuda|aten[çc][ãa]o|paci[êe]ncia|trabalho|servi[çc]o|responder|resposta|assim)$/iu';
+
+    private static function soOpiniao(string $texto): bool
+    {
+        if (str_contains($texto, '?')) {
+            return false;
+        }
+        $texto = (string) preg_replace(['/\b(?:bom\s+dia|boa\s+(?:tarde|noite))\b/iu', '/\bn[ãa]o\s+(?=gost|foi|achei|recomend)/iu'], ' ', $texto);
+        preg_match_all('/[\p{L}\p{N}]+/u', $texto, $palavras);
+        $opinioes = preg_grep(self::OPINIAO, $palavras[0]);
+
+        return $palavras[0] === [] || ($opinioes !== [] && preg_grep(self::LIGACAO, array_diff_key($palavras[0], $opinioes), PREG_GREP_INVERT) === []);
+    }
+
+    /** A mensagem é uma nota e nada além de opinião? Então a conversa continua resolvida. */
+    private function encerraAqui(string $texto): bool
+    {
+        $texto = trim($texto);
+        if ($this->tryParse($texto) === null) {
+            return false;
+        }
+        $resto = preg_match(self::NOTA, $texto, $m) === 1 ? $m[4] : (string) preg_replace('/[\x{2B50}\x{2605}\x{2729}\x{2606}]/u', '', $texto);
+
+        return self::soOpiniao($resto);
+    }
+
+    private function pendente(int $businessId, int $conversationId): ?CsatResponse
+    {
+        // SUPERADMIN: webhook sem sessão; filtro explícito por business_id (ADR 0093).
+        return CsatResponse::query()->withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)->where('conversation_id', $conversationId)->whereNull('score')
+            ->where('asked_at', '>=', now()->subHours(CsatResponse::DISPATCH_DEDUP_HOURS))->orderByDesc('asked_at')->first();
+    }
+
+    /** Há pesquisa esperando e o cliente só deu a nota: não é pedido novo, a conversa não reabre. */
+    public function soRespondeAPesquisa(int $businessId, int $conversationId, ?string $texto, ?int $mensagemId = null): bool
+    {
+        if (! config('whatsapp.csat.enabled', true) || ! $this->encerraAqui((string) $texto)) {
+            return false;
+        }
+
+        // SUPERADMIN: webhook sem sessão; a nota desta mensagem já pode ter sido gravada pelo observer.
+        return $this->pendente($businessId, $conversationId) !== null || ($mensagemId !== null && CsatResponse::query()->withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)->where('response_message_id', $mensagemId)->exists());
     }
 
     /**
@@ -101,12 +152,13 @@ class CsatResponseParser
         return null;
     }
 
-    /** Grava a nota se há pesquisa esperando resposta e o texto é uma nota. */
+    /** Grava a nota, se há pesquisa esperando. @return bool a mensagem acaba aí? Nota com pedido junto grava e devolve false. */
     public function registrarSeForNota(int $businessId, int $conversationId, string $texto, int $messageId): bool
     {
         $nota = config('whatsapp.csat.enabled', true) ? $this->tryParse($texto) : null;
 
-        return $nota !== null && $this->recordResponse($businessId, $conversationId, $nota, $this->tryParseComment($texto), $messageId) !== null;
+        return $nota !== null && $this->recordResponse($businessId, $conversationId, $nota, $this->tryParseComment($texto), $messageId) !== null
+            && $this->encerraAqui($texto);
     }
 
     /**
@@ -136,15 +188,7 @@ class CsatResponseParser
             return null;
         }
 
-        // Busca a row pending mais recente dentro da janela 24h.
-        $row = CsatResponse::query()
-            ->withoutGlobalScope(ScopeByBusiness::class)
-            ->where('business_id', $businessId)
-            ->where('conversation_id', $conversationId)
-            ->whereNull('score')
-            ->where('asked_at', '>=', now()->subHours(CsatResponse::DISPATCH_DEDUP_HOURS))
-            ->orderByDesc('asked_at')
-            ->first();
+        $row = $this->pendente($businessId, $conversationId);
 
         if (! $row) {
             return null;

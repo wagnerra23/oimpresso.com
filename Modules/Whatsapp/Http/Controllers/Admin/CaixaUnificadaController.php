@@ -24,6 +24,7 @@ use Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoTokenIssuer;
 use Modules\Whatsapp\Services\Drivers\WhatsmeowDriver;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
+use Modules\Whatsapp\Services\Privacidade\DadosSensiveis;
 
 /**
  * CaixaUnificadaController — Caixa Unificada V4 (omnichannel redesign).
@@ -61,6 +62,13 @@ class CaixaUnificadaController extends Controller
     {
         $businessId = (int) session('user.business_id');
         $userId = (int) (session('user.id') ?? auth()->id() ?? 0);
+
+        // `?q[]=x` no endereço: filtro que veio como lista é ignorado, em vez de derrubar a tela.
+        foreach (['tab', 'status', 'channel', 'account_id', 'queue', 'q', 'thread', 'inbound_aging', 'order_by'] as $filtro) {
+            if (is_array($request->input($filtro))) {
+                $request->query->remove($filtro);
+            }
+        }
 
         // Estados de UI leves — eager (custo zero)
         // Wave 2 F1: parâmetro `tab` (7 valores) substitui `status` (4 valores).
@@ -967,7 +975,7 @@ class CaixaUnificadaController extends Controller
             'status' => $c->status,
             'unread_count' => (int) $c->unread_count,
             'last_message_at' => optional($c->last_message_at)->toIso8601String(),
-            'last_message_preview' => $c->last_message_preview,
+            'last_message_preview' => DadosSensiveis::paraTela((int) $c->business_id, $c->last_message_preview),
             'last_message_direction' => $c->last_message_direction,
             'last_inbound_at' => optional($c->last_inbound_at)->toIso8601String(),
             'tags' => $c->relationLoaded('tags')
@@ -1068,7 +1076,6 @@ class CaixaUnificadaController extends Controller
      */
     protected function msgToUiArray(Message $m): array
     {
-        $esconder = app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->ligado((int) $m->business_id, 'esconder_dados');
         $user = $m->senderUser;
         $senderName = $user
             ? ($user->first_name ?: $user->surname ?: $user->last_name ?: "Atendente #{$user->id}")
@@ -1079,7 +1086,7 @@ class CaixaUnificadaController extends Controller
             'direction' => $m->direction,
             'provider' => $m->provider,
             'type' => $m->type,
-            'body' => $esconder ? \Modules\Whatsapp\Services\Privacidade\DadosSensiveis::esconder($m->body) : $m->body,
+            'body' => DadosSensiveis::paraTela((int) $m->business_id, $m->body),
             'status' => $m->status,
             'failed_reason' => $m->failed_reason,
             'sender_kind' => $m->sender_kind,
@@ -1095,7 +1102,7 @@ class CaixaUnificadaController extends Controller
             'media_mime' => $m->media_mime,
             'media_size_bytes' => $m->media_size_bytes ? (int) $m->media_size_bytes : null,
             'media_filename' => $m->media_filename,
-            'media_transcription' => $m->media_transcription,
+            'media_transcription' => DadosSensiveis::paraTela((int) $m->business_id, $m->media_transcription),
             'media_download_status' => $m->media_download_status,
         ];
     }

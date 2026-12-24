@@ -99,6 +99,13 @@ describe('US-WA-335 · painel do atendimento', () => {
     expect(enviado.ajustes).not.toHaveProperty('artigos_codigo'); // o código do link é do servidor
   });
 
+  it('UC-CXU-89 · com a trava de envio ligada, o painel avisa que nada sai para clientes', () => {
+    const { rerender } = render(<Ajustes equipe={[]} ajustes={ajustes} funcoes={[]} envioTravado />);
+    expect(screen.getByTestId('painel-envio-travado').textContent).toContain('nada sai');
+    rerender(<Ajustes equipe={[]} ajustes={ajustes} funcoes={[]} />);
+    expect(screen.queryByTestId('painel-envio-travado')).toBeNull();
+  });
+
   it('UC-CXU-45 · horário que não dá para entender não é gravado', () => {
     render(<Ajustes equipe={[]} ajustes={ajustes} funcoes={[]} />);
     fireEvent.change(screen.getByLabelText('Terça'), { target: { value: 'manhã' } });

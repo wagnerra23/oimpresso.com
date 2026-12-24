@@ -196,6 +196,12 @@ class MacrosController extends Controller
             return back()->withErrors(['send' => 'Contato bloqueado. Desbloqueie para responder.']);
         }
 
+        if (($aprovacao = app(\Modules\Whatsapp\Services\Atendimento\Aprovacao::class))->precisa($businessId, $userId)) {
+            $aprovacao->segurar($conversa, $userId, $executor->texto($businessId, $macroId, $conversa, $userId));
+
+            return back()->with('success', 'Resposta enviada ao supervisor para aprovar.');
+        }
+
         $result = $executor->execute($businessId, $macroId, $id, $userId);
 
         if ($result['send_failed']) {

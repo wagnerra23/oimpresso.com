@@ -101,7 +101,7 @@ class RecebimentoNoCanal
             'last_inbound_at' => $m->enviadaPorNos ? $conversa->last_inbound_at : $agora,
             'last_outbound_at' => $m->enviadaPorNos ? $agora : $conversa->last_outbound_at,
             'unread_count' => (int) $conversa->unread_count + ($m->enviadaPorNos ? 0 : 1),
-            'status' => $m->enviadaPorNos ? $conversa->status : Conversation::statusQuandoOClienteEscreve($conversa->status, $m->tipo),
+            'status' => $m->enviadaPorNos ? $conversa->status : $conversa->situacaoDepoisDe($m->tipo, $m->texto),
         ])->save();
 
         $mensagem = new Message();
@@ -127,7 +127,7 @@ class RecebimentoNoCanal
                 'channel_id' => $canal->id,
                 'conversation_id' => $conversa->id,
                 'contact_name' => $conversa->contact_name,
-                'body_preview' => $previa,
+                'body_preview' => \Modules\Whatsapp\Services\Privacidade\DadosSensiveis::paraTela($bizId, $previa),
             ]);
         } catch (\Throwable $e) {
             // Centrifugo é eventual (ADR 0058): a tela também recarrega por polling.

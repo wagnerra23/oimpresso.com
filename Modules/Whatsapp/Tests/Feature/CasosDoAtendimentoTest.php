@@ -719,7 +719,7 @@ it('UC-CXU-66 · as conversas de quem saiu passam para quem enxerga o canal ou v
     $this->post(route('atendimento.painel.transferir'), ['de' => $saiu->id, 'para' => $novo->id])->assertSessionHas('success');
 
     expect((int) ($this->ler)($a)->assigned_user_id)->toBe((int) $novo->id)->and(($this->ler)($b)->assigned_user_id)->toBeNull()
-        ->and((int) ($this->ler)($fechada)->assigned_user_id)->toBe((int) $saiu->id);
+        ->and((int) ($this->ler)($fechada)->assigned_user_id)->toBe((int) $novo->id); // se o cliente voltar, não cai em quem saiu
 });
 
 it('UC-CXU-67 · o painel mostra o agora, o período anterior, o risco e a planilha sem fórmula', function () {
@@ -1086,3 +1086,249 @@ it('UC-CXU-84 · conversa sem nome mostra o telefone, nunca o código interno do
 
     expect($nomes[$com])->toBe('+5547999990001')->and($nomes[$sem])->toBe('');
 });
+
+// ---- O que a avaliação de 24/12/2026 achou ----
+
+it('UC-CXU-40 · pedido que começa com número não vira nota e volta para a fila', function (string $texto) {
+    $c = ($this->conversa)(['status' => 'resolved']);
+    DB::table('whatsapp_csat_responses')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'resolved_message_id' => 0, 'asked_at' => now()->subHour(), 'created_at' => now(), 'updated_at' => now()]);
+
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, $texto);
+
+    expect(DB::table('whatsapp_csat_responses')->where('conversation_id', $c)->value('score'))->toBeNull()
+        ->and(($this->ler)($c)->status)->toBe('open')->and(($this->atendimento)($c)?->resolvido_em)->toBeNull();
+})->with(['1 atendente por favor', '2 bom dia, a nota não sai', '5 muito urgente: sistema parado', '4 obrigado, mas ainda não resolveu', '1 suporte', '3 47 98888-7777']);
+
+it('UC-CXU-40 · nota com elogio encerra; nota com pedido junto grava a nota e reabre', function (string $texto, int $nota, string $situacao) {
+    $c = ($this->conversa)(['status' => 'resolved']);
+    DB::table('whatsapp_csat_responses')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'resolved_message_id' => 0, 'asked_at' => now()->subHour(), 'created_at' => now(), 'updated_at' => now()]);
+
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, $texto);
+
+    expect((int) DB::table('whatsapp_csat_responses')->where('conversation_id', $c)->value('score'))->toBe($nota)->and(($this->ler)($c)->status)->toBe($situacao);
+})->with([['5 obrigado pelo atendimento!', 5, 'resolved'], ['2 não gostei, demorou muito', 2, 'resolved'], ['avalio 2, a nota ainda não sai', 2, 'open']]);
+
+it('UC-CXU-36 · em todo canal, menu e pesquisa só saem na empresa que ligou, e a nota não recebe menu', function (string $tipo, array $cfg) {
+    config(['whatsapp.bot_menu.enabled' => true, 'envio_cliente.trava_ligada' => false, 'whatsapp.csat.enabled' => true, 'whatsapp.baileys.api_key' => 'chave-falsa']);
+    ($this->entrar)(ATD_TUDO);
+    $canal = Channel::query()->withoutGlobalScopes()->forceCreate(['business_id' => $this->biz->id, 'channel_uuid' => (string) Str::uuid(), 'label' => 'Outro', 'type' => $tipo, 'status' => 'active', 'display_identifier' => 'x'.random_int(1000, 9999), 'config_json' => $cfg]);
+    DB::table('whatsapp_bot_menus')->insert(['business_id' => $this->biz->id, 'channel_id' => $canal->id, 'ativo' => true, 'saudacao' => 'Olá!',
+        'opcoes' => json_encode([['tecla' => '1', 'rotulo' => 'Fiscal', 'fila' => '', 'resposta' => null]]), 'pergunta_nome' => false, 'created_at' => now(), 'updated_at' => now()]);
+    $escreve = function (int $c, string $texto) use ($canal) {
+        \Modules\Whatsapp\Entities\Message::query()->create(['business_id' => $this->biz->id, 'conversation_id' => $c, 'direction' => 'inbound', 'provider' => $canal->type, 'provider_message_id' => (string) Str::uuid(), 'type' => 'text', 'body' => $texto, 'status' => 'received']);
+    };
+    $nova = fn () => ($this->conversa)(['channel_id' => $canal->id, 'customer_external_id' => (string) random_int(5547900000000, 5547999999999), 'last_inbound_at' => now()]);
+
+    $c = $nova();
+    $escreve($c, 'oi');
+    $this->patch(route('atendimento.inbox.update_status', $c), ['status' => 'resolved']);
+    expect(($this->saidas)($c))->toBe([]);
+    Http::assertNothingSent();
+
+    ($this->ligar)('respostas_automaticas', 'pesquisa');
+    $c = $nova();
+    $escreve($c, 'oi');
+    $this->patch(route('atendimento.inbox.update_status', $c), ['status' => 'resolved']);
+    $escreve($c, '5');
+    expect(($this->saidas)($c))->toHaveCount(2)->and((int) DB::table('whatsapp_csat_responses')->where('conversation_id', $c)->value('score'))->toBe(5);
+})->with([['whatsapp_baileys', []], ['instagram', ['page_access_token' => 'tok']]]);
+
+it('UC-CXU-50 · mensagem agendada respeita a trava de envio, e a que passou da hora não sai atrasada', function () {
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.liberados' => []]);
+    ($this->ligar)('agendar');
+    $u = ($this->entrar)(ATD_TUDO);
+    $c = ($this->conversa)();
+    $por = fn (string $texto, $quando) => DB::table('whatsapp_mensagens_agendadas')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'user_id' => $u->id, 'texto' => $texto, 'enviar_em' => $quando, 'created_at' => now(), 'updated_at' => now()]);
+
+    $por('travada', now()->subMinute());
+    $this->artisan('whatsapp:atendimento-rotina')->assertSuccessful();
+    config(['envio_cliente.trava_ligada' => false]);
+    $por('de vinte dias atrás', now()->subDays(20));
+    $this->artisan('whatsapp:atendimento-rotina')->assertSuccessful();
+
+    expect(($this->saidas)($c))->toBe([])->and(DB::table('whatsapp_mensagens_agendadas')->where('conversation_id', $c)->pluck('situacao')->all())->toBe(['falhou', 'falhou'])
+        ->and(DB::table('whatsapp_avisos')->where('user_id', $u->id)->count())->toBe(2);
+    Http::assertNothingSent();
+});
+
+it('UC-CXU-85 · dois trabalhos ao mesmo tempo mandam um aviso de parada e uma pesquisa só', function () {
+    config(['envio_cliente.trava_ligada' => false, 'whatsapp.csat.enabled' => true]);
+    ($this->ligar)('encerrar_parada', 'pesquisa');
+    $this->recursos->ajustar($this->biz->id, ['horario' => array_fill(0, 7, [['00:00', '23:59']])]);
+    $c = ($this->conversa)(['last_inbound_at' => now()->subHours(40), 'last_outbound_at' => now()->subHours(30)]);
+    DB::table('whatsapp_atendimentos')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'channel_id' => $this->suporte->id, 'aberto_em' => now()->subHours(40), 'created_at' => now(), 'updated_at' => now()]);
+    // O segundo trabalho roda enquanto o primeiro ainda está mandando.
+    $enviadas = 0;
+    $outro = fn () => null;
+    Http::swap(new \Illuminate\Http\Client\Factory);
+    Http::fake(function () use (&$enviadas, &$outro) {
+        if (++$enviadas === 1) {
+            $outro();
+        }
+
+        return Http::response(['Id' => 'ATD'.Str::random(20), 'Details' => 'Sent']);
+    });
+
+    $outro = fn () => app(\Modules\Whatsapp\Services\Atendimento\RotinaDoAtendimento::class)->paradas($this->biz->id);
+    $outro();
+    expect($enviadas)->toBe(1);
+
+    $enviadas = 0;
+    $outro = fn () => app(\Modules\Whatsapp\Services\Csat\CsatDispatcher::class)->dispatchOnResolve(\Modules\Whatsapp\Entities\Conversation::query()->withoutGlobalScopes()->findOrFail($c), 1);
+    $outro();
+    expect($enviadas)->toBe(1)->and(DB::table('whatsapp_csat_responses')->where('conversation_id', $c)->count())->toBe(1);
+});
+
+it('UC-CXU-85 · abrir o atendimento e distribuir travam antes de contar', function () {
+    ($this->ligar)('distribuicao');
+    ($this->fila)('comercial', ['dist' => 'round_robin', 'members' => '[]']);
+    $c = ($this->conversa)();
+    $consultas = [];
+    DB::listen(function ($q) use (&$consultas) {
+        if (! str_contains($q->sql, 'common_settings')) { // a chave da função é lida antes da transação
+            $consultas[] = $q->sql;
+        }
+    });
+
+    app(\Modules\Whatsapp\Services\Atendimento\RegistroDeAtendimento::class)->clienteEscreveu($this->biz->id, $c, now());
+    $abrir = $consultas;
+    $consultas = [];
+    app(\Modules\Whatsapp\Services\Atendimento\Distribuicao::class)->distribuir($this->biz->id, $c);
+
+    // Com a leitura antes da trava, dois processos contavam a mesma coisa (visto com dois processos de verdade).
+    expect($abrir[0])->toContain('`conversations`')->toContain('for update')
+        ->and($consultas[0])->toContain('`whatsapp_queues`')->toContain('for update');
+});
+
+it('UC-CXU-86 · cliente que volta não fica com quem saiu, nem esperando quem está ausente', function (string $caso) {
+    $vai = ($this->entrar)(['whatsapp.access'], $this->suporte->id);
+    $fica = ($this->entrar)(['whatsapp.access'], $this->suporte->id);
+    $chefe = ($this->entrar)(ATD_TUDO);
+    auth()->logout();
+    $this->recursos->ajustar($this->biz->id, ['supervisor_id' => $chefe->id]);
+    ($this->ligar)(...($caso === 'ausente, com distribuição' ? ['distribuicao'] : []));
+    ($this->fila)('comercial', ['dist' => 'round_robin', 'members' => json_encode([$vai->id, $fica->id])]);
+    str_starts_with($caso, 'ausente')
+        ? DB::table('whatsapp_presencas')->insert(['business_id' => $this->biz->id, 'user_id' => $vai->id, 'ausente' => true])
+        : DB::table('users')->where('id', $vai->id)->update(['status' => 'inactive']);
+    $c = ($this->conversa)(['status' => 'resolved', 'assigned_user_id' => $vai->id]);
+
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, 'voltei');
+
+    $dono = ($this->ler)($c)->assigned_user_id;
+    $avisados = DB::table('whatsapp_avisos')->where('conversation_id', $c)->where('tipo', 'sem_quem_atenda')->pluck('user_id')->map(fn ($i) => (int) $i)->all();
+    match ($caso) {
+        'ausente, com distribuição' => expect((int) $dono)->toBe((int) $fica->id),
+        'ausente, sem distribuição' => expect((int) $dono)->toBe((int) $vai->id)->and($avisados)->toContain((int) $chefe->id, (int) $fica->id),
+        'saiu' => expect($dono)->toBeNull()->and($avisados)->toContain((int) $chefe->id),
+    };
+})->with(['ausente, com distribuição', 'ausente, sem distribuição', 'saiu']);
+
+it('UC-CXU-49 · conversa que voltou a andar e parou de novo recebe outro aviso antes de encerrar', function () {
+    config(['envio_cliente.trava_ligada' => false]);
+    ($this->ligar)('encerrar_parada');
+    $this->recursos->ajustar($this->biz->id, ['horario' => array_fill(0, 7, [['00:00', '23:59']])]);
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2027-02-01 10:00', 'America/Sao_Paulo'));
+    ($this->entrar)(ATD_TUDO);
+    $c = ($this->conversa)();
+    $rotina = fn () => app(\Modules\Whatsapp\Services\Atendimento\RotinaDoAtendimento::class)->paradas($this->biz->id)['paradas'];
+    $troca = function () use ($c) {
+        ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, 'e agora?');
+        $this->travel(5)->minutes();
+        $this->post(route('atendimento.inbox.send', $c), ['kind' => 'freeform', 'body' => 'veja se deu'])->assertSessionHasNoErrors();
+    };
+
+    $troca();
+    $this->travel(25)->hours();
+    $rotina(); // primeiro aviso
+    $this->travel(1)->hours();
+    $troca();
+    $this->travel(25)->hours();
+    $rotina();
+
+    expect(($this->ler)($c)->status)->toBe('open')->and(collect(($this->saidas)($c))->filter(fn ($t) => str_contains($t, 'Ainda precisa'))->count())->toBe(2);
+});
+
+it('UC-CXU-46 · voltar a contar devolve o prazo de quem ainda não foi respondido', function () {
+    ($this->ligar)('prazos');
+    ($this->entrar)(ATD_TUDO);
+    $this->recursos->ajustar($this->biz->id, ['horario' => array_fill(0, 7, [['00:00', '23:59']])]);
+    ($this->fila)('comercial', ['sla_minutes' => 60]);
+    $c = ($this->conversa)();
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, 'ajuda');
+
+    $this->postJson(route('atendimento.conversa.esperar', $c), ['espera' => true])->assertOk();
+    expect(($this->atendimento)($c)->responder_ate)->toBeNull();
+    $this->postJson(route('atendimento.conversa.esperar', $c), ['espera' => false])->assertOk();
+
+    expect(($this->atendimento)($c)->responder_ate)->not->toBeNull();
+});
+
+it('UC-CXU-87 · quem escreve do segundo telefone guardado é ligado ao cliente, e só ao da própria empresa', function () {
+    $cliente = fn (int $biz) => (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => 'Oficina do Zé', 'mobile' => '4733330000', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    $meu = $cliente($this->biz->id);
+    $alheio = $cliente($this->outra->id);
+    $guardar = fn (int $biz, int $contato, string $n) => DB::table('whatsapp_dados_do_cliente')->insert(['business_id' => $biz, 'contact_id' => $contato, 'tipo' => 'telefone', 'valor' => $n, 'criado_por' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    $guardar($this->biz->id, $meu, '47988112233');
+    $guardar($this->outra->id, $alheio, '47988445566');
+    $ligar = function (string $telefone) {
+        $c = \Modules\Whatsapp\Entities\Conversation::query()->withoutGlobalScopes()->findOrFail(($this->conversa)(['phone_e164' => $telefone]));
+
+        return app(\Modules\Whatsapp\Services\Contacts\ConversationContactLinker::class)->vincularPeloTelefone($c)?->id;
+    };
+
+    expect($ligar('+554788112233'))->toBe($meu)->and($ligar('+5547988445566'))->toBeNull();
+});
+
+it('UC-CXU-58 · resposta pronta de quem está em treinamento também espera o supervisor', function () {
+    ($this->ligar)('aprovacao');
+    $chefe = $this->usuarioComPermissoes(ATD_TUDO, $this->biz);
+    $novato = ($this->entrar)(['whatsapp.access', 'whatsapp.send'], $this->suporte->id);
+    $this->recursos->ajustar($this->biz->id, ['supervisor_id' => $chefe->id, 'em_treinamento' => [$novato->id]]);
+    $c = ($this->conversa)(['contact_name' => 'Ana']);
+    $m = (int) DB::table('macros')->insertGetId(['business_id' => $this->biz->id, 'label' => 'Oi', 'body' => 'Oi, {{nome}}', 'actions_json' => json_encode([['type' => 'change_status', 'status' => 'resolved']]), 'created_at' => now(), 'updated_at' => now()]);
+
+    $this->post(route('atendimento.inbox.apply_macro', [$c, $m]))->assertSessionHasNoErrors();
+
+    expect(($this->saidas)($c))->toBe([])->and(($this->ler)($c)->status)->toBe('open')
+        ->and(DB::table('whatsapp_mensagens_agendadas')->where('conversation_id', $c)->where('situacao', 'aprovar')->value('texto'))->toBe('Oi, Ana');
+    Http::assertNothingSent();
+});
+
+it('UC-CXU-61 · a senha também some da lista, da transcrição e das frases do dia a dia', function () {
+    $e = fn (string $t) => \Modules\Whatsapp\Services\Privacidade\DadosSensiveis::esconder($t);
+    foreach (['minha senha e Joao2020' => 'Joao2020', 'senha do wifi: abc12345' => 'abc12345', 'a senha nova ficou Abcd1234' => 'Abcd1234', 'Joao2020 é a minha senha' => 'Joao2020'] as $frase => $senha) {
+        expect($e($frase))->not->toContain($senha);
+    }
+    foreach (['esqueci a senha do pedido 12345', 'a senha não funciona, a nota 4512 não sai', 'senha errada desde 14:30', 'troquei a senha dia 12/12'] as $frase) {
+        expect($e($frase))->toBe($frase);
+    }
+
+    ($this->entrar)(ATD_TUDO);
+    ($this->ligar)('esconder_dados');
+    $c = ($this->conversa)(['last_message_preview' => '4111 1111 1111 1111 cvv 123 senha: x9y8z7']);
+    DB::table('messages')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'direction' => 'inbound', 'provider' => 'whatsmeow', 'type' => 'audio', 'media_transcription' => 'a senha é x9y8z7', 'status' => 'received', 'created_at' => now()]);
+    $p = ($this->props)(['thread' => $c], ['messages', 'conversations']);
+
+    expect(json_encode($p))->not->toContain('x9y8z7')->not->toContain('1111 1111 1111');
+});
+
+it('UC-CXU-88 · endereço estranho não derruba a caixa, a busca nem a ajuda', function () {
+    ($this->ligar)('artigos_publicos');
+    $codigo = bin2hex(random_bytes(12));
+    $this->recursos->ajustar($this->biz->id, ['artigos_codigo' => $codigo]);
+    ($this->entrar)(ATD_TUDO);
+
+    $this->get('/ajuda/'.$codigo.'?q[]=x')->assertOk();
+    $this->get('/ajuda/'.$codigo.'/99999999999999999999999')->assertNotFound();
+    ($this->props)(['q' => ['x'], 'queue' => ['x'], 'channel' => ['x'], 'tab' => ['x']], ['conversations']);
+    $this->getJson(route('atendimento.inbox.contacts.search').'?q[]=x')->assertOk();
+    $this->getJson(route('atendimento.conversa.artigos', ($this->conversa)()).'?q[]=x')->assertOk();
+});
+
+it('UC-CXU-89 · o painel diz quando o envio automático está travado', function (bool $trava) {
+    config(['envio_cliente.trava_ligada' => $trava]);
+    ($this->entrar)(ATD_TUDO);
+
+    $this->get(route('atendimento.painel.index'))->assertOk()->assertInertia(fn ($p) => $p->where('envioTravado', $trava));
+})->with([true, false]);

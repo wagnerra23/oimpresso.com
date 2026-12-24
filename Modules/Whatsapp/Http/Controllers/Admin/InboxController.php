@@ -28,6 +28,7 @@ use Modules\Whatsapp\Services\Notes\SlashCommandParser;
 use Modules\Whatsapp\Services\Notes\SlashCommandRegistry;
 use Modules\Whatsapp\Services\Notes\SlashCommandResult;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
+use Modules\Whatsapp\Services\Privacidade\DadosSensiveis;
 
 /**
  * InboxController — UI omnichannel `/atendimento/inbox` (ADR 0135 Fase 0).
@@ -298,7 +299,7 @@ class InboxController extends Controller
             'last_message_at' => optional($c->last_message_at)->toIso8601String(),
             'last_inbound_at' => optional($c->last_inbound_at)->toIso8601String(),
             // Preview (compat ConversationList legacy) — denormalizado (US-WA-072)
-            'last_message_preview' => $c->last_message_preview,
+            'last_message_preview' => DadosSensiveis::paraTela((int) $c->business_id, $c->last_message_preview),
             'last_message_direction' => $c->last_message_direction,
             // US-WA-043 — type da última msg pra UI ícone semântico (📷/🎵/🎥/📄)
             'last_message_type' => $c->getAttribute('last_message_type'),
@@ -428,7 +429,7 @@ class InboxController extends Controller
             'direction' => $m->direction,
             'provider' => $m->provider,
             'type' => $m->type,
-            'body' => $m->body,
+            'body' => DadosSensiveis::paraTela((int) $m->business_id, $m->body),
             'status' => $m->status,
             'failed_reason' => $m->failed_reason,
             'sender_kind' => $m->sender_kind,
@@ -449,7 +450,7 @@ class InboxController extends Controller
             'media_size_bytes' => $m->media_size_bytes,
             'media_duration_s' => $m->media_duration_s,
             'media_thumbnail_url' => $this->resolveMediaUrl($m->media_thumbnail_url),
-            'media_transcription' => $m->media_transcription,
+            'media_transcription' => DadosSensiveis::paraTela((int) $m->business_id, $m->media_transcription),
             'media_filename' => $m->media_filename,
             'created_at' => $m->created_at?->toIso8601String() ?? now()->toIso8601String(),
         ];
@@ -998,7 +999,7 @@ class InboxController extends Controller
     public function searchContacts(\Illuminate\Http\Request $request): JsonResponse
     {
         $businessId = (int) session('user.business_id');
-        $q = trim((string) $request->input('q', ''));
+        $q = is_string($request->input('q')) ? trim($request->input('q')) : '';
 
         if (mb_strlen($q) < 2) {
             return response()->json(['contacts' => []], 200);

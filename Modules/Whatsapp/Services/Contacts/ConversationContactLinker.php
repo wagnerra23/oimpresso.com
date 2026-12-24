@@ -6,7 +6,9 @@ namespace Modules\Whatsapp\Services\Contacts;
 
 use App\Contact;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Conversation;
 
@@ -328,7 +330,7 @@ class ConversationContactLinker
             ->limit(500)
             ->get(['id', 'name', 'business_id', 'mobile', 'landline', 'alternate_number', 'created_at']);
 
-        return $candidatos->filter(function (Contact $c) use ($chave) {
+        $achados = $candidatos->filter(function (Contact $c) use ($chave) {
             foreach (['mobile', 'landline', 'alternate_number'] as $campo) {
                 foreach (preg_split('/[\/,;]|\se\s/u', (string) ($c->{$campo} ?? '')) ?: [] as $numero) {
                     if (self::chaveDdd8((string) $numero) === $chave) {
@@ -339,6 +341,16 @@ class ConversationContactLinker
 
             return false;
         })->values();
+        if ($achados->isNotEmpty() || ! Schema::hasTable('whatsapp_dados_do_cliente')) {
+            return $achados;
+        }
+
+        // Segundo telefone que a equipe guardou ao lado da conversa (UC-CXU-85).
+        $extras = DB::table('whatsapp_dados_do_cliente')->where('business_id', $businessId)->where('tipo', 'telefone')->where('valor', 'LIKE', '%'.$final4)->get(['contact_id', 'valor'])
+            ->filter(fn (object $d) => self::chaveDdd8((string) $d->valor) === $chave)->pluck('contact_id')->unique();
+
+        return $extras->isEmpty() ? $achados : Contact::query()->withoutGlobalScope(ScopeByBusiness::class) // SUPERADMIN: webhook sem sessão
+            ->where('business_id', $businessId)->whereIn('id', $extras)->whereNull('deleted_at')->orderByDesc('id')->get(['id', 'name', 'business_id', 'mobile', 'landline', 'alternate_number', 'created_at']);
     }
 
     /**

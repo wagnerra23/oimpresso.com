@@ -243,7 +243,7 @@ class ConversaAtendimentoController extends Controller
     {
         $c = $this->conversa($id);
 
-        return response()->json(['artigos' => $artigos->procurar((int) $c->business_id, (string) $r->query('q'), auth()->user(), 6)]);
+        return response()->json(['artigos' => $artigos->procurar((int) $c->business_id, is_string($r->query('q')) ? $r->query('q') : '', auth()->user(), 6)]);
     }
 
     public function classificar(int $id, IaDoAtendimento $ia, RegistroDeAtendimento $registro): JsonResponse

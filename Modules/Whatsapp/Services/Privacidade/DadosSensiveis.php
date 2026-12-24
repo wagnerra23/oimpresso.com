@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Privacidade;
 
+use Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
+
 /**
  * Cartão e senha que o cliente manda pela conversa. A tela mostra escondido; a mensagem guardada não
  * muda, para não alterar registro. Cartão só conta se passar no dígito verificador (Luhn): número de
@@ -23,10 +25,29 @@ final class DadosSensiveis
         }, $texto);
         $texto = (string) preg_replace('/\b(cvv|cvc|c[óo]d(?:igo)? de seguran[çc]a)(\s*(?:é|e|:|=|-)?\s*)\d{3,4}\b/iu', '$1$2•••', $texto);
 
-        // "senha: abc123", "a senha é abc123", "senha abc123" (com número); "esqueci a senha" fica igual.
-        $texto = (string) preg_replace('/\b(senha|password|pin)(\s*(?:[:=]|é)\s*)\S{3,}/iu', '$1$2••••••', $texto);
+        return self::senhas($texto);
+    }
 
-        return (string) preg_replace('/\b(senha|password|pin)(\s+)(?=\S*\d)[^\s,.;?!]{4,}/iu', '$1$2••••••', $texto);
+    /** O texto como a tela mostra: escondido só na empresa que ligou a função. */
+    public static function paraTela(int $businessId, ?string $texto): ?string
+    {
+        return $texto !== null && $texto !== '' && app(RecursosDoAtendimento::class)->ligado($businessId, 'esconder_dados') ? self::esconder($texto) : $texto;
+    }
+
+    private const PALAVRA = 'senhas?|password|passwd|pwd|pin';
+
+    /**
+     * Depois de "senha" esconde: o que vem após ":", "=" ou "é"; e, em até seis palavras, a primeira que parece
+     * senha (letra com número, número de 4 ou mais, ou símbolo no meio). "Esqueci a senha do pedido 12345" não é senha.
+     */
+    private static function senhas(string $texto): string
+    {
+        $parece = '(?=\S*\d)(?!\d{1,3}(?!\S))(?!\d{1,2}[\/:h]\d{1,2})[^\s,;?!]{4,}';
+        $texto = (string) preg_replace('/\b('.self::PALAVRA.')((?:\s+(?!'.self::PALAVRA.')[^\s\d:=]+){0,4}\s*[:=]\s*)(?!•)\S{3,}/iu', '$1$2••••••', $texto);
+        $texto = (string) preg_replace('/\b('.self::PALAVRA.')(\s+é\s+)(?!•)(?!(?:o|a|os|as|um|uma|que|muito|essa|esta|esse|este|aquela|igual|a)\b)\S{3,}/iu', '$1$2••••••', $texto);
+        $texto = (string) preg_replace('/\b('.self::PALAVRA.')((?:\s+(?!(?:pedidos?|notas?|nf\S*|boletos?|vendas?|chamados?|telefones?|cnpj|cpf|os|protocolo|cliente|c[óo]digo)\b)[^\s\d•]+){0,5}\s+)'.$parece.'/iu', '$1$2••••••', $texto);
+
+        return (string) preg_replace('/(?<!\S)'.$parece.'(\s+(?:é|e|eh)\s+(?:a\s+)?(?:minha\s+|nova\s+)?(?:'.self::PALAVRA.')\b)/iu', '••••••$1', $texto);
     }
 
     private static function luhn(string $n): bool

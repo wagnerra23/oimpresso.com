@@ -347,7 +347,7 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
                         'conversation_id' => $convId,
                         'phone_e164' => $phoneE164,
                         'contact_name' => $contactName,
-                        'body_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),
+                        'body_preview' => mb_substr((string) \Modules\Whatsapp\Services\Privacidade\DadosSensiveis::paraTela($this->businessId, (string) ($msg['body'] ?? '')), 0, 200),
                     ]
                 );
                 Log::info('whatsapp.centrifugo.publish.success', [

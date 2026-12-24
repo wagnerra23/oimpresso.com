@@ -57,9 +57,11 @@ class MessageObserver
         $this->registrarResposta($message);
 
         if ($message->direction === Message::DIRECTION_INBOUND) {
-            OmnichannelMessageReceived::dispatch($message);
-            // Histórico reenviado chega com data antiga e não abre atendimento.
-            if (($message->created_at ?? now())->gt(now()->subMinutes(10))) {
+            // Histórico reenviado chega com data antiga e não abre atendimento. A nota da pesquisa também não.
+            $agora = ($message->created_at ?? now())->gt(now()->subMinutes(10));
+            $soNota = $agora && $message->type === 'text' && $this->notaDaPesquisa($message);
+            OmnichannelMessageReceived::dispatch($message, $soNota);
+            if ($agora && ! $soNota) {
                 app(\Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento::class)->clienteEscreveu($message, now(), anunciar: false);
             }
 
@@ -68,6 +70,17 @@ class MessageObserver
 
         if ($message->direction === Message::DIRECTION_OUTBOUND) {
             OmnichannelMessageSent::dispatch($message);
+        }
+    }
+
+    private function notaDaPesquisa(Message $m): bool
+    {
+        try {
+            return app(\Modules\Whatsapp\Services\Csat\CsatResponseParser::class)->registrarSeForNota((int) $m->business_id, (int) $m->conversation_id, (string) $m->body, (int) $m->id);
+        } catch (\Throwable $e) {
+            Log::warning('[whatsapp.pesquisa] nota não gravada', ['business_id' => $m->business_id, 'message_id' => $m->id, 'erro' => mb_substr($e->getMessage(), 0, 200)]);
+
+            return false;
         }
     }
 

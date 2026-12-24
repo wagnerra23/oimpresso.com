@@ -22,22 +22,38 @@ final class EnvioAutomatico
     /** @return Message|null a mensagem, se saiu */
     public function enviar(Conversation $conversa, string $texto, string $origem): ?Message
     {
+        $m = $this->preparar($conversa, $texto, $origem);
+
+        return $m !== null && $this->entregar($m, $conversa) ? $m : null;
+    }
+
+    /** Pode sair? Então grava na fila, sem mandar: quem precisa registrar algo antes do envio usa os dois passos. */
+    public function preparar(Conversation $conversa, string $texto, string $origem): ?Message
+    {
         $biz = (int) $conversa->business_id;
         // No WhatsMeow o id externo é o LID; a lista da trava tem telefones.
         $destino = $conversa->phone_e164 ?: (string) $conversa->customer_external_id;
         if (trim($texto) === '' || $conversa->is_blocked || ! app(TravaDeEnvioAoCliente::class)->permite($destino, $origem, $biz)) {
             return null;
         }
-        // SUPERADMIN: roda na fila ou na agenda, sem sessão; empresa explícita.
-        $canal = Channel::query()->withoutGlobalScopes()->where('business_id', $biz)->where('id', $conversa->channel_id)->where('status', 'active')->first();
-        if ($canal === null) {
-            return null;
-        }
-        $m = Message::query()->withoutGlobalScopes()->create([
+        $canal = $this->canal($conversa);
+
+        return $canal === null ? null : Message::query()->withoutGlobalScopes()->create([
             'business_id' => $biz, 'conversation_id' => $conversa->id, 'direction' => Message::DIRECTION_OUTBOUND, 'provider' => $canal->type,
             'type' => 'text', 'body' => $texto, 'status' => Message::STATUS_QUEUED, 'sender_kind' => 'system', 'is_internal_note' => false,
         ]);
+    }
 
-        return $this->envio->despachar($m, $conversa, $canal, $texto)['ok'] ? $m : null;
+    public function entregar(Message $m, Conversation $conversa): bool
+    {
+        $canal = $this->canal($conversa);
+
+        return $canal !== null && $this->envio->despachar($m, $conversa, $canal, (string) $m->body)['ok'];
+    }
+
+    private function canal(Conversation $conversa): ?Channel
+    {
+        // SUPERADMIN: roda na fila ou na agenda, sem sessão; empresa explícita.
+        return Channel::query()->withoutGlobalScopes()->where('business_id', (int) $conversa->business_id)->where('id', $conversa->channel_id)->where('status', 'active')->first();
     }
 }

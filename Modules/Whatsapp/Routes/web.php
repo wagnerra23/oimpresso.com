@@ -523,5 +523,5 @@ Route::group([
 // US-WA-335 — artigos liberados ao cliente. Pública, sem login, só na empresa que ligou.
 Route::middleware(['web', 'throttle:60,1'])->prefix('ajuda/{codigo}')->where(['codigo' => '[a-f0-9]{24}'])->group(function () {
     Route::get('/', [AjudaController::class, 'index'])->name('atendimento.ajuda.index');
-    Route::get('/{id}', [AjudaController::class, 'artigo'])->whereNumber('id')->name('atendimento.ajuda.artigo');
+    Route::get('/{id}', [AjudaController::class, 'artigo'])->where('id', '[0-9]{1,18}')->name('atendimento.ajuda.artigo');
 });

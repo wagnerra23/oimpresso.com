@@ -57,7 +57,7 @@ final class AssistenteVirtual
         if ($conversa->contact_id !== null && ! WhatsappContactBotOverride::resolvedFor($businessId, (int) $conversa->contact_id)) {
             return; // o atendente desligou o robô para este contato
         }
-        if (! app(TravaDeEnvioAoCliente::class)->permite((string) $conversa->customer_external_id, 'whatsapp.robo', $businessId)) {
+        if (! app(TravaDeEnvioAoCliente::class)->permite($conversa->getAttribute('phone_e164') ?: (string) $conversa->customer_external_id, 'whatsapp.robo', $businessId)) {
             return; // antes de gastar IA
         }
         // Cada mensagem é respondida uma vez, mesmo se a fila repetir.

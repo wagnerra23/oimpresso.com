@@ -35,25 +35,30 @@ final class RegistroDeAtendimento
     /** O cliente escreveu: abre o atendimento, se não houver, e a equipe passa a dever resposta. @return array{id: int, novo: bool} */
     public function clienteEscreveu(int $biz, int $conversaId, Carbon $quando): array
     {
-        $a = $this->aberto($biz, $conversaId);
-        $novo = $a === null;
-        if ($novo) {
-            $c = DB::table('conversations')->where('business_id', $biz)->where('id', $conversaId)->first(['channel_id', 'contact_id', 'assigned_user_id', 'queue_override']);
-            $id = (int) DB::table('whatsapp_atendimentos')->insertGetId([
-                'business_id' => $biz, 'conversation_id' => $conversaId, 'channel_id' => $c?->channel_id, 'contact_id' => $c?->contact_id,
-                'responsavel_id' => $c?->assigned_user_id, 'fila' => $this->filas->slugDaConversa($biz, $conversaId, $c?->queue_override),
-                'aberto_em' => $quando, 'created_at' => $quando, 'updated_at' => $quando,
-            ]);
+        return DB::transaction(function () use ($biz, $conversaId, $quando) {
+            // Conversa travada: duas mensagens juntas abrem um atendimento só.
+            $c = DB::table('conversations')->where('business_id', $biz)->where('id', $conversaId)->lockForUpdate()->first(['channel_id', 'contact_id', 'assigned_user_id', 'queue_override']);
             $a = $this->aberto($biz, $conversaId);
-        } else {
-            $id = (int) $a->id;
-            $this->fimDaEspera($biz, $a, $quando);
-        }
-        if ($a->responder_ate === null) {
-            $this->marcarPrazo($biz, $a, $quando);
-        }
+            $novo = $a === null;
+            if ($novo) {
+                DB::table('whatsapp_atendimentos')->insert([
+                    'business_id' => $biz, 'conversation_id' => $conversaId, 'channel_id' => $c?->channel_id, 'contact_id' => $c?->contact_id,
+                    'responsavel_id' => $c?->assigned_user_id, 'fila' => $this->filas->slugDaConversa($biz, $conversaId, $c?->queue_override),
+                    'aberto_em' => $quando, 'created_at' => $quando, 'updated_at' => $quando,
+                ]);
+                $a = $this->aberto($biz, $conversaId);
+            } else {
+                $this->fimDaEspera($biz, $a, $quando);
+                if ($a->aviso_de_parada_em !== null) { // voltou a conversar: se parar de novo, é avisado de novo
+                    DB::table('whatsapp_atendimentos')->where('id', $a->id)->update(['aviso_de_parada_em' => null]);
+                }
+            }
+            if ($a->responder_ate === null) {
+                $this->marcarPrazo($biz, $a, $quando);
+            }
 
-        return ['id' => $id, 'novo' => $novo];
+            return ['id' => (int) $a->id, 'novo' => $novo];
+        });
     }
 
     /** Uma pessoa da equipe respondeu e a mensagem saiu. */
@@ -63,7 +68,7 @@ final class RegistroDeAtendimento
         if ($a === null) {
             return;
         }
-        $mudar = ['responder_ate' => null, 'avisado_em' => null, 'updated_at' => $quando];
+        $mudar = ['responder_ate' => null, 'avisado_em' => null, 'aviso_de_parada_em' => null, 'updated_at' => $quando];
         if ($a->primeira_resposta_em === null) {
             $mudar += ['primeira_resposta_em' => $quando, 'primeira_resposta_por' => $userId];
         }
@@ -85,6 +90,11 @@ final class RegistroDeAtendimento
         }
         if (! $espera) {
             $this->fimDaEspera($biz, $a, $agora);
+            $ultima = DB::table('conversations')->where('business_id', $biz)->where('id', $conversaId)->first(['last_inbound_at', 'last_outbound_at']);
+            // A equipe ainda deve resposta? O prazo recomeça de agora: o tempo do cliente não conta.
+            if ($a->responder_ate === null && $ultima?->last_inbound_at !== null && $ultima->last_inbound_at > (string) $ultima->last_outbound_at) {
+                $this->marcarPrazo($biz, $a, $agora);
+            }
 
             return;
         }
