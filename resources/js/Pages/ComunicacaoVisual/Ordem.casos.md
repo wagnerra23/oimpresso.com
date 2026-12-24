@@ -706,3 +706,10 @@ Status: 🧪
 Teste: `SaldoDaOsContratoTest`.
 
 Status: 🧪
+
+### UC-CVSDO-11 · Sinal estornado pela venda · `must` `[V0]`
+
+**Dado** o sinal que já entrou na venda **Quando** a venda estorna ou apaga o pagamento **Então** ele deixa de contar como recebido, volta a faltar, e o cartão diz quanto foi estornado.
+Teste: `FaturaPorEntregaContratoTest`.
+
+Status: 🧪

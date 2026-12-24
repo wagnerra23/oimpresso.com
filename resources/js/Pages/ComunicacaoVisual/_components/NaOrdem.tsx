@@ -34,7 +34,7 @@ export function GarantiaPorParte({ osId }: { osId: number }) {
   );
 }
 
-interface Saldo { total: string; recebido: string; saldo: string; a_mais: string; devolver: string; cancelada: boolean; faturada: boolean; recebimentos: { id: number; valor: string; forma: string; dia: string; na_venda: string | null }[]; formas: Record<string, string> }
+interface Saldo { total: string; recebido: string; saldo: string; a_mais: string; devolver: string; estornado?: string; cancelada: boolean; faturada: boolean; recebimentos: { id: number; valor: string; forma: string; dia: string; na_venda: string | null }[]; formas: Record<string, string> }
 /** Quanto o cliente já pagou e quanto falta (US-COMVIS-081). Quem não vê valor recebe 403 e o bloco não aparece. */
 export function SaldoDaOs({ osId }: { osId: number }) {
   const [s, recarregar] = useDados<Saldo>(`${API}/os/${osId}/saldo`);
@@ -47,7 +47,7 @@ export function SaldoDaOs({ osId }: { osId: number }) {
   const mandar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('POST', url, corpo); setAberto(false); setF({ valor: '', forma: '', dia: '' }); recarregar(); router.reload({ only: ['os', 'mudancas'] }); });
   return (
     <Card data-contract="saldo-da-os"><CardHeader><Inline wrap gap={2}><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle><Badge variant={falta !== 0 ? 'warning' : 'success'}>{devolver > 0 ? `Devolver ${brl(devolver)}` : falta > 0 ? `Falta ${brl(falta)}` : 'Tudo certo'}</Badge></Inline></CardHeader><CardContent><Stack gap={3}>
-      <p className="text-sm tabular-nums">{s.cancelada ? 'OS cancelada. A cobrar' : 'Total'} {brl(Number(s.total))}{Number(s.a_mais) > 0 && `, com ${brl(Number(s.a_mais))} combinados depois do orçamento`}. Recebido {brl(Number(s.recebido))}.</p>
+      <p className="text-sm tabular-nums">{s.cancelada ? 'OS cancelada. A cobrar' : 'Total'} {brl(Number(s.total))}{Number(s.a_mais) > 0 && `, com ${brl(Number(s.a_mais))} combinados depois do orçamento`}. Recebido {brl(Number(s.recebido))}{Number(s.estornado) > 0 && `, já sem ${brl(Number(s.estornado))} estornados na venda`}.</p>
       {s.recebimentos.length > 0 && <ul className="divide-y divide-border text-sm">{s.recebimentos.map((r) => (
         <li key={r.id} className="py-2"><Inline wrap gap={2}><span>{dataDoIso(r.dia)}</span><span className="tabular-nums">{brl(Math.abs(Number(r.valor)))}</span><span className="text-muted-foreground">{Number(r.valor) < 0 ? `Devolvido, ${r.forma}` : r.forma}</span>
           {r.na_venda ? <Badge variant="neutral" className="ml-auto">{r.na_venda === r.valor ? 'Na venda' : `${brl(Number(r.na_venda))} na venda`}</Badge> : <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => mandar(`${API}/recebimentos/${r.id}/desfazer`, {})}>Foi engano</Button>}</Inline></li>

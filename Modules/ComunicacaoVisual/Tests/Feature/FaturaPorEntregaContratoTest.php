@@ -19,7 +19,7 @@ use Tests\Support\EstoqueFixture;
 use Tests\Support\WithSeededTenant;
 
 /**
- * Faturar por entrega (US-COMVIS-046) · `Ordem.casos.md` UC-CVFPE-01..04, UC-CVSDO-07 e 08.
+ * Faturar por entrega (US-COMVIS-046) · `Ordem.casos.md` UC-CVFPE-01..04, UC-CVSDO-07, 08 e 11.
  *
  * ⚠️ Eixo VALOR (regra mestre). Conta à mão, tenant 98 contra 99:
  *   Banner 3 × 1,5 × 1 × 60 = 270,00 · Adesivo 2 × 1 × 3 × 40 = 240,00 (80,00 cada)
@@ -141,6 +141,25 @@ it('UC-CVSDO-07 [V0] o sinal se reparte pelas entregas: cada venda leva o que ca
     // O que o cliente paga direto na venda também baixa o saldo da OS.
     DB::table('transaction_payments')->insert(['business_id' => $this->biz, 'transaction_id' => $v3, 'amount' => 250, 'method' => 'cash', 'paid_on' => now(), 'created_by' => $this->user->id, 'payment_for' => $this->contato, 'created_at' => now(), 'updated_at' => now()]);
     expect($conta())->toBe(['recebido' => '750.00', 'saldo' => '0.00']);
+});
+
+it('UC-CVSDO-11 [V0] sinal estornado pela venda deixa de contar como recebido, e volta a faltar', function () {
+    ($this->ligarTudo)();
+    $os = ($this->abrir)();
+    $saldo = app(SaldoDaOs::class);
+    $conta = fn () => array_intersect_key($saldo->daOs($this->biz, (int) $os->id), ['recebido' => 1, 'saldo' => 1, 'estornado' => 1]);
+    $saldo->receber($this->biz, (int) $os->id, 500, 'cash', null, $this->user->id);
+    $v1 = (int) ($this->faturar)(($this->entregar)($os, [1, 1]))->assertCreated()->json('venda_id');
+    expect($conta())->toEqual(['recebido' => '500.00', 'saldo' => '250.00', 'estornado' => '0.00']);
+    // Conta à mão: a venda de 350 estorna 100 → recebido 400 e faltam 350.
+    DB::table('transaction_payments')->insert(['business_id' => $this->biz, 'transaction_id' => $v1, 'amount' => 100, 'is_return' => 1, 'method' => 'cash', 'paid_on' => now(), 'created_by' => $this->user->id, 'payment_for' => $this->contato, 'created_at' => now(), 'updated_at' => now()]);
+    expect($conta())->toEqual(['recebido' => '400.00', 'saldo' => '350.00', 'estornado' => '100.00']);
+    // Pagamento apagado na venda: só os 150 que ainda não entraram em venda continuam recebidos.
+    DB::table('transaction_payments')->where('transaction_id', $v1)->delete();
+    expect($conta())->toEqual(['recebido' => '150.00', 'saldo' => '600.00', 'estornado' => '350.00']);
+    // Pagou de novo na OS: a venda em aberto recebe primeiro.
+    $saldo->receber($this->biz, (int) $os->id, 600, 'cash', null, $this->user->id);
+    expect($conta())->toMatchArray(['recebido' => '750.00', 'saldo' => '0.00'])->and((float) DB::table('transaction_payments')->where('transaction_id', $v1)->sum('amount'))->toBe(350.0);
 });
 
 it('UC-CVSDO-08 [V0] pagou depois da entrega cobrada: a venda em aberto recebe primeiro, e o resto espera a próxima', function () {

@@ -33,7 +33,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 
 ### Added
 
-- **Sinal e saldo da OS**, que entra na venda uma vez só. US-COMVIS-081 · UC-CVSDO-01..10.
+- **Sinal e saldo da OS**, que entra na venda uma vez só. US-COMVIS-081 · UC-CVSDO-01..11.
 - **Endereço da obra** no agendamento e **quem está livre** na semana. UC-CVAG-08 e 09.
 - **Retirada da campanha** por onda, e aviso da OS instalada que ficou aberta. UC-CVRED-17, UC-CVATE-12.
 - **Roteiro do envelopamento** num toque; mensalidade no contrato; conta a pagar do terceirizado. UC-CVENV-09 e 10, UC-CVMAN-14, UC-CVTER-09.

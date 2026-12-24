@@ -18,7 +18,8 @@ use Modules\ComunicacaoVisual\Entities\Recebimento;
  * Sinal recebido e saldo a cobrar de cada OS (US-COMVIS-081), com a função "saldo_da_os" ligada.
  *
  *   total    = valor da OS + o que foi aceito ou combinado depois (serviço a mais, visita perdida pelo cliente, arte extra)
- *   recebido = Σ recebimentos não desfeitos, menos o que foi devolvido, mais o que foi pago direto nas vendas desta OS
+ *   recebido = Σ recebimentos não desfeitos, menos o que foi devolvido, mais o que foi pago direto nas vendas desta OS,
+ *              menos o que foi estornado por elas
  *   saldo    = total − recebido; negativo é dinheiro do cliente a devolver
  *
  * OS cancelada: o total passa a ser o que se decidiu cobrar no cancelamento, mais a visita perdida e a arte extra já feitas.
@@ -33,14 +34,14 @@ final class SaldoDaOs
 {
     public function __construct(private readonly TransactionUtil $transacoes) {}
 
-    /** @return array{total: string, recebido: string, saldo: string, a_mais: string, devolver: string, cancelada: bool, faturada: bool, recebimentos: list<array{id: int, valor: string, forma: string, dia: string, na_venda: string|null}>, formas: array<string, string>} */
+    /** @return array{total: string, recebido: string, saldo: string, a_mais: string, devolver: string, estornado: string, cancelada: bool, faturada: bool, recebimentos: list<array{id: int, valor: string, forma: string, dia: string, na_venda: string|null}>, formas: array<string, string>} */
     public function daOs(int $businessId, int $osId): array
     {
         $os = $this->os($businessId, $osId);
         [$total, $aMais, $recebido] = $this->contas($businessId, $os);
         $formas = $this->formas($businessId);
 
-        return ['total' => self::reais($total), 'recebido' => self::reais($recebido), 'saldo' => self::reais($total - $recebido), 'a_mais' => self::reais($aMais), 'devolver' => self::reais(max(0, $recebido - $total)), 'cancelada' => $os->status_etapa === 'cancelada', 'faturada' => $os->transaction_id !== null,
+        return ['total' => self::reais($total), 'recebido' => self::reais($recebido), 'saldo' => self::reais($total - $recebido), 'a_mais' => self::reais($aMais), 'devolver' => self::reais(max(0, $recebido - $total)), 'estornado' => self::reais(max(0, -$this->alemDaOs($businessId, $os))), 'cancelada' => $os->status_etapa === 'cancelada', 'faturada' => $os->transaction_id !== null,
             'recebimentos' => $this->vivos($businessId, $osId)->orderBy('recebido_em')->orderBy('id')->get()
                 ->map(fn (Recebimento $r) => ['id' => (int) $r->id, 'valor' => (string) $r->valor, 'forma' => $formas[$r->forma] ?? $r->forma, 'dia' => $r->recebido_em->toDateString(), 'na_venda' => self::centavos($r->na_venda) > 0 ? (string) $r->na_venda : null])->all(),
             'formas' => $formas];
@@ -201,7 +202,13 @@ final class SaldoDaOs
         $aMais = $soma($cancelada ? array_values(array_diff(OsViraVenda::COBRADOS_NA_VENDA, ['extra_no_local'])) : OsViraVenda::COBRADOS_NA_VENDA);
 
         return [($cancelada ? $soma(['os_cancelada']) : self::centavos((string) $os->valor_total)) + $aMais, $aMais,
-            self::centavos($this->vivos($businessId, (int) $os->id)->sum('valor')) + max(0, $this->pagoNasVendas($businessId, $this->vendas($businessId, $os)) - self::centavos($this->vivos($businessId, (int) $os->id)->sum('na_venda')))];
+            self::centavos($this->vivos($businessId, (int) $os->id)->sum('valor')) + $this->alemDaOs($businessId, $os)];
+    }
+
+    /** Centavos pagos nas vendas além do que saiu da OS; negativo é o que a venda estornou, e volta a faltar. */
+    private function alemDaOs(int $businessId, Os $os): int
+    {
+        return $this->pagoNasVendas($businessId, $this->vendas($businessId, $os)) - self::centavos($this->vivos($businessId, (int) $os->id)->sum('na_venda'));
     }
 
     /** @return list<int> as vendas das entregas e a da OS */

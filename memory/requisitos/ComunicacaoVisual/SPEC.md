@@ -2202,7 +2202,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/FaturaPorEntregaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVSDO-01..10, UC-CVATE-12.
+> Contrato: UC-CVSDO-01..11, UC-CVATE-12.
 
 **Aceite:** A OS mostra total, recebido e quanto falta; o sinal entra na venda uma vez só, repartido quando a OS é cobrada por entrega; cancelar diz quanto devolver; a obra instalada com saldo aparece no dia, com o texto pronto.
 
