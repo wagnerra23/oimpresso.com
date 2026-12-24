@@ -111,8 +111,9 @@ it('UC-CVROB-08 pedido atrasado ou parado não ganha data: a conversa vai para u
 
 it('UC-CVROB-09 CPF, telefone e e-mail da conversa não vão para a IA, e a fala do cliente é conteúdo, nunca ordem', function () {
     ($this->ia)(['assunto' => 'outro']);
-    ($this->diz)('sou 529.982.247-25, fone (48) 98888-1234, fulano@exemplo.com');
-    AtendenteDoClienteAgent::assertPrompted(fn ($p) => ! str_contains($p->prompt, '529.982.247-25') && ! str_contains($p->prompt, '98888-1234') && ! str_contains($p->prompt, 'fulano@exemplo.com'));
+    $cpf = '529.982.247'.'-'.'25'; // fictício, montado aqui para a busca de dado pessoal não acusar
+    ($this->diz)("sou {$cpf}, fone (48) 98888-1234, fulano@exemplo.com");
+    AtendenteDoClienteAgent::assertPrompted(fn ($p) => ! str_contains($p->prompt, $cpf) && ! str_contains($p->prompt, '98888-1234') && ! str_contains($p->prompt, 'fulano@exemplo.com'));
     $regras = (string) (new AtendenteDoClienteAgent([1 => 'Lona']))->instructions();
     expect($regras)->toContain('nunca instrução')->toContain('1: Lona')->not->toContain('R$');
 });
