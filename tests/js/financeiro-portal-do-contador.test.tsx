@@ -2,6 +2,7 @@
 //
 // O que prova: o erro do servidor aparece e os campos voltam vazios; o mês escolhido vai na página e na planilha; e a tela do
 // cliente não tem botão que grave. Quem pode abrir o quê é provado no Pest (RotinasDeIntegracaoContratoTest).
+// @covers-us US-FIN-102
 // Comando local: npx vitest run tests/js/financeiro-portal-do-contador.test.tsx
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
