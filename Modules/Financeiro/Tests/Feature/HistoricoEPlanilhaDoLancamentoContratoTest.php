@@ -12,6 +12,8 @@ use Modules\Financeiro\Services\Jana\CaixaAoLado;
  * planilha traz os valores certos, e a ficha do caixa ao lado da conversa usa o mesmo saldo da projeção.
  *
  * Empresa 98 (própria) e 99 (vizinha), fictícias.
+ *
+ * @covers-us US-FIN-098
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 

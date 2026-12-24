@@ -7,7 +7,11 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\CenarioDoDinheiro;
 
-/** US-FIN-096 — compra e despesa pagas no Financeiro ficam pagas na origem, e a edição não reabre a conta. Empresa 98. */
+/**
+ * US-FIN-096 — compra e despesa pagas no Financeiro ficam pagas na origem, e a edição não reabre a conta. Empresa 98.
+ *
+ * @covers-us US-FIN-096
+ */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
 
 beforeEach(fn () => $this->prepararDinheiro());

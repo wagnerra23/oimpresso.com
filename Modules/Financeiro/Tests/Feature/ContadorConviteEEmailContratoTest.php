@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Notification;
  * US-FIN-098 — dar acesso ao contador: a mensagem diz o que aconteceu de verdade, e e-mail já usado avisa.
  *
  * Empresa 98, fictícia.
+ *
+ * @covers-us US-FIN-098
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 

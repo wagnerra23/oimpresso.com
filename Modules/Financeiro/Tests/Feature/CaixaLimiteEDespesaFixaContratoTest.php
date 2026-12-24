@@ -7,7 +7,11 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\CenarioDoDinheiro;
 
-/** US-FIN-096 — um caixa aberto por pessoa, limite de crédito e despesa fixa agendada. Empresa 98. */
+/**
+ * US-FIN-096 — um caixa aberto por pessoa, limite de crédito e despesa fixa agendada. Empresa 98.
+ *
+ * @covers-us US-FIN-096
+ */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
 
 beforeEach(fn () => $this->prepararDinheiro());

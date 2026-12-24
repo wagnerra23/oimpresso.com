@@ -9,7 +9,11 @@ use Illuminate\Support\Str;
 use Modules\Financeiro\Services\RegrasDreDaEmpresa;
 use Tests\Support\CenarioDoDinheiro;
 
-/** US-FIN-096 — pagar pela ficha do contato, tirar pagamento na edição da venda e o troco: o título acompanha. Empresa 98. */
+/**
+ * US-FIN-096 — pagar pela ficha do contato, tirar pagamento na edição da venda e o troco: o título acompanha. Empresa 98.
+ *
+ * @covers-us US-FIN-096
+ */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
 
 beforeEach(fn () => $this->prepararDinheiro());

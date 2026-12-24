@@ -11,6 +11,8 @@ use Illuminate\Support\Str;
  * data passada é o daquele dia.
  *
  * Pelas rotas da tela. Empresa 98 (própria) e 99 (vizinha), fictícias; meses de 2031 sem outro movimento.
+ *
+ * @covers-us US-FIN-098
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 

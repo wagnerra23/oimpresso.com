@@ -16,6 +16,8 @@ use Modules\Financeiro\Services\FluxoRealizadoService;
  * a planilha abre em português, e a guia do DAS nasce uma vez e só é guia o que é guia.
  *
  * Tudo pelas rotas da tela. Empresa 98 (própria) e 99 (vizinha), fictícias; relógio parado em 20/03/2031.
+ *
+ * @covers-us US-FIN-098
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 

@@ -11,6 +11,8 @@ use Illuminate\Support\Str;
  * dinheiro fica fora, e a que é dinheiro usa o código informado uma vez no de-para.
  *
  * Pelas rotas da tela. Empresa 98 (própria) e 99 (vizinha), fictícias; março de 2031.
+ *
+ * @covers-us US-FIN-098
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 

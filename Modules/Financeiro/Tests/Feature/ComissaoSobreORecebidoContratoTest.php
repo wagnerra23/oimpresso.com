@@ -11,7 +11,11 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\CenarioDoDinheiro;
 
-/** US-FIN-096 — comissão por cliente e por recebido seguem o dinheiro que entrou, pela venda ou pelo Financeiro. Empresa 98. */
+/**
+ * US-FIN-096 — comissão por cliente e por recebido seguem o dinheiro que entrou, pela venda ou pelo Financeiro. Empresa 98.
+ *
+ * @covers-us US-FIN-096
+ */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
 
 beforeEach(function () {

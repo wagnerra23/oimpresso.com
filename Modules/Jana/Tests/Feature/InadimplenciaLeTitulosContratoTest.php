@@ -12,6 +12,8 @@ use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
  * título conta uma vez só.
  *
  * Empresa 98 (própria) e 99 (vizinha), fictícias. Os números são a diferença para o que a base já tinha.
+ *
+ * @covers-us US-FIN-098
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 

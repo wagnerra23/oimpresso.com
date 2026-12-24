@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Pelas rotas das telas Contas bancárias e Fluxo de caixa. Empresa 98 (própria) e 99 (vizinha), fictícias.
  * Os números são a diferença para o que a base de teste já tinha.
+ *
+ * @covers-us US-FIN-098
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 

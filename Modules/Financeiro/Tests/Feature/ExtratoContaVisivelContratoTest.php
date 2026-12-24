@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
  * regra por local da tela Contas bancárias. E a transferência entre contas próprias não vira receita.
  *
  * Empresa 98 (própria) e 99 (vizinha), fictícias.
+ *
+ * @covers-us US-FIN-098
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 

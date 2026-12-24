@@ -17,6 +17,8 @@ use Modules\RecurringBilling\Services\Banking\StatementPersister;
  * US-FIN-098 — a conciliação grava o que está no extrato e só liga linha a título que pode ser dela.
  *
  * Tudo pelas rotas da tela. Empresa 98 (própria) e 99 (vizinha), as duas fictícias; datas em 2031.
+ *
+ * @covers-us US-FIN-098
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 

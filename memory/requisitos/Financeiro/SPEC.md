@@ -2520,3 +2520,83 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Venda recorrente mensal de 100,00 feita em 10/01 gera a próxima em 10/02, e não em 11, 12 e 13/01. O mesmo para a anual e para a despesa fixa.
 - [x] Transferência, depósito, recebimento, pagamento pela ficha do contato e extrato importado só aceitam conta da empresa da sessão (98 × 99).
 - [x] Novembro escolhido num dia 31 mostra novembro na DRE, no balancete e em "mês anterior".
+
+### US-FIN-096 · Receber e pagar uma vez só, na origem ou no Financeiro — **P0**
+
+> owner: — · priority: p0 · status: done · type: bug
+
+**Implementado em:** `app/Http/Controllers/TransactionPaymentController.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php` · `app/Services/Sells/ComissaoPorCliente.php` · `app/Services/Sells/RecebidoPeloFinanceiro.php` · `app/Support/EnvioUnico.php` · `app/Utils/TransactionUtil.php` · `app/Utils/CashRegisterUtil.php` · `app/Http/Controllers/CashRegisterController.php` · `app/Console/Commands/RecurringExpense.php` · `Modules/Financeiro/Services/TituloAutoService.php` · `Modules/Financeiro/Services/AgrupamentoDeTitulos.php` · `Modules/Financeiro/Services/RateioService.php` · `Modules/Financeiro/Http/Controllers/UnificadoController.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ReceberNaOrigemContratoTest.php` · `Modules/Financeiro/Tests/Feature/CompraEDespesaPagasNoFinanceiroContratoTest.php` · `Modules/Financeiro/Tests/Feature/AgrupamentoEParcelasNaOrigemContratoTest.php` · `Modules/Financeiro/Tests/Feature/FichaDoContatoNoFinanceiroContratoTest.php` · `Modules/Financeiro/Tests/Feature/ComissaoSobreORecebidoContratoTest.php` · `Modules/Financeiro/Tests/Feature/TituloAjustesDaListaContratoTest.php` · `Modules/Financeiro/Tests/Feature/CaixaLimiteEDespesaFixaContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): nenhum valor gravado muda e nenhuma rotina reprocessa o passado. Muda a conta feita daqui para a frente:
+
+| Situação (exemplo de 100,00, salvo indicação) | Antes | Depois |
+|---|---|---|
+| Venda, compra ou despesa, pagamento de 1.000,00, 0,00 ou −50,00 | gravava | recusado, com o valor que falta |
+| Mesma tela enviada duas vezes, 60,00 | 120,00 recebidos | 60,00 |
+| Um sinal de 100,00 em duas vendas ao mesmo tempo | duas pagas | uma paga |
+| Compra paga no Financeiro e aberta em Compras | paga de novo, 200,00 | paga nas duas telas, 100,00 |
+| Despesa de 300,00 com 100,00 pagos | 300,00 a pagar | 200,00 a pagar |
+| Pagar 40,00 pela ficha do contato | título segue em 100,00 | título em 60,00 |
+| Vendas agrupadas | contavam como pagas | pagas quando a parcela do grupo é recebida |
+| Título de 100,00 com 40,00 baixados e mais 30,00 em partes | os 40,00 contavam duas vezes | 30,00 em aberto |
+
+**Aceite:**
+- [x] O servidor recusa valor zero, negativo ou acima do que falta, e o envio repetido.
+- [x] Compra e despesa pagas no Financeiro ficam pagas na origem; em parte dos dois lados, a soma fecha.
+- [x] Agrupar não é receber, nem libera comissão; desfazer devolve as contas.
+- [x] A permissão de receber, corrigir e apagar pagamento é a do tipo da conta.
+- [x] Um caixa aberto por pessoa, só para quem vende.
+- [x] A despesa fixa nasce uma vez por ciclo, às 23h35, só nas empresas de `FIN_DESPESA_FIXA_BIZ` (vazio = nenhuma).
+- [x] Multi-tenant Tier 0: 98 não mexe em conta, título nem comissão da 99.
+
+### US-FIN-097 · Cobrança paga baixa a conta certa pelo valor certo, e a mensalidade volta ao dia do cliente — **P0**
+
+> owner: — · priority: p0 · status: done · type: bug
+
+**Implementado em:** `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` · `Modules/Financeiro/Services/ResolverPagamentoSemDestino.php` · `Modules/PaymentGateway/Listeners/LancarPagamentoDaCobrancaNaVenda.php` · `Modules/PaymentGateway/Services/BaixaDeBoletoMigrado.php` · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · `Modules/PaymentGateway/Services/Drivers/InterDriver.php` · `Modules/PaymentGateway/Services/Drivers/PagarmeDriver.php` · `Modules/PaymentGateway/Console/Commands/InterReconcilePixCommand.php` · `Modules/RecurringBilling/Support/DiaDoVencimento.php` · `Modules/RecurringBilling/Services/AssinaturaService.php` · `Modules/RecurringBilling/Services/InvoiceGeneratorService.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/CobrancaPagaNaContaCertaContratoTest.php` · `Modules/PaymentGateway/Tests/Feature/ValorQueOBancoInformaContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/DiaDoVencimentoEPausaContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda. Daqui para a frente:
+
+| Situação (cobrança de 100,00) | Antes | Depois |
+|---|---|---|
+| Asaas, taxa do serviço descontada | entrava o líquido, e a taxa ficava em aberto na conta do cliente | entra o que o cliente pagou |
+| Pagar.me, pago a menor | nada entrava | entra o que foi pago; o resto segue em aberto |
+| Boleto da venda pago com juros | a venda não ficava paga | venda paga; só o que passou do boleto espera destino |
+| Pix e boleto da mesma conta pagos juntos | duas baixas | uma baixa e uma pendência |
+| Boleto do sistema antigo, conta já recebida em parte | a sobra virava juros | a sobra vira pendência do cliente |
+| Mensalidade do dia 31 depois de fevereiro | ficava no dia 28 para sempre | volta ao dia 31 |
+
+**Aceite:**
+- [x] O Pix do Inter é perguntado na API de Pix enquanto ainda pode ser pago; devolver inteiro pede o valor pago.
+- [x] Assinatura "pausada até" volta na data só nas empresas de `RB_RETOMAR_PAUSADAS_BIZ` (vazio = nenhuma), sem cobrar os meses parados.
+- [x] Multi-tenant Tier 0: cobrança de uma empresa não baixa conta de outra.
+
+### US-FIN-098 · Extrato, resultado, caixa e impostos mostram o que aconteceu — **P1**
+
+> owner: — · priority: p1 · status: done · type: bug
+
+**Implementado em:** `Modules/Financeiro/Http/Controllers/ConciliacaoController.php` · `Modules/Financeiro/Services/Conciliacao/RegrasConciliacaoService.php` · `Modules/Financeiro/Services/DreService.php` · `Modules/Financeiro/Services/FluxoCaixaService.php` · `Modules/Financeiro/Services/SaldoDasContas.php` · `Modules/Financeiro/Services/ExportacaoContabilService.php` · `Modules/Financeiro/Services/BoletoOcrService.php` · `Modules/Financeiro/Http/Controllers/RelatoriosController.php` · `Modules/Financeiro/Http/Controllers/ImpostosController.php` · `Modules/Financeiro/Http/Controllers/ExtratoController.php` · `Modules/Jana/Services/BriefDiarioService.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ConciliacaoExtratoFielContratoTest.php` · `Modules/Financeiro/Tests/Feature/DrePeriodoSemClassificacaoBalancoContratoTest.php` · `Modules/Financeiro/Tests/Feature/FluxoSaldoEVencidosContratoTest.php` · `Modules/Financeiro/Tests/Feature/RecebidoSemEstornoGuiaDasContratoTest.php` · `Modules/Financeiro/Tests/Feature/ExportacaoContabilSemContaContratoTest.php` · `Modules/Financeiro/Tests/Feature/ExtratoContaVisivelContratoTest.php` · `Modules/Financeiro/Tests/Feature/BoletoLidoConfereComALinhaContratoTest.php` · `Modules/Financeiro/Tests/Feature/HistoricoEPlanilhaDoLancamentoContratoTest.php` · `Modules/Financeiro/Tests/Feature/ContadorConviteEEmailContratoTest.php` · `Modules/Jana/Tests/Feature/InadimplenciaLeTitulosContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda; muda o que a tela soma.
+
+| Tela | Antes | Depois |
+|---|---|---|
+| Relatórios e base do DAS, recebimento estornado | somava | não soma |
+| Relatório de dois anos | cortava depois de 53 semanas | soma inteiro |
+| Extrato importado, mesma transação em duas contas | a segunda conta perdia a linha | entram as duas |
+| Balanço de data passada | saldos de hoje | posição daquele dia |
+| Fluxo de caixa | sem saldo inicial e sem os vencidos | parte do saldo e mostra os vencidos em aberto |
+| DRE, lançamento sem classificação | sumia | aparece fora do resultado |
+
+**Aceite:**
+- [x] Sugestão e confirmação da conciliação respeitam o lado, o que falta do parcial e um título por linha.
+- [x] Lançar o DAS duas vezes deixa uma guia só; só guia de imposto entra em "A recolher".
+- [x] Baixa sem conta não tranca o arquivo do contador; compensação fica fora dele.
+- [x] Valor e vencimento do boleto fotografado saem da linha digitável.
+- [x] Multi-tenant Tier 0: extrato, conciliação e histórico de outra empresa não abrem.

@@ -15,6 +15,8 @@ use Modules\Financeiro\Services\LinhaDigitavelValidator;
  * US-FIN-098 — valor e vencimento do boleto fotografado saem da linha digitável, não do que a IA leu.
  *
  * Pela rota que a gaveta "Ler boleto pela foto" usa; a resposta da IA é simulada, nada sai para fora.
+ *
+ * @covers-us US-FIN-098
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 

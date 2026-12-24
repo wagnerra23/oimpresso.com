@@ -14,7 +14,7 @@ module: RecurringBilling
 >
 > **O que isto é:** o inventário completo das raízes `Modules/RecurringBilling/**` + `resources/js/Pages/RecurringBilling/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 249 arquivos em 20 papéis.
+**Total mapeado:** 251 arquivos em 20 papéis.
 
 ## Controllers — 12
 
@@ -209,13 +209,13 @@ module: RecurringBilling
 - [Edit.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Edit.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Index.casos.md)
 
-## Testes (Pest) — 72
+## Testes (Pest) — 73
 
-- 71 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
+- 72 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
 - 1 em [Modules/RecurringBilling/Tests/Support/](../../../Modules/RecurringBilling/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 38
+## Demais arquivos (manifestos, docs, assets e misc) — 39
 
 - [.gitkeep](../../../Modules/RecurringBilling/Config/.gitkeep)
 - [.gitkeep](../../../Modules/RecurringBilling/Console/.gitkeep)
@@ -243,6 +243,7 @@ module: RecurringBilling
 - [.gitkeep](../../../Modules/RecurringBilling/Resources/views/.gitkeep)
 - [.gitkeep](../../../Modules/RecurringBilling/Routes/.gitkeep)
 - [CicloDaAssinatura.php](../../../Modules/RecurringBilling/Support/CicloDaAssinatura.php)
+- [DiaDoVencimento.php](../../../Modules/RecurringBilling/Support/DiaDoVencimento.php)
 - [.gitkeep](../../../Modules/RecurringBilling/Tests/Feature/.gitkeep)
 - [.gitkeep](../../../Modules/RecurringBilling/Tests/Unit/.gitkeep)
 - [composer.json](../../../Modules/RecurringBilling/composer.json)

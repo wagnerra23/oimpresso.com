@@ -11,7 +11,11 @@ use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Services\RateioService;
 use Tests\Support\CenarioDoDinheiro;
 
-/** US-FIN-096 — vencimento, valor, número, rateio, envio repetido, faixas de atraso e mini gráfico de saldo. Empresa 98. */
+/**
+ * US-FIN-096 — vencimento, valor, número, rateio, envio repetido, faixas de atraso e mini gráfico de saldo. Empresa 98.
+ *
+ * @covers-us US-FIN-096
+ */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
 
 beforeEach(fn () => $this->prepararDinheiro());

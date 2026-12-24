@@ -10,6 +10,8 @@ use Tests\Support\CenarioDoDinheiro;
 /**
  * US-FIN-096 — receber e pagar na venda, na compra e na despesa: valor recusado, envio repetido, sinal, permissão e o
  * que o Financeiro já recebeu. Empresa 98, fictícia; a vizinha é a 99.
+ *
+ * @covers-us US-FIN-096
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
 
