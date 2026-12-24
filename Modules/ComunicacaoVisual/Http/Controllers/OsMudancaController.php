@@ -95,7 +95,8 @@ class OsMudancaController extends Controller
             ->where('e.business_id', $biz)->where('e.id', $id)->where('e.tipo', 'entrega')
             ->first(['e.volumes', 'e.created_at', 'o.numero', 'o.prateleira', 'e.transportadora', 'e.rastreio', 'orc.entregar_a', 'c.name as cliente']) ?? abort(404);
 
-        return Pdf::loadView('comunicacao-visual::pdf.etiquetas-volume', ['e' => $e, 'empresa' => (string) DB::table('business')->where('id', $biz)->value('name')])
+        return Pdf::loadView('comunicacao-visual::pdf.etiquetas-volume', ['e' => $e, 'pecas' => DB::table('comvis_entrega_itens as ei')->join('comvis_os_itens as i', fn ($j) => $j->on('i.id', '=', 'ei.os_item_id')->on('i.business_id', '=', 'ei.business_id'))
+            ->where('ei.business_id', $biz)->where('ei.entrega_id', $id)->orderBy('i.ordem')->get(['i.descricao', 'ei.quantidade'])->map(fn ($p) => (int) $p->quantidade.' × '.$p->descricao)->implode(', '), 'empresa' => (string) DB::table('business')->where('id', $biz)->value('name')])
             ->setPaper([0, 0, 283.46, 170.08])->stream('etiquetas-'.preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $e->numero).'.pdf');
     }
 

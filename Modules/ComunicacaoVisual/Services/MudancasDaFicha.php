@@ -36,8 +36,9 @@ final class MudancasDaFicha
             'ligado' => $ligado,
             'historico' => $da('comvis_os_mudancas')->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'comvis_os_mudancas.user_id')->where('u.business_id', $businessId))
                 ->orderByDesc('comvis_os_mudancas.id')->limit(50)
-                ->get(['comvis_os_mudancas.id', 'comvis_os_mudancas.tipo', 'comvis_os_mudancas.motivo', 'comvis_os_mudancas.responsavel', 'comvis_os_mudancas.valor_cobrar', 'comvis_os_mudancas.created_at', 'u.first_name'])
+                ->get(['comvis_os_mudancas.id', 'comvis_os_mudancas.tipo', 'comvis_os_mudancas.motivo', 'comvis_os_mudancas.responsavel', 'comvis_os_mudancas.valor_cobrar', 'comvis_os_mudancas.created_at', 'comvis_os_mudancas.dados_json', 'u.first_name'])
                 ->map(fn ($m) => ['id' => (int) $m->id, 'tipo' => (string) $m->tipo, 'rotulo' => MudancaDaOs::TIPOS[$m->tipo] ?? (string) $m->tipo, 'motivo' => (string) $m->motivo,
+                    'detalhe' => self::detalhe(json_decode((string) $m->dados_json, true) ?: []),
                     'responsavel' => $m->responsavel, 'valor_cobrar' => $veValor && (float) $m->valor_cobrar > 0 ? (float) $m->valor_cobrar : null,
                     'quando' => Carbon::parse($m->created_at)->toIso8601String(), 'quem' => $m->first_name])->all(),
             'versao_aberta' => $ligado['mudar_aceito'] && $veValor
@@ -53,9 +54,9 @@ final class MudancasDaFicha
                     'refaz_id' => $t->refaz_id !== null ? (int) $t->refaz_id : null])->all(),
             'fornecedores' => ! $ligado['terceiros'] ? [] : DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')
                 ->orderBy('name')->limit(300)->get(['id', 'name'])->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->all(),
-            'saldo' => $ligado['entregas'] ? array_values($this->entregas->saldo($businessId, $osId)) : [],
+            'saldo' => $ligado['entregas'] ? $this->saldo($businessId, $osId) : [],
             'entregas' => ! $ligado['entregas'] ? [] : $da('comvis_entregas')->orderByDesc('id')->limit(50)->get(['id', 'tipo', 'recebido_por', 'volumes', 'observacoes', 'created_at', 'transportadora', 'rastreio'])
-                ->map(fn ($e) => ['id' => (int) $e->id, 'tipo' => (string) $e->tipo, 'recebido_por' => $e->recebido_por, 'volumes' => (int) $e->volumes, 'transportadora' => $e->transportadora, 'rastreio' => $e->rastreio,
+                ->map(fn ($e) => ['id' => (int) $e->id, 'tipo' => (string) $e->tipo, 'pecas' => $this->pecasDaEntrega($businessId, (int) $e->id), 'recebido_por' => $e->recebido_por, 'volumes' => (int) $e->volumes, 'transportadora' => $e->transportadora, 'rastreio' => $e->rastreio,
                     'observacoes' => $e->observacoes, 'quando' => Carbon::parse($e->created_at)->toIso8601String()])->all(),
             'prateleira' => $ligado['entregas'] ? DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('prateleira') : null,
             // Dia a dia (US-COMVIS-035..038)
@@ -64,6 +65,7 @@ final class MudancasDaFicha
             'arte' => ! $ligado['alteracao_arte'] ? null : ['feitas' => EsperaDoCliente::alteracoes($businessId, $osId),
                 'limite' => ($a = RegrasDePreco::daEmpresa($businessId)?->alteracaoDeArte()) === null ? null : $a['limite'], 'valor' => $veValor ? ($a['valor'] ?? null) : null],
             'retalhos' => $ligado['retalhos'] ? app(RetalhosDaGrafica::class)->paraAOs($businessId, $osId) : [],
+            'retalhos_usados' => $ligado['retalhos'] ? app(RetalhosDaGrafica::class)->usadosNaOs($businessId, $osId) : [],
             'materiais_da_os' => ! $ligado['retalhos'] ? [] : DB::table('comvis_os_itens as i')->join('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'i.material_id')->on('m.business_id', '=', 'i.business_id'))
                 ->where('i.business_id', $businessId)->where('i.os_id', $osId)->distinct()->orderBy('m.nome')->get(['m.id', 'm.nome'])->map(fn ($m) => ['id' => (int) $m->id, 'nome' => (string) $m->nome])->all(),
             'pecas_do_cliente' => ! $ligado['pecas_do_cliente'] ? [] : $da('comvis_pecas_do_cliente')->orderBy('id')->get()
@@ -103,6 +105,42 @@ final class MudancasDaFicha
             'atrasado' => $p->devolvida_em === null && Envelopamento::atrasado($p->devolver_em), 'vaga' => $p->vaga, 'vaga_de' => $iso($p->vaga_de), 'vaga_ate' => $iso($p->vaga_ate),
             'cuidados' => json_decode((string) $p->devolucao_json, true)['cuidados'] ?? null,
             'fotos' => ($fotos[(int) $p->id] ?? collect())->where('momento', '!=', 'assinatura')->values()->all()];
+    }
+
+    /** O antes e o depois de uma mudança, em uma frase (sem valor: quem não vê preço também lê). @param array<string, mixed> $d */
+    private static function detalhe(array $d): ?string
+    {
+        $quando = fn (mixed $v) => is_string($v) && $v !== '' ? Carbon::parse($v)->format('d/m/Y H:i') : null;
+        $dia = fn (mixed $v) => is_string($v) && $v !== '' ? Carbon::parse($v)->format('d/m/Y') : null;
+        $de = $quando($d['de']['inicio'] ?? null);
+        $para = $quando($d['para']['inicio'] ?? null);
+        $prazoDe = $dia($d['prazo_de'] ?? $d['de']['prazo'] ?? null);
+        $prazoPara = $dia($d['prazo_para'] ?? $d['para']['prazo'] ?? null);
+
+        return match (true) {
+            $de !== null && $para !== null => "de {$de} para {$para}",
+            $de !== null => "era {$de}",
+            $prazoDe !== null && $prazoPara !== null && $prazoDe !== $prazoPara => "prazo de {$prazoDe} para {$prazoPara}",
+            default => null,
+        };
+    }
+
+    /** OS entregue de uma vez, sem registrar entrega: tudo saiu com ela, não "falta 1". @return list<array<string, mixed>> */
+    private function saldo(int $businessId, int $osId): array
+    {
+        $pecas = array_values($this->entregas->saldo($businessId, $osId));
+        $deUmaVez = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('status_etapa') === 'concluida'
+            && ! DB::table('comvis_entregas')->where('business_id', $businessId)->where('os_id', $osId)->exists();
+
+        return $deUmaVez ? array_map(fn (array $p) => ['entregue' => $p['quantidade'], 'falta' => 0] + $p, $pecas) : $pecas;
+    }
+
+    /** O que saiu (ou voltou) nesta entrega. @return list<array{descricao: string, quantidade: int}> */
+    private function pecasDaEntrega(int $businessId, int $entregaId): array
+    {
+        return DB::table('comvis_entrega_itens as ei')->join('comvis_os_itens as i', fn ($j) => $j->on('i.id', '=', 'ei.os_item_id')->on('i.business_id', '=', 'ei.business_id'))
+            ->where('ei.business_id', $businessId)->where('ei.entrega_id', $entregaId)->orderBy('i.ordem')->orderBy('i.id')->get(['i.descricao', 'ei.quantidade'])
+            ->map(fn ($p) => ['descricao' => (string) $p->descricao, 'quantidade' => (int) $p->quantidade])->all();
     }
 
     /** O combinado com o cliente desta OS (US-COMVIS-043). A multa só para quem vê valor. @return array<string, mixed> */

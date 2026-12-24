@@ -306,6 +306,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('os/{os}/alteracao-de-arte', [OsDiaADiaController::class, 'alteracaoDeArte'])->whereNumber('os')->name('comvis.api.os.alteracao-de-arte');
         Route::post('retalhos', [OsDiaADiaController::class, 'guardarRetalho'])->name('comvis.api.retalhos.store');
         Route::post('retalhos/{id}/baixar', [OsDiaADiaController::class, 'baixarRetalho'])->whereNumber('id')->name('comvis.api.retalhos.baixar');
+        Route::post('retalhos/{id}/desfazer', [OsDiaADiaController::class, 'desfazerRetalho'])->whereNumber('id')->name('comvis.api.retalhos.desfazer');
         Route::post('os/{os}/pecas-do-cliente', [OsDiaADiaController::class, 'receberPeca'])->whereNumber('os')->name('comvis.api.os.pecas-do-cliente');
         Route::post('pecas-do-cliente/{id}/dano', [OsDiaADiaController::class, 'danoNaPeca'])->whereNumber('id')->name('comvis.api.pecas-do-cliente.dano');
         Route::post('pecas-do-cliente/{id}/devolver', [OsDiaADiaController::class, 'devolverPeca'])->whereNumber('id')->name('comvis.api.pecas-do-cliente.devolver');

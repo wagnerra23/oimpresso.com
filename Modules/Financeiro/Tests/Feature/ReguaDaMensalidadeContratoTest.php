@@ -10,15 +10,19 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Modules\Financeiro\Jobs\ReguaCobrancaJob;
+use Modules\Financeiro\Listeners\RefazerReguaAposRetorno;
 use Modules\Financeiro\Mail\LembreteCobrancaMail;
 use Modules\Financeiro\Services\ReguaCobrancaConfig;
+use Modules\PaymentGateway\Events\RetornoCnabAplicado;
 
 uses(Tests\TestCase::class);
 
 /**
- * A régua sobre a mensalidade da Recorrência, do gerador de faturas à mensagem (UC-CRREG-22..24).
+ * A régua sobre a mensalidade da Recorrência, do gerador de faturas à mensagem (UC-CRREG-22..26).
  * Contrato: resources/js/Pages/Financeiro/Unificado/Index.casos.md.
  *
  * Vencimento 2031-06-10. Tenant 98, vizinho 99 (ADR 0358). WhatsApp é dublê do contrato do núcleo;
@@ -170,4 +174,108 @@ it('UC-CRREG-24 · o lembrete da mensalidade leva o Pix da cobrança aberta da f
     expect($this->textos)->toHaveCount(1);
     expect($this->textos[0])->toContain('Pix copia e cola: PIX-DA-FATURA')
         ->not->toContain('PIX-JA-PAGO')->not->toContain('PIX-DO-VIZINHO');
+});
+
+/** Conta que troca arquivo com o banco (Inter por arquivo). */
+function rgmContaPorArquivo(int $biz): int
+{
+    return (int) DB::table('payment_gateway_credentials')->insertGetId(['business_id' => $biz, 'gateway_key' => 'inter_cnab',
+        'ambiente' => 'production', 'ativo' => true, 'config_json' => json_encode([]), 'created_at' => now(), 'updated_at' => now()]);
+}
+
+function rgmBoleto(int $biz, int $faturaId, int $credencial, string $status, ?string $linha, string $situacao): int
+{
+    return (int) DB::table('cobrancas')->insertGetId(['business_id' => $biz, 'payment_gateway_credential_id' => $credencial,
+        'tipo' => 'boleto', 'status' => $status, 'valor_centavos' => 31245, 'vencimento' => '2031-06-10', 'contact_id' => 1,
+        'descricao' => 'Mensalidade de teste', 'idempotency_key' => uniqid('rgm', true), 'origem_type' => 'invoice', 'origem_id' => $faturaId,
+        'linha_digitavel' => $linha, 'payload_gateway' => json_encode(['arquivo_situacao' => $situacao]), 'created_at' => now(), 'updated_at' => now()]);
+}
+
+/** O retorno que o banco gravou no dia, já aplicado. */
+function rgmRetornoLido(int $biz, int $credencial, string $dia): void
+{
+    $path = 'cnab-retornos/'.uniqid().'.ret';
+    Storage::disk('local')->put($path, str_pad(str_repeat(' ', 94).Carbon::parse($dia)->format('dmy'), 400)."\r\n");
+    DB::table('cnab_retorno_uploads')->insert(['business_id' => $biz, 'payment_gateway_credential_id' => $credencial, 'arquivo_path' => $path,
+        'arquivo_nome_original' => 'CI400.RET', 'processado_em' => now(), 'created_at' => now(), 'updated_at' => now()]);
+}
+
+function rgmRegua(int $biz, string $dia): void
+{
+    (new ReguaCobrancaJob($biz, $dia))->handle(app(ReguaCobrancaConfig::class));
+}
+
+/** @return list<string|null> motivos gravados nos lembretes da empresa */
+function rgmMotivos(int $biz): array
+{
+    return DB::table('fin_titulo_lembretes')->where('business_id', $biz)->orderBy('id')->pluck('motivo')->all();
+}
+
+it('UC-CRREG-25 · `💰` com boleto por arquivo, o lembrete espera o retorno do dia: quem já pagou não é cobrado, e quem não pagou recebe uma vez', function () {
+    Storage::fake('local');
+    rgmLigar($this->bizA);
+    $conta = rgmContaPorArquivo($this->bizA);
+    $pagou = rgmAssinatura($this->bizA);
+    $deve = rgmAssinatura($this->bizA);
+    $boletoPago = 0;
+
+    rgmDia($this->bizA, '2031-06-07', function () use ($conta, $pagou, $deve, &$boletoPago) {
+        $boletoPago = rgmBoleto($this->bizA, (int) rgmFatura($pagou)->id, $conta, 'emitida', '07790001 PAGOU', 'registrado');
+        rgmBoleto($this->bizA, (int) rgmFatura($deve)->id, $conta, 'emitida', '07790001 DEVE', 'registrado');
+    });
+    // Ninguém leu o arquivo de hoje: nada sai, e o motivo fica à vista.
+    expect($this->textos)->toHaveCount(0);
+    Mail::assertNothingSent();
+    expect(array_unique(rgmMotivos($this->bizA)))->toBe(['retorno_nao_lido']);
+
+    // O arquivo de ontem não serve.
+    rgmRetornoLido($this->bizA, $conta, '2031-06-06');
+    rgmRegua($this->bizA, '2031-06-07');
+    expect($this->textos)->toHaveCount(0);
+
+    // O de hoje mostra que um deles pagou.
+    rgmRetornoLido($this->bizA, $conta, '2031-06-07');
+    DB::table('cobrancas')->where('id', $boletoPago)->update(['status' => 'paga']);
+    DB::table('fin_titulos')->where('business_id', $this->bizA)->where('origem', 'recurring')->where('origem_id', rgmFatura($pagou)->id)
+        ->update(['status' => 'quitado', 'valor_aberto' => 0]);
+    rgmRegua($this->bizA, '2031-06-07');
+    rgmRegua($this->bizA, '2031-06-07');
+
+    expect($this->textos)->toHaveCount(1);
+    expect($this->textos[0])->toContain('07790001 DEVE');
+    Mail::assertSent(LembreteCobrancaMail::class, 1);
+});
+
+it('UC-CRREG-26 · a mensagem da mensalidade não sai sem linha digitável, e a régua volta sozinha quando o retorno chega', function () {
+    Storage::fake('local');
+    config(['fiscal.boleto_fatura_recorrente_business_ids' => [$this->bizA]]);
+    rgmLigar($this->bizA);
+    $conta = rgmContaPorArquivo($this->bizA);
+    $semBoleto = rgmAssinatura($this->bizA);
+    $noArquivo = rgmAssinatura($this->bizA);
+    $boleto = 0;
+
+    rgmDia($this->bizA, '2031-06-07', function () use ($conta, $noArquivo, &$boleto) {
+        rgmRetornoLido($this->bizA, $conta, '2031-06-07');
+        $boleto = rgmBoleto($this->bizA, (int) rgmFatura($noArquivo)->id, $conta, 'emitida', null, 'no_arquivo');
+    });
+    expect(rgmFatura($semBoleto))->not->toBeNull();
+    expect($this->textos)->toHaveCount(0);
+    expect(array_unique(rgmMotivos($this->bizA)))->toBe(['sem_linha_digitavel']);
+
+    Queue::fake();
+    $evento = new RetornoCnabAplicado($this->bizA, $conta);
+    foreach (['08:30:00' => 0, '20:00:00' => 0, '10:00:00' => 1] as $hora => $quantas) {
+        Carbon::setTestNow("2031-06-07 {$hora}");
+        app(RefazerReguaAposRetorno::class)->handle($evento);
+        Queue::assertPushed(ReguaCobrancaJob::class, $quantas);
+    }
+    app(ReguaCobrancaConfig::class)->definir($this->bizB, false);
+    app(RefazerReguaAposRetorno::class)->handle(new RetornoCnabAplicado($this->bizB, $conta));
+    Queue::assertPushed(ReguaCobrancaJob::class, 1);
+
+    DB::table('cobrancas')->where('id', $boleto)->update(['linha_digitavel' => '07790001 CHEGOU', 'payload_gateway' => json_encode(['arquivo_situacao' => 'registrado'])]);
+    rgmRegua($this->bizA, '2031-06-07');
+    expect($this->textos)->toHaveCount(1);
+    expect($this->textos[0])->toContain('Linha digitável do boleto: 07790001 CHEGOU');
 });

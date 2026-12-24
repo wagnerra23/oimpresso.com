@@ -182,7 +182,7 @@ class OrcamentoController extends Controller
             ->withCount('itens')
             ->orderByDesc('id')
             ->limit($limite)
-            ->get(['id', 'numero', 'status', 'total', 'data_emissao', 'entregar_a', 'entregar_endereco', 'pedido_cliente', 'pela_internet', 'empenho_id', 'contato_id']);
+            ->get(['id', 'numero', 'status', 'total', 'data_emissao', 'entregar_a', 'entregar_endereco', 'pedido_cliente', 'pela_internet', 'empenho_id', 'contato_id', 'motivo_perda']);
         $duas = app(\Modules\ComunicacaoVisual\Services\DuasAprovacoes::class);
         $combina = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'combinado_cliente');
 
@@ -202,6 +202,7 @@ class OrcamentoController extends Controller
                 // cast 'date' (Carbon), mas o @property da entity diz string: normaliza pelos dois.
                 'data_emissao' => $o->data_emissao ? Carbon::parse($o->data_emissao)->toDateString() : null,
                 'itens'        => (int) $o->getAttribute('itens_count'),
+                'motivo_perda' => $o->motivo_perda === null ? null : (\Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::MOTIVOS_DE_PERDA[$o->motivo_perda] ?? $o->motivo_perda),
                 'pela_internet' => (bool) $o->getAttribute('pela_internet'),
                 'empenho_id'   => $o->getAttribute('empenho_id') === null ? null : (int) $o->getAttribute('empenho_id'),
                 'contato_id'   => $o->contato_id,
@@ -239,6 +240,9 @@ class OrcamentoController extends Controller
             'custo_instalacao' => (float) $o->custo_instalacao,
             'custo_entrega'    => (float) $o->custo_entrega,
             'total'            => (float) $o->total,
+            // UC-CVSAL-10: o que está gravado é o que a tela mostra ao reabrir, sem refazer a conta.
+            'subtotal'         => (float) $o->subtotal,
+            'total_acabamentos' => (float) $o->acabamentos,
             // UC-CVPRZ-01: o prazo prometido volta ao reabrir (null = sem prazo).
             'data_prazo'       => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
             // UC-FLX-01: a OS que o orçamento gerou ao ser aprovado (null antes disso).
@@ -261,6 +265,7 @@ class OrcamentoController extends Controller
                 'altura_m'          => (float) $i->altura_m,
                 'quantidade'        => (int) $i->quantidade,
                 'preco_unitario_m2' => (float) $i->preco_unitario_m2,
+                'subtotal'          => (float) $i->subtotal,
                 'preco_automatico'  => $i->preco_origem !== null && $i->preco_origem !== 'manual',
                 'material_do_cliente' => (bool) $i->material_do_cliente,
                 'regra_peca_id'     => $i->regra_peca_id,

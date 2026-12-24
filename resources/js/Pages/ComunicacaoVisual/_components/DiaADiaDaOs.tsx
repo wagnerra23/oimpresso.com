@@ -87,7 +87,7 @@ export function EsperaDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: B
   );
 }
 
-export function Retalhos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+export function Retalhos({ osId, m, podeMudar, podeFechar = podeMudar, ocupado, agir, enviar }: Bloco & { podeFechar?: boolean }) {
   const [f, setF] = useState<{ material: string; l: string; a: string; onde: string } | null>(null);
   const n = (v: string) => Number(v.replace(',', '.')) || 0;
   const materiais = m.materiais_da_os ?? [];
@@ -101,7 +101,7 @@ export function Retalhos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
   }
   return (
     <Cartao contrato="retalhos" icone={<Scissors className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Retalhos">
-      {(m.retalhos ?? []).length === 0 ? (
+      {(m.retalhos ?? []).length === 0 && (m.retalhos_usados ?? []).length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum retalho guardado serve nas peças desta OS.</p>
       ) : (
         <ul className="divide-y divide-border">
@@ -111,6 +111,20 @@ export function Retalhos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
                 <span className="font-medium tabular-nums">{num(r.largura_m)} × {num(r.altura_m)} m</span>
                 <span className="text-muted-foreground">{[r.material, r.onde, `serve para ${r.serve_para}`].filter(Boolean).join(' · ')}</span>
                 {podeMudar && <Button type="button" size="sm" variant="outline" className="ml-auto" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/retalhos/${r.id}/baixar`, { os_id: osId }))}>Usar nesta OS</Button>}
+              </li>
+            </Inline>
+          ))}
+        </ul>
+      )}
+      {(m.retalhos_usados ?? []).length > 0 && (
+        <ul className="divide-y divide-border border-t" aria-label="Retalhos usados nesta OS">
+          {(m.retalhos_usados ?? []).map((r) => (
+            <Inline asChild wrap gap={2} key={r.id}>
+              <li className="py-2 text-sm">
+                <span className="font-medium tabular-nums">{num(r.largura_m)} × {num(r.altura_m)} m</span>
+                <span className="text-muted-foreground">{r.material}</span>
+                <Badge variant="info">Usado nesta OS</Badge>
+                {podeFechar && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/retalhos/${r.id}/desfazer`, {}))}>Não usei</Button>}
               </li>
             </Inline>
           ))}
@@ -143,7 +157,7 @@ export function Retalhos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
   );
 }
 
-export function PecasDoCliente({ osId, m, podeMudar, ocupado, agir, enviar, pecas: daOs = [] }: Bloco & { pecas?: { id: number; descricao: string; largura_m: number | null; altura_m: number | null }[] }) {
+export function PecasDoCliente({ osId, m, podeMudar, podeFechar = podeMudar, ocupado, agir, enviar, pecas: daOs = [] }: Bloco & { podeFechar?: boolean; pecas?: { id: number; descricao: string; largura_m: number | null; altura_m: number | null }[] }) {
   const vazio = { descricao: '', placa: '', estado: '', conferido_com: '' };
   const [f, setF] = useState<typeof vazio | null>(null);
   const [acao, setAcao] = useState<{ id: number; qual: 'dano' | 'devolver'; texto: string } | null>(null);
@@ -163,7 +177,7 @@ export function PecasDoCliente({ osId, m, podeMudar, ocupado, agir, enviar, peca
                 </Inline>
                 <span className="text-muted-foreground">Chegou em {dia(p.recebida_em)}: {p.estado}. Conferido com {p.conferido_com}.{p.dano && ` Dano aqui: ${p.dano}.`}</span>
                 {p.placa && m.ligado.envelopamento && <Veiculo v={p} conferir={m.conferir_devolucao ?? {}} cuidados={m.cuidados ?? ''} pode={podeMudar} ocupado={ocupado} agir={agir} />}
-                {podeMudar && !p.devolvida_em && acao?.id !== p.id && (
+                {podeFechar && !p.devolvida_em && acao?.id !== p.id && (
                   <Inline gap={2}>
                     {!(p.placa && m.ligado.envelopamento) && <Button type="button" size="sm" variant="outline" onClick={() => setAcao({ id: p.id, qual: 'devolver', texto: '' })}>Devolver</Button>}
                     <Button type="button" size="sm" variant="ghost" onClick={() => setAcao({ id: p.id, qual: 'dano', texto: '' })}>Registrar dano</Button>

@@ -489,9 +489,9 @@ Job daily compara `oa_garantias.expira_em - 7d` → dispara WhatsApp template "S
 > owner: — · priority: p1 · estimate: 4h · type: story · origin: SPEC antecipatório §US-AUTO-003
 > blocked_by: US-OFICINA-006
 
-**Implementado em:** _parcial_ · `Modules/OficinaAuto/Http/Controllers/VehicleController.php` · `resources/js/Pages/OficinaAuto/Vehicles/Show.tsx` · verificado@dd3ed7c (2026-07-01) — Show carrega `serviceOrders` e renderiza a seção "Histórico de OS" (status badge por linha); falta a soma de km entre revisões + foto antes/depois por OS + export PDF "passaporte" + integração Jana
+**Implementado em:** _parcial_ · `Modules/OficinaAuto/Http/Controllers/VehicleController.php` · `Modules/OficinaAuto/Services/ListaDeVeiculos.php` · `resources/js/Pages/OficinaAuto/Vehicles/Show.tsx` · verificado@dd3ed7c (2026-07-01) — a ficha lista as OS com etapa, km e valor e a próxima revisão (2026-12-23); falta a soma de km entre revisões + foto antes/depois por OS + export PDF "passaporte" + integração Jana
 
-**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderCrudTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderCrudTest.php` · `Modules/OficinaAuto/Tests/Feature/ListaDeVeiculosTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
 
 Page `Vehicles/Show.tsx` aba "Histórico" lista todas OS daquele veículo + foto antes/depois + soma km percorrido entre revisões. Útil Vargas (mesmo caminhão volta a cada 6m recapagem).
 
@@ -1448,7 +1448,7 @@ Delta #7 do protótipo Cowork "Nova OS" — barra de combustível no hero do ve�
 - [x] Coluna `fuel_level_at_entry` (unsignedTinyInteger nullable 0–100) em `service_orders` — migration `2026_06_02_000010`
 - [x] `ServiceOrder` fillable + cast `integer` + activitylog `logOnly`
 - [x] Requests rules (`integer` min:0 max:100)
-- [x] `EntryCheckinFields` input + barra; Show.tsx barra read-only
+- [x] `EntryCheckinFields` (desde 2026-12-24, escolha de Reserva a Cheio no lugar da barra livre); Show.tsx barra read-only
 - [x] Pest (persiste 35; valida >100 e <0 falham)
 
 ### US-OFICINA-040 · Vistoria DVI → orçamento na OS
@@ -1647,8 +1647,9 @@ Entrada criada na auditoria de 2026-11-05: o ID é citado em 25 arquivos de cód
 **DoD:**
 - [x] Criar, editar e remover item da OS (peça, mão de obra, serviço) por HTTP, no tenant da OS
 - [x] `box_label` e `assigned_user_id` gravados na OS e usados no filtro de box da Produção
+- [x] Mecânico e box informados na Nova OS e na edição (2026-12-24), só com gente da própria empresa
 
-**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderItemHttpIntegrationTest.php` · `Modules/OficinaAuto/Tests/Feature/ProducaoBoxFilterTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderItemHttpIntegrationTest.php` · `Modules/OficinaAuto/Tests/Feature/ProducaoBoxFilterTest.php` · `Modules/OficinaAuto/Tests/Feature/FormularioDaOsTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
 
 ### US-OFICINA-037 · Imprimir OS em A4 (laudo/nota de balcão)
 

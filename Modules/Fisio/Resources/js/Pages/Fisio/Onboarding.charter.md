@@ -5,7 +5,7 @@ component: Modules/Fisio/Resources/js/Pages/Fisio/Onboarding.tsx
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/fisio/Onboarding.dc.html
 owner: wagner
 status: draft
-last_validated: "2026-11-04"
+last_validated: "2026-12-24"
 parent_module: Fisio
 related_adrs: [93, 437, 438]
 alcance:
@@ -37,6 +37,7 @@ Levar a clínica do zero ao primeiro paciente com o link no celular: perfil, for
 - Protocolos marcados entre os que a clínica enxerga; id de outra empresa é descartado — UC-FOB-01, UC-FOB-04.
 - Conclusão registrada; o último passo leva a Pacientes — UC-FOB-05.
 - Só a empresa da sessão — UC-FOB-06.
+- Trocar de passo com mudança não gravada pergunta antes — UC-FOB-07.
 
 ## Non-Goals — Features (NÃO faz)
 

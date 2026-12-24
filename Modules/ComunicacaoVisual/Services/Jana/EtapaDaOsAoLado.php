@@ -65,7 +65,7 @@ final class EtapaDaOsAoLado implements PreencheAoLado
             ->where('business_id', $businessId)
             ->where('id', $id)
             ->whereNull('deleted_at')
-            ->first(['numero', 'status_etapa']);
+            ->first(['numero', 'status_etapa', 'parada_desde']);
         if ($os === null) {
             return $naoAchei;
         }
@@ -78,6 +78,9 @@ final class EtapaDaOsAoLado implements PreencheAoLado
         // volta simples. Fica na tela, pelo botão, até o Salvar saber dizer isso antes (UC-JUNICA-38).
         if ($para === 'concluida') {
             return ['ok' => false, 'erro' => "Marcar a OS {$os->numero} como entregue gera a venda: faça pelo botão na tela da OS."];
+        }
+        if ($os->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'espera_cliente')) {
+            return ['ok' => false, 'erro' => "A OS {$os->numero} está parada esperando o cliente. Marque que ela voltou antes de mudar a etapa."];
         }
         $atual = (string) $os->status_etapa;
         $permitidas = OrdemController::proximas($atual);

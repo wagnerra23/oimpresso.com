@@ -99,6 +99,8 @@ class OrdemController extends Controller
             'mudancas' => app(\Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->biz(), $id,
                 $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'), OrcamentoController::podeVerCusto()),
             'podeMudarPedido' => $super || $user->can('comvis.orcamento.create'),
+            // Com o faturamento da OS desligado, a ficha manda lançar a venda em vez de prometer uma que não vem.
+            'viraVenda' => (bool) config('comunicacao-visual.faturamento.ligado'),
             // UC-CVOSF-10: da OS entregue à prévia da NFS-e da venda dela (quem emite é a tela do NFSe).
             'podeEmitirNfse' => Route::has('nfse.create') && ($super || $user->can('nfse.emit')),
             // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
@@ -163,6 +165,13 @@ class OrdemController extends Controller
                         .implode(' ou ', array_map(fn ($e) => $this->rotulo($e), $permitidas)).'.';
 
                 return response()->json(['message' => $msg], 422);
+            }
+
+            // UC-CVDIA-09: a OS parada esperando o cliente não anda sem alguém dizer que ela voltou.
+            if ($ordem->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'espera_cliente')) {
+                $motivo = \Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[(string) $ordem->parada_motivo] ?? 'esperando o cliente';
+
+                return response()->json(['message' => "A OS {$ordem->numero} está parada: ".mb_strtolower($motivo).'. Toque em "Voltar a produzir" antes de mudar a etapa.'], 422);
             }
 
             // UC-CVJOR-05: entrega com instalação marcada só depois do comprovante (fotos e assinatura).

@@ -18,6 +18,7 @@ use Modules\OficinaAuto\Http\Requests\StoreServiceOrderRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateServiceOrderRequest;
 use Modules\OficinaAuto\Services\AgendaDaOficina;
 use Modules\OficinaAuto\Services\EtapasDaOs;
+use Modules\OficinaAuto\Services\FormularioDaOs;
 use Modules\OficinaAuto\Services\ListaDeOrdens;
 use Modules\OficinaAuto\Services\SituacaoNoPatio;
 
@@ -476,7 +477,7 @@ class ServiceOrderController extends Controller
     }
 
 
-    public function create(Request $request, AgendaDaOficina $agenda): Response
+    public function create(Request $request, AgendaDaOficina $agenda, FormularioDaOs $formulario): Response
     {
         abort_unless(
             auth()->user()->can('superadmin')
@@ -484,35 +485,15 @@ class ServiceOrderController extends Controller
             403
         );
 
-        $vehicles = Vehicle::query()
-            ->orderBy('plate')
-            ->limit(500)
-            ->get(['id', 'plate', 'secondary_plate', 'vehicle_type']);
-
-        // Clientes (donos dos caminhões de terceiros) pro combobox do Create — charter
-        // exige (sem cliente o gate de aprovação WhatsApp não tem destinatário). Sweep
-        // ADR 0265: Create.tsx renderiza o campo só quando a prop `contacts` chega.
-        // Multi-tenant Tier 0 (ADR 0093): business_id EXPLÍCITO + scopes Contact canon
-        // (onlyCustomers/active). Contact não tem global scope (pattern UltimatePOS).
+        // Multi-tenant Tier 0 (ADR 0093): FormularioDaOs filtra tudo pela empresa recebida.
         $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
-        $contacts = $this->clientes($businessId);
 
         // "Chegou, abrir OS" da Agenda: o formulário nasce com o veículo, o cliente e o motivo.
         $entrada = $request->integer('agendamento') > 0
             ? $agenda->aberto($businessId, $request->integer('agendamento')) : null;
-        if ($entrada !== null) {
-            // As listas param em 500: o veículo e o cliente marcados entram mesmo fora delas.
-            if (! $vehicles->contains('id', $entrada->vehicle_id)) {
-                $marcado = Vehicle::query()->where('business_id', $businessId)
-                    ->find($entrada->vehicle_id, ['id', 'plate', 'secondary_plate', 'vehicle_type']);
-                $marcado === null ?: $vehicles->push($marcado);
-            }
-            if ($entrada->contact_id !== null && ! $contacts->contains('id', $entrada->contact_id)) {
-                $dono = \App\Contact::where('contacts.business_id', $businessId)
-                    ->find($entrada->contact_id, ['contacts.id', 'contacts.name']);
-                $dono === null ?: $contacts->push($dono);
-            }
-        }
+        // As listas param em 500: o veículo e o cliente já marcados entram mesmo fora delas.
+        $veiculo = $entrada === null ? $request->integer('vehicle') : (int) $entrada->vehicle_id;
+        $cliente = $entrada?->contact_id === null ? null : (int) $entrada->contact_id;
 
         return Inertia::render('OficinaAuto/ServiceOrders/Create', [
             // Avisos antes de abrir (dívida, garantia, recusado, km): só na empresa que ligou alguma função.
@@ -524,24 +505,15 @@ class ServiceOrderController extends Controller
                 'contact_id' => $entrada->contact_id,
                 'motivo'     => $entrada->observacao,
             ],
-            'vehicles' => $vehicles,
+            'vehicles' => $formulario->veiculos($businessId, $veiculo > 0 ? $veiculo : null),
             'statuses' => self::statuses(),
-            'contacts' => $contacts,
-            // Cadastro rápido de veículo dentro do drawer da OS (QuickAddVehicleSheet, mesmo
+            'contacts' => $formulario->clientes($businessId, $cliente),
+            'historico' => Inertia::defer(fn () => $formulario->historico($businessId)),
+            'opcoes' => Inertia::defer(fn () => $formulario->quemEOnde($businessId)),
+            // Cadastro rápido de veículo dentro da Nova OS (QuickAddVehicleSheet, mesmo
             // endpoint JSON do quick-add da venda — ADR 0251). Lista estática, sem consulta.
             'vehicleTypes' => VehicleController::vehicleTypes(),
         ]);
-    }
-
-    /** Clientes ativos da empresa para o combobox da Nova OS e da edição (business_id explícito). */
-    private function clientes(int $businessId): \Illuminate\Support\Collection
-    {
-        return \App\Contact::where('contacts.business_id', $businessId)
-            ->onlyCustomers()
-            ->active()
-            ->orderBy('contacts.name')
-            ->limit(500)
-            ->get(['contacts.id', 'contacts.name']);
     }
 
     public function store(StoreServiceOrderRequest $request, AgendaDaOficina $agenda): RedirectResponse
@@ -810,15 +782,12 @@ class ServiceOrderController extends Controller
         ];
     }
 
-    public function edit(ServiceOrder $order): Response
+    public function edit(ServiceOrder $order, FormularioDaOs $formulario): Response
     {
         // D8 Security Wave 15: Policy sameTenant guard.
         $this->authorize('update', $order);
 
-        $vehicles = Vehicle::query()
-            ->orderBy('plate')
-            ->limit(500)
-            ->get(['id', 'plate', 'secondary_plate', 'vehicle_type']);
+        $businessId = (int) $order->business_id;
 
         // Wave 5 US-OFICINA-005-bis — Edit.tsx tem seção inline "Itens da OS" idêntica
         // ao Show.tsx. Eager-load items + serializa shape consumido pelo componente
@@ -839,9 +808,12 @@ class ServiceOrderController extends Controller
             'order'    => app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->filtrar(array_merge($order->toArray(), [
                 'items' => $itemsPayload,
             ])),
-            'vehicles' => $vehicles,
+            'vehicles' => $formulario->veiculos($businessId, (int) $order->vehicle_id, true),
             'statuses' => self::statuses(),
-            'contacts' => $this->clientes((int) (session('user.business_id') ?? session('business.id') ?? 0)),
+            'contacts' => $formulario->clientes($businessId, $order->contact_id === null ? null : (int) $order->contact_id),
+            'historico' => Inertia::defer(fn () => $formulario->historico($businessId, (int) $order->id)),
+            'opcoes' => Inertia::defer(fn () => $formulario->quemEOnde($businessId, $order->assigned_user_id === null ? null : (int) $order->assigned_user_id)),
+            'vehicleTypes' => VehicleController::vehicleTypes(),
             // Função `controle`: quem salva manda a versão que abriu, para não apagar o que outro fez.
             'versao'   => app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')
                 ? app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->versao($order) : null,

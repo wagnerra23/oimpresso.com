@@ -31,6 +31,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { TextoDaArte } from './_components/Automacao';
+import { comPrefixo } from './_components/rotulos';
 import { ConferenciaDaArte, EsperaDoCliente, Garantia, PecasDoCliente, Retalhos } from './_components/DiaADiaDaOs';
 import { ConferirArte } from './_components/LeiturasComIa';
 import { GarantiaPorParte, ObraDaOs, PedirPortfolio, QuemMudou, SaldoDaOs, SugerirAgenda } from './_components/NaOrdem';
@@ -102,6 +103,8 @@ interface Props {
   /** US-COMVIS-024..030: funções que a empresa ligou para quando o combinado muda, e o histórico. */
   mudancas?: Mudancas;
   podeMudarPedido?: boolean;
+  /** A OS entregue vira venda sozinha nesta instalação (config do faturamento). Opcional: servidor antigo não manda. */
+  viraVenda?: boolean;
 }
 
 const ROTULO_ETAPA: Record<string, string> = {
@@ -125,7 +128,7 @@ const dataBr = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5
 // Data e hora saem do texto ISO do servidor, sem conversão para o fuso do navegador (mesma regra da Agenda).
 const quando = (iso: string | null) => (iso ? `${dataBr(iso.slice(0, 10))} ${iso.slice(11, 16)}` : '—');
 const metros = (n: number | null) => (n == null ? '—' : n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }));
-const rotuloAcao = (para: string) => (para === 'concluida' ? 'Marcar entregue' : `Mandar para ${ROTULO_ETAPA[para] ?? para}`);
+const rotuloAcao = (para: string) => (para === 'concluida' ? 'Marcar entregue' : para === 'entrega' ? 'Marcar pronta para entrega' : `Mandar para ${ROTULO_ETAPA[para] ?? para}`);
 
 function duracao(seg: number | null): string {
   if (seg == null) return '—';
@@ -182,6 +185,7 @@ export default function Ordem({
   rascunho = null,
   mudancas,
   podeMudarPedido = false,
+  viraVenda = true,
 }: Props) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -205,12 +209,12 @@ export default function Ordem({
 
   return (
     <>
-      <Head title={`OS ${os.numero} — Comunicação Visual`} />
+      <Head title={`${comPrefixo(os.numero)} — Comunicação Visual`} />
 
       <div data-contract="cabecalho">
         <PageHeader
           leading={<ClipboardList className="h-5 w-5 text-primary" aria-hidden="true" />}
-          title={`OS ${os.numero}`}
+          title={comPrefixo(os.numero)}
           subtitle={os.cliente ?? 'Cliente não informado'}
           below={<ModuleTabs modulo="Comunicação Visual" active="ordens" />}
         />
@@ -249,6 +253,7 @@ export default function Ordem({
                 <Badge variant={os.etapa === 'concluida' ? 'success' : os.etapa === 'cancelada' ? 'neutral' : 'info'}>
                   {ROTULO_ETAPA[os.etapa] ?? os.etapa}
                 </Badge>
+                {mudancas?.parada && <Badge variant="warning" data-contract="parada">Parada: {mudancas.parada.motivo.toLowerCase()}</Badge>}
                 {atrasada && <Badge variant="danger">Atrasada</Badge>}
                 {mudancas?.urgente && <Badge variant="warning">Urgente</Badge>}
               </Inline>
@@ -279,13 +284,13 @@ export default function Ordem({
                         {venda.numero}
                       </a>
                     ) : (
-                      'Ainda não faturada'
+                      viraVenda || !encerrada ? 'Ainda não faturada' : os.etapa === 'cancelada' ? 'Sem venda' : <a href="/sells/create" className="text-primary underline-offset-2 hover:underline">Lançar a venda</a>
                     )
                   }
                 />
               </Grid>
               {os.observacoes && <p className="whitespace-pre-line text-sm text-muted-foreground">{os.observacoes}</p>}
-              {podeAvancar && os.proximas.length > 0 && (
+              {podeAvancar && os.proximas.length > 0 && !(mudancas?.parada && mudancas.ligado.espera_cliente) && (
                 <Inline wrap gap={2} data-contract="avancar">
                   {os.proximas.map((para) => (
                     <Button
@@ -314,7 +319,7 @@ export default function Ordem({
                       <Link href={`/nfse/emitir?transaction_id=${venda.id}&separada=1`}>Emitir NFS-e</Link>
                     </Button>
                   ) : (
-                    <p className="text-sm text-muted-foreground">A NFS-e sai depois que a OS virar venda.</p>
+                    <p className="text-sm text-muted-foreground">{viraVenda ? 'A NFS-e sai depois que a OS virar venda.' : 'Para emitir a NFS-e, lance a venda deste pedido.'}</p>
                   )}
                 </div>
               )}
@@ -409,8 +414,8 @@ export default function Ordem({
         />
 
         {mudancas && <EsperaDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
-        {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} pecas={itens} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
-        {mudancas?.ligado.retalhos && !encerrada && <Retalhos osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
+        {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} pecas={itens} m={mudancas} podeMudar={podeAvancar && !encerrada} podeFechar={podeAvancar} ocupado={ocupado} agir={agir} enviar={enviar} />}
+        {mudancas?.ligado.retalhos && (!encerrada || (os.etapa === 'cancelada' && (mudancas.retalhos_usados ?? []).length > 0)) && <Retalhos osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} podeFechar={podeAvancar && os.etapa !== 'concluida'} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas && <DadosVariaveis osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas && <Laudos osId={os.id} m={mudancas} podeMudar={podeAvancar && os.etapa !== 'arte' && os.etapa !== 'cancelada'} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas && <Garantia m={mudancas} />}
@@ -418,7 +423,7 @@ export default function Ordem({
         {mudancas?.ligado.manutencao && os.etapa === 'concluida' && <GarantiaPorParte osId={os.id} />}
         {mudancas?.ligado.ia_da_rua && podeAvancar && !encerrada && <ConferirArte osId={os.id} />}
         {mudancas?.ligado.terceiros && (
-          <Terceiros osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
+          <Terceiros osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} podeFechar={podeAvancar} ocupado={ocupado} agir={agir} enviar={enviar} />
         )}
         {mudancas?.ligado.pendencias && (
           <Pendencias osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
@@ -637,7 +642,7 @@ export function Producao({
               <AlertDescription>
                 Você está produzindo a{' '}
                 <Link href={`/comunicacao-visual/ordens/${meu.os_id}`} className="font-medium text-primary underline-offset-2 hover:underline">
-                  OS {meu.os_numero ?? `#${meu.os_id}`}
+                  {comPrefixo(meu.os_numero ?? `#${meu.os_id}`)}
                 </Link>
                 . Finalize ou cancele lá antes de começar esta.
               </AlertDescription>

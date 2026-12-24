@@ -20,12 +20,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { chamar } from '../_lib/campo';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
 const API = '/comunicacao-visual/api';
 
 export interface Mudancas {
   ligado: Record<string, boolean>;
-  historico: { id: number; tipo: string; rotulo: string; motivo: string; responsavel: string | null; valor_cobrar: number | null; quando: string; quem: string | null }[];
+  historico: { id: number; tipo: string; rotulo: string; motivo: string; responsavel: string | null; valor_cobrar: number | null; detalhe?: string | null; quando: string; quem: string | null }[];
   versao_aberta: { id: number; numero: string; versao: number } | null;
   terceiros: {
     id: number; tipo: string; descricao: string; fornecedor: string | null; custo: number | null; prometido_para: string | null;
@@ -33,13 +34,14 @@ export interface Mudancas {
   }[];
   fornecedores: { id: number; nome: string }[];
   saldo: { id: number; descricao: string; quantidade: number; entregue: number; falta: number }[];
-  entregas: { id: number; tipo: string; recebido_por: string | null; volumes: number; observacoes: string | null; quando: string; transportadora?: string | null; rastreio?: string | null }[];
+  entregas: { id: number; tipo: string; recebido_por: string | null; volumes: number; observacoes: string | null; quando: string; transportadora?: string | null; rastreio?: string | null; pecas?: { descricao: string; quantidade: number }[] }[];
   prateleira: string | null;
   /** Dia a dia (US-COMVIS-034..038). Opcionais: servidor antigo não manda. */
   parada?: { desde: string; dias: number; motivo: string; passou_do_limite: boolean } | null;
   motivos_de_parada?: Record<string, string>;
   arte?: { feitas: number; limite: number | null; valor: number | null } | null;
   retalhos?: { id: number; material: string; largura_m: number; altura_m: number; onde: string | null; serve_para: string }[];
+  retalhos_usados?: { id: number; material: string; largura_m: number; altura_m: number }[];
   materiais_da_os?: { id: number; nome: string }[];
   pecas_do_cliente?: {
     id: number; descricao: string; placa: string | null; estado: string; conferido_com: string; dano: string | null;
@@ -73,7 +75,8 @@ export type Enviar = (url: string, corpo: Record<string, unknown>, metodo?: stri
 const RESPONSAVEL: Record<string, string> = { cliente: 'Cliente', grafica: 'Gráfica', clima: 'Clima' };
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
-const numero = (v: string) => v.replace(/\./g, '').replace(',', '.').trim();
+/** "150.50" e "150,50" são o mesmo valor; apagar todo ponto mandava 15050. Vazio segue vazio: a API decide. */
+const numero = (v: string) => (v.trim() === '' ? '' : String(parseDecimalPtBR(v)));
 
 interface Bloco { osId: number; m: Mudancas; podeMudar: boolean; ocupado: boolean; agir: Agir; enviar: Enviar }
 
@@ -122,7 +125,7 @@ const SITUACAO: Record<string, [string, 'info' | 'success' | 'danger' | 'neutral
   enviado: ['No terceiro', 'info'], recebido: ['Voltou', 'success'], com_defeito: ['Voltou com defeito', 'danger'], cancelado: ['Cancelado', 'neutral'],
 };
 
-export function Terceiros({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+export function Terceiros({ osId, m, podeMudar, podeFechar = podeMudar, ocupado, agir, enviar }: Bloco & { podeFechar?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [f, setF] = useState({ tipo: 'servico', descricao: '', fornecedor: '', custo: '', prazo: '', refaz: 0 });
   const [defeito, setDefeito] = useState<{ id: number; situacao: string } | null>(null);
@@ -165,7 +168,7 @@ export function Terceiros({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) 
                       <span className="text-muted-foreground">
                         {[t.fornecedor, t.prometido_para && `${t.tipo === 'equipamento' ? 'para' : 'volta'} ${dia(t.prometido_para)}`, t.motivo].filter(Boolean).join(' · ') || 'Sem prazo combinado'}
                       </span>
-                      {podeMudar && t.situacao === 'enviado' && defeito?.id !== t.id && (
+                      {podeFechar && t.situacao === 'enviado' && defeito?.id !== t.id && (
                         <Inline wrap gap={2}>
                           <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => agir(async () => { await enviar(`${API}/terceiros/${t.id}/volta`, { situacao: 'recebido' }); })}>
                             {t.tipo === 'equipamento' ? 'Usado' : 'Voltou certo'}
@@ -314,9 +317,9 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
                 <p className="text-sm font-medium">{modo === 'entrega' ? 'O que está saindo agora' : 'O que voltou ou se perdeu'}</p>
                 {linhas.map((p) => (
                   <Inline key={p.id} gap={3}>
-                    <Label htmlFor={`e-${p.id}`} className="min-w-0 flex-1 truncate">{p.descricao}</Label>
-                    <Input id={`e-${p.id}`} type="number" min={0} max={modo === 'entrega' ? p.falta : p.entregue} className="w-20 text-right tabular-nums" value={qtd[p.id] ?? ''} onChange={(e) => setQtd({ ...qtd, [p.id]: e.target.value })} />
-                    <span className="w-12 text-xs text-muted-foreground">de {modo === 'entrega' ? p.falta : p.entregue}</span>
+                    <Label htmlFor={`e-${p.id}`} variant="shadcn" className="min-w-0 flex-1 break-words leading-snug">{p.descricao}</Label>
+                    <Input id={`e-${p.id}`} type="number" min={0} max={modo === 'entrega' ? p.falta : p.entregue} className="w-20 shrink-0 text-right tabular-nums" value={qtd[p.id] ?? ''} onChange={(e) => setQtd({ ...qtd, [p.id]: e.target.value })} />
+                    <span className="w-12 shrink-0 text-xs text-muted-foreground">de {modo === 'entrega' ? p.falta : p.entregue}</span>
                   </Inline>
                 ))}
                 <Grid fit="sm" gap={3}>
@@ -358,7 +361,7 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
                 <Inline asChild wrap gap={2} key={e.id}>
                   <li className="py-2 text-sm text-muted-foreground">
                     <span className="tabular-nums">{dia(e.quando)} {e.quando.slice(11, 16)}</span>
-                    <span>{e.tipo === 'entrega' ? `recebido por ${e.recebido_por}` : 'avaria ou extravio'}{e.transportadora ? ` · ${[e.transportadora, e.rastreio].filter(Boolean).join(' ')}` : ''}{e.observacoes ? ` · ${e.observacoes}` : ''}</span>
+                    <span>{(e.pecas ?? []).length > 0 && <span className="text-foreground">{(e.pecas ?? []).map((p) => `${p.quantidade} × ${p.descricao}`).join(', ')} · </span>}{e.tipo === 'entrega' ? `recebido por ${e.recebido_por}` : 'avaria ou extravio'}{e.transportadora ? ` · ${[e.transportadora, e.rastreio].filter(Boolean).join(' ')}` : ''}{e.observacoes ? ` · ${e.observacoes}` : ''}</span>
                     {e.tipo === 'entrega' && m.faturado && (() => {
                       const f = m.faturado.find((x) => x.entrega_id === e.id);
                       return f ? <a href={`/sells/${f.venda_id}`} className="text-primary underline-offset-2 hover:underline">Cobrada: {brl(f.valor)}</a>
@@ -457,7 +460,7 @@ export function Historico({ m }: { m: Mudancas }) {
                 {h.valor_cobrar != null && <Badge variant="warning">A cobrar {brl(h.valor_cobrar)}</Badge>}
                 <span className="ml-auto tabular-nums text-muted-foreground">{dia(h.quando)} {h.quando.slice(11, 16)}</span>
               </Inline>
-              <p className="text-muted-foreground">{[h.motivo, h.responsavel && `causa: ${RESPONSAVEL[h.responsavel]?.toLowerCase() ?? h.responsavel}`, h.quem].filter(Boolean).join(' · ')}</p>
+              <p className="text-muted-foreground">{[h.motivo, h.detalhe, h.responsavel && `causa: ${RESPONSAVEL[h.responsavel]?.toLowerCase() ?? h.responsavel}`, h.quem].filter(Boolean).join(' · ')}</p>
             </li>
           ))}
         </ul>
@@ -475,6 +478,7 @@ export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, 
   const [causa, setCausa] = useState('cliente');
   const [cobrar, setCobrar] = useState('');
   const sobra = Number(previa?.recebido ?? 0) - (Number(numero(cobrar)) || 0);
+  const [mudando, setMudando] = useState(false);
   const podeCancelar = podeMudar && podeMudarPedido && m.ligado.cancelar_os;
   if (!podeCancelar && !(podeMudarPedido && m.ligado.mudar_aceito)) return null;
 
@@ -483,10 +487,7 @@ export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, 
       <Inline wrap gap={2} data-contract="mudar-ou-cancelar">
         {podeMudarPedido && m.ligado.mudar_aceito && (
           <Button type="button" size="sm" variant="outline" disabled={ocupado}
-            onClick={() => agir(async () => {
-              const id = m.versao_aberta?.id ?? ((await enviar(`${API}/os/${osId}/mudar-pedido`, {})) as { id: number }).id;
-              router.visit(`/comunicacao-visual?orcamento=${id}`);
-            })}>
+            onClick={() => (m.versao_aberta ? router.visit(`/comunicacao-visual?orcamento=${m.versao_aberta.id}`) : setMudando(true))}>
             {m.versao_aberta ? `Continuar a versão ${m.versao_aberta.versao}` : 'Mudar o pedido'}
           </Button>
         )}
@@ -501,6 +502,27 @@ export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, 
           </Button>
         )}
       </Inline>
+      <Dialog open={mudando} onOpenChange={setMudando}>
+        <DialogContent data-contract="mudar-pedido">
+          <DialogHeader>
+            <DialogTitle>Mudar o pedido</DialogTitle>
+            <DialogDescription>
+              Abre uma versão nova do orçamento, igual à de hoje, para você ajustar. A OS só muda quando essa versão for aprovada. Peça nova ou maior leva a OS de volta para a produção.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setMudando(false)}>Voltar</Button>
+            <Button type="button" disabled={ocupado}
+              onClick={() => agir(async () => {
+                const { id } = (await enviar(`${API}/os/${osId}/mudar-pedido`, {})) as { id: number };
+                setMudando(false);
+                router.visit(`/comunicacao-visual?orcamento=${id}`);
+              })}>
+              Abrir a versão nova
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={previa !== null} onOpenChange={(v) => !v && setPrevia(null)}>
         <DialogContent>
           <DialogHeader>
@@ -560,15 +582,16 @@ export function MudarInstalacao({ inst, veValor, ocupado, agir, enviar }: {
   const [de, setDe] = useState(inst.inicio?.slice(11, 16) ?? '');
   const [ate, setAte] = useState(inst.fim?.slice(11, 16) ?? '');
   const [parte, setParte] = useState(false);
+  const [avisar, setAvisar] = useState(false);
   const [valor, setValor] = useState('');
   const [endereco, setEndereco] = useState('');
   const [minutos, setMinutos] = useState('');
-  const abrir = (a: typeof acao) => { setMotivo(''); setCausa(''); setValor(''); setParte(false); setEndereco(''); setMinutos(''); setAcao(a); };
+  const abrir = (a: typeof acao) => { setMotivo(''); setCausa(''); setValor(''); setParte(false); setEndereco(''); setMinutos(''); setAvisar(false); setAcao(a); };
   const TITULO = { remarcar: 'Remarcar a instalação', 'nao-deu': 'Não deu para instalar', cancelar: 'Cancelar a instalação' };
 
   function gravar() {
     const corpo: Record<string, unknown> = { motivo, responsavel: causa };
-    if (acao === 'remarcar') Object.assign(corpo, { inicio: `${data} ${de}`, fim: `${data} ${ate}`, ...(endereco.trim() ? { endereco: endereco.trim() } : {}) });
+    if (acao === 'remarcar') Object.assign(corpo, { inicio: `${data} ${de}`, fim: `${data} ${ate}`, ...(endereco.trim() ? { endereco: endereco.trim() } : {}), avisar_cliente: avisar });
     if (acao === 'nao-deu') Object.assign(corpo, { instalou_parte: parte, valor_cobrar: causa === 'cliente' && valor ? numero(valor) : 0, ...(Number(minutos) > 0 ? { minutos: Math.round(Number(minutos)) } : {}) });
     agir(async () => { await enviar(`${API}/instalacoes/${inst.id}/${acao}`, corpo); setAcao(null); });
   }
@@ -585,7 +608,7 @@ export function MudarInstalacao({ inst, veValor, ocupado, agir, enviar }: {
           <DialogHeader>
             <DialogTitle>{acao && TITULO[acao]}</DialogTitle>
             <DialogDescription>
-              {acao === 'remarcar' ? 'O cliente recebe o aviso da nova data, se aceitou receber mensagens.' : acao === 'nao-deu' ? 'A equipe fica livre e a OS espera uma nova data.' : 'A equipe e o veículo ficam livres nesse horário.'}
+              {acao === 'remarcar' ? 'A equipe e o veículo passam para o novo horário.' : acao === 'nao-deu' ? 'A equipe fica livre e a OS espera uma nova data.' : 'A equipe e o veículo ficam livres nesse horário.'}
             </DialogDescription>
           </DialogHeader>
           <Stack gap={4}>
@@ -597,6 +620,12 @@ export function MudarInstalacao({ inst, veValor, ocupado, agir, enviar }: {
               </Grid>
             )}
             {acao === 'remarcar' && <Stack gap={1}><Label htmlFor={`e-${inst.id}`}>Outro endereço (opcional)</Label><Input id={`e-${inst.id}`} value={endereco} maxLength={255} placeholder="Em branco, continua o de antes" onChange={(e) => setEndereco(e.target.value)} /></Stack>}
+            {acao === 'remarcar' && (
+              <Inline gap={2}>
+                <Checkbox id={`avisar-${inst.id}`} checked={avisar} onCheckedChange={(v) => setAvisar(v === true)} />
+                <Label htmlFor={`avisar-${inst.id}`}>Mandar a nova data no WhatsApp do cliente</Label>
+              </Inline>
+            )}
             {acao === 'nao-deu' && inst.status !== 'em_execucao' && (
               <Stack gap={1}><Label htmlFor={`m-${inst.id}`}>Minutos perdidos, com o caminho (opcional)</Label><Input id={`m-${inst.id}`} type="number" min={0} max={960} inputMode="numeric" value={minutos} onChange={(e) => setMinutos(e.target.value)} /><p className="text-xs text-muted-foreground">Entra no custo da OS. Com a chegada registrada, o tempo é contado sozinho.</p></Stack>
             )}

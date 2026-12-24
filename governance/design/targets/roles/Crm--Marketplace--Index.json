@@ -1,0 +1,1 @@
+{"_medido_em": "2026-12-22", "_por_que": "crm-blade.jsx e crm-portal.jsx sao roteados no app.jsx por prefixo (crm-* -> CRM_VIEW; crm-portal-* -> view), que o design-diff-lote nao deriva; token tirado da tabela CRM_VIEW do app.jsx:964 e do slice(11) do app.jsx:961.", "token": "crm-marketplace"}
