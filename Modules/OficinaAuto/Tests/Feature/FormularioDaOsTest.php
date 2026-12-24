@@ -17,7 +17,8 @@ uses(TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
 /**
  * O que o formulário da OS recebe e grava. Empresa 98; a 99 é a alheia.
  *
- * @covers-us US-OFICINA-001 US-OFICINA-027
+ * @covers-us US-OFICINA-001
+ * @covers-us US-OFICINA-027
  */
 beforeEach(function () {
     if (! OficinaFixture::pronto()) {
