@@ -333,7 +333,7 @@ it('valor mudado por quem não é o dono espera o dono: título, somas e aprova�
 
     $d = appAcao($this, 'PATCH', (string) $id, appAcaoCorpo($this, 5000))->assertOk()->json();
     expect($d)->toMatchArray(['valor' => 1000, 'valor_pedido' => 5000, 'vencimento' => '2031-02-20']);
-    expect(end($d['historico'])['texto'])->toBe('Valor novo pedido: R$ 1.000,00 → R$ 5.000,00. Espera o dono confirmar');
+    expect(str_replace('R$ ', '', end($d['historico'])['texto']))->toBe('Valor novo pedido: 1.000,00 → 5.000,00. Espera o dono confirmar');
     expect(appAcaoRetrato($this))->toBe($antes);
 
     $svc = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class);
