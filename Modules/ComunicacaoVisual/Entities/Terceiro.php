@@ -11,6 +11,17 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
  * Serviço ou equipamento de terceiro numa OS (US-COMVIS-027): fornecedor, custo, prazo e devolução com defeito.
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $os_id
+ * @property int|null $fornecedor_id
+ * @property string $tipo
+ * @property string $descricao
+ * @property string $custo
+ * @property string $situacao
+ * @property string|null $motivo
+ * @property int|null $refaz_id
  */
 class Terceiro extends Model
 {

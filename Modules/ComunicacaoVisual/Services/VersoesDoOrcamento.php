@@ -6,6 +6,7 @@ namespace Modules\ComunicacaoVisual\Services;
 
 use App\Contracts\Producao\CustoRealDaOs;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\MudancaDaOs;
 use Modules\ComunicacaoVisual\Entities\Orcamento;
@@ -121,7 +122,7 @@ final class VersoesDoOrcamento
             throw new \DomainException(sprintf('Já foram impressos %s m² desta OS e a versão nova tem %s m². Inclua o que já foi impresso ou cancele a OS cobrando o que foi feito.',
                 number_format($impresso, 2, ',', '.'), number_format($area, 2, ',', '.')));
         }
-        $antes = ['orcamento_id' => $os->orcamento_id, 'valor' => (string) $os->valor_total, 'prazo' => $os->data_prazo?->toDateString(), 'etapa' => $os->status_etapa];
+        $antes = ['orcamento_id' => $os->orcamento_id, 'valor' => (string) $os->valor_total, 'prazo' => self::dia($os->data_prazo), 'etapa' => $os->status_etapa];
         $pecasNovas = $this->trocarPecas($businessId, $os, $itens);
 
         Orcamento::query()->where('comvis_orcamentos.business_id', $businessId)->whereKey($os->orcamento_id)->update(['status' => 'substituido']);
@@ -134,7 +135,7 @@ final class VersoesDoOrcamento
             'business_id' => $businessId, 'os_id' => $os->id, 'orcamento_id' => $nova->id, 'tipo' => 'pedido_alterado', 'responsavel' => 'cliente',
             'motivo' => "Versão {$nova->versao} do orçamento aprovada ({$nova->numero})", 'user_id' => $userId,
             'dados_json' => ['de' => $antes, 'para' => ['orcamento_id' => $nova->id, 'valor' => (string) $nova->total,
-                'prazo' => $os->data_prazo?->toDateString(), 'etapa' => $os->status_etapa]],
+                'prazo' => self::dia($os->data_prazo), 'etapa' => $os->status_etapa]],
         ]);
 
         return $os;
@@ -330,6 +331,11 @@ final class VersoesDoOrcamento
             'metros' => $a['tipo'] === 'm_linear' ? (float) $a['base'] : null,
             'quantidade' => $a['tipo'] === 'unitario' ? (float) $a['base'] : null,
         ], fn ($v) => $v !== null), array_values(array_filter($i->acabamentos_json ?? [], fn (array $a) => ! empty($a['acabamento_id']))));
+    }
+
+    private static function dia(mixed $v): ?string
+    {
+        return $v === null ? null : Carbon::parse($v)->toDateString();
     }
 
     private static function chave(object $i): string

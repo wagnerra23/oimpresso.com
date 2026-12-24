@@ -11,6 +11,14 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
  * Uma saída (ou volta por avaria) de peças da OS (US-COMVIS-028).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $os_id
+ * @property string $tipo
+ * @property string|null $recebido_por
+ * @property int $volumes
+ * @property string|null $observacoes
  */
 class Entrega extends Model
 {

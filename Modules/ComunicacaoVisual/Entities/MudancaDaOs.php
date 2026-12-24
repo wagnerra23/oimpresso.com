@@ -11,6 +11,18 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
  * Mudança do combinado numa OS (US-COMVIS-024): quem mudou, por quê, de quem foi a causa e quanto cobrar.
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $os_id
+ * @property int|null $instalacao_id
+ * @property int|null $orcamento_id
+ * @property string $tipo
+ * @property string|null $responsavel
+ * @property string $motivo
+ * @property string $valor_cobrar
+ * @property string|null $custo
+ * @property array<string, mixed>|null $dados_json
  */
 class MudancaDaOs extends Model
 {

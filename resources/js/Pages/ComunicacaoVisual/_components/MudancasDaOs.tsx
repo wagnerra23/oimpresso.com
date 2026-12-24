@@ -40,7 +40,7 @@ export type Agir = (fn: () => Promise<unknown>) => void;
 export type Enviar = (url: string, corpo: Record<string, unknown>, metodo?: string) => Promise<unknown>;
 
 const RESPONSAVEL: Record<string, string> = { cliente: 'Cliente', grafica: 'Gráfica', clima: 'Clima' };
-export const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 const numero = (v: string) => v.replace(/\./g, '').replace(',', '.').trim();
 

@@ -11,6 +11,12 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
  * Quantidade de uma peça da OS numa entrega ou avaria (US-COMVIS-028).
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $entrega_id
+ * @property int $os_item_id
+ * @property int $quantidade
  */
 class EntregaItem extends Model
 {

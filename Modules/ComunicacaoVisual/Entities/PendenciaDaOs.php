@@ -11,6 +11,14 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
  * O que falta antes de instalar (US-COMVIS-029): local, documento, segurança ou carga.
  *
  * Multi-tenant Tier 0 (ADR 0093): trait do módulo; os serviços também filtram o business_id explicitamente.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $os_id
+ * @property string $tipo
+ * @property string $descricao
+ * @property \Illuminate\Support\Carbon|null $validade
+ * @property \Illuminate\Support\Carbon|null $resolvida_em
  */
 class PendenciaDaOs extends Model
 {
