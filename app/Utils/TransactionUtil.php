@@ -2346,6 +2346,9 @@ class TransactionUtil extends Util
         $output_lines = [];
         $output_taxes = ['taxes' => []];
         foreach ($lines as $line) {
+            if ($line->children_type === 'combo') {
+                continue; // UC-EST-21: a peça volta com o kit, que já está no comprovante
+            }
             //Group product taxes by name.
             $tax_details = TaxRate::find($line->tax_id);
             // if (!empty($tax_details)) {
@@ -3455,6 +3458,9 @@ class TransactionUtil extends Util
                     )->get();
 
             $purchase_sell_map = [];
+            // UC-EST-23: zerado a cada linha. Sem isto a ligação da 1ª linha era gravada de novo a cada
+            // linha seguinte, e excluir o ajuste soltava o lote várias vezes.
+            $purchase_adjustment_map = [];
 
             //Iterate over the rows, assign the purchase line to sell lines.
             $qty_selling = $line->quantity;
@@ -3560,12 +3566,19 @@ class TransactionUtil extends Util
                     throw new PurchaseSellMismatch($mismatch_error, $line->variation_id ? (int) $line->variation_id : null);
                 } else {
                     //Mapping with no purchase line
-                    $purchase_sell_map[] = ['sell_line_id' => $line->id,
+                    $sem_lote = [
                         'purchase_line_id' => 0,
                         'quantity' => $qty_selling,
                         'created_at' => \Carbon::now(),
                         'updated_at' => \Carbon::now(),
                     ];
+                    // UC-EST-23: a linha do ajuste não é linha de venda; gravar o id dela em `sell_line_id`
+                    // apontava para uma venda qualquer.
+                    if ($mapping_type == 'stock_adjustment') {
+                        $purchase_adjustment_map[] = ['stock_adjustment_line_id' => $line->id] + $sem_lote;
+                    } else {
+                        $purchase_sell_map[] = ['sell_line_id' => $line->id] + $sem_lote;
+                    }
                 }
             }
 
@@ -3719,12 +3732,14 @@ class TransactionUtil extends Util
 
                 $row->quantity = $row->quantity - $decrement_qty;
                 $row->save();
-                $decrement_qty = 0;
-            } else {
-                PurchaseLine::where('id', $row->purchase_line_id)
-                    ->decrement('quantity_sold', $decrement_qty);
-                $row->delete();
+                break;
             }
+
+            // UC-EST-24: a ligação inteira sai; o lote devolve só o que ela tinha (antes devolvia o
+            // corte todo, e o lote ficava com venda negativa).
+            PurchaseLine::where('id', $row->purchase_line_id)
+                ->decrement('quantity_sold', $row->quantity);
+            $row->delete();
 
             $decrement_qty = $decrement_qty - $row->quantity;
             if ($decrement_qty <= 0) {
@@ -6391,6 +6406,16 @@ class TransactionUtil extends Util
                 throw new \App\Exceptions\SellReturnExceedsSold('Uma das linhas devolvidas não pertence a esta venda.');
             }
             $linha_da_venda = $linhas_por_id->get($sell_line_id);
+            // UC-EST-21: a peça do kit volta junto com ele e não tem valor próprio a devolver. Quem posta
+            // todas as linhas pode mandá-la com zero ou com o que já voltou.
+            if (\App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda::ehPecaDeKit($linha_da_venda)) {
+                $pedida = $uf_number ? (float) $this->num_uf($linha_devolvida['quantity']) : (float) $linha_devolvida['quantity'];
+                if ($pedida > (float) $linha_da_venda->quantity_returned + 0.00001) {
+                    throw new \App\Exceptions\SellReturnExceedsSold('Esta linha é peça de um kit e volta junto com ele: devolva o kit.');
+                }
+
+                continue;
+            }
             $preco = (float) $linha_da_venda->unit_price_inc_tax;
             if (! empty($linha_da_venda->sub_unit_id)) {
                 // recalculateSellLineTotals devolve a própria linha (o @return array dele está errado).
@@ -6409,7 +6434,20 @@ class TransactionUtil extends Util
         // que já voltou quando a linha não veio no pedido (antes, a linha ausente sumia do total
         // e continuava devolvida no estoque).
         $produtos_pelo_servidor = [];
+        $pecas_devolvidas_soltas = null;
         foreach ($linhas_por_id as $id => $linha_da_venda) {
+            // UC-EST-21: da peça de kit só entra no total o que foi devolvido (e creditado) como linha solta,
+            // no formato antigo. O que voltou junto com o kit já está no valor dele.
+            if (\App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda::ehPecaDeKit($linha_da_venda)) {
+                $pecas_devolvidas_soltas ??= app(\App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda::class)
+                    ->devolvidoComoLinhaPropria((int) $business_id, (int) $sell->id);
+                $solta = $pecas_devolvidas_soltas[(int) $id] ?? 0.0;
+                if ($solta > 0) {
+                    $produtos_pelo_servidor[] = ['quantity' => $solta, 'unit_price_inc_tax' => round((float) $linha_da_venda->unit_price_inc_tax, $precisao)];
+                }
+
+                continue;
+            }
             $mult = ! empty($linha_da_venda->sub_unit) ? (float) $linha_da_venda->sub_unit->base_unit_multiplier : 1.0;
             if (array_key_exists((int) $id, $pedido_digitado)) {
                 $produtos_pelo_servidor[] = ['quantity' => $pedido_digitado[(int) $id], 'unit_price_inc_tax' => $preco_da_linha[(int) $id]];

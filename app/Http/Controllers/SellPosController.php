@@ -3365,6 +3365,10 @@ class SellPosController extends Controller
             $transaction->is_quotation = 0;
             $transaction->save();
 
+            // UC-EST-25: o que a produção já baixou pela reserva volta antes da baixa da venda, para sair
+            // uma vez só (decisão [W] 2026-11-26).
+            app(\App\Services\Sells\ReservaConsumidaDaVenda::class)->devolver((int) $business_id, (int) $transaction->id);
+
             //update product stock
             foreach ($transaction->sell_lines as $sell_line) {
                 $decrease_qty = $sell_line->quantity;
