@@ -130,45 +130,35 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
     Route::post('call-logs', [Modules\Connector\Http\Controllers\Api\Crm\CallLogsController::class, 'saveCallLogs']);
 
     // Venda e implantação (US-CRM-113): mesmas permissões, funções ligadas e visão das telas; a empresa é a do token.
-    Route::controller(\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class)->group(function () {
-        Route::get('negocios', 'negocios')->name('negocios.index');
-        Route::post('negocios', 'criar')->name('negocios.store');
-        Route::get('negocios/{id}', 'mostrar')->whereNumber('id')->name('negocios.show');
-        Route::patch('negocios/{id}', 'editar')->whereNumber('id')->name('negocios.update');
-        Route::post('negocios/{id}/etapa', 'etapa')->whereNumber('id')->name('negocios.etapa');
-        Route::post('negocios/{id}/tarefas', 'tarefa')->whereNumber('id')->name('negocios.tarefa');
-        Route::post('negocios/{id}/tarefas/{tarefa}/feita', 'concluirTarefa')->whereNumber(['id', 'tarefa'])->name('negocios.tarefa.feita');
-        Route::get('implantacoes', 'implantacoes')->name('implantacoes.index');
-        Route::get('implantacoes/{id}', 'implantacao')->whereNumber('id')->name('implantacoes.show');
-        Route::post('implantacoes/{id}/tarefas/{tarefa}/feita', 'concluirTarefaDaImplantacao')->whereNumber(['id', 'tarefa'])->name('implantacoes.tarefa.feita');
-    });
+    Route::get('negocios', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'negocios'])->name('negocios.index');
+    Route::post('negocios', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'criar'])->name('negocios.store');
+    Route::get('negocios/{id}', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'mostrar'])->whereNumber('id')->name('negocios.show');
+    Route::patch('negocios/{id}', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'editar'])->whereNumber('id')->name('negocios.update');
+    Route::post('negocios/{id}/etapa', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'etapa'])->whereNumber('id')->name('negocios.etapa');
+    Route::post('negocios/{id}/tarefas', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'tarefa'])->whereNumber('id')->name('negocios.tarefa');
+    Route::post('negocios/{id}/tarefas/{tarefa}/feita', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'concluirTarefa'])->whereNumber(['id', 'tarefa'])->name('negocios.tarefa.feita');
+    Route::get('implantacoes', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'implantacoes'])->name('implantacoes.index');
+    Route::get('implantacoes/{id}', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'implantacao'])->whereNumber('id')->name('implantacoes.show');
+    Route::post('implantacoes/{id}/tarefas/{tarefa}/feita', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'concluirTarefaDaImplantacao'])->whereNumber(['id', 'tarefa'])->name('implantacoes.tarefa.feita');
     // As mesmas ações das telas, com resposta em JSON.
-    Route::controller(\Modules\Crm\Http\Controllers\Vendas\NegocioController::class)->group(function () {
-        Route::post('negocios/{id}/reabrir', 'reabrir')->whereNumber('id')->name('negocios.reabrir');
-        Route::put('negocios/{id}/pessoas', 'pessoas')->whereNumber('id')->name('negocios.pessoas');
-        Route::patch('negocios/{id}/tarefas/{tarefa}', 'mudarTarefa')->whereNumber(['id', 'tarefa'])->name('negocios.tarefa.mudar');
-        Route::post('negocios/transferir', 'transferir')->name('negocios.transferir');
-        Route::post('negocios/em-massa', 'moverVarios')->name('negocios.massa');
-    });
-    Route::controller(\Modules\Crm\Http\Controllers\Vendas\OfertaController::class)->group(function () {
-        Route::post('negocios/{id}/proposta/{oferta?}', 'salvar')->whereNumber(['id', 'oferta'])->name('ofertas.salvar');
-        Route::post('ofertas/{id}/link', 'link')->whereNumber('id')->name('ofertas.link');
-        Route::post('ofertas/{id}/aprovar', 'aprovar')->whereNumber('id')->name('ofertas.aprovar');
-        Route::get('ofertas/{id}/pdf', 'pdf')->whereNumber('id')->name('ofertas.pdf');
-    });
-    Route::controller(\Modules\Crm\Http\Controllers\Vendas\ContratoController::class)->group(function () {
-        Route::get('negocios/{id}/contrato/pdf', 'pdf')->whereNumber('id')->name('contratos.pdf');
-        Route::post('negocios/{id}/contrato/assinado', 'assinado')->whereNumber('id')->name('contratos.assinado');
-        Route::post('negocios/{id}/mensalidade', 'mensalidade')->whereNumber('id')->name('contratos.mensalidade');
-        Route::patch('negocios/{id}/mensalidade', 'atualizarMensalidade')->whereNumber('id')->name('contratos.mensalidade.atualizar');
-    });
-    Route::controller(\Modules\Crm\Http\Controllers\Vendas\ImplantacaoController::class)->group(function () {
-        Route::post('implantacoes', 'store')->name('implantacoes.store');
-        Route::post('implantacoes/{id}/acao', 'acao')->whereNumber('id')->name('implantacoes.acao');
-        Route::post('implantacoes/{id}/link', 'link')->whereNumber('id')->name('implantacoes.link');
-        Route::post('implantacoes/{id}/tarefas/{tarefa?}', 'tarefa')->whereNumber(['id', 'tarefa'])->name('implantacoes.tarefa');
-        Route::post('implantacoes/{id}/registros/{registro?}', 'registro')->whereNumber(['id', 'registro'])->name('implantacoes.registro');
-    });
+    Route::post('negocios/{id}/reabrir', [\Modules\Crm\Http\Controllers\Vendas\NegocioController::class, 'reabrir'])->whereNumber('id')->name('negocios.reabrir');
+    Route::put('negocios/{id}/pessoas', [\Modules\Crm\Http\Controllers\Vendas\NegocioController::class, 'pessoas'])->whereNumber('id')->name('negocios.pessoas');
+    Route::patch('negocios/{id}/tarefas/{tarefa}', [\Modules\Crm\Http\Controllers\Vendas\NegocioController::class, 'mudarTarefa'])->whereNumber(['id', 'tarefa'])->name('negocios.tarefa.mudar');
+    Route::post('negocios/transferir', [\Modules\Crm\Http\Controllers\Vendas\NegocioController::class, 'transferir'])->name('negocios.transferir');
+    Route::post('negocios/em-massa', [\Modules\Crm\Http\Controllers\Vendas\NegocioController::class, 'moverVarios'])->name('negocios.massa');
+    Route::post('negocios/{id}/proposta/{oferta?}', [\Modules\Crm\Http\Controllers\Vendas\OfertaController::class, 'salvar'])->whereNumber(['id', 'oferta'])->name('ofertas.salvar');
+    Route::post('ofertas/{id}/link', [\Modules\Crm\Http\Controllers\Vendas\OfertaController::class, 'link'])->whereNumber('id')->name('ofertas.link');
+    Route::post('ofertas/{id}/aprovar', [\Modules\Crm\Http\Controllers\Vendas\OfertaController::class, 'aprovar'])->whereNumber('id')->name('ofertas.aprovar');
+    Route::get('ofertas/{id}/pdf', [\Modules\Crm\Http\Controllers\Vendas\OfertaController::class, 'pdf'])->whereNumber('id')->name('ofertas.pdf');
+    Route::get('negocios/{id}/contrato/pdf', [\Modules\Crm\Http\Controllers\Vendas\ContratoController::class, 'pdf'])->whereNumber('id')->name('contratos.pdf');
+    Route::post('negocios/{id}/contrato/assinado', [\Modules\Crm\Http\Controllers\Vendas\ContratoController::class, 'assinado'])->whereNumber('id')->name('contratos.assinado');
+    Route::post('negocios/{id}/mensalidade', [\Modules\Crm\Http\Controllers\Vendas\ContratoController::class, 'mensalidade'])->whereNumber('id')->name('contratos.mensalidade');
+    Route::patch('negocios/{id}/mensalidade', [\Modules\Crm\Http\Controllers\Vendas\ContratoController::class, 'atualizarMensalidade'])->whereNumber('id')->name('contratos.mensalidade.atualizar');
+    Route::post('implantacoes', [\Modules\Crm\Http\Controllers\Vendas\ImplantacaoController::class, 'store'])->name('implantacoes.store');
+    Route::post('implantacoes/{id}/acao', [\Modules\Crm\Http\Controllers\Vendas\ImplantacaoController::class, 'acao'])->whereNumber('id')->name('implantacoes.acao');
+    Route::post('implantacoes/{id}/link', [\Modules\Crm\Http\Controllers\Vendas\ImplantacaoController::class, 'link'])->whereNumber('id')->name('implantacoes.link');
+    Route::post('implantacoes/{id}/tarefas/{tarefa?}', [\Modules\Crm\Http\Controllers\Vendas\ImplantacaoController::class, 'tarefa'])->whereNumber(['id', 'tarefa'])->name('implantacoes.tarefa');
+    Route::post('implantacoes/{id}/registros/{registro?}', [\Modules\Crm\Http\Controllers\Vendas\ImplantacaoController::class, 'registro'])->whereNumber(['id', 'registro'])->name('implantacoes.registro');
 });
 
 // FieldForce: grupo separado, mesma política de limite

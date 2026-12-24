@@ -11,11 +11,11 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { CRM_BOTAO, CrmCartao, CrmGaveta, CrmPilula, type TomPilula } from '../../_components/CrmBlocos';
 import { Campo, Escolha } from '../../_components/vendas';
-import { inteiro, opcoesDe, useEnviar } from '../../_components/vendasUtil';
+import { inteiro, opcoesDe, useEnviar, type Opcao } from '../../_components/vendasUtil';
 import { Salvar } from './Vendedores';
 import type { Ajustes, Lote, Modelo, TarefaDoModelo } from './tipos';
 
-export function Capacidade({ ajustes }: { ajustes: Ajustes }) {
+export function Capacidade({ ajustes, equipe }: { ajustes: Ajustes; equipe: Opcao[] }) {
   const [c, setC] = useState(ajustes.capacidade);
   return (
     <CrmCartao data-contract="ajustes-capacidade" titulo="Capacidade da equipe">
@@ -23,6 +23,7 @@ export function Capacidade({ ajustes }: { ajustes: Ajustes }) {
         <Grid fit="xs" gap={3} className="max-w-xl">
           <Campo id="cp-mes" rotulo="Implantações por mês" ajuda="Zero = sem limite."><Input id="cp-mes" type="number" min={0} value={c.por_mes} onChange={(e) => setC({ ...c, por_mes: Number(e.target.value) })} /></Campo>
           <Campo id="cp-custo" rotulo="Custo da hora (R$)" ajuda="Mostra se a implantação deu lucro."><NumericInputPtBR id="cp-custo" value={c.custo_hora} onChange={(v) => setC({ ...c, custo_hora: v })} /></Campo>
+          <Campo id="cp-sup" rotulo="Depois do aceite, quem atende" ajuda="Recebe o cliente e a tarefa de se apresentar."><Escolha id="cp-sup" valor={c.suporte_id ? String(c.suporte_id) : ''} vazio="Continua com quem implantou" opcoes={equipe} aoMudar={(v) => setC({ ...c, suporte_id: v ? Number(v) : null })} /></Campo>
         </Grid>
         <Salvar chave="capacidade" valor={c} />
       </Stack>

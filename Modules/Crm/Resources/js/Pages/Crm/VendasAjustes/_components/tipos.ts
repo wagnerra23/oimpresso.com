@@ -14,7 +14,7 @@ export interface Ajustes {
   desconto: { limite: number; limite_2: number; aprovadores_2: number[] };
   regras: { regras: Array<{ quando: string; etapa: string; fazer: string; titulo: string; dias: number }> };
   comissao: { pct: number };
-  capacidade: { por_mes: number; custo_hora: number };
+  capacidade: { por_mes: number; custo_hora: number; suporte_id: number | null };
   migracao: { por_semana: number; parada: boolean; motivo: string | null };
   trilhas: { trilhas: Array<{ funcao: string; aulas: Array<{ titulo: string; ajuda: string | null; perguntas?: Array<{ pergunta: string; resposta: string }> }> }> };
   mensagens: { por_etapa: Record<string, string> | [] };

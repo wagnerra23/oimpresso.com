@@ -34,7 +34,7 @@ interface Relatorio {
   origens: Array<{ origem: string; campanha: string; quantos: number; ganhos: number; valor: number }>; indicacoes: Array<{ quem: string; quantos: number; ganhos: number; valor: number }>;
   etapas: Array<{ etapa: string; media_dias: number | null; passaram: number; seguiram_pct: number | null }>; primeiro_retorno: Array<{ quem: string; media_minutos: number | null; esperando: number; quantos: number }>;
 }
-interface Renovacao { id: number; cliente: string; em: string; dias: number; anos: number }
+interface Renovacao { id: number; cliente: string; em: string; dias: number; anos: number; por_mes: number | null }
 interface Props { periodo: { de: string; ate: string }; tem_relatorios: boolean; so_os_meus: boolean; hoje?: Hoje; metas?: Metas | null; relatorio?: Relatorio | null; renovacoes?: Renovacao[] | null }
 
 const tempo = (min: number | null) => (min === null ? 'Sem retorno ainda' : min < 60 ? `${min} min` : min < 1440 ? `${(min / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h` : `${(min / 1440).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} dias`);
@@ -110,7 +110,7 @@ export default function VendasIndex({ periodo, tem_relatorios, so_os_meus, hoje,
                   <CrmCartao data-contract="vendas-etapas" titulo="Tempo em cada etapa"><CrmMini cabecalho={['Etapa', 'Média', 'Passaram', 'Seguiram']} linhas={r.etapas.map((x) => [x.etapa, x.media_dias === null ? '—' : `${x.media_dias.toLocaleString('pt-BR')} dias`, inteiro(x.passaram), pct(x.seguiram_pct)])} /></CrmCartao>
                   <CrmCartao data-contract="vendas-retorno" titulo="Primeiro retorno"><CrmMini cabecalho={['Vendedor', 'Tempo médio', 'Esperando']} linhas={r.primeiro_retorno.map((x) => [x.quem, tempo(x.media_minutos), inteiro(x.esperando)])} /></CrmCartao>
                   <CrmCartao data-contract="vendas-indicacoes" titulo="Quem indicou"><CrmMini cabecalho={['Cliente', 'Indicados', 'Ganhos', 'Vendido']} vazio="Nenhuma indicação no período." linhas={r.indicacoes.map((x) => [x.quem, inteiro(x.quantos), inteiro(x.ganhos), brl(x.valor)])} /></CrmCartao>
-                  {renovacoes && <CrmCartao data-contract="vendas-renovacoes" titulo="Renovações em 60 dias"><CrmMini cabecalho={['Cliente', 'Faz aniversário', 'Anos']} vazio="Nenhuma mensalidade faz aniversário nos próximos 60 dias." linhas={renovacoes.map((x) => [x.cliente, `${x.em} (${x.dias} dias)`, inteiro(x.anos)])} /></CrmCartao>}
+                  {renovacoes && <CrmCartao data-contract="vendas-renovacoes" titulo="Renovação e reajuste em 60 dias"><CrmMini cabecalho={['Cliente', 'Faz aniversário', 'Anos', 'Hoje, por mês']} vazio="Nenhuma mensalidade faz aniversário nos próximos 60 dias." linhas={renovacoes.map((x) => [x.cliente, `${x.em} (${x.dias} dias)`, inteiro(x.anos), x.por_mes === null ? '' : brl(x.por_mes)])} /></CrmCartao>}
                 </Grid>
               </Stack>
             )}

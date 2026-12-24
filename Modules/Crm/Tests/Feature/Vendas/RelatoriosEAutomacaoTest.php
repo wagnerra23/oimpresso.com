@@ -87,11 +87,13 @@ it('UC-VDREL-05 · chance de fechar pelo histórico da própria empresa, e nada 
 
 it('UC-VDREL-06 · renovação avisada 60 dias antes do aniversário da mensalidade, só da minha empresa', function () {
     vdLigar(['negocio_completo', 'metas_e_relatorios']);
-    $nova = fn (int $biz, string $dia, string $nome) => DB::table('rb_subscriptions')->insert(['business_id' => $biz, 'contact_id' => vdContato(['name' => $nome], $biz), 'status' => 'active', 'start_date' => $dia, 'next_due_date' => today()->addMonth()->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
+    $nova = fn (int $biz, string $dia, string $nome) => DB::table('rb_subscriptions')->insert(['business_id' => $biz, 'contact_id' => vdContato(['name' => $nome], $biz), 'status' => 'active', 'start_date' => $dia, 'next_due_date' => today()->addMonth()->toDateString(), 'metadata' => json_encode(['valor' => '150.00', 'ciclo' => 'mensal']), 'created_at' => now(), 'updated_at' => now()]);
     $nova(98, today()->addDays(30)->subYear()->toDateString(), 'Renova logo');
     $nova(98, today()->addDays(120)->subYear()->toDateString(), 'Longe');
     $nova(99, today()->addDays(30)->subYear()->toDateString(), 'Vizinha');
-    $r = array_column(vdProp(vdGerente(), '/crm/vendas', 'Crm/Vendas/Index', 'renovacoes'), 'dias', 'cliente');
+    $l = vdProp(vdGerente(), '/crm/vendas', 'Crm/Vendas/Index', 'renovacoes');
+    expect(array_column($l, 'por_mes', 'cliente')['Renova logo'])->toEqual(150.0);
+    $r = array_column($l, 'dias', 'cliente');
     expect($r)->toHaveKey('Renova logo', 30)->not->toHaveKey('Longe')->not->toHaveKey('Vizinha');
 });
 

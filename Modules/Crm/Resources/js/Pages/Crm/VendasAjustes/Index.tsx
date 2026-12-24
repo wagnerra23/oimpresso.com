@@ -53,7 +53,7 @@ export default function VendasAjustesIndex(p: PropsDosAjustes) {
     { id: 'equipes', nome: 'Equipes', tem: !!(on.visao_por_vendedor || on.metas_e_relatorios), tela: () => <EquipesDeVenda ajustes={ajustes} equipe={equipe} /> },
     { id: 'metas', nome: 'Metas e comissão', tem: !!on.metas_e_relatorios, tela: () => <MetasEComissao ajustes={ajustes} equipe={equipe} mesAtual={p.mes} /> },
     { id: 'regras', nome: 'Regras automáticas', tem: !!on.regras_automaticas, tela: () => <RegrasAutomaticas ajustes={ajustes} funis={funis} quando={p.quando} fazer={p.fazer} /> },
-    { id: 'implantacao', nome: 'Implantação', tem: !!on.implantacao, tela: () => <Stack gap={4}><Capacidade ajustes={ajustes} /><Modelos modelos={p.modelos} ramos={ramos} /><TrilhasDeTreino ajustes={ajustes} /></Stack> },
+    { id: 'implantacao', nome: 'Implantação', tem: !!on.implantacao, tela: () => <Stack gap={4}><Capacidade ajustes={ajustes} equipe={equipe} /><Modelos modelos={p.modelos} ramos={ramos} /><TrilhasDeTreino ajustes={ajustes} /></Stack> },
   ];
   const vistos = assuntos.filter((a) => a.tem);
   const atual = vistos.find((a) => a.id === aba) ?? vistos[0]!;

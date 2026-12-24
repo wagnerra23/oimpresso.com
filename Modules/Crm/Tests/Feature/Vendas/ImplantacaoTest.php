@@ -261,3 +261,23 @@ it('UC-VDIMP-14 · aula gravada com perguntas comuns aparece para a equipe e par
     $url = parse_url($this->actingAs($g)->postJson("/crm/implantacoes/{$id}/link")->assertOk()->json('url'), PHP_URL_PATH);
     expect(vdPagina($g, $url)['implantacao']['aulas'][0]['aulas'][0]['perguntas'][0]['resposta'])->toBe('Abra a venda.');
 });
+
+it('UC-VDIMP-15 · com o aceite, o cliente passa para o suporte com o que foi prometido e quem foi treinado; sem ninguém escolhido, fica com quem implantou', function () {
+    $lia = vdPessoa('lia');
+    $termina = function (array $x = []) {
+        $id = vdImplantacao(['modelo_id' => vdModeloCurto(), 'prometido' => 'Etiqueta em janeiro'] + $x);
+        DB::table('crm_implantacao_tarefas')->where('implantacao_id', $id)->update(['feita_em' => now()]);
+        app(ImplantacaoService::class)->registrar(98, $id, 'treino', 'Caixa', ['feito' => true, 'dados' => ['participantes' => ['Joana', 'Beto']]], null);
+        vdAcao($id, ['acao' => 'encerrar', 'quem' => 'Joana Lima'])->assertSessionHasNoErrors();
+
+        return $id;
+    };
+    $ninguem = $termina();
+    expect(DB::table('crm_implantacao_registros')->where('implantacao_id', $ninguem)->where('tipo', 'contato')->where('titulo', 'like', 'Suporte%')->count())->toBe(0);
+    $this->actingAs(vdGerente())->put('/crm/vendas/ajustes/valor/capacidade', ['valor' => ['por_mes' => 0, 'custo_hora' => 0, 'suporte_id' => vdPessoa('bia', [], 99)->id]])->assertSessionHasErrors('geral');
+    vdAjuste('capacidade', ['suporte_id' => $lia->id]);
+    $id = $termina();
+    $r = DB::table('crm_implantacao_registros')->where('implantacao_id', $id)->where('titulo', 'like', 'Suporte%')->get();
+    expect($r)->toHaveCount(1)->and((int) $r[0]->responsavel_id)->toBe((int) $lia->id)->and($r[0]->feito_em)->toBeNull()->and($r[0]->texto)->toContain('Etiqueta em janeiro')->toContain('Joana, Beto')
+        ->and((int) DB::table('crm_implantacoes')->where('id', $id)->value('responsavel_id'))->toBe((int) $lia->id);
+});

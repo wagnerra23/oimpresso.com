@@ -320,7 +320,7 @@ final class OfertaService
                 }
                 $total = $preco->multipliedBy($q)->multipliedBy(BigDecimal::of(100)->minus($desc))->dividedBy(100, 2, RoundingMode::HALF_UP);
                 $saida[] = ['opcao' => $n + 1, 'tabela_id' => $t->id ?? null, 'descricao' => mb_substr($descricao, 0, 191), 'tipo' => $tipo, 'loja' => trim((string) ($i['loja'] ?? '')) ?: null, 'quantidade' => (string) $q, 'preco' => (string) $preco,
-                    'desconto_pct' => (string) $desc, 'total' => (string) $total, 'horas' => isset($t->horas) ? (int) $t->horas : (isset($i['horas']) && $i['horas'] !== null && $i['horas'] !== '' ? max(0, (int) $i['horas']) : null)];
+                    'desconto_pct' => (string) $desc, 'total' => (string) $total, 'horas' => isset($t->horas) ? (int) $t->horas : (isset($i['horas']) && $i['horas'] !== '' ? max(0, (int) $i['horas']) : null)];
             }
         }
 

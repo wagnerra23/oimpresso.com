@@ -175,3 +175,13 @@ Aula gravada com perguntas comuns aparece para a equipe e para o cliente no link
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php` — `UC-VDIMP-14 · aula gravada com perguntas comuns aparece para a equipe e para o cliente no link`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDIMP-15 · Passagem para o suporte · `must`
+
+Com o aceite, o cliente passa para o suporte com o que foi prometido e quem foi treinado; sem ninguém escolhido, fica com quem implantou.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php` — `UC-VDIMP-15 · com o aceite, o cliente passa para o suporte com o que foi prometido e quem foi treinado; sem ninguém escolhido, fica com quem implantou`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

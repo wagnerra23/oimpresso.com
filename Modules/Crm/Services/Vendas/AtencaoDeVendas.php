@@ -101,7 +101,7 @@ final class AtencaoDeVendas
         ];
         $tem = array_filter($sinais, fn ($s) => $s[2]);
 
-        return ['nota' => array_sum(array_column($tem, 0)), 'motivos' => array_values(array_column($tem, 1))];
+        return ['nota' => array_sum(array_column($tem, 0)), 'motivos' => array_column($tem, 1)];
     }
 
     private function sugerir(string $etapa, int $dias, bool $semTarefa): string

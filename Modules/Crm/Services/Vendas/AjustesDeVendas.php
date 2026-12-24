@@ -25,7 +25,7 @@ final class AjustesDeVendas
         // regras: [{quando, etapa, fazer, titulo, dias}]
         'regras' => ['regras' => []],
         'comissao' => ['pct' => 0],
-        'capacidade' => ['por_mes' => 0, 'custo_hora' => 0],
+        'capacidade' => ['por_mes' => 0, 'custo_hora' => 0, 'suporte_id' => null],
         'migracao' => ['por_semana' => 2, 'parada' => false, 'motivo' => null],
         'trilhas' => ['trilhas' => []],
         'mensagens' => ['por_etapa' => []],
@@ -121,6 +121,7 @@ final class AjustesDeVendas
             case 'capacidade':
                 $v['por_mes'] = (int) $faixa($v['por_mes'], 0, 10000, 'Implantações por mês');
                 $v['custo_hora'] = $faixa($v['custo_hora'], 0, 100000, 'Custo da hora');
+                $v['suporte_id'] = empty($v['suporte_id']) ? null : $pessoa($v['suporte_id']);
                 break;
             case 'migracao':
                 $v['por_semana'] = (int) $faixa($v['por_semana'], 1, 100, 'Viradas por semana');

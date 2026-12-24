@@ -205,7 +205,7 @@ final class ImportacaoDeLista
         return DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $id)->where('status', 'aberto')->whereColumn('valor_aberto', 'valor_total')->update(['status' => 'cancelado', 'origem_chave' => null, 'updated_at' => now()]) > 0;
     }
 
-    /** "1.234,56", "1234.56" ou "R$ 10": devolve com ponto e 2 casas; nulo quando não é número. */
+    /** "1.234,56", "1234.56", com ou sem o cifrão: devolve com ponto e 2 casas; nulo quando não é número. */
     public static function valor(string $v): ?string
     {
         $v = preg_replace('/[^\d.,-]/', '', $v) ?? '';

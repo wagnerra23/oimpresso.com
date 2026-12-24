@@ -109,6 +109,7 @@ class ImplantacaoController extends VendasController
                 'encerrar' => $s->encerrar($biz, $id, (string) ($x['quem'] ?? ''), $eu),
                 'cancelar' => $s->cancelar($biz, $id, (string) ($x['motivo'] ?? ''), $eu),
                 'ligar_empresa' => $s->ligarEmpresa($biz, $id, $x['empresa_id'] ?? null, $this->pessoa()),
+                default => throw new \DomainException('Ação desconhecida.'),
             };
         }, 'Implantação atualizada.');
     }

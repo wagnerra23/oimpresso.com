@@ -294,7 +294,21 @@ final class ImplantacaoService
             }
             DB::table('crm_implantacoes')->where('id', $id)->update(['situacao' => 'concluida', 'concluida_em' => now(), 'aceita_por' => mb_substr(trim($quem), 0, 120), 'updated_at' => now()]);
             $this->registrar($businessId, $id, 'aceite', 'Implantação concluída', ['texto' => 'Aceita por '.trim($quem).'. O atendimento passa para o suporte.', 'dados' => ['quem' => trim($quem), 'pelo_link' => $userId === null]], $userId);
+            $this->passarParaSuporte($businessId, $i, $userId);
         });
+    }
+
+    /** Quem é do suporte recebe o cliente e a tarefa de se apresentar, com o que foi prometido e quem foi treinado. Sem ninguém escolhido nos ajustes, nada muda. */
+    private function passarParaSuporte(int $businessId, object $i, ?int $userId): void
+    {
+        $suporte = (int) ($this->ajustes->ler($businessId, 'capacidade')['suporte_id'] ?? 0);
+        if ($suporte <= 0 || ! DB::table('users')->where('business_id', $businessId)->where('id', $suporte)->whereNull('deleted_at')->exists()) {
+            return;
+        }
+        $treinados = DB::table('crm_implantacao_registros')->where('business_id', $businessId)->where('implantacao_id', $i->id)->where('tipo', 'treino')->whereNotNull('feito_em')->pluck('dados')->flatMap(fn ($d) => (array) (json_decode((string) $d, true)['participantes'] ?? []))->filter()->unique()->implode(', ');
+        $texto = implode("\n", array_filter([$i->prometido ? 'Prometido: '.$i->prometido : null, $treinados !== '' ? 'Treinados: '.$treinados : null]));
+        DB::table('crm_implantacoes')->where('id', $i->id)->update(['responsavel_id' => $suporte]);
+        $this->registrar($businessId, (int) $i->id, 'contato', 'Suporte se apresenta ao cliente', ['texto' => $texto, 'data' => DiasUteis::somar(today(), 1)->toDateString(), 'responsavel_id' => $suporte], $userId);
     }
 
     public function cancelar(int $businessId, int $id, string $motivo, int $userId): void

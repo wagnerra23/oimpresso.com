@@ -80,7 +80,7 @@ final class MigracaoService
         DB::table('crm_migracoes')->where('id', $id)->update($campos + ['updated_at' => now()]);
     }
 
-    /** @param array{virada_em?: ?string, juntos_ate?: ?string, motivo?: ?string, totais?: ?array<string, array{antigo: int|float|string, novo: int|float|string}>} $x */
+    /** @param array{virada_em?: ?string, juntos_ate?: ?string, motivo?: ?string, totais?: ?array<string, array{antigo?: int|float|string, novo?: int|float|string}>} $x */
     public function mudar(int $operadora, int $id, string $para, array $x, int $userId): void
     {
         DB::transaction(function () use ($operadora, $id, $para, $x, $userId) {

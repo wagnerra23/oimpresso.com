@@ -8,6 +8,7 @@ status: draft
 last_validated: "2026-12-24"
 parent_module: Crm
 related_adrs: [93, 441]
+related_us: [US-CRM-092, US-CRM-099, US-CRM-100, US-CRM-102, US-CRM-103]
 alcance:
   rota: /crm/funil
   rota_nome: crm.funil.index
