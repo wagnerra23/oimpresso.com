@@ -4,11 +4,12 @@ import { router } from '@inertiajs/react';
 
 import { Button } from '@/Components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Inline, Stack } from '@/Components/layout';
 
-export interface FuncoesDoOrcamento { repetir: boolean; perder: Record<string, string> | null }
+export interface FuncoesDoOrcamento { repetir: boolean; opcoes?: boolean; perder: Record<string, string> | null }
 interface Repetido { id: number; numero: string; antes: string; depois: string }
 
 const brl = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -31,6 +32,7 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes }: { id: number; 
   const [repetido, setRepetido] = useState<Repetido | null>(null);
   const [perdendo, setPerdendo] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [opcao, setOpcao] = useState<string | null>(null);
 
   async function agir(fn: () => Promise<void>) {
     setOcupado(true);
@@ -47,6 +49,16 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes }: { id: number; 
         </Button>
       )}
       {aberto && funcoes.perder && <Button type="button" variant="ghost" size="sm" onClick={() => setPerdendo(true)}>Perdido</Button>}
+      {aberto && funcoes.opcoes && opcao === null && <Button type="button" variant="ghost" size="sm" onClick={() => setOpcao('')}>Mais uma opção</Button>}
+      {opcao !== null && (
+        <Inline asChild wrap gap={2} className="basis-full">
+          <form data-contract="nova-opcao" onSubmit={(e) => { e.preventDefault(); void agir(async () => { const r = (await enviar(`/comunicacao-visual/api/orcamentos/${id}/opcoes`, { nome: opcao })) as { id: number }; router.visit(`/comunicacao-visual?orcamento=${r.id}`); }); }}>
+            <Input aria-label="Nome da opção" placeholder="Ex.: com iluminação" maxLength={60} className="w-56" value={opcao} onChange={(e) => setOpcao(e.target.value)} />
+            <Button type="submit" size="sm" disabled={ocupado || opcao.trim() === ''}>Criar opção</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setOpcao(null)}>Voltar</Button>
+          </form>
+        </Inline>
+      )}
       {erro && !perdendo && <span role="alert" className="basis-full text-xs text-destructive">{erro}</span>}
 
       <Dialog open={repetido !== null} onOpenChange={(v) => { if (!v) { setRepetido(null); router.reload({ only: ['recentes'] }); } }}>

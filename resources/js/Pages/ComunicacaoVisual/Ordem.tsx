@@ -398,7 +398,7 @@ export default function Ordem({
         />
 
         {mudancas && <EsperaDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
-        {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
+        {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} pecas={itens} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas?.ligado.retalhos && !encerrada && <Retalhos osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas && <Garantia m={mudancas} />}
         {mudancas?.ligado.terceiros && (

@@ -41,8 +41,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Textarea } from '@/Components/ui/textarea';
 import { Badge } from '@/Components/ui/badge';
-import { Inline } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import { AcoesDoOrcamento, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
 import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type RegrasDePreco } from './_components/RegrasNaCalculadora';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
@@ -101,6 +102,9 @@ interface OrcamentoTela {
   /** US-COMVIS-032: urgência e componentes da instalação escolhidos. */
   regra_urgencia_id?: number | null;
   instalacao?: Componentes | null;
+  /** US-COMVIS-045: o que o cliente providencia, e o nome da opção na proposta. */
+  por_conta_cliente?: string | null;
+  opcao?: string | null;
   /** Arquivos anexados (media do core) — passam para a OS ao aprovar. */
   arquivos: ArquivoTela[];
   itens: Array<{
@@ -113,6 +117,7 @@ interface OrcamentoTela {
     preco_automatico?: boolean;
     material_do_cliente?: boolean;
     regras?: number[];
+    regra_peca_id?: number | null;
     acabamentos?: AcabamentoEscolhido[];
   }>;
 }
@@ -228,6 +233,8 @@ interface ItemUI {
   preco_automatico?: boolean;
   material_do_cliente?: boolean;
   regras?: number[];
+  /** US-COMVIS-044: letra caixa ou parte de veículo, com preço por peça. */
+  regra_peca_id?: number | null;
 }
 
 /** Resultado authoritative devolvido pela API /calcular. */
@@ -423,6 +430,8 @@ export default function Index({
   const [entrega, setEntrega] = useState(orcamento?.custo_entrega ?? 0);
   const [urgencia, setUrgencia] = useState<number | null>(orcamento?.regra_urgencia_id ?? null);
   const [componentes, setComponentes] = useState<Componentes>(orcamento?.instalacao ?? SEM_COMPONENTES);
+  const [porConta, setPorConta] = useState(orcamento?.por_conta_cliente ?? '');
+  const comPorConta = regrasDePreco !== null || !!funcoes?.opcoes || porConta !== '';
   const [conferindo, setConferindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [conferido, setConferido] = useState<ServerResult | null>(null);
@@ -566,7 +575,7 @@ export default function Index({
   // Marca a linha que está segurando o botão — só quando há outra linha pronta.
   const algumOk = itens.some(itemOk);
 
-  const porComponente = componentes.km > 0 || componentes.pessoas > 0 || componentes.horas > 0 || componentes.altura_m > 0 || componentes.equipamentos.length > 0;
+  const porComponente = componentes.km > 0 || componentes.pessoas > 0 || componentes.horas > 0 || componentes.altura_m > 0 || componentes.equipamentos.length > 0 || (componentes.diarias ?? 0) > 0 || (componentes.noites ?? 0) > 0;
 
   /** Payload de /calcular e /orcamentos — o mesmo contrato (OrcamentoController::validarPayload). */
   function montarPayload() {
@@ -579,6 +588,7 @@ export default function Index({
       custo_instalacao: Math.max(0, instalacao),
       custo_entrega: Math.max(0, entrega),
       ...(regrasDePreco ? { regra_urgencia_id: urgencia, instalacao: porComponente ? componentes : null } : {}),
+      ...(comPorConta ? { por_conta_cliente: porConta.trim() || null } : {}),
       itens: itens.map((i) => ({
         material_id: i.material_id ?? undefined,
         descricao: i.descricao.trim() || 'Item sem descrição',
@@ -589,7 +599,7 @@ export default function Index({
         // material->preco_venda_m2 como fallback caso venha vazio.
         preco_unitario_m2: i.preco_unitario_m2 > 0 ? i.preco_unitario_m2 : undefined,
         ...(regrasDePreco
-          ? { preco_automatico: !!i.preco_automatico, material_do_cliente: !!i.material_do_cliente, regras: i.regras ?? [], ...(i.preco_automatico ? { preco_unitario_m2: undefined } : {}) }
+          ? { preco_automatico: !!i.preco_automatico, material_do_cliente: !!i.material_do_cliente, regras: i.regras ?? [], regra_peca_id: i.regra_peca_id ?? null, ...(i.preco_automatico ? { preco_unitario_m2: undefined } : {}) }
           : {}),
         // UC-CVACB-01: só o id e a base digitada; o preço do acabamento vem do catálogo no servidor.
         acabamentos: i.acabamentos.map((a) => ({
@@ -1380,6 +1390,12 @@ export default function Index({
             {regrasDePreco && (
               <RegrasDoOrcamento regras={regrasDePreco} urgencia={urgencia} setUrgencia={(v) => { setUrgencia(v); mexeu(); }} instalacao={componentes}
                 setInstalacao={(c) => { setComponentes(c); mexeu(); }} linhas={conferido?.instalacao?.linhas ?? []} editavel={editavel} />
+            )}
+            {comPorConta && (
+              <Stack gap={1} data-contract="por-conta-do-cliente">
+                <Label htmlFor="cv-por-conta" className="text-xs">Fica por conta do cliente</Label>
+                <Textarea id="cv-por-conta" rows={2} maxLength={1000} disabled={!editavel} placeholder="Ponto de energia, andaime, licença da prefeitura" value={porConta} onChange={(e) => { setPorConta(e.target.value); setAlterado(true); }} />
+              </Stack>
             )}
             {(conferido?.avisos?.length ?? 0) > 0 && (
               <p role="status" className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning-fg">{conferido!.avisos!.join(' ')}</p>

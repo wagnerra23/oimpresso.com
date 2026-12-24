@@ -14,6 +14,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import type { Agir, Enviar, Mudancas } from './MudancasDaOs';
+import { MapaDePaineis, Veiculo } from './Veiculo';
 
 const API = '/comunicacao-visual/api';
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -142,7 +143,7 @@ export function Retalhos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
   );
 }
 
-export function PecasDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+export function PecasDoCliente({ osId, m, podeMudar, ocupado, agir, enviar, pecas: daOs = [] }: Bloco & { pecas?: { id: number; descricao: string; largura_m: number | null; altura_m: number | null }[] }) {
   const vazio = { descricao: '', placa: '', estado: '', conferido_com: '' };
   const [f, setF] = useState<typeof vazio | null>(null);
   const [acao, setAcao] = useState<{ id: number; qual: 'dano' | 'devolver'; texto: string } | null>(null);
@@ -161,9 +162,10 @@ export function PecasDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: Bl
                   {p.dano && <Badge variant="danger">Dano</Badge>}
                 </Inline>
                 <span className="text-muted-foreground">Chegou em {dia(p.recebida_em)}: {p.estado}. Conferido com {p.conferido_com}.{p.dano && ` Dano aqui: ${p.dano}.`}</span>
+                {p.placa && m.ligado.envelopamento && <Veiculo v={p} conferir={m.conferir_devolucao ?? {}} cuidados={m.cuidados ?? ''} pode={podeMudar} ocupado={ocupado} agir={agir} />}
                 {podeMudar && !p.devolvida_em && acao?.id !== p.id && (
                   <Inline gap={2}>
-                    <Button type="button" size="sm" variant="outline" onClick={() => setAcao({ id: p.id, qual: 'devolver', texto: '' })}>Devolver</Button>
+                    {!(p.placa && m.ligado.envelopamento) && <Button type="button" size="sm" variant="outline" onClick={() => setAcao({ id: p.id, qual: 'devolver', texto: '' })}>Devolver</Button>}
                     <Button type="button" size="sm" variant="ghost" onClick={() => setAcao({ id: p.id, qual: 'dano', texto: '' })}>Registrar dano</Button>
                   </Inline>
                 )}
@@ -181,6 +183,7 @@ export function PecasDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: Bl
           ))}
         </ul>
       )}
+      {m.ligado.envelopamento && pecas.some((p) => p.placa) && <MapaDePaineis pecas={daOs} />}
       {podeMudar && !f && <div><Button type="button" size="sm" variant="outline" onClick={() => setF(vazio)}>Receber peça ou veículo</Button></div>}
       {f && (
         <Stack asChild gap={3}>

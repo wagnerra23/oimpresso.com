@@ -43,7 +43,12 @@ export interface Mudancas {
   pecas_do_cliente?: {
     id: number; descricao: string; placa: string | null; estado: string; conferido_com: string; dano: string | null;
     devolvida_em: string | null; devolvida_a: string | null; recebida_em: string | null;
+    km?: number | null; vistoria_por?: string | null; vistoria_em?: string | null; devolver_em?: string | null; atrasado?: boolean;
+    vaga?: string | null; vaga_de?: string | null; vaga_ate?: string | null; cuidados?: string | null; fotos?: { id: number; url: string; legenda: string | null }[];
   }[];
+  /** US-COMVIS-046: o que conferir ao devolver o veículo e os cuidados sugeridos. */
+  conferir_devolucao?: Record<string, string>;
+  cuidados?: string | null;
   garantia?: { descricao: string; vale_ate: string; vencida: boolean }[];
   arquivos_conferidos?: Record<string, { situacao: string; avisos: string[] }>;
   pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean }[];
