@@ -67,11 +67,12 @@ return [
 
     /**
      * Conferência diária do dinheiro (baixas × títulos × vendas × caixa), só leitura. O aviso vai para
-     * a equipe interna (`mcp_alertas_eventos`, sem empresa dona), nunca para o cliente. Desligada: só
-     * roda pelo agendamento com FINANCEIRO_CONFERENCIA_DIARIA_ENABLED=true. `dias` = janela do que mudou.
+     * o sino da equipe da plataforma e `mcp_alertas_eventos` (sem empresa dona), nunca para o cliente.
+     * Ligada em 2026-12-24 [W]. Para desligar: FINANCEIRO_CONFERENCIA_DIARIA_ENABLED=false no `.env`.
+     * `dias` = janela do que mudou.
      */
     'conferencia_diaria' => [
-        'enabled' => env('FINANCEIRO_CONFERENCIA_DIARIA_ENABLED', false), // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
+        'enabled' => env('FINANCEIRO_CONFERENCIA_DIARIA_ENABLED', true), // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
         'dias' => 2,
     ],
 ];
