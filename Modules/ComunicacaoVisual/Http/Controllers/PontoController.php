@@ -44,7 +44,7 @@ class PontoController extends Controller
         }
 
         return Inertia::render('ComunicacaoVisual/Pontos', ['locais' => $this->pontos->listar($biz), 'aberto' => $aberto, 'tipos' => array_map(fn ($t) => $t[0], PontosInstalados::TIPOS), 'podeMudar' => $this->pode(self::MUDAR), 'clientes' => $this->pode(self::MUDAR) ? $this->clientes($biz) : [],
-            'comManutencao' => app(RecursosDaGrafica::class)->ligado($biz, 'manutencao')]);
+            'comManutencao' => app(RecursosDaGrafica::class)->ligado($biz, 'manutencao'), 'ia' => app(RecursosDaGrafica::class)->ligado($biz, 'ia_da_rua')]);
     }
 
     public function local(Request $request, ?int $id = null): JsonResponse

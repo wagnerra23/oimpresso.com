@@ -254,6 +254,7 @@ class OrcamentoController extends Controller
                 'preco_automatico'  => $i->preco_origem !== null && $i->preco_origem !== 'manual',
                 'material_do_cliente' => (bool) $i->material_do_cliente,
                 'regra_peca_id'     => $i->regra_peca_id,
+                'medida_estimada'   => (bool) $i->medida_estimada,
                 'regras'            => \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::regrasEscolhidas($i),
                 // US-COMVIS-001: reabrir devolve os acabamentos escolhidos (o preço é recalculado).
                 'acabamentos'       => \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::acabamentosEscolhidos($i),
@@ -564,6 +565,7 @@ class OrcamentoController extends Controller
             'itens.*.preco_automatico'    => ['nullable', 'boolean'],
             'itens.*.material_do_cliente' => ['nullable', 'boolean'],
             'itens.*.regra_peca_id'       => ['nullable', 'integer', 'min:1'],
+            'itens.*.medida_estimada'     => ['nullable', 'boolean'],
             'itens.*.regras'              => ['nullable', 'array', 'max:10'],
             'itens.*.regras.*'            => ['integer', 'min:1'],
             // UC-FLX-33: posto e horas de máquina só alimentam o custo previsto, não o preço.

@@ -58,7 +58,7 @@ class RedeController extends Controller
 
         return Inertia::render('ComunicacaoVisual/Campanha', ['campanha' => $campanha, 'podeMudar' => $this->pode(self::MUDAR), 'podeOrcar' => $this->pode(self::VALOR), 'campos' => array_map(fn ($c) => $c[0], PlanilhaDaRede::CAMPOS), 'tipos' => RoteiroDaVisita::TIPOS,
             'materiais' => DB::table('comvis_materiais')->where('business_id', $biz)->whereNull('deleted_at')->where('ativo', true)->orderBy('nome')->get(['id', 'nome'])->map(fn ($m) => ['id' => (int) $m->id, 'nome' => $m->nome])->all(),
-            'equipe' => $this->pode(self::MUDAR) ? $this->pessoas($biz) : []]);
+            'equipe' => $this->pode(self::MUDAR) ? $this->pessoas($biz) : [], 'ia' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'ia_da_rua'), 'padrao' => app(\Modules\ComunicacaoVisual\Services\FotosDeCampo::class)->listar($biz, 'campanha', [$id])]);
     }
 
     public function store(Request $request): JsonResponse

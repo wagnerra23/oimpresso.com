@@ -50,7 +50,7 @@ final class OrcamentoParaCliente
             'data_validade'    => self::data($orc->data_validade),
             'data_prazo'       => self::data($orc->data_prazo ?? null),
             'itens'            => $itens->map(fn ($i) => [
-                'descricao'         => $i->descricao,
+                'descricao'         => $i->descricao.(($i->medida_estimada ?? false) ? ' (medida estimada, a conferir no local)' : ''),
                 'largura_m'         => (float) $i->largura_m,
                 'altura_m'          => (float) $i->altura_m,
                 'quantidade'        => (int) $i->quantidade,

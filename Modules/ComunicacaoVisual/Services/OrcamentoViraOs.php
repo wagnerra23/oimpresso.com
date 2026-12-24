@@ -54,6 +54,12 @@ final class OrcamentoViraOs
                 throw new \DomainException("Orçamento {$orc->status} não pode virar OS.");
             }
 
+            // US-COMVIS-056: medida tirada de foto é estimativa; a produção só começa com a medida do local.
+            $estimada = DB::table('comvis_orcamento_itens')->where('business_id', $businessId)->where('orcamento_id', $orc->id)->where('medida_estimada', true)->orderBy('ordem')->value('descricao');
+            if ($estimada !== null) {
+                throw new \DomainException("A medida de \"{$estimada}\" foi estimada pela foto e ainda precisa ser conferida no local.");
+            }
+
             if ($orc->status !== 'aprovado') {
                 $orc->status = 'aprovado';
                 $orc->save();

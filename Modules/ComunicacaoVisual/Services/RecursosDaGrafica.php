@@ -44,6 +44,9 @@ final class RecursosDaGrafica
         'pontos_instalados' => ['Pontos instalados', 'Cada placa com número, planta, conferência, histórico e etiqueta com QR que abre o pedido de manutenção.'],
         'terceirizados' => ['Instalador terceirizado', 'Instalador de outra cidade, com documento em dia, que abre só o serviço dele por um link e recebe por serviço.'],
         'portfolio' => ['Portfólio com o sim do cliente', 'A foto do trabalho só entra no portfólio depois que o cliente autoriza pelo link.'],
+        'atencao_do_dia' => ['Atenção do dia', 'O que a equipe tem hoje, a instalação ameaçada, o que vence, o terceiro atrasado, o lembrete da véspera com o texto pronto e a sugestão de dia e equipe.'],
+        'simular_arte' => ['Simular a arte na foto', 'Põe a arte em cima da foto da fachada, só para mostrar ao cliente.'],
+        'ia_da_rua' => ['IA na visita, na arte e na campanha', 'Estima medida pela foto, confere os textos da arte, monta o relatório da visita, compara a foto da instalação e lê planilha e edital. Usa o limite de IA da empresa.'],
         'treinamentos' => ['Treinamento da equipe', 'Trabalho em altura ou elétrica só aceita quem está com o treinamento em dia.'],
     ];
 

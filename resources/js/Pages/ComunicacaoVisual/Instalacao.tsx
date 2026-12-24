@@ -34,6 +34,7 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Inline, Stack } from '@/Components/layout';
 import { AvisoDaFila, depositoDoNavegador, useFila, type CorpoDaFila } from './_components/campo';
+import { CompararFoto } from './_components/LeiturasComIa';
 import { NoLocal, type CampoProps } from './_components/NoLocal';
 
 export interface InstalacaoCampo {
@@ -64,6 +65,8 @@ interface Props {
   instalacao: InstalacaoCampo;
   comprovante: Comprovante;
   podeRegistrar: boolean;
+  /** US-COMVIS-056: comparar a foto com a arte, para quem coordena, com a função ligada. */
+  ia?: boolean;
   /** US-COMVIS-042 e 043: nulo com as funções de rua desligadas. */
   campo?: CampoProps | null;
 }
@@ -86,7 +89,7 @@ function csrf(): string {
   return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 }
 
-export default function Instalacao({ instalacao, comprovante, podeRegistrar, campo = null }: Props) {
+export default function Instalacao({ instalacao, comprovante, podeRegistrar, campo = null, ia = false }: Props) {
   const deposito = useMemo(() => depositoDoNavegador(), []);
   const recarregarComprovante = useCallback(() => router.reload({ only: ['comprovante'] }), []);
   const fila = useFila(deposito, recarregarComprovante);
@@ -222,6 +225,7 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar, cam
         </Card>
 
         <AvisoDaFila esperando={fila.esperando} recusa={fila.recusa} />
+        {ia && comprovante.foto_depois && <CompararFoto instalacaoId={instalacao.id} />}
         {campo && <NoLocal id={instalacao.id} campo={campo} pode={podeRegistrar && !fechada} />}
 
         <Card data-contract="checklist">

@@ -42,12 +42,14 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
                 ComvisHealthCommand::class,
                 PrepararFaturamentoCommand::class,
                 \Modules\ComunicacaoVisual\Console\Commands\FuncoesCommand::class,
+                \Modules\ComunicacaoVisual\Console\Commands\ManhaCommand::class,
             ]);
         }
 
         // UC-CVHIG-03: o health-check diário, que até aqui dizia rodar em cron e não estava agendado.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('comvis:health --notify')->dailyAt('06:40')->environments(['live'])->withoutOverlapping();
+            $schedule->command('comunicacao-visual:manha')->dailyAt('06:50')->environments(['live'])->withoutOverlapping(); // US-COMVIS-055
         });
     }
 
@@ -69,6 +71,8 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
         ], \App\Contracts\Jana\PreencheAoLado::TAG);
         // UC-JUNICA-38: o prazo salvo do orçamento volta também pela conversa.
         $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\DesfazPrazoDoOrcamentoAoLado::class], \App\Contracts\Jana\DesfazAoLado::TAG);
+        // US-COMVIS-057: "o que tem para instalar amanhã?" e "onde está o pedido?" na conversa da Jana.
+        $this->app->bind(\App\Contracts\Motor\RuaNaConversa::class, \Modules\ComunicacaoVisual\Services\Jana\RuaNaConversaDaGrafica::class);
         // Achar a OS e o orçamento pelo pedido na conversa da Jana, para abrir ao lado (UC-JUNICA-31).
         $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsEncontradaAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
     }

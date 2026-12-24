@@ -20,6 +20,8 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { API, AvisoDaFila, BotaoDeFoto, Campo, ComoChegar, Recusa, brl, chamar, ddmm, depositoDoNavegador, dia, hora, medidaDigitada, ate3Casas, useAcao, useFila } from './_components/campo';
 import { FotoComCotas, type Foto } from './_components/FotoComCotas';
+import { RelatorioFalado } from './_components/LeiturasComIa';
+import { SimularNaFoto } from './_components/SimularNaFoto';
 import { ESTADO } from './Visitas';
 
 interface Pergunta { chave: string; pergunta: string; opcoes: 'texto' | 'numero' | 'sim_nao' | string[] }
@@ -38,6 +40,9 @@ export interface PropsVisita {
   orcamento: { id: number; numero: string } | null;
   podeOrcar: boolean;
   podeCoordenar: boolean;
+  /** US-COMVIS-056: leituras com IA e simulação da arte ligadas na empresa. */
+  ia?: boolean;
+  simular?: boolean;
 }
 interface Previa { antes: string | null; depois: string; taxa_abatida: string; situacao: 'novo' | 'aberto' | 'aceito' }
 
@@ -92,6 +97,7 @@ export default function Visita(p: PropsVisita) {
           </CardContent>
         </Card>
 
+        {p.simular && p.podeCoordenar && <Card data-contract="simulacao"><CardHeader><CardTitle>Simular a arte na foto</CardTitle></CardHeader><CardContent><SimularNaFoto /></CardContent></Card>}
         {v.relatorio && <Card><CardHeader><CardTitle>Relatório</CardTitle></CardHeader><CardContent className="whitespace-pre-wrap text-sm">{v.relatorio}</CardContent></Card>}
         {aberta && <Encerrar p={p} ocupado={ocupado} agir={agir} api={api} />}
         {v.status === 'ausente' && p.podeCoordenar && <Remarcar ocupado={ocupado} agir={agir} api={api} />}
@@ -210,6 +216,7 @@ function Encerrar({ p, ocupado, agir, api }: { p: PropsVisita; ocupado: boolean;
     <Card data-contract="encerrar">
       <CardContent className="pt-4">
         <Stack gap={3}>
+          {p.ia && <RelatorioFalado onUsar={setRelatorio} onMedida={(m) => void agir(() => chamar('POST', `${api}/medidas`, { ...m }))} />}
           <Campo id="vis-relatorio" rotulo="Relatório, se precisar"><Textarea id="vis-relatorio" maxLength={5000} value={relatorio} onChange={(e) => setRelatorio(e.target.value)} /></Campo>
           <Button type="button" className="h-11 w-full" disabled={ocupado} onClick={() => agir(() => chamar('POST', `${api}/concluir`, { relatorio: relatorio.trim() || null }))}>Concluir visita</Button>
           <Inline wrap gap={2}>

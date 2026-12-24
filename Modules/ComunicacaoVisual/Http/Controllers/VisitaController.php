@@ -79,6 +79,7 @@ class VisitaController extends Controller
                 'endereco' => $v->endereco, 'contato' => $v->contato_local, 'telefone' => $v->telefone_local, 'tecnico' => $nomes[$v->tecnico_id] ?? null, 'relatorio' => $v->relatorio,
                 'taxa' => $this->pode(self::COORDENA) && (float) $v->taxa > 0 ? ['valor' => (float) $v->taxa, 'paga' => $v->taxa_paga_em !== null, 'abatida' => $v->taxa_abatida_em !== null] : null,
                 'cliente' => $v->contato_id === null ? null : DB::table('contacts')->where('business_id', $biz)->where('id', $v->contato_id)->value('name')],
+            'ia' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'ia_da_rua'), 'simular' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'simular_arte'),
             'perguntas' => RoteiroDaVisita::perguntas($v->tipo),
             'respostas' => (object) ($v->respostas_json ?? []),
             'medidas' => VisitaMedida::query()->where('comvis_visita_medidas.business_id', $biz)->where('visita_id', $id)->orderBy('id')->get()->map(fn (VisitaMedida $m) => [

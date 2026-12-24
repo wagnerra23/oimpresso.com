@@ -31,6 +31,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { ConferenciaDaArte, EsperaDoCliente, Garantia, PecasDoCliente, Retalhos } from './_components/DiaADiaDaOs';
+import { ConferirArte } from './_components/LeiturasComIa';
+import { GarantiaPorParte, ObraDaOs, PedirPortfolio, QuemMudou, SugerirAgenda } from './_components/NaOrdem';
 import { Entregas, Historico, MudarInstalacao, MudarOuCancelar, Pendencias, Terceiros, type Mudancas } from './_components/MudancasDaOs';
 
 export interface FichaOs {
@@ -401,6 +403,8 @@ export default function Ordem({
         {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} pecas={itens} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas?.ligado.retalhos && !encerrada && <Retalhos osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
         {mudancas && <Garantia m={mudancas} />}
+        {mudancas?.ligado.manutencao && os.etapa === 'concluida' && <GarantiaPorParte osId={os.id} />}
+        {mudancas?.ligado.ia_da_rua && podeAvancar && !encerrada && <ConferirArte osId={os.id} />}
         {mudancas?.ligado.terceiros && (
           <Terceiros osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
         )}
@@ -454,14 +458,18 @@ export default function Ordem({
                   </Button>
                 </div>
               )}
+              {mudancas?.ligado.atencao_do_dia && podeAgendar && !encerrada && <SugerirAgenda osId={os.id} />}
             </Stack>
           </CardContent>
         </Card>
+        {mudancas?.ligado.equipe_de_rua && instalacoes.length > 1 && <ObraDaOs osId={os.id} podeMudar={podeAgendar} />}
+        {mudancas?.ligado.portfolio && podeAvancar && instalacoes.some((i) => i.status === 'concluida') && <PedirPortfolio osId={os.id} sugestao={itens[0]?.descricao ?? ''} />}
 
         {mudancas?.ligado.entregas && itens.length > 0 && (
           <Entregas osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
         )}
         {mudancas && <Historico m={mudancas} />}
+        {mudancas && podeAvancar && <QuemMudou osId={os.id} />}
       </div>
     </>
   );

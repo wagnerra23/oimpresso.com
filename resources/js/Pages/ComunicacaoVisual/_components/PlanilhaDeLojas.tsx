@@ -24,7 +24,7 @@ export function PlanilhaDeLojas({ campanhaId, campos, comIa }: { campanhaId: num
     setFeito(`${r.novas} lojas novas e ${r.mudadas} atualizadas.${r.ignoradas.length ? ` Já liberadas, não mudaram: ${r.ignoradas.join(', ')}.` : ''}`);
     setLida(null); setConf(null);
   });
-  const sugerir = () => void agir(async () => { const r = await chamar<{ mapa: Record<string, number | null> }>('POST', `${API}/ia/colunas`, { titulos: lida!.titulos, amostra: lida!.linhas.slice(0, 5) }); setConf(null); setLida({ ...lida!, mapa: { ...lida!.mapa, ...r.mapa } }); });
+  const sugerir = () => void agir(async () => { const r = await chamar<{ mapa: Record<string, number | null> }>('POST', `${API}/ia/colunas`, { campanha_id: campanhaId, titulos: lida!.titulos, amostra: lida!.linhas.slice(0, 5) }); setConf(null); setLida({ ...lida!, mapa: { ...lida!.mapa, ...r.mapa } }); });
   const colunas = { '-': 'Não tem', ...Object.fromEntries((lida?.titulos ?? []).map((t, i) => [String(i), t || `Coluna ${i + 1}`])) };
   return (
     <Stack gap={3} data-contract="planilha">

@@ -66,6 +66,7 @@ final class VersoesDoOrcamento
                 'preco_automatico' => $temTabela && $i->preco_origem !== null && $i->preco_origem !== 'manual' ? true : null,
                 'material_do_cliente' => $i->material_do_cliente ? true : null,
                 'regra_peca_id' => $i->regra_peca_id,
+                'medida_estimada' => $i->medida_estimada ? true : null,
             ], fn ($v) => $v !== null) + ['acabamentos' => self::acabamentosEscolhidos($i), 'regras' => self::regrasEscolhidas($i)];
         })->all();
         try {

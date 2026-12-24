@@ -3,7 +3,9 @@
 use Inertia\Inertia;
 use Modules\ComunicacaoVisual\Http\Controllers\AgendaController;
 use Modules\ComunicacaoVisual\Http\Controllers\ApontamentoController;
+use Modules\ComunicacaoVisual\Http\Controllers\AtencaoController;
 use Modules\ComunicacaoVisual\Http\Controllers\CartoesDoOrcamentoController;
+use Modules\ComunicacaoVisual\Http\Controllers\IaDaRuaController;
 use Modules\ComunicacaoVisual\Http\Controllers\CatalogoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoCampoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoComprovanteController;
@@ -142,6 +144,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                     : null,
                 // US-COMVIS-032: regras de preço e modelos ativos, para escolher na peça. Null = função desligada.
                 'regrasDePreco' => $businessId === null ? null : \Modules\ComunicacaoVisual\Http\Controllers\RegraDePrecoController::paraTela((int) $businessId, true),
+                // US-COMVIS-056: medida estimada pela foto e simulação da arte, se a empresa ligou.
+                'fotos' => ['medir' => $businessId !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado((int) $businessId, 'ia_da_rua'), 'simular' => $businessId !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado((int) $businessId, 'simular_arte')],
                 // US-COMVIS-030: repetir e marcar como perdido, se a empresa ligou.
                 'funcoes'   => $businessId === null || ! (auth()->user()->can('superadmin') || auth()->user()->can('comvis.orcamento.create'))
                     ? null : \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::funcoesDaLista((int) $businessId),
@@ -170,6 +174,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
 
         // US-COMVIS-047 a 054: manutenção, rede de lojas, pontos instalados e terceirizados. 404 com a função desligada.
         Route::get('manutencao', [ManutencaoController::class, 'index'])->name('comunicacao-visual.manutencao');
+        Route::get('atencao', [AtencaoController::class, 'index'])->name('comunicacao-visual.atencao'); // US-COMVIS-055
+        Route::get('frota', [AtencaoController::class, 'frota'])->name('comunicacao-visual.frota');
         Route::get('rede', [RedeController::class, 'index'])->name('comunicacao-visual.rede');
         Route::get('rede/{id}', [RedeController::class, 'show'])->whereNumber('id')->name('comunicacao-visual.campanha');
         Route::get('rede/{id}/etiquetas', [RedeController::class, 'etiquetas'])->whereNumber('id')->name('comunicacao-visual.campanha.etiquetas');
@@ -341,6 +347,18 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('campanhas/{id}', [RedeController::class, 'update'])->whereNumber('id')->name('comvis.api.campanhas.update');
         Route::post('campanhas/{id}/planilha', [RedeController::class, 'ler'])->whereNumber('id')->name('comvis.api.campanhas.planilha.ler');
         Route::post('campanhas/{id}/importar', [RedeController::class, 'importar'])->whereNumber('id')->name('comvis.api.campanhas.importar.importar');
+        // Sugestão de agenda, obra com várias equipes e leituras com IA (US-COMVIS-054 a 056)
+        Route::post('os/{os}/sugerir-agenda', [AtencaoController::class, 'sugerir'])->whereNumber('os')->name('comvis.api.os.sugerir-agenda');
+        Route::get('os/{os}/obra', [AtencaoController::class, 'obra'])->whereNumber('os')->name('comvis.api.os.obra');
+        Route::put('os/{os}/obra', [AtencaoController::class, 'responsavel'])->whereNumber('os')->name('comvis.api.os.obra.responsavel');
+        Route::put('instalacoes/{id}/filial', [AtencaoController::class, 'filial'])->whereNumber('id')->name('comvis.api.instalacoes.filial');
+        Route::post('ia/medida', [IaDaRuaController::class, 'medida'])->name('comvis.api.ia.medida');
+        Route::post('ia/arte/{os}', [IaDaRuaController::class, 'arte'])->whereNumber('os')->name('comvis.api.ia.arte');
+        Route::post('ia/relatorio', [IaDaRuaController::class, 'relatorio'])->name('comvis.api.ia.relatorio');
+        Route::post('ia/instalacao/{id}', [IaDaRuaController::class, 'instalacao'])->whereNumber('id')->name('comvis.api.ia.instalacao');
+        Route::post('ia/conferir-loja/{id}', [IaDaRuaController::class, 'loja'])->whereNumber('id')->name('comvis.api.ia.loja');
+        Route::post('ia/colunas', [IaDaRuaController::class, 'colunas'])->name('comvis.api.ia.colunas');
+        Route::post('ia/edital', [IaDaRuaController::class, 'edital'])->name('comvis.api.ia.edital');
         Route::post('campanhas/{id}/modelo', [RedeController::class, 'modelo'])->whereNumber('id')->name('comvis.api.campanhas.modelo');
         Route::post('campanhas/{id}/piloto', [RedeController::class, 'piloto'])->whereNumber('id')->name('comvis.api.campanhas.piloto.piloto');
         Route::post('campanhas/{id}/link', [RedeController::class, 'link'])->whereNumber('id')->name('comvis.api.campanhas.link.link');

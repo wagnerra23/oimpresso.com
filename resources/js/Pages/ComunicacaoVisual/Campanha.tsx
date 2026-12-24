@@ -18,7 +18,7 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Inline, Stack } from '@/Components/layout';
-import { API, Recusa, ate3Casas, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_components/campo';
+import { API, BotaoDeFoto, Recusa, ate3Casas, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_components/campo';
 import { EscolherEquipe, EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 import { PlanilhaDeLojas } from './_components/PlanilhaDeLojas';
 
@@ -31,7 +31,7 @@ export interface DadosDaCampanha {
   id: number; nome: string; cliente: string | null; prazo: string | null; arte_versao: number; piloto_id: number | null; piloto_aprovado_por: string | null; modelos: Record<string, Item[]>; resumo: Record<string, number>;
   previsao: { termina: string | null; por_dia: number; atrasa: boolean }; lojas: Loja[];
 }
-interface Props { campanha: DadosDaCampanha; podeMudar: boolean; podeOrcar: boolean; campos: Record<string, string>; tipos: Record<string, string>; materiais: Opcao[]; equipe: Opcao[]; ia?: { ligada: boolean } }
+interface Props { campanha: DadosDaCampanha; podeMudar: boolean; podeOrcar: boolean; campos: Record<string, string>; tipos: Record<string, string>; materiais: Opcao[]; equipe: Opcao[]; ia?: boolean; padrao?: { id: number; url: string }[] }
 
 export const ETAPAS: Record<string, [string, 'neutral' | 'info' | 'warning' | 'success' | 'destructive']> = {
   aberta: ['Sem medida', 'neutral'], a_medir: ['Visita marcada', 'info'], medida: ['Medida', 'info'], liberada: ['Na fila', 'info'], em_producao: ['Em produção', 'warning'], pronta: ['Pronta', 'success'], instalada: ['Instalada', 'success'],
@@ -40,7 +40,7 @@ export const ETAPAS: Record<string, [string, 'neutral' | 'info' | 'warning' | 's
 interface Resposta { feitas?: number[]; recusadas?: { id: number; loja: string; motivo: string }[]; mudadas?: number; versao?: number }
 type Aba = 'medir' | 'onda' | 'agendar' | 'cancelar' | 'sequencia' | 'modelo' | null;
 
-export default function Campanha({ campanha: c, podeMudar, podeOrcar, campos, tipos, materiais, equipe, ia }: Props) {
+export default function Campanha({ campanha: c, podeMudar, podeOrcar, campos, tipos, materiais, equipe, ia = false, padrao = [] }: Props) {
   const [marcadas, setMarcadas] = useState<number[]>([]);
   const [filtro, setFiltro] = useState('');
   const [aba, setAba] = useState<Aba>(null);
@@ -71,7 +71,7 @@ export default function Campanha({ campanha: c, podeMudar, podeOrcar, campos, ti
         <Recusa erro={erro} />
         {link && <LinkPronto link={link[0]} para={link[1]} />}
         {resposta && <RespostaDasLojas r={resposta} fechar={() => setResposta(null)} />}
-        {podeMudar && <Card data-contract="trazer"><CardContent className="pt-6"><Stack gap={3}><PlanilhaDeLojas campanhaId={c.id} campos={campos} comIa={ia?.ligada ?? false} /><Inline wrap gap={2}><Button type="button" size="sm" variant="ghost" onClick={() => setAba('modelo')}>Modelos de loja ({Object.keys(c.modelos).length})</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAba('sequencia')}>Sugerir as ondas</Button><Button type="button" size="sm" variant="ghost" disabled={ocupado} onClick={() => void mandar('arte')}>Trocar a arte (versão {c.arte_versao})</Button></Inline></Stack></CardContent></Card>}
+        {podeMudar && <Card data-contract="trazer"><CardContent className="pt-6"><Stack gap={3}><PlanilhaDeLojas campanhaId={c.id} campos={campos} comIa={ia} />{ia && <PadraoDaCampanha id={c.id} fotos={padrao} />}<Inline wrap gap={2}><Button type="button" size="sm" variant="ghost" onClick={() => setAba('modelo')}>Modelos de loja ({Object.keys(c.modelos).length})</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAba('sequencia')}>Sugerir as ondas</Button><Button type="button" size="sm" variant="ghost" disabled={ocupado} onClick={() => void mandar('arte')}>Trocar a arte (versão {c.arte_versao})</Button></Inline></Stack></CardContent></Card>}
         {aba === 'modelo' && <ModeloDeLoja c={c} materiais={materiais} fechar={() => setAba(null)} />}
         {aba === 'sequencia' && <Sequencia c={c} fechar={() => setAba(null)} />}
         <Piloto c={c} pode={podeMudar} />
@@ -97,7 +97,7 @@ export default function Campanha({ campanha: c, podeMudar, podeOrcar, campos, ti
             {c.lojas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma loja ainda. Traga a planilha do cliente: uma linha por item de cada loja.</p> : (
               <Stack gap={0}>
                 {podeMudar && <Inline gap={2} className="border-b border-border py-2 text-sm"><Checkbox aria-label="Marcar todas" checked={lojas.length > 0 && lojas.every((l) => marcadas.includes(l.id))} onCheckedChange={(x) => setMarcadas(x === true ? lojas.map((l) => l.id) : [])} /> Marcar todas</Inline>}
-                <ul className="divide-y divide-border">{lojas.map((l) => <LinhaLoja key={l.id} l={l} campanhaId={c.id} piloto={c.piloto_id === l.id} arte={c.arte_versao} pode={podeMudar} marcada={marcadas.includes(l.id)} marcar={(x) => setMarcadas((m) => (x ? [...m, l.id] : m.filter((i) => i !== l.id)))} pegarLink={() => pegarLink(l)} comIa={ia?.ligada ?? false} />)}</ul>
+                <ul className="divide-y divide-border">{lojas.map((l) => <LinhaLoja key={l.id} l={l} campanhaId={c.id} piloto={c.piloto_id === l.id} arte={c.arte_versao} pode={podeMudar} marcada={marcadas.includes(l.id)} marcar={(x) => setMarcadas((m) => (x ? [...m, l.id] : m.filter((i) => i !== l.id)))} pegarLink={() => pegarLink(l)} comIa={ia} />)}</ul>
               </Stack>
             )}
           </CardContent>
@@ -105,6 +105,14 @@ export default function Campanha({ campanha: c, podeMudar, podeOrcar, campos, ti
       </Stack>
     </>
   );
+}
+
+/** A foto que diz como a loja tem de ficar: é com ela que a IA compara a foto de cada loja. */
+function PadraoDaCampanha({ id, fotos }: { id: number; fotos: { id: number; url: string }[] }) {
+  const { ocupado, erro, agir } = useAcao(['padrao']);
+  const atual = fotos.at(-1);
+  const enviar = (f: File) => { const d = new FormData(); d.append('dono', 'campanha'); d.append('dono_id', String(id)); d.append('arquivo', f); void agir(() => chamar('POST', `${API}/fotos`, d)); };
+  return <Inline wrap gap={2}>{atual && <a href={atual.url} target="_blank" rel="noreferrer"><img src={atual.url} alt="Foto padrão da campanha" className="h-16 w-16 rounded object-cover" /></a>}<BotaoDeFoto rotulo={atual ? 'Trocar a foto padrão' : 'Pôr a foto padrão da campanha'} ocupado={ocupado} onEscolher={enviar} /><Recusa erro={erro} /></Inline>;
 }
 
 export function RespostaDasLojas({ r, fechar }: { r: Resposta; fechar: () => void }) {

@@ -70,7 +70,7 @@ class Instalacao extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'data_agendada', 'data_fim', 'veiculo', 'equipe_user_ids_json', 'data_realizada', 'nfse_emissao_id', 'comissao_calculada'])
+            ->logOnly(['status', 'data_agendada', 'data_fim', 'veiculo', 'equipe_user_ids_json', 'data_realizada', 'nfse_emissao_id', 'comissao_calculada', 'responsavel_id', 'filial_id'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('comvis.instalacao');

@@ -225,6 +225,9 @@ class OrcamentoGravador
                 'custo_hora_previsto'     => $maquina['custo_hora'] ?? null,
                 'custo_maquina_previsto'  => $maquina['custo'] ?? null,
             ]);
+            if (! empty($itemCalc['medida_estimada'])) { // US-COMVIS-056: estimativa pela foto
+                $item->forceFill(['medida_estimada' => true])->save();
+            }
             if (isset($itemCalc['preco_origem'])) {
                 $item->forceFill(['preco_origem' => $itemCalc['preco_origem'], 'material_do_cliente' => $itemCalc['material_do_cliente'], 'chapas' => $itemCalc['chapas'], 'regra_peca_id' => $itemCalc['regra_peca_id'] ?? null])->save();
             }

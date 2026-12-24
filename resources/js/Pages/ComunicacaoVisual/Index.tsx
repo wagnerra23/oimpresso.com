@@ -45,6 +45,8 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
 import { AcoesDoOrcamento, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
+import { MedirPelaFoto } from './_components/LeiturasComIa';
+import { SimularNaFoto } from './_components/SimularNaFoto';
 import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type RegrasDePreco } from './_components/RegrasNaCalculadora';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
@@ -118,6 +120,7 @@ interface OrcamentoTela {
     material_do_cliente?: boolean;
     regras?: number[];
     regra_peca_id?: number | null;
+    medida_estimada?: boolean;
     acabamentos?: AcabamentoEscolhido[];
   }>;
 }
@@ -164,6 +167,7 @@ interface Props {
   recentes?: OrcamentoResumo[];
   /** US-COMVIS-030: repetir e marcar como perdido, se a empresa ligou. */
   funcoes?: FuncoesDoOrcamento | null;
+  fotos?: { medir: boolean; simular: boolean };
   /** US-COMVIS-032: regras de preço e modelos ativos; null com a função desligada. */
   regrasDePreco?: RegrasDePreco | null;
 }
@@ -235,6 +239,8 @@ interface ItemUI {
   regras?: number[];
   /** US-COMVIS-044: letra caixa ou parte de veículo, com preço por peça. */
   regra_peca_id?: number | null;
+  /** US-COMVIS-056: a medida saiu de uma foto e ainda falta medir no local. */
+  medida_estimada?: boolean;
 }
 
 /** Resultado authoritative devolvido pela API /calcular. */
@@ -405,6 +411,7 @@ export default function Index({
   rascunhoPrazo = null,
   recentes,
   funcoes = null,
+  fotos = { medir: false, simular: false },
   regrasDePreco = null,
 }: Props) {
   // UC-JUNICA-39: sem orçamento reaberto, o rascunho da Jana preenche a calculadora; nada é gravado até o Salvar.
@@ -595,6 +602,7 @@ export default function Index({
         largura_m: i.largura_m,
         altura_m: i.altura_m,
         quantidade: i.quantidade,
+        ...(i.medida_estimada ? { medida_estimada: true } : {}),
         // Preço sempre enviado (override do operador). O server resolve
         // material->preco_venda_m2 como fallback caso venha vazio.
         preco_unitario_m2: i.preco_unitario_m2 > 0 ? i.preco_unitario_m2 : undefined,
@@ -1062,6 +1070,15 @@ export default function Index({
             )}
 
             {regrasDePreco && editavel && <MontarModelo modelos={regrasDePreco.modelos} montar={montarModelo} />}
+            {fotos.medir && editavel && (
+              <MedirPelaFoto onUsar={(m, area) => {
+                // A peça vazia recebe a estimativa; se todas já têm nome, entra uma nova. Mexer na medida tira o aviso.
+                const p = { descricao: area, largura_m: m.largura_m, altura_m: m.altura_m, medida_estimada: true };
+                setItens((l) => (l.some((i) => i.descricao === '') ? l.map((i, n) => (n === l.findIndex((x) => x.descricao === '') ? { ...i, ...p } : i)) : [...l, { ...novoItem(), ...p }]));
+                mexeu();
+              }} />
+            )}
+            {fotos.simular && <details className="text-sm"><summary className="cursor-pointer font-medium">Simular a arte na foto da fachada</summary><div className="mt-3"><SimularNaFoto /></div></details>}
 
             {/* Cabeçalho das colunas (>= md) */}
             <div aria-hidden="true" className="hidden gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground md:grid md:grid-cols-12">
@@ -1132,7 +1149,7 @@ export default function Index({
                       min={0}
                       step="0.01"
                       value={item.largura_m}
-                      onChange={(e) => patchItem(item.id, { largura_m: Number(e.target.value) || 0 })}
+                      onChange={(e) => patchItem(item.id, { largura_m: Number(e.target.value) || 0, medida_estimada: false })}
                     />
                   </div>
 
@@ -1147,7 +1164,7 @@ export default function Index({
                       min={0}
                       step="0.01"
                       value={item.altura_m}
-                      onChange={(e) => patchItem(item.id, { altura_m: Number(e.target.value) || 0 })}
+                      onChange={(e) => patchItem(item.id, { altura_m: Number(e.target.value) || 0, medida_estimada: false })}
                     />
                   </div>
 
@@ -1215,6 +1232,7 @@ export default function Index({
                     </Button>
                   </div>
 
+                  {item.medida_estimada && <p className="col-span-2 text-xs text-warning-fg md:col-span-12" data-contract="medida-estimada">Medida estimada pela foto: falta medir no local.</p>}
                   {regrasDePreco && (
                     <RegrasNaPeca id={item.id} peca={item} temMaterial={item.material_id !== null} regras={regrasDePreco} conta={cobranca} editavel={editavel} mudar={(p) => patchItem(item.id, p)} />
                   )}

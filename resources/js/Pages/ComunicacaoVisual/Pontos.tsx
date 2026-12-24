@@ -20,6 +20,7 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { API, BotaoDeFoto, Recusa, chamar, dia, medidaDigitada, useAcao } from './_components/campo';
+import { LerEdital } from './_components/LeiturasComIa';
 import { EscolherUm, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 
 export interface Ponto {
@@ -28,16 +29,16 @@ export interface Ponto {
   fotos: { id: number; url: string; legenda: string | null }[]; historico: { quando: string; o_que: string; solucao: string | null }[];
 }
 export interface LocalAberto { local: { id: number; nome: string; endereco: string | null; cidade: string | null; uf: string | null }; planta: { url: string } | null; pontos: Ponto[] }
-interface Props { locais: { id: number; nome: string; codigo: string | null; cidade: string | null; cliente: string | null; pontos: number; trocar: number; quebram_sempre: number }[]; aberto: LocalAberto | null; tipos: Record<string, string>; podeMudar: boolean; clientes: Opcao[]; comManutencao: boolean }
+interface Props { locais: { id: number; nome: string; codigo: string | null; cidade: string | null; cliente: string | null; pontos: number; trocar: number; quebram_sempre: number }[]; aberto: LocalAberto | null; tipos: Record<string, string>; podeMudar: boolean; clientes: Opcao[]; comManutencao: boolean; ia?: boolean }
 
-export default function Pontos({ locais, aberto, tipos, podeMudar, clientes, comManutencao }: Props) {
+export default function Pontos({ locais, aberto, tipos, podeMudar, clientes, comManutencao, ia = false }: Props) {
   return (
     <>
       <Head title="Comunicação Visual: pontos instalados" />
       <div data-contract="cabecalho">
         <PageHeader leading={<MapPinned className="h-5 w-5 text-primary" aria-hidden="true" />} title={aberto ? aberto.local.nome : 'Pontos instalados'} subtitle={aberto ? [aberto.local.endereco, aberto.local.cidade].filter(Boolean).join(', ') || 'Cada placa com número, lugar e histórico.' : 'Cada placa com número, lugar e histórico.'} below={<ModuleTabs modulo="Comunicação Visual" active="pontos" />} />
       </div>
-      <div className="p-6">{aberto ? <UmLocal a={aberto} tipos={tipos} pode={podeMudar} comManutencao={comManutencao} /> : <Locais locais={locais} pode={podeMudar} clientes={clientes} />}</div>
+      <div className="p-6">{aberto ? <UmLocal a={aberto} tipos={tipos} pode={podeMudar} comManutencao={comManutencao} ia={ia} /> : <Locais locais={locais} pode={podeMudar} clientes={clientes} />}</div>
     </>
   );
 }
@@ -65,7 +66,13 @@ function Locais({ locais, pode, clientes }: { locais: Props['locais']; pode: boo
   );
 }
 
-export function UmLocal({ a, tipos, pode, comManutencao }: { a: LocalAberto; tipos: Record<string, string>; pode: boolean; comManutencao: boolean }) {
+/** O edital diz "placa de porta" ou "saída de emergência"; a pessoa muda depois, se não for. */
+export function tipoPelaDescricao(d: string): string {
+  const t = d.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return ([[/sanit|banheiro|lavabo|wc/, 'sanitario'], [/fuga|emergencia|saida|extintor/, 'rota_de_fuga'], [/porta|sala/, 'porta'], [/totem/, 'totem'], [/fachada|letreiro/, 'fachada']] as const).find(([r]) => r.test(t))?.[1] ?? 'direcional';
+}
+
+export function UmLocal({ a, tipos, pode, comManutencao, ia }: { a: LocalAberto; tipos: Record<string, string>; pode: boolean; comManutencao: boolean; ia: boolean }) {
   const { ocupado, erro, agir } = useAcao(['aberto', 'locais']);
   const [sel, setSel] = useState<number | null>(null);
   const [novo, setNovo] = useState(false);
@@ -88,6 +95,7 @@ export function UmLocal({ a, tipos, pode, comManutencao }: { a: LocalAberto; tip
       </Inline>
       <Recusa erro={erro} />
       {novo && <Card><CardContent className="pt-6"><FormPonto localId={a.local.id} p={null} tipos={tipos} fechar={() => setNovo(false)} /></CardContent></Card>}
+      {pode && ia && <LerEdital onGuardar={(placas) => agir(async () => { for (const p of placas) for (let i = 0; i < p.quantidade; i++) await chamar('POST', `${API}/locais/${a.local.id}/pontos`, { tipo: tipoPelaDescricao(p.descricao), descricao: [p.codigo, p.descricao].filter(Boolean).join(' '), texto: p.texto, material: p.material }); })} />}
       {pode && previstos > 0 && (
         <Card data-contract="aprovar"><CardContent className="pt-6"><Painelzinho nome="Aprovar a lista" enviar={`Aprovar ${previstos} placas`} ocupado={ocupado} pronto={quem.trim() !== ''} onEnviar={() => void agir(() => chamar('POST', `${API}/locais/${a.local.id}/aprovar`, { quem }))}><Texto id="ap-quem" rotulo="Quem aprovou texto, tipo e lugar" valor={quem} onMudar={setQuem} maxLength={120} /></Painelzinho></CardContent></Card>
       )}

@@ -43,6 +43,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $horas_maquina_previstas
  * @property string $valor_acabamentos
  * @property int|null $regra_peca_id
+ * @property bool $medida_estimada
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md US-COMVIS-001
  */
@@ -114,6 +115,7 @@ class OrcamentoItem extends Model
         'valor_acabamentos' => 'decimal:2',
         'acabamentos_json' => 'array',
         'material_do_cliente' => 'boolean',
+        'medida_estimada' => 'boolean',
     ];
 
     // ------------------------------------------------------------------

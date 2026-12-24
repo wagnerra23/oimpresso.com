@@ -144,6 +144,37 @@ final class Envelopamento
             'entrou' => self::iso($p->created_at), 'saiu' => self::iso($p->devolvida_em), 'feito' => ($itens[$p->os_id] ?? collect())->map(fn ($i) => $i->descricao.($i->nome ? " ({$i->nome})" : ''))->values()->all()])->all();
     }
 
+    /** Clientes com veículo registrado. @return list<array{id: int, nome: string, veiculos: int}> */
+    public function clientesComVeiculo(int $businessId): array
+    {
+        return $this->veiculos($businessId)->groupBy('c.id', 'c.name')->orderBy('c.name')->get(['c.id', 'c.name', DB::raw('COUNT(DISTINCT p.placa) as n')])
+            ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name, 'veiculos' => (int) $c->n])->all();
+    }
+
+    /** A frota de um cliente: cada placa com o serviço mais novo, a data, a situação e as fotos. @return list<array<string, mixed>> */
+    public function frota(int $businessId, int $contatoId): array
+    {
+        $l = $this->veiculos($businessId)->where('c.id', $contatoId)->orderByDesc('p.id')->limit(500)
+            ->get(['p.id', 'p.placa', 'p.descricao', 'p.vistoria_em', 'p.vaga_de', 'p.vaga_ate', 'p.devolver_em', 'p.devolvida_em', 'p.created_at', 'o.id as os_id', 'o.numero', 'o.status_etapa'])->groupBy('placa');
+        $fotos = $this->fotos->listar($businessId, 'peca', $l->map(fn ($g) => (int) $g->first()->id)->values()->all());
+
+        return $l->map(function ($g) use ($fotos) {
+            $p = $g->first();
+            $situacao = match (true) {
+                $p->devolvida_em !== null => 'devolvido', $p->status_etapa === 'cancelada' => 'cancelado', self::atrasado($p->devolver_em) => 'atrasado', $p->vistoria_em !== null => 'na oficina', $p->vaga_de !== null => 'marcado', default => 'esperando',
+            };
+
+            return ['placa' => $p->placa, 'veiculo' => $p->descricao, 'os_id' => (int) $p->os_id, 'os' => $p->numero, 'situacao' => $situacao, 'entra' => self::iso($p->vaga_de ?? $p->created_at), 'devolve' => self::iso($p->devolver_em), 'saiu' => self::iso($p->devolvida_em),
+                'servicos' => $g->count(), 'fotos' => array_values(array_filter($fotos, fn ($f) => (int) $f['dono_id'] === (int) $p->id))];
+        })->sortBy('placa')->values()->all();
+    }
+
+    private function veiculos(int $businessId): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('comvis_pecas_do_cliente as p')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'p.os_id')->on('o.business_id', '=', 'p.business_id'))->join('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+            ->join('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))->where('p.business_id', $businessId)->whereNotNull('p.placa')->whereNull('o.deleted_at');
+    }
+
     /**
      * Mapa de montagem de uma peça maior que a bobina: painéis em pé, da esquerda para a direita, cada um sobrepondo o
      * anterior. Milímetros inteiros.

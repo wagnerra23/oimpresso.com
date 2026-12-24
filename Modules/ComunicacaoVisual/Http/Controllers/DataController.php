@@ -97,6 +97,17 @@ class DataController extends Controller
      *
      * APIs /comunicacao-visual/api/* continuam ativas (Sprint 1 entrega).
      */
+    /** O resumo da manhã no sino (US-COMVIS-055). */
+    public function parse_notification($notification): array
+    {
+        if ($notification->type !== \Modules\ComunicacaoVisual\Notifications\AtencaoDoDiaNotification::class) {
+            return [];
+        }
+
+        return ['msg' => e((string) (((array) $notification->data)['texto'] ?? 'Comunicação visual: veja o que pede atenção hoje.')), 'icon_class' => 'fas fa-truck bg-yellow', 'link' => url('/comunicacao-visual/atencao'),
+            'read_at' => $notification->read_at, 'created_at' => $notification->created_at?->diffForHumans()];
+    }
+
     /**
      * Abas que o usuário pode abrir, na ordem do trabalho da gráfica. Só entra a aba cuja tela o
      * usuário passa no gate (a mesma permissão que o controller confere).
@@ -118,6 +129,9 @@ class DataController extends Controller
             $abas[] = ['key' => 'agenda', 'label' => 'Agenda de instalação', 'href' => '/comunicacao-visual/agenda', 'icon' => 'calendar-days'];
         }
         $ligado = $user === null ? [] : app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->daEmpresa((int) (session('user.business_id') ?? session('business.id')));
+        if (($ligado['atencao_do_dia'] ?? false) && $pode('comvis.os.view', 'comvis.os.update_status')) {
+            array_unshift($abas, ['key' => 'atencao', 'label' => 'Atenção do dia', 'href' => '/comunicacao-visual/atencao', 'icon' => 'bell-ring']);
+        }
         if (($ligado['visitas'] ?? false) && $pode('comvis.os.view', 'comvis.os.update_status', 'comvis.orcamento.create', 'comvis.campo')) {
             $abas[] = ['key' => 'visitas', 'label' => 'Visitas', 'href' => '/comunicacao-visual/visitas', 'icon' => 'ruler'];
         }
@@ -125,7 +139,7 @@ class DataController extends Controller
             $abas[] = ['key' => 'meu-dia', 'label' => 'Dia da equipe', 'href' => '/comunicacao-visual/dia', 'icon' => 'map-pin'];
         }
         if ($pode('comvis.os.view', 'comvis.os.update_status')) {
-            foreach (['manutencao' => ['Manutenção', 'manutencao', 'wrench'], 'rede_de_lojas' => ['Rede de lojas', 'rede', 'store'], 'pontos_instalados' => ['Pontos instalados', 'pontos', 'map-pinned']] as $chave => [$rotulo, $rota, $icone]) {
+            foreach (['manutencao' => ['Manutenção', 'manutencao', 'wrench'], 'rede_de_lojas' => ['Rede de lojas', 'rede', 'store'], 'pontos_instalados' => ['Pontos instalados', 'pontos', 'map-pinned'], 'envelopamento' => ['Frota', 'frota', 'truck']] as $chave => [$rotulo, $rota, $icone]) {
                 if ($ligado[$chave] ?? false) {
                     $abas[] = ['key' => $rota, 'label' => $rotulo, 'href' => "/comunicacao-visual/{$rota}", 'icon' => $icone];
                 }

@@ -7,6 +7,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
+import { linkWhatsApp } from '@/Lib/whatsapp';
 import { Campo } from './campo';
 
 export interface Opcao { id: number; nome: string }
@@ -74,6 +75,19 @@ export function LinkPronto({ link, para }: { link: string; para: string }) {
     <Stack gap={1} className="rounded-md border border-border bg-muted/30 p-3" role="status">
       <span className="text-sm">Link para {para}. Copie agora: ele não aparece de novo.</span>
       <Inline gap={2}><Input readOnly aria-label={`Link para ${para}`} value={link} onFocus={(e) => e.target.select()} /><Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard?.writeText(link)}>Copiar</Button></Inline>
+    </Stack>
+  );
+}
+
+/** Texto que a pessoa manda, se quiser: copia ou abre a conversa. O sistema não envia. */
+export function TextoPronto({ texto, telefone }: { texto: string; telefone: string | null }) {
+  return (
+    <Stack gap={2} className="rounded-md border border-border bg-muted/30 p-3">
+      <p className="whitespace-pre-wrap text-sm">{texto}</p>
+      <Inline gap={2}>
+        <Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard?.writeText(texto)}>Copiar</Button>
+        <Button asChild size="sm" variant="ghost"><a href={linkWhatsApp(telefone, texto)} target="_blank" rel="noreferrer">Abrir no WhatsApp</a></Button>
+      </Inline>
     </Stack>
   );
 }

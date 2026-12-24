@@ -273,7 +273,7 @@ class OrcamentoCalculator
             // preço, no subtotal nem no total do cliente.
             'posto_id'         => isset($item['posto_id']) ? (int) $item['posto_id'] : null,
             'horas_maquina'    => isset($item['horas_maquina']) ? round((float) $item['horas_maquina'], 2, PHP_ROUND_HALF_UP) : null,
-        ] + ($regrasDePreco === null ? [] : [
+        ] + (empty($item['medida_estimada']) ? [] : ['medida_estimada' => true]) + ($regrasDePreco === null ? [] : [
             'preco_origem'        => $daRegra['origem'] ?? ($automatico ? 'tabela' : 'manual'),
             'regra_do_preco'      => $daRegra['regra'] ?? null,
             'material_do_cliente' => $doCliente,
