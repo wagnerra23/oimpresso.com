@@ -362,7 +362,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 ### US-PG-016 · Trocar os arquivos do Inter por um caminho guiado
 
-> owner: wagner · priority: p1 · estimate: 8h · status: doing · type: story
+> owner: wagner · priority: p1 · estimate: 8h · type: story
 > blocked_by: —
 
 **Origem:** decisão [W] 2026-12-24: a API do Inter está fechada para a conta por 6 meses, e a cobrança vai por arquivo. Depois do boleto por arquivo (#13373), ele perguntou se quem usa faria a troca de forma fluida e escolheu *"Construir a tela"*.

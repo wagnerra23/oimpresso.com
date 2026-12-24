@@ -1,3 +1,4 @@
+// @covers-us US-PG-016
 // Inter por arquivo ([W] 2026-12-24): cadastro da conta e a tela guiada "Arquivos do Inter".
 //
 // @covers-us UC-PGSET-17 · UC-PGCNAB-21 · UC-PGCNAB-22 · UC-PGCNAB-23 · UC-PGCNAB-24
