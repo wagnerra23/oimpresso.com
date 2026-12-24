@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Modules\Financeiro\Jobs\ConvidarContadorJob;
 use Modules\Financeiro\Jobs\DevolverPixJob;
 use Modules\Financeiro\Jobs\ExportarContasJob;
@@ -33,6 +34,7 @@ use Tests\Support\CenarioDoDinheiro;
  * a vizinha é a 99. O banco e o e-mail são simulados: nada sai daqui.
  *
  * @covers-us US-FIN-102
+ * @covers-us US-FIN-105
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
 
@@ -271,4 +273,38 @@ it('US-FIN-102 · UC-FCC-27 · extrato com mais de 200 linhas: páginas sem repe
     $ids = collect([$a, $b, $c])->flatMap(fn ($x) => array_column(json_decode(json_encode($x['linhas']), true), 'id'));
     expect($ids)->toHaveCount(450)->and($ids->unique())->toHaveCount(450)->and($a['filters']['tem_mais'])->toBeTrue()->and($c['filters']['tem_mais'])->toBeFalse();
     expect(json_decode(json_encode($p('busca=agulha')['linhas']), true))->toHaveCount(1);
+});
+
+it('US-FIN-105 · conta reservada: quem não está na lista não vê, não recebe, não concilia nem abre o extrato', function () {
+    $reservada = (int) DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->orderByDesc('id')->value('id');
+    $core = (int) DB::table('fin_contas_bancarias')->where('id', $reservada)->value('account_id');
+    $outra = (int) DB::table('accounts')->insertGetId(['business_id' => $this->biz, 'name' => 'Aberta RI', 'account_number' => '1', 'created_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
+    $aberta = (int) DB::table('fin_contas_bancarias')->insertGetId(['business_id' => $this->biz, 'account_id' => $outra, 'banco_codigo' => '001', 'agencia' => '1', 'carteira' => '1', 'beneficiario_documento' => '0', 'beneficiario_razao_social' => 'RI', 'created_at' => now(), 'updated_at' => now()]);
+    $perms = ['financeiro.dashboard.view', 'financeiro.contas_receber.view', 'financeiro.contas_receber.baixar', 'financeiro.extrato.view', 'financeiro.conciliacao.manage', 'access_all_locations'];
+    [$dela, $fora] = [$this->usuarioComPermissoes($perms, $this->seededTenant()), $this->usuarioComPermissoes($perms, $this->seededTenant())];
+    $linha = (int) DB::table('fin_bank_statement_lines')->insertGetId(['business_id' => $this->biz, 'conta_bancaria_id' => $reservada, 'fitid' => 'RI'.uniqid(), 'descricao' => 'Pix RI', 'valor' => 10, 'data_movimento' => '2031-04-10', 'status' => 'pendente', 'created_at' => now(), 'updated_at' => now()]);
+    $extrato = fn (User $q, int $c) => $this->como($q)->get("/financeiro/extrato/{$c}")->status();
+    $ignorar = fn (User $q) => $this->como($q)->post("/financeiro/conciliacao/{$linha}/ignorar", ['origem' => 'ofx'])->status();
+    $receber = function (User $q) use ($reservada): float {
+        $t = rfTitulo($this, 'receber', 50);
+        $this->como($q)->post("/financeiro/unificado/{$t}/baixar", ['conta_bancaria_id' => $reservada, 'meio_pagamento' => 'pix', 'idempotency_key' => (string) Str::uuid()]);
+
+        return rfT($t)->aberto;
+    };
+    $nomes = fn (User $q) => app(App\Services\Contas\ContasDoNucleo::class)->consulta($this->biz, $q->fresh())->groupBy('accounts.id')->pluck('id')->map(fn ($i) => (int) $i)->all();
+
+    expect($extrato($fora, $reservada))->toBe(200)->and($receber($fora))->toBe(0.0); // desligada: como hoje
+    rfLigar($this, 'por_conta');
+    expect($extrato($fora, $reservada))->toBe(200); // ligada e sem regra: aberta
+    rfFazer($this, 'reservar-conta', ['conta' => $core, 'pessoas' => [$dela->id]])->assertSessionHas('success');
+
+    expect([$extrato($fora, $reservada), $extrato($fora, $aberta), $ignorar($fora), $receber($fora)])->toBe([404, 200, 404, 50.0])
+        ->and($nomes($fora))->not->toContain($core)->toContain($outra)
+        ->and([$extrato($dela, $reservada), $receber($dela)])->toBe([200, 0.0])->and($ignorar($dela))->toBe(302)
+        ->and($nomes($dela))->toContain($core);
+    // Conta de outra empresa não entra na regra; sem ninguém marcado, a conta volta a ficar aberta.
+    $alheia = (int) DB::table('accounts')->insertGetId(['business_id' => $this->viz, 'name' => 'V', 'account_number' => '1', 'created_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
+    rfPrevia($this, 'reservar-conta', ['conta' => $alheia, 'pessoas' => [$dela->id]])->assertStatus(422);
+    rfFazer($this, 'reservar-conta', ['conta' => $core, 'pessoas' => []])->assertSessionHas('success');
+    expect($extrato($fora, $reservada))->toBe(200);
 });

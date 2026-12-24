@@ -86,6 +86,7 @@ final class RecursosDoFinanceiro
         'abrir_linha_do_resultado' => ['Abrir uma linha do resultado', 'Os lançamentos que formam a linha, com a soma conferida contra a tela.'],
         'conferir_com_contador' => ['Conferir com o contador', 'Os números que ele mandou contra os daqui, linha por linha, com as diferenças.'],
         'regua_por_grupo' => ['Lembrete por tipo de cliente', 'Cada grupo de clientes com os seus dias, ou sem lembrete nenhum.'],
+        'por_conta' => ['Conta bancária só para quem você escolher', 'Quem não está na lista não vê a conta nem recebe, paga ou concilia por ela.'],
     ];
 
     public function ligado(int $businessId, string $recurso): bool

@@ -31,6 +31,7 @@ use Modules\Financeiro\Services\EmissaoDeBoletoDoTitulo;
 use Modules\Financeiro\Services\Jana\ContaPagarDaNota;
 use Modules\Financeiro\Services\LembretesCobrancaService;
 use Modules\Financeiro\Services\Recursos\AjudaNoLancamento;
+use Modules\Financeiro\Services\Recursos\ContasReservadas;
 use Modules\Financeiro\Services\Recursos\DividaPerdida;
 use Modules\Financeiro\Services\Recursos\DesfazerBaixa;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
@@ -81,6 +82,16 @@ class UnificadoController extends Controller
     private function tiposVisiveis(Request $request): array
     {
         return Titulo::tiposVisiveisPara($request->user());
+    }
+
+    /**
+     * As contas em que a pessoa pode receber e pagar: com a função "por_conta" ligada, sem as reservadas a outras (US-FIN-105).
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<ContaBancaria>
+     */
+    private function contasDaPessoa(int $businessId): \Illuminate\Database\Eloquent\Builder
+    {
+        return app(ContasReservadas::class)->semReservadas(ContaBancaria::where('business_id', $businessId), $businessId, auth()->user());
     }
 
     /**
@@ -353,7 +364,7 @@ class UnificadoController extends Controller
         // (only: kpis/lancamentos/...) elas NEM RODAM a query, nem trafegam. No load
         // cheio (F5/primeira visita) rodam normal. Pattern: proibicoes "Inertia::defer
         // DEFAULT em props caras" (closure = subset seguro; não muda o 1º render).
-        $contas = fn () => ContaBancaria::where('business_id', $businessId)
+        $contas = fn () => $this->contasDaPessoa($businessId)
             ->with('account:id,name')
             ->orderBy('id')
             ->get()
@@ -770,9 +781,9 @@ class UnificadoController extends Controller
                 // Quitação total instantânea — espelha a baixa rápida legacy da
                 // baixar() (body vazio): conta auto-pick, meio 'transferencia',
                 // data hoje, valor = valor_aberto CHEIO (bulk nunca faz parcial).
-                $conta = ContaBancaria::where('business_id', $businessId)
+                $conta = $this->contasDaPessoa($businessId)
                     ->where('ativo_para_boleto', true)->orderBy('id')->first()
-                    ?: ContaBancaria::where('business_id', $businessId)->orderBy('id')->first();
+                    ?: $this->contasDaPessoa($businessId)->orderBy('id')->first();
                 if (! $conta) {
                     return back()->with('error', 'Sem conta bancária cadastrada. Cadastre em /financeiro/contas-bancarias.');
                 }
@@ -937,17 +948,17 @@ class UnificadoController extends Controller
         // Conta de destino: escolhida pelo usuário (validada no business — anti
         // cross-tenant) OU auto-pick legacy (default quando baixa rápida sem body).
         if ($request->filled('conta_bancaria_id')) {
-            $conta = ContaBancaria::where('business_id', $businessId)
+            $conta = $this->contasDaPessoa($businessId)
                 ->find((int) $request->input('conta_bancaria_id'));
             if (! $conta) {
                 return back()->with('error', 'Conta bancária inválida (não pertence a este negócio).');
             }
         } else {
-            $conta = ContaBancaria::where('business_id', $businessId)
+            $conta = $this->contasDaPessoa($businessId)
                 ->where('ativo_para_boleto', true)
                 ->orderBy('id')
                 ->first()
-                ?: ContaBancaria::where('business_id', $businessId)->orderBy('id')->first();
+                ?: $this->contasDaPessoa($businessId)->orderBy('id')->first();
         }
 
         if (! $conta) {

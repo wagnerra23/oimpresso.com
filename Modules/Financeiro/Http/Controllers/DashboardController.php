@@ -73,7 +73,7 @@ class DashboardController extends Controller
                     ['op' => 'contas_payload']
                 )),
 
-                'saldo_total' => Inertia::defer(fn () => (float) ContaBancaria::where('business_id', $businessId)
+                'saldo_total' => Inertia::defer(fn () => (float) app(\Modules\Financeiro\Services\Recursos\ContasReservadas::class)->semReservadas(ContaBancaria::where('business_id', $businessId), $businessId, auth()->user())
                     ->whereNotNull('saldo_cached')
                     ->sum('saldo_cached')),
             ]);
@@ -85,7 +85,7 @@ class DashboardController extends Controller
      */
     private function buildContasPayload(int $businessId): \Illuminate\Support\Collection
     {
-        return ContaBancaria::where('business_id', $businessId)
+        return app(\Modules\Financeiro\Services\Recursos\ContasReservadas::class)->semReservadas(ContaBancaria::where('business_id', $businessId), $businessId, auth()->user())
             ->with('account')
             ->orderByRaw('saldo_cached IS NULL, saldo_cached DESC')
             ->get()

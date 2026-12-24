@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 717 arquivos em 21 papéis.
+**Total mapeado:** 719 arquivos em 21 papéis.
 
 ## Controllers — 31
 
@@ -69,7 +69,7 @@ module: Financeiro
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 - [ChaveDaEmpresa.php](../../../Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php)
 
-## Services — 142
+## Services — 144
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -127,6 +127,7 @@ module: Financeiro
 - [AlcadaDePagamento.php](../../../Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php)
 - [ClientesPausados.php](../../../Modules/Financeiro/Services/Recursos/ClientesPausados.php)
 - [ContasDaLoja.php](../../../Modules/Financeiro/Services/Recursos/ContasDaLoja.php)
+- [ContasReservadas.php](../../../Modules/Financeiro/Services/Recursos/ContasReservadas.php)
 - [DesfazerBaixa.php](../../../Modules/Financeiro/Services/Recursos/DesfazerBaixa.php)
 - [DiasDaReguaPorGrupo.php](../../../Modules/Financeiro/Services/Recursos/DiasDaReguaPorGrupo.php)
 - [DividaPerdida.php](../../../Modules/Financeiro/Services/Recursos/DividaPerdida.php)
@@ -197,6 +198,7 @@ module: Financeiro
 - [RegraDoExtrato.php](../../../Modules/Financeiro/Services/Rotinas/RegraDoExtrato.php)
 - [ReguaPorGrupo.php](../../../Modules/Financeiro/Services/Rotinas/ReguaPorGrupo.php)
 - [Renegociar.php](../../../Modules/Financeiro/Services/Rotinas/Renegociar.php)
+- [ReservarConta.php](../../../Modules/Financeiro/Services/Rotinas/ReservarConta.php)
 - [ResultadoDoGrupo.php](../../../Modules/Financeiro/Services/Rotinas/ResultadoDoGrupo.php)
 - [ResultadoMesAMes.php](../../../Modules/Financeiro/Services/Rotinas/ResultadoMesAMes.php)
 - [ResultadoPorCentro.php](../../../Modules/Financeiro/Services/Rotinas/ResultadoPorCentro.php)

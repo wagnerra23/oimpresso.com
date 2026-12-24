@@ -638,6 +638,7 @@ class FinanceiroController extends Controller
                 $j->on('a.id', '=', 'f.account_id')->where('a.business_id', '=', $bizId);
             })
             ->where('f.business_id', $bizId)
+            ->whereNotIn('f.account_id', app(\App\Contracts\Financeiro\ContasDaPessoa::class)->bloqueadas($bizId, auth()->user()))
             ->whereNull('f.deleted_at')
             ->orderBy('f.id')
             ->get(['f.id', 'f.banco_codigo', 'f.agencia', 'f.saldo_cached', 'a.name'])

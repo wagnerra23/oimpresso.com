@@ -190,8 +190,8 @@ class CobrancaController extends Controller
      */
     private function listarContasDestino(int $businessId): array
     {
-        $contas = ContaBancaria::query()
-            ->where('business_id', $businessId)
+        $contas = app(\Modules\Financeiro\Services\Recursos\ContasReservadas::class)->semReservadas(ContaBancaria::query()
+            ->where('business_id', $businessId), $businessId, auth()->user())
             ->whereNull('deleted_at')
             ->with('account:id,name')
             ->orderBy('id')

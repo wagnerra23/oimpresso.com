@@ -164,16 +164,24 @@ abstract class Rotina
             ->map(fn (Titulo $t) => ['id' => (int) $t->id, 'texto' => ($t->cliente_descricao ?: 'Sem nome').' · '.$t->numero.' · vence '.self::dia($t->vencimento).' · '.self::reais(self::centavos($t->valor_aberto))])->all();
     }
 
+    /** @return list<int> */
+    private function contasReservadas(int $biz): array
+    {
+        $quem = auth()->user();
+
+        return app(\App\Contracts\Financeiro\ContasDaPessoa::class)->bloqueadas($biz, $quem instanceof User ? $quem : null);
+    }
+
     /** @return list<array{id: int, texto: string}> */
     protected function opcoesDeContas(int $biz): array
     {
         return DB::table('fin_contas_bancarias as c')->join('accounts as a', 'a.id', '=', 'c.account_id')->where('c.business_id', $biz)->where('a.business_id', $biz)
-            ->whereNull('c.deleted_at')->whereNull('a.deleted_at')->orderBy('a.name')->get(['c.id', 'a.name'])->map(fn ($c) => ['id' => (int) $c->id, 'texto' => (string) $c->name])->all();
+            ->whereNotIn('c.account_id', $this->contasReservadas($biz))->whereNull('c.deleted_at')->whereNull('a.deleted_at')->orderBy('a.name')->get(['c.id', 'a.name'])->map(fn ($c) => ['id' => (int) $c->id, 'texto' => (string) $c->name])->all();
     }
 
     protected function contaDaEmpresa(int $biz, mixed $id): int
     {
-        $ok = DB::table('fin_contas_bancarias')->where('business_id', $biz)->where('id', (int) $id)->whereNull('deleted_at')->exists();
+        $ok = DB::table('fin_contas_bancarias')->where('business_id', $biz)->where('id', (int) $id)->whereNotIn('account_id', $this->contasReservadas($biz))->whereNull('deleted_at')->exists();
 
         return $ok ? (int) $id : throw new \DomainException('Escolha a conta bancária.');
     }

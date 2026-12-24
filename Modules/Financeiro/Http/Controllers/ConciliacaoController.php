@@ -16,6 +16,7 @@ use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Services\Conciliacao\ConciliacaoComBaixa;
 use Modules\Financeiro\Services\Conciliacao\RegrasConciliacaoService;
 use Modules\Financeiro\Services\FinanceiroAuditLogger;
+use Modules\Financeiro\Services\Recursos\ContasReservadas;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 use Modules\RecurringBilling\Services\Banking\Drivers\OfxStatementDriver;
 
@@ -67,6 +68,14 @@ class ConciliacaoController extends Controller
     public function __construct()
     {
         $this->middleware('can:financeiro.conciliacao.manage');
+        // US-FIN-105: a linha de uma conta reservada a outras pessoas não se confirma, lança, ignora nem reabre pelo id.
+        $this->middleware(function (Request $request, \Closure $next) {
+            $fora = app(ContasReservadas::class)->idsBloqueados((int) session('user.business_id'), $request->user());
+            abort_if($fora !== [] && $request->route('lineId') !== null && $this->conciliacaoTable($request->input('origem') === 'api' ? 'api' : 'ofx')
+                ->where('id', (int) $request->route('lineId'))->whereIn('conta_bancaria_id', $fora)->exists(), 404);
+
+            return $next($request);
+        });
     }
 
     public function index(Request $request): Response
@@ -94,7 +103,7 @@ class ConciliacaoController extends Controller
         // `->toBase()->get()` devolve stdClass: payload Inertia byte-for-byte idêntico
         // ao DB::table anterior (casts da Model NÃO reformatam datas/decimais no wire);
         // os scopes são aplicados antes do toBase() (Eloquent\Builder::toBase() chama applyScopes()).
-        $linhas = BankStatementLine::where('business_id', $businessId)
+        $linhas = $this->linhasDaPessoa(BankStatementLine::where('business_id', $businessId), $businessId)
             ->whereIn('status', $statusFiltro)
             ->when($busca !== '', fn ($q) => $q->where('descricao', 'like', $parecido))
             ->orderBy('data_movimento', 'desc')->orderBy('id', 'desc')
@@ -106,8 +115,7 @@ class ConciliacaoController extends Controller
         // API (sync banco): linhas nunca avaliadas (status NULL) + sugeridas.
         // Guard hasColumn: degrada pra OFX-only enquanto a migration Fase 1 não rodou.
         if ($this->apiConciliavel()) {
-            $api = DB::table('fin_extrato_lancamentos')
-                ->where('business_id', $businessId)
+            $api = $this->linhasDaPessoa(DB::table('fin_extrato_lancamentos')->where('business_id', $businessId), $businessId)
                 ->where(function ($q) use ($incluirResolvidos) {
                     $q->whereNull('status')->orWhere('status', 'sugerido');
                     if ($incluirResolvidos) {
@@ -134,7 +142,7 @@ class ConciliacaoController extends Controller
         $stats = $this->statsConsolidados($businessId);
 
         // ContaBancaria.nome é accessor que lê de Account.name (eager load needed)
-        $contas = ContaBancaria::where('business_id', $businessId)
+        $contas = app(ContasReservadas::class)->semReservadas(ContaBancaria::where('business_id', $businessId), $businessId, $request->user())
             ->with('account:id,name')
             ->get(['id', 'account_id'])
             ->map(fn ($c) => ['id' => $c->id, 'nome' => $c->nome]);
@@ -166,6 +174,11 @@ class ConciliacaoController extends Controller
     }
 
     /** Fase 1 ADR 0236: extrato API só é conciliável após a migration que adiciona `status`. */
+    private function linhasDaPessoa(mixed $q, int $businessId): mixed
+    {
+        return app(ContasReservadas::class)->semLinhasReservadas($q, $businessId, auth()->user());
+    }
+
     private function apiConciliavel(): bool
     {
         return Schema::hasTable('fin_extrato_lancamentos')
@@ -216,7 +229,7 @@ class ConciliacaoController extends Controller
     {
         // OFX via Model (BusinessScope + SoftDeletes aplicam business_id/deleted_at);
         // where('business_id', …) explícito mantido como defesa em profundidade.
-        $ofxBase = fn () => BankStatementLine::where('business_id', $businessId);
+        $ofxBase = fn () => $this->linhasDaPessoa(BankStatementLine::where('business_id', $businessId), $businessId);
 
         $stats = [
             'pendentes'   => (clone $ofxBase())->where('status', 'pendente')->count(),
@@ -226,7 +239,7 @@ class ConciliacaoController extends Controller
         ];
 
         if ($this->apiConciliavel()) {
-            $apiBase = fn () => DB::table('fin_extrato_lancamentos')->where('business_id', $businessId);
+            $apiBase = fn () => $this->linhasDaPessoa(DB::table('fin_extrato_lancamentos')->where('business_id', $businessId), $businessId);
             $stats['pendentes']   += (clone $apiBase())->where(fn ($q) => $q->whereNull('status')->orWhere('status', 'pendente'))->count();
             $stats['sugeridos']   += (clone $apiBase())->where('status', 'sugerido')->count();
             $stats['conciliados'] += (clone $apiBase())->where('status', 'conciliado')->count();
@@ -278,7 +291,7 @@ class ConciliacaoController extends Controller
      */
     private function resumoExtrato(int $businessId): array
     {
-        $ofx = BankStatementLine::where('business_id', $businessId)
+        $ofx = $this->linhasDaPessoa(BankStatementLine::where('business_id', $businessId), $businessId)
             ->toBase()
             ->selectRaw('MIN(data_movimento) AS ini, MAX(data_movimento) AS fim, COUNT(*) AS n')
             ->selectRaw('COALESCE(SUM(CASE WHEN valor > 0 THEN valor ELSE 0 END), 0) AS entradas')
@@ -292,8 +305,7 @@ class ConciliacaoController extends Controller
         $n = (int) $ofx->n;
 
         if ($this->apiConciliavel()) {
-            $api = DB::table('fin_extrato_lancamentos')
-                ->where('business_id', $businessId)
+            $api = $this->linhasDaPessoa(DB::table('fin_extrato_lancamentos')->where('business_id', $businessId), $businessId)
                 ->selectRaw('MIN(data) AS ini, MAX(data) AS fim, COUNT(*) AS n')
                 ->selectRaw("COALESCE(SUM(CASE WHEN tipo = 'D' THEN 0 ELSE ABS(valor) END), 0) AS entradas")
                 ->selectRaw("COALESCE(SUM(CASE WHEN tipo = 'D' THEN -ABS(valor) ELSE 0 END), 0) AS saidas")
@@ -329,6 +341,7 @@ class ConciliacaoController extends Controller
             'conta_bancaria_id' => [
                 'nullable', 'integer',
                 \Illuminate\Validation\Rule::exists('fin_contas_bancarias', 'id')->where('business_id', (int) session('user.business_id')),
+                \Illuminate\Validation\Rule::notIn(app(ContasReservadas::class)->idsBloqueados((int) session('user.business_id'), $request->user())),
             ],
         ]);
 

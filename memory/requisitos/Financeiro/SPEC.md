@@ -2793,9 +2793,9 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p1 · status: done · type: story
 
-**Implementado em:** `Modules/Financeiro/Services/Rotinas/ConsultaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ResultadoMesAMes.php` · `Modules/Financeiro/Services/Rotinas/AbrirLinhaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ConferirComContador.php` · `Modules/Financeiro/Services/Rotinas/MesFechadoContraAgora.php` · `Modules/Financeiro/Services/Rotinas/ReguaPorGrupo.php` · `Modules/Financeiro/Services/Recursos/DiasDaReguaPorGrupo.php` · `Modules/Financeiro/Services/Rotinas/FecharMes.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/DreService.php` · `app/Contracts/Financeiro/LinhasDoResultado.php`
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/ConsultaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ResultadoMesAMes.php` · `Modules/Financeiro/Services/Rotinas/AbrirLinhaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ConferirComContador.php` · `Modules/Financeiro/Services/Rotinas/MesFechadoContraAgora.php` · `Modules/Financeiro/Services/Rotinas/ReguaPorGrupo.php` · `Modules/Financeiro/Services/Rotinas/ReservarConta.php` · `Modules/Financeiro/Services/Recursos/ContasReservadas.php` · `app/Contracts/Financeiro/ContasDaPessoa.php` · `Modules/Financeiro/Services/Recursos/DiasDaReguaPorGrupo.php` · `Modules/Financeiro/Services/Rotinas/FecharMes.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/DreService.php` · `app/Contracts/Financeiro/LinhasDoResultado.php`
 
-**Testado em:** `Modules/Financeiro/Tests/Feature/ResultadoParaDecidirContratoTest.php` · `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php`
+**Testado em:** `Modules/Financeiro/Tests/Feature/ResultadoParaDecidirContratoTest.php` · `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php` · `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php`
 
 ⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda, e a tela do resultado mostra os mesmos números. As funções só leem.
 
@@ -2806,6 +2806,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | `conferir_com_contador` | conferência no papel | 120,00 aqui, 100,00 no contador, diferença de 20,00 |
 | `fechar_mes` | o mês fechado não guardava os números | guarda as linhas do dia em que fechou; o que o banco avisar depois aparece marcado, e o guardado não muda |
 | `regua_por_grupo` | os mesmos dias de lembrete para todos | revenda em 3 e 10 dias, órgão público sem lembrete, os outros na régua da empresa |
+| `por_conta` | quem tem a permissão da tela usa qualquer conta bancária | só as pessoas marcadas veem a conta, recebem, pagam e conciliam por ela, no computador e no celular; o administrador sempre vê |
 
 **Para todos:** outra área pode pôr uma linha no resultado pelo contrato `LinhasDoResultado` (a provisão de férias e 13º, por exemplo). Sem ninguém registrado, nada muda.
 
