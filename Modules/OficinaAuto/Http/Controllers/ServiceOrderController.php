@@ -733,6 +733,8 @@ class ServiceOrderController extends Controller
                 'requested_at' => $order->approval_requested_at?->toIso8601String(),
                 'decided_at'   => $order->approval_decided_at?->toIso8601String(),
                 'decision'     => $order->approval_decision,
+                // UC-OBD-17: o cliente já tinha aprovado e o orçamento ganhou item ou preço.
+                'mudou'        => app(\Modules\OficinaAuto\Services\AprovacaoDosItens::class)->faltaNovoSim($order),
             ],
             // F3 OS-V2-2 — itens DVI (Vistoria Digital) pra o semáforo inline editável
             // (DviInlineEditor), com sort_order pra ordenação estável. `budget_item_id` (em
