@@ -9,10 +9,14 @@ use App\Util\OtelHelper;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeInutilizacao;
+use Modules\NfeBrasil\Models\NfeLocalEmissor;
+use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
 use Modules\NfeBrasil\Support\AmbienteDoEmitente;
+use Modules\NfeBrasil\Support\CnpjDoEmitente;
 use NFePHP\Common\Certificate;
 use NFePHP\NFe\Tools;
 use RuntimeException;
@@ -44,6 +48,8 @@ use RuntimeException;
  */
 class NfeInutilizacaoService
 {
+    use ResolveUfEmitente;
+
     /** Número que a SEFAZ não usou: só estes viram `inutilizada`. */
     private const STATUS_SEM_USO_NA_SEFAZ = ['rejeitada', 'erro_envio'];
 
@@ -98,15 +104,7 @@ class NfeInutilizacaoService
 
         try {
             $certData = $this->certificadoService->carregarParaSefaz($businessId);
-            $tools = $this->buildTools($businessId, $certData);
-
-            $business = DB::table('business')->where('id', $businessId)->first();
-            if (! $business) {
-                throw new RuntimeException("Business {$businessId} não encontrado.");
-            }
-
-            $ano = (int) date('y'); // 2 dígitos
-            $cnpj = preg_replace('/\D/', '', (string) ($business->tax_number ?? '00000000000000'));
+            $tools = $this->buildTools($businessId, $certData, $modelo, $serie);
 
             // Tools::sefazInutiliza(nSerie, nIni, nFin, xJust, tpAmb=null, modelo)
             // NFePHP\NFe\Tools::model exige ?int — cast obrigatório (modelo vem
@@ -260,28 +258,65 @@ class NfeInutilizacaoService
         ]);
     }
 
-    private function buildTools(int $businessId, array $certData): Tools
+    private function buildTools(int $businessId, array $certData, string $modelo, string $serie): Tools
     {
         if ($this->toolsFactory !== null) {
-            return ($this->toolsFactory)($this->buildConfig($businessId), $certData);
+            return ($this->toolsFactory)($this->buildConfig($businessId, $modelo, $serie), $certData);
         }
 
         $cert = Certificate::readPfx($certData['pfx_binary'], $certData['senha']);
-        return new Tools($this->buildConfig($businessId), $cert);
+        return new Tools($this->buildConfig($businessId, $modelo, $serie), $cert);
     }
 
-    private function buildConfig(int $businessId): string
+    /**
+     * Quem inutiliza é quem numera: a série de um local emissor próprio sai com o CNPJ e a UF dele,
+     * as demais com os da empresa. `business` não tem `state` nem `tax_number`.
+     *
+     * @return array{cnpj:string, uf:string}
+     */
+    private function emitenteDaSerie(int $businessId, string $modelo, string $serie): array
+    {
+        $local = null;
+        if (Schema::hasTable('nfe_locais_emissores')) {
+            // SUPERADMIN: pode rodar em fila; empresa explícita no where.
+            $local = NfeLocalEmissor::withoutGlobalScopes()->where('business_id', $businessId)->get()
+                ->first(fn (NfeLocalEmissor $l) => $l->seriePara($modelo) === $serie);
+        }
+        if ($local === null) {
+            // `business.cnpj` é o que a emissão põe na nota; o do certificado pode ser o da matriz.
+            $daNota = (string) preg_replace('/\D/', '', (string) DB::table('business')->where('id', $businessId)->value('cnpj'));
+
+            return [
+                'cnpj' => strlen($daNota) === 14 && trim($daNota, '0') !== '' ? $daNota : CnpjDoEmitente::obrigatorio($businessId),
+                'uf' => $this->resolverUfEmitente($businessId),
+            ];
+        }
+
+        $loc = DB::table('business_locations')->where('business_id', $businessId)->where('id', $local->location_id)->first(['cnpj', 'state']);
+        $cnpj = (string) preg_replace('/\D/', '', (string) ($loc->cnpj ?? ''));
+        $uf = strtoupper(trim((string) ($loc->state ?? '')));
+        if (strlen($cnpj) !== 14 || preg_match('/^[A-Z]{2}$/', $uf) !== 1) {
+            throw new RuntimeException("O local que emite na série {$serie} está sem CNPJ ou UF no cadastro.");
+        }
+
+        return ['cnpj' => $cnpj, 'uf' => $uf];
+    }
+
+    private function buildConfig(int $businessId, string $modelo, string $serie): string
     {
         $business = DB::table('business')->where('id', $businessId)->first();
-        $uf = strtoupper((string) ($business->state ?? 'SP'));
-        $cnpj = preg_replace('/\D/', '', (string) ($business->tax_number ?? ''));
+        if (! $business) {
+            throw new RuntimeException("Business {$businessId} não encontrado.");
+        }
 
-        return json_encode([
+        $emitente = $this->emitenteDaSerie($businessId, $modelo, $serie);
+
+        return (string) json_encode([
             'atualizacao' => date('Y-m-d H:i:s'),
             'tpAmb' => AmbienteDoEmitente::resolver($businessId), // business.ambiente, igual à emissão
             'razaosocial' => $business->name ?? '',
-            'siglaUF' => $uf,
-            'cnpj' => $cnpj,
+            'siglaUF' => $emitente['uf'],
+            'cnpj' => $emitente['cnpj'],
             'schemes' => 'PL_009_V4',
             'versao' => '4.00',
             'tokenIBPT' => '',

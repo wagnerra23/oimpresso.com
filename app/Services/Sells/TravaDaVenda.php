@@ -32,6 +32,8 @@ final class TravaDaVenda
 
     public const MSG_PAGAMENTO = 'Venda com pagamento: valores não podem ser alterados; estorne o pagamento antes.';
 
+    public const MSG_CANCELADA = 'Venda cancelada não pode ser alterada. Para vender de novo, duplique a venda.';
+
     /** Campos de texto que seguem editáveis com a venda travada pela nota. */
     public const CAMPOS_LIVRES = ['additional_notes', 'staff_note', 'shipping_details', 'shipping_address', 'delivered_to'];
 

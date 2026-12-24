@@ -2295,7 +2295,9 @@ class SellController extends Controller
             ->where('origem_id', $transactionId)
             ->where(fn ($q) => $q
                 ->where(fn ($a) => $a->whereIn('status', ['pending', 'emitida'])
-                    ->whereDate('vencimento', '>=', now()->toDateString()))
+                    ->whereDate('vencimento', '>=', now()->toDateString())
+                    // Boleto que ficou sem resposta: quem emite confere no banco antes (nunca em dobro).
+                    ->whereNot(fn ($s) => $s->where('tipo', 'boleto')->where('status', 'pending')->whereNull('gateway_external_id')))
                 ->orWhere(fn ($p) => $p->where('status', 'paga')
                     ->whereNotExists(fn ($s) => $s->from('transaction_payments')
                         ->where('transaction_payments.business_id', $businessId)
@@ -2573,6 +2575,9 @@ class SellController extends Controller
 
         if ($sale->payment_status === 'paid') {
             return response()->json(['success' => false, 'msg' => 'Venda já está totalmente paga.'], 422);
+        }
+        if ((string) $sale->getRawOriginal('status') === 'cancelled') { // UC-SEDIT-21
+            return response()->json(['success' => false, 'msg' => \App\Services\Sells\TravaDaVenda::MSG_CANCELADA], 422);
         }
 
         $data = $request->validate([

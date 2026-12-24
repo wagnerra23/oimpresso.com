@@ -194,18 +194,22 @@ it('segunda cobrança para o mesmo documento em aberto → 409 ja_existe com o i
     expect($box->input)->toBeNull();
 });
 
-it('provedor fora → 503 provedor_indisponivel e a linha pending vira erro (não aparece, não bloqueia nova tentativa)', function () {
+it('provedor fora → 503 provedor_indisponivel e a linha não aparece: Pix vira erro, boleto fica a conferir no banco', function (string $metodo, string $status) {
     $box = new stdClass();
     appPgeGateway($box, new GatewayUnavailableException('fora'));
     Passport::actingAs(appPgeUsuario($this->biz, ['financeiro.access', 'direct_sell.view', 'access_all_locations']), [], 'api');
 
-    $this->postJson('/api/app/pagamentos', ['referencia' => ['tipo' => 'pedido', 'id' => $this->venda], 'metodo' => 'boleto', 'vencimento_dias' => 7])
+    $this->postJson('/api/app/pagamentos', ['referencia' => ['tipo' => 'pedido', 'id' => $this->venda], 'metodo' => $metodo, 'vencimento_dias' => 7])
         ->assertStatus(503)->assertJsonPath('erro', 'provedor_indisponivel');
 
-    expect(DB::table('cobrancas')->where('origem_id', $this->venda)->where('origem_type', 'sale')->pluck('status')->all())->toBe(['erro']);
+    expect(DB::table('cobrancas')->where('origem_id', $this->venda)->where('origem_type', 'sale')->pluck('status')->all())->toBe([$status]);
     expect(array_column($this->getJson('/api/app/pagamentos')->assertOk()->json('itens'), 'descricao'))
         ->each->not->toContain((string) DB::table('transactions')->where('id', $this->venda)->value('invoice_no'));
-});
+})->with([
+    'pix' => ['pix', 'erro'],
+    // O boleto pode ter saído mesmo sem resposta: marcar erro abriria caminho para um segundo boleto.
+    'boleto' => ['boleto', 'pending'],
+]);
 
 it('validação, cartão, documento de outro business (404) e sem conta configurada (503 sem_configuracao)', function () {
     $box = new stdClass();

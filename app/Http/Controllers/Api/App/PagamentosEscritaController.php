@@ -163,7 +163,9 @@ class PagamentosEscritaController extends Controller
             ->where('origem_id', (int) $doc->id)
             ->where(fn ($q) => $q->where('status', 'paga')->orWhere(fn ($a) => $a
                 ->whereIn('status', ['pending', 'emitida'])
-                ->whereDate('vencimento', '>=', CarbonImmutable::today()->toDateString())))
+                ->whereDate('vencimento', '>=', CarbonImmutable::today()->toDateString())
+                // Boleto que ficou sem resposta: quem emite confere no banco antes (nunca em dobro).
+                ->whereNot(fn ($s) => $s->where('tipo', 'boleto')->where('status', 'pending')->whereNull('gateway_external_id'))))
             ->orderByDesc('id')
             ->first(['id', 'status']);
         // A mesma dívida cobrada pelo título da venda no Financeiro também conta.

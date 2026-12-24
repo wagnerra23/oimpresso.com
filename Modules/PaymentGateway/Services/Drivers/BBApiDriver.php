@@ -141,7 +141,8 @@ final class BBApiDriver extends CnabBoletoAdapter
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "BB API recusou o registro ({$response->status()}): " . substr($response->body(), 0, 300)
+                "BB API recusou o registro ({$response->status()}): " . substr($response->body(), 0, 300),
+                $response->status(),
             );
         }
 
@@ -190,7 +191,8 @@ final class BBApiDriver extends CnabBoletoAdapter
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "BB API recusou a baixa ({$response->status()}): " . substr($response->body(), 0, 300)
+                "BB API recusou a baixa ({$response->status()}): " . substr($response->body(), 0, 300),
+                $response->status(),
             );
         }
     }
@@ -209,7 +211,8 @@ final class BBApiDriver extends CnabBoletoAdapter
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "BB API falhou na consulta ({$response->status()}): " . substr($response->body(), 0, 300)
+                "BB API falhou na consulta ({$response->status()}): " . substr($response->body(), 0, 300),
+                $response->status(),
             );
         }
 

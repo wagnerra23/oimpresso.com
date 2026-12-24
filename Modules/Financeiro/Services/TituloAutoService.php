@@ -91,6 +91,14 @@ class TituloAutoService
             return $this->cancelarTituloDeBonificacao($tx);
         }
 
+        // UC-FUNI-30 — orçamento e rascunho não são conta a receber: o cliente ainda não aprovou. A venda que volta a
+        // rascunho perde o título em aberto; se o título já recebeu alguma baixa, fica como está (é dinheiro).
+        if ($tx->type === 'sell' && $tx->status === 'draft') {
+            $titulo = $this->tituloDaVendaSemBaixa($tx);
+
+            return $titulo === null ? null : $this->cancelarSeExistir($tx, motivo: 'a venda voltou a orçamento ou rascunho');
+        }
+
         // US-FIN-072 — título que recebeu baixa de RETENÇÃO da NFS-e. O aberto da venda parcial
         // já vem das baixas no caminho geral (US-FIN-073); o que este desvio ainda segura é a
         // venda PAGA: o caminho geral cancela o título ("quitada no caixa"), e aqui a retenção
@@ -246,6 +254,28 @@ class TituloAutoService
         }
 
         return $titulo;
+    }
+
+    /** Título vivo da venda, só se nem ele nem as parcelas têm baixa. */
+    private function tituloDaVendaSemBaixa(Transaction $tx): ?Titulo
+    {
+        // SUPERADMIN: Observer sem session — business_id da Transaction recebida
+        $titulos = Titulo::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $tx->business_id)
+            ->where('origem', 'venda')
+            ->where('origem_id', $tx->id)
+            ->where('status', '!=', 'cancelado')
+            ->get();
+        if ($titulos->isEmpty() || TituloBaixa::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $tx->business_id)
+            ->whereIn('titulo_id', $titulos->pluck('id'))
+            ->exists()) {
+            return null;
+        }
+
+        return $titulos->firstWhere('parcela_numero', null);
     }
 
     /**

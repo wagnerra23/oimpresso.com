@@ -99,7 +99,8 @@ class AsaasDriver implements PaymentDriverContract
         }
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Asaas cartão falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Asaas cartão falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 
@@ -125,7 +126,8 @@ class AsaasDriver implements PaymentDriverContract
         $response = HttpClientFactory::send(fn () => $this->client($cred)->delete("/payments/{$extId}"));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Asaas cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Asaas cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
     }
@@ -146,7 +148,8 @@ class AsaasDriver implements PaymentDriverContract
         $response = HttpClientFactory::send(fn () => $this->client($cred)->post("/payments/{$extId}/refund", $payload));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Asaas refund falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Asaas refund falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
     }
@@ -162,7 +165,8 @@ class AsaasDriver implements PaymentDriverContract
         $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/payments/{$extId}"));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Asaas consultar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Asaas consultar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 
@@ -247,7 +251,8 @@ class AsaasDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Asaas {$billingType} falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Asaas {$billingType} falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 

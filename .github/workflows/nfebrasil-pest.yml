@@ -32,11 +32,18 @@ on:
       - 'Modules/NFSe/Models/NfseEmissao.php'
       - 'Modules/NFSe/Config/config.php'
       - 'Modules/NFSe/Http/**'
+      - 'Modules/NFSe/Services/CancelamentoFiscalNfse.php'
+      - 'Modules/NFSe/Jobs/EmitirNfseJob.php'
+      - 'Modules/NFSe/Providers/NfseServiceProvider.php'
       - 'tests/Feature/Calculo/CalculoTributarioTest.php'
       - 'tests/Unit/NfeCertStatusSharedPropTest.php'
       - 'app/Http/Middleware/TrimStrings.php'
       - 'app/Support/BR/Cnpj.php'
       - 'app/Rules/BR/CpfCnpj.php'
+      - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'
+      - 'app/Domain/Fsm/SideEffects/EmitirNovaAposCancelamento.php'
+      - 'app/Services/Sells/CancelamentoDaVenda.php'
+      - 'app/Utils/TransactionUtil.php'
       - 'database/schema/mysql-schema.sql'
       - 'scripts/legacy-migration/data/sabor-brasil-regras-fiscais.csv'
       - 'scripts/legacy-migration/data/sabor-brasil-regras-fiscais-bonificacao.csv'
@@ -85,11 +92,18 @@ jobs:
               - 'Modules/NFSe/Models/NfseEmissao.php'
               - 'Modules/NFSe/Config/config.php'
               - 'Modules/NFSe/Http/**'
+              - 'Modules/NFSe/Services/CancelamentoFiscalNfse.php'
+              - 'Modules/NFSe/Jobs/EmitirNfseJob.php'
+              - 'Modules/NFSe/Providers/NfseServiceProvider.php'
               - 'tests/Feature/Calculo/CalculoTributarioTest.php'
               - 'tests/Unit/NfeCertStatusSharedPropTest.php'
               - 'app/Http/Middleware/TrimStrings.php'
               - 'app/Support/BR/Cnpj.php'
               - 'app/Rules/BR/CpfCnpj.php'
+              - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'
+              - 'app/Domain/Fsm/SideEffects/EmitirNovaAposCancelamento.php'
+              - 'app/Services/Sells/CancelamentoDaVenda.php'
+              - 'app/Utils/TransactionUtil.php'
               - 'database/schema/mysql-schema.sql'
               - 'scripts/legacy-migration/data/sabor-brasil-regras-fiscais.csv'
               - 'scripts/legacy-migration/data/sabor-brasil-regras-fiscais-bonificacao.csv'
@@ -454,6 +468,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/OperacaoFiscalTenantTest.php \
             Modules/NfeBrasil/Tests/Feature/PacoteFiscalRotasContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/ProdutoFiscalToolTest.php \
+            Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php \
             Modules/NfeBrasil/Tests/Feature/RecorrenciaNotaDoPlanoTest.php \
             Modules/NfeBrasil/Tests/Feature/ReformaSchemaModoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaIbsCbsValidacaoTest.php \

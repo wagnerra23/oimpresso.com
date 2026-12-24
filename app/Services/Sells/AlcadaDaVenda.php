@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Sells;
+
+use App\Transaction;
+use App\User;
+use App\Utils\TransactionUtil;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Confere no servidor o que a tela da venda já promete (UC-VALC-01..04).
+ *
+ *  - Total: o que a tela manda não pode ser menor que a soma dos itens com os descontos declarados. Só
+ *    olha para baixo: frete, despesas e imposto aumentam o total e não entram na conta.
+ *  - Teto de desconto: `users.max_sales_discount_percent`, o mesmo que a tela mostra.
+ *  - Preço e desconto do item sem a permissão de editar: SÓ com `sells.alcada_preco_no_servidor` ligada
+ *    (padrão desligada). A tela da venda direta deixa mudar o preço sem a permissão, então recusar aqui
+ *    mudaria o dia a dia de quem vende. Desligada, registra no log quantas vendas seriam recusadas.
+ *
+ * Só RECUSA: não calcula nem grava valor. Lê os números com o mesmo `num_uf` de quem grava.
+ */
+final class AlcadaDaVenda
+{
+    private const EDITA_PRECO = ['edit_product_price_from_sale_screen', 'edit_product_price_from_pos_screen'];
+
+    private const EDITA_DESCONTO = ['edit_product_discount_from_sale_screen', 'edit_product_discount_from_pos_screen'];
+
+    public function __construct(private readonly TransactionUtil $util) {}
+
+    /**
+     * Mensagem de recusa, ou null se pode gravar.
+     *
+     * @param  array<string, mixed>  $input  o pedido da tela, com `products`
+     */
+    public function recusa(User $usuario, int $businessId, array $input, ?Transaction $antes = null): ?string
+    {
+        $itens = array_values(array_filter((array) ($input['products'] ?? []), 'is_array'));
+        $subtotal = 0.0;
+        $folga = 1.0; // arredondamento do total da empresa (0,05 a 1,00)
+        foreach ($itens as $item) {
+            $qtd = $this->n($item['quantity'] ?? 0);
+            $subtotal += $qtd * $this->precoLiquido($item);
+            $folga += abs($qtd) * 0.005; // preço unitário arredondado a 2 casas na tela
+        }
+        $tipo = (string) ($input['discount_type'] ?? 'fixed');
+        $valor = $this->n($input['discount_amount'] ?? 0);
+        $desconto = $tipo === 'percentage' ? $subtotal * $valor / 100 : $valor;
+
+        $minimo = max(0.0, $subtotal - $desconto - $this->n($input['rp_redeemed_amount'] ?? 0));
+        if (array_key_exists('final_total', $input) && $this->n($input['final_total']) < $minimo - $folga) {
+            return 'O total da venda não bate com a soma dos itens ('.$this->brl($minimo).'). Recarregue a tela e confira os valores.';
+        }
+
+        $teto = (float) ($usuario->max_sales_discount_percent ?? 0);
+        $igualAoGravado = $antes !== null && (string) $antes->discount_type === $tipo
+            && abs((float) $antes->discount_amount - $valor) < 0.005;
+        if ($teto > 0 && ! $igualAoGravado && $desconto > $subtotal * $teto / 100 + 0.01) {
+            return 'Desconto acima do seu limite de '.rtrim(rtrim(number_format($teto, 2, ',', '.'), '0'), ',').'%.';
+        }
+
+        $motivo = $this->semPermissao($usuario, $businessId, $itens, $input);
+        if ($motivo === null || config('sells.alcada_preco_no_servidor', false)) {
+            return $motivo;
+        }
+        Log::info('venda.alcada.seria_recusada', ['business_id' => $businessId, 'user_id' => $usuario->id, 'itens' => count($itens)]);
+
+        return null;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $itens
+     * @param  array<string, mixed>  $input
+     */
+    private function semPermissao(User $usuario, int $businessId, array $itens, array $input): ?string
+    {
+        $mudaPreco = $usuario->canAny(self::EDITA_PRECO);
+        $mudaDesconto = $usuario->canAny(self::EDITA_DESCONTO);
+        if ($mudaPreco && $mudaDesconto) {
+            return null;
+        }
+        $gravadas = DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')
+            ->where('t.business_id', $businessId)
+            ->whereIn('l.id', array_filter(array_map(fn ($i) => (int) ($i['transaction_sell_lines_id'] ?? 0), $itens)))
+            ->get(['l.id', 'l.unit_price_before_discount', 'l.unit_price_inc_tax', 'l.line_discount_amount', 'l.line_discount_type'])->keyBy('id');
+        // Desconto do grupo do cliente (percentual negativo) baixa o preço de tabela.
+        $grupo = (float) (DB::table('contacts as c')->join('customer_groups as g', 'g.id', '=', 'c.customer_group_id')
+            ->where('c.business_id', $businessId)->where('c.id', (int) ($input['contact_id'] ?? 0))->value('g.amount') ?? 0);
+
+        foreach ($itens as $i => $item) {
+            $linha = $gravadas->get((int) ($item['transaction_sell_lines_id'] ?? 0));
+            $mult = $this->multiplicador($item);
+
+            if (! $mudaDesconto && empty($item['discount_id'])) {
+                $pedido = $this->n($item['line_discount_amount'] ?? 0) / (($item['line_discount_type'] ?? '') === 'fixed' ? $mult : 1);
+                $jaTinha = $linha !== null && (string) $linha->line_discount_type === (string) ($item['line_discount_type'] ?? '')
+                    ? (float) $linha->line_discount_amount : 0.0;
+                if ($pedido > $jaTinha + 0.01) {
+                    return 'Seu perfil não pode dar desconto no item.';
+                }
+            }
+            // Material por medida (V3): o preço é calculado e conferido por PrecoDaLinhaDaVenda.
+            if ($mudaPreco || ! empty($input['producao_linhas'][$i])) {
+                continue;
+            }
+            $pedido = max($this->n($item['unit_price'] ?? 0), $this->n($item['unit_price_inc_tax'] ?? 0)) / $mult;
+            $pisos = $this->precosDeTabela((int) ($item['variation_id'] ?? 0), $businessId);
+            if ($linha !== null) {
+                $pisos[] = min((float) $linha->unit_price_before_discount, (float) $linha->unit_price_inc_tax);
+            }
+            if ($pisos !== [] && $pedido < min($pisos) * (1 + min(0.0, $grupo) / 100) - 0.01) {
+                return 'Seu perfil não pode vender abaixo do preço de tabela.';
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<float> preço do cadastro (com e sem imposto) e de cada tabela de preço */
+    private function precosDeTabela(int $variacaoId, int $businessId): array
+    {
+        $v = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
+            ->where('p.business_id', $businessId)->where('v.id', $variacaoId)
+            ->first(['v.default_sell_price', 'v.sell_price_inc_tax']);
+        if ($v === null) {
+            return [];
+        }
+        $precos = [(float) $v->default_sell_price, (float) $v->sell_price_inc_tax];
+        foreach (DB::table('variation_group_prices')->where('variation_id', $variacaoId)->get(['price_inc_tax', 'price_type']) as $g) {
+            $precos[] = ($g->price_type ?? '') === 'percentage'
+                ? (float) $v->sell_price_inc_tax * (float) $g->price_inc_tax / 100
+                : (float) $g->price_inc_tax;
+        }
+
+        return $precos;
+    }
+
+    /**
+     * Menor valor que a linha declara por unidade digitada. O Create manda o preço cheio nos dois campos
+     * e o desconto à parte; outras telas mandam `unit_price_inc_tax` já com o desconto.
+     *
+     * @param  array<string, mixed>  $item
+     */
+    private function precoLiquido(array $item): float
+    {
+        $cheio = $this->n($item['unit_price'] ?? $item['unit_price_inc_tax'] ?? 0);
+        $desc = $this->n($item['line_discount_amount'] ?? 0);
+        $comDesconto = ($item['line_discount_type'] ?? '') === 'percentage' ? $cheio * (100 - $desc) / 100 : $cheio - $desc;
+
+        return max(0.0, min($comDesconto, $this->n($item['unit_price_inc_tax'] ?? $cheio)));
+    }
+
+    /** @param array<string, mixed> $item */
+    private function multiplicador(array $item): float
+    {
+        return ! empty($item['sub_unit_id']) && $item['sub_unit_id'] != ($item['product_unit_id'] ?? null) && ! empty($item['base_unit_multiplier'])
+            ? (float) $item['base_unit_multiplier'] : 1.0;
+    }
+
+    private function n(mixed $v): float
+    {
+        return (float) $this->util->num_uf($v ?? 0); // @phpstan-ignore argument.type
+    }
+
+    private function brl(float $v): string
+    {
+        return 'R$ '.number_format($v, 2, ',', '.');
+    }
+}

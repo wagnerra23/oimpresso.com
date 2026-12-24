@@ -42,6 +42,11 @@ return [
     // Desligado por padrão: a seção só aparece na página do link quando ligada.
     'fechamento_contador_enabled' => env('NFEBRASIL_FECHAMENTO_CONTADOR', false),
 
+    // NFC-e com série e contador próprios (`business.numero_serie_nfce` / `ultimo_numero_nfce`). Desligada, as duas
+    // usam a sequência da NF-e, como sempre. Antes de ligar: `nfe:acertar-contador-nfce --business=ID` em cada
+    // empresa que emite, com o sim de [W], porque muda a numeração fiscal.
+    'nfce_contador_proprio' => (bool) env('NFEBRASIL_NFCE_CONTADOR_PROPRIO', false),
+
     // US-NFE-073 · envio mensal automático do XML ao contador (dia 5). Desligado por padrão:
     // ligar é decisão do dono (manda e-mail para fora). O comando à mão roda sempre.
     'envio_xml_contador_enabled' => env('NFEBRASIL_ENVIO_XML_CONTADOR', false),
