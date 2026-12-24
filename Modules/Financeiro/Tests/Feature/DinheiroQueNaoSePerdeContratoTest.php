@@ -382,3 +382,99 @@ it('US-FIN-103 · lembrete respeita a pausa do cliente e os dias do grupo dele',
     dnpRegua($this, '2031-06-15');
     expect([dnpLembretes($revenda5, 'enviado'), dnpLembretes($doOrgao, 'enviado')])->toBe([1, 1]);
 });
+
+/** O banco avisa algo sobre a cobrança, e o sistema pergunta a situação dela. */
+function dnpAviso(object $t, Cobranca $c, string $situacao): string
+{
+    $t->noBanco = $situacao;
+    Http::fake(['*asaas.com/*' => fn () => Http::response(['id' => $c->gateway_external_id, 'status' => $t->noBanco, 'value' => 100])]);
+    $id = (int) DB::table('gateway_webhook_events')->insertGetId(['business_id' => $t->biz, 'gateway_key' => 'asaas', 'evento' => 'QUALQUER', 'gateway_event_id' => uniqid('evt-'),
+        'cobranca_id' => $c->id, 'payload' => '{}', 'signature_valid' => true, 'created_at' => now(), 'updated_at' => now()]);
+    app()->call([new \Modules\PaymentGateway\Jobs\ConferirCobrancaDoAvisoJob($t->biz, $id), 'handle']);
+
+    return (string) DB::table('gateway_webhook_events')->where('id', $id)->value('error_message');
+}
+
+/** Conta de 100,00 paga por cobrança do Asaas. @return array{0: int, 1: Cobranca} */
+function dnpPagaNoAsaas(object $t): array
+{
+    $cred = dnpCredencial($t, 'asaas');
+    $cred->update(['config_json' => ['api_key' => 'fake']]);
+    $titulo = dnpTitulo($t);
+    $c = dnpCobranca($t, (int) $cred->id, 'fin_titulo', $titulo);
+    dnpPagar($t, $c, 10000);
+
+    return [$titulo, $c->refresh()];
+}
+
+it('US-FIN-103 · UC-COB-23 · o banco devolve um pagamento já baixado: uma pendência, e quem decide registra a saída e cobra de novo', function () {
+    [$titulo, $c] = dnpPagaNoAsaas($this);
+    $pend = fn () => DB::table('fin_pagamentos_sem_destino')->where('business_id', $this->biz)->where('cobranca_id', $c->id)->get();
+    expect(DB::table('fin_titulos')->where('id', $titulo)->value('status'))->toBe('quitado');
+
+    // Segue paga, ou o estorno ainda está em análise: nada acontece.
+    expect(dnpAviso($this, $c, 'RECEIVED'))->toBe('cobranca_ja_paga')->and(dnpAviso($this, $c, 'REFUND_REQUESTED'))->toBe('cobranca_ja_paga')->and($pend())->toHaveCount(0);
+    // Contestada, e o aviso repetido.
+    expect(dnpAviso($this, $c, 'CHARGEBACK_REQUESTED'))->toBe('banco_devolveu_ao_cliente');
+    dnpAviso($this, $c, 'REFUNDED');
+    $p = $pend();
+    expect($p)->toHaveCount(1)->and($p[0]->motivo)->toBe('devolvido_pelo_banco')->and((float) $p[0]->valor_pago)->toBe(100.0)
+        ->and((int) $p[0]->titulo_id)->toBe($titulo)->and($p[0]->paga_em)->toBe('2031-06-15')
+        ->and(DB::table('fin_titulos')->where('id', $titulo)->value('status'))->toBe('quitado')
+        ->and(DB::table('fin_titulo_baixas')->where('titulo_id', $titulo)->count())->toBe(1);
+
+    // As saídas do dinheiro que chegou não valem para o que já foi embora.
+    $eu = $this->usuarioComPermissoes(['financeiro.contas_receber.baixar'], $this->seededTenant());
+    $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
+    $url = "/financeiro/cobranca/sem-destino/{$p[0]->id}";
+    $this->actingAs($eu)->post("{$url}/devolver")->assertSessionHas('error');
+    $this->actingAs($this->usuarioComPermissoes([], $this->seededTenant()))->post("{$url}/devolvido-pelo-banco", ['decisao' => 'cobrar_de_novo'])->assertForbidden();
+    $this->actingAs($eu)->post("{$url}/devolvido-pelo-banco", ['decisao' => 'cobrar_de_novo'])->assertSessionHas('success');
+    $this->actingAs($eu)->post("{$url}/devolvido-pelo-banco", ['decisao' => 'cobrar_de_novo'])->assertSessionHas('error');
+
+    $novas = DB::table('fin_titulos')->where('business_id', $this->biz)->where('metadata->pagamento_sem_destino_id', $p[0]->id)->orderBy('id')->get();
+    expect($novas->map(fn ($t) => [$t->tipo, $t->status, (float) $t->valor_aberto, (int) $t->cliente_id])->all())
+        ->toBe([['pagar', 'quitado', 0.0, $this->contato], ['receber', 'aberto', 100.0, $this->contato]])
+        ->and((float) DB::table('fin_titulo_baixas')->where('titulo_id', $novas[0]->id)->value('valor_baixa'))->toBe(100.0)
+        ->and(DB::table('fin_titulos')->where('id', $titulo)->value('status'))->toBe('quitado')
+        ->and($pend()[0]->status)->toBe('resolvido')->and($pend()[0]->resolucao)->toBe('cobrar_de_novo');
+    // Outro aviso depois da decisão não reabre.
+    dnpAviso($this, $c, 'REFUNDED');
+    expect($pend()[0]->status)->toBe('resolvido');
+});
+
+it('US-FIN-103 · UC-COB-23 · devolvido só com a saída, contestação vencida, e dinheiro que nem tinha destino', function () {
+    $resolver = app(\Modules\Financeiro\Services\ResolverPagamentoSemDestino::class);
+    $contas = fn () => DB::table('fin_titulos')->where('business_id', $this->biz)->count();
+    $pend = fn (Cobranca $c) => DB::table('fin_pagamentos_sem_destino')->where('cobranca_id', $c->id)->first();
+
+    [, $a] = dnpPagaNoAsaas($this);
+    dnpAviso($this, $a, 'REFUNDED');
+    $antes = $contas();
+    expect(fn () => $resolver->dinheiroFicou($this->viz, (int) $pend($a)->id, $this->autor))->toThrow(\Modules\Financeiro\Services\PagamentoSemDestinoRecusado::class);
+    expect($resolver->registrarDevolvidoPeloBanco($this->biz, (int) $pend($a)->id, false, null, $this->autor)['receber_titulo_id'])->toBeNull()
+        ->and($contas())->toBe($antes + 1);
+
+    [, $b] = dnpPagaNoAsaas($this);
+    dnpAviso($this, $b, 'CHARGEBACK_DISPUTE');
+    $antes = $contas();
+    $resolver->dinheiroFicou($this->biz, (int) $pend($b)->id, $this->autor);
+    expect($contas())->toBe($antes)->and($pend($b)->resolucao)->toBe('dinheiro_ficou');
+
+    // Pago depois de cancelado, esperando destino: o banco levou o dinheiro de volta, e a pendência se fecha.
+    $c = dnpCobranca($this, (int) $b->payment_gateway_credential_id, 'fin_titulo', dnpTitulo($this), ['status' => 'cancelada']);
+    dnpPagar($this, $c, 10000);
+    expect($pend($c)->status)->toBe('pendente');
+    dnpAviso($this, $c->refresh(), 'REFUNDED');
+    expect($pend($c)->status)->toBe('resolvido')->and($pend($c)->motivo)->toBe('cobranca_cancelada');
+});
+
+it('US-FIN-103 · Pix da mensalidade avisado pelo Inter: a fatura fica paga e o crédito entra na conta, no banco de verdade', function () {
+    [$fatura] = dnpFatura($this);
+    dnpCredencial($this, 'inter');
+    DB::table('rb_invoices')->where('id', $fatura)->update(['gateway_ref' => 'txid-dnp']);
+    $conta = DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->where('banco_codigo', '077')->whereNull('deleted_at')->value('account_id');
+    $r = (new \Modules\RecurringBilling\Jobs\ProcessInterWebhookJob($this->biz, 'E2E-DNP', ['txid' => 'txid-dnp', 'valor' => '100.00', 'horario' => '2031-06-15T10:00:00-03:00']))->quitar();
+    expect($r)->toBe('paga')->and(DB::table('rb_invoices')->where('id', $fatura)->value('status'))->toBe('paid')
+        ->and((float) DB::table('account_transactions')->where('account_id', $conta)->where('note', 'like', '%E2E-DNP%')->sum('amount'))->toBe(100.0);
+});

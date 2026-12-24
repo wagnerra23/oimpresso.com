@@ -110,6 +110,34 @@ class PagamentoSemDestinoController extends Controller
         return back()->with('success', 'Devolução lançada em contas a pagar. Pague ao cliente por lá.');
     }
 
+    /** POST /financeiro/cobranca/sem-destino/{id}/devolvido-pelo-banco — US-FIN-103 */
+    public function devolvidoPeloBanco(Request $request, int $id): RedirectResponse
+    {
+        $this->autorizar($request);
+        $dados = $request->validate([
+            'decisao'           => ['required', 'in:cobrar_de_novo,so_devolvido,dinheiro_ficou'],
+            'conta_bancaria_id' => ['nullable', 'integer'],
+        ]);
+        $biz = $this->empresa($request);
+        $quem = (int) $request->user()->id;
+
+        try {
+            if ($dados['decisao'] === 'dinheiro_ficou') {
+                $this->resolver->dinheiroFicou($biz, $id, $quem);
+
+                return back()->with('success', 'Aviso fechado. Nada foi lançado.');
+            }
+            $this->resolver->registrarDevolvidoPeloBanco($biz, $id, $dados['decisao'] === 'cobrar_de_novo',
+                isset($dados['conta_bancaria_id']) ? (int) $dados['conta_bancaria_id'] : null, $quem);
+        } catch (PagamentoSemDestinoRecusado $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', $dados['decisao'] === 'cobrar_de_novo'
+            ? 'Saída registrada e conta nova a receber criada.'
+            : 'Saída registrada na conta.');
+    }
+
     private function autorizar(Request $request): void
     {
         $u = $request->user();

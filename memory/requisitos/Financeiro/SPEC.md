@@ -2773,7 +2773,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p0 · status: done · type: story
 
-**Implementado em:** `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php` · `Modules/PaymentGateway/Services/DescontoPontualidade.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/Financeiro/Services/EsperaDoBanco.php` · `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Jobs/ReguaCobrancaJob.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php`
+**Implementado em:** `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php` · `Modules/PaymentGateway/Services/DescontoPontualidade.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/Financeiro/Services/EsperaDoBanco.php` · `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Jobs/ReguaCobrancaJob.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php` · `Modules/PaymentGateway/Services/PagamentoDevolvido.php` · `Modules/Financeiro/Listeners/OnCobrancaPagaDevolvidaRegistraPendencia.php` · `Modules/RecurringBilling/Jobs/ProcessInterWebhookJob.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php`
 
@@ -2790,6 +2790,8 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | Retorno de um banco com o mesmo nosso número de uma cobrança de 500,00 de outro banco | baixa a cobrança errada | nada é baixado, e a linha aparece nos erros do arquivo e na prévia |
 | Confirmação de entrada que chega depois do cancelamento | a cobrança cancelada volta a "emitida" | segue cancelada |
 | Cliente com "não cobrar", pausa ou promessa, na régua por dias | recebe o lembrete | não recebe; fica registrado o motivo |
+| Pagamento de 100,00 já baixado que o Asaas ou o Pagar.me devolve (estorno, contestação) | o aviso é ignorado e a conta segue quitada | a baixa fica, e uma pendência pede decisão: saída de 100,00 e conta nova de 100,00, só a saída, ou nada |
+| Pix da mensalidade avisado pelo Inter (ou boleto pelo Asaas) no webhook da mensalidade, com conta desse banco cadastrada | o crédito usa uma coluna que não existe, tudo é desfeito e a fatura segue em aberto | fatura paga e crédito na conta |
 
 **Aceite:**
 - [x] Vale para o retorno do Bradesco e para o Inter por arquivo; repetir o arquivo não baixa em dobro.

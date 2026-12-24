@@ -176,6 +176,49 @@ final class ResolverPagamentoSemDestino
         });
     }
 
+    /**
+     * US-FIN-103: o banco devolveu ao cliente um pagamento já baixado. A baixa antiga fica como está. A saída do dinheiro
+     * entra como conta paga no dia da devolução e, se o cliente ficou devendo, nasce uma conta nova a receber.
+     *
+     * @return array{saida_titulo_id: int, baixa_id: int, receber_titulo_id: int|null, valor: float}
+     */
+    public function registrarDevolvidoPeloBanco(int $biz, int $pendenciaId, bool $cobrarDeNovo, ?int $contaInformada, int $userId): array
+    {
+        return DB::transaction(function () use ($biz, $pendenciaId, $cobrarDeNovo, $contaInformada, $userId): array {
+            $pendencia = $this->pendenciaAberta($biz, $pendenciaId, true);
+            $cobranca = $this->cobranca($biz, $pendencia);
+            $contaId = $this->conta($biz, $cobranca, $contaInformada);
+            // SUPERADMIN: a conta de origem é lida na mesma empresa da pendência.
+            $deOrigem = $pendencia->titulo_id === null ? null : Titulo::withoutGlobalScopes()->where('business_id', $biz)->find($pendencia->titulo_id);
+            $restante = $pendencia->restanteCentavos();
+            $dia = $pendencia->paga_em->format('Y-m-d');
+            $comum = ['business_id' => $biz, 'cliente_id' => $deOrigem?->cliente_id ?? $cobranca?->contact_id,
+                'cliente_descricao' => $deOrigem?->cliente_descricao ?? $cobranca?->payer_name, 'valor_total' => $restante / 100, 'emissao' => $dia,
+                'competencia_mes' => substr($dia, 0, 7), 'created_by' => $userId,
+                'metadata' => ['source' => 'pagamento_sem_destino', 'pagamento_sem_destino_id' => $pendencia->id, 'cobranca_id' => $pendencia->cobranca_id, 'titulo_origem_id' => $deOrigem?->id]];
+
+            $saida = $this->lancamento->criar($comum + ['tipo' => 'pagar', 'status' => 'quitado', 'valor_aberto' => 0, 'vencimento' => $dia,
+                'observacoes' => 'Pagamento devolvido ao cliente pelo banco · '.self::deOnde($pendencia).' (US-FIN-103)']);
+            $baixa = TituloBaixa::create(['business_id' => $biz, 'titulo_id' => $saida->id, 'conta_bancaria_id' => $contaId, 'valor_baixa' => $restante / 100,
+                'data_baixa' => $dia, 'meio_pagamento' => $this->meio($pendencia, $cobranca), 'idempotency_key' => $this->chave($pendencia, $restante),
+                'observacoes' => 'Devolvido pelo banco · '.self::deOnde($pendencia).' (US-FIN-103)', 'created_by' => $userId]);
+            $receber = ! $cobrarDeNovo ? null : $this->lancamento->criar($comum + ['tipo' => 'receber', 'status' => 'aberto', 'valor_aberto' => $restante / 100,
+                'vencimento' => now()->toDateString(), 'plano_conta_id' => $deOrigem?->plano_conta_id,
+                'observacoes' => 'Cobrar de novo: o banco devolveu o pagamento'.($deOrigem === null ? '' : ' da conta '.$deOrigem->numero).' (US-FIN-103)']);
+
+            $this->fechar($pendencia, 0, $cobrarDeNovo ? PagamentoSemDestino::RESOLUCAO_COBRAR_DE_NOVO : PagamentoSemDestino::RESOLUCAO_SO_DEVOLVIDO,
+                (int) ($receber ?? $saida)->id, (int) $baixa->id, $userId);
+
+            return ['saida_titulo_id' => (int) $saida->id, 'baixa_id' => (int) $baixa->id, 'receber_titulo_id' => $receber === null ? null : (int) $receber->id, 'valor' => $restante / 100];
+        });
+    }
+
+    /** US-FIN-103: a contestação foi vencida e o dinheiro voltou para a empresa. Fecha a pendência sem lançar nada. */
+    public function dinheiroFicou(int $biz, int $pendenciaId, int $userId): void
+    {
+        DB::transaction(fn () => $this->fechar($this->pendenciaAberta($biz, $pendenciaId, true), 0, PagamentoSemDestino::RESOLUCAO_DINHEIRO_FICOU, null, null, $userId));
+    }
+
     private function meio(PagamentoSemDestino $pendencia, ?Cobranca $cobranca): string
     {
         return ! $pendencia->cobranca_id
@@ -188,7 +231,7 @@ final class ResolverPagamentoSemDestino
         return $pendencia->cobranca_id ? 'cobrança #' . $pendencia->cobranca_id : 'boleto do sistema antigo';
     }
 
-    private function pendenciaAberta(int $biz, int $pendenciaId): PagamentoSemDestino
+    private function pendenciaAberta(int $biz, int $pendenciaId, bool $devolvida = false): PagamentoSemDestino
     {
         // SUPERADMIN: escopo explícito pela empresa da sessão, com trava da linha.
         $pendencia = PagamentoSemDestino::withoutGlobalScopes()
@@ -200,6 +243,10 @@ final class ResolverPagamentoSemDestino
         }
         if ($pendencia->status !== PagamentoSemDestino::STATUS_PENDENTE || $pendencia->restanteCentavos() <= 0) {
             throw new PagamentoSemDestinoRecusado('Este pagamento já teve destino decidido.');
+        }
+        // O dinheiro que o banco devolveu não está mais aqui para baixar outra conta, e o que está aqui não foi devolvido.
+        if (($pendencia->motivo === PagamentoSemDestino::MOTIVO_DEVOLVIDO_PELO_BANCO) !== $devolvida) {
+            throw new PagamentoSemDestinoRecusado($devolvida ? 'O banco não devolveu este pagamento.' : 'O banco já devolveu este dinheiro ao cliente.');
         }
 
         return $pendencia;
@@ -224,7 +271,7 @@ final class ResolverPagamentoSemDestino
         throw new PagamentoSemDestinoRecusado('Escolha a conta bancária em que o dinheiro entrou.');
     }
 
-    private function fechar(PagamentoSemDestino $pendencia, int $sobraCentavos, string $resolucao, int $destinoTituloId, int $baixaId, int $userId): void
+    private function fechar(PagamentoSemDestino $pendencia, int $sobraCentavos, string $resolucao, ?int $destinoTituloId, ?int $baixaId, int $userId): void
     {
         // Centavos inteiros → texto com 2 casas: a coluna é decimal e o model tipa string; o valor gravado não muda.
         $pendencia->valor_restante = number_format($sobraCentavos / 100, 2, '.', '');

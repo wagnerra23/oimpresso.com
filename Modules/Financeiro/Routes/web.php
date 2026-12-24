@@ -221,6 +221,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('id')->name('cobranca.sem-destino.baixar');
         Route::post('/cobranca/sem-destino/{id}/devolver', [PagamentoSemDestinoController::class, 'devolver'])
             ->whereNumber('id')->name('cobranca.sem-destino.devolver');
+        Route::post('/cobranca/sem-destino/{id}/devolvido-pelo-banco', [PagamentoSemDestinoController::class, 'devolvidoPeloBanco'])
+            ->whereNumber('id')->name('cobranca.sem-destino.devolvido');
 
         // Onda 4d.6 — Cobrar cartão via CardToken (PCI-DSS SAQ-A, sem PAN local).
         // Driver suportado: Asaas (BR nativo + 3DS). Inter/C6/BCB lançam

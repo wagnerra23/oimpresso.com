@@ -67,6 +67,8 @@ class FinanceiroServiceProvider extends ServiceProvider
         $events->listen(CobrancaPaga::class, [OnCobrancaPagaCreateFinanceiroTitulo::class, 'handle']);
         // US-FIN-089: cobrança cancelada que recebeu pagamento → pendência, sem baixa.
         $events->listen(\Modules\PaymentGateway\Events\CobrancaCanceladaPaga::class, [\Modules\Financeiro\Listeners\OnCobrancaCanceladaPagaRegistraPendencia::class, 'handle']);
+        // US-FIN-103: o banco devolveu ao cliente um pagamento já baixado → pendência, sem desfazer nada sozinho.
+        $events->listen(\Modules\PaymentGateway\Events\CobrancaPagaDevolvida::class, [\Modules\Financeiro\Listeners\OnCobrancaPagaDevolvidaRegistraPendencia::class, 'handle']);
 
         // US-RB-058: fatura recorrente paga → baixa do título `recurring:{fatura}` (só existe com
         // RB_TITULO_NO_FINANCEIRO ligado). A ponte é do Financeiro (decisão b2).

@@ -14,7 +14,7 @@ module: PaymentGateway
 >
 > **O que isto é:** o inventário completo das raízes `Modules/PaymentGateway/**` + `resources/js/Pages/PaymentGateway/**` + `resources/js/Pages/Settings/**` (namespaces Inertia `PaymentGateway`, `Settings`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `PaymentGateway` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 235 arquivos em 16 papéis.
+**Total mapeado:** 237 arquivos em 16 papéis.
 
 ## Controllers — 17
 
@@ -36,7 +36,7 @@ module: PaymentGateway
 - [SicrediApiWebhookController.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/SicrediApiWebhookController.php)
 - [WebhookProcessor.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/WebhookProcessor.php)
 
-## Services — 47
+## Services — 48
 
 - [BaixaDeBoletoMigrado.php](../../../Modules/PaymentGateway/Services/BaixaDeBoletoMigrado.php)
 - [BoletosDaVendaParaAnexo.php](../../../Modules/PaymentGateway/Services/BoletosDaVendaParaAnexo.php)
@@ -77,6 +77,7 @@ module: PaymentGateway
 - [HttpClientFactory.php](../../../Modules/PaymentGateway/Services/HttpClientFactory.php)
 - [JurosMultaCarteira.php](../../../Modules/PaymentGateway/Services/JurosMultaCarteira.php)
 - [PagadorDoBoleto.php](../../../Modules/PaymentGateway/Services/PagadorDoBoleto.php)
+- [PagamentoDevolvido.php](../../../Modules/PaymentGateway/Services/PagamentoDevolvido.php)
 - [PaymentGatewayService.php](../../../Modules/PaymentGateway/Services/PaymentGatewayService.php)
 - [ReconciliarCobrancaService.php](../../../Modules/PaymentGateway/Services/ReconciliarCobrancaService.php)
 - [StatusDaCobrancaMigrada.php](../../../Modules/PaymentGateway/Services/StatusDaCobrancaMigrada.php)
@@ -105,13 +106,14 @@ module: PaymentGateway
 - [ProcessarWebhookPixInterJob.php](../../../Modules/PaymentGateway/Jobs/ProcessarWebhookPixInterJob.php)
 - [RetryOrphanWebhookJob.php](../../../Modules/PaymentGateway/Jobs/RetryOrphanWebhookJob.php)
 
-## Events / Listeners — 9
+## Events / Listeners — 10
 
 - [CobrancaCancelada.php](../../../Modules/PaymentGateway/Events/CobrancaCancelada.php)
 - [CobrancaCanceladaPaga.php](../../../Modules/PaymentGateway/Events/CobrancaCanceladaPaga.php)
 - [CobrancaEmitida.php](../../../Modules/PaymentGateway/Events/CobrancaEmitida.php)
 - [CobrancaErro.php](../../../Modules/PaymentGateway/Events/CobrancaErro.php)
 - [CobrancaPaga.php](../../../Modules/PaymentGateway/Events/CobrancaPaga.php)
+- [CobrancaPagaDevolvida.php](../../../Modules/PaymentGateway/Events/CobrancaPagaDevolvida.php)
 - [CobrancaVencida.php](../../../Modules/PaymentGateway/Events/CobrancaVencida.php)
 - [RecorrenciaPixAtualizada.php](../../../Modules/PaymentGateway/Events/RecorrenciaPixAtualizada.php)
 - [RetornoCnabAplicado.php](../../../Modules/PaymentGateway/Events/RetornoCnabAplicado.php)
