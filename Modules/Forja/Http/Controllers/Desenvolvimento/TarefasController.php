@@ -64,7 +64,11 @@ class TarefasController extends Controller
     public function mudar(Request $request, string $id): JsonResponse
     {
         return $this->fazer('tarefa_na_tela', function (User $eu) use ($request, $id): string {
-            $this->tarefas->mudar($id, $this->campos($request), $eu);
+            $campos = $this->campos($request);
+            $vistos = $request->validate(['vistos' => ['sometimes', 'array'], 'vistos.*' => ['nullable']])['vistos'] ?? [];
+            // Texto que chega sem dizer o que a pessoa leu só entra onde estava vazio.
+            $vistos += array_fill_keys(array_intersect(TarefasDaEquipe::TEXTOS, array_keys($campos)), null);
+            $this->tarefas->mudar($id, $campos, $eu, $vistos);
 
             return 'Salvo.';
         });

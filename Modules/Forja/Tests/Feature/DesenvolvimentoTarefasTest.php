@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Modules\Forja\Services\Desenvolvimento\Medidas;
+use Modules\Forja\Services\Desenvolvimento\TarefasDaEquipe;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
@@ -21,8 +22,16 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 /** A tarefa na tela da Equipe: criar, mudar, conferir, ordenar e levar para planilha. */
 beforeEach(fn () => dvPreparar('tarefa_na_tela'));
 
+/** Como a gaveta: ao reescrever um texto, manda junto o que estava na tela (`vistos`). */
 function dvTela(User $quem, string $url, array $corpo = []): TestResponse
 {
+    $textos = array_intersect(TarefasDaEquipe::TEXTOS, array_keys($corpo));
+    if ($textos !== [] && ! isset($corpo['vistos']) && preg_match('#^/([A-Z0-9-]+)$#', $url, $m)) {
+        $t = McpTask::where('task_id', $m[1])->first();
+        $extras = (array) DB::table('mcp_task_extras')->where('task_id', $m[1])->first();
+        $corpo['vistos'] = collect($textos)->mapWithKeys(fn (string $c): array => [$c => $extras[$c] ?? $t?->getAttribute($c)])->all();
+    }
+
     return dvSess($quem)->postJson("/forja/tarefas{$url}", $corpo);
 }
 

@@ -10,6 +10,7 @@ use App\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Services\TaskRegistry\RegrasDaTarefa;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 use Modules\VozDoCliente\Entities\Sinal;
 use Modules\VozDoCliente\Entities\SinalMovimento;
@@ -71,7 +72,8 @@ final class TriarChamado
             // Toda a equipe vê a tarefa: ela leva o número do chamado e a tela, nunca o texto, o
             // autor ou a empresa (pessoa identificada, LGPD Art. 7º).
             $tela = $chamado->getAttribute('tela');
-            $tarefa = $this->tarefas->create([
+            // Quem tria tem permissão própria (`vozdocliente.triar`); o papel na Equipe não entra aqui.
+            $tarefa = RegrasDaTarefa::comoSistema(fn (): array => $this->tarefas->create([
                 'project'       => self::PROJETO,
                 'identifier'    => $this->numero($chamado),
                 'title'         => $titulo,
@@ -83,10 +85,10 @@ final class TriarChamado
                 'priority'      => (int) $chamado->severidade >= self::SEVERIDADE_URGENTE ? 'p1' : 'p2',
                 'owner'         => $comClaude ? 'claude' : null,
                 'author'        => $this->autor($quem),
-            ])['task_id'];
+            ]))['task_id'];
             if ($chamado->modulo_sugerido) {
                 // Depois de criar: na criação, `module` com SPEC no git geraria uma US em vez da tarefa.
-                $this->tarefas->update($tarefa, ['module' => $chamado->modulo_sugerido], $this->autor($quem));
+                RegrasDaTarefa::comoSistema(fn () => $this->tarefas->update($tarefa, ['module' => $chamado->modulo_sugerido], $this->autor($quem)));
             }
 
             $chamado->status = Sinal::STATUS_TRIADO;
@@ -272,9 +274,9 @@ final class TriarChamado
                 return "Chamado {$chamadoId} concluído. Quem relatou recebe a resposta.";
             }
             if ($texto !== '') {
-                $this->tarefas->comment($tarefa->task_id, $texto, $this->autor($quem));
+                RegrasDaTarefa::comoSistema(fn () => $this->tarefas->comment($tarefa->task_id, $texto, $this->autor($quem)));
             }
-            $this->tarefas->update($tarefa->task_id, ['status' => $comecar ? 'todo' : 'doing'], $this->autor($quem));
+            RegrasDaTarefa::comoSistema(fn () => $this->tarefas->update($tarefa->task_id, ['status' => $comecar ? 'todo' : 'doing'], $this->autor($quem)));
 
             return $comecar ? "Chamado {$chamadoId} liberado para começar." : "Ajuste pedido no chamado {$chamadoId}. Volta aqui quando ficar pronto.";
         });
@@ -336,14 +338,14 @@ final class TriarChamado
 
         $campos = is_array($tarefa->custom_fields) ? $tarefa->custom_fields : [];
         foreach ($this->caminho($tarefa->status, $destino) as $situacao) {
-            $this->tarefas->update($tarefa->task_id, match ($situacao) {
+            RegrasDaTarefa::comoSistema(fn () => $this->tarefas->update($tarefa->task_id, match ($situacao) {
                 'done' => ['acceptance_ref' => "Chamado {$chamado->id}", 'status' => 'done'],
                 'cancelled' => [
                     'custom_fields' => [McpTask::REFUSAL_REASON_KEY => mb_substr($porque, 0, 500)] + $campos,
                     'status' => 'cancelled',
                 ],
                 default => ['status' => $situacao],
-            }, $this->autor($quem));
+            }, $this->autor($quem)));
         }
     }
 

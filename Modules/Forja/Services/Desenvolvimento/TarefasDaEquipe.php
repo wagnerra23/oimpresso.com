@@ -7,6 +7,7 @@ namespace Modules\Forja\Services\Desenvolvimento;
 use App\Contracts\Tarefas\PedidosDoCliente;
 use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use App\User;
+use Carbon\CarbonInterface;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpTask;
@@ -32,6 +33,12 @@ final class TarefasDaEquipe
         'bug'   => "O que acontece:\n\nPasso a passo para ver:\n1. \n\nO que deveria acontecer:\n",
         'task'  => "O que a pessoa consegue fazer depois:\n\nComo saber que deu certo:\n",
         'chore' => "O que muda por dentro:\n\nO que pode quebrar:\n",
+    ];
+
+    /** Como a tela chama cada campo de `mcp_tasks`. */
+    public const NOMES = [
+        'title' => 'Título', 'description' => 'Detalhes', 'status' => 'Situação', 'owner' => 'Quem faz', 'priority' => 'Prioridade', 'type' => 'O que é',
+        'module' => 'Módulo', 'due_date' => 'Prazo da equipe', 'estimate_h' => 'Horas previstas', 'cycle_id' => 'Ciclo', 'parent_task_id' => 'Tarefa principal',
     ];
 
     /** Campos de `mcp_tasks` que só quem decide muda. */
@@ -78,8 +85,14 @@ final class TarefasDaEquipe
         });
     }
 
-    /** @param  array<string, mixed>  $campos  de `mcp_tasks` e de ExtrasDaTarefa, juntos */
-    public function mudar(string $id, array $campos, User $quem): void
+    /** Textos que a pessoa reescreve inteiros: gravar por cima do que outra acabou de escrever apaga o trabalho dela. */
+    public const TEXTOS = ['title', 'description', 'como_testado', 'resultado_esperado', 'resultado_obtido', 'titulo_publico'];
+
+    /**
+     * @param  array<string, mixed>  $campos  de `mcp_tasks` e de ExtrasDaTarefa, juntos
+     * @param  array<string, mixed>  $vistos  o valor de cada campo quando a pessoa abriu; se outra pessoa mudou de lá para cá, recusa
+     */
+    public function mudar(string $id, array $campos, User $quem, array $vistos = []): void
     {
         $this->pessoas->exigir($quem, 'fazer');
         $extras = array_intersect_key($campos, ExtrasDaTarefa::CAMPOS);
@@ -91,7 +104,8 @@ final class TarefasDaEquipe
         if (isset($campos['status']) && ! McpTask::podeDecidirPeloDono((string) $tarefa->status, $quem)) {
             throw new DomainException(McpTask::SO_O_DONO);
         }
-        DB::transaction(function () use ($tarefa, $campos, $extras, $quem): void {
+        DB::transaction(function () use ($tarefa, $campos, $extras, $quem, $vistos): void {
+            $this->ninguemMudou($tarefa->task_id, $campos + $extras, $vistos);
             $prazoMudou = array_key_exists('prazo_cliente', $extras)
                 && ($extras['prazo_cliente'] ?: null) !== ($this->extras->de($tarefa->task_id)['prazo_cliente'] ?? null);
             if ($extras !== []) {
@@ -217,7 +231,7 @@ final class TarefasDaEquipe
                 ->get(['action', 'pr_number', 'branch', 'occurred_at'])->all(),
             'comentarios' => McpTaskComment::where('task_id', $t->task_id)->orderBy('id')->get(['author', 'body', 'created_at'])->toArray(),
             'historico'   => McpTaskEvent::where('task_id', $t->task_id)->where('event_type', '!=', 'commented')->orderByDesc('id')->limit(60)
-                ->get(['event_type', 'from_value', 'to_value', 'author', 'note', 'occurred_at'])->toArray(),
+                ->get()->map(fn (McpTaskEvent $e): array => $this->noHistorico($e))->all(),
         ];
     }
 
@@ -226,20 +240,60 @@ final class TarefasDaEquipe
         $this->pessoas->exigir($quem, 'fazer');
         $a = $this->achar($id);
         $b = $this->achar($de);
-        if (in_array($a->task_id, $this->cadeia($b), true)) {
-            throw new DomainException('Uma já espera a outra: as duas ficariam travadas.');
-        }
         DB::transaction(function () use ($a, $b, $quem): void {
+            // Relê com a linha presa: a lista lida antes já pode ter outra dependência. Sempre na mesma
+            // ordem, para dois pedidos cruzados não se prenderem.
+            $presas = McpTask::whereIn('id', [$a->id, $b->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $a = $presas[$a->id];
+            if (in_array($a->task_id, $this->cadeia($b), true)) {
+                throw new DomainException('Uma já espera a outra: as duas ficariam travadas.');
+            }
             $this->tarefas->link($a->task_id, $b->task_id, 'blocks', PessoaDaTarefa::nome($quem));
             // A lista e o quadro leem daqui o cadeado.
             $a->forceFill(['blocked_by' => array_values(array_unique([...($a->blocked_by ?? []), $b->task_id]))])->save();
         });
     }
 
+    /**
+     * @param  array<string, mixed>  $campos
+     * @param  array<string, mixed>  $vistos
+     */
+    private function ninguemMudou(string $id, array $campos, array $vistos): void
+    {
+        $confere = array_intersect_key($vistos, $campos);
+        if ($confere === []) {
+            return;
+        }
+        $agora = McpTask::where('task_id', $id)->lockForUpdate()->firstOrFail();
+        $extras = $this->extras->de($id);
+        $texto = static fn (mixed $v): string => $v instanceof CarbonInterface ? $v->toDateString() : (is_bool($v) ? (string) (int) $v : str_replace("\r\n", "\n", trim((string) $v)));
+        foreach ($confere as $campo => $visto) {
+            $valor = array_key_exists($campo, ExtrasDaTarefa::CAMPOS) ? ($extras[$campo] ?? null) : $agora->getAttribute($campo);
+            if ($texto($valor) === $texto($visto) || $texto($valor) === $texto($campos[$campo]) || (is_numeric($valor) && is_numeric($visto) && (float) $valor === (float) $visto)) {
+                continue;
+            }
+            $nome = ExtrasDaTarefa::CAMPOS[$campo] ?? self::NOMES[$campo] ?? $campo;
+            $quem = McpTaskEvent::where('task_id', $id)->whereIn('note', ["Campo '{$campo}' atualizado via tasks-update", $nome])->orderByDesc('id')->value('author');
+            throw new DomainException(($quem ? "{$quem} mudou" : 'Alguém mudou') . " \"{$nome}\" enquanto você escrevia. Feche e abra a tarefa para ver o que está gravado; copie antes o seu texto.");
+        }
+    }
+
     public function achar(string $id): McpTask
     {
         return McpTask::where('task_id', $id)->orWhere('identifier', $id)->first()
             ?? throw new DomainException("Não achei a tarefa {$id}.");
+    }
+
+    /** @return array<string, mixed>  o que mudou, com o nome que a tela dá ao campo */
+    private function noHistorico(McpTaskEvent $e): array
+    {
+        $campo = preg_match("/^Campo '(\w+)' atualizado/", (string) $e->note, $m) ? $m[1] : null;
+
+        return [
+            'event_type' => $e->event_type, 'from_value' => $e->from_value, 'to_value' => $e->to_value, 'author' => $e->author, 'note' => $e->note, 'occurred_at' => $e->occurred_at?->toDateTimeString(),
+            'campo' => $campo ? (self::NOMES[$campo] ?? null) : (in_array($e->note, ExtrasDaTarefa::CAMPOS, true) ? $e->note : null),
+            'texto_antes' => $e->getAttribute('texto_antes'),
+        ];
     }
 
     /** @return list<string> */

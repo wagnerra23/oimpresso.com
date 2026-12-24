@@ -21,19 +21,31 @@ final class Planilha
 
     /** Nomes que os outros sistemas dão às colunas, em português e em inglês. */
     private const COLUNAS = [
-        'numero'     => ['numero', 'id', 'chave', 'key', 'issue key', 'codigo'],
+        'numero'     => ['issue key', 'key', 'chave', 'numero', 'codigo', 'id'],
         'titulo'     => ['titulo', 'resumo', 'summary', 'title', 'nome'],
         'detalhes'   => ['detalhes', 'descricao', 'description'],
         'tipo'       => ['tipo', 'type', 'issue type'],
         'prioridade' => ['prioridade', 'priority'],
         'quem'       => ['quem faz', 'quem', 'responsavel', 'assignee'],
         'prazo'      => ['prazo', 'vencimento', 'due date', 'due'],
+        'situacao'   => ['situacao', 'status', 'estado', 'state'],
+        'terminada'  => ['terminada em', 'concluida em', 'resolved', 'completed', 'closed at'],
     ];
 
     private const TIPOS = ['defeito' => 'bug', 'bug' => 'bug', 'erro' => 'bug', 'interna' => 'chore', 'chore' => 'chore'];
 
     private const PRIORIDADES = ['p0' => 'p0', 'urgente' => 'p0', 'highest' => 'p0', 'critica' => 'p0', 'p1' => 'p1', 'alta' => 'p1', 'high' => 'p1',
         'p3' => 'p3', 'baixa' => 'p3', 'low' => 'p3', 'lowest' => 'p3'];
+
+    /** Situação de outro sistema => a daqui. A que não está na lista volta como recusada, para ninguém refazer o que já foi feito. */
+    private const SITUACOES = [
+        '' => 'todo', 'todo' => 'todo', 'to do' => 'todo', 'a fazer' => 'todo', 'backlog' => 'todo', 'open' => 'todo', 'aberto' => 'todo', 'aberta' => 'todo', 'new' => 'todo', 'novo' => 'todo', 'nova' => 'todo', 'selected for development' => 'todo', 'reopened' => 'todo', 'triage' => 'todo',
+        'doing' => 'doing', 'in progress' => 'doing', 'em andamento' => 'doing', 'fazendo' => 'doing', 'active' => 'doing', 'started' => 'doing',
+        'review' => 'review', 'in review' => 'review', 'em revisao' => 'review', 'code review' => 'review', 'em conferencia' => 'review', 'testing' => 'review', 'qa' => 'review',
+        'blocked' => 'blocked', 'bloqueada' => 'blocked', 'bloqueado' => 'blocked', 'impedida' => 'blocked', 'pending_approval' => 'pending_approval',
+        'done' => 'done', 'closed' => 'done', 'resolved' => 'done', 'completed' => 'done', 'concluido' => 'done', 'concluida' => 'done', 'feito' => 'done', 'feita' => 'done', 'pronto' => 'done', 'pronta' => 'done', 'fechado' => 'done', 'fechada' => 'done', 'terminada' => 'done', 'finalizado' => 'done', 'finalizada' => 'done', 'resolvido' => 'done', 'itens concluidos' => 'done',
+        'cancelled' => 'cancelled', 'canceled' => 'cancelled', 'cancelada' => 'cancelled', 'cancelado' => 'cancelled', "won't do" => 'cancelled', 'duplicate' => 'cancelled', 'rejected' => 'cancelled',
+    ];
 
     public function __construct(private readonly TarefasDaEquipe $tarefas, private readonly ExtrasDaTarefa $extras, private readonly PessoasDaEquipe $pessoas) {}
 
@@ -70,28 +82,45 @@ final class Planilha
         $r = ['criadas' => 0, 'repetidas' => 0, 'recusadas' => []];
         $gente = $this->pessoas->todas();
         foreach ($linhas as $n => $l) {
+            $l = array_map(self::comoEra(...), $l);
             $numero = mb_substr(trim($l['numero'] ?? ''), 0, 80);
             if (trim($l['titulo'] ?? '') === '') {
                 $r['recusadas'][$n] = 'sem título';
 
                 continue;
             }
-            if ($numero !== '' && DB::table('mcp_task_extras')->where('externo_id', $numero)->exists()) {
+            $titulo = mb_substr(trim($l['titulo']), 0, 250);
+            // Sem número de origem, o que identifica a linha é o texto dela.
+            $origem = $numero !== '' ? $numero : 'texto:' . sha1(self::chave($titulo) . '|' . self::chave($l['detalhes'] ?? '') . '|' . self::chave($l['tipo'] ?? ''));
+            // A planilha baixada daqui traz o número daqui: a tarefa já existe.
+            $daqui = $numero !== '' && McpTask::where(fn ($q) => $q->where('identifier', $numero)->orWhere('task_id', $numero))->where('title', $titulo)->exists();
+            if ($daqui || DB::table('mcp_task_extras')->where('externo_id', $origem)->exists()) {
                 $r['repetidas']++;
+
+                continue;
+            }
+            $situacao = self::SITUACOES[self::chave($l['situacao'] ?? '')] ?? null;
+            if ($situacao === null) {
+                $r['recusadas'][$n] = 'não conheço a situação "' . mb_substr(trim($l['situacao']), 0, 40) . '"';
 
                 continue;
             }
             $nome = Str::lower(Str::ascii(trim($l['quem'] ?? '')));
             $pessoa = $nome === '' ? null : $gente->first(fn (array $p): bool => $p['usuario'] === $nome || Str::lower(Str::ascii($p['nome'])) === $nome);
             try {
-                DB::transaction(function () use ($l, $quem, $numero, $pessoa): void {
+                DB::transaction(function () use ($l, $quem, $titulo, $origem, $situacao, $pessoa): void {
                     $id = $this->tarefas->criar([
-                        'titulo' => mb_substr(trim($l['titulo']), 0, 250), 'detalhes' => $l['detalhes'] ?? null,
+                        'titulo' => $titulo, 'detalhes' => $l['detalhes'] ?? null,
                         'tipo' => self::TIPOS[self::chave($l['tipo'] ?? '')] ?? 'task', 'prioridade' => self::PRIORIDADES[self::chave($l['prioridade'] ?? '')] ?? 'p2',
                         'quem' => $pessoa['usuario'] ?? null, 'prazo' => self::data($l['prazo'] ?? ''),
                     ], $quem);
-                    if ($numero !== '') {
-                        $this->extras->gravar($id, ['externo_id' => $numero], $quem);
+                    $this->extras->gravar($id, ['externo_id' => $origem], $quem);
+                    if ($situacao !== 'todo') {
+                        // Já aconteceu no outro sistema: entra como está lá, sem passar pelas regras do caminho
+                        // daqui. Sem a data do término, ela não conta nas medidas de entrega.
+                        McpTask::withoutEvents(fn () => McpTask::where('task_id', $id)->firstOrFail()->forceFill([
+                            'status' => $situacao, 'completed_at' => in_array($situacao, McpTask::CLOSED_STATUSES, true) ? self::data($l['terminada'] ?? '') : null,
+                        ])->save());
                     }
                 });
                 $r['criadas']++;
@@ -164,6 +193,12 @@ final class Planilha
         $v = (string) $v;
 
         return preg_match('/^[=+\-@\t\r]/', $v) && ! is_numeric(str_replace(',', '.', $v)) ? "'{$v}" : $v;
+    }
+
+    /** Desfaz o apóstrofo que a nossa planilha põe na frente do que viraria fórmula. */
+    private static function comoEra(string $v): string
+    {
+        return preg_match("/^'[=+\\-@\t\r]/", $v) ? substr($v, 1) : $v;
     }
 
     private static function numero(mixed $n): string

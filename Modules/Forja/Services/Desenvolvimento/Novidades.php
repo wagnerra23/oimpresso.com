@@ -61,7 +61,13 @@ final class Novidades implements AvisoDoSistema
     /** Rascunho tirado das tarefas da versão. O título da tarefa é da equipe: a pessoa reescreve antes de publicar. */
     public function rascunharDaVersao(int $versaoId, User $quem): int
     {
-        $versao = DB::table('forja_dev_versoes')->where('id', $versaoId)->first() ?? throw new DomainException('Esta versão não existe.');
+        return DB::transaction(fn (): int => $this->rascunhar($versaoId, $quem));
+    }
+
+    private function rascunhar(int $versaoId, User $quem): int
+    {
+        // Com a linha da versão presa, dois cliques juntos levam ao mesmo rascunho.
+        $versao = DB::table('forja_dev_versoes')->where('id', $versaoId)->lockForUpdate()->first() ?? throw new DomainException('Esta versão não existe.');
         $jaTem = DB::table('forja_dev_novidades')->where('versao_id', $versaoId)->where('situacao', 'rascunho')->value('id');
         if ($jaTem !== null) {
             return (int) $jaTem;

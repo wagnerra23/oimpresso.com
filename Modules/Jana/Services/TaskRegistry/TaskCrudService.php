@@ -81,7 +81,13 @@ class TaskCrudService
             'acceptance_ref',
         ];
         $events = [];
-        app(RegrasDaTarefa::class)->conferirTexto($fields['title'] ?? null, $fields['description'] ?? null);
+        $regras = app(RegrasDaTarefa::class);
+        $regras->conferirTexto($fields['title'] ?? null, $fields['description'] ?? null);
+        $regras->conferirPapel(array_keys(array_filter(
+            array_intersect_key($fields, array_flip($allowed)),
+            fn (mixed $v, string $c): bool => $this->stringValue($task->$c ?? null) !== $this->stringValue($v),
+            ARRAY_FILTER_USE_BOTH,
+        )), (string) $task->status);
 
         // A5 (ADR 0278 Fase 2) — instrumenta o SINAL de mutação CLAIM-LESS: o mutador
         // (principal do TOKEN, não o $author auto-declarado/spoofável) não segura o lease
@@ -168,7 +174,7 @@ class TaskCrudService
                     $task->completed_at = null;
                 }
 
-                app(RegrasDaTarefa::class)->conferirSituacao($task, $toStatus, $fields, $author);
+                $regras->conferirSituacao($task, $toStatus, $fields, $author);
 
                 // Fase 2 (ADR 0278) — consumer SOFT: fechar (done) sem prova de DoD
                 // vira evento de AVISO auditável. NÃO throw — o hard-gate é a Fase 3
@@ -185,6 +191,13 @@ class TaskCrudService
                 }
             }
 
+            if ($field === 'owner') {
+                $regras->conferirQuemRecebe($task, $newStr ?: null);
+            }
+            if (in_array($field, ['title', 'description'], true)) {
+                $regras->textoMudou($task, $author);
+            }
+
             $task->$field = $newVal === '' ? null : $newVal;
 
             $events[] = McpTaskEvent::log(
@@ -194,6 +207,7 @@ class TaskCrudService
                 to: $newStr ?: null,
                 author: $author,
                 note: "Campo '{$field}' atualizado via tasks-update",
+                textoAntes: $oldVal,
             );
 
             // Inbox notification pra owner se mudou
@@ -261,6 +275,7 @@ class TaskCrudService
     {
         $task = $this->findTaskOrFail($taskId);
         $body = trim($body);
+        app(RegrasDaTarefa::class)->conferirPapel([]);
         app(RegrasDaTarefa::class)->conferirTexto($body);
 
         $comment = McpTaskComment::create([
@@ -331,6 +346,7 @@ class TaskCrudService
         if ($title === '') {
             throw new \RuntimeException("Campo 'title' é obrigatório.");
         }
+        app(RegrasDaTarefa::class)->conferirPapel([]);
         app(RegrasDaTarefa::class)->conferirTexto($title, isset($data['description']) ? (string) $data['description'] : null);
 
         $project = $projectKey ? McpProject::where('key', $projectKey)->first() : null;
@@ -567,6 +583,7 @@ class TaskCrudService
             'parsed_at' => now(),
         ];
 
+        app(RegrasDaTarefa::class)->conferirQuemRecebe(new McpTask($payload), $payload['owner']);
         $task = McpTask::create($payload);
 
         McpTaskEvent::log(

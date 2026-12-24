@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Desenvolvimento;
 
+use App\Contracts\Tarefas\FechaCiclo;
 use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use App\User;
 use Carbon\CarbonImmutable;
@@ -15,10 +16,11 @@ use Modules\Jana\Entities\Mcp\McpCycleGoal;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Services\TaskRegistry\PessoaDaTarefa;
+use Modules\Jana\Services\TaskRegistry\RegrasDaTarefa;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 
 /** O ciclo de trabalho: o que entra, se cabe na equipe, quanto falta por dia e quanto a equipe entrega. */
-final class Ciclos
+final class Ciclos implements FechaCiclo
 {
     public function __construct(private readonly PessoasDaEquipe $pessoas, private readonly TaskCrudService $tarefas) {}
 
@@ -71,7 +73,29 @@ final class Ciclos
     {
         $this->pessoas->exigir($quem, 'decidir');
 
-        return DB::transaction(function () use ($ciclo, $proximo, $conversa, $quem): array {
+        return $this->encerrar($ciclo, $proximo, $conversa, PessoaDaTarefa::nome($quem));
+    }
+
+    /**
+     * O ciclo que venceu e ninguém fechou: a noite fecha, leva o que sobrou para o próximo aberto da mesma
+     * equipe e começa o próximo. Sem próximo, a sobra volta para a fila, sem ciclo.
+     */
+    public function vencido(int $ciclo): array
+    {
+        $c = McpCycle::findOrFail($ciclo);
+        $proximo = McpCycle::where('project_id', $c->project_id)->where('id', '!=', $c->id)->where('status', '!=', 'closed')
+            ->where('end_date', '>=', now()->toDateString())->orderBy('start_date')->value('id');
+
+        return RegrasDaTarefa::comoSistema(fn (): array => $this->encerrar($ciclo, $proximo === null ? null : (int) $proximo, [], 'sistema', sozinho: true));
+    }
+
+    /**
+     * @param  array{bom?: ?string, ruim?: ?string}  $conversa
+     * @return array{entregues: int, sobraram: int}
+     */
+    private function encerrar(int $ciclo, ?int $proximo, array $conversa, string $autor, bool $sozinho = false): array
+    {
+        return DB::transaction(function () use ($ciclo, $proximo, $conversa, $autor, $sozinho): array {
             $c = McpCycle::where('status', '!=', 'closed')->lockForUpdate()->find($ciclo) ?? throw new DomainException('Este ciclo já fechou.');
             if ($proximo !== null && ! McpCycle::where('id', $proximo)->where('id', '!=', $c->id)->where('project_id', $c->project_id)->where('status', '!=', 'closed')->exists()) {
                 throw new DomainException('Escolha um ciclo aberto da mesma equipe.');
@@ -79,7 +103,7 @@ final class Ciclos
             $dentro = McpTask::where('cycle_id', $c->id)->where('status', '!=', 'cancelled')->get();
             $sobra = $dentro->where('status', '!=', 'done');
             foreach ($sobra as $t) {
-                $this->tarefas->update($t->task_id, ['cycle_id' => $proximo], PessoaDaTarefa::nome($quem));
+                $this->tarefas->update($t->task_id, ['cycle_id' => $proximo], $autor);
             }
             if ($proximo !== null && $c->status === 'active') {
                 McpCycle::where('id', $proximo)->update(['status' => 'active']);
@@ -91,7 +115,7 @@ final class Ciclos
                 'proximo'  => $proximo,
                 'sucessos' => array_filter([$conversa['bom'] ?? null]),
                 'falhas'   => array_filter([$conversa['ruim'] ?? null]),
-            ]]);
+            ] + ($sozinho ? ['auto_closed' => true, 'auto_closed_at' => now()->toIso8601String()] : [])]);
 
             return $r;
         });

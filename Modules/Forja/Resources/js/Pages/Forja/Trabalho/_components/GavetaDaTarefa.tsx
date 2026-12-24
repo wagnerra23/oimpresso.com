@@ -24,16 +24,26 @@ interface Tarefa {
   prazo: string | null; horas: number | null; extras: Record<string, Extra>; conferida: string | null; aprovacoes: string[]; clientes: number; pedidos: number;
   versao: { produto: string; numero: string; situacao: string; publicada_em: string | null } | null; horas_feitas: number; notas: Array<{ nota: number; texto: string | null }>; travada_por: string[];
   subtarefas: Array<{ task_id: string; title: string; status: string }>; codigo: Array<{ action: string; pr_number: number | null; branch: string | null; occurred_at: string | null }>;
-  comentarios: Array<{ author: string; body: string; created_at: string }>; historico: Array<{ event_type: string; from_value: string | null; to_value: string | null; author: string | null; note: string | null; occurred_at: string | null }>;
+  comentarios: Array<{ author: string; body: string; created_at: string }>; historico: Array<{ event_type: string; from_value: string | null; to_value: string | null; author: string | null; note: string | null; occurred_at: string | null; campo?: string | null; texto_antes?: string | null }>;
 }
 const IMPACTOS = [{ value: '3', label: 'Muito' }, { value: '2', label: 'Bastante' }, { value: '1', label: 'Um pouco' }];
 /** O protótipo e o servidor falam em ISO; aqui sai o dia e a hora do servidor, sem trocar o fuso. */
 const quando = (d: string | null) => diaEHora(d?.replace('T', ' '));
 
+/** O valor como a tela mostra: nome da prioridade, dia por extenso, texto cortado. */
+const valorDoHistorico = (campo: string, v: string | null): string => {
+  if (v === null || v === '') return 'vazio';
+  if (campo === 'Manutenção' || campo === 'Mudança sensível') return v === '1' ? 'sim' : 'não';
+  if (/^\d{4}-\d\d-\d\d/.test(v)) return v.slice(0, 10).split('-').reverse().join('/');
+  const nome = { Prioridade: PRIORIDADES, 'O que é': TIPOS, Gravidade: GRAVIDADES, 'Quanto ajuda': IMPACTOS }[campo]?.find((o) => o.value === v)?.label;
+  return nome ?? `“${v.length > 80 ? `${v.slice(0, 80)}…` : v}”`;
+};
+
 const frase = (h: Tarefa['historico'][number]): string => {
   if (h.event_type === 'created') return 'criou a tarefa';
   if (h.event_type === 'status_changed') return `mudou de ${SITUACAO[h.from_value ?? ''] ?? h.from_value} para ${SITUACAO[h.to_value ?? ''] ?? h.to_value}`;
   if (h.event_type === 'assigned') return h.to_value ? `passou para ${h.to_value}` : 'tirou quem fazia';
+  if (h.campo) return `mudou ${h.campo.toLowerCase()} de ${valorDoHistorico(h.campo, h.from_value)} para ${valorDoHistorico(h.campo, h.to_value)}`;
   return h.note ?? 'mudou a tarefa';
 };
 
@@ -94,7 +104,9 @@ export default function GavetaDaTarefa({ id, recursos, fechar, abrir }: { id: st
     if (r.erro === null) await ler();
     return r.erro;
   };
-  const mudar = (corpo: Record<string, unknown>) => enviar('', corpo);
+  // O valor que a pessoa tinha na frente vai junto: se outra mudou nesse meio-tempo, o servidor avisa em vez de apagar.
+  const vistoAgora = (campo: string): unknown => (t ? { title: t.titulo, description: t.detalhes, status: t.situacao, owner: t.quem, priority: t.prioridade, type: t.tipo, module: t.modulo, due_date: t.prazo, estimate_h: t.horas }[campo] : null) ?? t?.extras[campo] ?? null;
+  const mudar = (corpo: Record<string, unknown>) => enviar('', { ...corpo, vistos: Object.fromEntries(Object.keys(corpo).filter((c) => c !== 'motivo_recusa').map((c) => [c, vistoAgora(c)])) });
   const situar = (status: string) => {
     if (status === 'cancelled') pedir({ titulo: 'Cancelar esta tarefa?', descricao: 'Ela sai da fila. O histórico fica.', rotuloConfirmar: 'Cancelar tarefa', perigo: true, justificativa: { rotulo: 'Por que não vai ser feita', minimo: 3, maximo: 500 }, onConfirmar: (motivo_recusa) => void mudar({ status, motivo_recusa }) });
     else void mudar({ status });
@@ -193,7 +205,12 @@ export default function GavetaDaTarefa({ id, recursos, fechar, abrir }: { id: st
                 {fazer && <Linha area rotulo="Comentar" botao="Enviar" mandar={(texto) => enviar('/comentar', { texto }, true)} />}
                 <Miudo>Escreva @nome para avisar alguém.</Miudo>
               </Parte>
-              <details><summary className="cursor-pointer text-sm font-semibold">Histórico</summary><Stack gap={1} className="pt-2">{t.historico.map((h, i) => <Miudo key={i}>{quando(h.occurred_at)} · {h.author === 'regra' ? 'Regra pronta' : h.author ?? 'sistema'} {frase(h)}</Miudo>)}</Stack></details>
+              <details><summary className="cursor-pointer text-sm font-semibold">Histórico</summary><Stack gap={1} className="pt-2">{t.historico.map((h, i) => (
+                <Stack key={i} gap={0}>
+                  <Miudo>{quando(h.occurred_at)} · {h.author === 'regra' ? 'Regra pronta' : h.author ?? 'sistema'} {frase(h)}</Miudo>
+                  {h.texto_antes && <details><summary className="cursor-pointer text-xs text-muted-foreground">Ver o texto de antes</summary><Text size="sm" className="whitespace-pre-line break-words">{h.texto_antes}</Text></details>}
+                </Stack>
+              ))}</Stack></details>
             </Stack>
           )}
         </Box>

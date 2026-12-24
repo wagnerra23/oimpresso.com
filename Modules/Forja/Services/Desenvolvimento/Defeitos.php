@@ -9,12 +9,15 @@ use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use App\User;
 use Carbon\CarbonImmutable;
 use DomainException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpInboxNotification;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Services\TaskRegistry\PessoaDaTarefa;
+use Modules\Jana\Services\TaskRegistry\RegrasDaTarefa;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
+use Throwable;
 
 /**
  * O erro que o sistema registrou sozinho (`error_groups`) vira tarefa, tem prazo pela gravidade e
@@ -88,7 +91,16 @@ final class Defeitos
     public function virarTarefa(string $assinatura, ?string $quemFaz, User $quem): string
     {
         $this->pessoas->exigir($quem, 'fazer');
+        try {
+            return $this->criarTarefa($assinatura, $quemFaz, $quem);
+        } catch (QueryException $e) {
+            // Outro clique ao mesmo tempo chegou antes: a tarefa é a dele.
+            return DB::table('forja_dev_defeitos')->where('assinatura', $assinatura)->value('task_id') ?? throw $e;
+        }
+    }
 
+    private function criarTarefa(string $assinatura, ?string $quemFaz, User $quem): string
+    {
         return DB::transaction(function () use ($assinatura, $quemFaz, $quem): string {
             $ja = DB::table('forja_dev_defeitos')->where('assinatura', $assinatura)->lockForUpdate()->value('task_id');
             if ($ja !== null) {
@@ -159,8 +171,12 @@ final class Defeitos
                     $r['resolvidos']++;
                 }
                 if (($erros->get($d->assinatura)['ultima'] ?? '') > CarbonImmutable::parse($desde)->addMinutes(5)->toDateTimeString()) {
-                    $this->voltou($d, $t);
-                    $r['voltaram']++;
+                    try {
+                        $this->voltou($d, $t);
+                        $r['voltaram']++;
+                    } catch (Throwable $e) {
+                        report($e); // um defeito que não reabre não segura os outros nem o resumo da semana
+                    }
                 }
             } elseif (! $t->isClosed() && $d->prazo_em !== null && $d->avisado_em === null && $d->prazo_em < now()->toDateTimeString()) {
                 DB::table('forja_dev_defeitos')->where('id', $d->id)->update(['avisado_em' => now(), 'updated_at' => now()]);
@@ -174,7 +190,8 @@ final class Defeitos
 
     private function voltou(object $d, McpTask $t): void
     {
-        DB::transaction(function () use ($d, $t): void {
+        // O defeito voltou por conta própria: o limite de quem faz não segura a reabertura.
+        RegrasDaTarefa::comoSistema(fn () => DB::transaction(function () use ($d, $t): void {
             // `done` só reabre pela conferência; dali volta para quem fez.
             $this->tarefas->update($t->task_id, ['status' => 'review'], 'sistema');
             $this->tarefas->update($t->task_id, ['status' => 'doing'], 'sistema');
@@ -182,7 +199,7 @@ final class Defeitos
             DB::table('forja_dev_defeitos')->where('id', $d->id)->update([
                 'resolvido_em' => null, 'voltou_em' => now(), 'avisado_em' => null, 'prazo_em' => $this->prazo((int) $d->gravidade, CarbonImmutable::now()), 'updated_at' => now(),
             ]);
-        });
+        }));
         $this->avisar($t, "O defeito {$t->task_id} voltou", 'status_changed');
     }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Console\Commands;
 
+use App\Contracts\Tarefas\FechaCiclo;
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -89,6 +91,15 @@ class JanaCyclesAutoCloseExpiredCommand extends Command
         ];
 
         foreach ($expired as $cycle) {
+            // Com os ciclos da Equipe ligados, a noite fecha como a pessoa fecharia: nada fica para trás.
+            if (! $dryRun && Recursos::ligado('ciclos')) {
+                $r = app(FechaCiclo::class)->vencido((int) $cycle->id);
+                $report['closed_count']++;
+                $report['rolled_over_count'] += $r['sobraram'];
+                $this->line("  {$cycle->key} fechado: {$r['entregues']} entregues, {$r['sobraram']} levadas adiante.");
+
+                continue;
+            }
             $project = $cycle->project;
             if (! $project) {
                 $this->warn("Cycle id={$cycle->id} sem project. Pulando.");

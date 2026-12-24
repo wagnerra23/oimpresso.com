@@ -11,6 +11,7 @@ use Modules\Jana\Entities\Mcp\McpInboxNotification;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
 use Modules\Jana\Services\TaskRegistry\PessoaDaTarefa;
+use Modules\Jana\Services\TaskRegistry\RegrasDaTarefa;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 
 /**
@@ -81,8 +82,8 @@ final class RegrasProntas
             }
             match ($r['acao']) {
                 'avisar' => $this->avisar($this->nomes->id($r['valor']), $tarefa, "{$tarefa->task_id}: {$r['nome']}"),
-                'quem' => $this->tarefas->update($tarefa->task_id, ['owner' => $r['valor']], self::AUTOR),
-                'prioridade' => $this->tarefas->update($tarefa->task_id, ['priority' => $r['valor']], self::AUTOR),
+                'quem' => RegrasDaTarefa::comoSistema(fn () => $this->tarefas->update($tarefa->task_id, ['owner' => $r['valor']], self::AUTOR)),
+                'prioridade' => RegrasDaTarefa::comoSistema(fn () => $this->tarefas->update($tarefa->task_id, ['priority' => $r['valor']], self::AUTOR)),
                 default => $this->avisarTravadas($tarefa),
             };
         }

@@ -386,3 +386,53 @@ Status: 🧪 (teste em [`forja-desenvolvimento.test.tsx`](../../../../../../../t
 ## UC-DEV-134 — No chamado, a tarefa parecida aparece antes de aceitar, e a IA só preenche
 Status: 🧪 (teste em [`forja-desenvolvimento.test.tsx`](../../../../../../../tests/js/forja-desenvolvimento.test.tsx).)
 **Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+# As regras por qualquer porta
+
+## UC-DEV-140 — Quem só vê não muda nada pelo quadro, linha do tempo, mesa ou Claude, e a regra pronta segue valendo
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-141 — O código juntado não termina tarefa sensível sem as aprovações nem a principal com subtarefa aberta
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-142 — Uma pessoa sozinha não desmarca a mudança sensível, e reescrever a tarefa zera os sins
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-143 — A chave de programa segue o login da pessoa quando a regra está ligada
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-144 — Reconhece senha e chave nos formatos comuns, e deixa passar o texto comum
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-145 — Duas pessoas na mesma tarefa: a segunda é avisada, e nada do que foi escrito ou ligado se perde
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-146 — Quem fez não confere, nem sem nome na tarefa nem tirando o próprio nome
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-147 — O erro que volta reabre e avisa mesmo com a pessoa no limite
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-148 — A noite fecha o ciclo vencido levando toda a sobra para o próximo, e o próximo começa
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-149 — A planilha não traz a mesma tarefa duas vezes, nem a que saiu daqui, e respeita a pronta
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-150 — Passar tarefa em andamento para quem está no limite é recusado
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.
+
+## UC-DEV-151 — Endereço com lixo abre no mês de hoje, sem erro
+Status: 🧪 (teste em [`DesenvolvimentoRegrasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a regra ligada e com ela desligada quando muda o que hoje é aceito.

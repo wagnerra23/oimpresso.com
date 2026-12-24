@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services\TaskRegistry;
 
+use App\Contracts\Tarefas\PapeisDaEquipe;
 use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use App\User;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Entities\Mcp\McpTaskEvent;
 use RuntimeException;
 
 /**
@@ -19,12 +22,28 @@ use RuntimeException;
  */
 final class RegrasDaTarefa
 {
-    /** Cartão, chave de serviço, "senha: xyz", token. Prefere errar para menos: o texto comum passa. */
+    /** O que não é segredo depois de "senha=": exemplo, variável, vazio. */
+    private const NAO_E_VALOR = '(?!["\']?(?:null|true|false|env\b|x{3,}|\*{3,}|\.{3}|[$<{(%\[]))';
+
+    /**
+     * Cartão, chave de serviço, "senha: xyz", token. O que vem depois da palavra "senha" só conta quando
+     * tem número, sinal ou parece gerado: "senha: incorreta" é texto comum.
+     */
     private const SEGREDOS = [
         '/-----BEGIN [A-Z ]*PRIVATE KEY-----/',
         '/\b(?:sk|pk|rk)[-_](?:live|test|ant|proj)[-_A-Za-z0-9]{12,}/',
         '/\bgh[pousr]_[A-Za-z0-9]{30,}\b/',
-        '/\bAKIA[0-9A-Z]{16}\b/',
+        '/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/',
+        '#(?<![\w/+=.-])(?=[A-Za-z0-9/+]*[/+])(?=[A-Za-z0-9/+]*\d)(?=[A-Za-z0-9/+]*[A-Z])(?=[A-Za-z0-9/+]*[a-z])(?!(?:[^/\s]*/){4})[A-Za-z0-9/+]{40}(?![\w/+=.-])#',
+        '/\bAIza[0-9A-Za-z_-]{30,}/', '/\bGOCSPX-[0-9A-Za-z_-]{20,}/', '/\bya29\.[0-9A-Za-z_-]{20,}/',
+        '/\bxox[a-z]-[0-9A-Za-z-]{10,}/', '#hooks\.slack\.com/services/[A-Z0-9]+/[A-Z0-9]+/\w+#',
+        '/\bglpat-[0-9A-Za-z_-]{16,}/', '/\bgithub_pat_\w{20,}/', '/\bnpm_[0-9A-Za-z]{30,}/', '/\bSG\.[\w-]{16,}\.[\w-]{16,}/',
+        '/\bAPP_USR-[\w-]{20,}/', '/\bEAA[0-9A-Za-z]{40,}/', '/\bmcp_[0-9a-f]{24,}\b/', '#\bbase64:[A-Za-z0-9+/]{40,}={0,2}#',
+        '#\bBearer\s+(?=[\w.~+/=-]*\d)[\w.~+/=-]{20,}#i',
+        '#\b[a-z][a-z0-9+.-]*://[^\s:/@]+:' . self::NAO_E_VALOR . '[^\s@/]{3,}@#i',
+        '/\b\w*(?:PASSWORD|PASSWD|SENHA|SECRET|TOKEN|API_?KEY|ACCESS_KEY|PRIVATE_KEY)\w*=' . self::NAO_E_VALOR . '["\']?[^\s"\']{4,}/',
+        '/\b(?i:senha|password|passwd)\b(?:[ \t]+[^\s:=]+){0,4}?[ \t]*(?:[:=]|\b(?:é|eh)\b)\s*' . self::NAO_E_VALOR . '["\']?(?=[^\s"\',;]*(?:\d|[!@#$%&*]|[a-z][A-Z]))[^\s"\',;]{6,}/u',
+        '/\b(?i:senha|password|passwd)[ \t]+["\']?(?=[\w!@#$%&*]*\d)(?=[\w!@#$%&*]*[A-Za-z])[\w!@#$%&*]{7,}/u',
         '/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/',
         '/\b(?:senha|password|passwd|secret|api[_ -]?key|token)\s*(?:é|eh|:|=)\s*["\']?(?=\S*\d)[^\s"\',;]{6,}/iu',
     ];
@@ -53,6 +72,91 @@ final class RegrasDaTarefa
         preg_match_all('/(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/', $texto, $numeros);
 
         return array_filter($numeros[0], static fn (string $n): bool => self::luhn(preg_replace('/\D/', '', $n))) !== [];
+    }
+
+    /** Quantos passos do sistema estão em curso: regra pronta, defeito que voltou, triagem do chamado. */
+    private static int $doSistema = 0;
+
+    /**
+     * O que o sistema faz sozinho por causa do ato de alguém não cobra o papel nem o limite dessa pessoa:
+     * quem termina a tarefa dispara a regra que muda a prioridade, mesmo sem decidir prioridade.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $passo
+     * @return T
+     */
+    public static function comoSistema(Closure $passo): mixed
+    {
+        self::$doSistema++;
+        try {
+            return $passo();
+        } finally {
+            self::$doSistema--;
+        }
+    }
+
+    /**
+     * O papel de quem está logado, em qualquer tela e pelo Claude. Quem não é da equipe chega aqui só
+     * por telas com permissão própria (a Caixa de chamados), que já decidiram se pode.
+     *
+     * @param  list<string>  $campos  os que mudam de verdade
+     */
+    public function conferirPapel(array $campos, ?string $situacaoAtual = null): void
+    {
+        $quem = auth()->user();
+        if (self::$doSistema > 0 || ! $quem instanceof User || ! Recursos::ligado('papeis') || ! $quem->can('jana.mcp.usage.all')) {
+            return;
+        }
+        $papeis = app(PapeisDaEquipe::class);
+        if (! $papeis->pode($quem, 'fazer')) {
+            throw new RuntimeException('Seu papel na equipe é só ver.');
+        }
+        $decide = array_intersect($campos, ['priority', 'due_date', 'cycle_id', 'epic_id']) !== []
+            || ($situacaoAtual === McpTask::AWAITING_HUMAN && in_array('status', $campos, true));
+        if ($decide && ! $papeis->pode($quem, 'decidir')) {
+            throw new RuntimeException('Só quem decide pode fazer isso.');
+        }
+    }
+
+    /** Passar uma tarefa que já está em andamento também conta no limite de quem recebe. */
+    public function conferirQuemRecebe(McpTask $tarefa, ?string $novo): void
+    {
+        if ($tarefa->status === 'doing') {
+            $this->limite($novo, $tarefa);
+        }
+    }
+
+    /** O que muda no texto da tarefa derruba os sins dados ao texto antigo. */
+    public function textoMudou(McpTask $tarefa, string $autor): void
+    {
+        if (! Schema::hasTable('mcp_task_aprovacoes') || DB::table('mcp_task_aprovacoes')->where('task_id', $tarefa->task_id)->delete() === 0) {
+            return;
+        }
+        McpTaskEvent::log(taskId: $tarefa->task_id, eventType: 'field_updated', author: $autor, note: 'A tarefa mudou depois de aprovada: as aprovações recomeçam');
+    }
+
+    /** Só as duas aprovações tiram a marca de sensível; senão uma pessoa sozinha desmarca e termina. */
+    public function conferirDesmarcar(string $tarefa): void
+    {
+        if (Recursos::ligado('duas_aprovacoes') && DB::table('mcp_task_aprovacoes')->where('task_id', $tarefa)->count() < 2) {
+            throw new RuntimeException('Mudança sensível: só dá para desmarcar com as duas aprovações.');
+        }
+    }
+
+    /**
+     * O que falta para o código juntado terminar a tarefa, ou nulo quando nada falta. O merge não passa
+     * por cima de subtarefa aberta nem de aprovação.
+     */
+    public function faltaParaTerminar(McpTask $tarefa, string $autor): ?string
+    {
+        try {
+            $this->conferirSituacao($tarefa, 'done', [], $autor);
+
+            return null;
+        } catch (RuntimeException $e) {
+            return $e->getMessage();
+        }
     }
 
     /** @param  array<string, mixed>  $campos  o pedido inteiro, que pode trazer a prova junto */
@@ -100,18 +204,52 @@ final class RegrasDaTarefa
         return Recursos::ligado('conferencia') ? 'review' : 'done';
     }
 
-    /** Quem está fazendo não confere a própria tarefa; o dono da plataforma pode. */
+    /** Quem fez não confere a própria tarefa; o dono da plataforma pode. */
     private function outraPessoaConferiu(McpTask $tarefa, ?object $extras, string $autor): bool
     {
-        $quemFaz = $this->pessoas->id((string) $tarefa->owner);
         $quem = $extras?->conferida_por ?? $this->pessoas->id($autor);
+        if ($quem === null) {
+            return false;
+        }
+        if (User::find($quem)?->can('superadmin')) {
+            return true;
+        }
+        $fizeram = $this->quemFez($tarefa);
+        if ($fizeram === []) {
+            throw new RuntimeException('Diga quem fez a tarefa antes de conferir.');
+        }
 
-        return $quem !== null && ((int) $quem !== $quemFaz || (bool) User::find($quem)?->can('superadmin'));
+        return ! in_array((int) $quem, $fizeram, true);
+    }
+
+    /**
+     * Quem fez, pelo histórico e não só pelo campo: tirar o próprio nome não apaga o trabalho. Conta quem
+     * está ou esteve como responsável, quem começou, quem mandou conferir e quem escreveu o teste. A
+     * volta da conferência (`review` → `doing`) é de quem conferiu, não de quem fez.
+     *
+     * @return list<int>
+     */
+    private function quemFez(McpTask $tarefa): array
+    {
+        $nomes = [$tarefa->owner];
+        $atos = McpTaskEvent::where('task_id', $tarefa->task_id)->whereIn('event_type', ['assigned', 'status_changed', 'field_updated'])
+            ->orderBy('id')->get(['event_type', 'from_value', 'to_value', 'author', 'note']);
+        foreach ($atos as $a) {
+            if ($a->event_type === 'assigned') {
+                array_push($nomes, $a->from_value, $a->to_value);
+            } elseif ($a->event_type === 'status_changed' && (($a->to_value === 'doing' && $a->from_value !== 'review') || ($a->to_value === 'review' && $a->from_value !== 'done'))) {
+                $nomes[] = $a->author;
+            } elseif ($a->note === ExtrasDaTarefa::CAMPOS['como_testado']) {
+                $nomes[] = $a->author;
+            }
+        }
+
+        return array_values(array_unique(array_filter(array_map(fn (?string $n): ?int => $this->pessoas->id($n), array_unique($nomes)))));
     }
 
     private function limite(?string $dono, McpTask $tarefa): void
     {
-        if (! $dono || ! Recursos::ligado('limite_andamento')) {
+        if (! $dono || self::$doSistema > 0 || ! Recursos::ligado('limite_andamento')) {
             return;
         }
         $limite = Recursos::ajuste('limite_por_pessoa');

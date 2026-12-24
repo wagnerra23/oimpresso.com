@@ -45,3 +45,9 @@ do resumo da semana. Com tudo desligado não escreve nada.
 ## O que é daqui e o que é do atendimento
 
 O chamado tem uma porta só, `AbrirChamado`: relato pela tela e conversa do atendimento caem na mesma Caixa. O contrato do atendimento guarda horas de suporte e prazo de resposta, por contato. Horas, aqui, guarda horas de desenvolvimento e prazo de entrega, por empresa. São números diferentes: um não soma no outro.
+
+## Onde as regras são cobradas
+
+Papel, limite, subtarefa, conferência e aprovação são cobrados em `RegrasDaTarefa`, na gravação: valem na gaveta, no quadro, na linha do tempo, na mesa, no Claude e no código juntado. O merge que esbarra numa regra deixa a tarefa em conferência e escreve no histórico o que falta. O que o sistema faz sozinho (regra pronta, defeito que voltou, ciclo que venceu, triagem do chamado) roda em `RegrasDaTarefa::comoSistema` e não cobra o papel de quem mexeu.
+
+Antes de ligar "Acesso por programa segue o login", confira se algum programa usa a chave de alguém sem login.

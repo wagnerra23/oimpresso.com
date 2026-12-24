@@ -525,9 +525,9 @@ class PainelController extends Controller
 
     private function mes(Request $request): string
     {
-        $mes = (string) $request->input('mes');
+        $mes = $request->input('mes');
 
-        return preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $mes) ? $mes : now()->format('Y-m');
+        return is_string($mes) && preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $mes) ? $mes : now()->format('Y-m');
     }
 
     /** @return list<array{usuario: string, nome: string}> */

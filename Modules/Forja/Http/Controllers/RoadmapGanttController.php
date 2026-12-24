@@ -260,12 +260,18 @@ class RoadmapGanttController extends Controller
         /** @var \App\User $user  a rota exige login */
         $user = $request->user();
 
-        app(TaskCrudService::class)->update(
-            $taskId,
-            ['due_date' => $data['due_date']],
-            author: strtolower($user->username ?? $user->first_name ?? 'system'),
-            principal: $user->username ?? $user->email,
-        );
+        try {
+            app(TaskCrudService::class)->update(
+                $taskId,
+                ['due_date' => $data['due_date']],
+                author: strtolower($user->username ?? $user->first_name ?? 'system'),
+                principal: $user->username ?? $user->email,
+            );
+        } catch (\RuntimeException $e) {
+            // Só a recusa escrita por nós vira frase na tela; erro de banco segue como erro.
+            throw_unless($e::class === \RuntimeException::class, $e);
+            throw ValidationException::withMessages(['due_date' => $e->getMessage()]);
+        }
 
         // Inertia: volta e re-busca só `tasks` (partial reload no frontend).
         return back();

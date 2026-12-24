@@ -54,6 +54,9 @@ final class ExtrasDaTarefa
         DB::transaction(function () use ($tarefa, $campos, $quem): void {
             McpTask::where('task_id', $tarefa)->lockForUpdate()->firstOrFail();
             $antes = $this->de($tarefa);
+            if (array_key_exists('sensivel', $campos) && ! $campos['sensivel'] && ! empty($antes['sensivel'])) {
+                $this->regras->conferirDesmarcar($tarefa);
+            }
             foreach ($campos as $campo => $novo) {
                 $novo = is_bool($novo) ? (int) $novo : ($novo === '' ? null : $novo);
                 if ((string) ($antes[$campo] ?? '') === (string) $novo) {
@@ -65,6 +68,7 @@ final class ExtrasDaTarefa
                 McpTaskEvent::log(
                     taskId: $tarefa, eventType: 'field_updated', author: PessoaDaTarefa::nome($quem),
                     from: self::curto($antes[$campo] ?? null), to: self::curto($novo), note: self::CAMPOS[$campo],
+                    textoAntes: isset($antes[$campo]) ? (string) $antes[$campo] : null,
                 );
             }
             if (array_key_exists('resultado_obtido', $campos)) {

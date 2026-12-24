@@ -2,6 +2,7 @@
 
 namespace Modules\Jana\Http\Middleware;
 
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -50,6 +51,12 @@ class McpAuthMiddleware
 
         if ($user === null) {
             return $this->denied($request, $startedAt, 'user_not_found', "User #{$token->user_id} não encontrado");
+        }
+
+        // Mesma regra da tela (CheckUserLogin, IsActive), com a chave ligada em Equipe › Ajustes.
+        if (Recursos::ligado('acesso_por_programa')
+            && ((int) data_get($user, 'allow_login') !== 1 || (string) data_get($user, 'status') !== 'active')) {
+            return $this->denied($request, $startedAt, 'user_inactive', 'O login desta pessoa está desligado.');
         }
 
         // RBAC gate — MEM-MCP-1.d (ADR 0053): user precisa da permission

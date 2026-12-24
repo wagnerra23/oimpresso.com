@@ -24,10 +24,11 @@ final class Horas
     public function lancar(array $d, User $quem): int
     {
         $this->pessoas->exigir($quem, 'fazer');
-        $d = $this->conferir($d, $quem);
 
         return DB::transaction(function () use ($d, $quem): int {
-            $this->mesAberto($d['dia'], trava: true);
+            $this->umaPorVez();
+            $d = $this->conferir($d, $quem);
+            $this->mesAberto($d['dia']);
 
             return (int) DB::table('forja_dev_horas')->insertGetId($d + ['user_id' => $quem->id, 'created_at' => now(), 'updated_at' => now()]);
         });
@@ -36,9 +37,10 @@ final class Horas
     /** @param  array{minutos: int, dia: string, tarefa?: ?string, cliente?: ?int, cobra?: bool, nota?: ?string}  $d */
     public function corrigir(int $id, array $d, User $quem): void
     {
-        $d = $this->conferir($d, $quem, $id);
         DB::transaction(function () use ($id, $d, $quem): void {
-            $this->mesAberto($this->minha($id, $quem)->dia, trava: true);
+            $this->umaPorVez();
+            $d = $this->conferir($d, $quem, $id);
+            $this->mesAberto($this->minha($id, $quem)->dia);
             $this->mesAberto($d['dia']);
             // Corrigida, a hora volta para quem aprova.
             DB::table('forja_dev_horas')->where('id', $id)->update($d + ['situacao' => 'lancada', 'decidida_por' => null, 'devolvida_motivo' => null, 'updated_at' => now()]);
@@ -48,7 +50,8 @@ final class Horas
     public function apagar(int $id, User $quem): void
     {
         DB::transaction(function () use ($id, $quem): void {
-            $this->mesAberto($this->minha($id, $quem)->dia, trava: true);
+            $this->umaPorVez();
+            $this->mesAberto($this->minha($id, $quem)->dia);
             DB::table('forja_dev_horas')->where('id', $id)->delete();
         });
     }
@@ -62,6 +65,7 @@ final class Horas
         }
 
         return DB::transaction(function () use ($ids, $aprova, $motivo, $quem): int {
+            $this->umaPorVez();
             $linhas = DB::table('forja_dev_horas')->whereIn('id', $ids)->where('situacao', 'lancada')->lockForUpdate()->get();
             foreach ($linhas->map(fn (object $h): string => substr($h->dia, 0, 7))->unique() as $mes) {
                 $this->mesAberto("{$mes}-01");
@@ -84,7 +88,8 @@ final class Horas
             throw new DomainException('Este mês ainda não começou.');
         }
         DB::transaction(function () use ($mes, $quem): void {
-            $this->mesAberto("{$mes}-01", trava: true);
+            $this->umaPorVez();
+            $this->mesAberto("{$mes}-01");
             $falta = $this->doMes($mes)->where('situacao', '!=', 'aprovada')->count();
             if ($falta > 0) {
                 throw new DomainException($falta === 1 ? 'Falta aprovar 1 lançamento deste mês.' : "Falta aprovar {$falta} lançamentos deste mês.");
@@ -208,12 +213,18 @@ final class Horas
             ?? throw new DomainException('Só dá para mudar as suas próprias horas.');
     }
 
-    private function mesAberto(string $dia, bool $trava = false): void
+    /**
+     * Lançar, aprovar e fechar o mês esperam a vez: a soma do dia e o "falta aprovar" leem o que o outro
+     * acabou de gravar. A linha presa é a das chaves, que existe sempre que a função está ligada.
+     */
+    private function umaPorVez(): void
+    {
+        DB::table('system')->where('key', 'desenvolvimento_recursos')->lockForUpdate()->value('value');
+    }
+
+    private function mesAberto(string $dia): void
     {
         $mes = substr($dia, 0, 7);
-        if ($trava) {
-            DB::table('forja_dev_meses')->where('mes', $mes)->lockForUpdate()->get();
-        }
         if ($this->fechado($mes)) {
             throw new DomainException('Este mês está fechado.');
         }

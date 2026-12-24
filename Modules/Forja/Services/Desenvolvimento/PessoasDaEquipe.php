@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Desenvolvimento;
 
 use App\Contracts\Rh\CalendarioDaEmpresa;
+use App\Contracts\Tarefas\PapeisDaEquipe;
 use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use App\User;
 use Carbon\CarbonImmutable;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Jana\Services\TaskRegistry\PessoaDaTarefa;
 
 /** Quem trabalha na empresa de software: papel, horas por semana, folgas e custo da hora. */
-final class PessoasDaEquipe
+final class PessoasDaEquipe implements PapeisDaEquipe
 {
     public const PAPEIS = ['fazer' => 'Faz', 'decidir' => 'Decide', 'publicar' => 'Publica'];
 

@@ -129,7 +129,7 @@ class GitTaskLinkerService
                         // passar pelo guard quebraria o git linking. Follow-up: modelar como
                         // transição de sistema explícita em vez de bypass.
                         if ($linkAction === 'fixes') {
-                            $newStatus = $this->situacaoPeloGit($task, $isMain ? 'done' : 'review');
+                            [$newStatus, $falta] = $this->cobrarRegras($task, $this->situacaoPeloGit($task, $isMain ? 'done' : 'review'), $author);
                             if ($newStatus !== null && in_array($task->status, ['todo', 'doing', 'review', 'blocked'], true) && $task->status !== $newStatus) {
                                 $oldStatus = $task->status;
                                 $task->status = $newStatus;
@@ -147,7 +147,7 @@ class GitTaskLinkerService
                                     from: $oldStatus,
                                     to: $newStatus,
                                     author: $author ?: 'github-bot',
-                                    note: "Auto via git: {$ref['verb']} {$ref['key']}-{$ref['number']} (commit " . substr($sha, 0, 7) . ')',
+                                    note: "Auto via git: {$ref['verb']} {$ref['key']}-{$ref['number']} (commit " . substr($sha, 0, 7) . ')' . $falta,
                                 );
                                 $tasksUpdated++;
                             }
@@ -257,11 +257,11 @@ class GitTaskLinkerService
             //   pr_opened/synchronize → review (se task estava em todo/doing)
             //   pr_merged             → done   (se task ainda aberta)
             //   só citada             → nada, fica o vínculo
-            $destino = ! $entregue ? null : match ($linkAction) {
+            [$destino, $falta] = $this->cobrarRegras($task, ! $entregue ? null : match ($linkAction) {
                 'pr_opened' => $this->situacaoPeloGit($task, 'review'),
                 'pr_merged' => $this->situacaoPeloGit($task, 'done'),
                 default => null,
-            };
+            }, $author);
             if ($destino === 'review' && in_array($task->status, ['todo', 'doing'], true)) {
                 $task->status = 'review';
                 if (! $task->started_at) $task->started_at = $occurredAt;
@@ -272,7 +272,7 @@ class GitTaskLinkerService
                     from: 'todo|doing',
                     to: 'review',
                     author: $author ?: 'github-bot',
-                    note: "Auto via PR #{$prNumber} " . ($merged ? 'merged, falta publicar' : $action),
+                    note: "Auto via PR #{$prNumber} " . ($merged ? 'merged, falta publicar' : $action) . $falta,
                 );
                 $tasksUpdated++;
             } elseif ($destino === 'done' && ! $task->isClosed()) {
@@ -342,6 +342,19 @@ class GitTaskLinkerService
         }
 
         return $destino;
+    }
+
+    /**
+     * O merge não passa por cima das regras ligadas: com subtarefa aberta ou aprovação faltando, a tarefa
+     * para em conferência e o histórico diz o que falta.
+     *
+     * @return array{0: ?string, 1: string}  até onde vai, e o que falta
+     */
+    protected function cobrarRegras(McpTask $task, ?string $destino, string $autor): array
+    {
+        $falta = $destino === 'done' && ! $task->isClosed() ? app(RegrasDaTarefa::class)->faltaParaTerminar($task, $autor) : null;
+
+        return $falta === null ? [$destino, ''] : ['review', ". {$falta}"];
     }
 
     /**
