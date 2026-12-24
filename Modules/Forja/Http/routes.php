@@ -301,6 +301,61 @@ Route::group(
         Route::get('/trabalho', [\Modules\Forja\Http\Controllers\TrabalhoController::class, 'index'])
             ->name('forja.trabalho');
 
+        // Empresa de software (US-FORJA-030): a tarefa na tela e as abas ao lado da Lista. Tudo responde
+        // 404 com a chave desligada; quem liga é o dono, em Ajustes. Nenhum caminho casa com
+        // /{taskId}/{dossier,aprovar,rejeitar,fundir}: `desenvolvimento` e `tarefas` vêm antes, literais.
+        Route::controller(\Modules\Forja\Http\Controllers\Desenvolvimento\TarefasController::class)->prefix('tarefas')->name('forja.tarefas.')->group(function (): void {
+            Route::get('/fila', 'fila')->name('fila');
+            Route::get('/planilha', 'baixar')->name('baixar');
+            Route::post('/planilha', 'trazer')->name('trazer');
+            Route::post('/parecidos', 'parecidos')->name('parecidos');
+            Route::post('/sugerir', 'sugerir')->name('sugerir');
+            Route::post('/rascunho', 'rascunho')->name('rascunho');
+            Route::post('/varias', 'mudarVarias')->name('varias');
+            Route::post('/', 'criar')->name('criar');
+            Route::get('/{id}', 'mostrar')->where('id', '[A-Za-z0-9_\-]+')->name('mostrar');
+            Route::post('/{id}', 'mudar')->where('id', '[A-Za-z0-9_\-]+')->name('mudar');
+            foreach (['comentar', 'conferir', 'devolver', 'aprovar', 'depender'] as $acao) {
+                Route::post("/{id}/{$acao}", $acao)->where('id', '[A-Za-z0-9_\-]+')->name($acao);
+            }
+        });
+        Route::controller(\Modules\Forja\Http\Controllers\Desenvolvimento\PainelController::class)->prefix('desenvolvimento')->name('forja.desenvolvimento.')->group(function (): void {
+            Route::get('/horas/planilha', 'horasBaixar')->name('horas.baixar');
+            Route::get('/clientes/{empresa}/relatorio', 'relatorioDoCliente')->whereNumber('empresa')->name('cliente.relatorio');
+            Route::get('/{aba?}', 'index')->where('aba', '[a-z]+')->name('index');
+
+            Route::post('/defeitos/{assinatura}/tarefa', 'defeitoVirarTarefa')->where('assinatura', '[0-9a-f]{40}')->name('defeitos.tarefa');
+            Route::post('/defeitos/{assinatura}', 'defeitoAnotar')->where('assinatura', '[0-9a-f]{40}')->name('defeitos.anotar');
+            Route::post('/ciclos', 'cicloAbrir')->name('ciclos.abrir');
+            Route::post('/ciclos/{id}/tarefas', 'cicloEscolher')->whereNumber('id')->name('ciclos.escolher');
+            Route::post('/ciclos/{id}/fechar', 'cicloFechar')->whereNumber('id')->name('ciclos.fechar');
+            Route::post('/metas/ligar', 'metaLigar')->name('metas.ligar');
+            Route::post('/metas/{id}', 'metaMarcar')->whereNumber('id')->name('metas.marcar');
+            Route::post('/versoes', 'versaoPlanejar')->name('versoes.planejar');
+            Route::post('/versoes/{id}/{acao}', 'versaoAcao')->whereNumber('id')
+                ->whereIn('acao', ['incluir', 'tirar', 'conferir', 'publicar', 'liberar', 'desfazer', 'normalizou'])->name('versoes.acao');
+            Route::post('/dias', 'diasFechar')->name('dias.fechar');
+            Route::delete('/dias/{id}', 'diasAbrir')->whereNumber('id')->name('dias.abrir');
+            Route::post('/novidades', 'novidadeSalvar')->name('novidades.salvar');
+            Route::post('/novidades/reescrever', 'novidadeReescrever')->name('novidades.reescrever');
+            Route::post('/novidades/da-versao/{versao}', 'novidadeDaVersao')->whereNumber('versao')->name('novidades.versao');
+            Route::post('/novidades/{id}/{acao}', 'novidadeAcao')->whereNumber('id')->whereIn('acao', ['publicar', 'retirar', 'atualizar'])->name('novidades.acao');
+            Route::post('/horas/decidir', 'horaDecidir')->name('horas.decidir');
+            Route::post('/horas/mes/{mes}', 'mesMudar')->where('mes', '20\d\d-(0[1-9]|1[0-2])')->name('horas.mes');
+            Route::post('/horas/{id?}', 'horaSalvar')->whereNumber('id')->name('horas.salvar');
+            Route::delete('/horas/{id}', 'horaApagar')->whereNumber('id')->name('horas.apagar');
+            Route::post('/contratos/{empresa}', 'contratoSalvar')->whereNumber('empresa')->name('contratos.salvar');
+
+            Route::post('/ajustes/recursos/{recurso}', 'recursoMudar')->where('recurso', '[a-z_]+')->name('ajustes.recurso');
+            Route::post('/ajustes/numeros', 'numerosMudar')->name('ajustes.numeros');
+            Route::post('/ajustes/pessoas/{id}', 'pessoaMudar')->whereNumber('id')->name('ajustes.pessoa');
+            Route::post('/ajustes/pessoas/{id}/folga', 'folgaCriar')->whereNumber('id')->name('ajustes.folga');
+            Route::delete('/ajustes/folgas/{id}', 'folgaApagar')->whereNumber('id')->name('ajustes.folga.apagar');
+            Route::post('/ajustes/equipes/{id?}', 'equipeSalvar')->whereNumber('id')->name('ajustes.equipe');
+            Route::post('/ajustes/regras/{id?}', 'regraSalvar')->whereNumber('id')->name('ajustes.regra');
+            Route::delete('/ajustes/regras/{id}', 'regraApagar')->whereNumber('id')->name('ajustes.regra.apagar');
+        });
+
         // Handoffs — o loop de design Cowork→Code (F1→F3) como TELA, não mais como
         // seção enterrada dentro da aba MCP (2026-08-08). Handoff é dado VIVO (com
         // `stale` e conflito de gate); a aba MCP é vitrine MOCKADA do contrato.
@@ -353,6 +408,16 @@ Route::group(
             ->where('taskId', '[A-Za-z0-9_\-]+')->name('forja.fundir');
     }
 );
+
+// O lado de quem usa o sistema: novidades, avisos, plano e nota. Todo usuário logado, só com a chave
+// ligada para a empresa dele (LadoDoClienteController).
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])
+    ->prefix('novidades')->name('novidades.')->controller(\Modules\Forja\Http\Controllers\Desenvolvimento\LadoDoClienteController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/lidas', 'lidas')->name('lidas');
+        Route::post('/plano/{item}', 'apoiar')->whereNumber('item')->name('apoiar');
+        Route::post('/nota/{tarefa}', 'avaliar')->where('tarefa', '[A-Z0-9-]+')->name('avaliar');
+    });
 
 // ===========================================================================
 // Admin do MCP — prefixo /ads (veio de Modules/ADS/Routes/web.php em 2026-07-31,

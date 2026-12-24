@@ -257,13 +257,14 @@ class RoadmapGanttController extends Controller
             throw ValidationException::withMessages(['due_date' => 'Esta tarefa não existe mais. Recarregue a página.']);
         }
 
+        /** @var \App\User $user  a rota exige login */
         $user = $request->user();
 
         app(TaskCrudService::class)->update(
             $taskId,
             ['due_date' => $data['due_date']],
-            author: $user?->name ?? 'web',
-            principal: $user?->email ?? $user?->name,
+            author: strtolower($user->username ?? $user->first_name ?? 'system'),
+            principal: $user->username ?? $user->email,
         );
 
         // Inertia: volta e re-busca só `tasks` (partial reload no frontend).

@@ -181,6 +181,8 @@ class HandleInertiaRequests extends Middleware
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
                 // Respostas e perguntas da equipe que a pessoa ainda não leu em "Meus chamados".
                 'voz_novidades' => fn () => $user && $businessId ? $this->vozNovidades((int) $businessId, (int) $user->id) : 0,
+                // O que a empresa de software conta ao cliente (US-FORJA-030): nulo com as chaves desligadas.
+                'do_sistema' => fn () => $user && $businessId ? $this->doSistema((int) $businessId, $user) : null,
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
                 'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
@@ -685,6 +687,25 @@ class HandleInertiaRequests extends Middleware
             ]);
 
             return false;
+        }
+    }
+
+    /**
+     * Novidades, plano e o aviso que fica no alto. Falha vira nulo, não erro de tela.
+     *
+     * @return array{novidades: bool, plano: bool, aviso: array<string, mixed>|null}|null
+     */
+    private function doSistema(int $businessId, \App\User $user): ?array
+    {
+        try {
+            $ve = \App\Support\Desenvolvimento\RecursosDoDesenvolvimento::doCliente($businessId);
+            if (! $ve['novidades'] && ! $ve['plano']) {
+                return null;
+            }
+
+            return $ve + ['aviso' => $ve['novidades'] ? app(\App\Contracts\Tarefas\AvisoDoSistema::class)->noAlto($user) : null];
+        } catch (\Throwable $e) {
+            return null;
         }
     }
 

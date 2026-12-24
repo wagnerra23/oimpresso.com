@@ -33,6 +33,7 @@ module: VozDoCliente
 - [AbrirChamado.php](../../../Modules/VozDoCliente/Services/AbrirChamado.php)
 - [ChamadoPeloAtendimento.php](../../../Modules/VozDoCliente/Services/ChamadoPeloAtendimento.php)
 - [FotosDoChamado.php](../../../Modules/VozDoCliente/Services/FotosDoChamado.php)
+- [PedidosPorTarefa.php](../../../Modules/VozDoCliente/Services/PedidosPorTarefa.php)
 - [TriarChamado.php](../../../Modules/VozDoCliente/Services/TriarChamado.php)
 
 ## Models / Entities — 2

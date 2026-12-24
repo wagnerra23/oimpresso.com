@@ -889,6 +889,26 @@ E o frontend do segundo usuário reverte otimismo + mostra banner + refeta silen
 - ≥3 watchers reais cadastrados em tasks ativas
 - ≥5 subtasks criadas em tasks reais
 
+#### US-FORJA-030 · Desenvolvimento da empresa de software, do pedido do cliente à volta para ele
+
+> owner: [W] · priority: p1 · estimate: _pendente_ · status: review · type: feature
+> blocked_by: —
+
+A Equipe mostrava o que há para fazer, mas não deixava criar nem mudar tarefa, não ligava o erro do sistema
+a um conserto, não dizia o que saiu em cada versão nem contava nada a quem pediu. Tudo aqui nasce desligado
+e o dono liga em Ajustes, uma função por vez.
+
+- [x] Onze defeitos do caminho pedido → tarefa → pronto consertados, com teste (UC-DEV-01 a 11)
+- [x] Nova tarefa, gaveta, mudar várias, fila pelo que ajuda mais clientes com menos trabalho, planilha
+- [x] Regras que o dono liga: outra pessoa confere, limite em andamento, papéis, duas aprovações, senha recusada
+- [x] Defeitos no ar: o mesmo erro de várias empresas é um só, vira tarefa com prazo e reabre se voltar
+- [x] Ciclos, versões com lista de conferência, horas por cliente com fechamento do mês, medidas e resumo da semana
+- [x] Lado do cliente, por empresa: novidades, aviso de manutenção, prazo prometido, nota e plano com apoio
+- [x] Quem relatou pede e os dados dele saem do chamado
+- [ ] Ligar em uso real e ajustar com o que a equipe disser
+
+**Implementado em:** `Modules/Forja/Services/Desenvolvimento/`, `Modules/Forja/Http/Controllers/Desenvolvimento/`, `Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/`, `app/Support/Desenvolvimento/RecursosDoDesenvolvimento.php`
+
 #### US-FORJA-009 · Pôr os testes da Forja numa lane de CI (41+ nunca executam)
 
 > owner: [W] · priority: p0 · estimate: _pendente_ · status: proposto · type: chore

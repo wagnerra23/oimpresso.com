@@ -100,6 +100,10 @@ class AprovacoesController extends Controller
             ], 409);
         }
 
+        if (! McpTask::podeDecidirPeloDono($task->status, $request->user())) {
+            return response()->json(['error' => McpTask::SO_O_DONO], 403);
+        }
+
         $destino = trim((string) $request->input('destino', ''));
         // Sem `?? []`: a chave é constante e sempre existe — o PHPStan prova, e o
         // fallback vira código morto que o ratchet reprova.

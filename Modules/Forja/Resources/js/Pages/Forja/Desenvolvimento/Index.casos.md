@@ -1,0 +1,388 @@
+---
+id: modules-forja-pages-desenvolvimento-index-casos
+casos: Forja · desenvolvimento da empresa de software · /forja/desenvolvimento/{aba}, /forja/trabalho, /novidades
+irmaos: Index.charter.md (lei) · Index.tsx (tela)
+tecnica: Caso de uso = narrativa + critério de aceite verificável
+owner: wagner
+last_run: "2026-12-24"
+---
+
+# Casos de uso — Desenvolvimento da empresa de software
+
+> **Status:** ✅ passa (provado por teste) · 🧪 em teste (escrito, aguarda run verde no CI) · ⬜ não verificado · ❌ quebrou.
+
+> Os UC derivam do contrato: [`Index.charter.md`](Index.charter.md) e `US-FORJA-030` no [SPEC](../../../../../../../memory/requisitos/Forja/SPEC.md). Persona: o dono da empresa de software, a equipe dele e, nos casos do lado do cliente, quem usa o sistema. `mcp_tasks` é da plataforma, sem empresa; o que é do cliente é filtrado pela empresa da sessão.
+
+# Defeitos consertados
+
+## UC-DEV-01 — Código juntado não responde "Ficou pronto" ao cliente: o chamado espera a publicação
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-02 — Quem relata o mesmo texto de um colega recebe a mesma resposta
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-03 — Só o dono decide a tarefa que espera por ele, em qualquer tela
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-04 — O aviso de tarefa é só para gente da equipe, nunca para usuário de empresa cliente
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-05 — Nem usuário comum nem dono de empresa cliente abre tela interna da plataforma
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-06 — Reabrir apaga o término, e terminar de novo grava a data nova
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-07 — Mudar o prazo na linha do tempo grava a pessoa que mudou
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-08 — Um projeto tem um ciclo ativo só
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-09 — A tarefa principal só termina com as subtarefas terminadas
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-10 — Prioridade ou tipo que não existe é recusado e não apaga o que havia
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-11 — Regra nova nasce desligada, e cada uma liga e desliga sozinha
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+# A tarefa na tela e as regras da equipe
+
+## UC-DEV-20 — Cria a tarefa pela tela, com tipo, prazo e quem faz; a pessoa escolhida é avisada
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-21 — Com a função desligada ou sem acesso à Equipe, nada responde
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-22 — Muda situação, prioridade e prazo pela tela, e o histórico diz quem mudou, de quê para quê
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-23 — Duas pessoas mudam campos diferentes ao mesmo tempo e nenhuma mudança se perde
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-24 — Comenta pela tela, e a pessoa chamada pelo nome é avisada
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-25 — Com a conferência ligada, só termina com o teste escrito e o olhar de outra pessoa
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-26 — Quem está no limite termina uma antes de começar outra
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-27 — A mudança sensível só termina com o sim de duas pessoas, e o mesmo sim não conta duas vezes
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-28 — Senha, chave ou cartão colado é recusado em tarefa e comentário; texto comum passa
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-29 — Com os papéis separados, quem só vê não muda, quem faz propõe e quem decide prioriza
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-30 — Muda várias de uma vez; a que não pode volta com o motivo e as outras mudam
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-31 — Depender de outra mostra a trava, e um laço entre duas é recusado
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-32 — A tarefa mostra quantos clientes esperam, e a fila põe na frente o que ajuda mais
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-33 — O valor do contrato pesa quando o dono liga o peso, e só ele vê que é o contrato
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-34 — Leva todas as tarefas para planilha, sem deixar texto virar fórmula
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-35 — Traz tarefas de outro sistema por planilha; de novo, não repete
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-36 — Com dez mil tarefas a lista abre, os números continuam certos e a fila responde
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-37 — Acha pedidos parecidos antes de criar outro, sem gastar IA
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-38 — Previsão de entrega sai do que a equipe entregou, com a data boa e a fraca
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-39 — Recusar pede o motivo, e a tarefa de quem saiu da equipe aparece sem dono
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-40 — Ninguém consegue mudar nem apagar o histórico da tarefa
+Status: 🧪 (teste em [`DesenvolvimentoTarefasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+# Versões, novidades e o lado do cliente
+
+## UC-DEV-50 — Publicar a versão termina o que estava em conferência e só aí responde a quem pediu
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-51 — A versão diz o que falta, e não sai com tarefa aberta, conferência pela metade ou em dia fechado
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-52 — A versão que deu problema é marcada como desfeita, com o motivo, e o registro fica
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-53 — A publicação se registra sozinha uma vez por código, só com o que terminou desde a anterior
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-54 — A versão pode sair para uma empresa primeiro; a resposta e a novidade só valem para as outras quando liberar
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-55 — A novidade nasce rascunho tirado das tarefas; só o dono publica, e antes disso o cliente não vê
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-56 — O cliente só recebe a novidade da parte que usa e com a chave ligada para a empresa dele
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-57 — A equipe sabe quantas empresas leram, e quem leu não conta duas vezes
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-58 — Manutenção marcada e problema no sistema ficam no alto da tela até acabar
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-59 — O cliente vê só o plano que o dono escolheu mostrar, sem nada interno, e apoia em vez de abrir outro
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-60 — Quem pediu vê o prazo prometido, é avisado quando muda, e diz se ficou bom
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-61 — A equipe sabe em que versão está cada cliente
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+# Horas e ciclos
+
+## UC-DEV-70 — Lança horas da tarefa e vê o mês por cliente, separando o que se cobra
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-71 — Cada um corrige e apaga só o próprio lançamento
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-72 — Outra pessoa aprova as horas; devolvida e corrigida, volta para aprovar
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-73 — Mês fechado não aceita mudança nenhuma, e reabrir fica escrito com quem e por quê
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-74 — O pacote de horas do contrato mostra o saldo e avisa ao chegar a 80%
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-75 — Custo da hora e valor do contrato: só o dono vê e muda
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-76 — Leva as horas do cliente para planilha, em horas e com vírgula
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-77 — Compara o previsto com o feito
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-80 — Abre o ciclo com meta, escolhe o que entra e vê se cabe, com folga e fim de semana descontados
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-81 — Um ciclo ativo por equipe: o segundo espera, e começa quando o primeiro fecha levando o que sobrou
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-82 — Vê quanto falta no ciclo dia a dia, sem inventar os dias que não chegaram
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-83 — A meta do ciclo mostra o progresso das tarefas ligadas a ela
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-84 — Parte do ciclo fica para manutenção, e a tela diz quanto foi usado
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-85 — Cada equipe tem as próprias pessoas e o próprio ciclo
+Status: 🧪 (teste em [`DesenvolvimentoHorasCiclosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+# Defeitos no ar
+
+## UC-DEV-90 — O mesmo erro em várias empresas é um só, com quantas vezes e quantas empresas pegou
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-91 — O erro vira tarefa num clique, com prazo pela gravidade; o segundo clique leva à mesma
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-92 — O erro que volta depois do conserto reabre a tarefa e avisa quem fez e o dono, uma vez só
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-93 — O erro que aparece entre o conserto e a versão no ar ainda é o antigo
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-94 — O prazo estourado avisa uma vez, e mudar a gravidade refaz o prazo
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-95 — Guarda o que aconteceu, o que evita de novo e a versão que trouxe o defeito
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-96 — Hora útil pula noite, fim de semana e feriado do RH
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+# Contrato, medidas e semana
+
+## UC-DEV-100 — O relatório do cliente mostra pedidos, entregas, horas e prazo cumprido, só dele
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-101 — Tempo até entregar conta do pedido do cliente, e as medidas de versão saem do registro
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-102 — A tarefa parada aparece, e a que alguém mexeu hoje não
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-103 — O resumo da semana diz o que saiu, o que atrasou e o que espera o dono, e avisa na segunda uma vez
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-104 — Depois da entrega, compara o resultado esperado com o que aconteceu
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+# Regras prontas, ajustes e IA
+
+## UC-DEV-110 — A regra pronta avisa e passa adiante quando a tarefa muda, sem disparar em cadeia
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-111 — Só o dono liga as funções; a tela mostra só o que está ligado, e o cliente nunca entra
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-112 — Cada aba responde com os dados dela
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-113 — A IA sugere título, parte e prioridade a partir do relato, sem dado pessoal, e nada é gravado
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-114 — Quando o limite de IA do mês acaba, a IA não é chamada e a tela diz por quê
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-115 — Com tudo desligado, o comando da equipe não escreve nada
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-116 — A versão instalada de cada cliente vem do que os computadores informaram, a mais nova
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+# Dados pessoais, moldura e equipes
+
+## UC-DEV-120 — Quem relatou pede e some do chamado: o nome, o contato e o documento, também do texto
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-121 — A moldura só leva novidade, plano e aviso com a chave da empresa ligada
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-122 — A lista da Equipe só recebe o que muda tarefa com a função ligada
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-123 — Cada equipe vê a própria fila, os próprios números e o que espera da outra
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-124 — A ajuda no chamado é só para a equipe e com a chave ligada
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-125 — Acha a tarefa pelo número, por parte do título e por quem faz
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-126 — A nota de quem pediu aparece na tarefa entregue
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosMedidasTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+# As telas
+
+## UC-DEV-130 — Cada aba abre com os dados dela, e quem só vê não recebe botão de mudar
+Status: 🧪 (teste em [`forja-desenvolvimento.test.tsx`](../../../../../../../tests/js/forja-desenvolvimento.test.tsx).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-131 — Cada aba pede a ação certa, e a recusa do servidor deixa o que foi escrito na janela
+Status: 🧪 (teste em [`forja-desenvolvimento.test.tsx`](../../../../../../../tests/js/forja-desenvolvimento.test.tsx).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-132 — Com tudo desligado a lista da Equipe é a de sempre; ligada, cria, abre, confere e ordena por resultado
+Status: 🧪 (teste em [`forja-desenvolvimento.test.tsx`](../../../../../../../tests/js/forja-desenvolvimento.test.tsx).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-133 — O cliente lê a novidade, apoia o plano, dá a nota e vê o aviso no alto
+Status: 🧪 (teste em [`forja-desenvolvimento.test.tsx`](../../../../../../../tests/js/forja-desenvolvimento.test.tsx).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
+
+## UC-DEV-134 — No chamado, a tarefa parecida aparece antes de aceitar, e a IA só preenche
+Status: 🧪 (teste em [`forja-desenvolvimento.test.tsx`](../../../../../../../tests/js/forja-desenvolvimento.test.tsx).)
+**Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.

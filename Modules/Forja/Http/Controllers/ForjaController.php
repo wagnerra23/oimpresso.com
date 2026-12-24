@@ -478,6 +478,9 @@ class ForjaController extends Controller
         if (! $task) {
             return response()->json(['error' => 'Task não encontrada.'], 404);
         }
+        if (! McpTask::podeDecidirPeloDono($task->status, $request->user())) {
+            return response()->json(['error' => McpTask::SO_O_DONO], 403);
+        }
         try {
             app(TaskCrudService::class)->update($task->task_id, ['status' => 'cancelled'], $this->resolveAuthor($request));
         } catch (\Throwable $e) {
@@ -506,6 +509,9 @@ class ForjaController extends Controller
             return response()->json(['error' => 'Não dá pra fundir uma task nela mesma.'], 422);
         }
 
+        if (! McpTask::podeDecidirPeloDono($task->status, $request->user())) {
+            return response()->json(['error' => McpTask::SO_O_DONO], 403);
+        }
         $author = $this->resolveAuthor($request);
         // Cancela PRIMEIRO; só anota a fusão se o cancel passar a FSM (evita evento órfão
         // quando o source não é cancelável, ex. done→cancelled — review PR-5a).

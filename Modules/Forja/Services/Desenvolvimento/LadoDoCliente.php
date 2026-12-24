@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Forja\Services\Desenvolvimento;
+
+use App\Contracts\Tarefas\PedidosDoCliente;
+use App\User;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+use Modules\Jana\Entities\Mcp\McpTask;
+
+/**
+ * O que quem usa o sistema vê do trabalho: o plano que o dono escolheu mostrar, o próprio apoio e a
+ * própria nota. Número interno, quem faz, prioridade e o nome de outra empresa nunca passam daqui.
+ */
+final class LadoDoCliente
+{
+    public function __construct(private readonly PedidosDoCliente $pedidos) {}
+
+    /** @return list<array{id: int, titulo: string, situacao: string, prazo: ?string, apoiei: bool}> */
+    public function plano(User $pessoa): array
+    {
+        $meus = DB::table('forja_dev_apoios')->where('user_id', $pessoa->id)->pluck('task_id')->flip();
+
+        return DB::table('mcp_task_extras as x')->join('mcp_tasks as t', 't.task_id', '=', 'x.task_id')
+            ->whereNotNull('x.titulo_publico')->whereNotIn('t.status', ['cancelled', McpTask::AWAITING_HUMAN])
+            ->where(fn ($q) => $q->where('t.status', '!=', 'done')->orWhere('t.completed_at', '>=', now()->subDays(60)))
+            ->orderByRaw("FIELD(t.status, 'doing', 'review', 'blocked', 'todo', 'backlog', 'done')")->orderBy('x.id')->limit(60)
+            ->get(['x.id', 'x.titulo_publico', 'x.prazo_cliente', 't.task_id', 't.status'])
+            ->map(fn (object $t): array => [
+                'id' => (int) $t->id, 'titulo' => $t->titulo_publico,
+                'situacao' => match ($t->status) {
+                    'done' => 'Pronto', 'doing', 'review', 'blocked' => 'Em andamento', default => 'Planejado',
+                },
+                'prazo' => $t->prazo_cliente, 'apoiei' => $meus->has($t->task_id),
+            ])->all();
+    }
+
+    /** Apoiar o que já está no plano, em vez de abrir outro pedido. De novo, tira o apoio. */
+    public function apoiar(int $item, User $pessoa): bool
+    {
+        $tarefa = DB::table('mcp_task_extras as x')->join('mcp_tasks as t', 't.task_id', '=', 'x.task_id')->where('x.id', $item)
+            ->whereNotNull('x.titulo_publico')->whereNotIn('t.status', ['done', 'cancelled', McpTask::AWAITING_HUMAN])->value('t.task_id')
+            ?? throw new DomainException('Este item saiu do plano.');
+        if (DB::table('forja_dev_apoios')->where('task_id', $tarefa)->where('user_id', $pessoa->id)->delete() > 0) {
+            return false;
+        }
+        DB::table('forja_dev_apoios')->insertOrIgnore(['business_id' => (int) $pessoa->business_id, 'task_id' => $tarefa, 'user_id' => $pessoa->id, 'created_at' => now(), 'updated_at' => now()]);
+
+        return true;
+    }
+
+    /** Só quem pediu, e só depois de pronto, diz se ficou bom. Vale a última nota. */
+    public function avaliar(string $tarefa, int $nota, ?string $texto, User $pessoa): void
+    {
+        if (! $this->pedidos->pediu($tarefa, $pessoa) || McpTask::where('task_id', $tarefa)->value('status') !== 'done') {
+            throw new DomainException('Este chamado ainda não terminou.');
+        }
+        DB::table('forja_dev_avaliacoes')->updateOrInsert(['task_id' => $tarefa, 'user_id' => $pessoa->id], [
+            'business_id' => (int) $pessoa->business_id, 'nota' => max(1, min(5, $nota)), 'texto' => $texto === null ? null : mb_substr($texto, 0, 300), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /**
+     * @param  list<string>  $tarefas
+     * @return array<string, int>  a nota que esta pessoa já deu
+     */
+    public function minhasNotas(array $tarefas, User $pessoa): array
+    {
+        return DB::table('forja_dev_avaliacoes')->where('user_id', $pessoa->id)->whereIn('task_id', $tarefas)->pluck('nota', 'task_id')->map(intval(...))->all();
+    }
+}

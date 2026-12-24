@@ -299,6 +299,18 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Empresa de software (US-FORJA-030): defeito que voltou, prazo estourado, versão que subiu e
+        // resumo da semana. Tudo nasce desligado; sem chave ligada, o comando não faz nada.
+        $schedule->command('desenvolvimento:cuidar')
+            ->everyTenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->name('desenvolvimento-cuidar')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error('Schedule desenvolvimento:cuidar FALHOU — defeito que volta e prazo estourado ficam sem aviso');
+            });
+
         // Motor de decisão (ADR 0496) — ciclo de eventos: só as ações de prazo curto
         // (projectmgmt.motor.acoes_eventos: NF-e rejeitada, OS atrasada, título grande
         // vencendo). Não expira nem mede (isso é do ciclo diário). Não envia nada.

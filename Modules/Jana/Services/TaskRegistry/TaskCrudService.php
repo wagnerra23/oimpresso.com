@@ -81,6 +81,7 @@ class TaskCrudService
             'acceptance_ref',
         ];
         $events = [];
+        app(RegrasDaTarefa::class)->conferirTexto($fields['title'] ?? null, $fields['description'] ?? null);
 
         // A5 (ADR 0278 Fase 2) — instrumenta o SINAL de mutação CLAIM-LESS: o mutador
         // (principal do TOKEN, não o $author auto-declarado/spoofável) não segura o lease
@@ -103,6 +104,12 @@ class TaskCrudService
         foreach ($fields as $field => $newVal) {
             if (! in_array($field, $allowed, true)) {
                 throw new \RuntimeException("Campo '{$field}' não pode ser atualizado via tasks-update. Permitidos: " . implode(', ', $allowed));
+            }
+
+            // O banco troca valor desconhecido por vazio, sem erro: a prioridade sumiria.
+            $aceitos = ['priority' => McpTask::PRIORITIES, 'type' => McpTask::TYPES][$field] ?? null;
+            if ($aceitos !== null && $newVal !== null && $newVal !== '' && ! in_array($newVal, $aceitos, true)) {
+                throw new \RuntimeException("Valor '{$newVal}' não existe em {$field}. Use: " . implode(', ', $aceitos) . '.');
             }
 
             $oldVal = $this->stringValue($task->$field ?? null);
@@ -153,9 +160,15 @@ class TaskCrudService
                 if ($newVal === 'doing' && ! $task->started_at) {
                     $task->started_at = now();
                 }
-                if (in_array($newVal, ['done', 'cancelled'], true) && ! $task->completed_at) {
-                    $task->completed_at = now();
+                // Reabrir apaga o término: o próximo grava a data nova, e o tempo do pedido à
+                // entrega conta até a entrega de verdade.
+                if (in_array($newVal, McpTask::CLOSED_STATUSES, true)) {
+                    $task->completed_at ??= now();
+                } else {
+                    $task->completed_at = null;
                 }
+
+                app(RegrasDaTarefa::class)->conferirSituacao($task, $toStatus, $fields, $author);
 
                 // Fase 2 (ADR 0278) — consumer SOFT: fechar (done) sem prova de DoD
                 // vira evento de AVISO auditável. NÃO throw — o hard-gate é a Fase 3
@@ -248,6 +261,7 @@ class TaskCrudService
     {
         $task = $this->findTaskOrFail($taskId);
         $body = trim($body);
+        app(RegrasDaTarefa::class)->conferirTexto($body);
 
         $comment = McpTaskComment::create([
             'task_id' => $task->task_id,
@@ -263,7 +277,7 @@ class TaskCrudService
         );
 
         // Detecta @mentions (formato @username) e gera notificações
-        if (preg_match_all('/@([a-z][a-z0-9_-]+)/i', $body, $mm)) {
+        if (preg_match_all('/(?<![\w.@-])@([a-z](?:[a-z0-9._-]*[a-z0-9])?)/i', $body, $mm)) {
             foreach (array_unique($mm[1]) as $mentioned) {
                 $userId = $this->resolveUserIdByUsername(strtolower($mentioned));
                 if ($userId) {
@@ -317,6 +331,7 @@ class TaskCrudService
         if ($title === '') {
             throw new \RuntimeException("Campo 'title' é obrigatório.");
         }
+        app(RegrasDaTarefa::class)->conferirTexto($title, isset($data['description']) ? (string) $data['description'] : null);
 
         $project = $projectKey ? McpProject::where('key', $projectKey)->first() : null;
 
@@ -669,12 +684,7 @@ class TaskCrudService
 
     protected function resolveUserIdByUsername(?string $username): ?int
     {
-        if (! $username) return null;
-        $id = DB::table('users')
-            ->where(DB::raw('LOWER(username)'), strtolower($username))
-            ->orWhere(DB::raw('LOWER(first_name)'), strtolower($username))
-            ->value('id');
-        return $id ? (int) $id : null;
+        return app(PessoaDaTarefa::class)->id($username);
     }
 
     protected function maybeNotifyAssignment(McpTask $task, string $actor): void

@@ -2,6 +2,7 @@
 
 namespace Modules\Forja\Providers;
 
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Forja\Console\Commands\BriefHealthCommand;
 use Modules\Forja\Console\Commands\RotateTokenCommand;
@@ -10,6 +11,7 @@ use Modules\Forja\Console\Commands\CcSecretSweepCommand;
 use Modules\Forja\Console\Commands\TeamMcpRetentionPruneCommand;
 use Modules\Forja\Console\Commands\ForjaHealthCommand;
 use Modules\Forja\Console\Commands\HandoffStaleAlertCommand;
+use Modules\Forja\Console\Commands\CuidarDoDesenvolvimentoCommand;
 use Modules\Forja\Console\Commands\GenerateBriefCommand;
 use Modules\Forja\Console\Commands\SkillTierReviewCommand;
 use Modules\Forja\Console\Commands\SeedActorsCommand;
@@ -24,10 +26,12 @@ use Modules\Forja\Console\Commands\Motor\MotorRelatorioCommand;
 use Modules\Forja\Console\Commands\Motor\MotorRespostasCommand;
 use Modules\Forja\Console\Commands\Motor\MotorResumoCommand;
 use Modules\Forja\Console\Commands\Motor\MotorSaudeCommand;
+use Modules\Forja\Listeners\AplicarRegrasDaEquipe;
 use Modules\Forja\Services\DecisionLinksService;
 use Modules\Forja\Services\ProjectDecomposerService;
 use Modules\Forja\Services\ToolRegistry;
 use Modules\Forja\Services\UserScopeService;
+use Modules\Jana\Entities\Mcp\McpTask;
 
 /**
  * ServiceProvider do módulo Forja.
@@ -59,6 +63,8 @@ class ForjaServiceProvider extends ServiceProvider
         //   baseline→ cria 2 tabelas que o CI nunca teve: `mcp_ingest_heartbeat`
         //             e `cowork_handoffs` (ausentes de database/schema/mysql-schema.sql).
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+
+        Event::listen('eloquent.updated: ' . McpTask::class, AplicarRegrasDaEquipe::class);
 
         // Sem isto o comando existe no disco mas NUNCA chega ao Artisan — medido
         // 2026-07-28: `artisan project-mgmt:health` respondia "There are no commands
@@ -108,6 +114,8 @@ class ForjaServiceProvider extends ServiceProvider
                 MotorGerenteCommand::class,
                 // Onda C: lê (só lê) o e-mail e a agenda que o dono conectou, de 15 em 15 min.
                 MotorEmailAgendaCommand::class,
+                // Empresa de software (US-FORJA-030): de 10 em 10 min, só o que estiver ligado.
+                CuidarDoDesenvolvimentoCommand::class,
             ]);
         }
 
@@ -164,6 +172,7 @@ class ForjaServiceProvider extends ServiceProvider
         // Cartão da nota rejeitada: sem o NfeBrasil, nada se retransmite (o NfeBrasil faz `bind`).
         $this->app->bindIf(\App\Contracts\Fiscal\RetransmissaoDeNota::class, \App\Contracts\Fiscal\Nulo\SemRetransmissaoDeNota::class);
         // Régua de cobrança do Financeiro: cliente com a regra do dono "não cobrar" fica fora de mensagem e tarefa.
+        $this->app->bind(\App\Contracts\Tarefas\AvisoDoSistema::class, \Modules\Forja\Services\Desenvolvimento\Novidades::class); // problema ou manutenção no alto da tela do cliente (US-FORJA-030)
         $this->app->bind(\App\Contracts\Financeiro\ClientesSemCobranca::class, \Modules\Forja\Services\Motor\ClientesSemCobrancaDoDono::class);
         // O dono escreveu do celular dele para o número da empresa: código curto do cartão (aprova ou desfaz
         // aquele cartão; cobrança e pagamento só pelo link), resumo, pergunta ou link novo.
