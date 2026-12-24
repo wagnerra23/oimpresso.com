@@ -207,6 +207,9 @@ jobs:
       - name: Comportamento React — Caixa Unificada, troca de conversa x atualização automática (UC-CXU-24)
         run: npx vitest run tests/js/caixa-unificada-troca-conversa.test.ts
 
+      - name: Comportamento React — telas de Gestão e ponto batido sem internet (UC-COMI-02, UC-REPP-24)
+        run: npx vitest run tests/gestao-telas.test.tsx tests/ponto-offline.test.tsx
+
       - name: Comportamento React — Superadmin, lista de pacotes e contratos (UC-SAPAC-13 a 16)
         run: npx vitest run tests/js/superadmin-pacotes-lista.test.tsx
 
