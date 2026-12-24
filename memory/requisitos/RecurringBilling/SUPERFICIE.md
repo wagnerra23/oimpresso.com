@@ -14,7 +14,7 @@ module: RecurringBilling
 >
 > **O que isto é:** o inventário completo das raízes `Modules/RecurringBilling/**` + `resources/js/Pages/RecurringBilling/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 299 arquivos em 20 papéis.
+**Total mapeado:** 301 arquivos em 20 papéis.
 
 ## Controllers — 14
 
@@ -134,7 +134,7 @@ module: RecurringBilling
 - [SalvarCartaoDaCobrancaPaga.php](../../../Modules/RecurringBilling/Listeners/SalvarCartaoDaCobrancaPaga.php)
 - [SeguirFaturaNoContrato.php](../../../Modules/RecurringBilling/Listeners/SeguirFaturaNoContrato.php)
 
-## Console / Commands — 14
+## Console / Commands — 15
 
 - [AtualizarIndicesCommand.php](../../../Modules/RecurringBilling/Console/Commands/AtualizarIndicesCommand.php)
 - [BackfillCachedFieldsCommand.php](../../../Modules/RecurringBilling/Console/Commands/BackfillCachedFieldsCommand.php)
@@ -149,6 +149,7 @@ module: RecurringBilling
 - [GenerateInvoicesCommand.php](../../../Modules/RecurringBilling/Console/Commands/GenerateInvoicesCommand.php)
 - [LancarAssinaturasLegadoCommand.php](../../../Modules/RecurringBilling/Console/Commands/LancarAssinaturasLegadoCommand.php)
 - [RecurringHealthCommand.php](../../../Modules/RecurringBilling/Console/Commands/RecurringHealthCommand.php)
+- [RegrasNovasCommand.php](../../../Modules/RecurringBilling/Console/Commands/RegrasNovasCommand.php)
 - [SyncBankBalancesCommand.php](../../../Modules/RecurringBilling/Console/Commands/SyncBankBalancesCommand.php)
 
 ## Providers — 2
@@ -245,9 +246,9 @@ module: RecurringBilling
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Portal/Index.casos.md)
 
-## Testes (Pest) — 82
+## Testes (Pest) — 83
 
-- 80 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
+- 81 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
 - 1 em [Modules/RecurringBilling/Tests/Feature/Concerns/](../../../Modules/RecurringBilling/Tests/Feature/Concerns)
 - 1 em [Modules/RecurringBilling/Tests/Support/](../../../Modules/RecurringBilling/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

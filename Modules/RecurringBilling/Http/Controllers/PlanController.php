@@ -268,11 +268,14 @@ class PlanController extends Controller
         $porLicenca = isset($novo['metadata']) && ($novo['metadata']['faixas'] ?? null) !== (((array) $plan->getAttribute('metadata'))['faixas'] ?? null)
             && app(FuncoesDaMensalidade::class)->ligada($businessId, 'licencas');
         // Com a chave ligada a fatura já sai pelo valor do contrato: o plano novo não alcança ninguém.
-        if (! $porLicenca && (! $mudou || app(ContratoDaMensalidade::class)->usaValorDoContrato($businessId))) {
+        if (! $porLicenca && (! $mudou || (bool) config('fiscal.fatura_usa_valor_da_assinatura', false) || app(FuncoesDaMensalidade::class)->ligada($businessId, 'valor_do_contrato'))) {
             return 0;
         }
 
         return Subscription::query()->where('business_id', $businessId)->where('plan_id', $plan->id)
+            // Contrato novo tem preço próprio: só o "a cada N dias" e a faixa por licença ainda vêm do plano.
+            ->when(! $porLicenca && FuncoesDaMensalidade::esquemaPronto() && $plan->ciclo !== 'custom' && ($novo['ciclo'] ?? null) !== 'custom',
+                fn ($q) => $q->where(fn ($w) => $w->whereNull('preco_proprio')->orWhere('preco_proprio', false)))
             ->whereIn('status', ['active', 'trialing', 'past_due', 'paused'])->count();
     }
 

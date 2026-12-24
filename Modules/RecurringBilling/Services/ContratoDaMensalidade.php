@@ -304,7 +304,7 @@ final class ContratoDaMensalidade
         }
         DB::transaction(function () use ($businessId, $subId, $aPartirDe, $centavos, $usuario): void {
             $sub = $this->travar($businessId, $subId);
-            if ($sub->plan_id !== null && ! $this->usaValorDoContrato($businessId)) {
+            if ($sub->plan_id !== null && ! $this->funcoes->cobraPeloContrato($sub)) {
                 throw new DomainException('A empresa cobra pelo preço do plano. Ligue "valor do contrato" para combinar valor por data.');
             }
             $meta = (array) $sub->metadata;
@@ -403,16 +403,11 @@ final class ContratoDaMensalidade
         if ($porLicenca !== null) {
             return $porLicenca;
         }
-        $valor = $sub->plan === null || $this->usaValorDoContrato((int) $sub->business_id)
+        $valor = $sub->plan === null || $this->funcoes->cobraPeloContrato($sub)
             ? InvoiceGeneratorService::efetivo($sub)[0]
             : (float) $sub->plan->getAttribute('valor');
 
         return (int) round($valor * 100);
-    }
-
-    public function usaValorDoContrato(int $businessId): bool
-    {
-        return (bool) config('fiscal.fatura_usa_valor_da_assinatura', false) || $this->funcoes->ligada($businessId, 'valor_do_contrato');
     }
 
     /** @param  array{plan_id?: int|null, valor_centavos?: int|null, licencas?: int|null}  $novo */
@@ -435,7 +430,7 @@ final class ContratoDaMensalidade
             if ($novo['valor_centavos'] <= 0) {
                 throw new DomainException('Informe um valor maior que zero.');
             }
-            if ($sub->plan_id !== null && ! $this->usaValorDoContrato((int) $sub->business_id)) {
+            if ($sub->plan_id !== null && ! $this->funcoes->cobraPeloContrato($sub)) {
                 throw new DomainException('A empresa cobra pelo preço do plano. Troque o plano ou ligue "valor do contrato".');
             }
             $meta['valor'] = number_format($novo['valor_centavos'] / 100, 2, '.', '');

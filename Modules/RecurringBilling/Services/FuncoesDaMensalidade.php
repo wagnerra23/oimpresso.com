@@ -7,6 +7,7 @@ namespace Modules\RecurringBilling\Services;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
+use Modules\RecurringBilling\Models\Subscription;
 
 /**
  * US-RB-072 — as funções do contrato da mensalidade, ligadas por empresa em `business.common_settings['rb_funcoes']`.
@@ -54,6 +55,13 @@ final class FuncoesDaMensalidade
         self::conferir($funcao);
 
         return $businessId > 0 && (bool) ($this->ler($businessId)['ligadas'][$funcao] ?? false);
+    }
+
+    /** A fatura sai pelo valor do contrato, e não pelo do plano: contrato novo, empresa que ligou, ou a chave geral. */
+    public function cobraPeloContrato(Subscription $s): bool
+    {
+        return (bool) $s->getAttribute('preco_proprio') || (bool) config('fiscal.fatura_usa_valor_da_assinatura', false)
+            || $this->ligada((int) $s->business_id, 'valor_do_contrato');
     }
 
     /** @return array<string, bool> */

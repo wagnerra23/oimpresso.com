@@ -19,7 +19,7 @@ return new class extends Migration
         'trial_ends_at', 'vigencia_fim', 'renovacao', 'vigencia_meses', 'fidelidade_ate', 'multa_fidelidade_percentual',
         'cancelar_em', 'preco_por_licenca_centavos', 'reajuste_indice', 'reajuste_em', 'reajuste_percentual', 'reajuste_teto', 'pagador_contact_id',
         'contrato_principal_id', 'pedido_do_cliente', 'vendedor_id', 'comissao_percentual', 'revenda_contact_id',
-        'repasse_percentual', 'nivel_atendimento', 'envio_chave',
+        'repasse_percentual', 'nivel_atendimento', 'preco_proprio', 'envio_chave',
     ];
 
     public function up(): void
@@ -46,6 +46,8 @@ return new class extends Migration
                 $t->unsignedInteger('revenda_contact_id')->nullable();
                 $t->decimal('repasse_percentual', 5, 2)->nullable();
                 $t->string('nivel_atendimento', 60)->nullable();
+                // Contrato novo guarda o próprio preço (decisão de [W], 24/12/2026). Nulo = contrato de antes: segue o plano.
+                $t->boolean('preco_proprio')->nullable();
                 // Clique duplo em "Criar": a mesma tela não grava dois contratos.
                 $t->uuid('envio_chave')->nullable();
                 $t->unique(['business_id', 'envio_chave'], 'rb_subs_biz_envio_unique');

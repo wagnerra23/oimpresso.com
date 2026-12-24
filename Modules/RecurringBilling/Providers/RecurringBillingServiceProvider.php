@@ -202,6 +202,7 @@ class RecurringBillingServiceProvider extends ServiceProvider
                 \Modules\RecurringBilling\Console\Commands\ConferirAssinaturasCommand::class,
                 // US-RB-072 — o contrato da mensalidade.
                 \Modules\RecurringBilling\Console\Commands\FuncoesCommand::class,
+                \Modules\RecurringBilling\Console\Commands\RegrasNovasCommand::class,
                 \Modules\RecurringBilling\Console\Commands\ContratosDoDiaCommand::class,
                 \Modules\RecurringBilling\Console\Commands\AtualizarIndicesCommand::class,
             ]);

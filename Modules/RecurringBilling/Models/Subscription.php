@@ -9,7 +9,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Modules\Financeiro\Models\ContaBancaria;
+use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -25,6 +28,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *   canceled  — encerrado, fim do contrato
  *
  * @property int|null $licencas_contratadas licenças do Office Impresso contratadas (decisão [W] 2026-12-21); null = não informado
+ * @property bool|null $preco_proprio a fatura sai pelo valor do contrato; null = contrato de antes da regra, segue o plano
  */
 class Subscription extends Model
 {
@@ -76,7 +80,7 @@ class Subscription extends Model
         'trial_ends_at', 'vigencia_fim', 'renovacao', 'vigencia_meses', 'fidelidade_ate', 'multa_fidelidade_percentual',
         'cancelar_em', 'preco_por_licenca_centavos', 'reajuste_indice', 'reajuste_em', 'reajuste_percentual', 'reajuste_teto', 'pagador_contact_id',
         'contrato_principal_id', 'pedido_do_cliente', 'vendedor_id', 'comissao_percentual', 'revenda_contact_id', 'repasse_percentual',
-        'nivel_atendimento', 'envio_chave',
+        'nivel_atendimento', 'envio_chave', 'preco_proprio',
     ];
 
     protected $casts = [
@@ -95,8 +99,43 @@ class Subscription extends Model
         'cancelar_em'          => 'date',
         'reajuste_em'          => 'date',
         'preco_por_licenca_centavos' => 'integer',
+        'preco_proprio'        => 'boolean',
         'total_revenue_cached' => 'decimal:2',
     ];
+
+    /**
+     * UC-RBCTR-49 — contrato novo guarda o próprio preço e ciclo: mudar o plano não muda o cliente. O que já existia
+     * fica como estava (`preco_proprio` nulo) e segue o plano, até o dono decidir.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $s): void {
+            if ($s->plan_id === null || $s->preco_proprio !== null || ! FuncoesDaMensalidade::esquemaPronto()) {
+                return;
+            }
+            // SUPERADMIN: criação por rotina não tem sessão; a empresa do contrato filtra o plano.
+            $plano = Plan::withoutGlobalScopes()->where('business_id', $s->business_id)->find($s->plan_id);
+            if ($plano === null) {
+                return;
+            }
+            $meta = (array) $s->metadata;
+            if (! is_numeric($meta['valor'] ?? null) || (float) $meta['valor'] <= 0) {
+                $meta['valor'] = (string) $plano->valor;
+            }
+            if (empty($meta['ciclo']) && CicloDaAssinatura::doPlano((string) $plano->ciclo) !== null) {
+                $meta['ciclo'] = CicloDaAssinatura::daTela((string) $plano->ciclo);
+            }
+            $s->metadata = $meta;
+            $s->preco_proprio = true;
+        });
+    }
+
+    /** O reajuste combinado de todo contrato novo: IPCA, no aniversário. Só roda com a função `reajuste` ligada. */
+    public static function reajusteDeContratoNovo(string $inicio): array
+    {
+        return FuncoesDaMensalidade::esquemaPronto()
+            ? ['reajuste_indice' => 'ipca', 'reajuste_em' => Carbon::parse($inicio)->addYearNoOverflow()->toDateString()] : [];
+    }
 
     public function plan(): BelongsTo
     {

@@ -277,8 +277,9 @@ Status: 🧪
 ## UC-SAASS-20 · Empresa em teste grátis usa os módulos do pacote · `must`
 
 **Dado** uma empresa nova em teste (assinatura `waiting`, com o fim do teste gravado)
-**Quando** a chave `SUPERADMIN_TESTE_COM_MODULOS` está ligada
-**Então** ela usa os módulos do pacote até esse dia e perde o acesso depois, se não pagar. Desligada, segue como antes.
+**Quando** ela entra no sistema
+**Então** usa os módulos do pacote até esse dia e perde o acesso depois, se não pagar. A empresa que já estava em teste antes
+da regra só entra com `SUPERADMIN_TESTE_COM_MODULOS`.
 
 Teste: `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`. Contrato: US-RB-075.
 
@@ -288,7 +289,7 @@ Status: 🧪
 
 ## UC-SAASS-21 · A mensalidade seguinte da licença, paga, estende a vigência · `must`
 
-**Dado** uma licença aprovada e a chave `SUPERADMIN_RENOVAR_COM_PAGAMENTO` ligada
+**Dado** uma licença nova aprovada (a de antes da regra, só com `SUPERADMIN_RENOVAR_COM_PAGAMENTO`)
 **Quando** outra cobrança dessa licença é paga
 **Então** nasce um período novo a partir do fim do atual, uma vez por cobrança; aviso repetido e valor diferente não contam.
 

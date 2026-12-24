@@ -14,7 +14,7 @@ use Modules\Superadmin\Listeners\OnCobrancaPagaUpdateSubscription;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
-/** UC-SAASS-20 e 21 — empresa em teste usa os módulos, e a mensalidade seguinte estende a licença. As duas nascem desligadas. */
+/** UC-SAASS-20 e 21 — empresa em teste usa os módulos, e a mensalidade seguinte estende a licença. Valem para a licença nova; a de antes só com a chave. */
 beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'mysql') {
         $this->markTestSkipped('Schema real do Superadmin (MySQL).');
@@ -32,24 +32,31 @@ beforeEach(function () {
 });
 afterEach(fn () => Carbon::setTestNow());
 
-it('UC-SAASS-20 · empresa em teste usa os módulos do pacote até o fim do teste, só com a chave ligada', function () {
-    ($this->licenca)([]);
+it('UC-SAASS-20 · empresa nova em teste usa os módulos do pacote até o fim do teste; a de antes, só com a chave', function () {
+    $antiga = ($this->licenca)(['regras_novas' => null]);
     $tem = fn (): bool => (int) (Subscription::active_subscription($this->biz)?->package_details['recurringbilling_module'] ?? 0) === 1;
     expect($tem())->toBeFalse();
     config(['superadmin.teste_com_modulos' => true]);
+    expect($tem())->toBeTrue();
+    config(['superadmin.teste_com_modulos' => false]);
+    $antiga->delete();
+    ($this->licenca)([]);
     expect($tem())->toBeTrue();
     Carbon::setTestNow('2031-01-26 09:00:00');
     expect($tem())->toBeFalse();
 });
 
-it('UC-SAASS-21 · a mensalidade seguinte, paga, estende a licença uma vez; valor diferente não conta', function () {
+it('UC-SAASS-21 · a mensalidade seguinte, paga, estende a licença uma vez; valor diferente não conta; a de antes, só com a chave', function () {
+    $antiga = ($this->licenca)(['regras_novas' => null]);
+    ($this->paga)($antiga, 9999311);
+    ($this->paga)($antiga, 9999312);
+    expect(($this->fim)())->toBe('2031-02-10');
+    $antiga->delete();
+    DB::table('subscriptions')->where('business_id', $this->biz)->delete();
+
     $s = ($this->licenca)([]);
     ($this->paga)($s, 9999301);
     expect(($this->fim)())->toBe('2031-02-10');
-    ($this->paga)($s, 9999302);
-    expect(($this->fim)())->toBe('2031-02-10');
-
-    config(['superadmin.renovar_com_pagamento' => true]);
     ($this->paga)($s, 9999301);
     ($this->paga)($s, 9999303, 500);
     expect(($this->fim)())->toBe('2031-02-10');

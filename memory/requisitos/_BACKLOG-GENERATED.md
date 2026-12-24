@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1273 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1274 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -13,8 +13,8 @@
 | [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
 | [`Financeiro`](#financeiro) | 63 | 6 | 1 | 0 | 56 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
+| [`RecurringBilling`](#recurringbilling) | 46 | 0 | 0 | 0 | 46 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
-| [`RecurringBilling`](#recurringbilling) | 45 | 0 | 0 | 0 | 45 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`ComunicacaoVisual`](#comunicacaovisual) | 38 | 0 | 0 | 0 | 38 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
@@ -490,6 +490,58 @@
 - **US-INFRA-052** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (eliana)
 - **US-INFRA-053** — Token MCP novo (luiz) — o #22 foi revogado em 16/09
 
+## RecurringBilling
+
+
+### todo
+
+- **US-RB-040** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
+- **US-RB-042** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
+- **US-RB-050** — Inter PJ — PIX cobrança imediata (CYCLE-06 G1 wiring Martinho) _(`p0` · @wagner · sprint cycle-06)_
+- **US-RB-057** — Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispara InvoicePaid _(`p0`)_
+- **US-RB-070** — Cancelar o contrato e mudar o preço do plano sem surpresa para quem já é cliente _(`p0`)_
+- **US-RB-071** — Pagou, desbloqueou: a licença bloqueada por atraso volta com o pagamento _(`p0`)_
+- **US-RECURRINGBILLING-003** — Escopo 2 — Boleto impresso via Asaas _(`p0` · @wagner)_
+- **US-RECURRINGBILLING-005** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
+- **US-RECURRINGBILLING-007** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
+- **US-RB-044** — Listener InvoicePaid em NfeBrasil — emissão automática NFe55 + DANFE + e-mail _(`p1` · @wagner)_
+- **US-RB-049** — Permissions UI: plans.manage, contracts.manage, webhooks.view (US-RB-001..005) _(`p1` · sprint cycle-04)_
+- **US-RB-052** — Ativar gateway nas 109 assinaturas com gateway=NULL (cobranças dormentes) _(`p1`)_
+- **US-RB-055** — Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes _(`p1`)_
+- **US-RB-056** — Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/PT) — REGRA MESTRE _(`p1`)_
+- **US-RB-058** — Fatura recorrente da empresa cliente vira título a receber no Financeiro _(`p1`)_
+- **US-RB-059** — Preferência de canal de envio da cobrança no cliente _(`p1`)_
+- **US-RB-060** — Enviar a cobrança ao emitir a fatura _(`p1`)_
+- **US-RB-061** — Fallback de canal e histórico de envio da fatura _(`p1`)_
+- **US-RB-062** — Reenviar 2ª via ao cliente pelo drawer da fatura _(`p1`)_
+- **US-RB-064** — Trocar a forma de pagamento da assinatura (boleto ↔ Pix) _(`p1`)_
+- **US-RB-066** — Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga _(`p1`)_
+- **US-RB-072** — O contrato da mensalidade: valor, acerto, prazo e acordo, cada função ligada por empresa _(`p1`)_
+- **US-RB-073** — Nova tentativa com limite no Pix Automático _(`p1`)_
+- **US-RB-074** — A página do cliente: contrato, faturas e forma de pagamento _(`p1`)_
+- **US-RB-075** — A licença do sistema: teste com os módulos e renovação pelo pagamento _(`p1`)_
+- **US-RB-078** — As seis regras da mensalidade, para o que nascer daqui em diante _(`p1`)_
+- **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
+- **US-RB-063** — Mandar a cobrança em aberto pela conversa do WhatsApp _(`p2`)_
+- **US-RB-065** — Lembrete antes e no dia do vencimento _(`p2`)_
+- **US-RB-076** — Aviso automático de contrato e fatura para outro sistema _(`p2`)_
+- **US-RB-077** — Quem sai, quanto vale um cliente e a ajuda da IA _(`p2`)_
+- **US-RB-001** — Cadastrar plano de assinatura
+- **US-RB-002** — Criar contrato (subscription)
+- **US-RB-003** — Gerar faturas em ciclo (job)
+- **US-RB-004** — Cobrar fatura (charge attempt)
+- **US-RB-005** — Cancelar contrato
+- **US-RB-006** — Proração em upgrade/downgrade mid-cycle
+- **US-RB-010** — Cadastrar credencial de gateway
+- **US-RB-011** — Salvar cartão tokenizado de cliente
+- **US-RB-012** — Receber webhook de gateway
+- **US-RB-013** — Smart retry em soft decline
+- **US-RB-020** — Solicitar autorização Pix Automático
+- **US-RB-021** — Cobrar via Pix Automático autorizado
+- **US-RB-030** — Configurar régua de inadimplência
+- **US-RB-031** — Disparar régua quando cobrança falha
+- **US-RECURRINGBILLING-002** — Escopo 1 — Motor de cobrança recorrente (plans + contracts + invoices + job)
+
 ## Governance
 
 
@@ -546,57 +598,6 @@
 ### superseded
 
 - **US-GOV-013** — Tornar o gate visual ADR 0108 (visual-regression) REAL — sair do stub _(`p2`)_
-
-## RecurringBilling
-
-
-### todo
-
-- **US-RB-040** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
-- **US-RB-042** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
-- **US-RB-050** — Inter PJ — PIX cobrança imediata (CYCLE-06 G1 wiring Martinho) _(`p0` · @wagner · sprint cycle-06)_
-- **US-RB-057** — Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispara InvoicePaid _(`p0`)_
-- **US-RB-070** — Cancelar o contrato e mudar o preço do plano sem surpresa para quem já é cliente _(`p0`)_
-- **US-RB-071** — Pagou, desbloqueou: a licença bloqueada por atraso volta com o pagamento _(`p0`)_
-- **US-RECURRINGBILLING-003** — Escopo 2 — Boleto impresso via Asaas _(`p0` · @wagner)_
-- **US-RECURRINGBILLING-005** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
-- **US-RECURRINGBILLING-007** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
-- **US-RB-044** — Listener InvoicePaid em NfeBrasil — emissão automática NFe55 + DANFE + e-mail _(`p1` · @wagner)_
-- **US-RB-049** — Permissions UI: plans.manage, contracts.manage, webhooks.view (US-RB-001..005) _(`p1` · sprint cycle-04)_
-- **US-RB-052** — Ativar gateway nas 109 assinaturas com gateway=NULL (cobranças dormentes) _(`p1`)_
-- **US-RB-055** — Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes _(`p1`)_
-- **US-RB-056** — Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/PT) — REGRA MESTRE _(`p1`)_
-- **US-RB-058** — Fatura recorrente da empresa cliente vira título a receber no Financeiro _(`p1`)_
-- **US-RB-059** — Preferência de canal de envio da cobrança no cliente _(`p1`)_
-- **US-RB-060** — Enviar a cobrança ao emitir a fatura _(`p1`)_
-- **US-RB-061** — Fallback de canal e histórico de envio da fatura _(`p1`)_
-- **US-RB-062** — Reenviar 2ª via ao cliente pelo drawer da fatura _(`p1`)_
-- **US-RB-064** — Trocar a forma de pagamento da assinatura (boleto ↔ Pix) _(`p1`)_
-- **US-RB-066** — Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga _(`p1`)_
-- **US-RB-072** — O contrato da mensalidade: valor, acerto, prazo e acordo, cada função ligada por empresa _(`p1`)_
-- **US-RB-073** — Nova tentativa com limite no Pix Automático _(`p1`)_
-- **US-RB-074** — A página do cliente: contrato, faturas e forma de pagamento _(`p1`)_
-- **US-RB-075** — A licença do sistema: teste com os módulos e renovação pelo pagamento _(`p1`)_
-- **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
-- **US-RB-063** — Mandar a cobrança em aberto pela conversa do WhatsApp _(`p2`)_
-- **US-RB-065** — Lembrete antes e no dia do vencimento _(`p2`)_
-- **US-RB-076** — Aviso automático de contrato e fatura para outro sistema _(`p2`)_
-- **US-RB-077** — Quem sai, quanto vale um cliente e a ajuda da IA _(`p2`)_
-- **US-RB-001** — Cadastrar plano de assinatura
-- **US-RB-002** — Criar contrato (subscription)
-- **US-RB-003** — Gerar faturas em ciclo (job)
-- **US-RB-004** — Cobrar fatura (charge attempt)
-- **US-RB-005** — Cancelar contrato
-- **US-RB-006** — Proração em upgrade/downgrade mid-cycle
-- **US-RB-010** — Cadastrar credencial de gateway
-- **US-RB-011** — Salvar cartão tokenizado de cliente
-- **US-RB-012** — Receber webhook de gateway
-- **US-RB-013** — Smart retry em soft decline
-- **US-RB-020** — Solicitar autorização Pix Automático
-- **US-RB-021** — Cobrar via Pix Automático autorizado
-- **US-RB-030** — Configurar régua de inadimplência
-- **US-RB-031** — Disparar régua quando cobrança falha
-- **US-RECURRINGBILLING-002** — Escopo 1 — Motor de cobrança recorrente (plans + contracts + invoices + job)
 
 ## Fisio
 

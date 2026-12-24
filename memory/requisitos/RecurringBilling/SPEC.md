@@ -1416,7 +1416,7 @@ Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho 
 **Aceite:**
 - [x] Fatura vencida nunca é cancelada junto com o contrato.
 - [x] Quem chama sem escolher (integração) tem o comportamento de antes e recebe a lista do que ficou.
-- [ ] Congelar o valor no contrato, por empresa (decisão de [W]).
+- [x] Contrato novo guarda o próprio valor (US-RB-078). O de antes segue o plano até a empresa ligar `valor_do_contrato`.
 
 ### US-RB-071 · Pagou, desbloqueou: a licença bloqueada por atraso volta com o pagamento
 
@@ -1516,14 +1516,14 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 **Quero** que o teste grátis abra os módulos e que cada mensalidade paga estenda a licença
 **Para** o cliente experimentar de verdade e não cair no mês seguinte com a conta paga
 
-| Chave (desligada) | Antes | Depois de ligada |
+| Antes | Licença nova | Licença de antes |
 |---|---|---|
-| `SUPERADMIN_TESTE_COM_MODULOS` | Empresa em teste não vê os módulos do pacote | Usa até o fim do teste; sem pagar, perde |
-| `SUPERADMIN_RENOVAR_COM_PAGAMENTO` | A segunda mensalidade paga não muda a vigência | Vira um período novo, a partir do fim do atual, uma vez por cobrança |
+| Empresa em teste não vê os módulos do pacote | Usa até o fim do teste; sem pagar, perde | Igual, só com `SUPERADMIN_TESTE_COM_MODULOS` |
+| A segunda mensalidade paga não muda a vigência | Vira um período novo, a partir do fim do atual, uma vez por cobrança | Igual, só com `SUPERADMIN_RENOVAR_COM_PAGAMENTO` |
 
 **Aceite:**
 - [x] Cobrança repetida ou de valor diferente não estende.
-- [ ] Ligar as duas (decisão de [W]).
+- [x] Nenhuma licença gravada muda: a coluna `regras_novas` nasce nula nelas.
 
 ### US-RB-076 · Aviso automático de contrato e fatura para outro sistema
 
@@ -1556,6 +1556,33 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 - [x] Conta por cliente; sem dado para a conta, não mostra número.
 - [x] A IA nasce desligada (`ia`), passa pelo limite da empresa e não recebe nome, documento nem telefone.
 - [x] Nenhuma mensagem é enviada.
+
+### US-RB-078 · As seis regras da mensalidade, para o que nascer daqui em diante
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+
+**Implementado em:** `Modules/RecurringBilling/Models/Subscription.php` (`preco_proprio`), `Modules/RecurringBilling/Services/FuncoesDaMensalidade.php` (`cobraPeloContrato`), `Modules/RecurringBilling/Console/Commands/RegrasNovasCommand.php` (UC-RBCTR-49 a 51)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/RegrasNovasDaMensalidadeContratoTest.php`
+
+**Como** dono de empresa que vive de mensalidade
+**Quero** regras claras para contrato novo, sem mexer no que já está gravado
+**Para** crescer sem surpreender quem já é cliente
+
+Decisão de [W] em 24/12/2026.
+
+| Regra | Vale para | Situação |
+|---|---|---|
+| Teste grátis libera os módulos | licença nova | valendo |
+| Pagar a mensalidade estende a licença | licença nova | valendo |
+| Cada contrato guarda o próprio preço | contrato novo | valendo |
+| Bloqueio com 15 dias de atraso e 3 de confiança | empresa que ligar | desligado, espera outro sim |
+| Reajuste pelo IPCA no contrato novo; no de antes, o índice escrito nele | contrato novo nasce com o índice | desligado, espera outro sim |
+| Cancelar o contrato pergunta da fatura a vencer, com cancelar já marcado | todos | valendo (US-RB-070) |
+
+**Aceite:**
+- [x] Contrato e licença gravados antes não mudam.
+- [x] `rb:regras-novas` conta, só lendo, quantos e quais mudariam se a regra fosse levada também a eles.
 
 ### Demais casos de cobrança recorrente — onde já estão
 

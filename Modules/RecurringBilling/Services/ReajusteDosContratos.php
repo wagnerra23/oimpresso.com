@@ -91,7 +91,7 @@ final class ReajusteDosContratos
 
             return $linha;
         }
-        if ($s->plan_id !== null && ! $this->contratos->usaValorDoContrato((int) $s->business_id)) {
+        if ($s->plan_id !== null && ! $this->funcoes->cobraPeloContrato($s)) {
             return $parar('a fatura sai pelo preço do plano');
         }
         $linha['depois'] = (int) round($antes * $fator);

@@ -188,7 +188,8 @@ class RecurringBillingController extends Controller
                 'descricao'   => $data['descricao'] ?? null,
                 'created_via' => 'recurring-billing.store',
             ], $data['nota'] ?? null),
-        ] + ($chave === null ? [] : ['envio_chave' => $chave]) + ($fimDoTeste === null ? [] : ['trial_ends_at' => $fimDoTeste]));
+        ] + ($chave === null ? [] : ['envio_chave' => $chave]) + ($fimDoTeste === null ? [] : ['trial_ends_at' => $fimDoTeste])
+          + Subscription::reajusteDeContratoNovo(Carbon::today()->toDateString()));
 
         // UC-JUNICA-83: salvou a mensalidade que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
         if ((int) ($data['rascunho_id'] ?? 0) > 0) {

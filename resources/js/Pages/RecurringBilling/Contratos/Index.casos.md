@@ -302,6 +302,27 @@ last_run_ci: "2026-12-24 (PR do contrato da mensalidade) — Pest EXECUTADO em M
 - **Regressão que defende:** mensagem com valor errado e IA sem teto de gasto.
 - **Status: 🧪**
 
+## UC-RBCTR-49 · Contrato novo guarda o próprio preço · `must` `[V0]`
+- **Aceite:** Dado um plano com um contrato novo e um de antes, Quando o preço do plano muda, Então a fatura do novo sai pelo preço dele, a do antigo pelo do plano, e o aviso da tela do plano conta só o antigo.
+- **Teste:** [`RegrasNovasDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/RegrasNovasDaMensalidadeContratoTest.php) — `UC-RBCTR-49`.
+- **Contrato:** US-RB-078.
+- **Regressão que defende:** cliente novo pagar outro valor porque alguém editou o plano.
+- **Status: 🧪**
+
+## UC-RBCTR-50 · Contrato novo nasce com IPCA; reajuste e bloqueio seguem desligados · `must`
+- **Aceite:** Então o índice é o IPCA, o aniversário é em um ano, e nada reajusta nem bloqueia até a empresa ligar, com 15 dias de prazo e 3 de confiança.
+- **Teste:** [`RegrasNovasDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/RegrasNovasDaMensalidadeContratoTest.php) — `UC-RBCTR-50`.
+- **Contrato:** US-RB-078.
+- **Regressão que defende:** contrato novo sem índice, ou função ligada sem o sim do dono.
+- **Status: 🧪**
+
+## UC-RBCTR-51 · Contar quem mudaria, sem mudar ninguém · `must` `[T0]`
+- **Aceite:** Quando rodo `rb:regras-novas`, Então vejo por empresa quantos e quais contratos e licenças de antes mudariam; nada é gravado, nenhum nome aparece e a empresa vizinha não entra.
+- **Teste:** [`RegrasNovasDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/RegrasNovasDaMensalidadeContratoTest.php) — `UC-RBCTR-51`.
+- **Contrato:** US-RB-078.
+- **Regressão que defende:** levar a regra a contrato gravado sem o dono ver antes.
+- **Status: 🧪**
+
 ---
 
 ## Refs

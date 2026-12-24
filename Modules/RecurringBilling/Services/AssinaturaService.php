@@ -137,7 +137,7 @@ class AssinaturaService
                     'conta_bancaria_id'   => $payload['conta_bancaria_id'] ?? null,
                     'payment_method'      => $payload['payment_method'] ?? 'boleto',
                     'metadata'            => $payload['metadata'] ?? [],
-                ]);
+                ] + Subscription::reajusteDeContratoNovo((string) $startDate));
             });
         } catch (\Throwable $e) {
             return [

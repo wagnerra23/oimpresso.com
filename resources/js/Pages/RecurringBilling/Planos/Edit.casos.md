@@ -112,8 +112,8 @@ incluído sem o preço do excedente é recusado. Sem a função, os campos não 
 - **[BACKLOG]** Editar plano **soft-deleted** é impossível (`findOrFail` ignora trashed) — o charter
   declara como anti-pattern; nenhum teste prova.
 - **[BACKLOG]** Mudar o `slug` avisa o risco (é parte da URL pública futura) — hoje é só copy do charter.
-- **[BACKLOG]** O impacto já aparece antes de gravar (UC-RBPNE-04). Congelar o valor no contrato, para o
-  plano novo valer só para cliente novo, segue como escolha por empresa e decisão de [W].
+- Contrato novo guarda o próprio preço (UC-RBCTR-49). O aviso daqui conta os de antes, que seguem o plano até a
+  empresa ligar `valor_do_contrato`.
 
 ---
 

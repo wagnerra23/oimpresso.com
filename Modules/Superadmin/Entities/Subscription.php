@@ -124,17 +124,39 @@ class Subscription extends Model
     }
 
     /**
-     * US-RB-075 — a empresa nova nasce `waiting`, com o fim do teste gravado. Com a chave ligada, ela usa o pacote até
-     * esse dia; depois, sem pagamento, perde o acesso como qualquer empresa sem assinatura.
+     * US-RB-075 — a empresa nova nasce `waiting`, com o fim do teste gravado, e usa o pacote até esse dia; depois, sem
+     * pagamento, perde o acesso como qualquer empresa sem assinatura. Quem já existia só entra com a chave ligada.
      */
     private static function emTeste(int $businessId, string $hoje): ?self
     {
-        if (! config('superadmin.teste_com_modulos', false)) {
-            return null;
-        }
-
-        return self::where('business_id', $businessId)->where('status', 'waiting')->whereNull('start_date')
+        $s = self::where('business_id', $businessId)->where('status', 'waiting')->whereNull('start_date')
             ->whereDate('trial_end_date', '>=', $hoje)->orderByDesc('id')->first();
+
+        return $s !== null && $s->segueAsRegrasNovas('superadmin.teste_com_modulos') ? $s : null;
+    }
+
+    /** Licença criada depois da decisão, ou qualquer uma com a chave ligada. Sem a coluna, vale só a chave. */
+    public function segueAsRegrasNovas(string $chave): bool
+    {
+        return (bool) $this->getAttribute('regras_novas') || (bool) config($chave, false);
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $s): void {
+            if (! array_key_exists('regras_novas', $s->getAttributes()) && self::temRegrasNovas()) {
+                $s->setAttribute('regras_novas', true);
+            }
+        });
+    }
+
+    private static function temRegrasNovas(): bool
+    {
+        static $tem = [];
+        $base = DB::connection()->getDriverName().':'.DB::connection()->getDatabaseName();
+
+        // Só guarda o "sim": o "não" muda assim que a migration roda.
+        return ($tem[$base] ?? false) || ($tem[$base] = \Illuminate\Support\Facades\Schema::hasColumn('subscriptions', 'regras_novas'));
     }
 
     /**
