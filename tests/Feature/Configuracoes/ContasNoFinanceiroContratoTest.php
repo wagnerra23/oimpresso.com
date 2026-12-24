@@ -107,6 +107,43 @@ test('UC-CTB-07 sem saldo de abertura não nasce lançamento', function () {
     expect(DB::table('account_transactions')->where('account_id', $id)->count())->toBe(0);
 });
 
+test('UC-CTB-19 conta criada só com o nome, número em branco, grava e já aparece para receber', function () {
+    $nome = 'Só nome '.uniqid();
+    // Como o painel manda: o campo vai, vazio (o middleware troca '' por null).
+    $this->post('/financeiro/contas-bancarias', ['name' => $nome, 'account_number' => '', 'note' => ''])
+        ->assertSessionHasNoErrors()->assertSessionHas('success');
+
+    $conta = DB::table('accounts')->where('name', $nome)->first();
+    expect($conta)->not->toBeNull()->and($conta->account_number)->toBe('');
+
+    // A baixa lista fin_contas_bancarias: a linha existe, uma só, e não emite boleto.
+    $linhas = DB::table('fin_contas_bancarias')->where('account_id', $conta->id)->get();
+    expect($linhas)->toHaveCount(1);
+    expect((int) $linhas[0]->business_id)->toBe((int) $this->business->id);
+    expect((int) $linhas[0]->ativo_para_boleto)->toBe(0);
+
+    // A tela de contas continua dizendo que faltam os dados do boleto.
+    $naTela = contasFinLista($this, 'ativa')->get($nome);
+    expect($naTela['complemento_id'])->toBeNull()->and($naTela['banco_codigo'])->toBeNull();
+});
+
+test('UC-CTB-19 salvar conta antiga cria a linha de recebimento e não toca na que já tem boleto', function () {
+    $antiga = contasFinConta($this->business->id, $this->user->id);
+    $comBoleto = contasFinConta($this->business->id, $this->user->id);
+    DB::table('fin_contas_bancarias')->insert([
+        'business_id' => $this->business->id, 'account_id' => $comBoleto, 'banco_codigo' => '077', 'agencia' => '0001', 'carteira' => '112',
+        'beneficiario_documento' => 'TESTE', 'beneficiario_razao_social' => 'Teste', 'ativo_para_boleto' => 1, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    foreach ([$antiga, $comBoleto] as $id) {
+        $this->put("/financeiro/contas-bancarias/{$id}/cadastro", ['name' => "Conta {$id}", 'account_number' => ''])->assertSessionHasNoErrors();
+    }
+
+    expect(DB::table('fin_contas_bancarias')->where('account_id', $antiga)->count())->toBe(1);
+    $linha = DB::table('fin_contas_bancarias')->where('account_id', $comBoleto)->get();
+    expect($linha)->toHaveCount(1)->and($linha[0]->banco_codigo)->toBe('077')->and((int) $linha[0]->ativo_para_boleto)->toBe(1);
+});
+
 test('UC-CTB-08 tipo de conta de outra empresa é recusado', function () {
     $outro = $this->seededSupportClientTenant();
     $tipoAlheio = DB::table('account_types')->insertGetId(['business_id' => $outro->id, 'name' => 'Alheio '.uniqid(), 'created_at' => now(), 'updated_at' => now()]);

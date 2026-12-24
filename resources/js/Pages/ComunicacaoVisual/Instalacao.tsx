@@ -153,7 +153,7 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
       <Head title={`Instalação ${instalacao.os_numero ?? `#${instalacao.id}`}`} />
 
       <div data-contract="cabecalho">
-        <PageHeader title="Instalação" subtitle={instalacao.os_numero ? `OS ${instalacao.os_numero}` : undefined} />
+        <PageHeader title="Instalação" subtitle={instalacao.os_numero ?? undefined} />
       </div>
 
       <div className="mx-auto w-full max-w-md space-y-4 p-4">
