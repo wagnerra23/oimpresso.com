@@ -78,7 +78,7 @@ class ProcessRemindersJob implements ShouldQueue
 
             try {
                 if (CicloDoAtendimento::pronto()) {
-                    app(Avisos::class)->avisar((int) $reminder->business_id, [$reminder->atendente_user_id], Avisos::LEMBRETE, 'Lembrete: '.$reminder->body, $reminder->conversation_id !== null ? (int) $reminder->conversation_id : null);
+                    app(Avisos::class)->avisar((int) $reminder->business_id, [$reminder->atendente_user_id], Avisos::LEMBRETE, 'Lembrete: '.$reminder->body, (int) $reminder->conversation_id ?: null);
                 }
                 $ok = $publisher->publish(
                     'user:' . (int) $reminder->atendente_user_id,

@@ -74,7 +74,7 @@ class QueuesController extends Controller
     }
 
     /**
-     * @return array{slug: string, label: string, hue: int, sla_minutes: ?int, dist: string, trigger_tags?: array<int, string>, sort_order: int}
+     * @return array{slug: string, label: string, hue: int, sla_minutes: ?int, dist: string, trigger_tags?: array<int, string>, members?: array<int, int>, regras?: array<string, mixed>, sort_order: int}
      */
     protected function validatePayload(Request $request, int $businessId, ?WhatsappQueue $current): array
     {

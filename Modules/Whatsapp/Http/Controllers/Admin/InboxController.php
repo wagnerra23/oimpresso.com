@@ -1458,7 +1458,7 @@ class InboxController extends Controller
         }
 
         // WhatsMeow não tem botão nem lista: vai como texto numerado, que o cliente responde com o número.
-        if ($channel->type === Channel::TYPE_WHATSAPP_WHATSMEOW) {
+        if ($channel instanceof Channel && $channel->type === Channel::TYPE_WHATSAPP_WHATSMEOW) {
             $itens = $interactive['type'] === 'list' ? collect($interactive['sections'])->flatMap(fn ($sec) => $sec['items'])->map(fn ($i) => $i['title'].(isset($i['description']) ? ' ('.$i['description'].')' : ''))->all() : array_column($interactive['buttons'], 'label');
             $texto = trim(implode("\n", array_filter([$interactive['header'] ?? null, $data['body'], '', ...array_map(fn ($t, $i) => ($i + 1).' - '.$t, $itens, array_keys($itens)), '', $interactive['footer'] ?? null], fn ($l) => $l !== null)));
             $message->forceFill(['type' => 'text', 'body' => $texto])->save();

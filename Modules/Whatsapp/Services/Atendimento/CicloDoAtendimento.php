@@ -48,7 +48,7 @@ final class CicloDoAtendimento
             if ($anunciar && app(RecursosDoAtendimento::class)->ligado($biz, 'respostas_automaticas')) {
                 OmnichannelMessageReceived::dispatch($m);
             }
-            if (! $novo || $this->comRobo($biz, $conversaId, (int) ($m->conversation?->channel_id ?? 0))) {
+            if (! $novo || $this->comRobo($biz, $conversaId, (int) ($m->conversation?->getAttribute('channel_id') ?? 0))) {
                 return;
             }
             app(Distribuicao::class)->distribuir($biz, $conversaId);

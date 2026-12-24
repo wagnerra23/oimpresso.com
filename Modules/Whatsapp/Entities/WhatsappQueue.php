@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $dist
  * @property array $trigger_tags
  * @property array $members
+ * @property ?array $regras
  * @property int $sort_order
  */
 class WhatsappQueue extends Model

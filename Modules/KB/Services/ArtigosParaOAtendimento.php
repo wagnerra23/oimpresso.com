@@ -34,7 +34,11 @@ final class ArtigosParaOAtendimento implements ArtigosDaBase
             $q->whereJsonContains('tags', self::PUBLICO);
         }
         if ($palavras->isNotEmpty()) {
-            $q->where(fn ($w) => $palavras->each(fn (string $p) => $w->orWhere('title', 'like', "%{$p}%")->orWhere('excerpt', 'like', "%{$p}%")->orWhere('body_blocks', 'like', '%'.trim(json_encode($p), '"').'%')->orWhere('body_blocks', 'like', "%{$p}%")));
+            $q->where(function ($w) use ($palavras): void {
+                foreach ($palavras as $p) {
+                    $w->orWhere('title', 'like', "%{$p}%")->orWhere('excerpt', 'like', "%{$p}%")->orWhere('body_blocks', 'like', '%'.trim((string) json_encode($p), '"').'%')->orWhere('body_blocks', 'like', "%{$p}%");
+                }
+            });
         }
 
         return $q->limit(100)->get()->map(fn (KbNode $n) => $this->ver($n))

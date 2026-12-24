@@ -202,7 +202,7 @@ class ConversaAtendimentoController extends Controller
         }
         DB::transaction(function () use ($c, $biz, $a, $d, $novo) {
             DB::table('whatsapp_atendimentos')->where('id', $a->id)->update(['nivel' => $d['nivel'], 'updated_at' => now()]);
-            Message::query()->create(['business_id' => $biz, 'conversation_id' => $c->id, 'direction' => 'outbound', 'provider' => (string) ($c->channel?->type ?? 'whatsapp'), 'type' => 'text',
+            Message::query()->create(['business_id' => $biz, 'conversation_id' => $c->id, 'direction' => 'outbound', 'provider' => (string) ($c->channel?->getAttribute('type') ?? 'whatsapp'), 'type' => 'text',
                 'body' => "Passou do nível {$a->nivel} para o {$d['nivel']}: {$d['motivo']}", 'status' => 'sent', 'sender_user_id' => (int) auth()->id(), 'sender_kind' => 'human', 'is_internal_note' => true]);
             $c->forceFill(['assigned_user_id' => $novo?->id])->save();
         });

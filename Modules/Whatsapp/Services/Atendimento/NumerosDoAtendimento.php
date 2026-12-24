@@ -42,7 +42,7 @@ final class NumerosDoAtendimento
         return ['agora' => $this->resumo($biz, $de, $ate, $filtro), 'antes' => $this->resumo($biz, $de->copy()->subDays($dias), $ate->copy()->subDays($dias), $filtro)];
     }
 
-    /** @param 'fila'|'assunto'|'responsavel_id'|'contact_id' $por @return list<array<string, mixed>> */
+    /** @return list<array<string, mixed>> */
     public function por(int $biz, string $por, CarbonInterface $de, CarbonInterface $ate, int $limite = 50): array
     {
         abort_unless(in_array($por, ['fila', 'assunto', 'responsavel_id', 'contact_id'], true), 422);
@@ -100,7 +100,7 @@ final class NumerosDoAtendimento
         ]))])->sortByDesc(fn (array $c) => count($c['motivos']))->values()->all();
     }
 
-    /** @return Collection<int|string, string> */
+    /** @return Collection<array-key, mixed> */
     private function nomes(int $biz, string $por, Collection $ids): Collection
     {
         return match ($por) {

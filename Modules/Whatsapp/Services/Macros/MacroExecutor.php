@@ -104,7 +104,7 @@ class MacroExecutor
         }
 
         // 3. Sai pelo mesmo caminho da mensagem escrita à mão, em qualquer canal que envia texto.
-        $envio = $channel === null
+        $envio = ! $channel instanceof \Modules\Whatsapp\Entities\Channel
             ? ['ok' => false, 'erro' => 'Canal não associado à conversa.']
             : app(EnvioDeTextoNoCanal::class)->despachar($message, $conversation, $channel, $message->body);
         if ($channel === null) {

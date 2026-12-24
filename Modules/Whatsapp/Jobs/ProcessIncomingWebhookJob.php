@@ -240,6 +240,7 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             return;
         }
 
+        $jaExistia = $conversation !== null;
         $convId = $conversation?->id;
         $now = now();
         // Hora real da mensagem no fuso do business — NÃO now() (este job roda na
@@ -368,11 +369,11 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
         $ehNota = ! $this->historico && ! $fromMe && ($msg['type'] ?? 'text') === 'text'
             && $this->notaDaPesquisa((int) $convId, $mensagemId, (string) ($msg['body'] ?? ''));
 
-        $maisAntigaQueAUltima = $conversation !== null && $conversation->last_message_at !== null
+        $maisAntigaQueAUltima = $jaExistia && $conversation->last_message_at !== null
             && $sentAt->lt(\Illuminate\Support\Carbon::parse($conversation->last_message_at, $sentAt->getTimezone()));
-        if ($conversation !== null && $this->historico && $maisAntigaQueAUltima) {
+        if ($jaExistia && $this->historico && $maisAntigaQueAUltima) {
             // histórico mais antigo que a última msg: só grava a mensagem, a conversa fica como está
-        } elseif ($conversation !== null && $this->historico) {
+        } elseif ($jaExistia && $this->historico) {
             $convUpdate = [
                 'last_message_at' => $sentAt,
                 'last_message_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),
@@ -381,7 +382,7 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             ];
             $convUpdate[$fromMe ? 'last_outbound_at' : 'last_inbound_at'] = $sentAt;
             \DB::table('conversations')->where('id', $convId)->update($convUpdate);
-        } elseif ($conversation !== null) {
+        } elseif ($jaExistia) {
             $convUpdate = [
                 'last_message_at' => $sentAt,
                 'last_message_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),

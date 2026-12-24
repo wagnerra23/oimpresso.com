@@ -125,17 +125,17 @@ final class RecursosDoAtendimento
     /** @return array<string, mixed> */
     private function ler(int $businessId): array
     {
-        if (! isset($this->lido[$businessId])) {
-            try {
-                $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
-            } catch (QueryException $e) {
-                // Sem a tabela de empresas (esquema mínimo dos testes) nada está ligado; outro erro sobe.
-                throw_if(Schema::hasTable('business'), $e);
-                $tudo = null;
-            }
-            $this->lido[$businessId] = is_array($tudo) ? (array) ($tudo[self::CHAVE] ?? []) : [];
+        if (isset($this->lido[$businessId])) {
+            return $this->lido[$businessId];
+        }
+        try {
+            $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
+        } catch (QueryException $e) {
+            // Sem a tabela de empresas (esquema mínimo dos testes) nada está ligado; outro erro sobe.
+            throw_if(Schema::hasTable('business'), $e);
+            $tudo = null;
         }
 
-        return $this->lido[$businessId];
+        return $this->lido[$businessId] = is_array($tudo) ? (array) ($tudo[self::CHAVE] ?? []) : [];
     }
 }

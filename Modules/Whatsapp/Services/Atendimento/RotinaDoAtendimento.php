@@ -122,7 +122,7 @@ final class RotinaDoAtendimento
             default => null,
         };
         $msg = null;
-        if ($erro === null) {
+        if ($erro === null && $conversa !== null && $canal instanceof Channel) {
             $msg = Message::query()->withoutGlobalScopes()->create([
                 'business_id' => $biz, 'conversation_id' => $conversa->id, 'direction' => Message::DIRECTION_OUTBOUND, 'provider' => $canal->type, 'type' => 'text',
                 'body' => $m->texto, 'status' => Message::STATUS_QUEUED, 'sender_kind' => 'human', 'sender_user_id' => $m->user_id, 'is_internal_note' => false,
