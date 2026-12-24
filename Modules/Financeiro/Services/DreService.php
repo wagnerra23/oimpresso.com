@@ -439,7 +439,7 @@ class DreService
     {
         if ($anchorMes && preg_match('/^\d{4}-\d{2}$/', $anchorMes)) {
             try {
-                $anchor = Carbon::createFromFormat('Y-m', $anchorMes)->startOfMonth();
+                $anchor = Carbon::createFromFormat('!Y-m', $anchorMes)->startOfMonth();
             } catch (\Throwable $e) {
                 $anchor = Carbon::now()->startOfMonth();
             }
@@ -1233,7 +1233,7 @@ class DreService
         // Resolve âncora (mes/ano)
         if ($anchorMes && preg_match('/^\d{4}-\d{2}$/', $anchorMes)) {
             try {
-                $anchor = Carbon::createFromFormat('Y-m', $anchorMes)->startOfMonth();
+                $anchor = Carbon::createFromFormat('!Y-m', $anchorMes)->startOfMonth();
             } catch (\Throwable $e) {
                 $anchor = Carbon::now()->startOfMonth();
             }

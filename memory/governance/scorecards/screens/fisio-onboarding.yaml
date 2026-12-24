@@ -9,17 +9,12 @@ screen: Fisio/Onboarding
 path: Modules/Fisio/Resources/js/Pages/Fisio/Onboarding.tsx
 archetype: wizard
 persona: nao-resolvida   # público do charter: profissional/dono na primeira configuração
-nota: 81
+nota: 82
 nivel: "Advanced"
-baseline_anterior: 78   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
+baseline_anterior: 81   # nota antes da onda 3 de usabilidade (2026-12-24)
 peso_real: 1.0
-source: gerente-usabilidade-onda2-fisio-2026-12-13
-graded_at: "2026-12-13"
-resumo: "Erro do CREFITO e do nome ligados ao campo; título do passo vira h2; cartões de escolha com setas (roving tabindex, teclasRadio); aviso de que trocar de passo pela lateral não grava. Gravar ao trocar de passo fica para depois. Nota 78→81 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
-dimensoes: { density: 80, discoverability: 82, speed_to_task: 82, error_recovery: 76, cognitive_load: 82, aesthetic_usability: 78, affordance: 76, brand_confidence: 74, mobile_fit: 78, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 84, microcopy: 84, internal_consistency: 78, preflight_conformance: 78 }
-gaps:
-  - dim: "Affordance"
-    best_of_class: "Stripe (onboarding)"
-    fix: "Clicar em outro passo na lateral troca sem gravar o atual e descarta o digitado. Gravar ao trocar ou avisar antes."
-    esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
+source: gerente-usabilidade-onda3-fisio-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Trocar de passo com mudança não gravada pergunta antes; sair sem gravar volta o campo ao que está gravado; botão diz \"Gravando…\". Nota 81→82 por leitura do código entregue e teste de render (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 80, discoverability: 82, speed_to_task: 82, error_recovery: 82, cognitive_load: 82, aesthetic_usability: 78, affordance: 83, brand_confidence: 74, mobile_fit: 78, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 84, microcopy: 85, internal_consistency: 80, preflight_conformance: 78 }
+gaps: []

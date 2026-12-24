@@ -220,6 +220,8 @@ Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪
 
+Na tela, o custo digitado com ponto (`150.50`) vale o mesmo que com vírgula: `cv-mudancas-do-combinado.test.tsx`, `UC-CVMUD-09`.
+
 ### UC-CVMUD-10 · Entrega em partes · `must`
 
 **Dado** 2 faixas **Quando** entrego 1 **Então** falta 1 e a OS não conclui; não dá para entregar mais do que falta; a peça que voltou com avaria volta a faltar; as etiquetas saem numeradas "1 de 3".

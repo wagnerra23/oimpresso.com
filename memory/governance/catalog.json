@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1497,
-    "edges": 2031,
+    "nodes": 1498,
+    "edges": 2032,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 927,
+      "component": 928,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 936,
+      "hasComponent": 937,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -7312,6 +7312,13 @@
       "module": "PaymentGateway",
       "name": "InstallController",
       "desc": "extends BaseModuleInstallController (Onda 1)"
+    },
+    {
+      "id": "component:PaymentGateway/InterRemessaController",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "InterRemessaController",
+      "desc": "(Settings/) POST /settings/payment-gateways/{credentialId}/remessa e GET …/remessa/{nome} (Inter por arquivo: gerar e baixar o arquivo de envio com o lote, só da empresa da sessão; não envia ao banco)"
     },
     {
       "id": "component:PaymentGateway/Jobs/CnabRetornoProcessor",
@@ -21782,6 +21789,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/InterRemessaController",
       "type": "hasComponent",
       "source": "contains"
     },

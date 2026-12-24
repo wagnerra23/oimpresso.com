@@ -162,16 +162,15 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
   });
 
   await m.passo('voltar à OS pelo veículo', async () => {
-    await m.clicar(page.getByRole('link', { name: /Nova OS/i }).first());
+    await m.clicar(page.getByRole('link', { name: /Abrir OS/i }).first());
     await expect(page).toHaveURL(/ordens-servico\/create/);
   });
 
   await m.passo('preencher a OS e criar', async () => {
-    const veiculo = page.getByRole('combobox').filter({ hasText: new RegExp(placa, 'i') });
+    const veiculo = page.getByRole('button', { name: new RegExp(`Trocar o veículo ${placa}`, 'i') });
     if ((await veiculo.count()) === 0) {
-      await m.clicar(page.getByRole('combobox').filter({ hasText: /Selecione um veículo/i }));
-      await m.digitar(page.getByPlaceholder(/Buscar por placa ou tipo/i), 'busca de veículo', placa);
-      await m.clicar(page.getByRole('option', { name: new RegExp(placa, 'i') }).first());
+      await m.digitar(page.getByLabel(/Buscar por placa, modelo ou cliente/i), 'busca de veículo', placa);
+      await m.clicar(page.getByRole('list', { name: 'Veículos encontrados' }).getByRole('button', { name: new RegExp(placa, 'i') }).first());
     } else {
       m.achado('T3: vindo do veículo, a OS já abre com o veículo escolhido.');
     }
@@ -183,8 +182,8 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
       await m.digitar(page.getByPlaceholder(/Buscar cliente/i), 'busca de cliente', 'Walk');
       await m.clicar(page.getByRole('option', { name: /Walk-In/i }).first());
     }
-    await m.digitar(page.getByLabel(/Defeito \/ Observações/i), 'defeito', 'Vazamento no cilindro da caçamba');
-    await m.clicar(page.getByRole('button', { name: /Criar OS/i }));
+    await m.digitar(page.locator('#notes'), 'defeito', 'Vazamento no cilindro da caçamba');
+    await m.clicar(page.getByRole('button', { name: /Abrir OS/i }));
     await expect(page).toHaveURL(/\/oficina-auto\/ordens-servico\/\d+$/, { timeout: 20_000 });
   });
 

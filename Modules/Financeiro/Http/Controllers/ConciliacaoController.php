@@ -295,7 +295,10 @@ class ConciliacaoController extends Controller
     {
         $request->validate([
             'arquivo' => 'required|file|max:10240', // 10 MB max
-            'conta_bancaria_id' => 'nullable|integer',
+            'conta_bancaria_id' => [
+                'nullable', 'integer',
+                \Illuminate\Validation\Rule::exists('fin_contas_bancarias', 'id')->where('business_id', (int) session('user.business_id')),
+            ],
         ]);
 
         $businessId = (int) session('user.business_id');

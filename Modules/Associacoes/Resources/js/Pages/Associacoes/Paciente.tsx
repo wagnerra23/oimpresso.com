@@ -8,7 +8,7 @@
 // permissão do Direitos e do Jurídico. Aba fechada diz por quê e qual é o próximo passo.
 // Celular primeiro: as 6 abas cabem em 3 × 2 em 390 px, cada uma com 44 px de altura.
 import { useState, type ReactNode } from 'react';
-import { Deferred, Link, router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { ExternalLink, Lock } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { dadosDaTela } from '@/Lib/dados-da-tela';
@@ -19,6 +19,7 @@ import SubNav from '@/Components/shared/SubNav';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import { cn } from '@/Lib/utils';
 import { dataBR } from './_components/tipos';
 import { ConferenciaDoLaudoCard, PedidosDeDireitoCard, type LaudoConferencia, type PedidosDeDireito } from './_components/PedidosEConferencia';
@@ -169,7 +170,7 @@ function CartaoMensalidade({ p }: { p: Props }) {
             <table className="w-full text-sm">
               <caption className="sr-only">Títulos da mensalidade</caption>
               <thead className="border-b border-border text-left text-xs text-muted-foreground">
-                <tr><th className="py-2 pr-3">Vencimento</th><th className="py-2 pr-3 text-right">Valor</th><th className="py-2">Situação</th></tr>
+                <tr><th scope="col" className="py-2 pr-3">Vencimento</th><th scope="col" className="py-2 pr-3 text-right">Valor</th><th scope="col" className="py-2">Situação</th></tr>
               </thead>
               <tbody>
                 {m.historico.slice(0, 6).map((h) => (
@@ -348,9 +349,9 @@ function Direitos({ p }: { p: Props }) {
           )}
         </CardContent>
       </Card>
-      <Deferred data="pedidos_de_direito" fallback={<span />}>
+      <DeferredComErro data="pedidos_de_direito" titulo="Não foi possível carregar os pedidos acompanhados." fallback={<span />}>
         {p.pedidos_de_direito ? <PedidosDeDireitoCard associadaId={p.associada.id} dados={p.pedidos_de_direito} podeEditar={!!p.pode_editar} /> : <span />}
-      </Deferred>
+      </DeferredComErro>
     </div>
   );
 }
@@ -411,7 +412,7 @@ function Documentos({ p }: { p: Props }) {
             <table className="w-full text-sm">
               <caption className="sr-only">Documentos da carteirinha</caption>
               <thead className="border-b border-border text-left text-xs text-muted-foreground">
-                <tr><th className="py-2 pr-3">Documento</th><th className="py-2 pr-3">Situação</th><th className="py-2">Validade</th></tr>
+                <tr><th scope="col" className="py-2 pr-3">Documento</th><th scope="col" className="py-2 pr-3">Situação</th><th scope="col" className="py-2">Validade</th></tr>
               </thead>
               <tbody>
                 {p.documentos.map((x) => (
@@ -461,9 +462,9 @@ function Documentos({ p }: { p: Props }) {
           </CardContent>
         </Card>
       ) : null}
-      <Deferred data="laudo_conferencia" fallback={<span />}>
+      <DeferredComErro data="laudo_conferencia" titulo="Não foi possível carregar a conferência do laudo." fallback={<span />}>
         {p.laudo_conferencia ? <ConferenciaDoLaudoCard associadaId={p.associada.id} dados={p.laudo_conferencia} podeEditar={!!p.pode_editar} /> : <span />}
-      </Deferred>
+      </DeferredComErro>
     </div>
   );
 }

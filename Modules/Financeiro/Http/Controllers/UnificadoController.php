@@ -1766,7 +1766,7 @@ class UnificadoController extends Controller
     private function parsePeriodo(string $periodo): array
     {
         return match ($periodo) {
-            'mes_anterior' => [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()],
+            'mes_anterior' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()],
             '30d' => [now()->subDays(30)->startOfDay(), now()->endOfDay()],
             '90d' => [now()->subDays(90)->startOfDay(), now()->endOfDay()],
             default => [now()->startOfMonth(), now()->endOfMonth()],
@@ -1854,8 +1854,13 @@ class UnificadoController extends Controller
         // PR H (2026-05-25) US-FIN-023 — delta_pct vs mês anterior.
         // Calcula KPIs do período equivalente do mês anterior pra comparativo
         // visual ("Recebido R$ [redacted Tier 0] ↑+12%" — Eliana vê tendência).
-        $startPrior = (clone $start)->subMonth();
-        $endPrior = (clone $end)->subMonth();
+        // Sem "transbordar": 31/03 menos um mês é 28/02, não 03/03. Período que fecha no fim do
+        // mês compara com o mês anterior até o último dia dele.
+        $startPrior = (clone $start)->subMonthNoOverflow();
+        $endPrior = (clone $end)->subMonthNoOverflow();
+        if ($end->isSameDay((clone $end)->endOfMonth())) {
+            $endPrior = $endPrior->endOfMonth();
+        }
         $anterior = $this->kpisCore($businessId, $startPrior, $endPrior, $campo);
 
         // "Quem me deve" (2026-12-11, UC-FUNI-17): o cartão A receber segue o período (bate

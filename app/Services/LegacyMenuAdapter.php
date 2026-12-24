@@ -362,7 +362,8 @@ class LegacyMenuAdapter
         // (Components/shared, Fase 3) consome primary+ghosts pra renderizar
         // tabs no header da tela. Não é propagada estrutura — apenas pass-through
         // do payload exatamente como o backend declarou.
-        foreach (['shortcut', 'primary', 'ghosts'] as $extraKey) {
+        // `rotas`: endereços que também marcam o item como a tela atual.
+        foreach (['shortcut', 'primary', 'ghosts', 'rotas'] as $extraKey) {
             $value = $props[$extraKey] ?? $props['attributes'][$extraKey] ?? null;
             if ($value !== null && $value !== '' && $value !== []) {
                 $result[$extraKey] = $value;

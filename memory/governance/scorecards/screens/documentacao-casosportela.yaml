@@ -1,0 +1,61 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Documentacao/CasosPorTela
+path: resources/js/Pages/Documentacao/CasosPorTela.tsx
+archetype: dashboard
+persona: nao-resolvida
+nota: 73
+nivel: "Advanced"
+baseline_anterior: 73   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Cinco visões dos pedidos, com decisões respondidas na tela e estados honestos. Seguram a nota: conferir caso não trata recusa, busca e filtros somem ao voltar e a lista inteira vai ao navegador."
+dimensoes: { performance_perceived: 70, error_recovery: 68, a11y_wcag: 66, mobile_fit: 78, i18n_ptbr: 90, microcopy: 74, information_hierarchy: 70, internal_consistency: 64, brand_confidence: 70, preflight_conformance: 76 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "CasosPorTela.tsx:92 <Deferred>; :291 lista inteira no navegador"
+  error_recovery: "CasosPorTela.tsx:515,541 erro da decisão no lugar; faltas: :320-325 conferir sem onError; :92 falha de rede sem aviso"
+  a11y_wcag: "CasosPorTela.tsx:541 role=alert; faltas: :426 th sem scope; :176 painel de aba sem rótulo"
+  mobile_fit: "CasosPorTela.tsx:249-263 filtro vira select no celular; :425 tabelas com rolagem"
+  i18n_ptbr: "CasosPorTela.tsx textos em PT-BR"
+  microcopy: "CasosPorTela.tsx:511 diz o que falta; :345 códigos V0 e E0 só no title"
+  information_hierarchy: "CasosPorTela.tsx muitos números antes da lista"
+  internal_consistency: "CasosPorTela.tsx:62,196,284 botões crus"
+  brand_confidence: "layout aprovado por [W] só no artefato; charter draft, teto de 70"
+  preflight_conformance: "charter draft com artefato aprovado + casos.md; gravação travada por permissão em CasosPorTelaController"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Linear: marcação otimista volta se falhar"
+    fix: "onError em conferir (CasosPorTela.tsx:320-325)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Linear: filtro na URL"
+    fix: "Busca e filtros na URL (CasosPorTela.tsx:120,206-207)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "GitHub Issues: lista paginada"
+    fix: "Mostrar por partes (CasosPorTela.tsx:291)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Stripe: sigla sempre com nome"
+    fix: "Escrever o que é V0 e E0 no próprio selo (CasosPorTela.tsx:345)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Internal-consistency"
+    best_of_class: "DS oimpresso"
+    fix: "Trocar os botões crus (CasosPorTela.tsx:62,196,284) pelo Button"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
