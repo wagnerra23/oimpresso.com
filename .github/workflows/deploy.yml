@@ -378,6 +378,14 @@ jobs:
             | sort -u > /tmp/bundle_before.txt || true
           echo "BEFORE:" && cat /tmp/bundle_before.txt || true
 
+      - name: Rotas ANTES (base da conferência e da volta automática)
+        # Fora do maintenance. Se o /login já não responde, este deploy não tem estado bom
+        # para onde voltar, e a volta automática não tenta.
+        id: antes
+        run: |
+          bash _repo/scripts/deploy/rotas.sh mede https://oimpresso.com | tee /tmp/rotas_antes.txt
+          if grep -qE '^(200|302) /login$' /tmp/rotas_antes.txt; then echo "sadio=sim"; else echo "sadio=nao"; fi >> "$GITHUB_OUTPUT"
+
       - name: Warm-up do caminho SSH (curl 5x + ssh true — Hostinger flaky, ver hostinger.md)
         # Manual §"warm-up + retry": 5 hits curl IPv4 acordam a rota runner→Hostinger
         # antes do 1º SSH. + 1 `ssh true` tolerante pra PAGAR o 1º connect lento
@@ -420,6 +428,18 @@ jobs:
         run: |
           /tmp/ssh_exec.sh "cd $RDIR && rm -f .git/index.lock .git/refs/heads/main.lock 2>&1; echo OK"
           /tmp/ssh_exec.sh "cd $RDIR && php artisan up 2>&1 || rm -f storage/framework/down 2>&1; echo OK"
+
+      - name: Guarda o ponto de volta (commit, bundles e modo das chaves)
+        # Fora do maintenance. Lido pelo passo "Volta automática". Falhar aqui não para o deploy:
+        # sem ponto guardado, a volta se recusa e vale o comportamento de sempre (Failsafe).
+        id: ponto
+        run: |
+          SHA_NO_AR=$(/tmp/ssh_exec.sh "cd $RDIR && bash -s" < _repo/scripts/deploy/ponto-de-volta-remoto.sh | tail -1 | tr -d '\r\n') || true
+          if [[ "$SHA_NO_AR" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "sha=$SHA_NO_AR" >> "$GITHUB_OUTPUT"; echo "no ar agora: $SHA_NO_AR"
+          else
+            echo "::warning::não guardei o ponto de volta; se este deploy falhar, a volta é manual"
+          fi
 
       - name: Snapshot pré-deploy dos ARQUIVOS (não é backup de banco) — rotação 5
         # ⚠️ O nome anterior era "Backup (arquivos + DB)" e NÃO havia dump de banco
@@ -659,6 +679,7 @@ jobs:
         run: /tmp/ssh_exec.sh "set -o pipefail && cd $RDIR && php artisan about 2>&1 | tail -40"
 
       - name: Artisan migrate (se necessário)
+        id: migrate
         if: ${{ inputs.skip_migrate != 'true' }}
         # set -o pipefail: senão migrate --force que falha tem exit mascarado pelo | tail → deploy verde com schema drift.
         run: /tmp/ssh_exec.sh "set -o pipefail && cd $RDIR && php artisan migrate --force 2>&1 | tail -20"
@@ -861,6 +882,7 @@ jobs:
           esac
 
       - name: Maintenance mode OFF
+        id: maint_off
         run: /tmp/ssh_exec.sh "cd $RDIR && php artisan up"
 
       - name: Reset OPcache via HTTP (LSPHP/LiteSpeed) — OBRIGATÓRIO
@@ -923,6 +945,11 @@ jobs:
             echo "smoke_failed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          if ! bash _repo/scripts/deploy/rotas.sh compara https://oimpresso.com /tmp/rotas_antes.txt; then
+            echo "::error::Rota que respondia antes do deploy agora dá 5xx ou não responde (ver acima). Deploy FALHA."
+            echo "smoke_failed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
       - name: Chaves do Passport legíveis pelo PHP web (sondas sem credencial)
         # Pública: Bearer inválido em /api/app/inicio → 401 (o guard leu a chave e recusou).
@@ -945,6 +972,29 @@ jobs:
             echo "::warning::Sonda fora do esperado (pública $PUB, privada $PRIV) — leitura da chave não comprovada."
           fi
 
+      - name: Volta automática — código anterior no ar quando a publicação falha
+        # Qualquer falha depois do "Maintenance mode ON" cai aqui, inclusive o smoke (que só marca
+        # smoke_failed). A decisão e os limites moram em scripts/deploy/volta.sh, testados por
+        # scripts/governance/deploy-volta.test.mjs. Resumo:
+        #   - falha passageira com o site no ar e respondendo → não volta;
+        #   - migration que não é só adição já começou → não volta (o banco nunca é revertido);
+        #   - senão, volta código, vendor, bundles e caches, e confere por HTTP.
+        # O job segue vermelho. Desligar: variável do repo DEPLOY_VOLTA_AUTOMATICA=nao.
+        id: volta
+        if: always() && steps.maint_on.outcome == 'success' && (failure() || cancelled() || steps.smoke.outputs.smoke_failed == 'true')
+        env:
+          SSH_EXEC: /tmp/ssh_exec.sh
+          SITE: https://oimpresso.com
+          ANTERIOR: ${{ steps.ponto.outputs.sha }}
+          NOVO: ${{ github.sha }}
+          SADIO_ANTES: ${{ steps.antes.outputs.sadio }}
+          MIGROU: ${{ (steps.migrate.outcome == 'success' || steps.migrate.outcome == 'failure' || steps.migrate.outcome == 'cancelled') && 'sim' || 'nao' }}
+          SUBIU: ${{ steps.maint_off.outcome == 'success' && 'sim' || 'nao' }}
+          MANIFEST_NOVO: artifact/build-inertia/manifest.json
+          ROTAS_ANTES: /tmp/rotas_antes.txt
+          LIGADA: ${{ vars.DEPLOY_VOLTA_AUTOMATICA }}
+        run: bash _repo/scripts/deploy/volta.sh
+
       - name: Failsafe — site no ar SÓ se bootar; senão mantém maintenance (503 gracioso)
         # Lição 2026-06-10: um step falhou entre `down` e `up`, deixando o site preso em 503
         # até intervenção manual → invariante "nunca ficar preso em maintenance".
@@ -962,7 +1012,8 @@ jobs:
         # Lição 2026-06-23: o `php artisan about` (CLI) NÃO reproduz middleware WEB fora do
         # classmap (kernel CLI não monta pipeline HTTP) → bootaria e exporia o 500. Se o
         # gate de classmap OU o boot gate WEB falhou, NÃO dar `up` — manter 503.
-        if: always() && steps.maint_on.outcome == 'success'
+        # Depois da volta automática feita, o site já está no ar com o código anterior.
+        if: always() && steps.maint_on.outcome == 'success' && steps.volta.outputs.volta != 'feita'
         run: |
           if [ "${{ steps.classmap.outcome }}" = "failure" ] || [ "${{ steps.webgate.outcome }}" = "failure" ]; then
             # --render aqui também (#6309 consertou só o `down` inicial — esta era 1 de 3).
