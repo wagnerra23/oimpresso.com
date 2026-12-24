@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\NfeBrasil\Services\Funcoes;
+
+use App\Support\BR\Cnpj;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Funções novas do fiscal, por empresa, em `business.common_settings`. Tudo nasce desligado: quem não
+ * ligar nada emite exatamente como antes. Ligar é decisão do dono, na Configuração do Fiscal ou no comando.
+ */
+final class FuncoesDoFiscal
+{
+    public const CHAVE = 'fiscal_funcoes';
+
+    /** chave => o que muda para quem usa */
+    public const FUNCOES = [
+        'parcelas' => 'A NF-e leva a fatura e as parcelas da venda a prazo, com os vencimentos',
+        'observacao' => 'A observação da venda vai nas informações da nota',
+        'tributos' => 'A nota ao consumidor mostra o valor aproximado dos tributos (Lei 12.741)',
+        'pedido' => 'O número do pedido de compra do cliente vai em cada item da NF-e',
+        'autorizados' => 'O contador e outros autorizados podem baixar o XML no portal da NF-e',
+        'carta' => 'A carta de correção avisa quando o texto trata do que ela não pode corrigir',
+    ];
+
+    public const AJUSTES = [
+        'tributos_pct' => 0.0,          // Simples e MEI: percentual do contador. 0 = só o imposto calculado na nota
+        'pedido_campo' => 'ref_no',     // coluna da venda que guarda o pedido do cliente
+        'autorizados' => [],            // CNPJ ou CPF, até 10 (leiaute 4.00, grupo GA)
+    ];
+
+    public const CAMPOS_DO_PEDIDO = ['ref_no', 'custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4'];
+
+    public static function ligada(int $businessId, string $funcao): bool
+    {
+        return in_array($funcao, self::ligadas($businessId), true);
+    }
+
+    /** @return list<string> */
+    public static function ligadas(int $businessId): array
+    {
+        return array_values(array_intersect(array_keys(self::FUNCOES), (array) (self::ler($businessId)['ligadas'] ?? [])));
+    }
+
+    /** @return array{tributos_pct:float,pedido_campo:string,autorizados:list<string>} */
+    public static function ajustes(int $businessId): array
+    {
+        return array_intersect_key((array) (self::ler($businessId)['ajustes'] ?? []), self::AJUSTES) + self::AJUSTES;
+    }
+
+    /**
+     * @param list<string> $ligadas
+     * @param array<string,mixed> $ajustes só o que muda
+     */
+    public static function definir(int $businessId, array $ligadas, array $ajustes = []): void
+    {
+        if (($estranhas = array_diff($ligadas, array_keys(self::FUNCOES))) !== []) {
+            throw new InvalidArgumentException('Função desconhecida: ' . implode(', ', $estranhas));
+        }
+        if (isset($ajustes['autorizados'])) {
+            $ajustes['autorizados'] = self::documentos((array) $ajustes['autorizados']);
+        }
+        if (isset($ajustes['pedido_campo']) && ! in_array($ajustes['pedido_campo'], self::CAMPOS_DO_PEDIDO, true)) {
+            throw new InvalidArgumentException('Campo do pedido desconhecido.');
+        }
+        DB::transaction(function () use ($businessId, $ligadas, $ajustes) {
+            $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->lockForUpdate()->value('common_settings'), true);
+            $tudo = is_array($tudo) ? $tudo : [];
+            $antes = (array) ($tudo[self::CHAVE] ?? []);
+            $tudo[self::CHAVE] = [
+                'ligadas' => array_values(array_unique($ligadas)),
+                'ajustes' => array_intersect_key($ajustes, self::AJUSTES) + (array) ($antes['ajustes'] ?? []),
+            ];
+            DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($tudo)]);
+        });
+    }
+
+    /**
+     * CNPJ (também o de letras) e CPF sem pontuação; o que não tem o tamanho certo é recusado.
+     *
+     * @param list<string> $documentos
+     * @return list<string>
+     */
+    private static function documentos(array $documentos): array
+    {
+        $saida = [];
+        foreach ($documentos as $d) {
+            $limpo = Cnpj::documentoFiscal((string) $d);
+            if ($limpo === '') {
+                continue;
+            }
+            if (! in_array(strlen($limpo), [11, 14], true)) {
+                throw new InvalidArgumentException("Documento inválido: {$d}. Use CNPJ ou CPF.");
+            }
+            $saida[] = $limpo;
+        }
+        if (count(array_unique($saida)) > 10) {
+            throw new InvalidArgumentException('A nota aceita até 10 autorizados.');
+        }
+
+        return array_values(array_unique($saida));
+    }
+
+    private static function ler(int $businessId): array
+    {
+        $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
+
+        return is_array($tudo) ? (array) ($tudo[self::CHAVE] ?? []) : [];
+    }
+}

@@ -31,6 +31,7 @@ use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
 use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
+use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\RecurringBilling\Models\Invoice;
@@ -467,7 +468,9 @@ class NfeService
                 ? "Venda PDV #{$tx->id}."
                 : "Venda PDV #{$tx->id}. Parte mercadoria; os servicos da venda saem em NFS-e.",
         ];
+        $dadosNfe = ComplementosDaNota::aplicar($dadosNfe, $tx, $separacao !== null);
         if ($bonificacao) {
+            unset($dadosNfe['cobranca']); // bonificação não cobra ninguém
             $dadosNfe = self::comoBonificacao($dadosNfe, $ufOrigem, $ufDestino, $cfop);
         }
         if ($emitente['location_id'] !== null) {
@@ -2884,6 +2887,9 @@ class NfeService
         $stdICMSTot->vBCST       = (float) ($total['v_bc_st'] ?? 0) > 0 ? $this->fmt((float) $total['v_bc_st']) : 0.00;
         $stdICMSTot->vST         = (float) ($total['v_st'] ?? 0) > 0 ? $this->fmt((float) $total['v_st']) : 0.00;
         $stdICMSTot->vFCPST      = 0.00;
+        if (($trib = array_sum(array_column((array) $dadosNfe['dets'], 'vtottrib'))) > 0) {
+            $stdICMSTot->vTotTrib = $this->fmt((float) $trib);
+        }
         $stdICMSTot->vFCPSTRet   = 0.00;
         $stdICMSTot->vProd       = $this->fmt($total['v_prod'] ?? 0);
         $stdICMSTot->vFrete      = $this->fmt($total['v_frete'] ?? 0);
@@ -2908,6 +2914,21 @@ class NfeService
 
         // ── transp ───────────────────────────────────────────────────────────
         $this->transporteNoXml($nfe, (array) ($dadosNfe['transporte'] ?? []));
+
+        // ── cobr ─────────────────────────────────────────────────────────────
+        if (! empty($dadosNfe['cobranca']['parcelas'])) {
+            $cob = $dadosNfe['cobranca'];
+            $nfe->tagfat((object) ['nFat' => (string) $cob['numero'], 'vOrig' => $this->fmt((float) $cob['total']),
+                'vDesc' => $this->fmt(0), 'vLiq' => $this->fmt((float) $cob['total'])]);
+            foreach ($cob['parcelas'] as $p) {
+                $nfe->tagdup((object) ['nDup' => (string) $p['numero'], 'dVenc' => (string) $p['vencimento'], 'vDup' => $this->fmt((float) $p['valor'])]);
+            }
+        }
+        // Autorizados a baixar o XML; a SEFAZ recusa quem já é parte da nota.
+        $partes = [(string) ($stdEmit->CNPJ ?? ''), Cnpj::documentoFiscal((string) ($dadosNfe['dest']['cnpj'] ?? $dadosNfe['dest']['cpf'] ?? ''))];
+        foreach (array_diff((array) ($dadosNfe['autorizados'] ?? []), $partes) as $doc) {
+            $nfe->tagautXML((object) [strlen((string) $doc) === 11 ? 'CPF' : 'CNPJ' => (string) $doc]);
+        }
 
         // ── pag ──────────────────────────────────────────────────────────────
         $stdPag = new \stdClass();
@@ -3017,6 +3038,9 @@ class NfeService
         if (($det['vseg'] ?? 0) > 0) {
             $stdProd->vSeg = $this->fmt((float) $det['vseg']);
         }
+        if (! empty($det['xped'])) {
+            $stdProd->xPed = (string) $det['xped'];
+        }
         $nfe->tagprod($stdProd);
         // Convênio ICMS 142/2018: CEST no item com ST. Sem CEST no cadastro, a tag não vai (como antes)
         // e o aviso fiscal da nota aponta a falta (CoerenciaFiscalDoItem).
@@ -3030,6 +3054,9 @@ class NfeService
         // imposto container
         $stdImp        = new \stdClass();
         $stdImp->item  = $item;
+        if (isset($det['vtottrib'])) {
+            $stdImp->vTotTrib = $this->fmt((float) $det['vtottrib']); // Lei 12.741, só com a chave ligada
+        }
         $nfe->tagimposto($stdImp);
 
         // Onda 4 Devolução V3.2 · Nota de Crédito sem ICMS, PIS e COFINS (decisão do Luiz em

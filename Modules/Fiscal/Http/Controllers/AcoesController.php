@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Log;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\DevolucaoService;
+use Modules\NfeBrasil\Services\Funcoes\AvisosDaCarta;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\Manifestacao\ManifestacaoService;
 use Modules\NfeBrasil\Services\NfeCartaCorrecaoService;
 use Modules\NfeBrasil\Services\NfeInutilizacaoService;
@@ -459,6 +461,7 @@ class AcoesController extends Controller
         // carta vem do servidor (NfeCartaCorrecaoService::proximaSequencia). Ver auditoria A1.
         $data = $request->validate([
             'texto_correcao' => ['required', 'string', 'min:15', 'max:1000'],
+            'ciente'         => ['nullable', 'boolean'],
             'n_seq_evento'   => ['nullable', 'integer', 'min:1', 'max:20'],
         ]);
 
@@ -471,6 +474,11 @@ class AcoesController extends Controller
 
         if ($nfeEmissao->status !== 'autorizada') {
             return back()->with('error', "A carta de correção só vale para nota autorizada. Esta nota está como {$nfeEmissao->status}.");
+        }
+
+        if (empty($data['ciente']) && FuncoesDoFiscal::ligada($businessId, 'carta')
+            && ($aviso = AvisosDaCarta::mensagem($data['texto_correcao'])) !== null) {
+            return back()->withErrors(['ciente' => $aviso]);
         }
 
         $sequencia = $service->proximaSequencia($businessId, (int) $nfeEmissao->id);

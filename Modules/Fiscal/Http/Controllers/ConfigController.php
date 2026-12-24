@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Services\ModoContingencia;
@@ -137,6 +138,7 @@ class ConfigController extends Controller
                 'nfcePadrao'   => (bool) config('nfebrasil.email_danfe_nfce_on_autorizada', false),
                 'temConfig'    => (bool) $config,
             ],
+            'funcoes' => $this->funcoesPayload($businessId),
             // Contador da empresa (playbook Fiscal thread 15c). Null = não cadastrado.
             'contador' => $this->contadorPayload($businessId),
             // NFS-e: ambiente + prestador (nfse_provider_configs), editados em
@@ -197,6 +199,53 @@ class ConfigController extends Controller
         $config->save();
 
         return back()->with('status', ['success' => 1, 'msg' => 'Envio de documentos salvo.']);
+    }
+
+    /** @return array{lista:list<array{chave:string,texto:string,ligada:bool}>,tributosPct:float,pedidoCampo:string,autorizados:list<string>} */
+    private function funcoesPayload(int $businessId): array
+    {
+        $ligadas = FuncoesDoFiscal::ligadas($businessId);
+        $ajustes = FuncoesDoFiscal::ajustes($businessId);
+
+        return [
+            'lista' => array_map(
+                fn (string $chave, string $texto) => ['chave' => $chave, 'texto' => $texto, 'ligada' => in_array($chave, $ligadas, true)],
+                array_keys(FuncoesDoFiscal::FUNCOES),
+                FuncoesDoFiscal::FUNCOES,
+            ),
+            'tributosPct' => (float) $ajustes['tributos_pct'],
+            'pedidoCampo' => (string) $ajustes['pedido_campo'],
+            'autorizados' => array_values((array) $ajustes['autorizados']),
+        ];
+    }
+
+    /** POST /fiscal/config/funcoes — liga e desliga as funções da nota da empresa da sessão. */
+    public function salvarFuncoes(Request $request): RedirectResponse
+    {
+        if (! auth()->user()->can('superadmin') && ! auth()->user()->can('fiscal.config.edit')) {
+            abort(403, 'Sem permissão fiscal.config.edit');
+        }
+        $dados = $request->validate([
+            'ligadas'      => ['present', 'array'],
+            'ligadas.*'    => ['string', 'in:' . implode(',', array_keys(FuncoesDoFiscal::FUNCOES))],
+            'tributos_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'pedido_campo' => ['nullable', 'string', 'in:' . implode(',', FuncoesDoFiscal::CAMPOS_DO_PEDIDO)],
+            'autorizados'  => ['nullable', 'string', 'max:300'],
+        ]);
+        $businessId = (int) $request->session()->get('business.id');
+        try {
+            FuncoesDoFiscal::definir($businessId, $dados['ligadas'], array_filter([
+                'tributos_pct' => (float) ($dados['tributos_pct'] ?? 0),
+                'pedido_campo' => $dados['pedido_campo'] ?? null,
+                'autorizados'  => preg_split('/[,;\s]+/', (string) ($dados['autorizados'] ?? ''), -1, PREG_SPLIT_NO_EMPTY),
+            ], fn ($v) => $v !== null));
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['autorizados' => $e->getMessage()]);
+        }
+        activity('fiscal.config')->causedBy($request->user())
+            ->withProperties(['business_id' => $businessId, 'ligadas' => $dados['ligadas']])->log('funcoes.salvas');
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Funções da nota salvas.']);
     }
 
     /**

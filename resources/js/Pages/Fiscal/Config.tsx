@@ -17,6 +17,7 @@ import { AlertTriangle, Archive, CheckCircle2, FileText, KeyRound, Loader2, Lock
 import { type FormEvent, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
+import FuncoesDaNota, { type FuncoesFiscais } from './_components/FuncoesDaNota';
 import FxShell from './_components/FxShell';
 import { situacaoValidade } from './_lib/validade-certificado';
 import { avisoErroNfse, serieDpsInicial } from './_lib/nfse-config';
@@ -103,6 +104,8 @@ interface ConfigProps {
   series?: SerieFiscal[];
   /** Card "Envio de documentos" — leitura real das flags de deploy (ver ConfigController). */
   envioDocumentos?: EnvioDocumentos;
+  /** Funções da nota ligadas pela empresa (FuncoesDoFiscal). */
+  funcoes?: FuncoesFiscais;
   /**
    * Espelho do gate `fiscal.config.ambiente`. Serve pra tela DIZER o motivo do
    * campo travado — quem recusa de verdade é o servidor
@@ -212,7 +215,7 @@ function formatCnpj(raw: string | null): string {
 }
 
 export default function Config({
-  activeTab, certificado, config, painel, series = [], envioDocumentos, podeTrocarAmbiente = false,
+  activeTab, certificado, config, painel, series = [], envioDocumentos, funcoes, podeTrocarAmbiente = false,
   contador = null, nfse = null,
 }: ConfigProps) {
   // Aba ativa dirigida pela rota (?tab=) — barra canônica navega por href (DS Onda 3).
@@ -847,6 +850,7 @@ export default function Config({
             em <code className="fx-mono">Modules/NfeBrasil/Config/config.php</code>.
           </small>
         </section>
+        {funcoes && <FuncoesDaNota funcoes={funcoes} />}
         </div>
         )}
 
