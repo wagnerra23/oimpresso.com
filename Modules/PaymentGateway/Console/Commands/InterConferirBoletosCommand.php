@@ -27,7 +27,9 @@ use Modules\PaymentGateway\Services\ReconciliarCobrancaService;
  *  4. aceito e depois não emitido pelo banco (FALHA_EMISSAO) → `erro`, para `rb:emitir-boletos` tentar outro.
  *
  * Sem `--business`, só as empresas com boleto automático da mensalidade
- * (`fiscal.boleto_fatura_recorrente_business_ids`, vazia por padrão). Não emite nem cancela no banco.
+ * (`fiscal.boleto_fatura_recorrente_business_ids`, vazia por padrão). Com
+ * `paymentgateway.inter_conferir_todas` (desligada por padrão, decisão [W]), toda empresa que tem
+ * credencial Inter ativa e boleto em aberto. Não emite nem cancela no banco.
  *
  * Tier 0 (ADR 0093): CLI sem sessão; toda consulta filtra a empresa e a credencial explicitamente.
  */
@@ -44,12 +46,31 @@ class InterConferirBoletosCommand extends Command
 
     protected $description = 'Confere no Inter os boletos em aberto: completa linha e Pix e marca os pagos';
 
+    /** @return list<int> as empresas que a rotina confere; vazia = não roda */
+    public static function empresas(): array
+    {
+        $lista = array_map('intval', (array) config('fiscal.boleto_fatura_recorrente_business_ids', []));
+        if (! (bool) config('paymentgateway.inter_conferir_todas', false)) {
+            return array_values(array_unique($lista));
+        }
+
+        // SUPERADMIN: CLI sem sessão; só a lista de empresas, e cada consulta abaixo filtra a sua.
+        $comBoleto = PaymentGatewayCredential::query()->withoutGlobalScopes()
+            ->where('gateway_key', 'inter')->where('ativo', true)
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('cobrancas as c')
+                ->whereColumn('c.payment_gateway_credential_id', 'payment_gateway_credentials.id')
+                ->where('c.tipo', 'boleto')->whereIn('c.status', ['emitida', 'vencida']))
+            ->distinct()->pluck('business_id')->map(fn ($id) => (int) $id)->all();
+
+        return array_values(array_unique([...$lista, ...$comBoleto]));
+    }
+
     public function handle(InterDriver $driver, ReconciliarCobrancaService $reconciliador): int
     {
         $dryRun = (bool) $this->option('dry-run');
         $empresas = $this->option('business') !== null
             ? [(int) $this->option('business')]
-            : array_map('intval', (array) config('fiscal.boleto_fatura_recorrente_business_ids', []));
+            : self::empresas();
 
         if ($empresas === []) {
             $this->info('Nenhuma empresa com boleto automático da mensalidade: nada a conferir.');

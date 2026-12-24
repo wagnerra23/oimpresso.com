@@ -21,4 +21,8 @@ return [
     // US-RECURRINGBILLING-003: a fatura gera boleto pelo PaymentGateway (botão "Gerar boleto" na tela
     // Faturas). Default OFF: ligar é decisão [W] — mexe em valor (o banco registra a cobrança e cobra tarifa).
     'boleto_da_fatura' => env('RB_BOLETO_DA_FATURA', false),
+
+    // O valor e o ciclo editados na assinatura vencem os do plano na fatura. Muda quanto se cobra de quem
+    // tem os dois diferentes: liste com `rb:conferir-assinaturas` antes. Ligar é decisão [W].
+    'fatura_usa_valor_da_assinatura' => env('RB_FATURA_USA_VALOR_DA_ASSINATURA', false),
 ];

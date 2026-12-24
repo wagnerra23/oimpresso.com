@@ -33,9 +33,11 @@ use App\Account;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
+use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Exceptions\PaymentGatewayException;
+use Modules\RecurringBilling\Services\BoletoDaFatura;
 use Modules\Financeiro\Services\LinkDePagamentoDoTitulo;
 use Spatie\Activitylog\Models\Activity;
 use Throwable;
@@ -1115,6 +1117,14 @@ class UnificadoController extends Controller
             return back()->with('success', 'Boleto já emitido: '.$metadata['boleto']['linha_digitavel']);
         }
 
+        // Mensalidade: com o boleto da fatura ligado, é ele que emite (líquido de quem retém, uma vez só).
+        if ($titulo->getAttribute('origem') === 'recurring' && $titulo->origem_id
+            && app(BoletoDaFatura::class)->habilitado()) {
+            $r = app(BoletoDaFatura::class)->emitir($businessId, (int) $titulo->origem_id);
+
+            return back()->with($r['ok'] ? 'success' : 'error', rtrim($r['mensagem'].' '.($r['linha_digitavel'] ?? '')));
+        }
+
         // Conta ativa para boleto neste business, em qualquer banco (o driver vem da credencial).
         $conta = ContaBancaria::paraBoleto($businessId);
         if (! $conta) {
@@ -1165,6 +1175,8 @@ class UnificadoController extends Controller
             // chegar via for(), cai no catch Throwable abaixo. Catch específico
             // removido pra não regredir o ratchet PHPStan (dead catch).
             return back()->with('error', 'Credencial do banco não configurada para boleto: '.$e->getMessage());
+        } catch (DividaJaCobradaException $e) {
+            return back()->with('error', $e->getMessage());
         } catch (InvalidPayerException $e) {
             return back()->with('error', 'Pagador inválido (CPF/CNPJ/endereço incompletos): '.$e->getMessage());
         } catch (GatewayUnavailableException $e) {

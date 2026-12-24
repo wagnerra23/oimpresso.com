@@ -16,6 +16,7 @@ use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
 use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
+use Modules\PaymentGateway\Services\CobrancaVivaDaDivida;
 use Modules\PaymentGateway\Services\PaymentGatewayService;
 use Modules\RecurringBilling\Http\Controllers\InvoiceController;
 use Modules\RecurringBilling\Services\BoletoDaFatura;
@@ -24,7 +25,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * US-RECURRINGBILLING-003 · a fatura recorrente gera boleto pelo PaymentGateway.
- * UC-RBFAT-14..17, 22..23 e 27..30 (resources/js/Pages/RecurringBilling/Faturas/Index.casos.md).
+ * UC-RBFAT-14..17, 22..23, 27..30 e 32..33 (resources/js/Pages/RecurringBilling/Faturas/Index.casos.md).
  *
  * O gateway é um dublê de `PaymentGatewayContract`: mede-se o que o RecurringBilling MANDA ao
  * banco (valor, vencimento, origem, chave) e o que ele grava na fatura, não o banco.
@@ -42,7 +43,7 @@ beforeEach(function () {
     }
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
-    config(['recurringbilling.boleto_da_fatura' => true]);
+    config(['recurringbilling.boleto_da_fatura' => true, 'recurringbilling.marcar_fatura_paga_por_cobranca' => true]);
 
     $this->contato = fn (int $biz) => DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer',
         'name' => 'Cliente RB-003 '.uniqid(), 'mobile' => '', 'contact_id' => 'RB03-'.uniqid(),
@@ -192,13 +193,13 @@ function rb03DeAssinatura($t, int $biz, string $venc, array $sub = []): int
     return $fatura;
 }
 
-it('UC-RBFAT-22 [V0] rb:emitir-boletos emite uma vez a fatura a vencer sem cobrança; já cobrada, cancelada, vencida, pausada ou longe fica de fora', function () {
+it('UC-RBFAT-22 [V0] rb:emitir-boletos emite uma vez a fatura a vencer sem cobrança; já cobrada, cancelada, vencida há dias, pausada ou longe fica de fora', function () {
     Carbon::setTestNow('2031-03-17 05:00:00');
     config(['fiscal.boleto_fatura_recorrente_business_ids' => [$this->b98]]);
     $alvo = rb03DeAssinatura($this, $this->b98, '2031-03-20');
     ($this->cobranca)($this->b98, rb03DeAssinatura($this, $this->b98, '2031-03-20'));
     ($this->cobranca)($this->b98, rb03DeAssinatura($this, $this->b98, '2031-03-20'), 'cancelada');
-    rb03DeAssinatura($this, $this->b98, '2031-03-16');
+    rb03DeAssinatura($this, $this->b98, '2031-03-11'); // venceu há 6 dias: decisão de gente
     rb03DeAssinatura($this, $this->b98, '2031-03-28');
     rb03DeAssinatura($this, $this->b98, '2031-03-20', ['status' => 'paused']);
     rb03DeAssinatura($this, $this->b99, '2031-03-20'); // vizinho: fora da lista
@@ -443,5 +444,98 @@ it('UC-RBFAT-30 [T0] o boleto e a recusa de uma empresa não valem para a outra'
     expect(DB::table('cobrancas')->where('business_id', $this->b98)->where('origem_id', $f)->orderBy('id')->pluck('status')->all())->toBe(['erro', 'emitida'])
         ->and(DB::table('cobrancas')->where('business_id', $this->b98)->where('gateway_external_id', 'zz-da-99')->exists())->toBeFalse()
         ->and(DB::table('cobrancas')->where('business_id', $this->b99)->where('origem_id', $f)->pluck('status')->all())->toBe(['erro', 'erro', 'erro', 'emitida']);
+    Carbon::setTestNow();
+});
+
+/** O título da fatura no Financeiro, como o ouvinte de InvoiceGenerated grava. */
+function rb03Titulo($t, int $biz, string $origem, int $origemId, string $valor = '149.90'): int
+{
+    return (int) DB::table('fin_titulos')->insertGetId(['business_id' => $biz, 'numero' => 'ZZ-'.substr(uniqid(), -8),
+        'tipo' => 'receber', 'status' => 'aberto', 'valor_total' => $valor, 'valor_aberto' => $valor, 'emissao' => '2031-03-01',
+        'vencimento' => '2031-03-20', 'competencia_mes' => '2031-03', 'origem' => $origem, 'origem_id' => $origemId,
+        'created_by' => (int) DB::table('business')->where('id', $biz)->value('owner_id'), 'created_at' => now(), 'updated_at' => now()]);
+}
+
+it('UC-RBFAT-32 [V0] a mensalidade já cobrada pelo título não ganha outro boleto pela fatura, e vice-versa', function () {
+    rb03ComInter($this);
+    Carbon::setTestNow('2031-03-11 09:00:00');
+    $peloTitulo = ($this->mensalidade)($this->b98);
+    $titulo = rb03Titulo($this, $this->b98, 'recurring', $peloTitulo);
+    $c = ($this->cobranca)($this->b98, 0);
+    DB::table('cobrancas')->where('id', $c)->update(['origem_type' => 'fin_titulo', 'origem_id' => $titulo]);
+
+    $r = app(BoletoDaFatura::class)->emitir($this->b98, $peloTitulo);
+    expect($r['ok'])->toBeTrue()->and($r['emitido'])->toBeFalse()
+        ->and($r['linha_digitavel'])->toBe('07790001161234567890')
+        ->and(count($this->pedidos))->toBe(0)
+        ->and(($this->cobrancas)($peloTitulo))->toHaveCount(0);
+
+    // Cancelada a do título, a fatura emite a dela: uma viva por dívida.
+    DB::table('cobrancas')->where('id', $c)->update(['status' => 'cancelada']);
+    expect(app(BoletoDaFatura::class)->emitir($this->b98, $peloTitulo)['emitido'])->toBeTrue()
+        ->and(count($this->pedidos))->toBe(1);
+
+    $viva = app(CobrancaVivaDaDivida::class);
+    expect($viva->comOutroNome($this->b98, 'fin_titulo', $titulo)?->origem_type)->toBe('invoice')
+        ->and($viva->comOutroNome($this->b99, 'fin_titulo', $titulo))->toBeNull();
+    Carbon::setTestNow();
+});
+
+it('UC-RBFAT-32 [V0] venda e título: a venda inteira conflita com a parcela; parcelas entre si e dívidas sem par, não', function () {
+    $venda = 990000 + random_int(1, 8999);
+    $p1 = rb03Titulo($this, $this->b98, 'venda', $venda);
+    DB::table('fin_titulos')->where('id', $p1)->update(['parcela_numero' => 1, 'parcela_total' => 2]);
+    $p2 = rb03Titulo($this, $this->b98, 'venda', $venda);
+    DB::table('fin_titulos')->where('id', $p2)->update(['parcela_numero' => 2, 'parcela_total' => 2]);
+    $avulso = rb03Titulo($this, $this->b98, 'manual', $venda);
+    $viva = app(CobrancaVivaDaDivida::class);
+
+    $c = ($this->cobranca)($this->b98, 0);
+    DB::table('cobrancas')->where('id', $c)->update(['origem_type' => 'fin_titulo', 'origem_id' => $p1]);
+    expect($viva->comOutroNome($this->b98, 'sale', $venda)?->id)->toBe($c)
+        ->and($viva->comOutroNome($this->b98, 'fin_titulo', $p2))->toBeNull();
+
+    DB::table('cobrancas')->where('id', $c)->update(['origem_type' => 'sale', 'origem_id' => $venda]);
+    expect($viva->comOutroNome($this->b98, 'fin_titulo', $p2)?->id)->toBe($c)
+        ->and($viva->comOutroNome($this->b98, 'fin_titulo', $avulso))->toBeNull()
+        ->and($viva->comOutroNome($this->b98, 'invoice', $venda))->toBeNull();
+
+    // Paga ou cancelada não segura: não é uma cobrança que o cliente ainda possa pagar.
+    DB::table('cobrancas')->where('id', $c)->update(['status' => 'paga']);
+    expect($viva->comOutroNome($this->b98, 'fin_titulo', $p2))->toBeNull();
+});
+
+it('UC-RBFAT-33 [V0] boleto sem a quitação ligada não emite nada; a fatura vencida há poucos dias sai com vencimento de hoje', function () {
+    Carbon::setTestNow('2031-03-17 05:00:00');
+    config(['fiscal.boleto_fatura_recorrente_business_ids' => [$this->b98], 'recurringbilling.marcar_fatura_paga_por_cobranca' => false]);
+    $vencida = rb03DeAssinatura($this, $this->b98, '2031-03-15');
+    DB::table('rb_invoices')->where('id', $vencida)->update(['status' => 'overdue']);
+
+    Artisan::call('rb:emitir-boletos');
+    expect(app(BoletoDaFatura::class)->habilitado())->toBeFalse()
+        ->and(count($this->capturado))->toBe(0);
+
+    config(['recurringbilling.marcar_fatura_paga_por_cobranca' => true]);
+    Artisan::call('rb:emitir-boletos');
+    expect(array_map(fn ($i) => $i->origemId, $this->capturado->getArrayCopy()))->toBe([$vencida])
+        ->and($this->capturado[0]->vencimento->format('Y-m-d'))->toBe('2031-03-17')
+        ->and($this->capturado[0]->valorCentavos)->toBe(149 * 100 + 90);
+    Carbon::setTestNow();
+});
+
+it('UC-RBFAT-33 [V0] com o boleto automático, a fatura nasce 5 dias antes mesmo sem a régua; fora da lista, no dia', function () {
+    Carbon::setTestNow('2031-04-15 03:00:00');
+    config(['fiscal.boleto_fatura_recorrente_business_ids' => [$this->b98]]);
+    DB::table('rb_subscriptions')->whereIn('business_id', [$this->b98, $this->b99])->update(['status' => 'paused']);
+    $sub = fn (int $biz, string $vence) => (int) DB::table('rb_invoices')->where('id', rb03DeAssinatura($this, $biz, '2031-03-20', ['next_due_date' => $vence]))->value('subscription_id');
+    [$cinco, $seis, $vizinha] = [$sub($this->b98, '2031-04-20'), $sub($this->b98, '2031-04-21'), $sub($this->b99, '2031-04-20')];
+    $novas = fn (int $s) => DB::table('rb_invoices')->where('subscription_id', $s)->where('vencimento', '>', '2031-04-01')->pluck('vencimento')->map(fn ($d) => substr((string) $d, 0, 10))->all();
+
+    Artisan::call('rb:generate-invoices', ['--business' => (string) $this->b98]);
+    Artisan::call('rb:generate-invoices', ['--business' => (string) $this->b99]);
+
+    expect($novas($cinco))->toBe(['2031-04-20'])
+        ->and($novas($seis))->toBe([])
+        ->and($novas($vizinha))->toBe([]);
     Carbon::setTestNow();
 });

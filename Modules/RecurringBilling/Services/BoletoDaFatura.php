@@ -12,6 +12,7 @@ use Modules\Financeiro\Models\ContaBancaria;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
+use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Models\Cobranca;
@@ -41,7 +42,8 @@ use Throwable;
  * tentar de novo. Sem resposta, a cobrança segue `pending` e a próxima emissão PERGUNTA AO BANCO antes
  * ({@see ConferirEmissaoPendente}): se o boleto saiu, ele é adotado; na dúvida não emite outro.
  *
- * Desligado por padrão (`recurringbilling.boleto_da_fatura`). Ligar é decisão [W].
+ * Desligado por padrão. Só liga com as duas chaves: `recurringbilling.boleto_da_fatura` e
+ * `recurringbilling.marcar_fatura_paga_por_cobranca`. Ligar é decisão [W].
  *
  * Tier 0 (ADR 0093): fatura, conta e cobrança lidas com o `business_id` de quem chama.
  */
@@ -56,7 +58,10 @@ final class BoletoDaFatura
 
     public function habilitado(): bool
     {
-        return (bool) config('recurringbilling.boleto_da_fatura', false);
+        // As duas juntas: boleto ligado sem a quitação deixa em aberto a mensalidade de quem pagou, e a
+        // régua cobra de novo.
+        return (bool) config('recurringbilling.boleto_da_fatura', false)
+            && (bool) config('recurringbilling.marcar_fatura_paga_por_cobranca', false);
     }
 
     /**
@@ -152,6 +157,8 @@ final class BoletoDaFatura
             ));
         } catch (CredentialMisconfiguredException $e) {
             return self::falha(422, 'Credencial do banco não configurada para boleto: '.$e->getMessage());
+        } catch (DividaJaCobradaException $e) {
+            return self::existente($e->cobranca, 'A mensalidade já tem boleto, gerado pelo título no Financeiro. Não foi emitido outro.');
         } catch (InvalidPayerException $e) {
             return self::falha(422, 'Dados do cliente incompletos para o boleto: '.$e->getMessage());
         } catch (GatewayUnavailableException $e) {

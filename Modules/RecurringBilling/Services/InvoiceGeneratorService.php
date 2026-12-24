@@ -12,6 +12,7 @@ use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
 use Throwable;
 
 /**
@@ -120,6 +121,11 @@ class InvoiceGeneratorService
             $planValor = (float) $plan->getAttribute('valor');
             $planNome  = (string) $plan->getAttribute('name');
             $planCiclo = (string) $plan->getAttribute('ciclo');
+            // O valor e o ciclo editados na assinatura vencem os do plano. Desligado por padrão: muda
+            // quanto e quando se cobra. Quem muda sai em `rb:conferir-assinaturas`. Ligar é decisão [W].
+            if ((bool) config('recurringbilling.fatura_usa_valor_da_assinatura', false)) {
+                [$planValor, $planCiclo] = self::efetivo($sub);
+            }
         } else {
             // UC-RBSUB-05 ([W] 2026-10-19, remédio "a"): assinatura com valor negociado não casa
             // com plano nenhum (o store() grava plan_id = null) e fatura pelo que ela própria
@@ -280,6 +286,22 @@ class InvoiceGeneratorService
         }
 
         return [round((float) $valor, 2), $ciclo];
+    }
+
+    /**
+     * O valor e o ciclo (nome do plano) que a tela mostra: o gravado na assinatura; sem ele, o do plano.
+     *
+     * @return array{0: float, 1: string}
+     */
+    public static function efetivo(Subscription $sub): array
+    {
+        $meta = (array) ($sub->getAttribute('metadata') ?? []);
+        $valor = is_numeric($meta['valor'] ?? null) && (float) $meta['valor'] > 0
+            ? (float) $meta['valor']
+            : (float) ($sub->plan?->getAttribute('valor') ?? 0);
+
+        return [round($valor, 2), CicloDaAssinatura::doPlano(CicloDaAssinatura::de($sub))
+            ?? (string) ($sub->plan?->getAttribute('ciclo') ?? 'monthly')];
     }
 
     /** O ciclo da assinatura (StoreAssinaturaRequest) → o ciclo do plano (rb_plans.ciclo). */

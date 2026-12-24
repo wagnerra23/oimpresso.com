@@ -29,4 +29,15 @@ return [
     | importa: se o retorno chegar antes do lançamento manual, o manual vira o duplicado).
     */
     'lancar_pagamento_na_venda' => env('PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Conferência de boletos do Inter em todas as empresas
+    |--------------------------------------------------------------------------
+    | Desligada: `paymentgateway:inter-conferir-boletos` só pergunta pelas empresas de
+    | RB_BOLETO_AUTOMATICO_BIZ, e o boleto de venda ou título das outras não dá baixa sozinho.
+    | Ligada: consulta o banco e baixa o que ele diz que foi pago, em toda empresa com credencial
+    | Inter ativa. Antes de ligar, rode com --business=N --dry-run. Ligar é decisão [W].
+    */
+    'inter_conferir_todas' => env('PAYMENTGATEWAY_INTER_CONFERIR_TODAS', false),
 ];

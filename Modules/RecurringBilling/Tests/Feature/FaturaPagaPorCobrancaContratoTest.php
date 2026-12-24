@@ -110,3 +110,24 @@ it('US-RB-057 · Tier 0: cobrança da 99 apontando para fatura da 98 não paga n
     expect($l->marcar(($this->evento)($c99, $this->b98, 15000)))->toBe('ignorado');
     expect(($this->fat)($f98)->status)->toBe('open');
 });
+
+it('UC-RBFAT-34 [V0] pago a menos vai uma vez para Pagamentos sem destino, com o valor que entrou; pago inteiro não', function () {
+    $f = ($this->fatura)($this->b98);
+    $g = ($this->fatura)($this->b98);
+    $menos = ($this->cobranca)($this->b98, $f, 14999);
+    $inteiro = ($this->cobranca)($this->b98, $g, 15000);
+    $l = app(MarcarFaturaPagaDaCobranca::class);
+
+    $l->marcar(($this->evento)($menos, $this->b98, 14999));
+    $l->marcar(($this->evento)($menos, $this->b98, 14999)); // aviso repetido
+    $l->marcar(($this->evento)($inteiro, $this->b98, 15000));
+
+    $p = DB::table('fin_pagamentos_sem_destino')->whereIn('cobranca_id', [$menos, $inteiro])->get();
+    expect($p)->toHaveCount(1)
+        ->and((int) $p[0]->cobranca_id)->toBe($menos)
+        ->and((int) $p[0]->business_id)->toBe($this->b98)
+        ->and((string) $p[0]->valor_pago)->toStartWith('149.99')
+        ->and(substr((string) $p[0]->paga_em, 0, 10))->toBe('2031-03-21')
+        ->and([$p[0]->motivo, $p[0]->status])->toBe(['pago_a_menos', 'pendente'])
+        ->and(($this->fat)($f)->status)->toBe('open');
+});

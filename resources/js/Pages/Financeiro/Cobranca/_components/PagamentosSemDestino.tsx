@@ -57,6 +57,7 @@ interface TituloAberto {
 const MOTIVO: Record<string, string> = {
   titulo_quitado: 'Título já quitado',
   titulo_cancelado: 'Título cancelado',
+  pago_a_menos: 'Pago a menos que a mensalidade',
   titulo_nao_encontrado: 'Título não encontrado',
   sem_conta: 'Sem conta bancária',
 };

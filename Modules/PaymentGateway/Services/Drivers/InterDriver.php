@@ -595,13 +595,18 @@ class InterDriver implements LocalizaBoletoDriver, PaymentDriverContract
         // Onda 3 já persistiu o webhook em gateway_webhook_events.
         // Onda 4a apenas mapeia payload pro shape de Cobranca esperado
         // pelo dispatcher de eventos (Onda 4d-final).
-        $nossoNumero = (string) ($payload['nossoNumero'] ?? $payload['cobranca']['nossoNumero'] ?? '');
+        // A v3 avisa com uma LISTA de cobranças e identifica pelo `codigoSolicitacao`, que é o que a
+        // emissão grava; o nosso número fica para o que foi gravado antes dela.
+        $payload = array_is_list($payload) && is_array($payload[0] ?? null) ? $payload[0] : $payload;
+        $nossoNumero = (string) ($payload['codigoSolicitacao'] ?? $payload['cobranca']['codigoSolicitacao']
+            ?? $payload['nossoNumero'] ?? $payload['cobranca']['nossoNumero'] ?? '');
         if ($nossoNumero === '') {
             return null;
         }
 
         return (object) [
             'gateway_external_id' => $nossoNumero,
+            'nosso_numero'        => (string) ($payload['nossoNumero'] ?? $payload['cobranca']['nossoNumero'] ?? ''),
             'gateway_key'         => $this->key(),
             'raw_payload'         => $payload,
         ];

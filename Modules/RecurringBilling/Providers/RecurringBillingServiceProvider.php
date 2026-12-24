@@ -188,6 +188,7 @@ class RecurringBillingServiceProvider extends ServiceProvider
                 \Modules\RecurringBilling\Console\Commands\ConfigurarNfseCobrancaCommand::class,
                 \Modules\RecurringBilling\Console\Commands\LancarAssinaturasLegadoCommand::class,
                 \Modules\RecurringBilling\Console\Commands\EmitirBoletosDaFaturaCommand::class,
+                \Modules\RecurringBilling\Console\Commands\ConferirAssinaturasCommand::class,
             ]);
         }
     }

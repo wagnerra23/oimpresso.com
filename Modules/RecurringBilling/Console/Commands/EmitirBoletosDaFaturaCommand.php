@@ -19,7 +19,8 @@ use Modules\RecurringBilling\Services\BoletoDaFatura;
  * boleto. Valor, vencimento e conta são os do botão "Gerar boleto" ({@see BoletoDaFatura}).
  *
  * Fatura que já teve cobrança fica de fora, mesmo cancelada: quem cancelou não recebe outra sozinho, e
- * segunda via é ato de gente. Vencida também: o alvo é hoje até 10 dias.
+ * segunda via é ato de gente. O alvo é o que vence em até 10 dias, e a vencida há até 5 que nunca teve
+ * boleto (sai com vencimento hoje): a assinatura religada depois do dia não fica sem cobrança calada.
  *
  * Muda em parte a regra anterior (2026-12-22), que deixava de fora também a cobrança com erro, e a
  * mensalidade recusada ficava sem boleto e sem aviso. Agora só o boleto que NÃO saiu volta à fila:
@@ -35,6 +36,12 @@ class EmitirBoletosDaFaturaCommand extends Command
     /** O mesmo teto da antecedência da fatura. */
     private const JANELA_DIAS = 10;
 
+    /**
+     * Quantos dias depois do vencimento a rotina ainda emite, com vencimento hoje. É para a fatura que
+     * nasceu no dia, ou já vencida, e ficou sem boleto; mais velha que isso é decisão de gente.
+     */
+    private const VENCIDA_HA_DIAS = 5;
+
     protected $signature = 'rb:emitir-boletos
         {--business= : só este business}
         {--dry-run : lista o que seria emitido, sem chamar o banco}';
@@ -49,6 +56,9 @@ class EmitirBoletosDaFaturaCommand extends Command
 
         if (! $dryRun && (! $boletos->habilitado() || $ligadas === [] || ($pedida !== null && ! in_array($pedida, $ligadas, true)))) {
             $this->info('Boleto automático da mensalidade desligado: nada emitido. Use --dry-run para ver o que seria.');
+            if ((bool) config('recurringbilling.boleto_da_fatura', false) && ! $boletos->habilitado()) {
+                $this->warn('Falta ligar RB_MARCAR_FATURA_PAGA_POR_COBRANCA: sem ela, quem paga o boleto continua sendo cobrado.');
+            }
 
             return self::SUCCESS;
         }
@@ -91,8 +101,8 @@ class EmitirBoletosDaFaturaCommand extends Command
                 $j->on('s.id', '=', 'i.subscription_id')->where('s.business_id', '=', $businessId);
             })
             ->where('i.business_id', $businessId)
-            ->where('i.status', 'open')
-            ->whereBetween('i.vencimento', [Carbon::today()->toDateString(), Carbon::today()->addDays(self::JANELA_DIAS)->toDateString()])
+            ->whereIn('i.status', ['open', 'overdue'])
+            ->whereBetween('i.vencimento', [Carbon::today()->subDays(self::VENCIDA_HA_DIAS)->toDateString(), Carbon::today()->addDays(self::JANELA_DIAS)->toDateString()])
             ->where('s.status', 'active')
             ->whereNull('s.deleted_at')
             ->where('s.payment_method', 'boleto')
