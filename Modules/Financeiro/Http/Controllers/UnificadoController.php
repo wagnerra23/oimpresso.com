@@ -952,6 +952,9 @@ class UnificadoController extends Controller
             $valor = $informado === null ? $aberto : min((float) $informado, $aberto);
             $restante = round($aberto - $valor, 2);
             $parcial = $restante > 0.001;
+            if ($parcial && ($inteiro = $titulo->bloqueioDeBaixaParcial()) !== null) {
+                return back()->with('error', $inteiro);
+            }
             if ($plano) {
                 $titulo->plano_conta_id = $plano->id;
             }
@@ -972,13 +975,13 @@ class UnificadoController extends Controller
                 // replicate() copia os atributos do pai (contraparte, plano, categoria,
                 // datas…) e fill() sobrescreve só o que muda — evita acesso dinâmico a
                 // ~10 propriedades (PHPStan property.notFound).
-                $filho = $titulo->replicate(['conferido_by', 'conferido_at', 'aprovacao_status', 'origem_chave']);
+                $filho = $titulo->replicate(['conferido_by', 'conferido_at', 'aprovacao_status']);
                 $filho->fill([
                     'numero'            => $numero,
                     'status'            => 'quitado',
                     'valor_total'       => $valor,
                     'valor_aberto'      => 0,
-                    'origem'            => 'manual', // derivado do split (origem_id e origem_chave nulos: os dois são UNIQUE)
+                    'origem'            => 'manual', // derivado do split (origem_id null evita colisão UNIQUE)
                     'origem_id'         => null,
                     'titulo_pai_id'     => $titulo->id,
                     'forma_pagamento'   => $meio,

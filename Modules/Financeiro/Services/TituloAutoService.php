@@ -102,6 +102,13 @@ class TituloAutoService
             return $marcado;
         }
 
+        // UC-SH-19: venda paga porque o Financeiro recebeu (baixa sem pagamento no núcleo). Mexer no prazo dela não
+        // pode cancelar nem refazer o título: o recebimento sumiria do Financeiro.
+        if ($tx->type === 'sell' && $tx->payment_status === 'paid' && empty($tx->cancelled_at)
+            && ($recebido = $this->tituloRecebidoNoFinanceiro($tx)) !== null) {
+            return $recebido;
+        }
+
         // Filosofia divergente sell/purchase vs expense (Fase 5.5 2026-05-21):
         //  - sell/purchase com payment_status='paid' → cancelarSeExistir (não vira título;
         //    "pagou no caixa, não cria conta a receber/pagar pendente")
@@ -473,6 +480,27 @@ class TituloAutoService
         if ($tx !== null && $tx->type === 'sell' && (int) $tx->business_id === (int) $titulo->business_id) {
             $this->aplicarPlanoDeParcelas($tx, $titulo);
         }
+    }
+
+    /**
+     * O título da venda que tem recebimento ativo feito no Financeiro (baixa sem `transaction_payment_id`), dele ou do
+     * restante de uma baixa em partes; null = tudo veio do núcleo, e vale a regra de sempre.
+     */
+    private function tituloRecebidoNoFinanceiro(Transaction $tx): ?Titulo
+    {
+        // SUPERADMIN: Observer Transaction sem session — título da venda pelo business_id dela
+        $titulo = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $tx->business_id)->where('origem', 'venda')->where('origem_id', $tx->id)
+            ->whereNull('parcela_numero')->where('status', '!=', 'cancelado')->first();
+        if ($titulo === null) {
+            return null;
+        }
+        $ids = DB::table('fin_titulos')->where('business_id', $tx->business_id)->whereNull('deleted_at')
+            ->where(fn ($q) => $q->where('id', $titulo->id)->orWhere('titulo_pai_id', $titulo->id))->pluck('id')->map(fn ($v) => (int) $v)->all();
+        $recebidos = DB::table('fin_titulo_baixas')->where('business_id', $tx->business_id)->whereIn('titulo_id', $ids)
+            ->whereNull('transaction_payment_id')->whereNotIn('meio_pagamento', TituloBaixa::MEIOS_SEM_CAIXA)->sum('valor_baixa');
+
+        return (float) $recebidos > 0.005 ? $titulo : null;
     }
 
     /** Status da `transactions` (core), não do título — mesma convenção do SimuladorRegrasDre. */

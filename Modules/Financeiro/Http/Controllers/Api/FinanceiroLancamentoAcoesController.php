@@ -482,6 +482,9 @@ class FinanceiroLancamentoAcoesController extends Controller
             return $this->invalido(['valor' => 'O valor pago precisa ser maior que zero e até o valor do lançamento.']);
         }
         $restante = $aberto - $pago;
+        if ($restante > 0 && ($inteiro = $t->bloqueioDeBaixaParcial()) !== null) {
+            return $this->invalido(['valor' => $inteiro]);
+        }
         $venceResto = (string) ($c['vencimento_restante'] ?? '');
         if ($restante > 0 && (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $venceResto) || $venceResto < $pagoEm)) {
             return $this->invalido(['vencimento_restante' => 'Escolha o vencimento do restante.']);
@@ -504,8 +507,8 @@ class FinanceiroLancamentoAcoesController extends Controller
 
         if ($restante > 0) {
             // A aprovação vai junto: separar o que falta pagar não a derruba (UC-FUNI-26), e sem ela o restante
-            // seria pago por qualquer valor. A origem_chave não: é única por título (uk_fin_titulos_origem_chave).
-            $novo = $t->replicate(['conferido_by', 'conferido_at', 'origem_chave']);
+            // seria pago por qualquer valor.
+            $novo = $t->replicate(['conferido_by', 'conferido_at']);
             $metaNovo = (array) ($t->metadata ?? []);
             unset($metaNovo['restante_id'], $metaNovo['valor_antes_parcial'], $metaNovo['motivo_exclusao']);
             $descricao = trim((string) ($metaNovo['descricao'] ?? '')) ?: 'Título ' . $t->numero;

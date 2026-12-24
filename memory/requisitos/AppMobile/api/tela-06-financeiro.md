@@ -148,7 +148,8 @@ atualizado. Título de outro business = `404 nao_encontrado`. Estado errado = `4
   quitado. **Menor (parcial)**: este fica liquidado com o valor pago (`valor_total` passa a ser o baixado) e o
   restante vira um lançamento NOVO em aberto vencendo em `vencimento_restante` (obrigatório), mesma pessoa/plano,
   descrição "X (restante)". A soma de `valor_total` não muda; `valor_aberto` cai exatamente o pago. O restante leva
-  a aprovação de pagamento do original e não leva a `origem_chave` (única por título). Título de venda: a situação
+  a aprovação de pagamento do original. Lançamento com `origem_chave` (mensalidade, agrupamento, devolução) só aceita
+  o valor inteiro (`422 campos.valor`): quem o criou não enxerga a parte separada. Título de venda: a situação
   da venda (`payment_status`) é acertada depois da baixa e do retorno (UC-SH-19).
 - `POST .../estornar` ("Retornar") — só liquidado. Cada baixa ativa ganha a linha de estorno (ledger: valor
   negativo com `estorno_de_id`; baixa nunca é apagada). Num parcial, o restante ainda em aberto volta para este

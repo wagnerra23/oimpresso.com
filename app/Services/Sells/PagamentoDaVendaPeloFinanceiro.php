@@ -116,15 +116,19 @@ final class PagamentoDaVendaPeloFinanceiro
 
     /**
      * Para `TransactionUtil::updatePaymentStatus`: devolve a situação gravada quando ela está acima da
-     * do núcleo e o Financeiro ainda a sustenta; senão, a do núcleo. Sem consulta extra no caso comum
-     * (gravada ≤ núcleo).
+     * do núcleo e o Financeiro ainda a sustenta; senão, a do núcleo. Venda paga em parte no núcleo que o Financeiro
+     * já completou fica paga (o cliente pagou o link do que faltava). Sem consulta extra quando o núcleo dá `paid`
+     * ou quando nada foi recebido.
      */
     public function manter(int $businessId, int $transactionId, string $gravada, string $doNucleo, float|string|null $finalTotal): string
     {
-        if (! isset(self::ORDEM[$gravada], self::ORDEM[$doNucleo]) || self::ORDEM[$gravada] <= self::ORDEM[$doNucleo]) {
+        if (! isset(self::ORDEM[$gravada], self::ORDEM[$doNucleo]) || $doNucleo === 'paid' || $gravada === 'due') {
             return $doNucleo;
         }
         $financeiro = $this->situacaoNoFinanceiro($businessId, $transactionId, self::centavos($finalTotal));
+        if ($financeiro === 'paid') {
+            return 'paid';
+        }
 
         return $financeiro !== null && self::ORDEM[$financeiro] >= self::ORDEM[$gravada] ? $gravada : $doNucleo;
     }
@@ -139,7 +143,8 @@ final class PagamentoDaVendaPeloFinanceiro
      */
     public function saldos(int $businessId, array $saldoNoNucleo, array $totais): array
     {
-        $recebido = $this->recebidoPorVenda($businessId, array_keys($saldoNoNucleo));
+        // Para cobrar, a compensação também abate: a dívida passou para o agrupamento, ou a devolução já a reduziu.
+        $recebido = $this->recebidoPorVenda($businessId, array_keys($saldoNoNucleo), array_diff(self::MEIOS_SEM_DINHEIRO, ['compensacao']));
         foreach ($saldoNoNucleo as $id => $saldo) {
             if (isset($recebido[$id])) {
                 $saldoNoNucleo[$id] = min($saldo, $totais[$id] - $recebido[$id]);
@@ -163,10 +168,13 @@ final class PagamentoDaVendaPeloFinanceiro
     /**
      * Recebido no Financeiro por venda, em centavos (títulos da venda e os filhos deles). Venda sem título não vem.
      *
+     * O troco lançado como pagamento de volta (`is_return`) sai da conta, como no núcleo.
+     *
      * @param  list<int>  $transactionIds
+     * @param  array<int, string>  $semDinheiro  meios de baixa que não contam
      * @return array<int, int>
      */
-    private function recebidoPorVenda(int $businessId, array $transactionIds): array
+    private function recebidoPorVenda(int $businessId, array $transactionIds, array $semDinheiro = self::MEIOS_SEM_DINHEIRO): array
     {
         if ($transactionIds === [] || ! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
             return [];
@@ -189,9 +197,10 @@ final class PagamentoDaVendaPeloFinanceiro
             $fronteira = array_keys($novos);
         }
 
-        $porTitulo = DB::table('fin_titulo_baixas')->where('business_id', $businessId)->whereIn('titulo_id', array_keys($vendaDe))
-            ->where(fn ($q) => $q->whereNull('meio_pagamento')->orWhereNotIn('meio_pagamento', self::MEIOS_SEM_DINHEIRO))
-            ->groupBy('titulo_id')->selectRaw('titulo_id, SUM(valor_baixa) AS soma')->pluck('soma', 'titulo_id');
+        $porTitulo = DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)->whereIn('b.titulo_id', array_keys($vendaDe))
+            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', $semDinheiro))
+            ->leftJoin('transaction_payments as tp', fn ($j) => $j->on('tp.id', '=', 'b.transaction_payment_id')->on('tp.business_id', '=', 'b.business_id'))
+            ->groupBy('b.titulo_id')->selectRaw('b.titulo_id, SUM(IF(tp.is_return = 1, -b.valor_baixa, b.valor_baixa)) AS soma')->pluck('soma', 'titulo_id');
         $recebido = array_fill_keys(array_values($vendaDe), 0);
         foreach ($porTitulo as $titulo => $soma) {
             $recebido[$vendaDe[(int) $titulo]] += self::centavos($soma);

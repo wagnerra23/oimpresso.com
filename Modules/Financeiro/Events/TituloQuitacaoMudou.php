@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * o model; quem grava `fin_titulos` por `DB::table()` não passa aqui.
  *
  * Só escalares (Tier 0: o business_id vem do título). Valor em centavos inteiros: o líquido das
- * baixas do título e dos que nasceram dele num pagamento em partes, estornos descontados, retenção incluída. Sai DENTRO da transação da
+ * baixas do título, estornos descontados, retenção incluída. Sai DENTRO da transação da
  * baixa: se ela for desfeita, o que os ouvintes gravaram na mesma conexão é desfeito junto.
  */
 final class TituloQuitacaoMudou
@@ -26,9 +26,6 @@ final class TituloQuitacaoMudou
     private ?int $centavos;
 
     private ?string $dataBaixa;
-
-    /** @var list<int>|null */
-    private ?array $titulos = null;
 
     /**
      * O valor baixado e a data são lidos de `fin_titulo_baixas` só quando um ouvinte pede
@@ -49,52 +46,11 @@ final class TituloQuitacaoMudou
         $this->dataBaixa = $data;
     }
 
-    /**
-     * O mesmo aviso no título de origem, quando este nasceu de um pagamento em partes (`titulo_pai_id`): a origem e
-     * a chave ficam só no primeiro. null = este não tem pai, ou o pai não tem origem_chave.
-     */
-    public function noTituloDeOrigem(): ?self
-    {
-        $id = $this->tituloId;
-        for ($nivel = 0; $nivel < 12; $nivel++) {
-            $pai = DB::table('fin_titulos as t')->join('fin_titulos as p', 'p.id', '=', 't.titulo_pai_id')
-                ->where('t.business_id', $this->businessId)->where('p.business_id', $this->businessId)->where('t.id', $id)
-                ->first(['p.id', 'p.origem', 'p.origem_id', 'p.origem_chave']);
-            if ($pai === null) {
-                return null;
-            }
-            $id = (int) $pai->id;
-            if ($pai->origem_chave !== null) {
-                return new self($this->businessId, $id, (string) $pai->origem,
-                    $pai->origem_id !== null ? (int) $pai->origem_id : null, (string) $pai->origem_chave, $this->quitado);
-            }
-        }
-
-        return null;
-    }
-
-    /** @return list<int> o título e os que nasceram dele em pagamentos em partes */
-    private function titulos(): array
-    {
-        if ($this->titulos !== null) {
-            return $this->titulos;
-        }
-        $ids = $fronteira = [$this->tituloId];
-        for ($nivel = 0; $nivel < 12 && $fronteira !== []; $nivel++) {
-            $filhos = DB::table('fin_titulos')->where('business_id', $this->businessId)
-                ->whereIn('titulo_pai_id', $fronteira)->pluck('id')->map(fn ($v) => (int) $v)->all();
-            $fronteira = array_values(array_diff($filhos, $ids));
-            $ids = array_merge($ids, $fronteira);
-        }
-
-        return $this->titulos = $ids;
-    }
-
-    /** Líquido das baixas em centavos inteiros (estornos entram negativos). */
+    /** Líquido das baixas do título em centavos inteiros (estornos entram negativos). */
     public function baixadoCentavos(): int
     {
         return $this->centavos ??= (int) (string) (DB::table('fin_titulo_baixas')
-            ->where('business_id', $this->businessId)->whereIn('titulo_id', $this->titulos())
+            ->where('business_id', $this->businessId)->where('titulo_id', $this->tituloId)
             ->selectRaw('COALESCE(SUM(ROUND(valor_baixa * 100)), 0) AS c')->value('c') ?? '0');
     }
 
@@ -105,10 +61,10 @@ final class TituloQuitacaoMudou
             return $this->dataBaixa;
         }
         $estornadas = DB::table('fin_titulo_baixas')
-            ->where('business_id', $this->businessId)->whereIn('titulo_id', $this->titulos())
+            ->where('business_id', $this->businessId)->where('titulo_id', $this->tituloId)
             ->whereNotNull('estorno_de_id')->pluck('estorno_de_id')->all();
         $data = DB::table('fin_titulo_baixas')
-            ->where('business_id', $this->businessId)->whereIn('titulo_id', $this->titulos())
+            ->where('business_id', $this->businessId)->where('titulo_id', $this->tituloId)
             ->whereNull('estorno_de_id')->whereNotIn('id', $estornadas)
             ->max('data_baixa');
 

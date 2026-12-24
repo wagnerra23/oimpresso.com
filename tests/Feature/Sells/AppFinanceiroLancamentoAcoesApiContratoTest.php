@@ -400,12 +400,35 @@ it('UC-SH-19 · receber e retornar pelo app acertam a situação da venda, sem p
     expect(DB::table('transaction_payments')->where('transaction_id', $venda)->count())->toBe(0);
 });
 
-it('receber parte de lançamento com origem_chave (mensalidade) grava as duas pontas e não repete a chave', function () {
-    $id = appAcaoTitulo($this, 20000, ['origem' => 'recurring', 'origem_id' => 987654, 'origem_chave' => 'recurring:987654']);
+it('lançamento com origem_chave (mensalidade, agrupamento, devolução) só aceita o valor inteiro: parte é recusada sem gravar', function (string $chave) {
+    $id = appAcaoTitulo($this, 20000, ['origem_chave' => $chave]);
     $antes = appAcaoRetrato($this);
-    $resto = appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 120, 'vencimento_restante' => '2031-03-01'])
-        ->assertOk()->assertJsonPath('valor', 120)->json('restante');
-    expect($resto['valor'])->toEqual(80);
-    expect(DB::table('fin_titulos')->whereIn('id', [$id, $resto['id']])->orderBy('id')->pluck('origem_chave')->all())->toBe(['recurring:987654', null]);
-    expect(appAcaoDelta($antes, appAcaoRetrato($this)))->toBe(['total' => 0, 'aberto' => -12000, 'baixado' => 12000, 'kpi_receber' => -12000, 'recebido' => 12000]);
+    appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 120, 'vencimento_restante' => '2031-03-01'])
+        ->assertStatus(422)->assertJsonPath('campos.valor', 'Este lançamento veio de uma mensalidade, de um agrupamento ou de uma devolução e só aceita o valor inteiro.');
+    expect(appAcaoDelta($antes, appAcaoRetrato($this)))->toBe(['total' => 0, 'aberto' => 0, 'baixado' => 0, 'kpi_receber' => 0, 'recebido' => 0]);
+    expect(DB::table('fin_titulos')->where('titulo_pai_id', $id)->count())->toBe(0);
+
+    appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 200])->assertOk()->assertJsonPath('status', 'liquidado');
+})->with(['recurring:987654', 'agrupamento:987654', 'devolucao_venda_sr:987654']);
+
+it('UC-SH-19 · venda recebida pelo app: mudar o prazo dela não cancela o título nem some com o recebimento', function () {
+    [$venda, $id] = appAcaoVenda($this, 50000);
+    appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 500])->assertOk();
+    $antes = appAcaoRetrato($this);
+
+    \App\Transaction::findOrFail($venda)->update(['pay_term_number' => 45, 'pay_term_type' => 'days']);
+
+    expect((array) DB::table('fin_titulos')->select('status', 'valor_total', 'valor_aberto')->find($id))
+        ->toEqual(['status' => 'quitado', 'valor_total' => '500.0000', 'valor_aberto' => '0.0000']);
+    expect(appAcaoDelta($antes, appAcaoRetrato($this)))->toBe(['total' => 0, 'aberto' => 0, 'baixado' => 0, 'kpi_receber' => 0, 'recebido' => 0]);
+    appAcao($this, 'POST', "{$id}/estornar")->assertOk();
+});
+
+it('UC-SH-19 · parte recebida no Financeiro e o resto pago na venda deixam a venda paga', function () {
+    [$venda, $id] = appAcaoVenda($this, 50000);
+    appAcao($this, 'POST', "{$id}/baixar", ['pago_em' => $this->hoje, 'valor_pago' => 200, 'vencimento_restante' => '2031-03-01'])->assertOk();
+    \App\TransactionPayment::create(['transaction_id' => $venda, 'business_id' => $this->tenant->id, 'amount' => 300, 'method' => 'cash',
+        'paid_on' => now(), 'created_by' => $this->eu->id, 'is_return' => 0]);
+    app(\App\Utils\TransactionUtil::class)->updatePaymentStatus($venda);
+    expect(DB::table('transactions')->where('id', $venda)->value('payment_status'))->toBe('paid');
 });
