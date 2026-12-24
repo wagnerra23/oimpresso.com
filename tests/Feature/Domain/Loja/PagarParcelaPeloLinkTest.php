@@ -29,7 +29,7 @@ beforeEach(function () {
     $this->regras = app(RegrasDaLoja::class);
     $this->regras->definir($this->biz, 'crediario', true);
     $this->regras->definir($this->biz, 'link_de_pagamento', true);
-    $cliente = $this->loja->cliente('Cliente Fictícia Link', ['tax_number' => '000.000.001-91', 'mobile' => '48977770000']);
+    $cliente = $this->loja->cliente('Cliente Fictícia Link', ['tax_number' => '000.000.001-91', 'mobile' => '48977770000']); // pii-allowlist (documento fictício)
     $this->venda = $this->loja->vender($cliente, 120, [], ['parcelas_plano' => array_map(fn ($i) => ['valor' => '40.00', 'vencimento' => now()->addMonthsNoOverflow($i)->toDateString(), 'forma_pagamento' => 'outro'], [1, 2, 3])]);
     $this->parcelas = DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem', 'venda')->where('origem_id', $this->venda)->where('status', '!=', 'cancelado')->orderBy('vencimento')->pluck('id')->map(fn ($i) => (int) $i)->all();
     expect($this->parcelas)->toHaveCount(3);

@@ -136,7 +136,7 @@ it('UC-VLOJ-458 · lê a nota do fornecedor, casa o que tem certeza e grava a co
 it('UC-VLOJ-459 · sugere a resposta com o que tem e o que acabou, sem mandar dado pessoal; no limite a IA não é chamada', function () {
     ($this->ligar)('resposta_sugerida');
     RespostaParaClienteAgent::fake([['resposta' => 'Oi! Tenho o M.']])->preventStrayPrompts();
-    $corpo = ['pergunta' => 'Tem P? meu cpf é 123.456.789-09 e o zap (48) 99999-1234', 'product_id' => $this->peca->productId];
+    $corpo = ['pergunta' => 'Tem P? meu cpf é 123.456.789-09 e o zap (48) 99999-1234', 'product_id' => $this->peca->productId]; // pii-allowlist (documento fictício)
     $this->postJson('/loja/ia/resposta', $corpo)->assertOk()->assertExactJson(['resposta' => 'Oi! Tenho o M.']);
     RespostaParaClienteAgent::assertPrompted(fn ($p) => str_contains($p->prompt, 'Tem agora: M/Preto (R$ 129,90)') && str_contains($p->prompt, 'Acabou: P/Preto, G/Preto')
         && ! str_contains($p->prompt, '123.456') && ! str_contains($p->prompt, '99999-1234'));

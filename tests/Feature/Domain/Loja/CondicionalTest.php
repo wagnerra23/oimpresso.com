@@ -198,7 +198,7 @@ it('UC-VLOJ-108 · o mesmo envio repetido não gera duas vendas nem duas saídas
 });
 
 it('UC-VLOJ-109 · o comprovante sai em A4 e 80 mm com peças, tamanho, valores, prazo e assinatura, e escapa o que foi digitado', function () {
-    DB::table('contacts')->where('id', $this->cliente)->update(['name' => 'Ana <b>Fictícia</b>', 'cpf_cnpj' => '000.000.000-00']);
+    DB::table('contacts')->where('id', $this->cliente)->update(['name' => 'Ana <b>Fictícia</b>', 'cpf_cnpj' => '000.000.000-00']); // pii-allowlist (documento fictício)
     $id = (int) ($this->sair)([0 => 3, 1 => 1], ['observacao' => '<script>x</script>', 'vendedora_id' => $this->vendedora->id])->json('remessa.id');
     foreach (['a4', '80'] as $papel) {
         $this->get("/vendas/condicionais/{$id}/comprovante?papel={$papel}")->assertOk()

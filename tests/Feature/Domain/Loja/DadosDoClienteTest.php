@@ -31,7 +31,7 @@ beforeEach(function () {
     CaixaDaLoja::entrar($this, $this->gerente);
     $this->cliente = CaixaDaLoja::cliente($this->biz);
     $this->nome = 'Beltrana Inventada de Teste';
-    DB::table('contacts')->where('id', $this->cliente)->update(['name' => $this->nome, 'mobile' => '(48) 98888-7777', 'email' => 'beltrana@exemplo.test', 'cpf_cnpj' => '111.444.777-35',
+    DB::table('contacts')->where('id', $this->cliente)->update(['name' => $this->nome, 'mobile' => '(48) 98888-7777', 'email' => 'beltrana@exemplo.test', 'cpf_cnpj' => '111.444.777-35', // pii-allowlist (documento fictício)
         'dob' => '1990-05-10', 'rua' => 'Rua Inventada', 'tamanho_blusa' => 'M', 'tamanho_calca' => '40', 'obs_comercial' => 'Gosta de azul', 'custom_field1' => 'Busto 92']);
     $this->ler = fn () => DB::table('contacts')->where('id', $this->cliente)->first();
     $this->apagar = fn (array $m = []) => $this->postJson("/cliente/{$this->cliente}/dados-pessoais/apagar", $m + ['pedido_por' => 'loja', 'confirmar' => 'APAGAR']);
@@ -45,7 +45,7 @@ beforeEach(function () {
         $achou = [];
         foreach (['contacts', 'contact_autorizados', 'contact_addresses', 'venda_retiradas', 'document_and_notes', 'transactions', 'fin_titulos', 'activity_log', 'conversations', 'messages', 'customer_memory', 'users'] as $t) {
             $texto = DB::table($t)->where('business_id', $this->biz)->get()->toJson(JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            foreach ([$this->nome, '98888-7777', '48988887777', 'beltrana@exemplo.test', '111.444.777-35', 'Rua Inventada', 'Fulano Autorizado', 'Busto 92'] as $dado) {
+            foreach ([$this->nome, '98888-7777', '48988887777', 'beltrana@exemplo.test', '111.444.777-35', 'Rua Inventada', 'Fulano Autorizado', 'Busto 92'] as $dado) { // pii-allowlist (documento fictício)
                 if (str_contains($texto, $dado)) {
                     $achou[] = "{$t}: {$dado}";
                 }

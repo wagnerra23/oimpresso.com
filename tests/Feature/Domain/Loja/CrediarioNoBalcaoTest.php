@@ -26,7 +26,7 @@ beforeEach(function () {
     }
     $this->loja = new ClienteDaLojaFixture($this);
     $this->loja->como($this->loja->vendedora);
-    $this->cliente = $this->loja->cliente('Cliente Fictícia Carnê', ['tax_number' => '000.000.001-91']);
+    $this->cliente = $this->loja->cliente('Cliente Fictícia Carnê', ['tax_number' => '000.000.001-91']); // pii-allowlist (documento fictício)
     $this->ligar = fn (string $regra, bool|int|float $v = true) => app(RegrasDaLoja::class)->definir($this->loja->biz, $regra, $v);
     /** Plano como a tela manda: valores e vencimento a cada mês. */
     $this->plano = fn (float ...$valores) => array_map(fn ($v, $i) => ['valor' => number_format($v, 2, '.', ''),
@@ -87,7 +87,7 @@ it('UC-VLOJ-133 · carnê com uma folha por parcela e promissória do total, com
         ->assertSee('Cliente Fictícia Carnê')->assertSee('multa de 2,00% e juros de 1,50% ao mês');
     $this->get("/sells/{$venda}/carne?papel=80")->assertOk()->assertSee('80mm auto', false);
     // 3 × 30,00 = 90,00: a entrada já paga não entra na promissória.
-    $this->get("/sells/{$venda}/promissoria")->assertOk()->assertSee('R$ 90,00')->assertSee('noventa reais')->assertSee('CPF: 000.000.001-91');
+    $this->get("/sells/{$venda}/promissoria")->assertOk()->assertSee('R$ 90,00')->assertSee('noventa reais')->assertSee('CPF: 000.000.001-91'); // pii-allowlist (documento fictício)
     $this->getJson("/sells/{$venda}/sheet-data")->assertOk()->assertJsonPath('crediario.carne', "/sells/{$venda}/carne");
 
     // Parcela recebida no Financeiro sai marcada no carnê reimpresso.
