@@ -6,7 +6,7 @@ tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Da
 por_que: quem descobre às 9h que a peça não está pronta já mandou a equipe.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Atenção do dia (`/comunicacao-visual/atencao`)
@@ -188,6 +188,22 @@ Status: 🧪
 ### UC-CVSIM-01 · Simular a arte na foto · `should`
 
 **Quando** puxo os quatro cantos **Então** a arte acompanha a perspectiva; a imagem sai com o aviso de que é simulação.
+Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+## Depois da avaliação (24/12)
+
+### UC-CVATE-12 · Instalada e ainda aberta · `should`
+
+**Dado** tudo instalado desde ontem **Quando** a OS continua aberta **Então** aparece o aviso para concluir; com outra ida marcada, não.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSIM-02 · Simular pela tela até salvar · `must`
+
+**Dado** a foto e a arte escolhidas **Quando** puxo os cantos e salvo **Então** a imagem sai com a arte no lugar e o aviso de simulação.
 Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
 
 Status: 🧪

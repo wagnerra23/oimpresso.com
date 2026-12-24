@@ -26,6 +26,8 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  * Props (todas eager: é uma instalação só, e a tela no celular precisa de tudo no primeiro paint):
  *   - instalacao    OS, cliente, endereço do cliente, início/fim, equipe, veículo e estado
  *   - comprovante   ComprovanteInstalacao::estado (o que já foi colhido e se pode concluir)
+ *   - servico       peças, medidas, material e arte, sem preço
+ *   - podeVerOs     quem pode abrir a ficha da OS (o atalho some para os outros)
  *   - podeRegistrar comvis.os.update_status, comvis.campo (só da equipe dele) ou superadmin — a API confere de novo
  *
  * Tier 0 (ADR 0093): business_id vem da sessão; instalação de outra empresa = 404.
@@ -57,6 +59,9 @@ class InstalacaoCampoController extends Controller
             'instalacao' => $instalacao,
             'comprovante' => $comprovante,
             'podeRegistrar' => $registra,
+            // UC-CVCEL-13: quem só tem `comvis.campo` não abre a ficha da OS; o que ele precisa vem aqui, sem preço.
+            'servico' => app(CampoDaInstalacao::class)->servico($businessId, $id),
+            'podeVerOs' => (bool) ($user?->can('superadmin') || $user?->can('comvis.os.view')),
             'ia' => ($user?->can('superadmin') || $user?->can('comvis.os.update_status')) && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'ia_da_rua'), // US-COMVIS-078
             // US-COMVIS-064: chegada, saída, ocorrência, material e serviço a mais. Nulo com as funções desligadas.
             'campo' => app(CampoDaInstalacao::class)->montar($businessId, $id, (bool) ($user?->can('superadmin') || $user?->can('comvis.orcamento.view'))),

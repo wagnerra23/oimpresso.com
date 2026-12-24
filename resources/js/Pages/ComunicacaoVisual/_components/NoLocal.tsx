@@ -32,6 +32,8 @@ export function NoLocal({ id, campo, pode }: { id: number; campo: CampoProps; po
   const api = `${API}/instalacoes/${id}`;
   const noLocal = campo.chegada_em !== null && campo.saida_em === null;
   const feito = async (f: () => Promise<unknown>) => { if (await agir(f)) setAbrir(null); };
+  const esquecida = noLocal && Date.now() - Date.parse(campo.chegada_em!) > 16 * 3_600_000;
+  const [saiu, setSaiu] = useState((campo.chegada_em ?? '').slice(0, 16));
   const riscoHoje = campo.ocorrencias.some((o) => o.tipo === 'risco');
 
   return (
@@ -46,7 +48,13 @@ export function NoLocal({ id, campo, pode }: { id: number; campo: CampoProps; po
                 <span>{noLocal ? `Chegou às ${hora(campo.chegada_em)}.` : campo.saida_em ? `Saiu às ${hora(campo.saida_em)}.` : 'Ainda não chegou.'}</span>
                 {campo.minutos_no_local > 0 && <span className="text-muted-foreground">{horas(campo.minutos_no_local)} no local até aqui.</span>}
               </Inline>
-              {pode && <Button type="button" className="h-11 w-full" variant={noLocal ? 'outline' : 'default'} disabled={ocupado} onClick={() => agir(() => chamar('POST', `${api}/${noLocal ? 'sair' : 'chegar'}`, {}))}>{noLocal ? 'Registrar saída' : 'Registrar chegada'}</Button>}
+              {pode && esquecida && (
+                <Stack gap={1}>
+                  <p className="text-sm">A saída não foi registrada no dia {ddmm(campo.chegada_em!)}. Diga a que horas a equipe saiu.</p>
+                  <Campo id="nl-saiu" rotulo="Saiu em"><Input id="nl-saiu" type="datetime-local" value={saiu} onChange={(e) => setSaiu(e.target.value)} /></Campo>
+                </Stack>
+              )}
+              {pode && <Button type="button" className="h-11 w-full" variant={noLocal ? 'outline' : 'default'} disabled={ocupado} onClick={() => agir(() => chamar('POST', `${api}/${noLocal ? 'sair' : 'chegar'}`, esquecida ? { quando: saiu.replace('T', ' ') } : {}))}>{noLocal ? 'Registrar saída' : 'Registrar chegada'}</Button>}
               {campo.pede_risco && !riscoHoje && <p className="text-sm text-muted-foreground">Antes de chegar, faça a análise de risco do dia.</p>}
             </>
           )}
@@ -54,7 +62,7 @@ export function NoLocal({ id, campo, pode }: { id: number; campo: CampoProps; po
             <ul className="divide-y divide-border text-sm">
               {campo.ocorrencias.map((o) => (
                 <li key={o.id} className="py-2">
-                  <Inline wrap gap={2}><b>{NOME[o.tipo] ?? o.tipo}</b><span className="text-xs text-muted-foreground">{ddmm(o.quando)} {hora(o.quando)}</span>{o.tipo === 'dano' && <Badge variant={o.resolvida ? 'success' : 'warning'} className="ml-auto">{o.resolvida ? 'Acertado' : 'Em aberto'}</Badge>}</Inline>
+                  <Inline wrap gap={2}><b>{NOME[o.tipo] ?? o.tipo}</b><span className="text-xs text-muted-foreground">{ddmm(o.quando)} {hora(o.quando)}</span>{o.tipo === 'dano' && <Badge variant={o.resolvida ? 'success' : 'warning'} className="ml-auto">{o.resolvida ? 'Acertado' : 'Em aberto'}</Badge>}{o.dados?.desfeito_em != null && <Badge variant="neutral" className="ml-auto">Desfeito, voltou ao estoque</Badge>}{pode && o.tipo === 'material' && o.dados?.desfeito_em == null && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${api}/material/${o.id}/desfazer`, {}))}>Foi engano, devolver</Button>}</Inline>
                   <span>{o.descricao}</span>
                   <span className="block text-xs text-muted-foreground">{[o.responsavel && DE_QUEM[o.responsavel], o.custo ? brl(o.custo) : null, o.acerto, ...Object.entries(o.dados ?? {}).filter(([k]) => ['clima', 'assinado_por', 'quantidade'].includes(k)).map(([, v]) => String(v)), o.dados?.avanco_pct != null ? `${String(o.dados.avanco_pct)}% pronto` : null].filter(Boolean).join(' · ')}</span>
                   {o.fotos.length > 0 && <Inline wrap gap={2} className="mt-1">{o.fotos.map((f) => <a key={f.id} href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt={`Foto: ${o.descricao}`} className="h-16 w-16 rounded object-cover" loading="lazy" /></a>)}</Inline>}

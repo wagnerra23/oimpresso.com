@@ -118,7 +118,7 @@ class FichaDaOs
     }
 
     /** @return list<array{id: int, nome: string, url: string}> */
-    private function arquivos(int $businessId, int $osId): array
+    public function arquivos(int $businessId, int $osId): array
     {
         // `media` não tem global scope: business_id explícito.
         return Media::query()->where('business_id', $businessId)

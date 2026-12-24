@@ -109,7 +109,7 @@ it('UC-CVRED-07 a visita de medição sai para todas as lojas com o mesmo roteir
     $r = ($this->acao)('medir', ['lojas' => [$a, $b], 'tipo' => 'fachada', 'tecnico_id' => $this->user->id, 'inicio' => '2026-10-21 09:00', 'minutos' => 60])->assertOk()->json();
     expect($r['feitas'])->toBe([$a, $b]);
     $v = DB::table('comvis_visitas')->where('business_id', $this->biz->id)->orderBy('id')->get(['id', 'inicio', 'endereco', 'tipo']);
-    expect($v->pluck('inicio')->all())->toBe(['2026-10-21 09:00:00', '2026-10-21 10:00:00'])->and($v->pluck('endereco')->all())->toBe(['Cidade A', 'Cidade B']);
+    expect($v->pluck('inicio')->all())->toBe(['2026-10-21 09:00:00', '2026-10-21 10:30:00'])->and($v->pluck('endereco')->all())->toBe(['Cidade A', 'Cidade B']);
     $this->api('POST', "campanha-lojas/{$a}/medidas")->assertStatus(422); // visita não concluída
     $this->por('comvis_visita_medidas', ['visita_id' => $v[0]->id, 'descricao' => 'faixa', 'largura_m' => 2.8, 'altura_m' => 0.9, 'quantidade' => 1]);
     DB::table('comvis_visitas')->where('id', $v[0]->id)->update(['status' => 'feita']);
@@ -128,8 +128,44 @@ it('UC-CVRED-08 ondas por região, com data e equipe, e o endereço de cada loja
     $r = ($this->acao)('agendar', ['onda' => 2, 'inicio' => '2026-10-23 08:00', 'minutos' => 120, 'equipe' => [$this->user->id]])->assertOk()->json();
     expect($r['feitas'])->toBe([$a, $c]);
     $i = DB::table('cv_instalacoes')->where('os_id', ($this->osDa)($c))->first();
-    expect($i->data_agendada)->toBe('2026-10-23 10:00:00')->and($this->como($this->user, 'GET', "instalacoes/{$i->id}")->assertOk()->viewData('page')['props']['instalacao']['endereco'])->toBe('Cidade C');
+    expect($i->data_agendada)->toBe('2026-10-23 10:30:00')->and($this->como($this->user, 'GET', "instalacoes/{$i->id}")->assertOk()->viewData('page')['props']['instalacao']['endereco'])->toBe('Cidade C');
     ($this->acao)('agendar', ['onda' => 2, 'inicio' => '2026-10-23 08:00', 'equipe' => [$this->user->id]])->assertJsonPath('feitas', []); // já marcada
+});
+
+it('UC-CVRED-16 a sequência cabe na jornada: tempo de ir de uma loja à outra, nada de madrugada nem fim de semana', function () {
+    [$a, $b, $c] = ($this->tresLojas)();
+    ($this->acao)('onda', ['lojas' => [$a, $b, $c], 'onda' => 1])->assertOk();
+    ($this->acao)('liberar', ['lojas' => [$a, $b, $c]])->assertOk();
+    $agendar = function (array $x) use ($a, $b, $c) {
+        DB::table('cv_instalacoes')->where('business_id', $this->biz->id)->delete();
+        ($this->acao)('agendar', $x + ['onda' => 1, 'equipe' => [$this->user->id]])->assertOk()->assertJsonPath('feitas', [$a, $b, $c]);
+
+        return DB::table('cv_instalacoes')->where('business_id', $this->biz->id)->orderBy('id')->pluck('data_agendada')->map(fn ($d) => substr($d, 5, 11))->all();
+    };
+    // Sexta 23/10, 4 h por loja: a segunda não cabe até as 18h e pula para segunda-feira.
+    expect($agendar(['inicio' => '2026-10-23 13:00', 'minutos' => 240]))->toBe(['10-23 13:00', '10-26 08:00', '10-26 12:30'])
+        ->and($agendar(['inicio' => '2026-10-23 08:00', 'minutos' => 180, 'entre_lojas' => 60, 'das' => '08:00', 'ate' => '17:00']))->toBe(['10-23 08:00', '10-23 12:00', '10-26 08:00'])
+        // Shopping recebe à noite: 22h às 6h, atravessando a meia-noite.
+        ->and($agendar(['inicio' => '2026-10-21 22:00', 'minutos' => 210, 'das' => '22:00', 'ate' => '06:00']))->toBe(['10-21 22:00', '10-22 02:00', '10-22 22:00'])
+        ->and($agendar(['inicio' => '2026-10-21 22:00', 'minutos' => 60]))->toBe(['10-21 22:00', '10-21 23:30', '10-22 01:00']);
+    DB::table('cv_instalacoes')->where('business_id', $this->biz->id)->delete();
+    ($this->acao)('agendar', ['onda' => 1, 'inicio' => '2026-10-23 08:00', 'minutos' => 700, 'equipe' => [$this->user->id]])->assertOk()->assertJsonPath('feitas', [])->assertJsonPath('recusadas.0.motivo', fn ($m) => str_contains($m, 'não cabe num dia'));
+});
+
+it('UC-CVRED-17 no fim da campanha a retirada sai para a onda inteira, só de quem foi instalada', function () {
+    [$a, $b] = ($this->tresLojas)();
+    ($this->acao)('onda', ['lojas' => [$a, $b], 'onda' => 1])->assertOk();
+    ($this->acao)('liberar', ['lojas' => [$a, $b]])->assertOk();
+    ($this->acao)('agendar', $d = ['onda' => 1, 'inicio' => '2026-10-21 09:00', 'equipe' => [$this->user->id]])->assertJsonPath('feitas', [$a, $b]);
+    DB::table('cv_instalacoes')->where('os_id', ($this->osDa)($a))->update(['status' => 'concluida', 'data_realizada' => '2026-10-21 10:00:00']);
+    $retirar = fn () => ($this->acao)('agendar', ['inicio' => '2026-11-30 08:00', 'retirar' => true] + $d)->assertOk();
+    $r = $retirar()->json();
+    expect($r['feitas'])->toBe([$a])->and($r['recusadas'][0]['motivo'])->toContain('não há o que retirar');
+    expect($retirar()->json('recusadas.0.motivo'))->toContain('já está marcada');
+    $loja = fn () => collect(app(CampanhaEmRede::class)->andamento($this->biz->id, $this->campanha)['lojas'])->firstWhere('id', $a);
+    expect([$loja()['etapa'], substr((string) $loja()['retira_em'], 0, 16), $loja()['retirada_em']])->toBe(['instalada', '2026-11-30T08:00', null]); // marcar a retirada não desfaz a instalação
+    DB::table('cv_instalacoes')->where('os_id', ($this->osDa)($a))->where('ida', 'retirada')->update(['status' => 'concluida', 'data_realizada' => '2026-11-30 09:00:00']);
+    expect([$loja()['retira_em'], substr((string) $loja()['retirada_em'], 0, 10)])->toBe([null, '2026-11-30']);
 });
 
 it('UC-CVRED-09 o cliente da rede acompanha por um link, sem preço nem dado interno', function () {

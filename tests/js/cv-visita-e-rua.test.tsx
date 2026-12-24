@@ -25,6 +25,7 @@ import ExtraPublico from '@/Pages/ComunicacaoVisual/ExtraPublico';
 import { NoLocal, type CampoProps } from '@/Pages/ComunicacaoVisual/_components/NoLocal';
 import { FotoComCotas } from '@/Pages/ComunicacaoVisual/_components/FotoComCotas';
 import { GradeSemana } from '@/Pages/ComunicacaoVisual/Agenda';
+import { AvisoDaFila } from '@/Pages/ComunicacaoVisual/_components/campo';
 import { medidaDigitada, useFila, type Deposito, type Pendente } from '@/Pages/ComunicacaoVisual/_lib/campo';
 
 const P: PropsVisita = {
@@ -130,6 +131,44 @@ describe('Equipe de rua', () => {
     expect(chamada(1)).toEqual(['POST', '/y', { png: 'z' }]);
     await waitFor(() => expect(container.textContent).toBe('|assinatura: Já foi colhida.'));
     expect(aoEnviar).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([[419, true], [401, true], [500, false], [503, false], [429, false]])('UC-CVRUA-23 · erro %i não perde a foto: ela fica na fila e sobe quando der', async (status, venceu) => {
+    const itens: Pendente[] = [];
+    let n = 0;
+    const deposito: Deposito = { ler: async () => [...itens], guardar: async (p) => { itens.push({ ...p, chave: ++n }); }, tirar: async (c) => { itens.splice(itens.findIndex((i) => i.chave === c), 1); } };
+    let api: ReturnType<typeof useFila> | null = null;
+    const aoEnviar = vi.fn();
+    function T() { api = useFila(deposito, aoEnviar); return <AvisoDaFila esperando={api.esperando} recusa={api.recusa} sessaoVenceu={api.sessaoVenceu} onMandar={() => void api!.esvaziar()} />; }
+    const falha = () => { globalThis.fetch = vi.fn().mockResolvedValue({ status, json: async () => ({ message: 'x' }) }) as unknown as typeof fetch; };
+    falha();
+    render(<T />);
+    let r: string | null = null;
+    await act(async () => { r = await api!.enviar('/x', [['arquivo', new File(['x'], 'a.jpg')]], 'foto depois'); });
+    expect([r, itens.length]).toEqual(['guardado', 1]); // no primeiro envio
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(itens).toHaveLength(1); // e na nova tentativa que também falhou
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Entrar de novo' }) !== null).toBe(venceu);
+    globalThis.fetch = vi.fn().mockResolvedValue({ status: 201, json: async () => ({}) }) as unknown as typeof fetch;
+    if (venceu) await act(async () => { window.dispatchEvent(new Event('online')); });
+    else await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mandar agora' })); });
+    await waitFor(() => expect(itens).toHaveLength(0));
+    expect(screen.queryByText(/Falta mandar/)).toBeNull();
+  });
+
+  it('UC-CVRUA-20 · saída esquecida pede a hora; UC-CVRUA-19 · baixa por engano volta ao estoque', async () => {
+    responde(200, {});
+    const material = (dados: Record<string, unknown>, id: number) => ({ id, tipo: 'material', descricao: 'Silicone', responsavel: null, acerto: null, custo: null, resolvida: false, quando: '2026-10-20T09:00:00-03:00', dados, fotos: [] });
+    render(<NoLocal id={5} campo={{ ...campo, chegada_em: '2026-10-20T08:00:00-03:00', pede_risco: false, ocorrencias: [material({ quantidade: 2 }, 31), material({ quantidade: 1, desfeito_em: '2026-10-20T10:00:00-03:00' }, 32)] }} pode />);
+    fireEvent.change(screen.getByLabelText('Saiu em'), { target: { value: '2026-10-20T11:30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar saída' }));
+    await waitFor(() => expect(chamada()).toEqual(['POST', '/comunicacao-visual/api/instalacoes/5/sair', { quando: '2026-10-20 11:30' }]));
+    expect(screen.getAllByRole('button', { name: 'Foi engano, devolver' })).toHaveLength(1);
+    expect(screen.getByText('Desfeito, voltou ao estoque')).not.toBeNull();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Foi engano, devolver' })).toHaveProperty('disabled', false));
+    fireEvent.click(screen.getByRole('button', { name: 'Foi engano, devolver' }));
+    await waitFor(() => expect((globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls.at(-1)![0]).toBe('/comunicacao-visual/api/instalacoes/5/material/31/desfazer'));
   });
 
   it('UC-CVRUA-15 · chegar, análise de risco assinada e serviço a mais com o link', async () => {

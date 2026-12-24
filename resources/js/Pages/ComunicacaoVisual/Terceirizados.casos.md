@@ -6,7 +6,7 @@ tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Da
 por_que: terceirizado sem NR-35 em dia é risco de acidente e de multa.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Instaladores terceirizados (`/comunicacao-visual/terceirizados`)
@@ -53,5 +53,28 @@ Status: 🧪
 
 **Então** 404.
 Teste: `PontosETerceirizadosContratoTest`.
+
+Status: 🧪
+
+## Depois da avaliação (24/12)
+
+### UC-CVTER-07 · Conclui só no dia e com a OS pronta · `must`
+
+**Quando** o terceirizado tenta concluir antes do dia, com a OS em produção, ou assinar com o próprio nome **Então** é recusado.
+Teste: `PontosETerceirizadosContratoTest`.
+
+Status: 🧪
+
+### UC-CVTER-08 · O preço dele entra no custo da obra · `must` `[V0]`
+
+**Dado** o serviço combinado por um valor **Quando** é concluído **Então** o valor entra no custo da OS; antes disso, não.
+Teste: `PontosETerceirizadosContratoTest`.
+
+Status: 🧪
+
+### UC-CVTER-09 · O serviço feito vira conta a pagar · `must` `[V0]`
+
+**Dado** o serviço concluído **Quando** lanço no Financeiro **Então** nasce uma despesa só, na unidade escolhida, e a baixa é feita lá; sem a permissão de despesa o botão não existe.
+Teste: `PontosETerceirizadosContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx`.
 
 Status: 🧪

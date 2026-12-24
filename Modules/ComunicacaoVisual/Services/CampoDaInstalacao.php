@@ -15,6 +15,26 @@ final class CampoDaInstalacao
 {
     public function __construct(private readonly RecursosDaGrafica $recursos, private readonly FotosDeCampo $fotos, private readonly ExtrasNoLocal $extras) {}
 
+    /**
+     * O que será instalado, para quem está no local: peças, medidas, material e arte, sem preço nenhum. Não depende de
+     * função ligada (US-COMVIS-007 · UC-CVCEL-13).
+     *
+     * @return array{observacoes: string|null, itens: list<array{descricao: string, material: string|null, largura_m: float, altura_m: float, quantidade: int, observacoes: string|null}>, arquivos: list<array{id: int, nome: string, url: string}>}
+     */
+    public function servico(int $businessId, int $id): array
+    {
+        $i = DB::table('cv_instalacoes')->where('business_id', $businessId)->where('id', $id)->first(['os_id', 'observacoes']);
+        if ($i === null || $i->os_id === null) {
+            return ['observacoes' => $i?->observacoes, 'itens' => [], 'arquivos' => []];
+        }
+
+        return ['observacoes' => $i->observacoes,
+            'itens' => DB::table('comvis_os_itens as x')->leftJoin('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'x.material_id')->on('m.business_id', '=', 'x.business_id'))
+                ->where('x.business_id', $businessId)->where('x.os_id', $i->os_id)->orderBy('x.ordem')->orderBy('x.id')->get(['x.descricao', 'x.largura_m', 'x.altura_m', 'x.quantidade', 'x.observacoes', 'm.nome'])
+                ->map(fn ($x) => ['descricao' => (string) $x->descricao, 'material' => $x->nome, 'largura_m' => (float) $x->largura_m, 'altura_m' => (float) $x->altura_m, 'quantidade' => (int) $x->quantidade, 'observacoes' => $x->observacoes])->all(),
+            'arquivos' => app(FichaDaOs::class)->arquivos($businessId, (int) $i->os_id)];
+    }
+
     /** @return array<string, mixed>|null */
     public function montar(int $businessId, int $id, bool $veValor): ?array
     {

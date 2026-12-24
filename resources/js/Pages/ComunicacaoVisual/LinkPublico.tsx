@@ -14,7 +14,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Inline, Stack } from '@/Components/layout';
 import { BotaoDeFoto, ComoChegar } from './_components/campo';
-import { ate3Casas, brl, ddmm, dia, hora } from './_lib/campo';
+import { ate3Casas, brl, ddmm, dataDoIso, hora } from './_lib/campo';
 
 interface Foto { origem: string; id: number }
 interface Peca { descricao: string; largura_m: number; altura_m: number; quantidade: number }
@@ -72,12 +72,12 @@ function DaRede({ d, token }: { d: DaCampanha; token: string }) {
       <Caixa>
         <p className="text-lg font-semibold">{prontas} de {vivas.length} lojas instaladas</p>
         <div className="mt-2 h-2 rounded bg-muted" role="progressbar" aria-label="Lojas instaladas" aria-valuemin={0} aria-valuemax={vivas.length} aria-valuenow={prontas}><div className="h-2 rounded bg-primary" style={{ width: `${vivas.length ? (prontas / vivas.length) * 100 : 0}%` }} /></div>
-        {d.prazo && <p className="mt-2 text-sm text-muted-foreground">Tudo instalado até {dia(d.prazo)}</p>}
+        {d.prazo && <p className="mt-2 text-sm text-muted-foreground">Tudo instalado até {dataDoIso(d.prazo)}</p>}
       </Caixa>
       <Caixa titulo="Loja por loja">
         <ul className="divide-y divide-border">{vivas.map((l) => (
           <li key={l.id} className="py-3"><Inline wrap gap={2}><span className="font-medium">{[l.codigo, l.nome].filter(Boolean).join(' · ')}</span><span className="text-sm text-muted-foreground">{[l.cidade, l.uf].filter(Boolean).join('/')}</span><Badge className="ml-auto" variant={ETAPA[l.etapa]?.[1] ?? 'neutral'}>{ETAPA[l.etapa]?.[0] ?? l.etapa}</Badge></Inline>
-            <p className="text-sm text-muted-foreground">{l.instalada_em ? `Instalada em ${dia(l.instalada_em)}` : l.instala_em ? `Instalação ${ddmm(l.instala_em)} às ${hora(l.instala_em)}` : l.dia ? `Prevista para ${dia(l.dia)}` : ''}</p>
+            <p className="text-sm text-muted-foreground">{l.instalada_em ? `Instalada em ${dataDoIso(l.instalada_em)}` : l.instala_em ? `Instalação ${ddmm(l.instala_em)} às ${hora(l.instala_em)}` : l.dia ? `Prevista para ${dataDoIso(l.dia)}` : ''}</p>
             {l.problema && l.etapa === 'problema' && <p className="text-sm">{l.problema}</p>}<Fotos fotos={l.fotos} token={token} nome={l.nome} /></li>
         ))}</ul>
       </Caixa>
@@ -163,7 +163,7 @@ function Servico({ d, token, respondido }: { d: DoParceiro; token: string; respo
       <Titulo>OS {c.os_numero}</Titulo>
       <Caixa>
         <p className="font-medium">{c.cliente}</p>
-        {c.inicio && c.fim && <p className="text-sm">{dia(c.inicio)}, das {hora(c.inicio)} às {hora(c.fim)}</p>}
+        {c.inicio && c.fim && <p className="text-sm">{dataDoIso(c.inicio)}, das {hora(c.inicio)} às {hora(c.fim)}</p>}
         <ComoChegar endereco={c.endereco} telefone={c.telefone} />
         {d.observacoes && <p className="mt-2 text-sm">{d.observacoes}</p>}
       </Caixa>
@@ -194,7 +194,7 @@ function Placa({ d, codigo, respondido }: { d: DoPonto; codigo: string; respondi
   return (
     <>
       <Titulo>Placa {d.numero}: {d.descricao}</Titulo>
-      <p className="text-center text-sm text-muted-foreground">{d.local}{d.instalado_em ? `, instalada em ${dia(d.instalado_em)}` : ''}</p>
+      <p className="text-center text-sm text-muted-foreground">{d.local}{d.instalado_em ? `, instalada em ${dataDoIso(d.instalado_em)}` : ''}</p>
       {respondido ? <Alert role="status"><AlertDescription>Pedido recebido. A empresa entra em contato.</AlertDescription></Alert> : (
         <Caixa titulo="Pedir manutenção">
           <Stack gap={3}>

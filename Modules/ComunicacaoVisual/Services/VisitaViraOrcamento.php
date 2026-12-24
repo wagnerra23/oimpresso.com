@@ -19,7 +19,8 @@ use Modules\ComunicacaoVisual\Entities\VisitaMedida;
  *                     e fecha o link que o cliente tinha: ele precisa aceitar de novo
  *  orçamento aceito   abre outra versão (VersoesDoOrcamento::mudar): a OS só muda quando o cliente aceitar
  *
- * A taxa de visita já paga vira desconto uma vez só, e nunca passa do total.
+ * A taxa de visita já paga vira desconto uma vez só, e nunca passa do total: se a medida muda depois, o abatimento é refeito
+ * sobre o total novo. Quem tirou a taxa do desconto à mão não a vê voltar.
  * REGRA MESTRE de valor: todo número sai do OrcamentoCalculator; aqui só entram medidas. Tier 0 (ADR 0093).
  */
 final class VisitaViraOrcamento
@@ -67,13 +68,13 @@ final class VisitaViraOrcamento
                 throw new \DomainException("O orçamento {$orc->numero} está {$orc->status} e não recebe medida nova.");
             }
             $this->religarPecas($businessId, $v, $orc);
-            $v->fill(['orcamento_id' => $orc->id] + ($taxa > 0 ? ['taxa_abatida_em' => now()] : []))->save();
+            $v->fill(['orcamento_id' => $orc->id] + ($v->taxa_paga_em === null ? [] : ['taxa_abatida_em' => $v->taxa_abatida_em ?? now(), 'taxa_abatida' => $taxa]))->save();
 
             return $orc;
         });
     }
 
-    /** @return array{0: Orcamento|null, 1: array<string, mixed>, 2: float} orçamento atual, entrada da calculadora e taxa a abater agora */
+    /** @return array{0: Orcamento|null, 1: array<string, mixed>, 2: float} orçamento atual, entrada da calculadora e taxa que fica abatida */
     private function preparar(int $businessId, Visita $v): array
     {
         /** @var Collection<int, VisitaMedida> $medidas */
@@ -107,11 +108,18 @@ final class VisitaViraOrcamento
             'data_validade' => $dia($orc?->data_validade), 'data_prazo' => $dia($orc?->data_prazo), 'observacoes' => $orc?->observacoes, 'desconto' => (float) ($orc->desconto ?? 0), 'extras' => (float) ($orc->extras ?? 0),
             'custo_instalacao' => (float) ($orc->custo_instalacao ?? 0), 'custo_entrega' => (float) ($orc->custo_entrega ?? 0),
             'regra_urgencia_id' => $orc?->regra_urgencia_id, 'instalacao' => $orc?->instalacao_json['entrada'] ?? null, 'por_conta_cliente' => $orc?->por_conta_cliente];
-        $taxa = $v->taxa_paga_em !== null && $v->taxa_abatida_em === null ? (float) $v->taxa : 0.0;
-        if ($taxa > 0) {
-            $taxa = min($taxa, (float) $this->calcular($businessId, $payload)['total']);
-            $payload['desconto'] = round($payload['desconto'] + $taxa, 2);
+        // O desconto gravado pode já trazer a taxa: ela sai da conta, o total é refeito e só então ela volta, até onde cabe.
+        $abatida = $v->taxa_abatida_em === null ? 0.0 : (float) ($v->taxa_abatida ?? 0);
+        $tiradaAMao = $abatida > 0 && $payload['desconto'] < $abatida;
+        if (! $tiradaAMao) {
+            $payload['desconto'] = round($payload['desconto'] - $abatida, 2);
         }
+        $total = (float) $this->calcular($businessId, $payload)['total'];
+        if ($total < 0) {
+            throw new \DomainException('Com as medidas novas o desconto ficou maior que o orçamento. Diminua o desconto e leve as medidas de novo.');
+        }
+        $taxa = $v->taxa_paga_em === null || $tiradaAMao ? 0.0 : min((float) $v->taxa, $total);
+        $payload['desconto'] = round($payload['desconto'] + $taxa, 2);
 
         return [$orc, $payload, $taxa];
     }

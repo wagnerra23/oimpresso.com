@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { AvisoDaFila, BotaoDeFoto, Campo, ComoChegar, Recusa } from './_components/campo';
-import { API, ESTADO, brl, chamar, ddmm, depositoDoNavegador, dia, hora, medidaDigitada, ate3Casas, useAcao, useFila } from './_lib/campo';
+import { API, ESTADO, brl, chamar, ddmm, depositoDoNavegador, dataDoIso, hora, medidaDigitada, ate3Casas, useAcao, useFila } from './_lib/campo';
 import { FotoComCotas, type Foto } from './_components/FotoComCotas';
 import { RelatorioFalado } from './_components/LeiturasComIa';
 import { SimularNaFoto } from './_components/SimularNaFoto';
@@ -65,7 +65,7 @@ export default function Visita(p: PropsVisita) {
       <PageHeader title="Visita técnica" subtitle={v.tipo_nome} />
       <div className="mx-auto w-full max-w-md space-y-4 p-4">
         <Recusa erro={erro} />
-        <AvisoDaFila esperando={fila.esperando} recusa={fila.recusa} />
+        <AvisoDaFila esperando={fila.esperando} recusa={fila.recusa} sessaoVenceu={fila.sessaoVenceu} onMandar={() => void fila.esvaziar()} />
         <Card data-contract="visita">
           <CardContent className="pt-4">
             <Stack gap={1}>
@@ -104,7 +104,7 @@ export default function Visita(p: PropsVisita) {
         {v.status === 'feita' && <Orcar p={p} api={api} />}
         {p.historico.length > 0 && (
           <Card data-contract="historico"><CardHeader><CardTitle>Histórico</CardTitle></CardHeader><CardContent>
-            <ul className="space-y-1 text-sm">{p.historico.map((h, i) => <li key={i}><b>{HISTORICO[h.o_que] ?? h.o_que}</b> em {dia(h.em)}{h.quem ? `, por ${h.quem}` : ''}: {h.motivo}</li>)}</ul>
+            <ul className="space-y-1 text-sm">{p.historico.map((h, i) => <li key={i}><b>{HISTORICO[h.o_que] ?? h.o_que}</b> em {dataDoIso(h.em)}{h.quem ? `, por ${h.quem}` : ''}: {h.motivo}</li>)}</ul>
           </CardContent></Card>
         )}
       </div>

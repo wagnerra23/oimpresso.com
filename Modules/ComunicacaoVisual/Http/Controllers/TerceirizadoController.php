@@ -31,7 +31,8 @@ class TerceirizadoController extends Controller
     {
         $biz = $this->entrar('terceirizados', self::MUDAR);
 
-        return Inertia::render('ComunicacaoVisual/Terceirizados', ['terceirizados' => $this->terceirizados->listar($biz), 'os' => DB::table('comvis_os')->where('business_id', $biz)->whereNull('deleted_at')->whereNotIn('status_etapa', ['concluida', 'cancelada'])
+        return Inertia::render('ComunicacaoVisual/Terceirizados', ['terceirizados' => $this->terceirizados->listar($biz), 'podeLancar' => $this->pode(['comvis.orcamento.create']) && $this->pode(['expense.add']),
+            'unidades' => DB::table('business_locations')->where('business_id', $biz)->where('is_active', 1)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name'])->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])->all(), 'os' => DB::table('comvis_os')->where('business_id', $biz)->whereNull('deleted_at')->whereNotIn('status_etapa', ['concluida', 'cancelada'])
             ->orderByRaw('data_prazo is null')->orderBy('data_prazo')->limit(300)->get(['id', 'numero', 'data_prazo'])->map(fn ($o) => ['id' => (int) $o->id, 'numero' => $o->numero, 'prazo' => $o->data_prazo])->all()]);
     }
 
@@ -69,6 +70,16 @@ class TerceirizadoController extends Controller
         $biz = $this->entrar('terceirizados', ['comvis.orcamento.create']);
 
         return $this->tentar(fn () => ['pago_em' => $this->terceirizados->pago($biz, $id)->parceiro_pago_em?->toIso8601String()]);
+    }
+
+    /** Cria a despesa no Financeiro: pede também a permissão de lançar despesa do núcleo. */
+    public function financeiro(Request $request, int $id): JsonResponse
+    {
+        $biz = $this->entrar('terceirizados', ['comvis.orcamento.create']);
+        $this->exigirPermissao(['expense.add']);
+        $local = $request->validate(['location_id' => ['nullable', 'integer', 'min:1']])['location_id'] ?? null;
+
+        return $this->tentar(fn () => ['transacao_id' => (int) $this->terceirizados->mandarAoFinanceiro($biz, $id, $local === null ? null : (int) $local, (int) auth()->id())->id], 201);
     }
 
     /** Só lê a trilha que o sistema já grava: não depende de função ligada. */

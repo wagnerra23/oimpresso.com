@@ -24,6 +24,9 @@ use Modules\ComunicacaoVisual\Entities\PecaDoCliente;
  */
 final class Envelopamento
 {
+    /** Etapas do veículo, na ordem. As horas são um começo: cada empresa acerta as dela na tela de Roteiros. */
+    public const ETAPAS = [['nome' => 'Limpar', 'horas' => 1.0], ['nome' => 'Desmontar', 'horas' => 1.0], ['nome' => 'Aplicar', 'horas' => 4.0], ['nome' => 'Montar', 'horas' => 1.0], ['nome' => 'Conferir', 'horas' => 0.5]];
+
     public const CONFERIR = ['sem_bolha' => 'Sem bolhas nem rugas', 'bordas' => 'Bordas e cantos colados', 'limpo' => 'Veículo limpo', 'pertences' => 'Pertences e peças devolvidos'];
 
     public const CUIDADOS = 'Espere 7 dias para lavar. Use água e sabão neutro, sem lavadora de pressão perto das bordas. Não passe cera nem produto com álcool. Se uma borda soltar, não puxe: volte à loja.';

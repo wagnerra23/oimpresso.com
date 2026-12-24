@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,8 @@ use Modules\ComunicacaoVisual\Entities\Ocorrencia;
  *
  *  chegar   só com a OS pronta (etapa entrega ou instalação), a segurança e a carga conferidas e, quando a instalação
  *           exige, a análise de risco assinada no dia
- *  sair     soma os minutos desta ida; a instalação pode ter várias idas e vários dias
+ *  sair     soma os minutos desta ida; a instalação pode ter várias idas e vários dias. Passadas 16 horas da chegada, a
+ *           saída foi esquecida: pede a hora em que a equipe saiu, em vez de contar dias parados
  *  dia      instalações e visitas de cada pessoa na ordem da hora, com o caminho no mapa
  *
  * Quem só tem `comvis.campo` vê e registra apenas o que é da equipe dele. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
@@ -25,6 +27,9 @@ final class EquipeDeRua
     public const ETAPAS_PRONTAS = ['entrega', 'instalacao'];
 
     public const TIPOS_DE_OCORRENCIA = ['dano', 'diario', 'risco'];
+
+    /** Uma ida não passa de 16 horas: mais que isso é saída esquecida. Atravessar a meia-noite vale. */
+    public const MAXIMO_POR_IDA = 960;
 
     public function __construct(private readonly RecursosDaGrafica $recursos) {}
 
@@ -52,23 +57,52 @@ final class EquipeDeRua
         });
     }
 
-    public function sair(int $businessId, int $id): Instalacao
+    public function sair(int $businessId, int $id, ?CarbonInterface $quando = null): Instalacao
     {
-        return DB::transaction(function () use ($businessId, $id) {
+        return DB::transaction(function () use ($businessId, $id, $quando) {
             $i = $this->travar($businessId, $id);
             if ($i->chegada_em === null || $i->saida_em !== null) {
                 throw new \DomainException('Registre a chegada antes da saída.');
             }
-            $i->forceFill(['saida_em' => now(), 'minutos_no_local' => (int) $i->minutos_no_local + (int) round($i->chegada_em->diffInSeconds(now(), true) / 60)])->save();
+            $saida = $quando === null ? now() : Carbon::instance($quando->toDateTime());
+            if ($saida->lt($i->chegada_em) || $saida->gt(now())) {
+                throw new \DomainException('A saída tem que ficar entre a chegada, '.$i->chegada_em->format('d/m \à\s H:i').', e agora.');
+            }
+            if ($i->chegada_em->diffInMinutes($saida, true) > self::MAXIMO_POR_IDA) {
+                throw new \DomainException('A chegada foi em '.$i->chegada_em->format('d/m \à\s H:i').' e a saída não foi registrada. Informe a hora em que a equipe saiu.');
+            }
+            $this->fechar($i, $saida);
+            $i->save();
 
             return $i;
         });
     }
 
-    /** Pedido que ainda não ficou pronto não é instalado. Só vale com a função ligada. */
-    public function exigirPronta(int $businessId, int $osId): void
+    /**
+     * Fecha a ida sem perguntar, para quem conclui ou marca que não deu. Com a saída esquecida, vale a hora do último
+     * comprovante daquela ida, depois a do fim marcado na agenda; sem nenhuma das duas, a ida fica sem minutos. Não grava:
+     * quem chama já está com a linha travada.
+     */
+    public function encerrarIda(int $businessId, Instalacao $i): void
     {
-        if (! $this->recursos->ligado($businessId, 'equipe_de_rua')) {
+        $limite = $i->chegada_em->copy()->addMinutes(self::MAXIMO_POR_IDA);
+        $saida = now();
+        if ($saida->gt($limite)) {
+            $comprovante = DB::table('cv_instalacao_comprovantes')->where('business_id', $businessId)->where('instalacao_id', $i->id)->whereBetween('created_at', [$i->chegada_em, $limite])->max('created_at');
+            $saida = $comprovante !== null ? Carbon::parse($comprovante) : ($i->data_fim !== null && $i->data_fim->betweenIncluded($i->chegada_em, $limite) ? $i->data_fim->copy() : $i->chegada_em->copy());
+        }
+        $this->fechar($i, $saida);
+    }
+
+    private function fechar(Instalacao $i, CarbonInterface $saida): void
+    {
+        $i->forceFill(['saida_em' => $saida, 'minutos_no_local' => (int) $i->minutos_no_local + (int) round($i->chegada_em->diffInSeconds($saida, true) / 60)]);
+    }
+
+    /** Pedido que ainda não ficou pronto não é instalado. Só vale com a função ligada; para o terceirizado, vale sempre. */
+    public function exigirPronta(int $businessId, int $osId, bool $sempre = false): void
+    {
+        if (! $sempre && ! $this->recursos->ligado($businessId, 'equipe_de_rua')) {
             return;
         }
         $os = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->first(['numero', 'status_etapa']);

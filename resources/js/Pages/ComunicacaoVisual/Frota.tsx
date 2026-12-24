@@ -13,7 +13,7 @@ import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Inline, Stack } from '@/Components/layout';
-import { dia } from './_lib/campo';
+import { dataDoIso } from './_lib/campo';
 import { EscolherUm } from './_components/Formulario';
 
 export interface PropsFrota {
@@ -41,7 +41,7 @@ export default function Frota({ clientes, cliente, veiculos }: PropsFrota) {
               <ul className="divide-y divide-border">{veiculos.map((v) => (
                 <li key={v.placa} className="py-3" data-placa={v.placa}>
                   <Inline wrap gap={2}><span className="font-mono font-bold">{v.placa}</span><span className="text-sm">{v.veiculo}</span><Link className="text-sm text-primary hover:underline" href={`/comunicacao-visual/ordens/${v.os_id}`}>OS {v.os}</Link>
-                    <span className="text-sm text-muted-foreground">{[v.entra && `entrada ${dia(v.entra)}`, v.saiu ? `saiu ${dia(v.saiu)}` : v.devolve && `devolver até ${dia(v.devolve)}`, v.servicos > 1 && `${v.servicos} serviços`].filter(Boolean).join(' · ')}</span>
+                    <span className="text-sm text-muted-foreground">{[v.entra && `entrada ${dataDoIso(v.entra)}`, v.saiu ? `saiu ${dataDoIso(v.saiu)}` : v.devolve && `devolver até ${dataDoIso(v.devolve)}`, v.servicos > 1 && `${v.servicos} serviços`].filter(Boolean).join(' · ')}</span>
                     <Badge className="ml-auto" variant={TOM[v.situacao] ?? 'neutral'}>{v.situacao.charAt(0).toUpperCase() + v.situacao.slice(1)}</Badge></Inline>
                   {v.fotos.length > 0 && <Inline wrap gap={2} className="mt-2">{v.fotos.map((f) => <a key={f.id} href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt={f.legenda ?? `Foto do veículo ${v.placa}`} className="h-16 w-16 rounded object-cover" loading="lazy" /></a>)}</Inline>}
                 </li>

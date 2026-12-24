@@ -19,14 +19,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Inline, Stack } from '@/Components/layout';
 import { BotaoDeFoto, Recusa } from './_components/campo';
-import { API, ate3Casas, chamar, ddmm, dia, hora, medidaDigitada, useAcao } from './_lib/campo';
+import { API, ate3Casas, chamar, ddmm, dataDoIso, hora, medidaDigitada, useAcao } from './_lib/campo';
 import { EscolherEquipe, EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './_components/Formulario';
 import { PlanilhaDeLojas } from './_components/PlanilhaDeLojas';
 
 interface Item { descricao: string; material_id: number; largura_m: number; altura_m: number; quantidade: number }
 export interface Loja {
   id: number; codigo: string | null; nome: string; cidade: string | null; uf: string | null; regiao: string | null; endereco: string | null; modelo: string | null; itens: Item[]; onda: number | null; dia: string | null; etapa: string; problema: string | null;
-  loja_instala: boolean; arte_versao: number | null; os_id: number | null; os: string | null; visita_id: number | null; instala_em: string | null; instalada_em: string | null; confirmada_por: string | null; ia_parecer: string | null; fotos: { origem: string; id: number }[];
+  loja_instala: boolean; arte_versao: number | null; os_id: number | null; os: string | null; visita_id: number | null; instala_em: string | null; instalada_em: string | null; retira_em?: string | null; retirada_em?: string | null; confirmada_por: string | null; ia_parecer: string | null; fotos: { origem: string; id: number }[];
 }
 export interface DadosDaCampanha {
   id: number; nome: string; cliente: string | null; prazo: string | null; arte_versao: number; piloto_id: number | null; piloto_aprovado_por: string | null; modelos: Record<string, Item[]>; resumo: Record<string, number>;
@@ -57,12 +57,12 @@ export default function Campanha({ campanha: c, podeMudar, podeOrcar, campos, ti
     <>
       <Head title={`Campanha ${c.nome}`} />
       <div data-contract="cabecalho">
-        <PageHeader leading={<Store className="h-5 w-5 text-primary" aria-hidden="true" />} title={c.nome} subtitle={[c.cliente, `${c.resumo.instalada ?? 0} de ${vivas} lojas instaladas`, c.prazo && `até ${dia(c.prazo)}`].filter(Boolean).join(' · ')} below={<ModuleTabs modulo="Comunicação Visual" active="rede" />} />
+        <PageHeader leading={<Store className="h-5 w-5 text-primary" aria-hidden="true" />} title={c.nome} subtitle={[c.cliente, `${c.resumo.instalada ?? 0} de ${vivas} lojas instaladas`, c.prazo && `até ${dataDoIso(c.prazo)}`].filter(Boolean).join(' · ')} below={<ModuleTabs modulo="Comunicação Visual" active="rede" />} />
       </div>
       <Stack gap={4} className="p-6">
         <Inline wrap gap={2} data-contract="andamento">
           {Object.entries(ETAPAS).filter(([k]) => c.resumo[k]).map(([k, [nome]]) => <Button key={k} type="button" size="sm" variant={filtro === k ? 'default' : 'outline'} aria-pressed={filtro === k} onClick={() => setFiltro(filtro === k ? '' : k)}>{nome}: {c.resumo[k]}</Button>)}
-          {c.previsao.termina && <span className={`text-sm ${c.previsao.atrasa ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>{c.previsao.atrasa ? 'No ritmo de hoje passa do prazo: termina' : 'No ritmo de hoje termina'} em {dia(c.previsao.termina)}{c.previsao.por_dia > 0 ? `, ${ate3Casas(c.previsao.por_dia)} por dia` : ''}</span>}
+          {c.previsao.termina && <span className={`text-sm ${c.previsao.atrasa ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>{c.previsao.atrasa ? 'No ritmo de hoje passa do prazo: termina' : 'No ritmo de hoje termina'} em {dataDoIso(c.previsao.termina)}{c.previsao.por_dia > 0 ? `, ${ate3Casas(c.previsao.por_dia)} por dia` : ''}</span>}
           <Inline gap={2} className="ml-auto">
             {podeMudar && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => pegarLink()}>Link do cliente</Button>}
             <Button asChild size="sm" variant="outline"><a href={`/comunicacao-visual/rede/${c.id}/etiquetas${marcadas.length ? `?lojas=${marcadas.join(',')}` : ''}`} target="_blank" rel="noreferrer">Etiquetas</a></Button>
@@ -158,7 +158,8 @@ function LinhaLoja({ l, campanhaId, piloto, arte, pode, marcada, marcar, pegarLi
           {piloto && <Badge variant="info">Piloto</Badge>}
           {l.arte_versao !== null && l.arte_versao < arte && l.etapa !== 'instalada' && <Badge variant="warning">Arte {l.arte_versao}, a nova é a {arte}</Badge>}
           {l.instala_em && l.etapa !== 'instalada' && <span className="text-xs">Instala {ddmm(l.instala_em)} {hora(l.instala_em)}</span>}
-          <Badge variant={tom}>{rotulo}</Badge>
+          {l.retira_em && <span className="text-xs">Retira {ddmm(l.retira_em)} {hora(l.retira_em)}</span>}
+          <Badge variant={l.retirada_em ? 'neutral' : tom}>{l.retirada_em ? `Retirada em ${ddmm(l.retirada_em)}` : rotulo}</Badge>
         </Inline>
       </Inline>
       {l.problema && <p className="text-sm text-destructive">{l.problema}</p>}
@@ -188,14 +189,14 @@ function LinhaLoja({ l, campanhaId, piloto, arte, pode, marcada, marcar, pegarLi
 }
 
 function Acoes({ aba, fechar, ocupado, mandar, tipos, equipe }: { aba: Aba; fechar: () => void; ocupado: boolean; mandar: (acao: string, corpo?: Record<string, unknown>) => Promise<boolean>; tipos: Record<string, string>; equipe: Opcao[] }) {
-  const [f, setF] = useState({ tipo: 'fachada', tecnico: '', dia: '', hora: '08:00', minutos: '60', onda: '1', motivo: '', veiculo: '' });
+  const [f, setF] = useState({ tipo: 'fachada', tecnico: '', dia: '', hora: '08:00', minutos: '60', onda: '1', motivo: '', veiculo: '', ida: 'instalar', das: '08:00', ate: '18:00', entre: '30' });
   const [quem, setQuem] = useState<number[]>([]);
   const muda = (k: keyof typeof f) => (v: string) => setF((a) => ({ ...a, [k]: v }));
-  const quando = <Inline wrap align="end" gap={2}><Texto id="ac-dia" rotulo="Dia" tipo="date" valor={f.dia} onMudar={muda('dia')} /><Texto id="ac-hora" rotulo="Começa às" tipo="time" valor={f.hora} onMudar={muda('hora')} /><Texto id="ac-min" rotulo="Minutos por loja" valor={f.minutos} onMudar={muda('minutos')} inputMode="numeric" className="w-32" /></Inline>;
-  const inicio = { inicio: `${f.dia} ${f.hora}`, minutos: Number(f.minutos) || 60 };
+  const quando = <Inline wrap align="end" gap={2}><Texto id="ac-dia" rotulo="Dia" tipo="date" valor={f.dia} onMudar={muda('dia')} /><Texto id="ac-hora" rotulo="Começa às" tipo="time" valor={f.hora} onMudar={muda('hora')} /><Texto id="ac-min" rotulo="Minutos por loja" valor={f.minutos} onMudar={muda('minutos')} inputMode="numeric" className="w-32" /><Texto id="ac-entre" rotulo="Minutos entre lojas" valor={f.entre} onMudar={muda('entre')} inputMode="numeric" className="w-32" /><Texto id="ac-das" rotulo="Trabalha das" tipo="time" valor={f.das} onMudar={muda('das')} /><Texto id="ac-ate" rotulo="Até" tipo="time" valor={f.ate} onMudar={muda('ate')} /></Inline>;
+  const inicio = { inicio: `${f.dia} ${f.hora}`, minutos: Number(f.minutos) || 60, das: f.das, ate: f.ate, entre_lojas: Math.max(0, Number(f.entre) || 0) };
   if (aba === 'medir') return <Painelzinho nome="Marcar visitas" enviar="Marcar uma depois da outra" ocupado={ocupado} pronto={f.tecnico !== '' && f.dia !== ''} onVoltar={fechar} onEnviar={() => void mandar('medir', { ...inicio, tipo: f.tipo, tecnico_id: Number(f.tecnico) })}><Inline wrap gap={3}><EscolherUm id="ac-tipo" rotulo="Roteiro" valor={f.tipo} onMudar={muda('tipo')} opcoes={tipos} /><EscolherUm id="ac-tec" rotulo="Quem mede" valor={f.tecnico} onMudar={muda('tecnico')} opcoes={equipe} /></Inline>{quando}</Painelzinho>;
   if (aba === 'onda') return <Painelzinho nome="Pôr na onda" enviar="Salvar a onda" ocupado={ocupado} pronto={Number(f.onda) > 0} onVoltar={fechar} onEnviar={() => void mandar('onda', { onda: Number(f.onda), dia: f.dia || null })}><Inline wrap gap={3}><Texto id="ac-onda" rotulo="Onda" valor={f.onda} onMudar={muda('onda')} inputMode="numeric" className="w-24" /><Texto id="ac-odia" rotulo="Dia" tipo="date" valor={f.dia} onMudar={muda('dia')} /></Inline></Painelzinho>;
-  if (aba === 'agendar') return <Painelzinho nome="Agendar onda" enviar="Agendar as instalações" ocupado={ocupado} pronto={quem.length > 0 && f.dia !== ''} onVoltar={fechar} onEnviar={() => void mandar('agendar', { ...inicio, onda: Number(f.onda), equipe: quem, veiculo: f.veiculo || null })}><Inline wrap gap={3}><Texto id="ac-aonda" rotulo="Onda" valor={f.onda} onMudar={muda('onda')} inputMode="numeric" className="w-24" /><Texto id="ac-vei" rotulo="Veículo" valor={f.veiculo} onMudar={muda('veiculo')} maxLength={60} /></Inline>{quando}<EscolherEquipe equipe={equipe} valor={quem} onMudar={setQuem} /></Painelzinho>;
+  if (aba === 'agendar') return <Painelzinho nome="Agendar onda" enviar="Agendar as instalações" ocupado={ocupado} pronto={quem.length > 0 && f.dia !== ''} onVoltar={fechar} onEnviar={() => void mandar('agendar', { ...inicio, onda: Number(f.onda), equipe: quem, veiculo: f.veiculo || null, ...(f.ida === 'retirar' ? { retirar: true } : {}) })}><Inline wrap gap={3}><EscolherUm id="ac-ida" rotulo="O que fazer" valor={f.ida} onMudar={muda('ida')} opcoes={{ instalar: 'Instalar', retirar: 'Retirar no fim da campanha' }} /><Texto id="ac-aonda" rotulo="Onda" valor={f.onda} onMudar={muda('onda')} inputMode="numeric" className="w-24" /><Texto id="ac-vei" rotulo="Veículo" valor={f.veiculo} onMudar={muda('veiculo')} maxLength={60} /></Inline>{quando}<EscolherEquipe equipe={equipe} valor={quem} onMudar={setQuem} /></Painelzinho>;
   if (aba === 'cancelar') return <Painelzinho nome="Cancelar lojas" enviar="Cancelar as marcadas" ocupado={ocupado} pronto={f.motivo.trim() !== ''} onVoltar={fechar} onEnviar={() => void mandar('cancelar', { motivo: f.motivo })}><p className="text-sm">Loja que já foi para a impressão não é cancelada aqui: ela aparece na resposta.</p><Texto id="ac-mot" rotulo="Motivo" valor={f.motivo} onMudar={muda('motivo')} maxLength={500} /></Painelzinho>;
   return null;
 }

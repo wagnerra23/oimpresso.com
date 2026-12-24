@@ -33,6 +33,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { diaDe, folga, ocupaNoDia } from './_lib/semana';
 
 interface Pessoa { id: number; nome: string }
 /** `prazo` = prazo de entrega prometido ao cliente (AAAA-MM-DD), ou null (UC-CVPRZ-05). */
@@ -48,6 +49,9 @@ export interface InstalacaoAgenda {
   status: string;
 }
 
+/** Visita técnica: ocupa a pessoa como a instalação (UC-CVAG-09). */
+export interface VisitaAgenda { id: number; inicio: string; fim: string; pessoa: number }
+
 interface Props {
   bizName?: string;
   semana: string; // segunda-feira, AAAA-MM-DD
@@ -56,6 +60,7 @@ interface Props {
   /** UC-CVOSF-05: id da OS que veio da ficha (`?os=`), já escolhida no formulário; vazio = nenhuma. */
   osInicial?: string;
   instalacoes?: InstalacaoAgenda[];
+  visitas?: VisitaAgenda[];
   podeAgendar: boolean;
   /** US-COMVIS-064: motivo da ida e o que a instalação exige da equipe, com "equipe_de_rua" ou "treinamentos" ligada. */
   comExigencias?: boolean;
@@ -81,10 +86,9 @@ function somaDias(iso: string, n: number): string {
 }
 const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 // Data e hora saem do texto ISO do servidor, sem conversão para o fuso do navegador.
-const diaDe = (isoHora: string) => isoHora.slice(0, 10);
 const horaDe = (isoHora: string) => isoHora.slice(11, 16);
 
-export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osInicial = '', instalacoes, podeAgendar, comExigencias = false }: Props) {
+export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osInicial = '', instalacoes, visitas, podeAgendar, comExigencias = false }: Props) {
   const dias = useMemo(() => DIAS.map((rotulo, i) => ({ rotulo, iso: somaDias(semana, i) })), [semana]);
   const domingo = somaDias(semana, 6);
   const hoje = new Date().toLocaleDateString('en-CA');
@@ -128,7 +132,7 @@ export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osIn
             </CardHeader>
             <CardContent className="overflow-x-auto p-0">
               <Deferred data="instalacoes" fallback={<Skeleton className="m-4 h-48" />}>
-                <GradeSemana dias={dias} equipe={equipe} instalacoes={instalacoes ?? []} hoje={hoje} />
+                <GradeSemana dias={dias} equipe={equipe} instalacoes={instalacoes ?? []} visitas={visitas ?? []} hoje={hoje} />
               </Deferred>
             </CardContent>
           </Card>
@@ -148,10 +152,11 @@ export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osIn
   );
 }
 
-export function GradeSemana({ dias, equipe, instalacoes, hoje }: {
+export function GradeSemana({ dias, equipe, instalacoes, visitas = [], hoje }: {
   dias: { rotulo: string; iso: string }[];
   equipe: Pessoa[];
   instalacoes: InstalacaoAgenda[];
+  visitas?: VisitaAgenda[];
   hoje: string;
 }) {
   if (equipe.length === 0) {
@@ -161,6 +166,9 @@ export function GradeSemana({ dias, equipe, instalacoes, hoje }: {
   // A que leva mais de um dia aparece em todos os dias dela (UC-CVAG-07).
   const daPessoaNoDia = (pessoa: number, dia: string) =>
     instalacoes.filter((i) => diaDe(i.inicio) <= dia && diaDe(i.fim) >= dia && i.equipe.some((p) => p.id === pessoa));
+  const visitasDe = (pessoa: number, dia: string) => visitas.filter((v) => v.pessoa === pessoa && diaDe(v.inicio) <= dia && diaDe(v.fim) >= dia);
+  // A que espera nova data não segura ninguém.
+  const marcado = (pessoa: number, dia: string) => [...daPessoaNoDia(pessoa, dia).filter((i) => i.status !== 'aguardando_reagendamento'), ...visitasDe(pessoa, dia)].reduce((n, s) => n + ocupaNoDia(s, dia), 0);
 
   return (
     <table className="w-full min-w-[880px] border-collapse text-sm" aria-label="Agenda de instalação da semana por pessoa da equipe">
@@ -193,6 +201,12 @@ export function GradeSemana({ dias, equipe, instalacoes, hoje }: {
                   {daPessoaNoDia(pessoa.id, d.iso).map((i) => (
                     <BlocoInstalacao key={i.id} instalacao={i} />
                   ))}
+                  {visitasDe(pessoa.id, d.iso).map((v) => (
+                    <Link key={`v${v.id}`} href={`/comunicacao-visual/visitas/${v.id}`} className="rounded-md border border-border px-2 py-1.5 text-xs hover:bg-muted">
+                      <span className="font-mono font-semibold">{horaDe(v.inicio)}–{horaDe(v.fim)}</span> Visita técnica
+                    </Link>
+                  ))}
+                  <Folga minutos={marcado(pessoa.id, d.iso)} />
                 </Stack>
               </td>
             ))}
@@ -201,6 +215,11 @@ export function GradeSemana({ dias, equipe, instalacoes, hoje }: {
       </tbody>
     </table>
   );
+}
+
+function Folga({ minutos }: { minutos: number }) {
+  const [rotulo, tom] = folga(minutos);
+  return <Badge variant={tom} className="w-fit" data-folga={rotulo}>{rotulo}</Badge>;
 }
 
 /** Cada bloco abre a tela da instalação (onde o instalador tira as fotos e colhe a assinatura). */
@@ -245,6 +264,7 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
   const [escolhidos, setEscolhidos] = useState<number[]>([]);
   const [veiculo, setVeiculo] = useState('');
   const [observacoes, setObservacoes] = useState('');
+  const [endereco, setEndereco] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [semJanela, setSemJanela] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -279,13 +299,15 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
           equipe: escolhidos,
           veiculo: veiculo.trim() || null,
           observacoes: observacoes.trim() || null,
+          endereco: endereco.trim() || null,
         }),
       });
       const data = await res.json().catch(() => null);
       if (res.status === 201) {
         setOk('Instalação agendada.');
         setEscolhidos([]);
-        router.reload({ only: ['instalacoes'] });
+        setEndereco('');
+        router.reload({ only: ['instalacoes', 'visitas'] });
         return;
       }
       const msg = (data && typeof data.message === 'string' && data.message) || `Não consegui agendar (erro ${res.status}).`;
@@ -363,6 +385,7 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
                 <SelectItem value="instalacao">Instalação</SelectItem>
                 <SelectItem value="garantia">Garantia, sem cobrar</SelectItem>
                 <SelectItem value="manutencao">Manutenção</SelectItem>
+                <SelectItem value="retirada">Retirada do material</SelectItem>
               </SelectContent>
             </Select>
           </Campo>
@@ -395,6 +418,9 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
             </fieldset>
           </Stack>
 
+          <Campo id="ag-endereco" rotulo="Endereço da obra">
+            <Input id="ag-endereco" value={endereco} maxLength={255} placeholder="Só se não for o da visita ou do cliente" onChange={(e) => setEndereco(e.target.value)} />
+          </Campo>
           <Campo id="ag-veiculo" rotulo="Veículo">
             <Input id="ag-veiculo" value={veiculo} maxLength={60} placeholder="Placa ou apelido" onChange={(e) => setVeiculo(e.target.value)} />
           </Campo>

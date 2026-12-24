@@ -6,7 +6,7 @@ tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Da
 por_que: loja que falhou calada só aparece no dia da inauguração.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Campanha em rede de lojas (`/comunicacao-visual/rede/{id}`)
@@ -108,6 +108,22 @@ Status: 🧪
 ### UC-CVRED-14 · Nada de outra empresa · `must` `[T0]`
 
 **Quando** uso campanha, loja ou material da empresa 99 **Então** 404 ou recusa.
+Teste: `RedeDeLojasContratoTest`.
+
+Status: 🧪
+
+## Depois da avaliação (24/12)
+
+### UC-CVRED-16 · A sequência cabe na jornada · `must`
+
+**Dado** a onda agendada em sequência **Quando** o dia acaba **Então** continua no próximo dia útil, com o tempo de ir de uma loja à outra; sem madrugada nem fim de semana, a não ser que eu peça.
+Teste: `RedeDeLojasContratoTest`.
+
+Status: 🧪
+
+### UC-CVRED-17 · Retirada no fim da campanha · `must`
+
+**Dado** a onda instalada **Quando** marco a retirada **Então** cada loja instalada ganha o dia da retirada, a que não foi instalada é recusada, e a loja continua contada como instalada.
 Teste: `RedeDeLojasContratoTest`.
 
 Status: 🧪

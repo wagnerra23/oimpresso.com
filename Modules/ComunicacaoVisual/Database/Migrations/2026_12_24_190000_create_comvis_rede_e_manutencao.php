@@ -107,6 +107,17 @@ return new class extends Migration
             $t->index(['business_id', 'ponto_id'], 'idx_cv_chamados_biz_ponto');
         });
 
+        $this->criar('comvis_recebimentos', function (Blueprint $t) {
+            $t->unsignedBigInteger('os_id');
+            $t->decimal('valor', 15, 2);
+            $t->string('forma', 40)->comment('forma de pagamento do núcleo');
+            $t->date('recebido_em');
+            $t->unsignedInteger('transaction_id')->nullable()->comment('venda em que já entrou como pagamento');
+            $t->dateTime('desfeito_em')->nullable();
+            $t->unsignedInteger('user_id')->nullable();
+            $t->index(['business_id', 'os_id'], 'idx_cv_recebimentos_biz_os');
+        });
+
         $this->criar('comvis_medicoes', function (Blueprint $t) {
             $t->unsignedBigInteger('contrato_id');
             $t->char('mes', 7)->comment('AAAA-MM');
@@ -179,6 +190,7 @@ return new class extends Migration
                 $t->unsignedBigInteger('parceiro_id')->nullable()->comment('terceirizado que faz esta instalação');
                 $t->decimal('parceiro_valor', 15, 2)->nullable()->comment('combinado com o terceirizado');
                 $t->dateTime('parceiro_pago_em')->nullable();
+                $t->unsignedInteger('parceiro_transacao_id')->nullable()->comment('despesa lançada no Financeiro');
                 $t->unsignedInteger('responsavel_id')->nullable()->comment('quem responde pela obra quando há várias equipes');
                 $t->unsignedInteger('filial_id')->nullable()->comment('local da empresa que faz a instalação');
             });
@@ -187,11 +199,11 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['comvis_portfolio', 'comvis_parceiros', 'comvis_campanha_lojas', 'comvis_campanhas', 'comvis_medicoes', 'comvis_chamados', 'comvis_pontos', 'comvis_locais', 'comvis_contratos', 'comvis_garantias', 'comvis_links'] as $tabela) {
+        foreach (['comvis_portfolio', 'comvis_parceiros', 'comvis_campanha_lojas', 'comvis_campanhas', 'comvis_medicoes', 'comvis_recebimentos', 'comvis_chamados', 'comvis_pontos', 'comvis_locais', 'comvis_contratos', 'comvis_garantias', 'comvis_links'] as $tabela) {
             Schema::dropIfExists($tabela);
         }
         if (Schema::hasColumn('cv_instalacoes', 'parceiro_id')) {
-            Schema::table('cv_instalacoes', fn (Blueprint $t) => $t->dropColumn(['parceiro_id', 'parceiro_valor', 'parceiro_pago_em', 'responsavel_id', 'filial_id']));
+            Schema::table('cv_instalacoes', fn (Blueprint $t) => $t->dropColumn(['parceiro_id', 'parceiro_valor', 'parceiro_pago_em', 'parceiro_transacao_id', 'responsavel_id', 'filial_id']));
         }
     }
 

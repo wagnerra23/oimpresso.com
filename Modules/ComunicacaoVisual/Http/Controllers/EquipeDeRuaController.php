@@ -63,11 +63,12 @@ class EquipeDeRuaController extends Controller
         return $this->tentar(fn () => $this->formato($this->equipe->chegar($biz, $id)));
     }
 
-    public function sair(int $id): JsonResponse
+    public function sair(Request $request, int $id): JsonResponse
     {
         $biz = $this->naInstalacao('equipe_de_rua', $id);
+        $quando = $request->validate(['quando' => ['nullable', 'date']], ['quando.date' => 'Confira o dia e a hora da saída.'])['quando'] ?? null;
 
-        return $this->tentar(fn () => $this->formato($this->equipe->sair($biz, $id)));
+        return $this->tentar(fn () => $this->formato($this->equipe->sair($biz, $id, $quando === null ? null : Carbon::parse($quando))));
     }
 
     public function ocorrencia(Request $request, int $id): JsonResponse
@@ -94,6 +95,14 @@ class EquipeDeRuaController extends Controller
             ['variation_id.required' => 'Escolha o material.', 'quantidade.required' => 'Informe quanto foi gasto.']);
 
         return $this->tentar(fn () => ['id' => (int) $material->gastar($biz, $id, (int) $d['variation_id'], $d['quantidade'], isset($d['location_id']) ? (int) $d['location_id'] : null, (int) auth()->id())->id], 201);
+    }
+
+    /** A baixa foi engano: o material volta para o lote de onde saiu. */
+    public function desfazerMaterial(int $id, int $ocorrencia, MaterialDeCampo $material): JsonResponse
+    {
+        $biz = $this->naInstalacao('equipe_de_rua', $id);
+
+        return $this->tentar(fn () => ['id' => (int) $material->desfazer($biz, $id, $ocorrencia, (int) auth()->id())->id]);
     }
 
     public function extra(Request $request, int $id, ExtrasNoLocal $extras): JsonResponse

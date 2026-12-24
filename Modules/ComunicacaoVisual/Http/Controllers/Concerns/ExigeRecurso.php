@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Http\Controllers\Concerns;
 
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
@@ -53,7 +54,10 @@ trait ExigeRecurso
         }
     }
 
-    /** Regra de negócio vira 422 com a mensagem; registro de outra empresa vira 404. */
+    /**
+     * Regra de negócio vira 422 com a mensagem; registro de outra empresa vira 404. Dois cliques ao mesmo tempo viram 409
+     * pedindo para tentar de novo, e dado que o banco não aceita vira 422: nunca erro 500 sem explicação.
+     */
     private function tentar(\Closure $acao, int $status = 200): JsonResponse
     {
         try {
@@ -62,7 +66,27 @@ trait ExigeRecurso
             abort(404, 'Não encontrado.');
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
+        } catch (InvalidFormatException) {
+            return response()->json(['message' => 'Confira as datas: uma delas não é uma data.'], 422);
+        } catch (\PDOException $e) { // QueryException e DeadlockException
+            [$aviso, $codigo] = self::doBanco($e) ?? throw $e;
+
+            return response()->json(['message' => $aviso], $codigo);
         }
+    }
+
+    /** @return array{0: string, 1: int}|null null = erro de verdade, que segue para o registro */
+    private static function doBanco(\PDOException $e): ?array
+    {
+        $texto = $e->getMessage();
+        $tem = fn (string ...$codigos) => preg_match('/\b('.implode('|', $codigos).')\b/', $texto) === 1;
+
+        return match (true) {
+            $tem('1213', '1205') || str_contains($texto, 'Deadlock found') => ['Outra pessoa mexeu nisto agora mesmo. Tente de novo.', 409],
+            $tem('1062') => ['Isto já foi registrado. Atualize a tela.', 409],
+            $tem('1292', '1264', '1406', '1366') => ['Um dos dados não foi aceito: confira datas, valores e textos longos.', 422],
+            default => null,
+        };
     }
 
     private function biz(): int

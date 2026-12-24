@@ -16,7 +16,9 @@ use Modules\ComunicacaoVisual\Entities\Orcamento;
 
 /**
  * Contrato de manutenção (US-COMVIS-070): gera a visita de cada período, tem preço por serviço com vigência, e fecha o mês
- * numa medição que o cliente confere antes de faturar.
+ * numa medição que o cliente confere antes de faturar. A visita que o contrato gera sem preço na tabela, e o serviço de
+ * valor zero, entram como inclusos; a linha marcada como mensal entra uma vez por mês, com ou sem chamado. Reajuste é uma
+ * linha nova com a data em que passa a valer.
  *
  * REGRA MESTRE de valor: a medição soma em centavos o preço que valia no dia em que o serviço foi resolvido; o que é
  * garantia não entra. Faturar cria o orçamento pela calculadora e confere que os dois totais batem. Tier 0 (ADR 0093).
@@ -36,10 +38,11 @@ final class ContratosDeManutencao
         $meses = (int) ($d['a_cada_meses'] ?? 0) ?: null;
         $precos = [];
         foreach ($d['precos'] ?? [] as $p) {
-            if (trim((string) $p['servico']) === '' || (float) $p['valor'] <= 0) {
-                throw new \DomainException('Cada serviço do contrato precisa de nome e valor.');
+            $mensal = (bool) ($p['mensal'] ?? false);
+            if (trim((string) $p['servico']) === '' || (float) $p['valor'] < 0 || ($mensal && (float) $p['valor'] <= 0)) {
+                throw new \DomainException($mensal ? 'O que é cobrado todo mês precisa de nome e valor.' : 'Cada serviço do contrato precisa de nome e valor. Zero quer dizer incluso.');
             }
-            $precos[] = ['servico' => mb_substr(trim((string) $p['servico']), 0, 120), 'valor' => number_format((float) $p['valor'], 2, '.', ''), 'vale_de' => $p['vale_de'] ?? null, 'vale_ate' => $p['vale_ate'] ?? null];
+            $precos[] = ['servico' => mb_substr(trim((string) $p['servico']), 0, 120), 'valor' => number_format((float) $p['valor'], 2, '.', ''), 'vale_de' => $p['vale_de'] ?? null, 'vale_ate' => $p['vale_ate'] ?? null] + ($mensal ? ['mensal' => true] : []);
         }
         $proxima = $meses === null ? null : ($c->proxima_visita?->toDateString() ?? Carbon::parse($d['inicio'])->toDateString());
         $c->fill(['contato_id' => (int) $d['contato_id'], 'nome' => trim((string) $d['nome']), 'inicio' => $d['inicio'], 'fim' => $d['fim'] ?? null, 'a_cada_meses' => $meses, 'proxima_visita' => $proxima,
@@ -60,7 +63,7 @@ final class ContratosDeManutencao
     public function preco(int $businessId, int $contratoId, string $servico, CarbonInterface $dia): ?string
     {
         $d = $dia->toDateString();
-        $serve = array_filter($this->achar($businessId, $contratoId)->precos_json ?? [], fn (array $p) => mb_strtolower($p['servico']) === mb_strtolower($servico) && ($p['vale_de'] ?? $d) <= $d && ($p['vale_ate'] ?? $d) >= $d);
+        $serve = array_filter($this->achar($businessId, $contratoId)->precos_json ?? [], fn (array $p) => empty($p['mensal']) && mb_strtolower($p['servico']) === mb_strtolower($servico) && ($p['vale_de'] ?? $d) <= $d && ($p['vale_ate'] ?? $d) >= $d);
 
         return $serve === [] ? null : end($serve)['valor'];
     }
@@ -93,21 +96,27 @@ final class ContratosDeManutencao
         return $feitas;
     }
 
-    /** Fecha o mês: junta os serviços resolvidos e ainda não medidos. */
+    /** Fecha o mês: junta o que é cobrado todo mês e os serviços resolvidos e ainda não medidos. */
     public function medir(int $businessId, int $contratoId, string $mes, ?int $userId): MedicaoDoContrato
     {
         $de = Carbon::createFromFormat('!Y-m', $mes);
 
         return DB::transaction(function () use ($businessId, $contratoId, $mes, $de, $userId) {
-            $this->achar($businessId, $contratoId, true);
+            $c = $this->achar($businessId, $contratoId, true);
+            if ($de->gt(Carbon::today())) {
+                throw new \DomainException('Este mês ainda não começou.');
+            }
+            $itens = $this->mensais($businessId, $c, $mes, $de);
             $chamados = Chamado::query()->where('comvis_chamados.business_id', $businessId)->where('contrato_id', $contratoId)->where('situacao', 'resolvido')->where('em_garantia', false)
                 ->whereNull('medicao_id')->whereNull('orcamento_id')->where('resolvido_em', '>=', $de)->where('resolvido_em', '<', $de->copy()->addMonth())->orderBy('id')->lockForUpdate()->get();
-            if ($chamados->isEmpty()) {
+            if ($chamados->isEmpty() && $itens === []) {
                 throw new \DomainException('Nenhum serviço resolvido neste mês para medir.');
             }
-            $itens = [];
             foreach ($chamados as $k) {
                 $preco = $k->servico === null ? null : $this->preco($businessId, $contratoId, $k->servico, $k->resolvido_em);
+                if ($preco === null && $k->origem === 'contrato') {
+                    $preco = '0.00'; // a visita que o contrato gera é parte dele, a não ser que a tabela diga um preço
+                }
                 if ($preco === null) {
                     throw new \DomainException("O chamado {$k->id} (".($k->servico ?? $k->descricao).') não tem preço na tabela do contrato.');
                 }
@@ -119,6 +128,37 @@ final class ContratosDeManutencao
 
             return $m;
         });
+    }
+
+    /**
+     * O que a tabela cobra todo mês, ao preço que vale no fim do mês. Cada linha entra uma vez só: a medição contestada não
+     * conta, porque ela volta para ser medida de novo.
+     *
+     * @return list<array{chamado_id: null, dia: string, servico: string, feito: string, valor: string, mensal: true}>
+     */
+    private function mensais(int $businessId, ContratoDeManutencao $c, string $mes, Carbon $de): array
+    {
+        $fim = $de->copy()->endOfMonth()->toDateString();
+        if ($c->inicio->toDateString() > $fim || ($c->fim !== null && $c->fim->toDateString() < $de->toDateString())) {
+            return [];
+        }
+        $ja = [];
+        foreach (MedicaoDoContrato::query()->where('comvis_medicoes.business_id', $businessId)->where('contrato_id', $c->id)->where('mes', $mes)->where('situacao', '!=', 'contestada')->get() as $m) {
+            foreach ($m->itens_json ?? [] as $i) {
+                if (! empty($i['mensal'])) {
+                    $ja[mb_strtolower($i['servico'])] = true;
+                }
+            }
+        }
+        $linhas = [];
+        foreach ($c->precos_json ?? [] as $p) {
+            $chave = mb_strtolower($p['servico']);
+            if (! empty($p['mensal']) && ! isset($ja[$chave]) && ($p['vale_de'] ?? $fim) <= $fim && ($p['vale_ate'] ?? $fim) >= $fim) {
+                $linhas[$chave] = ['chamado_id' => null, 'dia' => $fim, 'servico' => $p['servico'], 'feito' => 'Cobrança do mês', 'valor' => $p['valor'], 'mensal' => true];
+            }
+        }
+
+        return array_values($linhas);
     }
 
     /** O cliente confere pelo link. Contestada, os serviços voltam para corrigir e medir de novo. */
@@ -152,7 +192,11 @@ final class ContratosDeManutencao
                 throw new \DomainException('O cliente ainda não conferiu os serviços do mês.');
             }
             $c = $this->achar($businessId, (int) $m->contrato_id);
-            $orc = $this->orcamento->criar($businessId, (int) $c->contato_id, array_map(fn ($i) => OrcamentoAvulso::servico($i['servico'].', '.Carbon::parse($i['dia'])->format('d/m'), $i['valor']), $m->itens_json ?? []),
+            $cobrados = array_values(array_filter($m->itens_json ?? [], fn (array $i) => (float) $i['valor'] > 0));
+            if ($cobrados === []) {
+                throw new \DomainException('Tudo deste mês está incluso no contrato: não há o que cobrar.');
+            }
+            $orc = $this->orcamento->criar($businessId, (int) $c->contato_id, array_map(fn ($i) => OrcamentoAvulso::servico($i['servico'].', '.Carbon::parse($i['dia'])->format('d/m'), $i['valor']), $cobrados),
                 "Contrato {$c->nome}, serviços de {$m->mes}, conferidos por {$m->conferido_por}.");
             if (number_format((float) $orc->total, 2, '.', '') !== number_format((float) $m->total, 2, '.', '')) {
                 throw new \DomainException('O total do orçamento não bateu com o conferido pelo cliente: nada foi gravado.');

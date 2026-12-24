@@ -36,6 +36,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\ManutencaoController;
 use Modules\ComunicacaoVisual\Http\Controllers\PontoController;
 use Modules\ComunicacaoVisual\Http\Controllers\RedeController;
 use Modules\ComunicacaoVisual\Http\Controllers\RoboController;
+use Modules\ComunicacaoVisual\Http\Controllers\SaldoController;
 use Modules\ComunicacaoVisual\Http\Controllers\TerceirizadoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\OrcamentoAceitePublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\ProtocoloInstalacaoPublicoController;
@@ -264,6 +265,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
             ->name('comvis.api.orcamentos.link');
         // US-COMVIS-003 (decisão [W] 2026-10-26): roteiro padrão com que a OS nasce no quadro do PCP
         Route::get('roteiro-padrao', [RoteiroPadraoController::class, 'show'])->name('comvis.api.roteiro-padrao.show');
+        Route::post('roteiro-padrao/envelopamento', [RoteiroPadraoController::class, 'criarDoVeiculo'])->name('comvis.api.roteiro-padrao.envelopamento');
         Route::put('roteiro-padrao', [RoteiroPadraoController::class, 'update'])->name('comvis.api.roteiro-padrao.update');
         // US-COMVIS-002 · UC-CVMAT / UC-CVCAT: catálogo da empresa (nada se apaga, desativa-se).
         Route::post('materiais/catalogo-pronto', [CatalogoController::class, 'catalogoPronto'])->name('comvis.api.materiais.pronto');
@@ -352,6 +354,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('instalacoes/{id}/sair', [EquipeDeRuaController::class, 'sair'])->whereNumber('id')->name('comvis.api.campo.sair');
         Route::post('instalacoes/{id}/ocorrencias', [EquipeDeRuaController::class, 'ocorrencia'])->whereNumber('id')->name('comvis.api.campo.ocorrencia');
         Route::post('instalacoes/{id}/material', [EquipeDeRuaController::class, 'material'])->whereNumber('id')->name('comvis.api.campo.material');
+        Route::post('instalacoes/{id}/material/{ocorrencia}/desfazer', [EquipeDeRuaController::class, 'desfazerMaterial'])->whereNumber(['id', 'ocorrencia'])->name('comvis.api.campo.material.desfazer');
         Route::post('instalacoes/{id}/extras', [EquipeDeRuaController::class, 'extra'])->whereNumber('id')->name('comvis.api.campo.extra');
         Route::get('veiculos', [EnvelopamentoController::class, 'index'])->name('comvis.api.veiculos.index');
         Route::get('paineis', [EnvelopamentoController::class, 'paineis'])->name('comvis.api.veiculos.paineis');
@@ -415,6 +418,11 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('terceirizados/{id}', [TerceirizadoController::class, 'gravar'])->whereNumber('id')->name('comvis.api.terceirizados.gravar');
         Route::post('terceirizados/{id}/escalar', [TerceirizadoController::class, 'escalar'])->whereNumber('id')->name('comvis.api.terceirizados.escalar.escalar');
         Route::post('terceirizados/servicos/{id}/link', [TerceirizadoController::class, 'link'])->whereNumber('id')->name('comvis.api.terceirizados.servicos.link.link');
+        // US-COMVIS-081: sinal e saldo da OS.
+        Route::get('os/{os}/saldo', [SaldoController::class, 'show'])->whereNumber('os')->name('comvis.api.os.saldo');
+        Route::post('os/{os}/recebimentos', [SaldoController::class, 'receber'])->whereNumber('os')->name('comvis.api.os.recebimentos');
+        Route::post('recebimentos/{id}/desfazer', [SaldoController::class, 'desfazer'])->whereNumber('id')->name('comvis.api.recebimentos.desfazer');
+        Route::post('terceirizados/servicos/{id}/financeiro', [TerceirizadoController::class, 'financeiro'])->whereNumber('id')->name('comvis.api.terceirizados.servico.financeiro');
         Route::post('terceirizados/servicos/{id}/pago', [TerceirizadoController::class, 'pago'])->whereNumber('id')->name('comvis.api.terceirizados.servicos.pago.pago');
         Route::post('campanhas/{id}/{acao}', [RedeController::class, 'acao'])->whereNumber('id')->whereIn('acao', ['liberar', 'cancelar', 'arte', 'medir', 'onda', 'agendar', 'faturar'])->name('comvis.api.campanhas.acao');
         Route::get('tipos-instalacao', [TipoInstalacaoController::class, 'index'])->name('comvis.api.tipos-instalacao.index');

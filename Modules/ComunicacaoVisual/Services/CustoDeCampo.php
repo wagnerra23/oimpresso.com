@@ -13,13 +13,14 @@ use Illuminate\Support\Facades\DB;
  *   mão de obra = minutos no local × pessoas da equipe × custo da hora (regra "custo_hora_campo")
  *   material    = Σ custo do lote das baixas feitas no local
  *   danos       = Σ custo dos danos que foram da gráfica
+ *   terceiros   = Σ combinado com o instalador terceirizado nos serviços concluídos (US-COMVIS-076)
  *   previsto    = o que o orçamento cobrou de instalação (é o teto do que a rua pode gastar)
  *
  * Contas em centavos inteiros, arredonda uma vez por parcela. Tier 0 (ADR 0093): tudo filtra o `$businessId`.
  */
 final class CustoDeCampo
 {
-    /** @return array{previsto: string, mao_de_obra: string, material: string, danos: string, total: string, horas: float, sem_custo_da_hora: bool} */
+    /** @return array{previsto: string, mao_de_obra: string, material: string, danos: string, terceiros: string, total: string, horas: float, sem_custo_da_hora: bool} */
     public function daOs(int $businessId, int $osId): array
     {
         $hora = self::regra($businessId, 'custo_hora_campo');
@@ -29,7 +30,8 @@ final class CustoDeCampo
         }
         $soma = fn (string $tipo) => self::centavos(DB::table('comvis_ocorrencias')->where('business_id', $businessId)->where('os_id', $osId)->where('tipo', $tipo)
             ->when($tipo === 'dano', fn ($q) => $q->where('responsavel', 'grafica'))->sum('custo'));
-        $p = ['mao_de_obra' => intdiv($minutos * self::centavos($hora ?? 0) * 2 + 60, 120), 'material' => $soma('material'), 'danos' => $soma('dano')];
+        $p = ['mao_de_obra' => intdiv($minutos * self::centavos($hora ?? 0) * 2 + 60, 120), 'material' => $soma('material'), 'danos' => $soma('dano'),
+            'terceiros' => self::centavos(DB::table('cv_instalacoes')->where('business_id', $businessId)->where('os_id', $osId)->whereNull('deleted_at')->whereNotNull('parceiro_id')->where('status', 'concluida')->sum('parceiro_valor'))];
         $previsto = self::centavos(DB::table('comvis_os as o')->join('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->where('o.business_id', $businessId)->where('o.id', $osId)->value('q.custo_instalacao') ?? 0);
 

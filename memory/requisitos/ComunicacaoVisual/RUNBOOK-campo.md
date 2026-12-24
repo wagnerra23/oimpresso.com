@@ -35,6 +35,9 @@ fora dessas etapas não registra chegada nem conclui.
 Fotos, chegada e assinatura ficam numa fila no próprio celular (`_lib/campo.ts`, IndexedDB) e sobem quando a
 rede volta. O que a API recusa sai da fila e aparece na tela. Limpar os dados do navegador apaga a fila.
 
+A fila só descarta o que o servidor recusa de vez (dado inválido, sem permissão). Sessão vencida (401 ou 419)
+mantém a foto no aparelho e mostra "Entrar de novo"; depois de entrar, "Mandar agora".
+
 ## 4. Verificação
 
 - Pest: `VisitaTecnicaContratoTest` e `EquipeDeRuaContratoTest` (tenant 98 × 99, MySQL).

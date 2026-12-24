@@ -14,9 +14,9 @@ module: ComunicacaoVisual
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ComunicacaoVisual/**` + `resources/js/Pages/ComunicacaoVisual/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 429 arquivos em 19 papéis.
+**Total mapeado:** 435 arquivos em 19 papéis.
 
-## Controllers — 45
+## Controllers — 46
 
 - [AgendaController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/AgendaController.php)
 - [ApontamentoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/ApontamentoController.php)
@@ -60,6 +60,7 @@ module: ComunicacaoVisual
 - [RegraDePrecoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/RegraDePrecoController.php)
 - [RoboController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/RoboController.php)
 - [RoteiroPadraoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/RoteiroPadraoController.php)
+- [SaldoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/SaldoController.php)
 - [TerceirizadoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/TerceirizadoController.php)
 - [TipoInstalacaoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/TipoInstalacaoController.php)
 - [VisitaController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/VisitaController.php)
@@ -73,7 +74,7 @@ module: ComunicacaoVisual
 
 - [ComunicacaoVisualLiberado.php](../../../Modules/ComunicacaoVisual/Http/Middleware/ComunicacaoVisualLiberado.php)
 
-## Services — 96
+## Services — 98
 
 - [AceiteDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php)
 - [AgendaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/AgendaInstalacao.php)
@@ -123,6 +124,7 @@ module: ComunicacaoVisual
 - [OsEncontradaAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/OsEncontradaAoLado.php)
 - [PrazoDoOrcamentoAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/PrazoDoOrcamentoAoLado.php)
 - [RuaNaConversaDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/Jana/RuaNaConversaDaGrafica.php)
+- [JornadaDeRua.php](../../../Modules/ComunicacaoVisual/Services/JornadaDeRua.php)
 - [LaudoDaOs.php](../../../Modules/ComunicacaoVisual/Services/LaudoDaOs.php)
 - [LimiteDoCliente.php](../../../Modules/ComunicacaoVisual/Services/LimiteDoCliente.php)
 - [LinksDoCliente.php](../../../Modules/ComunicacaoVisual/Services/LinksDoCliente.php)
@@ -163,6 +165,7 @@ module: ComunicacaoVisual
 - [RotaDoDia.php](../../../Modules/ComunicacaoVisual/Services/RotaDoDia.php)
 - [RoteiroDaVisita.php](../../../Modules/ComunicacaoVisual/Services/RoteiroDaVisita.php)
 - [RoteiroPadraoDaOs.php](../../../Modules/ComunicacaoVisual/Services/RoteiroPadraoDaOs.php)
+- [SaldoDaOs.php](../../../Modules/ComunicacaoVisual/Services/SaldoDaOs.php)
 - [ServicoDeTerceiro.php](../../../Modules/ComunicacaoVisual/Services/ServicoDeTerceiro.php)
 - [SugestaoDeAgenda.php](../../../Modules/ComunicacaoVisual/Services/SugestaoDeAgenda.php)
 - [Terceirizados.php](../../../Modules/ComunicacaoVisual/Services/Terceirizados.php)
@@ -172,7 +175,7 @@ module: ComunicacaoVisual
 - [VisitaTecnica.php](../../../Modules/ComunicacaoVisual/Services/VisitaTecnica.php)
 - [VisitaViraOrcamento.php](../../../Modules/ComunicacaoVisual/Services/VisitaViraOrcamento.php)
 
-## Models / Entities — 40
+## Models / Entities — 41
 
 - [Acabamento.php](../../../Modules/ComunicacaoVisual/Entities/Acabamento.php)
 - [Apontamento.php](../../../Modules/ComunicacaoVisual/Entities/Apontamento.php)
@@ -207,6 +210,7 @@ module: ComunicacaoVisual
 - [PecaDoCliente.php](../../../Modules/ComunicacaoVisual/Entities/PecaDoCliente.php)
 - [PendenciaDaOs.php](../../../Modules/ComunicacaoVisual/Entities/PendenciaDaOs.php)
 - [PontoInstalado.php](../../../Modules/ComunicacaoVisual/Entities/PontoInstalado.php)
+- [Recebimento.php](../../../Modules/ComunicacaoVisual/Entities/Recebimento.php)
 - [RegraDePreco.php](../../../Modules/ComunicacaoVisual/Entities/RegraDePreco.php)
 - [Retalho.php](../../../Modules/ComunicacaoVisual/Entities/Retalho.php)
 - [Substrato.php](../../../Modules/ComunicacaoVisual/Entities/Substrato.php)
@@ -398,13 +402,13 @@ module: ComunicacaoVisual
 - [Visita.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Visita.casos.md)
 - [Visitas.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Visitas.casos.md)
 
-## Testes (Pest) — 84
+## Testes (Pest) — 85
 
-- 83 em [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
+- 84 em [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
 - 1 em [Modules/ComunicacaoVisual/Tests/Support/](../../../Modules/ComunicacaoVisual/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 14
+## Demais arquivos (manifestos, docs, assets e misc) — 15
 
 - [AtendenteDoClienteAgent.php](../../../Modules/ComunicacaoVisual/Ai/AtendenteDoClienteAgent.php)
 - [LeitorDePedidoAgent.php](../../../Modules/ComunicacaoVisual/Ai/LeitorDePedidoAgent.php)
@@ -420,3 +424,4 @@ module: ComunicacaoVisual
 - [parteDoOrcamento.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/parteDoOrcamento.ts)
 - [campo.ts](../../../resources/js/Pages/ComunicacaoVisual/_lib/campo.ts)
 - [perspectiva.ts](../../../resources/js/Pages/ComunicacaoVisual/_lib/perspectiva.ts)
+- [semana.ts](../../../resources/js/Pages/ComunicacaoVisual/_lib/semana.ts)

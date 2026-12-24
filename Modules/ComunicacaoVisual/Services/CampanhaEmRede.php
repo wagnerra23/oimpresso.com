@@ -201,21 +201,23 @@ final class CampanhaEmRede
         });
     }
 
-    /** Marca a visita de medição de cada loja, uma depois da outra, com o mesmo roteiro. @param list<int> $lojaIds */
-    public function medirLojas(int $businessId, int $campanhaId, array $lojaIds, string $tipo, int $tecnicoId, CarbonInterface $inicio, int $minutos, ?int $userId): array
+    /** Marca a visita de medição de cada loja, uma depois da outra, dentro da jornada, com o mesmo roteiro. @param list<int> $lojaIds */
+    public function medirLojas(int $businessId, int $campanhaId, array $lojaIds, string $tipo, int $tecnicoId, CarbonInterface $inicio, int $minutos, ?int $userId, ?JornadaDeRua $jornada = null): array
     {
         $c = $this->achar($businessId, $campanhaId);
         $quando = Carbon::instance($inicio->toDateTime());
+        $jornada ??= JornadaDeRua::de($quando);
 
-        return $this->emCada($businessId, $c, $lojaIds, function (LojaDaCampanha $l, LocalDoCliente $local) use ($businessId, $c, $tipo, $tecnicoId, &$quando, $minutos, $userId) {
+        return $this->emCada($businessId, $c, $lojaIds, function (LojaDaCampanha $l, LocalDoCliente $local) use ($businessId, $c, $tipo, $tecnicoId, &$quando, $minutos, $userId, $jornada) {
             if ($l->visita_id !== null) {
                 throw new \DomainException('A visita já está marcada.');
             }
             $endereco = self::endereco($local) ?? throw new \DomainException('Está sem endereço.');
-            [$de, $ate] = [$quando->copy(), $quando->copy()->addMinutes($minutos)];
+            $de = $jornada->proxima($quando, $minutos);
+            $ate = $de->copy()->addMinutes($minutos);
             $v = $this->visitas->agendar($businessId, ['tipo' => $tipo, 'tecnico_id' => $tecnicoId, 'contato_id' => (int) $c->contato_id, 'endereco' => $endereco, 'contato_local' => $local->responsavel ?? $local->nome, 'telefone_local' => $local->telefone], $de, $ate, $userId);
             $l->forceFill(['visita_id' => $v->id])->save();
-            $quando = $ate;
+            $quando = $ate->copy()->addMinutes($jornada->entreLojas);
         });
     }
 
@@ -279,24 +281,34 @@ final class CampanhaEmRede
         return $plano;
     }
 
-    /** Agenda a instalação de uma onda inteira, uma loja depois da outra. @param list<int> $equipe */
-    public function agendarOnda(int $businessId, int $campanhaId, int $onda, CarbonInterface $inicio, int $minutos, array $equipe, ?string $veiculo): array
+    /** Agenda a instalação de uma onda inteira, uma loja depois da outra, dentro da jornada e com o tempo de ir de uma à outra. @param list<int> $equipe */
+    public function agendarOnda(int $businessId, int $campanhaId, int $onda, CarbonInterface $inicio, int $minutos, array $equipe, ?string $veiculo, ?JornadaDeRua $jornada = null, bool $retirar = false): array
     {
         $c = $this->achar($businessId, $campanhaId);
         $quando = Carbon::instance($inicio->toDateTime());
+        $jornada ??= JornadaDeRua::de($quando);
 
-        return $this->emCada($businessId, $c, $this->lojas($businessId, $campanhaId)->where('onda', $onda)->where('situacao', 'liberada')->pluck('id')->all(), function (LojaDaCampanha $l, LocalDoCliente $local) use ($businessId, &$quando, $minutos, $equipe, $veiculo) {
-            if ($l->loja_instala) {
+        return $this->emCada($businessId, $c, $this->lojas($businessId, $campanhaId)->where('onda', $onda)->whereIn('situacao', $retirar ? ['liberada', 'instalada'] : ['liberada'])->pluck('id')->all(), function (LojaDaCampanha $l, LocalDoCliente $local) use ($businessId, &$quando, $minutos, $equipe, $veiculo, $jornada, $retirar) {
+            if ($retirar && ! $this->instalada($businessId, $l)) {
+                throw new \DomainException('Ainda não foi instalada: não há o que retirar.');
+            }
+            if (! $retirar && $l->loja_instala) {
                 throw new \DomainException('A própria loja instala.');
             }
-            if (DB::table('cv_instalacoes')->where('business_id', $businessId)->where('os_id', $l->os_id)->whereNull('deleted_at')->where('status', '!=', 'cancelada')->exists()) {
-                throw new \DomainException('A instalação já está marcada.');
+            if (DB::table('cv_instalacoes')->where('business_id', $businessId)->where('os_id', $l->os_id)->whereNull('deleted_at')->where('ida', $retirar ? '=' : '!=', 'retirada')->where('status', '!=', 'cancelada')->exists()) {
+                throw new \DomainException($retirar ? 'A retirada já está marcada.' : 'A instalação já está marcada.');
             }
-            [$de, $ate] = [$quando->copy(), $quando->copy()->addMinutes($minutos)];
-            $i = $this->agenda->agendar($businessId, (int) $l->os_id, $de, $ate, $equipe, $veiculo);
+            $de = $jornada->proxima($quando, $minutos);
+            $ate = $de->copy()->addMinutes($minutos);
+            $i = $this->agenda->agendar($businessId, (int) $l->os_id, $de, $ate, $equipe, $veiculo, null, [], $retirar ? 'retirada' : 'instalacao');
             $i->forceFill(['endereco_json' => ['texto' => self::endereco($local), 'loja' => $local->nome, 'telefone' => $local->telefone]])->save();
-            $quando = $ate;
+            $quando = $ate->copy()->addMinutes($jornada->entreLojas);
         });
+    }
+
+    private function instalada(int $businessId, LojaDaCampanha $l): bool
+    {
+        return $l->situacao === 'instalada' || DB::table('cv_instalacoes')->where('business_id', $businessId)->where('os_id', $l->os_id)->whereNull('deleted_at')->where('ida', '!=', 'retirada')->where('status', 'concluida')->exists();
     }
 
     /** OS concluídas viram venda, uma por loja. */
@@ -338,14 +350,17 @@ final class CampanhaEmRede
         $lojas = $this->lojas($businessId, $campanhaId);
         $locais = $this->locais($businessId, $lojas);
         $os = DB::table('comvis_os')->where('business_id', $businessId)->whereIn('id', $lojas->pluck('os_id')->filter())->get(['id', 'numero', 'status_etapa'])->keyBy('id');
-        $inst = DB::table('cv_instalacoes')->where('business_id', $businessId)->whereIn('os_id', $lojas->pluck('os_id')->filter())->whereNull('deleted_at')->where('status', '!=', 'cancelada')->orderBy('id')->get(['id', 'os_id', 'status', 'data_agendada', 'data_realizada'])->keyBy('os_id');
+        $idas = DB::table('cv_instalacoes')->where('business_id', $businessId)->whereIn('os_id', $lojas->pluck('os_id')->filter())->whereNull('deleted_at')->where('status', '!=', 'cancelada')->orderBy('id')->get(['id', 'os_id', 'status', 'ida', 'data_agendada', 'data_realizada']);
+        $inst = $idas->where('ida', '!=', 'retirada')->keyBy('os_id');
+        $retirada = $idas->where('ida', 'retirada')->keyBy('os_id');
         $visitas = DB::table('comvis_visitas')->where('business_id', $businessId)->whereIn('id', $lojas->pluck('visita_id')->filter())->pluck('status', 'id');
         $fotos = app(FotosDeCampo::class);
         $daLoja = collect($fotos->listar($businessId, 'loja', $lojas->pluck('id')->map(fn ($i) => (int) $i)->all()))->groupBy('dono_id');
         $daEquipe = app(Portfolio::class)->fotos($businessId, $lojas->pluck('os_id')->filter()->all());
-        $lista = $lojas->map(function (LojaDaCampanha $l) use ($locais, $os, $inst, $visitas, $daLoja, $daEquipe) {
+        $lista = $lojas->map(function (LojaDaCampanha $l) use ($locais, $os, $inst, $retirada, $visitas, $daLoja, $daEquipe) {
             $o = $os->get($l->os_id);
             $i = $inst->get($l->os_id);
+            $r = $retirada->get($l->os_id);
             $feita = $l->situacao === 'instalada' || $i?->status === 'concluida' || $o?->status_etapa === 'concluida';
             $etapa = match (true) {
                 $l->situacao === 'cancelada' => 'cancelada', $feita => 'instalada', $l->problema !== null => 'problema',
@@ -356,7 +371,7 @@ final class CampanhaEmRede
             return ['id' => (int) $l->id, 'codigo' => $locais[$l->local_id]->codigo, 'nome' => $locais[$l->local_id]->nome, 'cidade' => $locais[$l->local_id]->cidade, 'uf' => $locais[$l->local_id]->uf, 'regiao' => $locais[$l->local_id]->regiao,
                 'endereco' => self::endereco($locais[$l->local_id]), 'modelo' => $locais[$l->local_id]->modelo, 'itens' => $l->itens_json ?? [], 'onda' => $l->onda, 'dia' => $l->data_prevista?->toDateString(), 'etapa' => $etapa, 'problema' => $l->problema,
                 'loja_instala' => $l->loja_instala, 'arte_versao' => $l->arte_versao, 'os_id' => $l->os_id, 'os' => $o?->numero, 'visita_id' => $l->visita_id, 'instala_em' => $i?->data_agendada === null ? null : Carbon::parse($i->data_agendada)->toIso8601String(),
-                'instalada_em' => $feita ? ($l->confirmada_em ?? ($i?->data_realizada === null ? null : Carbon::parse($i->data_realizada)))?->toIso8601String() : null, 'confirmada_por' => $l->confirmada_por, 'ia_parecer' => $l->ia_parecer,
+                'instalada_em' => $feita ? ($l->confirmada_em ?? ($i?->data_realizada === null ? null : Carbon::parse($i->data_realizada)))?->toIso8601String() : null, 'retira_em' => $r === null || $r->status === 'concluida' ? null : Carbon::parse($r->data_agendada)->toIso8601String(), 'retirada_em' => $r?->status === 'concluida' ? Carbon::parse($r->data_realizada)->toIso8601String() : null, 'confirmada_por' => $l->confirmada_por, 'ia_parecer' => $l->ia_parecer,
                 'fotos' => array_values(array_merge($daLoja->get($l->id, collect())->map(fn ($f) => ['origem' => 'loja', 'id' => $f['id']])->all(), array_map(fn ($f) => ['origem' => 'equipe', 'id' => $f['comprovante_id']], $daEquipe[$l->os_id] ?? [])))];
         })->values();
 

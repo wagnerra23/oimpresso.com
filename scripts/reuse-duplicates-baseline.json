@@ -1,7 +1,7 @@
 {
   "measured_against_sha": "5eda2c43f8",
   "generated_by": "reuse-index.mjs --write-baseline",
-  "count": 22,
+  "count": 23,
   "keys": [
     "component:Agenda",
     "component:Avatar",
@@ -11,6 +11,7 @@
     "component:Dashboard",
     "component:DashboardIndex",
     "component:Dossie",
+    "component:Frota",
     "component:Login",
     "component:PageHeader",
     "component:Painel",

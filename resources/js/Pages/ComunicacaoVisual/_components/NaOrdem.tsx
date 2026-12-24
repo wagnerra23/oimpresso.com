@@ -7,7 +7,7 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Inline, Stack } from '@/Components/layout';
 import { Recusa } from './campo';
-import { API, chamar, ddmm, dia, hora } from '../_lib/campo';
+import { API, brl, chamar, ddmm, dataDoIso, hora, medidaDigitada } from '../_lib/campo';
 import { EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './Formulario';
 
 /** Lê ao abrir a ficha; sem resposta, o bloco não aparece. */
@@ -29,8 +29,37 @@ export function GarantiaPorParte({ osId }: { osId: number }) {
   if (!partes?.length) return null;
   return (
     <Card data-contract="garantia-por-parte"><CardHeader><CardTitle className="text-sm font-medium">Garantia de cada parte</CardTitle></CardHeader><CardContent>
-      <ul className="text-sm">{partes.map((p) => <li key={p.parte}><Inline gap={2}><span>{p.parte}</span><Badge variant={p.vencida ? 'neutral' : 'success'}>{p.vencida ? 'Venceu em' : 'Até'} {dia(p.vale_ate)}</Badge></Inline></li>)}</ul>
+      <ul className="text-sm">{partes.map((p) => <li key={p.parte}><Inline gap={2}><span>{p.parte}</span><Badge variant={p.vencida ? 'neutral' : 'success'}>{p.vencida ? 'Venceu em' : 'Até'} {dataDoIso(p.vale_ate)}</Badge></Inline></li>)}</ul>
     </CardContent></Card>
+  );
+}
+
+interface Saldo { total: string; recebido: string; saldo: string; a_mais: string; faturada: boolean; recebimentos: { id: number; valor: string; forma: string; dia: string; na_venda: boolean }[]; formas: Record<string, string> }
+/** Quanto o cliente já pagou e quanto falta (US-COMVIS-081). Quem não vê valor recebe 403 e o bloco não aparece. */
+export function SaldoDaOs({ osId }: { osId: number }) {
+  const [s, recarregar] = useDados<Saldo>(`${API}/os/${osId}/saldo`);
+  const { ocupado, erro, enviar } = useEnvio();
+  const [f, setF] = useState({ valor: '', forma: '', dia: '' });
+  const [aberto, setAberto] = useState(false);
+  if (!s) return null;
+  const falta = Number(s.saldo);
+  const mandar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('POST', url, corpo); setAberto(false); setF({ valor: '', forma: '', dia: '' }); recarregar(); });
+  return (
+    <Card data-contract="saldo-da-os"><CardHeader><Inline wrap gap={2}><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle><Badge variant={falta > 0 ? 'warning' : 'success'}>{falta > 0 ? `Falta ${brl(falta)}` : 'Tudo pago'}</Badge></Inline></CardHeader><CardContent><Stack gap={3}>
+      <p className="text-sm tabular-nums">Total {brl(Number(s.total))}{Number(s.a_mais) > 0 && `, com ${brl(Number(s.a_mais))} combinados depois do orçamento`}. Recebido {brl(Number(s.recebido))}.</p>
+      {s.recebimentos.length > 0 && <ul className="divide-y divide-border text-sm">{s.recebimentos.map((r) => (
+        <li key={r.id} className="py-2"><Inline wrap gap={2}><span>{dataDoIso(r.dia)}</span><span className="tabular-nums">{brl(Number(r.valor))}</span><span className="text-muted-foreground">{r.forma}</span>
+          {r.na_venda ? <Badge variant="neutral" className="ml-auto">Na venda</Badge> : <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => mandar(`${API}/recebimentos/${r.id}/desfazer`, {})}>Foi engano</Button>}</Inline></li>
+      ))}</ul>}
+      {s.faturada ? <p className="text-sm text-muted-foreground">A OS já virou venda: receba o saldo por ela.</p> : falta > 0 && !aberto && <div><Button type="button" size="sm" variant="outline" onClick={() => setAberto(true)}>Registrar pagamento</Button></div>}
+      {aberto && (
+        <Painelzinho nome="Registrar pagamento" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/recebimentos`, { valor: medidaDigitada(f.valor), forma: f.forma, dia: f.dia || null })}>
+          <Inline wrap align="end" gap={3}><Texto id="sd-valor" rotulo="Quanto pagou (R$)" valor={f.valor} onMudar={(valor) => setF({ ...f, valor })} inputMode="decimal" /><EscolherUm id="sd-forma" rotulo="Como pagou" valor={f.forma} onMudar={(forma) => setF({ ...f, forma })} opcoes={s.formas} /><Texto id="sd-dia" rotulo="Dia. Vazio: hoje" tipo="date" valor={f.dia} onMudar={(d) => setF({ ...f, dia: d })} /></Inline>
+          <p className="text-xs text-muted-foreground">Registra o que o cliente pagou desta OS. O dinheiro entra no caixa como você já faz.</p>
+        </Painelzinho>
+      )}
+      <Recusa erro={erro} />
+    </Stack></CardContent></Card>
   );
 }
 
@@ -63,7 +92,7 @@ export function SugerirAgenda({ osId }: { osId: number }) {
       <div><Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void enviar(async () => setLista((await chamar<{ data: Sugestao[] }>('POST', `${API}/os/${osId}/sugerir-agenda`, {})).data))}>Sugerir dia e equipe</Button></div>
       <Recusa erro={erro} />
       {lista && <ol className="space-y-2 text-sm">{lista.map((s, i) => (
-        <li key={i} className="rounded-lg border bg-muted/30 p-3"><Inline wrap gap={2}><span className="font-medium">{dia(s.inicio)}, das {hora(s.inicio)} às {hora(s.fim)}</span><span>{s.equipe.map((e) => e.nome).join(', ')}</span>
+        <li key={i} className="rounded-lg border bg-muted/30 p-3"><Inline wrap gap={2}><span className="font-medium">{dataDoIso(s.inicio)}, das {hora(s.inicio)} às {hora(s.fim)}</span><span>{s.equipe.map((e) => e.nome).join(', ')}</span>
           <Button asChild size="sm" variant="ghost" className="ml-auto"><Link href={`/comunicacao-visual/agenda?${new URLSearchParams({ os: String(osId), semana: s.inicio.slice(0, 10) })}`}>Abrir na agenda</Link></Button></Inline><ul className="list-disc pl-5 text-muted-foreground">{s.motivos.map((m) => <li key={m}>{m}</li>)}</ul></li>
       ))}</ol>}
     </Stack>
@@ -93,7 +122,7 @@ export function QuemMudou({ osId }: { osId: number }) {
       {lista === null && <div><Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void enviar(async () => setLista((await chamar<{ data: Mudou[] }>('GET', `${API}/os/${osId}/historico`)).data))}>Ver as mudanças</Button></div>}
       <Recusa erro={erro} />
       {lista?.length === 0 && <p className="text-sm text-muted-foreground">Nada mudou nesta OS.</p>}
-      {!!lista?.length && <ul className="divide-y divide-border text-sm">{lista.map((m, i) => <li key={i} className="py-1">{dia(m.quando)} {hora(m.quando)}, {m.quem ?? 'sistema'}: <b>{m.o_que}</b>{m.antes ? ` de ${m.antes}` : ''}{m.depois ? `${m.antes ? ' para' : ':'} ${m.depois}` : ''}</li>)}</ul>}
+      {!!lista?.length && <ul className="divide-y divide-border text-sm">{lista.map((m, i) => <li key={i} className="py-1">{dataDoIso(m.quando)} {hora(m.quando)}, {m.quem ?? 'sistema'}: <b>{m.o_que}</b>{m.antes ? ` de ${m.antes}` : ''}{m.depois ? `${m.antes ? ' para' : ':'} ${m.depois}` : ''}</li>)}</ul>}
     </Stack></CardContent></Card>
   );
 }

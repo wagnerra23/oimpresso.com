@@ -3,6 +3,7 @@
 // @covers-us US-COMVIS-076
 // @covers-us US-COMVIS-077
 // @covers-us US-COMVIS-078
+// @covers-us US-COMVIS-081
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -23,6 +24,8 @@ import LinkPublico from '@/Pages/ComunicacaoVisual/LinkPublico';
 import { tipoPelaDescricao } from '@/Pages/ComunicacaoVisual/_lib/campo';
 import Terceirizados from '@/Pages/ComunicacaoVisual/Terceirizados';
 import { LerPedido } from '@/Pages/ComunicacaoVisual/_components/Automacao';
+import { SaldoDaOs } from '@/Pages/ComunicacaoVisual/_components/NaOrdem';
+import { SimularNaFoto } from '@/Pages/ComunicacaoVisual/_components/SimularNaFoto';
 import { LerEdital, MedirPelaFoto } from '@/Pages/ComunicacaoVisual/_components/LeiturasComIa';
 import { projetar, type Canto } from '@/Pages/ComunicacaoVisual/_lib/perspectiva';
 
@@ -132,6 +135,42 @@ describe('Atenção do dia', () => {
   });
 });
 
+describe('Dinheiro da obra', () => {
+  it('UC-CVTER-09 o serviço feito vai para o Financeiro pela unidade escolhida, e depois não se paga duas vezes', async () => {
+    responde({ transacao_id: 9 }, 201);
+    const t = { id: 5, contato_id: 2, nome: 'Instala T', cidade: null, telefone: null, valor_servico: '220.40', ativo: true, documentos: [{ nome: 'NR-35', validade: '2027-01-01', vencido: false }], a_pagar: '440.80' };
+    const s = (id: number, no_financeiro: boolean) => ({ id, os: `OS-${id}`, dia: '2026-10-22T09:00:00-03:00', status: 'concluida', valor: '220.40', no_financeiro });
+    const { rerender } = render(<Terceirizados terceirizados={[{ ...t, servicos: [s(1, false), s(2, true)] }]} os={[]} podeLancar unidades={[{ id: 4, nome: 'Matriz' }]} />);
+    expect(screen.getByText('No Financeiro, a pagar')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Já paguei' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Lançar no Financeiro' }));
+    await waitFor(() => expect(chamadas()).toHaveLength(1));
+    expect([chamadas()[0]![0], JSON.parse(String(chamadas()[0]![1].body))]).toEqual(['/comunicacao-visual/api/terceirizados/servicos/1/financeiro', { location_id: 4 }]);
+    rerender(<Terceirizados terceirizados={[{ ...t, servicos: [s(1, false)] }]} os={[]} unidades={[{ id: 4, nome: 'Matriz' }]} />);
+    expect(screen.queryByRole('button', { name: 'Lançar no Financeiro' })).toBeNull(); // sem a permissão de despesa
+  });
+
+  it('UC-CVSDO-06 a OS mostra total, recebido e quanto falta, e registra o pagamento digitado', async () => {
+    const s = { total: '1120.35', a_mais: '120.35', recebido: '500.00', saldo: '620.35', faturada: false, formas: { cash: 'Dinheiro', card: 'Cartão' }, recebimentos: [{ id: 31, valor: '500.00', forma: 'Dinheiro', dia: '2026-10-12', na_venda: false }] };
+    responde({ data: s });
+    render(<SaldoDaOs osId={8} />);
+    expect((await screen.findByText(/^Falta/)).textContent).toContain('620,35');
+    expect(screen.getByText(/combinados depois do orçamento/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar pagamento' }));
+    const registrar = screen.getByRole('button', { name: 'Registrar' });
+    fireEvent.change(screen.getByLabelText('Quanto pagou (R$)'), { target: { value: '620,35' } });
+    expect(registrar).toHaveProperty('disabled', true); // falta dizer como pagou
+    fireEvent.click(screen.getByRole('button', { name: 'Foi engano' }));
+    await waitFor(() => expect(chamadas().some(([u]) => u === '/comunicacao-visual/api/recebimentos/31/desfazer')).toBe(true));
+    cleanup();
+    responde({ data: { ...s, faturada: true, recebimentos: [{ ...s.recebimentos[0], na_venda: true }] } });
+    render(<SaldoDaOs osId={8} />);
+    expect(await screen.findByText(/já virou venda/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Foi engano' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Registrar pagamento' })).toBeNull();
+  });
+});
+
 describe('Leituras com IA', () => {
   it('UC-CVIA-09 diz quanto usa antes de usar, e no limite o botão apaga', () => {
     render(<MedirPelaFoto onUsar={() => undefined} />);
@@ -192,5 +231,52 @@ describe('Leituras com IA', () => {
     const cantos: Canto[] = [[0.1, 0.2], [0.9, 0.1], [0.8, 0.7], [0.2, 0.6]];
     ([[0, 0], [1, 0], [1, 1], [0, 1]] as Canto[]).forEach(([u, v], i) => { const [x, y] = projetar(cantos, u, v); expect(x).toBeCloseTo(cantos[i]![0], 6); expect(y).toBeCloseTo(cantos[i]![1], 6); });
     expect(projetar([[0, 0], [2, 0], [2, 1], [0, 1]], 0.5, 0.5)).toEqual([1, 0.5]);
+  });
+
+  it('UC-CVSIM-02 a pessoa escolhe foto e arte, puxa o canto, e a imagem salva sai com a arte e o aviso de simulação', async () => {
+    const feito: { nome: string; a: unknown[] }[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, { get: (o, k: string) => o[k] ?? ((...a: unknown[]) => { feito.push({ nome: k, a }); }), set: (o, k: string, v) => { o[k] = v; return true; } });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+    const salva = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(new Blob(['x'])));
+    const baixou = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { feito.push({ nome: 'baixar', a: [this.download] }); });
+    Object.assign(URL, { createObjectURL: (f: File | Blob) => `blob:${(f as File).name ?? 'saida'}`, revokeObjectURL: () => undefined });
+    vi.stubGlobal('Image', class { onload?: () => void; onerror?: () => void; naturalWidth = 800; naturalHeight = 400; nome = ''; set src(v: string) { this.nome = v; queueMicrotask(() => (v.includes('ruim') ? this.onerror : this.onload)?.()); } });
+    render(<SimularNaFoto />);
+    const arquivo = (rotulo: string, nome: string) => fireEvent.change(screen.getByLabelText(rotulo), { target: { files: [new File(['x'], nome, { type: 'image/png' })] } });
+    arquivo('Foto da fachada', 'ruim.png');
+    expect((await screen.findByRole('alert')).textContent).toContain('não abriu');
+    arquivo('Foto da fachada', 'fachada.png');
+    await screen.findByText('Agora escolha a imagem da arte.');
+    expect(screen.queryByRole('button', { name: 'Baixar a simulação' })).toBeNull();
+    arquivo('Imagem da arte', 'arte.png');
+    const canto = await screen.findByRole('button', { name: 'Canto 1' });
+    const artes = () => feito.filter((f) => f.nome === 'drawImage' && (f.a[0] as { nome: string }).nome === 'blob:arte.png');
+    await waitFor(() => expect(artes().length).toBeGreaterThan(0)); // o desenho vem depois da tela
+    expect(artes().length % (14 * 14 * 2)).toBe(0); // a arte inteira, em triângulos
+    expect(feito.filter((f) => f.nome === 'fillText').at(-1)!.a[0]).toContain('Simulação');
+
+    const quadro = canto.parentElement!;
+    quadro.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100 }) as DOMRect;
+    fireEvent(quadro, new MouseEvent('pointermove', { bubbles: true, clientX: 150, clientY: 90 }));
+    expect(canto.style.left).toBe('25%'); // sem segurar o canto, nada mexe
+    fireEvent(canto, new MouseEvent('pointerdown', { bubbles: true }));
+    fireEvent(quadro, new MouseEvent('pointermove', { bubbles: true, clientX: 20, clientY: 10 }));
+    expect([canto.style.left, canto.style.top]).toEqual(['10%', '10%']);
+    fireEvent(quadro, new MouseEvent('pointermove', { bubbles: true, clientX: -50, clientY: 10 }));
+    expect(canto.style.left).toBe('0%'); // não sai da foto
+    fireEvent(quadro, new MouseEvent('pointerup', { bubbles: true }));
+    fireEvent(quadro, new MouseEvent('pointermove', { bubbles: true, clientX: 100, clientY: 50 }));
+    expect(canto.style.left).toBe('0%');
+    fireEvent.keyDown(canto, { key: 'ArrowRight' }); // pelo teclado também
+    expect(canto.style.left).toBe('1%');
+    // O desenho seguiu o canto: o primeiro triângulo da arte começa em 1% × 10% da foto de 800 × 400.
+    const pinturas = feito.filter((f) => f.nome === 'moveTo').slice(-14 * 14 * 2);
+    expect((pinturas[0]!.a as number[]).map(Math.round)).toEqual([8, 40]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Baixar a simulação' }));
+    expect(salva).toHaveBeenCalledTimes(1);
+    expect(feito.at(-1)).toEqual({ nome: 'baixar', a: ['simulacao.jpg'] });
+    baixou.mockRestore();
+    vi.restoreAllMocks();
   });
 });

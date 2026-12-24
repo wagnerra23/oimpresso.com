@@ -33,6 +33,7 @@ return new class extends Migration
             $t->decimal('taxa', 15, 2)->default(0);
             $t->dateTime('taxa_paga_em')->nullable();
             $t->dateTime('taxa_abatida_em')->nullable();
+            $t->decimal('taxa_abatida', 15, 2)->nullable()->comment('quanto dela está no desconto do orçamento hoje');
             $t->dateTime('feita_em')->nullable();
             $t->json('historico_json')->nullable()->comment('remarcações, ausências e cancelamento: quando, por quê, quem');
             $t->unsignedInteger('user_id')->nullable();
@@ -110,7 +111,7 @@ return new class extends Migration
                 $t->dateTime('saida_em')->nullable();
                 $t->unsignedInteger('minutos_no_local')->default(0)->comment('soma das idas já encerradas');
                 $t->json('exige_json')->nullable()->comment('altura, eletrica e risco: o que esta instalação exige da equipe');
-                $t->string('ida', 20)->default('instalacao')->comment('instalacao, garantia (refação, sem cobrar) ou manutencao');
+                $t->string('ida', 20)->default('instalacao')->comment('instalacao, garantia (refação, sem cobrar), manutencao ou retirada');
             });
         }
     }

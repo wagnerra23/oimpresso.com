@@ -20,7 +20,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Campo, ComoChegar, Recusa } from './_components/campo';
-import { API, TREINO, chamar, dia as fmtDia, hora, ate3Casas, somaDias, useAcao } from './_lib/campo';
+import { API, TREINO, chamar, dataDoIso as fmtDia, hora, ate3Casas, somaDias, useAcao } from './_lib/campo';
 
 export interface ItemDoDia {
   tipo: string; id: number; titulo: string; inicio: string; fim: string; cliente: string | null; telefone: string | null; endereco: string | null; pessoas: string[]; veiculo: string | null;
@@ -29,7 +29,7 @@ export interface ItemDoDia {
 interface Treino { user_id: number; nome: string; tipo: string; validade: string; vencido: boolean }
 export interface PropsDia { dia: string; itens: ItemDoDia[]; rota: string | null; coordena: boolean; soMeu: boolean; treinamentos: Treino[] | null; pessoas: { id: number; nome: string }[] }
 
-const TIPO: Record<string, string> = { instalacao: 'Instalação', garantia: 'Garantia', manutencao: 'Manutenção', visita: 'Visita' };
+const TIPO: Record<string, string> = { instalacao: 'Instalação', garantia: 'Garantia', manutencao: 'Manutenção', retirada: 'Retirada', visita: 'Visita' };
 const SITUACAO: Record<string, [string, 'info' | 'warning' | 'success' | 'neutral']> = {
   agendada: ['A fazer', 'info'], em_execucao: ['No local', 'warning'], concluida: ['Feita', 'success'], feita: ['Feita', 'success'],
 };
