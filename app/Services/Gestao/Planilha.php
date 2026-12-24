@@ -30,7 +30,7 @@ final class Planilha
             return $v ? 'sim' : 'não';
         }
         $v = (string) $v;
-        if ($v !== '' && in_array($v[0], ['=', '+', '@', '-'], true) && ! is_numeric(str_replace(',', '.', $v))) {
+        if ($v !== '' && in_array($v[0], ['=', '+', '@', '-'], true) && ! is_numeric(str_replace(',', '.', $v)) && ! preg_match('/^-\d+:\d{2}$/', $v)) {
             $v = "'" . $v;
         }
 

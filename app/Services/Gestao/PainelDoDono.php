@@ -149,6 +149,7 @@ final class PainelDoDono
         $vence = "DATE(CASE WHEN t.pay_term_type = 'months' THEN DATE_ADD(t.transaction_date, INTERVAL COALESCE(t.pay_term_number, 0) MONTH) ELSE DATE_ADD(t.transaction_date, INTERVAL COALESCE(t.pay_term_number, 0) DAY) END)";
         $aberto = fn (array $tipos) => DB::query()->fromSub(
             DB::table('transactions as t')->where('t.business_id', $biz)->whereIn('t.type', $tipos)->whereIn('t.status', ['final', 'received'])->whereIn('t.payment_status', ['due', 'partial'])
+                ->whereRaw(\App\Transaction::sqlSemBonificacao('t.sub_type')) // presente não é dívida do cliente
                 ->when($lojas !== null, fn ($q) => $q->whereIn('t.location_id', $lojas))
                 ->selectRaw("{$vence} as vence, t.final_total - (SELECT COALESCE(SUM(IF(tp.is_return = 1, -tp.amount, tp.amount)), 0) FROM transaction_payments tp WHERE tp.transaction_id = t.id) as falta"), 'x')
             ->selectRaw('COALESCE(SUM(falta), 0) as total, COALESCE(SUM(IF(vence < ?, falta, 0)), 0) as atrasado', [$hoje->toDateString()])->first();
@@ -171,7 +172,7 @@ final class PainelDoDono
         $soma = fn (string $tipo, CarbonImmutable $de, CarbonImmutable $ate) => DB::table('transactions as t')
             ->leftJoin('expense_categories as c', fn ($j) => $j->on('c.id', '=', 't.expense_category_id')->where('c.business_id', $biz))
             ->leftJoin('contacts as k', fn ($j) => $j->on('k.id', '=', 't.contact_id')->where('k.business_id', $biz))
-            ->where('t.business_id', $biz)->where('t.type', $tipo)->where('t.status', 'final')->whereBetween('t.transaction_date', [$de->startOfDay(), $ate->endOfDay()])
+            ->where('t.business_id', $biz)->where('t.type', $tipo)->where('t.status', 'final')->whereRaw(\App\Transaction::sqlSemBonificacao('t.sub_type'))->whereBetween('t.transaction_date', [$de->startOfDay(), $ate->endOfDay()])
             ->when($lojas !== null, fn ($q) => $q->whereIn('t.location_id', $lojas))
             ->selectRaw($tipo === 'expense' ? "COALESCE(c.name, 'Sem categoria') as nome" : "COALESCE(k.supplier_business_name, k.name, 'Sem cliente') as nome")
             ->selectRaw('t.id, COALESCE(t.invoice_no, t.ref_no) as numero, t.final_total as valor')->get()->groupBy('nome');
@@ -327,6 +328,7 @@ final class PainelDoDono
     {
         // Venda com imposto e desconto, menos o que voltou: o mesmo "Vendas" do Lucro e prejuízo.
         $q = fn (string $tipo) => (float) DB::table('transactions')->where('business_id', $biz)->where('type', $tipo)->where('status', 'final')
+            ->whereRaw(\App\Transaction::sqlSemBonificacao())
             ->whereBetween('transaction_date', [$de->startOfDay(), $ate->endOfDay()])->when($lojas !== null, fn ($w) => $w->whereIn('location_id', $lojas))->sum('final_total');
 
         return round($q('sell') - $q('sell_return'), 2);

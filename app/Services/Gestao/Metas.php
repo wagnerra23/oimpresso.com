@@ -162,6 +162,12 @@ final class Metas
         ];
     }
 
+    /** Realizado de uma meta para o arquivo de dados: mês fechado traz o número gravado. */
+    public function realizadoDe(object $m): float
+    {
+        return $m->realizado_final !== null ? (float) $m->realizado_final : $this->realizado($m);
+    }
+
     private function realizado(object $m): float
     {
         $biz = (int) $m->business_id;
@@ -178,7 +184,7 @@ final class Metas
 
         return match ($m->indicador) {
             'venda' => (float) $filtra(DB::table('transactions as t')->join('transaction_sell_lines as l', 'l.transaction_id', '=', 't.id')
-                ->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')->whereBetween('t.transaction_date', $periodo), 't.location_id', 'COALESCE(t.commission_agent, t.created_by)')
+                ->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')->whereRaw(\App\Transaction::sqlSemBonificacao('t.sub_type'))->whereBetween('t.transaction_date', $periodo), 't.location_id', 'COALESCE(t.commission_agent, t.created_by)')
                 ->sum(DB::raw('(l.quantity - l.quantity_returned) * l.unit_price - ' . AbatimentoNaComissao::porLinha('l', 't'))),
             'novos_clientes' => (float) $filtra(DB::table('contacts')->where('business_id', $biz)->whereIn('type', ['customer', 'both'])->whereNull('deleted_at')->where('is_default', 0)->whereBetween('created_at', $periodo), null, 'created_by')->count(),
             'os_entregues' => (float) $filtra(DB::table('repair_job_sheets as j')->join('repair_statuses as s', 's.id', '=', 'j.status_id')

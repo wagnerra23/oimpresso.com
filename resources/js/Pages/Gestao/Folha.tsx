@@ -19,15 +19,15 @@ interface Props {
   custo: { total: number; provisao: number; pct_receita: number | null; pessoas: { user_id: number; nome: string; setor: string; salario: number; encargos: number; decimo: number; ferias: number; total: number }[]; setores: { setor: string; pessoas: number; total: number; pct_receita: number | null }[] };
   config: { encargos_pct: number; provisao: boolean; horas_mes: number }; ausencias: { setor: string; faltas: number; licencas: number; custo: number }[];
   simulacao: { hoje_mes: number; contratar_mes: number; reajuste_mes: number; novo_mes: number; meses: number; no_ano: number; em_doze_meses: number } | null;
-  pode_fechar: boolean; errors?: Record<string, string>;
+  por_setor?: ({ setor: string; pessoas: number } & Record<string, number | string>)[]; pode_fechar: boolean; errors?: Record<string, string>;
 }
 
 const mostra = (v: number | string | null | undefined, u: Unidade) => (!v ? '—' : u === 'min' ? horas(Number(v)) : u === 'valor' ? brl(v) : String(v));
 
-export default function Folha({ mes, resumo, campos, rubricas, custo, config, ausencias, simulacao, pode_fechar, errors }: Props) {
+export default function Folha({ mes, resumo, campos, rubricas, custo, config, ausencias, simulacao, por_setor = [], pode_fechar, errors }: Props) {
   const { pedir, dialogo } = useConfirmarAcao();
   // Só as colunas que têm algum valor no mês: a planilha leva todas.
-  const usados = Object.entries(campos).filter(([k]) => resumo.pessoas.some((p) => Number(p[k]) !== 0));
+  const usados = Object.entries(campos).filter(([k]) => resumo.pessoas.some((p) => Number(p[k] ?? 0) !== 0));
   const semCodigo = usados.filter(([k]) => !rubricas[k]).map(([, c]) => c[0]);
 
   return (
@@ -61,6 +61,13 @@ export default function Folha({ mes, resumo, campos, rubricas, custo, config, au
             ...usados.map(([k, [rotulo, u]]) => ({ titulo: rotulo, direita: true, valor: (p: Pessoa) => mostra(p[k], u) })),
           ]} />
           {semCodigo.length > 0 && <p className="pt-2 text-xs text-muted-foreground">Sem código do contador: {semCodigo.join(', ')}.</p>}
+        </Bloco>
+
+        <Bloco titulo="Horas e faltas por setor" ancora="por-setor">
+          <Tabela linhas={por_setor} chave={(s) => s.setor} vazio="Ninguém com ponto neste mês." colunas={[
+            { titulo: 'Setor', valor: (s) => s.setor }, { titulo: 'Pessoas', direita: true, valor: (s) => s.pessoas },
+            ...usados.filter(([, c]) => c[1] !== 'valor').map(([k, [rotulo, u]]) => ({ titulo: rotulo, direita: true, valor: (s: Record<string, number | string>) => mostra(s[k], u) })),
+          ]} />
         </Bloco>
 
         <Bloco titulo="Custo por setor" ancora="custo">

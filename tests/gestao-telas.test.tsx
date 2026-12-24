@@ -101,4 +101,15 @@ describe('telas de gestão', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Metas' }));
     expect(post).toHaveBeenCalledWith('/gestao/funcoes', { chave: 'metas', ligada: true }, expect.anything());
   });
+
+  it('funções: o acesso para BI manda só os conjuntos marcados, e a chave nova aparece uma vez', () => {
+    abre(Funcoes, { funcoes: [], tem_pessoas: true, limite: 500, conjuntos: { vendas: 'Vendas por dia', metas: 'Metas' }, chave_nova: 'abc123', acessos: [{ id: 1, nome: 'Planilha', conjuntos: ['vendas'], expira_em: '2027-01-10', usado_em: null }] });
+    expect(screen.getByText('abc123')).toBeTruthy();
+    expect(screen.getByText('Nunca')).toBeTruthy();
+    fireEvent.click(screen.getByText('Novo acesso'));
+    fireEvent.change(screen.getByLabelText('Quem vai usar'), { target: { value: 'BI' } });
+    fireEvent.click(screen.getByLabelText(/Vendas por dia/));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(visit).toHaveBeenCalledWith('/gestao/acessos', expect.objectContaining({ data: { nome: 'BI', dias: '90', conjuntos: ['vendas'] } }));
+  });
 });

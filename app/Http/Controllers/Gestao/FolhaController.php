@@ -30,7 +30,7 @@ class FolhaController extends GestaoController
         $sim = $request->validate(['sim_salario' => ['nullable', 'numeric', 'min:0', 'max:9999999'], 'sim_quantas' => ['nullable', 'integer', 'between:0,1000'], 'sim_reajuste' => ['nullable', 'numeric', 'between:-100,1000']]);
 
         return Inertia::render('Gestao/Folha', [
-            'mes' => $mes->format('Y-m'), 'resumo' => $this->folha->resumo($biz, $mes), 'campos' => FolhaDoContador::CAMPOS, 'rubricas' => (object) $this->folha->rubricas($biz),
+            'mes' => $mes->format('Y-m'), 'resumo' => $resumo = $this->folha->resumo($biz, $mes), 'por_setor' => FolhaDoContador::porSetor($resumo['pessoas']), 'campos' => FolhaDoContador::CAMPOS, 'rubricas' => (object) $this->folha->rubricas($biz),
             'custo' => $this->folha->custo($biz, $request->user()->can('profit_loss_report.view') ? $lucro->noPeriodo($biz, $mes, $mes->endOfMonth())['receita'] : null),
             'config' => $custo->config($biz), 'ausencias' => $this->folha->ausencias($biz, $mes, $mes->endOfMonth()),
             'simulacao' => $sim !== [] ? $this->folha->simular($biz, (float) ($sim['sim_salario'] ?? 0), (int) ($sim['sim_quantas'] ?? 0), (float) ($sim['sim_reajuste'] ?? 0), CarbonImmutable::now()) : null,

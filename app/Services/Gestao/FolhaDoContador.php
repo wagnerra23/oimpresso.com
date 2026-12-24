@@ -51,6 +51,15 @@ final class FolhaDoContador
         return ['mes' => $mes->format('Y-m'), 'fechado_em' => (string) $f->created_at, 'fechado_por' => $f->first_name, 'pessoas' => $enviado, 'mudou' => $mudou];
     }
 
+    /** Soma por setor do que tem hora ou dia; o saldo do banco soma o de cada pessoa. */
+    public static function porSetor(array $pessoas): array
+    {
+        $campos = array_keys(array_filter(self::CAMPOS, fn ($c) => $c[1] !== 'valor'));
+
+        return collect($pessoas)->groupBy(fn ($p) => $p['setor'] ?: 'Sem setor')->sortKeys()
+            ->map(fn (Collection $ps, $setor) => ['setor' => $setor, 'pessoas' => $ps->count()] + array_combine($campos, array_map(fn ($c) => (int) $ps->sum($c), $campos)))->values()->all();
+    }
+
     public function fechar(int $biz, CarbonImmutable $mes, int $quem): void
     {
         $mes = $mes->startOfMonth();

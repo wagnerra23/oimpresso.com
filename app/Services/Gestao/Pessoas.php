@@ -352,10 +352,24 @@ final class Pessoas
 
     public function limitePrimeiroNivel(int $biz): float
     {
+        return $this->limiteGravado($biz) ?? INF;
+    }
+
+    public function limiteGravado(int $biz): ?float
+    {
         $s = json_decode((string) DB::table('business')->where('id', $biz)->value('common_settings'), true);
         $l = is_array($s) ? ($s['gestao_limite_primeiro_nivel'] ?? null) : null;
 
-        return $l === null ? INF : (float) $l;
+        return $l === null ? null : (float) $l;
+    }
+
+    public function mudarLimite(int $biz, ?float $limite): void
+    {
+        DB::transaction(function () use ($biz, $limite) {
+            $e = \App\Business::whereKey($biz)->lockForUpdate()->firstOrFail();
+            $e->common_settings = ['gestao_limite_primeiro_nivel' => $limite] + (array) $e->common_settings;
+            $e->save();
+        });
     }
 
     private function base(int $biz)

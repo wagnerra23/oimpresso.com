@@ -600,9 +600,10 @@ class PayrollController extends Controller
 
         $month_name = $transaction_date->format('F');
         $year = $transaction_date->format('Y');
-        $allowances = ! empty($payroll->essentials_allowances) ? json_decode($payroll->essentials_allowances, true) : [];
-        $deductions = ! empty($payroll->essentials_deductions) ? json_decode($payroll->essentials_deductions, true) : [];
-        $bank_details = json_decode($payroll->transaction_for->bank_details, true);
+        // Folha sem verba ou sem desconto: a tela lê estas listas direto e abria com erro 500.
+        $allowances = (array) json_decode((string) $payroll->essentials_allowances, true) + ['allowance_names' => [], 'allowance_amounts' => []];
+        $deductions = (array) json_decode((string) $payroll->essentials_deductions, true) + ['deduction_names' => [], 'deduction_amounts' => []];
+        $bank_details = json_decode((string) $payroll->transaction_for->bank_details, true);
         $payment_types = $this->moduleUtil->payment_types();
         $final_total_in_words = $this->commonUtil->numToIndianFormat($payroll->final_total);
 
@@ -1147,6 +1148,7 @@ class PayrollController extends Controller
             $payroll_group_id = $request->input('payroll_group_id');
 
             foreach ($payments as $employee_id => $payment) {
+                $input = []; // sem isto, a conta e o número da transação de uma pessoa passavam para a seguinte
                 $transaction = Transaction::where('business_id', $business_id)->findOrFail($payment['transaction_id']);
                 $transaction_before = $transaction->replicate();
                 if ($transaction->payment_status != 'paid' && ! empty($payment['final_total']) && ! empty($payment['method'])) {

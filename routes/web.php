@@ -1183,6 +1183,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::prefix('gestao')->name('gestao.')->group(function () {
         Route::get('funcoes', [\App\Http\Controllers\Gestao\FuncoesController::class, 'index'])->name('funcoes');
         Route::post('funcoes', [\App\Http\Controllers\Gestao\FuncoesController::class, 'update'])->name('funcoes.update');
+        Route::post('limite', [\App\Http\Controllers\Gestao\FuncoesController::class, 'limite'])->middleware('gestao:pessoas')->name('limite');
+        Route::post('acessos', [\App\Http\Controllers\Gestao\DadosController::class, 'criar'])->middleware('gestao:dados')->name('acessos.criar');
+        Route::delete('acessos/{id}', [\App\Http\Controllers\Gestao\DadosController::class, 'cortar'])->whereNumber('id')->middleware('gestao:dados')->name('acessos.cortar');
         Route::prefix('comissao')->name('comissao')->middleware('gestao:comissao')->controller(\App\Http\Controllers\Gestao\ComissaoController::class)->group(function () {
             Route::get('/', 'index');
             Route::get('csv', 'planilha')->name('.csv');
@@ -1769,3 +1772,6 @@ Route::redirect('/memcofre/chat', '/ia', 301);
 Route::redirect('/memcofre/inbox', '/kb', 301);
 Route::redirect('/memcofre/ingest', '/kb', 301);
 Route::redirect('/memcofre', '/governance', 301);
+
+// Dados da gestão para planilha e BI: sem login, com a chave do acesso (404 sem ela). Só leitura.
+Route::get('gestao/dados/{conjunto}.csv', [\App\Http\Controllers\Gestao\DadosController::class, 'ler'])->whereIn('conjunto', ['vendas', 'lucro_por_cliente', 'metas'])->middleware('throttle:30,1')->name('gestao.dados');

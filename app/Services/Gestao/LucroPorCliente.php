@@ -123,6 +123,7 @@ final class LucroPorCliente
 
         return DB::query()->fromSub($this->vendas->lucroPorVenda($biz, $de, $ate, 'all'), 'v')
             ->join('transactions as t', fn ($j) => $j->on('t.id', '=', 'v.id')->where('t.business_id', $biz))
+            ->whereRaw(\App\Transaction::sqlSemBonificacao('t.sub_type')) // como no Lucro e prejuízo: presente não é receita
             ->when($cliente !== null, fn ($q) => $q->where('t.contact_id', $cliente))
             ->groupByRaw($chave)
             ->selectRaw("{$chave} as chave, SUM(v.receita * {$fator}) as receita, SUM(v.lucro - v.receita * (1 - {$fator})) as lucro")

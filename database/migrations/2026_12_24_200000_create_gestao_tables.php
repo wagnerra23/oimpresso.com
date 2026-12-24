@@ -213,6 +213,16 @@ return new class extends Migration
             $t->longText('conteudo'); // JSON cifrado
             $t->unique(['business_id', 'tipo', 'inicio'], 'gre_biz_tipo_inicio_uq');
         });
+        // Acesso só de leitura para planilha e BI; a chave não fica gravada, só o resumo dela.
+        $criar('gestao_acessos_dados', function (Blueprint $t) {
+            $t->string('nome', 80);
+            $t->text('conjuntos');
+            $t->char('chave_resumo', 64)->unique('gad_chave_uq');
+            $t->date('expira_em');
+            $t->unsignedInteger('criado_por');
+            $t->timestamp('usado_em')->nullable();
+            $t->timestamp('cortado_em')->nullable();
+        });
 
         // Regra de comissão do parceiro que trouxe o cliente (App\Services\Gestao\ComissaoDoMes).
         if (Schema::hasTable('commission_rules') && ! Schema::hasColumn('commission_rules', 'contact_id')) {
@@ -222,7 +232,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['gestao_abonos', 'gestao_resumos', 'gestao_painel_usuario', 'gestao_pesquisa_respostas', 'gestao_pesquisa_participacoes', 'gestao_pesquisas',
+        foreach (['gestao_acessos_dados', 'gestao_abonos', 'gestao_resumos', 'gestao_painel_usuario', 'gestao_pesquisa_respostas', 'gestao_pesquisa_participacoes', 'gestao_pesquisas',
             'gestao_candidatos', 'gestao_vagas', 'gestao_horas', 'gestao_custos_cliente', 'gestao_folha_fechamentos', 'gestao_acessos_sensiveis', 'gestao_pessoa_registros',
             'gestao_setor_responsaveis', 'gestao_meta_andamentos', 'gestao_metas', 'gestao_comissao_faixas', 'gestao_comissao_ajustes',
             'gestao_comissao_linhas', 'gestao_comissao_fechamentos'] as $t) {

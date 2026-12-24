@@ -24,6 +24,7 @@ final class FuncoesDaGestao
         'folha' => ['Resumo para o contador', 'Horas, faltas, férias, comissão e verbas do mês por pessoa, numa planilha.'],
         'lucro_cliente' => ['Lucro por cliente', 'Receita menos custo do que foi vendido, horas de trabalho e custos diretos.'],
         'painel' => ['Painel do dono', 'O que espera você, o ritmo do mês e os avisos de número fora do normal.'],
+        'dados' => ['Dados para planilha e BI', 'Cria acessos só de leitura, com validade, para a sua ferramenta buscar vendas, lucro por cliente e metas.'],
     ];
 
     /** @return array<string, bool> */
