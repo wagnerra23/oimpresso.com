@@ -245,19 +245,17 @@ class RoleController extends Controller
                 $permissions = $this->__somenteDoCatalogo($permissions);
 
                 $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), null, $permissions, (int) $business_id);
-                if ($motivo !== null) {
+                if ($motivo === null) {
+                    $this->__createPermissionIfNotExists($permissions);
+
+                    if (! empty($permissions)) {
+                        $role->syncPermissions($permissions);
+                    }
+                } else {
                     $role->delete();
-
-                    return redirect('roles')->with('status', ['success' => 0, 'msg' => $motivo]);
                 }
-
-                $this->__createPermissionIfNotExists($permissions);
-
-                if (! empty($permissions)) {
-                    $role->syncPermissions($permissions);
-                }
-                $output = ['success' => 1,
-                    'msg' => __('user.role_added'),
+                $output = ['success' => $motivo === null ? 1 : 0,
+                    'msg' => $motivo ?? __('user.role_added'),
                 ];
             } else {
                 $output = ['success' => 0,
@@ -381,18 +379,16 @@ class RoleController extends Controller
                     $permissions = $this->__preservaNaoOfertadas($permissions, $role);
 
                     $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), $role, $permissions, (int) $business_id);
-                    if ($motivo !== null) {
-                        return redirect('roles')->with('status', ['success' => 0, 'msg' => $motivo]);
+                    if ($motivo === null) {
+                        $this->__createPermissionIfNotExists($permissions);
+
+                        if (! empty($permissions)) {
+                            $role->syncPermissions($permissions);
+                        }
                     }
 
-                    $this->__createPermissionIfNotExists($permissions);
-
-                    if (! empty($permissions)) {
-                        $role->syncPermissions($permissions);
-                    }
-
-                    $output = ['success' => 1,
-                        'msg' => __('user.role_updated'),
+                    $output = ['success' => $motivo === null ? 1 : 0,
+                        'msg' => $motivo ?? __('user.role_updated'),
                     ];
                 } else {
                     $output = ['success' => 0,
