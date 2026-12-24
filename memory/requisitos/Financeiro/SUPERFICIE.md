@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 559 arquivos em 21 papéis.
+**Total mapeado:** 561 arquivos em 21 papéis.
 
 ## Controllers — 28
 
@@ -64,7 +64,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 56
+## Services — 57
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -84,6 +84,7 @@ module: Financeiro
 - [DevolucaoVendaTituloService.php](../../../Modules/Financeiro/Services/DevolucaoVendaTituloService.php)
 - [DreService.php](../../../Modules/Financeiro/Services/DreService.php)
 - [EnvioDeCobrancaAoCliente.php](../../../Modules/Financeiro/Services/EnvioDeCobrancaAoCliente.php)
+- [EsperaDoBanco.php](../../../Modules/Financeiro/Services/EsperaDoBanco.php)
 - [ExportacaoContabilService.php](../../../Modules/Financeiro/Services/ExportacaoContabilService.php)
 - [ImportarExtratoOfxService.php](../../../Modules/Financeiro/Services/Extrato/ImportarExtratoOfxService.php)
 - [FinanceiroAuditLogger.php](../../../Modules/Financeiro/Services/FinanceiroAuditLogger.php)
@@ -163,7 +164,7 @@ module: Financeiro
 - [CriarTituloDeVendaJob.php](../../../Modules/Financeiro/Jobs/CriarTituloDeVendaJob.php)
 - [ReguaCobrancaJob.php](../../../Modules/Financeiro/Jobs/ReguaCobrancaJob.php)
 
-## Events / Listeners — 11
+## Events / Listeners — 12
 
 - [CashRegisterClosed.php](../../../Modules/Financeiro/Events/CashRegisterClosed.php)
 - [TituloCriado.php](../../../Modules/Financeiro/Events/TituloCriado.php)
@@ -175,6 +176,7 @@ module: Financeiro
 - [OnCobrancaPagaCreateFinanceiroTitulo.php](../../../Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php)
 - [OnTituloCriadoLog.php](../../../Modules/Financeiro/Listeners/OnTituloCriadoLog.php)
 - [ProcessAsaasPixWebhookListener.php](../../../Modules/Financeiro/Listeners/ProcessAsaasPixWebhookListener.php)
+- [RefazerReguaAposRetorno.php](../../../Modules/Financeiro/Listeners/RefazerReguaAposRetorno.php)
 - [SincronizarTitulosDoPlanoDeParcelas.php](../../../Modules/Financeiro/Listeners/SincronizarTitulosDoPlanoDeParcelas.php)
 
 ## Console / Commands — 25

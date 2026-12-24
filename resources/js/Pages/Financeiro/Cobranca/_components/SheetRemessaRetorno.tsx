@@ -6,7 +6,7 @@
 //   - retorno: GET /settings/payment-gateways/{credentialId}/cnab-retorno (uma por conta por arquivo)
 //   - gateways: GET /settings/payment-gateways
 // A remessa de um boleto por arquivo nasce na emissão (GET /settings/payment-gateways/cobrancas/{id}/remessa);
-// não existe "remessa do dia" em lote, então a gaveta não oferece esse botão.
+// só o Inter por arquivo junta o lote num arquivo só, e o botão fica na página do retorno dele.
 import { useEffect } from 'react';
 import { X, Upload, Settings, ArrowRight } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
@@ -53,7 +53,8 @@ export default function SheetRemessaRetorno({ gateways = [], onClose }: Props) {
             <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Remessa</div>
             <p>
               O arquivo de remessa de cada boleto é gerado quando o boleto é emitido. Envie esse arquivo no
-              site do banco para o boleto ficar registrado.
+              site do banco para o boleto ficar registrado. No Inter por arquivo, um arquivo só leva todos os
+              boletos: gere na página da conta, no botão abaixo.
             </p>
           </div>
 

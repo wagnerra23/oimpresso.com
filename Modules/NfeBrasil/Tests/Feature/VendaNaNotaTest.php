@@ -110,7 +110,7 @@ function vnnPagos(SimpleXMLElement $nota): array
     return array_map(fn ($d) => $d->tPag . ':' . $d->vPag, iterator_to_array($nota->pag->detPag, false));
 }
 
-it('UC-FNFE-98 · a nota diz como a venda foi paga: dinheiro com troco, cartão, Pix e o que ficou a prazo', function () {
+it('UC-FNFE-123 · a nota diz como a venda foi paga: dinheiro com troco, cartão, Pix e o que ficou a prazo', function () {
     // 100,00 = 60,00 em dinheiro (entregou 70,00, troco 10,00) + 40,00 no débito.
     $n = vnnNota(vnnVenda($this, 100.0, [], [
         ['method' => 'cash', 'amount' => 70], ['method' => 'cash', 'amount' => 10, 'is_return' => 1],
