@@ -88,7 +88,7 @@ final class PreviaTributariaDoItem
             'nivel'            => $det['nivel_tributacao'],
             'uf_origem'        => $ufOrigem,
             'uf_destino'       => $ufDestino,
-            'base'             => (float) $det['ibscbs']['vbc'],
+            'base'             => round((float) $det['vprod'] - (float) $det['vdesc'] + (float) $det['vfrete'] + (float) $det['voutro'], 2),
             'tributos'         => [
                 ['tributo' => 'ICMS', 'aliquota' => $det['icms']['picms'], 'valor' => $det['icms']['vicms'], 'codigo' => $det['icms']['cst_csosn']],
                 ['tributo' => 'PIS', 'aliquota' => $det['pis']['ppis'], 'valor' => $det['pis']['vpis'], 'codigo' => $det['pis']['cst']],
