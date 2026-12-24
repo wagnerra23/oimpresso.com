@@ -6728,12 +6728,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/nfephp-org/sped-nfe.git",
-                "reference": "e075ec47f261e13db695f514174c01d8fb7934fc"
+                "reference": "390b142e70b78abf70918ae03d19a0fdf9dc0b49"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nfephp-org/sped-nfe/zipball/e075ec47f261e13db695f514174c01d8fb7934fc",
-                "reference": "e075ec47f261e13db695f514174c01d8fb7934fc",
+                "url": "https://api.github.com/repos/nfephp-org/sped-nfe/zipball/390b142e70b78abf70918ae03d19a0fdf9dc0b49",
+                "reference": "390b142e70b78abf70918ae03d19a0fdf9dc0b49",
                 "shasum": ""
             },
             "require": {
@@ -6744,7 +6744,7 @@
                 "ext-simplexml": "*",
                 "ext-soap": "*",
                 "ext-zlib": "*",
-                "justinrainbow/json-schema": "^5.2",
+                "justinrainbow/json-schema": "^5.2 || ^6.5",
                 "nfephp-org/sped-common": "^5.1.0",
                 "nfephp-org/sped-gtin": "^1.1.0",
                 "php": ">= 7.4"
@@ -6803,7 +6803,7 @@
                 "issues": "https://github.com/nfephp-org/sped-nfe/issues",
                 "source": "https://github.com/nfephp-org/sped-nfe/tree/master"
             },
-            "time": "2026-07-03T14:35:36+00:00"
+            "time": "2026-12-21T19:32:44+00:00"
         },
         {
             "name": "nikic/php-parser",
