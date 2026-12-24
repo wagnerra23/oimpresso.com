@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 10 |
 | Telas com `casos.md` | 10 |
-| UC declarados | 210 |
-| UC com teste que os cita | 208 |
+| UC declarados | 217 |
+| UC com teste que os cita | 215 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -148,6 +148,12 @@ authority: generated
 | UC-CONIA-05 | ConexoesIa | 🧪 aguarda veredito da lane |
 | UC-CVOSF-09 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-FLX-08 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-01 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-02 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-03 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-04 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-05 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-06 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JCHAT-01 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-02 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-03 | Chat | 🧪 aguarda veredito da lane |
@@ -321,6 +327,7 @@ authority: generated
 | UC-PRO-06 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-07 | Pro | 🧪 aguarda veredito da lane |
 | UC-PURCRE-22 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-SB-24 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-SHELL-09 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-VOZ-39 | TelaUnica | 🧪 aguarda veredito da lane |
 
