@@ -36,6 +36,7 @@ const ATIVIDADES = [
   { v: "textil",  l: "Têxtil e DTF" },
   { v: "instal",  l: "Fachadas e instalação" },
   { v: "oficina", l: "Oficina mecânica" },
+  { v: "roupa", l: "Loja de roupa" },
 ];
 
 const PROCESSOS = { venda: "Venda", producao: "Produção", compra: "Compra", entrega: "Entrega", financeiro: "Financeiro" };
@@ -160,6 +161,14 @@ const MODELOS = [
     ],
     casos: ["UC-FLX-17", "UC-FLX-22", "UC-FLX-24", "UC-FLX-27"],
     compra: { etapa: "recebido", metodo: "medio", preco: "so_custo", regraEm: "produto", aprovacao: "recebimento", ops: "congela" } },
+  { id: "loja-roupa", n: "Loja de roupa", para: "Venda por tamanho e cor, com troca, vale e crediário.",
+    portes: ["micro", "pequena", "media", "grande"], ativs: ["roupa"], insp: ["oimpresso"],
+    processos: [
+      { dom: "venda", etapas: ["Atendimento", "Pago", "Entregue"], regras: [["Pago", "Baixa o tamanho e a cor vendidos", "UC-FLX-103"], ["Entregue", "Troca mais barata vira vale", "UC-FLX-105"]] },
+      { dom: "compra", etapas: ["Pedido", "Recebido", "Conferido", "Pago"], regras: [["Recebido", "Entra por tamanho e cor", "UC-FLX-102"], ["Conferido", "Custo médio; propõe preço, você aprova", "UC-FLX-17"]] },
+    ],
+    casos: ["UC-FLX-17", "UC-FLX-19", "UC-FLX-29"],
+    compra: { etapa: "conferido", metodo: "medio", preco: "propor", regraEm: "categoria", aprovacao: "recebimento", ops: "congela" } },
 ];
 
 // Encaixe 0–4: porte (2) + atividade (2); porte vizinho vale 1.
