@@ -352,6 +352,9 @@ jobs:
       - name: Comportamento React — Devoluções, "hoje" é o dia de Brasília também depois das 21h
         run: npx vitest run tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx
 
+      - name: Comportamento React — Devolução de venda, registro, gaveta e por causa (UC-DVREG-29, UC-DVOC-40 e outros)
+        run: npx vitest run tests/js/devolucao-*.test.tsx
+
       - name: Agenda da clínica — hora sugerida ao marcar, depois das 23:30 vai para o dia seguinte (vitest, U2-04 · UC-CLICON-05)
         run: npx vitest run tests/js/clinica-proximo-horario.test.ts
 
