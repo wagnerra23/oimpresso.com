@@ -37,7 +37,7 @@ vem do protótipo `prototipo-ui/cowork/Wagner/sidebar.jsx`, soberano no eixo FOR
 | Topo | `sb-topo` | seletor de empresa + atalhos de topo (Jana, Visão geral, Atendimento) |
 | Corpo | `sb-corpo` | grupos → itens single-link → sub-telas (ghosts) do item ativo |
 | Alças | `sb-alcas` | recolher/expandir + "Mostrar sidebar" no modo oculto |
-| Rodapé | `sb-rodape` | plano da Jana e anel de uso da IA (UC-SB-24) · menu da conta (perfil, presença, aparência, modo de trabalho, Buscar tela, atalhos, sair) |
+| Rodapé | `sb-rodape` | plano da Jana, uso e limite de IA da empresa com o anel, também recolhido (UC-SB-24) · menu da conta (perfil, presença, aparência, modo de trabalho, Buscar tela, atalhos, sair) |
 
 ## Regras de forma e dado
 

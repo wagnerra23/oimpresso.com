@@ -2526,6 +2526,8 @@
   border-radius: 50%;
   font-size: var(--fs-2);
 }
+/* Recolhido, o anel de uso da IA fica em cima do avatar (UC-SB-24). */
+.cockpit .sb--rail .sb-user { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; }
 .cockpit .sb--rail .sb-user-wrap {
   padding: 8px;
   display: grid;
