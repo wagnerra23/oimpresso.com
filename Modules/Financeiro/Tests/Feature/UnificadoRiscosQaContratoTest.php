@@ -195,6 +195,21 @@ it('UC-FUNI-23 · controle: dois recebimentos de verdade gravam duas baixas', fu
     expect((float) frqLinha($id)->valor_aberto)->toBe(20.0);
 });
 
+// ── UC-FUNI-31 · forma não informada não vira transferência ─────────────────
+
+it('UC-FUNI-31 · baixa com a forma em "Não informar" grava outro, não transferência', function (array $envio, string $gravado) {
+    $id = frqTitulo($this->biz, 'receber', 100);
+
+    // Direto na rota: o frqBaixar sempre manda pix.
+    frqComo($this, $this->user)->post("/financeiro/unificado/{$id}/baixar", $envio + ['conta_bancaria_id' => $this->conta]);
+
+    expect(DB::table('fin_titulo_baixas')->where('titulo_id', $id)->value('meio_pagamento'))->toBe($gravado);
+})->with([
+    'não informar' => [['meio_pagamento' => ''], 'outro'],
+    'baixa rápida sem o campo' => [[], 'transferencia'],
+    'pix escolhido' => [['meio_pagamento' => 'pix'], 'pix'],
+]);
+
 // ── UC-FUNI-24 · valor inválido é recusado, não corrigido ───────────────────
 
 it('UC-FUNI-24 · baixa com valor inválido é recusada e nada é gravado', function (int|string $valor) {
