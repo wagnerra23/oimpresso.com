@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1513,
-    "edges": 2047,
+    "nodes": 1517,
+    "edges": 2051,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 943,
+      "component": 947,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 952,
+      "hasComponent": 956,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -3772,6 +3772,13 @@
       "desc": "GET/PUT /comunicacao-visual/api/roteiro-padrao, US-COMVIS-003 · UC-CVOS-09..11)"
     },
     {
+      "id": "component:ComunicacaoVisual/SaldoController + Services/SaldoDaOs",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "SaldoController + Services/SaldoDaOs",
+      "desc": ""
+    },
+    {
       "id": "component:ComunicacaoVisual/Services/AgendaInstalacao",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -4927,6 +4934,13 @@
       "desc": "pacote mensal de XML ao contador (UC-FNFE-94): resumo da gaveta, ZIP e envio por e-mail sobre o PacoteXmlContadorService do NfeBrasil (US-NFE-073)"
     },
     {
+      "id": "component:Fiscal/CorrecaoDaRecusaController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "CorrecaoDaRecusaController",
+      "desc": "prévia e correção da inscrição do cliente na NF-e recusada, com reenvio (função corrigir_recusa, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/DasController",
       "type": "component",
       "module": "Fiscal",
@@ -4988,6 +5002,20 @@
       "module": "Fiscal",
       "name": "NfseCockpitController",
       "desc": "sub-página 3 (NFS-e modelo 56 nacional NT 2024-001)"
+    },
+    {
+      "id": "component:Fiscal/NotasDeTesteController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "NotasDeTesteController",
+      "desc": "roteiro de notas de teste, só na homologação (função notas_de_teste, desligada por empresa)"
+    },
+    {
+      "id": "component:Fiscal/OperacoesController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "OperacoesController",
+      "desc": "nota sem venda: remessa, retorno, consignação, transferência, complemento e estorno sobre os Services do NfeBrasil (função operacoes, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/PaletteSearchController",
@@ -15009,6 +15037,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/SaldoController + Services/SaldoDaOs",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Services/AgendaInstalacao",
       "type": "hasComponent",
       "source": "contains"
@@ -16759,6 +16793,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/CorrecaoDaRecusaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/DasController",
       "type": "hasComponent",
       "source": "contains"
@@ -16808,6 +16848,18 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/NfseCockpitController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/NotasDeTesteController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/OperacoesController",
       "type": "hasComponent",
       "source": "contains"
     },

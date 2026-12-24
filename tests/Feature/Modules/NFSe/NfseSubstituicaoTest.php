@@ -25,6 +25,8 @@ beforeEach(function () {
     }
     Http::preventStrayRequests();
     $this->biz = (int) $this->seededTenant()->id;
+    DB::table('nfe_business_configs')->where('business_id', $this->biz)->delete();
+    DB::table('nfe_business_configs')->insert(['business_id' => $this->biz, 'regime' => 'simples', 'tributacao_default' => '[]', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('nfse_provider_configs')->where('business_id', $this->biz)->delete();
     DB::table('nfse_provider_configs')->insert(['business_id' => $this->biz, 'provider' => 'sn_nfse', 'municipio_codigo_ibge' => '4218707', 'serie_default' => '1', 'lc116_codigo_default' => '1.05',
         'aliquota_iss' => 0.02, 'aliquota_simples_nacional' => 6, 'ambiente' => 'homologacao', 'prestador_cnpj' => '11222333000181', 'created_at' => now(), 'updated_at' => now()]); // pii-allowlist (documento fictício)
