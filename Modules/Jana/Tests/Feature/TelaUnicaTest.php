@@ -739,11 +739,20 @@ it('UC-SB-24 · [T0] o anel do menu conta as respostas do mês por empresa, guar
     $msg(1, 'user');       // fala da pessoa: não conta
     $msg(3, 'assistant');  // empresa 99
 
+    // O plano Pro das duas, sem montar a assinatura do Superadmin.
+    app()->instance(\App\Support\Plataforma\PlanoDaJana::class, new class extends \App\Support\Plataforma\PlanoDaJana
+    {
+        public function ehPro(int $businessId): bool
+        {
+            return true;
+        }
+    });
+
     tuProps(tuReq(tuUsuario(true)));  // sessão na empresa 98
     $uso = fn (int $biz) => (new ReflectionMethod(\App\Http\Middleware\HandleInertiaRequests::class, 'janaUsoNoMes'))
         ->invoke(app(\App\Http\Middleware\HandleInertiaRequests::class), $biz);
 
-    expect($uso(98))->toBe(['respostas' => 2, 'franquia' => 1000])
+    expect($uso(98))->toBe(['respostas' => 2, 'franquia' => 1000, 'parada' => false, 'conversa' => true])
         // A 99 não lê o que ficou guardado da 98.
         ->and($uso(99)['respostas'])->not->toBe(2);
 
