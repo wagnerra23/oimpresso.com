@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Services\AgendaInstalacao;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 
 /**
  * AgendaController — TELA da agenda de instalação (US-COMVIS-007 · UC-FLX-21).
@@ -35,7 +36,7 @@ class AgendaController extends Controller
 {
     public function __construct(private readonly AgendaInstalacao $agenda) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, RecursosDaGrafica $recursos): Response
     {
         $user = auth()->user();
         $superadmin = $user !== null && $user->can('superadmin');
@@ -84,6 +85,7 @@ class AgendaController extends Controller
             'osInicial' => $osInicial,
             'instalacoes' => Inertia::defer(fn () => $this->agenda->listar($businessId, $semana, $fimSemana)),
             'podeAgendar' => $superadmin || (bool) $user?->can('comvis.os.update_status'),
+            'comExigencias' => $recursos->ligado($businessId, 'equipe_de_rua') || $recursos->ligado($businessId, 'treinamentos'), // US-COMVIS-042
         ]);
     }
 

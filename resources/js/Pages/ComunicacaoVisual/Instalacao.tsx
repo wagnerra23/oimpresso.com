@@ -18,9 +18,9 @@
  * @see resources/js/Pages/ComunicacaoVisual/Instalacao.casos.md
  * @see Modules/ComunicacaoVisual/Http/Controllers/InstalacaoCampoController.php
  */
-import { useState, type ChangeEvent, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Head, router } from '@inertiajs/react';
-import { Camera, Check, FileText, MapPin } from 'lucide-react';
+import { Camera, Check, FileText, MapPin, Phone } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -33,6 +33,8 @@ import { Label } from '@/Components/ui/label';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Inline, Stack } from '@/Components/layout';
+import { AvisoDaFila, depositoDoNavegador, useFila, type CorpoDaFila } from './_components/campo';
+import { NoLocal, type CampoProps } from './_components/NoLocal';
 
 export interface InstalacaoCampo {
   id: number;
@@ -40,6 +42,8 @@ export interface InstalacaoCampo {
   os_id?: number | null;
   os_numero: string | null;
   cliente: string | null;
+  /** UC-CVCEL-11: celular do cadastro, para ligar do local. */
+  telefone?: string | null;
   endereco: string | null;
   inicio: string | null; // ISO com o offset do servidor
   fim: string | null;
@@ -60,6 +64,8 @@ interface Props {
   instalacao: InstalacaoCampo;
   comprovante: Comprovante;
   podeRegistrar: boolean;
+  /** US-COMVIS-042 e 043: nulo com as funções de rua desligadas. */
+  campo?: CampoProps | null;
 }
 
 type TipoFoto = 'foto_antes' | 'foto_depois';
@@ -80,7 +86,10 @@ function csrf(): string {
   return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 }
 
-export default function Instalacao({ instalacao, comprovante, podeRegistrar }: Props) {
+export default function Instalacao({ instalacao, comprovante, podeRegistrar, campo = null }: Props) {
+  const deposito = useMemo(() => depositoDoNavegador(), []);
+  const recarregarComprovante = useCallback(() => router.reload({ only: ['comprovante'] }), []);
+  const fila = useFila(deposito, recarregarComprovante);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [png, setPng] = useState<string | null>(null);
   const [assinadoPor, setAssinadoPor] = useState('');
@@ -127,16 +136,27 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
     const arquivo = e.target.files?.[0];
     e.target.value = '';
     if (!arquivo) return;
-    const dados = new FormData();
-    dados.append('tipo', tipo);
-    dados.append('arquivo', arquivo);
-    void postar(tipo, 'fotos', dados, 201, ['comprovante']);
+    void subir(tipo, 'fotos', [['tipo', tipo], ['arquivo', arquivo]], tipo === 'foto_antes' ? 'foto antes' : 'foto depois');
+  }
+
+  /** Foto e assinatura não se perdem sem internet: ficam no aparelho e sobem depois (UC-CVCEL-12). */
+  async function subir(acao: string, caminho: string, corpo: CorpoDaFila, oQue: string) {
+    setEnviando(acao);
+    setErro(null);
+    try {
+      await fila.enviar(`/comunicacao-visual/api/instalacoes/${instalacao.id}/${caminho}`, corpo, oQue);
+      return true;
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi enviado.');
+      return false;
+    } finally {
+      setEnviando(null);
+    }
   }
 
   async function salvarAssinatura() {
     if (!png) return;
-    const corpo = { png, assinado_por: assinadoPor.trim(), consentimento: aceite };
-    if (await postar('assinatura', 'assinatura', corpo, 201, ['comprovante'])) {
+    if (await subir('assinatura', 'assinatura', { png, assinado_por: assinadoPor.trim(), consentimento: aceite }, 'assinatura')) {
       setPng(null);
       setAssinadoPor('');
       setAceite(false);
@@ -180,6 +200,11 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
               ) : (
                 <span className="text-sm text-muted-foreground">Endereço não cadastrado no cliente.</span>
               )}
+              {instalacao.telefone && (
+                <a className="inline-flex items-center gap-1 text-sm text-primary underline-offset-2 hover:underline" href={`tel:${instalacao.telefone.replace(/[^\d+]/g, '')}`}>
+                  <Phone size={14} aria-hidden /> Ligar para {instalacao.telefone}
+                </a>
+              )}
               <span className="text-xs text-muted-foreground">
                 {[instalacao.equipe.join(' + '), instalacao.veiculo].filter(Boolean).join(' · ')}
               </span>
@@ -195,6 +220,9 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
             </Stack>
           </CardContent>
         </Card>
+
+        <AvisoDaFila esperando={fila.esperando} recusa={fila.recusa} />
+        {campo && <NoLocal id={instalacao.id} campo={campo} pode={podeRegistrar && !fechada} />}
 
         <Card data-contract="checklist">
           <CardHeader>

@@ -57,6 +57,8 @@ interface Props {
   osInicial?: string;
   instalacoes?: InstalacaoAgenda[];
   podeAgendar: boolean;
+  /** US-COMVIS-042: motivo da ida e o que a instalação exige da equipe, com "equipe_de_rua" ou "treinamentos" ligada. */
+  comExigencias?: boolean;
 }
 
 /** Etapa da OS como a gráfica fala (a mesma da lista das OS). */
@@ -82,7 +84,7 @@ const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const diaDe = (isoHora: string) => isoHora.slice(0, 10);
 const horaDe = (isoHora: string) => isoHora.slice(11, 16);
 
-export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osInicial = '', instalacoes, podeAgendar }: Props) {
+export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osInicial = '', instalacoes, podeAgendar, comExigencias = false }: Props) {
   const dias = useMemo(() => DIAS.map((rotulo, i) => ({ rotulo, iso: somaDias(semana, i) })), [semana]);
   const domingo = somaDias(semana, 6);
   const hoje = new Date().toLocaleDateString('en-CA');
@@ -132,7 +134,7 @@ export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osIn
           </Card>
 
           {podeAgendar ? (
-            <FormAgendar equipe={equipe} os={os} diaPadrao={semana} osInicial={osInicial} />
+            <FormAgendar equipe={equipe} os={os} diaPadrao={semana} osInicial={osInicial} comExigencias={comExigencias} />
           ) : (
             <Card data-contract="agendar">
               <CardContent className="pt-6 text-sm text-muted-foreground">
@@ -156,8 +158,9 @@ export function GradeSemana({ dias, equipe, instalacoes, hoje }: {
     return <p className="p-4 text-sm text-muted-foreground">Nenhuma pessoa cadastrada nesta empresa para montar a equipe.</p>;
   }
 
+  // A que leva mais de um dia aparece em todos os dias dela (UC-CVAG-07).
   const daPessoaNoDia = (pessoa: number, dia: string) =>
-    instalacoes.filter((i) => diaDe(i.inicio) === dia && i.equipe.some((p) => p.id === pessoa));
+    instalacoes.filter((i) => diaDe(i.inicio) <= dia && diaDe(i.fim) >= dia && i.equipe.some((p) => p.id === pessoa));
 
   return (
     <table className="w-full min-w-[880px] border-collapse text-sm" aria-label="Agenda de instalação da semana por pessoa da equipe">
@@ -210,7 +213,7 @@ export function BlocoInstalacao({ instalacao: i }: { instalacao: InstalacaoAgend
         className="rounded-md border border-border bg-muted/40 px-2 py-1.5 hover:bg-muted"
         data-instalacao={i.id}
       >
-      <span className="font-mono text-xs font-semibold">{horaDe(i.inicio)}–{horaDe(i.fim)}</span>
+      <span className="font-mono text-xs font-semibold">{diaDe(i.inicio) === diaDe(i.fim) ? `${horaDe(i.inicio)}–${horaDe(i.fim)}` : `${ddmm(i.inicio)} a ${ddmm(i.fim)}`}</span>
       <span className="text-xs">{i.os_numero ? `OS ${i.os_numero}` : `Instalação #${i.id}`}</span>
       {i.veiculo && (
         <Inline gap={1} className="text-xs text-muted-foreground">
@@ -223,16 +226,20 @@ export function BlocoInstalacao({ instalacao: i }: { instalacao: InstalacaoAgend
   );
 }
 
-export function FormAgendar({ equipe, os, diaPadrao, osInicial = '' }: {
+export function FormAgendar({ equipe, os, diaPadrao, osInicial = '', comExigencias = false }: {
   equipe: Pessoa[];
   os: OsOpcao[];
   diaPadrao: string;
   osInicial?: string;
+  comExigencias?: boolean;
 }) {
   const [osId, setOsId] = useState(osInicial);
   const [dia, setDia] = useState(diaPadrao);
   const [inicio, setInicio] = useState('08:00');
   const [fim, setFim] = useState('10:00');
+  const [ateODia, setAteODia] = useState('');
+  const [ida, setIda] = useState('instalacao');
+  const [exige, setExige] = useState<string[]>([]);
   const [escolhidos, setEscolhidos] = useState<number[]>([]);
   const [veiculo, setVeiculo] = useState('');
   const [observacoes, setObservacoes] = useState('');
@@ -265,7 +272,8 @@ export function FormAgendar({ equipe, os, diaPadrao, osInicial = '' }: {
         },
         body: JSON.stringify({
           inicio: `${dia} ${inicio}`,
-          fim: `${dia} ${fim}`,
+          fim: `${ateODia || dia} ${fim}`,
+          ...(comExigencias ? { ida, exige } : {}),
           equipe: escolhidos,
           veiculo: veiculo.trim() || null,
           observacoes: observacoes.trim() || null,
@@ -341,6 +349,35 @@ export function FormAgendar({ equipe, os, diaPadrao, osInicial = '' }: {
               <Input id="ag-fim" type="time" value={fim} onChange={(e) => setFim(e.target.value)} required />
             </Campo>
           </Grid>
+
+          <Campo id="ag-ate" rotulo="Termina em outro dia">
+            <Input id="ag-ate" type="date" min={dia} value={ateODia} onChange={(e) => setAteODia(e.target.value)} />
+          </Campo>
+          {comExigencias && (<>
+          <Campo id="ag-ida" rotulo="Motivo da ida">
+            <Select value={ida} onValueChange={setIda}>
+              <SelectTrigger id="ag-ida" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="instalacao">Instalação</SelectItem>
+                <SelectItem value="garantia">Garantia, sem cobrar</SelectItem>
+                <SelectItem value="manutencao">Manutenção</SelectItem>
+              </SelectContent>
+            </Select>
+          </Campo>
+          <Stack asChild gap={1}>
+            <fieldset>
+              <legend className="mb-1 text-sm font-medium">Exige da equipe</legend>
+              {[['altura', 'Treinamento de altura'], ['eletrica', 'Treinamento de elétrica'], ['risco', 'Análise de risco no dia']].map(([k, n]) => (
+                <Inline asChild key={k} gap={2} className="min-h-9 text-sm">
+                  <label>
+                    <Checkbox checked={exige.includes(k!)} onCheckedChange={(v) => setExige((a) => (v === true ? [...a, k!] : a.filter((x) => x !== k)))} />
+                    {n}
+                  </label>
+                </Inline>
+              ))}
+            </fieldset>
+          </Stack>
+          </>)}
 
           <Stack asChild gap={1}>
             <fieldset>
