@@ -910,6 +910,10 @@ class TransactionUtil extends Util
                         $paid_on = \Carbon::now()->toDateTimeString();
                     }
 
+                    if (! empty($payment['account_id']) && $payment['method'] != 'advance') {
+                        \App\Account::exigirDaEmpresa($payment['account_id'], $transaction->business_id);
+                    }
+
                     $payment_data = [
                         'amount' => $payment_amount,
                         'method' => $payment['method'],
@@ -1027,6 +1031,8 @@ class TransactionUtil extends Util
                             ->firstOrFail();
 
         $transaction_type = ! empty($transaction->type) ? $transaction->type : null;
+
+        \App\Account::exigirDaEmpresa($payment['account_id'] ?? null, $transaction->business_id);
 
         $tp->update($payment);
 
@@ -6393,6 +6399,7 @@ class TransactionUtil extends Util
         $inputs['payment_ref_no'] = $payment_ref_no;
 
         if (! empty($request->input('account_id'))) {
+            \App\Account::exigirDaEmpresa($request->input('account_id'), $business_id);
             $inputs['account_id'] = $request->input('account_id');
         }
 

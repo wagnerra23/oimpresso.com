@@ -9,7 +9,7 @@
 // registra o consentimento por finalidade. O celular chega mascarado do servidor. Não existe mais
 // aceite "aparecer para a rede" (ADR 0469): a lista é da própria associação.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Check, Copy, Plus, Upload } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -33,7 +33,10 @@ import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Skeleton } from '@/Components/ui/skeleton';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import { VazioPrimeiraVez, VazioSemResultado } from './_components/VaziosDaGestao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
+import { useAcao } from './_components/useAcao';
 
 interface Associada {
   id: number;
@@ -76,7 +79,7 @@ const ROTULO_CURTO: Record<string, string> = { associada: 'Associação', whatsa
 const rotuloCurto = (t: Termo) => ROTULO_CURTO[t.finalidade] ?? t.titulo;
 const hoje = () => new Date().toLocaleDateString('en-CA');
 const dataBr = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—');
-const Erro = ({ msg }: { msg?: string }) => (msg ? <p className="text-xs text-destructive">{msg}</p> : null);
+const Erro = ({ msg }: { msg?: string }) => (msg ? <p role="alert" className="text-xs text-destructive">{msg}</p> : null);
 
 function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada) => void, onAutorizacoes: (a: Associada) => void, onArea: (a: Associada) => void, onCarteirinha: (a: Associada) => void, variasAssociacoes = true): ColumnDef<Associada, unknown>[] {
   const cols: ColumnDef<Associada, unknown>[] = [
@@ -533,11 +536,7 @@ function Carteirinha({ associada, onClose }: { associada: Associada; onClose: ()
  * no sistema do Estado. Sem integração: o sistema só guarda que foi feito, quando e por quem.
  */
 function LancadoNoArgus({ associada }: { associada: Associada }) {
-  const [enviando, setEnviando] = useState(false);
-  const marcar = () => {
-    setEnviando(true);
-    router.post(`/associacoes/associadas/${associada.id}/carteirinha/argus`, {}, { preserveScroll: true, onFinish: () => setEnviando(false) });
-  };
+  const { erro, fecharErro, ocupado, enviar } = useAcao();
   return (
     <section className="mx-4 mb-6 rounded-lg border border-border p-3 text-sm" data-contract="argus">
       {associada.argus_em ? (
@@ -548,7 +547,8 @@ function LancadoNoArgus({ associada }: { associada: Associada }) {
       ) : (
         <Stack gap={2}>
           <span>Depois de lançar o pedido no Argus, marque aqui. O sistema não envia nada ao Argus.</span>
-          <Button type="button" variant="outline" className="min-h-11 self-start" disabled={enviando} onClick={marcar}>Marcar como lançado no Argus</Button>
+          <Button type="button" variant="outline" className="min-h-11 self-start" disabled={ocupado} onClick={() => enviar(`/associacoes/associadas/${associada.id}/carteirinha/argus`)}>Marcar como lançado no Argus</Button>
+          <ErroDaAcao mensagem={erro} onFechar={fecharErro} />
         </Stack>
       )}
     </section>
@@ -609,9 +609,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
   const lista = associadas ?? [];
   const comFiltro = Object.values(filtros).some(Boolean);
   const kpi = (chave: string, rotulo: string, valor: number, tom: 'default' | 'success' | 'danger' | 'warning') => (
-    <button type="button" className="min-h-11 text-left" aria-pressed={(filtros.mensalidade ?? '') === chave} onClick={() => filtrar('mensalidade', (filtros.mensalidade ?? '') === chave ? '' : chave)}>
-      <KpiCard label={rotulo} value={valor} tone={tom} selected={(filtros.mensalidade ?? '') === chave} />
-    </button>
+    <KpiCard label={rotulo} value={valor} tone={tom} className="min-h-11" selected={(filtros.mensalidade ?? '') === chave} onClick={() => filtrar('mensalidade', (filtros.mensalidade ?? '') === chave ? '' : chave)} />
   );
   // PR U1 (U1-07) + US-ASSOC-032 (canvas AssocVazios): primeira vez × filtro sem resultado, e a
   // lista vazia sempre diz o próximo passo e tem o botão para dar o passo.
@@ -661,7 +659,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
           {kpi('sem_mensalidade', 'Sem mensalidade', c?.sem_mensalidade ?? 0, 'warning')}
         </Grid>
         <div data-contract="filtros" className="flex flex-wrap gap-3">
-          <Deferred data="associacoes" fallback={<Skeleton className="h-9 w-56" />}>
+          <DeferredComErro data="associacoes" titulo="Não foi possível carregar as associações." fallback={<Skeleton className="h-9 w-56" />}>
             <div className={variasAssociacoes ? 'flex w-full flex-col gap-1.5 sm:w-64' : 'hidden'}>
               <Label>Associação</Label>
               <Select value={filtros.associacao || TODAS} onValueChange={(v) => filtrar('associacao', v === TODAS ? '' : v)}>
@@ -672,7 +670,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
                 </SelectContent>
               </Select>
             </div>
-          </Deferred>
+          </DeferredComErro>
           <div className="flex w-full flex-col gap-1.5 sm:w-48">
             <Label>Situação</Label>
             <Select value={filtros.situacao || TODAS} onValueChange={(v) => filtrar('situacao', v === TODAS ? '' : v)}>
@@ -685,7 +683,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
           </div>
         </div>
         <div data-contract="lista">
-          <Deferred data="associadas" fallback={<Skeleton className="h-40 w-full" />}>
+          <DeferredComErro data="associadas" titulo="Não foi possível carregar os associados." fallback={<Skeleton className="h-40 w-full" />}>
             {lista.length === 0 ? vazio : (
               <>
                 <ul className="flex flex-col gap-3 md:hidden" aria-label="Associados">
@@ -704,7 +702,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
                 </div>
               </>
             )}
-          </Deferred>
+          </DeferredComErro>
         </div>
       </div>
       {criando && opcoes && <NovaAssociada associacoes={opcoes} termos={termos} onClose={() => setCriando(false)} />}

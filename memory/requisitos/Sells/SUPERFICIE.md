@@ -15,7 +15,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 >
 > **O que isto é:** o módulo `Sells` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Sells/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`transactions`, `transaction_sell_lines`, `transaction_payments`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 285 arquivos em 9 papéis.
+**Total mapeado:** 289 arquivos em 9 papéis.
 
 ## Controllers — 6
 
@@ -165,12 +165,13 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.tsx](../../../resources/js/Pages/Sells/Show.tsx)
 - [Subscriptions.tsx](../../../resources/js/Pages/Sells/Subscriptions.tsx)
 
-## Componentes / apoio de tela — 76
+## Componentes / apoio de tela — 78
 
 - [EditarRemessaSheet.tsx](../../../resources/js/Pages/Sells/Shipments/_components/EditarRemessaSheet.tsx)
 - [FiltroCliente.tsx](../../../resources/js/Pages/Sells/Shipments/_components/FiltroCliente.tsx)
 - [AbasVendas.tsx](../../../resources/js/Pages/Sells/_components/AbasVendas.tsx)
 - [AvisoBuscaForaDaVisao.tsx](../../../resources/js/Pages/Sells/_components/AvisoBuscaForaDaVisao.tsx)
+- [AvisoSemSaldo.tsx](../../../resources/js/Pages/Sells/_components/AvisoSemSaldo.tsx)
 - [BotaoAcoesLinha.tsx](../../../resources/js/Pages/Sells/_components/BotaoAcoesLinha.tsx)
 - [CobrancaChip.tsx](../../../resources/js/Pages/Sells/_components/CobrancaChip.tsx)
 - [CobrancaDrawer.tsx](../../../resources/js/Pages/Sells/_components/CobrancaDrawer.tsx)
@@ -199,6 +200,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [QuickPaymentDialog.tsx](../../../resources/js/Pages/Sells/_components/QuickPaymentDialog.tsx)
 - [QuickPaymentPopover.tsx](../../../resources/js/Pages/Sells/_components/QuickPaymentPopover.tsx)
 - [ReceberPix.tsx](../../../resources/js/Pages/Sells/_components/ReceberPix.tsx)
+- [RefazerCarne.tsx](../../../resources/js/Pages/Sells/_components/RefazerCarne.tsx)
 - [ReparoSection.tsx](../../../resources/js/Pages/Sells/_components/ReparoSection.tsx)
 - [ResgatePontos.tsx](../../../resources/js/Pages/Sells/_components/ResgatePontos.tsx)
 - [SaidaDeOutraLoja.tsx](../../../resources/js/Pages/Sells/_components/SaidaDeOutraLoja.tsx)
@@ -276,7 +278,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.casos.md](../../../resources/js/Pages/Sells/Show.casos.md)
 - [Subscriptions.casos.md](../../../resources/js/Pages/Sells/Subscriptions.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 50
+## Demais arquivos (manifestos, docs, assets e misc) — 52
 
 - [consignacao.ts](../../../resources/js/Pages/Sells/Consignacao/_components/consignacao.ts)
 - [Create.design-spec.json](../../../resources/js/Pages/Sells/Create.design-spec.json)
@@ -301,11 +303,13 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [rascunhoJanaVenda.ts](../../../resources/js/Pages/Sells/_components/rascunhoJanaVenda.ts)
 - [reparoVenda.ts](../../../resources/js/Pages/Sells/_components/reparoVenda.ts)
 - [resgate-pontos-valor.ts](../../../resources/js/Pages/Sells/_components/resgate-pontos-valor.ts)
+- [saldoVisto.ts](../../../resources/js/Pages/Sells/_components/saldoVisto.ts)
 - [abasDaVenda.ts](../../../resources/js/Pages/Sells/_components/sale-sheet/abasDaVenda.ts)
 - [semInternet.ts](../../../resources/js/Pages/Sells/_components/semInternet.ts)
 - [subtipoVenda.ts](../../../resources/js/Pages/Sells/_components/subtipoVenda.ts)
 - [tabelaPorLoja.ts](../../../resources/js/Pages/Sells/_components/tabelaPorLoja.ts)
 - [totaisDoFiltro.ts](../../../resources/js/Pages/Sells/_components/totaisDoFiltro.ts)
+- [useDevidoDaVenda.ts](../../../resources/js/Pages/Sells/_components/useDevidoDaVenda.ts)
 - [calculo-item.ts](../../../resources/js/Pages/Sells/_components/v3/calculo-item.ts)
 - [cliente-consulta-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/cliente-consulta-dominio.ts)
 - [cliente-gravacao-api.ts](../../../resources/js/Pages/Sells/_components/v3/cliente-gravacao-api.ts)

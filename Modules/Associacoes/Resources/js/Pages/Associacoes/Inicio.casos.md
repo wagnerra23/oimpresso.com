@@ -5,7 +5,7 @@ irmaos: Inicio.charter.md (lei) · Inicio.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: a diretoria (sem formação técnica, muitas vezes no celular e com dor) via um ERP de vendas; precisa abrir e saber o que fazer.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — veredito quando a lane MySQL (verticais-pest) e o e2e-gate rodarem no PR U1."
 related_us: [US-ASSOC-028, US-ASSOC-008]
 ---
@@ -101,6 +101,7 @@ related_us: [US-ASSOC-028, US-ASSOC-008]
 
 ## Histórico
 
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": bloco que não carrega mostra aviso com "Tentar de novo". Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-04 · [CC] onda C: os 2 bullets da US-ASSOC-008 viraram UC-INICIO-10/11 (motor de processos), com teste em `AssociacoesMotorDocumentosProcessosContratoTest`. UCs 01..09 revalidados: nenhum muda.
 - 2026-12-04 · [CC] onda D: o Plano da associação no Início virou UC-INICIO-30 (componente próprio `_components/PlanoDaAssociacao.tsx`).

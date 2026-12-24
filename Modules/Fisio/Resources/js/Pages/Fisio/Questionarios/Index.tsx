@@ -22,6 +22,7 @@ import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { FieldError } from '@/Components/ui/field-state';
 import { Textarea } from '@/Components/ui/textarea';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 
 interface Referencia { tipo: 'original' | 'brasileira'; citacao: string; doi: string | null }
 interface TextoDaClinica {
@@ -92,7 +93,7 @@ function SituacaoTexto({ i }: { i: InstrumentoCatalogo }) {
 }
 
 /** Colar o texto da versão BR validada e confirmar (UC-FQC-04). Uma frase por linha, na ordem do formulário. */
-function EditorTexto({ i, onFim }: { i: InstrumentoCatalogo; onFim: () => void }) {
+function EditorTexto({ i, onFim, onCancelar }: { i: InstrumentoCatalogo; onFim: () => void; onCancelar: () => void }) {
   const [instrucao, setInstrucao] = useState(i.texto?.instrucao ?? '');
   const [frases, setFrases] = useState(() => Object.keys(i.texto?.itens ?? {}).sort((a, b) => Number(a) - Number(b)).map((k) => i.texto?.itens[k] ?? '').join('\n'));
   const [min, max] = i.faixa_item;
@@ -109,23 +110,45 @@ function EditorTexto({ i, onFim }: { i: InstrumentoCatalogo; onFim: () => void }
   const salvar = async () => {
     setSalvando(true);
     setErro('');
-    const r = await chamar('PUT', `/fisio/questionarios/${i.codigo}/texto`, {
-      confirmo,
-      instrucao: instrucao.trim() || null,
-      itens: Object.fromEntries(linhas.map((l, k) => [String(k + 1), l])),
-      opcoes: i.tipo === 'likert' ? opcoes : null,
-      ancoras: comAncoras && (ancoras[0] || ancoras[1]) ? ancoras : null,
-    });
-    setSalvando(false);
-    if (r.status === 200) return onFim();
-    setErro(Object.values(r.json.errors ?? {})[0]?.[0] ?? r.json.message ?? 'Não foi possível salvar.');
+    try {
+      const r = await chamar('PUT', `/fisio/questionarios/${i.codigo}/texto`, {
+        confirmo,
+        instrucao: instrucao.trim() || null,
+        itens: Object.fromEntries(linhas.map((l, k) => [String(k + 1), l])),
+        opcoes: i.tipo === 'likert' ? opcoes : null,
+        ancoras: comAncoras && (ancoras[0] || ancoras[1]) ? ancoras : null,
+      });
+      if (r.status === 200) onFim();
+      else setErro(Object.values(r.json.errors ?? {})[0]?.[0] ?? r.json.message ?? 'Não foi possível salvar.');
+    } catch {
+      setErro('Sem conexão. O texto não foi salvo e continua aqui; tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
   };
+  // Antes o editor fechava mesmo quando o servidor recusava, como se o texto tivesse saído.
   const remover = async () => {
     setSalvando(true);
-    await chamar('DELETE', `/fisio/questionarios/${i.codigo}/texto`);
-    setSalvando(false);
-    onFim();
+    setErro('');
+    try {
+      const r = await chamar('DELETE', `/fisio/questionarios/${i.codigo}/texto`);
+      if (r.status >= 200 && r.status < 300) onFim();
+      else setErro(r.json.message ?? 'Não foi possível tirar o texto.');
+    } catch {
+      setErro('Sem conexão. O texto não foi tirado; tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
   };
+  const { pedir, dialogo } = useConfirmarAcao();
+  const pedirRemocao = () =>
+    pedir({
+      titulo: 'Tirar o texto deste questionário?',
+      descricao: 'Ele deixa de ir pelo link do paciente até alguém colar e confirmar o texto de novo.',
+      rotuloConfirmar: 'Tirar o texto',
+      perigo: true,
+      onConfirmar: () => void remover(),
+    });
 
   return (
     <div className="mt-2 flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3" data-contract="fisio-questionarios-editor-texto">
@@ -168,11 +191,13 @@ function EditorTexto({ i, onFim }: { i: InstrumentoCatalogo; onFim: () => void }
         <Checkbox id={`tx-confirmo-${i.codigo}`} checked={confirmo} onCheckedChange={(c) => setConfirmo(c === true)} className="mt-0.5" />
         <Label htmlFor={`tx-confirmo-${i.codigo}`} className="text-sm font-normal">Confirmo que é o texto da versão brasileira validada, sem alteração.</Label>
       </div>
-      {erro && <p className="text-xs text-destructive" role="alert">{erro}</p>}
+      <FieldError>{erro || undefined}</FieldError>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={!confirmo || salvando} onClick={() => void salvar()}>Salvar texto</Button>
-        {i.texto && <Button type="button" size="sm" variant="ghost" disabled={salvando} onClick={() => void remover()}>Tirar o texto</Button>}
+        <Button type="button" size="sm" disabled={!confirmo || salvando} onClick={() => void salvar()}>{salvando ? 'Salvando…' : 'Salvar texto'}</Button>
+        <Button type="button" size="sm" variant="ghost" disabled={salvando} onClick={onCancelar}>Cancelar</Button>
+        {i.texto && <Button type="button" size="sm" variant="ghost" className="sm:ml-auto" disabled={salvando} onClick={pedirRemocao}>Tirar o texto</Button>}
       </div>
+      {dialogo}
     </div>
   );
 }
@@ -210,7 +235,7 @@ function Linha({ i, podeEditar, ocupado = false, onAtivo }: { i: InstrumentoCata
           {i.texto ? 'Ver ou trocar o texto para o paciente' : 'Colar o texto para o paciente'}
         </Button>
       )}
-      {editando && <EditorTexto i={i} onFim={fim} />}
+      {editando && <EditorTexto i={i} onFim={fim} onCancelar={() => setEditando(false)} />}
     </li>
   );
 }

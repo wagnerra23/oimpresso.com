@@ -1,0 +1,66 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Captacao/Projetos
+path: Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx
+archetype: list
+persona: nao-resolvida
+nota: 73
+nivel: "Advanced"
+baseline_anterior: 73   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Quadro, lista e prazos do mesmo dado, com alerta de prazo. Seguram a nota: lista de 9 a 10 colunas em 1280, visão que se perde ao voltar, quadro que esconde situações sem avisar e alerta sem link."
+dimensoes: { performance_perceived: 78, error_recovery: 64, a11y_wcag: 64, mobile_fit: 56, i18n_ptbr: 90, microcopy: 80, information_hierarchy: 76, internal_consistency: 80, brand_confidence: 70, preflight_conformance: 76 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "ProjetosController.php:59 defer; Projetos.tsx:653; :139 do controller corta em 500 sem avisar"
+  error_recovery: "Projetos.tsx:653 sem estado de falha; :286-305 falha da busca muda; :351-537 fechar perde o digitado"
+  a11y_wcag: "Projetos.tsx:547 aria-label em Stack sem papel; :164 barra sem o nome do projeto"
+  mobile_fit: "Projetos.tsx:189-271 nove a dez colunas; :543 quadro com largura mínima de 60rem"
+  i18n_ptbr: "Projetos.tsx textos em PT-BR"
+  microcopy: "Projetos.tsx:623 alerta em frase corrida, sem link"
+  information_hierarchy: "Projetos.tsx:77 reprovado e encerrado somem do quadro sem aviso"
+  internal_consistency: "Projetos.tsx:584 visão só em memória"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft (protótipo n/a, PT-01) + casos.md; CaptacaoFontesProjetosContratoTest.php"
+gaps:
+  - dim: "Discoverability"
+    best_of_class: "Linear: a visão escolhida mora na URL"
+    fix: "Gravar Quadro/Lista/Prazos na URL (Projetos.tsx:584)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Information-hierarchy"
+    best_of_class: "Linear: coluna oculta é declarada e pode ser aberta"
+    fix: "Avisar no quadro quantos reprovados e encerrados ficaram fora (Projetos.tsx:77)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "Notion: colunas essenciais primeiro"
+    fix: "Reduzir a lista para o que cabe em 1280 (Projetos.tsx:189-271)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "GitHub: cada item do alerta é um link"
+    fix: "Lista de links no alerta de prazo (Projetos.tsx:623)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe Dashboard: bloco que falhou diz o que houve e oferece tentar de novo"
+    fix: "<Deferred> sem estado de falha (Projetos.tsx:653): se a busca cair o skeleton fica para sempre. Reusar o padrão useFalhaDoDeferido + ErroAoCarregar da Produção"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Google Forms: avisa antes de descartar"
+    fix: "Avisar ao fechar o cadastro com dados digitados (Projetos.tsx:351-537)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

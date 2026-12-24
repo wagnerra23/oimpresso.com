@@ -14,15 +14,16 @@ module: Estoque
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Estoque/**` + `resources/js/Pages/Estoque/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 11 arquivos em 5 papéis.
+**Total mapeado:** 12 arquivos em 5 papéis.
 
 ## Telas (Inertia/React) — 2
 
 - [Index.tsx](../../../resources/js/Pages/Estoque/Contagem/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/Estoque/Contagem/Show.tsx)
 
-## Componentes / apoio de tela — 2
+## Componentes / apoio de tela — 3
 
+- [LeituraRfid.tsx](../../../resources/js/Pages/Estoque/Contagem/_components/LeituraRfid.tsx)
 - [LinhasDeEstoque.tsx](../../../resources/js/Pages/Estoque/_components/LinhasDeEstoque.tsx)
 - [PendenciasDoFormulario.tsx](../../../resources/js/Pages/Estoque/_components/PendenciasDoFormulario.tsx)
 

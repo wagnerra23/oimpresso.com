@@ -1,0 +1,66 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Producao/LucroPorOs/Index
+path: Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.tsx
+archetype: report
+persona: nao-resolvida
+nota: 75
+nivel: "Advanced"
+baseline_anterior: 75   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Relatório com paginação no servidor, total adiado e tabela com legenda. Seguram a nota: quinze colunas com rolagem lateral, explicação de \"não confere\" só no title, lucro sempre verde e nenhum teste citado no casos.md."
+dimensoes: { performance_perceived: 86, error_recovery: 80, a11y_wcag: 76, mobile_fit: 62, i18n_ptbr: 88, microcopy: 74, information_hierarchy: 74, internal_consistency: 70, brand_confidence: 70, preflight_conformance: 72 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "Index.tsx:77-81 paginação com only; RelatorioLucroPorOsController.php:53 total em defer"
+  error_recovery: "Index.tsx:111-116 falha do total com nova tentativa; falta: :146 vazio sem limpar filtros"
+  a11y_wcag: "Index.tsx:132-141 caption e scope; faltas: :159,161 explicação só em title; :133 cabeçalho de 10px"
+  mobile_fit: "Index.tsx:130-141 quinze colunas com rolagem e primeira coluna solta"
+  i18n_ptbr: "Index.tsx rótulos e datas em PT-BR"
+  microcopy: "Index.tsx:161 \"não confere\" sem dizer o porquê na tela"
+  information_hierarchy: "Index.tsx:111-116 totais antes da tabela; :124 lucro sempre no tom success"
+  internal_consistency: "Index.tsx:131 <table> própria em vez do DataTable; :149 <a> comum para a ficha"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo relatorios-page.jsx; casos.md sem caminho de teste citado; ProducaoRelatorioLucroPorOsContratoTest.php existe"
+gaps:
+  - dim: "Aesthetic-usability"
+    best_of_class: "Stripe: número negativo muda de cor e de sinal"
+    fix: "Tom do lucro conforme o sinal (Index.tsx:124)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "Notion: primeira coluna presa ao rolar"
+    fix: "Fixar a coluna da OS e reduzir as visíveis em 1280 (Index.tsx:130-141)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Stripe Sigma: a explicação do cálculo abre ao lado do número"
+    fix: "Levar as explicações de title para Tooltip/popover com teclado (Index.tsx:159,161)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Linear: vazio oferece limpar o filtro"
+    fix: "Botão Limpar filtros no vazio (Index.tsx:146)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "Metabase: aplicar datas de uma vez e exportar"
+    fix: "As datas navegam a cada troca (Index.tsx:107-108): aplicar num botão; oferecer ordenação e exportação"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Preflight"
+    best_of_class: "ADR 0264: caso de uso citado pelo teste"
+    fix: "Ligar os UCs do casos.md ao ProducaoRelatorioLucroPorOsContratoTest.php"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: troca de aba sem recarregar a página"
+    fix: "_components/ProducaoAbas.tsx:20 usa window.location.assign entre abas; trocar por router.visit do Inertia"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

@@ -1,0 +1,59 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Manufacturing/IngredientesEditor
+path: resources/js/Pages/Manufacturing/IngredientesEditor.tsx
+archetype: form
+persona: sem-mapeamento
+nota: 68
+nivel: "Developing"
+baseline_anterior: 68   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Editor de receita com custo ao vivo e motivo do bloqueio escrito. Perde em remover grupo inteiro sem confirmar nem desfazer, em descartar edição sem aviso e em não ter título de página."
+dimensoes: { density: 74, discoverability: 70, speed_to_task: 74, error_recovery: 60, cognitive_load: 72, aesthetic_usability: 70, affordance: 70, brand_confidence: 64, mobile_fit: 52, a11y_wcag: 72, i18n_ptbr: 80, performance_perceived: 68, information_hierarchy: 66, microcopy: 64, internal_consistency: 64, preflight_conformance: 74 }
+evidencias:
+  density: "IngredientesEditor.tsx:195-222 ingrediente por linha com quantidade, unidade e custo"
+  discoverability: "IngredientesEditor.tsx:258-261 grupo novo por campo próprio; busca de insumo na mesma área"
+  speed_to_task: "IngredientesEditor.tsx:327-343 custo recalculado enquanto digita, sem ida e volta"
+  error_recovery: "IngredientesEditor.tsx:364-371 motivo do bloqueio escrito, mas IngredientesEditor.tsx:164 remove o grupo com todos os ingredientes sem desfazer e IngredientesEditor.tsx:368 mostra só o primeiro erro do servidor"
+  cognitive_load: "IngredientesEditor.tsx:110-116 regras do bloqueio num lugar só; grupos separam a lista"
+  aesthetic_usability: "IngredientesEditor.tsx:144-152 trilha própria (mfg-crumb) no lugar do cabeçalho padrão"
+  affordance: "IngredientesEditor.tsx:376 salvar bloqueia com motivo; IngredientesEditor.tsx:164 botão que apaga o grupo tem o mesmo peso do de um ingrediente"
+  brand_confidence: "IngredientesEditor.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "cowork-manufacturing-bundle.css só ajusta abaixo de 1080px; a linha do ingrediente não vira cartão"
+  a11y_wcag: "IngredientesEditor.tsx:195 e IngredientesEditor.tsx:222 rótulos por ingrediente, IngredientesEditor.tsx:196 aria-invalid, IngredientesEditor.tsx:366 role=status; falta h1 (IngredientesEditor.tsx:144-152)"
+  i18n_ptbr: "IngredientesEditor.tsx:292 e IngredientesEditor.tsx:319 número em formato pt-BR"
+  performance_perceived: "sem Deferred; IngredientesEditor.tsx:145 link comum recarrega a página inteira"
+  information_hierarchy: "IngredientesEditor.tsx:144-152 sem título de página, só a trilha"
+  microcopy: "IngredientesEditor.tsx:351 aviso de só leitura mostra o código interno da permissão"
+  internal_consistency: "IngredientesEditor.tsx:144 trilha e botões próprios (BOTAO_PRIMARIO IngredientesEditor.tsx:376) em vez do PageHeader e Button puros"
+  preflight_conformance: "IngredientesEditor.charter.md com protótipo próprio (manufacturing-recipe.jsx) e casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Notion: apagar bloco mostra \"Desfazer\" por alguns segundos"
+    fix: "Confirmar a remoção do grupo dizendo quantos ingredientes saem, ou oferecer Desfazer (linha 164)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Google Forms: avisa antes de sair com mudança não salva"
+    fix: "Cancelar e a trilha avisam quando há edição pendente (linhas 145 e 372)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Information-hierarchy"
+    best_of_class: "Shopify Admin: nome do produto é o título da página de edição"
+    fix: "Usar PageHeader com o nome do produto da receita como h1"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: cada erro aparece no campo que o causou"
+    fix: "Mostrar todos os erros do servidor junto da linha do ingrediente (linha 368)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Linear: diz quem libera, não o nome técnico da permissão"
+    fix: "Trocar o código da permissão por \"peça ao administrador\" (linha 351)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

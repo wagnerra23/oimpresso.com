@@ -1377,6 +1377,13 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 - **Regressão que defende:** orçamento que ninguém aprovou somando no a receber.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-FUNI-31 · "Não informar" a forma de pagamento não vira transferência `[should]`
+- **Fonte:** ensaio em produção na empresa de demonstração, 2026-12-24.
+- **Aceite:** Dado um título de 100,00 · Quando a baixa é confirmada com a forma em "Não informar" · Então a baixa grava `outro`, não `transferencia`. A baixa rápida, que não manda o campo, segue como antes; a forma escolhida é gravada como escolhida.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-31`.
+- **Regressão que defende:** relatório por forma de pagamento com transferência que ninguém informou.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
 **Dado** um título a receber da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=receber&busca={número}`,

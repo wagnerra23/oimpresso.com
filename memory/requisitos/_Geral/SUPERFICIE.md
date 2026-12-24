@@ -14,9 +14,9 @@ module: _Geral
 >
 > **O que isto é:** a porta geral para componentes, layouts e templates herdáveis por mais de um módulo. A lista é derivada das raízes compartilhadas declaradas em `module-surface.mjs::RAIZES_GERAIS`. **O que NÃO é:** autorização para importar qualquer item sem verificar contrato, status e consumidores; para decidir reuso, consulte também `node scripts/reuse-index.mjs "<símbolo ou intenção>"` e o registry do Design System.
 
-**Total mapeado:** 152 arquivos em 6 papéis.
+**Total mapeado:** 153 arquivos em 6 papéis.
 
-## Componentes compartilhados (React) — 108
+## Componentes compartilhados (React) — 109
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
@@ -74,6 +74,7 @@ module: _Geral
 - [LinkDoPaciente.tsx](../../../resources/js/Components/shared/LinkDoPaciente.tsx)
 - [MercosulPlate.tsx](../../../resources/js/Components/shared/MercosulPlate.tsx)
 - [ModuleTabs.tsx](../../../resources/js/Components/shared/ModuleTabs.tsx)
+- [MultaEJuros.tsx](../../../resources/js/Components/shared/MultaEJuros.tsx)
 - [PageFilters.tsx](../../../resources/js/Components/shared/PageFilters.tsx)
 - [PageHeader.tsx](../../../resources/js/Components/shared/PageHeader.tsx)
 - [PageHeaderModuleNav.tsx](../../../resources/js/Components/shared/PageHeaderModuleNav.tsx)
