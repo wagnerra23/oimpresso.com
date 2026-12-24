@@ -40,9 +40,9 @@ final class VisitaTecnica
         }
         $contatoId = (int) ($d['contato_id'] ?? $orc?->contato_id ?? 0) ?: null;
         $contato = $contatoId === null ? null : (DB::table('contacts')->where('business_id', $businessId)->where('id', $contatoId)->whereNull('deleted_at')
-            ->first(['address_line_1', 'address_line_2', 'city', 'state', 'name', 'mobile']) ?? throw (new ModelNotFoundException)->setModel(Visita::class, [$contatoId]));
+            ->first(['address_line_1', 'numero', 'address_line_2', 'neighborhood', 'city', 'state', 'name', 'mobile']) ?? throw (new ModelNotFoundException)->setModel(Visita::class, [$contatoId]));
         $texto = fn (string $c, ?string $doCadastro, int $max) => trim((string) ($d[$c] ?? '')) !== '' ? mb_substr(trim((string) $d[$c]), 0, $max) : $doCadastro;
-        $doCadastro = $contato === null ? null : (implode(', ', array_filter([$contato->address_line_1, $contato->address_line_2, $contato->city, $contato->state])) ?: null);
+        $doCadastro = $contato === null ? null : (implode(', ', array_filter([$contato->address_line_1, $contato->numero, $contato->address_line_2, $contato->neighborhood, $contato->city, $contato->state])) ?: null);
         $endereco = $texto('endereco', $doCadastro === null ? null : mb_substr($doCadastro, 0, 255), 255);
         if ($endereco === null) {
             throw new \DomainException('Diga o endereço da visita: o cliente não tem endereço no cadastro.');

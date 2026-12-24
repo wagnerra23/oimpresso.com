@@ -82,7 +82,7 @@ trait CenarioDaGrafica
 
     protected function cliente(?int $biz = null, string $nome = 'Cliente T'): int
     {
-        return $this->por('contacts', ['business_id' => $biz ?? $this->biz->id, 'type' => 'customer', 'name' => $nome.' '.uniqid(), 'mobile' => '48 90000-0000', 'address_line_1' => 'Rua T, 1', 'city' => 'Cidade A', 'created_by' => $this->user->id]);
+        return $this->por('contacts', ['business_id' => $biz ?? $this->biz->id, 'type' => 'customer', 'name' => $nome.' '.uniqid(), 'mobile' => '48 90000-0000', 'address_line_1' => 'Rua T', 'numero' => '1', 'city' => 'Cidade A', 'created_by' => $this->user->id]);
     }
 
     protected function material(string $nome, float $preco, ?int $biz = null): int

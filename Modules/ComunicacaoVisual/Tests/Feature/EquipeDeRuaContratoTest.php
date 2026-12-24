@@ -46,7 +46,7 @@ beforeEach(function () {
     $this->api = fn (string $m, string $rota, array $d = []) => ($this->como)($this->user, $m, "api/{$rota}", $d);
     $this->ligar = fn (string ...$r) => array_map(fn ($x) => app(RecursosDaGrafica::class)->definir($this->biz->id, $x, true, null), $r);
     $this->novaOs = function (int $biz, string $etapa = 'instalacao', string $cidade = 'Cidade A', float $instalacao = 300) {
-        $cli = DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => 'Cliente R '.uniqid(), 'mobile' => '48 90000-0000', 'address_line_1' => 'Rua R, 1', 'city' => $cidade, 'created_by' => $this->user->id,
+        $cli = DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => 'Cliente R '.uniqid(), 'mobile' => '48 90000-0000', 'address_line_1' => 'Rua R', 'numero' => '1', 'city' => $cidade, 'created_by' => $this->user->id,
             'created_at' => now(), 'updated_at' => now()]);
         $orc = DB::table('comvis_orcamentos')->insertGetId(['business_id' => $biz, 'numero' => 'R'.substr(uniqid(), -9), 'contato_id' => $cli, 'data_emissao' => '2026-10-10', 'status' => 'aprovado', 'subtotal' => 700, 'custo_instalacao' => $instalacao,
             'total' => 700 + $instalacao, 'created_at' => now(), 'updated_at' => now()]);

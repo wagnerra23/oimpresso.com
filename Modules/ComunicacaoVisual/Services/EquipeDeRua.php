@@ -165,7 +165,7 @@ final class EquipeDeRua
     public function dia(int $businessId, ?int $userId, Carbon $dia): array
     {
         [$de, $ate] = [$dia->copy()->startOfDay(), $dia->copy()->addDay()->startOfDay()];
-        $doContato = ['c.name as cliente', 'c.mobile', 'c.address_line_1', 'c.address_line_2', 'c.city', 'c.state'];
+        $doContato = ['c.name as cliente', 'c.mobile', 'c.address_line_1', 'c.numero as porta', 'c.address_line_2', 'c.neighborhood', 'c.city', 'c.state'];
         $instalacoes = DB::table('cv_instalacoes as i')
             ->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
             ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
@@ -237,6 +237,6 @@ final class EquipeDeRua
 
     private static function endereco(object $c): ?string
     {
-        return implode(', ', array_filter([$c->address_line_1, $c->address_line_2, $c->city, $c->state])) ?: null;
+        return implode(', ', array_filter([$c->address_line_1, $c->porta, $c->address_line_2, $c->neighborhood, $c->city, $c->state])) ?: null;
     }
 }

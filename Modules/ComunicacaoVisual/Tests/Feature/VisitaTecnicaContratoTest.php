@@ -44,7 +44,7 @@ beforeEach(function () {
         ->withSession(['user.business_id' => $this->biz->id, 'business.id' => $this->biz->id, 'user.id' => $quem->id])->json($m, "/comunicacao-visual/{$rota}", $d);
     $this->api = fn (string $m, string $rota, array $d = []) => ($this->como)($this->user, $m, "api/{$rota}", $d);
     $this->ligar = fn (int $biz, string ...$r) => array_map(fn ($x) => app(RecursosDaGrafica::class)->definir($biz, $x, true, null), $r);
-    $this->cliente = fn (int $biz) => (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => 'Cliente V '.uniqid(), 'mobile' => '48 90000-0000', 'address_line_1' => 'Rua A, 10',
+    $this->cliente = fn (int $biz) => (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => 'Cliente V '.uniqid(), 'mobile' => '48 90000-0000', 'address_line_1' => 'Rua A', 'numero' => '10',
         'city' => 'Cidade B', 'state' => 'SC', 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
     $this->material = fn (int $biz, array $x = []) => (int) DB::table('comvis_materiais')->insertGetId($x + ['business_id' => $biz, 'nome' => 'ACM V '.uniqid(), 'categoria' => 'acm', 'unidade' => 'm2',
         'preco_venda_m2' => 80, 'ativo' => 1, 'created_at' => now(), 'updated_at' => now()]);
