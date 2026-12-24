@@ -75,7 +75,7 @@ function Linha({ os, sit, acao, onAbrir }: { os: OrdemDaAprovacao; sit: ReturnTy
       <button type="button" onClick={onAbrir}>
         <span className="justify-self-start max-md:col-span-2">{os.placa ? <PlacaVeiculo placa={os.placa} /> : null}</span>
         <span className="min-w-0 max-md:col-span-2">
-          <b className="font-semibold underline-offset-[3px] group-hover:underline">{os.veiculo ?? 'Sem veículo'}</b>
+          <b className="font-semibold underline-offset-[3px] group-hover:underline">{os.veiculo ?? (os.placa ? 'Veículo' : 'Sem veículo')}</b>
           {os.servico ? <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{os.servico}</span> : null}
         </span>
         <span className="min-w-0 break-words max-md:col-span-2">

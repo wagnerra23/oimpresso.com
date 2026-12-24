@@ -162,6 +162,12 @@ on:
       - 'Modules/Crm/Http/Controllers/ClienteIaController.php'
       - 'app/Services/Pessoas/PessoaVendas.php'
       - 'Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php'
+      # Lote L1 (auditoria Crm 2026-12-22) — órfãos portados para o tenant 98.
+      - 'Modules/Crm/Http/Controllers/ClienteVeiculosController.php'
+      - 'Modules/Crm/Policies/**'
+      - 'Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php'
+      - 'Modules/Crm/Tests/Feature/LgpdComplianceTest.php'
+      - 'Modules/Crm/Tests/Feature/SecurityHardeningTest.php'
       # Thread Crm/11 — Campanhas: escopo dos contatos (A1) e a migração da lista.
       - 'Modules/Crm/Http/Controllers/CampaignController.php'
       - 'Modules/Crm/Http/Requests/StoreCampaignRequest.php'
@@ -179,6 +185,8 @@ on:
       # Modelo de proposta em React (RUNBOOK-modelo-proposta, Onda 1).
       - 'Modules/Crm/Http/Controllers/ProposalTemplateController.php'
       - 'Modules/Crm/Tests/Feature/CrmModeloPropostaContratoTest.php'
+      # Lote L1 (auditoria Crm 2026-12-22) — isolamento 98×99 pelas rotas do Crm.
+      - 'Modules/Crm/Tests/Feature/MultiTenantIsolationTest.php'
       # Thread Producao/02 — fundo do PCP (trigger append-only exige MySQL).
       - 'Modules/Producao/**'
       # US-PCP-031 — a reserva do insumo lê a receita pelo contrato (implementado no Manufacturing).
@@ -420,6 +428,12 @@ jobs:
               - 'Modules/Crm/Http/Controllers/ClienteIaController.php'
               - 'app/Services/Pessoas/PessoaVendas.php'
               - 'Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php'
+              # Lote L1 (auditoria Crm 2026-12-22) — órfãos portados para o tenant 98.
+              - 'Modules/Crm/Http/Controllers/ClienteVeiculosController.php'
+              - 'Modules/Crm/Policies/**'
+              - 'Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php'
+              - 'Modules/Crm/Tests/Feature/LgpdComplianceTest.php'
+              - 'Modules/Crm/Tests/Feature/SecurityHardeningTest.php'
               # Thread Crm/11 — Campanhas: escopo dos contatos (A1) e a migração da lista.
               - 'Modules/Crm/Http/Controllers/CampaignController.php'
               - 'Modules/Crm/Http/Requests/StoreCampaignRequest.php'
@@ -437,6 +451,8 @@ jobs:
               # Modelo de proposta em React (RUNBOOK-modelo-proposta, Onda 1).
               - 'Modules/Crm/Http/Controllers/ProposalTemplateController.php'
               - 'Modules/Crm/Tests/Feature/CrmModeloPropostaContratoTest.php'
+              # Lote L1 (auditoria Crm 2026-12-22) — isolamento 98×99 pelas rotas do Crm.
+              - 'Modules/Crm/Tests/Feature/MultiTenantIsolationTest.php'
               # Thread Producao/02 — fundo do PCP (trigger append-only exige MySQL).
               - 'Modules/Producao/**'
               # US-PCP-031 — a reserva do insumo lê a receita pelo contrato (implementado no Manufacturing).
@@ -1192,6 +1208,7 @@ jobs:
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsRotasTest.php \
             Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php \
+            Modules/Cms/Tests/Feature/CmsSiteUnicoContratoTest.php \
             Modules/Cms/Tests/Feature/ContatoFalhaDeEnvioTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
             Modules/Cms/Tests/Feature/PaginaPublicadaTest.php \
@@ -1259,6 +1276,9 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/TipoInstalacaoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/VersoesDoOrcamentoContratoTest.php \
             Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php \
+            Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php \
+            Modules/Crm/Tests/Feature/LgpdComplianceTest.php \
+            Modules/Crm/Tests/Feature/SecurityHardeningTest.php \
             Modules/Crm/Tests/Feature/CrmAbasDoTopoContratoTest.php \
             Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasBaselineTest.php \
@@ -1292,6 +1312,7 @@ jobs:
             Modules/Crm/Tests/Feature/CrmRelatoriosContratoTest.php \
             Modules/Crm/Tests/Feature/CrmRelatoriosPermissaoTest.php \
             Modules/Crm/Tests/Feature/CrmRfmContratoTest.php \
+            Modules/Crm/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAvisoPacienteTest.php \

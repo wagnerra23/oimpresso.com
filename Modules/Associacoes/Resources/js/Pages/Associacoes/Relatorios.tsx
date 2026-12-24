@@ -9,7 +9,7 @@
 // e atas, e a prestação de contas da Captação. A tela só CONTA o que existe — nenhum valor é
 // calculado aqui, nenhum nome de associada e nenhum dado de saúde.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -17,6 +17,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import PesquisasEParcerias, { type Parceria, type PesquisaResultado } from './_components/PesquisasEParcerias';
@@ -67,9 +68,9 @@ export default function Relatorios({ ano, painel, pode_editar = false, pesquisas
       <div data-contract="cabecalho">
         <AssociacaoHeader active="relatorios" title="Relatórios da associação" subtitle={`Ano de ${ano} · só números, sem nome de associada e sem dado de saúde`} />
       </div>
-      <Deferred data="painel" fallback={<Stack gap={3} className="p-4" aria-busy="true" aria-label="Carregando relatórios"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
+      <DeferredComErro data="painel" titulo="Não foi possível carregar os relatórios." className="m-4" fallback={<Stack gap={3} className="p-4" aria-busy="true" aria-label="Carregando relatórios"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
         <Corpo ano={ano} painel={painel as Painel} />
-      </Deferred>
+      </DeferredComErro>
       <PesquisasEParcerias pesquisas={pesquisas} parcerias={parcerias} podeEditar={pode_editar} />
     </div>
   );

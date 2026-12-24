@@ -253,7 +253,7 @@ Status: 🧪
 ## UC-CRMACO-21 · O antecipado envia notificação como a Blade · `should`
 
 **Dado** o modal "Acompanhamento antecipado" com a lista "Quem vai receber" montada
-**Quando** marco **Enviar notificação**, escolho o canal (SMS, e-mail), quanto antes e a unidade, e salvo
+**Quando** marco **Enviar notificação**, escolho o canal (e-mail; o SMS saiu da tela porque o envio nunca existiu, auditoria Crm 2026-12-22 I-12), quanto antes e a unidade, e salvo
 **Então** cada acompanhamento criado grava `allow_notification = 1` com o canal, o "antes" e a unidade
 escolhidos
 **E** sem marcar, grava com a notificação desligada.
