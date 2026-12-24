@@ -26,7 +26,7 @@ use Notification;
  *
  * @see Modules\Cms\Http\Controllers\CmsController::postContactForm
  * @see Modules\Cms\Notifications\NewLeadGeneratedNotification
- * @see Modules\Cms\Tests\Feature\CmsLeadServiceTest
+ * @see Modules/Cms/Tests/Feature/ContatoFalhaDeEnvioTest.php
  */
 class CmsLeadService
 {

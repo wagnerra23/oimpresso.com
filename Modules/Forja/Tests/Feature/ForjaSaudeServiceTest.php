@@ -11,7 +11,7 @@ uses(Tests\TestCase::class);
  *
  * GUARD da regra que separa esta tela de "4 cards bonitos": **o sparkline só existe
  * onde a série É a história da própria métrica**. Chamadas/Movimentações/Devs têm série
- * diária real (`mcp_audit_log.ts`, `mcp_task_events.occurred_at`); "Checks verdes" não
+ * diária real (`mcp_audit_log.ts`, `mcp_task_events.occurred_at`); "Testes certos" não
  * tem histórico persistido em tabela nenhuma, então sai com `serie: null` e o componente
  * não desenha `<svg>`. Desenhar ali uma linha derivada de OUTRA grandeza seria rotular
  * como histórico algo que não é — a classe de erro do §5 2026-07-16.
@@ -37,10 +37,27 @@ it('UC-FORJA-15 · Saúde entrega as 4 métricas e só a que não tem histórico
         1,
         'CONTRATO (UC-FORJA-15): exatamente UMA métrica pode vir sem série — a que não tem '.
         'histórico persistido. Duas sem série = perdemos sparkline real; zero sem série = '.
-        'alguém inventou histórico pra "Checks verdes", que nenhuma tabela guarda.'
+        'alguém inventou histórico pra "Testes certos", que nenhuma tabela guarda.'
     );
 
-    expect($semSerie[0]['label'])->toBe('Checks verdes');
+    expect($semSerie[0]['label'])->toBe('Testes certos');
+});
+
+it('UC-FORJA-15 · a Saúde fala simples: sem termo técnico nem valor em reais', function () {
+    $saude = app(ForjaSaudeService::class)->build(null);
+
+    $textos = implode(' | ', [
+        ...array_column($saude['metricas'], 'label'),
+        ...array_column($saude['metricas'], 'nota'),
+        ...array_column($saude['wip'], 'label'),
+        ...array_column($saude['checks'], 'id'),
+        ...array_column($saude['checks'], 'fase'),
+        ...array_column($saude['checks'], 'rotulo'),
+    ]);
+
+    // Teste novo sem nome simples aparece com o nome técnico, e cai aqui.
+    expect($textos)->not->toMatch('/\b(MCP|mcp_\w+|tools?|tokens?|orphan|brief|checks?|ADR|WIP|task|F\d)\b|R\$/i');
+    expect($saude['checks'])->toHaveCount(5);
 });
 
 it('UC-FORJA-15 · toda série entregue tem um ponto por dia da janela, normalizada em 0..1', function () {

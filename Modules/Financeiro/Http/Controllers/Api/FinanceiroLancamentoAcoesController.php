@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\MeioDePagarDoTitulo;
 
 /**
  * Detalhe do lançamento e ações do Financeiro do app (tela 06, chave LANCAMENTO_ACOES): ver, Alterar,
@@ -164,6 +165,37 @@ class FinanceiroLancamentoAcoesController extends Controller
             unset($meta['motivo_exclusao'], $meta['status_antes_exclusao']);
             $t->fill(['status' => $status, 'metadata' => $meta, 'updated_by' => $user->id])->save();
             $this->historico($t, $user, 'Reativado');
+
+            return null;
+        });
+    }
+
+    /**
+     * POST pedir-aprovacao — o mesmo "Solicitar aprovação" da Visão Unificada: a baixa trava até alguém aprovar.
+     * Não paga e não muda valor, vencimento nem status. Já pendente devolve como está; rejeitado volta a pendente.
+     */
+    public function pedirAprovacao(Request $request, int $id): JsonResponse
+    {
+        return $this->acao($request, $id, 'pedir-aprovacao', function (Titulo $t, User $user) {
+            if ($t->tipo !== 'pagar') {
+                return $this->estado('Aprovação só para conta a pagar em aberto.');
+            }
+            if (! in_array('pagar', $this->financeiro->lados($user), true)) {
+                return $this->erro('sem_permissao', 'Seu usuário não tem acesso às contas a pagar.', 403);
+            }
+            if ($this->excluido($t) || ! in_array($t->status, ['aberto', 'parcial'], true)) {
+                return $this->estado('Aprovação só para conta a pagar em aberto.');
+            }
+            $atual = $t->getAttribute('aprovacao_status');
+            if ($atual === 'pendente') {
+                return null;
+            }
+            if ($atual === 'aprovado') {
+                return $this->estado('Este pagamento já foi aprovado.');
+            }
+            // forceFill: as colunas de aprovação ficam fora do $fillable de propósito.
+            $t->forceFill(['aprovacao_status' => 'pendente', 'aprovado_by' => null, 'aprovado_at' => null, 'aprovacao_motivo' => null])->save();
+            $this->historico($t, $user, 'Aprovação pedida');
 
             return null;
         });
@@ -545,7 +577,7 @@ class FinanceiroLancamentoAcoesController extends Controller
             return null;
         }
         $t = DB::table('fin_titulos')->where('business_id', $bizId)->where('id', $id)
-            ->first(['cliente_id', 'observacoes', 'parcela_numero', 'parcela_total', 'metadata', 'origem', 'origem_id']);
+            ->first(['id', 'cliente_id', 'observacoes', 'parcela_numero', 'parcela_total', 'metadata', 'origem', 'origem_id', 'aprovacao_motivo']);
         $meta = is_string($t->metadata) ? (json_decode($t->metadata, true) ?: []) : [];
         $restante = null;
         if (! empty($meta['restante_id'])) {
@@ -571,6 +603,10 @@ class FinanceiroLancamentoAcoesController extends Controller
             'historico' => $this->lerHistorico($id),
             'restante' => $restante,
             'origem_id' => ! empty($meta['restante_de']) ? (int) $meta['restante_de'] : null,
+            'aprovacao_motivo' => $item['aprovacao'] === 'rejeitado' && $t->aprovacao_motivo ? (string) $t->aprovacao_motivo : null,
+            // Só leitura: a cobrança ainda pagável do título, para copiar. Não emite nem envia nada.
+            'meio_de_pagar' => $item['tipo'] === 'receber' && $item['status'] !== 'liquidado' && ! $item['excluido']
+                ? app(MeioDePagarDoTitulo::class)->de($bizId, $t) : null,
         ];
     }
 

@@ -17,6 +17,8 @@ recente primeiro.
 - `valor` em reais (a tabela guarda centavos); `descricao` = "Pedido #<nº>" quando a cobrança é de uma
   venda, senão a descrição da cobrança, + " · <cliente>"; `link` = PDF do boleto (`null` sem ele);
   `pago_em` = data/hora do pagamento (ISO com fuso).
+- `pode_gerar`: a empresa tem conta com gateway de cobrança (sem ela o POST daria `503 sem_configuracao`; o app esconde
+  o "+ Link"). `pode_cancelar`: a permissão `financeiro.cobranca.cancelar`.
 - **Escrita** (gerar, consultar, cancelar): [§10.6](tela-15-pagamentos.md).
 
 ## App — Pagamentos (tela 15) — escrita (mexe em valor: regra mestre)

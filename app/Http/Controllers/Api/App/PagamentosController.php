@@ -73,6 +73,11 @@ class PagamentosController extends Controller
             'contadores' => $contadores,
             'pagina' => $pagina,
             'tem_mais' => $linhas->count() > self::POR_PAGINA,
+            // O app só oferece o que vai funcionar: gerar pede conta com gateway (a regra de CobrancaDoAppGateway);
+            // cancelar pede permissão própria (UC-COB-15). As rotas de escrita conferem de novo.
+            'pode_gerar' => class_exists(\Modules\Financeiro\Models\ContaBancaria::class)
+                && \Modules\Financeiro\Models\ContaBancaria::padraoParaCobranca($bizId) !== null,
+            'pode_cancelar' => $user->can(PagamentosEscritaController::PERMISSAO_CANCELAR),
         ]);
     }
 

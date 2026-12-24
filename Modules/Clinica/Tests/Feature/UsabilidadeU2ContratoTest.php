@@ -90,6 +90,15 @@ function u2Contato(int $biz, string $nome, string $celular): int
         'mobile' => $celular, 'contact_status' => 'active', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
 }
 
+/**
+ * Sufixo único só com letras: a busca também compara o NOME, e os dígitos do uniqid() às vezes
+ * traziam o trecho do celular que o teste espera NÃO achar.
+ */
+function u2SufixoSemDigito(): string
+{
+    return strtr(uniqid(), '0123456789', 'ghijklmnop');
+}
+
 /** Todo id devolvido é contato da empresa dada. */
 function u2SoDaEmpresa(array $ids, int $biz): void
 {
@@ -435,7 +444,7 @@ it('U2-02 · UC-BUSCA-02 · /contacts/customers (todo o ERP) só para quem vê o
 it('U2-02 · UC-BUSCA-02 · /check-mobile (todo o ERP): só quem cadastra contato; só o celular completo acha; nomes só para quem vê contatos', function () {
     $xhr = ['X-Requested-With' => 'XMLHttpRequest'];
     $celular = '489'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // número fictício de teste # pii-allowlist
-    $nome = 'Fixture Erp Celular '.uniqid();
+    $nome = 'Fixture Erp Celular '.u2SufixoSemDigito();
     $id = u2Contato($this->b99, $nome, $celular);
     $entrar = function ($u) {
         $this->actingAs($u);
@@ -512,7 +521,7 @@ it('U2-02 · UC-BUSCA-01 · as buscas de contato da cobrança, do WhatsApp e do 
     $fixo = '483'.str_pad((string) random_int(0, 9999999), 7, '0', STR_PAD_LEFT); // # pii-allowlist
     $codigo = '111'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // # pii-allowlist
     $email = 'fixture.u2.'.uniqid().'@exemplo.test';
-    $nome = 'Fixture Busca Modulos '.uniqid();
+    $nome = 'Fixture Busca Modulos '.u2SufixoSemDigito();
     $id = u2Contato($this->b99, $nome, $celular);
     DB::table('contacts')->where('id', $id)->update(['tax_number' => $cpf, 'landline' => $fixo, 'email' => $email, 'contact_id' => $codigo]);
 
@@ -595,7 +604,7 @@ it('U2-02 · UC-BUSCA-01 · as buscas de contato dos cadastros (associado) compa
     session(['user.business_id' => $this->b98]);
     RateLimiter::clear(LimiteDeBusca::chave($editor));
     $celular = '489'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // número fictício de teste # pii-allowlist
-    $id = u2Contato($this->b98, 'Fixture Cadastro Celular '.uniqid(), $celular);
+    $id = u2Contato($this->b98, 'Fixture Cadastro Celular '.u2SufixoSemDigito(), $celular);
 
     $busca = fn (string $q) => (array) $this->getJson('/associacoes/associadas/contatos?q='.rawurlencode($q))->assertOk()->json('contatos');
     foreach ([substr($celular, -4), $celular] as $q) {

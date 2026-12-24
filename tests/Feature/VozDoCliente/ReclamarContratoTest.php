@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Modules\VozDoCliente\Entities\Sinal;
-use Modules\VozDoCliente\Http\Controllers\SinalController;
 
 /**
  * Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Contrato do POST /voz-do-cliente/sinal
@@ -126,8 +125,7 @@ test('UC-SHELL-06 o envio grava tela, URL, tipo, severidade e autor no negócio 
     $user = reclamarEntrar($this, ['vozdocliente.reportar']);
 
     $r = reclamarEnviar($this, ['business_id' => 99])->assertCreated();
-    expect($r->json('msg'))->toBe(SinalController::MSG_RECEBIDO)
-        ->and($r->json('msg'))->toBe('Recebido. Obrigado — isso vai para a fila de melhorias.');
+    expect($r->json('msg'))->toBe("Recebido. É o chamado {$r->json('id')}. A resposta aparece aqui.");
 
     $linha = DB::table('voz_sinais')->where('id', $r->json('id'))->first();
     expect((int) $linha->business_id)->toBe((int) $this->business->id) // business do corpo ignorado
@@ -189,7 +187,7 @@ test('UC-SHELL-07 o relato de uma empresa não aparece para outra', function () 
         'X-Inertia-Partial-Data' => 'sinais',
     ])->get('/voz-do-cliente')->assertOk();
     // Lê o JSON já decodificado: no corpo cru o acento vem como \u00ed e o controle positivo nunca casaria.
-    expect(array_column($lista->json('props.sinais.data'), 'texto'))->toBe(['relato do cliente fictício']);
+    expect(array_column($lista->json('props.sinais.itens'), 'texto'))->toBe(['relato do cliente fictício']);
 });
 
 test('UC-SHELL-08 sem login não grava; qualquer usuário logado grava; tipo inválido e texto curto 422', function () {
@@ -247,7 +245,7 @@ test('UC-VOZ-14 a caixa mostra a tela e o tipo que o botão mandou', function ()
         'X-Requested-With' => 'XMLHttpRequest',
         'X-Inertia-Partial-Component' => 'VozDoCliente/Caixa',
         'X-Inertia-Partial-Data' => 'sinais',
-    ])->get('/voz-do-cliente')->assertOk()->json('props.sinais.data.0');
+    ])->get('/voz-do-cliente')->assertOk()->json('props.sinais.itens.0');
 
     expect($item['tela'])->toBe('Fisio · Ficha do paciente · Exames e receitas')
         ->and($item['tipo'])->toBe('elogio')

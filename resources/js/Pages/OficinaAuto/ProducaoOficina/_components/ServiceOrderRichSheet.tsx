@@ -1,241 +1,105 @@
-// ServiceOrderRichSheet — drawer rico polimórfico Produção · Oficina (origem
-// CacambaProducaoSheet pré-ADR 0194 — renomeado 2026-05-26 Wave 2.2 US-OFICINA-027).
+// ServiceOrderRichSheet — o detalhe da OS. Um corpo só (`ServiceOrderRichBody`) em três lugares:
+//   gaveta (Pátio, Ordens, Veículos) · fila (ao lado da lista do Pátio) · pagina (Show).
 //
-// Espelha 1:1 protótipo Cowork canon — locação caçamba CNAE 4581 hipotético
-// (`prototipo-ui/cowork/Wagner/legado/producao-oficina/visual-source.html`) E protótipo OS
-// mecânica CNAE 4520 Martinho (screenshot Wagner 2026-05-26 · sub-vertical 4 ADR 0194).
+// Forma: prototipo-ui/cowork/Wagner/oficina-os-page.jsx (.ofd-*), aprovado [W] 2026-12-22.
+//   topo com placa, veículo, cliente e passos → próximo passo + fatos → abas
+//   (Serviço · Vistoria e fotos · Aprovação · Histórico).
 //
-// UNIFICAÇÃO 2026-06-11 (Onda 2 · [W] "drawer são os mesmos"): o CORPO rico foi
-// extraído pro componente `ServiceOrderRichBody` (export nomeado) — usado por:
-//   - este drawer (RichSheet = wrapper Sheet fino + body)
-//   - a view Fila do workspace (detalhe inline, sem o Sheet) — ServiceOrders/Board.tsx
-// Zero duplicação: 1 corpo, 2 chrome (drawer × inline). O ServiceOrderSheet simples
-// foi aposentado nesta onda; este é o ÚNICO drawer de OS.
-//
-// 6 sections (reparo · ADR 0265):
-//   1. Header KV grid: Cliente / KM / Box / Mecânico / Valor (items_total)
-//   2. OBSERVAÇÃO (notes — italic se vazio)
-//   3. PEÇAS & MÃO DE OBRA (data.items[] · US-OFICINA-027)
-//   4. FOTOS & LAUDO (Modules/Arquivos)
-//   5. PIPELINE FSM — embed ServiceOrderFsmActionPanel (REUSO PR #729)
-//   6. LINHA DO TEMPO — ServiceOrderTimeline (sale_stage_history real)
-//
-// CRÍTICO React 19 — useMemo/useCallback nos handlers descendentes (lição PR #717).
-// Multi-tenant Tier 0 [ADR 0093]: payload vem do endpoint show() (global scope).
+// CRÍTICO React 19 — useCallback nos handlers descendentes (lição PR #717).
+// Multi-tenant Tier 0 [ADR 0093]: o payload vem do endpoint show() (global scope).
 
-import { useCallback, useEffect, useState } from 'react';
-import { router } from '@inertiajs/react';
-import {
-  AlertTriangle,
-  Camera,
-  CheckCircle2,
-  ClipboardCheck,
-  Clock,
-  Edit,
-  ExternalLink,
-  FileText,
-  ListChecks,
-  Loader2,
-  Phone,
-  Truck,
-  User,
-} from 'lucide-react';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/Components/ui/sheet';
-import { Button } from '@/Components/ui/button';
-import MercosulPlate from '@/Components/shared/MercosulPlate';
-import ServiceOrderFsmActionPanel from '../../ServiceOrders/_components/ServiceOrderFsmActionPanel';
-import ServiceOrderTimeline from '../../ServiceOrders/_components/ServiceOrderTimeline';
-import ServiceOrderStageGate from '../../ServiceOrders/_components/ServiceOrderStageGate';
-import VendaDerivadaCard, { type VendaDerivada } from '@/Components/shared/VendaDerivadaCard';
-import { MessageCircle, Printer, Package } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, router } from '@inertiajs/react';
+import { ChevronRight, Loader2, Maximize2, MessageCircle, Pencil, Printer } from 'lucide-react';
 import { toast } from 'sonner';
+import { Inline, Stack } from '@/Components/layout';
+import SubNav from '@/Components/shared/SubNav';
+import { Button } from '@/Components/ui/button';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import { Skeleton } from '@/Components/ui/skeleton';
+import { cn } from '@/Lib/utils';
 import { printServiceOrder } from '@/Lib/printServiceOrder';
-import DviInlineEditor, { type DviInlineItem, type ApprovalInfo } from './DviInlineEditor';
-import LaudoPhotoSection, { type LaudoPhoto } from './LaudoPhotoSection';
-import ServiceOrderItemRow, {
-  type ServiceOrderItemDto,
-} from '../../ServiceOrders/_components/ServiceOrderItemRow';
-import ServiceOrderItemFormSheet from '../../ServiceOrders/_components/ServiceOrderItemFormSheet';
-import { Plus } from 'lucide-react';
-import { CobrancaOficina } from '../../ServiceOrders/_components/CobrancaOficina';
-import type { CobrancaDaOficina } from '../../ServiceOrders/_components/avisoDaCobranca';
+import { enviarLinkDeAprovacao } from '../../ServiceOrders/_components/acoesDaOs';
+import PlacaVeiculo from '../../ServiceOrders/_components/board/PlacaVeiculo';
+import AbaAprovacao from '../../ServiceOrders/_components/detalhe/AbaAprovacao';
+import EntradaDoVeiculo from '../../ServiceOrders/_components/detalhe/EntradaDoVeiculo';
+import FatosDaOs from '../../ServiceOrders/_components/detalhe/FatosDaOs';
+import PassosDaOs from '../../ServiceOrders/_components/detalhe/PassosDaOs';
+import PecasEServicos from '../../ServiceOrders/_components/detalhe/PecasEServicos';
+import Secao from '../../ServiceOrders/_components/detalhe/Secao';
+import { quando, type DetalheOs, type ModoDoDetalhe } from '../../ServiceOrders/_components/detalhe/tipos';
+import ServiceOrderFsmActionPanel from '../../ServiceOrders/_components/ServiceOrderFsmActionPanel';
+import ServiceOrderStageGate from '../../ServiceOrders/_components/ServiceOrderStageGate';
+import ServiceOrderTimeline from '../../ServiceOrders/_components/ServiceOrderTimeline';
+import DviInlineEditor from './DviInlineEditor';
+import LaudoPhotoSection from './LaudoPhotoSection';
 
-type OrderType = 'manutencao' | 'mecanica' | null;
+type Aba = 'servico' | 'vistoria' | 'aprovacao' | 'historico';
 
-type ItemTipo = 'peca' | 'mao_obra' | 'servico_terceiro';
-
-interface ServiceOrderItemRel {
-  id: number;
-  tipo: ItemTipo;
-  descricao: string;
-  quantidade: number | string;
-  valor_unitario: number | string;
-  valor_total: number | string;
-  product_id: number | null;
-  notes: string | null;
-}
-
-interface AssignedUserRel {
-  id: number;
-  name: string;
-}
-
-interface ContactRel {
-  id: number;
-  name: string;
-  mobile?: string | null;
-  email?: string | null;
-}
-
-interface VehicleRel {
-  id: number;
-  plate: string;
-  vehicle_number?: string | null;
-  vehicle_type?: string | null;
-  capacity_m3?: number | string | null;
-  model_year?: number | null;
-  manufacture_year?: number | null;
-  color?: string | null;
-}
-
-interface ServiceOrderDetail {
-  id: number;
-  number: string | null;
-  status: string;
-  current_stage?: { key: string; name: string } | null;
-  order_type: OrderType;
-  expected_completion: string | null;
-  valor_receber: number | string | null;
-  is_overdue?: boolean;
-  entered_at: string | null;
-  started_at: string | null;
-  completed_at: string | null;
-  notes: string | null;
-  vehicle: VehicleRel | null;
-  contact: ContactRel | null;
-  box_label?: string | null;
-  assigned_user?: AssignedUserRel | null;
-  mileage_at_service?: number | null;
-  items?: ServiceOrderItemRel[];
-  items_total?: number | string;
-  dvi_items?: DviInlineItem[];
-  laudo_photos?: LaudoPhoto[];
-  approval?: ApprovalInfo | null;
-  venda_derivada?: VendaDerivada | null;
-  cobranca?: CobrancaDaOficina;
-  urls?: {
-    edit?: string | null;
-    show?: string | null;
-  };
-}
-
-// Props do CORPO rico (compartilhado drawer × inline). `enabled` = a OS está visível
-// (drawer aberto OU view Fila ativa com esta OS selecionada) → dispara o fetch e os
-// sub-fetches (pipeline/timeline/gate).
 interface BodyProps {
   serviceOrderId: number | null;
+  /** A OS está à vista: dispara a leitura do detalhe, do próximo passo e do histórico. */
   enabled: boolean;
+  modo?: ModoDoDetalhe;
+  /** Tela cheia: a OS já veio com a página, sem segunda leitura. */
+  inicial?: DetalheOs;
   onOrderChanged?: () => void;
 }
 
-// Props do DRAWER (wrapper Sheet). Interface inalterada (Board + Vehicles importam default).
 interface Props {
   serviceOrderId: number | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Callback chamado quando OS muda (FSM transição etc) — pai pode refresh */
+  /** Chamado quando a OS muda (etapa, item, aprovação): o pai atualiza a lista. */
   onOrderChanged?: () => void;
 }
 
-const formatBRL = (value: number | string | null | undefined) => {
-  if (value === null || value === undefined || value === '') return '—';
-  const num = typeof value === 'string' ? parseFloat(value) : value;
-  if (Number.isNaN(num)) return '—';
-  return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-};
-
-const formatDate = (iso: string | null | undefined) => {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso ?? '—';
-  return new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d);
-};
-
-const formatDateOnly = (iso: string | null | undefined) => {
-  if (!iso) return '—';
-  const datePart = iso.length >= 10 ? iso.slice(0, 10) : iso;
-  const [y, m, d] = datePart.split('-');
-  if (!y || !m || !d) return iso;
-  return `${d}/${m}/${y}`;
-};
-
-const capitalize = (s: string | null | undefined) => {
-  if (!s) return '';
-  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-};
-
-// ─── CORPO RICO (compartilhado drawer × Fila inline) ──────────────────────────
-// Todo o conteúdo do drawer (fetch + estado + handlers + seções + footer), SEM o
-// wrapper Sheet. O RichSheet embrulha num Sheet; a Fila renderiza inline.
-export function ServiceOrderRichBody({ serviceOrderId, enabled, onOrderChanged }: BodyProps) {
-  const [data, setData] = useState<ServiceOrderDetail | null>(null);
-  const [loading, setLoading] = useState(false);
+export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta', inicial, onOrderChanged }: BodyProps) {
+  const [data, setData] = useState<DetalheOs | null>(inicial ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [approvalSending, setApprovalSending] = useState(false);
-  // Bump em toda transição FSM (incl. "Iniciar pipeline") — força o StageGate refetchar.
-  const [fsmRefresh, setFsmRefresh] = useState(0);
-  // F3 OS-V2-6 — lançar/editar/remover item inline.
-  const [itemFormOpen, setItemFormOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<ServiceOrderItemDto | null>(null);
-  const [itemBusy, setItemBusy] = useState(false);
+  const [aba, setAba] = useState<Aba>('servico');
+  const [enviando, setEnviando] = useState(false);
+  // Sobe a cada mudança da OS: próximo passo, ações e histórico releem.
+  const [versao, setVersao] = useState(0);
+  // Só a última leitura pedida vale: respostas fora de ordem não voltam a OS no tempo.
+  const pedido = useRef(0);
+  const veioPronta = useRef(inicial !== undefined);
 
   const fetchData = useCallback(async () => {
     if (!serviceOrderId) return;
-    setLoading(true);
+    const meu = ++pedido.current;
     setError(null);
     try {
       const r = await fetch(`/oficina-auto/service-orders/${serviceOrderId}`, {
         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         credentials: 'same-origin',
       });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const json = await r.json();
-      setData(json);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const json = (await r.json()) as DetalheOs;
+      if (meu === pedido.current) setData(json);
     } catch (e) {
-      setError(String((e as Error)?.message || e));
-    } finally {
-      setLoading(false);
+      if (meu === pedido.current) setError(e instanceof Error ? e.message : 'Falha de rede');
     }
   }, [serviceOrderId]);
 
   useEffect(() => {
-    if (!serviceOrderId || !enabled) {
-      setData(null);
-      setError(null);
+    if (veioPronta.current) {
+      veioPronta.current = false;
       return;
     }
-    fetchData();
+    setData(null);
+    setError(null);
+    if (serviceOrderId && enabled) void fetchData();
   }, [serviceOrderId, enabled, fetchData]);
 
   // Callback estável passada pro FsmActionPanel — evita re-render loop (lição PR #717).
   const handleFsmTransition = useCallback(() => {
     void fetchData();
-    setFsmRefresh((n) => n + 1);
+    setVersao((n) => n + 1);
     onOrderChanged?.();
   }, [fetchData, onOrderChanged]);
 
-  // "Abrir #venda" do card avisa por evento, e só a lista de Vendas escutava: aqui não fazia nada.
+  // "Abrir venda" do card avisa por evento, e só a lista de Vendas escutava.
   useEffect(() => {
     const abrir = (e: Event) => {
       const id = (e as CustomEvent<{ venda_id?: number }>).detail?.venda_id;
@@ -245,536 +109,246 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, onOrderChanged }
     return () => window.removeEventListener('oimpresso:open-venda', abrir);
   }, []);
 
-  const handleItemAdd = useCallback(() => {
-    setEditingItem(null);
-    setItemFormOpen(true);
-  }, []);
+  const pedirAprovacao = useCallback(() => {
+    if (!serviceOrderId) return;
+    setEnviando(true);
+    void enviarLinkDeAprovacao(serviceOrderId).then(() => {
+      setEnviando(false);
+      // Relê mesmo quando o link não saiu: o servidor grava o pedido antes de enviar.
+      handleFsmTransition();
+    });
+  }, [serviceOrderId, handleFsmTransition]);
 
-  const handleItemEdit = useCallback((item: ServiceOrderItemDto) => {
-    setEditingItem(item);
-    setItemFormOpen(true);
-  }, []);
+  if (!data) {
+    return error ? (
+      <Stack gap={2} align="center" justify="center" className="flex-1 p-6 text-center" role="alert">
+        <p className="text-sm font-medium text-foreground">Não foi possível carregar a OS</p>
+        <p className="text-xs text-muted-foreground">{error}</p>
+        <Button type="button" size="sm" variant="outline" onClick={() => void fetchData()}>Tentar de novo</Button>
+      </Stack>
+    ) : (
+      <Stack gap={4} className="p-6" aria-busy="true" aria-label="Carregando a OS">
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-48 w-full" />
+      </Stack>
+    );
+  }
 
-  const handleItemSaved = useCallback(() => {
-    setItemFormOpen(false);
-    setEditingItem(null);
-    void fetchData();
-    onOrderChanged?.();
-  }, [fetchData, onOrderChanged]);
+  const pagina = modo === 'pagina';
+  const naVistoria = (data.dvi_items ?? []).length + (data.laudo_photos ?? []).length;
+  const esperandoCliente = data.current_stage?.key === 'aguardando_aprovacao' && data.approval?.state === 'pending';
+  const temCobranca = data.current_stage?.key === 'pronto_retirada' && data.cobranca !== undefined;
+  const extra = esperandoCliente ? (
+    <Button type="button" size="sm" variant="outline" disabled={enviando} onClick={pedirAprovacao}>
+      {enviando ? <Loader2 size={13} className="animate-spin" aria-hidden /> : null}
+      Reenviar link ao cliente
+    </Button>
+  ) : temCobranca && aba !== 'aprovacao' ? (
+    <Button type="button" size="sm" variant="outline" onClick={() => setAba('aprovacao')}>
+      Ver a cobrança
+    </Button>
+  ) : null;
 
-  const handleItemDelete = useCallback(
-    async (item: ServiceOrderItemDto) => {
-      if (!data) return;
-      setItemBusy(true);
-      try {
-        const meta = document.querySelector('meta[name="csrf-token"]');
-        const res = await fetch(
-          `/oficina-auto/ordens-servico/${data.id}/items/${item.id}`,
-          {
-            method: 'DELETE',
-            credentials: 'same-origin',
-            headers: {
-              Accept: 'application/json',
-              'X-Requested-With': 'XMLHttpRequest',
-              'X-CSRF-TOKEN': meta?.getAttribute('content') ?? '',
-            },
-          },
-        );
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        toast.success('Item removido.');
-        void fetchData();
-        onOrderChanged?.();
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'Falha ao remover item.');
-      } finally {
-        setItemBusy(false);
-      }
-    },
-    [data, fetchData, onOrderChanged],
+  const acoes = (
+    <>
+      {data.contact?.mobile ? (
+        <Button size="sm" variant="outline" asChild>
+          <a href={`https://wa.me/${data.contact.mobile.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">
+            <MessageCircle size={13} aria-hidden />
+            Conversar
+          </a>
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          printServiceOrder({
+            printUrl: `/oficina-auto/ordens-servico/${data.id}/print`,
+            osNumber: data.number ?? data.id,
+          }).catch((e) => toast.error(e instanceof Error ? e.message : 'Falha ao gerar impressão.'));
+        }}
+      >
+        <Printer size={13} aria-hidden />
+        Imprimir
+      </Button>
+      <Button size="sm" variant="outline" asChild>
+        <Link href={data.urls?.edit ?? `/oficina-auto/ordens-servico/${data.id}/edit`}>
+          <Pencil size={13} aria-hidden />
+          Editar
+        </Link>
+      </Button>
+    </>
   );
 
-  const handlePedirAprovacao = useCallback(() => {
-    if (!data) return;
-    router.post(
-      `/oficina-auto/ordens-servico/${data.id}/enviar-aprovacao`,
-      {},
-      {
-        preserveScroll: true,
-        preserveState: true,
-        onStart: () => setApprovalSending(true),
-        onSuccess: () => {
-          toast.success('Orçamento da vistoria enviado para aprovação do cliente.');
-          void fetchData();
-          onOrderChanged?.();
-        },
-        onError: () => toast.error('Não foi possível enviar o pedido de aprovação.'),
-        onFinish: () => setApprovalSending(false),
-      },
-    );
-  }, [data, fetchData, onOrderChanged]);
-
   return (
-    <>
-      <div className="flex h-full min-h-0 flex-col">
-        {loading && (
-          <div className="flex-1 flex items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+    <div className={cn('@container min-w-0', !pagina && 'flex min-h-0 flex-1 flex-col')}>
+      <header className="flex-none border-b border-border px-6 pb-4 pt-5 max-md:px-4">
+        {pagina ? (
+          <Link
+            href="/oficina-auto/ordens-servico"
+            className="mb-2 inline-block text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          >
+            ‹ Ordens de serviço
+          </Link>
+        ) : null}
+        <Inline align="start" justify="between" gap={3} wrap={pagina}>
+          <div className="min-w-0">
+            <Inline>
+              {data.vehicle ? <PlacaVeiculo placa={data.vehicle.plate} /> : null}
+              <span className="text-xs tabular-nums text-muted-foreground">OS #{data.id}</span>
+            </Inline>
+            <h2 className="mt-1.5 text-xl font-semibold leading-tight tracking-tight text-foreground">
+              {data.vehicle?.nome ?? 'Veículo'}
+            </h2>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">{data.contact?.name ?? 'Cliente não informado'}</p>
           </div>
-        )}
+          {pagina ? (
+            <Inline wrap>{acoes}</Inline>
+          ) : (
+            <Button size="sm" variant="ghost" asChild className={cn('flex-none', modo === 'gaveta' && 'mr-8')}>
+              <Link href={data.urls?.show ?? `/oficina-auto/ordens-servico/${data.id}`}>
+                <Maximize2 size={13} aria-hidden />
+                Tela cheia
+              </Link>
+            </Button>
+          )}
+        </Inline>
+        <PassosDaOs etapas={data.etapas ?? []} />
+      </header>
 
-        {error && !loading && (
-          <div className="flex-1 flex items-center justify-center p-6 text-center">
-            <div>
-              <AlertTriangle className="h-8 w-8 text-destructive mx-auto mb-2" />
-              <p className="text-sm text-foreground font-medium">
-                Não foi possível carregar a OS
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">{error}</p>
-            </div>
-          </div>
+      <div
+        className={cn(
+          'px-6 pb-8 pt-5 max-md:px-4',
+          pagina
+            ? '@4xl:grid @4xl:grid-cols-[minmax(0,1fr)_320px] @4xl:items-start @4xl:gap-7'
+            : 'min-h-0 flex-1 overflow-y-auto',
         )}
-
-        {!loading && data && (
-          <>
-            {/* Header (canon .prod-drawer-head) — eyebrow "OS #103 · <etapa>", h2 =
-                veículo/modelo, p = cliente. Plain divs (sem Sheet*) pra funcionar
-                tanto no drawer quanto inline na Fila. */}
-            <div className="px-5 pt-5 pb-4 border-b border-border">
-              <div className="text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground">
-                <span className="font-mono">OS #{data.id}</span>
-                {' · '}
-                {data.current_stage?.name ?? capitalize(data.status)}
-                {data.is_overdue && (
-                  <span className="ml-1.5 font-semibold text-destructive">· Atrasada</span>
-                )}
-              </div>
-              <h2 className="text-[17px] font-semibold leading-tight tracking-tight text-foreground mt-1 mb-0.5">
-                {data.vehicle?.vehicle_type ? capitalize(data.vehicle.vehicle_type) : 'Veículo'}
-                {data.vehicle?.model_year ? (
-                  <span className="text-[13px] font-normal text-muted-foreground ml-1.5 tabular-nums">
-                    · {data.vehicle.model_year}
+      >
+        <div className={cn('min-w-0', pagina && '@4xl:sticky @4xl:top-5 @4xl:col-start-2 @4xl:row-start-1')}>
+          <ServiceOrderStageGate
+            serviceOrderId={data.id}
+            enabled={enabled}
+            onChanged={handleFsmTransition}
+            refreshToken={versao}
+            entregueEm={quando(data.delivered_at)}
+            extra={extra}
+            outrasAcoes={(principal) => (
+              <ServiceOrderFsmActionPanel
+                serviceOrderId={data.id}
+                enabled={enabled}
+                onTransition={handleFsmTransition}
+                omitir={principal}
+                refreshToken={versao}
+              />
+            )}
+          />
+          <FatosDaOs os={data} modo={modo} />
+          {pagina && data.vehicle ? (
+            <Inline asChild justify="between" className="mt-3 min-h-11 rounded-md border border-border px-3 py-2 text-[13px] hover:bg-muted/50">
+              <Link href={`/oficina-auto/veiculos/${data.vehicle.id}`}>
+                <span>
+                  <span className="block font-medium text-foreground">Ficha do veículo</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {[
+                      data.vehicle.secondary_plate ? `Segunda placa ${data.vehicle.secondary_plate}` : null,
+                      data.vehicle.model_year ? `Ano ${data.vehicle.model_year}` : null,
+                      data.vehicle.next_service_km ? `Revisão em ${data.vehicle.next_service_km.toLocaleString('pt-BR')} km` : null,
+                    ].filter(Boolean).join(' · ') || data.vehicle.plate}
                   </span>
-                ) : null}
-              </h2>
-              <p className="text-[12.5px] text-muted-foreground">
-                {data.contact ? data.contact.name : 'Cliente não informado'}
-              </p>
-            </div>
+                </span>
+                <ChevronRight size={14} className="text-muted-foreground" aria-hidden />
+              </Link>
+            </Inline>
+          ) : null}
+        </div>
 
-            {/* Conteúdo scroll — sections empilhadas (ordem TRAVADA · charter §1-§11). */}
-            <div className="flex-1 overflow-y-auto px-5 py-5">
+        <div className={cn('min-w-0', pagina ? 'mt-5 @4xl:col-start-1 @4xl:row-start-1 @4xl:mt-0' : 'mt-4')}>
+          <SubNav
+            variant="underline"
+            ariaLabel="Partes da OS"
+            value={aba}
+            onChange={(v) => setAba(v as Aba)}
+            items={[
+              { value: 'servico', label: 'Serviço', testId: 'os-aba-servico' },
+              { value: 'vistoria', label: 'Vistoria e fotos', badge: naVistoria || undefined, testId: 'os-aba-vistoria' },
+              { value: 'aprovacao', label: pagina ? 'Aprovação e cobrança' : 'Aprovação', testId: 'os-aba-aprovacao' },
+              { value: 'historico', label: 'Histórico', testId: 'os-aba-historico' },
+            ]}
+          />
 
-              <div className="space-y-4">
-
-              {/* SEÇÃO 2 (TRAVADA): Card Vendas×Oficina (D-09) — acende só quando a OS gerou venda. */}
-              {data.venda_derivada && (
-                <div className="-mx-5">
-                  <VendaDerivadaCard venda={data.venda_derivada} />
-                </div>
-              )}
-
-              {/* Cobrança da OS (UC-OSH-27): só quando já há venda, ou quando fechou sem gerar uma. */}
-              {data.cobranca && (data.cobranca.concluida || data.cobranca.situacao !== 'sem_venda') && (
-                <div className="rounded-[10px] border border-border px-[18px] py-4" data-contract="os-cobranca">
-                  <CobrancaOficina cobranca={data.cobranca} />
-                </div>
-              )}
-
-              {/* SEÇÃO 3 (Hero · Card Cliente/Valor): placa Mercosul + KV de reparo. */}
-              {data.vehicle && (
-                <div className="rounded-[10px] border border-success/50 bg-gradient-to-br from-success/10 to-card px-[18px] py-4 grid grid-cols-[auto_1fr] gap-3.5 items-center">
-                  <MercosulPlate plate={data.vehicle.plate} size="md" />
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11.5px] self-center">
-                    {data.contact && (
-                      <>
-                        <dt className="text-muted-foreground">Cliente</dt>
-                        <dd className="text-foreground font-medium truncate text-right">
-                          {data.contact.name}
-                        </dd>
-                      </>
-                    )}
-                    {data.mileage_at_service != null && (
-                      <>
-                        <dt className="text-muted-foreground">KM</dt>
-                        <dd className="text-foreground font-medium tabular-nums text-right">
-                          {data.mileage_at_service.toLocaleString('pt-BR')}
-                        </dd>
-                      </>
-                    )}
-                    {data.box_label && (
-                      <>
-                        <dt className="text-muted-foreground">Box</dt>
-                        <dd className="text-foreground text-right">{data.box_label}</dd>
-                      </>
-                    )}
-                    {data.assigned_user && (
-                      <>
-                        <dt className="text-muted-foreground">Mecânico</dt>
-                        <dd className="text-foreground text-right truncate">{data.assigned_user.name}</dd>
-                      </>
-                    )}
-                    <dt className="text-muted-foreground self-center">Valor</dt>
-                    <dd className="tabular-nums font-bold text-success text-right text-[15px]">
-                      {formatBRL(data.items_total ?? 0)}
-                    </dd>
-                  </dl>
-                </div>
-              )}
-
-              {/* Datas — linha de meta compacta. */}
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[12px] px-0.5">
-                <dt className="text-muted-foreground">Início</dt>
-                <dd className="text-foreground tabular-nums text-right">
-                  {formatDateOnly(data.started_at ?? data.entered_at)}
-                </dd>
-                <dt className={data.is_overdue ? 'text-destructive font-medium' : 'text-muted-foreground'}>
-                  Prazo
-                </dt>
-                <dd
-                  className={
-                    'tabular-nums text-right ' +
-                    (data.is_overdue ? 'text-destructive font-semibold' : 'text-foreground')
-                  }
-                >
-                  {formatDateOnly(data.expected_completion)}
-                </dd>
-              </dl>
-
-              </div>{/* /bloco-topo */}
-
-              {/* Cliente contatos — phone/email se houver */}
-              {data.contact && (data.contact.mobile || data.contact.email) && (
-                <Section title="Cliente" icon={User}>
-                  <div className="space-y-1 text-sm">
-                    {data.contact.mobile && (
-                      <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                        <Phone size={12} />
-                        {data.contact.mobile}
-                      </div>
-                    )}
-                    {data.contact.email && (
-                      <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                        <ExternalLink size={12} />
-                        {data.contact.email}
-                      </div>
-                    )}
-                  </div>
-                </Section>
-              )}
-
-              {/* SEÇÃO 2: OBSERVAÇÃO (notes) */}
-              <Section title="Observação" icon={FileText}>
+          {aba === 'servico' && (
+            <>
+              <Secao titulo="O que o cliente relatou">
                 {data.notes ? (
-                  <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
-                    {data.notes}
-                  </p>
+                  <p className="max-w-[65ch] whitespace-pre-wrap leading-relaxed text-foreground">{data.notes}</p>
                 ) : (
-                  <p className="text-sm italic text-muted-foreground">
-                    — sem observação registrada
-                  </p>
+                  <p className="text-muted-foreground">Nada anotado na abertura.</p>
                 )}
-              </Section>
+              </Secao>
+              <PecasEServicos os={data} onMudou={handleFsmTransition} />
+              <EntradaDoVeiculo os={data} />
+            </>
+          )}
 
-              {/* SEÇÃO VISTORIA DIGITAL · DVI (F3 OS-V2-2) — semáforo inline editável. */}
-              <Section title="Vistoria Digital · DVI" icon={ClipboardCheck}>
+          {aba === 'vistoria' && (
+            <>
+              <Secao titulo="Vistoria">
                 <DviInlineEditor
                   key={data.id}
                   serviceOrderId={data.id}
                   initialItems={data.dvi_items ?? []}
-                  onPedirAprovacao={handlePedirAprovacao}
-                  approvalSending={approvalSending}
-                  approval={data.approval ?? null}
+                  onMudou={handleFsmTransition}
                 />
-              </Section>
-
-              {/* SEÇÃO FOTOS & LAUDO (F3 OS-V2-1) */}
-              <Section title="Fotos & Laudo" icon={Camera}>
+              </Secao>
+              <Secao titulo="Fotos">
                 <LaudoPhotoSection
                   key={data.id}
                   serviceOrderId={data.id}
                   initialPhotos={data.laudo_photos ?? []}
+                  onMudou={handleFsmTransition}
                 />
-              </Section>
+              </Secao>
+            </>
+          )}
 
-              {/* SEÇÃO PEÇAS & MÃO DE OBRA (Wave 2.3 US-OFICINA-027) */}
-              <Section title="Peças & Mão de obra" icon={Package}>
-                {data.items && data.items.length > 0 ? (
-                  <>
-                    <ul className="divide-y divide-border border border-border rounded-md overflow-hidden bg-white">
-                      {data.items.map((item) => (
-                        <ServiceOrderItemRow
-                          key={item.id}
-                          item={item}
-                          onEdit={handleItemEdit}
-                          onDelete={handleItemDelete}
-                          busy={itemBusy}
-                        />
-                      ))}
-                    </ul>
-                    <div className="mt-2 flex items-center justify-between px-1">
-                      <span className="text-[10.5px] uppercase tracking-wider text-muted-foreground">
-                        Total OS
-                      </span>
-                      <span className="text-sm tabular-nums font-semibold text-success">
-                        {formatBRL(data.items_total ?? 0)}
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-sm italic text-muted-foreground">
-                    — nenhum item lançado ainda
-                    {data.order_type === 'manutencao' ? ' (cobrança não fechará automática)' : ''}
-                  </p>
-                )}
+          {aba === 'aprovacao' && <AbaAprovacao os={data} enviando={enviando} onEnviar={pedirAprovacao} />}
 
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="mt-2 h-11 w-full gap-1.5 sm:h-9"
-                  onClick={handleItemAdd}
-                  disabled={itemBusy}
-                >
-                  <Plus size={14} aria-hidden />
-                  Adicionar item
-                </Button>
-              </Section>
-
-              {/* SEÇÃO CHECKLIST DE ETAPA (F3 OS-V2-5) */}
-              <Section title="Checklist de etapa" icon={ListChecks}>
-                <ServiceOrderStageGate
-                  serviceOrderId={data.id}
-                  enabled={enabled}
-                  onChanged={handleFsmTransition}
-                  refreshToken={fsmRefresh}
-                />
-              </Section>
-
-              {/* SEÇÃO 4: PIPELINE FSM (REUSO PR #729) */}
-              <Section title="Pipeline FSM" icon={CheckCircle2}>
-                <ServiceOrderFsmActionPanel
-                  serviceOrderId={data.id}
-                  enabled={enabled}
-                  onTransition={handleFsmTransition}
-                />
-              </Section>
-
-              {/* SEÇÃO 5: LINHA DO TEMPO FSM AUDITÁVEL (F3 OS-V2-4) */}
-              <Section title="Linha do tempo" icon={Clock}>
-                <ServiceOrderTimeline
-                  serviceOrderId={data.id}
-                  enabled={enabled}
-                  fallback={
-                    <TimelineSkeleton
-                      enteredAt={data.entered_at}
-                      expectedReturn={data.expected_completion}
-                      completedAt={data.completed_at}
-                      status={data.status}
-                    />
-                  }
-                />
-              </Section>
-            </div>
-
-            {/* Footer ações sticky (Wave 2.4 US-OFICINA-027) */}
-            <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2">
-              {data.contact?.mobile && (
-                <Button size="sm" variant="ghost" asChild>
-                  <a
-                    href={`https://wa.me/${data.contact.mobile.replace(/\D/g, '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Abrir conversa WhatsApp com cliente"
-                  >
-                    <MessageCircle size={14} className="mr-1.5" />
-                    Conversa cliente
-                  </a>
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={async () => {
-                  try {
-                    await printServiceOrder({
-                      printUrl: `/oficina-auto/ordens-servico/${data.id}/print`,
-                      osNumber: data.number ?? data.id,
-                    });
-                  } catch (e) {
-                    toast.error(
-                      e instanceof Error ? e.message : 'Falha ao gerar impressão.',
-                    );
-                  }
-                }}
-                title="Imprimir OS · A4 nota-fiscal-like (Ctrl+P alternativa)"
-              >
-                <Printer size={14} className="mr-1.5" />
-                Imprimir OS
-              </Button>
-              {data.urls?.edit && (
-                <Button size="sm" asChild>
-                  <a href={data.urls.edit}>
-                    <Edit size={14} className="mr-1.5" />
-                    Editar OS
-                  </a>
-                </Button>
-              )}
-            </div>
-          </>
-        )}
+          {aba === 'historico' && (
+            <ServiceOrderTimeline
+              serviceOrderId={data.id}
+              enabled={enabled}
+              abertaEm={data.entered_at}
+              concluidaEm={data.completed_at}
+              entregueEm={data.delivered_at}
+              refreshToken={versao}
+            />
+          )}
+        </div>
       </div>
 
-      {/* F3 OS-V2-6 — drawer nested pra criar/editar item (não fecha o pai). */}
-      {data && (
-        <ServiceOrderItemFormSheet
-          serviceOrderId={data.id}
-          item={editingItem}
-          open={itemFormOpen}
-          onOpenChange={setItemFormOpen}
-          onSaved={handleItemSaved}
-        />
+      {pagina ? null : (
+        <Inline asChild justify="end" wrap className="flex-none border-t border-border bg-background px-6 py-3 max-md:px-4">
+          <footer>{acoes}</footer>
+        </Inline>
       )}
-    </>
+    </div>
   );
 }
 
-// ─── DRAWER (wrapper Sheet fino) ──────────────────────────────────────────────
-// Mantém a interface pública (default export) que Board + Vehicles importam.
-// O conteúdo é o ServiceOrderRichBody acima — o MESMO da view Fila (zero duplicação).
-export default function ServiceOrderRichSheet({
-  serviceOrderId,
-  open,
-  onOpenChange,
-  onOrderChanged,
-}: Props) {
+// ─── GAVETA ───────────────────────────────────────────────────────────────────
+export default function ServiceOrderRichSheet({ serviceOrderId, open, onOpenChange, onOrderChanged }: Props) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-[480px] flex flex-col p-0 overflow-hidden"
-      >
-        {/* SheetTitle obrigatório pra a11y do Radix Dialog; o título visível vive no
-            header do body. sr-only mantém acessível sem duplicar visualmente. */}
+      <SheetContent side="right" className="w-full gap-0 overflow-hidden p-0 sm:max-w-[620px]">
+        {/* Nome do diálogo para o leitor de tela; o título visível vive no corpo. */}
         <SheetHeader className="sr-only">
           <SheetTitle>Ordem de serviço</SheetTitle>
         </SheetHeader>
-        <ServiceOrderRichBody
-          serviceOrderId={serviceOrderId}
-          enabled={open}
-          onOrderChanged={onOrderChanged}
-        />
+        <ServiceOrderRichBody serviceOrderId={serviceOrderId} enabled={open} onOrderChanged={onOrderChanged} />
       </SheetContent>
     </Sheet>
-  );
-}
-
-// ─── Subcomponents ───────────────────────────────────────────────────────────
-
-function Section({
-  title,
-  icon: Icon,
-  children,
-}: {
-  title: string;
-  icon?: typeof Truck;
-  children: React.ReactNode;
-}) {
-  // Canon .ofc-drawer-section — separadas por border-top fino; h4 10.5px/600 uppercase.
-  return (
-    <section className="border-t border-border mt-2.5 pt-3.5 pb-1">
-      <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5 flex items-center gap-1.5">
-        {Icon && <Icon size={11} />}
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
-/**
- * Timeline skeleton derivada dos campos disponíveis (entered_at, prazo,
- * completed_at, status). Vocabulário de REPARO (ADR 0265).
- */
-function TimelineSkeleton({
-  enteredAt,
-  expectedReturn,
-  completedAt,
-  status,
-}: {
-  enteredAt: string | null;
-  expectedReturn: string | null;
-  completedAt: string | null;
-  status: string;
-}) {
-  const items: Array<{ when: string; what: string; state: 'done' | 'now' | 'future' }> = [];
-
-  if (enteredAt) {
-    items.push({
-      when: formatDate(enteredAt),
-      what: 'OS aberta — veículo recebido',
-      state: 'done',
-    });
-  }
-
-  if (enteredAt && status !== 'aberta') {
-    items.push({
-      when: '—',
-      what: 'Serviço em andamento na oficina',
-      state: 'done',
-    });
-  }
-
-  if (expectedReturn) {
-    items.push({
-      when: formatDate(expectedReturn.length <= 10 ? expectedReturn + 'T18:00:00' : expectedReturn),
-      what: 'Previsão de entrega',
-      state: completedAt ? 'done' : 'future',
-    });
-  }
-
-  if (completedAt) {
-    items.push({
-      when: formatDate(completedAt),
-      what: 'Serviço concluído',
-      state: 'done',
-    });
-  } else {
-    items.push({
-      when: 'agora',
-      what: 'Aguardando próxima etapa…',
-      state: 'now',
-    });
-  }
-
-  return (
-    <div className="relative pl-4 space-y-0">
-      <span className="absolute top-1.5 bottom-1.5 left-1 w-px bg-border" aria-hidden="true" />
-      {items.map((item, i) => (
-        <div key={i} className="relative pl-2 pb-3 text-[11.5px]">
-          <span
-            className={
-              'absolute -left-[10px] top-[5px] w-[7px] h-[7px] rounded-full border-[1.5px] ' +
-              (item.state === 'done'
-                ? 'bg-success border-success'
-                : item.state === 'now'
-                  ? 'bg-destructive border-destructive ring-2 ring-destructive/20'
-                  : 'bg-white border-border')
-            }
-            aria-hidden="true"
-          />
-          <div className="text-muted-foreground/60 text-[10.5px] tabular-nums">{item.when}</div>
-          <div
-            className={
-              item.state === 'now' ? 'text-foreground font-medium' : 'text-foreground'
-            }
-          >
-            {item.what}
-          </div>
-        </div>
-      ))}
-      <p className="text-[10.5px] italic text-muted-foreground pt-1">
-        Histórico FSM completo em V2 (timeline auditável de transições).
-      </p>
-    </div>
   );
 }

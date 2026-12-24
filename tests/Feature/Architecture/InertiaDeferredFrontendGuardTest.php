@@ -72,6 +72,7 @@ const DEFER_GUARD_ONLY_ALLOWLIST = [
     'Essentials/Messages/Index'     => '`messages` semeia useState(messages ?? []) — não dá pra embrulhar em <Deferred>; guarda por default (fix #3867)',
     'Ponto/Mobile/Index'            => 'só repassa `totais`/`linhas` pro filho _components/MeuEspelho, que embrulha em <Deferred data={["totais","linhas"]}> e ainda guarda `if (!totais || !linhas)` — mesmo desenho da Jana/Index (thread 06, 2026-09-29)',
     'SellReturn/Create'             => 'DataTable recebe `vendas?.data ?? []` e fica montada FORA do <Deferred>: dentro dele, cada troca de filtro desmontaria a tabela e a busca perderia o foco (§5 2026-10-13); vazio mostra "Carregando vendas…"',
+    'VozDoCliente/Caixa'            => '`sinais` fica dentro de <DeferredComErro> (o <Deferred> do DS com estado de erro) e é lido fora dele só com `?.`; `abertos = []` por default (2026-12-23)',
     'Auditoria/Detail'              => 'early-return `if (!activity) { return ... }` antes de qualquer deref (sweep 2026-07-06)',
 ];
 
@@ -177,13 +178,19 @@ function deferGuardRenderMap(): array
     return $map;
 }
 
-/** Page importa `Deferred` de '@inertiajs/react'? */
+/**
+ * Page importa `Deferred` de '@inertiajs/react', ou o `DeferredComErro` do DS (que é o mesmo
+ * `<Deferred>` com estado de erro — Components/shared/DeferredComErro.tsx)?
+ */
 function deferGuardPageImportsDeferred(string $pageSource): bool
 {
-    return (bool) preg_match(
+    return preg_match(
         '/import\s*\{[^}]*\bDeferred\b[^}]*\}\s*from\s*[\'"]@inertiajs\/react[\'"]/',
         $pageSource
-    );
+    ) === 1 || preg_match(
+        '/import\s+DeferredComErro\s+from\s*[\'"]@\/Components\/shared\/DeferredComErro[\'"]/',
+        $pageSource
+    ) === 1;
 }
 
 it('toda Page alvo de render com Inertia::defer importa <Deferred> ou está na allowlist guard-only', function () {
@@ -245,6 +252,10 @@ it('AUTO-TESTA: o detector morde uma Page sintética com prop deferida crua sem 
     // Page que importa Deferred → passa.
     $safeSource = "import { Deferred, Link } from '@inertiajs/react';";
     expect(deferGuardPageImportsDeferred($safeSource))->toBeTrue();
+
+    // O <Deferred> do DS com estado de erro também passa; citar o nome sem importar, não.
+    expect(deferGuardPageImportsDeferred("import DeferredComErro from '@/Components/shared/DeferredComErro';"))->toBeTrue()
+        ->and(deferGuardPageImportsDeferred('// trocar por DeferredComErro depois'))->toBeFalse();
 });
 
 it('AUTO-TESTA: defer em OUTRO render do mesmo controller não contamina um render eager', function () {
