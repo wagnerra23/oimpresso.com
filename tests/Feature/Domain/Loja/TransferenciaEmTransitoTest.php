@@ -121,7 +121,8 @@ it('UC-VLOJ-28 · chave ligada: voltar a pendente ou excluir em trânsito devolv
     ($this->conferir)([10, 6], [0, 0], 'excluída em trânsito');
 
     // Excluir a que já foi recebida segue como sempre: sai do destino e volta à origem.
-    $id = ($this->transferir)('in_transit');
+    // Outra quantidade: o mesmo pedido de novo, na mesma hora, é tratado como clique duplo (`envio.unico`).
+    $id = ($this->transferir)('in_transit', [0 => 3, 1 => 1]);
     ($this->situacao)($id, 'completed');
     Lojas::entrar($this, $this->gerente);
     $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->delete("/stock-transfers/{$id}")->assertOk()->assertJson(['success' => 1]);

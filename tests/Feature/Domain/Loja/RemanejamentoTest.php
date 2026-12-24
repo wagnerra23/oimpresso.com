@@ -124,11 +124,11 @@ it('UC-VLOJ-169 · cada aba depende da sua chave e da permissão de transferir; 
     Colecao::ligar($this->biz, ['remanejamento'], false);
     $this->get('/loja/colecao')->assertNotFound();
 
-    // Origem de loja que não é do usuário, com a conferência de loja ligada: 403 e nada grava.
+    // Origem de loja que não é do usuário, com a conferência de loja ligada: recusa no campo e nada grava.
     Colecao::ligar($this->biz, ['conferir_loja_ao_gravar']);
     Lojas::entrar($this, Lojas::daLoja($this->usuarioComPermissoes(['purchase.create'], $this->seededTenant()), [$this->b]));
     $antes = DB::table('transactions')->where('business_id', $this->biz)->count();
-    $this->postJson('/stock-transfers', Lojas::transferencia($this->peca, [0 => 1], $this->a, $this->b, 'pending'))->assertForbidden();
+    $this->postJson('/stock-transfers', Lojas::transferencia($this->peca, [0 => 1], $this->a, $this->b, 'pending'))->assertUnprocessable();
     // Concluída sem mercadoria na origem: a resposta para a tela é 422, com a mensagem.
     $this->postJson('/stock-transfers', Lojas::transferencia($this->peca, [2 => 1], $this->b, $this->a, 'completed'))->assertStatus(422)->assertJson(['success' => 0]);
     expect(DB::table('transactions')->where('business_id', $this->biz)->count())->toBe($antes);

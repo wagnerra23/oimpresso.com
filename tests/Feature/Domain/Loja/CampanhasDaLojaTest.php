@@ -21,6 +21,8 @@ beforeEach(function () {
     CaixaDaLoja::semRede();
     $empresa = $this->seededTenant();
     $this->biz = (int) $empresa->id;
+    // Venda deixada por outro teste não entra na conta (desfeito no fim, com o resto da transação).
+    DB::table('transactions')->where('business_id', $this->biz)->where('type', 'sell')->update(['transaction_date' => now()->subYears(5)]);
     $this->vizinha = $this->seededSupportClientTenant();
     DB::table('business')->whereIn('id', [$this->biz, $this->vizinha->id])->update(['common_settings' => null]);
     DB::table('contacts')->where('business_id', $this->biz)->update(['whatsapp_consent' => 0]); // só as daqui entram
