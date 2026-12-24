@@ -175,6 +175,28 @@ it('UC-FNFE-94 · o ZIP leva os XML do mês da empresa e nenhum da vizinha', fun
         ->and(collect($nomes)->contains(fn ($n) => str_ends_with($n, '-9742121.xml')))->toBeFalse();
 });
 
+it('UC-FNFE-98 · a gaveta avisa a nota de teste, e o mês só com ela não tem ZIP nem e-mail', function () {
+    ctb94Contador($this->a, 'contadora-a@contador.test');
+    // O mês mais antigo da janela: os outros testes da base gravam notas perto de hoje.
+    $comp = now('America/Sao_Paulo')->startOfMonth()->subMonthsNoOverflow(5)->format('Y-m');
+
+    $id = ctb94Nota($this->a, 9_742_051, 'autorizada', $comp . '-15 12:00:00');
+    Storage::put((string) DB::table('nfe_emissoes')->where('id', $id)->value('xml_path'),
+        '<nfeProc><NFe><infNFe><ide><tpAmb>2</tpAmb></ide></infNFe></NFe></nfeProc>');
+
+    ctb94Como($this->usuarioComPermissoes(['fiscal.nfe.view', 'fiscal.nfe.acoes']), $this->a);
+    $r = $this->getJson('/fiscal/contabilidade/resumo?competencia=' . $comp)->assertOk()->json();
+    expect($r['conteudo']['nfe'])->toBe(0)
+        ->and($r['conteudo']['teste'])->toBe(1)
+        ->and(array_column($r['validacoes'], 'label'))
+        ->toContain('Nenhuma nota com valor fiscal no período — não há o que enviar')
+        ->toContain('1 nota de teste (homologação) — não entra no pacote');
+
+    $this->getJson('/fiscal/contabilidade/pacote?competencia=' . $comp)->assertStatus(422);
+    $this->postJson('/fiscal/contabilidade/enviar', ['competencia' => $comp])->assertStatus(422)->assertJsonPath('status', 'sem_notas');
+    Mail::assertNothingSent();
+});
+
 it('UC-FNFE-94 · o e-mail vai ao contador da empresa, registra, e reenviar exige pedido explícito', function () {
     ctb94Nota($this->a, 9_742_031, 'autorizada', $this->dia);
     ctb94Contador($this->b, 'contadora-b@contador.test');
