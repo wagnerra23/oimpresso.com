@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-24"
 ---
+
+> ⚠️ **2026-12-24 (G-6) — mudou comportamento.** Conversa resolvida ou arquivada reabre quando o cliente volta a escrever
+> (UC-CXU-31), o filtro de fila conta a fila inteira e não só a página (UC-CXU-34) e a resposta pronta sai no canal em uso e só
+> muda a conversa se saiu (UC-CXU-35). Executado: MySQL local `CasosDoAtendimentoTest` 8 passed. Os UCs anteriores não foram reexecutados.
 
 > ⚠️ **2026-12-21 (G-6) — mudou comportamento.** A conversa passa a ser ligada ao cliente pelo telefone
 > (UC-CXU-27), o cabeçalho mostra o cliente ou oferece vincular à mão (UC-CXU-28) e o backfill das conversas
@@ -304,6 +308,27 @@ last_run: "2026-12-21"
 - **Teste:** `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — os 2 casos `UC-CXU-29 · …`.
 - **Regressão que defende:** backfill em produção só com o sim do [W] (pedido 2026-12-21). Se o modo novo entrasse no agendamento semanal, o backfill rodaria sozinho no domingo.
 - **Status: 🧪** — CT 100 MySQL 2026-12-21. **Não rodado em produção.** Estimativa só-leitura de 2026-12-21 no business 1: 39 conversas ligariam (11 delas com empate).
+
+## UC-CXU-31 · Cliente que volta a escrever reabre a conversa
+- **Persona:** atendente que resolveu a conversa de manhã; à tarde o cliente escreve que o erro voltou.
+- **Aceite:** Dado uma conversa resolvida ou arquivada · Quando o cliente manda mensagem · Então ela volta a `open` e conta como não lida; resposta da equipe pelo celular, histórico reenviado e reação ("joinha") não reabrem.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — os casos `UC-CXU-31 · …`.
+- **Regressão que defende:** nenhuma entrada de mensagem mexia na situação. A arquivada sumia da lista e do app com o cliente esperando.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-34 · A fila mostra todas as conversas dela
+- **Persona:** atendente do fiscal, com muita conversa nova no comercial.
+- **Aceite:** Dado mais de 50 conversas novas em outra fila · Quando filtro pela minha fila · Então aparecem as conversas dela e o total é o dela; o filtro em SQL dá o mesmo resultado que a etiqueta de fila mostrada em cada conversa (movida à mão, etiqueta, fila apagada, fila padrão).
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — os 2 casos `UC-CXU-34 · …`.
+- **Regressão que defende:** o filtro rodava em memória depois de paginar; fila com conversa mais antiga aparecia vazia.
+- **Status: 🧪** — MySQL local 2026-12-24.
+
+## UC-CXU-35 · Resposta pronta sai no canal em uso, e só muda a conversa se saiu
+- **Persona:** atendente que fecha a conversa com `/fechar`.
+- **Aceite:** Dado uma resposta pronta que resolve a conversa · Quando uso no WhatsMeow · Então o texto sai e a conversa fica resolvida; se o envio falha, a tela avisa, a conversa fica como estava e não conta como respondida.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — os 2 casos `UC-CXU-35 · …`.
+- **Regressão que defende:** só o canal anterior (Baileys, ADR 0202) enviava. No WhatsMeow nada saía e a conversa era fechada mesmo assim.
+- **Status: 🧪** — MySQL local 2026-12-24.
 
 ---
 

@@ -492,6 +492,11 @@ class CaixaUnificadaController extends Controller
             $convQuery->whereHas('tags', fn ($q) => $q->whereIn('whatsapp_conversation_tags.tag_id', $activeTagIds));
         }
 
+        // Antes da página: a conta e as 50 linhas são da fila, não da caixa inteira (UC-CXU-34).
+        if ($queueFilter) {
+            $this->soDaFila($convQuery, $queueFilter, $businessId);
+        }
+
         // Ordenação alternativa: por último inbound (vs default last_message_at)
         $orderColumn = $orderBy === 'inbound' ? 'last_inbound_at' : 'last_message_at';
 
@@ -502,12 +507,6 @@ class CaixaUnificadaController extends Controller
         $data = $paginated->getCollection()
             ->map(fn (Conversation $c) => $this->convToListArray($c))
             ->all();
-
-        // Filtro por fila DERIVADA (não persiste em DB — heurística tag → fila).
-        // Aplicado em-memory pós-paginate porque queue vem do derivador, não da query.
-        if ($queueFilter) {
-            $data = array_values(array_filter($data, fn ($row) => ($row['queue']['slug'] ?? null) === $queueFilter));
-        }
 
         return [
             'data' => $data,
@@ -841,6 +840,45 @@ class CaixaUnificadaController extends Controller
             'hue' => (int) $cfg['hue'],
             'sla' => $cfg['sla'],
         ];
+    }
+
+    /**
+     * A mesma regra de {@see resolveQueue}, em SQL: movida à mão vence; senão, a primeira fila cuja
+     * etiqueta a conversa tem; senão, a fila padrão.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Conversation>  $q
+     */
+    protected function soDaFila(\Illuminate\Database\Eloquent\Builder $q, string $slug, int $businessId): void
+    {
+        $filas = $this->getQueuesConfig($businessId);
+        $etiquetas = array_filter(array_map(fn (array $f) => array_values($f['trigger_tags']), $filas));
+        $antes = [];
+        foreach ($etiquetas as $fila => $tags) {
+            if ((string) $fila === $slug) {
+                break;
+            }
+            $antes = [...$antes, ...$tags];
+        }
+        $todas = array_merge([], ...array_values($etiquetas));
+        $tem = fn (array $slugs) => fn ($t) => $t->whereIn('slug', $slugs);
+
+        $q->where(function ($w) use ($slug, $filas, $etiquetas, $antes, $todas, $tem) {
+            if (isset($filas[$slug])) {
+                $w->where('queue_override', $slug);
+            }
+            $w->orWhere(fn ($auto) => $auto
+                // fila apagada não segura ninguém: volta para a automática
+                ->where(fn ($o) => $o->whereNull('queue_override')->orWhereNotIn('queue_override', array_map('strval', array_keys($filas))))
+                ->where(function ($d) use ($slug, $etiquetas, $antes, $todas, $tem) {
+                    $d->whereRaw('1 = 0');
+                    if (isset($etiquetas[$slug])) {
+                        $d->orWhere(fn ($m) => $m->whereHas('tags', $tem($etiquetas[$slug]))->whereDoesntHave('tags', $tem($antes)));
+                    }
+                    if ($slug === (string) config('whatsapp.default_queue', 'comercial')) {
+                        $d->orWhereDoesntHave('tags', $tem($todas));
+                    }
+                }));
+        });
     }
 
     /**

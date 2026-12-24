@@ -101,6 +101,7 @@ class RecebimentoNoCanal
             'last_inbound_at' => $m->enviadaPorNos ? $conversa->last_inbound_at : $agora,
             'last_outbound_at' => $m->enviadaPorNos ? $agora : $conversa->last_outbound_at,
             'unread_count' => (int) $conversa->unread_count + ($m->enviadaPorNos ? 0 : 1),
+            'status' => $m->enviadaPorNos ? $conversa->status : Conversation::statusQuandoOClienteEscreve($conversa->status, $m->tipo),
         ])->save();
 
         $mensagem = new Message();

@@ -24,6 +24,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useForm, router, usePage } from '@inertiajs/react';
 import { Braces, LayoutList, Loader2, Send, FileText, Paperclip, Slash, Sparkles, X, Reply, Pencil } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn } from '@/Lib/utils';
 import { Inline, Stack } from '@/Components/layout';
 import {
@@ -174,6 +175,10 @@ export default function ComposerV4({
           form.setData('body', '');
           // Invalida cache pra refletir used_count na próxima abertura
           setMacrosList(null);
+        },
+        onError: (erros) => {
+          setMacrosOpen(false);
+          toast.error(erros.send ?? 'A resposta pronta não saiu.');
         },
         onFinish: () => setApplyingMacroId(null),
       },

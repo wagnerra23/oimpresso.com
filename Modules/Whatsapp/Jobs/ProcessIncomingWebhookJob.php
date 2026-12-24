@@ -383,6 +383,7 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
                 $convUpdate['unread_count'] = ($conversation->unread_count ?? 0) + 1;
                 $convUpdate['last_inbound_at'] = $sentAt;
                 $convUpdate['contact_name'] = $contactName;
+                $convUpdate['status'] = \Modules\Whatsapp\Entities\Conversation::statusQuandoOClienteEscreve($conversation->status ?? null, $msg['type'] ?? 'text');
             }
             \DB::table('conversations')->where('id', $convId)->update($convUpdate);
         }

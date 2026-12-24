@@ -193,9 +193,7 @@ class MacrosController extends Controller
         $result = $executor->execute($businessId, $macroId, $id, $userId);
 
         if ($result['send_failed']) {
-            // Mantém sucesso parcial visível — actions podem ter aplicado mesmo
-            // se daemon falhou. UI mostra status=failed no bubble normalmente.
-            return back()->with('warning', 'Macro aplicada com falha no envio. Veja status da mensagem.');
+            return back()->withErrors(['send' => 'A resposta pronta não saiu, e a conversa ficou como estava. Tente de novo.']);
         }
 
         $applied = count($result['actions_applied']);
