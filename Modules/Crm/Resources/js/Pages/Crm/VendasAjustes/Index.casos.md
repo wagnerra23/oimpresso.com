@@ -165,3 +165,43 @@ Perguntas e roteiro por ramo chegam ao negócio certo, e a resposta fica guardad
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-VDAJU-06 · perguntas e roteiro por ramo chegam ao negócio certo, e a resposta fica guardada pela pergunta`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDCON-12 · Valor da planilha · `must`
+
+Valor em formato americano entra certo, e o que dá para ler de dois jeitos é recusado.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDCON-12 · valor em formato americano entra certo, e o que dá para ler de dois jeitos é recusado`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDCON-13 · A mesma planilha duas vezes · `must`
+
+Listas da empresa rodam uma por vez: a mesma planilha em dois lotes não repete ninguém.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDCON-13 · listas da empresa rodam uma por vez: a mesma planilha em dois lotes não repete ninguém`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CAP-10 · Formulário do site pela tela · `must`
+
+A empresa cria, desliga e religa o formulário do site pela tela, sem comando e sem chave no servidor.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-CAP-10 · a empresa cria, desliga e religa o formulário do site pela tela, sem comando e sem chave no servidor`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDCON-15 · Apagar dado de contato parado · `must`
+
+A agenda apaga dado de contato parado só na empresa que ligou, sem chave no servidor.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDCON-15 · a agenda apaga dado de contato parado só na empresa que ligou, sem chave no servidor`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

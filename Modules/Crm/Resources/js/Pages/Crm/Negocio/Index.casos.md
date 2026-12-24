@@ -215,3 +215,63 @@ Contrato assinado no gov.br ou com certificado: guarda o deste negócio, com que
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php` — `UC-VDFEC-07 · contrato assinado no gov.br ou com certificado: guarda o deste negócio, com quem assinou, e recusa o que foi mudado`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDFEC-08 · Duas propostas aceitas somam · `must`
+
+Duas propostas aceitas somam no negócio, no contrato e na mensalidade.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDFEC-08 · duas propostas aceitas somam no negócio, no contrato e na mensalidade`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDFEC-09 · Cancelou, o negócio reabre · `must`
+
+Cancelada a implantação ou a mensalidade, o negócio reabre; o que foi feito fica guardado.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDFEC-09 · cancelada a implantação ou a mensalidade, o negócio reabre; o que foi feito fica guardado`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDFEC-10 · O que não se desfaz · `must`
+
+Contrato com acréscimo ou implantação concluída não se desfaz.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDFEC-10 · contrato com acréscimo ou implantação concluída não se desfaz`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-14 · Anotar no negócio · `must` [T0]
+
+Anotação no negócio fica na história com quem escreveu; vazia é recusada e a vizinha não alcança.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDNEG-14 · anotação no negócio fica na história com quem escreveu; vazia é recusada e a vizinha não alcança [T0]`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-15 · Duas pessoas nas pessoas do negócio · `must`
+
+Duas pessoas mexendo nas pessoas do negócio: a tela antiga é avisada e nada some.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDNEG-15 · duas pessoas mexendo nas pessoas do negócio: a tela antiga é avisada e nada some`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-16 · História com antes e depois · `must` [T0]
+
+A história mostra antes e depois no jeito que se lê, e nome de gente de fora não aparece.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDNEG-16 · a história mostra antes e depois no jeito que se lê, e nome de gente de fora não aparece [T0]`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

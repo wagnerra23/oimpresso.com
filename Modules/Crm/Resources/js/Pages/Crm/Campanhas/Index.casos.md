@@ -145,3 +145,13 @@ Quem pediu para não receber fica fora da campanha.
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-CRMCAM-12 · quem pediu para não receber fica fora da campanha`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CRMCAM-13 · Marcar na ficha que não quer receber · `must`
+
+A ficha do cliente marca que ele não quer receber, e a campanha o deixa de fora.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-CRMCAM-13 · a ficha do cliente marca que ele não quer receber, e a campanha o deixa de fora`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

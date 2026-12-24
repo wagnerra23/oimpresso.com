@@ -319,3 +319,13 @@ O mesmo CNPJ não cria duas empresas, escrito de qualquer jeito, e a senha digit
 - **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-23 · o mesmo CNPJ não cria duas empresas, escrito de qualquer jeito, e a senha digitada não volta para a tela`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-24 · O documento de quem veio do programa instalado · `must`
+
+O documento de quem veio do programa instalado também barra a segunda empresa.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-SANEG-24 · o documento de quem veio do programa instalado também barra a segunda empresa`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

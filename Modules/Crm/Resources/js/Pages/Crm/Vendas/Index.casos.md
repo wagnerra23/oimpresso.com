@@ -155,3 +155,13 @@ Proposta, contrato e ficha da implantação por integração, com as recusas da 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` — `UC-VDINT-05 · proposta, contrato e ficha da implantação por integração, com as recusas da tela`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDREL-07 · Ganho conta no dia em que fechou · `must`
+
+Quem chegou no mês passado e fechou hoje conta nos ganhos por origem e por indicação.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDREL-07 · quem chegou no mês passado e fechou hoje conta nos ganhos por origem e por indicação`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

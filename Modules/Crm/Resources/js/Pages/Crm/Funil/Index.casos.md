@@ -187,3 +187,33 @@ Reconhece quem já está no cadastro com o telefone escrito de outro jeito, mesm
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-CAP-09 · reconhece quem já está no cadastro com o telefone escrito de outro jeito, mesmo como lead, e nunca o da vizinha [T0]`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDCON-14 · Endereço torto não derruba a tela · `must`
+
+Endereço com lista no lugar de texto abre a tela em vez de dar erro.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDCON-14 · endereço com lista no lugar de texto abre a tela em vez de dar erro`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDINT-06 · A integração faz o que a tela faz · `must`
+
+O que a tela faz a integração faz: painel, história, anotação, conversas, planilha, ajustes e migração, sempre em JSON.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDINT-06 · o que a tela faz a integração faz: painel, história, anotação, conversas, planilha, ajustes e migração, sempre em JSON`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDINT-07 · Chamada repetida da integração · `must`
+
+Chamada repetida com nao_repetir devolve o contato e o negócio que já existem.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDINT-07 · chamada repetida com nao_repetir devolve o contato e o negócio que já existem`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

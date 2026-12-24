@@ -486,7 +486,7 @@ it('UC-PPAS-09 · cada um dos seis passos fica feito pelo dado gravado, um de ca
     expect($feitos())->toBe(['empresa', 'fiscal', 'produto', 'cliente', 'venda', 'equipe'])->and($s->estado(98)['visivel'])->toBeFalse();
 });
 
-it('UC-SANEG-23 · o documento de quem veio do programa instalado também barra a segunda empresa', function () {
+it('UC-SANEG-24 · o documento de quem veio do programa instalado também barra a segunda empresa', function () {
     DB::table('business')->where('id', 99)->update(['tax_number_1' => null, 'cnpj' => '11.222.333/0001-81']);
     $confere = fn (string $doc) => \Illuminate\Support\Facades\Validator::make(['d' => $doc], ['d' => [new \Modules\Superadmin\Rules\CnpjSemEmpresa]]);
     expect($confere('11222333000181')->fails())->toBeTrue()->and($confere('11222333000181')->errors()->first())->toContain('nº 99')->and($confere('99.888.777/0001-66')->fails())->toBeFalse();

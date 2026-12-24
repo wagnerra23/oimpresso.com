@@ -85,3 +85,13 @@ Painel: quantos faltam, prontos, virados e desistentes.
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php` — `UC-VDMIG-07 · painel: quantos faltam, prontos, virados e desistentes`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDMIG-08 · Prazo de rodar os dois juntos · `must`
+
+Enquanto os dois rodam juntos a venda do antigo é aceita; depois do prazo ela é apontada, e antes dele não se confirma.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDMIG-08 · enquanto os dois rodam juntos a venda do antigo é aceita; depois do prazo ela é apontada, e antes dele não se confirma`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

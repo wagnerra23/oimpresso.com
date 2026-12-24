@@ -189,6 +189,26 @@ A terceira é o gate de sempre: sem `dashboard.data` a prop nem é registrada, i
 
 ---
 
+## UC-PPAS-08 · Quem implanta liga os primeiros passos · `must`
+
+Quem implanta liga os primeiros passos na empresa do cliente pela ficha, e só nela.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-PPAS-08 · quem implanta liga os primeiros passos na empresa do cliente pela ficha, e só nela`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-PPAS-09 · Cada passo pelo dado gravado · `must`
+
+Cada um dos seis passos fica feito pelo dado gravado, um de cada vez.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-PPAS-09 · cada um dos seis passos fica feito pelo dado gravado, um de cada vez`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
 ## Refs
 
 - Lei: [`Index.charter.md`](Index.charter.md) v5 — §Goals, §Non-Goals (cada um vira GUARD), §Test plan

@@ -185,3 +185,33 @@ Com o aceite, o cliente passa para o suporte com o que foi prometido e quem foi 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php` — `UC-VDIMP-15 · com o aceite, o cliente passa para o suporte com o que foi prometido e quem foi treinado; sem ninguém escolhido, fica com quem implantou`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDIMP-16 · Clique duplo em Nova implantação · `must`
+
+Clique duplo em Nova implantação abre a mesma; outro início é outra.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDIMP-16 · clique duplo em Nova implantação abre a mesma; outro início é outra`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDIMP-17 · Aceite de fase não se forja · `must`
+
+Aceite de fase não se forja nem sobrevive a tarefa reaberta.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDIMP-17 · aceite de fase não se forja nem sobrevive a tarefa reaberta`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDIMP-18 · Feriado da empresa · `must`
+
+Feriado cadastrado no RH da empresa não conta como dia útil.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDIMP-18 · feriado cadastrado no RH da empresa não conta como dia útil`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

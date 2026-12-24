@@ -649,6 +649,14 @@ last_run: "2026-12-23"
 - **Teste:** `tests/js/cliente-abre-pelo-link.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteAbrePeloLinkTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-54 …`.
 - **Status: 🧪** — roda na CI.
 
+## UC-CIDX-55 · Marcar o que o cliente aceita receber `[must]`
+
+"Campanhas e avisos", na aba Contato, mostra e grava se o cliente aceita WhatsApp, SMS e e-mail. Sem valor, vale tudo. A campanha deixa de fora quem disse não.
+
+- **Teste:** `tests/js/cliente-contato-prototipo.test.tsx` — `UC-CIDX-55 · "Campanhas e avisos" mostra o que o cliente aceita receber`; gravação em `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-CRMCAM-13`.
+
+Status: 🧪 — verde em 2026-12-24.
+
 ## Trilha do tempo
 - 2026-12-23 · [W+C] **UC-CIDX-54**: o link do cliente abre a gaveta. O redirecionamento já existia, mas a tela não lia o `contact_id`; achado no diagnóstico do teste "cliente ao lado" (UC-CIDX-52).
 - 2026-12-20 · [C] screen-qa da lista: **UC-CIDX-53** (axe na lista, nos filtros e na busca rápida; tokens do DS na situação; rodapé da gaveta sem o "1 pendência" fixo) e o id duplicado `UC-CIDX-48` do "cliente ao lado" vira **UC-CIDX-52**. `last_run` 2026-12-16 → 2026-12-20: mudou ARIA, cor e o rodapé da gaveta em `Index.tsx`; nenhuma rota, prop, filtro nem gravação mudou. Saíram também 4 componentes mortos (`KpiCard`, `SheetKpi`, `DrawerTabPlaceholder`, avatar cinza) e as 3 cores oklch sem uso.

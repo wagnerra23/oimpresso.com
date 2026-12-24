@@ -55,3 +55,23 @@ Página e PDF do cliente abrem sem login, sem dado interno; token errado é 404.
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` — `UC-VDPRO-06 · página e PDF do cliente abrem sem login, sem dado interno; token errado é 404`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-17 · A prévia do WhatsApp não é o cliente · `must`
+
+A prévia que o WhatsApp monta não conta como o cliente abrindo.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDPRO-17 · a prévia que o WhatsApp monta não conta como o cliente abrindo`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-21 · Link de proposta que não vale mais · `must`
+
+Negócio fechado, função desligada ou proposta cancelada: o cliente não aceita mais pelo link.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDPRO-21 · negócio fechado, função desligada ou proposta cancelada: o cliente não aceita mais pelo link`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

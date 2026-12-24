@@ -105,3 +105,53 @@ Repete uma proposta já feita noutro negócio; a de colega que não vejo e a da 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` — `UC-VDPRO-16 · repete uma proposta já feita noutro negócio; a de colega que não vejo e a da vizinha não aparecem nem abrem [T0]`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-18 · Tabela ligada não deixa esconder desconto · `must`
+
+Com a tabela ligada, pedaço de unidade e nome trocado não escondem desconto.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDPRO-18 · com a tabela ligada, pedaço de unidade e nome trocado não escondem desconto`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-19 · Mudança no rascunho fica na história · `must`
+
+Mudar o rascunho fica na história com antes e depois, e a tela antiga não grava por cima.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDPRO-19 · mudar o rascunho fica na história com antes e depois, e a tela antiga não grava por cima`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-20 · Quem mudou o valor não aprova · `must`
+
+Quem mudou os valores não aprova o desconto, mesmo sem ter criado a proposta.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDPRO-20 · quem mudou os valores não aprova o desconto, mesmo sem ter criado a proposta`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-22 · A resposta sempre vira tarefa · `must`
+
+A resposta do cliente sempre vira tarefa do responsável, sem depender de regra automática.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDPRO-22 · a resposta do cliente sempre vira tarefa do responsável, sem depender de regra automática`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-23 · Duas propostas ao mesmo tempo · `must`
+
+Propostas ao mesmo tempo: a empresa é travada antes de escolher o número.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDPRO-23 · propostas ao mesmo tempo: a empresa é travada antes de escolher o número`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
