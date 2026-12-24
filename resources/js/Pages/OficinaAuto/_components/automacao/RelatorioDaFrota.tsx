@@ -5,8 +5,15 @@ import { Button } from '@/Components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+<<<<<<< HEAD
 import { mesesAte } from '../gestao/meses';
 import { pedir } from '../recursos/api';
+=======
+import useLimiteDaIa from '@/Hooks/useLimiteDaIa';
+import { mesesAte } from '../gestao/meses';
+import { pedir } from '../recursos/api';
+import { avisoDoLimite } from './avisoDoLimite';
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 import TextoSugerido, { type Sugestao } from './TextoSugerido';
 
 export default function RelatorioDaFrota({ contato, cliente, hoje }: { contato: number; cliente: string; hoje: string }) {
@@ -15,6 +22,10 @@ export default function RelatorioDaFrota({ contato, cliente, hoje }: { contato: 
   const [s, setS] = useState<Sugestao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+<<<<<<< HEAD
+=======
+  const parada = avisoDoLimite(useLimiteDaIa());
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
   const escrever = async () => {
     setOcupado(true); setErro(null); setS(null);
     try { setS(await pedir<Sugestao>(`frotas/${contato}/relatorio`, 'POST', { mes })); } catch (e) { setErro(e instanceof Error ? e.message : 'A IA não respondeu.'); } finally { setOcupado(false); }
@@ -34,7 +45,11 @@ export default function RelatorioDaFrota({ contato, cliente, hoje }: { contato: 
               </Select>
             </Stack>
             {erro ? <p role="alert" className="text-sm text-destructive-fg">{erro}</p> : null}
+<<<<<<< HEAD
             {s ? <TextoSugerido s={s} rotulo="Resumo do mês" /> : <Button type="button" disabled={ocupado} onClick={() => void escrever()}>{ocupado ? 'Escrevendo' : 'Escrever resumo'}</Button>}
+=======
+            {s ? <TextoSugerido s={s} rotulo="Resumo do mês" /> : parada !== null ? <p className="text-sm text-muted-foreground">{parada}</p> : <Button type="button" disabled={ocupado} onClick={() => void escrever()}>{ocupado ? 'Escrevendo' : 'Escrever resumo'}</Button>}
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
           </Stack>
         </DialogContent>
       </Dialog>

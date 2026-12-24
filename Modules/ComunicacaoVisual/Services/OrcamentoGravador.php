@@ -111,6 +111,7 @@ class OrcamentoGravador
                 'total'            => $calculado['total'],
                 'observacoes'      => $calculado['observacoes'],
             ]);
+            $this->gravarRegras($orc, $calculado);
 
             $this->gravarItens($businessId, $orc, $calculado['itens']);
 
@@ -141,6 +142,7 @@ class OrcamentoGravador
                 'total'            => $calculado['total'],
                 'observacoes'      => $calculado['observacoes'],
             ])->save();
+            $this->gravarRegras($orc, $calculado);
 
             OrcamentoItem::query()->where('business_id', $businessId)->where('orcamento_id', $orc->id)->delete();
             $this->gravarItens($businessId, $orc, $calculado['itens']);
@@ -163,15 +165,26 @@ class OrcamentoGravador
 
         $saida = [];
         foreach ($itens as $i => $itemCalc) {
-            $m2 = $custoM2[(int) ($itemCalc['material_id'] ?? 0)] ?? null;
+            // Cliente que traz o material: a gráfica não gasta material nele (US-COMVIS-032).
+            $m2 = ! empty($itemCalc['material_do_cliente']) ? null : ($custoM2[(int) ($itemCalc['material_id'] ?? 0)] ?? null);
             $saida[$i] = [
                 'm2'       => $m2,
-                'material' => $m2 === null ? null : round((float) $itemCalc['area_m2'] * $m2, 2, PHP_ROUND_HALF_UP),
+                // Chapa inteira custa a chapa toda; material do cliente custa zero, e isso é um custo conhecido.
+                'material' => ! empty($itemCalc['material_do_cliente']) ? 0.0
+                    : ($m2 === null ? null : round((float) (isset($itemCalc['chapas']) ? $itemCalc['area_cobrada_m2'] : $itemCalc['area_m2']) * $m2, 2, PHP_ROUND_HALF_UP)),
                 'maquina'  => $this->custoMaquinaDoDia($businessId, $itemCalc, $custoHora),
             ];
         }
 
         return $saida;
+    }
+
+    /** Urgência e componentes da instalação (US-COMVIS-032); só quando a empresa usa as regras de preço. */
+    private function gravarRegras(Orcamento $orc, array $calculado): void
+    {
+        if (array_key_exists('regra_urgencia_id', $calculado)) {
+            $orc->forceFill(['regra_urgencia_id' => $calculado['regra_urgencia_id'], 'instalacao_json' => $calculado['instalacao'] ?? null])->save();
+        }
     }
 
     private function gravarItens(int $businessId, Orcamento $orc, array $itens): void
@@ -182,7 +195,7 @@ class OrcamentoGravador
         foreach ($itens as $ordem => $itemCalc) {
             $m2 = $custos[$ordem]['m2'];
             $maquina = $custos[$ordem]['maquina'];
-            OrcamentoItem::create([
+            $item = OrcamentoItem::create([
                 'orcamento_id'      => $orc->id,
                 'business_id'       => $businessId,
                 'material_id'       => $itemCalc['material_id'],
@@ -209,6 +222,9 @@ class OrcamentoGravador
                 'custo_hora_previsto'     => $maquina['custo_hora'] ?? null,
                 'custo_maquina_previsto'  => $maquina['custo'] ?? null,
             ]);
+            if (isset($itemCalc['preco_origem'])) {
+                $item->forceFill(['preco_origem' => $itemCalc['preco_origem'], 'material_do_cliente' => $itemCalc['material_do_cliente'], 'chapas' => $itemCalc['chapas']])->save();
+            }
         }
     }
 

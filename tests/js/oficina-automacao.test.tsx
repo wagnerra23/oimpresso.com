@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 // Automação e assistente com IA da oficina: UC-OGE-09, 11, 12, 13, UC-OSH-36, UC-OHP-01 e 02.
+=======
+// Automação e assistente com IA da oficina: UC-OGE-09, 11, 12, 13, 14, UC-OSH-36, UC-OHP-01 e 02.
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 // Nomes, placas e valores fictícios. Nenhuma chamada sai daqui.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,14 +11,24 @@ import type { ReactNode } from 'react';
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
+<<<<<<< HEAD
 }));
+=======
+  usePage: () => ({ props: { jana: { uso } } }),
+}));
+let uso: { respostas: number; franquia: number; parada: boolean } | null = { respostas: 1, franquia: 100, parada: false };
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 
 import HorarioPublico from '@/Pages/OficinaAuto/HorarioPublico';
 import AssistenteDaOs from '@/Pages/OficinaAuto/_components/automacao/AssistenteDaOs';
 import Automacao from '@/Pages/OficinaAuto/_components/automacao/Automacao';
 import RelatorioDaFrota from '@/Pages/OficinaAuto/_components/automacao/RelatorioDaFrota';
 import { linkDoWhatsapp } from '@/Pages/OficinaAuto/_components/automacao/copiar';
+<<<<<<< HEAD
 import type { Contexto } from '@/Pages/OficinaAuto/_components/gestao/partes';
+=======
+import { Equipe, Frota, type Contexto } from '@/Pages/OficinaAuto/_components/gestao/partes';
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 import type { Recurso, RecursosDaOs } from '@/Pages/OficinaAuto/_components/recursos/tipos';
 import type { DetalheOs } from '@/Pages/OficinaAuto/ServiceOrders/_components/detalhe/tipos';
 
@@ -22,6 +36,10 @@ let respostas: Record<string, unknown> = {};
 let recusa: { status: number; json: unknown } | null = null;
 const pedidos: Array<{ url: string; metodo: string; corpo: unknown }> = [];
 beforeEach(() => {
+<<<<<<< HEAD
+=======
+  uso = { respostas: 1, franquia: 100, parada: false };
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
   respostas = {}; recusa = null; pedidos.length = 0;
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal('fetch', vi.fn(async (url: string, o?: { method?: string; body?: string | FormData }) => {
@@ -111,6 +129,20 @@ describe('Assistente da OS', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('A sua empresa chegou no limite de IA deste mês.'));
   });
 
+<<<<<<< HEAD
+=======
+  it('UC-OSH-36 · no limite, ou sem limite definido, a tela explica antes do clique', () => {
+    uso = { respostas: 100, franquia: 100, parada: true };
+    const { unmount } = render(<AssistenteDaOs os={os} d={d(['ia'])} onMudou={vi.fn()} />);
+    expect(screen.getByText('O limite de IA deste mês acabou. Volta no dia 1º.')).toBeTruthy();
+    expect(screen.queryAllByRole('button')).toEqual([]);
+    unmount();
+    uso = null;
+    render(<AssistenteDaOs os={os} d={d(['ia'])} onMudou={vi.fn()} />);
+    expect(screen.getByText(/ainda não tem limite de IA definido/)).toBeTruthy();
+  });
+
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
   it('UC-OSH-36 · a foto vai como arquivo e o item só entra na vistoria com o clique', async () => {
     respostas = { 'assistente/foto': { descricao: 'Correia trincada', severity: 'critico', servicos: [] } };
     render(<AssistenteDaOs os={os} d={d(['ia'])} onMudou={vi.fn()} />);
@@ -122,6 +154,34 @@ describe('Assistente da OS', () => {
   });
 });
 
+<<<<<<< HEAD
+=======
+describe('Km e horas da frota', () => {
+  it('UC-OGE-14 · cola a planilha no cliente escolhido; o endereço do rastreador é só do gerente', async () => {
+    const abrir = vi.fn();
+    respostas = { 'planos-vencidos': { vencidos: [] } };
+    const c = { ...contexto(['frota'], abrir), veValores: false };
+    const { unmount } = render(<Frota c={{ ...c, gerente: false }} />);
+    expect(screen.queryByRole('button', { name: 'Ligar rastreador' })).toBeNull();
+    unmount();
+    render(<Frota c={c} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Trazer km da frota' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ligar rastreador' }));
+    const [km, rastreador] = abrir.mock.calls.map((x) => x[0]);
+    const v = { cliente: { id: 9, nome: 'Frota Teste' }, planilha: 'TST1A23;;84.200' };
+    expect([km.urlDe(v), km.corpo(v)]).toEqual(['frotas/9/leituras', { planilha: 'TST1A23;;84.200' }]);
+    expect(rastreador.urlDe(v)).toBe('frotas/9/link-de-leituras');
+  });
+
+  it('o turno igual em vários dias vira uma linha', async () => {
+    const t = (dia_semana: number, fim = '18:00') => ({ dia_semana, inicio: '08:00', fim });
+    respostas = { lotacao: { boxes: [], mecanicos: [] }, escalas: { escalas: [{ user_id: 1, nome: 'Ana', dias: [1, 2, 3, 4, 5].map((x) => t(x)).concat(t(6, '12:00')) }] } };
+    render(<Equipe c={contexto(['equipe'])} />);
+    expect(await screen.findByText('Seg a Sex 08:00 às 18:00, Sáb 08:00 às 12:00')).toBeTruthy();
+  });
+});
+
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 describe('Resumo da frota e pedido de horário', () => {
   it('UC-OGE-13 · escreve o mês escolhido e deixa editar', async () => {
     respostas = { relatorio: { texto: 'O TST1A23 gastou mais.', conferir: [] } };

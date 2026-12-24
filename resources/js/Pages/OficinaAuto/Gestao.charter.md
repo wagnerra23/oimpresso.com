@@ -29,7 +29,11 @@ Mostrar num lugar só o que pede atenção na oficina e onde se muda como ela tr
 - **Uma ação por linha**, no lugar onde a pessoa já está olhando.
 
 ## Non-Goals
+<<<<<<< HEAD
 - NÃO liga nem desliga função: isso é `php artisan oficinaauto:recursos` (RUNBOOK-recursos-por-empresa).
+=======
+- NÃO liga nem desliga função: isso é da plataforma, em `/oficina-auto/funcoes` (RUNBOOK-funcoes).
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 - NÃO paga comissão nem emite nota: a conta é para conferência.
 
 ## UX targets

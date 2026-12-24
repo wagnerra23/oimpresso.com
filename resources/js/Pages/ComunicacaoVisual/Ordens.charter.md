@@ -42,6 +42,7 @@ A gráfica vê as OS que nasceram dos orçamentos aprovados e as leva da arte at
 - PT-BR em todo label/placeholder/mensagem
 
 - Com a função "entregas" ligada: dias de espera da peça pronta e a prateleira, a mais antiga primeiro (UC-CVMUD-14)
+- Com a função "espera_cliente" ligada: há quantos dias a OS está parada pelo cliente (UC-CVDIA-01)
 
 ## Non-Goals — Features (NÃO faz)
 

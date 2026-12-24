@@ -35,6 +35,7 @@ ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lo
 - **Faturamento:** `Services/OsViraVenda` liga a OS concluída a uma venda do core (US-COMVIS-008, #12020), atrás de flag desligada. A natureza fiscal dos dois produtos (NCM, CFOP, item da LC 116) é do contador e ainda não foi respondida (US-COMVIS-006).
 - **Prazo prometido:** o orçamento grava o prazo de entrega prometido ao cliente e a OS herda; a lista de OS filtra as atrasadas e ordena pelo prazo, e a agenda mostra o prazo (UC-CVPRZ-01..05, 2026-12-07).
 - **Quando o combinado muda** (US-COMVIS-024 a 031, 2026-12-24, tudo **desligado** por empresa): remarcar, cancelar e "não deu" na instalação; cancelar a OS com o gasto à vista; mudar o pedido depois do aceite; repetir, aceitar parte e perder orçamento; terceiro, entrega em partes, pendências e aviso de pronto. Liga-se em Materiais, cartão "Funções da gráfica".
+- **Regras de preço e dia a dia da OS** (US-COMVIS-032 a 038, 2026-12-24, tudo **desligado** por empresa): faixa, contrato, urgência, pedido e margem mínimos, chapa inteira, material do cliente, instalação por componente e modelo de fachada; espera do cliente, alteração de arte, retalho, peça do cliente, garantia e conferência da arte.
 - **OS canônica:** a etapa (`status_etapa`) avança pela lista e pela ficha da OS (`OrdemController`); qual OS é a canônica (`comvis_os` ou `cv_ordens_producao`, nunca gravada) está aberto.
 - **Aviso de instalação:** opt-out por contato (`null` permite); o charter do módulo promete opt-in por OS.
 

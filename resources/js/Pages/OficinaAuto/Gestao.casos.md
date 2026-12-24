@@ -78,3 +78,11 @@ related_cu: [CU-OFI-15]
 - **Aceite:** Então a IA escreve a partir dos gastos reais, sem receber placa nem cliente, e número que não estava nos dados vem apontado.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php` + `tests/js/oficina-automacao.test.tsx`
 - **Status: 🧪**
+<<<<<<< HEAD
+=======
+
+## UC-OGE-14 · Km e horas da frota, da planilha ou do rastreador
+- **Aceite:** Quando cola as linhas da planilha do cliente, ou o sistema dele manda no endereço assinado · Então a manutenção vencida é refeita com esses números · E linha com placa de outro cliente, número errado ou fora de ordem fica de fora, dizendo qual.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php` + `tests/js/oficina-recursos.test.tsx`
+- **Status: 🧪**
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7

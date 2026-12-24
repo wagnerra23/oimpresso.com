@@ -17,6 +17,8 @@ use Modules\ComunicacaoVisual\Http\Controllers\OsMudancaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoVersaoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoMudancaController;
 use Modules\ComunicacaoVisual\Http\Controllers\RecursosController;
+use Modules\ComunicacaoVisual\Http\Controllers\RegraDePrecoController;
+use Modules\ComunicacaoVisual\Http\Controllers\OsDiaADiaController;
 use Modules\ComunicacaoVisual\Http\Controllers\PrecoDaLinhaDaVendaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsPosCalculoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\OrcamentoAceitePublicoController;
@@ -129,6 +131,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                         (int) $businessId, (int) auth()->id(), (int) $orcamento['id'], $orcamento['data_prazo'], (float) $orcamento['desconto'], $orcamento['itens'],
                     )
                     : null,
+                // US-COMVIS-032: regras de preço e modelos ativos, para escolher na peça. Null = função desligada.
+                'regrasDePreco' => $businessId === null ? null : \Modules\ComunicacaoVisual\Http\Controllers\RegraDePrecoController::paraTela((int) $businessId, true),
                 // US-COMVIS-030: repetir e marcar como perdido, se a empresa ligou.
                 'funcoes'   => $businessId === null || ! (auth()->user()->can('superadmin') || auth()->user()->can('comvis.orcamento.create'))
                     ? null : \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::funcoesDaLista((int) $businessId),
@@ -252,6 +256,19 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('os/{os}/prateleira', [OsMudancaController::class, 'prateleira'])->whereNumber('os')->name('comvis.api.os.prateleira');
         Route::post('os/{os}/pendencias', [OsMudancaController::class, 'pendencia'])->whereNumber('os')->name('comvis.api.os.pendencias');
         Route::put('pendencias/{id}', [OsMudancaController::class, 'resolverPendencia'])->whereNumber('id')->name('comvis.api.pendencias.resolver');
+        Route::post('os/{os}/parar', [OsDiaADiaController::class, 'parar'])->whereNumber('os')->name('comvis.api.os.parar');
+        Route::post('os/{os}/retomar', [OsDiaADiaController::class, 'retomar'])->whereNumber('os')->name('comvis.api.os.retomar');
+        Route::post('os/{os}/alteracao-de-arte', [OsDiaADiaController::class, 'alteracaoDeArte'])->whereNumber('os')->name('comvis.api.os.alteracao-de-arte');
+        Route::post('retalhos', [OsDiaADiaController::class, 'guardarRetalho'])->name('comvis.api.retalhos.store');
+        Route::post('retalhos/{id}/baixar', [OsDiaADiaController::class, 'baixarRetalho'])->whereNumber('id')->name('comvis.api.retalhos.baixar');
+        Route::post('os/{os}/pecas-do-cliente', [OsDiaADiaController::class, 'receberPeca'])->whereNumber('os')->name('comvis.api.os.pecas-do-cliente');
+        Route::post('pecas-do-cliente/{id}/dano', [OsDiaADiaController::class, 'danoNaPeca'])->whereNumber('id')->name('comvis.api.pecas-do-cliente.dano');
+        Route::post('pecas-do-cliente/{id}/devolver', [OsDiaADiaController::class, 'devolverPeca'])->whereNumber('id')->name('comvis.api.pecas-do-cliente.devolver');
+        Route::post('regras-de-preco', [RegraDePrecoController::class, 'store'])->name('comvis.api.regras-de-preco.store');
+        Route::put('regras-de-preco/{id}', [RegraDePrecoController::class, 'update'])->whereNumber('id')->name('comvis.api.regras-de-preco.update');
+        Route::post('modelos', [RegraDePrecoController::class, 'modeloStore'])->name('comvis.api.modelos.store');
+        Route::put('modelos/{id}', [RegraDePrecoController::class, 'modeloUpdate'])->whereNumber('id')->name('comvis.api.modelos.update');
+        Route::post('modelos/{id}/montar', [RegraDePrecoController::class, 'montar'])->whereNumber('id')->name('comvis.api.modelos.montar');
         Route::get('tipos-instalacao', [TipoInstalacaoController::class, 'index'])->name('comvis.api.tipos-instalacao.index');
         Route::post('tipos-instalacao', [TipoInstalacaoController::class, 'store'])->name('comvis.api.tipos-instalacao.store');
         Route::put('tipos-instalacao/{id}', [TipoInstalacaoController::class, 'update'])

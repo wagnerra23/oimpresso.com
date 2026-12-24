@@ -31,6 +31,8 @@ export interface OrdemRow {
   /** UC-CVMUD-14: dias que a peça pronta espera a retirada (só com a função "entregas" ligada). */
   pronta_ha_dias?: number | null;
   prateleira?: string | null;
+  /** UC-CVDIA-01: dias parada esperando o cliente (null = andando). */
+  parada_ha_dias?: number | null;
 }
 
 interface Filtros {
@@ -148,6 +150,11 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, 
           {row.original.pronta_ha_dias != null && row.original.pronta_ha_dias > 0 && (
             <Badge variant={row.original.pronta_ha_dias >= DIAS_ESPERANDO ? 'warning' : 'neutral'} data-testid={`espera-${row.original.id}`}>
               Esperando há {row.original.pronta_ha_dias} {row.original.pronta_ha_dias === 1 ? 'dia' : 'dias'}
+            </Badge>
+          )}
+          {row.original.parada_ha_dias != null && (
+            <Badge variant={row.original.parada_ha_dias > DIAS_ESPERANDO ? 'warning' : 'neutral'}>
+              Parada pelo cliente há {row.original.parada_ha_dias} {row.original.parada_ha_dias === 1 ? 'dia' : 'dias'}
             </Badge>
           )}
           {row.original.prateleira && <span className="text-xs text-muted-foreground">Prateleira {row.original.prateleira}</span>}

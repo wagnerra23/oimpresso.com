@@ -130,13 +130,13 @@ it('UC-FLXT-02 · sem fluxos.ver a tela devolve 403', function () {
     expect(flxtGet($this, '/fluxos')->getStatusCode())->toBe(403);
 });
 
-it('UC-FLXT-03 · aba Modelos traz os 7 modelos com o encaixe do catálogo', function () {
+it('UC-FLXT-03 · aba Modelos traz os 8 modelos com o encaixe do catálogo', function () {
     flxtEntrar($this, flxtUsuario(['fluxos.ver']));
 
     $r = flxtGet($this, '/fluxos?aba=modelos');
     $r->assertOk();
     $modelos = $r->json('props.modelos');
-    expect($modelos)->toHaveCount(7);
+    expect($modelos)->toHaveCount(8);
     expect(array_column($modelos, 'id'))->toContain('cv-pequena', 'oficina', 'balcao');
 
     $cv = collect($modelos)->firstWhere('id', 'cv-pequena');
@@ -241,7 +241,7 @@ function flxtAssistente($teste, array $dados)
 it('UC-FLXT-08 · com IA, o assistente devolve o modelo sugerido só com casos do catálogo', function () {
     \App\Domain\Fsm\Ai\RecomendarModeloFluxoAgent::fake([[
         'modelo' => 'instalacao', 'porque' => 'Você instala fachadas com equipe própria.',
-        'ligar' => ['UC-FLX-28', 'UC-FLX-99'], 'desligar' => ['UC-FLX-15'],
+        'ligar' => ['UC-FLX-28', 'UC-FLX-999'], 'desligar' => ['UC-FLX-15'],
         'porte' => 'pequena', 'atividade' => 'instal',
     ]]);
     flxtEntrar($this, flxtUsuario(['fluxos.ver']));
@@ -739,4 +739,61 @@ it('UC-FLXT-24 · quem configura liga e desliga a requisição pelo estoque mín
     flxtEntrar($this, flxtUsuario(['fluxos.ver']));
     expect(flxtPatch($this, '/fluxos/requisicao-estoque-minimo', ['ativo' => true])->getStatusCode())->toBe(403);
     expect($settings(FLXT_BIZ)[$chave])->toBe(['ativo' => false]);
+});
+
+it('UC-FLXT-27 · "Usar modelo" da loja de roupa só muda a empresa da sessão; a vizinha e a venda em andamento ficam iguais', function () {
+    flxtComRegrasConfiguraveis($this);
+    $outra = 99;
+    app(\App\Domain\Fsm\Modelos\AplicarModelo::class)->aplicar($outra, 'balcao', 'micro', 'rapida');
+    $ids = app(\App\Domain\Fsm\Modelos\AplicarModelo::class)->aplicar(FLXT_BIZ, 'balcao', 'micro', 'rapida');
+    $etapa = (int) DB::table('sale_process_stages')->where('process_id', $ids['venda'])->where('key', 'aprovado')->value('id');
+    $u = flxtUsuario(['fluxos.ver', 'fluxos.configurar']);
+    $venda = DB::table('transactions')->insertGetId([
+        'business_id' => FLXT_BIZ, 'created_by' => $u->id, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due',
+        'invoice_no' => 'FLXT27-' . uniqid(), 'transaction_date' => now(), 'total_before_tax' => 10, 'final_total' => 10,
+        'process_id' => $ids['venda'], 'current_stage_id' => $etapa, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $foto = fn () => [
+        (array) DB::table('fsm_modelos_empresa')->where('business_id', $outra)->first(),
+        DB::table('sale_processes')->where('business_id', $outra)->orderBy('id')->get()->map(fn ($l) => (array) $l)->all(),
+        (array) DB::table('transactions')->where('id', $venda)->first(),
+        DB::table('sale_process_stages')->where('process_id', $ids['venda'])->orderBy('id')->get()->map(fn ($l) => (array) $l)->all(),
+    ];
+    $antes = $foto();
+
+    flxtEntrar($this, $u);
+    flxtPostAplicar($this, ['modelo' => 'loja-roupa', 'porte' => 'media', 'atividade' => 'roupa'])->assertRedirect('/fluxos?aba=empresa');
+
+    expect($foto())->toBe($antes)
+        ->and(DB::table('fsm_modelos_empresa')->where('business_id', FLXT_BIZ)->value('modelo'))->toBe('loja-roupa')
+        ->and(DB::table('sale_processes')->where('business_id', FLXT_BIZ)->where('key', 'like', 'flx_loja_roupa_%')->pluck('dominio')->sort()->values()->all())
+        ->toBe(['compra', 'venda']);
+});
+
+it('UC-FLXT-28 · aplicar de novo o mesmo modelo mantém a regra de custo que a empresa mudou', function () {
+    flxtComRegrasConfiguraveis($this);
+    flxtEntrar($this, flxtUsuario(['fluxos.ver', 'fluxos.configurar']));
+    flxtPostAplicar($this, ['modelo' => 'loja-roupa', 'porte' => 'micro', 'atividade' => 'roupa']);
+    $custo = fn () => collect(flxtGet($this, '/fluxos?aba=empresa')->json('props.regras_compra'))->firstWhere('id', 'insumo.custo')['params'];
+    expect($custo())->toMatchArray(['metodo' => 'medio', 'preco' => 'propor', 'etapa' => 'conferido']);
+
+    flxtPatch($this, '/fluxos/compra', ['regra' => 'insumo.custo', 'params' => ['metodo' => 'ultimo', 'etapa' => 'recebido']]);
+    flxtPostAplicar($this, ['modelo' => 'loja-roupa', 'porte' => 'pequena', 'atividade' => 'roupa']);
+
+    expect($custo())->toMatchArray(['metodo' => 'ultimo', 'etapa' => 'recebido'])
+        ->and(DB::table('fsm_modelos_empresa')->where('business_id', FLXT_BIZ)->value('porte'))->toBe('pequena');
+});
+
+it('UC-FLXT-26 · a aba Casos de uso traz os casos dos ramos com ramo, onde liga e testes', function () {
+    flxtEntrar($this, flxtUsuario(['fluxos.ver']));
+    $r = flxtGet($this, '/fluxos?aba=casos');
+    $casos = collect($r->json('props.casos_lista'))->keyBy('id');
+
+    expect($casos['UC-FLX-105'])->toMatchArray(['estado' => 'producao', 'atividades' => ['roupa'], 'modelos' => ['loja-roupa']])
+        ->and($casos['UC-FLX-105']['provas'])->toContain('UC-FDEV-11')
+        ->and($casos['UC-FLX-48']['us'])->toContain('Nasce desligado')
+        // Os do protótipo ganham o ramo pelos modelos que os usam.
+        ->and($casos['UC-FLX-22']['atividades'])->toContain('oficina', 'instal')->not->toContain('roupa')
+        ->and($r->json('props.casos_total'))->toBe($casos->count())
+        ->and(collect($r->json('props.atividades'))->pluck('value'))->toContain('roupa');
 });

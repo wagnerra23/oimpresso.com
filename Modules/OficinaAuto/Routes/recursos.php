@@ -4,6 +4,10 @@ use Illuminate\Support\Facades\Route;
 use Modules\OficinaAuto\Http\Controllers\Automacao\AssistenteController;
 use Modules\OficinaAuto\Http\Controllers\Automacao\AutomacaoController;
 use Modules\OficinaAuto\Http\Controllers\Public\AcompanhamentoController;
+<<<<<<< HEAD
+=======
+use Modules\OficinaAuto\Http\Controllers\Recursos\FuncoesPorEmpresaController;
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 use Modules\OficinaAuto\Http\Controllers\Recursos\GestaoOficinaController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\ItemRecursosController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\OsRecursosController;
@@ -93,6 +97,11 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::get('frotas', [GestaoOficinaController::class, 'frotas'])->name('frotas');
             Route::put('frotas/{contato}', [GestaoOficinaController::class, 'contrato'])->name('frota.contrato');
             Route::get('frotas/{contato}/link', [GestaoOficinaController::class, 'linkDaFrota'])->name('frota.link');
+<<<<<<< HEAD
+=======
+            Route::post('frotas/{contato}/leituras', [GestaoOficinaController::class, 'leituras'])->name('frota.leituras');
+            Route::post('frotas/{contato}/link-de-leituras', [GestaoOficinaController::class, 'linkDeLeituras'])->name('frota.link-de-leituras');
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
             Route::get('frotas/{contato}/custos', [GestaoOficinaController::class, 'custoPorCarro'])->name('frota.custos');
             Route::post('frotas/{contato}/fatura', [GestaoOficinaController::class, 'faturar'])->name('frota.fatura');
             Route::post('veiculos/{veiculo}/planos', [GestaoOficinaController::class, 'salvarPlano'])->name('planos.criar');
@@ -137,6 +146,16 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
         }));
     });
 
+<<<<<<< HEAD
+=======
+// Quem cuida da plataforma liga por empresa: a empresa vem no endereço, não da sessão.
+Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'superadmin', 'throttle:60,1'])
+    ->prefix('oficina-auto/funcoes')->name('oficinaauto.funcoes.')->whereNumber('empresa')->group(function () {
+        Route::get('/', [FuncoesPorEmpresaController::class, 'pagina'])->name('pagina');
+        Route::put('{empresa}', [FuncoesPorEmpresaController::class, 'mudar'])->name('mudar');
+    });
+
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 Route::middleware('throttle:30,1')->group(function () {
     Route::get('/acompanhar-os/{token}', [AcompanhamentoController::class, 'os'])->name('oficinaauto.acompanhar');
     Route::get('/frota/{token}', [AcompanhamentoController::class, 'frota'])->name('oficinaauto.frota');
@@ -145,3 +164,8 @@ Route::middleware('throttle:30,1')->group(function () {
 });
 // Fora do grupo: dois limites na mesma rota contam o mesmo pedido duas vezes.
 Route::post('/pedir-horario/{token}', [AcompanhamentoController::class, 'pedirHorario'])->middleware('throttle:15,1')->name('oficinaauto.horario.pedir');
+<<<<<<< HEAD
+=======
+// Quem chama é o sistema da frota: não tem sessão nem CSRF, a prova é a assinatura do endereço.
+Route::post('/frota-leituras/{token}', [AcompanhamentoController::class, 'leituras'])->middleware('throttle:20,1')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])->name('oficinaauto.frota.leituras');
+>>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7

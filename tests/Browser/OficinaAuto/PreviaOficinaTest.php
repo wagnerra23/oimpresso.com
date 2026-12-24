@@ -128,5 +128,14 @@ it('fotografa as telas', function () {
     \Illuminate\Support\Facades\Cache::flush(); // o limite de acessos por minuto já foi gasto pelas fotos acima
     foto('46-assistente-mais', fn () => $abrir($tela, 1280, 1200)->assertSee('Assistente')->press('Mais')->wait(1));
     foto('45-cliente-horario', fn () => visit($linkHora)->resize(390, 860)->assertSee('Pedir um horário'));
+    \Illuminate\Support\Facades\Cache::flush();
+    config(['constants.administrator_usernames' => $f->gerente->username]);
+    $f->ligar('controle', 'venda');
+    $url = '/oficina-auto/funcoes?busca='.$biz;
+    foto('50-funcoes', fn () => $abrir($url)->assertSee('Ficam desligadas')->wait(1));
+    foto('51-funcoes-uma-a-uma', fn () => $abrir($url, 1280, 1500)->press('Escolher uma a uma')->assertSee('Assistente de IA')->wait(1));
+    foto('52-funcoes-celular', fn () => $abrir($url, 390, 1000)->assertSee('Ficam desligadas')->wait(1));
+    $f->ligar();
+    foto('53-funcoes-desligadas', fn () => $abrir($url)->assertSee('Tudo desligado')->wait(1));
     expect(true)->toBeTrue();
 });
