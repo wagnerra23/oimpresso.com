@@ -41,6 +41,11 @@ contains:
   - "OrcamentoVersaoController + Services/VersoesDoOrcamento (repetir, mudar depois do aceite, aceitar parte, perder com motivo — US-COMVIS-030 · UC-CVVER-01..05, UC-CVACEP-09..11)"
   - "RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo (regras de preço e modelos de produto — /comunicacao-visual/api/regras-de-preco e /modelos, US-COMVIS-032 e 033 · UC-CVREG-01..15)"
   - "OsDiaADiaController + Services/EsperaDoCliente, RetalhosDaGrafica, PecasDoCliente, ConferenciaDoArquivo (dia a dia da OS — US-COMVIS-034..038 · UC-CVDIA-01..08)"
+  - "VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo (visita técnica — /comunicacao-visual/visitas, US-COMVIS-040 e 041 · UC-CVVIS-01..17)"
+  - "EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao (o dia e o trabalho no local — /comunicacao-visual/dia, US-COMVIS-042 · UC-CVRUA-01..16)"
+  - "Public/ExtraPublicoController + Services/ExtrasNoLocal (serviço a mais aceito pelo cliente — /extra-cv/{token}, US-COMVIS-043 · UC-CVRUA-11 e 17)"
+  - "Services/EstruturaEmBarras, OpcoesDaProposta (letra caixa, luminoso, estrutura e opções na proposta — US-COMVIS-044 e 045 · UC-CVFAC-01..12)"
+  - "EnvelopamentoController + Services/Envelopamento (vistoria, vaga, painéis e histórico do veículo — US-COMVIS-046 · UC-CVENV-01..08)"
   - "Events/OsPronta (aviso de pronto, ouvido pelo Modules/Whatsapp — US-COMVIS-031 · UC-CVMUD-12)"
   # Mora em `database/seeders/` (convenção do projeto pros seeders de FSM canon), NÃO sob
   # Modules/ComunicacaoVisual/ — o SDD §5.4.5 já registra isso. Path anotado em 2026-08-10

@@ -24,6 +24,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
  * @property string|null $observacoes
  * @property int|null $substituida_por
  * @property int|null $user_id
+ * @property \Illuminate\Support\Carbon|null $created_at
  */
 class VisitaMedida extends Model
 {

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1480,
-    "edges": 2010,
+    "nodes": 1485,
+    "edges": 2015,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 913,
+      "component": 918,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 922,
+      "hasComponent": 927,
       "dependsOn": 258,
       "delegatesTo": 204,
       "migratesTo": 1,
@@ -3489,6 +3489,20 @@
       "desc": ""
     },
     {
+      "id": "component:ComunicacaoVisual/EnvelopamentoController + Services/Envelopamento",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "EnvelopamentoController + Services/Envelopamento",
+      "desc": "US-COMVIS-046 · UC-CVENV-01..08)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao",
+      "desc": "/comunicacao-visual/dia, US-COMVIS-042 · UC-CVRUA-01..16)"
+    },
+    {
       "id": "component:ComunicacaoVisual/Events/OsPronta",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3615,6 +3629,13 @@
       "desc": "link público SEM login do protocolo da instalação concluída, que vai ao cliente (/instalacao-cv/{biz}/{id}/protocolo, URL assinada com validade de 7 dias, throttle 30/1, US-COMVIS-007 · UC-CVINST-15..16)"
     },
     {
+      "id": "component:ComunicacaoVisual/Public/ExtraPublicoController + Services/ExtrasNoLocal",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "Public/ExtraPublicoController + Services/ExtrasNoLocal",
+      "desc": "/extra-cv/{token}, US-COMVIS-043 · UC-CVRUA-11 e 17)"
+    },
+    {
       "id": "component:ComunicacaoVisual/Public/OrcamentoAceitePublicoController",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3650,6 +3671,13 @@
       "desc": "US-COMVIS-007 · UC-FLX-21)"
     },
     {
+      "id": "component:ComunicacaoVisual/Services/EstruturaEmBarras, OpcoesDaProposta",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "Services/EstruturaEmBarras, OpcoesDaProposta",
+      "desc": "US-COMVIS-044 e 045 · UC-CVFAC-01..12)"
+    },
+    {
       "id": "component:ComunicacaoVisual/Services/MargemDoOrcamento",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3669,6 +3697,13 @@
       "module": "ComunicacaoVisual",
       "name": "TipoInstalacaoController",
       "desc": "GET/POST /comunicacao-visual/api/tipos-instalacao, PUT /{id}, US-COMVIS-007 · UC-CVTIPO-01..05)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo",
+      "desc": "/comunicacao-visual/visitas, US-COMVIS-040 e 041 · UC-CVVIS-01..17)"
     },
     {
       "id": "component:Connector/Api/ApiController",
@@ -14553,6 +14588,18 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/EnvelopamentoController + Services/Envelopamento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Events/OsPronta",
       "type": "hasComponent",
       "source": "contains"
@@ -14661,6 +14708,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/Public/ExtraPublicoController + Services/ExtrasNoLocal",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Public/OrcamentoAceitePublicoController",
       "type": "hasComponent",
       "source": "contains"
@@ -14691,6 +14744,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/Services/EstruturaEmBarras, OpcoesDaProposta",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Services/MargemDoOrcamento",
       "type": "hasComponent",
       "source": "contains"
@@ -14704,6 +14763,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/TipoInstalacaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo",
       "type": "hasComponent",
       "source": "contains"
     },

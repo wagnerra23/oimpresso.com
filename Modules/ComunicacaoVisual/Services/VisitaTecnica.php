@@ -147,7 +147,7 @@ final class VisitaTecnica
                     throw new \DomainException('Esta peça já foi medida nesta visita: corrija a medida dela.');
                 }
             }
-            $descricao = trim($d['descricao'] ?? '') !== '' ? trim($d['descricao']) : (string) $antiga?->descricao;
+            $descricao = trim($d['descricao']) !== '' ? trim($d['descricao']) : (string) $antiga?->descricao;
             if ($descricao === '') {
                 throw new \DomainException('Diga qual peça foi medida.');
             }

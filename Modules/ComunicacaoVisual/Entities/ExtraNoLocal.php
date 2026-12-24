@@ -23,6 +23,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
  * @property string $situacao
  * @property string|null $decidido_por
  * @property \Illuminate\Support\Carbon|null $decidido_em
+ * @property int|null $user_id
  */
 class ExtraNoLocal extends Model
 {

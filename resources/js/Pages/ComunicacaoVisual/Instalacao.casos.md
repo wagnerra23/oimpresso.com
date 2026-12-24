@@ -5,8 +5,8 @@ irmaos: Instalacao.charter.md (lei) · Instalacao.tsx (código)
 tecnica: Caso de uso = narrativa do instalador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o instalador só deixa o comprovante se a tela abrir a instalação certa e se a foto recusada não parecer enviada; instalação ou cliente de outra empresa na tela é vazamento.
 owner: wagner
-last_run: "2026-12-14"
-last_run_ci: "2026-12-14 — onda E parte 1: a tela ganhou o link 'Ver a OS' para a ficha da OS (Ordem.casos.md UC-CVOSF-06, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-11-21 — UC-CVCEL-01..03 e 07..09 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json); GH run 44573304458 (verticais-pest, PR #11256) também os passou. UC-CVCEL-04..06 e 10 (vitest, tests/js/cv-instalacao.test.tsx) passam no CI mas ainda não estão no manifesto, então seguem 🧪. ---- 2026-11-18 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run: "2026-12-24"
+last_run_ci: "2026-12-24 — funções da equipe de rua, desligadas por empresa (UC-CVRUA-02..04, 07..09, 14 e 15); os outros UCs seguem como estavam. ---- 2026-12-14 — onda E parte 1: a tela ganhou o link 'Ver a OS' para a ficha da OS (Ordem.casos.md UC-CVOSF-06, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-11-21 — UC-CVCEL-01..03 e 07..09 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json); GH run 44573304458 (verticais-pest, PR #11256) também os passou. UC-CVCEL-04..06 e 10 (vitest, tests/js/cv-instalacao.test.tsx) passam no CI mas ainda não estão no manifesto, então seguem 🧪. ---- 2026-11-18 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Instalação no celular (`/comunicacao-visual/instalacoes/{id}`)
@@ -109,5 +109,63 @@ Status: ✅ — verde no manifesto publicado (`scripts/casos-test-results.json`,
 **Dado** uma instalação concluída **Quando** alguém abre a tela **Então** o aviso "Instalação concluída" traz o
 link "Baixar protocolo (PDF)" para `/comunicacao-visual/instalacoes/{id}/protocolo`, abrindo em outra aba. Com a
 instalação aberta o link não aparece (o protocolo só existe depois de concluir — UC-CVCEL-08).
+
+Status: 🧪
+
+## Equipe de rua no local (US-COMVIS-042 e 043)
+
+### UC-CVRUA-02 · Chegada e saída viram custo · `must` `[V0]`
+
+**Dado** duas idas **Quando** registro chegada e saída **Então** os minutos somam e entram no custo real da OS.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRUA-03 · Segurança e carga antes de começar · `must`
+
+**Dado** a lista de segurança em aberto **Quando** registro a chegada **Então** é recusado dizendo o que falta.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRUA-04 · Análise de risco do dia · `must`
+
+**Dado** uma instalação que exige análise de risco **Quando** só existe a de ontem **Então** não começa; assinada hoje, começa.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRUA-07 · Dano no local · `must` `[V0]`
+
+**Quando** registro o dano com foto, responsável, custo e acerto **Então** só o da gráfica pesa no custo da OS.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRUA-08 · Diário de obra · `should`
+
+**Quando** registro o dia **Então** ficam equipe, clima, avanço e foto.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRUA-09 · Material gasto no local · `must` `[V0]`
+
+**Quando** registro o que foi gasto **Então** o estoque baixa ao custo do lote e entra no custo da OS.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRUA-14 · Sem internet · `must`
+
+**Dado** o celular sem sinal **Quando** tiro a foto **Então** ela fica na fila e sobe sozinha; se a API recusar, sai da fila e aparece.
+Teste: `tests/js/cv-visita-e-rua.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRUA-15 · No local, na ordem do trabalho · `must`
+
+**Quando** o instalador abre **Então** registra chegada, análise de risco e serviço a mais, e recebe o link do cliente.
+Teste: `tests/js/cv-visita-e-rua.test.tsx`.
 
 Status: 🧪

@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do coordenador + critério de aceite verificáv
 por_que: a agenda só serve se mostrar a semana da empresa certa e se a recusa por falta de janela aparecer para quem agenda; dado de outra empresa na grade ou no formulário é vazamento.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-24 — o dia sugerido deixa de ser a segunda-feira que já passou (UC-CVAG-06, cv-agenda.test.tsx); os outros UCs seguem como estavam. ---- 2026-12-14 — onda E parte 1: a Agenda ganhou as abas do módulo no topo, mostra a etapa da OS em português no formulário e abre com a OS escolhida quando vem da ficha (?os=, Ordem.casos.md UC-CVOSF-05, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-12-07 — a lista de OS do formulário passou a vir pelo prazo prometido, com o prazo no rótulo (UC-CVPRZ-05); roda na lane verticais-pest deste PR (PrazoPrometidoContratoTest); os outros UCs não foram rodados nesta data. ---- 2026-10-21 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run_ci: "2026-12-24 — instalação de vários dias (UC-CVAG-07); os outros UCs seguem como estavam. ---- 2026-12-24 — o dia sugerido deixa de ser a segunda-feira que já passou (UC-CVAG-06, cv-agenda.test.tsx); os outros UCs seguem como estavam. ---- 2026-12-14 — onda E parte 1: a Agenda ganhou as abas do módulo no topo, mostra a etapa da OS em português no formulário e abre com a OS escolhida quando vem da ficha (?os=, Ordem.casos.md UC-CVOSF-05, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-12-07 — a lista de OS do formulário passou a vir pelo prazo prometido, com o prazo no rótulo (UC-CVPRZ-05); roda na lane verticais-pest deste PR (PrazoPrometidoContratoTest); os outros UCs não foram rodados nesta data. ---- 2026-10-21 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Agenda de instalação (`/comunicacao-visual/agenda`)
@@ -78,5 +78,14 @@ Status: 🧪
 **Dado** OS abertas desta empresa com prazo 20/12, sem prazo e 09/12, e uma da 99 com prazo 08/12 **Quando** o
 coordenador abre a agenda **Então** a lista de OS do formulário vem 09/12, 20/12 e a sem prazo, cada uma com o
 prazo no rótulo ("prazo 09/12"), e sem a da 99. O prazo nasce no orçamento (Index.casos.md UC-CVPRZ-01/02).
+
+Status: 🧪
+
+## Instalação de vários dias (US-COMVIS-042)
+
+### UC-CVAG-07 · A instalação de vários dias aparece em cada dia · `should`
+
+**Dado** uma instalação de segunda a quarta **Quando** abro a semana **Então** ela aparece nos três dias.
+Teste: `tests/js/cv-visita-e-rua.test.tsx`.
 
 Status: 🧪

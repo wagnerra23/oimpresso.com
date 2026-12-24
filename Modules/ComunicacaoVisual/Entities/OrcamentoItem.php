@@ -42,6 +42,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null $chapas
  * @property string|null $horas_maquina_previstas
  * @property string $valor_acabamentos
+ * @property int|null $regra_peca_id
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md US-COMVIS-001
  */

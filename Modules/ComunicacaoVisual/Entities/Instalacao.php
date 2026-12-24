@@ -41,6 +41,11 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $lat_lng_fim
  * @property int|null    $nfse_emissao_id
  * @property float|null  $comissao_calculada
+ * @property \Illuminate\Support\Carbon|null $chegada_em
+ * @property \Illuminate\Support\Carbon|null $saida_em
+ * @property int|null    $minutos_no_local
+ * @property list<string>|null $exige_json  altura, eletrica ou risco
+ * @property string      $ida      instalacao, garantia ou manutencao
  * @property string      $status   agendada|em_execucao|concluida|cancelada|aguardando_reagendamento
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md §12.1 US-COMVIS-007

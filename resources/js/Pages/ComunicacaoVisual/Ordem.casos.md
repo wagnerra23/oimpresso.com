@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceit
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
 last_run: "2026-12-24"
-last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
+last_run_ci: "2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
 # Casos de Uso & Aceite — Ficha da OS (`/comunicacao-visual/ordens/{id}`)
@@ -320,3 +320,61 @@ Status: 🧪
 - 2026-12-21 · [CC] UC-CVOSF-10: "Emitir NFS-e" na ficha entregue, da régua de usabilidade (T26).
 - 2026-12-24 · [CC] UC-CVDIA-01..08: espera do cliente, alteração de arte, retalho, peça do cliente, garantia e conferência da arte, desligados por empresa.
 - 2026-12-24 · [CC] UC-CVMUD-01..15: remarcar, cancelar, terceiro, entrega em partes, pendências e aviso de pronto, desligados por empresa.
+
+## Envelopamento de veículo (US-COMVIS-046)
+
+### UC-CVENV-01 · Vistoria assinada · `must`
+
+**Quando** registro quilometragem, avaria com foto e assinatura **Então** a vistoria fica guardada e não muda mais.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-02 · Sem vistoria não começa · `must`
+
+**Dado** um veículo sem a assinatura **Quando** avanço para a aplicação **Então** é recusado.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-03 · Vaga sem choque · `must`
+
+**Quando** ponho dois veículos na mesma vaga e hora **Então** a recusa diz qual está lá.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-04 · Data de devolver e conferência · `must`
+
+**Dado** a data vencida **Então** aparece o atraso; devolver pede tudo conferido e guarda os cuidados.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-05 · Painéis numerados · `should`
+
+**Dado** uma peça mais larga que a bobina **Quando** peço o mapa **Então** vejo cada painel, a sobreposição e onde começa.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-06 · Histórico pela placa · `must` `[T0]`
+
+**Quando** busco a placa **Então** vejo tudo o que já foi feito nela, só nesta empresa.
+Teste: `EnvelopamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-07 · Vistoria e devolução na tela · `must`
+
+**Quando** falta quilometragem, desenho, nome ou aceite **Então** o botão não libera; a devolução pede todos os itens.
+Teste: `tests/js/cv-fachada-e-veiculo.test.tsx`.
+
+Status: 🧪
+
+### UC-CVENV-08 · Mapa de montagem na tela · `should`
+
+**Quando** toco em painéis **Então** vejo o desenho numerado e a posição de cada um.
+Teste: `tests/js/cv-fachada-e-veiculo.test.tsx`.
+
+Status: 🧪

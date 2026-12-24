@@ -77,7 +77,7 @@ final class FotosDeCampo
     {
         $f = fn (mixed $v) => round(min(1.0, max(0.0, (float) $v)), 4);
 
-        return array_values(array_map(fn (array $m) => ['x1' => $f($m['x1'] ?? 0), 'y1' => $f($m['y1'] ?? 0), 'x2' => $f($m['x2'] ?? $m['x1'] ?? 0), 'y2' => $f($m['y2'] ?? $m['y1'] ?? 0),
-            'texto' => mb_substr(trim((string) ($m['texto'] ?? '')), 0, 60)], array_slice(array_filter($marcacoes, 'is_array'), 0, 40)));
+        return array_map(fn (array $m) => ['x1' => $f($m['x1'] ?? 0), 'y1' => $f($m['y1'] ?? 0), 'x2' => $f($m['x2'] ?? $m['x1'] ?? 0), 'y2' => $f($m['y2'] ?? $m['y1'] ?? 0),
+            'texto' => mb_substr(trim((string) ($m['texto'] ?? '')), 0, 60)], array_slice(array_values(array_filter($marcacoes, 'is_array')), 0, 40));
     }
 }

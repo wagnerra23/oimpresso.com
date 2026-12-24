@@ -89,7 +89,7 @@ final class AgendaInstalacao
                 'data_fim' => $fim,
                 'status' => 'agendada',
                 'observacoes' => $observacoes,
-            ] + ($exige === [] ? [] : ['exige_json' => array_values($exige)]) + ($ida === 'instalacao' ? [] : ['ida' => $ida]));
+            ] + ($exige === [] ? [] : ['exige_json' => $exige]) + ($ida === 'instalacao' ? [] : ['ida' => $ida]));
         });
 
         // Depois do commit: ouvinte de fora (aviso ao cliente) nunca vê instalação que não foi gravada.

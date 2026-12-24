@@ -1563,7 +1563,112 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 15 de dezembro = 53 US)
+### US-COMVIS-040 · Visita técnica com roteiro, medidas e fotos — **P1**
+
+> owner: — · priority: p1 · estimate: 14h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/VisitaTecnica.php` · `Modules/ComunicacaoVisual/Services/RoteiroDaVisita.php` · `Modules/ComunicacaoVisual/Services/FotosDeCampo.php` · `resources/js/Pages/ComunicacaoVisual/Visita.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/VisitaTecnicaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVVIS-01..05, 10..14, 16 e 17.
+
+**Aceite:** O técnico não fica em dois lugares, a visita só conclui completa e a medida corrigida guarda a antiga.
+
+---
+
+### US-COMVIS-041 · As medidas da visita vão para o orçamento — **P1**
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/VisitaViraOrcamento.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/VisitaTecnicaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVVIS-06..09 e 15.
+
+**Aceite:** Orçamento aberto muda com antes e depois à vista; pedido aceito vira outra versão; a taxa é abatida uma vez.
+
+---
+
+### US-COMVIS-042 · Equipe de rua: o dia, o tempo e o custo — **P1**
+
+> owner: — · priority: p1 · estimate: 20h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/EquipeDeRua.php` · `Modules/ComunicacaoVisual/Services/CustoDeCampo.php` · `Modules/ComunicacaoVisual/Services/MaterialDeCampo.php` · `Modules/ComunicacaoVisual/Services/TreinamentosDaEquipe.php` · `resources/js/Pages/ComunicacaoVisual/Dia.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/EquipeDeRuaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVRUA-01..10, 12..16 e UC-CVAG-07.
+
+**Aceite:** Só instala o que ficou pronto, com segurança conferida; tempo, material e dano entram no custo real; cada um vê o que é dele.
+
+---
+
+### US-COMVIS-043 · Serviço a mais no local com o sim do cliente — **P1**
+
+> owner: — · priority: p1 · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/ExtrasNoLocal.php` · `resources/js/Pages/ComunicacaoVisual/ExtraPublico.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/EquipeDeRuaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVRUA-11 e 17.
+
+**Aceite:** Sem o sim do cliente nada é cobrado; com ele, entra na venda da OS uma vez só.
+
+---
+
+### US-COMVIS-044 · Preço de letra caixa, estrutura, luminoso e veículo — **P0**
+
+> owner: — · priority: p0 · estimate: 12h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/RegrasDePreco.php` · `Modules/ComunicacaoVisual/Services/EstruturaEmBarras.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoDaFachadaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVFAC-01..06 e 09..11.
+
+**Aceite:** Letra por altura, estrutura em barras inteiras, módulos e fonte do luminoso e veículo por parte entram na conta do servidor só com a função ligada.
+
+---
+
+### US-COMVIS-045 · Proposta com opções e o que fica por conta do cliente — **P1**
+
+> owner: — · priority: p1 · estimate: 6h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/OpcoesDaProposta.php` · `Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoDaFachadaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVFAC-07, 08 e 12.
+
+**Aceite:** Até três opções no mesmo link; aceitar uma encerra as outras.
+
+---
+
+### US-COMVIS-046 · Envelopamento de veículo — **P1**
+
+> owner: — · priority: p1 · estimate: 10h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/Envelopamento.php` · `resources/js/Pages/ComunicacaoVisual/_components/Veiculo.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/EnvelopamentoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVENV-01..08.
+
+**Aceite:** Vistoria assinada antes de começar, vaga sem choque, devolução conferida, painéis e histórico pela placa.
+
+---
+
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 22 de dezembro = 60 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
@@ -1571,9 +1676,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 | **P1** | COMVIS-004, 005, 007, 008, 011 + NEW-002, NEW-004, NEW-007, NEW-008, NEW-010, NEW-013 | ~95h |
 | **P2** | COMVIS-010, 012, 013, 014, 015 + NEW-005 | ~50h |
 | **P3** | COMVIS-016, 018 | ~22h |
-| **Total** | **33 US estimadas** (das 53) | **~277h IA-pair** |
+| **Total** | **33 US estimadas** (das 60) | **~277h IA-pair** |
 
-As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 15 de dezembro (024 a 038) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
+As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 22 de dezembro (024 a 038 e 040 a 046) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
 
 Recalibrado ADR 0106 fator 10x — tarefas codáveis. Tarefas humano-limitadas (treinamento, canary, monitor) mantém wallclock (ver ROADMAP.md).
 

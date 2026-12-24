@@ -6,6 +6,16 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-24 — fachada, visita e equipe de rua (tudo desligado por empresa)
+
+### Added
+
+- **Visita técnica**: agenda por técnico, roteiro, medidas com histórico, foto com cotas e as medidas no orçamento. US-COMVIS-040 e 041 · UC-CVVIS-01..17.
+- **Equipe de rua**: o dia de cada um, chegada e saída, segurança, ocorrência, diário, material gasto, treinamento, custo e fila sem internet. US-COMVIS-042 · UC-CVRUA-01..16.
+- **Serviço a mais no local** com o sim do cliente pelo link. US-COMVIS-043.
+- **Orçamento da fachada**: letra caixa, estrutura em barras, luminoso, veículo, munck, noite e viagem; proposta com até três opções. US-COMVIS-044 e 045 · UC-CVFAC-01..12.
+- **Envelopamento**: vistoria assinada, vaga, painéis, devolução conferida e histórico pela placa. US-COMVIS-046 · UC-CVENV-01..08.
+
 ## [Unreleased] - 2026-12-24 — quando o combinado muda (tudo desligado por empresa)
 
 ### Added
