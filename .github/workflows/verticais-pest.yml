@@ -302,20 +302,6 @@ jobs:
     outputs:
       vert: ${{ steps.changes.outputs.vert }}
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -548,8 +534,8 @@ jobs:
         if: steps.changes.outputs.vert == 'false'
         run: echo "✅ Sem mudanças em ComunicacaoVisual/Repair/Vestuario — skip-as-pass (required-ready, ADR 0271 onda 2)."
 
-      # Setup canônico reusável (composite action). O service container MySQL fica
-      # DECLARADO ACIMA no job — composite action não pode declarar services.
+      # Setup canônico reusável (composite action). Ela sobe o MySQL, e só
+      # quando a lane tem o que testar (sem `services:` no job).
       - name: Setup Pest MySQL (PHP + deps + .env + migrate + seed mínimo multi-tenant)
         if: steps.changes.outputs.vert == 'true'
         uses: ./.github/actions/pest-mysql-setup

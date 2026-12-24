@@ -600,6 +600,17 @@ Status: 🧪
 - **Contrato:** US-RB-003 · FIN-004.
 - **Status: 🧪**
 
+## UC-RBSUB-24 · Cancelar a assinatura decide o que fazer com a fatura que já saiu · `must` `[V0]`
+- **Aceite:** Dado um contrato com fatura em aberto, Quando cancelo, Então o diálogo pede o motivo (da lista) e pergunta
+  das faturas que ainda vão vencer: cancelar (marcado) ou manter em cobrança. Cancelar usa o mesmo caminho do botão da
+  tela Faturas (banco e conta a receber). A vencida é dívida e nunca é mexida. A resposta diz quantas saíram e quantas
+  ficaram, também para quem chama sem escolher. A resposta à tela é redirecionamento, não JSON.
+- **Teste:** [`CancelarAssinaturaFaturasContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php)
+  e `tests/js/recurring-cancelar-assinatura.test.tsx` — `UC-RBSUB-24`.
+- **Contrato:** US-RB-070 · US-RB-005.
+- **Regressão que defende:** contrato cancelado continuar cobrando o cliente sem ninguém ser avisado.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
