@@ -192,7 +192,7 @@ it('UC-FINPAG-05 · flag desligada: o aviso do banco baixa o título do mesmo je
     expect((float) DB::table('fin_titulo_baixas')->where('titulo_id', $this->titulo->id)->sum('valor_baixa'))->toBe(150.0);
 });
 
-it('UC-FINPAG-04 · venda já cobrada: o link mostra a cobrança dela se o valor é o mesmo, e não emite outra', function () {
+it('UC-FINPAG-04 · venda já cobrada: o link mostra a cobrança dela, ou avisa que está em processamento, e não emite outra', function () {
     \Illuminate\Support\Facades\Http::fake();
     $venda = 990000 + random_int(1, 8999);
     DB::table('fin_titulos')->where('id', $this->titulo->id)->update(['origem' => 'venda', 'origem_id' => $venda]);
@@ -205,9 +205,9 @@ it('UC-FINPAG-04 · venda já cobrada: o link mostra a cobrança dela se o valor
 
     expect(app(LinkDePagamentoDoTitulo::class)->pagar($this->token, 'boleto')['linha_digitavel'])->toBe('07790001161234567890');
 
-    DB::table('cobrancas')->where('id', $c)->update(['valor_centavos' => 30000]);
+    DB::table('cobrancas')->where('id', $c)->update(['linha_digitavel' => null]);
     expect(fn () => app(LinkDePagamentoDoTitulo::class)->pagar($this->token, 'boleto'))
-        ->toThrow(DomainException::class, 'Já existe uma cobrança em aberto');
+        ->toThrow(DomainException::class, 'ainda está em processamento no banco');
     expect(DB::table('cobrancas')->where('origem_type', 'fin_titulo')->where('origem_id', $this->titulo->id)->count())->toBe(0);
     \Illuminate\Support\Facades\Http::assertNothingSent();
 });

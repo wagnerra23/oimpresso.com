@@ -167,14 +167,10 @@ final class LinkDePagamentoDoTitulo
         try {
             $gw = $this->gateway->for($account);
             $res = $metodo === 'pix' ? $gw->emitirPix($input, 'cobv') : $gw->emitirBoleto($input);
-        } catch (DividaJaCobradaException $e) {
-            // A venda ou a mensalidade já gerou a cobrança desta dívida: o cliente paga por ela, se for do mesmo valor.
-            $viva = $e->cobranca;
-            if ((int) $viva->valor_centavos !== $valorCentavos || ($viva->linha_digitavel ?? $viva->pix_emv ?? $viva->boleto_pdf_url) === null) {
-                throw new \DomainException('Já existe uma cobrança em aberto para este título. Fale com a empresa.');
-            }
-
-            return ['linha_digitavel' => $viva->linha_digitavel, 'pix_copia_cola' => $viva->pix_emv, 'boleto_url' => $viva->boleto_pdf_url];
+        } catch (DividaJaCobradaException) {
+            // A venda ou a mensalidade já gerou a cobrança desta dívida, e o banco ainda não devolveu a linha nem
+            // o Pix (com eles, `meio->de` acima já a teria mostrado).
+            throw new \DomainException('A cobrança deste título já foi gerada e ainda está em processamento no banco. Tente de novo em alguns minutos.');
         } catch (\Throwable $e) { // credencial, pagador inválido ou banco fora: o cliente vê só a mensagem
             report($e);
             throw new \DomainException('Não deu para gerar a cobrança agora. Tente de novo em alguns minutos.');
