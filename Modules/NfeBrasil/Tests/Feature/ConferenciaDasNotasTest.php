@@ -71,6 +71,35 @@ it('UC-FNFE-121 · o sistema acha sozinho os números que pularam, sem contar o 
     expect($v['label'])->toStartWith('Números 11 a 12 pulados na série 88 de NF-e');
 });
 
+it('UC-FSPED-18 · confere as notas do mês contra o SPED e diz a nota e o campo que não batem', function () {
+    $mes = $this->comp . '-15 10:00:00';
+    [$ano, $m] = array_map('intval', explode('-', $this->comp));
+    DB::table('nfe_emissoes')->where('business_id', $this->biz)->whereBetween('emitido_em', [$this->comp . '-01', now()->startOfMonth()])->delete();
+    $xml = fn (string $icms) => '<nfeProc><NFe><infNFe><ide><tpAmb>1</tpAmb></ide><total><ICMSTot><vBC>100.00</vBC><vICMS>' . $icms . '</vICMS><vNF>100.00</vNF></ICMSTot></total></infNFe></NFe></nfeProc>';
+    Storage::disk('nfe_fiscal')->put('teste/igual.xml', $xml('0.00'));
+    Storage::disk('nfe_fiscal')->put('teste/icms.xml', $xml('17.00'));
+    DB::table('business')->where('id', $this->biz)->update(['cnpj' => '11222333000181', 'ie' => '251040852']); // pii-allowlist (documento fictício)
+    $chave = fn (int $n) => str_pad((string) $n, 44, '9', STR_PAD_LEFT);
+    cdnNota($this->biz, 51, $mes, ['xml_path' => 'teste/igual.xml', 'chave_44' => $chave(51)]);
+    cdnNota($this->biz, 52, $mes, ['xml_path' => 'teste/icms.xml', 'chave_44' => $chave(52)]);
+    cdnNota($this->biz, 53, $mes, ['xml_path' => 'teste/igual.xml', 'chave_44' => $chave(53), 'status' => 'cancelada']);
+    cdnNota($this->outra, 54, $mes, ['xml_path' => 'teste/icms.xml', 'chave_44' => $chave(54)]);
+
+    $sessao = ['business.id' => $this->biz, 'user.business_id' => $this->biz];
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.sped.export']))->withSession($sessao);
+    $r = $this->getJson("/fiscal/sped/conferir/{$ano}/{$m}")->assertOk()->json();
+
+    expect($r['notas'])->toBe(3)->and($r['no_sped'])->toBe(2)
+        ->and(array_map(fn ($d) => $d['nota'] . ' | ' . $d['problema'], $r['diferencas']))->toBe([
+            'NF-e 52, série 88 | Valor diferente',
+            'NF-e 53, série 88 | Nota cancelada que não está no SPED',
+        ])
+        ->and($r['diferencas'][0]['campos'])->toEqual([['campo' => 'ICMS', 'nota' => 17, 'sped' => 0]]);
+
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access']))->withSession($sessao);
+    $this->getJson("/fiscal/sped/conferir/{$ano}/{$m}")->assertForbidden();
+});
+
 it('UC-FNFE-122 · o relatório do mês traz o imposto de cada nota, só da empresa, e não vira fórmula na planilha', function () {
     $xml = '<nfeProc><NFe><infNFe><dest><xNome>=SOMA(1)</xNome></dest><det><prod><CFOP>5102</CFOP></prod></det><total><ICMSTot><vBC>100.00</vBC><vICMS>17.00</vICMS><vST>0.00</vST>'
         . '<vIPI>5.00</vIPI><vPIS>0.65</vPIS><vCOFINS>3.00</vCOFINS><vNF>105.00</vNF></ICMSTot><IBSCBSTot><gIBS><vIBS>0.08</vIBS></gIBS><gCBS><vCBS>8.25</vCBS></gCBS></IBSCBSTot></total></infNFe></NFe></nfeProc>';

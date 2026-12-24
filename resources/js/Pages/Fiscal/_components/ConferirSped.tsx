@@ -1,0 +1,71 @@
+// Confere as notas do mês contra o SPED antes de entregar (ConferenciaSpedService). Só lê.
+import { ListChecks } from 'lucide-react';
+import { useState } from 'react';
+
+import { Button } from '@/Components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+
+import { brl } from '../_lib/fiscal-helpers';
+
+interface Diferenca {
+  nota: string;
+  chave: string;
+  problema: string;
+  campos: Array<{ campo: string; nota: number; sped: number }>;
+}
+interface Resultado {
+  notas: number;
+  no_sped: number;
+  diferencas: Diferenca[];
+}
+
+export default function ConferirSped({ mesIso, rotulo }: { mesIso: string; rotulo: string }) {
+  const [estado, setEstado] = useState<'parado' | 'lendo' | { erro: string } | Resultado>('parado');
+
+  const conferir = async () => {
+    setEstado('lendo');
+    const [ano, mes] = mesIso.split('-');
+    try {
+      const r = await fetch(`/fiscal/sped/conferir/${ano}/${Number(mes)}`, { headers: { Accept: 'application/json' } });
+      const corpo = await r.json();
+      setEstado(r.ok ? corpo : { erro: corpo.message || `O sistema respondeu ${r.status}.` });
+    } catch {
+      setEstado({ erro: 'Sem resposta do sistema. Tente de novo.' });
+    }
+  };
+
+  const aberto = estado !== 'parado' && estado !== 'lendo';
+
+  return (
+    <>
+      <Button type="button" variant="cowork-ghost" onClick={() => void conferir()} disabled={estado === 'lendo'}>
+        <ListChecks size={13} /> {estado === 'lendo' ? 'Conferindo…' : 'Conferir com as notas'}
+      </Button>
+      <Dialog open={aberto} onOpenChange={(v) => { if (!v) setEstado('parado'); }}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader><DialogTitle>Notas contra o SPED de {rotulo}</DialogTitle></DialogHeader>
+          {typeof estado === 'object' && ('erro' in estado
+            ? <p role="alert">{estado.erro}</p>
+            : (
+              <>
+                <p>
+                  {estado.notas} {estado.notas === 1 ? 'nota' : 'notas'} no mês, {estado.no_sped} no SPED.{' '}
+                  {estado.diferencas.length === 0 ? 'Tudo bate.' : `${estado.diferencas.length} com diferença. Resolva antes de entregar.`}
+                </p>
+                <ul className="grid max-h-80 gap-2 overflow-y-auto">
+                  {estado.diferencas.map((d) => (
+                    <li key={d.chave} className="text-sm">
+                      <b>{d.nota}</b>: {d.problema}
+                      {d.campos.map((c) => (
+                        <div key={c.campo} className="text-muted-foreground">{c.campo}: nota {brl(c.nota)}, SPED {brl(c.sped)}</div>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ))}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

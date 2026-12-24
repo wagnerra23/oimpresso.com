@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Fiscal\Services\Sped\EfdIcmsIpiLeiaute;
+use Modules\Fiscal\Services\ConferenciaSpedService;
 use Modules\Fiscal\Services\SpedIcmsIpiGeneratorService;
 use Modules\Fiscal\Services\SpedReferenciaArquivoService;
 use Modules\NfeBrasil\Models\NfeEmissao;
@@ -235,6 +236,17 @@ class SpedController extends Controller
                             . 'de ICMS — liberar depende de decisão do responsável'),
             ],
         ];
+    }
+
+    /** GET /fiscal/sped/conferir/{ano}/{mes}: as notas contra o arquivo. Mostra a diferença, não entrega o arquivo. */
+    public function conferir(ConferenciaSpedService $conferencia, int $ano, int $mes): \Illuminate\Http\JsonResponse
+    {
+        abort_unless(auth()->user()->can('superadmin') || auth()->user()->can('fiscal.sped.export'), 403, 'Sem permissão fiscal.sped.export');
+        try {
+            return response()->json($conferencia->conferir((int) session('user.business_id'), $ano, $mes));
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**

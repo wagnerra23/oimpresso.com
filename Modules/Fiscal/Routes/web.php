@@ -12,6 +12,7 @@ use Modules\Fiscal\Http\Controllers\EventosController;
 use Modules\Fiscal\Http\Controllers\InstallController;
 use Modules\Fiscal\Http\Controllers\NfeCockpitController;
 use Modules\Fiscal\Http\Controllers\NfseCockpitController;
+use Modules\Fiscal\Http\Controllers\CorrecaoDaRecusaController;
 use Modules\Fiscal\Http\Controllers\NotasDeTesteController;
 use Modules\Fiscal\Http\Controllers\OperacoesController;
 use Modules\Fiscal\Http\Controllers\PaletteSearchController;
@@ -118,6 +119,11 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->middleware('throttle:3,1')
             ->name('sped.icms-ipi');
 
+        // Notas do mês contra o SPED, antes de entregar. Só lê; não baixa o arquivo.
+        Route::get('/sped/conferir/{ano}/{mes}', [SpedController::class, 'conferir'])
+            ->whereNumber('ano')->whereNumber('mes')
+            ->middleware('throttle:6,1')->name('sped.conferir');
+
         // ─── Onda 10: o bypass de superadmin deixa de ser silencioso ─────
         // Só ALTERNA o bypass da própria sessão do superadmin, e só ele pode
         // chamar (403 pra qualquer outro perfil). NÃO toca
@@ -186,6 +192,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->name('acoes.venda_devolucao.nfe');
 
         // Nota que não é venda (remessa, retorno, consignação, transferência, complemento, estorno).
+        // Função `corrigir_recusa` por empresa; desligada responde 404. GET só mostra, POST corrige o cliente e reenvia.
+        Route::get('/acoes/nfe/{emissao}/correcao', [CorrecaoDaRecusaController::class, 'previa'])->whereNumber('emissao')->middleware('throttle:20,1')->name('acoes.nfe.correcao');
+        Route::post('/acoes/nfe/{emissao}/correcao', [CorrecaoDaRecusaController::class, 'aplicar'])->whereNumber('emissao')->middleware('throttle:10,1')->name('acoes.nfe.correcao.aplicar');
         // Função `notas_de_teste` por empresa; desligada responde 404. Só vai à homologação (NotaDeTeste).
         Route::post('/acoes/teste/{passo}', NotasDeTesteController::class)->middleware('throttle:30,1')->name('acoes.teste');
         // Função `operacoes` por empresa; desligada responde 404.

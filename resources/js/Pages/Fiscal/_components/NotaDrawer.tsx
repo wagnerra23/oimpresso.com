@@ -29,6 +29,7 @@ import {
 
 import DrawerBase from './_shared/DrawerBase';
 import { useAcoesNota } from './AcoesNota';
+import CorrigirRecusa from './CorrigirRecusa';
 import JanaSugere from './JanaSugere';
 import { enviarLote } from '../_lib/lote-saida';
 import { useNotaDetalhe } from '../_lib/nota-detalhe';
@@ -207,6 +208,8 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
             ocupado={acoes.busy}
           />
         )}
+
+        {recusada && nota.kind !== 'nfse' && <CorrigirRecusa key={nota.id} emissaoId={nota.id} cstat={nota.cstat} />}
 
         {/* Uma seção só, "Destinatário e operação", na ordem de campos do protótipo. */}
         <section className="fx-drawer-sec">
