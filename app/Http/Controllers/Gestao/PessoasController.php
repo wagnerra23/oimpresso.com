@@ -47,6 +47,7 @@ class PessoasController extends GestaoController
             'registros' => $registros->map(fn ($r) => ['id' => $r->id, 'tipo' => $r->tipo, 'titulo' => $r->titulo, 'data' => $r->data, 'vence_em' => $r->vence_em, 'situacao' => $r->situacao, 'tem_arquivo' => (bool) $r->arquivo, 'dados' => (object) $r->dados])->values(),
             'periodos' => $this->ferias->periodos($biz, $quem),
             'pedidos' => $this->pedidos($request),
+            'da_equipe' => $gestor ? $this->pedidosDaEquipe($request) : [],
             'vencendo' => $gestor ? $this->pessoas->vencendo($u) : [],
             'ferias' => $this->ferias->doAno($biz, $ano, $this->equipe->visiveis($u)),
             'ferias_vencendo' => $gestor ? $painel->feriasVencendo($u, CarbonImmutable::now()) : [],
@@ -109,6 +110,46 @@ class PessoasController extends GestaoController
         });
     }
 
+    /** O responsável do setor decide licença ou ajuste de ponto da equipe sem precisar das telas do RH. */
+    public function decidirDaEquipe(Request $request, string $tipo, string $id): RedirectResponse
+    {
+        $d = $request->validate(['aprova' => ['required', 'boolean'], 'motivo' => ['nullable', 'required_if:aprova,false,0', 'string', 'max:500']]);
+        abort_unless(collect($this->pedidosDaEquipe($request))->contains(fn ($p) => $p['tipo'] === $tipo && (string) $p['id'] === $id), 404);
+
+        if ($tipo === 'licenca') {
+            // A mesma regra da tela de licenças: saldo, período, setor e aviso à pessoa.
+            $request->merge(['leave_id' => $id, 'status' => $d['aprova'] ? 'approved' : 'cancelled', 'status_note' => $d['motivo'] ?? null]);
+            $r = app(\Modules\Essentials\Http\Controllers\EssentialsLeaveController::class)->changeStatus($request);
+            $r = $r instanceof \Illuminate\Http\JsonResponse ? $r->getData(true) : $r;
+
+            return $r['success'] ? back()->with('success', 'Pedido decidido.') : back()->withErrors(['gestao' => $r['msg']]);
+        }
+        $i = \Modules\Ponto\Entities\Intercorrencia::where('business_id', $this->biz())->findOrFail($id);
+        $servico = app(\Modules\Ponto\Services\IntercorrenciaService::class);
+        $d['aprova'] ? $servico->aprovar($i, (int) $request->user()->id, $d['motivo'] ?? null) : $servico->rejeitar($i, (int) $request->user()->id, (string) $d['motivo']);
+
+        return back()->with('success', 'Pedido decidido.');
+    }
+
+    /** Licenças e ajustes de ponto pendentes das pessoas que o usuário comanda. */
+    private function pedidosDaEquipe(Request $request): array
+    {
+        $u = $request->user();
+        $setores = $this->equipe->setoresDe($this->biz(), (int) $u->id);
+        $equipe = DB::table('users')->where('business_id', $this->biz())->whereIn('essentials_department_id', $setores ?: [0])->where('id', '!=', $u->id)->pluck('first_name', 'id');
+        if ($equipe->isEmpty()) {
+            return [];
+        }
+        $licencas = DB::table('essentials_leaves as l')->leftJoin('essentials_leave_types as t', 't.id', '=', 'l.essentials_leave_type_id')->where('l.business_id', $this->biz())->where('l.status', 'pending')->whereIn('l.user_id', $equipe->keys())
+            ->orderBy('l.start_date')->get(['l.id', 'l.user_id', 't.leave_type', 'l.start_date', 'l.end_date', 'l.reason'])
+            ->map(fn ($l) => ['id' => (string) $l->id, 'tipo' => 'licenca', 'pessoa' => $equipe[$l->user_id], 'o_que' => (string) $l->leave_type, 'de' => substr((string) $l->start_date, 0, 10), 'ate' => substr((string) $l->end_date, 0, 10), 'motivo' => $l->reason]);
+        $ajustes = DB::table('ponto_intercorrencias as i')->join('ponto_colaborador_config as c', 'c.id', '=', 'i.colaborador_config_id')->where('i.business_id', $this->biz())->where('c.business_id', $this->biz())->where('i.estado', 'PENDENTE')->whereNull('i.deleted_at')->whereIn('c.user_id', $equipe->keys())
+            ->orderBy('i.data')->get(['i.id', 'c.user_id', 'i.tipo', 'i.data', 'i.intervalo_inicio', 'i.intervalo_fim', 'i.justificativa'])
+            ->map(fn ($i) => ['id' => (string) $i->id, 'tipo' => 'ponto', 'pessoa' => $equipe[$i->user_id], 'o_que' => 'Ajuste de ponto' . ($i->intervalo_inicio ? ' das ' . substr((string) $i->intervalo_inicio, 0, 5) . ' às ' . substr((string) $i->intervalo_fim, 0, 5) : ''), 'de' => substr((string) $i->data, 0, 10), 'ate' => substr((string) $i->data, 0, 10), 'motivo' => $i->justificativa]);
+
+        return $licencas->concat($ajustes)->values()->all();
+    }
+
     public function concluir(Request $request, int $id): RedirectResponse
     {
         return $this->tentar(function () use ($request, $id) {
@@ -139,6 +180,7 @@ class PessoasController extends GestaoController
     public function setor(Request $request, int $id): RedirectResponse
     {
         abort_unless($request->user()->can('user.update'), 403);
+        $this->semListas($request, 'substituto_de', 'substituto_ate');
         $d = $request->validate(['responsavel_id' => ['required', 'integer'], 'substituto_id' => ['nullable', 'integer', 'different:responsavel_id'], 'substituto_de' => ['nullable', 'date'], 'substituto_ate' => ['nullable', 'date', 'after_or_equal:substituto_de'], 'setor_pai_id' => ['nullable', 'integer']]);
 
         return $this->tentar(function () use ($id, $d) {
@@ -163,6 +205,7 @@ class PessoasController extends GestaoController
     public function coletivas(Request $request): RedirectResponse
     {
         abort_unless($request->user()->can('essentials.approve_leave') && $request->user()->can('essentials.crud_all_leave'), 403);
+        $this->semListas($request, 'de', 'ate');
         $d = $request->validate(['setor_id' => ['nullable', 'integer'], 'de' => ['required', 'date'], 'ate' => ['required', 'date', 'after:de']]);
 
         return $this->tentar(function () use ($d) {
@@ -253,16 +296,17 @@ class PessoasController extends GestaoController
     private function pedidos(Request $request): array
     {
         $u = $request->user();
+        $paraMim = $this->pessoas->esperando($u)->pluck('id')->flip();
 
         return DB::table('gestao_pessoa_registros as r')->join('users as p', 'p.id', '=', 'r.user_id')->where('r.business_id', $this->biz())->whereNull('r.deleted_at')->whereIn('r.tipo', Pessoas::PEDE_SOZINHA)
-            ->where(fn ($q) => $q->where('r.responsavel_id', $u->id)->orWhere('r.user_id', $u->id)->when($u->can('user.update'), fn ($w) => $w->orWhereNull('r.responsavel_id')))
+            ->where(fn ($q) => $q->where('r.responsavel_id', $u->id)->orWhere('r.user_id', $u->id)->orWhereIn('r.id', $paraMim->keys()))
             ->orderByRaw("r.situacao = 'aberto' DESC")->orderByDesc('r.id')->limit(100)->get(['r.id', 'r.user_id', 'p.first_name as pessoa', 'r.tipo', 'r.titulo', 'r.data', 'r.situacao', 'r.arquivo', 'r.dados', 'r.responsavel_id'])
-            ->map(function ($r) use ($u) {
+            ->map(function ($r) use ($paraMim) {
                 $d = $r->dados ? json_decode(\Illuminate\Support\Facades\Crypt::decryptString($r->dados), true) : [];
 
                 return ['id' => $r->id, 'pessoa' => $r->pessoa, 'tipo' => $r->tipo, 'titulo' => $r->titulo, 'data' => $r->data, 'situacao' => $r->situacao, 'tem_arquivo' => (bool) $r->arquivo, 'valor' => $d['valor'] ?? null,
                     'recusa' => collect($d['aprovacoes'] ?? [])->where('aprovou', false)->pluck('motivo')->first(),
-                    'para_mim' => $r->situacao === 'aberto' && (int) $r->user_id !== (int) $u->id && ((int) $r->responsavel_id === (int) $u->id || ($r->responsavel_id === null && $u->can('user.update')))];
+                    'para_mim' => $paraMim->has($r->id)];
             })->all();
     }
 

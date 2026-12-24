@@ -74,7 +74,7 @@ class GestaoNaConversaTool implements Tool, DeclaraPermissao
         }
 
         $dados = match ($assunto) {
-            'lucro' => $funcoes['lucro_cliente'] && $u->can('profit_loss_report.view') ? $this->lucro($de, $dia) : null,
+            'lucro' => $funcoes['lucro_cliente'] && $u->can('profit_loss_report.view') ? $this->lucro($u, $de, $dia) : null,
             'o_que_mudou' => $funcoes['painel'] && $u->can('profit_loss_report.view') ? ['mudou' => $painel->oQueMudou($this->businessId, $dia, PainelDoDono::lojasDe($u))] : null,
             'vendas' => $funcoes['painel'] && $u->can('dashboard.data') ? $painel->vendas($this->businessId, $dia, PainelDoDono::lojasDe($u)) : null,
             'metas' => $funcoes['metas'] ? ['metas' => array_map(fn ($m) => array_intersect_key($m, array_flip(['titulo', 'de', 'alvo', 'realizado', 'falta', 'pct', 'no_ritmo', 'previsao'])), app(Metas::class)->doMes($u, $de))] : null,
@@ -86,16 +86,18 @@ class GestaoNaConversaTool implements Tool, DeclaraPermissao
     }
 
     /** @return array<string, mixed> */
-    private function lucro(CarbonImmutable $de, CarbonImmutable $ate): array
+    private function lucro(User $u, CarbonImmutable $de, CarbonImmutable $ate): array
     {
-        $r = app(LucroPorCliente::class)->noPeriodo($this->businessId, $de, $ate);
+        $r = app(LucroPorCliente::class)->noPeriodo($this->businessId, $de, $ate, null, PainelDoDono::lojasDe($u), $u->can('essentials.view_all_payroll'));
         $linha = fn (array $c) => ['cliente' => $c['nome'], 'receita' => $c['receita'], 'lucro' => $c['lucro']];
 
         return [
             'receita' => $r['receita'], 'lucro' => $r['lucro'],
             'maiores_lucros' => array_map($linha, array_slice($r['clientes'], 0, 5)),
             'no_prejuizo' => array_map($linha, array_slice(array_values(array_filter($r['clientes'], fn ($c) => $c['prejuizo'])), 0, 5)),
-            'lembrete' => 'É o lucro das vendas e mensalidades menos o custo do vendido, as horas e os custos diretos. Despesas gerais não entram.',
+            'lembrete' => 'É o lucro das vendas e mensalidades menos o custo do vendido, as horas e os custos diretos. Despesas gerais não entram.'
+                .($r['so_vendas'] ? ' Aqui só entram as vendas das lojas desta pessoa, sem mensalidade, horas nem custo direto.' : '')
+                .($r['custo_das_horas'] || $r['so_vendas'] ? '' : ' O custo das horas ficou de fora, porque esta pessoa não vê a folha.'),
         ];
     }
 

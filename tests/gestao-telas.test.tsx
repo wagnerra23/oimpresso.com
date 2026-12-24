@@ -15,6 +15,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: Rea
 import Comissao from '@/Pages/Gestao/Comissao';
 import Folha from '@/Pages/Gestao/Folha';
 import Funcoes from '@/Pages/Gestao/Funcoes';
+import Horas from '@/Pages/Gestao/Horas';
 import LucroCliente from '@/Pages/Gestao/LucroCliente';
 import Metas from '@/Pages/Gestao/Metas';
 import Painel from '@/Pages/Gestao/Painel';
@@ -32,13 +33,13 @@ const comissao = (gerencia: boolean) => ({
 const metas = { mes: '2026-11', metas: [], historico: [], indicadores: { venda: 'Venda líquida' }, pode: { definir: false, tudo: false, eu: 7 }, opcoes: null };
 const pessoas = (gestor: boolean) => ({
   aba: 'minha', pessoa: 7, ano: 2026, pode: { rh: gestor, gestor, editar: gestor, apagar: gestor, salario: gestor, eu: 7 }, lista: [{ id: 7, nome: 'Ana Teste', setor: null, cargo: null, admissao: null, tempo_de_casa: null, aniversario: null }],
-  registros: [{ id: 3, tipo: 'leitura', titulo: 'Regras da casa', data: '2026-11-01', vence_em: null, situacao: 'aberto', tem_arquivo: false, dados: {} }], periodos: [], pedidos: [], vencendo: [], ferias: [], ferias_vencendo: [], organograma: [], setores: [], cargos: [], motivos_saida: [], vagas: [], pesquisas: [], rotatividade: null, leituras: [],
+  registros: [{ id: 3, tipo: 'leitura', titulo: 'Regras da casa', data: '2026-11-01', vence_em: null, situacao: 'aberto', tem_arquivo: false, dados: {} }], periodos: [], pedidos: [], da_equipe: gestor ? [{ id: 'ab-1', tipo: 'ponto', pessoa: 'Ana Teste', o_que: 'Ajuste de ponto', de: '2026-11-09', ate: '2026-11-09', motivo: 'Médico' }] : [], vencendo: [], ferias: [], ferias_vencendo: [], organograma: [], setores: [], cargos: [], motivos_saida: [], vagas: [], pesquisas: [], rotatividade: null, leituras: [],
 });
-const lucro = { de: '2026-11-01', ate: '2026-11-30', cliente: null, serie: null, custos: [], vendedores: [], resultado: { receita: 100, lucro: -10, maiores: { quantos: 1, pct: 100 }, oitenta_pct: 0, minutos_sem_custo: 90,
+const lucro = { de: '2026-11-01', ate: '2026-11-30', cliente: null, serie: null, contratos: [], custos: [], vendedores: [], resultado: { receita: 100, lucro: -10, maiores: { quantos: 1, pct: 100 }, oitenta_pct: 0, minutos_sem_custo: 90, custo_das_horas: true, so_vendas: false,
   clientes: [{ id: 1, nome: 'Cliente A', receita: 100, mensalidade: 0, custo_vendido: 0, minutos: 180, custo_horas: 60, custos_diretos: 50, lucro: -10, margem_pct: -10, prejuizo: true, participacao_pct: 100, acumulado_pct: 0, nos_80: false }] } };
 const folha = { mes: '2026-11', campos: { salario: ['Salário', 'valor'], trabalhado: ['Trabalhado', 'min'] }, rubricas: {}, resumo: { fechado_em: '2026-12-01 09:00:00', fechado_por: 'Rita', mudou: ['Ana Teste'], pessoas: [{ user_id: 7, nome: 'Ana Teste', matricula: '1', setor: null, salario: 3000, trabalhado: 545 }] },
   custo: { total: 0, provisao: 0, pct_receita: null, pessoas: [], setores: [] }, config: { encargos_pct: 0, provisao: false, horas_mes: 220 }, ausencias: [], simulacao: null, pode_fechar: true };
-const painel = { ordem: ['espera', 'vendas'], disponiveis: [{ chave: 'espera', nome: 'Espera você', area: 'geral' }, { chave: 'vendas', nome: 'Vendas do mês', area: 'vendas' }], loja: null, lojas: [], resumos: [], cartoes: { espera: [], vendas: { vendido: 1000, mesmos_dias_antes: 800, mes_anterior: 1200, variacao_pct: 25, previsao: 3000, dia: 10, dias: 30 } } };
+const painel = { ordem: ['espera', 'vendas'], disponiveis: [{ chave: 'espera', nome: 'Espera você', area: 'geral' }, { chave: 'vendas', nome: 'Vendas do mês', area: 'vendas' }], loja: null, lojas: [], periodo: null, resumos: [], cartoes: { espera: [], vendas: { vendido: 1000, mesmos_dias_antes: 800, mes_anterior: 1200, variacao_pct: 25, previsao: 3000, dia: 10, dias: 30 } } };
 
 describe('telas de gestão', () => {
   it('comissão: quem vende não vê fechar nem regras; quem gerencia vê', () => {
@@ -81,6 +82,30 @@ describe('telas de gestão', () => {
     cleanup();
     abre(Pessoas, pessoas(true));
     for (const aba of ['Equipe', 'Pedidos', 'Férias', 'Vencendo', 'Setores', 'Vagas', 'Pesquisas', 'Ano']) fireEvent.click(screen.getByRole('radio', { name: aba }));
+  });
+
+  it('pessoas: o responsável aprova o pedido da equipe sem sair da tela (UC-PES-25)', () => {
+    abre(Pessoas, { ...pessoas(true), aba: 'pedidos' });
+    fireEvent.click(screen.getByRole('button', { name: 'Aprovar' }));
+    expect(post).toHaveBeenCalledWith('/gestao/pessoas/equipe/ponto/ab-1', { aprova: true }, expect.anything());
+  });
+
+  it('horas: soma por pessoa e cliente, e só os próprios lançamentos têm Apagar (UC-LCLI-12)', () => {
+    abre(Horas, { de: '2026-11-01', ate: '2026-11-30', eu: 7, linhas: [{ user_id: 7, pessoa: 'Ana Teste', contact_id: 1, cliente: 'Cliente A', minutos: 90 }, { user_id: 8, pessoa: 'Beto Teste', contact_id: 1, cliente: 'Cliente A', minutos: 30 }], minhas: [{ id: 5, data: '2026-11-09', minutos: 90, descricao: null, cliente: 'Cliente A' }] });
+    expect(screen.getByText('02:00')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /Apagar/ })).toHaveLength(1);
+  });
+
+  it('lucro: quem não vê a folha é avisado e não recebe o custo das horas (UC-LCLI-10)', () => {
+    abre(LucroCliente, { ...lucro, resultado: { ...lucro.resultado, custo_das_horas: false, minutos_sem_custo: 0 } });
+    expect(screen.getByText(/sem o custo das horas/)).toBeTruthy();
+    expect(screen.queryByText(/60,00/)).toBeNull();
+  });
+
+  it('painel: com período escolhido, compara com os dias anteriores e não mostra previsão (UC-PDON-16)', () => {
+    abre(Painel, { ...painel, periodo: { de: '2026-09-11', ate: '2026-09-20' }, cartoes: { espera: [], vendas: { ...painel.cartoes.vendas, mes_anterior: null, previsao: null, dias: 10 } } });
+    expect(screen.getByText(/acima dos 10 dias anteriores/)).toBeTruthy();
+    expect(screen.getByText('Voltar ao mês')).toBeTruthy();
   });
 
   it('lucro: cliente no prejuízo e horas sem custo ficam à vista', () => {

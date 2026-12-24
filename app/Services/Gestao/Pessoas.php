@@ -75,13 +75,10 @@ final class Pessoas
         if (! $this->equipe->podeVer($quem, $pessoa)) {
             throw new DomainException('Você não vê os dados desta pessoa.');
         }
-        $veSalario = (int) $quem->id === $pessoa || $quem->can('essentials.view_all_payroll');
+        $veSalario = $this->veSalario($quem, $pessoa);
         $r = $this->base((int) $quem->business_id)->where('user_id', $pessoa)->when($tipo, fn ($q) => $q->where('tipo', $tipo))->orderByDesc('data')->orderByDesc('id')->get()
             ->map(function ($l) use ($veSalario) {
-                $dados = $l->dados ? (array) json_decode(Crypt::decryptString($l->dados), true) : [];
-                if (! $veSalario) {
-                    unset($dados['salario'], $dados['salario_antes']);
-                }
+                $dados = self::semSalario($l->dados ? (array) json_decode(Crypt::decryptString($l->dados), true) : [], $veSalario);
 
                 return (object) (['dados' => $dados] + (array) $l);
             });
@@ -92,6 +89,27 @@ final class Pessoas
         }
 
         return $r;
+    }
+
+    private function veSalario(User $quem, int $pessoa): bool
+    {
+        return (int) $quem->id === $pessoa || $quem->can('essentials.view_all_payroll');
+    }
+
+    private static function semSalario(array $dados, bool $veSalario): array
+    {
+        return $veSalario ? $dados : array_diff_key($dados, ['salario' => 1, 'salario_antes' => 1]);
+    }
+
+    /** Salário mudado direto no cadastro: entra no histórico da pessoa, com quem mudou. */
+    public function salarioMudou(User $quem, int $pessoa, ?float $antes, ?float $depois): void
+    {
+        if (round((float) $antes, 2) === round((float) $depois, 2)) {
+            return;
+        }
+        $this->gravar((int) $quem->business_id, $pessoa, 'cargo', 'Salário mudado no cadastro', ['salario' => (float) $depois, 'salario_antes' => (float) $antes, 'motivo' => 'Mudado no cadastro da pessoa'],
+            ['data' => now()->toDateString(), 'situacao' => 'feito'], (int) $quem->id);
+        $this->anotarLeitura($quem, $pessoa, 'mudou_salario');
     }
 
     public function anotarLeitura(User $quem, ?int $deQuem, string $oQue): void
@@ -238,9 +256,7 @@ final class Pessoas
             $niveis = $this->equipe->aprovadores((int) $quem->business_id, (int) $r->user_id);
             $precisa = (float) $d['valor'] > $this->limitePrimeiroNivel((int) $quem->business_id) ? min(2, max(1, count($niveis))) : 1;
             $feitas = $d['aprovacoes'] ?? [];
-            $vez = $niveis[count($feitas)] ?? null;
-            // Sem responsável definido, decide quem administra as pessoas.
-            if ($vez !== null ? $vez !== (int) $quem->id : ! $quem->can('user.update')) {
+            if (! $this->ehAVezDe($quem, $niveis[count($feitas)] ?? null)) {
                 throw new DomainException('Este pedido está com outra pessoa.');
             }
             $d['aprovacoes'] = [...$feitas, ['quem' => (int) $quem->id, 'quando' => now()->toDateTimeString(), 'aprovou' => $aprova, 'motivo' => $motivo]];
@@ -257,6 +273,31 @@ final class Pessoas
 
             return $situacao;
         });
+    }
+
+    /** Sem responsável definido ou ativo, decide quem administra as pessoas. */
+    private function ehAVezDe(User $quem, ?int $vez): bool
+    {
+        return $vez !== null ? $vez === (int) $quem->id : $quem->can('user.update');
+    }
+
+    /**
+     * Reembolsos e adiantamentos que esperam esta pessoa agora. A vez é calculada na hora, e não a
+     * gravada no pedido: o substituto que começou hoje vê o pedido de ontem, e o de quem saiu da
+     * empresa passa para o nível de cima ou para quem administra as pessoas.
+     *
+     * @return Collection<int, object>
+     */
+    public function esperando(User $quem): Collection
+    {
+        $biz = (int) $quem->business_id;
+
+        return $this->base($biz)->whereIn('tipo', self::PEDE_SOZINHA)->where('situacao', 'aberto')->where('user_id', '!=', $quem->id)->orderBy('id')->get()
+            ->filter(function ($r) use ($quem, $biz) {
+                $d = (array) json_decode(Crypt::decryptString($r->dados), true);
+
+                return $this->ehAVezDe($quem, $this->equipe->aprovadores($biz, (int) $r->user_id)[count($d['aprovacoes'] ?? [])] ?? null);
+            })->values();
     }
 
     /** Pedido de reembolso ou adiantamento feito pela própria pessoa. */
@@ -313,13 +354,17 @@ final class Pessoas
             throw new DomainException('Pessoa não encontrada.');
         }
         $this->anotarLeitura($quem, $pessoa, 'copia_dos_dados');
+        $veSalario = $this->veSalario($quem, $pessoa);
+        if (! $veSalario) {
+            unset($u->essentials_salary);
+        }
         $ponto = DB::table('ponto_colaborador_config')->where('business_id', $biz)->where('user_id', $pessoa)->first(['id', 'matricula', 'cpf', 'pis', 'admissao', 'desligamento']);
 
         return [
             'cadastro' => (array) $u,
             'ponto' => $ponto ? ((array) $ponto + ['marcacoes' => DB::table('ponto_marcacoes')->where('business_id', $biz)->where('colaborador_config_id', $ponto->id)->orderBy('momento')->pluck('momento')->all()]) : null,
             'licencas' => DB::table('essentials_leaves')->where('business_id', $biz)->where('user_id', $pessoa)->get(['start_date', 'end_date', 'status', 'reason'])->all(),
-            'registros' => $this->base($biz)->where('user_id', $pessoa)->get()->map(fn ($r) => ['tipo' => $r->tipo, 'titulo' => $r->titulo, 'data' => $r->data, 'vence_em' => $r->vence_em, 'dados' => $r->dados ? json_decode(Crypt::decryptString($r->dados), true) : null])->all(),
+            'registros' => $this->base($biz)->where('user_id', $pessoa)->get()->map(fn ($r) => ['tipo' => $r->tipo, 'titulo' => $r->titulo, 'data' => $r->data, 'vence_em' => $r->vence_em, 'dados' => $r->dados ? self::semSalario((array) json_decode(Crypt::decryptString($r->dados), true), $veSalario) : null])->all(),
         ];
     }
 

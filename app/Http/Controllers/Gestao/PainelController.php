@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Gestao;
 
 use App\Services\Gestao\PainelDoDono;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,9 +20,12 @@ class PainelController extends GestaoController
         $u = $request->user();
         $loja = $request->integer('loja') ?: null;
         $dela = $u->permitted_locations($this->biz());
+        $this->semListas($request, 'de', 'ate');
+        $d = $request->validate(['de' => ['nullable', 'required_with:ate', 'date'], 'ate' => ['nullable', 'required_with:de', 'date', 'after_or_equal:de']]);
+        $periodo = isset($d['de'], $d['ate']) ? [CarbonImmutable::parse($d['de']), CarbonImmutable::parse($d['ate'])] : null;
 
         return Inertia::render('Gestao/Painel', [
-            'cartoes' => (object) $painel->montar($u, $loja), 'ordem' => $painel->escolhidos($u),
+            'cartoes' => (object) $painel->montar($u, $loja, null, $periodo), 'periodo' => $periodo ? ['de' => $periodo[0]->toDateString(), 'ate' => $periodo[1]->toDateString()] : null, 'ordem' => $painel->escolhidos($u),
             'disponiveis' => array_map(fn ($c) => ['chave' => $c, 'nome' => PainelDoDono::CARTOES[$c][0], 'area' => PainelDoDono::CARTOES[$c][1]], $painel->permitidos($u)),
             'loja' => $loja,
             'lojas' => DB::table('business_locations')->where('business_id', $this->biz())->whereNull('deleted_at')->when($dela !== 'all', fn ($q) => $q->whereIn('id', (array) $dela))->orderBy('name')->get(['id', 'name as nome']),

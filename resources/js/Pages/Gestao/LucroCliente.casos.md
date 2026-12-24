@@ -39,7 +39,7 @@ last_run: "2026-12-24"
 
 ---
 
-## UC-LCLI-05 · Um cliente mês a mês mostra o reajuste da mensalidade
+## UC-LCLI-05 · Um cliente mês a mês mostra o reajuste do contrato, e contrato novo não é reajuste
 - **Teste:** `tests/Feature/GestaoPessoas/LucroPorClienteTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
 - **Status: 🧪**
 
@@ -65,6 +65,24 @@ last_run: "2026-12-24"
 
 ## UC-LCLI-09 · As horas anotadas no atendimento também entram no custo do cliente
 - **Teste:** `tests/Feature/GestaoPessoas/LucroPorClienteTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-LCLI-10 · Quem vê o lucro e não vê a folha não recebe o custo da hora, na tela, na planilha nem na conversa
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-LCLI-11 · Lucro por cliente mostra só as vendas das lojas que a pessoa pode ver
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-LCLI-13 · Lista no lugar da data é recusada com aviso, e não com erro do sistema
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
 - **Status: 🧪**
 
 ---

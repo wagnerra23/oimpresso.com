@@ -16,14 +16,15 @@ import { Bloco, Formulario, Recusa, Tabela } from './_components/gestao';
 interface Cliente { id: number; nome: string; receita: number; mensalidade: number; custo_vendido: number; minutos: number; custo_horas: number; custos_diretos: number; lucro: number; margem_pct: number | null; prejuizo: boolean; participacao_pct: number; acumulado_pct: number; nos_80: boolean }
 interface Props {
   de: string; ate: string; cliente: number | null;
-  resultado: { clientes: Cliente[]; receita: number; lucro: number; maiores: { quantos: number; pct: number }; oitenta_pct: number; minutos_sem_custo: number };
+  resultado: { clientes: Cliente[]; receita: number; lucro: number; maiores: { quantos: number; pct: number }; oitenta_pct: number; minutos_sem_custo: number; custo_das_horas: boolean; so_vendas: boolean };
   vendedores: { id: number; nome: string; receita: number; lucro: number }[];
   serie: { mes: string; receita: number; lucro: number; mensalidade: number; reajuste_pct: number | null }[] | null;
+  contratos: { id: number; nome: string; lucro: number; meses: { mes: string; valor: number; reajuste_pct: number | null; lucro: number }[] }[];
   custos: { id: number; data: string; descricao: string; valor: string; repete: number; repete_ate: string | null }[];
   errors?: Record<string, string>;
 }
 
-export default function LucroCliente({ de, ate, cliente, resultado: r, vendedores, serie, custos, errors }: Props) {
+export default function LucroCliente({ de, ate, cliente, resultado: r, vendedores, serie, contratos, custos, errors }: Props) {
   const [periodo, setPeriodo] = useState({ de, ate });
   const abrir = (extra: Record<string, unknown> = {}) => router.get('/gestao/lucro-por-cliente', { ...periodo, ...extra } as never, { preserveScroll: true, preserveState: true });
   const atual = r.clientes.find((c) => c.id === cliente);
@@ -53,13 +54,15 @@ export default function LucroCliente({ de, ate, cliente, resultado: r, vendedore
             <KpiCard label="Fazem 80% do lucro" value={r.oitenta_pct} description={r.oitenta_pct === 1 ? 'cliente' : 'clientes'} />
           </KpiGrid>
         </div>
+        {r.so_vendas && <p role="status" className="rounded-md border px-3 py-2 text-sm">Aqui entram só as vendas das suas lojas. Mensalidade, horas e custo direto são da empresa toda e não aparecem.</p>}
+        {!r.so_vendas && !r.custo_das_horas && <p role="status" className="rounded-md border px-3 py-2 text-sm">O lucro está sem o custo das horas: ele aparece só para quem vê a folha.</p>}
         {r.minutos_sem_custo > 0 && <p role="status" className="rounded-md border px-3 py-2 text-sm">{horas(r.minutos_sem_custo)} de trabalho são de pessoas sem salário no cadastro e ainda não entram como custo.</p>}
 
         <Bloco titulo="Clientes" ancora="clientes">
           <Tabela linhas={r.clientes} chave={(c) => c.id} destaque={(c) => c.prejuizo} vazio="Nenhuma venda, mensalidade ou custo no período." rodape={['Total', brl(r.receita), '', '', '', '', brl(r.lucro), '']} colunas={[
             { titulo: 'Cliente', valor: (c) => <Button type="button" variant="link" size="sm" onClick={() => abrir({ cliente: c.id })}>{c.nome}{c.prejuizo && ' (prejuízo)'}</Button> },
             { titulo: 'Receita', direita: true, valor: (c) => brl(c.receita) }, { titulo: 'Custo do vendido', direita: true, valor: (c) => brl(c.custo_vendido) },
-            { titulo: 'Horas', direita: true, valor: (c) => (c.minutos ? `${horas(c.minutos)} · ${brl(c.custo_horas)}` : '—') }, { titulo: 'Custo direto', direita: true, valor: (c) => (c.custos_diretos ? brl(c.custos_diretos) : '—') },
+            { titulo: 'Horas', direita: true, valor: (c) => (c.minutos ? (r.custo_das_horas ? `${horas(c.minutos)} · ${brl(c.custo_horas)}` : horas(c.minutos)) : '—') }, { titulo: 'Custo direto', direita: true, valor: (c) => (c.custos_diretos ? brl(c.custos_diretos) : '—') },
             { titulo: 'Da receita', direita: true, valor: (c) => pct(c.participacao_pct) }, { titulo: 'Lucro', direita: true, valor: (c) => brl(c.lucro) }, { titulo: 'Margem', direita: true, valor: (c) => pct(c.margem_pct) },
           ]} />
         </Bloco>
@@ -72,6 +75,9 @@ export default function LucroCliente({ de, ate, cliente, resultado: r, vendedore
             <Tabela linhas={serie} chave={(s) => s.mes} vazio="" colunas={[
               { titulo: 'Mês', valor: (s) => nomeDoMes(s.mes) }, { titulo: 'Receita', direita: true, valor: (s) => brl(s.receita) }, { titulo: 'Mensalidade', direita: true, valor: (s) => (s.mensalidade ? brl(s.mensalidade) : '—') },
               { titulo: 'Reajuste', direita: true, valor: (s) => pct(s.reajuste_pct) }, { titulo: 'Lucro', direita: true, valor: (s) => brl(s.lucro) }]} />
+            {contratos.length > 0 && <Tabela linhas={contratos.flatMap((k) => k.meses.map((m) => ({ ...m, contrato: k.nome, id: k.id })))} chave={(m) => `${m.id}-${m.mes}`} vazio="" colunas={[
+              { titulo: 'Contrato', valor: (m) => m.contrato }, { titulo: 'Mês', valor: (m) => nomeDoMes(m.mes) }, { titulo: 'Cobrado', direita: true, valor: (m) => brl(m.valor) },
+              { titulo: 'Reajuste', direita: true, valor: (m) => pct(m.reajuste_pct) }, { titulo: 'Lucro do contrato', direita: true, valor: (m) => brl(m.lucro) }]} />}
             {custos.length > 0 && <Tabela linhas={custos} chave={(c) => c.id} vazio="" colunas={[
               { titulo: 'Custo direto', valor: (c) => c.descricao }, { titulo: 'Quando', valor: (c) => (c.repete ? `Todo mês desde ${dia(c.data)}${c.repete_ate ? ` até ${dia(c.repete_ate)}` : ''}` : dia(c.data)) }, { titulo: 'Valor', direita: true, valor: (c) => brl(c.valor) },
               { titulo: '', direita: true, valor: (c) => <Button type="button" size="sm" variant="ghost" onClick={() => apagar(`/gestao/lucro-por-cliente/custos/${c.id}`)}>Apagar</Button> }]} />}

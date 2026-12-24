@@ -68,12 +68,19 @@ it('UC-LCLI-04: mostra quanto da receita vem dos maiores e quais clientes fazem 
         ->and($so->firstWhere('id', $this->a)['participacao_pct'])->toEqual(85.0)->and($r['oitenta_pct'])->toBe(1)->and($r['maiores']['pct'])->toEqual(100.0);
 });
 
-it('UC-LCLI-05: um cliente mês a mês mostra o reajuste da mensalidade', function () {
-    foreach (['2026-09-10' => 100, '2026-10-10' => 100, '2026-11-10' => 110] as $d => $v) {
-        DB::table('rb_invoices')->insert(['business_id' => $this->biz, 'contact_id' => $this->b, 'valor' => $v, 'status' => 'paid', 'vencimento' => $d, 'numero_documento' => 'T' . uniqid(), 'created_at' => now()]);
-    }
-    $s = collect(app(LucroPorCliente::class)->noTempo($this->biz, $this->b, CarbonImmutable::parse('2026-11-30'), 3));
-    expect($s->pluck('receita')->all())->toEqual([100.0, 100.0, 110.0])->and($s->last()['reajuste_pct'])->toEqual(10.0)->and($s[1]['reajuste_pct'])->toBeNull();
+it('UC-LCLI-05: um cliente mês a mês mostra o reajuste do contrato, e contrato novo não é reajuste', function () {
+    $fatura = fn (int $k, string $d, float $v) => DB::table('rb_invoices')->insert(['business_id' => $this->biz, 'contact_id' => $this->b, 'subscription_id' => $k, 'valor' => $v, 'status' => 'paid', 'vencimento' => $d, 'numero_documento' => 'T' . uniqid(), 'created_at' => now()]);
+    $contrato = fn () => DB::table('rb_subscriptions')->insertGetId(['business_id' => $this->biz, 'contact_id' => $this->b, 'status' => 'active', 'start_date' => '2026-09-01', 'next_due_date' => '2026-12-10', 'created_at' => now()]);
+    [$um, $dois] = [$contrato(), $contrato()];
+    $fatura($um, '2026-09-10', 100);
+    $fatura($um, '2026-10-10', 100);
+    $fatura($um, '2026-11-10', 110);
+    $fatura($dois, '2026-11-15', 300); // o segundo contrato entra em novembro
+    $l = app(LucroPorCliente::class);
+    $s = collect($l->noTempo($this->biz, $this->b, CarbonImmutable::parse('2026-11-30'), 3));
+    $k = collect($l->contratosNoTempo($this->biz, $this->b, CarbonImmutable::parse('2026-11-30'), 3))->keyBy('id');
+    expect($s->pluck('receita')->all())->toEqual([100.0, 100.0, 410.0])
+        ->and(collect($k[$um]['meses'])->last()['reajuste_pct'])->toEqual(10.0)->and(collect($k[$dois]['meses'])->last()['reajuste_pct'])->toBeNull();
 });
 
 it('UC-LCLI-06: lucro por vendedor soma as vendas de cada um', function () {

@@ -1,0 +1,27 @@
+{
+  "_nota": "Contrato de tela de Gestao/Horas. Sem protótipo Cowork: a estrutura é a da própria tela.",
+  "tela": "Gestao/Horas",
+  "fonte": "resources/js/Pages/Gestao/Horas.tsx",
+  "alvo": [
+    "resources/js/Pages/Gestao/Horas.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Horas por cliente"
+      ]
+    },
+    {
+      "id": "filtros",
+      "copy": []
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "filtros"
+  ],
+  "_pendente_w": [
+    "COPY das outras seções é decisão [W]."
+  ]
+}

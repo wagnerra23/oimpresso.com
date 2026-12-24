@@ -32,6 +32,8 @@ Abrir o dia com o que espera a pessoa e como vai o mês.
 - A receber, a pagar, o que mudou e os lançamentos que explicam
 - Equipe hoje, marcação de ponto esquecida com a justificativa pronta
 - Resumo da semana e do mês, sem IA
+- Vendas e o que mudou no período escolhido, contra o anterior do mesmo tamanho
+- Produção em aberto e em atraso de assistência, oficina e comunicação visual
 - Cada pessoa escolhe e ordena os cartões que pode ver
 - PT-BR em todo rótulo e mensagem
 

@@ -8,8 +8,10 @@ use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /** O que as telas da gestão têm em comum: empresa da sessão, mês da URL e recusa com mensagem. */
@@ -32,6 +34,16 @@ abstract class GestaoController extends Controller
             return back()->with('success', $acao());
         } catch (DomainException $e) {
             return back()->withErrors(['gestao' => $e->getMessage()]);
+        }
+    }
+
+    /** Campo de data que chega como lista (`de[]=...`) é recusado antes das regras que comparam datas. */
+    protected function semListas(Request $request, string ...$campos): void
+    {
+        foreach ($campos as $c) {
+            if (is_array($request->input($c))) {
+                throw ValidationException::withMessages([$c => 'Informe uma data.']);
+            }
         }
     }
 

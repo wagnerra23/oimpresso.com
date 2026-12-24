@@ -165,5 +165,41 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-PES-21 · A cópia dos dados que o cadastro baixa não leva salário para quem não vê a folha
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PES-22 · Abrir e mudar o salário no cadastro fica anotado, com o antes e o depois
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PES-23 · Quem é desativado ou desligado com a tela aberta perde o acesso no próximo clique
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PES-24 · O substituto que começa depois do pedido vê e decide; com o responsável desligado, decide o RH
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PES-25 · O responsável do setor decide licença e ajuste de ponto da equipe na tela dele, e só da equipe
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PES-26 · Quem saiu no meio do mês ainda tem o espelho daquele mês, e some do seguinte
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

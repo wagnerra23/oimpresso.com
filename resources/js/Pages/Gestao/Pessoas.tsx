@@ -12,20 +12,20 @@ import { Stack } from '@/Components/layout';
 import { dia, pct } from './_components/formatos';
 import { Bloco, Formulario, Recusa, Tabela, type Opcao } from './_components/gestao';
 import { Ficha, type Periodo, type Registro } from './_components/Ficha';
-import { Organograma, Pedidos, Pesquisas, Vagas, type No, type Pedido, type Pesquisa, type Vaga } from './_components/PessoasPartes';
+import { Organograma, Pedidos, Pesquisas, Vagas, type DaEquipe, type No, type Pedido, type Pesquisa, type Vaga } from './_components/PessoasPartes';
 
 interface Pessoa { id: number; nome: string; setor: string | null; cargo: string | null; admissao: string | null; tempo_de_casa: string | null; aniversario: string | null }
 interface Setor extends Opcao { responsavel_id: number | null; substituto_id: number | null; substituto_de: string | null; substituto_ate: string | null; setor_pai_id: number | null }
 interface Props {
   aba: string; pessoa: number; ano: number; pode: { rh: boolean; gestor: boolean; editar: boolean; apagar: boolean; salario: boolean; eu: number };
-  lista: Pessoa[]; registros: Registro[]; periodos: Periodo[]; pedidos: Pedido[]; vencendo: { id: number; user_id: number; pessoa: string; titulo: string; vence_em: string }[];
+  lista: Pessoa[]; registros: Registro[]; periodos: Periodo[]; pedidos: Pedido[]; da_equipe: DaEquipe[]; vencendo: { id: number; user_id: number; pessoa: string; titulo: string; vence_em: string }[];
   ferias: { id: number; pessoa: string; setor: string | null; de: string; ate: string; aprovada: boolean; junto_com: string[] }[]; ferias_vencendo: { user_id: number; vence: string; dias: number | null }[];
   organograma: No[]; setores: Setor[]; cargos: Opcao[]; motivos_saida: string[]; vagas: Vaga[]; pesquisas: Pesquisa[];
   rotatividade: { entradas: number; saidas: number; rotatividade_pct: number | null; por_setor: { setor: string; entradas: number; saidas: number }[]; por_motivo: Record<string, number> } | null;
   leituras: { o_que: string; quando: string; quem: string; de_quem: string | null }[]; errors?: Record<string, string>;
 }
 
-const LEITURA: Record<string, string> = { documento: 'documentos', avaliacao: 'avaliações', cargo: 'cargo e salário', saida: 'saída', arquivo: 'um arquivo', copia_dos_dados: 'a cópia dos dados', apagou_dados: 'e apagou dados', folha_do_mes: 'a folha do mês', folha_planilha: 'a planilha da folha' };
+const LEITURA: Record<string, string> = { documento: 'documentos', avaliacao: 'avaliações', cargo: 'cargo e salário', saida: 'saída', arquivo: 'um arquivo', copia_dos_dados: 'a cópia dos dados', apagou_dados: 'e apagou dados', folha_do_mes: 'a folha do mês', folha_planilha: 'a planilha da folha', salario: 'o salário', mudou_salario: 'e mudou o salário' };
 
 export default function Pessoas(p: Props) {
   const { pode, lista, ano } = p;
@@ -56,7 +56,7 @@ export default function Pessoas(p: Props) {
         )}
 
         {aba === 'minha' && <Ficha pessoa={p.pessoa} nome={nomes.get(p.pessoa) ?? ''} propria={p.pessoa === pode.eu} pode={pode} registros={p.registros} periodos={p.periodos} cargos={p.cargos} motivos={p.motivos_saida} />}
-        {aba === 'pedidos' && <Pedidos pedidos={p.pedidos} />}
+        {aba === 'pedidos' && <Pedidos pedidos={p.pedidos} daEquipe={p.da_equipe} />}
 
         {aba === 'ferias' && (
           <Bloco titulo={`Férias de ${ano}`} ancora="ferias" acao={pode.rh && (

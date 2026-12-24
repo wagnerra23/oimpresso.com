@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Metas da empresa, da loja, do setor e da pessoa.
@@ -187,11 +188,36 @@ final class Metas
                 ->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')->whereRaw(\App\Transaction::sqlSemBonificacao('t.sub_type'))->whereBetween('t.transaction_date', $periodo), 't.location_id', 'COALESCE(t.commission_agent, t.created_by)')
                 ->sum(DB::raw('(l.quantity - l.quantity_returned) * l.unit_price - ' . AbatimentoNaComissao::porLinha('l', 't'))),
             'novos_clientes' => (float) $filtra(DB::table('contacts')->where('business_id', $biz)->whereIn('type', ['customer', 'both'])->whereNull('deleted_at')->where('is_default', 0)->whereBetween('created_at', $periodo), null, 'created_by')->count(),
-            'os_entregues' => (float) $filtra(DB::table('repair_job_sheets as j')->join('repair_statuses as s', 's.id', '=', 'j.status_id')
-                ->where('j.business_id', $biz)->where('s.is_completed_status', 1)->whereBetween('j.updated_at', $periodo), 'j.location_id', 'COALESCE(j.service_staff, j.created_by)')->count(),
-            'atendimentos' => (float) $filtra(DB::table('conversations')->where('business_id', $biz)->where('status', 'resolved')->whereBetween('updated_at', $periodo), null, 'assigned_user_id')->count(),
+            'os_entregues' => $this->entregues($biz, $periodo, $filtra),
+            'atendimentos' => $this->resolvidos($biz, $periodo, $filtra),
             default => (float) (DB::table('gestao_meta_andamentos')->where('business_id', $biz)->where('meta_id', $m->id)->orderByDesc('id')->value('valor') ?? 0),
         };
+    }
+
+    /**
+     * Serviços entregues no período, da assistência e da oficina, pela data em que foram concluídos.
+     * Na assistência ela é a da última troca de situação: anotar algo depois não muda o mês da entrega.
+     */
+    private function entregues(int $biz, array $periodo, \Closure $filtra): float
+    {
+        $quando = "COALESCE((SELECT MAX(a.created_at) FROM activity_log a WHERE a.subject_type = ? AND a.subject_id = j.id AND (a.description = 'status_changed' OR JSON_EXTRACT(a.properties, '$.attributes.status_id') IS NOT NULL)), j.updated_at)";
+        $assistencia = $filtra(DB::table('repair_job_sheets as j')->join('repair_statuses as s', 's.id', '=', 'j.status_id')->where('j.business_id', $biz)->where('s.is_completed_status', 1)
+            ->whereRaw("{$quando} BETWEEN ? AND ?", ['Modules\\Repair\\Entities\\JobSheet', ...$periodo]), 'j.location_id', 'COALESCE(j.service_staff, j.created_by)')->count();
+        $oficina = ! Schema::hasTable('service_orders') ? 0 : $filtra(DB::table('service_orders as o')->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'o.transaction_id')->where('t.business_id', $biz))
+            ->where('o.business_id', $biz)->whereNull('o.deleted_at')->whereIn('o.status', ['concluida', 'entregue'])->whereBetween(DB::raw('COALESCE(o.completed_at, o.delivered_at, o.updated_at)'), $periodo), 't.location_id', 'o.assigned_user_id')->count();
+
+        return (float) ($assistencia + $oficina);
+    }
+
+    /** Atendimentos resolvidos, pela data da resolução. Conversa antiga, sem registro de atendimento, conta pela última mudança. */
+    private function resolvidos(int $biz, array $periodo, \Closure $filtra): float
+    {
+        $temRegistro = Schema::hasTable('whatsapp_atendimentos');
+        $registrados = $temRegistro ? $filtra(DB::table('whatsapp_atendimentos')->where('business_id', $biz)->whereBetween('resolvido_em', $periodo), null, 'COALESCE(resolvido_por, responsavel_id)')->count() : 0;
+        $antigas = $filtra(DB::table('conversations as c')->where('c.business_id', $biz)->where('c.status', 'resolved')->whereBetween('c.updated_at', $periodo)
+            ->when($temRegistro, fn ($q) => $q->whereNotExists(fn ($e) => $e->selectRaw('1')->from('whatsapp_atendimentos as a')->whereColumn('a.conversation_id', 'c.id'))), null, 'c.assigned_user_id')->count();
+
+        return (float) ($registrados + $antigas);
     }
 
     /** Cada um vê a sua meta e a do setor; de outra pessoa, só quem comanda; empresa e loja mostram a venda total e pedem permissão. */

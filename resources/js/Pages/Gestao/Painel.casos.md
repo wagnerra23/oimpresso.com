@@ -93,5 +93,35 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-PDON-13 · Venda devolvida sai do a receber, a folha final entra no a pagar e a mensalidade em aberto no a receber
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PDON-14 · A produção soma assistência, oficina e comunicação visual, com o atraso de cada uma
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PDON-15 · Turno da noite completo não vira marcação esquecida, e a noite incompleta diz qual falta
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PDON-16 · O painel olha o período escolhido e compara com o anterior do mesmo tamanho
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PDON-17 · O vendido que sai para planilha e BI desconta a devolução, como o painel
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

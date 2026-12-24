@@ -75,9 +75,10 @@ final class DadosParaFora
         $de = $de->max($ate->subMonthsNoOverflow(self::MESES)->startOfMonth());
 
         return match ($conjunto) {
+            // Líquido de devolução, no dia em que ela aconteceu: soma igual ao "Vendas" do painel.
             'vendas' => Planilha::csv(['Dia', 'Loja', 'Vendas', 'Vendido'], DB::table('transactions as t')->leftJoin('business_locations as l', fn ($j) => $j->on('l.id', '=', 't.location_id')->where('l.business_id', $biz))
-                ->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')->whereRaw(\App\Transaction::sqlSemBonificacao('t.sub_type'))->whereBetween('t.transaction_date', [$de->startOfDay(), $ate->endOfDay()])
-                ->selectRaw('DATE(t.transaction_date) dia, l.name loja, COUNT(*) n, SUM(t.final_total) total')->groupByRaw('DATE(t.transaction_date), l.name')->orderByRaw('1, 2')->get()
+                ->where('t.business_id', $biz)->whereIn('t.type', ['sell', 'sell_return'])->where('t.status', 'final')->whereRaw(\App\Transaction::sqlSemBonificacao('t.sub_type'))->whereBetween('t.transaction_date', [$de->startOfDay(), $ate->endOfDay()])
+                ->selectRaw("DATE(t.transaction_date) dia, l.name loja, SUM(t.type = 'sell') n, SUM(IF(t.type = 'sell', t.final_total, -t.final_total)) total")->groupByRaw('DATE(t.transaction_date), l.name')->orderByRaw('1, 2')->get()
                 ->map(fn ($v) => [$v->dia, $v->loja, (int) $v->n, (float) $v->total])),
             'lucro_por_cliente' => Planilha::csv(['Mês', 'Cliente', 'Receita', 'Lucro'], $this->meses($de, $ate)->flatMap(fn ($m) => array_map(
                 fn ($c) => [$m->format('Y-m'), $c['nome'], (float) $c['receita'], (float) $c['lucro']],

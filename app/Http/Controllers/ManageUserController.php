@@ -257,6 +257,11 @@ class ManageUserController extends Controller
             return redirect('/users?editar='.(int) $user->id);
         }
 
+        // Com a Ficha das pessoas ligada, quem abre o salário de outra pessoa fica anotado.
+        if ($this->anotaSalario($business_id) && ! $this->escondeSalario($business_id) && $this->rhAtivo($business_id) && (int) $user->id !== (int) auth()->id()) {
+            app(\App\Services\Gestao\Pessoas::class)->anotarLeitura(auth()->user(), (int) $user->id, 'salario');
+        }
+
         return response()->json([
             'usuario' => $this->dadosDoFormulario($business_id, $user),
             'opcoes' => $this->opcoesDoFormulario($business_id, $user),
@@ -405,7 +410,11 @@ class ManageUserController extends Controller
             }
 
             $this->preservarCamposDeModulo($user, $request);
+            $salario = $editado->getAttribute('essentials_salary');
             $this->moduleUtil->getModuleData('afterModelSaved', ['event' => 'user_saved', 'model_instance' => $user]);
+            if ($this->anotaSalario($negocio)) {
+                app(\App\Services\Gestao\Pessoas::class)->salarioMudou(auth()->user(), (int) $user->id, (float) $salario, (float) DB::table('users')->where('business_id', $negocio)->where('id', $user->id)->value('essentials_salary'));
+            }
 
             $this->moduleUtil->activityLog($user, 'edited', null, ['name' => $user->user_full_name]);
 
@@ -650,8 +659,13 @@ class ManageUserController extends Controller
      */
     private function escondeSalario(int $business_id): bool
     {
-        return ! auth()->user()->can('essentials.view_all_payroll')
-            && app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada($business_id, 'pessoas');
+        return ! auth()->user()->can('essentials.view_all_payroll') && $this->anotaSalario($business_id);
+    }
+
+    /** A empresa ligou a Ficha das pessoas: o salário tem dono, histórico e registro de quem viu. */
+    private function anotaSalario(int $business_id): bool
+    {
+        return Schema::hasColumn('users', 'essentials_salary') && app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada($business_id, 'pessoas');
     }
 
     private function rhAtivo(int $business_id): bool

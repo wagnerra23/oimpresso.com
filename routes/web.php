@@ -1212,6 +1212,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
             Route::post('horas', 'horas')->name('.horas');
             Route::post('encargos', 'encargos')->name('.encargos');
         });
+        Route::prefix('horas')->name('horas')->middleware('gestao:lucro_cliente')->controller(\App\Http\Controllers\Gestao\LucroClienteController::class)->group(function () {
+            Route::get('/', 'verHoras');
+            Route::delete('{id}', 'apagarHoras')->whereNumber('id')->name('.apagar');
+        });
         Route::prefix('folha')->name('folha')->middleware('gestao:folha')->controller(\App\Http\Controllers\Gestao\FolhaController::class)->group(function () {
             Route::get('/', 'index');
             Route::get('csv/{formato}', 'planilha')->where('formato', 'resumo|rubricas')->name('.csv');
@@ -1229,6 +1233,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
             Route::get('registros/{id}/arquivo', 'arquivo')->whereNumber('id')->name('.arquivo');
             Route::post('pedidos', 'pedir')->name('.pedir');
             Route::post('pedidos/{id}', 'decidir')->whereNumber('id')->name('.decidir');
+            Route::post('equipe/{tipo}/{id}', 'decidirDaEquipe')->whereIn('tipo', ['licenca', 'ponto'])->name('.equipe');
             Route::post('listas', 'lista')->name('.lista');
             Route::post('cargo', 'cargo')->name('.cargo');
             Route::put('setores/{id}', 'setor')->whereNumber('id')->name('.setor');

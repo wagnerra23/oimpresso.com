@@ -5,14 +5,28 @@ import { brl, dia, enviar, num } from './formatos';
 import { Bloco, Formulario, Tabela, type Opcao } from './gestao';
 
 export interface Pedido { id: number; pessoa: string; tipo: string; titulo: string; data: string | null; situacao: string; tem_arquivo: boolean; valor: number | null; recusa: string | null; para_mim: boolean }
+export interface DaEquipe { id: string; tipo: 'licenca' | 'ponto'; pessoa: string; o_que: string; de: string; ate: string; motivo: string | null }
 export interface No { id: number; nome: string; pessoas: { id: number; nome: string; cargo: string | null; responsavel: boolean }[]; abaixo: No[] }
 export interface Vaga { id: number; titulo: string; setor: string | null; situacao: string; prazo: string | null; candidatos: { id: number; nome: string; etapa: string; dados: { contato?: string | null; nota?: string | null } }[] }
 export interface Pesquisa { id: number; titulo: string; perguntas: string[]; encerra_em: string | null; respondi: boolean; aberta: boolean; respostas: number | null; medias: number[] | null }
 
 const ETAPAS: Opcao[] = [{ id: 'novo', nome: 'Novo' }, { id: 'entrevista', nome: 'Entrevista' }, { id: 'proposta', nome: 'Proposta' }, { id: 'contratado', nome: 'Contratado' }, { id: 'recusado', nome: 'Recusado' }];
 
-export function Pedidos({ pedidos }: { pedidos: Pedido[] }) {
+export function Pedidos({ pedidos, daEquipe }: { pedidos: Pedido[]; daEquipe: DaEquipe[] }) {
   return (
+    <Stack gap={4}>
+    {daEquipe.length > 0 && (
+      <Bloco titulo="Licenças e ajustes de ponto da equipe" ancora="da-equipe">
+        <Tabela linhas={daEquipe} chave={(p) => `${p.tipo}-${p.id}`} vazio="" colunas={[
+          { titulo: 'Pessoa', valor: (p) => p.pessoa }, { titulo: 'Pedido', valor: (p) => p.o_que }, { titulo: 'Quando', valor: (p) => (p.de === p.ate ? dia(p.de) : `${dia(p.de)} a ${dia(p.ate)}`) }, { titulo: 'Motivo', valor: (p) => p.motivo || '—' },
+          { titulo: '', direita: true, valor: (p) => (
+            <Inline gap={2} justify="end">
+              <Button type="button" size="sm" onClick={() => enviar(`/gestao/pessoas/equipe/${p.tipo}/${p.id}`, { aprova: true })}>Aprovar</Button>
+              <Formulario botao="Recusar" titulo="Recusar pedido" url={`/gestao/pessoas/equipe/${p.tipo}/${p.id}`} extra={{ aprova: false }} enviar="Recusar" campos={[{ nome: 'motivo', rotulo: 'Motivo', tipo: 'area' }]} />
+            </Inline>
+          ) }]} />
+      </Bloco>
+    )}
     <Bloco titulo="Reembolsos e adiantamentos" ancora="pedidos" acao={
       <Inline gap={2} wrap>
         <Formulario botao="Pedir reembolso" titulo="Pedir reembolso" url="/gestao/pessoas/pedidos" extra={{ tipo: 'reembolso' }} enviar="Enviar" campos={[{ nome: 'titulo', rotulo: 'O que foi' }, { nome: 'valor', rotulo: 'Valor', tipo: 'numero' }, { nome: 'data', rotulo: 'Data', tipo: 'data' }, { nome: 'arquivo', rotulo: 'Foto do comprovante', tipo: 'arquivo' }]} />
@@ -30,6 +44,7 @@ export function Pedidos({ pedidos }: { pedidos: Pedido[] }) {
           </Inline>
         ) }]} />
     </Bloco>
+    </Stack>
   );
 }
 

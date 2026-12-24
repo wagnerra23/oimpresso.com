@@ -57,5 +57,11 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-META-08 · A entrega conta no mês em que foi feita, a da oficina também, e o atendimento no mês em que foi resolvido
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

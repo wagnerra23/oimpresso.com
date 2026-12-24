@@ -10,8 +10,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Ponto\Entities\Colaborador;
 use Modules\Ponto\Services\FeriasService;
+use Modules\Ponto\Services\JornadaDoDia;
 
 /**
  * Painel do dono e do gestor: o que espera a pessoa, o ritmo do mês, o dinheiro e a equipe.
@@ -66,8 +68,15 @@ final class PainelDoDono
             ['cartoes' => json_encode(array_values(array_intersect($cartoes, array_keys(self::CARTOES)))), 'created_at' => now(), 'updated_at' => now()]);
     }
 
-    /** @return array<string, mixed> só os cartões escolhidos e permitidos */
-    public function montar(User $u, ?int $loja = null, ?CarbonImmutable $hoje = null): array
+    /**
+     * Sem período, o mês até hoje. Com período, vendas, "o que mudou" e metas olham para ele e comparam
+     * com o período anterior do mesmo tamanho; o que espera a pessoa, o que está em aberto e a equipe
+     * são sempre a situação de agora.
+     *
+     * @param array{0:CarbonImmutable, 1:CarbonImmutable}|null $periodo
+     * @return array<string, mixed> só os cartões escolhidos e permitidos
+     */
+    public function montar(User $u, ?int $loja = null, ?CarbonImmutable $hoje = null, ?array $periodo = null): array
     {
         $hoje ??= CarbonImmutable::now();
         $biz = (int) $u->business_id;
@@ -75,10 +84,10 @@ final class PainelDoDono
 
         return collect($this->escolhidos($u))->mapWithKeys(fn ($c) => [$c => match ($c) {
             'espera' => $this->espera($u, $hoje),
-            'vendas' => $this->vendas($biz, $hoje, $lojas),
-            'metas' => $this->metas->doMes($u, $hoje, $hoje),
+            'vendas' => $periodo ? $this->vendasEntre($biz, $periodo[0], $periodo[1], $lojas) : $this->vendas($biz, $hoje, $lojas),
+            'metas' => $this->metas->doMes($u, $periodo[1] ?? $hoje, $hoje),
             'dinheiro' => $this->dinheiro($biz, $hoje, $lojas),
-            'mudou' => $this->oQueMudou($biz, $hoje, $lojas),
+            'mudou' => $periodo ? $this->oQueMudouEntre($biz, $periodo[0], $periodo[1], $lojas) : $this->oQueMudou($biz, $hoje, $lojas),
             'producao' => $this->producao($biz, $hoje, $lojas),
             'equipe' => $this->equipeHoje($u, $hoje),
             default => null,
@@ -102,15 +111,17 @@ final class PainelDoDono
 
         if ($u->can('essentials.approve_leave') || $equipe !== []) {
             $junta('Pedidos de férias e licença', DB::table('essentials_leaves')->where('business_id', $biz)->where('status', 'pending')->where('user_id', '!=', $u->id)
-                ->when(! $u->can('essentials.approve_leave'), fn ($q) => $q->whereIn('user_id', $equipe)), 'created_at', '/hrm/leave?status=pending');
+                ->when(! $u->can('essentials.approve_leave'), fn ($q) => $q->whereIn('user_id', $equipe)), 'created_at', $u->can('essentials.approve_leave') ? '/hrm/leave?status=pending' : '/gestao/pessoas?aba=pedidos');
         }
         if ($u->can('ponto.aprovacoes.manage') || $equipe !== []) {
             $junta('Ajustes de ponto', DB::table('ponto_intercorrencias as i')->join('ponto_colaborador_config as c', 'c.id', '=', 'i.colaborador_config_id')->where('i.business_id', $biz)->where('c.business_id', $biz)
                 ->where('i.estado', 'PENDENTE')->whereNull('i.deleted_at')->where('c.user_id', '!=', $u->id)
-                ->when(! $u->can('ponto.aprovacoes.manage'), fn ($q) => $q->whereIn('c.user_id', $equipe)), 'i.created_at', '/ponto/aprovacoes');
+                ->when(! $u->can('ponto.aprovacoes.manage'), fn ($q) => $q->whereIn('c.user_id', $equipe)), 'i.created_at', $u->can('ponto.aprovacoes.manage') ? '/ponto/aprovacoes' : '/gestao/pessoas?aba=pedidos');
         }
-        $junta('Reembolsos e adiantamentos', DB::table('gestao_pessoa_registros')->where('business_id', $biz)->whereNull('deleted_at')->whereIn('tipo', Pessoas::PEDE_SOZINHA)->where('situacao', 'aberto')->where('user_id', '!=', $u->id)
-            ->where(fn ($q) => $q->where('responsavel_id', $u->id)->when($u->can('user.update'), fn ($w) => $w->orWhereNull('responsavel_id'))), 'created_at', '/gestao/pessoas?aba=pedidos');
+        $reembolsos = $this->pessoas->esperando($u);
+        if ($reembolsos->isNotEmpty()) {
+            $itens[] = ['o_que' => 'Reembolsos e adiantamentos', 'quantos' => $reembolsos->count(), 'desde' => substr((string) $reembolsos->min('created_at'), 0, 10), 'onde' => '/gestao/pessoas?aba=pedidos'];
+        }
         $junta('Leituras para você confirmar', DB::table('gestao_pessoa_registros')->where('business_id', $biz)->whereNull('deleted_at')->where('tipo', 'leitura')->where('situacao', 'aberto')->where('user_id', $u->id), 'created_at', '/gestao/pessoas?aba=minha');
         if ($u->can('commission_agent.manage')) {
             $junta('Contestações de comissão', DB::table('gestao_comissao_ajustes')->where('business_id', $biz)->where('situacao', 'pedido')->where('user_id', '!=', $u->id), 'created_at', '/gestao/comissao');
@@ -144,20 +155,39 @@ final class PainelDoDono
         ];
     }
 
+    /** Vendas de um período qualquer, contra o período anterior do mesmo tamanho. */
+    public function vendasEntre(int $biz, CarbonImmutable $de, CarbonImmutable $ate, ?array $lojas): array
+    {
+        $dias = (int) $de->startOfDay()->diffInDays($ate->startOfDay()) + 1;
+        $agora = $this->vendido($biz, $de, $ate, $lojas);
+        $antes = $this->vendido($biz, $de->subDays($dias), $de->subDay(), $lojas);
+
+        return ['vendido' => $agora, 'mesmos_dias_antes' => $antes, 'mes_anterior' => null, 'variacao_pct' => $antes > 0 ? round(($agora / $antes - 1) * 100, 1) : null, 'previsao' => null, 'dia' => $dias, 'dias' => $dias];
+    }
+
+    /**
+     * Em aberto agora: a venda menos o pago e o devolvido (o mesmo saldo do relatório de clientes), mais
+     * a mensalidade não paga; do outro lado compras, despesas e a folha final. Mensalidade não tem loja,
+     * então só entra para quem vê todas.
+     */
     public function dinheiro(int $biz, CarbonImmutable $hoje, ?array $lojas): array
     {
         // Vencimento da venda: data + prazo; sem prazo, a própria data.
         $vence = "DATE(CASE WHEN t.pay_term_type = 'months' THEN DATE_ADD(t.transaction_date, INTERVAL COALESCE(t.pay_term_number, 0) MONTH) ELSE DATE_ADD(t.transaction_date, INTERVAL COALESCE(t.pay_term_number, 0) DAY) END)";
+        $pagoEm = fn (string $t) => "(SELECT COALESCE(SUM(IF(p.is_return = 1, -p.amount, p.amount)), 0) FROM transaction_payments p WHERE p.transaction_id = {$t}.id)";
+        $devolvido = "(SELECT COALESCE(SUM(r.final_total - {$pagoEm('r')}), 0) FROM transactions r WHERE r.business_id = t.business_id AND r.return_parent_id = t.id AND r.type IN ('sell_return', 'purchase_return') AND r.status = 'final')";
         $aberto = fn (array $tipos) => DB::query()->fromSub(
             DB::table('transactions as t')->where('t.business_id', $biz)->whereIn('t.type', $tipos)->whereIn('t.status', ['final', 'received'])->whereIn('t.payment_status', ['due', 'partial'])
                 ->whereRaw(\App\Transaction::sqlSemBonificacao('t.sub_type')) // presente não é dívida do cliente
                 ->when($lojas !== null, fn ($q) => $q->whereIn('t.location_id', $lojas))
-                ->selectRaw("{$vence} as vence, t.final_total - (SELECT COALESCE(SUM(IF(tp.is_return = 1, -tp.amount, tp.amount)), 0) FROM transaction_payments tp WHERE tp.transaction_id = t.id) as falta"), 'x')
+                ->selectRaw("{$vence} as vence, GREATEST(0, t.final_total - {$pagoEm('t')} - {$devolvido}) as falta"), 'x')
             ->selectRaw('COALESCE(SUM(falta), 0) as total, COALESCE(SUM(IF(vence < ?, falta, 0)), 0) as atrasado', [$hoje->toDateString()])->first();
         $receber = $aberto(['sell']);
-        $pagar = $aberto(['purchase', 'expense']);
+        $pagar = $aberto(['purchase', 'expense', 'payroll']);
+        $mensal = $lojas !== null ? null : DB::table('rb_invoices')->where('business_id', $biz)->whereNull('deleted_at')->whereIn('status', ['open', 'overdue'])
+            ->selectRaw('COALESCE(SUM(valor), 0) as total, COALESCE(SUM(IF(vencimento < ?, valor, 0)), 0) as atrasado', [$hoje->toDateString()])->first();
 
-        return ['receber' => round((float) $receber->total, 2), 'receber_atrasado' => round((float) $receber->atrasado, 2), 'pagar' => round((float) $pagar->total, 2), 'pagar_atrasado' => round((float) $pagar->atrasado, 2)];
+        return ['receber' => round((float) $receber->total + (float) ($mensal->total ?? 0), 2), 'receber_atrasado' => round((float) $receber->atrasado + (float) ($mensal->atrasado ?? 0), 2), 'mensalidade' => round((float) ($mensal->total ?? 0), 2), 'pagar' => round((float) $pagar->total, 2), 'pagar_atrasado' => round((float) $pagar->atrasado, 2)];
     }
 
     /**
@@ -167,9 +197,26 @@ final class PainelDoDono
     public function oQueMudou(int $biz, CarbonImmutable $hoje, ?array $lojas, bool $mesInteiro = false): array
     {
         $mes = $hoje->startOfMonth();
-        $fim = $mesInteiro ? $mes->endOfMonth() : $hoje;
         $antes = $mes->subMonth();
-        $fimAntes = $mesInteiro ? $antes->endOfMonth() : $antes->addDays(min($hoje->day, $antes->daysInMonth) - 1);
+
+        return $this->variacoes($biz, $lojas, [$mes, $mesInteiro ? $mes->endOfMonth() : $hoje],
+            [$antes, $mesInteiro ? $antes->endOfMonth() : $antes->addDays(min($hoje->day, $antes->daysInMonth) - 1)]);
+    }
+
+    /** O mesmo para um período qualquer, contra o anterior do mesmo tamanho. */
+    public function oQueMudouEntre(int $biz, CarbonImmutable $de, CarbonImmutable $ate, ?array $lojas): array
+    {
+        $dias = (int) $de->startOfDay()->diffInDays($ate->startOfDay()) + 1;
+
+        return $this->variacoes($biz, $lojas, [$de, $ate], [$de->subDays($dias), $de->subDay()]);
+    }
+
+    /**
+     * @param array{0:CarbonImmutable, 1:CarbonImmutable} $agoraEntre
+     * @param array{0:CarbonImmutable, 1:CarbonImmutable} $antesEntre
+     */
+    private function variacoes(int $biz, ?array $lojas, array $agoraEntre, array $antesEntre): array
+    {
         $soma = fn (string $tipo, CarbonImmutable $de, CarbonImmutable $ate) => DB::table('transactions as t')
             ->leftJoin('expense_categories as c', fn ($j) => $j->on('c.id', '=', 't.expense_category_id')->where('c.business_id', $biz))
             ->leftJoin('contacts as k', fn ($j) => $j->on('k.id', '=', 't.contact_id')->where('k.business_id', $biz))
@@ -179,8 +226,8 @@ final class PainelDoDono
             ->selectRaw('t.id, COALESCE(t.invoice_no, t.ref_no) as numero, t.final_total as valor')->get()->groupBy('nome');
         $saida = [];
         foreach (['expense' => 'despesa', 'sell' => 'venda'] as $tipo => $rotulo) {
-            $a = $soma($tipo, $mes, $fim);
-            $b = $soma($tipo, $antes, $fimAntes);
+            $a = $soma($tipo, ...$agoraEntre);
+            $b = $soma($tipo, ...$antesEntre);
             $a->keys()->merge($b->keys())->unique()->map(function ($nome) use ($a, $b) {
                 $agora = round((float) $a->get($nome, collect())->sum('valor'), 2);
                 $era = round((float) $b->get($nome, collect())->sum('valor'), 2);
@@ -195,13 +242,25 @@ final class PainelDoDono
         return $saida;
     }
 
+    /** Serviços em aberto de cada área que a empresa usa: assistência, oficina e comunicação visual. */
     public function producao(int $biz, CarbonImmutable $hoje, ?array $lojas): array
     {
-        $r = DB::table('repair_job_sheets as j')->leftJoin('repair_statuses as s', 's.id', '=', 'j.status_id')->where('j.business_id', $biz)->where(fn ($q) => $q->whereNull('s.id')->orWhere('s.is_completed_status', 0))
-            ->when($lojas !== null, fn ($q) => $q->whereIn('j.location_id', $lojas))
-            ->selectRaw('COUNT(*) as abertos, COALESCE(SUM(j.delivery_date IS NOT NULL AND DATE(j.delivery_date) < ?), 0) as atrasados', [$hoje->toDateString()])->first();
+        $areas = [
+            'Assistência' => ['repair_job_sheets', fn () => DB::table('repair_job_sheets as j')->leftJoin('repair_statuses as s', 's.id', '=', 'j.status_id')->where('j.business_id', $biz)->where(fn ($q) => $q->whereNull('s.id')->orWhere('s.is_completed_status', 0))
+                ->when($lojas !== null, fn ($q) => $q->whereIn('j.location_id', $lojas)), 'j.delivery_date'],
+            // A loja da OS da oficina e da comunicação visual é a da venda dela; sem venda, só quem vê todas as lojas.
+            'Oficina' => ['service_orders', fn () => DB::table('service_orders as o')->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'o.transaction_id')->where('t.business_id', $biz))->where('o.business_id', $biz)->whereNull('o.deleted_at')
+                ->whereNotIn('o.status', ['orcamento', 'concluida', 'entregue', 'cancelada'])->when($lojas !== null, fn ($q) => $q->whereIn('t.location_id', $lojas)), 'o.expected_completion'],
+            'Comunicação visual' => ['cv_ordens_producao', fn () => DB::table('cv_ordens_producao as o')->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'o.transaction_id')->where('t.business_id', $biz))->where('o.business_id', $biz)->whereNull('o.deleted_at')
+                ->whereNull('o.completed_at')->when($lojas !== null, fn ($q) => $q->whereIn('t.location_id', $lojas)), 'o.prazo_prometido'],
+        ];
+        $r = collect($areas)->filter(fn ($a) => Schema::hasTable($a[0]))->map(function ($a, $nome) use ($hoje) {
+            $l = $a[1]()->selectRaw("COUNT(*) as abertos, COALESCE(SUM({$a[2]} IS NOT NULL AND DATE({$a[2]}) < ?), 0) as atrasados", [$hoje->toDateString()])->first();
 
-        return ['abertos' => (int) $r->abertos, 'atrasados' => (int) $r->atrasados];
+            return ['area' => $nome, 'abertos' => (int) $l->abertos, 'atrasados' => (int) $l->atrasados];
+        })->filter(fn ($a) => $a['abertos'] > 0)->values();
+
+        return ['abertos' => (int) $r->sum('abertos'), 'atrasados' => (int) $r->sum('atrasados'), 'por_area' => $r->all()];
     }
 
     /** Quem está fora hoje e nos próximos 7 dias, quem não bateu o ponto e marcação que parece faltar. */
@@ -232,13 +291,11 @@ final class PainelDoDono
      */
     public function marcacaoFaltando(int $biz, array $ids, CarbonImmutable $hoje, int $dias = 7): array
     {
-        $marcas = DB::table('ponto_marcacoes as m')->join('ponto_colaborador_config as c', fn ($j) => $j->on('c.id', '=', 'm.colaborador_config_id')->where('c.business_id', $biz))->join('users as u', 'u.id', '=', 'c.user_id')
-            ->where('m.business_id', $biz)->whereIn('c.user_id', $ids ?: [0])->where('m.origem', '!=', 'ANULACAO')
-            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('ponto_marcacoes as x')->whereColumn('x.marcacao_anulada_id', 'm.id'))
-            ->whereBetween('m.momento', [$hoje->subDays(60)->startOfDay(), $hoje->subDay()->endOfDay()])->orderBy('m.momento')
-            ->get(['c.id as colab', 'c.user_id', 'u.first_name as pessoa', 'm.momento'])
-            ->groupBy('colab')->map(fn ($ms) => $ms->groupBy(fn ($m) => substr((string) $m->momento, 0, 10)));
-        $minuto = fn ($m) => (int) substr((string) $m->momento, 11, 2) * 60 + (int) substr((string) $m->momento, 14, 2);
+        $colabs = DB::table('ponto_colaborador_config as c')->join('users as u', 'u.id', '=', 'c.user_id')->where('c.business_id', $biz)->whereNull('c.deleted_at')->whereIn('c.user_id', $ids ?: [0])
+            ->get(['c.id', 'c.user_id', 'c.escala_atual_id', 'u.first_name as pessoa'])->keyBy('id');
+        // Pelo dia da jornada, e não do calendário: o turno da noite termina no dia seguinte e está completo.
+        $marcas = array_map(fn ($d) => collect($d), app(JornadaDoDia::class)->porPessoaEDia($biz, $colabs->map(fn ($c) => $c->escala_atual_id ? (int) $c->escala_atual_id : null)->all(), $hoje->subDays(60), $hoje->subDay()));
+        $minuto = fn (string $dia) => fn ($m) => (int) CarbonImmutable::parse($dia)->diffInMinutes($m->momento->startOfMinute());
         $pedidos = DB::table('ponto_intercorrencias')->where('business_id', $biz)->whereNull('deleted_at')->whereIn('estado', ['PENDENTE', 'APROVADA', 'APLICADA'])->where('data', '>=', $hoje->subDays($dias)->toDateString())
             ->get(['colaborador_config_id', 'data'])->map(fn ($i) => $i->colaborador_config_id . '|' . substr((string) $i->data, 0, 10))->flip();
         $nomes = ['a entrada', 'a saída para o intervalo', 'a volta do intervalo', 'a saída'];
@@ -247,21 +304,23 @@ final class PainelDoDono
             // Costume: mediana de cada marcação nos dias completos com o número mais comum de marcações.
             $completos = $porDia->filter(fn ($ms) => $ms->count() % 2 === 0);
             $comum = $completos->countBy(fn ($ms) => $ms->count())->sortDesc()->keys()->first();
-            $costume = $comum ? array_map(fn ($i) => (int) $completos->filter(fn ($ms) => $ms->count() === $comum)->map(fn ($ms) => $minuto($ms->values()[$i]))->median(), range(0, $comum - 1)) : [];
+            $costume = $comum ? array_map(fn ($i) => (int) $completos->filter(fn ($ms) => $ms->count() === $comum)->map(fn ($ms, $d) => $minuto($d)($ms->values()[$i]))->median(), range(0, $comum - 1)) : [];
             foreach ($porDia as $dia => $ms) {
-                if ($ms->count() % 2 === 0 || $dia < $hoje->subDays($dias)->toDateString() || $pedidos->has("{$colab}|{$dia}")) {
+                // Turno que começou ontem à noite e ainda está em andamento não falta nada.
+                $emAndamento = $dia === $hoje->subDay()->toDateString() && $ms->first()->momento->gt($hoje->subHours(14));
+                if ($ms->count() % 2 === 0 || $emAndamento || $dia < $hoje->subDays($dias)->toDateString() || $pedidos->has("{$colab}|{$dia}")) {
                     continue;
                 }
-                $feitas = $ms->map($minuto)->all();
+                $feitas = $ms->map($minuto($dia))->all();
                 $falta = null;
                 if (count($costume) === $ms->count() + 1) {
                     // O horário de costume que está mais longe de qualquer marcação do dia.
                     $longe = array_map(fn ($c) => min(array_map(fn ($f) => abs($f - $c), $feitas)), $costume);
                     $falta = array_search(max($longe), $longe, true);
                 }
-                $hora = $falta === null ? null : sprintf('%02d:%02d', intdiv($costume[$falta], 60), $costume[$falta] % 60);
+                $hora = $falta === null ? null : sprintf('%02d:%02d', intdiv($costume[$falta], 60) % 24, $costume[$falta] % 60);
                 $qual = $falta === null ? null : (count($costume) === 2 ? [$nomes[0], $nomes[3]][$falta] : ($nomes[$falta] ?? 'uma marcação'));
-                $saida[] = ['user_id' => (int) $ms->first()->user_id, 'pessoa' => $ms->first()->pessoa, 'dia' => $dia, 'marcacoes' => $ms->count(), 'falta' => $qual, 'hora' => $hora,
+                $saida[] = ['user_id' => (int) $colabs[$colab]->user_id, 'pessoa' => $colabs[$colab]->pessoa, 'dia' => $dia, 'marcacoes' => $ms->count(), 'falta' => $qual, 'hora' => $hora,
                     'justificativa' => $qual ? "Esqueci de marcar {$qual}. Meu horário de costume é {$hora}." : null];
             }
         }
@@ -293,7 +352,7 @@ final class PainelDoDono
         $antesDe = $tipo === 'mes' ? $de->subMonth() : $de->subWeek();
         $n = [
             'vendido' => $this->vendido($biz, $de, $ate, null), 'vendido_antes' => $this->vendido($biz, $antesDe, $de->subDay(), null),
-            'recebido' => $this->pago($biz, ['sell'], $de, $ate), 'pago' => $this->pago($biz, ['expense', 'purchase'], $de, $ate),
+            'recebido' => $this->pago($biz, ['sell'], $de, $ate), 'pago' => $this->pago($biz, ['expense', 'purchase', 'payroll'], $de, $ate),
         ] + $this->dinheiro($biz, $ate, null);
         $r = fn (float $v) => 'R$ ' . number_format($v, 2, ',', '.');
         $var = $n['vendido_antes'] > 0 ? round(($n['vendido'] / $n['vendido_antes'] - 1) * 100, 1) : null;

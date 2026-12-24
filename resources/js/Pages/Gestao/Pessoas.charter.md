@@ -31,6 +31,8 @@ Juntar num lugar os registros da pessoa e o que o gestor precisa decidir sobre a
 - Documento com vencimento, leitura com aceite, treinamento, avaliação, cargo e salário com histórico
 - Listas de entrada e saída, reembolso e adiantamento com níveis de aprovação
 - Férias do ano, venda de até um terço e coletivas
+- O responsável do setor aprova licença e ajuste de ponto da equipe na própria tela
+- Salário aberto ou mudado no cadastro fica anotado, com o antes e o depois
 - Vagas, pesquisa anônima, rotatividade e cópia dos dados pessoais
 - Anota quem leu dado de outra pessoa
 - PT-BR em todo rótulo e mensagem

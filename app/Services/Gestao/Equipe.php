@@ -73,7 +73,7 @@ final class Equipe
 
     /**
      * Quem aprova um pedido da pessoa, do nível mais perto para o mais alto. O substituto vale no lugar
-     * do responsável enquanto durar a data dele; a própria pessoa nunca entra.
+     * do responsável enquanto durar a data dele; a própria pessoa e quem já saiu nunca entram.
      *
      * @return list<int>
      */
@@ -81,12 +81,14 @@ final class Equipe
     {
         $setores = $this->setores($biz)->keyBy('id');
         $setor = $setores->get((int) DB::table('users')->where('business_id', $biz)->where('id', $pessoa)->value('essentials_department_id'));
+        $ativos = DB::table('users')->where('business_id', $biz)->where('status', 'active')->where('allow_login', 1)->whereNull('deleted_at')
+            ->whereIn('id', $setores->pluck('responsavel_id')->merge($setores->pluck('substituto_id'))->filter())->pluck('id')->flip();
         $niveis = [];
         $vistos = [];
         while ($setor && ! isset($vistos[$setor->id])) {
             $vistos[$setor->id] = true;
-            $quem = $setor->substituto_id && $this->substitui($setor, (int) $setor->substituto_id, $hoje) ? (int) $setor->substituto_id : (int) $setor->responsavel_id;
-            if ($quem && $quem !== $pessoa && ! in_array($quem, $niveis, true)) {
+            $quem = $setor->substituto_id && $ativos->has($setor->substituto_id) && $this->substitui($setor, (int) $setor->substituto_id, $hoje) ? (int) $setor->substituto_id : (int) $setor->responsavel_id;
+            if ($quem && $ativos->has($quem) && $quem !== $pessoa && ! in_array($quem, $niveis, true)) {
                 $niveis[] = $quem;
             }
             $setor = $setor->setor_pai_id ? $setores->get((int) $setor->setor_pai_id) : null;
