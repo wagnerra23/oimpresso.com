@@ -32,6 +32,7 @@ final class FuncoesDoFiscal
         'sped_das_notas' => 'O SPED sai das notas autorizadas, item por item, com as compras recebidas e a lista do que falta o contador decidir',
         'gnre' => 'A nota com imposto de outro estado mostra o valor da guia e gera o arquivo da GNRE',
         'nota_com_pedido' => 'Conferir a nota do fornecedor com o pedido de compra: quantidade, preço e item que ninguém pediu',
+        'mudancas_de_regra' => 'O Fiscal avisa a mudança de regra oficial com 60 dias, e quantos produtos ela pega',
         'api_notas' => 'Outro sistema consulta as notas e pede a emissão pela API, com o token de um usuário daqui',
         'aviso_nota' => 'Outro sistema é avisado quando a nota é autorizada, recusada ou cancelada',
         'notas_de_teste' => 'Notas de teste: roteiro na homologação da SEFAZ, sem valor fiscal, numa série só de teste',
