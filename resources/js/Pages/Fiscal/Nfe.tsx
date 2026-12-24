@@ -40,6 +40,7 @@ import {
   motivoAlemDoSelo,
   notaRecusada,
   prazoCancel,
+  restaCurto,
   sefazPill,
   truncKey,
   type SefazCodesMap,
@@ -477,7 +478,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                             <td>
                               {cancel ? (
                                 <span className={`fx-timepill u-${cancel.urgency}`}>
-                                  cancelar em <b>{cancel.h}h</b>
+                                  cancelar em <b>{restaCurto(cancel)}</b>
                                 </span>
                               ) : notaRecusada(n.status) ? (
                                 <span className="fx-timepill u-crit"><b>ação</b></span>

@@ -53,6 +53,7 @@ export interface NotaRow {
   uf: string | null;
   items: number | null;
   cancelavel: boolean;
+  prazoMinutos?: number | null;
   /** Só na `inutilizada`: false = trocada por outra nota, sem inutilização registrada na SEFAZ. */
   inutilizadaNaSefaz?: boolean | null;
 }

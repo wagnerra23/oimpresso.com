@@ -423,6 +423,7 @@ class NfeCockpitController extends Controller
             'uf'             => $metadata['dest_uf'] ?? (preg_match('/^[A-Z]{2}$/', $ufCliente) ? $ufCliente : null),
             'items'          => $metadata['items_count'] ?? null,
             'cancelavel'     => $e->isCancelavel(),
+            'prazoMinutos'   => NfeEmissao::prazoDeCancelamento((string) $e->modelo, $e->chave_44),
             // Só vale para a `inutilizada`: false = trocada por outra nota, número em aberto na SEFAZ.
             'inutilizadaNaSefaz' => $e->status === 'inutilizada' ? $inutilizadaNaSefaz : null,
         ];

@@ -70,6 +70,7 @@ interface NotaRow {
   serie: string | null;
   when: string;
   emittedAtIso?: string | null;
+  prazoMinutos?: number | null;
   cliente: string;
   doc: string;
   uf: string;
@@ -200,6 +201,7 @@ function mapToNotaDrawerData(n: NotaRow): NotaDrawerData {
     venda: n.venda,
     when: n.when,
     emittedAtIso: n.emittedAtIso ?? null,
+    prazoMinutos: n.prazoMinutos ?? null,
     value: n.value,
     itens: n.itens,
     boleto: n.boleto,

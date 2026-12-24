@@ -133,6 +133,8 @@ class NotasUnifiedService
                     'modelo'      => $modelo,
                     'value'       => (float) $e->valor_total,
                     'prazoCancel' => $this->janelaCancelamento($e),
+                    'emittedAtIso' => $e->emitido_em?->toIso8601String(),
+                    'prazoMinutos' => NfeEmissao::prazoDeCancelamento((string) $modelo, $e->chave_44),
                     'prazoCce'    => null,
                     'acoes'       => $this->acoesNfe($e, $podeConsultar, $podeRetransmitir),
                     'sortKey'     => $e->emitido_em?->toIso8601String() ?? '',
