@@ -1,6 +1,6 @@
 ---
 casos: Cms · Site/Page — página institucional (`/c/page/{page}`)
-irmaos: Page.charter.md (lei) · Page.tsx (código) · Modules/Cms/Tests/Feature/SitePublicoContratoTest.php (defesa)
+irmaos: Page.charter.md (lei) · Page.tsx (código) · Modules/Cms/Tests/Feature/SitePublicoContratoTest.php e PaginaPublicadaTest.php (defesa)
 tecnica: Caso de uso = o que o visitante precisa ler + critério de aceite verificável (Dado/Quando/Então)
 por_que: termos e política precisam abrir pela URL; página inexistente é 404 de verdade; e o HTML do CMS só sai sanitizado, porque a tela o injeta cru
 owner: wagner
@@ -30,4 +30,9 @@ last_run: "2026-10-14"
 ## UC-SPAGE-03 · Conteúdo sanitizado · `must`
 - **Fonte:** charter Mission + Anti-hook ("não renderiza HTML não-sanitizado — anti-XSS").
 - **Aceite:** Dado uma página cujo conteúdo traz um `<script>` junto do texto · Quando o visitante abre a página · Então o texto chega e o `<script>` não.
+- **Status:** 🧪
+
+## UC-SPAGE-04 · Só página publicada abre · `must`
+- **Fonte:** auditoria do Cms aprovada por [W] em 2026-12-22 (lote L0) · mesma regra do blog em UC-SBPOST-02.
+- **Aceite:** Dado uma página desabilitada, um post do blog ou um depoimento · Quando o visitante abre `/c/page/<título>` ou o endereço antigo `/c/page/<título>/old` · Então recebe 404. E Dado a mesma página publicada · Então ela abre nos dois.
 - **Status:** 🧪

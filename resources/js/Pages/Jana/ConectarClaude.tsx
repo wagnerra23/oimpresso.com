@@ -21,6 +21,8 @@ import { Button } from '@/Components/ui/button'
 import { Input } from '@/Components/ui/input'
 import { Label } from '@/Components/ui/label'
 import { Skeleton } from '@/Components/ui/skeleton'
+import { fmtDataBr } from '@/Lib/datetime-br'
+import { haQuanto, motivo, pedir } from './_shared/conexaoClaude'
 
 interface Conexao {
   id: number
@@ -41,38 +43,9 @@ const PERGUNTAS = ['Como está a empresa hoje?', 'Quem está me devendo?', 'Quai
 const PODE = ['Ler os dados da sua empresa', 'Sugerir o que fazer, com o link']
 const NAO_PODE = ['Alterar, aprovar ou enviar', 'Ver outra empresa']
 
-function haQuanto(iso: string): string {
-  const minutos = Math.round((Date.now() - new Date(iso).getTime()) / 60_000)
-  if (minutos < 2) return 'agora há pouco'
-  if (minutos < 60) return `há ${minutos} minutos`
-  const horas = Math.round(minutos / 60)
-  if (horas < 24) return horas === 1 ? 'há 1 hora' : `há ${horas} horas`
-  const dias = Math.round(horas / 24)
-  return dias === 1 ? 'há 1 dia' : `há ${dias} dias`
-}
-
 function situacao(c: Conexao): string {
   const uso = c.usado_em ? `Usado ${haQuanto(c.usado_em)}` : 'Aguardando a primeira pergunta'
-  return c.vale_ate ? `${uso}, vale até ${c.vale_ate.split('-').reverse().join('/')}` : uso
-}
-
-function pedir(metodo: 'POST' | 'DELETE', url: string, corpo?: Record<string, string>): Promise<Response> {
-  return fetch(url, {
-    method: metodo,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
-      'X-Requested-With': 'XMLHttpRequest',
-    },
-    body: corpo ? JSON.stringify(corpo) : undefined,
-  })
-}
-
-/** A mensagem do servidor quando existe; senão, uma que diz o que fazer. */
-async function motivo(res: Response): Promise<string> {
-  const dados = (await res.json().catch(() => null)) as { message?: string } | null
-  return res.status === 422 && dados?.message ? dados.message : 'Não deu certo. Atualize a página e tente de novo.'
+  return c.vale_ate ? `${uso}, vale até ${fmtDataBr(c.vale_ate)}` : uso
 }
 
 export default function ConectarClaude({ conexoes, maximo }: Props) {

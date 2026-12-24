@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-09-02"
+last_run: "2026-12-23"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar
@@ -84,8 +84,8 @@ last_run: "2026-09-02"
   aconteceu (obrigatório, 5+ caracteres) e, se for problema, quanto atrapalha (opcional, 1–4) · Então o envio
   manda `tipo`, `texto`, `severidade`, `url_vista` (a URL atual) e `tela` (o `data-screen-label` da tela) · E
   o servidor grava no negócio da SESSÃO, com o autor, ignorando qualquer `business_id` do corpo · E aparece o
-  toast "Recebido. Obrigado — isso vai para a fila de melhorias." · Clicar duas vezes não vira duas linhas · E
-  antes de enviar o diálogo avisa que, junto com o texto, ficam gravados a tela e o primeiro nome de quem envia.
+  aviso "Recebido. É o chamado <número>. A resposta aparece aqui." · Clicar duas vezes não vira duas linhas · E
+  antes de enviar a janela avisa que vão junto o primeiro nome de quem envia e a tela, sem a busca do endereço.
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-06`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-06`.
 
 ## UC-SHELL-07 · O relato de uma empresa não aparece para outra · `[T0]` 🧪
@@ -150,6 +150,23 @@ last_run: "2026-09-02"
 - **Aceite:** Ao sair de `/producao/ordens` pelo menu a carga é completa, porque o CSS dela tem classes
   sem escopo (`.os-btn`) que ficariam na página.
 - **Teste:** `tests/js/shell-navegacao.test.tsx` — `UC-SHELL-12`.
+
+## UC-SHELL-14 · Fotos no relato 🧪
+- **Aceite:** Quando relato · Então posso juntar fotos escolhendo, colando ou arrastando · A que não serve é recusada com
+  o motivo, sem perder o texto.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-14`; servidor em `UC-VOZ-32`.
+
+## UC-SHELL-15 · Nada do que foi escrito se perde 🧪
+- **Aceite:** Quando fecho a janela no meio ou o envio falha · Então o texto continua lá quando abro de novo.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-15`.
+
+## UC-SHELL-16 · A resposta chega no botão 🧪
+- **Aceite:** Quando a equipe responde · Então o botão avisa, e "Meus chamados" abre com a novidade à frente.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-16`; servidor em `UC-VOZ-27`.
+
+## UC-SHELL-17 · Conversar e dizer que não resolveu 🧪
+- **Aceite:** Quando a equipe pergunta · Então respondo ali mesmo · Quando não resolveu · Então explico e o chamado volta.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-17`; servidor em `UC-VOZ-28` e `UC-VOZ-29`.
 
 ---
 

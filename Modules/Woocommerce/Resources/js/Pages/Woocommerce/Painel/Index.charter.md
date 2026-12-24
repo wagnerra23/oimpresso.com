@@ -14,7 +14,7 @@ mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/integra-extras.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Painel]
-  divergence_from_blueprint: "sem preço, estoque enviado e última sincronização por produto; sem aba Pedidos; sincronizar e mapear impostos na tela clássica"
+  divergence_from_blueprint: "sem preço, estoque enviado e última sincronização por produto; sem aba Pedidos"
 related_runbook: memory/requisitos/Woocommerce/RUNBOOK-painel.md
 ---
 
@@ -43,7 +43,7 @@ Mostrar o que falta sincronizar com a loja e a situação de cada produto, sem c
 
 - ❌ Chamar a API do WooCommerce ao abrir a tela.
 - ❌ Receber consumer key, secret ou qualquer campo de `woocommerce_api_settings` além do booleano `configurado`.
-- ❌ Mostrar preço ou estoque enviado (regra mestre de valor e estoque — decisão [W]).
+- ❌ Mostrar preço ou estoque enviado (regra mestre de valor e estoque). _Atribuído a decisão [W] sem data nem texto registrados (auditoria 2026-12-22): a regra mestre sustenta o corte; a decisão específica não está documentada._
 - ❌ Ler as taxas da loja ao abrir a tela: só quando o mapa de impostos abre (`/woocommerce/tax-rates-map`). (Sincronizar,
   reiniciar e mapear impostos entraram na F3-2, 2026-10-27.)
 

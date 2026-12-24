@@ -153,5 +153,11 @@
     {{-- Microsoft Clarity session replay (ADR 0191) — guard server-side decide
          se renderiza. NÃO mover pro <head> (snippet oficial Microsoft é async). --}}
     @include('layouts.partials.clarity')
+
+    {{-- Rastreio do site público, já filtrado pelo aceite de cookies. Só as rotas públicas do Cms
+         passam esta variável (CmsRenderService::comRastreio); tela do ERP nunca a tem. --}}
+    @foreach ($rastreioDoSite ?? [] as $codigo)
+        {!! $codigo !!}
+    @endforeach
 </body>
 </html>

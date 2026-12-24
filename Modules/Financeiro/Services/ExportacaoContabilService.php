@@ -14,7 +14,8 @@ use Modules\Financeiro\Models\TituloBaixa;
  * (a mesma conta do DashboardController). Estorno (valor_baixa negativo) inverte débito e crédito.
  *
  * Baixa por perda (TituloBaixa::MEIO_PERDA, 2026-12-18) fica fora: não entrou dinheiro no banco,
- * então não há débito em banco a lançar nem conta bancária a pedir (a perda vai para a DRE).
+ * então não há débito em banco a lançar nem conta bancária a pedir (a perda vai para a DRE). O
+ * desconto concedido (TituloBaixa::MEIO_DESCONTO, 2026-12-22) fica fora pelo mesmo motivo.
  *
  * Valor sempre em centavos inteiros. Origem sem código no de-para (`fin_contabil_contas`) não é
  * omitida em silêncio: vira pendência e o arquivo não sai.
@@ -34,7 +35,7 @@ class ExportacaoContabilService
             ->where('b.business_id', $businessId)
             ->where('t.business_id', $businessId)
             ->whereBetween('b.data_baixa', [$inicio, $fim])
-            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhere('b.meio_pagamento', '!=', TituloBaixa::MEIO_PERDA))
+            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', TituloBaixa::MEIOS_NAO_RECEBIDOS))
             ->orderBy('b.data_baixa')->orderBy('b.id')
             ->get(['b.id', 'b.data_baixa', 'b.conta_bancaria_id', 'b.valor_baixa', 'b.juros', 'b.multa', 'b.desconto',
                 't.tipo', 't.numero', 't.plano_conta_id', 't.cliente_descricao']);

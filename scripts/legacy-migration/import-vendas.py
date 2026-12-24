@@ -66,6 +66,7 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect, query  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
+from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 
 try:
     import pymysql
@@ -201,6 +202,7 @@ def map_venda_to_transaction(
     business_id: int,
     vehicle_lookup: dict[str, int],
     contact_lookup: dict[str, int],
+    created_by: int | None = None,
 ) -> tuple[dict, dict]:
     """VENDA Delphi → linha em `transactions`.
 
@@ -262,7 +264,8 @@ def map_venda_to_transaction(
             if sem_documento else normalize_str(venda.get("OBSERVACAO"))
         ),
         "sub_type": derive_subtype(venda),
-        "created_by": 1,  # Wagner system user — sobrescrito via --created-by
+        # Usuário da empresa alvo (lib/usuario.py): o usuário 1 é da WR2.
+        "created_by": created_by,
         # NOT NULL sem default no schema UltimatePOS — fallbacks seguros:
         "essentials_duration": 0,  # decimal NOT NULL — campo HR não-usado em Sells
     }
@@ -323,7 +326,10 @@ def emit_insert_sql(data: dict) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--alias", required=True, help="Alias Firebird HKCU (ex MartinhoServidor)")
+    parser.add_argument("--alias", default="-", help="Alias Firebird HKCU (ex MartinhoServidor); dispensável com --path-override")
+    parser.add_argument("--path-override", help="caminho do .FDB quando a máquina não tem o alias (ex.: servidor:D:\\...\\BANCO.FDB)")
+    parser.add_argument("--codempresa", type=int, default=None,
+                        help="só as vendas desta CODEMPRESA do Delphi (banco com mais de uma empresa)")
     parser.add_argument("--target-business", type=int, required=True, help="business_id alvo")
     parser.add_argument(
         "--target",
@@ -340,7 +346,8 @@ def main() -> int:
     parser.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
-    parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    parser.add_argument("--created-by", type=int, default=created_by_do_ambiente(),
+                        help="usuário que assina a carga; tem de ser da empresa alvo (padrão: o mais antigo dela)")
     parser.add_argument("--confirm", action="store_true", help="Obrigatório pra --target prod")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     parser.add_argument(
@@ -358,11 +365,15 @@ def main() -> int:
     if args.target == "prod" and not args.confirm:
         print("[ERRO] --target prod requer --confirm explícito (segurança)", file=sys.stderr)
         return 2
+    if args.alias == "-" and not args.path_override:
+        parser.error("informe --alias ou --path-override")
 
     print(f"== Importer Vendas v{IMPORTER_VERSION} ==")
     print(f"  Alias Firebird       : {args.alias}")
     print(f"  business_id alvo     : {args.target_business}")
     print(f"  Target MySQL         : {args.target}")
+    if args.codempresa is not None:
+        print(f"  CODEMPRESA Delphi    : {args.codempresa}")
     if args.start_date or args.end_date:
         print(f"  Filtro DT_EMISSAO    : [{args.start_date or '-inf'} .. {args.end_date or '+inf'}]")
     if args.limit:
@@ -424,7 +435,7 @@ def main() -> int:
             print("[delta] checkpoint inexistente — FULL SYNC (próxima rodada será delta)")
 
     print("\n[Firebird] Conectando...")
-    with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+    with firebird_connect(args.alias, password_override=args.firebird_password, path_override=args.path_override) as fb_con:
         # Adapter: cols presentes nesta versão
         cols_existentes_venda = get_existing_cols(fb_con, "VENDA")
         cols_ausentes = [c for c in COLS_CANONICAS if c not in cols_existentes_venda]
@@ -458,6 +469,12 @@ def main() -> int:
             )
             try:
                 with tmp_con.cursor() as cur:
+                    try:
+                        args.created_by = usuario_da_empresa(cur, args.target_business, args.created_by)
+                    except UsuarioForaDaEmpresa as e:
+                        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                        return 2
+                    print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
                     cur.execute(
                         "SELECT id, legacy_id FROM vehicles WHERE business_id=%s AND legacy_id IS NOT NULL",
                         (args.target_business,),
@@ -511,6 +528,9 @@ def main() -> int:
         if args.end_date:
             where_parts.append("P.DT_EMISSAO <= ?")
             params.append(args.end_date + " 23:59:59")
+        if args.codempresa is not None:
+            where_parts.append("P.CODEMPRESA = ?")
+            params.append(args.codempresa)
         if delta_active and delta_since is not None:
             where_parts.append("P.DT_ALTERACAO > ?")
             params.append(sc.format_firebird_timestamp(delta_since))
@@ -545,7 +565,7 @@ def main() -> int:
                 stats["lidos"] += 1
                 venda = dict(zip(col_names, row))
                 data, audit = map_venda_to_transaction(
-                    venda, args.target_business, vehicle_lookup, contact_lookup
+                    venda, args.target_business, vehicle_lookup, contact_lookup, args.created_by
                 )
                 audit_records.append(audit)
 

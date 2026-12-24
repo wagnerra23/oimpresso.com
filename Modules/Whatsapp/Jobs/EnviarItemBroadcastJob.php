@@ -6,6 +6,7 @@ namespace Modules\Whatsapp\Jobs;
 
 use App\Contact;
 use App\Scopes\ScopeByBusiness;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -59,7 +60,8 @@ class EnviarItemBroadcastJob implements ShouldQueue
             ->where('business_id', $this->businessId)->where('id', (int) $conversa->channel_id)->first();
 
         if ($conversa === null || $contato === null || $canal === null
-            || $contato->getAttribute('whatsapp_opt_in_at') === null || ! $contato->canReceiveWhatsappNotification()) {
+            || $contato->getAttribute('whatsapp_opt_in_at') === null || ! $contato->canReceiveWhatsappNotification()
+            || ! app(TravaDeEnvioAoCliente::class)->permite((string) $conversa->customer_external_id, 'whatsapp.broadcast', $this->businessId)) {
             $this->contar('pulados');
 
             return;

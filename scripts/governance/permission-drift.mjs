@@ -186,7 +186,11 @@ export function coletarUsadas(files = null, reader = readSafe) {
 export function abilitiesDoGateBefore(txt = readSafe('app/Providers/AuthServiceProvider.php')) {
   const bloco = txt.match(/Gate::before\([\s\S]{0,400}?in_array\(\s*\$ability\s*,\s*\[([^\]]*)\]/);
   if (!bloco) return new Set();
-  return new Set([...bloco[1].matchAll(/'([a-zA-Z][\w.\-]*)'/g)].map((m) => m[1]));
+  // Permissões de plataforma escritas à mão em `permissoesDePlataforma()` (ADR 0415 e 0508):
+  // também só a plataforma concede, então não aparecem no editor de papéis.
+  const plataforma = txt.match(/array_merge\(\$adminOnly,\s*\[([^\]]*)\]/);
+  const nomes = `${bloco[1]} ${plataforma ? plataforma[1] : ''}`;
+  return new Set([...nomes.matchAll(/'([a-zA-Z][\w.\-]*)'/g)].map((m) => m[1]));
 }
 
 /** censo completo — as duas direções de drift + a quarentena dos dinâmicos. */

@@ -45,6 +45,8 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Spreadsheet · MySQL)
     runs-on: ubuntu-latest
 
@@ -112,10 +114,10 @@ jobs:
             --log-junit test-results/pest-spreadsheet-junit.xml \
             Modules/Spreadsheet/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php \
-            Modules/Spreadsheet/Tests/Feature/SpreadsheetHealthCommandTest.php \
-            Modules/Spreadsheet/Tests/Feature/SpreadsheetIntegracaoEssentialsTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetApiScaffoldRemovidaTest.php \
+            Modules/Spreadsheet/Tests/Feature/SpreadsheetHealthCommandTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetIndexContratoTest.php \
+            Modules/Spreadsheet/Tests/Feature/SpreadsheetIntegracaoEssentialsTest.php \
             --colors=always
 
       - name: Sumário JUnit por arquivo (assertions — corpus p/ LC-13)

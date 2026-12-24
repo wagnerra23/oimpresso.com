@@ -193,6 +193,7 @@ const SA_ABAS = [
   { key: "sa-usuarios", label: "Usuário 360°" },
   { key: "sa-comunicador", label: "Comunicador" },
   { key: "sa-config", label: "Configurações" },
+  { key: "sa-conexoes-ia", label: "Conexões de IA" },
 ];
 const SaCtx = React.createContext(null);
 function SaSubnav({ ativo }) {

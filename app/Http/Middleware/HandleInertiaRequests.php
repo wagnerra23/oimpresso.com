@@ -179,6 +179,8 @@ class HandleInertiaRequests extends Middleware
                 // Botão "Reclamar ou sugerir" do AppShellV2 — de todo usuário logado (ADR 0495),
                 // só some sem o módulo instalado — ver vozDoClienteAtivo().
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
+                // Respostas e perguntas da equipe que a pessoa ainda não leu em "Meus chamados".
+                'voz_novidades' => fn () => $user && $businessId ? $this->vozNovidades((int) $businessId, (int) $user->id) : 0,
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
                 'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
@@ -685,6 +687,19 @@ class HandleInertiaRequests extends Middleware
             ]);
 
             return false;
+        }
+    }
+
+    /** Consulta curta no índice (business_id, user_id, tem_novidade); falha vira zero, não erro de tela. */
+    private function vozNovidades(int $businessId, int $userId): int
+    {
+        try {
+            return \Route::has('voz-do-cliente.meus')
+                ? \Illuminate\Support\Facades\DB::table('voz_sinais')->where('business_id', $businessId)
+                    ->where('user_id', $userId)->where('tem_novidade', true)->count()
+                : 0;
+        } catch (\Throwable $e) {
+            return 0;
         }
     }
 

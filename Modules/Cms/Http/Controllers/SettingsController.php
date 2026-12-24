@@ -8,6 +8,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Modules\Cms\Entities\CmsSiteDetail;
 use Modules\Cms\Http\Requests\StoreCmsSettingsRequest;
@@ -15,6 +16,16 @@ use App\Support\Privacy\PiiRedactor;
 
 class SettingsController extends Controller
 {
+    /** Tipos de imagem aceitos no logo (os da regra `image`) e a extensão gravada para cada um. */
+    private const EXTENSAO_DO_LOGO = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/gif' => 'gif',
+        'image/webp' => 'webp',
+        'image/bmp' => 'bmp',
+        'image/x-ms-bmp' => 'bmp',
+    ];
+
     protected $commonUtil;
 
     /**
@@ -144,38 +155,31 @@ class SettingsController extends Controller
         }
     }
 
+    /**
+     * Grava o logo e devolve o nome do arquivo que vale (o novo, ou o atual se nada foi gravado).
+     *
+     * A pasta é servida direto pelo servidor web, então a extensão vem do conteúdo, nunca do nome
+     * enviado: uma imagem chamada `logo.html` com HTML no fim seria aberta como página do site.
+     */
     private function __uploadFile($request, $logo)
     {
+        $atual = empty($logo->site_value) ? null : json_decode($logo->site_value, true);
         $file = $request->file('logo');
-        $file_name = null;
 
-        if (! empty($file) && ! empty($logo->logo_path)) {
-            $this->__removeFile($logo->logo_path);
+        if (empty($file) || $file->getSize() > config('constants.document_size_limit')) {
+            return $atual;
         }
 
-        if (! empty($logo) && ! empty($logo->site_value)) {
-            $file_name = json_decode($logo->site_value, true);
+        $extensao = self::EXTENSAO_DO_LOGO[$file->getMimeType()] ?? null;
+        if ($extensao === null || ! $file->storeAs('/cms', 'logo.'.$extensao)) {
+            return $atual;
         }
 
-        if (
-            ! empty($file) &&
-            (
-                $file->getSize() <= config('constants.document_size_limit')
-            )
-        ) {
-            $new_file_name = 'logo.'.$file->getClientOriginalExtension();
-            if ($file->storeAs('/cms', $new_file_name)) {
-                $file_name = $new_file_name;
-            }
+        // O antigo só sai depois de o novo estar gravado.
+        if (! empty($atual) && $atual !== 'logo.'.$extensao) {
+            Storage::delete('cms/'.basename($atual));
         }
 
-        return $file_name;
-    }
-
-    private function __removeFile($img_path)
-    {
-        if (! empty($img_path) && file_exists($img_path)) {
-            unlink($img_path);
-        }
+        return 'logo.'.$extensao;
     }
 }

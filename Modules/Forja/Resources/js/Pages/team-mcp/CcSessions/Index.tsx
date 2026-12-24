@@ -322,7 +322,7 @@ function CcSessionsIndex({ sessions, filters, kpis, devs, projects, permissions 
 }
 
 CcSessionsIndex.layout = (page: ReactNode) => (
-  <AppShellV2 title="CC Sessions — Forja" breadcrumbItems={[{ label: 'Forja' }, { label: 'CC Sessions' }]}>
+  <AppShellV2 title="Sessões do Claude" breadcrumbItems={[{ label: 'Manutenção' }, { label: 'Sessões do Claude' }]}>
     {page}
   </AppShellV2>
 );

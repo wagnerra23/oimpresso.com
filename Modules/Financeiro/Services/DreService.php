@@ -52,6 +52,15 @@ class DreService
     public const PERDAS_NOME = 'Perdas com clientes';
 
     /**
+     * Linha da dedução "Descontos concedidos" (decisão [W] 2026-12-22): vem das baixas `desconto`
+     * (TituloBaixa::MEIO_DESCONTO), pelo mês da baixa, em (−) Deduções pelo de-para explícito
+     * (`dre_linha = deducoes`), sem depender de o negócio ter a conta no plano.
+     */
+    public const DESCONTOS_CODIGO = '3.1.02.9';
+
+    public const DESCONTOS_NOME = 'Descontos concedidos';
+
+    /**
      * Template DRE hierárquico canônico — espelha `TelaDRE` linha 340-359.
      *
      * Cada linha:
@@ -260,6 +269,12 @@ class DreService
         // ───────── 4.5) Perdas com clientes (baixas `perda`, pelo mês da baixa) ─────────
         $rows = $rows->toBase()->concat($this->perdasComClientes($businessId, $meses));
 
+        // ───────── 4.6) Descontos concedidos (baixas `desconto`, pelo mês da baixa) ─────────
+        $rows = $rows->concat($this->linhaPorMeioDeBaixa($businessId, $meses, TituloBaixa::MEIO_DESCONTO, [
+            'plano_codigo' => self::DESCONTOS_CODIGO, 'plano_nome' => self::DESCONTOS_NOME,
+            'plano_tipo' => 'receita', 'plano_dre_linha' => 'deducoes',
+        ]));
+
         // ───────── 3) Particionar por mês ─────────
         $rowsAtual = $rows->where('competencia_mes', $anchor->format('Y-m'));
         $rowsPrev = $rows->where('competencia_mes', $prev->format('Y-m'));
@@ -344,6 +359,23 @@ class DreService
      */
     private function perdasComClientes(int $businessId, array $meses): \Illuminate\Support\Collection
     {
+        return $this->linhaPorMeioDeBaixa($businessId, $meses, TituloBaixa::MEIO_PERDA, [
+            'plano_codigo' => self::PERDAS_CODIGO, 'plano_nome' => self::PERDAS_NOME,
+            'plano_tipo' => 'despesa', 'plano_dre_linha' => 'despesas',
+        ]);
+    }
+
+    /**
+     * Rows sintéticas da DRE para um meio de baixa sem dinheiro (perda, desconto concedido): soma das
+     * baixas daquele meio pelo mês de `data_baixa`. Fora: a linha de estorno, a baixa que foi
+     * estornada e título apagado. Multi-tenant Tier 0: business_id na baixa, no título e no estorno.
+     *
+     * @param  list<string>  $meses  'YYYY-MM'
+     * @param  array{plano_codigo: string, plano_nome: string, plano_tipo: string, plano_dre_linha: string}  $linha
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function linhaPorMeioDeBaixa(int $businessId, array $meses, string $meio, array $linha): \Illuminate\Support\Collection
+    {
         if ($meses === []) {
             return collect();
         }
@@ -358,7 +390,7 @@ class DreService
                 $j->on('t.id', '=', 'b.titulo_id')->where('t.business_id', '=', $businessId);
             })
             ->where('b.business_id', $businessId)
-            ->where('b.meio_pagamento', TituloBaixa::MEIO_PERDA)
+            ->where('b.meio_pagamento', $meio)
             ->whereNull('b.estorno_de_id')
             ->whereNotExists(function ($q) use ($businessId) {
                 $q->select(DB::raw(1))->from('fin_titulo_baixas as e')
@@ -377,16 +409,11 @@ class DreService
         /** @var list<object> $linhas */
         $linhas = [];
         foreach ($porMes as $mes => $total) {
-            $linhas[] = (object) [
+            $linhas[] = (object) ([
                 'competencia_mes' => (string) $mes,
                 'titulo_tipo'     => 'receber',
                 'plano_conta_id'  => null,
-                'plano_codigo'    => self::PERDAS_CODIGO,
-                'plano_nome'      => self::PERDAS_NOME,
-                'plano_tipo'      => 'despesa',
-                'plano_dre_linha' => 'despesas',
-                'total'           => round($total, 2),
-            ];
+            ] + $linha + ['total' => round($total, 2)]);
         }
 
         return collect($linhas);

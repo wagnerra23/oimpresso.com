@@ -114,14 +114,14 @@ class TrabalhoController extends Controller
         // Mesma allowlist pelos mesmos dois motivos: valor livre viraria estado
         // desconhecido no front (que renderiza vazio sem erro) e, no caso de
         // `saude`/`papel`, recorte silencioso que ninguém pediu.
-        $grupo = (string) $request->get('grupo', 'frente');
+        $grupo = (string) $request->get('grupo', 'status');
         $saude = (string) $request->get('saude', '');
         $papel = (string) $request->get('papel', '');
 
         return array_merge(TrabalhoService::filtrosPadrao(), [
             'visao'    => in_array($visao, ['lista', 'quadro'], true) ? $visao : 'lista',
             'eixo'     => in_array($eixo, ['execucao', 'pipeline'], true) ? $eixo : 'execucao',
-            'grupo'    => in_array($grupo, TrabalhoService::GRUPOS, true) ? $grupo : 'frente',
+            'grupo'    => in_array($grupo, TrabalhoService::GRUPOS, true) ? $grupo : 'status',
             'saude'    => in_array($saude, TrabalhoService::SAUDE, true) ? $saude : null,
             'papel'    => in_array($papel, TrabalhoService::PAPEIS, true) ? $papel : null,
             'status'   => $request->get('status'),
