@@ -39,7 +39,7 @@ final class PainelDasRegras
         'Crediário' => [
             'crediario' => 'Crediário e carnê', 'juros_no_crediario' => 'Multa e juros no atraso', 'crediario_multa_pct' => 'Multa do atraso',
             'crediario_juros_mes_pct' => 'Juros do atraso', 'bloqueio_por_atraso' => 'Bloquear quem está em atraso',
-            'link_de_pagamento' => 'Link para pagar a parcela',
+            'limite_de_credito' => 'Limite de crédito da ficha', 'link_de_pagamento' => 'Link para pagar a parcela',
         ],
         'Estoque' => [
             'contagem_de_estoque' => 'Contagem de estoque', 'alerta_por_tamanho' => 'Aviso de estoque por tamanho', 'minimo_maximo' => 'Mínimo e máximo',

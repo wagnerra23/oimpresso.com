@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Sells;
 
 use App\Services\Loja\LojaException;
+use App\Services\Loja\RegrasDaLoja;
 use App\Transaction;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -17,11 +18,12 @@ use Illuminate\Support\Facades\Schema;
  * a edição é recusada com o motivo, e a tela oferece refazer: as parcelas com recebimento ficam como estão, e o que falta
  * (total − pago na venda − parcelas que ficam) é dividido nas novas, em centavos, com a diferença na última.
  *
+ * Só com a chave `crediario` da empresa: desligada, a edição da venda em parcelas segue como sempre foi (UC-VLOJ-614).
  * Só olha venda com plano que ainda vale (o total do plano é o da venda). Sem plano, nada muda.
  */
 final class RefazerParcelasDaVenda
 {
-    public function __construct(private readonly PlanoDeParcelasDaVenda $plano) {}
+    public function __construct(private readonly PlanoDeParcelasDaVenda $plano, private readonly RegrasDaLoja $regras) {}
 
     /**
      * Antes de gravar: por que esta edição não pode seguir. null = pode.
@@ -107,10 +109,11 @@ final class RefazerParcelasDaVenda
         $this->plano->gravar($venda, $plano);
     }
 
-    /** O plano que ainda vale para esta venda (o mesmo teste do Financeiro e do carnê). @return list<array{numero: int, centavos: int, vencimento: string, forma: string, conta: int|null, total: int}> */
+    /** O plano que ainda vale para esta venda (o mesmo teste do Financeiro e do carnê); vazio sem a chave `crediario`. @return list<array{numero: int, centavos: int, vencimento: string, forma: string, conta: int|null, total: int}> */
     public function vigente(Transaction $venda): array
     {
         $plano = $venda->getRawOriginal('type') === 'sell' && $venda->getRawOriginal('status') === 'final'
+            && $this->regras->ligada((int) $venda->business_id, 'crediario')
             ? PlanoDeParcelasDaVenda::daVenda((int) $venda->business_id, (int) $venda->id) : [];
 
         return $plano !== [] && $plano[0]['total'] === PlanoDeParcelasDaVenda::centavos($venda->final_total) ? $plano : [];

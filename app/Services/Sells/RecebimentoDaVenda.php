@@ -94,7 +94,7 @@ final class RecebimentoDaVenda
 
     /**
      * O que propor no campo Valor quando não é o aberto inteiro da venda: na venda em parcelas o botão recebe a
-     * primeira em aberto, e a vencida leva a multa e os juros da loja (chave `juros_no_crediario`).
+     * primeira em aberto (chave `crediario`), e a vencida leva a multa e os juros da loja (chave `juros_no_crediario`).
      *
      * @return array{valor_a_cobrar?: float}
      */
@@ -107,6 +107,8 @@ final class RecebimentoDaVenda
             $meta = (array) json_decode((string) $titulo->metadata, true);
             $d = AcrescimoPorAtraso::calcular($principal, substr((string) $titulo->vencimento, 0, 10), now()->toDateString(), $taxas, $meta[AcrescimoPorAtraso::PAGO_ATE] ?? null);
             $acrescimo = $d['multa'] + $d['juros'];
+        } elseif (! app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'crediario')) {
+            return [];
         }
 
         return $principal + $acrescimo === $abertoDaVenda ? [] : ['valor_a_cobrar' => self::reais($principal + $acrescimo)];

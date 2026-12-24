@@ -400,7 +400,7 @@ class UnificadoController extends Controller
             'renegociar' => $this->podeAgrupar($request) && app(RegrasDaLoja::class)->ligada((int) $businessId, Crediario::REGRA)
                 ? ['pode_dar_desconto' => (bool) $request->user()?->can(RecebimentoComAcrescimo::PERMISSAO_DISPENSAR)] : null,
             // Desfazer recebimento ou pagamento (EstornoDeBaixa): só para quem dá a baixa.
-            'podeEstornar' => ['receber' => EstornoDeBaixa::podeEstornar($request->user(), 'receber'), 'pagar' => EstornoDeBaixa::podeEstornar($request->user(), 'pagar')],
+            'podeEstornar' => ! app(RegrasDaLoja::class)->ligada((int) $businessId, Crediario::REGRA) ? null : ['receber' => EstornoDeBaixa::podeEstornar($request->user(), 'receber'), 'pagar' => EstornoDeBaixa::podeEstornar($request->user(), 'pagar')],
             'periodLabel' => $periodLabel,
             'businessName' => $businessName,
             // UC-JUNICA-65: a conta a pagar que a Jana preencheu com a foto de uma nota (`?rascunho={id}`), só o
@@ -1120,6 +1120,7 @@ class UnificadoController extends Controller
     public function estornar(Request $request, int $id, EstornoDeBaixa $estorno): RedirectResponse
     {
         $businessId = (int) session('user.business_id');
+        abort_unless(app(RegrasDaLoja::class)->ligada($businessId, Crediario::REGRA), 404);
         $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
         $this->autorizarTitulo($request, $titulo);
         abort_unless(EstornoDeBaixa::podeEstornar($request->user(), (string) $titulo->tipo), 403);

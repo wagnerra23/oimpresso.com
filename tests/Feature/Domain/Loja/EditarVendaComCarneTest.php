@@ -17,6 +17,7 @@ use Tests\Support\EstoqueFixture;
  *   UC-598  a mesma mudança, refazendo em 3 → 20,00 × 3 = 60,00; em 7: 60 ÷ 7 = 8,57 × 6 = 51,42 + 8,58 = 60,00
  *   UC-599  100,00 em 4 × 25,00, a 1ª paga na venda e a 2ª no Financeiro. Refazer o resto em 3, sem mudar o total:
  *           100 − 25 − 25 = 50,00 → 16,66 + 16,66 + 16,68. Pago 50 + aberto 50 = 100
+ *   UC-614  sem a chave `crediario`: 100,00 em 4 × 25,00, preço vai a 60,00 → grava, e fica uma conta de 60,00, como antes
  */
 uses(DatabaseTransactions::class);
 
@@ -146,4 +147,14 @@ it('UC-VLOJ-603 · salvar a edição de venda já paga não apaga o pagamento', 
     expect($ler())->toBe([100.0]);
     ($this->editar)(100, ['staff_note' => 'endereço conferido'], $paga)->assertSessionHas('status.success', 1);
     expect([$ler(), $this->loja->situacao($paga)])->toBe([[100.0], 'paid']);
+});
+
+it('UC-VLOJ-614 · sem a chave do crediário, a edição da venda em parcelas segue como antes: grava e não recusa', function () {
+    app(RegrasDaLoja::class)->definir($this->loja->biz, 'crediario', null);
+    $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'Sells/Edit', 'X-Inertia-Partial-Data' => 'form'])->get("/sells/{$this->venda}/edit")->assertOk()->assertJsonMissingPath('props.form.carne');
+    $this->flushHeaders();
+
+    ($this->editar)(60)->assertSessionHas('status.success', 1);
+    expect(($this->total)())->toBe(60.0)->and(array_column(($this->parcelas)(), 1))->toBe([60.0]);
 });

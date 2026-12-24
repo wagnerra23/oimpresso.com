@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\CenarioDeLojas as Lojas;
@@ -22,6 +23,7 @@ const VLOJ_DIA = '2031-04-10';
 beforeEach(function () {
     $empresa = $this->seededTenant();
     $this->biz = (int) $empresa->id;
+    app(RegrasDaLoja::class)->definir($this->biz, 'conferir_loja_ao_gravar', true);
     $this->a = EstoqueFixture::locationId($this->biz, '-CX-A-'.uniqid());
     $this->b = EstoqueFixture::locationId($this->biz, '-CX-B-'.uniqid());
     $this->dona = $this->usuarioComPermissoes(['direct_sell.view', 'access_all_locations'], $empresa);
@@ -97,4 +99,16 @@ it('UC-VLOJ-33 · fechamento por loja: vendas do dia e turnos abertos, com a som
 
     // Não pesa na abertura da tela: só vem quando a tela pede.
     expect(($this->pedir)($this->dona, '', ['totalDia'])->assertOk()->json('props'))->not->toHaveKey('porLoja');
+});
+
+it('UC-VLOJ-616 · sem a chave, a tela Caixa mostra o dia inteiro a quem já via, como antes', function () {
+    app(RegrasDaLoja::class)->definir($this->biz, 'conferir_loja_ao_gravar', null);
+    $tudo = [180.0, 3, ['card' => 40.0, 'cash' => 140.0], 180.0];
+    expect(($this->resumo)($this->daA))->toBe($tudo)->and(($this->resumo)($this->dona))->toBe($tudo);
+    expect(($this->resumo)($this->usuarioComPermissoes(['direct_sell.view'], $this->seededTenant())))->toBe($tudo);
+
+    // O filtro e o quadro por loja são novos: neles, só a loja da pessoa.
+    expect(($this->resumo)($this->daA, '&location_id='.$this->a)[0])->toBe(150.0);
+    ($this->pedir)($this->daA, '&location_id='.$this->b)->assertNotFound();
+    expect(array_column(($this->pedir)($this->daA)->assertOk()->json('props.porLoja'), 'location_id'))->toBe([$this->a]);
 });

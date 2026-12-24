@@ -24,6 +24,7 @@ beforeEach(function () {
         $this->markTestSkipped('Schema UltimatePOS MySQL com Financeiro ausente.');
     }
     $this->loja = new ClienteDaLojaFixture($this);
+    app(RegrasDaLoja::class)->definir($this->loja->biz, 'crediario', true);
     $this->loja->como($this->loja->vendedora);
     $this->cliente = $this->loja->cliente('Cliente Fictícia Estorno');
     $this->estornar = function (int $titulo, string $motivo = 'recebido na conta errada') {
@@ -143,4 +144,22 @@ it('UC-VLOJ-241 · quitado só por abatimento não tem dinheiro para desfazer', 
     DB::table('fin_titulos')->where('id', $t->id)->update(['valor_aberto' => 0, 'status' => 'quitado']);
     ($this->estornar)($t->id)->assertSessionHasErrors('motivo');
     expect((float) $this->loja->titulo($venda)->valor_aberto)->toBe(0.0);
+});
+
+it('UC-VLOJ-617 · sem a chave, a Visão Unificada não desfaz recebimento, e o botão de receber propõe o que sempre propôs', function () {
+    app(RegrasDaLoja::class)->definir($this->loja->biz, 'crediario', null);
+    $venda = $this->loja->vender($this->cliente, 100);
+    $this->loja->parcelar($venda, [[5, 40.0], [35, 60.0]]);
+    $receber = fn () => app(\App\Services\Sells\RecebimentoDaVenda::class)->recebivel($this->loja->biz, $venda);
+    expect($receber())->not->toHaveKey('valor_a_cobrar');
+
+    $this->loja->receberNoFinanceiro($venda, 40);
+    $id = $this->loja->titulo($venda)->id;
+    ($this->estornar)($id)->assertNotFound();
+    expect(($this->liquido)()['principal'])->toBe(40.0);
+    $this->get('/financeiro/unificado')->assertInertia(fn ($p) => $p->where('podeEstornar', null)->etc());
+
+    app(RegrasDaLoja::class)->definir($this->loja->biz, 'crediario', true);
+    ($this->estornar)($id)->assertSessionHasNoErrors();
+    expect(($this->liquido)()['principal'])->toBe(0.0)->and($receber()['valor_a_cobrar'])->toBe(40.0);
 });

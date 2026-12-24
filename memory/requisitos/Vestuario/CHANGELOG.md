@@ -24,15 +24,15 @@ Contrato: [`_telas/regras-da-loja.casos.md`](_telas/regras-da-loja.casos.md). Pe
 - Automação e IA: remarcação programada, contagem rotativa, aviso de tamanho, resumo da loja, combina com, tamanho da cliente, texto e foto da peça, compra pela foto, resposta sugerida e perguntas da Jana sobre a loja. A IA paga passa pelo limite único da empresa.
 - Produção e setor: facção, inventário por RFID, entradas na loja, foto da peça (`faccao`, `inventario_rfid`, `entradas_na_loja`, `foto_da_peca`).
 - Tela `/loja/regras`: liga, desliga e desfaz cada chave por empresa, com histórico; não desliga função com trabalho aberto.
-- Sem chave: motivo do ajuste de estoque, tamanhos da cliente na ficha, foto por cor e desfazer o recebimento pelo computador.
+- Sem chave: motivo do ajuste de estoque, tamanhos da cliente na ficha, e foto por cor.
 - `GET /vendas/saldo-nas-lojas/{produto}`: saldo de cada tamanho em todas as lojas da empresa.
 
 ### Fixed
 
-- Limite de crédito e prazo digitados na ficha do cliente são gravados; o limite desconta o que entrou pelo Financeiro.
-- "Receber a dívida do cliente" baixa também o título, na ordem do vencimento.
+- Com a chave `limite_de_credito`, o limite e o prazo digitados na ficha do cliente são gravados e o limite desconta o que entrou pelo Financeiro; desligada, a venda a prazo segue como antes.
+- Com a chave `crediario`: "Receber a dívida do cliente" baixa também o título, na ordem do vencimento, e dá para desfazer o recebimento pelo computador.
 - Última peça vendida em dois caixas ao mesmo tempo: só uma venda grava.
-- Pedido de compra só fecha quando cada tamanho chegou; a tela Caixa soma só as lojas do usuário.
+- Pedido de compra só fecha quando cada tamanho chegou; com a chave `conferir_loja_ao_gravar`, a tela Caixa soma só as lojas do usuário.
 - Salvar a edição de uma venda paga não apaga mais o pagamento.
 - Multa e juros também ao receber pela ficha do cliente e pela venda; o carnê acompanha a venda editada (chaves ligadas).
 - Ponto vencido sai uma vez só; o aniversário da ficha aparece na lista de aniversariantes.

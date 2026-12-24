@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -17,6 +18,7 @@ use Tests\Support\EstoqueFixture;
  *   UC-11  160, 60 já no Financeiro, recebe 130 → 100 quitam a venda, 30 viram saldo da cliente · caixa 60 + 100
  *   UC-12  A (vendida antes, vence em 60 dias) e B (vence em 10): recebe 100 → B quitada, A intacta
  *          parcelada P: 3 × 40 (vence em 5, 20 e 70 dias) + A: recebe 180 → P1 40, P2 40, A 100; sobra P3 40
+ *   UC-615 sem a chave, o núcleo de sempre: A (mais antiga, vence depois) quita primeiro, e o título não muda
  */
 uses(DatabaseTransactions::class);
 
@@ -25,6 +27,7 @@ beforeEach(function () {
         $this->markTestSkipped('Schema UltimatePOS MySQL com Financeiro ausente.');
     }
     $this->loja = new ClienteDaLojaFixture($this);
+    app(RegrasDaLoja::class)->definir($this->loja->biz, 'crediario', true);
     $this->loja->como($this->loja->vendedora);
     $this->cliente = $this->loja->cliente('Cliente Fictícia Dívida');
     $this->saldo = fn () => (float) DB::table('contacts')->where('id', $this->cliente)->value('balance');
@@ -102,4 +105,20 @@ it('UC-VLOJ-12 · a ordem é pelo vencimento, parcela a parcela, e a vizinha nã
     $venda = $this->loja->vender($this->cliente, 100);
     $this->loja->receberDivida($this->cliente, '50,00');
     expect([$this->loja->situacao($abertura), ($this->pagos)($abertura), $this->loja->situacao($venda), $this->loja->aberto($venda)])->toBe(['paid', [30.0], 'partial', 80.0]);
+});
+
+it('UC-VLOJ-615 · sem a chave, receber a dívida segue como antes: pela data da venda, sem mexer no Financeiro', function () {
+    app(RegrasDaLoja::class)->definir($this->loja->biz, 'crediario', null);
+    app(RegrasDaLoja::class)->definir((int) $this->loja->vizinha->id, 'crediario', true); // [T0]
+    $a = $this->loja->vender($this->cliente, 100, [], ['transaction_date' => now()->subDays(5)->format('d/m/Y H:i'), 'pay_term_number' => 65]);
+    $b = $this->loja->vender($this->cliente, 100, [], ['pay_term_number' => 10]);
+
+    // A janela da ficha mostra a mesma conta que o recebimento vai usar.
+    $resumo = fn () => (float) $this->getJson("/payments/pay-contact-due/{$this->cliente}")->assertOk()->json('total');
+    expect($resumo())->toBe(200.0);
+    $this->flushHeaders();
+    $this->loja->receberDivida($this->cliente, '150,00')->assertSessionHas('status.success', true);
+    expect([$this->loja->situacao($a), ($this->pagos)($a), $this->loja->situacao($b), ($this->pagos)($b)])->toBe(['paid', [100.0], 'partial', [50.0]]);
+    expect([$this->loja->aberto($a), $this->loja->aberto($b), ($this->caixa)($a, $b), ($this->saldo)()])->toBe([0.0, 100.0, 0.0, 0.0]);
+    expect($resumo())->toBe(50.0);
 });

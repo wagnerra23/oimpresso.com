@@ -156,7 +156,7 @@ Tela única de **fluxo financeiro do mês** que mistura **Pagar / Pagas / Recebe
 - Header dinâmico: período PT-BR + nome do business logado (sem hardcode)
 - Multi-tenant: query scoped por `business_id` (Tier 0 ADR 0093)
 - **Multa e juros na baixa** (2026-12-24, chave `juros_no_crediario`, UC-VLOJ-139 a 144): a parcela vencida abre com o valor já somado e a conta à vista; acima do devido é recusado, nunca cortado; dispensar pede `financeiro.juros.dispensar`; o lote deixa essas parcelas de fora
-- **Desfazer recebimento** (2026-12-24, UC-VLOJ-150 a 153): com motivo e confirmação, mesma regra e permissão do celular; a baixa original fica no histórico
+- **Desfazer recebimento** (2026-12-24, chave `crediario`, UC-VLOJ-150 a 153): com motivo e confirmação, mesma regra e permissão do celular; a baixa original fica no histórico
 - **Renegociar** (2026-12-24, chave `crediario`, UC-VLOJ-154 a 158): saldo antigo + acréscimo − desconto − entrada = parcelas novas; desfaz enquanto nada foi pago
 
 ---

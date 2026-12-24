@@ -733,15 +733,19 @@ class SellController extends Controller
         // Agregações do dia: deferidas (RUNBOOK-caixa §3). As 4 props saem do MESMO
         // cálculo, feito uma vez só por request (memo). A troca de data pede as 4 no
         // `only:` e elas são calculadas na hora. REGRA MESTRE valor: nenhuma conta mudou.
-        // UC-VLOJ-32: só as lojas do usuário (como as listas de venda), ou uma delas com `?location_id=`.
+        // UC-VLOJ-32: só as lojas do usuário (chave `conferir_loja_ao_gravar`; desligada, o dia inteiro, como sempre),
+        // ou uma delas com `?location_id=`.
         // Nulo = todas, sem filtro: a venda sem loja continua na conta de quem tem acesso a tudo.
         $lojas = auth()->user()->permitted_locations($business_id);
         $lojas = $lojas === 'all' ? null : array_map('intval', (array) $lojas);
+        $porLoja = $lojas;
         if ($request->filled('location_id')) {
             $escolhida = $request->integer('location_id');
             $daEmpresa = \App\BusinessLocation::where('business_id', $business_id)->whereKey($escolhida)->exists();
             abort_unless($daEmpresa && ($lojas === null || in_array($escolhida, $lojas, true)), 404);
-            $lojas = [$escolhida];
+            $lojas = $porLoja = [$escolhida];
+        } elseif (! app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'conferir_loja_ao_gravar')) {
+            $lojas = null;
         }
 
         $memoDia = null;
@@ -772,7 +776,7 @@ class SellController extends Controller
             'totalDia' => \Inertia\Inertia::defer(fn () => $dia()['totalDia'], 'dia'),
             'countDia' => \Inertia\Inertia::defer(fn () => $dia()['countDia'], 'dia'),
             // UC-VLOJ-33: fechamento por loja. `optional`: só é calculado quando a tela pede (`only: ['porLoja']`).
-            'porLoja' => \Inertia\Inertia::optional(fn () => app(\App\Services\Loja\CaixaPorLoja::class)->doDia($business_id, $dayStart, $dayEnd, $lojas)),
+            'porLoja' => \Inertia\Inertia::optional(fn () => app(\App\Services\Loja\CaixaPorLoja::class)->doDia($business_id, $dayStart, $dayEnd, $porLoja)),
             'caixaAberto' => fn () => $openCashRegister() !== null,
             'cashRegisterId' => fn () => $openCashRegister()?->id,
             'dateSelected' => $date->format('Y-m-d'),

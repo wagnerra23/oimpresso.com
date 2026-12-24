@@ -25,6 +25,9 @@ use Illuminate\Support\Carbon;
  * Financeiro é das partes (o pai não tem venda, e o observer o ignora). As partes ficam sem `account_id`,
  * como sempre: com ele, editar a parte lançaria a conta de novo.
  *
+ * Só com `crediario` ou `juros_no_crediario` ligada (UC-VLOJ-615): sem elas o recebimento segue pelo núcleo antigo, sem
+ * mudar ordem, valor nem título.
+ *
  * Com `juros_no_crediario` ligada, a parcela vencida leva multa e juros (CobrancaDoAtraso); com `crediario`, o que entrou
  * vai para o turno do caixa aberto de quem recebeu, na loja dele, e não na da venda (UC-VLOJ-590 a 596).
  */
@@ -35,7 +38,13 @@ final class RecebimentoDaDivida
         private readonly ModuleUtil $modulos,
         private readonly CobrancaDoAtraso $atraso,
         private readonly TurnoDoCaixa $turno,
+        private readonly RegrasDaLoja $regras,
     ) {}
+
+    public function ligada(int $businessId): bool
+    {
+        return $this->regras->ligada($businessId, 'crediario') || $this->atraso->ligada($businessId);
+    }
 
     /**
      * Como o recebimento se divide, antes de gravar: saldo de abertura, depois as parcelas pelo vencimento. Em centavos.
@@ -58,7 +67,9 @@ final class RecebimentoDaDivida
     /** O que a cliente deve em `$em`, com multa e juros, na ordem de receber. @return array<string, mixed> valores em reais */
     public function resumo(int $businessId, int $contactId, string $em): array
     {
-        return CobrancaDoAtraso::resumo([...$this->saldosIniciais($businessId, $contactId), ...$this->atraso->parcelas($businessId, $contactId, $em)]);
+        return CobrancaDoAtraso::resumo($this->ligada($businessId)
+            ? [...$this->saldosIniciais($businessId, $contactId), ...$this->atraso->parcelas($businessId, $contactId, $em)]
+            : $this->semParcelas($businessId, $contactId, ['opening_balance', 'sell']));
     }
 
     /**
@@ -120,8 +131,20 @@ final class RecebimentoDaDivida
      */
     private function saldosIniciais(int $businessId, int $contactId): array
     {
+        return $this->semParcelas($businessId, $contactId, ['opening_balance']);
+    }
+
+    /**
+     * Cada lançamento em aberto inteiro, menos o pago nele: a conta do núcleo antigo.
+     *
+     * @param  list<string>  $tipos
+     * @return list<array{venda: Transaction, valor: int, vencimento: string, titulo: null, dias: int, multa: int, juros: int}>
+     */
+    private function semParcelas(int $businessId, int $contactId, array $tipos): array
+    {
         return Transaction::query()->where('business_id', $businessId)->where('contact_id', $contactId)
-            ->where('type', 'opening_balance')->where('payment_status', '!=', 'paid')->orderBy('transaction_date')->get()
+            ->whereIn('type', $tipos)->where('payment_status', '!=', 'paid')->where(fn ($q) => $q->where('type', '!=', 'sell')->orWhere('status', 'final'))
+            ->orderBy('transaction_date')->get()
             ->map(fn (Transaction $t) => ['venda' => $t, 'vencimento' => substr((string) $t->transaction_date, 0, 10),
                 'titulo' => null, 'dias' => 0, 'multa' => 0, 'juros' => 0,
                 'valor' => (int) round(((float) $t->final_total - (float) $this->util->getTotalPaid($t->id)) * 100)])

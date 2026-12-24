@@ -6,6 +6,7 @@ namespace Modules\Crm\Http\Controllers;
 
 use App\Contact;
 use App\Http\Controllers\Controller;
+use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -455,14 +456,16 @@ class ClienteAutosaveController extends Controller
 
         // A tela (ComercialTab.tsx) manda `limite_credito` e `prazo_padrao_dias`; a coluna é `credit_limit` e
         // `pay_term_number`. Sem traduzir, a resposta era 200 e nada ficava gravado (UC-VLOJ-01).
+        // Só com a chave `limite_de_credito`: ligada, o limite digitado passa a recusar venda a prazo. Desligada, como era.
         $input = $request->all();
-        $daTela = ['credit_limit' => 'limite_credito', 'pay_term_number' => 'prazo_padrao_dias'];
+        $daTela = app(RegrasDaLoja::class)->ligada($businessId, 'limite_de_credito')
+            ? ['credit_limit' => 'limite_credito', 'pay_term_number' => 'prazo_padrao_dias'] : [];
         foreach ($daTela as $coluna => $campo) {
             if (array_key_exists($campo, $input) && ! array_key_exists($coluna, $input)) {
                 $input[$coluna] = $input[$campo];
             }
         }
-        if (is_string($input['credit_limit'] ?? null)) {
+        if ($daTela !== [] && is_string($input['credit_limit'] ?? null)) {
             $input['credit_limit'] = $this->reais($input['credit_limit']);
         }
 
@@ -509,7 +512,7 @@ class ClienteAutosaveController extends Controller
         $dados = $validator->validated();
         // O campo da tela é em dias, e o vencimento da venda só usa o prazo que tem tipo. Prazo antigo em
         // meses só vira dias se o número mudou (sair do campo sem mexer também salva).
-        if ($request->has('prazo_padrao_dias') && array_key_exists('pay_term_number', $dados)) {
+        if ($daTela !== [] && $request->has('prazo_padrao_dias') && array_key_exists('pay_term_number', $dados)) {
             $prazo = $dados['pay_term_number'];
             if ($prazo === null) {
                 $dados['pay_term_type'] = null;

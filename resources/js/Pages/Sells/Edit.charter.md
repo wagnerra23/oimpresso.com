@@ -128,5 +128,5 @@ Editar venda existente — produtos, descontos, pagamento, frete — preservando
 
 ## 2026-12-24 · Venda com carnê (append-only)
 
-- Venda com plano de parcelas mostra o carnê (`_components/RefazerCarne.tsx`). Mudar o total sem refazer as parcelas é recusado com o motivo; refazendo, as pagas ficam e o resto é repartido, com a soma igual ao total (UC-VLOJ-597 a 601).
+- Com a chave `crediario` ligada, a venda com plano de parcelas mostra o carnê (`_components/RefazerCarne.tsx`). Mudar o total sem refazer as parcelas é recusado com o motivo; refazendo, as pagas ficam e o resto é repartido, com a soma igual ao total (UC-VLOJ-597 a 601). Desligada, a edição segue como antes (UC-VLOJ-614).
 - Edição recusada volta com o motivo escrito (UC-VLOJ-602), e salvar sem mexer no pagamento não o apaga (UC-VLOJ-603).

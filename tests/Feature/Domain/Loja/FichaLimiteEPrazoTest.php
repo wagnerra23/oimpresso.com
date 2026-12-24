@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\ClienteDaLojaFixture;
@@ -18,6 +19,7 @@ beforeEach(function () {
         $this->markTestSkipped('Schema UltimatePOS MySQL ausente.');
     }
     $this->loja = new ClienteDaLojaFixture($this);
+    app(RegrasDaLoja::class)->definir((int) $this->loja->biz, 'limite_de_credito', true);
     $this->loja->como($this->loja->gerente);
     $this->cliente = $this->loja->cliente('Cliente Fictícia Ficha');
     $this->ficha = fn () => DB::table('contacts')->where('id', $this->cliente)->first(['credit_limit', 'pay_term_number', 'pay_term_type']);
@@ -75,4 +77,23 @@ it('UC-VLOJ-03 · [T0] a loja vizinha não grava limite na ficha, e quem não ed
 
     expect(($this->ficha)()->credit_limit)->toBeNull()
         ->and((float) DB::table('contacts')->where('id', $daVizinha)->value('credit_limit'))->toBe(70.0);
+});
+
+it('UC-VLOJ-612 · sem a chave, a ficha responde como sempre e não grava limite nem prazo', function () {
+    app(RegrasDaLoja::class)->definir((int) $this->loja->biz, 'limite_de_credito', null);
+    // [T0] a chave ligada na vizinha não vale aqui.
+    app(RegrasDaLoja::class)->definir((int) $this->loja->vizinha->id, 'limite_de_credito', true);
+    DB::table('contacts')->where('id', $this->cliente)->update(['credit_limit' => 300, 'pay_term_number' => 2, 'pay_term_type' => 'months']);
+
+    foreach ([['limite_credito' => 500], ['limite_credito' => null], ['limite_credito' => 'abc'], ['prazo_padrao_dias' => 45], ['prazo_padrao_dias' => 'trinta']] as $campo) {
+        ($this->gravar)($campo)->assertOk();
+    }
+    $f = ($this->ficha)();
+    expect([(float) $f->credit_limit, (int) $f->pay_term_number, $f->pay_term_type])->toBe([300.0, 2, 'months']);
+
+    // Os nomes antigos seguem gravando e recusando como antes: sem mexer no tipo do prazo nem ler número com vírgula.
+    ($this->gravar)(['credit_limit' => 800, 'pay_term_number' => 28])->assertOk();
+    ($this->gravar)(['credit_limit' => '1.500,50'])->assertStatus(422)->assertJsonStructure(['errors' => ['credit_limit']]);
+    $f = ($this->ficha)();
+    expect([(float) $f->credit_limit, (int) $f->pay_term_number, $f->pay_term_type])->toBe([800.0, 28, 'months']);
 });

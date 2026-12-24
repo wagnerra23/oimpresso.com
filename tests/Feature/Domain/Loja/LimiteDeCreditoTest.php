@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\Loja\RegrasDaLoja;
 use App\Utils\TransactionUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,9 @@ use Tests\Support\EstoqueFixture;
  *          comprou 180 a prazo, devolveu e LEVOU 180 em dinheiro → segue devendo 180 · nova de 100 → 280: recusa
  *   UC-06  deve 200 · paga 50 na venda (o Financeiro espelha 50) · recebe 30 no Financeiro → deve 120
  *          nova de 80 → 200: passa · com 81 → 201: recusa. Contado em dobro, daria 70 e deixaria passar 130.
+ *   UC-613 sem a chave, a conta de sempre: total das vendas menos o pago NA VENDA. Deve 160, recebe 60 no Financeiro
+ *          → segue 160 na conta: nova de 40 → 200: passa · 40,01 → 200,01: recusa · paga 50 na venda → 110: passa 90, recusa
+ *          90,01 · devolve a peça de 160 (a conta de sempre ignora a devolução) → segue 110: passa 90, recusa 90,01
  */
 uses(DatabaseTransactions::class);
 
@@ -27,6 +31,7 @@ beforeEach(function () {
         $this->markTestSkipped('Schema UltimatePOS MySQL com Financeiro ausente.');
     }
     $this->loja = new ClienteDaLojaFixture($this);
+    app(RegrasDaLoja::class)->definir((int) $this->loja->biz, 'limite_de_credito', true);
     $this->loja->como($this->loja->vendedora);
     $this->cliente = $this->loja->cliente('Cliente Fictícia Limite', ['credit_limit' => 200]);
     /** A mesma conferência que o caixa faz, sem gravar a venda. */
@@ -84,4 +89,31 @@ it('UC-VLOJ-06 · pagamento na venda e recebimento no Financeiro não contam em 
     expect(($this->passa)(80))->toBeTrue()->and(($this->passa)(81))->toBeFalse();
     // Venda paga na hora não ocupa limite nenhum.
     expect($this->loja->vender($this->cliente, 500, ['cash' => 500]))->toBeGreaterThan(0);
+});
+
+it('UC-VLOJ-613 · sem a chave, a venda a prazo passa e é recusada exatamente como antes', function () {
+    app(RegrasDaLoja::class)->definir((int) $this->loja->biz, 'limite_de_credito', null);
+    app(RegrasDaLoja::class)->definir((int) $this->loja->vizinha->id, 'limite_de_credito', true); // [T0]
+    // A conta de antes deste pacote, copiada: soma das vendas finais menos os pagamentos lançados nelas.
+    $deAntes = fn (): float => (float) DB::table('transactions as t')->where('t.contact_id', $this->cliente)->where('t.type', 'sell')->where('t.status', 'final')
+        ->selectRaw('SUM(t.final_total) - COALESCE(SUM((SELECT SUM(IF(is_return = 1, -1 * amount, amount)) FROM transaction_payments p WHERE p.transaction_id = t.id)), 0) as devido')->value('devido');
+    $cabeAte = function (float $quanto, float $devido) use ($deAntes) {
+        expect($deAntes())->toBe($devido)->and(($this->passa)($quanto))->toBeTrue()->and(($this->passa)($quanto + 0.01))->toBeFalse();
+    };
+
+    $venda = $this->loja->vender($this->cliente, 160);
+    $cabeAte(40, 160.0);
+    $this->loja->receberNoFinanceiro($venda, 60);
+    $cabeAte(40, 160.0);
+    expect($this->loja->vender($this->cliente, 41))->toBe(0)->and((string) session('status.msg'))->toContain('200,00');
+
+    $this->post('/payments', ['transaction_id' => $venda, 'amount' => '50,00', 'method' => 'cash', 'paid_on' => now()->format('d/m/Y H:i')]);
+    $cabeAte(90, 110.0);
+    $this->loja->devolver($venda)->assertOk();
+    $cabeAte(90, 110.0);
+
+    // Sem limite no cadastro, e à vista, nunca é recusada.
+    expect($this->loja->vender($this->cliente, 500, ['cash' => 500]))->toBeGreaterThan(0);
+    DB::table('contacts')->where('id', $this->cliente)->update(['credit_limit' => null]);
+    expect(($this->passa)(99999))->toBeTrue();
 });

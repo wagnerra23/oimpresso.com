@@ -3280,7 +3280,7 @@ class TransactionUtil extends Util
     {
 
         // UC-VLOJ-10..12: receber da cliente baixa também o título do Financeiro. Compra segue o caminho de antes.
-        if ($type == 'sell') {
+        if ($type == 'sell' && app(\App\Services\Loja\RecebimentoDaDivida::class)->ligada((int) $parent_payment->business_id)) {
             return app(\App\Services\Loja\RecebimentoDaDivida::class)->distribuir($parent_payment, $plano);
         }
 
@@ -4343,28 +4343,76 @@ class TransactionUtil extends Util
             return false;
         }
 
+        $contact = Contact::find($input['contact_id']);
+        // Chave `limite_de_credito` (UC-VLOJ-04..06): desligada, a conta de sempre, logo abaixo, sem mudar nada.
+        if ($contact !== null && app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $contact->business_id, 'limite_de_credito')) {
+            return $this->limitePelaDividaDeHoje($input, $contact, $exclude_transaction_id, $uf_number);
+        }
+
+        $final_total = $uf_number ? $this->num_uf($input['final_total']) : $input['final_total'];
+        $curr_total_payment = 0;
+        $is_credit_sale = isset($input['is_credit_sale']) && $input['is_credit_sale'] == 1 ? true : false;
+        if (! empty($input['payment']) && ! $is_credit_sale) {
+            foreach ($input['payment'] as $payment) {
+                $curr_total_payment += $this->num_uf($payment['amount']);
+            }
+        }
+
         //If not credit sell ignore credit limit check
-        $curr_due = $this->ficaAReceber($input, $uf_number);
-        if ($curr_due <= 0) {
+        if ($final_total <= $curr_total_payment) {
             return false;
         }
 
-        $contact = Contact::find($input['contact_id']);
-        $credit_limit = $contact->credit_limit;
+        $credit_limit = Contact::find($input['contact_id'])->credit_limit;
 
         if ($credit_limit == null) {
             return false;
         }
 
-        // UC-VLOJ-04..06: a dívida desconta o recebido no Financeiro e o que a loja deve por devolução.
-        $total_due = round(app(\App\Services\Loja\DividaDoCliente::class)
-            ->total((int) $contact->business_id, (int) $contact->id, $exclude_transaction_id ? (int) $exclude_transaction_id : null) + $curr_due, 4);
+        $query = Contact::where('contacts.id', $input['contact_id'])
+                ->leftjoin('transactions AS t', 'contacts.id', '=', 't.contact_id');
+
+        //Exclude transaction id if update transaction
+        if (! empty($exclude_transaction_id)) {
+            $query->where('t.id', '!=', $exclude_transaction_id);
+        }
+
+        $credit_details = $query->select(
+            DB::raw("SUM(IF(t.status = 'final' AND t.type = 'sell', final_total, 0)) as total_invoice"),
+            DB::raw("SUM(IF(t.status = 'final' AND t.type = 'sell', (SELECT SUM(IF(is_return = 1,-1*amount,amount)) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id), 0)) as invoice_paid")
+        )->first();
+
+        $total_invoice = ! empty($credit_details->total_invoice) ? $credit_details->total_invoice : 0;
+        $invoice_paid = ! empty($credit_details->invoice_paid) ? $credit_details->invoice_paid : 0;
+
+        $curr_due = $final_total - $curr_total_payment;
+
+        $total_due = $total_invoice - $invoice_paid + $curr_due;
 
         if ($total_due <= $credit_limit) {
             return false;
         }
 
         return $credit_limit;
+    }
+
+    /**
+     * A conta do limite com a chave `limite_de_credito` ligada: a dívida desconta o recebido no Financeiro e o que
+     * a loja deve por devolução.
+     *
+     * @return mixed o limite, se a venda passa dele; false se cabe
+     */
+    private function limitePelaDividaDeHoje(array $input, Contact $contact, mixed $exclude_transaction_id, bool $uf_number): mixed
+    {
+        $curr_due = $this->ficaAReceber($input, $uf_number);
+        $credit_limit = $contact->credit_limit;
+        if ($curr_due <= 0 || $credit_limit == null) {
+            return false;
+        }
+        $total_due = round(app(\App\Services\Loja\DividaDoCliente::class)
+            ->total((int) $contact->business_id, (int) $contact->id, $exclude_transaction_id ? (int) $exclude_transaction_id : null) + $curr_due, 4);
+
+        return $total_due <= $credit_limit ? false : $credit_limit;
     }
 
     /**
@@ -6422,7 +6470,7 @@ class TransactionUtil extends Util
         // UC-VLOJ-590: parcela vencida leva a multa e os juros da loja; no pagamento, `amount` é só o que abate a dívida.
         $recebido = $inputs['amount'];
         $plano = null;
-        if ($due_payment_type == 'sell' && ! $is_reverse) {
+        if ($due_payment_type == 'sell' && ! $is_reverse && app(\App\Services\Loja\RecebimentoDaDivida::class)->ligada((int) $business_id)) {
             $em = \Carbon::parse($inputs['paid_on'])->toDateString();
             $plano = app(\App\Services\Loja\RecebimentoDaDivida::class)->plano((int) $business_id, (int) $contact_id, (float) $recebido, $em,
                 \App\Services\Loja\CobrancaDoAtraso::dispensa($request, (int) $business_id));

@@ -27,7 +27,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-01 · o limite e o prazo digitados na ficha ficam gravados
 - **Persona:** gerente da loja
-- **Aceite:** Dado uma cliente sem limite · Quando a gerente digita limite 500 e prazo 45 na aba Comercial da ficha · Então ficam gravados 500,00 e 45 dias, e apagar o campo tira o limite e o prazo
+- **Aceite:** Dado a chave `limite_de_credito` ligada e uma cliente sem limite · Quando a gerente digita limite 500 e prazo 45 na aba Comercial da ficha · Então ficam gravados 500,00 e 45 dias, e apagar o campo tira o limite e o prazo
 - **Teste:** `tests/Feature/Domain/Loja/FichaLimiteEPrazoTest.php`
 - **Regressão que defende:** a tela mandava `limite_credito` e `prazo_padrao_dias`, o servidor só lia os nomes em inglês, respondia "salvo" e não gravava
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -48,21 +48,21 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-04 · a cliente que quitou no Financeiro volta a comprar a prazo
 - **Persona:** vendedora no caixa
-- **Aceite:** Dado limite 200 e uma venda de 160 a prazo · Quando a loja recebe 60 e depois 100 pelo Financeiro · Então a venda de 100, recusada antes, passa; e a que levaria a dívida a 201 é recusada
+- **Aceite:** Dado a chave `limite_de_credito` ligada, limite 200 e uma venda de 160 a prazo · Quando a loja recebe 60 e depois 100 pelo Financeiro · Então a venda de 100, recusada antes, passa; e a que levaria a dívida a 201 é recusada
 - **Teste:** `tests/Feature/Domain/Loja/LimiteDeCreditoTest.php`
 - **Regressão que defende:** o limite só olhava o pagamento feito na venda, e a cliente que quitou seguia bloqueada
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
 ## UC-VLOJ-05 · a peça devolvida libera o limite; a devolução paga em dinheiro, não
 - **Persona:** vendedora no caixa
-- **Aceite:** Dado limite 200 e uma venda de 180 a prazo devolvida · Quando a loja não pagou nada de volta · Então a cliente pode comprar 200; quando levou os 180 em dinheiro, segue devendo 180 e só pode mais 20
+- **Aceite:** Dado a chave `limite_de_credito` ligada, limite 200 e uma venda de 180 a prazo devolvida · Quando a loja não pagou nada de volta · Então a cliente pode comprar 200; quando levou os 180 em dinheiro, segue devendo 180 e só pode mais 20
 - **Teste:** `tests/Feature/Domain/Loja/LimiteDeCreditoTest.php`
 - **Regressão que defende:** devolução ignorada no limite, ou contada mesmo quando o dinheiro já saiu
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
 ## UC-VLOJ-06 · pagamento na venda e recebimento no Financeiro não contam em dobro, e a vizinha não entra
 - **Persona:** vendedora no caixa
-- **Aceite:** Dado limite 200 e venda de 200 · Quando entram 50 na venda (espelhados no Financeiro) e 30 no Financeiro · Então deve 120: passa mais 80 e não passa 81; título da vizinha com os mesmos números não muda a conta
+- **Aceite:** Dado a chave `limite_de_credito` ligada, limite 200 e venda de 200 · Quando entram 50 na venda (espelhados no Financeiro) e 30 no Financeiro · Então deve 120: passa mais 80 e não passa 81; título da vizinha com os mesmos números não muda a conta
 - **Teste:** `tests/Feature/Domain/Loja/LimiteDeCreditoTest.php`
 - **Regressão que defende:** somar o pagamento com o espelho dele e liberar crédito que não existe
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -90,21 +90,21 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-10 · recebe 150 de duas vendas de 100: a 1ª quita e a 2ª fica com 50, na venda e no título
 - **Persona:** quem recebe no balcão
-- **Aceite:** Dado duas vendas de 100 · Quando recebe 150 em "receber a dívida" · Então a 1ª fica paga, a 2ª fica com 50 em aberto também no Financeiro, e entram 150 no caixa uma vez só
+- **Aceite:** Dado a chave `crediario` ligada e duas vendas de 100 · Quando recebe 150 em "receber a dívida" · Então a 1ª fica paga, a 2ª fica com 50 em aberto também no Financeiro, e entram 150 no caixa uma vez só
 - **Teste:** `tests/Feature/Domain/Loja/ReceberDividaDoClienteTest.php`
 - **Regressão que defende:** o Financeiro seguir cobrando 100 de quem já pagou 50
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
 ## UC-VLOJ-11 · o que o Financeiro já recebeu não é cobrado de novo; a sobra vira saldo da cliente
 - **Persona:** quem recebe no balcão
-- **Aceite:** Dado venda de 160 com 60 recebidos no Financeiro · Quando recebe 130 · Então 100 quitam a venda e 30 viram saldo da cliente
+- **Aceite:** Dado a chave `crediario` ligada e uma venda de 160 com 60 recebidos no Financeiro · Quando recebe 130 · Então 100 quitam a venda e 30 viram saldo da cliente
 - **Teste:** `tests/Feature/Domain/Loja/ReceberDividaDoClienteTest.php`
 - **Regressão que defende:** os 130 irem inteiros para a venda, a cliente pagar 190 por 160 e continuar devendo na tela
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
 ## UC-VLOJ-12 · a ordem é pelo vencimento, parcela a parcela, e a vizinha não é tocada
 - **Persona:** quem recebe no balcão
-- **Aceite:** Dado uma venda antiga que vence depois e uma nova que vence antes · Quando recebe 100 · Então quita a que vence antes; com venda parcelada, as parcelas entram na fila cada uma pela sua data
+- **Aceite:** Dado a chave `crediario` ligada, uma venda antiga que vence depois e uma nova que vence antes · Quando recebe 100 · Então quita a que vence antes; com venda parcelada, as parcelas entram na fila cada uma pela sua data
 - **Teste:** `tests/Feature/Domain/Loja/ReceberDividaDoClienteTest.php`
 - **Regressão que defende:** pagar o que ainda não venceu e deixar parcela atrasada
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -244,7 +244,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-32 · a tela Caixa mostra só as lojas do usuário
 - **Persona:** gerente da loja A
-- **Aceite:** Dado 150,00 na A e 30,00 na B · Quando ela abre a Caixa · Então vê 150,00, 2 vendas, dinheiro 110,00 e cartão 40,00; a dona vê 180,00 ou escolhe uma loja; loja fora da permissão, de outra empresa ou inexistente responde 404
+- **Aceite:** Dado a chave `conferir_loja_ao_gravar` ligada, 150,00 na A e 30,00 na B · Quando ela abre a Caixa · Então vê 150,00, 2 vendas, dinheiro 110,00 e cartão 40,00; a dona vê 180,00 ou escolhe uma loja; loja fora da permissão, de outra empresa ou inexistente responde 404
 - **Teste:** `tests/Feature/Domain/Loja/CaixaPorLojaTest.php`
 - **Regressão que defende:** todo mundo via a soma de todas as lojas
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -874,7 +874,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-150 · desfazer um recebimento pelo computador
 - **Persona:** quem cuida do financeiro da loja
-- **Aceite:** Dado um título recebido por engano · Quando desfaz com o motivo · Então ele volta a receber, a venda volta a dever e a baixa original continua no histórico
+- **Aceite:** Dado a chave `crediario` ligada e um título recebido por engano · Quando desfaz com o motivo · Então ele volta a receber, a venda volta a dever e a baixa original continua no histórico
 - **Teste:** `tests/Feature/Domain/Loja/EstornoPeloComputadorTest.php` · `tests/js/financeiro-estornar-e-renegociar.test.tsx`
 - **Regressão que defende:** só conseguir desfazer pelo celular, ou apagar o rastro
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -2820,7 +2820,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-597 · mudar o total da venda com carnê sem refazer é recusado
 - **Persona:** vendedora
-- **Aceite:** Dado uma venda de 100,00 em parcelas · Quando salva a edição com 60,00 sem parcelas novas · Então é recusada com "Esta venda tem carnê em N parcelas: refaça as parcelas" e nada muda
+- **Aceite:** Dado a chave `crediario` ligada e uma venda de 100,00 em parcelas · Quando salva a edição com 60,00 sem parcelas novas · Então é recusada com "Esta venda tem carnê em N parcelas: refaça as parcelas" e nada muda
 - **Teste:** `tests/Feature/Domain/Loja/EditarVendaComCarneTest.php`
 - **Regressão que defende:** o carnê entregue sumia e ficava uma conta só
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -2921,4 +2921,46 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Aceite:** Dado 100,00 na abertura, vendas de 80,00 e 50,00 em dinheiro, vale de 50,00, crediário atrasado de 112,67, parcela de 31,40 e devolução de 80,00 · Quando fecha · Então a gaveta espera 344,07, a soma dos pagamentos do dia dá o mesmo e o Financeiro não recebe nada em dobro
 - **Teste:** `tests/Feature/Domain/Loja/FecharODiaDaLojaTest.php`
 - **Regressão que defende:** cada peça certa sozinha e o fechamento errado no conjunto
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-612 · [T0] sem a chave, a ficha não grava limite nem prazo
+- **Persona:** gerente da loja
+- **Aceite:** Dado a chave `limite_de_credito` desligada aqui e ligada na vizinha · Quando digita limite 500 e prazo 45 na ficha · Então a resposta é a de sempre e o cadastro não muda; os nomes antigos seguem gravando
+- **Teste:** `tests/Feature/Domain/Loja/FichaLimiteEPrazoTest.php`
+- **Regressão que defende:** um limite que ninguém pediu passar a recusar venda no balcão no dia da publicação
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-613 · [T0] sem a chave, a venda a prazo passa e é recusada como antes
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado limite 200 e uma venda de 160 a prazo, com a chave desligada · Quando entram 60 no Financeiro, 50 na venda e a peça é devolvida · Então cabem mais 40, 90 e 90, a conta de antes (total das vendas menos o pago nelas), e um centavo a mais é recusado
+- **Teste:** `tests/Feature/Domain/Loja/LimiteDeCreditoTest.php`
+- **Regressão que defende:** a conta nova mudar a recusa de quem já tem limite gravado
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-614 · sem a chave, a edição da venda em parcelas não é recusada
+- **Persona:** vendedora
+- **Aceite:** Dado a chave `crediario` desligada e uma venda de 100,00 em 4 parcelas · Quando salva a edição com 60,00 · Então grava, e fica uma conta de 60,00, como antes
+- **Teste:** `tests/Feature/Domain/Loja/EditarVendaComCarneTest.php`
+- **Regressão que defende:** empresa que não usa crediário ter a edição de venda barrada
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-615 · [T0] sem a chave, receber a dívida segue como antes
+- **Persona:** quem recebe no balcão
+- **Aceite:** Dado a chave `crediario` desligada e duas vendas de 100, a mais antiga vencendo depois · Quando recebe 150 · Então a mais antiga fica paga e a outra com 50, os títulos do Financeiro não mudam, e a janela mostra a mesma conta
+- **Teste:** `tests/Feature/Domain/Loja/ReceberDividaDoClienteTest.php`
+- **Regressão que defende:** a ordem do recebimento mudar para empresa que não pediu
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-616 · sem a chave, a tela Caixa mostra o dia inteiro
+- **Persona:** gerente da loja A
+- **Aceite:** Dado a chave `conferir_loja_ao_gravar` desligada · Quando quem só tem a loja A abre a Caixa · Então vê os 180,00 das duas, como sempre; o quadro por loja, que é novo, só mostra a A
+- **Teste:** `tests/Feature/Domain/Loja/CaixaPorLojaTest.php`
+- **Regressão que defende:** alguém perder no dia da publicação o que via ontem
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-617 · sem a chave, não há desfazer recebimento na Visão Unificada
+- **Persona:** financeiro
+- **Aceite:** Dado a chave `crediario` desligada · Quando tenta desfazer pelo computador · Então responde 404 e nada muda, e o botão de receber da venda propõe o valor de sempre
+- **Teste:** `tests/Feature/Domain/Loja/EstornoPeloComputadorTest.php`
+- **Regressão que defende:** função nova aparecer para empresa que não ligou
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

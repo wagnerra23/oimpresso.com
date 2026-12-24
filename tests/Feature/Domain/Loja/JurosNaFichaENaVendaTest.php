@@ -163,12 +163,12 @@ it('UC-VLOJ-595 · desligada fica como antes, em dia não cobra nada, e a vizinh
     $this->getJson("/sells/{$venda}/a-receber")->assertNotFound();
     $this->getJson("/payments/pay-contact-due/{$this->cliente}?type=sell")->assertJson(['multa' => 0, 'juros' => 0, 'total' => 100, 'pode_dispensar' => false]);
     $this->loja->receberDivida($this->cliente, '100,00', ['dispensar_acrescimo' => 1])->assertSessionHas('status.success', true);
-    expect(($this->baixas)())->toBe([[100.0, 0.0, 0.0]])->and($this->loja->situacao($venda))->toBe('paid');
+    expect(($this->baixas)())->toBe([])->and($this->loja->situacao($venda))->toBe('paid'); // núcleo antigo: quita a venda sem baixa (UC-VLOJ-615)
 
     ($this->ligar)();
     $emDia = $this->loja->vender($this->cliente, 80);
     ($this->rapido)($emDia, 80)->assertOk();
-    expect(($this->baixas)())->toBe([[100.0, 0.0, 0.0], [80.0, 0.0, 0.0]]);
+    expect(($this->baixas)())->toBe([[80.0, 0.0, 0.0]]);
     $this->loja->receberDivida($this->cliente, '20,00'); // sem dívida, vira saldo, como sempre
     expect(($this->saldo)())->toBe(20.0);
 
