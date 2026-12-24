@@ -11,7 +11,7 @@ import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
 import { Inline, Stack } from '@/Components/layout';
 import { cn } from '@/Lib/utils';
-import { nomeDoMes } from './formatos';
+import { mesPorExtenso } from './formatos';
 
 export interface Opcao { id: number | string; nome: string }
 type Valor = string | boolean | File | null;
@@ -27,7 +27,7 @@ export function TrocaMes({ mes, url }: { mes: string; url: string }) {
   return (
     <Inline gap={2} align="center">
       <Button type="button" size="sm" variant="outline" aria-label="Mês anterior" onClick={() => ir(outroMes(mes, -1))}>‹</Button>
-      <span className="min-w-36 text-center text-sm font-medium" aria-live="polite">{nomeDoMes(mes)}</span>
+      <span className="min-w-36 text-center text-sm font-medium" aria-live="polite">{mesPorExtenso(mes)}</span>
       <Button type="button" size="sm" variant="outline" aria-label="Próximo mês" onClick={() => ir(outroMes(mes, 1))}>›</Button>
     </Inline>
   );
@@ -50,7 +50,7 @@ export function Bloco({ titulo, acao, children, className, ancora }: { titulo: R
 export interface Coluna<T> { titulo: string; valor: (l: T) => ReactNode; direita?: boolean }
 
 /** Tabela simples de leitura. Sem linhas, mostra o texto de vazio no lugar. */
-export function Tabela<T>({ linhas, colunas, vazio, chave, destaque, rodape }: {
+export function TabelaDaGestao<T>({ linhas, colunas, vazio, chave, destaque, rodape }: {
   linhas: T[]; colunas: Coluna<T>[]; vazio: string; chave: (l: T, i: number) => string | number; destaque?: (l: T) => boolean; rodape?: ReactNode[];
 }) {
   if (!linhas.length) return <p className="py-3 text-sm text-muted-foreground">{vazio}</p>;
@@ -218,6 +218,6 @@ export function Formulario({ botao, titulo, descricao, campos, url, metodo = 'po
 }
 
 /** Mensagem de recusa do servidor (`errors.gestao`), fora de janela. */
-export function Recusa({ errors }: { errors?: Record<string, string> }) {
+export function RecusaDaGestao({ errors }: { errors?: Record<string, string> }) {
   return errors?.gestao ? <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">{errors.gestao}</p> : null;
 }

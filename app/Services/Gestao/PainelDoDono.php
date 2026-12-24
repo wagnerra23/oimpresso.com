@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Gestao;
 
+use App\Contracts\Ponto\PessoasNoPonto;
 use App\User;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -11,9 +12,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Ponto\Entities\Colaborador;
-use Modules\Ponto\Services\FeriasService;
-use Modules\Ponto\Services\JornadaDoDia;
 
 /**
  * Painel do dono e do gestor: o que espera a pessoa, o ritmo do mês, o dinheiro e a equipe.
@@ -33,7 +31,7 @@ final class PainelDoDono
 
     public function __construct(
         private readonly Equipe $equipe, private readonly Metas $metas, private readonly Pessoas $pessoas,
-        private readonly FeriasService $ferias, private readonly FuncoesDaGestao $funcoes,
+        private readonly PessoasNoPonto $ponto, private readonly FuncoesDaGestao $funcoes,
     ) {
     }
 
@@ -294,7 +292,7 @@ final class PainelDoDono
         $colabs = DB::table('ponto_colaborador_config as c')->join('users as u', 'u.id', '=', 'c.user_id')->where('c.business_id', $biz)->whereNull('c.deleted_at')->whereIn('c.user_id', $ids ?: [0])
             ->get(['c.id', 'c.user_id', 'c.escala_atual_id', 'u.first_name as pessoa'])->keyBy('id');
         // Pelo dia da jornada, e não do calendário: o turno da noite termina no dia seguinte e está completo.
-        $marcas = array_map(fn ($d) => collect($d), app(JornadaDoDia::class)->porPessoaEDia($biz, $colabs->map(fn ($c) => $c->escala_atual_id ? (int) $c->escala_atual_id : null)->all(), $hoje->subDays(60), $hoje->subDay()));
+        $marcas = array_map(fn ($d) => collect($d), $this->ponto->marcacoesPorDia($biz, $colabs->map(fn ($c) => $c->escala_atual_id ? (int) $c->escala_atual_id : null)->all(), $hoje->subDays(60), $hoje->subDay()));
         $minuto = fn (string $dia) => fn ($m) => (int) CarbonImmutable::parse($dia)->diffInMinutes($m->momento->startOfMinute());
         $pedidos = DB::table('ponto_intercorrencias')->where('business_id', $biz)->whereNull('deleted_at')->whereIn('estado', ['PENDENTE', 'APROVADA', 'APLICADA'])->where('data', '>=', $hoje->subDays($dias)->toDateString())
             ->get(['colaborador_config_id', 'data'])->map(fn ($i) => $i->colaborador_config_id . '|' . substr((string) $i->data, 0, 10))->flip();
@@ -332,10 +330,8 @@ final class PainelDoDono
     public function feriasVencendo(User $u, CarbonImmutable $hoje): array
     {
         $ids = $this->equipe->visiveis($u);
-        $alertas = collect($this->ferias->alertas((int) $u->business_id, Carbon::parse($hoje->toDateString())));
-        $donos = Colaborador::where('business_id', $u->business_id)->whereIn('id', $alertas->pluck('colaborador_id'))->pluck('user_id', 'id');
 
-        return $alertas->map(fn ($a) => ['user_id' => (int) $donos[$a['colaborador_id']], 'vence' => $a['periodo']['concessivo_fim'], 'dias' => $a['periodo']['dias_para_vencer']])
+        return collect($this->ponto->feriasVencendo((int) $u->business_id, Carbon::parse($hoje->toDateString())))
             ->when($ids !== null, fn ($c) => $c->whereIn('user_id', $ids))->values()->all();
     }
 

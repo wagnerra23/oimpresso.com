@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Gestao;
 
+use App\Contracts\Ponto\PessoasNoPonto;
+use App\Contracts\Rh\LicencasDaEquipe;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Facades\DB;
-use Modules\Essentials\Entities\EssentialsLeaveType;
-use Modules\Essentials\Services\RegrasDaLicenca;
-use Modules\Ponto\Entities\Colaborador;
-use Modules\Ponto\Services\FeriasService;
 
 /**
  * Férias do ano por setor, venda de até um terço (CLT art. 143) e férias coletivas (art. 139).
@@ -20,7 +18,7 @@ use Modules\Ponto\Services\FeriasService;
  */
 final class PlanoDeFerias
 {
-    public function __construct(private readonly FeriasService $ferias, private readonly RegrasDaLicenca $regras)
+    public function __construct(private readonly PessoasNoPonto $ponto, private readonly LicencasDaEquipe $licencas)
     {
     }
 
@@ -51,7 +49,7 @@ final class PlanoDeFerias
         if ($dias < 1 || $dias > $maximo) {
             throw new DomainException("Dá para vender de 1 a {$maximo} dias deste período (um terço, CLT art. 143).");
         }
-        if ($p['situacao'] === FeriasService::SITUACAO_EM_AQUISICAO) {
+        if ($p['situacao'] === PessoasNoPonto::EM_AQUISICAO) {
             throw new DomainException('Este período ainda não está completo.');
         }
         if ($dias > $p['dias_direito'] - $p['dias_gozados']) {
@@ -72,7 +70,7 @@ final class PlanoDeFerias
         if ($de->diffInDays($ate) + 1 < 10) {
             throw new DomainException('Cada período de férias coletivas tem ao menos 10 dias corridos (CLT art. 139 §1º).');
         }
-        $tipo = EssentialsLeaveType::where('business_id', $biz)->where('ferias_clt', true)->orderBy('id')->first() ?? throw new DomainException('Cadastre um tipo de licença marcado como férias.');
+        $tipo = $this->licencas->tipoDeFerias($biz) ?? throw new DomainException('Cadastre um tipo de licença marcado como férias.');
         $setor = $setorId ? DB::table('categories')->where('business_id', $biz)->where('category_type', 'hrm_department')->where('id', $setorId)->value('name') : null;
         if ($setorId && ! $setor) {
             throw new DomainException('Setor não encontrado.');
@@ -89,14 +87,12 @@ final class PlanoDeFerias
                 ->when($setorId, fn ($q) => $q->where('essentials_department_id', $setorId))
                 ->whereIn('id', DB::table('ponto_colaborador_config')->where('business_id', $biz)->whereNull('deleted_at')->whereNull('desligamento')->select('user_id'))
                 ->orderBy('first_name')->get(['id', 'first_name']);
-            $conflitos = $pessoas->filter(fn ($p) => $this->regras->conflito($biz, (int) $p->id, $de->toDateString(), $ate->toDateString()) !== null)->pluck('first_name')->values()->all();
+            $conflitos = $pessoas->filter(fn ($p) => $this->licencas->conflita($biz, (int) $p->id, $de->toDateString(), $ate->toDateString()))->pluck('first_name')->values()->all();
             if ($conflitos !== []) {
                 return ['lancadas' => 0, 'conflitos' => $conflitos];
             }
             foreach ($pessoas as $p) {
-                // Pelo Model: o ponto refaz os dias quando a licença é gravada.
-                \Modules\Essentials\Entities\EssentialsLeave::create(['business_id' => $biz, 'user_id' => $p->id, 'essentials_leave_type_id' => $tipo->id,
-                    'start_date' => $de->toDateString(), 'end_date' => $ate->toDateString(), 'status' => 'approved', 'reason' => $marca, 'ref_no' => "COL{$de->format('Ymd')}-{$p->id}"]);
+                $this->licencas->lancarAprovada($biz, (int) $p->id, $tipo, $de->toDateString(), $ate->toDateString(), $marca, "COL{$de->format('Ymd')}-{$p->id}");
             }
 
             return ['lancadas' => $pessoas->count(), 'conflitos' => []];
@@ -105,8 +101,6 @@ final class PlanoDeFerias
 
     public function periodos(int $biz, int $userId, ?CarbonImmutable $hoje = null): array
     {
-        $c = Colaborador::where('business_id', $biz)->where('user_id', $userId)->first();
-
-        return $c ? $this->ferias->periodos($c, Carbon::parse(($hoje ?? CarbonImmutable::now())->toDateString())) : [];
+        return $this->ponto->periodosDeFerias($biz, $userId, Carbon::parse(($hoje ?? CarbonImmutable::now())->toDateString()));
     }
 }

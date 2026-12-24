@@ -9,8 +9,8 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
-import { apagar, brl, dia, enviar, nomeDoMes, pct } from './_components/formatos';
-import { Bloco, Formulario, Recusa, Tabela, TrocaMes, type Opcao } from './_components/gestao';
+import { apagar, brl, diaMesAno, enviar, mesPorExtenso, porcento } from './_components/formatos';
+import { Bloco, Formulario, RecusaDaGestao, TabelaDaGestao, TrocaMes, type Opcao } from './_components/gestao';
 
 interface Linha { venda_id: number | null; numero: string | null; data: string | null; tipo: string; descricao: string | null; base: number; percentual: number | null; comissao: number }
 interface Pessoa { user_id: number; nome: string; base: number; total: number; fechado: boolean; conta_id: number | null; linhas: Linha[] }
@@ -45,7 +45,7 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
         />
       </div>
       <Stack gap={4}>
-        <Recusa errors={errors} />
+        <RecusaDaGestao errors={errors} />
         <div data-contract="kpis">
           <KpiGrid cols={3}>
             <KpiCard label="Total do mês" value={brl(comissao.total)} />
@@ -68,7 +68,7 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
               )}
               {pode.fechar && faltaFechar.length > 0 && (
                 <Button type="button" size="sm" onClick={() => pedir({
-                  titulo: `Fechar ${nomeDoMes(mes)}?`,
+                  titulo: `Fechar ${mesPorExtenso(mes)}?`,
                   descricao: `Gera ${faltaFechar.length} conta(s) a pagar, somando ${brl(faltaFechar.reduce((s, p) => s + p.total, 0))}. Depois disso o valor do mês não muda.`,
                   rotuloConfirmar: 'Fechar o mês', onConfirmar: () => enviar('/gestao/comissao/fechar', { mes }),
                 })}>Fechar o mês</Button>
@@ -89,12 +89,12 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
                   </Inline>
                 </Inline>
                 {aberta === p.user_id && (
-                  <Tabela linhas={p.linhas} chave={(_, i) => i} vazio="Sem linhas." rodape={['Total', '', '', '', '', brl(p.total)]} colunas={[
+                  <TabelaDaGestao linhas={p.linhas} chave={(_, i) => i} vazio="Sem linhas." rodape={['Total', '', '', '', '', brl(p.total)]} colunas={[
                     { titulo: 'O que é', valor: (l) => TIPOS[l.tipo] ?? l.tipo },
                     { titulo: 'Venda', valor: (l) => l.numero ?? l.descricao ?? '—' },
-                    { titulo: 'Data', valor: (l) => dia(l.data) },
+                    { titulo: 'Data', valor: (l) => diaMesAno(l.data) },
                     { titulo: 'Base', direita: true, valor: (l) => (l.base ? brl(l.base) : '—') },
-                    { titulo: '%', direita: true, valor: (l) => pct(l.percentual) },
+                    { titulo: '%', direita: true, valor: (l) => porcento(l.percentual) },
                     { titulo: 'Comissão', direita: true, valor: (l) => brl(l.comissao) },
                   ]} />
                 )}
@@ -105,8 +105,8 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
 
         {contestacoes.length > 0 && (
           <Bloco titulo="Contestações" ancora="contestacoes">
-            <Tabela linhas={contestacoes} chave={(c) => c.id} vazio="" colunas={[
-              { titulo: 'Pessoa', valor: (c) => c.nome }, { titulo: 'Mês', valor: (c) => nomeDoMes(c.mes.slice(0, 7)) }, { titulo: 'Motivo', valor: (c) => c.motivo },
+            <TabelaDaGestao linhas={contestacoes} chave={(c) => c.id} vazio="" colunas={[
+              { titulo: 'Pessoa', valor: (c) => c.nome }, { titulo: 'Mês', valor: (c) => mesPorExtenso(c.mes.slice(0, 7)) }, { titulo: 'Motivo', valor: (c) => c.motivo },
               { titulo: 'Resposta', valor: (c) => (c.situacao !== 'pedido' ? `${c.situacao === 'aceito' ? `Aceita, ${brl(c.valor)}` : 'Recusada'}. ${c.resposta ?? ''}` : pode.gerenciar ? (
                 <Formulario botao="Responder" titulo={`Responder a ${c.nome}`} url={`/gestao/comissao/contestar/${c.id}`} campos={[
                   { nome: 'aceita', rotulo: 'Aceitar', tipo: 'sim' }, { nome: 'valor', rotulo: 'Valor do ajuste', tipo: 'numero', quando: (v) => v.aceita === true }, { nome: 'resposta', rotulo: 'Resposta', tipo: 'area' }]} />
@@ -129,13 +129,13 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
               { nome: 'valor', rotulo: 'Porcentagem ou valor', tipo: 'numero' },
             ]} />
           }>
-            <Tabela linhas={regras.regras} chave={(r) => r.id} vazio="Sem regra: vale a porcentagem do cadastro de cada pessoa." colunas={[
+            <TabelaDaGestao linhas={regras.regras} chave={(r) => r.id} vazio="Sem regra: vale a porcentagem do cadastro de cada pessoa." colunas={[
               { titulo: 'Para quem', valor: paraQuem }, { titulo: 'Vale para', valor: (r) => r.produto ?? r.categoria ?? 'Qualquer item' },
-              { titulo: 'Paga', direita: true, valor: (r) => (r.tipo === 'valor' ? `${brl(r.valor)} por unidade` : pct(Number(r.valor))) },
+              { titulo: 'Paga', direita: true, valor: (r) => (r.tipo === 'valor' ? `${brl(r.valor)} por unidade` : porcento(Number(r.valor))) },
               { titulo: '', direita: true, valor: (r) => <Button type="button" size="sm" variant="ghost" onClick={() => apagar(`/gestao/comissao/regras/regra/${r.id}`)}>Apagar</Button> },
             ]} />
-            {regras.faixas.length > 0 && <Tabela linhas={regras.faixas} chave={(f) => f.id} vazio="" colunas={[
-              { titulo: 'Faixa de', valor: (f) => f.pessoa ?? 'Todos' }, { titulo: 'A partir de', valor: (f) => brl(f.a_partir_de) }, { titulo: 'Paga', direita: true, valor: (f) => pct(Number(f.percentual)) },
+            {regras.faixas.length > 0 && <TabelaDaGestao linhas={regras.faixas} chave={(f) => f.id} vazio="" colunas={[
+              { titulo: 'Faixa de', valor: (f) => f.pessoa ?? 'Todos' }, { titulo: 'A partir de', valor: (f) => brl(f.a_partir_de) }, { titulo: 'Paga', direita: true, valor: (f) => porcento(Number(f.percentual)) },
               { titulo: '', direita: true, valor: (f) => <Button type="button" size="sm" variant="ghost" onClick={() => apagar(`/gestao/comissao/regras/faixa/${f.id}`)}>Apagar</Button> },
             ]} />}
           </Bloco>

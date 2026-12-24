@@ -9,8 +9,8 @@ import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
-import { brl, dia } from './_components/formatos';
-import { Bloco, Formulario, Recusa, Tabela } from './_components/gestao';
+import { brl, diaMesAno } from './_components/formatos';
+import { Bloco, Formulario, RecusaDaGestao, TabelaDaGestao } from './_components/gestao';
 
 interface Funcao { chave: string; nome: string; ajuda: string; ligada: boolean }
 interface Acesso { id: number; nome: string; conjuntos: string[]; expira_em: string; usado_em: string | null }
@@ -46,7 +46,7 @@ export default function Funcoes({ funcoes, tem_pessoas, limite, acessos, conjunt
         </ul>
       </Stack>
       <Stack gap={4} className="pt-4">
-        <Recusa errors={errors} />
+        <RecusaDaGestao errors={errors} />
         {tem_pessoas && (
           <Bloco titulo="Limite do primeiro aprovador" ancora="limite" acao={
             <Formulario botao="Mudar" titulo="Limite do primeiro aprovador" descricao="Acima deste valor, o pedido segue para o responsável do setor de cima. Em branco, o primeiro resolve qualquer valor." url="/gestao/limite"
@@ -62,8 +62,8 @@ export default function Funcoes({ funcoes, tem_pessoas, limite, acessos, conjunt
               arruma={(v) => ({ nome: v.nome, dias: v.dias, conjuntos: Object.keys(conjuntos).filter((c) => v[c] === true) })} />
           }>
             {chave_nova && <p role="status" className="mb-3 break-all rounded-md border px-3 py-2 text-sm">Chave do acesso, que não aparece de novo: <code className="select-all font-mono">{chave_nova}</code></p>}
-            <Tabela linhas={acessos} chave={(a) => a.id} vazio="Nenhum acesso criado." colunas={[
-              { titulo: 'Quem usa', valor: (a) => a.nome }, { titulo: 'Lê', valor: (a) => a.conjuntos.map((c) => conjuntos[c] ?? c).join(', ') }, { titulo: 'Vale até', valor: (a) => dia(a.expira_em) }, { titulo: 'Último uso', valor: (a) => (a.usado_em ? dia(a.usado_em) : 'Nunca') },
+            <TabelaDaGestao linhas={acessos} chave={(a) => a.id} vazio="Nenhum acesso criado." colunas={[
+              { titulo: 'Quem usa', valor: (a) => a.nome }, { titulo: 'Lê', valor: (a) => a.conjuntos.map((c) => conjuntos[c] ?? c).join(', ') }, { titulo: 'Vale até', valor: (a) => diaMesAno(a.expira_em) }, { titulo: 'Último uso', valor: (a) => (a.usado_em ? diaMesAno(a.usado_em) : 'Nunca') },
               { titulo: 'Ação', direita: true, valor: (a) => <Button type="button" size="sm" variant="outline" onClick={() => pedir({ titulo: `Cortar o acesso de ${a.nome}?`, descricao: 'A ferramenta para de ler na hora. Para voltar, crie outro.', rotuloConfirmar: 'Cortar', onConfirmar: () => router.delete(`/gestao/acessos/${a.id}`, { preserveScroll: true }) })}>Cortar</Button> },
             ]} />
             <p className="pt-2 text-xs text-muted-foreground">Endereço: /gestao/dados/vendas.csv, /gestao/dados/lucro_por_cliente.csv e /gestao/dados/metas.csv, com de e ate no formato 2026-11-01. A chave vai no cabeçalho Authorization (Bearer) ou, se a planilha não aceitar, no fim do endereço em chave=.</p>

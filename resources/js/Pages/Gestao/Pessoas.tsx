@@ -9,10 +9,10 @@ import KpiGrid from '@/Components/shared/KpiGrid';
 import { Button } from '@/Components/ui/button';
 import { Segmented } from '@/Components/ui/segmented';
 import { Stack } from '@/Components/layout';
-import { dia, pct } from './_components/formatos';
-import { Bloco, Formulario, Recusa, Tabela, type Opcao } from './_components/gestao';
+import { diaMesAno, porcento } from './_components/formatos';
+import { Bloco, Formulario, RecusaDaGestao, TabelaDaGestao, type Opcao } from './_components/gestao';
 import { Ficha, type Periodo, type Registro } from './_components/Ficha';
-import { Organograma, Pedidos, Pesquisas, Vagas, type DaEquipe, type No, type Pedido, type Pesquisa, type Vaga } from './_components/PessoasPartes';
+import { Organograma, PedidosDaPessoa, Pesquisas, Vagas, type DaEquipe, type No, type Pedido, type Pesquisa, type Vaga } from './_components/PessoasPartes';
 
 interface Pessoa { id: number; nome: string; setor: string | null; cargo: string | null; admissao: string | null; tempo_de_casa: string | null; aniversario: string | null }
 interface Setor extends Opcao { responsavel_id: number | null; substituto_id: number | null; substituto_de: string | null; substituto_ate: string | null; setor_pai_id: number | null }
@@ -44,42 +44,42 @@ export default function Pessoas(p: Props) {
         <PageHeader title="Pessoas" subtitle={pode.gestor ? `${lista.length} na sua visão` : 'Seus registros e pedidos'} below={<ModuleTabs modulo="Gestão" />} />
       </div>
       <Stack gap={4}>
-        <Recusa errors={p.errors} />
+        <RecusaDaGestao errors={p.errors} />
         <div data-contract="abas" className="overflow-x-auto"><Segmented value={aba} onValueChange={setAba} options={abas} aria-label="Partes da tela" /></div>
 
         {aba === 'equipe' && (
           <Bloco titulo="Equipe" ancora="equipe">
-            <Tabela linhas={lista} chave={(l) => l.id} vazio="Ninguém para mostrar." colunas={[
+            <TabelaDaGestao linhas={lista} chave={(l) => l.id} vazio="Ninguém para mostrar." colunas={[
               { titulo: 'Pessoa', valor: (l) => <Button type="button" variant="link" size="sm" onClick={() => abrir(l.id)}>{l.nome}</Button> }, { titulo: 'Setor', valor: (l) => l.setor ?? '—' }, { titulo: 'Cargo', valor: (l) => l.cargo ?? '—' },
-              { titulo: 'Entrada', valor: (l) => dia(l.admissao) }, { titulo: 'Tempo de casa', valor: (l) => l.tempo_de_casa ?? '—' }, { titulo: 'Aniversário', valor: (l) => (l.aniversario ? l.aniversario.split('-').reverse().join('/') : '—') }]} />
+              { titulo: 'Entrada', valor: (l) => diaMesAno(l.admissao) }, { titulo: 'Tempo de casa', valor: (l) => l.tempo_de_casa ?? '—' }, { titulo: 'Aniversário', valor: (l) => (l.aniversario ? l.aniversario.split('-').reverse().join('/') : '—') }]} />
           </Bloco>
         )}
 
         {aba === 'minha' && <Ficha pessoa={p.pessoa} nome={nomes.get(p.pessoa) ?? ''} propria={p.pessoa === pode.eu} pode={pode} registros={p.registros} periodos={p.periodos} cargos={p.cargos} motivos={p.motivos_saida} />}
-        {aba === 'pedidos' && <Pedidos pedidos={p.pedidos} daEquipe={p.da_equipe} />}
+        {aba === 'pedidos' && <PedidosDaPessoa pedidos={p.pedidos} daEquipe={p.da_equipe} />}
 
         {aba === 'ferias' && (
           <Bloco titulo={`Férias de ${ano}`} ancora="ferias" acao={pode.rh && (
             <Formulario botao="Férias coletivas" titulo="Férias coletivas" descricao="Lança para todos ou para ninguém. Avisar o Ministério do Trabalho e o sindicato é com a empresa." url="/gestao/pessoas/ferias/coletivas" enviar="Lançar" campos={[
               { nome: 'setor_id', rotulo: 'Setor', tipo: 'opcao', opcoes: p.setores, opcional: true, ajuda: 'Em branco, a empresa toda' }, { nome: 'de', rotulo: 'De', tipo: 'data' }, { nome: 'ate', rotulo: 'Até', tipo: 'data' }]} />
           )}>
-            {p.ferias_vencendo.length > 0 && <p role="status" className="pb-2 text-sm">Perto de vencer em dobro: {p.ferias_vencendo.map((f) => `${nomes.get(f.user_id) ?? ''} (${dia(f.vence)})`).join(', ')}.</p>}
-            <Tabela linhas={p.ferias} chave={(f) => f.id} vazio="Nenhuma férias pedida neste ano." colunas={[
-              { titulo: 'Pessoa', valor: (f) => f.pessoa }, { titulo: 'Setor', valor: (f) => f.setor ?? '—' }, { titulo: 'Período', valor: (f) => `${dia(f.de)} a ${dia(f.ate)}` }, { titulo: 'Situação', valor: (f) => (f.aprovada ? 'Aprovada' : 'Em análise') },
+            {p.ferias_vencendo.length > 0 && <p role="status" className="pb-2 text-sm">Perto de vencer em dobro: {p.ferias_vencendo.map((f) => `${nomes.get(f.user_id) ?? ''} (${diaMesAno(f.vence)})`).join(', ')}.</p>}
+            <TabelaDaGestao linhas={p.ferias} chave={(f) => f.id} vazio="Nenhuma férias pedida neste ano." colunas={[
+              { titulo: 'Pessoa', valor: (f) => f.pessoa }, { titulo: 'Setor', valor: (f) => f.setor ?? '—' }, { titulo: 'Período', valor: (f) => `${diaMesAno(f.de)} a ${diaMesAno(f.ate)}` }, { titulo: 'Situação', valor: (f) => (f.aprovada ? 'Aprovada' : 'Em análise') },
               { titulo: 'Fora junto no setor', valor: (f) => f.junto_com.join(', ') || '—' }]} />
           </Bloco>
         )}
 
         {aba === 'vencendo' && (
           <Bloco titulo="Vencendo em 30 dias" ancora="vencendo">
-            <Tabela linhas={p.vencendo} chave={(v) => v.id} vazio="Nada vencendo." colunas={[{ titulo: 'Pessoa', valor: (v) => <Button type="button" variant="link" size="sm" onClick={() => abrir(v.user_id)}>{v.pessoa}</Button> }, { titulo: 'O quê', valor: (v) => v.titulo }, { titulo: 'Vence', direita: true, valor: (v) => dia(v.vence_em) }]} />
+            <TabelaDaGestao linhas={p.vencendo} chave={(v) => v.id} vazio="Nada vencendo." colunas={[{ titulo: 'Pessoa', valor: (v) => <Button type="button" variant="link" size="sm" onClick={() => abrir(v.user_id)}>{v.pessoa}</Button> }, { titulo: 'O quê', valor: (v) => v.titulo }, { titulo: 'Vence', direita: true, valor: (v) => diaMesAno(v.vence_em) }]} />
           </Bloco>
         )}
 
         {aba === 'organograma' && (
           <Bloco titulo="Setores" ancora="organograma">
             <Organograma nos={p.organograma} />
-            {pode.editar && p.setores.length > 0 && <Tabela linhas={p.setores} chave={(s) => s.id} vazio="" colunas={[
+            {pode.editar && p.setores.length > 0 && <TabelaDaGestao linhas={p.setores} chave={(s) => s.id} vazio="" colunas={[
               { titulo: 'Setor', valor: (s) => s.nome }, { titulo: 'Responsável', valor: (s) => (s.responsavel_id ? nomes.get(s.responsavel_id) ?? '—' : 'Sem responsável') },
               { titulo: '', direita: true, valor: (s) => <Formulario botao="Definir" titulo={s.nome} descricao="O substituto aprova no lugar do responsável nas datas combinadas." metodo="put" url={`/gestao/pessoas/setores/${s.id}`} campos={[
                 { nome: 'responsavel_id', rotulo: 'Responsável', tipo: 'opcao', opcoes: pessoas, inicial: s.responsavel_id ? String(s.responsavel_id) : '' }, { nome: 'substituto_id', rotulo: 'Substituto', tipo: 'opcao', opcoes: pessoas, opcional: true, inicial: s.substituto_id ? String(s.substituto_id) : '' },
@@ -94,11 +94,11 @@ export default function Pessoas(p: Props) {
         {aba === 'ano' && p.rotatividade && (
           <Stack gap={4}>
             <KpiGrid cols={3}>
-              <KpiCard label={`Entraram em ${ano}`} value={p.rotatividade.entradas} /><KpiCard label="Saíram" value={p.rotatividade.saidas} /><KpiCard label="Rotatividade" value={pct(p.rotatividade.rotatividade_pct)} description="Média de entradas e saídas sobre a equipe" />
+              <KpiCard label={`Entraram em ${ano}`} value={p.rotatividade.entradas} /><KpiCard label="Saíram" value={p.rotatividade.saidas} /><KpiCard label="Rotatividade" value={porcento(p.rotatividade.rotatividade_pct)} description="Média de entradas e saídas sobre a equipe" />
             </KpiGrid>
-            <Bloco titulo="Por setor"><Tabela linhas={p.rotatividade.por_setor} chave={(s) => s.setor} vazio="Ninguém entrou nem saiu." colunas={[{ titulo: 'Setor', valor: (s) => s.setor }, { titulo: 'Entraram', direita: true, valor: (s) => s.entradas }, { titulo: 'Saíram', direita: true, valor: (s) => s.saidas }]} /></Bloco>
-            <Bloco titulo="Motivos de saída"><Tabela linhas={Object.entries(p.rotatividade.por_motivo)} chave={([m]) => m} vazio="Nenhuma saída no ano." colunas={[{ titulo: 'Motivo', valor: ([m]) => m }, { titulo: 'Pessoas', direita: true, valor: ([, n]) => n }]} /></Bloco>
-            <Bloco titulo="Quem viu dados de outras pessoas"><Tabela linhas={p.leituras} chave={(_, i) => i} vazio="Ninguém ainda." colunas={[{ titulo: 'Quem', valor: (l) => l.quem }, { titulo: 'Viu', valor: (l) => `${LEITURA[l.o_que] ?? l.o_que}${l.de_quem ? ` de ${l.de_quem}` : ''}` }, { titulo: 'Quando', direita: true, valor: (l) => `${dia(l.quando)} ${l.quando.slice(11, 16)}` }]} /></Bloco>
+            <Bloco titulo="Por setor"><TabelaDaGestao linhas={p.rotatividade.por_setor} chave={(s) => s.setor} vazio="Ninguém entrou nem saiu." colunas={[{ titulo: 'Setor', valor: (s) => s.setor }, { titulo: 'Entraram', direita: true, valor: (s) => s.entradas }, { titulo: 'Saíram', direita: true, valor: (s) => s.saidas }]} /></Bloco>
+            <Bloco titulo="Motivos de saída"><TabelaDaGestao linhas={Object.entries(p.rotatividade.por_motivo)} chave={([m]) => m} vazio="Nenhuma saída no ano." colunas={[{ titulo: 'Motivo', valor: ([m]) => m }, { titulo: 'Pessoas', direita: true, valor: ([, n]) => n }]} /></Bloco>
+            <Bloco titulo="Quem viu dados de outras pessoas"><TabelaDaGestao linhas={p.leituras} chave={(_, i) => i} vazio="Ninguém ainda." colunas={[{ titulo: 'Quem', valor: (l) => l.quem }, { titulo: 'Viu', valor: (l) => `${LEITURA[l.o_que] ?? l.o_que}${l.de_quem ? ` de ${l.de_quem}` : ''}` }, { titulo: 'Quando', direita: true, valor: (l) => `${diaMesAno(l.quando)} ${l.quando.slice(11, 16)}` }]} /></Bloco>
           </Stack>
         )}
       </Stack>

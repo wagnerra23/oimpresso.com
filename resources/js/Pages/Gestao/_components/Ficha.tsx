@@ -2,8 +2,8 @@
 import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
-import { apagar, brl, dia, enviar, num } from './formatos';
-import { Bloco, Formulario, Tabela, type Opcao } from './gestao';
+import { apagar, brl, diaMesAno, enviar, numeroBr } from './formatos';
+import { Bloco, Formulario, TabelaDaGestao, type Opcao } from './gestao';
 
 export interface Registro { id: number; tipo: string; titulo: string; data: string | null; vence_em: string | null; situacao: string; tem_arquivo: boolean; dados: Record<string, unknown> }
 export interface Periodo { inicio: string; fim: string; concessivo_fim: string; dias_direito: number; dias_gozados: number; dias_vendidos: number; saldo: number; faltas_injustificadas: number }
@@ -14,7 +14,7 @@ const SITUACAO: Record<string, string> = { aberto: 'Aberto', feito: 'Feito', ace
 function detalhe(r: Registro): string {
   const d = r.dados as { media?: number; criterios?: { nome: string; nota: number }[]; salario?: number; salario_antes?: number; cargo_antes?: string; motivo?: string; valor?: number; comentario?: string };
   return [
-    d.media !== undefined && `Média ${num(d.media, 1)} (${(d.criterios ?? []).map((c) => `${c.nome} ${num(c.nota, 1)}`).join(', ')})`,
+    d.media !== undefined && `Média ${numeroBr(d.media, 1)} (${(d.criterios ?? []).map((c) => `${c.nome} ${numeroBr(c.nota, 1)}`).join(', ')})`,
     d.cargo_antes && `antes: ${d.cargo_antes}`, d.salario !== undefined && `de ${brl(d.salario_antes)} para ${brl(d.salario)}`, d.valor !== undefined && brl(d.valor), d.motivo, d.comentario,
   ].filter(Boolean).join(' · ');
 }
@@ -45,8 +45,8 @@ export function Ficha({ pessoa, nome, propria, pode, registros, periodos, cargos
           {lanca && pode.apagar && <Button type="button" size="sm" variant="ghost" onClick={() => pedir({ titulo: `Apagar dados de ${nome}?`, descricao: 'Apaga contato, endereço, redes, família e banco de quem já saiu. Ponto, folha e documentos de trabalho ficam, porque a lei manda guardar. Não dá para desfazer.', rotuloConfirmar: 'Apagar', perigo: true, onConfirmar: () => apagar(`/gestao/pessoas/${pessoa}/dados`) })}>Apagar dados</Button>}
         </Inline>
       }>
-        <Tabela linhas={registros} chave={(r) => r.id} vazio="Nenhum registro." colunas={[
-          { titulo: 'Tipo', valor: (r) => TIPOS[r.tipo] ?? r.tipo }, { titulo: 'O quê', valor: (r) => <>{r.titulo}{detalhe(r) && <span className="block text-xs text-muted-foreground">{detalhe(r)}</span>}</> }, { titulo: 'Data', valor: (r) => dia(r.data) }, { titulo: 'Vence', valor: (r) => dia(r.vence_em) },
+        <TabelaDaGestao linhas={registros} chave={(r) => r.id} vazio="Nenhum registro." colunas={[
+          { titulo: 'Tipo', valor: (r) => TIPOS[r.tipo] ?? r.tipo }, { titulo: 'O quê', valor: (r) => <>{r.titulo}{detalhe(r) && <span className="block text-xs text-muted-foreground">{detalhe(r)}</span>}</> }, { titulo: 'Data', valor: (r) => diaMesAno(r.data) }, { titulo: 'Vence', valor: (r) => diaMesAno(r.vence_em) },
           { titulo: 'Situação', valor: (r) => SITUACAO[r.situacao] ?? r.situacao },
           { titulo: '', direita: true, valor: (r) => (
             <Inline gap={2} justify="end">
@@ -57,8 +57,8 @@ export function Ficha({ pessoa, nome, propria, pode, registros, periodos, cargos
       </Bloco>
       {periodos.length > 0 && (
         <Bloco titulo="Saldo de férias" ancora="saldo">
-          <Tabela linhas={periodos} chave={(f) => f.inicio} vazio="" colunas={[
-            { titulo: 'Período', valor: (f) => `${dia(f.inicio)} a ${dia(f.fim)}` }, { titulo: 'Direito', direita: true, valor: (f) => f.dias_direito }, { titulo: 'Tirados', direita: true, valor: (f) => f.dias_gozados }, { titulo: 'Vendidos', direita: true, valor: (f) => f.dias_vendidos }, { titulo: 'Saldo', direita: true, valor: (f) => f.saldo }, { titulo: 'Tirar até', direita: true, valor: (f) => dia(f.concessivo_fim) },
+          <TabelaDaGestao linhas={periodos} chave={(f) => f.inicio} vazio="" colunas={[
+            { titulo: 'Período', valor: (f) => `${diaMesAno(f.inicio)} a ${diaMesAno(f.fim)}` }, { titulo: 'Direito', direita: true, valor: (f) => f.dias_direito }, { titulo: 'Tirados', direita: true, valor: (f) => f.dias_gozados }, { titulo: 'Vendidos', direita: true, valor: (f) => f.dias_vendidos }, { titulo: 'Saldo', direita: true, valor: (f) => f.saldo }, { titulo: 'Tirar até', direita: true, valor: (f) => diaMesAno(f.concessivo_fim) },
             { titulo: '', direita: true, valor: (f) => (lanca && f.saldo > 0 ? <Formulario botao="Vender" titulo="Vender férias" descricao={`Até ${Math.floor(f.dias_direito / 3)} dias deste período, um terço do direito.`} url="/gestao/pessoas/ferias/venda" extra={{ pessoa, periodo: f.inicio }} campos={[{ nome: 'dias', rotulo: 'Dias', tipo: 'numero' }]} /> : null) }]} />
         </Bloco>
       )}

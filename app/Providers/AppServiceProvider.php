@@ -352,6 +352,8 @@ class AppServiceProvider extends ServiceProvider
         // Fila do gestor do REP-P (tela 39) e chat com a Jana (tela 25) do app: o Ponto e a Jana
         // registram a implementação real; sem o módulo, nada a ver.
         $this->app->bindIf(\App\Contracts\Ponto\FilaGestorPonto::class, \App\Contracts\Ponto\Nulo\SemFilaGestorPonto::class);
+        $this->app->bindIf(\App\Contracts\Ponto\PessoasNoPonto::class, \App\Contracts\Ponto\Nulo\NinguemNoPonto::class);
+        $this->app->bindIf(\App\Contracts\Rh\LicencasDaEquipe::class, \App\Contracts\Rh\Nulo\SemLicencas::class);
         $this->app->bindIf(\App\Contracts\Chat\ChatAssistente::class, \App\Contracts\Chat\Nulo\SemChatAssistente::class);
         // Cobrança pelo app (tela 15): o PaymentGateway registra a implementação real; sem ele,
         // gerar/consultar/cancelar respondem 503 sem_configuracao.

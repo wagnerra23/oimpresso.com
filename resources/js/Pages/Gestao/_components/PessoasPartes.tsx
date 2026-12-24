@@ -1,8 +1,8 @@
 // Partes da tela de Pessoas: pedidos, setores em árvore, vagas e pesquisa anônima.
 import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
-import { brl, dia, enviar, num } from './formatos';
-import { Bloco, Formulario, Tabela, type Opcao } from './gestao';
+import { brl, diaMesAno, enviar, numeroBr } from './formatos';
+import { Bloco, Formulario, TabelaDaGestao, type Opcao } from './gestao';
 
 export interface Pedido { id: number; pessoa: string; tipo: string; titulo: string; data: string | null; situacao: string; tem_arquivo: boolean; valor: number | null; recusa: string | null; para_mim: boolean }
 export interface DaEquipe { id: string; tipo: 'licenca' | 'ponto'; pessoa: string; o_que: string; de: string; ate: string; motivo: string | null }
@@ -12,13 +12,13 @@ export interface Pesquisa { id: number; titulo: string; perguntas: string[]; enc
 
 const ETAPAS: Opcao[] = [{ id: 'novo', nome: 'Novo' }, { id: 'entrevista', nome: 'Entrevista' }, { id: 'proposta', nome: 'Proposta' }, { id: 'contratado', nome: 'Contratado' }, { id: 'recusado', nome: 'Recusado' }];
 
-export function Pedidos({ pedidos, daEquipe }: { pedidos: Pedido[]; daEquipe: DaEquipe[] }) {
+export function PedidosDaPessoa({ pedidos, daEquipe }: { pedidos: Pedido[]; daEquipe: DaEquipe[] }) {
   return (
     <Stack gap={4}>
     {daEquipe.length > 0 && (
       <Bloco titulo="Licenças e ajustes de ponto da equipe" ancora="da-equipe">
-        <Tabela linhas={daEquipe} chave={(p) => `${p.tipo}-${p.id}`} vazio="" colunas={[
-          { titulo: 'Pessoa', valor: (p) => p.pessoa }, { titulo: 'Pedido', valor: (p) => p.o_que }, { titulo: 'Quando', valor: (p) => (p.de === p.ate ? dia(p.de) : `${dia(p.de)} a ${dia(p.ate)}`) }, { titulo: 'Motivo', valor: (p) => p.motivo || '—' },
+        <TabelaDaGestao linhas={daEquipe} chave={(p) => `${p.tipo}-${p.id}`} vazio="" colunas={[
+          { titulo: 'Pessoa', valor: (p) => p.pessoa }, { titulo: 'Pedido', valor: (p) => p.o_que }, { titulo: 'Quando', valor: (p) => (p.de === p.ate ? diaMesAno(p.de) : `${diaMesAno(p.de)} a ${diaMesAno(p.ate)}`) }, { titulo: 'Motivo', valor: (p) => p.motivo || '—' },
           { titulo: '', direita: true, valor: (p) => (
             <Inline gap={2} justify="end">
               <Button type="button" size="sm" onClick={() => enviar(`/gestao/pessoas/equipe/${p.tipo}/${p.id}`, { aprova: true })}>Aprovar</Button>
@@ -33,8 +33,8 @@ export function Pedidos({ pedidos, daEquipe }: { pedidos: Pedido[]; daEquipe: Da
         <Formulario botao="Pedir adiantamento" titulo="Pedir adiantamento" descricao="Sai como desconto no resumo do mês." url="/gestao/pessoas/pedidos" extra={{ tipo: 'adiantamento' }} enviar="Enviar" campos={[{ nome: 'titulo', rotulo: 'Motivo' }, { nome: 'valor', rotulo: 'Valor', tipo: 'numero' }, { nome: 'data', rotulo: 'Para quando', tipo: 'data' }]} />
       </Inline>
     }>
-      <Tabela linhas={pedidos} chave={(p) => p.id} vazio="Nenhum pedido." colunas={[
-        { titulo: 'Pessoa', valor: (p) => p.pessoa }, { titulo: 'Pedido', valor: (p) => `${p.tipo === 'reembolso' ? 'Reembolso' : 'Adiantamento'}: ${p.titulo}` }, { titulo: 'Data', valor: (p) => dia(p.data) }, { titulo: 'Valor', direita: true, valor: (p) => brl(p.valor) },
+      <TabelaDaGestao linhas={pedidos} chave={(p) => p.id} vazio="Nenhum pedido." colunas={[
+        { titulo: 'Pessoa', valor: (p) => p.pessoa }, { titulo: 'Pedido', valor: (p) => `${p.tipo === 'reembolso' ? 'Reembolso' : 'Adiantamento'}: ${p.titulo}` }, { titulo: 'Data', valor: (p) => diaMesAno(p.data) }, { titulo: 'Valor', direita: true, valor: (p) => brl(p.valor) },
         { titulo: 'Situação', valor: (p) => (p.situacao === 'aberto' ? 'Esperando' : p.situacao === 'aceito' ? 'Aprovado' : `Recusado: ${p.recusa ?? ''}`) },
         { titulo: '', direita: true, valor: (p) => (
           <Inline gap={2} justify="end">
@@ -71,7 +71,7 @@ export function Vagas({ vagas, setores, pessoas }: { vagas: Vaga[]; setores: Opc
       {vagas.map((v) => (
         <Bloco key={v.id} titulo={`${v.titulo}${v.setor ? ` · ${v.setor}` : ''}${v.situacao === 'aberta' ? '' : ` (${v.situacao})`}`} acao={v.situacao === 'aberta' && (
           <Formulario botao="Candidato" titulo="Incluir candidato" url={`/gestao/pessoas/vagas/${v.id}/candidatos`} campos={[{ nome: 'nome', rotulo: 'Nome' }, { nome: 'contato', rotulo: 'Contato', opcional: true }, { nome: 'nota', rotulo: 'Nota', tipo: 'area', opcional: true }]} />)}>
-          <Tabela linhas={v.candidatos} chave={(c) => c.id} vazio="Nenhum candidato." colunas={[
+          <TabelaDaGestao linhas={v.candidatos} chave={(c) => c.id} vazio="Nenhum candidato." colunas={[
             { titulo: 'Nome', valor: (c) => c.nome }, { titulo: 'Contato', valor: (c) => c.dados.contato ?? '—' }, { titulo: 'Nota', valor: (c) => c.dados.nota ?? '—' }, { titulo: 'Etapa', valor: (c) => ETAPAS.find((e) => e.id === c.etapa)?.nome ?? c.etapa },
             { titulo: '', direita: true, valor: (c) => <Formulario botao="Mudar etapa" titulo={c.nome} url={`/gestao/pessoas/candidatos/${c.id}`} campos={[{ nome: 'etapa', rotulo: 'Etapa', tipo: 'opcao', opcoes: ETAPAS, inicial: c.etapa }, { nome: 'user_id', rotulo: 'Cadastro da pessoa', tipo: 'opcao', opcoes: pessoas, opcional: true, quando: (x) => x.etapa === 'contratado' }]} /> }]} />
         </Bloco>
@@ -90,8 +90,8 @@ export function Pesquisas({ pesquisas, podeAbrir }: { pesquisas: Pesquisa[]; pod
         <Bloco key={p.id} titulo={p.titulo} acao={p.aberta && !p.respondi
           ? <Formulario botao="Responder" titulo={p.titulo} descricao="Sua resposta é guardada sem o seu nome. Nota de 0 a 10." url={`/gestao/pessoas/pesquisas/${p.id}`} enviar="Enviar" campos={p.perguntas.map((q, i) => ({ nome: `n${i}`, rotulo: q, tipo: 'numero' as const }))} arruma={(v) => ({ notas: p.perguntas.map((_, i) => Number(v[`n${i}`])) })} />
           : <span className="text-sm text-muted-foreground">{p.respondi ? 'Você já respondeu' : 'Encerrada'}</span>}>
-          {p.respostas === null ? <p className="text-sm text-muted-foreground">{p.perguntas.length} pergunta(s){p.encerra_em ? `, até ${dia(p.encerra_em)}` : ''}.</p>
-            : p.medias ? <Tabela linhas={p.perguntas.map((q, i) => ({ q, m: p.medias?.[i] ?? 0 }))} chave={(l) => l.q} vazio="" colunas={[{ titulo: 'Pergunta', valor: (l) => l.q }, { titulo: `Média de ${p.respostas}`, direita: true, valor: (l) => num(l.m, 1) }]} />
+          {p.respostas === null ? <p className="text-sm text-muted-foreground">{p.perguntas.length} pergunta(s){p.encerra_em ? `, até ${diaMesAno(p.encerra_em)}` : ''}.</p>
+            : p.medias ? <TabelaDaGestao linhas={p.perguntas.map((q, i) => ({ q, m: p.medias?.[i] ?? 0 }))} chave={(l) => l.q} vazio="" colunas={[{ titulo: 'Pergunta', valor: (l) => l.q }, { titulo: `Média de ${p.respostas}`, direita: true, valor: (l) => numeroBr(l.m, 1) }]} />
               : <p className="text-sm text-muted-foreground">{p.respostas} resposta(s). O resultado aparece com cinco, para ninguém ser reconhecido.</p>}
         </Bloco>
       ))}

@@ -8,8 +8,8 @@ import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
-import { apagar, brl, dia, nomeDoMes, num, pct } from './_components/formatos';
-import { Bloco, Formulario, Recusa, Tabela, TrocaMes, type Campo, type Opcao } from './_components/gestao';
+import { apagar, brl, diaMesAno, mesPorExtenso, numeroBr, porcento } from './_components/formatos';
+import { Bloco, Formulario, RecusaDaGestao, TabelaDaGestao, TrocaMes, type Campo, type Opcao } from './_components/gestao';
 
 interface Meta {
   id: number; pai_id: number | null; titulo: string; indicador: string; escopo: string; escopo_id: number | null; alvo: number; prazo: string | null; responsavel_id: number | null;
@@ -21,7 +21,7 @@ interface Props {
   pode: { definir: boolean; tudo: boolean; eu: number }; opcoes: { pessoas: Opcao[]; setores: Opcao[]; lojas: Opcao[] } | null; errors?: Record<string, string>;
 }
 
-const valor = (m: Meta, v: number) => (m.indicador === 'venda' ? brl(v) : num(v, Number.isInteger(v) ? 0 : 1));
+const valor = (m: Meta, v: number) => (m.indicador === 'venda' ? brl(v) : numeroBr(v, Number.isInteger(v) ? 0 : 1));
 
 export default function Metas({ mes, metas, historico, indicadores, pode, opcoes, errors }: Props) {
   const campos: Campo[] = opcoes ? [
@@ -45,7 +45,7 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
         <PageHeader title="Metas" subtitle="Quanto falta e se o ritmo do mês alcança" below={<ModuleTabs modulo="Gestão" />} actions={<TrocaMes mes={mes} url="/gestao/metas" />} />
       </div>
       <Stack gap={4}>
-        <Recusa errors={errors} />
+        <RecusaDaGestao errors={errors} />
         <div data-contract="kpis">
           <KpiGrid cols={3}>
             <KpiCard label="Metas do mês" value={metas.length} />
@@ -53,7 +53,7 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
             <KpiCard label="Fora do ritmo" value={metas.length - emDia} description={metas.length > emDia ? 'Precisam de mais por dia' : 'Todas no ritmo'} />
           </KpiGrid>
         </div>
-        <Bloco titulo="Metas" ancora="metas" acao={pode.definir && <Formulario botao="Nova meta" titulo={`Meta de ${nomeDoMes(mes)}`} campos={campos} url="/gestao/metas" extra={{ mes }} arruma={arruma} variante="default" />}>
+        <Bloco titulo="Metas" ancora="metas" acao={pode.definir && <Formulario botao="Nova meta" titulo={`Meta de ${mesPorExtenso(mes)}`} campos={campos} url="/gestao/metas" extra={{ mes }} arruma={arruma} variante="default" />}>
           {metas.length === 0 && <p className="py-3 text-sm text-muted-foreground">Nenhuma meta neste mês.</p>}
           <Stack asChild gap={0} className="divide-y">
             <ul>
@@ -61,7 +61,7 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
                 <Stack asChild key={m.id} gap={1} className="py-3">
                   <li>
                     <Inline justify="between" align="center" gap={3} wrap>
-                      <span className="text-sm"><strong>{m.titulo}</strong> · {m.de}{m.responsavel && ` · ${m.responsavel}`}{m.prazo && ` · até ${dia(m.prazo)}`}</span>
+                      <span className="text-sm"><strong>{m.titulo}</strong> · {m.de}{m.responsavel && ` · ${m.responsavel}`}{m.prazo && ` · até ${diaMesAno(m.prazo)}`}</span>
                       <Inline gap={2} align="center">
                         <Badge variant={m.batida || m.no_ritmo ? 'secondary' : 'destructive'}>{m.batida ? 'Batida' : m.encerrada ? 'Não batida' : m.no_ritmo ? 'No ritmo' : 'Fora do ritmo'}</Badge>
                         {m.indicador === 'manual' && !m.encerrada && (m.responsavel_id === pode.eu || pode.tudo) && (
@@ -74,7 +74,7 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
                       <div className={m.no_ritmo ? 'h-full bg-primary' : 'h-full bg-destructive'} style={{ width: `${Math.min(100, m.pct)}%` }} />
                     </div>
                     <p className="text-xs text-muted-foreground tabular-nums">
-                      {valor(m, m.realizado)} de {valor(m, m.alvo)} ({pct(m.pct)})
+                      {valor(m, m.realizado)} de {valor(m, m.alvo)} ({porcento(m.pct)})
                       {m.falta > 0 && !m.encerrada && ` · faltam ${valor(m, m.falta)}`}
                       {m.por_dia > 0 && m.indicador !== 'manual' && ` · ${valor(m, m.por_dia)} por dia`}
                       {m.previsao !== null && !m.encerrada && ` · neste ritmo, fecha em ${valor(m, m.previsao)}`}
@@ -87,7 +87,7 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
           </Stack>
         </Bloco>
         <Bloco titulo="Meses anteriores" ancora="historico">
-          <Tabela linhas={historico} chave={(h) => h.mes} vazio="Ainda não há mês terminado com meta." colunas={[{ titulo: 'Mês', valor: (h) => nomeDoMes(h.mes) }, { titulo: 'Metas', direita: true, valor: (h) => h.metas }, { titulo: 'Batidas', direita: true, valor: (h) => h.batidas }]} />
+          <TabelaDaGestao linhas={historico} chave={(h) => h.mes} vazio="Ainda não há mês terminado com meta." colunas={[{ titulo: 'Mês', valor: (h) => mesPorExtenso(h.mes) }, { titulo: 'Metas', direita: true, valor: (h) => h.metas }, { titulo: 'Batidas', direita: true, valor: (h) => h.batidas }]} />
         </Bloco>
       </Stack>
     </>

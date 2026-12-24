@@ -13,8 +13,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { brl, dia, enviar, num, pct } from './_components/formatos';
-import { Bloco, Tabela, type Opcao } from './_components/gestao';
+import { brl, diaMesAno, enviar, numeroBr, porcento } from './_components/formatos';
+import { Bloco, TabelaDaGestao, type Opcao } from './_components/gestao';
 
 interface Cartoes {
   espera?: { o_que: string; quantos: number; desde: string | null; onde: string }[];
@@ -33,20 +33,20 @@ interface Props {
 function Cartao({ chave, titulo, c }: { chave: keyof Cartoes; titulo: string; c: Cartoes }) {
   let corpo: ReactNode = null;
   if (chave === 'espera' && c.espera) {
-    corpo = <Tabela linhas={c.espera} chave={(e) => e.o_que} vazio="Nada esperando você." colunas={[
-      { titulo: 'O quê', valor: (e) => <Link href={e.onde} className="underline-offset-2 hover:underline">{e.o_que}</Link> }, { titulo: 'Quantos', direita: true, valor: (e) => e.quantos }, { titulo: 'Desde', direita: true, valor: (e) => dia(e.desde) }]} />;
+    corpo = <TabelaDaGestao linhas={c.espera} chave={(e) => e.o_que} vazio="Nada esperando você." colunas={[
+      { titulo: 'O quê', valor: (e) => <Link href={e.onde} className="underline-offset-2 hover:underline">{e.o_que}</Link> }, { titulo: 'Quantos', direita: true, valor: (e) => e.quantos }, { titulo: 'Desde', direita: true, valor: (e) => diaMesAno(e.desde) }]} />;
   } else if (chave === 'vendas' && c.vendas) {
     const v = c.vendas;
     corpo = (
       <Stack gap={1} className="text-sm tabular-nums">
         <strong className="text-2xl">{brl(v.vendido)}</strong>
-        {v.previsao === null ? <span>{v.variacao_pct === null ? 'Sem venda no período anterior.' : `${pct(Math.abs(v.variacao_pct))} ${v.variacao_pct >= 0 ? 'acima' : 'abaixo'} dos ${v.dias} dias anteriores (${brl(v.mesmos_dias_antes)}).`}</span> : <><span>{v.variacao_pct === null ? 'Sem venda nos mesmos dias do mês anterior.' : `${pct(Math.abs(v.variacao_pct))} ${v.variacao_pct >= 0 ? 'acima' : 'abaixo'} dos mesmos ${v.dia} dias do mês anterior (${brl(v.mesmos_dias_antes)}).`}</span>
+        {v.previsao === null ? <span>{v.variacao_pct === null ? 'Sem venda no período anterior.' : `${porcento(Math.abs(v.variacao_pct))} ${v.variacao_pct >= 0 ? 'acima' : 'abaixo'} dos ${v.dias} dias anteriores (${brl(v.mesmos_dias_antes)}).`}</span> : <><span>{v.variacao_pct === null ? 'Sem venda nos mesmos dias do mês anterior.' : `${porcento(Math.abs(v.variacao_pct))} ${v.variacao_pct >= 0 ? 'acima' : 'abaixo'} dos mesmos ${v.dia} dias do mês anterior (${brl(v.mesmos_dias_antes)}).`}</span>
         <span className="text-muted-foreground">Neste ritmo, o mês fecha em {brl(v.previsao)}. O anterior fechou em {brl(v.mes_anterior)}.</span></>}
       </Stack>
     );
   } else if (chave === 'metas' && c.metas) {
-    corpo = <Tabela linhas={c.metas} chave={(m) => m.id} destaque={(m) => !m.no_ritmo} vazio="Nenhuma meta neste mês." colunas={[
-      { titulo: 'Meta', valor: (m) => `${m.titulo} (${m.de})` }, { titulo: 'Feito', direita: true, valor: (m) => pct(m.pct) }, { titulo: 'Situação', direita: true, valor: (m) => (m.batida ? 'Batida' : m.no_ritmo ? 'No ritmo' : 'Fora do ritmo') }]} />;
+    corpo = <TabelaDaGestao linhas={c.metas} chave={(m) => m.id} destaque={(m) => !m.no_ritmo} vazio="Nenhuma meta neste mês." colunas={[
+      { titulo: 'Meta', valor: (m) => `${m.titulo} (${m.de})` }, { titulo: 'Feito', direita: true, valor: (m) => porcento(m.pct) }, { titulo: 'Situação', direita: true, valor: (m) => (m.batida ? 'Batida' : m.no_ritmo ? 'No ritmo' : 'Fora do ritmo') }]} />;
   } else if (chave === 'dinheiro' && c.dinheiro) {
     corpo = (
       <KpiGrid cols={2}>
@@ -55,14 +55,14 @@ function Cartao({ chave, titulo, c }: { chave: keyof Cartoes; titulo: string; c:
       </KpiGrid>
     );
   } else if (chave === 'mudou' && c.mudou) {
-    corpo = <Tabela linhas={c.mudou} chave={(m) => `${m.tipo}-${m.nome}`} vazio="Nada mudou contra o período anterior." colunas={[
+    corpo = <TabelaDaGestao linhas={c.mudou} chave={(m) => `${m.tipo}-${m.nome}`} vazio="Nada mudou contra o período anterior." colunas={[
       { titulo: 'O que', valor: (m) => `${m.tipo === 'despesa' ? 'Despesa' : 'Venda'}: ${m.nome}` }, { titulo: 'Diferença', direita: true, valor: (m) => `${m.diferenca > 0 ? '+' : ''}${brl(m.diferenca)}` },
       { titulo: 'Lançamentos', valor: (m) => m.lancamentos.map((l) => `${l.numero} (${brl(l.valor)})`).join(', ') }]} />;
   } else if (chave === 'producao' && c.producao) {
     corpo = (
       <Stack gap={1} className="text-sm">
-        <p><strong className="text-2xl tabular-nums">{num(c.producao.abertos)}</strong> em aberto, {num(c.producao.atrasados)} com a entrega atrasada.</p>
-        {c.producao.por_area.length > 1 && c.producao.por_area.map((a) => <span key={a.area}>{a.area}: {num(a.abertos)} em aberto, {num(a.atrasados)} em atraso.</span>)}
+        <p><strong className="text-2xl tabular-nums">{numeroBr(c.producao.abertos)}</strong> em aberto, {numeroBr(c.producao.atrasados)} com a entrega atrasada.</p>
+        {c.producao.por_area.length > 1 && c.producao.por_area.map((a) => <span key={a.area}>{a.area}: {numeroBr(a.abertos)} em aberto, {numeroBr(a.atrasados)} em atraso.</span>)}
       </Stack>
     );
   } else if (chave === 'equipe' && c.equipe) {
@@ -70,8 +70,8 @@ function Cartao({ chave, titulo, c }: { chave: keyof Cartoes; titulo: string; c:
     corpo = (
       <Stack gap={3}>
         <p className="text-sm">{e.pessoas - e.fora_hoje} de {e.pessoas} trabalham hoje.</p>
-        <Tabela linhas={e.fora} chave={(f, i) => `${f.user_id}-${i}`} vazio="Ninguém fora nos próximos sete dias." colunas={[{ titulo: 'Fora', valor: (f) => f.pessoa }, { titulo: 'Motivo', valor: (f) => f.tipo }, { titulo: 'Período', direita: true, valor: (f) => `${dia(f.de)} a ${dia(f.ate)}` }]} />
-        {e.marcacao_faltando.length > 0 && <Tabela linhas={e.marcacao_faltando} chave={(m) => `${m.user_id}-${m.dia}`} vazio="" colunas={[{ titulo: 'Ponto incompleto', valor: (m) => m.pessoa }, { titulo: 'Dia', valor: (m) => dia(m.dia) }, { titulo: 'Parece faltar', valor: (m) => (m.falta ? `${m.falta}, de costume às ${m.hora}` : 'uma marcação') }]} />}
+        <TabelaDaGestao linhas={e.fora} chave={(f, i) => `${f.user_id}-${i}`} vazio="Ninguém fora nos próximos sete dias." colunas={[{ titulo: 'Fora', valor: (f) => f.pessoa }, { titulo: 'Motivo', valor: (f) => f.tipo }, { titulo: 'Período', direita: true, valor: (f) => `${diaMesAno(f.de)} a ${diaMesAno(f.ate)}` }]} />
+        {e.marcacao_faltando.length > 0 && <TabelaDaGestao linhas={e.marcacao_faltando} chave={(m) => `${m.user_id}-${m.dia}`} vazio="" colunas={[{ titulo: 'Ponto incompleto', valor: (m) => m.pessoa }, { titulo: 'Dia', valor: (m) => diaMesAno(m.dia) }, { titulo: 'Parece faltar', valor: (m) => (m.falta ? `${m.falta}, de costume às ${m.hora}` : 'uma marcação') }]} />}
         {e.aniversarios.length > 0 && <p className="text-sm text-muted-foreground">Aniversários do mês: {e.aniversarios.map((a) => `${a.nome} (dia ${a.dia})`).join(', ')}.</p>}
       </Stack>
     );
@@ -108,7 +108,7 @@ export default function Painel({ cartoes, ordem, disponiveis, loja, lojas, perio
           <Stack gap={1}><Label htmlFor="p-ate">Até</Label><Input id="p-ate" type="date" value={datas.ate} onChange={(e) => setDatas({ ...datas, ate: e.target.value })} /></Stack>
           <Button type="button" variant="outline" disabled={!datas.de || !datas.ate} onClick={() => ver(String(loja ?? 0), datas)}>Ver período</Button>
           {periodo && <Button type="button" variant="ghost" onClick={() => ver(String(loja ?? 0), null)}>Voltar ao mês</Button>}
-          <span className="text-sm text-muted-foreground">{periodo ? `Vendas e o que mudou: ${dia(periodo.de)} a ${dia(periodo.ate)}. O resto é a situação de agora.` : 'Vendas e o que mudou: este mês, até hoje.'}</span>
+          <span className="text-sm text-muted-foreground">{periodo ? `Vendas e o que mudou: ${diaMesAno(periodo.de)} a ${diaMesAno(periodo.ate)}. O resto é a situação de agora.` : 'Vendas e o que mudou: este mês, até hoje.'}</span>
         </Inline>
         {escolhendo && (
           <Bloco titulo="Cartões do meu painel" ancora="escolha">
@@ -132,7 +132,7 @@ export default function Painel({ cartoes, ordem, disponiveis, loja, lojas, perio
             <Stack gap={4}>
               {resumos.map((r) => (
                 <Stack key={`${r.tipo}-${r.de}`} gap={1}>
-                  <strong className="text-sm">{r.tipo === 'mes' ? 'Mês' : 'Semana'} de {dia(r.de)} a {dia(r.ate)}</strong>
+                  <strong className="text-sm">{r.tipo === 'mes' ? 'Mês' : 'Semana'} de {diaMesAno(r.de)} a {diaMesAno(r.ate)}</strong>
                   {r.texto.map((t) => <p key={t} className="text-sm">{t}</p>)}
                 </Stack>
               ))}
