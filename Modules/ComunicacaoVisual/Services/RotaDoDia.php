@@ -23,7 +23,7 @@ final class RotaDoDia
         $campos = ['o.id', 'o.numero', 'q.entregar_a', 'q.entregar_endereco', 'c.name as cliente', 'c.address_line_1', 'c.address_line_2', 'c.city', 'c.state', 'c.zip_code'];
 
         $instalacoes = $base()->join('cv_instalacoes as i', fn ($j) => $j->on('i.os_id', '=', 'o.id')->on('i.business_id', '=', 'o.business_id'))
-            ->whereNull('i.deleted_at')->whereDate('i.data_agendada', $dia->toDateString())->whereNotIn('i.status', ['cancelada', 'aguardando_reagendamento'])
+            ->whereNull('i.deleted_at')->whereDate('i.data_agendada', $dia->toDateString())->whereIn('i.status', ['agendada', 'em_execucao', 'concluida'])
             ->orderBy('i.data_agendada')->get([...$campos, 'i.data_agendada', 'i.veiculo', 'i.status', 'i.endereco_json'])
             ->map(fn ($l) => self::parada($l, 'instalacao', Carbon::parse($l->data_agendada)->format('H:i'), $l->veiculo));
         $entregas = $base()->where('o.status_etapa', 'entrega')->whereDate('o.data_prazo', '<=', $dia->toDateString())->orderBy('o.data_prazo')->orderBy('o.id')
