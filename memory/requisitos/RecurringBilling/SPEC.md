@@ -1400,6 +1400,8 @@ Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho 
 
 **Implementado em:** `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` (`faturasDoContratoCancelado`), `Modules/RecurringBilling/Http/Controllers/PlanController.php` (`contratosQueMudariam`), `resources/js/Pages/RecurringBilling/_components/CancelarAssinaturaDialog.tsx` (UC-RBSUB-24, UC-RBPNE-04)
 
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php`
+
 **Como** quem cuida das mensalidades
 **Quero** decidir, ao cancelar, o que fazer com a fatura que já saiu, e saber quem a troca de preço do plano alcança antes de gravar
 **Para** não cobrar quem saiu nem mudar a mensalidade de cliente antigo sem querer
@@ -1421,6 +1423,8 @@ Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho 
 > owner: — · priority: p0 · estimate: 1h · type: bug
 
 **Implementado em:** `Modules/Superadmin/Services/SubscriptionLifecycleService.php` (`approve`, parâmetro `pagou`) + `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` (UC-SAASS-19)
+
+**Testado em:** `Modules/Superadmin/Tests/Feature/PagamentoLiberaBloqueadoContratoTest.php`
 
 **Como** cliente que atrasou e pagou
 **Quero** voltar a usar o sistema quando o pagamento cai
