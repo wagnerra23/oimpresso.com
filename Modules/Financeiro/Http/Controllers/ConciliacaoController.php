@@ -13,8 +13,10 @@ use Inertia\Response;
 use Modules\Financeiro\Models\BankStatementLine;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Services\Conciliacao\ConciliacaoComBaixa;
 use Modules\Financeiro\Services\Conciliacao\RegrasConciliacaoService;
 use Modules\Financeiro\Services\FinanceiroAuditLogger;
+use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 use Modules\RecurringBilling\Services\Banking\Drivers\OfxStatementDriver;
 
 /**
@@ -135,6 +137,15 @@ class ConciliacaoController extends Controller
             'filters' => [
                 'incluir_resolvidos' => $incluirResolvidos,
             ],
+            // US-FIN-099: funções ligadas na empresa, e as contas em aberto para dividir uma linha (só quando a gaveta abre).
+            'recursos' => app(RecursosDoFinanceiro::class)->daEmpresa($businessId),
+            'planosConta' => Inertia::optional(fn () => \Modules\Financeiro\Models\PlanoConta::where('business_id', $businessId)->where('ativo', true)
+                ->where('aceita_lancamento', true)->orderBy('codigo')->get(['id', 'codigo', 'nome', 'tipo', 'nivel'])),
+            'abertos' => Inertia::optional(fn () => Titulo::where('business_id', $businessId)->whereIn('status', ['aberto', 'parcial'])
+                ->where('tipo', $request->input('lado') === 'pagar' ? 'pagar' : 'receber')->orderBy('vencimento')->limit(300)
+                ->get(['id', 'numero', 'cliente_descricao', 'valor_aberto', 'vencimento'])
+                ->map(fn (Titulo $t) => ['id' => (int) $t->id, 'numero' => $t->numero, 'descricao' => $t->getAttribute('cliente_descricao'),
+                    'aberto' => round((float) $t->valor_aberto, 2), 'vencimento' => $t->vencimento?->toDateString()])),
         ]);
     }
 
@@ -449,12 +460,18 @@ class ConciliacaoController extends Controller
     public function match(Request $request, int $lineId): RedirectResponse
     {
         $request->validate([
-            'titulo_id' => 'required|integer',
+            'titulo_id' => 'required_without:titulos|integer',
             'origem'    => 'nullable|in:ofx,api',
+            'titulos'   => 'sometimes|array|min:1|max:50',
+            'titulos.*.titulo_id' => 'required|integer|distinct',
+            'titulos.*.valor'     => 'nullable|numeric|min:0.01|decimal:0,2',
         ]);
         $businessId = (int) session('user.business_id');
-        $tituloId = $request->integer('titulo_id');
         $userId = $request->user()?->id;
+        if (($resposta = $this->conciliarBaixando($request, $businessId, $lineId)) !== null) {
+            return $resposta;
+        }
+        $tituloId = $request->integer('titulo_id');
 
         // Tier 0 (ADR 0093): o título tem de ser da empresa da sessão. O `where` explícito
         // não depende do BusinessScope global (que superadmin ignora). Título de outra
@@ -509,6 +526,79 @@ class ConciliacaoController extends Controller
         );
 
         return back()->with('success', 'Conciliação confirmada.');
+    }
+
+    /**
+     * US-FIN-099: na empresa que ligou, confirmar dá baixa, e uma linha pode pagar várias contas. null = segue o vínculo
+     * de sempre (função desligada, ou conta já paga que a pessoa só está conferindo).
+     */
+    private function conciliarBaixando(Request $request, int $businessId, int $lineId): ?RedirectResponse
+    {
+        $ligado = app(RecursosDoFinanceiro::class)->ligado($businessId, 'conciliar_baixando');
+        $partes = $request->input('titulos');
+        if (! $ligado) {
+            abort_if($partes !== null, 404);
+
+            return null;
+        }
+        $partes = array_values(array_map(fn (array $p) => ['titulo_id' => (int) $p['titulo_id'], 'valor' => isset($p['valor']) ? (float) $p['valor'] : null],
+            $partes ?? [['titulo_id' => $request->integer('titulo_id')]]));
+        if (count($partes) === 1 && Titulo::query()->where('business_id', $businessId)->whereKey($partes[0]['titulo_id'])->where('status', 'quitado')->exists()) {
+            return null;
+        }
+        $this->exigirBaixa($request);
+        $origem = $this->origem($request);
+        try {
+            $titulos = app(ConciliacaoComBaixa::class)->confirmar($businessId, $origem, $lineId, $partes, (int) $request->user()->id);
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        $this->auditar('conciliacao.baixar: linha conciliada com baixa', $businessId, $lineId, ['titulos' => $titulos, 'origem' => $origem]);
+
+        return back()->with('success', count($titulos) === 1 ? 'Conciliação confirmada e baixa feita.' : 'Conciliação confirmada: '.count($titulos).' contas baixadas.');
+    }
+
+    /** US-FIN-099: a linha do extrato vira um lançamento já pago (tarifa, juros do banco, rendimento). */
+    public function lancar(Request $request, int $lineId): RedirectResponse
+    {
+        $businessId = (int) session('user.business_id');
+        app(RecursosDoFinanceiro::class)->exigir($businessId, 'lancar_do_extrato');
+        $this->exigirBaixa($request);
+        $daEmpresa = fn (string $tabela) => \Illuminate\Validation\Rule::exists($tabela, 'id')->where('business_id', $businessId);
+        $dados = $request->validate([
+            'origem' => 'nullable|in:ofx,api',
+            'descricao' => 'required|string|max:255',
+            'plano_conta_id' => ['nullable', 'integer', $daEmpresa('fin_planos_conta')],
+            'categoria_id' => ['nullable', 'integer', $daEmpresa('fin_categorias')],
+        ]);
+        $origem = $this->origem($request);
+        try {
+            $titulo = app(ConciliacaoComBaixa::class)->lancar($businessId, $origem, $lineId, $dados['descricao'],
+                $dados['plano_conta_id'] ?? null, $dados['categoria_id'] ?? null, (int) $request->user()->id);
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        $this->auditar('conciliacao.lancar: lançamento criado pela linha', $businessId, $lineId, ['titulos' => [(int) $titulo->id], 'origem' => $origem]);
+
+        return back()->with('success', "Lançamento {$titulo->numero} criado e já pago.");
+    }
+
+    /** Quem só confere o extrato não movimenta dinheiro: a baixa pede a permissão dela. */
+    private function exigirBaixa(Request $request): void
+    {
+        abort_unless($request->user()->can('financeiro.dashboard.view') || $request->user()->can('financeiro.contas_receber.baixar')
+            || $request->user()->can('financeiro.contas_pagar.pagar'), 403);
+    }
+
+    private function origem(Request $request): string
+    {
+        return $request->input('origem') === 'api' && $this->apiConciliavel() ? 'api' : 'ofx';
+    }
+
+    /** @param array<string, mixed> $extra */
+    private function auditar(string $texto, int $businessId, int $lineId, array $extra): void
+    {
+        app(FinanceiroAuditLogger::class)->info($texto, ['business_id' => $businessId, 'line_id' => $lineId, 'user_id' => auth()->id()] + $extra);
     }
 
     /**
@@ -624,6 +714,8 @@ class ConciliacaoController extends Controller
         }
 
         $statusAnterior = $linha->status;
+        // US-FIN-099: a baixa que a conciliação fez sai junto, mesmo que a função já tenha sido desligada.
+        $desfeitas = app(ConciliacaoComBaixa::class)->desfazer($businessId, $origem, $lineId, (int) $userId);
 
         // Campos comuns às 2 origens; conciliado_by/at só existem no OFX.
         $update = [
@@ -660,7 +752,7 @@ class ConciliacaoController extends Controller
             ]
         );
 
-        return back()->with('success', 'Linha reaberta — voltou para pendente.');
+        return back()->with('success', $desfeitas > 0 ? 'Linha reaberta. A baixa que ela tinha feito foi estornada.' : 'Linha reaberta — voltou para pendente.');
     }
 
     /**
@@ -701,6 +793,9 @@ class ConciliacaoController extends Controller
         // US-FIN-080: as regras do usuário decidem primeiro (desligado por padrão — flag
         // financeiro.conciliacao.regras_enabled). O que elas casam sai de `pendente`; o resto
         // cai no casamento por valor e data abaixo, como sempre.
+        if (app(RecursosDoFinanceiro::class)->ligado($businessId, 'baixa_automatica')) {
+            app(ConciliacaoComBaixa::class)->automatica($businessId);
+        }
         $regras = app(RegrasConciliacaoService::class);
         $regras->aplicar($businessId);
         // Um título só serve a uma linha: o que já está preso (sugerido ou conciliado) sai da busca.

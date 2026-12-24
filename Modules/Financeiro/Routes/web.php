@@ -7,6 +7,7 @@ use Modules\Financeiro\Http\Controllers\AdvisorAccessController;
 use Modules\Financeiro\Http\Controllers\AssinaturaController;
 use Modules\Financeiro\Http\Controllers\PagamentoSemDestinoController;
 use Modules\Financeiro\Http\Controllers\CaixaController;
+use Modules\Financeiro\Http\Controllers\MovimentoDoCaixaController;
 use Modules\Financeiro\Http\Controllers\CategoriaController;
 use Modules\Financeiro\Http\Controllers\CobrancaController;
 use Modules\Financeiro\Http\Controllers\ConciliacaoController;
@@ -82,6 +83,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Gerar Boleto no drawer (2026-06-08) — emite boleto Inter pra um título
         // existente, sem sair da Visão Unificada. origem_type='fin_titulo' garante
         // baixa (não duplica) no pagamento via OnCobrancaPagaCreateFinanceiroTitulo.
+        // US-FIN-099: dívida perdida (função desligada por empresa: 404).
+        Route::post('/unificado/{id}/perda', [UnificadoController::class, 'perda'])->whereNumber('id')->name('unificado.perda');
         Route::post('/unificado/{tituloId}/boleto', [UnificadoController::class, 'emitirBoletoTitulo'])
             ->whereNumber('tituloId')
             ->name('unificado.emitir-boleto');
@@ -261,6 +264,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // esta tela é só descoberta + histórico no Financeiro.
         // Permission gate `view_cash_register` no Controller.
         Route::get('/caixa', [CaixaController::class, 'index'])->name('caixa.index');
+        // US-FIN-099: sangria, suprimento e aprovação do fechamento (função desligada por empresa: 404).
+        Route::post('/caixa/{turno}/movimentos', [MovimentoDoCaixaController::class, 'store'])->whereNumber('turno')->name('caixa.movimentos');
+        Route::post('/caixa/{turno}/aprovar', [MovimentoDoCaixaController::class, 'aprovar'])->whereNumber('turno')->name('caixa.aprovar');
         // ADR 0183 PR C — backfill manual: lança fin_titulo retroativo pra caixa
         // fechado pré-Observer. Idempotente. Permission financeiro.lancamentos.create.
         Route::post('/caixa/{id}/lancar', [CaixaController::class, 'lancar'])
@@ -303,6 +309,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::post('/conciliacao/{lineId}/match', [ConciliacaoController::class, 'match'])
             ->whereNumber('lineId')
             ->name('conciliacao.match');
+        // US-FIN-099: a linha do extrato vira lançamento já pago (função desligada por empresa: 404).
+        Route::post('/conciliacao/{lineId}/lancar', [ConciliacaoController::class, 'lancar'])
+            ->whereNumber('lineId')
+            ->name('conciliacao.lancar');
         Route::post('/conciliacao/{lineId}/ignorar', [ConciliacaoController::class, 'ignorar'])
             ->whereNumber('lineId')
             ->name('conciliacao.ignorar');
