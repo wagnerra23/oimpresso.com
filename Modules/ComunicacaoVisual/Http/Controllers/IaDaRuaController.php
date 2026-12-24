@@ -23,6 +23,8 @@ class IaDaRuaController extends Controller
 
     private const OS = ['comvis.os.update_status'];
 
+    private const AUDIO = 'mimetypes:audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/webm,audio/wav,audio/x-wav,video/webm,video/mp4,application/ogg';
+
     private const FOTO = 'mimetypes:image/jpeg,image/png,image/webp';
 
     private const MAXIMO = 'max:8192';
@@ -49,10 +51,18 @@ class IaDaRuaController extends Controller
     public function relatorio(Request $request): JsonResponse
     {
         $biz = $this->entrar('ia_da_rua', self::RUA);
-        $d = $request->validate(['texto' => ['nullable', 'required_without:audio', 'string', 'max:8000'], 'audio' => ['nullable', 'file', 'mimetypes:audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/webm,audio/wav,audio/x-wav,video/webm,video/mp4,application/ogg', 'max:20480']],
+        $d = $request->validate(['texto' => ['nullable', 'required_without:audio', 'string', 'max:8000'], 'audio' => ['nullable', 'file', self::AUDIO, 'max:20480']],
             ['texto.required_without' => 'Grave o áudio ou escreva o que viu.']);
 
         return $this->tentar(fn () => $this->ia->relatorio($biz, $d['texto'] ?? null, $d['audio'] ?? null, (int) auth()->id()));
+    }
+
+    public function ouvir(Request $request): JsonResponse
+    {
+        $biz = $this->entrar('ia_da_rua', ['comvis.orcamento.create']);
+        $d = $request->validate(['audio' => ['required', 'file', self::AUDIO, 'max:20480']], ['audio.required' => 'Grave o áudio do pedido.']);
+
+        return $this->tentar(fn () => ['texto' => $this->ia->ouvir($biz, $d['audio'], (int) auth()->id()) ?: throw new \DomainException('Não ouvi fala no áudio. Grave de novo ou escreva.')]);
     }
 
     public function instalacao(Request $request, int $id): JsonResponse

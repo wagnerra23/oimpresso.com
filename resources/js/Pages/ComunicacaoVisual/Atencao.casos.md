@@ -35,6 +35,7 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 | UC-CVIA-08 | Placas do edital | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
 | UC-CVIA-09 | No limite a IA não é chamada | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
 | UC-CVIA-10 | Gasto por pessoa e por campanha | must `[T0]` | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-11 | Orçamento falado | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
 | UC-CVSIM-01 | Simular a arte na foto | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
 
 ### UC-CVATE-01 · A manhã, só com o que está gravado · `must`
@@ -174,6 +175,13 @@ Status: 🧪
 
 **Então** quem cuida do cadastro vê quantas respostas cada pessoa e cada campanha usou, só desta empresa.
 Teste: `IaDaRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVIA-11 · Orçamento falado · `must`
+
+**Quando** gravo o pedido **Então** ele aparece escrito para eu conferir e preenche as peças da calculadora; nada é gravado sozinho.
+Teste: `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx`.
 
 Status: 🧪
 

@@ -100,11 +100,16 @@ class DataController extends Controller
     /** O resumo da manhã no sino (US-COMVIS-077). */
     public function parse_notification($notification): array
     {
-        if ($notification->type !== \Modules\ComunicacaoVisual\Notifications\AtencaoDoDiaNotification::class) {
+        [$icone, $rota] = match ($notification->type) {
+            \Modules\ComunicacaoVisual\Notifications\AtencaoDoDiaNotification::class => ['fa-truck', 'atencao'],
+            \Modules\ComunicacaoVisual\Notifications\AvisoDoDiaNotification::class => ['fa-print', 'painel'],
+            default => [null, null],
+        };
+        if ($icone === null) {
             return [];
         }
 
-        return ['msg' => e((string) (((array) $notification->data)['texto'] ?? 'Comunicação visual: veja o que pede atenção hoje.')), 'icon_class' => 'fas fa-truck bg-yellow', 'link' => url('/comunicacao-visual/atencao'),
+        return ['msg' => e((string) (((array) $notification->data)['texto'] ?? '')), 'icon_class' => "fas {$icone} bg-yellow", 'link' => url("/comunicacao-visual/{$rota}"),
             'read_at' => $notification->read_at, 'created_at' => $notification->created_at?->diffForHumans()];
     }
 
@@ -156,17 +161,6 @@ class DataController extends Controller
         }
 
         return $abas;
-    }
-
-    /** O aviso do dia no sino (US-COMVIS-057). @return array<string, mixed> */
-    public function parse_notification($notification): array
-    {
-        if ($notification->type !== \Modules\ComunicacaoVisual\Notifications\AvisoDoDiaNotification::class) {
-            return [];
-        }
-
-        return ['msg' => (string) ($notification->data['texto'] ?? ''), 'icon_class' => 'fas fa-print bg-yellow', 'link' => url('/comunicacao-visual/painel'),
-            'read_at' => $notification->read_at, 'created_at' => $notification->created_at?->diffForHumans()];
     }
 
     /** A aba do painel só aparece na empresa que ligou algum bloco dele (US-COMVIS-039). */

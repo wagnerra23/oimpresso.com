@@ -10,13 +10,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Transcription;
+use Modules\ComunicacaoVisual\Ai\LeitorDePedidoAgent;
 use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
 use Modules\ComunicacaoVisual\Tests\Support\CenarioDaGrafica;
 use Modules\Jana\Ai\Agents\LeitorDaRuaAgent;
 
 /**
  * As leituras com IA da comunicação visual, com respostas simuladas: nenhum teste chama a IA de verdade.
- * Contrato: `Atencao.casos.md` UC-CVIA-01..10. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
+ * Contrato: `Atencao.casos.md` UC-CVIA-01..11. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDaGrafica::class);
 
@@ -74,6 +75,23 @@ it('UC-CVIA-04 o áudio ou o texto do técnico vira relatório para ele conferir
     expect($r['transcricao'])->toContain('quatro metros')->and($r['medidas'])->toBe([['descricao' => 'Testeira', 'largura_m' => 4, 'altura_m' => 1.2, 'quantidade' => 1]])->and($r['pendencias'])->toBe(['Ponto de energia'])
         ->and(DB::table('comvis_visita_medidas')->where('business_id', $this->biz->id)->exists())->toBeFalse()->and(($this->usos)())->toBe(['comvis.audio', 'comvis.relatorio']);
     $this->api('POST', 'ia/relatorio')->assertStatus(422);
+});
+
+it('UC-CVIA-11 o orçamento falado vira texto para conferir e depois peças na calculadora, sem gravar nada', function () {
+    $this->ligar('ia_pedido');
+    $mat = $this->material('Lona T', 50);
+    Transcription::fake(['Quero duas faixas de três metros por setenta centímetros em lona.', ''])->preventStrayTranscriptions();
+    LeitorDePedidoAgent::fake([['pecas' => [['descricao' => 'Faixa', 'largura_m' => 3, 'altura_m' => 0.7, 'quantidade' => 2, 'material_id' => $mat]], 'prazo' => null]])->preventStrayPrompts();
+    $audio = fn () => ['audio' => UploadedFile::fake()->createWithContent('pedido.mp3', str_repeat('ID3', 20))];
+    $texto = $this->api('POST', 'ia/ouvir', $audio())->assertOk()->json('texto');
+    expect($texto)->toContain('duas faixas');
+    $this->api('POST', 'orcamentos/ler-pedido', ['texto' => $texto])->assertOk()->assertJsonPath('pecas.0', ['descricao' => 'Faixa', 'largura_m' => 3, 'altura_m' => 0.7, 'quantidade' => 2, 'material_id' => $mat]);
+    LeitorDePedidoAgent::assertPrompted(fn ($p) => str_contains($p->prompt, 'duas faixas'));
+    expect(DB::table('comvis_orcamentos')->where('business_id', $this->biz->id)->exists())->toBeFalse();
+    $this->api('POST', 'ia/ouvir')->assertStatus(422);
+    $this->api('POST', 'ia/ouvir', $audio())->assertStatus(422)->assertJsonPath('message', 'Não ouvi fala no áudio. Grave de novo ou escreva.');
+    $this->desligar('ia_da_rua');
+    $this->api('POST', 'ia/ouvir', $audio())->assertNotFound();
 });
 
 it('UC-CVIA-05 a foto da instalação é comparada com a arte, e a dúvida é dita como dúvida', function () {

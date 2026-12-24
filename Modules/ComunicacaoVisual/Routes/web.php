@@ -388,6 +388,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('ia/medida', [IaDaRuaController::class, 'medida'])->name('comvis.api.ia.medida');
         Route::post('ia/arte/{os}', [IaDaRuaController::class, 'arte'])->whereNumber('os')->name('comvis.api.ia.arte');
         Route::post('ia/relatorio', [IaDaRuaController::class, 'relatorio'])->name('comvis.api.ia.relatorio');
+        Route::post('ia/ouvir', [IaDaRuaController::class, 'ouvir'])->name('comvis.api.ia.ouvir');
         Route::post('ia/instalacao/{id}', [IaDaRuaController::class, 'instalacao'])->whereNumber('id')->name('comvis.api.ia.instalacao');
         Route::post('ia/conferir-loja/{id}', [IaDaRuaController::class, 'loja'])->whereNumber('id')->name('comvis.api.ia.loja');
         Route::post('ia/colunas', [IaDaRuaController::class, 'colunas'])->name('comvis.api.ia.colunas');

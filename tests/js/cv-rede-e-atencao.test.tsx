@@ -22,6 +22,7 @@ import Frota from '@/Pages/ComunicacaoVisual/Frota';
 import LinkPublico from '@/Pages/ComunicacaoVisual/LinkPublico';
 import { tipoPelaDescricao } from '@/Pages/ComunicacaoVisual/_lib/campo';
 import Terceirizados from '@/Pages/ComunicacaoVisual/Terceirizados';
+import { LerPedido } from '@/Pages/ComunicacaoVisual/_components/Automacao';
 import { LerEdital, MedirPelaFoto } from '@/Pages/ComunicacaoVisual/_components/LeiturasComIa';
 import { projetar, type Canto } from '@/Pages/ComunicacaoVisual/_lib/perspectiva';
 
@@ -172,6 +173,19 @@ describe('Leituras com IA', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar 3 placas previstas' }));
     expect(guardar).toHaveBeenCalledWith([expect.objectContaining({ descricao: 'Placa de porta' })]);
     expect(['Placa de porta', 'Sanitário feminino', 'Saída de emergência', 'Seta'].map(tipoPelaDescricao)).toEqual(['porta', 'sanitario', 'rota_de_fuga', 'direcional']);
+  });
+
+  it('UC-CVIA-11 o pedido falado aparece escrito para conferir; sem a leitura ligada, não oferece', async () => {
+    const { unmount } = render(<LerPedido receber={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Ler o pedido do cliente/ }));
+    expect(screen.queryByLabelText('Ou fale o pedido')).toBeNull();
+    unmount();
+    responde({ texto: 'Duas faixas de 3 por 0,70' });
+    render(<LerPedido receber={vi.fn()} ouvir />);
+    fireEvent.click(screen.getByRole('button', { name: /Ler o pedido do cliente/ }));
+    fireEvent.change(screen.getByLabelText('Ou fale o pedido'), { target: { files: [new File(['x'], 'p.mp3')] } });
+    await waitFor(() => expect((screen.getByLabelText('Cole a mensagem do cliente') as HTMLTextAreaElement).value).toBe('Duas faixas de 3 por 0,70'));
+    expect(chamadas()[0]![0]).toBe('/comunicacao-visual/api/ia/ouvir');
   });
 
   it('UC-CVSIM-01 a arte encosta nos quatro cantos, com perspectiva', () => {

@@ -15,7 +15,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 - **Pontos instalados** com planta, conferência e QR. US-COMVIS-075 · UC-CVPTO-01..07.
 - **Terceirizado, obra com várias equipes, frota e quem mudou o quê**. US-COMVIS-076 · UC-CVTER-01..06, UC-CVATE-08 e 09.
 - **Atenção do dia**: ameaça, vencimento, atraso, lembrete pronto, sugestão de equipe e resumo no sino. US-COMVIS-077 · UC-CVATE-01..07.
-- **Leituras com IA** dentro do limite da empresa, e simulação da arte na foto. US-COMVIS-078 · UC-CVIA-01..10, UC-CVSIM-01.
+- **Leituras com IA** dentro do limite da empresa, e simulação da arte na foto. US-COMVIS-078 · UC-CVIA-01..11, UC-CVSIM-01.
 - **Jana** responde o que tem para instalar, o que atrasou e onde está o pedido. US-COMVIS-079 · UC-CVATE-10.
 
 ## [Unreleased] - 2026-12-24 — fachada, visita e equipe de rua (tudo desligado por empresa)

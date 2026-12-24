@@ -61,7 +61,7 @@ final class IaDaRua
     {
         $transcricao = null;
         if ($audio !== null) {
-            $transcricao = trim((string) $this->chamar($businessId, 'audio', fn () => Transcription::fromUpload($audio)->language('pt')->generate(), $userId)->text);
+            $transcricao = $this->ouvir($businessId, $audio, $userId);
             $texto = trim($transcricao."\n".$texto);
         }
         if (trim((string) $texto) === '') {
@@ -72,6 +72,12 @@ final class IaDaRua
             ? ['descricao' => mb_substr(trim((string) $m['descricao']), 0, 255), 'largura_m' => $l, 'altura_m' => $a, 'quantidade' => max(1, min(999, (int) ($m['quantidade'] ?? 1)))] : null, array_slice((array) ($r['medidas'] ?? []), 0, 50))));
 
         return ['transcricao' => $transcricao, 'resumo' => mb_substr(trim((string) ($r['resumo'] ?? '')), 0, 3000), 'medidas' => $medidas, 'pendencias' => self::textos($r['pendencias'] ?? [], 20)];
+    }
+
+    /** O áudio em texto, para a pessoa conferir antes de usar (orçamento falado, UC-CVIA-11). */
+    public function ouvir(int $businessId, UploadedFile $audio, ?int $userId): string
+    {
+        return trim((string) $this->chamar($businessId, 'audio', fn () => Transcription::fromUpload($audio)->language('pt')->generate(), $userId)->text);
     }
 
     /** A foto depois da instalação contra a arte da OS. @return array{resultado: string, diferencas: list<string>} */

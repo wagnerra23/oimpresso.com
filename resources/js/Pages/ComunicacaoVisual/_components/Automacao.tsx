@@ -150,7 +150,7 @@ export function PrecoParecido({ materialId, area }: { materialId: number | null;
 }
 
 /** Cola o pedido ou manda foto; a calculadora recebe as peças para a pessoa conferir. */
-export function LerPedido({ receber }: { receber: (pecas: PecaLida[], prazo: string | null) => void }) {
+export function LerPedido({ receber, ouvir = false }: { receber: (pecas: PecaLida[], prazo: string | null) => void; ouvir?: boolean }) {
   const { parada } = useLimiteDaIa();
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState('');
@@ -164,6 +164,16 @@ export function LerPedido({ receber }: { receber: (pecas: PecaLida[], prazo: str
         {parada && <SemIa />}
       </Inline>
     );
+  }
+
+  function escutar(audio: File | undefined) {
+    if (!audio) return;
+    const corpo = new FormData();
+    corpo.append('audio', audio);
+    setLendo(true);
+    setErro(null);
+    chamar('POST', 'ia/ouvir', corpo).then((r) => setTexto((t) => [t.trim(), (r as { texto: string }).texto].filter(Boolean).join('\n')))
+      .catch((e: Error) => setErro(e.message)).finally(() => setLendo(false));
   }
 
   function ler() {
@@ -182,6 +192,7 @@ export function LerPedido({ receber }: { receber: (pecas: PecaLida[], prazo: str
     <Stack gap={3} className="w-full rounded-lg border bg-muted/30 p-4" data-contract="ler-pedido">
       <Stack gap={1}><Label htmlFor="pedido-texto">Cole a mensagem do cliente</Label><Textarea id="pedido-texto" rows={4} maxLength={5000} value={texto} onChange={(e) => setTexto(e.target.value)} /></Stack>
       <Stack gap={1}><Label htmlFor="pedido-arquivo">Ou mande foto ou PDF</Label><Input id="pedido-arquivo" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} /></Stack>
+      {ouvir && <Stack gap={1}><Label htmlFor="pedido-audio">Ou fale o pedido</Label><Input id="pedido-audio" type="file" accept="audio/*" capture disabled={lendo} onChange={(e) => escutar(e.target.files?.[0])} /></Stack>}
       {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       <Inline gap={2}>
         <Button type="button" size="sm" disabled={lendo || (!texto.trim() && !arquivo)} onClick={ler}>{lendo ? 'Lendo…' : 'Preencher as peças'}</Button>

@@ -1085,7 +1085,7 @@ export default function Index({
               </div>
             )}
 
-            {funcoes?.ler_pedido && editavel && <LerPedido receber={receberPedido} />}
+            {funcoes?.ler_pedido && editavel && <LerPedido receber={receberPedido} ouvir={fotos.medir} />}
             {regrasDePreco && editavel && <MontarModelo modelos={regrasDePreco.modelos} montar={montarModelo} />}
             {fotos.medir && editavel && (
               <MedirPelaFoto onUsar={(m, area) => {

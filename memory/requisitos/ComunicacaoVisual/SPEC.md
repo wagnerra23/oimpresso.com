@@ -2157,7 +2157,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/IaDaRuaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVIA-01..10 e UC-CVSIM-01.
+> Contrato: UC-CVIA-01..11 e UC-CVSIM-01.
 
 **Aceite:** Nenhuma leitura grava sozinha; medida estimada não vai para a produção; no limite a IA não é chamada.
 
