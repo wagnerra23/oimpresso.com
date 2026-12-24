@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+/** UC-OSH-36, UC-OGE-12, UC-OGE-13. @covers-us US-OFICINA-051 */
+
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;

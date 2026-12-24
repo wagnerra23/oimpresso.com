@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1479,
-    "edges": 2013,
+    "nodes": 1482,
+    "edges": 2016,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 910,
-      "api": 135
+      "component": 912,
+      "api": 136
     },
     "by_edge_type": {
       "ownsTable": 156,
       "ownsLegacyView": 13,
       "consumesTable": 30,
-      "providesApi": 139,
+      "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 919,
+      "hasComponent": 921,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -2165,6 +2165,14 @@
       "prefix": "/paymentgateway/*",
       "providers": [
         "PaymentGateway"
+      ]
+    },
+    {
+      "id": "api:/pedir-horario/*",
+      "type": "api",
+      "prefix": "/pedir-horario/*",
+      "providers": [
+        "OficinaAuto"
       ]
     },
     {
@@ -7052,6 +7060,20 @@
       "module": "OficinaAuto",
       "name": "AprovacoesController",
       "desc": "aba Aprovações (US-OFICINA-041): lista só-leitura dos orçamentos à espera do cliente; aprovar, recusar e reenviar seguem nas rotas da própria OS."
+    },
+    {
+      "id": "component:OficinaAuto/Automacao/AssistenteController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "Automacao/AssistenteController",
+      "desc": "função `ia`: devolve sugestão para a pessoa conferir (ditado, serviços, causas, vistoria, foto, textos, pergunta e resumo da frota). Não grava na OS."
+    },
+    {
+      "id": "component:OficinaAuto/Automacao/AutomacaoController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "Automacao/AutomacaoController",
+      "desc": "função `automacao`, sem IA: mensagens prontas, resumo do dia, fora do normal, manutenção prevista, horários livres e pedidos de horário."
     },
     {
       "id": "component:OficinaAuto/DataController",
@@ -21280,6 +21302,18 @@
     },
     {
       "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/Automacao/AssistenteController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/Automacao/AutomacaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:OficinaAuto",
       "to": "component:OficinaAuto/DataController",
       "type": "hasComponent",
       "source": "contains"
@@ -21401,6 +21435,12 @@
     {
       "from": "module:OficinaAuto",
       "to": "api:/oficina-auto/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:OficinaAuto",
+      "to": "api:/pedir-horario/*",
       "type": "providesApi",
       "source": "url_prefixes"
     },

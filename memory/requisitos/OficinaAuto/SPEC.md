@@ -1617,6 +1617,24 @@ Onze funções que nascem desligadas (`RecursosDaOficina`): controle da OS, vend
 - [x] Cada função com teste de comportamento
 - [x] Tier 0: busca, link e lista só da própria empresa
 
+### US-OFICINA-051 · Automação e assistente com IA, ligados por empresa
+
+> owner: — · priority: p1 · estimate: 12h (IA-pair fator 10x ADR 0106) · status: done · type: story · origin: pedido [W] 2026-12-24 ("Inclua automação e ia")
+> blocked_by: —
+
+Duas funções que nascem desligadas (`RecursosDaOficina`). `automacao`, sem custo: mensagens prontas, resumo do dia, avisos, manutenção prevista, horário livre e pedido de horário pelo link. `ia`, paga e dentro do limite de IA da empresa: ditado, texto para o cliente, serviços e causas sugeridos, vistoria falada, foto, pergunta e resumo da frota. O sistema prepara; quem envia e quem grava é a pessoa.
+
+**Implementado em:** `Modules/OficinaAuto/Services/Automacao/MensagensProntas.php` · `Modules/OficinaAuto/Services/Automacao/AssistenteDaOs.php` · `Modules/OficinaAuto/Http/Controllers/Automacao/AutomacaoController.php` · `Modules/OficinaAuto/Http/Controllers/Automacao/AssistenteController.php` · `resources/js/Pages/OficinaAuto/HorarioPublico.tsx`
+
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php` · `Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+
+**Casos:** UC-OGE-09..13 (`Gestao.casos.md`), UC-OSH-36 (`Show.casos.md`), UC-OHP-01..02 (`HorarioPublico.casos.md`).
+
+**DoD:**
+- [x] Nada é enviado ao cliente nem gravado na OS sem a pessoa
+- [x] A IA não recebe nome, placa, telefone nem documento
+- [x] Serviço sugerido só sai do cadastro da empresa, com o preço de lá
+
 ### US-OFICINA-027 · Itens da OS (peça, mão de obra, serviço) + box e responsável
 
 > owner: — · priority: p1 · estimate: 4h · status: done · type: story · origin: Wave 2.1 (2026-05-26), registrada no SPEC em 2026-11-05

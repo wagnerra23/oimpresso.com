@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+/** UC-OGE-09, UC-OGE-10, UC-OGE-11, UC-OHP-01, UC-OHP-02. @covers-us US-OFICINA-051 */
+
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
