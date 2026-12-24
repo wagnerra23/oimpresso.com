@@ -519,7 +519,7 @@ class DreService
             $total = 0.0;
             $qtd = 0;
             foreach ($rows as $r) {
-                if ($r->titulo_tipo !== $tipo || ($r->plano_dre_linha ?? '') !== '' || in_array($r->plano_tipo, ['ativo', 'passivo', 'patrimonio'], true)) {
+                if ($r->titulo_tipo !== $tipo || ($r->plano_dre_linha ?? '') !== '') {
                     continue;
                 }
                 foreach ($grupos as $g) {

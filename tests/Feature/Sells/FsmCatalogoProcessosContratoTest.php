@@ -272,6 +272,8 @@ it('o que a cobertura afirma sobre o código continua verdadeiro', function () {
             flxCaminho('Modules/Financeiro/Console/Commands/DevolucoesAbaterCommand.php'),
             flxCaminho('Modules/Financeiro/Services/DevolucaoVendaTituloService.php'),
             flxCaminho('Modules/Financeiro/Observers/TransactionObserver.php'),
+            // Só para recusar devolução com data de mês fechado (US-FIN-100): não estorna nada.
+            flxCaminho('Modules/Financeiro/Services/Recursos/MesFechado.php'),
         ])
         ->and(collect(flxChamadores("'sell'"))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->isNotEmpty())->toBeTrue();
 
