@@ -925,9 +925,10 @@ class ServiceOrderController extends Controller
 
         try {
             $order->delete();
-        } catch (\Modules\OficinaAuto\Exceptions\RegraDaOficina $e) {
-            return redirect('/oficina-auto/ordens-servico')->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
         } catch (\Throwable $e) {
+            if ($e instanceof \Modules\OficinaAuto\Exceptions\RegraDaOficina) {
+                return redirect('/oficina-auto/ordens-servico')->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
+            }
             // D7 LGPD: redaciona PII (endereço entrega/contact pode aparecer em FK errors) antes de logar.
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
 

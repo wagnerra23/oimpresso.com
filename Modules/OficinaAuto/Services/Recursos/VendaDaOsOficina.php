@@ -6,7 +6,6 @@ namespace Modules\OficinaAuto\Services\Recursos;
 
 use App\Transaction;
 use App\Utils\TransactionUtil;
-use App\Variation;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
@@ -39,7 +38,7 @@ final class VendaDaOsOficina
         return DB::transaction(function () use ($os, $dados, $soItens): Transaction {
             $itens = $this->ficha->itens($os)->filter(fn ($p) => $p->ficha->cobrado_em === null
                 && ($soItens === null || in_array((int) $p->item->id, $soItens, true)))->values();
-            $variacoes = Variation::query()->join('products as p', 'p.id', '=', 'variations.product_id')
+            $variacoes = DB::table('variations')->join('products as p', 'p.id', '=', 'variations.product_id')->whereNull('variations.deleted_at')
                 ->where('p.business_id', $os->business_id)->whereIn('p.id', $itens->pluck('item.product_id')->filter()->all())
                 ->orderByDesc('variations.id')->get(['variations.id', 'variations.product_id', 'p.type', 'p.enable_stock'])->keyBy('product_id');
 

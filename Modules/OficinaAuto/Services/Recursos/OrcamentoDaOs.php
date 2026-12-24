@@ -58,13 +58,13 @@ final class OrcamentoDaOs
         });
     }
 
-    /** @return Collection<int,object> */
+    /** @return Collection<int,\stdClass> */
     public function servicos(int $businessId): Collection
     {
         $itens = DB::table('oficina_servico_itens')->where('business_id', $businessId)->orderBy('id')->get()->groupBy('servico_id');
 
         return DB::table('oficina_servicos')->where('business_id', $businessId)->where('ativo', true)->orderBy('nome')->get()
-            ->map(function (object $s) use ($itens) {
+            ->map(function (\stdClass $s) use ($itens): \stdClass {
                 $s->itens = ($itens[$s->id] ?? collect())->values();
                 $s->total = round((float) $s->itens->sum(fn ($i) => round($i->quantidade * $i->valor_unitario, 2)), 2);
 
@@ -278,7 +278,7 @@ final class OrcamentoDaOs
     /** `valor_total` sozinho: o modelo só recalcula quando muda quantidade ou preço, e só zera se vier zero na criação. */
     private function gravarTotal(ServiceOrderItem $item, float $valor): void
     {
-        $item->valor_total = $valor;
+        $item->fill(['valor_total' => $valor]);
         $item->save();
     }
 }

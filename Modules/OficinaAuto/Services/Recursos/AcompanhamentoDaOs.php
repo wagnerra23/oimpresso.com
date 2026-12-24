@@ -7,6 +7,7 @@ namespace Modules\OficinaAuto\Services\Recursos;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Exceptions\RegraDaOficina;
+use Modules\Whatsapp\Entities\WhatsappConversation;
 
 /**
  * Função `acompanhamento`: link assinado para o cliente ver o andamento da OS, e para o gestor ver a frota.
@@ -100,7 +101,7 @@ final class AcompanhamentoDaOs
     /** Prende uma conversa do WhatsApp à OS, para achar depois o que foi combinado. */
     public function prenderConversa(ServiceOrder $os, int $conversaId): void
     {
-        if (DB::table('whatsapp_conversations')->where('business_id', $os->business_id)->where('id', $conversaId)->doesntExist()) {
+        if (WhatsappConversation::query()->where('business_id', $os->business_id)->whereKey($conversaId)->doesntExist()) {
             throw new RegraDaOficina('Conversa não encontrada.');
         }
         if (! in_array($conversaId, $this->conversas($os), true)) {

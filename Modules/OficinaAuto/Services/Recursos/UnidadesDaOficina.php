@@ -32,9 +32,10 @@ final class UnidadesDaOficina
         if (! $usuario instanceof User || ! $this->recursos->ligado((int) $usuario->business_id, 'unidades') || $usuario->can('superadmin')) {
             return null;
         }
+        /** @var string|array<int,int> $locais o docblock legado declara só string */
         $locais = $usuario->permitted_locations((int) $usuario->business_id);
 
-        return $locais === 'all' ? null : array_map(static fn ($id): int => (int) $id, $locais);
+        return is_array($locais) ? array_values(array_map(static fn ($id): int => (int) $id, $locais)) : null;
     }
 
     /** Unidade da OS nova: a do usuário; com mais de uma, a primeira permitida. */
@@ -44,7 +45,7 @@ final class UnidadesDaOficina
         if ($permitidas === []) {
             return; // usuário sem unidade: a OS fica sem unidade, à vista de todos, até alguém marcar
         }
-        $local = $permitidas === null ? DB::table('users')->where('id', auth()->id())->value('location_id') : ($permitidas[0] ?? null);
+        $local = $permitidas === null ? DB::table('users')->where('id', auth()->id())->value('location_id') : $permitidas[0];
         $local ??= DB::table('business_locations')->where('business_id', $os->business_id)->whereNull('deleted_at')->orderByDesc('is_active')->orderBy('id')->value('id');
         $this->ficha->salvarOs($os, ['location_id' => $local]);
     }

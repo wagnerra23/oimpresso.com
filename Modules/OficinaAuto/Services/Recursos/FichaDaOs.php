@@ -38,15 +38,21 @@ final class FichaDaOs
             ['service_order_id' => (int) $item->service_order_id] + $dados);
     }
 
-    /** @return Collection<int,object> itens vivos da OS com a ficha (campos `f_*` nulos quando não há) */
+    /** @return Collection<int,\stdClass> itens vivos da OS com a ficha (campos `f_*` nulos quando não há) */
     public function itens(ServiceOrder $os): Collection
     {
         $fichas = DB::table('oficina_os_item_fichas')->where('business_id', $os->business_id)->where('service_order_id', $os->id)->get()->keyBy('item_id');
         $vazia = $this->vazia('oficina_os_item_fichas');
 
-        return ServiceOrderItem::withoutGlobalScope('business_id') // SUPERADMIN: business_id da OS, explícito
-            ->where('business_id', $os->business_id)->where('service_order_id', $os->id)->orderBy('id')->get()
-            ->map(fn (ServiceOrderItem $i) => (object) ['item' => $i, 'ficha' => $fichas[$i->id] ?? $vazia]);
+        return collect(ServiceOrderItem::withoutGlobalScope('business_id') // SUPERADMIN: business_id da OS, explícito
+            ->where('business_id', $os->business_id)->where('service_order_id', $os->id)->orderBy('id')->get()->all())
+            ->map(static function (ServiceOrderItem $i) use ($fichas, $vazia): \stdClass {
+                $par = new \stdClass;
+                $par->item = $i;
+                $par->ficha = $fichas[$i->id] ?? $vazia;
+
+                return $par;
+            });
     }
 
     public function evento(int $businessId, string $tipo, array $dados, ?int $osId = null, ?int $veiculoId = null, ?int $userId = null): int
@@ -57,11 +63,11 @@ final class FichaDaOs
         ]);
     }
 
-    /** @return Collection<int,object> com `dados` já como array */
+    /** @return Collection<int,\stdClass> com `dados` já como array */
     public function eventos(int $businessId, array $filtro): Collection
     {
         return DB::table('oficina_os_eventos')->where('business_id', $businessId)->where($filtro)->orderBy('id')->get()
-            ->map(function (object $e) {
+            ->map(function (\stdClass $e): \stdClass {
                 $e->dados = (array) json_decode((string) $e->dados, true);
 
                 return $e;

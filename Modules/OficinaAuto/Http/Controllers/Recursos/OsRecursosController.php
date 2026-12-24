@@ -53,7 +53,7 @@ class OsRecursosController extends RecursoController
         $on = array_flip($recursos->ligados((int) $order->business_id));
         abort_if($on === [], 404);
         $dados = ['recursos' => array_keys($on), 'gerente' => $this->gerente(), 'versao' => app(CicloDaOs::class)->versao($order), 'ficha' => $ficha->os($order),
-            'itens' => $ficha->itens($order)->map(fn ($p) => ['id' => (int) $p->item->id, 'ficha' => $p->ficha])->all(),
+            'itens' => array_map(static fn (object $p): array => ['id' => (int) $p->item->id, 'ficha' => $p->ficha], $ficha->itens($order)->all()),
             'eventos' => $ficha->eventos((int) $order->business_id, ['service_order_id' => (int) $order->id])->where('tipo', '!=', 'estoque_baixado')->values()->all()];
         isset($on['pecas']) && $dados += ['faltas' => $order->itensFechados() ? [] : app(EstoqueDaOs::class)->faltas($order), 'lucro' => $valores->podeVer() ? app(PecasDaOs::class)->lucro($order) : null];
         isset($on['garantia']) && $dados['garantias'] = app(GarantiaDaOs::class)->daOs($order);

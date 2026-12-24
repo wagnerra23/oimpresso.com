@@ -91,6 +91,12 @@ class DataController extends Controller
                 'label'   => 'Oficina Auto: excluir ordens de serviço',
                 'default' => false,
             ],
+            [
+                // Só pesa com a função `equipe` ligada (RecursosDaOficina); sem ela todos veem valores.
+                'value'   => 'oficinaauto.valores.view',
+                'label'   => 'Oficina Auto: ver preço e custo na ordem de serviço',
+                'default' => false,
+            ],
         ];
     }
 

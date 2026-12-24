@@ -14,9 +14,9 @@ module: OficinaAuto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/OficinaAuto/**` + `resources/js/Pages/OficinaAuto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 258 arquivos em 19 papéis.
+**Total mapeado:** 301 arquivos em 19 papéis.
 
-## Controllers — 13
+## Controllers — 18
 
 - [AgendaController.php](../../../Modules/OficinaAuto/Http/Controllers/AgendaController.php)
 - [AprovacoesController.php](../../../Modules/OficinaAuto/Http/Controllers/AprovacoesController.php)
@@ -25,7 +25,12 @@ module: OficinaAuto
 - [InstallController.php](../../../Modules/OficinaAuto/Http/Controllers/InstallController.php)
 - [PecaCompativelController.php](../../../Modules/OficinaAuto/Http/Controllers/PecaCompativelController.php)
 - [ProducaoOficinaController.php](../../../Modules/OficinaAuto/Http/Controllers/ProducaoOficinaController.php)
+- [AcompanhamentoController.php](../../../Modules/OficinaAuto/Http/Controllers/Public/AcompanhamentoController.php)
 - [AprovacaoOsController.php](../../../Modules/OficinaAuto/Http/Controllers/Public/AprovacaoOsController.php)
+- [GestaoOficinaController.php](../../../Modules/OficinaAuto/Http/Controllers/Recursos/GestaoOficinaController.php)
+- [ItemRecursosController.php](../../../Modules/OficinaAuto/Http/Controllers/Recursos/ItemRecursosController.php)
+- [OsRecursosController.php](../../../Modules/OficinaAuto/Http/Controllers/Recursos/OsRecursosController.php)
+- [RecursoController.php](../../../Modules/OficinaAuto/Http/Controllers/Recursos/RecursoController.php)
 - [ServiceOrderAssinaturaController.php](../../../Modules/OficinaAuto/Http/Controllers/ServiceOrderAssinaturaController.php)
 - [ServiceOrderController.php](../../../Modules/OficinaAuto/Http/Controllers/ServiceOrderController.php)
 - [ServiceOrderItemController.php](../../../Modules/OficinaAuto/Http/Controllers/ServiceOrderItemController.php)
@@ -46,11 +51,12 @@ module: OficinaAuto
 - [UpdateVehicleRequest.php](../../../Modules/OficinaAuto/Http/Requests/UpdateVehicleRequest.php)
 - [UploadDviPhotoRequest.php](../../../Modules/OficinaAuto/Http/Requests/UploadDviPhotoRequest.php)
 
-## Middleware — 1
+## Middleware — 2
 
 - [OficinaAutoLiberado.php](../../../Modules/OficinaAuto/Http/Middleware/OficinaAutoLiberado.php)
+- [RecursoLigado.php](../../../Modules/OficinaAuto/Http/Middleware/RecursoLigado.php)
 
-## Services — 27
+## Services — 50
 
 - [AcoesOsDoApp.php](../../../Modules/OficinaAuto/Services/AcoesOsDoApp.php)
 - [AgendaDaOficina.php](../../../Modules/OficinaAuto/Services/AgendaDaOficina.php)
@@ -72,6 +78,29 @@ module: OficinaAuto
 - [StubPlacaProvider.php](../../../Modules/OficinaAuto/Services/PlacaLookup/StubPlacaProvider.php)
 - [PrevisaoDaCobranca.php](../../../Modules/OficinaAuto/Services/PrevisaoDaCobranca.php)
 - [CapacidadeService.php](../../../Modules/OficinaAuto/Services/Producao/CapacidadeService.php)
+- [AcompanhamentoDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/AcompanhamentoDaOs.php)
+- [AvisosDaAbertura.php](../../../Modules/OficinaAuto/Services/Recursos/AvisosDaAbertura.php)
+- [CicloDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/CicloDaOs.php)
+- [CobrancaDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/CobrancaDaOs.php)
+- [ComissaoDoMecanico.php](../../../Modules/OficinaAuto/Services/Recursos/ComissaoDoMecanico.php)
+- [DesfazerCobrancaDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/DesfazerCobrancaDaOs.php)
+- [EntregaDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/EntregaDaOs.php)
+- [EquipeDaOficina.php](../../../Modules/OficinaAuto/Services/Recursos/EquipeDaOficina.php)
+- [EstoqueDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/EstoqueDaOs.php)
+- [EtapaDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/EtapaDaOs.php)
+- [ExtrasDaImpressao.php](../../../Modules/OficinaAuto/Services/Recursos/ExtrasDaImpressao.php)
+- [FichaDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/FichaDaOs.php)
+- [FrotaDaOficina.php](../../../Modules/OficinaAuto/Services/Recursos/FrotaDaOficina.php)
+- [GanchosDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/GanchosDaOs.php)
+- [GarantiaDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/GarantiaDaOs.php)
+- [OrcamentoDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/OrcamentoDaOs.php)
+- [PecasDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/PecasDaOs.php)
+- [PlanosDeManutencao.php](../../../Modules/OficinaAuto/Services/Recursos/PlanosDeManutencao.php)
+- [RecursosDaOficina.php](../../../Modules/OficinaAuto/Services/Recursos/RecursosDaOficina.php)
+- [TemposDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/TemposDaOs.php)
+- [UnidadesDaOficina.php](../../../Modules/OficinaAuto/Services/Recursos/UnidadesDaOficina.php)
+- [ValoresDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/ValoresDaOs.php)
+- [VendaDaOsOficina.php](../../../Modules/OficinaAuto/Services/Recursos/VendaDaOsOficina.php)
 - [ServiceOrderItemService.php](../../../Modules/OficinaAuto/Services/ServiceOrderItemService.php)
 - [ServiceOrderPipelineStarter.php](../../../Modules/OficinaAuto/Services/ServiceOrderPipelineStarter.php)
 - [ServiceOrderSummaryService.php](../../../Modules/OficinaAuto/Services/ServiceOrderSummaryService.php)
@@ -90,15 +119,17 @@ module: OficinaAuto
 - [ServiceOrderItem.php](../../../Modules/OficinaAuto/Entities/ServiceOrderItem.php)
 - [Vehicle.php](../../../Modules/OficinaAuto/Entities/Vehicle.php)
 
-## Observers — 1
+## Observers — 3
 
+- [ServiceOrderItemObserver.php](../../../Modules/OficinaAuto/Observers/ServiceOrderItemObserver.php)
 - [ServiceOrderObserver.php](../../../Modules/OficinaAuto/Observers/ServiceOrderObserver.php)
+- [VehicleObserver.php](../../../Modules/OficinaAuto/Observers/VehicleObserver.php)
 
 ## Jobs — 1
 
 - [EnviarLinkAprovacaoWhatsappJob.php](../../../Modules/OficinaAuto/Jobs/EnviarLinkAprovacaoWhatsappJob.php)
 
-## Console / Commands — 7
+## Console / Commands — 8
 
 - [ImportFirebirdMartinhoCommand.php](../../../Modules/OficinaAuto/Console/Commands/ImportFirebirdMartinhoCommand.php)
 - [OficinaAutoCleanupMigratedClientCommand.php](../../../Modules/OficinaAuto/Console/Commands/OficinaAutoCleanupMigratedClientCommand.php)
@@ -107,17 +138,19 @@ module: OficinaAuto
 - [OficinaBoardDemoCommand.php](../../../Modules/OficinaAuto/Console/Commands/OficinaBoardDemoCommand.php)
 - [OficinaEntregaAssinaturaCommand.php](../../../Modules/OficinaAuto/Console/Commands/OficinaEntregaAssinaturaCommand.php)
 - [OficinaLembreteRevisaoCommand.php](../../../Modules/OficinaAuto/Console/Commands/OficinaLembreteRevisaoCommand.php)
+- [OficinaRecursosCommand.php](../../../Modules/OficinaAuto/Console/Commands/OficinaRecursosCommand.php)
 
 ## Providers — 2
 
 - [OficinaAutoServiceProvider.php](../../../Modules/OficinaAuto/Providers/OficinaAutoServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/OficinaAuto/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas — 2
 
+- [recursos.php](../../../Modules/OficinaAuto/Routes/recursos.php)
 - [web.php](../../../Modules/OficinaAuto/Routes/web.php)
 
-## Migrations (schema) — 29
+## Migrations (schema) — 30
 
 - [2026_05_11_000010_create_vehicles_table.php](../../../Modules/OficinaAuto/Database/Migrations/2026_05_11_000010_create_vehicles_table.php)
 - [2026_05_11_000020_create_service_orders_table.php](../../../Modules/OficinaAuto/Database/Migrations/2026_05_11_000020_create_service_orders_table.php)
@@ -148,6 +181,7 @@ module: OficinaAuto
 - [2026_12_07_120000_conclusao_da_os_pelo_fluxo.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_07_120000_conclusao_da_os_pelo_fluxo.php)
 - [2026_12_09_120000_add_garantia_da_devolucao_to_service_orders.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_09_120000_add_garantia_da_devolucao_to_service_orders.php)
 - [2026_12_22_190000_add_confirmado_em_to_oficina_agendamentos.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_22_190000_add_confirmado_em_to_oficina_agendamentos.php)
+- [2026_12_24_150000_create_oficina_recursos_tables.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_24_150000_create_oficina_recursos_tables.php)
 
 ## Seeders — 4
 
@@ -241,14 +275,16 @@ module: OficinaAuto
 - [Index.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.casos.md)
 
-## Testes (Pest) — 66
+## Testes (Pest) — 74
 
 - 66 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
+- 8 em [Modules/OficinaAuto/Tests/Feature/Casos/](../../../Modules/OficinaAuto/Tests/Feature/Casos)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 18
+## Demais arquivos (manifestos, docs, assets e misc) — 19
 
 - [AssinaturaImutavelException.php](../../../Modules/OficinaAuto/Exceptions/AssinaturaImutavelException.php)
+- [RegraDaOficina.php](../../../Modules/OficinaAuto/Exceptions/RegraDaOficina.php)
 - [ServiceOrderPolicy.php](../../../Modules/OficinaAuto/Policies/ServiceOrderPolicy.php)
 - [VehiclePolicy.php](../../../Modules/OficinaAuto/Policies/VehiclePolicy.php)
 - [oficina-auto.php](../../../Modules/OficinaAuto/Resources/lang/pt-BR/oficina-auto.php)

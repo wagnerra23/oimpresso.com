@@ -44,7 +44,7 @@ final class EquipeDaOficina
             if ($inicio->copy()->startOfDay()->lt(now()->startOfDay())) {
                 throw new RegraDaOficina('O agendamento não pode ser num dia que já passou.');
             }
-            $this->conferirChoque($a, $inicio, (int) ($a->duracao_min ?? self::DURACAO_PADRAO), $a->box_label, $a->mecanico_id);
+            $this->conferirChoque($a, $inicio, (int) ($a->getAttribute('duracao_min') ?? self::DURACAO_PADRAO), $a->getAttribute('box_label'), $a->getAttribute('mecanico_id'));
             app(FichaDaOs::class)->evento((int) $a->business_id, 'remarcado', ['agendamento' => (int) $a->id,
                 'de' => $a->inicio->format('Y-m-d H:i'), 'para' => $inicio->format('Y-m-d H:i')], null, (int) $a->vehicle_id);
             $a->forceFill(['inicio' => $inicio, 'confirmado_em' => null])->save();

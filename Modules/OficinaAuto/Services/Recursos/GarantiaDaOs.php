@@ -86,7 +86,7 @@ final class GarantiaDaOs
                 }
             }
             $this->ficha->evento((int) $origem->business_id, 'retorno', ['os' => (int) $os->id, 'tipo' => $tipo, 'motivo' => $motivo,
-                'itens' => array_values(array_map(static fn ($id): int => (int) $id, $itens))], (int) $origem->id);
+                'itens' => array_map(static fn ($id): int => (int) $id, $itens)], (int) $origem->id);
             $this->starter->start($os, null, auth()->id());
 
             return (int) $os->id;

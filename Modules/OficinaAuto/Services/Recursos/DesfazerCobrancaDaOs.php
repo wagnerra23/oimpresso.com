@@ -75,7 +75,7 @@ final class DesfazerCobrancaDaOs
             return;
         }
 
-        if ($venda->location_id !== null && $evento === null) {
+        if ($venda->getAttribute('location_id') !== null && $evento === null) {
             return; // venda desta função só com serviço ou franquia: não tirou peça nenhuma
         }
 

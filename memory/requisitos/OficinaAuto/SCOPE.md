@@ -16,12 +16,19 @@ contains:
   - "VehicleController"
   - "AgendaController — aba Agenda (US-OFICINA-049): entradas marcadas na tabela oficina_agendamentos, a mesma do app das lojas."
   - "PecaCompativelController — GET/POST /ordens-servico/{order}/pecas-compativeis: peças que servem no veículo da OS, por marca/modelo em texto (US-AUTO-008). Atrás de OFICINA_CATALOGO_PECAS_ENABLED, desligada = 404."
+  - "Recursos/RecursoController — base das rotas das funções ligadas por empresa (RecursosDaOficina, `oficinaauto:recursos`). Tudo nasce desligado: rota responde 404."
+  - "Recursos/OsRecursosController — ações sobre a OS: reabrir, encerrar, aprovar no balcão, desconto, retorno, etapa, seguradora, frota, unidade e link."
+  - "Recursos/ItemRecursosController — ficha do item: origem, custo, prazo, garantia, mecânico, tempo, casco e defeito."
+  - "Recursos/GestaoOficinaController — listas, relatórios e ajustes: avisos da abertura, serviços prontos, encomendas, lotação, produtividade, frota e unidades."
+  - "Public/AcompanhamentoController — links assinados (HMAC, 60 dias) para o cliente acompanhar a OS e para o gestor ver a frota dele. SEM login; a empresa vem da assinatura."
   - "ServiceOrderFsmActionController (app/Http/Controllers — shared FSM canon, espelha SaleFsmActionController)"
 not_contains:
   - "Kanban shared infra → Modules/Repair (consumido opcionalmente)"
   - "Conhecimento canônico (ADRs, sessions) → Modules/KB"
   - "Núcleo transactions/contacts → UltimatePOS core"
   - "Transporte WhatsApp (envio, driver, fallback Meta, anti-ban) → Modules/Whatsapp — este módulo só DISPARA (EnviarLinkAprovacaoWhatsappJob); a entrega é de lá"
+  - "Agrupar títulos numa fatura → Modules/Financeiro (AgrupamentoDeTitulos): a fatura do mês da frota só escolhe as OS e pede; quem grava título é de lá"
+  - "Cotação de preço com fornecedores → Modules/Compras (CotacaoDeCompra): a OS só manda as peças"
 trust_required: L2
 owner: wagner
 permission_prefix: oficina_auto.*
@@ -34,6 +41,8 @@ related_adrs:
 url_prefixes:
   - /oficina-auto/*
   - /aprovar-os/* (aprovacao publica por token, sem auth)
+  - /acompanhar-os/* (andamento da OS por link assinado, sem auth)
+  - /frota/* (pagina da frota por link assinado, sem auth)
 drift_alerts: []
 ---
 

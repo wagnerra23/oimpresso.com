@@ -52,8 +52,8 @@ final class FrotaDaOficina
         };
         $cheio = round((float) $item->quantidade * (float) $item->valor_unitario, 2);
         if ($pct > 0 && abs((float) $item->valor_total - $cheio) < 0.005) {
-            $item->valor_unitario = round((float) $item->valor_unitario * (1 - $pct / 100), 2);
-            $item->valor_total = round((float) $item->quantidade * (float) $item->valor_unitario, 2);
+            $preco = round((float) $item->valor_unitario * (1 - $pct / 100), 2);
+            $item->fill(['valor_unitario' => $preco, 'valor_total' => round((float) $item->quantidade * $preco, 2)]);
         }
     }
 
