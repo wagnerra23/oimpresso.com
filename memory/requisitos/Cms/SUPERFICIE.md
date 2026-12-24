@@ -14,7 +14,7 @@ module: Cms
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Cms/**` + `resources/js/Pages/Cms/**` + `resources/js/Pages/Admin/**` (namespaces Inertia `Cms`, `Admin`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Cms` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 148 arquivos em 17 papéis.
+**Total mapeado:** 149 arquivos em 17 papéis.
 
 ## Controllers — 5
 
@@ -38,11 +38,12 @@ module: Cms
 - [CmsRenderService.php](../../../Modules/Cms/Services/CmsRenderService.php)
 - [SiteContentService.php](../../../Modules/Cms/Services/SiteContentService.php)
 
-## Models / Entities — 3
+## Models / Entities — 4
 
 - [CmsPage.php](../../../Modules/Cms/Entities/CmsPage.php)
 - [CmsPageMeta.php](../../../Modules/Cms/Entities/CmsPageMeta.php)
 - [CmsSiteDetail.php](../../../Modules/Cms/Entities/CmsSiteDetail.php)
+- [RegistraCamposAlterados.php](../../../Modules/Cms/Entities/Concerns/RegistraCamposAlterados.php)
 
 ## Console / Commands — 2
 
