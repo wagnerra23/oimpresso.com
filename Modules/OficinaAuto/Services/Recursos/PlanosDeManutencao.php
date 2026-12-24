@@ -56,14 +56,11 @@ final class PlanosDeManutencao
         $horas = DB::table('oficina_os_fichas as f')->join('service_orders as o', 'o.id', '=', 'f.service_order_id')->where('f.business_id', $businessId)
             ->whereNull('o.deleted_at')->whereIn('o.vehicle_id', $planos->pluck('vehicle_id')->unique()->all())->groupBy('o.vehicle_id')->selectRaw('o.vehicle_id, MAX(f.horimetro) AS h')->pluck('h', 'vehicle_id');
 
-<<<<<<< HEAD
-=======
         foreach (app(LeiturasDaFrota::class)->porCarro($businessId, $planos->pluck('vehicle_id')->unique()->map(fn ($id) => (int) $id)->values()->all()) as $carro => $leituras) {
             $km[$carro] = max((int) ($km[$carro] ?? 0), ...array_map(fn (array $l) => (int) $l['km'], $leituras));
             $horas[$carro] = max((float) ($horas[$carro] ?? 0), ...array_map(fn (array $l) => (float) $l['horas'], $leituras));
         }
 
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
         $lista = [];
         foreach ($planos as $p) {
             $atual = $vehicleId !== null && $kmAgora !== null ? $kmAgora : (int) ($km[$p->vehicle_id] ?? 0);

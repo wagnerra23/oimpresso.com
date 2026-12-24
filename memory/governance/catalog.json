@@ -26,22 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-<<<<<<< HEAD
-    "nodes": 1487,
-    "edges": 2021,
-=======
     "nodes": 1490,
     "edges": 2024,
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-<<<<<<< HEAD
-      "component": 917,
-=======
       "component": 920,
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
       "api": 136
     },
     "by_edge_type": {
@@ -51,11 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-<<<<<<< HEAD
-      "hasComponent": 926,
-=======
       "hasComponent": 929,
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,

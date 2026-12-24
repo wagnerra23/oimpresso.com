@@ -33,8 +33,6 @@ final class AcompanhamentoDaOs
         return url('/frota/'.$this->assinar(['t' => 'frota', 'b' => $businessId, 'i' => $contactId]));
     }
 
-<<<<<<< HEAD
-=======
     /** Endereço para o sistema da frota ou do rastreador mandar km e horas. Vale um ano. */
     public function linkDeLeituras(int $businessId, int $contactId): string
     {
@@ -51,7 +49,6 @@ final class AcompanhamentoDaOs
         return $dados === null ? null : ['b' => (int) $dados['b'], 'i' => (int) $dados['i']];
     }
 
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
     /** Link que a oficina divulga para o cliente pedir horário (função `automacao`). Vale um ano. */
     public function linkDeHorario(int $businessId): string
     {

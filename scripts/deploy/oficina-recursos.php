@@ -146,11 +146,8 @@ try {
     $espera('cobranca', 'liga a seguradora com franquia', 200, $pedir('PATCH', $os("/{$outra}/ficha"), ['seguradora_id' => $fornecedor, 'franquia' => 10]));
     $espera('frota', 'faz o contrato de frota', 200, $pedir('PUT', "/oficina-auto/frotas/{$cliente}", ['limite_aprovacao' => 500, 'prazo_dias' => 30]));
     $espera('frota', 'faz o plano de manutenção', 200, $pedir('POST', "/oficina-auto/veiculos/{$v2}/planos", ['descricao' => 'Óleo', 'a_cada_km' => 5000, 'ultimo_km' => 0]));
-<<<<<<< HEAD
-=======
     $espera('frota', 'recebe km da planilha', 200, $pedir('POST', "/oficina-auto/frotas/{$cliente}/leituras", ['planilha' => 'ZZZ9Z97;;6000;']));
     $passo('frota', 'o km novo vence o plano', in_array('Óleo', array_column($pedir('GET', '/oficina-auto/planos-vencidos')[1]['vencidos'] ?? [], 'descricao'), true));
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
     $u = $espera('frota', 'gera o link da frota', 200, $pedir('GET', "/oficina-auto/frotas/{$cliente}/link"));
     $espera('frota', 'o link da frota abre sem login', 200, $pedir('GET', (string) parse_url($u['url'] ?? '/x', PHP_URL_PATH), [], true));
     $local = (int) DB::table('business_locations')->where('business_id', $biz)->whereNull('deleted_at')->value('id');

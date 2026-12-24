@@ -17,10 +17,7 @@ use Modules\OficinaAuto\Services\Recursos\ComissaoDoMecanico;
 use Modules\OficinaAuto\Services\Recursos\EntregaDaOs;
 use Modules\OficinaAuto\Services\Recursos\EquipeDaOficina;
 use Modules\OficinaAuto\Services\Recursos\FrotaDaOficina;
-<<<<<<< HEAD
-=======
 use Modules\OficinaAuto\Services\Recursos\LeiturasDaFrota;
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 use Modules\OficinaAuto\Services\Recursos\GarantiaDaOs;
 use Modules\OficinaAuto\Services\Recursos\OpcoesDaOficina;
 use Modules\OficinaAuto\Services\Recursos\OrcamentoDaOs;
@@ -233,8 +230,6 @@ class GestaoOficinaController extends RecursoController
         return response()->json(['url' => $acompanhamento->linkDaFrota($this->empresa(), $contato)]);
     }
 
-<<<<<<< HEAD
-=======
     public function linkDeLeituras(int $contato, AcompanhamentoDaOs $acompanhamento): JsonResponse
     {
         $this->exigirGerente();
@@ -252,7 +247,6 @@ class GestaoOficinaController extends RecursoController
             : implode('. ', array_slice($x['recusadas'], 0, 5)).($fora > 5 ? '. E mais '.($fora - 5).'.' : '.')]);
     }
 
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
     public function custoPorCarro(Request $r, int $contato, FrotaDaOficina $frota): JsonResponse
     {
         $this->verValores();

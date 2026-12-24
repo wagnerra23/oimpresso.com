@@ -276,10 +276,7 @@ export default function AprovacaoPublica({ erro, mensagem, token, os, orcamento,
               </Button>
               <Button
                 type="button"
-<<<<<<< HEAD
-=======
                 className="min-w-0 px-3"
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
                 disabled={processing || (porItem && escolhidos.length === 0) || (risco && ciencia.trim() === '')}
                 onClick={(e) => enviar(e, 'aprovar')}
               >

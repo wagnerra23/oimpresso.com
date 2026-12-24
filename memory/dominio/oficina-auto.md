@@ -49,11 +49,7 @@ Apresentação na tela (kanban de reparo): `recepcao → diagnostico → pecas �
     "oficina_lembretes_revisao.tipo": ["km", "data"]
   },
   "vocab": {
-<<<<<<< HEAD
-    "oficina_os_eventos.tipo": ["aprovacao", "aprovacao_dispensada", "contestacao", "contestacao_resolvida", "conversa", "desconto", "encerrada", "entrega_liberada", "estoque_baixado", "falta", "glosa", "mensagem", "ocorrencia", "peca_com_defeito", "pedido_horario", "pedido_resolvido", "qualidade", "reaberta", "relato", "remarcado", "residuo", "retorno", "teste_de_rua"],
-=======
     "oficina_os_eventos.tipo": ["aprovacao", "aprovacao_dispensada", "contestacao", "contestacao_resolvida", "conversa", "desconto", "encerrada", "entrega_liberada", "estoque_baixado", "falta", "glosa", "leitura", "mensagem", "ocorrencia", "peca_com_defeito", "pedido_horario", "pedido_resolvido", "qualidade", "reaberta", "relato", "remarcado", "residuo", "retorno", "teste_de_rua"],
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
     "oficina_os_eventos.dados.tipo": ["dano", "objeto"],
     "fin_titulos.tipo": ["receber"]
   },

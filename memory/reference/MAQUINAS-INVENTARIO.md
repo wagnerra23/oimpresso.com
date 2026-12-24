@@ -18,11 +18,7 @@ lifecycle: ativo
 > - Hooks → `.claude/hooks/_HOOKS-INDEX.md` · Skills → `.claude/skills/_SKILLS-INDEX.md`
 > - Gates/Workflows → `scripts/governance/gates-registry.json` · Required → `governance/required-checks-baseline.json`
 
-<<<<<<< HEAD
-## 1. Workflows / Gates de CI — 181 (48 contexts required)
-=======
 ## 1. Workflows / Gates de CI — 182 (48 contexts required)
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 
 > `Invocador` = gatilho `on:` do YAML · `Documento` = doc canônico de maior precedência que o cita.
 > **Evidência não é derivável aqui** (medido: 0 de 123): o `gate-selftest` prova que o SCRIPT morde,

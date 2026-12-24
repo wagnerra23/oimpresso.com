@@ -6,19 +6,13 @@ import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
-<<<<<<< HEAD
-=======
 import useLimiteDaIa from '@/Hooks/useLimiteDaIa';
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 import Secao from '../../ServiceOrders/_components/detalhe/Secao';
 import type { DetalheOs } from '../../ServiceOrders/_components/detalhe/tipos';
 import { pedir } from '../recursos/api';
 import { reais, type RecursosDaOs } from '../recursos/tipos';
 import TextoSugerido, { type Sugestao } from './TextoSugerido';
-<<<<<<< HEAD
-=======
 import { avisoDoLimite } from './avisoDoLimite';
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 import { useDitado } from './useDitado';
 
 interface ServicoSugerido { id: number; nome: string; total: number | null; motivo: string }
@@ -46,11 +40,8 @@ export default function AssistenteDaOs({ os, d, onMudou }: { os: DetalheOs; d: R
   const [erro, setErro] = useState<string | null>(null);
   const [r, setR] = useState<Resultado | null>(null);
   const [usados, setUsados] = useState<string[]>([]);
-<<<<<<< HEAD
-=======
   const ia = useLimiteDaIa();
   const parada = avisoDoLimite(ia);
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
   const foto = useRef<HTMLInputElement>(null);
   const ditado = useDitado((t) => setTexto((antes) => (antes.trim() ? `${antes.trim()} ${t}` : t)), setErro);
   const base = `ordens-servico/${os.id}/assistente`;
@@ -102,13 +93,10 @@ export default function AssistenteDaOs({ os, d, onMudou }: { os: DetalheOs; d: R
     </Inline>
   ));
 
-<<<<<<< HEAD
-=======
   if (parada !== null && r === null) {
     return <Secao titulo="Assistente"><p className="text-sm text-muted-foreground">{parada}</p></Secao>;
   }
 
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
   return (
     <Secao titulo="Assistente">
       <Inline wrap gap={2}>

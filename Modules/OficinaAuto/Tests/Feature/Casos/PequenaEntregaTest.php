@@ -7,11 +7,8 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob;
 use Tests\Support\WithSeededTenant;
-<<<<<<< HEAD
-=======
 use Modules\Financeiro\Services\LinkDePagamentoDoTitulo;
 use Modules\PaymentGateway\Events\CobrancaPaga;
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 use Tests\Support\OficinaFixture;
 use Tests\TestCase;
 
@@ -187,8 +184,6 @@ it('P38 · cliente acompanha pelo link, sem ver valor, e link mexido ou função
     $this->f->ligar();
     $this->getJson($caminho)->assertNotFound();
 });
-<<<<<<< HEAD
-=======
 
 it('P52 · o cliente paga pelo link; o banco avisa, a conta baixa sozinha e o carro pode sair', function () {
     config(['financeiro.link_pagamento.enabled' => true]);
@@ -215,4 +210,3 @@ it('P52 · o cliente paga pelo link; o banco avisa, a conta baixa sozinha e o ca
         ->and((float) DB::table('fin_titulo_baixas')->where('titulo_id', $titulo->id)->sum('valor_baixa'))->toBe((float) $venda->final_total); // entra uma vez só
     $this->f->acao($os, 'entregar')->assertOk();
 });
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7

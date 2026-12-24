@@ -95,8 +95,6 @@ it('G11, G12 e G19 · plano por km, dias e horímetro, com a lista dos vencidos'
         ->and(array_unique(array_column($this->getJson("/oficina-auto/avisos-da-abertura?vehicle_id={$v}")->json('avisos'), 'tipo')))->toBe(['plano']);
 });
 
-<<<<<<< HEAD
-=======
 it('G28 · km e horas chegam da planilha ou do sistema da frota e refazem a manutenção, só nos carros daquele cliente', function () {
     $this->f->ligar('frota');
     contrato($this, $this->f);
@@ -125,7 +123,6 @@ it('G28 · km e horas chegam da planilha ou do sistema da frota e refazem a manu
     expect($vencidos())->toBe(['Hidráulico', 'Óleo']);
 });
 
->>>>>>> 4c95f0d6a167cfcd52f257cd127c6f4c2cc664f7
 it('G13 · custo por carro e por km rodado', function () {
     $this->f->ligar('frota');
     $v = $this->f->veiculo();
