@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Restaurante/Pedidos/Index
+path: Modules/Restaurante/Resources/js/Pages/Restaurante/Pedidos/Index.tsx
+archetype: list
+persona: sem-mapeamento
+nota: 65
+nivel: "Developing"
+baseline_anterior: 65   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Atendente vê o que falta servir e imprime item a item. Perde por não se atualizar sozinha, não tratar queda de rede, não ter vazio na lista de pedidos e chamar de \"seus\" os pedidos de outro atendente."
+dimensoes: { density: 64, discoverability: 72, speed_to_task: 54, error_recovery: 42, cognitive_load: 66, aesthetic_usability: 70, affordance: 58, brand_confidence: 62, mobile_fit: 64, a11y_wcag: 72, i18n_ptbr: 80, performance_perceived: 64, information_hierarchy: 66, microcopy: 60, internal_consistency: 68, preflight_conformance: 70 }
+evidencias:
+  density: "Index.tsx:170-189 itens em linha corrida, sem colunas"
+  discoverability: "Index.tsx:160 pede para escolher o atendente"
+  speed_to_task: "sem atualização automática; o garçom precisa recarregar"
+  error_recovery: "Index.tsx:109-131 duas chamadas sem tratar queda de rede"
+  cognitive_load: "dois blocos com o mesmo pedido repetido"
+  aesthetic_usability: "PageHeader e Card do DS"
+  affordance: "Index.tsx:217 pedido já servido ainda mostra o botão"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:217 botão ocupa a largura do cartão"
+  a11y_wcag: "Index.tsx:157 role=alert; Index.tsx:180 impressão com a nota no rótulo"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "Index.tsx:162 Deferred com texto, não esqueleto"
+  information_hierarchy: "sem número de itens esperando no topo"
+  microcopy: "Index.tsx:197 \"Todos os seus pedidos\" aparece também para quem escolheu outro atendente"
+  internal_consistency: "abas do módulo copiadas; troca de aba recarrega a página"
+  preflight_conformance: "charter com protótipo próprio (restaurante-operacao.jsx) e casos citados por teste"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Toast: prato pronto aparece no celular do garçom"
+    fix: "Recarregar itens e pedidos em intervalo curto"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Slack: \"não foi enviado, tentar de novo\""
+    fix: "Tratar a falha das duas chamadas (linhas 109-131) e trocar GET por POST"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "toda leitura com permissão própria"
+    fix: "Decidir o gate do OrderController: index e markAsServed estão com a permissão comentada, só o filtro por empresa protege"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Linear: título muda com o filtro"
+    fix: "\"Pedidos de {nome}\" quando outro atendente foi escolhido, e vazio na lista (linhas 197-223)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

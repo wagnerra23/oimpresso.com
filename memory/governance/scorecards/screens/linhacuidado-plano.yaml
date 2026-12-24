@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: LinhaCuidado/Plano
+path: resources/js/Pages/LinhaCuidado/Plano.tsx
+archetype: detail
+persona: sem-mapeamento
+nota: 65
+nivel: "Developing"
+baseline_anterior: 65   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Plano compartilhado com equipe, metas, etapas e histórico de acesso. Equipe e metas, que são o centro, vêm depois de nove blocos, e tirar alguém da equipe é um clique sem confirmação."
+dimensoes: { density: 62, discoverability: 60, speed_to_task: 62, error_recovery: 50, cognitive_load: 52, aesthetic_usability: 78, affordance: 64, brand_confidence: 66, mobile_fit: 68, a11y_wcag: 80, i18n_ptbr: 80, performance_perceived: 50, information_hierarchy: 54, microcopy: 60, internal_consistency: 76, preflight_conformance: 78 }
+evidencias:
+  density: "Plano.tsx:261-377 onze blocos na coluna principal"
+  discoverability: "Plano.tsx:297 equipe e Plano.tsx:337 metas ficam no fim da página"
+  speed_to_task: "Plano.tsx:340 nova meta exige rolar até o fim"
+  error_recovery: "Plano.tsx:320-324 tirar da equipe e trocar coordenador sem confirmar nem desfazer; Plano.tsx:186 falha ao mudar situação não aparece"
+  cognitive_load: "Plano.tsx:261-377 questionários, compartilhar, mural e trilha no mesmo nível"
+  aesthetic_usability: "KpiCard, cartões de dossiê e gráfico do DS"
+  affordance: "Plano.tsx:324 \"Tirar\" tem o mesmo peso de \"Coordenar\""
+  brand_confidence: "Plano.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Plano.tsx:260 lateral só em lg; página muito longa no celular"
+  a11y_wcag: "Plano.tsx:190 e Plano.tsx:360 seletores com rótulo; Plano.tsx:297 e Plano.tsx:337 regiões com título"
+  i18n_ptbr: "datas em pt-BR; \"basal\" no subtítulo (Plano.tsx:252)"
+  performance_perceived: "Plano.tsx:224 tudo chega de uma vez, sem Deferred"
+  information_hierarchy: "Plano.tsx:266-295 números e apoio antes de equipe e metas"
+  microcopy: "Plano.tsx:268 cartão diz \"o MVP pede metas de 3 profissionais\", recado de desenvolvimento na tela"
+  internal_consistency: "mesmos cartões de dossiê do sistema"
+  preflight_conformance: "charter com protótipo próprio (Dossie.dc.html) e 14 casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Google Drive: remover pessoa pede confirmação"
+    fix: "AlertDialog ao tirar da equipe, dizendo o que ela deixa de ver (linha 324)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Information-hierarchy"
+    best_of_class: "CareTeams: metas e equipe primeiro"
+    fix: "Equipe e metas logo após os números, e o apoio em abas (linhas 261-377)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "texto para quem usa"
+    fix: "Trocar o recado do MVP por \"quantas profissões já têm meta\" (linha 268)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Performance-percebida"
+    best_of_class: "carregar o apoio depois"
+    fix: "Deferred em instrumentos, mural, trilha e histórico"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24

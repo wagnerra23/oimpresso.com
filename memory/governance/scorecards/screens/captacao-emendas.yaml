@@ -1,0 +1,61 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Captacao/Emendas
+path: Modules/Captacao/Resources/js/Pages/Captacao/Emendas.tsx
+archetype: list
+persona: nao-resolvida
+nota: 75
+nivel: "Advanced"
+baseline_anterior: 75   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Emendas com selos de prazo, pendências e filtros removíveis. Seguram a nota: dois campos de data não mostram o erro do servidor, resolver pendência não volta atrás e o botão de tirar filtro é pequeno demais."
+dimensoes: { performance_perceived: 78, error_recovery: 62, a11y_wcag: 66, mobile_fit: 62, i18n_ptbr: 92, microcopy: 86, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 76 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "EmendasController.php:63 defer; Emendas.tsx:571 <Deferred>"
+  error_recovery: "Emendas.tsx:246-247,316-317 data sem mensagem de erro; :277-280 resolver sem onError nem desfazer"
+  a11y_wcag: "Emendas.tsx:560,566 botão de 12px para tirar filtro; erro sem role=alert"
+  mobile_fit: "Emendas.tsx:188-190 tabela de 6 a 7 colunas com três botões por linha"
+  i18n_ptbr: "Emendas.tsx textos em PT-BR"
+  microcopy: "Emendas.tsx:101-119 selo diz quantos dias faltam"
+  information_hierarchy: "Emendas.tsx:269-327 pendências dentro da emenda"
+  internal_consistency: "Emendas.tsx DataTable e Sheet do DS"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft (protótipo n/a, PT-01) + casos.md; CaptacaoEmendasContratoTest.php"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: todo campo mostra o próprio erro"
+    fix: "Mostrar o erro nas datas de Emendas.tsx:246-247 e :316-317"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Todoist: concluir tem desfazer"
+    fix: "onError e reabrir pendência (Emendas.tsx:277-280)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "WCAG 2.5.8: alvo de pelo menos 24px"
+    fix: "Aumentar o botão de tirar filtro (Emendas.tsx:560,566)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe Dashboard: bloco que falhou diz o que houve e oferece tentar de novo"
+    fix: "<Deferred> sem estado de falha (Emendas.tsx:571): se a busca cair o skeleton fica para sempre. Reusar o padrão useFalhaDoDeferido + ErroAoCarregar da Produção"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Cognitive-load"
+    best_of_class: "Typeform/Stripe: formulário longo em blocos"
+    fix: "Dividir o cadastro de 16 campos (Emendas.tsx:329-503) em seções recolhíveis"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

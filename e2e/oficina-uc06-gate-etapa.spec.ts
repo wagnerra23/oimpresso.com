@@ -123,7 +123,7 @@ test('UC-05 · clicar no card abre o drawer rico (Vistoria e fotos · Histórico
 test('UC-07 · CTA Nova OS abre a criação de OS', async ({ page }) => {
   await page.getByRole('button', { name: /Nova OS/i }).or(page.getByRole('link', { name: /Nova OS/i })).first().click();
   await expect(page).toHaveURL(/\/oficina-auto\/ordens-servico\/create/, { timeout: 15_000 });
-  await expect(page.getByRole('combobox').filter({ hasText: /Selecione um veículo/i })).toBeVisible();
+  await expect(page.getByLabel(/Buscar por placa, modelo ou cliente/i)).toBeVisible();
 });
 
 // UC-09 · ritmo de balcão — @1280 a página não tem scroll horizontal (chrome fixo #2551).
