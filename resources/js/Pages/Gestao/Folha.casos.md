@@ -87,6 +87,12 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-FOLC-13 · A provisão de férias e décimo terceiro entra no resultado só de quem trabalhou no mês, com a função ligada
+- **Teste:** `tests/Feature/GestaoPessoas/FolhaDoContadorTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## UC-PROV-10 · Pagar a folha toda de uma vez fecha o grupo, soma o total e não mistura a conta de cada um
 - **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
 - **Status: 🧪**

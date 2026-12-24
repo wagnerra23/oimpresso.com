@@ -408,6 +408,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\HistoricoDaConversa::class, \App\Contracts\Motor\Nulo\SemHistoricoDaConversa::class);
         // ADR 0501: o cliente, a venda e o produto, que são do núcleo, abrem ao lado da conversa da Jana.
         $this->app->tag([\App\Services\Jana\ClienteAoLado::class, \App\Services\Jana\VendaAoLado::class, \App\Services\Jana\ProdutoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // US-FIN-105 (M43): provisão de férias e décimo terceiro no resultado do mês; vazio com a função desligada.
+        $this->app->tag([\App\Services\Gestao\ProvisaoNoResultado::class], \App\Contracts\Financeiro\LinhasDoResultado::TAG);
         // UC-JUNICA-34/36: a Jana preenche a quantidade de um item da venda; a pessoa salva na edição ao lado.
         $this->app->tag([\App\Services\Jana\ItemDaVendaAoLado::class], \App\Contracts\Jana\PreencheAoLado::TAG);
         // UC-JUNICA-36 (estoque): a compra nova que a Jana preencheu abre ao lado; a pessoa confere e salva na tela de compra.

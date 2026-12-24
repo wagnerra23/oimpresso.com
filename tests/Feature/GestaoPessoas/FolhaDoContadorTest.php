@@ -169,3 +169,24 @@ it('UC-FOLC-12: o resumo traz o saldo do banco de horas de cada pessoa', functio
     $r = app(App\Services\Gestao\FolhaDoContador::class)->resumo($this->biz, Carbon\CarbonImmutable::parse('2026-11-01'));
     expect(collect($r['pessoas'] ?? $r)->firstWhere('user_id', $p->id)['saldo_banco'])->toBe(-90);
 });
+
+it('UC-FOLC-13: a provisão de férias e décimo terceiro entra no resultado só de quem trabalhou no mês, com a função ligada', function () {
+    $fonte = collect(app()->tagged(App\Contracts\Financeiro\LinhasDoResultado::TAG))->first(fn ($f) => $f instanceof App\Services\Gestao\ProvisaoNoResultado);
+    $em = fn (string ...$meses) => array_column($fonte->doPeriodo($this->biz, $meses), 'centavos', 'mes');
+    $mes = now()->format('Y-m');
+    expect($em($mes))->toBe([]); // sem marcar a provisão
+
+    app(CustoDaPessoa::class)->salvarConfig($this->biz, ['encargos_pct' => 0, 'provisao' => true, 'horas_mes' => 220]);
+    $antes = $em($mes)[$mes];
+    expect($antes)->toBe((int) round(app(FolhaDoContador::class)->custo($this->biz, null)['provisao'] * 100));
+    $novo = G::pessoa($this->biz, 'Nova', null, 1200, now()->startOfMonth()->toDateString()); // 100 + 133,33
+    $anterior = now()->startOfMonth()->subMonth()->format('Y-m');
+    $seguinte = now()->startOfMonth()->addMonth()->format('Y-m');
+    expect($em($mes)[$mes] - $antes)->toBe(23333)->and($em($seguinte))->toBe([]);
+    $semNova = $em($anterior)[$anterior] ?? 0;
+    DB::table('users')->where('id', $novo->id)->update(['essentials_salary' => 0]);
+    expect($em($anterior)[$anterior] ?? 0)->toBe($semNova); // não trabalhava no mês anterior
+
+    app(App\Services\Gestao\FuncoesDaGestao::class)->mudar($this->biz, ['folha' => false]);
+    expect($em($mes))->toBe([]);
+});
