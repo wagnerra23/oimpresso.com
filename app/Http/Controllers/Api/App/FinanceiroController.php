@@ -39,8 +39,11 @@ class FinanceiroController extends Controller
     public const FORMAS = [
         'pix' => 'Pix', 'boleto' => 'Boleto', 'cartao_credito' => 'Cartão de crédito', 'cartao_debito' => 'Cartão de débito',
         'dinheiro' => 'Dinheiro', 'transferencia' => 'Transferência', 'cheque' => 'Cheque', 'compensacao' => 'Compensação',
-        'vale' => 'Vale da devolução', 'outro' => 'Outro',
+        'outro' => 'Outro',
     ];
+
+    /** Aparece na conta já quitada, mas ninguém escolhe ao lançar (US-FIN-104). */
+    private const SO_LEITURA = ['vale' => 'Vale da devolução'];
 
     /** O que a linha mostra em `valor`: o que falta (em aberto) ou o que foi baixado (liquidado). `b` = baixas sem estorno. */
     private const VALOR = "(CASE WHEN t.status = 'quitado' THEN b.pago ELSE t.valor_aberto END)";
@@ -533,7 +536,7 @@ class FinanceiroController extends Controller
             'emissao' => $t->emissao ? substr((string) $t->emissao, 0, 10) : null,
             'competencia' => $t->competencia_mes ? (string) $t->competencia_mes : null,
             'venda_em' => $t->venda_em ? substr((string) $t->venda_em, 0, 10) : null,
-            'forma_pagamento' => $t->forma_pagamento ? (self::FORMAS[(string) $t->forma_pagamento] ?? null) : null,
+            'forma_pagamento' => $t->forma_pagamento ? ((self::FORMAS + self::SO_LEITURA)[(string) $t->forma_pagamento] ?? null) : null,
             'conta_id' => $t->conta_id !== null ? (int) $t->conta_id : null,
             'nf_numero' => $nf !== null && $nf !== '' ? (string) $nf : null,
             'nosso_numero' => $t->nosso_numero ? (string) $t->nosso_numero : null,

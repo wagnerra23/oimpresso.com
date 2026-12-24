@@ -18,7 +18,7 @@ use Tests\Support\CenarioDoDinheiro;
  * US-FIN-104 — desfazer na tela, Recebido e Pago só com dinheiro, saldo da conta, gaveta e juros no resultado. Cada
  * função é provada desligada (nada muda) e ligada. Empresa 98, fictícia; a vizinha é a 99.
  *
- * @covers-us US-FIN-104
+ * @covers-us US-FIN-104 US-FIN-102
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
 
@@ -315,4 +315,62 @@ it('US-FIN-104 · vale de outra pessoa ou de outra empresa não muda a conta des
     $pago = \App\TransactionPayment::where('transaction_id', $venda->id)->firstOrFail();
     $pago->business_id = $this->viz;
     expect(app(\Modules\Financeiro\Services\CreditoDeDevolucao::class)->parteDoPagamento($pago))->toBe(0.0);
+});
+
+/** A linha do título na Visão unificada, no período dado. */
+function nqbLinha(object $t, int $id, string $filtro): ?array
+{
+    return collect(nqbTela($t, '/financeiro/unificado?'.$filtro)['lancamentos'])->firstWhere('id', $id);
+}
+
+it('US-FIN-102 · UC-FUNI-38 · a venda aparece pelo número dela, a parcial diz quanto falta e o período tem o nome certo', function () {
+    DB::table('business')->where('id', $this->biz)->update(['custom_labels' => json_encode(['payments' => ['custom_pay_1' => 'Pix da loja']])]);
+    $venda = $this->transacao('sell', 200, ['invoice_no' => 'LOJA-1001']);
+    $titulo = $this->tituloDe($venda);
+    $mes = 'data_inicio=2031-05-01&data_fim=2031-05-31';
+    $marca = '#V-'.$venda->id;
+
+    $linha = nqbLinha($this, (int) $titulo->id, $mes);
+    expect($linha['referencias'])->toBe([$marca => 'Venda LOJA-1001'])
+        ->and($linha['contraparte'])->toContain($marca)
+        ->and($linha['forma_pagamento_nome'])->toBeNull()
+        ->and(nqbLinha($this, (int) $titulo->id, $mes.'&busca=LOJA-1001'))->not->toBeNull()
+        ->and(nqbLinha($this, (int) $titulo->id, $mes.'&busca=LOJA-9999'))->toBeNull();
+
+    $this->pagarNaOrigem($venda, '80,00', ['method' => 'custom_pay_1'])->assertRedirect();
+    $linha = nqbLinha($this, (int) $titulo->id, $mes);
+    expect($linha['forma_pagamento_nome'])->toBe('Pix da loja')
+        ->and((float) $linha['valor'])->toBe(200.0)->and((float) $linha['valor_aberto'])->toBe(120.0)->and($linha['tem_baixa_ativa'])->toBeTrue();
+
+    // Marca que não aponta para a origem do próprio título fica como foi escrita.
+    DB::table('fin_titulos')->where('id', $titulo->id)->update(['cliente_descricao' => 'Digitado #V-1']);
+    expect(nqbLinha($this, (int) $titulo->id, $mes)['referencias'])->toBeNull();
+
+    $rotulo = fn (string $f) => nqbTela($this, '/financeiro/unificado?'.$f)['periodLabel'];
+    expect($rotulo('data_inicio=2000-01-01&data_fim=2099-12-31'))->toBe('Todo o período')
+        ->and($rotulo($mes))->toBe('Maio 2031')
+        ->and($rotulo('data_inicio=2031-04-15&data_fim=2031-04-15'))->toBe('15/04/2031')
+        ->and($rotulo('data_inicio=2031-04-13&data_fim=2031-04-19'))->toBe('13/04/2031 a 19/04/2031');
+});
+
+it('US-FIN-104 · UC-FUNI-39 · receber não derruba o saldo previsto quando nenhuma conta tem saldo do banco', function () {
+    DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->update(['saldo_cached' => null]);
+    $previsto = fn () => (float) nqbTela($this, '/financeiro/unificado?data_inicio=2031-05-01&data_fim=2031-05-31')['kpis']['saldo_previsto'];
+    $antes = $previsto();
+    $id = (int) $this->tituloDe($this->transacao('sell', 100))->id;
+    expect(round($previsto() - $antes, 2))->toBe(100.0);
+
+    nqbBaixar($this, $id);
+    expect(round($previsto() - $antes, 2))->toBe(0.0); // desligada, como é hoje
+
+    rfLigar($this, 'saldo_previsto_do_periodo');
+    $semNada = $previsto() - 100;
+    $outra = (int) $this->tituloDe($this->transacao('sell', 40))->id;
+    expect(round($previsto() - $semNada, 2))->toBe(140.0);
+    nqbBaixar($this, $outra);
+    expect(round($previsto() - $semNada, 2))->toBe(140.0); // receber não muda o previsto
+
+    // Com saldo informado, o banco já conta o que entrou: não soma de novo.
+    DB::table('fin_contas_bancarias')->where('id', $this->conta)->update(['saldo_cached' => 500]);
+    expect(round($previsto() - $antes, 2))->toBe(500.0);
 });

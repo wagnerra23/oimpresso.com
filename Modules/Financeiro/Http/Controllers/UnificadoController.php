@@ -3,6 +3,7 @@
 namespace Modules\Financeiro\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ use Modules\Financeiro\Services\BoletoOcrService;
 use Modules\Financeiro\Services\EmissaoDeBoletoDoTitulo;
 use Modules\Financeiro\Services\Jana\ContaPagarDaNota;
 use Modules\Financeiro\Services\LembretesCobrancaService;
+use Modules\Financeiro\Services\NomesDaListaUnificada;
 use Modules\Financeiro\Services\Recursos\AjudaNoLancamento;
 use Modules\Financeiro\Services\Recursos\ContasReservadas;
 use Modules\Financeiro\Services\Recursos\DividaPerdida;
@@ -297,10 +299,13 @@ class UnificadoController extends Controller
         }
         if ($filters['busca'] !== '') {
             $busca = '%'.$filters['busca'].'%';
-            $q->where(function ($qq) use ($busca) {
+            $q->where(function ($qq) use ($busca, $businessId) {
                 $qq->where('cliente_descricao', 'like', $busca)
                     ->orWhere('numero', 'like', $busca)
-                    ->orWhere('observacoes', 'like', $busca);
+                    ->orWhere('observacoes', 'like', $busca)
+                    // O número que a pessoa conhece é o da venda, não o do título.
+                    ->orWhere(fn ($v) => $v->where('origem', 'venda')->whereIn('origem_id',
+                        Transaction::where('business_id', $businessId)->where('type', 'sell')->where('invoice_no', 'like', $busca)->select('id')));
             });
         }
 
@@ -340,7 +345,11 @@ class UnificadoController extends Controller
         // Decisão [W] 2026-12-14: valores novos à espera do dono, numa consulta só para a página.
         $valoresPendentes = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class)
             ->pendentesPorTitulo($businessId, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
-        $rows = $rows->map(fn (Titulo $t) => (isset($boletosForaDeUso[(int) $t->id]) ? ['boleto' => null] : []) + $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null]);
+        $nomes = app(NomesDaListaUnificada::class);
+        $referencias = $nomes->dosTitulos($businessId, $rows);
+        $formas = $nomes->formasDaEmpresa($businessId, $rows);
+        $rows = $rows->map(fn (Titulo $t) => (isset($boletosForaDeUso[(int) $t->id]) ? ['boleto' => null] : []) + $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null,
+            'referencias' => $referencias[(int) $t->id] ?? null, 'forma_pagamento_nome' => $formas[(int) $t->id] ?? null]);
 
         $pagination = [
             'page' => $page,
@@ -391,7 +400,7 @@ class UnificadoController extends Controller
         // Header: período em PT-BR (ex "Maio 2026") + nome do business logado.
         // Antes era hardcoded "Maio 2026 · ROTA LIVRE" no .tsx — bug crítico
         // ao logar com biz != ROTA LIVRE (ex: WR2 Sistemas via Wagner).
-        $periodLabel = ucfirst($start->locale('pt_BR')->isoFormat('MMMM YYYY'));
+        $periodLabel = $nomes->periodo($start, $end);
         $businessName = (string) session('business.name', '');
 
         return Inertia::render('Financeiro/Unificado/Index', [
@@ -1876,6 +1885,13 @@ class UnificadoController extends Controller
         $emDespesas = $campo === 'pagamento'
             ? SoDinheiro::despesasPagas($businessId, $sd, $ed, $this->titulos($businessId))
             : SoDinheiro::despesasPagas($businessId, null, null, $base);
+
+        // Nenhuma conta com saldo informado: o previsto é o que andou no período mais o que falta andar. Sem isso,
+        // receber derruba o cartão a zero. Só na empresa que ligou a função.
+        if (app(RecursosDoFinanceiro::class)->ligado($businessId, 'saldo_previsto_do_periodo')
+            && ! ContaBancaria::where('business_id', $businessId)->whereNotNull('saldo_cached')->exists()) {
+            $saldoPrevisto += (float) ($recebidoAgg->total ?? 0) - (float) ($pagoAgg->total ?? 0) - $emDespesas['valor'];
+        }
 
         return [
             'saldo_previsto' => (float) $saldoPrevisto,

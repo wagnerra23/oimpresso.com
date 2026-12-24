@@ -1473,6 +1473,18 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** a gaveta mandava campos que o servidor recusava, e a conta lida nunca era criada.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-38 · A lista fala a língua de quem usa
+- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período".
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-38`.
+- **Regressão que defende:** "#V-5" para a venda 1001; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-39 · Receber não zera o saldo previsto
+- **Aceite:** Dado a função ligada e nenhuma conta com saldo do banco · Quando recebo a conta de 100,00 · Então o Saldo previsto continua o mesmo · E com saldo do banco informado nada é somado duas vezes.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-39`.
+- **Regressão que defende:** o cartão principal caindo a zero logo depois do recebimento.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.

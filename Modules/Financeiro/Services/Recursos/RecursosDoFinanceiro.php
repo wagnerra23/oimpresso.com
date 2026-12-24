@@ -79,6 +79,7 @@ final class RecursosDoFinanceiro
         'estornar_na_tela' => ['Desfazer recebimento ou pagamento', 'Na conta já recebida ou paga, um botão desfaz com motivo e ela volta a ficar em aberto.'],
         'so_dinheiro' => ['Recebido e Pago só com dinheiro', 'Agrupar contas deixa de somar no Recebido e na base do DAS, e a despesa paga em Despesas entra no Pago.'],
         'saldo_da_conta' => ['A baixa move o saldo da conta', 'Receber ou pagar aqui muda o saldo da conta escolhida; desfazer devolve.'],
+        'saldo_previsto_do_periodo' => ['Saldo previsto sem saldo do banco', 'Quando nenhuma conta tem o saldo informado, o previsto soma o que já entrou e saiu no período, e não só o que falta.'],
         'gaveta_completa' => ['Tudo o que é pago em dinheiro passa pela gaveta', 'Receber venda antiga ou pagar despesa em dinheiro, com o caixa aberto, entra no esperado do caixa.'],
         'juros_no_resultado' => ['Juros e multa no resultado', 'Os juros e a multa recebidos ou pagos aparecem no resultado do mês da baixa.'],
         // Resultado para quem decide (US-FIN-105)
