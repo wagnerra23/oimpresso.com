@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Fiscal\Services\GuiaDeOutroEstado;
 use Modules\Fiscal\Services\NotaDetalheService;
 use Modules\Fiscal\Services\SefazCstatService;
 use Modules\NfeBrasil\Models\NfeEmissao;
@@ -132,6 +133,22 @@ class NfeCockpitController extends Controller
             ->firstOrFail();
 
         return response()->json($detalhe->detalhe($emissao));
+    }
+
+    /** GET /fiscal/nfe/{nota}/gnre: o arquivo da guia do ICMS de outro estado, para enviar no portal da GNRE. */
+    public function gnre(int $nota, GuiaDeOutroEstado $guias): \Symfony\Component\HttpFoundation\Response
+    {
+        abort_unless(auth()->user()->can('superadmin') || auth()->user()->can('fiscal.nfe.view'), 403, 'Sem permissão fiscal.nfe.view');
+        $biz = (int) session('user.business_id');
+        abort_unless(FuncoesDoFiscal::ligada($biz, 'gnre'), 404);
+        $emissao = NfeEmissao::query()->where('business_id', $biz)->whereKey($nota)->firstOrFail();
+        try {
+            $xml = $guias->arquivo($emissao);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"gnre-nfe-{$emissao->numero}.xml\""]);
     }
 
     /**

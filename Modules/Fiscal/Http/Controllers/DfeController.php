@@ -2,12 +2,15 @@
 
 namespace Modules\Fiscal\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Fiscal\Services\NotaContraPedido;
 use Modules\NfeBrasil\Models\NfeDfeEvento;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 
 /**
  * Manifesto DF-e (sub-página 4 do design KB-9.75).
@@ -62,7 +65,30 @@ class DfeController extends Controller
             // `?nota={id}`: realça a linha pedida pelo link. Só o id volta, e só se a nota é desta
             // empresa (escopo global + `where` explícito); de outra empresa = null.
             'notaFoco' => $this->notaFoco((int) $request->query('nota', 0)),
+            'comPedido' => FuncoesDoFiscal::ligada((int) session('user.business_id'), 'nota_com_pedido') && $this->vePedido(),
         ]);
+    }
+
+    /** GET /fiscal/dfe/{recebido}/pedido: a nota contra os pedidos de compra abertos do fornecedor. Só lê. */
+    public function pedido(int $recebido, NotaContraPedido $conferencia): JsonResponse
+    {
+        abort_unless((auth()->user()->can('superadmin') || auth()->user()->can('fiscal.dfe.manage')) && $this->vePedido(), 403, 'Sem permissão para ver o pedido de compra.');
+        $biz = (int) session('user.business_id');
+        abort_unless(FuncoesDoFiscal::ligada($biz, 'nota_com_pedido'), 404);
+        try {
+            return response()->json($conferencia->conferir($biz, $recebido));
+        } catch (\RuntimeException $e) {
+            if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                throw $e;
+            }
+
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    private function vePedido(): bool
+    {
+        return auth()->user()->can('superadmin') || auth()->user()->can('purchase_order.view_all');
     }
 
     protected function notaFoco(int $id): ?int

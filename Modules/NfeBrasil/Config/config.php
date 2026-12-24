@@ -54,6 +54,15 @@ return [
     'simples_na_reforma' => ['dentro_desde' => '2027-03-01', 'por_fora_desde' => '2027-01-01'],
 
     /**
+     * GNRE: estados que não recebem pelo portal nacional (a guia sai no portal deles) e os que cobram o fundo de
+     * pobreza numa guia à parte, em vez de um segundo valor na mesma guia.
+     */
+    'gnre' => [
+        'fora_do_portal' => ['ES', 'RJ', 'SP'],
+        'fundo_em_guia_separada' => ['AL', 'BA', 'CE', 'DF', 'GO', 'MA', 'MG', 'MT', 'PB', 'PI', 'RS'],
+    ],
+
+    /**
      * Prazo para cancelar, em minutos depois da autorização, que é o que a SEFAZ do estado aceita.
      * NFC-e: 30 minutos (Ajuste SINIEF 19/2016, cláusula 15), e o estado só pode encurtar. NF-e: 24 horas;
      * PR e RS aceitam até 168 horas e SP até 480, com multa depois das 24. A chave é o código IBGE do

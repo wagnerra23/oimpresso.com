@@ -33,7 +33,7 @@ final class NotaNoSped
             return null;
         }
         $outro = $recebida ? $n->emit : $n->dest;
-        $end = $recebida ? $n->emit->enderEmit : $n->dest->enderDest;
+        $end = $recebida ? $n->emit->enderEmit : $n->dest?->enderDest;
         $t = $n->total->ICMSTot;
         $total = [];
         foreach (['vBC', 'vICMS', 'vBCST', 'vST', 'vFCPST', 'vProd', 'vFrete', 'vSeg', 'vDesc', 'vOutro', 'vIPI', 'vPIS', 'vCOFINS', 'vNF', 'vICMSUFDest', 'vICMSUFRemet', 'vFCPUFDest'] as $c) {
@@ -47,12 +47,12 @@ final class NotaNoSped
         return new self(
             chave: substr((string) $n['Id'], 3), modelo: (string) $n->ide->mod, serie: (string) $n->ide->serie, numero: (string) $n->ide->nNF,
             data: substr((string) $n->ide->dhEmi, 0, 10), entrada: (string) $n->ide->tpNF === '0',
-            aPrazo: isset($n->cobr->dup) || (string) $n->pag->detPag->indPag === '1', frete: (string) $n->transp->modFrete === '' ? '9' : (string) $n->transp->modFrete,
-            ufDestino: (string) $n->dest->enderDest->UF, codMunEmitente: (string) $n->emit->enderEmit->cMun,
+            aPrazo: isset($n->cobr->dup) || (string) $n->pag?->detPag?->indPag === '1', frete: (string) $n->transp?->modFrete === '' ? '9' : (string) $n->transp->modFrete,
+            ufDestino: (string) $n->dest?->enderDest?->UF, codMunEmitente: (string) $n->emit->enderEmit?->cMun,
             participante: [
-                'cod' => 'P-' . ((string) $outro->CNPJ ?: (string) $outro->CPF), 'nome' => (string) $outro->xNome, 'cnpj' => (string) $outro->CNPJ, 'cpf' => (string) $outro->CPF,
-                'ie' => (string) preg_replace('/\D/', '', (string) $outro->IE), 'cod_mun' => (string) $end->cMun, 'suframa' => (string) $outro->ISUF,
-                'end' => (string) $end->xLgr, 'num' => (string) $end->nro, 'compl' => (string) $end->xCpl, 'bairro' => (string) $end->xBairro,
+                'cod' => 'P-' . ((string) $outro?->CNPJ ?: (string) $outro?->CPF), 'nome' => (string) $outro?->xNome, 'cnpj' => (string) $outro?->CNPJ, 'cpf' => (string) $outro?->CPF,
+                'ie' => (string) preg_replace('/\D/', '', (string) $outro?->IE), 'cod_mun' => (string) $end?->cMun, 'suframa' => (string) $outro?->ISUF,
+                'end' => (string) $end?->xLgr, 'num' => (string) $end?->nro, 'compl' => (string) $end?->xCpl, 'bairro' => (string) $end?->xBairro,
             ],
             total: $total, itens: $itens,
         );
@@ -62,7 +62,7 @@ final class NotaNoSped
     private static function item(SimpleXMLElement $det): array
     {
         $icms = isset($det->imposto->ICMS) ? ($det->imposto->ICMS->children()[0] ?? null) : null;
-        $ipi = $det->imposto->IPI->IPITrib ?? null;
+        $ipi = $det->imposto->IPI?->IPITrib ?? null;
         $v = fn (string $c): int => $icms === null ? 0 : self::centavos($icms->{$c});
         $p = $det->prod;
         // O CST do SPED tem a origem na frente; o CSOSN do Simples já tem três dígitos.

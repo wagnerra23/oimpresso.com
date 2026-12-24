@@ -54,6 +54,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Itens, Eventos SEFAZ e Auditoria da gaveta da nota (UC-FNFE-88), pedidos ao abrir.
         Route::get('/nfe/{nota}/detalhe', [NfeCockpitController::class, 'detalhe'])
             ->whereNumber('nota')->name('nfe.detalhe');
+        Route::get('/nfe/{nota}/gnre', [NfeCockpitController::class, 'gnre'])->whereNumber('nota')->middleware('throttle:20,1')->name('nfe.gnre');
 
         // Cockpit NFS-e (sub-página 3 do design — PR #2 Wave consolidada).
         Route::get('/nfse', [NfseCockpitController::class, 'index'])->name('nfse.index');
@@ -83,6 +84,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
 
         // Manifesto DF-e (sub-página 4 — PR #3 Wave final).
         Route::get('/dfe', [DfeController::class, 'index'])->name('dfe.index');
+        Route::get('/dfe/{recebido}/pedido', [DfeController::class, 'pedido'])->whereNumber('recebido')->middleware('throttle:30,1')->name('dfe.pedido');
 
         // Cert/Cfg fiscal (sub-página 6 — PR #3 Wave final).
         Route::get('/config', [ConfigController::class, 'index'])->name('config.index');
