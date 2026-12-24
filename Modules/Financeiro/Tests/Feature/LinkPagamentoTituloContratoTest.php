@@ -193,7 +193,6 @@ it('UC-FINPAG-05 · flag desligada: o aviso do banco baixa o título do mesmo je
 });
 
 it('UC-FINPAG-04 · venda já cobrada: o link mostra a cobrança dela, ou avisa que está em processamento, e não emite outra', function () {
-    \Illuminate\Support\Facades\Http::fake();
     $venda = 990000 + random_int(1, 8999);
     DB::table('fin_titulos')->where('id', $this->titulo->id)->update(['origem' => 'venda', 'origem_id' => $venda]);
     $c = (int) DB::table('cobrancas')->insertGetId([
@@ -206,8 +205,13 @@ it('UC-FINPAG-04 · venda já cobrada: o link mostra a cobrança dela, ou avisa 
     expect(app(LinkDePagamentoDoTitulo::class)->pagar($this->token, 'boleto')['linha_digitavel'])->toBe('07790001161234567890');
 
     DB::table('cobrancas')->where('id', $c)->update(['linha_digitavel' => null]);
+    // A trava de verdade (CobrancaVivaDaDivida) é provada no UC-RBFAT-32; aqui, o que o cliente lê quando ela atua.
+    $viva = \Modules\PaymentGateway\Models\Cobranca::withoutGlobalScopes()->findOrFail($c);
+    $this->mock(\Modules\PaymentGateway\Contracts\PaymentGatewayContract::class, function ($m) use ($viva) {
+        $m->shouldReceive('for')->andReturnSelf();
+        $m->shouldReceive('emitirBoleto')->once()->andThrow(new \Modules\PaymentGateway\Exceptions\DividaJaCobradaException($viva));
+    });
     expect(fn () => app(LinkDePagamentoDoTitulo::class)->pagar($this->token, 'boleto'))
         ->toThrow(DomainException::class, 'ainda está em processamento no banco');
     expect(DB::table('cobrancas')->where('origem_type', 'fin_titulo')->where('origem_id', $this->titulo->id)->count())->toBe(0);
-    \Illuminate\Support\Facades\Http::assertNothingSent();
 });
