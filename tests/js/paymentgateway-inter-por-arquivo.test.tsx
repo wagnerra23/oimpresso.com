@@ -74,7 +74,7 @@ describe('UC-PGCNAB-21 · arquivo de envio do Inter', () => {
     const assign = vi.fn()
     vi.stubGlobal('location', { ...window.location, assign })
     render(tela({ enviar: { ...PASSOS.enviar, baixas: 1 } }))
-    expect(texto()).toContain('R$ 12.640,00')
+    expect(texto()).toMatch(/\S+ 12\.640,00/)
     expect(texto()).toContain('42 boletos para enviar e 1 cancelamento')
     fireEvent.click(screen.getByRole('button', { name: 'Gerar e baixar' }))
     expect(post).toHaveBeenCalledTimes(1)

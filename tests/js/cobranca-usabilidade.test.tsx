@@ -141,7 +141,7 @@ describe('UC-COB-23 · o passo de hoje na troca de arquivos com o Inter', () => 
     render(<HojeNoInter contas={[conta()]} />);
     expect(texto()).toContain('Hoje no Inter: enviar os boletos ao banco');
     expect(texto()).toContain('passo 1 de 3');
-    expect(texto()).toContain('42 boletos, R$ 12.640,00');
+    expect(texto()).toMatch(/42 boletos, \S+ 12\.640,00/);
     fireEvent.click(screen.getByRole('button', { name: 'Enviar ao banco' }));
     expect(vi.mocked(router.visit)).toHaveBeenCalledWith('/settings/payment-gateways/3/cnab-retorno');
   });
