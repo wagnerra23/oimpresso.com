@@ -2528,11 +2528,7 @@
 }
 /* Recolhido, o anel de uso da IA fica em cima do avatar (UC-SB-24). */
 .cockpit .sb--rail .sb-user { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; }
-.cockpit .sb--rail .sb-user-wrap {
-  padding: 8px;
-  display: grid;
-  place-items: center;
-}
+.cockpit .sb--rail .sb-user-wrap { padding: 8px; display: grid; place-items: center; }
 
 /* ────────────────── Mobile: sidebar off-canvas (≤768px) ──────────────────
    Wagner 2026-06-17 (handoff Cowork "Sidebar flutuante no mobile"): no celular a

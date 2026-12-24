@@ -1,0 +1,111 @@
+name: Oficina — teste das funções na empresa de demonstração
+
+# US-OFICINA-050. Roda scripts/deploy/oficina-recursos.php na empresa de demonstração (248): percorre uma OS
+# com cadastro fictício e desfaz tudo no fim. À mão, também liga ou desliga funções nela, pelo comando
+# do sistema (`oficinaauto:recursos`). A empresa está escrita aqui, sem campo para trocar.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/oficina-demonstracao.yml
+      - scripts/deploy/oficina-recursos.php
+  workflow_dispatch:
+    inputs:
+      acao:
+        type: choice
+        options: [testar, ver, ligar, desligar]
+        default: testar
+      funcoes:
+        description: funções separadas por espaço (ligar, desligar)
+        default: ''
+
+concurrency:
+  group: oficina-demonstracao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  demonstracao:
+    name: Funções da oficina na demonstração
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      RDIR: /home/u906587222/domains/oimpresso.com/public_html
+      ACAO: ${{ inputs.acao || 'testar' }}
+      FUNCOES: ${{ inputs.funcoes }}
+    steps:
+      - name: Confere o pedido
+        run: |
+          set -euo pipefail
+          case "$ACAO" in
+            testar|ver) ;;
+            ligar|desligar) [[ "$FUNCOES" =~ ^[a-z]+(\ [a-z]+)*$ ]] || { echo "::error::funções: letras minúsculas separadas por um espaço"; exit 2; } ;;
+            *) echo "::error::ação desconhecida"; exit 2 ;;
+          esac
+
+      - name: Setup SSH (receita do deploy.yml)
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+          cat > "$RUNNER_TEMP/ssh_exec.sh" <<'SH'
+          #!/bin/bash
+          ssh -4 \
+              -o BatchMode=yes \
+              -o StrictHostKeyChecking=accept-new \
+              -o ConnectTimeout=180 \
+              -o ConnectionAttempts=3 \
+              -o ServerAliveInterval=3 \
+              -o ServerAliveCountMax=200 \
+              -i ~/.ssh/id_ed25519 -p ${{ secrets.SSH_PORT }} \
+              ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+              "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ssh_exec.sh"
+
+      - name: Warm-up do caminho SSH (Hostinger flaky)
+        run: |
+          for i in 1 2 3; do
+            curl -4 -s -o /dev/null -w "$i:%{http_code} " https://oimpresso.com/login --max-time 15 || true
+          done; echo
+          "$RUNNER_TEMP/ssh_exec.sh" "true" && echo "warm-up SSH OK" || echo "warm-up SSH frio"
+
+      - name: Espera um deploy com o script já no servidor (pela API do GitHub)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          R="${{ github.repository }}"
+          S=$(gh api "repos/$R/commits?sha=$GITHUB_SHA&path=scripts/deploy/oficina-recursos.php&per_page=1" --jq '.[0].sha')
+          [ -n "$S" ] || { echo "::error::não achei o commit do script"; exit 2; }
+          for i in $(seq 1 50); do
+            H=$(gh api "repos/$R/actions/workflows/deploy.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha' 2>/dev/null || echo "")
+            st=$([ -n "$H" ] && gh api "repos/$R/compare/$S...$H" --jq '.status' 2>/dev/null || echo "")
+            if [ "$st" = "ahead" ] || [ "$st" = "identical" ]; then echo "deploy $H já contém o script"; exit 0; fi
+            echo "ainda não ($i/50)"; sleep 90
+          done
+          echo "::error::nenhum deploy com sucesso contém o script em 75 min"; exit 2
+
+      - name: Teste, desfeito no fim
+        if: env.ACAO == 'testar'
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/oficina-recursos.php testar 248" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Ver, ligar ou desligar
+        if: env.ACAO != 'testar'
+        run: |
+          set -o pipefail
+          OPC=""
+          if [ "$ACAO" != ver ]; then for f in $FUNCOES; do OPC="$OPC --$ACAO=$f"; done; fi
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php artisan oficinaauto:recursos 248$OPC" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: O site responde
+        run: |
+          for i in 1 2 3; do c=$(curl -4 -s -o /dev/null -w "%{http_code}" https://oimpresso.com/login --max-time 20 || true); [ "$c" = 200 ] && { echo "site 200"; exit 0; }; sleep 10; done
+          echo "::error::o site respondeu $c"; exit 1

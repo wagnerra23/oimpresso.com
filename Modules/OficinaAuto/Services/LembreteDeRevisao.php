@@ -4,7 +4,9 @@ namespace Modules\OficinaAuto\Services;
 
 use App\Contracts\Atendimento\AvisaClienteWhatsapp;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Modules\OficinaAuto\Services\Recursos\LeiturasDaFrota;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -34,6 +36,7 @@ final class LembreteDeRevisao
         $os = DB::table('service_orders')->where('business_id', $businessId)->where('vehicle_id', $vehicleId)
             ->whereNull('deleted_at')->whereNotNull('mileage_at_service')->whereNotNull('entered_at')
             ->orderByDesc('entered_at')->orderByDesc('id')->limit(2)->get(['mileage_at_service', 'entered_at']);
+        $os = $this->comLeiturasDaFrota($businessId, $vehicleId, $os);
         if ($os->count() < 2) {
             return null;
         }
@@ -46,6 +49,26 @@ final class LembreteDeRevisao
         $desde = max(0, Carbon::parse($ultima->entered_at)->startOfDay()->diffInDays($hoje->copy()->startOfDay()));
 
         return (int) round((int) $ultima->mileage_at_service + $km / $dias * $desde);
+    }
+
+    /**
+     * Com leitura da planilha ou do rastreador, a conta usa a mais nova e a mais antiga dos últimos 90 dias antes dela:
+     * duas leituras de dias seguidos diriam pouco sobre o ritmo do carro.
+     *
+     * @param  Collection<int,\stdClass>  $os
+     * @return Collection<int,\stdClass>
+     */
+    private function comLeiturasDaFrota(int $businessId, int $vehicleId, Collection $os): Collection
+    {
+        $leituras = collect(app(LeiturasDaFrota::class)->porCarro($businessId, [$vehicleId])[$vehicleId] ?? [])->whereNotNull('km')
+            ->map(fn (array $l) => (object) ['mileage_at_service' => $l['km'], 'entered_at' => $l['data'].' 00:00:00']);
+        if ($leituras->isEmpty()) {
+            return $os;
+        }
+        $todas = $os->concat($leituras)->sortByDesc('entered_at')->values();
+        $limite = Carbon::parse($todas[0]->entered_at)->subDays(90)->toDateTimeString();
+
+        return collect([$todas[0], $todas->slice(1)->filter(fn (object $l) => $l->entered_at >= $limite)->last() ?? $todas[1] ?? null])->filter()->values();
     }
 
     /**
