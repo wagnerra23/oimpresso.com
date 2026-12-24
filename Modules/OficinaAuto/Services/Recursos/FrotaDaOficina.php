@@ -35,6 +35,15 @@ final class FrotaDaOficina
             ->when($soAtivo, fn ($q) => $q->where('ativo', true))->first();
     }
 
+    /** @return list<object> clientes com contrato, com o que foi combinado */
+    public function contratos(int $businessId): array
+    {
+        return DB::table('oficina_contratos_frota as f')->join('contacts as c', 'c.id', '=', 'f.contact_id')->leftJoin('contacts as g', 'g.id', '=', 'f.gestor_id')
+            ->where('f.business_id', $businessId)->orderByDesc('f.ativo')->orderBy('c.name')
+            ->get(['f.contact_id', 'c.name as cliente', 'f.gestor_id', 'g.name as gestor', 'f.limite_aprovacao', 'f.desconto_peca_pct', 'f.desconto_mao_obra_pct', 'f.prazo_dias', 'f.prazo_parado_horas', 'f.exige_pedido', 'f.ativo',
+                DB::raw('(SELECT COUNT(*) FROM vehicles v WHERE v.business_id = f.business_id AND v.contact_id = f.contact_id AND v.deleted_at IS NULL) AS carros')])->all();
+    }
+
     /** Preço do contrato no item que entra na OS. Mexe só no preço unitário: quem digitou um total fechado fica com ele. */
     public function aplicarPreco(ServiceOrderItem $item): void
     {

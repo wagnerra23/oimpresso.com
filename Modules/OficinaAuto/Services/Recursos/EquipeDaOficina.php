@@ -99,6 +99,16 @@ final class EquipeDaOficina
         });
     }
 
+    /** @return list<array{user_id:int,nome:string,dias:list<array{dia_semana:int,inicio:string,fim:string}>}> todos os usuários da empresa, com o turno de quem tem */
+    public function escalas(int $businessId): array
+    {
+        $dias = DB::table('oficina_escalas')->where('business_id', $businessId)->orderBy('dia_semana')->get()->groupBy('user_id');
+
+        return array_map(fn (array $u) => ['user_id' => $u['id'], 'nome' => $u['nome'], 'dias' => ($dias[$u['id']] ?? collect())
+            ->map(fn (object $d) => ['dia_semana' => (int) $d->dia_semana, 'inicio' => substr($d->inicio, 0, 5), 'fim' => substr($d->fim, 0, 5)])->values()->all()],
+            app(OpcoesDaOficina::class)->buscar($businessId, 'usuario', '', 500));
+    }
+
     /** @return array<int,int> usuário => minutos de turno no período */
     public function minutosDeEscala(int $businessId, string $de, string $ate): array
     {

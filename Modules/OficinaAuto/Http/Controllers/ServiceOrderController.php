@@ -515,6 +515,8 @@ class ServiceOrderController extends Controller
         }
 
         return Inertia::render('OficinaAuto/ServiceOrders/Create', [
+            // Avisos antes de abrir (dívida, garantia, recusado, km): só na empresa que ligou alguma função.
+            'avisos_ligados' => app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligados($businessId) !== [],
             'agendamento' => $entrada === null ? null : [
                 'id'         => (int) $entrada->id,
                 'quando'     => $entrada->inicio->format('d/m') . ' às ' . $entrada->inicio->format('H:i'),
@@ -657,7 +659,10 @@ class ServiceOrderController extends Controller
         // Campos de locação (delivery_address/expected_return_date/daily_rate/
         // dias_locacao) ERRADICADOS do payload (ADR 0265) — colunas ficam no DB
         // como dado histórico; UI/contrato não.
-        return [
+        $recursos = app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligados((int) $order->business_id);
+
+        // `recursos` só existe na empresa que ligou alguma função: sem ela, o contrato da tela é o de antes.
+        return ($recursos === [] ? [] : ['recursos' => $recursos]) + [
             'id'                    => $order->id,
             'number'                => 'OS-' . str_pad((string) $order->id, 5, '0', STR_PAD_LEFT),
             'status'                => $order->status,
@@ -837,6 +842,9 @@ class ServiceOrderController extends Controller
             'vehicles' => $vehicles,
             'statuses' => self::statuses(),
             'contacts' => $this->clientes((int) (session('user.business_id') ?? session('business.id') ?? 0)),
+            // Função `controle`: quem salva manda a versão que abriu, para não apagar o que outro fez.
+            'versao'   => app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')
+                ? app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->versao($order) : null,
         ]);
     }
 

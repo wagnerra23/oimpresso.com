@@ -8,6 +8,8 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
 use Modules\OficinaAuto\Entities\Agendamento;
 use Modules\OficinaAuto\Services\Recursos\AcompanhamentoDaOs;
 use Modules\OficinaAuto\Services\Recursos\AvisosDaAbertura;
@@ -16,6 +18,7 @@ use Modules\OficinaAuto\Services\Recursos\EntregaDaOs;
 use Modules\OficinaAuto\Services\Recursos\EquipeDaOficina;
 use Modules\OficinaAuto\Services\Recursos\FrotaDaOficina;
 use Modules\OficinaAuto\Services\Recursos\GarantiaDaOs;
+use Modules\OficinaAuto\Services\Recursos\OpcoesDaOficina;
 use Modules\OficinaAuto\Services\Recursos\OrcamentoDaOs;
 use Modules\OficinaAuto\Services\Recursos\PecasDaOs;
 use Modules\OficinaAuto\Services\Recursos\PlanosDeManutencao;
@@ -27,6 +30,40 @@ use Modules\OficinaAuto\Services\Recursos\ValoresDaOs;
 /** Listas, relatórios e cadastros das funções por empresa. Dinheiro só para quem pode ver valores. */
 class GestaoOficinaController extends RecursoController
 {
+    /** Tela "Gestão": listas e cadastros das funções ligadas. Os dados de cada parte vêm quando ela é aberta. */
+    public function pagina(RecursosDaOficina $recursos, ValoresDaOs $valores): Response
+    {
+        $this->exigir('service_order.view');
+        $ligados = $recursos->ligados($this->empresa());
+        abort_if($ligados === [], 404);
+
+        return Inertia::render('OficinaAuto/Gestao', ['recursos' => $ligados, 'gerente' => $this->gerente(), 've_valores' => $valores->podeVer(),
+            've_unidades' => app(UnidadesDaOficina::class)->permitidas(auth()->user()) === null, 'hoje' => now()->toDateString()]);
+    }
+
+    public function opcoes(Request $r, OpcoesDaOficina $opcoes, RecursosDaOficina $recursos): JsonResponse
+    {
+        $this->exigir('service_order.view');
+        abort_if($recursos->ligados($this->empresa()) === [], 404);
+        $d = $r->validate(['tipo' => ['required', 'in:'.implode(',', OpcoesDaOficina::TIPOS)], 'q' => ['nullable', 'string', 'max:80']]);
+
+        return response()->json(['opcoes' => $opcoes->buscar($this->empresa(), $d['tipo'], $d['q'] ?? '')]);
+    }
+
+    public function escalas(EquipeDaOficina $equipe): JsonResponse
+    {
+        $this->exigirGerente();
+
+        return response()->json(['escalas' => $equipe->escalas($this->empresa())]);
+    }
+
+    public function frotas(FrotaDaOficina $frota): JsonResponse
+    {
+        $this->verValores();
+
+        return response()->json(['frotas' => $frota->contratos($this->empresa())]);
+    }
+
     public function avisos(Request $r, AvisosDaAbertura $avisos): JsonResponse
     {
         $this->exigir('service_order.view');

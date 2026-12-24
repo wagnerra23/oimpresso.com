@@ -1599,6 +1599,24 @@ A agenda que já existe no app das lojas passa a ter tela na web: ver por dia, m
 - [x] Chegada: OS e entrada atendida na mesma transação
 - [x] Tier 0: entrada, veículo e cliente só da própria empresa
 
+### US-OFICINA-050 · Funções da oficina por porte, ligadas por empresa
+
+> owner: — · priority: p1 · estimate: 24h (IA-pair fator 10x ADR 0106) · status: done · type: story · origin: pedido [W] 2026-12-24 (casos de uso de oficina pequena, média e grande)
+> blocked_by: —
+
+Onze funções que nascem desligadas (`RecursosDaOficina`): controle da OS, venda com peças, orçamento, peças, entrega, garantia, equipe, cobrança, frota, unidades e acompanhamento. As telas só mudam na empresa que liga.
+
+**Implementado em:** `Modules/OficinaAuto/Services/Recursos/RecursosDaOficina.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/GestaoOficinaController.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/OsRecursosController.php` · `resources/js/Pages/OficinaAuto/Gestao.tsx` · `resources/js/Pages/OficinaAuto/AcompanhamentoPublico.tsx` · `resources/js/Pages/OficinaAuto/FrotaPublica.tsx`
+
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+
+**Casos:** UC-OGE-01..08 (`Gestao.casos.md`), UC-OAC-01..02, UC-OFR-01..02, UC-OSH-33..35, UC-OAG-09, UC-OCR-10, UC-OED-21, UC-OAP-14.
+
+**DoD:**
+- [x] Empresa sem função ligada recebe o mesmo de antes
+- [x] Cada função com teste de comportamento
+- [x] Tier 0: busca, link e lista só da própria empresa
+
 ### US-OFICINA-027 · Itens da OS (peça, mão de obra, serviço) + box e responsável
 
 > owner: — · priority: p1 · estimate: 4h · status: done · type: story · origin: Wave 2.1 (2026-05-26), registrada no SPEC em 2026-11-05
