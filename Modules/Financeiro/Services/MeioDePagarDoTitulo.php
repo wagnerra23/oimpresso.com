@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services;
 
-use Illuminate\Support\Facades\Schema;
 use Modules\PaymentGateway\Models\Cobranca;
 
 /**
@@ -16,6 +15,8 @@ use Modules\PaymentGateway\Models\Cobranca;
  * de origem (`origem_type = 'sale'`). Título de mensalidade (`origem = 'recurring'`, `origem_id` = a
  * fatura) usa a cobrança da fatura (`origem_type = 'invoice'`). A mais recente vale. Paga, cancelada ou com erro não entra:
  * mandar o cliente pagar um Pix que já foi pago ou cancelado é pior do que não mandar nada.
+ * Nem a que cobra outro valor: o título mudou de valor, ou parte dele já foi recebida, depois da emissão
+ * (`CobrancaAbertaDoTitulo`).
  *
  * Só lê. Não emite cobrança nem gera link novo — título sem cobrança segue sem meio de pagar.
  * Lê pelo Model do dono (`Modules\PaymentGateway\Models\Cobranca`), não por `DB::table`.
@@ -24,35 +25,13 @@ use Modules\PaymentGateway\Models\Cobranca;
 class MeioDePagarDoTitulo
 {
     /**
-     * `cobrancas.status` ainda pagável — vocabulário do PaymentGateway (enum da tabela `cobrancas`),
-     * não o de `fin_titulos.status` que o dicionário do Financeiro governa.
-     */
-    private const COBRANCA_PAGAVEL = ['emitida', 'vencida'];
-
-    /**
      * @return array{linha_digitavel: ?string, pix_copia_cola: ?string, boleto_url: ?string}|null
      */
     public function de(int $businessId, object $titulo): ?array
     {
-        if (! Schema::hasTable('cobrancas')) {
-            return null;
-        }
-
-        // SUPERADMIN: roda no job da régua (sem sessão); o escopo de empresa vem do business_id explícito.
-        $cobranca = Cobranca::withoutGlobalScopes()
-            ->where('business_id', $businessId)
-            ->whereIn('status', self::COBRANCA_PAGAVEL)
-            ->where(function ($q) use ($titulo) {
-                $q->where(fn ($q) => $q->where('origem_type', 'fin_titulo')->where('origem_id', (int) $titulo->id));
-                if (($titulo->origem ?? null) === 'venda' && ! empty($titulo->origem_id)) {
-                    $q->orWhere(fn ($q) => $q->where('origem_type', 'sale')->where('origem_id', (int) $titulo->origem_id));
-                }
-                if (($titulo->origem ?? null) === 'recurring' && ! empty($titulo->origem_id)) {
-                    $q->orWhere(fn ($q) => $q->where('origem_type', 'invoice')->where('origem_id', (int) $titulo->origem_id));
-                }
-            })
-            ->orderByDesc('id')
-            ->first(['linha_digitavel', 'pix_emv', 'boleto_pdf_url']);
+        $abertas = app(CobrancaAbertaDoTitulo::class);
+        $cobranca = $abertas->abertas($businessId, (int) $titulo->id)
+            ->first(fn (Cobranca $c) => $abertas->cobraOValorDe($c, $businessId, (int) $titulo->id));
 
         return $cobranca === null ? null : $this->daCobranca($cobranca);
     }
