@@ -71,10 +71,24 @@ abstract class VendasController extends Controller
             return $this->porIntegracao() ? response()->json(['message' => $e->getMessage()], 422) : back()->withErrors(['geral' => $e->getMessage()])->withInput();
         }
         if ($this->porIntegracao()) {
-            return response()->json(['message' => is_string($r) ? $r : $feito]);
+            return response()->json(is_array($r) ? $r : ['message' => is_string($r) ? $r : $feito]);
         }
 
         return $r instanceof RedirectResponse ? $r : back()->with('success', is_string($r) ? $r : $feito);
+    }
+
+    /** Depois de criar: a tela vai para a página do que nasceu; a integração recebe o número dele. */
+    protected function indoPara(string $endereco, int $id, string $feito): RedirectResponse|array
+    {
+        return $this->porIntegracao() ? ['message' => $feito, 'id' => $id] : redirect($endereco.$id)->with('success', $feito);
+    }
+
+    /** O que veio no endereço, como texto; lista no lugar de texto (`?q[]=x`) vale como vazio. */
+    protected function texto(\Illuminate\Http\Request $request, string $chave): string
+    {
+        $v = $request->input($chave);
+
+        return is_scalar($v) ? trim((string) $v) : '';
     }
 
     /** @return list<array{value: string, label: string}> */

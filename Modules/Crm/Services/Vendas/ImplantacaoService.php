@@ -42,10 +42,18 @@ final class ImplantacaoService
             if ($f !== null && ($ja = DB::table('crm_implantacoes')->where('business_id', $businessId)->where('fechamento_id', $f->id)->value('id')) !== null) {
                 return (int) $ja; // clique duplo
             }
+            $titulo = mb_substr(trim((string) $d['titulo']), 0, 191);
+            if ($f === null) { // clique duplo na implantação avulsa: o mesmo cliente, título e início é a mesma
+                DB::table('contacts')->where('business_id', $businessId)->where('id', $d['contact_id'])->lockForUpdate()->value('id');
+                $ja = DB::table('crm_implantacoes')->where('business_id', $businessId)->where('contact_id', $d['contact_id'])->where('titulo', $titulo)->where('inicio', Carbon::parse($d['inicio'])->toDateString())->whereIn('situacao', ['andamento', 'pausada'])->lockForUpdate()->value('id');
+                if ($ja !== null) {
+                    return (int) $ja;
+                }
+            }
             $ramo = isset(ModelosDeImplantacao::RAMOS[$d['ramo'] ?? '']) ? $d['ramo'] : 'geral';
             $id = (int) DB::table('crm_implantacoes')->insertGetId([
                 'business_id' => $businessId, 'deal_id' => $d['deal_id'] ?? null, 'fechamento_id' => $f->id ?? null, 'contact_id' => (int) $d['contact_id'], 'rede_de_id' => $d['rede_de_id'] ?? null,
-                'titulo' => mb_substr(trim((string) $d['titulo']), 0, 191), 'ramo' => $ramo, 'responsavel_id' => (int) $d['responsavel_id'], 'inicio' => Carbon::parse($d['inicio'])->toDateString(),
+                'titulo' => $titulo, 'ramo' => $ramo, 'responsavel_id' => (int) $d['responsavel_id'], 'inicio' => Carbon::parse($d['inicio'])->toDateString(),
                 'prometido' => ($f->prometido ?? $d['prometido'] ?? null) ?: null, 'horas_vendidas' => (int) ($f->horas_vendidas ?? 0), 'valor_vendido' => (string) ($f->valor_unico ?? 0), 'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
             ]);
             foreach ($this->modelos->tarefas($businessId, $ramo, ! empty($d['modelo_id']) ? (int) $d['modelo_id'] : null) as $n => $t) {
@@ -66,15 +74,16 @@ final class ImplantacaoService
     {
         $i = $this->linha($businessId, $id);
         $tarefas = DB::table('crm_implantacao_tarefas')->where('business_id', $businessId)->where('implantacao_id', $id)->orderBy('ordem')->get()->keyBy('chave');
-        $base = DiasUteis::proximo(Carbon::parse($i->inicio));
+        $folgas = DiasUteis::folgas($businessId, Carbon::parse($i->inicio));
+        $base = DiasUteis::proximo(Carbon::parse($i->inicio), $folgas);
         $fim = [];
         $ultimo = null;
         foreach ($tarefas as $c => $t) {
             if ($t->feita_em !== null) {
                 $fim[$c] = Carbon::parse($t->feita_em)->startOfDay();
             } else {
-                $comeca = $t->depende_de !== null && isset($fim[$t->depende_de]) ? DiasUteis::proximo($fim[$t->depende_de]->copy()->addDay()) : $base;
-                $fim[$c] = DiasUteis::terminaEm($comeca, (int) $t->dias + (int) $t->empurrada);
+                $comeca = $t->depende_de !== null && isset($fim[$t->depende_de]) ? DiasUteis::proximo($fim[$t->depende_de]->copy()->addDay(), $folgas) : $base;
+                $fim[$c] = DiasUteis::terminaEm($comeca, (int) $t->dias + (int) $t->empurrada, $folgas);
                 DB::table('crm_implantacao_tarefas')->where('id', $t->id)->update(['prazo' => $fim[$c]->toDateString(), 'updated_at' => now()]);
             }
             $ultimo = $ultimo === null || $fim[$c]->gt($ultimo) ? $fim[$c] : $ultimo;
@@ -125,16 +134,26 @@ final class ImplantacaoService
             if (DB::table('crm_implantacao_tarefas')->where('implantacao_id', $id)->where('depende_de', $t->chave)->whereNotNull('feita_em')->exists()) {
                 throw new \DomainException('Há tarefa feita que depende desta. Desfaça a outra antes.');
             }
+            $this->desfazerAceite($businessId, $id, (string) $t->fase, $userId);
             DB::table('crm_implantacao_tarefas')->where('id', $tarefaId)->update(['feita_em' => null, 'feita_por' => null, 'feita_por_nome' => null, 'updated_at' => now()]);
             $this->recalcular($businessId, $id);
             $this->registrar($businessId, $id, 'nota', 'Tarefa reaberta: '.$t->titulo, ['feito' => true], $userId);
         });
     }
 
-    /** @param array<string, mixed> $d titulo, fase, de_quem, dias, depende_de */
-    public function acrescentarTarefa(int $businessId, int $id, array $d): int
+    /** A fase voltou a ter tarefa por fazer: o aceite dela deixa de valer e fica escrito quem tinha aprovado. */
+    private function desfazerAceite(int $businessId, int $id, string $fase, int $userId): void
     {
-        return DB::transaction(function () use ($businessId, $id, $d) {
+        $a = DB::table('crm_implantacao_registros')->where('business_id', $businessId)->where('implantacao_id', $id)->where('tipo', 'aceite')->where('titulo', $fase)->first(['id', 'texto']);
+        if ($a !== null) {
+            DB::table('crm_implantacao_registros')->where('id', $a->id)->update(['tipo' => 'nota', 'titulo' => mb_substr("Aceite desfeito: {$fase}", 0, 191), 'texto' => trim($a->texto.' A fase voltou a ter tarefa por fazer.'), 'user_id' => $userId, 'updated_at' => now()]);
+        }
+    }
+
+    /** @param array<string, mixed> $d titulo, fase, de_quem, dias, depende_de */
+    public function acrescentarTarefa(int $businessId, int $id, array $d, int $userId): int
+    {
+        return DB::transaction(function () use ($businessId, $id, $d, $userId) {
             $i = $this->aberta($businessId, $id);
             if (! empty($d['depende_de']) && ! DB::table('crm_implantacao_tarefas')->where('implantacao_id', $id)->where('chave', $d['depende_de'])->exists()) {
                 throw new \DomainException('A tarefa anterior não existe.');
@@ -142,6 +161,7 @@ final class ImplantacaoService
             $t = ModelosDeImplantacao::conferir([['depende_de' => null, 'chave' => 'x'.Str::lower(Str::random(8))] + $d])[0];
             $novo = (int) DB::table('crm_implantacao_tarefas')->insertGetId(['business_id' => $businessId, 'implantacao_id' => $id, 'chave' => $t['chave'], 'fase' => $t['fase'], 'titulo' => $t['titulo'], 'de_quem' => $t['de_quem'], 'dias' => $t['dias'], 'depende_de' => $d['depende_de'] ?? null,
                 'responsavel_id' => $t['de_quem'] === 'equipe' ? $i->responsavel_id : null, 'ordem' => 1 + (int) DB::table('crm_implantacao_tarefas')->where('implantacao_id', $id)->max('ordem'), 'created_at' => now(), 'updated_at' => now()]);
+            $this->desfazerAceite($businessId, $id, (string) $t['fase'], $userId);
             $this->recalcular($businessId, $id);
 
             return $novo;
@@ -170,7 +190,7 @@ final class ImplantacaoService
             if ($i->situacao !== 'pausada') {
                 return;
             }
-            $dias = DiasUteis::entre(Carbon::parse($i->pausada_desde), today());
+            $dias = DiasUteis::entre(Carbon::parse($i->pausada_desde), today(), DiasUteis::folgas($businessId, Carbon::parse($i->pausada_desde)));
             $doCliente = $i->pausa_de === 'cliente' ? $dias : 0;
             DB::table('crm_implantacoes')->where('id', $id)->update(['situacao' => 'andamento', 'pausada_desde' => null, 'pausa_de' => null, 'pausa_motivo' => null, 'dias_pausada_cliente' => (int) $i->dias_pausada_cliente + $doCliente, 'updated_at' => now()]);
             if ($doCliente > 0) { // empurra as tarefas que estavam na vez; as que dependem delas andam junto
@@ -246,11 +266,12 @@ final class ImplantacaoService
             }
             DB::table('crm_implantacoes')->where('id', $id)->update(['entrou_em_uso' => $dia->toDateString(), 'updated_at' => now()]);
             if ($this->recursos->ligado($businessId, 'primeiros_90_dias')) {
+                $folgas = DiasUteis::folgas($businessId, $dia);
                 foreach (self::CONTATOS as $d) {
-                    $this->registrar($businessId, $id, 'contato', "Contato de {$d} dias", ['data' => DiasUteis::proximo($dia->copy()->addDays($d)), 'responsavel_id' => (int) $i->responsavel_id, 'dados' => ['dias' => $d]], $userId);
+                    $this->registrar($businessId, $id, 'contato', "Contato de {$d} dias", ['data' => DiasUteis::proximo($dia->copy()->addDays($d), $folgas), 'responsavel_id' => (int) $i->responsavel_id, 'dados' => ['dias' => $d]], $userId);
                 }
                 foreach ([3, 6, 9, 12] as $m) {
-                    $this->registrar($businessId, $id, 'reuniao', "Reunião de resultado, {$m} meses", ['data' => DiasUteis::proximo($dia->copy()->addMonthsNoOverflow($m)), 'responsavel_id' => (int) $i->responsavel_id, 'dados' => ['meses' => $m]], $userId);
+                    $this->registrar($businessId, $id, 'reuniao', "Reunião de resultado, {$m} meses", ['data' => DiasUteis::proximo($dia->copy()->addMonthsNoOverflow($m), $folgas), 'responsavel_id' => (int) $i->responsavel_id, 'dados' => ['meses' => $m]], $userId);
                 }
             }
         });
@@ -268,8 +289,12 @@ final class ImplantacaoService
             if (mb_strlen(trim($quem)) < 3) {
                 throw new \DomainException('Diga quem aprovou.');
             }
-            if (DB::table('crm_implantacao_registros')->where('implantacao_id', $id)->where('tipo', 'aceite')->where('titulo', $fase)->exists()) {
-                return;
+            $ja = DB::table('crm_implantacao_registros')->where('implantacao_id', $id)->where('tipo', 'aceite')->where('titulo', $fase)->first(['texto']);
+            if ($ja !== null) {
+                if ($ja->texto === 'Aprovado por '.trim($quem)) {
+                    return; // segundo clique
+                }
+                throw new \DomainException('Esta fase já foi aceita. '.$ja->texto.'.');
             }
             $this->registrar($businessId, $id, 'aceite', $fase, ['texto' => 'Aprovado por '.trim($quem), 'dados' => ['quem' => trim($quem), 'pelo_link' => $userId === null]], $userId);
         });
@@ -308,7 +333,7 @@ final class ImplantacaoService
         $treinados = DB::table('crm_implantacao_registros')->where('business_id', $businessId)->where('implantacao_id', $i->id)->where('tipo', 'treino')->whereNotNull('feito_em')->pluck('dados')->flatMap(fn ($d) => (array) (json_decode((string) $d, true)['participantes'] ?? []))->filter()->unique()->implode(', ');
         $texto = implode("\n", array_filter([$i->prometido ? 'Prometido: '.$i->prometido : null, $treinados !== '' ? 'Treinados: '.$treinados : null]));
         DB::table('crm_implantacoes')->where('id', $i->id)->update(['responsavel_id' => $suporte]);
-        $this->registrar($businessId, (int) $i->id, 'contato', 'Suporte se apresenta ao cliente', ['texto' => $texto, 'data' => DiasUteis::somar(today(), 1)->toDateString(), 'responsavel_id' => $suporte], $userId);
+        $this->registrar($businessId, (int) $i->id, 'contato', 'Suporte se apresenta ao cliente', ['texto' => $texto, 'data' => DiasUteis::somar(today(), 1, DiasUteis::folgas($businessId, today()))->toDateString(), 'responsavel_id' => $suporte], $userId);
     }
 
     public function cancelar(int $businessId, int $id, string $motivo, int $userId): void
@@ -374,7 +399,9 @@ final class ImplantacaoService
             ->get(['i.*', 'c.name', 'c.supplier_business_name', 'u.first_name']);
         $t = DB::table('crm_implantacao_tarefas')->where('business_id', $businessId)->whereIn('implantacao_id', $l->pluck('id'))->orderBy('ordem')->get()->groupBy('implantacao_id');
 
-        return $l->map(function ($i) use ($t) {
+        $folgas = DiasUteis::folgas($businessId, today()->subYear());
+
+        return $l->map(function ($i) use ($t, $folgas) {
             $tarefas = $t->get($i->id) ?? collect();
             $feitas = $tarefas->whereNotNull('feita_em');
             $chaves = $feitas->pluck('chave')->all();
@@ -383,7 +410,7 @@ final class ImplantacaoService
 
             return ['id' => (int) $i->id, 'titulo' => (string) $i->titulo, 'cliente' => trim((string) ($i->supplier_business_name ?: $i->name)), 'ramo' => ModelosDeImplantacao::RAMOS[$i->ramo] ?? $i->ramo, 'situacao' => (string) $i->situacao, 'responsavel' => $i->first_name, 'rede_de_id' => $i->rede_de_id,
                 'inicio' => Carbon::parse($i->inicio)->format('d/m/Y'), 'prazo' => $i->prazo ? Carbon::parse($i->prazo)->format('d/m/Y') : null, 'feitas' => $feitas->count(), 'total' => $tarefas->count(), 'vez_de' => $i->situacao === 'andamento' ? $vez?->de_quem : null, 'proxima' => $i->situacao === 'andamento' ? $vez?->titulo : null,
-                'dias_de_atraso' => $i->situacao === 'andamento' ? (int) $atrasadas->where('de_quem', 'equipe')->max(fn ($x) => DiasUteis::entre(Carbon::parse($x->prazo), today())) : 0,
+                'dias_de_atraso' => $i->situacao === 'andamento' ? (int) $atrasadas->where('de_quem', 'equipe')->max(fn ($x) => DiasUteis::entre(Carbon::parse($x->prazo), today(), $folgas)) : 0,
                 'cliente_atrasado' => $i->situacao === 'andamento' && $atrasadas->where('de_quem', 'cliente')->isNotEmpty(), 'pausa_motivo' => $i->pausa_motivo, 'entrou_em_uso' => $i->entrou_em_uso];
         })->all();
     }
@@ -417,6 +444,19 @@ final class ImplantacaoService
             throw new \DomainException('Esta empresa não existe.');
         }
         DB::table('crm_implantacoes')->where('id', $id)->update(['empresa_id' => $empresaId, 'updated_at' => now()]);
+    }
+
+    /** Mostra ou esconde, na tela inicial da empresa do cliente, a lista dos primeiros passos. Só a operadora, na empresa ligada a esta implantação. */
+    public function primeirosPassos(int $businessId, int $id, bool $sim, User $user): void
+    {
+        EmpresaOperadora::exigir($businessId);
+        abort_unless($user->can('superadmin'), 403);
+        $i = $this->linha($businessId, $id);
+        if ($i->empresa_id === null) {
+            throw new \DomainException('Ligue antes a implantação à empresa do cliente.');
+        }
+        app(\App\Services\Dashboard\PrimeirosPassosService::class)->ligar((int) $i->empresa_id, $sim);
+        $this->registrar($businessId, $id, 'nota', $sim ? 'Primeiros passos mostrados ao cliente' : 'Primeiros passos escondidos', ['feito' => true], (int) $user->id);
     }
 
     public function linha(int $businessId, int $id): object

@@ -14,13 +14,14 @@ import type { Contrato, Proposta } from './tipos';
 
 const SITUACAO: Record<string, [string, TomPilula]> = {
   rascunho: ['Rascunho', 'mute'], aprovacao: ['Espera aprovação', 'warn'], liberada: ['Aprovada para mandar', 'info'], enviada: ['Com o cliente', 'info'], aceita: ['Aceita', 'ok'],
-  recusada: ['Recusada', 'neg'], vencida: ['Vencida', 'warn'], substituida: ['Versão antiga', 'mute'],
+  recusada: ['Recusada', 'neg'], vencida: ['Vencida', 'warn'], substituida: ['Versão antiga', 'mute'], cancelada: ['Cancelada', 'mute'], encerrada: ['Encerrada com o negócio', 'mute'],
 };
 
 export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir, aberto }: { negocioId: number; propostas: Proposta[]; podeEditar: boolean; podeGerir: boolean; aberto: boolean }) {
   const [link, setLink] = useState<{ url: string; texto: string } | null>(null);
   const [gerando, setGerando] = useState<number | null>(null);
   const [aprovar, setAprovar] = useState<Proposta | null>(null);
+  const [cancelar, setCancelar] = useState<Proposta | null>(null);
   const gerar = async (p: Proposta) => {
     setGerando(p.id);
     const r = await crmJson<{ url: string; texto: string }>(`/crm/ofertas/${p.id}/link`, 'POST');
@@ -48,6 +49,7 @@ export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir
                   {podeEditar && aberto && !['aceita', 'substituida'].includes(p.situacao) && <Button asChild variant="ghost" size="sm" className={CRM_BOTAO}><Link href={`/crm/negocios/${negocioId}/proposta/${p.id}`}>{['rascunho', 'aprovacao', 'liberada'].includes(p.situacao) ? 'Editar' : 'Nova versão'}</Link></Button>}
                   {podeGerir && p.situacao === 'aprovacao' && <Button size="sm" className={CRM_BOTAO} onClick={() => setAprovar(p)}>Decidir desconto</Button>}
                   {podeEditar && vai && <Button variant="outline" size="sm" className={CRM_BOTAO} disabled={gerando !== null} onClick={() => gerar(p)}><Send aria-hidden /> {gerando === p.id ? 'Gerando…' : 'Mandar ao cliente'}</Button>}
+                  {podeEditar && aberto && ['rascunho', 'aprovacao', 'liberada', 'enviada', 'vencida'].includes(p.situacao) && <Button variant="ghost" size="sm" className={CRM_BOTAO} onClick={() => setCancelar(p)}>Cancelar</Button>}
                 </Inline>
               </Inline>
               <ul className="m-0 mt-2 list-none p-0 text-sm">
@@ -78,7 +80,19 @@ export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir
         </CrmGaveta>
       )}
       {aprovar && <DecidirDesconto p={aprovar} onFechar={() => setAprovar(null)} />}
+      {cancelar && <CancelarProposta p={cancelar} onFechar={() => setCancelar(null)} />}
     </CrmCartao>
+  );
+}
+
+function CancelarProposta({ p, onFechar }: { p: Proposta; onFechar: () => void }) {
+  const { ocupado, enviar } = useEnviar();
+  const [motivo, setMotivo] = useState('');
+  return (
+    <CrmGaveta titulo="Cancelar a proposta?" subtitulo={`${p.titulo}: o link deixa de aceitar resposta e avisa que a proposta foi cancelada.`} onFechar={onFechar}
+      rodape={<><Button variant="outline" onClick={onFechar}>Voltar</Button><Button variant="destructive" disabled={ocupado} onClick={() => enviar('post', `/crm/ofertas/${p.id}/cancelar`, { motivo: motivo.trim() || null }, onFechar)}>{ocupado ? 'Cancelando…' : 'Cancelar proposta'}</Button></>}>
+      <div className="px-[18px] pb-4"><Campo id="cn-motivo" rotulo="Motivo (opcional)" ajuda="Fica na história do negócio. O cliente não vê."><Input id="cn-motivo" maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Campo></div>
+    </CrmGaveta>
   );
 }
 
@@ -109,6 +123,7 @@ export function ContratoDoNegocio({ negocioId, c, podeEditar, podeGerir, comMens
         ...(c.aceito_por ? [['Aceito por', `${c.aceito_por}, ${c.aceito_em}`]] : []),
         ...(c.assinado ? [['Assinado por', c.assinado.por.map((a) => a.nome).join(', ')]] : []),
         ...(c.cobra_hoje !== null ? [['Mensalidade cobrada hoje', brl(c.cobra_hoje)]] : []),
+        ...(c.mensalidade_cancelada_em ? [['Mensalidade cancelada em', c.mensalidade_cancelada_em]] : []),
       ]} />
       {c.prometido && <p className="m-0 mt-3 whitespace-pre-line rounded-md bg-muted p-3 text-sm"><strong className="font-medium">Prometido ao cliente:</strong> {c.prometido}</p>}
       <Inline justify="between" gap={3} wrap className="mt-3" data-contract="contrato-assinado">
@@ -129,9 +144,9 @@ export function ContratoDoNegocio({ negocioId, c, podeEditar, podeGerir, comMens
         </CrmGaveta>
       )}
       {comMensalidade && podeGerir && c.mensal_com_aditivos > 0 && (
-        c.assinatura_id === null ? (
+        c.assinatura_id === null || c.mensalidade_cancelada_em ? (
           <Inline justify="between" gap={3} wrap className="mt-3">
-            <span className="text-sm text-muted-foreground">Este contrato ainda não vira cobrança.</span>
+            <span className="text-sm text-muted-foreground">{c.mensalidade_cancelada_em ? 'A mensalidade foi cancelada. Nada é cobrado.' : 'Este contrato ainda não vira cobrança.'}</span>
             <Button size="sm" onClick={() => setCriando(true)}>Criar mensalidade</Button>
           </Inline>
         ) : c.mensalidade_diferente && (

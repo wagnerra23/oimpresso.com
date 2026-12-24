@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Crm\Entities\FormularioCaptura;
 use Modules\Crm\Jobs\ImportarListaJob;
 use Modules\Crm\Services\Vendas\AjustesDeVendas;
 use Modules\Crm\Services\Vendas\EmpresaOperadora;
@@ -35,6 +36,7 @@ class AjustesDeVendasController extends VendasController
             'ajustes' => array_map(fn ($c) => $this->ajustes->ler($biz, $c), array_combine(array_keys(AjustesDeVendas::PADRAO), array_keys(AjustesDeVendas::PADRAO))),
             'tabela' => DB::table('crm_tabela_precos')->where('business_id', $biz)->where('ativo', true)->orderBy('tipo')->orderBy('nome')->get(['id', 'nome', 'tipo', 'preco', 'horas'])->map(fn ($t) => ['id' => (int) $t->id, 'nome' => $t->nome, 'tipo' => $t->tipo, 'preco' => (float) $t->preco, 'horas' => $t->horas !== null ? (int) $t->horas : null])->all(),
             'modelos' => $this->modelos->todos($biz), 'ramos' => ModelosDeImplantacao::RAMOS, 'equipe' => $this->equipe($biz), 'quando' => RegrasDeVendas::QUANDO, 'fazer' => RegrasDeVendas::FAZER,
+            'formularios' => FormularioCaptura::withoutGlobalScopes()->where('business_id', $biz)->orderByDesc('ativo')->orderBy('nome')->get()->map(fn (FormularioCaptura $f) => ['id' => $f->id, 'nome' => $f->nome, 'owner_user_id' => $f->owner_user_id, 'obrigado_url' => $f->obrigado_url, 'ativo' => $f->ativo, 'endereco' => url('/api/crm/captura/'.$f->chave)])->all(),
             'lotes' => $this->lista->lotes($biz), 'colunas' => ImportacaoDeLista::COLUNAS, 'mes' => now()->format('Y-m'),
         ]);
     }
@@ -94,7 +96,36 @@ class AjustesDeVendasController extends VendasController
             activity('crm.tabela_precos')->causedBy($this->pessoa())->withProperties(['id' => $id, 'de' => (string) $antes->preco, 'para' => $campos['preco']])->log('preço alterado');
         }
 
-        return back()->with('success', 'Tabela de preços salva.');
+        return $this->tentar(fn () => null, 'Tabela de preços salva.');
+    }
+
+    /** O formulário nasce com um endereço que ninguém adivinha. Desativado, o endereço deixa de responder. */
+    public function formulario(Request $request, ?int $id = null): RedirectResponse|JsonResponse
+    {
+        $biz = $this->empresa('crm.vendas.gerir', 'formulario_do_site');
+        $x = $request->validate(['nome' => ['required', 'string', 'max:80'], 'owner_user_id' => ['required', 'integer'], 'obrigado_url' => ['nullable', 'url:https', 'max:255'], 'ativo' => ['required', 'boolean']], ['obrigado_url.*' => 'O endereço da página de obrigado precisa começar com https://.']);
+
+        return $this->tentar(function () use ($biz, $id, $x) {
+            if (! in_array((string) $x['owner_user_id'], array_column($this->equipe($biz), 'value'), true)) {
+                throw new \DomainException('Escolha um responsável desta empresa.');
+            }
+            if ($id === null) {
+                FormularioCaptura::query()->create($x + ['business_id' => $biz, 'chave' => FormularioCaptura::novaChave()]);
+
+                return;
+            }
+            $f = FormularioCaptura::withoutGlobalScopes()->where('business_id', $biz)->where('id', $id)->first();
+            abort_if($f === null, 404);
+            $f->update($x);
+        }, 'Formulário salvo.');
+    }
+
+    /** Tudo o que esta tela ajusta, por integração. */
+    public function ler(): JsonResponse
+    {
+        $biz = $this->empresa('crm.vendas.gerir');
+
+        return response()->json(['funcoes' => $this->recursos->daEmpresa($biz), 'ajustes' => array_map(fn ($c) => $this->ajustes->ler($biz, $c), array_combine(array_keys(AjustesDeVendas::PADRAO), array_keys(AjustesDeVendas::PADRAO))), 'funis' => $this->funil->funis($biz), 'modelos' => $this->modelos->todos($biz)]);
     }
 
     public function modelo(Request $request, ?int $id = null): RedirectResponse|JsonResponse

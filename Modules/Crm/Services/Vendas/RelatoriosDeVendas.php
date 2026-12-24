@@ -27,6 +27,10 @@ final class RelatoriosDeVendas
         $q = fn (): Builder => DB::table('crm_deals as d')->where('d.business_id', $businessId)->whereNull('d.deleted_at')->when($donos !== null, fn ($x) => $x->whereIn('d.owner_user_id', $donos ?: [0]));
         // Negócio fechado antes desta função não tem `fechado_em`: vale a última mudança dele.
         $fechado = fn (string $etapa) => $q()->where('d.stage', $etapa)->whereBetween(DB::raw('COALESCE(d.fechado_em, d.updated_at)'), [$de, $ate]);
+        $quando = 'COALESCE(d.fechado_em, d.updated_at)';
+        $noPeriodo = fn (Builder $x) => $x->whereBetween('d.created_at', [$de, $ate])->orWhere(fn (Builder $w) => $w->where('d.stage', 'ganho')->whereBetween(DB::raw($quando), [$de, $ate]));
+        $contas = "SUM(d.created_at BETWEEN ? AND ?) as n, SUM(d.stage = 'ganho' AND {$quando} BETWEEN ? AND ?) as g, SUM(CASE WHEN d.stage = 'ganho' AND {$quando} BETWEEN ? AND ? THEN d.valor_estimado ELSE 0 END) as v";
+        $datas = [$de, $ate, $de, $ate, $de, $ate];
         $dono = "TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')))";
 
         $ganhos = $fechado('ganho')->selectRaw('COUNT(*) as n, COALESCE(SUM(d.valor_estimado), 0) as v')->first();
@@ -41,11 +45,12 @@ final class RelatoriosDeVendas
             'motivos_por_vendedor' => $fechado('perdido')->leftJoin('users as u', 'u.id', '=', 'd.owner_user_id')->groupBy('d.owner_user_id', 'u.first_name', 'u.last_name', 'd.motivo_perda')->selectRaw("{$dono} as quem, d.motivo_perda as m, COUNT(*) as n")->orderByDesc('n')->get()
                 ->map(fn ($l) => ['quem' => $l->quem, 'motivo' => NegocioService::MOTIVOS[$l->m] ?? 'Sem motivo gravado', 'quantos' => (int) $l->n])->all(),
             'perdidos_por_etapa' => $this->perdidosPorEtapa($businessId, $fechado('perdido')->get(['d.funil_id', 'd.metadata'])->all()),
-            'origens' => $q()->whereBetween('d.created_at', [$de, $ate])->groupBy(DB::raw("COALESCE(NULLIF(d.utm_source, ''), d.origem)"), DB::raw("COALESCE(d.utm_campaign, '')"))
-                ->selectRaw("COALESCE(NULLIF(d.utm_source, ''), d.origem) as o, COALESCE(d.utm_campaign, '') as c, COUNT(*) as n, SUM(d.stage = 'ganho') as g, SUM(CASE WHEN d.stage = 'ganho' THEN d.valor_estimado ELSE 0 END) as v")->orderByDesc('v')->orderByDesc('n')->get()
+            // Entrou conta pelo dia em que chegou; ganho, pelo dia em que fechou, como no resumo de cima.
+            'origens' => $q()->where($noPeriodo)->groupBy(DB::raw("COALESCE(NULLIF(d.utm_source, ''), d.origem)"), DB::raw("COALESCE(d.utm_campaign, '')"))
+                ->selectRaw("COALESCE(NULLIF(d.utm_source, ''), d.origem) as o, COALESCE(d.utm_campaign, '') as c, {$contas}", $datas)->orderByDesc('v')->orderByDesc('n')->get()
                 ->map(fn ($l) => ['origem' => ['manual' => 'Cadastro da equipe', 'formulario' => 'Site', 'whatsapp' => 'WhatsApp', 'planilha' => 'Planilha', 'indicacao' => 'Indicação'][$l->o] ?? $l->o, 'campanha' => $l->c, 'quantos' => (int) $l->n, 'ganhos' => (int) $l->g, 'valor' => round((float) $l->v, 2)])->all(),
-            'indicacoes' => $q()->join('contacts as i', fn ($j) => $j->on('i.id', '=', 'd.indicado_por_id')->where('i.business_id', $businessId))->whereBetween('d.created_at', [$de, $ate])->groupBy('i.id', 'i.name')
-                ->selectRaw("i.name as quem, COUNT(*) as n, SUM(d.stage = 'ganho') as g, SUM(CASE WHEN d.stage = 'ganho' THEN d.valor_estimado ELSE 0 END) as v")->orderByDesc('n')->get()->map(fn ($l) => ['quem' => $l->quem, 'quantos' => (int) $l->n, 'ganhos' => (int) $l->g, 'valor' => round((float) $l->v, 2)])->all(),
+            'indicacoes' => $q()->join('contacts as i', fn ($j) => $j->on('i.id', '=', 'd.indicado_por_id')->where('i.business_id', $businessId))->where($noPeriodo)->groupBy('i.id', 'i.name')
+                ->selectRaw("i.name as quem, {$contas}", $datas)->orderByDesc('n')->get()->map(fn ($l) => ['quem' => $l->quem, 'quantos' => (int) $l->n, 'ganhos' => (int) $l->g, 'valor' => round((float) $l->v, 2)])->all(),
             'etapas' => $this->etapas($businessId, $q()->where(fn ($x) => $x->whereBetween('d.created_at', [$de, $ate])->orWhereBetween('d.fechado_em', [$de, $ate]))->get(['d.id', 'd.funil_id', 'd.stage', 'd.metadata', 'd.created_at', 'd.fechado_em'])->all()),
             'primeiro_retorno' => $q()->leftJoin('users as u', 'u.id', '=', 'd.owner_user_id')->whereBetween('d.created_at', [$de, $ate])->groupBy('d.owner_user_id', 'u.first_name', 'u.last_name')
                 ->selectRaw("{$dono} as quem, AVG(TIMESTAMPDIFF(MINUTE, d.created_at, d.primeiro_retorno_em)) as media, SUM(d.primeiro_retorno_em IS NULL AND d.stage NOT IN ('ganho', 'perdido')) as esperando, COUNT(*) as n")->get()

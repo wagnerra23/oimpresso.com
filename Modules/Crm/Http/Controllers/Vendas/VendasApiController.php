@@ -10,12 +10,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Modules\Crm\Entities\Deal;
+use Modules\Crm\Services\Vendas\AtencaoDeVendas;
 use Modules\Crm\Services\Vendas\ContatoNovo;
 use Modules\Crm\Services\Vendas\FunilDaEmpresa;
+use Modules\Crm\Services\Vendas\HistoriaDoNegocio;
 use Modules\Crm\Services\Vendas\ImplantacaoService;
 use Modules\Crm\Services\Vendas\NegocioService;
 use Modules\Crm\Services\Vendas\OfertaService;
 use Modules\Crm\Services\Vendas\RecursosDeVendas;
+use Modules\Crm\Services\Vendas\RelatoriosDeVendas;
 use Modules\Crm\Services\Vendas\TarefasDoNegocio;
 
 /**
@@ -48,8 +51,17 @@ class VendasApiController extends VendasController
     {
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $x = $request->validate(['titulo' => ['required', 'string', 'max:191'], 'contact_id' => ['required', 'integer', Rule::exists('contacts', 'id')->where('business_id', $biz)], 'valor_estimado' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-            'data_fechamento_prevista' => ['nullable', 'date'], 'funil_id' => ['nullable', 'integer'], 'origem' => ['nullable', 'string', 'max:20'], 'qualificacao' => ['nullable', 'array', 'max:30'], 'qualificacao.*' => ['nullable', 'string', 'max:300']]);
+            'data_fechamento_prevista' => ['nullable', 'date'], 'funil_id' => ['nullable', 'integer'], 'origem' => ['nullable', 'string', 'max:20'], 'qualificacao' => ['nullable', 'array', 'max:30'], 'qualificacao.*' => ['nullable', 'string', 'max:300'], 'nao_repetir' => ['nullable', 'boolean']]);
         $f = collect($funil->funis($biz))->firstWhere('id', isset($x['funil_id']) ? (int) $x['funil_id'] : null) ?? abort(404);
+        // A mesma chamada feita de novo devolve o negócio que já nasceu, em vez de criar outro.
+        if (! empty($x['nao_repetir'])) {
+            $ja = DB::table('crm_deals')->where('business_id', $biz)->whereNull('deleted_at')->where('contact_id', (int) $x['contact_id'])->where('titulo', $x['titulo'])->whereNotIn('stage', ['ganho', 'perdido'])->orderBy('id')->first();
+            if ($ja !== null) {
+                app(\Modules\Crm\Services\Vendas\VisaoDoVendedor::class)->exigir($biz, $this->pessoa(), (int) $ja->owner_user_id);
+
+                return response()->json(['data' => $this->negocioPublico($ja)]);
+            }
+        }
         $d = Deal::query()->create(['business_id' => $biz, 'contact_id' => (int) $x['contact_id'], 'titulo' => $x['titulo'], 'stage' => $f['etapas'][0]['id'], 'funil_id' => $f['id'], 'origem' => $x['origem'] ?? 'integracao',
             'valor_estimado' => round((float) ($x['valor_estimado'] ?? 0), 2), 'data_fechamento_prevista' => $x['data_fechamento_prevista'] ?? null, 'qualificacao' => $x['qualificacao'] ?? null, 'owner_user_id' => (int) $this->pessoa()->id]);
         $novo->nasceu($biz, (int) $d->id, true);
@@ -62,7 +74,7 @@ class VendasApiController extends VendasController
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $d = $this->negocio($biz, $id);
         $x = $request->validate(['versao' => ['required', 'integer', 'min:0'], 'titulo' => ['sometimes', 'required', 'string', 'max:191'], 'valor_estimado' => ['sometimes', 'required', 'numeric', 'min:0', 'max:999999999'], 'data_fechamento_prevista' => ['sometimes', 'nullable', 'date'],
-            'owner_user_id' => ['sometimes', 'required', 'integer'], 'valor_confirmado' => ['sometimes', 'boolean'], 'qualificacao' => ['sometimes', 'array', 'max:30'], 'qualificacao.*' => ['nullable', 'string', 'max:300']]);
+            'owner_user_id' => ['sometimes', 'required', 'integer'], 'contact_id' => ['sometimes', 'required', 'integer'], 'indicado_por_id' => ['sometimes', 'nullable', 'integer'], 'valor_confirmado' => ['sometimes', 'boolean'], 'qualificacao' => ['sometimes', 'array', 'max:30'], 'qualificacao.*' => ['nullable', 'string', 'max:300']]);
         abort_if(isset($x['owner_user_id']) && (int) $x['owner_user_id'] !== (int) $d->owner_user_id && $this->donos($biz) !== null, 403, 'Só quem gerencia vendas muda o responsável.');
 
         return $this->responder(function () use ($negocios, $biz, $id, $x) {
@@ -105,6 +117,26 @@ class VendasApiController extends VendasController
 
             return ['id' => $tarefa, 'feita' => true];
         });
+    }
+
+    public function historia(int $id): JsonResponse
+    {
+        $biz = $this->empresa('crm.funil.ver', 'negocio_completo');
+
+        return response()->json(['data' => HistoriaDoNegocio::do($biz, $this->negocio($biz, $id))]);
+    }
+
+    /** O dia de quem vende e, com `metas_e_relatorios` ligada, as metas e os números do período. */
+    public function painel(Request $request, AtencaoDeVendas $atencao, RelatoriosDeVendas $relatorios): JsonResponse
+    {
+        $biz = $this->empresa('crm.funil.ver', 'negocio_completo');
+        $x = $request->validate(['de' => ['nullable', 'date'], 'ate' => ['nullable', 'date', 'after_or_equal:de']]);
+        $de = Carbon::parse($x['de'] ?? now()->startOfMonth());
+        $ate = Carbon::parse($x['ate'] ?? now());
+        $donos = $this->donos($biz);
+        $numeros = app(RecursosDeVendas::class)->ligado($biz, 'metas_e_relatorios');
+
+        return response()->json(['periodo' => ['de' => $de->toDateString(), 'ate' => $ate->toDateString()], 'hoje' => $atencao->hoje($biz, $donos), 'metas' => $numeros ? $relatorios->metas($biz, $ate, $donos) : null, 'relatorio' => $numeros ? $relatorios->periodo($biz, $de, $ate, $donos) : null]);
     }
 
     public function implantacoes(ImplantacaoService $implantacao): JsonResponse

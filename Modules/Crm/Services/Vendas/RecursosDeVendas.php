@@ -20,6 +20,7 @@ final class RecursosDeVendas
         'funis_proprios' => ['Funis e etapas da empresa', 'A empresa define seus funis, as etapas, a chance de fechar, o prazo e o que precisa estar preenchido.'],
         'visao_por_vendedor' => ['Cada vendedor vê os seus', 'Vendedor vê só os próprios negócios; quem gerencia a equipe vê os da equipe; quem gerencia vendas vê todos.'],
         'distribuir_contatos' => ['Distribuir contatos novos', 'Contato que chega pelo site vai para o próximo vendedor da vez, com tarefa de primeiro retorno.'],
+        'formulario_do_site' => ['Formulário do site', 'Um formulário para colar no site: quem preenche vira contato e negócio no funil, com a origem da campanha.'],
         'metas_e_relatorios' => ['Metas e relatórios de venda', 'Meta por vendedor, motivos de perda, tempo por etapa, origem das vendas e previsão.'],
         'proposta_com_itens' => ['Proposta com itens e aceite', 'Proposta com mensalidade e implantação, validade, versões, PDF e link em que o cliente aceita ou recusa.'],
         'tabela_de_precos' => ['Preço só da tabela', 'O item da proposta sai da tabela de preços. O vendedor dá desconto, mas não inventa valor.'],
@@ -33,6 +34,7 @@ final class RecursosDeVendas
         'regras_automaticas' => ['Regras automáticas', 'Quando o negócio muda, cria uma tarefa ou um aviso para a equipe.'],
         'ajuda_da_ia' => ['Ajuda da IA na venda', 'A IA resume o negócio e escreve rascunhos para o vendedor revisar, dentro do limite de IA da empresa.'],
         'importar_contatos' => ['Importar lista de contatos', 'Traz contatos de uma planilha com a origem, mostra o que ficou de fora e permite desfazer.'],
+        'esquecer_contatos' => ['Apagar dados de contato parado', 'Todo mês, quem deixou contato e em dois anos não virou cliente perde nome, telefone, e-mail e documento. Não dá para desfazer.'],
     ];
 
     public function ligado(int $businessId, string $recurso): bool

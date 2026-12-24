@@ -25,7 +25,7 @@ final class FechamentoService
         if (empty($deal->contact_id)) {
             throw new \DomainException('Escolha o cliente antes de marcar como ganho.');
         }
-        if ($this->aceita($businessId, (int) $deal->id) === null && ! ($deal->getAttribute('valor_confirmado') && (float) $deal->valor_estimado > 0)) {
+        if (PropostasAceitas::do($businessId, (int) $deal->id) === null && ! ($deal->getAttribute('valor_confirmado') && (float) $deal->valor_estimado > 0)) {
             throw new \DomainException('Para ganhar, a proposta precisa estar aceita ou o valor confirmado.');
         }
     }
@@ -36,24 +36,17 @@ final class FechamentoService
         if ($existe !== null) {
             return (int) $existe;
         }
-        $o = $this->aceita($businessId, (int) $deal->id);
-        $itens = [];
-        $mensal = 0.0;
-        $unico = round((float) $deal->valor_estimado, 2);
-        if ($o !== null) {
-            $r = (array) json_decode((string) $o->retrato, true);
-            $op = collect($r['proposta']['opcoes'] ?? [])->firstWhere('opcao', $r['opcao'] ?? 1);
-            $itens = $op['itens'] ?? [];
-            $mensal = round((float) ($op['mensal'] ?? 0), 2);
-            $unico = round((float) ($op['unico'] ?? 0), 2);
-        }
+        $o = PropostasAceitas::do($businessId, (int) $deal->id);
+        $itens = $o['itens'] ?? [];
+        $mensal = $o['mensal'] ?? 0.0;
+        $unico = $o['unico'] ?? round((float) $deal->valor_estimado, 2);
         // Aditivo: negócio do funil de quem já é cliente, ligado ao contrato que ele já tem.
         $doCliente = DB::table('crm_funis')->where('business_id', $businessId)->where('id', $deal->getAttribute('funil_id'))->value('uso') === 'cliente';
         $base = $doCliente ? DB::table('crm_fechamentos')->where('business_id', $businessId)->where('contact_id', $deal->contact_id)->whereNull('aditivo_de_id')->orderByDesc('id')->value('id') : null;
         $id = (int) DB::table('crm_fechamentos')->insertGetId([
-            'business_id' => $businessId, 'deal_id' => $deal->id, 'contact_id' => $deal->contact_id, 'oferta_id' => $o->id ?? null, 'aditivo_de_id' => $base, 'itens' => json_encode($itens, JSON_UNESCAPED_UNICODE),
+            'business_id' => $businessId, 'deal_id' => $deal->id, 'contact_id' => $deal->contact_id, 'oferta_id' => $o['ultima_id'] ?? null, 'aditivo_de_id' => $base, 'itens' => json_encode($itens, JSON_UNESCAPED_UNICODE),
             'valor_mensal' => $mensal, 'valor_unico' => $unico, 'horas_vendidas' => (int) array_sum(array_map(fn ($i) => (int) round(((float) ($i['horas'] ?? 0)) * (float) $i['quantidade']), $itens)),
-            'aceito_por' => $o->decidida_por ?? null, 'aceito_em' => $o->decidida_em ?? null, 'prometido' => trim($prometido) !== '' ? mb_substr(trim($prometido), 0, 5000) : null,
+            'aceito_por' => ($o['por'] ?? '') ?: null, 'aceito_em' => $o['em'] ?? null, 'prometido' => trim($prometido) !== '' ? mb_substr(trim($prometido), 0, 5000) : null,
             'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
         ]);
         HistoriaDoNegocio::anotar($businessId, (int) $deal->id, 'contrato', $base !== null ? 'Aditivo do contrato criado' : 'Contrato criado', ['contrato_id' => $id], $userId);
@@ -66,24 +59,35 @@ final class FechamentoService
         return $id;
     }
 
-    /** Reabrir o ganho desfaz o contrato, menos quando já há mensalidade ou implantação andando. */
-    public function desfazer(int $businessId, int $dealId): void
+    /** Reabrir o ganho desfaz o contrato. Mensalidade e implantação que já começaram precisam ser canceladas antes; as canceladas ficam guardadas. */
+    public function desfazer(int $businessId, int $dealId, int $userId): void
     {
         $f = DB::table('crm_fechamentos')->where('business_id', $businessId)->where('deal_id', $dealId)->lockForUpdate()->first();
         if ($f === null) {
             return;
         }
-        if ($f->assinatura_id !== null) {
+        if ($f->assinatura_id !== null && ! $this->cancelada($businessId, (int) $f->assinatura_id)) {
             throw new \DomainException('Este contrato já tem mensalidade. Cancele a mensalidade antes de reabrir.');
         }
         if ($f->assinado_em !== null) {
-            throw new \DomainException('Este contrato já está assinado. Faça um aditivo ou cancele o contrato com o cliente antes de reabrir.');
+            throw new \DomainException('Este contrato já está assinado e não se desfaz. O que mudar entra como acréscimo.');
         }
-        $feitas = DB::table('crm_implantacoes as i')->join('crm_implantacao_tarefas as t', 't.implantacao_id', '=', 'i.id')->where('i.business_id', $businessId)->where('i.fechamento_id', $f->id)->whereNotNull('t.feita_em')->count();
-        if ($feitas > 0) {
-            throw new \DomainException('A implantação já começou. Cancele a implantação antes de reabrir.');
+        if (DB::table('crm_fechamentos')->where('business_id', $businessId)->where('aditivo_de_id', $f->id)->exists()) {
+            throw new \DomainException('Este contrato tem acréscimo. Reabra o negócio do acréscimo antes.');
         }
-        DB::table('crm_implantacoes')->where('business_id', $businessId)->where('fechamento_id', $f->id)->delete();
+        $i = DB::table('crm_implantacoes')->where('business_id', $businessId)->where('fechamento_id', $f->id)->first(['id', 'situacao']);
+        if ($i !== null && $i->situacao === 'concluida') {
+            throw new \DomainException('A implantação já foi concluída. O que mudar entra como acréscimo.');
+        }
+        if ($i !== null && $i->situacao !== 'cancelada') {
+            if (DB::table('crm_implantacao_tarefas')->where('implantacao_id', $i->id)->whereNotNull('feita_em')->exists()) {
+                throw new \DomainException('A implantação já começou. Cancele a implantação antes de reabrir.');
+            }
+            DB::table('crm_implantacoes')->where('id', $i->id)->delete();
+        } elseif ($i !== null) { // a cancelada fica como registro do que foi feito, solta deste contrato
+            DB::table('crm_implantacoes')->where('id', $i->id)->update(['fechamento_id' => null, 'updated_at' => now()]);
+        }
+        HistoriaDoNegocio::anotar($businessId, $dealId, 'contrato', 'Contrato desfeito', ['contrato_id' => (int) $f->id, 'mensal' => (float) $f->valor_mensal, 'unico' => (float) $f->valor_unico, 'assinatura_id' => $f->assinatura_id], $userId);
         DB::table('crm_fechamentos')->where('id', $f->id)->delete();
     }
 
@@ -101,7 +105,7 @@ final class FechamentoService
         return DB::transaction(function () use ($businessId, $id, $primeira, $userId) {
             $f = DB::table('crm_fechamentos')->where('business_id', $businessId)->where('id', $id)->lockForUpdate()->first();
             abort_if($f === null, 404);
-            if ($f->assinatura_id !== null) {
+            if ($f->assinatura_id !== null && ! $this->cancelada($businessId, (int) $f->assinatura_id)) {
                 throw new \DomainException('Este contrato já tem mensalidade.');
             }
             if ($f->aditivo_de_id !== null) {
@@ -141,12 +145,13 @@ final class FechamentoService
         $aditivos = DB::table('crm_fechamentos')->where('business_id', $businessId)->where('aditivo_de_id', $principal->id)->orderBy('id')->get();
         $total = round((float) $principal->valor_mensal + (float) $aditivos->sum('valor_mensal'), 2);
         $a = $principal->assinatura_id !== null ? \Modules\RecurringBilling\Models\Subscription::query()->withoutGlobalScopes()->where('business_id', $businessId)->find($principal->assinatura_id) : null;
-        $cobra = $a === null ? null : \Modules\RecurringBilling\Services\InvoiceGeneratorService::efetivo($a)[0];
+        $cancelada = $a !== null && $a->status === 'canceled';
+        $cobra = $a === null || $cancelada ? null : \Modules\RecurringBilling\Services\InvoiceGeneratorService::efetivo($a)[0];
 
         return ['id' => (int) $f->id, 'principal_id' => (int) $principal->id, 'aditivo' => $f->aditivo_de_id !== null, 'itens' => json_decode($f->itens, true) ?: [], 'valor_mensal' => (float) $f->valor_mensal, 'valor_unico' => (float) $f->valor_unico,
             'mensal_com_aditivos' => $total, 'aditivos' => $aditivos->map(fn ($x) => ['id' => (int) $x->id, 'mensal' => (float) $x->valor_mensal, 'em' => Carbon::parse($x->created_at)->format('d/m/Y')])->all(),
             'aceito_por' => $f->aceito_por, 'aceito_em' => $f->aceito_em ? Carbon::parse($f->aceito_em)->format('d/m/Y H:i') : null, 'inicio' => $principal->inicio ? Carbon::parse($principal->inicio)->format('d/m/Y') : null, 'prometido' => $f->prometido,
-            'assinatura_id' => $principal->assinatura_id !== null ? (int) $principal->assinatura_id : null, 'cobra_hoje' => $cobra, 'assinado' => $f->assinado_em !== null ? ['em' => Carbon::parse($f->assinado_em)->format('d/m/Y H:i'), 'por' => json_decode((string) $f->assinantes, true) ?: []] : null, 'mensalidade_diferente' => $cobra !== null && abs($cobra - $total) >= 0.01];
+            'assinatura_id' => $principal->assinatura_id !== null ? (int) $principal->assinatura_id : null, 'cobra_hoje' => $cobra, 'mensalidade_cancelada_em' => $cancelada ? ($a->canceled_at !== null ? Carbon::parse($a->canceled_at)->format('d/m/Y') : 'data não gravada') : null, 'assinado' => $f->assinado_em !== null ? ['em' => Carbon::parse($f->assinado_em)->format('d/m/Y H:i'), 'por' => json_decode((string) $f->assinantes, true) ?: []] : null, 'mensalidade_diferente' => $cobra !== null && abs($cobra - $total) >= 0.01];
     }
 
     /** O aditivo entra na mensalidade: o valor novo vale da próxima cobrança em diante; fatura já gerada não muda. */
@@ -157,6 +162,9 @@ final class FechamentoService
             abort_if($c === null, 404);
             if ($c['assinatura_id'] === null) {
                 throw new \DomainException('O contrato ainda não tem mensalidade.');
+            }
+            if ($c['mensalidade_cancelada_em'] !== null) {
+                throw new \DomainException('A mensalidade foi cancelada. Crie outra para voltar a cobrar.');
             }
             if (abs($c['mensal_com_aditivos'] - $valorVisto) >= 0.01) {
                 throw new \DomainException('O valor mudou. Atualize a tela e confira.');
@@ -170,8 +178,8 @@ final class FechamentoService
         });
     }
 
-    private function aceita(int $businessId, int $dealId): ?object
+    private function cancelada(int $businessId, int $assinaturaId): bool
     {
-        return DB::table('crm_ofertas')->where('business_id', $businessId)->where('deal_id', $dealId)->where('situacao', 'aceita')->orderByDesc('id')->first();
+        return ! DB::table('rb_subscriptions')->where('business_id', $businessId)->where('id', $assinaturaId)->whereNull('deleted_at')->where('status', '!=', 'canceled')->exists();
     }
 }

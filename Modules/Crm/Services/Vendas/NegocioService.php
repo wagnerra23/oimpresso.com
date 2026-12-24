@@ -20,6 +20,8 @@ final class NegocioService
     public const MOTIVOS = ['preco' => 'Preço', 'concorrente' => 'Fechou com concorrente', 'sem_resposta' => 'Não respondeu mais', 'sem_funcao' => 'Faltou função que precisa',
         'adiou' => 'Adiou a decisão', 'sem_verba' => 'Sem verba', 'fora_do_perfil' => 'Fora do perfil', 'outro' => 'Outro'];
 
+    public const PAPEIS = ['decide' => 'decide', 'usa' => 'usa', 'paga' => 'paga', 'influencia' => 'influencia'];
+
     public function __construct(
         private readonly FunilDaEmpresa $funil,
         private readonly RecursosDeVendas $recursos,
@@ -35,9 +37,7 @@ final class NegocioService
             if ($deal->isTerminal()) {
                 throw new \DomainException('Negócio fechado não muda. Reabra antes.');
             }
-            if ((int) $deal->getAttribute('versao') !== $versao) {
-                throw new \DomainException('Outra pessoa mudou este negócio enquanto você editava. Atualize a tela e confira antes de salvar.');
-            }
+            $this->conferirVersao($deal, $versao);
             foreach (['contact_id', 'indicado_por_id'] as $c) {
                 if (! empty($d[$c]) && ! DB::table('contacts')->where('business_id', $businessId)->where('id', $d[$c])->exists()) {
                     throw new \DomainException('Escolha um cliente desta empresa.');
@@ -131,7 +131,7 @@ final class NegocioService
                 throw new \DomainException('Escolha a etapa em que o negócio volta.');
             }
             if ($deal->stage === Deal::STAGE_GANHO) {
-                $this->fechamento->desfazer($businessId, $id);
+                $this->fechamento->desfazer($businessId, $id, $userId);
             }
             $era = $deal->stage;
             $this->gravarEtapa($deal, $para, $motivo, $userId);
@@ -209,17 +209,39 @@ final class NegocioService
     }
 
     /** @param list<array{nome: string, papel: string, email?: ?string, telefone?: ?string}> $pessoas */
-    public function definirPessoas(int $businessId, int $dealId, array $pessoas, int $userId): void
+    public function definirPessoas(int $businessId, int $dealId, array $pessoas, int $versao, int $userId): void
     {
-        DB::transaction(function () use ($businessId, $dealId, $pessoas, $userId) {
-            $this->travar($businessId, $dealId);
+        DB::transaction(function () use ($businessId, $dealId, $pessoas, $versao, $userId) {
+            $deal = $this->travar($businessId, $dealId);
+            $this->conferirVersao($deal, $versao);
+            $nomes = fn (array $l): string => implode(', ', array_map(fn ($p) => trim($p['nome']).' ('.self::PAPEIS[$p['papel']].')', $l)) ?: 'ninguém';
+            $antes = $nomes($this->pessoas($businessId, $dealId));
             DB::table('crm_negocio_pessoas')->where('business_id', $businessId)->where('deal_id', $dealId)->delete();
             foreach ($pessoas as $p) {
                 DB::table('crm_negocio_pessoas')->insert(['business_id' => $businessId, 'deal_id' => $dealId, 'nome' => mb_substr(trim($p['nome']), 0, 120), 'papel' => $p['papel'],
                     'email' => $p['email'] ?? null, 'telefone' => $p['telefone'] ?? null, 'created_at' => now(), 'updated_at' => now()]);
             }
-            HistoriaDoNegocio::anotar($businessId, $dealId, 'pessoas', 'Pessoas da negociação atualizadas ('.count($pessoas).')', null, $userId);
+            $deal->setAttribute('versao', $versao + 1);
+            $deal->save();
+            HistoriaDoNegocio::anotar($businessId, $dealId, 'pessoas', 'Pessoas da negociação atualizadas ('.count($pessoas).')', ['antes' => ['Pessoas' => $antes], 'depois' => ['Pessoas' => $nomes($pessoas)]], $userId);
         });
+    }
+
+    /** O que a pessoa quer deixar escrito no negócio: a conversa, o combinado, o que notou. Vale também para o fechado. */
+    public function comentar(int $businessId, int $id, string $texto, int $userId): void
+    {
+        if (trim($texto) === '') {
+            throw new \DomainException('Escreva a anotação.');
+        }
+        abort_unless(DB::table('crm_deals')->where('business_id', $businessId)->whereNull('deleted_at')->where('id', $id)->exists(), 404);
+        HistoriaDoNegocio::anotar($businessId, $id, 'nota', trim($texto), null, $userId);
+    }
+
+    private function conferirVersao(Deal $deal, int $versao): void
+    {
+        if ((int) $deal->getAttribute('versao') !== $versao) {
+            throw new \DomainException('Outra pessoa mudou este negócio enquanto você editava. Atualize a tela e confira antes de salvar.');
+        }
     }
 
     private function travar(int $businessId, int $id): Deal

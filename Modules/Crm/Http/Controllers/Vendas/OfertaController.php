@@ -32,7 +32,7 @@ class OfertaController extends VendasController
         $donos = $this->donos($biz);
         $feitas = DB::table('crm_ofertas as o')->join('crm_deals as n', 'n.id', '=', 'o.deal_id')->where('o.business_id', $biz)->where('n.business_id', $biz)->whereNull('n.deleted_at')->where('o.situacao', '!=', 'substituida')
             ->when($donos !== null, fn ($q) => $q->whereIn('n.owner_user_id', $donos ?: [0]));
-        $de = $o === null && ctype_digit((string) $request->input('de')) ? (clone $feitas)->where('o.id', (int) $request->input('de'))->first(['o.id', 'o.deal_id']) : null;
+        $de = $o === null && ctype_digit($this->texto($request, 'de')) ? (clone $feitas)->where('o.id', (int) $this->texto($request, 'de'))->first(['o.id', 'o.deal_id']) : null;
         $modelo = $de !== null ? $this->ofertas->paraEditar($biz, (int) $de->deal_id, (int) $de->id) : null;
 
         return Inertia::render('Crm/Proposta/Index', [
@@ -51,17 +51,19 @@ class OfertaController extends VendasController
         $biz = $this->empresa('crm.funil.editar', 'proposta_com_itens');
         $this->negocio($biz, $id);
         $d = $request->validate([
-            'titulo' => ['required', 'string', 'max:191'], 'texto' => ['nullable', 'string', 'max:10000'], 'valida_ate' => ['required', 'date'], 'opcoes' => ['required', 'array', 'min:1', 'max:3'], 'opcoes.*.nome' => ['nullable', 'string', 'max:80'],
+            'edicao' => [Rule::requiredIf($oferta !== null), 'nullable', 'integer', 'min:0'], 'titulo' => ['required', 'string', 'max:191'], 'texto' => ['nullable', 'string', 'max:10000'], 'valida_ate' => ['required', 'date'], 'opcoes' => ['required', 'array', 'min:1', 'max:3'], 'opcoes.*.nome' => ['nullable', 'string', 'max:80'],
             'opcoes.*.itens' => ['required', 'array', 'min:1', 'max:60'], 'opcoes.*.itens.*.tabela_id' => ['nullable', 'integer'], 'opcoes.*.itens.*.descricao' => ['nullable', 'string', 'max:191'], 'opcoes.*.itens.*.tipo' => ['nullable', Rule::in(['mensal', 'unico'])],
             'opcoes.*.itens.*.loja' => ['nullable', 'string', 'max:120'], 'opcoes.*.itens.*.quantidade' => ['required', 'numeric', 'gt:0', 'max:999999'], 'opcoes.*.itens.*.preco' => ['nullable', 'numeric', 'min:0', 'max:99999999'], 'opcoes.*.itens.*.desconto_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'opcoes.*.itens.*.horas' => ['nullable', 'integer', 'min:0', 'max:9999'], 'comparativo' => ['nullable', 'array', 'max:20'], 'comparativo.*.item' => ['required', 'string', 'max:120'], 'comparativo.*.hoje' => ['nullable', 'string', 'max:200'], 'comparativo.*.depois' => ['nullable', 'string', 'max:200'],
-        ]);
+        ], ['edicao.required' => 'Atualize a tela e confira a proposta antes de salvar.']);
 
         return $this->tentar(function () use ($biz, $id, $oferta, $d) {
             $novo = $this->ofertas->salvar($biz, $id, $oferta, $d, (int) $this->pessoa()->id);
             $espera = DB::table('crm_ofertas')->where('id', $novo)->value('situacao') === 'aprovacao';
 
-            return redirect("/crm/negocios/{$id}")->with('success', $espera ? 'Proposta salva. O desconto espera aprovação.' : 'Proposta salva.');
+            $feito = $espera ? 'Proposta salva. O desconto espera aprovação.' : 'Proposta salva.';
+
+            return $this->porIntegracao() ? ['message' => $feito, 'id' => $novo] : redirect("/crm/negocios/{$id}")->with('success', $feito);
         }, '');
     }
 
@@ -84,6 +86,16 @@ class OfertaController extends VendasController
         return $this->tentar(function () use ($biz, $id, $x) {
             $this->ofertas->aprovar($biz, $id, (bool) $x['aprova'], $x['comentario'] ?? null, $this->pessoa());
         }, $x['aprova'] ? 'Desconto aprovado.' : 'Proposta devolvida ao vendedor.');
+    }
+
+    public function cancelar(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $biz = $this->daOferta($id, 'crm.funil.editar');
+        $x = $request->validate(['motivo' => ['nullable', 'string', 'max:500']]);
+
+        return $this->tentar(function () use ($biz, $id, $x) {
+            $this->ofertas->cancelar($biz, $id, $x['motivo'] ?? null, (int) $this->pessoa()->id);
+        }, 'Proposta cancelada.');
     }
 
     public function pdf(int $id): \Symfony\Component\HttpFoundation\Response

@@ -80,7 +80,7 @@ export default function NegocioIndex(p: Props) {
           {funcoes.proposta_com_itens && <PropostasDoNegocio negocioId={n.id} propostas={p.propostas} podeEditar={p.pode_editar} podeGerir={p.pode_gerir} aberto={!terminado} />}
           {p.contrato && <ContratoDoNegocio negocioId={n.id} c={p.contrato} podeEditar={p.pode_editar} podeGerir={p.pode_gerir} comMensalidade={!!funcoes.mensalidade_do_contrato} />}
           <DeferredComErro data="historia" titulo="Não foi possível carregar a história." fallback={<Skeleton className="h-48 w-full" />}>
-            <HistoriaDoNegocio historia={p.historia ?? []} etapas={etapas} />
+            <HistoriaDoNegocio negocioId={n.id} historia={p.historia ?? []} etapas={etapas} podeEditar={p.pode_editar} />
           </DeferredComErro>
         </Stack>
         <Stack gap={4} className="min-w-0">
@@ -88,7 +88,7 @@ export default function NegocioIndex(p: Props) {
           <AjudaParaVender key={`${n.etapa}-${n.versao}`} negocioId={n.id} ajuda={p.ajuda} comIa={!!funcoes.ajuda_da_ia} podeEditar={p.pode_editar} />
           {p.roteiro && (p.tarefas ?? []).some((t) => t.demonstracao && !t.feita_em) && <RoteiroDaDemonstracao r={p.roteiro} />}
           <PerguntasDoNegocio n={n} ramos={p.ramos} perguntas={p.perguntas} podeEditar={p.pode_editar} />
-          <PessoasDoNegocio negocioId={n.id} pessoas={p.pessoas} podeEditar={p.pode_editar} />
+          <PessoasDoNegocio negocioId={n.id} versao={n.versao} pessoas={p.pessoas} podeEditar={p.pode_editar} />
         </Stack>
       </div>
 

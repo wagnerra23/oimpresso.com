@@ -29,7 +29,7 @@ interface PrecoDaTabela { id: number; nome: string; tipo: 'mensal' | 'unico'; pr
 interface Comparativo { item: string; hoje: string | null; depois: string | null }
 interface Props {
   negocio: { id: number; titulo: string; contato: string | null; uso: string };
-  proposta: { id: number; numero: number; versao: number; situacao: string; titulo: string; texto: string | null; valida_ate: string; comparativo: Comparativo[]; opcoes: OpcaoEditada[] } | null;
+  proposta: { id: number; numero: number; versao: number; edicao: number; situacao: string; titulo: string; texto: string | null; valida_ate: string; comparativo: Comparativo[]; opcoes: OpcaoEditada[] } | null;
   /** Proposta já feita, usada como ponto de partida (`?de=`). */
   modelo?: { de: number; texto: string | null; comparativo: Comparativo[]; opcoes: OpcaoEditada[] } | null;
   anteriores?: Opcao[];
@@ -56,7 +56,7 @@ export default function PropostaIndex({ negocio, proposta, modelo = null, anteri
   };
   const contas = opcoes.map(contaDaOpcao);
   const espera = limite_desconto !== null && contas.some((c) => c.maior_linha > limite_desconto);
-  const falta = !f.titulo.trim() ? 'Dê um título.' : opcoes.some((o) => o.itens.some((i) => (so_tabela ? i.tabela_id === null : !i.descricao.trim()))) ? 'Todo item precisa de nome.' : opcoes.some((o) => o.itens.some((i) => i.quantidade <= 0)) ? 'A quantidade precisa ser maior que zero.' : null;
+  const falta = !f.titulo.trim() ? 'Dê um título.' : opcoes.some((o) => o.itens.some((i) => (so_tabela ? i.tabela_id === null : !i.descricao.trim()))) ? 'Todo item precisa de nome.' : opcoes.some((o) => o.itens.some((i) => i.quantidade <= 0)) ? 'A quantidade precisa ser maior que zero.' : so_tabela && opcoes.some((o) => o.itens.some((i) => !Number.isInteger(i.quantidade))) ? 'A quantidade é um número inteiro. Para cobrar menos, use o desconto.' : null;
 
   const rascunho = async () => {
     setEscrevendo(true);
@@ -65,7 +65,7 @@ export default function PropostaIndex({ negocio, proposta, modelo = null, anteri
     if (r.ok && r.dados) setF((a) => ({ ...a, texto: r.dados!.texto }));
     else toast.error(r.msg ?? 'A IA não respondeu. Tente de novo.');
   };
-  const salvar = () => enviar('post', `/crm/negocios/${negocio.id}/proposta${proposta ? `/${proposta.id}` : ''}`, { ...f, texto: f.texto.trim() || null, opcoes, comparativo: comparativo.filter((c) => c.item.trim()) });
+  const salvar = () => enviar('post', `/crm/negocios/${negocio.id}/proposta${proposta ? `/${proposta.id}` : ''}`, { ...f, ...(proposta ? { edicao: proposta.edicao } : {}), texto: f.texto.trim() || null, opcoes, comparativo: comparativo.filter((c) => c.item.trim()) });
 
   return (
     <Stack asChild gap={4}>

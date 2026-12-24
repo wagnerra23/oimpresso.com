@@ -18,7 +18,7 @@ uses(Tests\TestCase::class);
  * Valida: registro de command, validação de args, criação de entidades,
  * auto-seed de materiais, comportamento --clean e isolamento multi-tenant.
  *
- * Tests biz=1 (Wagner WR2) conforme ADR 0101 — nunca biz=4 (cliente ROTA LIVRE).
+ * Empresa fictícia 98: a 1 e a 4 têm dados reais e o comando recusa (config app.protected_business_ids).
  * Multi-tenant Tier 0 (ADR 0093): business_id explícito via --business.
  *
  * @see Modules\ComunicacaoVisual\Console\Commands\DemoSeedCommand
@@ -70,13 +70,17 @@ function limparDemoTest(int $bizId): void
 }
 
 /**
- * Bootstrap do ambiente de teste: verifica business=1 e limpa demo anterior.
+ * Bootstrap do ambiente de teste: empresa fictícia 98, sem demo anterior.
+ * Limpa a demo anterior.
  * Retorna o business ou skippa o teste se DB não está disponível.
  */
 function bootstrapDemoTest(): Business
 {
     try {
-        $business = Business::find(1) ?? Business::first();
+        $business = Business::find(98);
+        if (! $business) {
+            ($business = new Business)->forceFill(['id' => 98, 'name' => 'Empresa fictícia 98', 'currency_id' => 1, 'owner_id' => DB::table('users')->min('id')])->save();
+        }
     } catch (\Throwable $e) {
         test()->markTestSkipped('Tabela business indisponível: ' . $e->getMessage());
     }
@@ -122,7 +126,7 @@ it('sem --business retorna exit 1 e mensagem PT-BR clara', function () {
 // Teste 3: Cria 1 orçamento + 3 itens + 1 OS + 1 apontamento
 // ------------------------------------------------------------------
 
-it('cria 1 orçamento + 3 itens + 1 OS + 1 apontamento para biz=1', function () {
+it('cria 1 orçamento + 3 itens + 1 OS + 1 apontamento para biz=98', function () {
     $business = bootstrapDemoTest();
     $bizId    = $business->id;
 
@@ -264,12 +268,12 @@ it('--clean deleta dados demo anteriores sem acumular (run × 2 = 1+3+1+1)', fun
 });
 
 // ------------------------------------------------------------------
-// Teste 6: multi-tenant — --business=1 não cria rows para biz=99
+// Teste 6: multi-tenant — --business=98 não cria rows para biz=99
 // ------------------------------------------------------------------
 
-it('multi-tenant: --business=1 cria só pra biz=1, biz=99 fica sem rows demo', function () {
+it('multi-tenant: --business=98 cria só pra biz=98, biz=99 fica sem rows demo', function () {
     $business = bootstrapDemoTest();
-    $bizId    = $business->id; // biz=1
+    $bizId    = $business->id; // biz=98
 
     $exitCode = \Illuminate\Support\Facades\Artisan::call('comvis:demo-seed', [
         '--business' => $bizId,
@@ -277,7 +281,7 @@ it('multi-tenant: --business=1 cria só pra biz=1, biz=99 fica sem rows demo', f
 
     expect($exitCode)->toBe(0);
 
-    // biz=1 tem demo
+    // biz=98 tem demo
     $orcBiz1 = DB::table('comvis_orcamentos')
         ->where('business_id', $bizId)
         ->where('observacoes', 'like', '%[CV-DEMO]%')
@@ -289,13 +293,27 @@ it('multi-tenant: --business=1 cria só pra biz=1, biz=99 fica sem rows demo', f
         ->where('business_id', 99)
         ->where('observacoes', 'like', '%[CV-DEMO]%')
         ->count();
-    expect($orcBiz99)->toBe(0, 'biz=99 não deve ter rows de demo criadas pra biz=1');
+    expect($orcBiz99)->toBe(0, 'biz=99 não deve ter rows de demo criadas pra biz=98');
 
     $osBiz99 = DB::table('comvis_os')
         ->where('business_id', 99)
         ->where('observacoes', 'like', '%[CV-DEMO]%')
         ->count();
-    expect($osBiz99)->toBe(0, 'biz=99 não deve ter OS demo criadas pra biz=1');
+    expect($osBiz99)->toBe(0, 'biz=99 não deve ter OS demo criadas pra biz=98');
 
     limparDemoTest($bizId);
+});
+
+// ------------------------------------------------------------------
+// Teste 7: empresa com dados reais é recusada, com ou sem --clean
+// ------------------------------------------------------------------
+
+it('UC-CVHIG-02 · empresa protegida não recebe dado de demonstração, e nada é gravado', function () {
+    bootstrapDemoTest();
+    config(['app.protected_business_ids' => [98]]);
+    $contar = fn () => [DB::table('comvis_orcamentos')->where('business_id', 98)->count(), DB::table('comvis_os')->where('business_id', 98)->count(), DB::table('comvis_materiais')->where('business_id', 98)->count()];
+    $antes = $contar();
+    $this->artisan('comvis:demo-seed', ['--business' => 98])->expectsOutputToContain('é protegida')->assertFailed();
+    $this->artisan('comvis:demo-seed', ['--business' => 98, '--clean' => true])->assertFailed();
+    expect($contar())->toBe($antes);
 });

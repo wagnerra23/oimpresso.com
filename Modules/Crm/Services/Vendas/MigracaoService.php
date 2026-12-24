@@ -80,10 +80,12 @@ final class MigracaoService
         DB::table('crm_migracoes')->where('id', $id)->update($campos + ['updated_at' => now()]);
     }
 
-    /** @param array{virada_em?: ?string, juntos_ate?: ?string, motivo?: ?string, totais?: ?array<string, array{antigo?: int|float|string, novo?: int|float|string}>} $x */
+    /** @param array{virada_em?: ?string, juntos_ate?: ?string, motivo?: ?string, totais?: ?array<string, array{antigo?: int|float|string}>} $x  o lado novo dos totais é sempre contado aqui, nunca digitado */
     public function mudar(int $operadora, int $id, string $para, array $x, int $userId): void
     {
         DB::transaction(function () use ($operadora, $id, $para, $x, $userId) {
+            // Uma mudança por vez na fila: sem isto, duas viradas no mesmo instante travam uma à outra no banco.
+            DB::table('business')->where('id', $operadora)->lockForUpdate()->value('id');
             $m = $this->linha($operadora, $id, true);
             if (! in_array($para, self::PASSOS[$m->situacao] ?? [], true)) {
                 throw new \DomainException('Da situação “'.self::SITUACOES[$m->situacao].'” não dá para ir para “'.(self::SITUACOES[$para] ?? $para).'”.');
@@ -92,10 +94,22 @@ final class MigracaoService
             $nota = trim((string) ($x['motivo'] ?? ''));
             switch ($para) {
                 case 'simulada':
-                    $totais = (array) ($x['totais'] ?? []);
-                    $diferentes = array_keys(array_filter($totais, fn ($t) => abs((float) ($t['antigo'] ?? 0) - (float) ($t['novo'] ?? -1)) >= 0.01));
-                    if ($totais === [] || $diferentes !== []) {
-                        throw new \DomainException($totais === [] ? 'Informe os totais do programa antigo e da simulação.' : 'Os totais não batem: '.implode(', ', $diferentes).'.');
+                    $antigos = (array) ($x['totais'] ?? []);
+                    $totais = $faltam = $diferentes = [];
+                    foreach ($this->totaisDaqui((int) $m->empresa_id) as $nome => $aqui) {
+                        $antigo = $antigos[$nome]['antigo'] ?? null;
+                        if (! is_numeric($antigo)) {
+                            $faltam[] = $nome;
+
+                            continue;
+                        }
+                        $totais[$nome] = ['antigo' => (float) $antigo, 'novo' => $aqui];
+                        if (abs((float) $antigo - $aqui) >= 0.01) {
+                            $diferentes[] = $nome;
+                        }
+                    }
+                    if ($faltam !== [] || $diferentes !== []) {
+                        throw new \DomainException($faltam !== [] ? 'Informe do programa antigo: '.implode(', ', $faltam).'.' : 'Os totais não batem: '.implode(', ', $diferentes).'.');
                     }
                     $campos['conferencia'] = json_encode(['totais' => $totais, 'em' => now()->toIso8601String()], JSON_UNESCAPED_UNICODE);
                     break;
@@ -123,6 +137,9 @@ final class MigracaoService
                     $faltam = self::DIAS_PARA_CONFIRMAR - (int) Carbon::parse($m->virada_em)->diffInDays(today(), true);
                     if ($faltam > 0) {
                         throw new \DomainException("Espere {$faltam} dia(s). Até lá o cliente ainda pode voltar.");
+                    }
+                    if ($m->juntos_ate !== null && Carbon::parse($m->juntos_ate)->gte(today())) {
+                        throw new \DomainException('Os dois ainda rodam juntos até '.Carbon::parse($m->juntos_ate)->format('d/m/Y').'.');
                     }
                     $p = $this->conferir($operadora, $id)['pendencias'];
                     if ($p !== []) {
@@ -157,9 +174,9 @@ final class MigracaoService
 
     /**
      * Confere o corte: antes do dia da virada só vale o que veio do antigo; a partir dele, só o que foi feito aqui.
-     * Enquanto os dois rodam juntos, mostra o que entrou nos dois.
+     * Enquanto os dois rodam juntos, venda do antigo ainda é aceita até o fim do prazo combinado; o que entrou nos dois sempre aparece.
      *
-     * @return array{pendencias: list<string>, feitas_antes: int, vindas_depois: int, em_dobro: list<array{data: string, aqui: int, antigo: string}>}
+     * @return array{pendencias: list<string>, feitas_antes: int, vindas_depois: int, vindas_juntos: int, em_dobro: list<array{data: string, aqui: int, antigo: string}>}
      */
     public function conferir(int $operadora, int $id): array
     {
@@ -172,13 +189,38 @@ final class MigracaoService
         $vindas = fn () => DB::table('transactions')->where('business_id', $empresa)->where('type', 'sell')->where('ref_no', 'regexp', '^[0-9]+$');
         $aqui = fn () => SaudeDoCliente::lancadasAqui($empresa)->where('type', 'sell')->where('status', 'final');
         $antes = $aqui()->where('transaction_date', '<', $corte)->count();
-        $depois = $vindas()->where('transaction_date', '>=', $corte)->count();
+        $fimDoAntigo = $m->juntos_ate !== null ? Carbon::parse($m->juntos_ate)->startOfDay()->addDay() : $corte;
+        $depois = $vindas()->where('transaction_date', '>=', $fimDoAntigo)->count();
+        $juntos = $vindas()->where('transaction_date', '>=', $corte)->where('transaction_date', '<', $fimDoAntigo)->count();
         $dobro = DB::table('transactions as n')->join('transactions as a', fn ($j) => $j->on('a.business_id', '=', 'n.business_id')->on('a.contact_id', '=', 'n.contact_id')->on('a.final_total', '=', 'n.final_total')->on(DB::raw('DATE(a.transaction_date)'), '=', DB::raw('DATE(n.transaction_date)')))
             ->where('n.business_id', $empresa)->where('n.type', 'sell')->where('n.status', 'final')->where('a.type', 'sell')->where('a.ref_no', 'regexp', '^[0-9]+$')->where(fn ($q) => $q->whereNull('n.ref_no')->orWhere('n.ref_no', 'not regexp', '^[0-9]+$'))
             ->orderBy('n.id')->limit(100)->get(['n.id', 'n.transaction_date', 'a.ref_no'])->map(fn ($l) => ['data' => Carbon::parse($l->transaction_date)->format('d/m/Y'), 'aqui' => (int) $l->id, 'antigo' => (string) $l->ref_no])->all();
-        $p = array_values(array_filter([$antes > 0 ? "{$antes} venda(s) feita(s) aqui com data de antes da virada" : null, $depois > 0 ? "{$depois} venda(s) do programa antigo com data de depois da virada" : null, $dobro !== [] ? count($dobro).' venda(s) nos dois' : null]));
+        $p = array_values(array_filter([$antes > 0 ? "{$antes} venda(s) feita(s) aqui com data de antes da virada" : null, $depois > 0 ? "{$depois} venda(s) do programa antigo com data de depois ".($m->juntos_ate !== null ? 'do prazo em que os dois rodavam juntos' : 'da virada') : null, $dobro !== [] ? count($dobro).' venda(s) nos dois' : null]));
 
-        return ['pendencias' => $p, 'feitas_antes' => $antes, 'vindas_depois' => $depois, 'em_dobro' => $dobro];
+        return ['pendencias' => $p, 'feitas_antes' => $antes, 'vindas_depois' => $depois, 'vindas_juntos' => $juntos, 'em_dobro' => $dobro];
+    }
+
+    /**
+     * O que a carga deixou na empresa do cliente, contado no banco. É o lado "novo" da conferência.
+     *
+     * @return array<string, float>
+     */
+    public function totais(int $operadora, int $id): array
+    {
+        return $this->totaisDaqui((int) $this->linha($operadora, $id)->empresa_id);
+    }
+
+    /** @return array<string, float> */
+    private function totaisDaqui(int $empresa): array
+    {
+        // SUPERADMIN: a operadora confere a empresa do cliente que está migrando; só números, nenhum dado dele sai daqui.
+        $contatos = fn (array $tipos): float => (float) DB::table('contacts')->where('business_id', $empresa)->whereNull('deleted_at')->where('is_default', 0)->whereIn('type', $tipos)->count();
+        $vendas = DB::table('transactions')->where('business_id', $empresa)->where('type', 'sell')->where('status', 'final')->where('ref_no', 'regexp', '^[0-9]+$')->selectRaw('COUNT(*) as n, COALESCE(SUM(final_total), 0) as v')->first();
+        $aberto = fn (string $tipo): float => round((float) DB::table('fin_titulos')->where('business_id', $empresa)->whereNull('deleted_at')->where('tipo', $tipo)->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto'), 2);
+
+        return ['Clientes' => $contatos(['customer', 'both']), 'Fornecedores' => $contatos(['supplier', 'both']), 'Produtos' => (float) DB::table('products')->where('business_id', $empresa)->where('type', '!=', 'modifier')->count(),
+            'Peças em estoque' => round((float) DB::table('variation_location_details as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $empresa)->sum('v.qty_available'), 2),
+            'Vendas' => (float) ($vendas->n ?? 0), 'Valor das vendas' => round((float) ($vendas->v ?? 0), 2), 'A receber em aberto' => $aberto('receber'), 'A pagar em aberto' => $aberto('pagar')];
     }
 
     /** Depois de resolver o erro da última virada, alguém libera as próximas. */

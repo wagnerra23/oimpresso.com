@@ -15,6 +15,7 @@ import { Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CrmCartao } from '../_components/CrmBlocos';
 import { useEnviar } from '../_components/vendasUtil';
+import { FormulariosDoSite } from './_components/FormulariosDoSite';
 import { ContatosNovos, EquipesDeVenda, MetasEComissao } from './_components/Vendedores';
 import { Funis, LimiteDeDesconto, MensagensPorEtapa, PerguntasPorRamo, RegrasAutomaticas, RoteirosDeDemonstracao, TabelaDePrecos } from './_components/FunisEPropostas';
 import { Capacidade, Importacao, Modelos, TrilhasDeTreino } from './_components/ImplantacaoEImportacao';
@@ -47,6 +48,7 @@ export default function VendasAjustesIndex(p: PropsDosAjustes) {
     { id: 'funcoes', nome: 'Funções', tem: true, tela: () => <Funcoes funcoes={p.funcoes} /> },
     { id: 'funis', nome: 'Funis e etapas', tem: !!on.funis_proprios, tela: () => <Funis funis={funis} campos={p.campos} usos={p.usos} /> },
     { id: 'contatos', nome: 'Contatos novos', tem: !!on.distribuir_contatos, tela: () => <ContatosNovos ajustes={ajustes} equipe={equipe} ramos={ramos} /> },
+    { id: 'formulario', nome: 'Formulário do site', tem: !!on.formulario_do_site, tela: () => <FormulariosDoSite formularios={p.formularios ?? []} equipe={equipe} /> },
     { id: 'importar', nome: 'Importar planilha', tem: !!on.importar_contatos, tela: () => <Importacao lotes={p.lotes} colunas={p.colunas} /> },
     { id: 'perguntas', nome: 'Perguntas e textos', tem: !!on.negocio_completo, tela: () => <Stack gap={4}><PerguntasPorRamo ajustes={ajustes} ramos={ramos} /><RoteirosDeDemonstracao ajustes={ajustes} ramos={ramos} /><MensagensPorEtapa ajustes={ajustes} funis={funis} /></Stack> },
     { id: 'proposta', nome: 'Preços e desconto', tem: !!on.proposta_com_itens, tela: () => <Stack gap={4}><TabelaDePrecos tabela={p.tabela} />{on.aprovar_desconto && <LimiteDeDesconto ajustes={ajustes} equipe={equipe} />}</Stack> },

@@ -19,7 +19,7 @@ describe('Cliente · aba Contato como o protótipo', () => {
     const { container } = render(<ContatoTab contact={{ id: 1, name: 'Gráfica Teste' } as never} />);
     const rotulos = [...container.querySelectorAll('label')].map((l) => l.textContent?.trim());
     expect(rotulos).toEqual([
-      'Telefone principal', 'Telefone alternativo', 'Telefone 3', 'Canal preferido', 'Cobrança por',
+      'Telefone principal', 'Telefone alternativo', 'Telefone 3', 'Canal preferido', 'Cobrança por', 'Campanhas e avisos',
       'E-mail', 'E-mail comercial', 'E-mail NF-e', 'Site',
     ]);
   });
@@ -46,5 +46,14 @@ describe('Cliente · aba Contato como o protótipo', () => {
     render(<ContatoTab contact={{ id: 5, name: 'Gráfica Teste' } as never} />);
     expect(document.getElementById('ct-canal-cobranca')?.textContent).toContain('WhatsApp e e-mail');
     expect(screen.getByText('boleto, Pix e lembretes · se o WhatsApp não sair, vai o e-mail')).toBeTruthy();
+  });
+
+  it('UC-CIDX-55 · "Campanhas e avisos" mostra o que o cliente aceita receber; sem valor, tudo', () => {
+    render(<ContatoTab contact={{ id: 6, name: 'Gráfica Teste', recebe: 'sem_email' } as never} />);
+    const marcado = document.getElementById('ct-recebe')?.textContent;
+    expect(marcado).toBeTruthy();
+    cleanup();
+    render(<ContatoTab contact={{ id: 7, name: 'Gráfica Teste' } as never} />);
+    expect(document.getElementById('ct-recebe')?.textContent).not.toBe(marcado);
   });
 });

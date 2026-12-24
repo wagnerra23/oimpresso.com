@@ -57,15 +57,16 @@ class FunilController extends Controller
 
         // Busca e filtro por responsável no servidor (onda F-backend, UC-CRMFN-06). O resumo (KPIs)
         // segue sem filtro — é o funil da empresa inteira, com a mesma fórmula de antes.
+        $texto = fn (string $c): string => is_scalar($v = $request->input($c)) ? trim((string) $v) : ''; // `?q[]=x` vale como vazio
         $filtros = array_filter([
-            'q' => trim((string) $request->input('q', '')),
-            'responsavel' => ctype_digit((string) $request->input('responsavel')) ? (string) $request->input('responsavel') : '',
+            'q' => $texto('q'),
+            'responsavel' => ctype_digit($texto('responsavel')) ? $texto('responsavel') : '',
         ], fn ($v) => $v !== '');
 
         // US-CRM-100 a 102: com as funções desligadas é um funil só, com as seis etapas e todos os negócios, como antes.
         $funcoes = $this->recursos->daEmpresa($businessId);
         $funis = $this->funil->funis($businessId);
-        $funilId = ctype_digit((string) $request->input('funil')) && in_array((int) $request->input('funil'), array_column($funis, 'id'), true) ? (int) $request->input('funil') : null;
+        $funilId = ctype_digit($texto('funil')) && in_array((int) $texto('funil'), array_column($funis, 'id'), true) ? (int) $texto('funil') : null;
         $escopo = ['proprios' => $funcoes['funis_proprios'], 'funil' => $funilId, 'donos' => $this->visao->donos($businessId, auth()->user())];
         $etapas = $this->funil->etapas($businessId, $funilId);
 

@@ -112,8 +112,8 @@ it('UC-VDNEG-07 · pessoas da negociação com papel de quem decide e quem usa',
     vdLigar('negocio_completo');
     $u = vdPessoa('ana');
     $n = vdNegocio($u);
-    $this->actingAs($u)->put("/crm/negocios/{$n}/pessoas", ['pessoas' => [['nome' => 'Rosa', 'papel' => 'decide'], ['nome' => 'Caio', 'papel' => 'usa', 'email' => 'caio@teste.local']]])->assertSessionHasNoErrors();
-    $this->actingAs($u)->put("/crm/negocios/{$n}/pessoas", ['pessoas' => [['nome' => 'X', 'papel' => 'chefe']]])->assertSessionHasErrors();
+    $this->actingAs($u)->put("/crm/negocios/{$n}/pessoas", ['versao' => (int) vdD($n)->versao, 'pessoas' => [['nome' => 'Rosa', 'papel' => 'decide'], ['nome' => 'Caio', 'papel' => 'usa', 'email' => 'caio@teste.local']]])->assertSessionHasNoErrors();
+    $this->actingAs($u)->put("/crm/negocios/{$n}/pessoas", ['versao' => (int) vdD($n)->versao, 'pessoas' => [['nome' => 'X', 'papel' => 'chefe']]])->assertSessionHasErrors();
     expect(DB::table('crm_negocio_pessoas')->where('deal_id', $n)->pluck('papel', 'nome')->all())->toBe(['Rosa' => 'decide', 'Caio' => 'usa']);
 });
 
@@ -155,7 +155,7 @@ it('UC-VDAJU-04 · a etapa exige campos antes de avançar, mesmo pulando etapa',
     $n = vdNegocio($g, ['funil_id' => $f, 'stage' => 'chegou']);
     $this->actingAs($g)->post("/crm/negocios/{$n}/etapa", ['etapa' => 'acerto'])->assertSessionHasErrors(['geral' => 'Antes de avançar, preencha: previsão de fechamento, quem decide.']);
     $this->actingAs($g)->patch("/crm/negocios/{$n}", ['versao' => 0, 'data_fechamento_prevista' => '2027-01-20']);
-    $this->actingAs($g)->put("/crm/negocios/{$n}/pessoas", ['pessoas' => [['nome' => 'Rosa', 'papel' => 'decide']]]);
+    $this->actingAs($g)->put("/crm/negocios/{$n}/pessoas", ['versao' => (int) vdD($n)->versao, 'pessoas' => [['nome' => 'Rosa', 'papel' => 'decide']]]);
     $this->actingAs($g)->post("/crm/negocios/{$n}/etapa", ['etapa' => 'acerto'])->assertSessionHasNoErrors();
     expect(vdD($n)->stage)->toBe('acerto');
 });

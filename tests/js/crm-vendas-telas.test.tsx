@@ -234,3 +234,71 @@ describe('demonstração, contrato assinado e aulas', () => {
     expect(await graves(container)).toEqual([]);
   });
 });
+
+// O que a avaliação de 24/12/2026 pediu nas telas.
+describe('correções da avaliação', () => {
+  it('anotar no negócio manda o texto, e a mudança mostra antes e depois', () => {
+    abrir('negocio_aberto', { historia: [{ tipo: 'edicao', texto: 'Dados alterados', dados: null, quem: 'Ana', quando: '2026-12-24T10:00:00-03:00', mudancas: [{ campo: 'Valor', de: 'R$ 100,00', para: 'R$ 150,00' }] }] });
+    expect(screen.getByText('R$ 100,00').className).toContain('line-through');
+    fireEvent.change(screen.getByLabelText('Anotação'), { target: { value: ' Prefere de tarde ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anotar' }));
+    expect(enviado()).toMatchObject({ method: 'post', url: expect.stringMatching(/\/anotacoes$/), data: { texto: 'Prefere de tarde' } });
+  });
+
+  it('cancelar a proposta pergunta antes e avisa o que muda no link', () => {
+    const p0 = { ...(retrato.negocio_aberto.props.propostas as object[])[0], situacao: 'enviada' };
+    abrir('negocio_aberto', { propostas: [p0] });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(visit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar proposta' }));
+    expect(enviado().url).toMatch(/\/ofertas\/\d+\/cancelar$/);
+  });
+
+  it('salvar a proposta manda a edição que estava na tela', () => {
+    abrir('proposta', { proposta: { id: 5, numero: 1, versao: 1, edicao: 3, situacao: 'rascunho', titulo: 'Sistema', texto: null, valida_ate: '2027-01-20', comparativo: [], opcoes: [{ nome: 'Uma', itens: [{ tabela_id: null, descricao: 'Plano', tipo: 'mensal', loja: '', quantidade: 1, preco: 10, desconto_pct: 0, horas: null }] }] }, so_tabela: false });
+    fireEvent.click(screen.getByRole('button', { name: /^Salvar/ }));
+    expect(enviado().data.edicao).toBe(3);
+  });
+
+  it('mensalidade cancelada: diz a data, não diz que cobra e deixa criar outra', () => {
+    const c = retrato.negocio_ganho.props.contrato as object;
+    abrir('negocio_ganho', { contrato: { ...c, assinatura_id: 9, cobra_hoje: null, mensalidade_diferente: false, mensalidade_cancelada_em: '20/12/2026' } });
+    expect(screen.getByText('20/12/2026')).toBeTruthy();
+    expect(screen.getByText('A mensalidade foi cancelada. Nada é cobrado.')).toBeTruthy();
+  });
+
+  it('a ficha da implantação liga os primeiros passos do cliente', () => {
+    abrir('implantacao', { implantacao: { ...(retrato.implantacao.props.implantacao as object), empresa_id: 7, primeiros_passos: false } });
+    fireEvent.click(screen.getByRole('switch', { name: 'Mostrar os primeiros passos na tela inicial do cliente' }));
+    expect(enviado().data).toEqual({ acao: 'primeiros_passos', mostrar: true });
+  });
+
+  it('na simulação o lado novo vem do servidor e só segue com tudo igual', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ totais: { Clientes: 2, 'A receber em aberto': 10.5 } }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+    abrir('migracao', { fila: [{ ...retrato.migracao.props.fila[0]!, situacao: 'preparando', proximos: ['simulada'] }] });
+    fireEvent.click(screen.getByRole('button', { name: retrato.migracao.props.fila[0]!.empresa }));
+    const passo = screen.getAllByRole('button').filter((b) => /simula/i.test(b.textContent ?? '')).at(-1)!;
+    fireEvent.click(passo);
+    const c = (await screen.findByLabelText('Clientes no programa antigo')) as HTMLInputElement;
+    const r = screen.getByLabelText('A receber em aberto no programa antigo') as HTMLInputElement;
+    const ok = () => screen.getByRole('button', { name: 'Simulação conferida' }) as HTMLButtonElement;
+    expect(ok().disabled).toBe(true);
+    expect(screen.getByRole('alert').textContent).toBe('Diferente: clientes, a receber em aberto.');
+    fireEvent.change(c, { target: { value: '2' } }); fireEvent.blur(c);
+    fireEvent.change(r, { target: { value: '10,5' } }); fireEvent.blur(r);
+    expect(ok().disabled).toBe(false);
+    fireEvent.click(ok());
+    expect(enviado().data).toMatchObject({ para: 'simulada', totais: { Clientes: { antigo: 2 }, 'A receber em aberto': { antigo: 10.5 } } });
+    vi.unstubAllGlobals();
+  });
+
+  it('formulário do site: cria pela tela e dá o código com a armadilha de robô', () => {
+    const dono = retrato.ajustes.props.equipe[0]!;
+    abrir('ajustes', { formularios: [{ id: 4, nome: 'Página de contato', owner_user_id: Number(dono.value), obrigado_url: null, ativo: true, endereco: 'https://erp.teste/captura/abc' }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Formulário do site' }));
+    fireEvent.click(screen.getByRole('button', { name: /Colar no site/ }));
+    const codigo = (screen.getByLabelText('Código do formulário') as HTMLTextAreaElement).value;
+    expect(codigo).toContain('action="https://erp.teste/captura/abc"');
+    expect(codigo).toContain('name="website"');
+  });
+});

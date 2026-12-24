@@ -13,11 +13,12 @@ use Illuminate\Support\Facades\DB;
  * e-mail, documento nem endereço, para as contagens não mudarem.
  *
  * Sem `--valendo` só conta. Com `--valendo`, só roda se `CRM_RETENTION_ENABLED` estiver ligada.
+ * Com `--ligadas` (é o que a agenda roda, todo dia 1º) vale para a empresa que ligou a função `esquecer_contatos` nos ajustes.
  * Nunca toca quem tem venda, título, negócio aberto ou ganho, contrato, implantação ou login no portal.
  */
 class EsquecerContatosCommand extends Command
 {
-    protected $signature = 'crm:esquecer-contatos {--business= : só esta empresa} {--valendo : apaga de verdade}';
+    protected $signature = 'crm:esquecer-contatos {--business= : só esta empresa} {--valendo : apaga de verdade} {--ligadas : apaga nas empresas que ligaram "Apagar dados de contato parado"}';
 
     protected $description = 'Conta (ou apaga, com --valendo) os dados pessoais de contatos que não viraram clientes no prazo';
 
@@ -30,7 +31,12 @@ class EsquecerContatosCommand extends Command
 
             return self::FAILURE;
         }
-        $empresas = $this->option('business') !== null ? [(int) $this->option('business')] : DB::table('business')->where('is_active', 1)->pluck('id')->map(fn ($i) => (int) $i)->all();
+        if ($this->option('ligadas')) {
+            $valendo = true;
+            $ligadas = DB::table('crm_recursos')->where('recurso', 'esquecer_contatos')->where('ligado', true)->pluck('business_id')->map(fn ($i) => (int) $i)->all();
+        }
+        $empresas = $ligadas ?? null;
+        $empresas ??= $this->option('business') !== null ? [(int) $this->option('business')] : DB::table('business')->where('is_active', 1)->pluck('id')->map(fn ($i) => (int) $i)->all();
         foreach ($empresas as $biz) {
             $ids = $this->vencidos($biz, $dias);
             if ($valendo && $ids !== []) {

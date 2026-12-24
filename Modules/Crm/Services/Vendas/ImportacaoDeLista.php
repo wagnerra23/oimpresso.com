@@ -65,6 +65,8 @@ final class ImportacaoDeLista
     public function pedaco(int $businessId, int $loteId): bool
     {
         return DB::transaction(function () use ($businessId, $loteId) {
+            // Uma lista por vez na empresa: a mesma planilha em dois lotes não cadastra a pessoa duas vezes.
+            DB::table('crm_lotes_importacao')->where('business_id', $businessId)->orderBy('id')->lockForUpdate()->pluck('id');
             $lote = DB::table('crm_lotes_importacao')->where('business_id', $businessId)->where('id', $loteId)->lockForUpdate()->first();
             if ($lote === null || ! in_array($lote->situacao, ['fila', 'rodando'], true)) {
                 return false;
@@ -205,12 +207,23 @@ final class ImportacaoDeLista
         return DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $id)->where('status', 'aberto')->whereColumn('valor_aberto', 'valor_total')->update(['status' => 'cancelado', 'origem_chave' => null, 'updated_at' => now()]) > 0;
     }
 
-    /** "1.234,56", "1234.56", com ou sem o cifrão: devolve com ponto e 2 casas; nulo quando não é número. */
+    /** "1.234,56", "1,234.56", "1234.56", com ou sem o cifrão: devolve com ponto e 2 casas; nulo quando não é número ou quando dá para ler de dois jeitos ("1,234"). */
     public static function valor(string $v): ?string
     {
         $v = preg_replace('/[^\d.,-]/', '', $v) ?? '';
-        if (str_contains($v, ',')) {
-            $v = str_replace(',', '.', str_replace('.', '', $v));
+        $virgula = strrpos($v, ',');
+        $ponto = strrpos($v, '.');
+        if ($virgula !== false && $ponto !== false) { // o último separador é o dos centavos
+            [$mil, $centavos] = $virgula > $ponto ? ['.', ','] : [',', '.'];
+            if (substr_count($v, $centavos) > 1 || ! preg_match('/^-?\d{1,3}('.preg_quote($mil, '/').'\d{3})+'.preg_quote($centavos, '/').'\d+$/', $v)) {
+                return null;
+            }
+            $v = str_replace($centavos, '.', str_replace($mil, '', $v));
+        } elseif ($virgula !== false) {
+            if (substr_count($v, ',') > 1 || preg_match('/^-?[1-9]\d{0,2},\d{3}$/', $v)) {
+                return null;
+            }
+            $v = str_replace(',', '.', $v);
         } elseif (preg_match('/^-?\d{1,3}(\.\d{3})+$/', $v)) {
             $v = str_replace('.', '', $v);
         }

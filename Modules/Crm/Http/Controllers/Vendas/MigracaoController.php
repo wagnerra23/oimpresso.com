@@ -29,9 +29,12 @@ class MigracaoController extends VendasController
     public function preencher(): RedirectResponse|JsonResponse
     {
         $biz = $this->operadora();
-        $n = $this->migracao->preencher($biz);
 
-        return back()->with('success', $n === 0 ? 'A fila já tem todos.' : "{$n} cliente(s) entraram na fila.");
+        return $this->tentar(function () use ($biz) {
+            $n = $this->migracao->preencher($biz);
+
+            return $n === 0 ? 'A fila já tem todos.' : "{$n} cliente(s) entraram na fila.";
+        }, '');
     }
 
     public function organizar(Request $request, int $id): RedirectResponse|JsonResponse
@@ -47,7 +50,7 @@ class MigracaoController extends VendasController
     public function mudar(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->operadora();
-        $x = $request->validate(['para' => ['required', Rule::in(array_keys(MigracaoService::SITUACOES))], 'virada_em' => ['nullable', 'date'], 'juntos_ate' => ['nullable', 'date'], 'motivo' => ['nullable', 'string', 'max:500'], 'totais' => ['nullable', 'array', 'max:20'], 'totais.*.antigo' => ['required', 'numeric'], 'totais.*.novo' => ['required', 'numeric']]);
+        $x = $request->validate(['para' => ['required', Rule::in(array_keys(MigracaoService::SITUACOES))], 'virada_em' => ['nullable', 'date'], 'juntos_ate' => ['nullable', 'date'], 'motivo' => ['nullable', 'string', 'max:500'], 'totais' => ['nullable', 'array', 'max:20'], 'totais.*.antigo' => ['nullable', 'numeric']]);
 
         return $this->tentar(function () use ($biz, $id, $x) {
             $this->migracao->mudar($biz, $id, $x['para'], $x, (int) $this->pessoa()->id);
@@ -67,9 +70,24 @@ class MigracaoController extends VendasController
     public function liberar(): RedirectResponse|JsonResponse
     {
         $biz = $this->operadora();
-        $this->migracao->liberar($biz, (int) $this->pessoa()->id);
 
-        return back()->with('success', 'Viradas liberadas.');
+        return $this->tentar(function () use ($biz) {
+            $this->migracao->liberar($biz, (int) $this->pessoa()->id);
+        }, 'Viradas liberadas.');
+    }
+
+    /** O que já está gravado na empresa do cliente, para comparar com o programa antigo. */
+    public function totais(int $id): JsonResponse
+    {
+        return response()->json(['totais' => $this->migracao->totais($this->operadora(), $id)]);
+    }
+
+    /** A fila por integração. */
+    public function lista(): JsonResponse
+    {
+        $biz = $this->operadora();
+
+        return response()->json(['painel' => $this->migracao->painel($biz), 'data' => $this->migracao->fila($biz)]);
     }
 
     /** Empresa certa, função ligada e pessoa da operadora: quem está visitando pelo suporte não entra. */

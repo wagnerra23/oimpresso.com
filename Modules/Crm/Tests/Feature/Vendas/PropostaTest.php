@@ -68,12 +68,12 @@ it('UC-VDPRO-04 · mudar depois de enviada cria versão nova, e o link antigo de
     $u = vdPessoa('ana');
     $n = vdNegocio($u);
     [$id, $t] = vdPropostaEnviada($u, $n);
-    $this->actingAs($u)->post("/crm/negocios/{$n}/proposta/{$id}", vdProposta(['titulo' => 'Mais barata'], 5))->assertSessionHasNoErrors();
+    $this->actingAs($u)->post("/crm/negocios/{$n}/proposta/{$id}", vdProposta(['titulo' => 'Mais barata', 'edicao' => 1], 5))->assertSessionHasNoErrors();
     $v = DB::table('crm_ofertas')->where('deal_id', $n)->orderBy('versao')->get();
     expect($v)->toHaveCount(2)->and($v[0]->situacao)->toBe('substituida')->and($v[1]->numero)->toBe($v[0]->numero)->and((int) $v[1]->versao)->toBe(2)->and($v[0]->titulo)->toBe('Proposta do sistema');
     $this->post("/proposta/{$t}/aceitar", ['opcao' => 1, 'nome' => 'Joana Lima', 'li' => true])->assertSessionHasErrors(['geral' => OfertaService::AVISO['substituida']]);
     // rascunho corrige na mesma versão
-    $this->actingAs($u)->post("/crm/negocios/{$n}/proposta/{$v[1]->id}", vdProposta(['titulo' => 'Corrigida']));
+    $this->actingAs($u)->post("/crm/negocios/{$n}/proposta/{$v[1]->id}", vdProposta(['titulo' => 'Corrigida', 'edicao' => 0]));
     expect(DB::table('crm_ofertas')->where('deal_id', $n)->count())->toBe(2);
 });
 
@@ -211,11 +211,11 @@ it('UC-VDPRO-15 · proposta de outra empresa: abrir, mudar, mandar, aprovar e PD
     vdLigar('proposta_com_itens');
     $g = vdGerente();
     $this->actingAs($g)->get("/crm/negocios/{$n}/proposta/{$id}")->assertNotFound();
-    $this->actingAs($g)->post("/crm/negocios/{$n}/proposta/{$id}", vdProposta())->assertNotFound();
+    $this->actingAs($g)->post("/crm/negocios/{$n}/proposta/{$id}", vdProposta(['edicao' => 0]))->assertNotFound();
     $this->actingAs($g)->postJson("/crm/ofertas/{$id}/link")->assertNotFound();
     $this->actingAs($g)->post("/crm/ofertas/{$id}/aprovar", ['aprova' => true])->assertNotFound();
     $this->actingAs($g)->get("/crm/ofertas/{$id}/pdf")->assertNotFound();
-    $this->actingAs($g)->post('/crm/negocios/'.vdNegocio($g)."/proposta/{$id}", vdProposta())->assertNotFound();
+    $this->actingAs($g)->post('/crm/negocios/'.vdNegocio($g)."/proposta/{$id}", vdProposta(['edicao' => 0]))->assertNotFound();
 });
 
 it('UC-VDPRO-16 · repete uma proposta já feita noutro negócio; a de colega que não vejo e a da vizinha não aparecem nem abrem [T0]', function () {

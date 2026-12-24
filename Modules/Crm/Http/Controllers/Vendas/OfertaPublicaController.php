@@ -27,7 +27,7 @@ class OfertaPublicaController extends Controller
         abort_if($p === null, 404);
         /** @var \App\User|null $user */
         $user = auth()->user();
-        $this->ofertas->abriu($token, $user);
+        $this->ofertas->abriu($token, $user, request()->userAgent());
 
         return $this->fechada(Inertia::render('Crm/PropostaPublica/Index', ['token' => $token, 'proposta' => $p, 'aviso' => OfertaService::AVISO[$p['situacao']] ?? null, 'feito' => session('proposta_feito')])->toResponse(request()));
     }

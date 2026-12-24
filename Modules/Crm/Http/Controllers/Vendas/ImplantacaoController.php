@@ -47,7 +47,7 @@ class ImplantacaoController extends VendasController
         return Inertia::render('Crm/Implantacoes/Ficha', [
             'implantacao' => ['id' => (int) $i->id, 'titulo' => $i->titulo, 'ramo' => ModelosDeImplantacao::RAMOS[$i->ramo] ?? $i->ramo, 'situacao' => $i->situacao, 'inicio' => $i->inicio, 'prazo' => $i->prazo ? Carbon::parse($i->prazo)->format('d/m/Y') : null, 'prometido' => $i->prometido,
                 'pausa' => $i->situacao === 'pausada' ? ['desde' => Carbon::parse($i->pausada_desde)->format('d/m/Y'), 'de' => $i->pausa_de, 'motivo' => $i->pausa_motivo] : null, 'dias_pausada_cliente' => (int) $i->dias_pausada_cliente, 'entrou_em_uso' => $i->entrou_em_uso ? Carbon::parse($i->entrou_em_uso)->format('d/m/Y') : null,
-                'aceita_por' => $i->aceita_por, 'concluida_em' => $i->concluida_em ? Carbon::parse($i->concluida_em)->format('d/m/Y') : null, 'negocio_id' => $i->deal_id, 'empresa_id' => $operadora ? $i->empresa_id : null, 'tem_link' => $i->token_hash !== null,
+                'aceita_por' => $i->aceita_por, 'concluida_em' => $i->concluida_em ? Carbon::parse($i->concluida_em)->format('d/m/Y') : null, 'negocio_id' => $i->deal_id, 'empresa_id' => $operadora ? $i->empresa_id : null, 'primeiros_passos' => $operadora && $i->empresa_id !== null && app(\App\Services\Dashboard\PrimeirosPassosService::class)->ligado((int) $i->empresa_id), 'tem_link' => $i->token_hash !== null,
                 'cliente' => ['id' => (int) $c->id, 'nome' => trim((string) ($c->supplier_business_name ?: $c->name)), 'telefone' => $c->mobile !== '0' ? $c->mobile : null, 'email' => $c->email], 'responsavel_id' => (string) $i->responsavel_id],
             'tarefas' => $this->implantacao->tarefas($biz, $id),
             'registros' => $this->registros($biz, $id),
@@ -66,10 +66,12 @@ class ImplantacaoController extends VendasController
             'rede_de_id' => ['nullable', 'integer'], 'prometido' => ['nullable', 'string', 'max:5000'], 'acima_da_capacidade' => ['nullable', 'boolean']]);
         $cap = $this->implantacao->capacidade($biz, Carbon::parse($x['inicio']));
         if ($cap['cabem'] === 0 && empty($x['acima_da_capacidade'])) {
-            return back()->withErrors(['capacidade' => "Este mês já tem {$cap['no_mes']} implantações, o limite da equipe. Escolha outro mês ou confirme assim mesmo."])->withInput();
+            $cheio = "Este mês já tem {$cap['no_mes']} implantações, o limite da equipe. Escolha outro mês ou confirme assim mesmo.";
+
+            return $this->porIntegracao() ? response()->json(['message' => $cheio, 'errors' => ['capacidade' => [$cheio]]], 422) : back()->withErrors(['capacidade' => $cheio])->withInput();
         }
 
-        return $this->tentar(fn () => redirect('/crm/implantacoes/'.$this->implantacao->criar($biz, $x, (int) $this->pessoa()->id))->with('success', 'Implantação criada.'), '');
+        return $this->tentar(fn () => $this->indoPara('/crm/implantacoes/', $this->implantacao->criar($biz, $x, (int) $this->pessoa()->id), 'Implantação criada.'), 'Implantação criada.');
     }
 
     public function tarefa(Request $request, int $id, ?int $tarefa = null): RedirectResponse|JsonResponse
@@ -79,7 +81,7 @@ class ImplantacaoController extends VendasController
 
         return $this->tentar(function () use ($biz, $id, $tarefa, $x) {
             match (true) {
-                $tarefa === null => $this->implantacao->acrescentarTarefa($biz, $id, $x),
+                $tarefa === null => $this->implantacao->acrescentarTarefa($biz, $id, $x, (int) $this->pessoa()->id),
                 ! empty($x['feita']) => $this->implantacao->concluirTarefa($biz, $id, $tarefa, (int) $this->pessoa()->id),
                 default => $this->implantacao->desfazerTarefa($biz, $id, $tarefa, (int) $this->pessoa()->id),
             };
@@ -90,8 +92,8 @@ class ImplantacaoController extends VendasController
     public function acao(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.implantacao.editar', 'implantacao');
-        $x = $request->validate(['acao' => ['required', Rule::in(['pausar', 'retomar', 'inicio', 'em_uso', 'aceitar_fase', 'encerrar', 'cancelar', 'ligar_empresa'])], 'de' => ['nullable', 'string'], 'motivo' => ['nullable', 'string', 'max:500'], 'data' => ['nullable', 'date'],
-            'fase' => ['nullable', 'string', 'max:60'], 'quem' => ['nullable', 'string', 'max:120'], 'empresa_id' => ['nullable', 'integer']]);
+        $x = $request->validate(['acao' => ['required', Rule::in(['pausar', 'retomar', 'inicio', 'em_uso', 'aceitar_fase', 'encerrar', 'cancelar', 'ligar_empresa', 'primeiros_passos'])], 'de' => ['nullable', 'string'], 'motivo' => ['nullable', 'string', 'max:500'], 'data' => ['nullable', 'date'],
+            'fase' => ['nullable', 'string', 'max:60'], 'quem' => ['nullable', 'string', 'max:120'], 'empresa_id' => ['nullable', 'integer'], 'mostrar' => ['required_if:acao,primeiros_passos', 'boolean']]);
         $eu = (int) $this->pessoa()->id;
 
         return $this->tentar(function () use ($biz, $id, $x, $eu) {
@@ -109,6 +111,7 @@ class ImplantacaoController extends VendasController
                 'encerrar' => $s->encerrar($biz, $id, (string) ($x['quem'] ?? ''), $eu),
                 'cancelar' => $s->cancelar($biz, $id, (string) ($x['motivo'] ?? ''), $eu),
                 'ligar_empresa' => $s->ligarEmpresa($biz, $id, $x['empresa_id'] ?? null, $this->pessoa()),
+                'primeiros_passos' => $s->primeirosPassos($biz, $id, (bool) $x['mostrar'], $this->pessoa()),
                 default => throw new \DomainException('Ação desconhecida.'),
             };
         }, 'Implantação atualizada.');
@@ -117,7 +120,7 @@ class ImplantacaoController extends VendasController
     public function registro(Request $request, int $id, ?int $registro = null): RedirectResponse|JsonResponse
     {
         $biz = $this->empresa('crm.implantacao.editar', 'implantacao');
-        $x = $request->validate(['tipo' => [$registro === null ? 'required' : 'nullable', Rule::in(ImplantacaoService::TIPOS)], 'titulo' => [$registro === null ? 'required' : 'nullable', 'string', 'max:191'], 'texto' => ['nullable', 'string', 'max:5000'], 'data' => ['nullable', 'date'], 'minutos' => ['nullable', 'integer'],
+        $x = $request->validate(['tipo' => [$registro === null ? 'required' : 'nullable', Rule::in(array_diff(ImplantacaoService::TIPOS, ['aceite']))], 'titulo' => [$registro === null ? 'required' : 'nullable', 'string', 'max:191'], 'texto' => ['nullable', 'string', 'max:5000'], 'data' => ['nullable', 'date'], 'minutos' => ['nullable', 'integer'],
             'nota' => ['nullable', 'integer'], 'responsavel_id' => ['nullable', 'integer'], 'feito' => ['nullable', 'boolean'], 'dados' => ['nullable', 'array', 'max:20'], 'dados.participantes' => ['nullable', 'array', 'max:100'], 'dados.participantes.*' => ['string', 'max:120'], 'dados.funcao' => ['nullable', 'string', 'max:60'], 'dados.decisao' => ['nullable', 'string', 'max:300']]);
 
         return $this->tentar(function () use ($biz, $id, $registro, $x) {

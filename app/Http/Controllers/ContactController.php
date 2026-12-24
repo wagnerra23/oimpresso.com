@@ -950,6 +950,10 @@ class ContactController extends Controller
         if ($hasCanalCobranca) {
             $selectCols[] = 'contacts.canal_cobranca';
         }
+        $hasConsent = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'email_consent');
+        if ($hasConsent) {
+            array_push($selectCols, 'contacts.whatsapp_consent', 'contacts.email_consent');
+        }
         // Wave SEFAZ 2026-05-23 — campos derivados ConsultaCadastro (badge alertas
         // IdentificacaoTab). Graceful pra ambiente pré-Wave.
         $hasSefazCols = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'sefaz_cad_sit');
@@ -1311,6 +1315,7 @@ class ContactController extends Controller
             $payload['email_billing'] = $hasEmailsExtras ? ($contact->email_billing ?? null) : null;
             $payload['email_nfe'] = $hasEmailsExtras ? ($contact->email_nfe ?? null) : null;
             $payload['canal_cobranca'] = $hasCanalCobranca ? ($contact->canal_cobranca ?? null) : null;
+            $payload['recebe'] = $hasConsent ? $contact->oQueRecebe() : null;
 
             // ── ComercialTab: limite, prazo, tabela, pgto, obs ───────────────
             // UPOS canon + Wave drawer enums. Aliases PT-BR pro tab que declara

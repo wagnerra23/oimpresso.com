@@ -161,6 +161,30 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
     Route::post('implantacoes/{id}/link', [\Modules\Crm\Http\Controllers\Vendas\ImplantacaoController::class, 'link'])->whereNumber('id')->name('implantacoes.link');
     Route::post('implantacoes/{id}/tarefas/{tarefa?}', [\Modules\Crm\Http\Controllers\Vendas\ImplantacaoController::class, 'tarefa'])->whereNumber(['id', 'tarefa'])->name('implantacoes.tarefa');
     Route::post('implantacoes/{id}/registros/{registro?}', [\Modules\Crm\Http\Controllers\Vendas\ImplantacaoController::class, 'registro'])->whereNumber(['id', 'registro'])->name('implantacoes.registro');
+    // O resto do que as telas fazem: anotar, história, conversas, painel, números, planilha, IA, ajustes e migração.
+    Route::get('negocios/{id}/historia', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'historia'])->whereNumber('id')->name('negocios.historia');
+    Route::post('negocios/{id}/anotacoes', [\Modules\Crm\Http\Controllers\Vendas\NegocioController::class, 'anotar'])->whereNumber('id')->name('negocios.anotar');
+    Route::post('negocios/{id}/ia', [\Modules\Crm\Http\Controllers\Vendas\NegocioController::class, 'ia'])->whereNumber('id')->middleware('throttle:20,1')->name('negocios.ia');
+    Route::get('conversas', [\Modules\Crm\Http\Controllers\Vendas\NegocioController::class, 'conversas'])->name('conversas.index');
+    Route::post('conversas/{conversa}/negocio', [\Modules\Crm\Http\Controllers\Vendas\NegocioController::class, 'daConversa'])->whereNumber('conversa')->name('conversas.negocio');
+    Route::get('funil/exportar', [\Modules\Crm\Http\Controllers\Vendas\NegocioController::class, 'exportar'])->name('funil.exportar');
+    Route::get('painel', [\Modules\Crm\Http\Controllers\Vendas\VendasApiController::class, 'painel'])->name('painel');
+    Route::post('ofertas/{id}/cancelar', [\Modules\Crm\Http\Controllers\Vendas\OfertaController::class, 'cancelar'])->whereNumber('id')->name('ofertas.cancelar');
+    Route::get('ajustes', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'ler'])->name('ajustes.index');
+    Route::post('ajustes/funcao', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'funcao'])->name('ajustes.funcao');
+    Route::put('ajustes/valor/{chave}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'ajuste'])->where('chave', '[a-z_]+')->name('ajustes.valor');
+    Route::post('ajustes/funis/{id?}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'funil'])->whereNumber('id')->name('ajustes.funil');
+    Route::delete('ajustes/funis/{id}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'encerrarFunil'])->whereNumber('id')->name('ajustes.funil.encerrar');
+    Route::post('ajustes/precos/{id?}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'preco'])->whereNumber('id')->name('ajustes.preco');
+    Route::post('ajustes/modelos/{id?}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'modelo'])->whereNumber('id')->name('ajustes.modelo');
+    Route::post('ajustes/formularios/{id?}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'formulario'])->whereNumber('id')->name('ajustes.formulario');
+    Route::get('migracao', [\Modules\Crm\Http\Controllers\Vendas\MigracaoController::class, 'lista'])->name('migracao.index');
+    Route::get('migracao/{id}/totais', [\Modules\Crm\Http\Controllers\Vendas\MigracaoController::class, 'totais'])->whereNumber('id')->name('migracao.totais');
+    Route::get('migracao/{id}/conferir', [\Modules\Crm\Http\Controllers\Vendas\MigracaoController::class, 'conferir'])->whereNumber('id')->name('migracao.conferir');
+    Route::post('migracao/preencher', [\Modules\Crm\Http\Controllers\Vendas\MigracaoController::class, 'preencher'])->name('migracao.preencher');
+    Route::post('migracao/liberar', [\Modules\Crm\Http\Controllers\Vendas\MigracaoController::class, 'liberar'])->name('migracao.liberar');
+    Route::patch('migracao/{id}', [\Modules\Crm\Http\Controllers\Vendas\MigracaoController::class, 'organizar'])->whereNumber('id')->name('migracao.organizar');
+    Route::post('migracao/{id}/situacao', [\Modules\Crm\Http\Controllers\Vendas\MigracaoController::class, 'mudar'])->whereNumber('id')->name('migracao.mudar');
 });
 
 // FieldForce: grupo separado, mesma política de limite

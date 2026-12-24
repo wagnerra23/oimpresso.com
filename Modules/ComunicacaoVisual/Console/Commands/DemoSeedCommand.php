@@ -23,8 +23,9 @@ use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
  * Multi-tenant Tier 0 ([ADR 0093]): business_id SEMPRE via --business (sem session CLI).
  *
  * Uso:
- *   php artisan comvis:demo-seed --business=1
- *   php artisan comvis:demo-seed --business=1 --clean
+ *   php artisan comvis:demo-seed --business=98
+ *   php artisan comvis:demo-seed --business=98 --clean
+ * Empresa de `app.protected_business_ids` é recusada.
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md
  * @see memory/decisions/0121-oimpresso-modular-especializado-por-vertical.md
@@ -79,6 +80,13 @@ class DemoSeedCommand extends Command
 
         if ($bizId < 1) {
             $this->error("--business deve ser >= 1 (recebido: {$bizId}).");
+            return 1;
+        }
+
+        // Empresa de verdade não recebe dado de demonstração nem fora da produção (a cópia do staging tem dado real).
+        if (in_array($bizId, array_map('intval', (array) config('app.protected_business_ids', [1, 4])), true)) {
+            $this->error("A empresa {$bizId} tem dados reais e é protegida. Use uma empresa de demonstração.");
+
             return 1;
         }
 

@@ -255,8 +255,9 @@ class HomeController extends Controller
 
     private function mostraPrimeirosPassos(): bool
     {
-        return app(FeatureFlagService::class)->isOn('onboardingPrimeirosPassos')
-            && (bool) auth()->user()?->can('business_settings.access');
+        return (bool) auth()->user()?->can('business_settings.access')
+            && (app(FeatureFlagService::class)->isOn('onboardingPrimeirosPassos')
+                || app(PrimeirosPassosService::class)->ligado((int) request()->session()->get('user.business_id')));
     }
 
     /**

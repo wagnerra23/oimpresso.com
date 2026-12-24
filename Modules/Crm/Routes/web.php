@@ -64,6 +64,7 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
         Route::delete('funis/{id}', [V\AjustesDeVendasController::class, 'encerrarFunil'])->whereNumber('id')->name('funil.encerrar');
         Route::post('precos/{id?}', [V\AjustesDeVendasController::class, 'preco'])->whereNumber('id')->name('preco');
         Route::post('modelos/{id?}', [V\AjustesDeVendasController::class, 'modelo'])->whereNumber('id')->name('modelo');
+        Route::post('formularios/{id?}', [V\AjustesDeVendasController::class, 'formulario'])->whereNumber('id')->name('formulario');
         Route::post('importar', [V\AjustesDeVendasController::class, 'importar'])->middleware('throttle:20,1')->name('importar');
         Route::delete('importar/{lote}', [V\AjustesDeVendasController::class, 'desfazerImportacao'])->whereNumber('lote')->name('importar.desfazer');
     });
@@ -79,6 +80,7 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
         Route::post('negocios/{id}/reabrir', [V\NegocioController::class, 'reabrir'])->whereNumber('id')->name('reabrir');
         Route::post('negocios/{id}/tarefas', [V\NegocioController::class, 'tarefa'])->whereNumber('id')->name('tarefa');
         Route::patch('negocios/{id}/tarefas/{tarefa}', [V\NegocioController::class, 'mudarTarefa'])->whereNumber(['id', 'tarefa'])->name('tarefa.mudar');
+        Route::post('negocios/{id}/anotacoes', [V\NegocioController::class, 'anotar'])->whereNumber('id')->name('anotar');
         Route::put('negocios/{id}/pessoas', [V\NegocioController::class, 'pessoas'])->whereNumber('id')->name('pessoas');
         Route::post('negocios/{id}/ia', [V\NegocioController::class, 'ia'])->whereNumber('id')->middleware('throttle:20,1')->name('ia');
     });
@@ -87,6 +89,7 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
         Route::post('negocios/{id}/proposta/{oferta?}', [V\OfertaController::class, 'salvar'])->whereNumber(['id', 'oferta'])->name('salvar');
         Route::post('ofertas/{id}/link', [V\OfertaController::class, 'link'])->whereNumber('id')->name('link');
         Route::post('ofertas/{id}/aprovar', [V\OfertaController::class, 'aprovar'])->whereNumber('id')->name('aprovar');
+        Route::post('ofertas/{id}/cancelar', [V\OfertaController::class, 'cancelar'])->whereNumber('id')->name('cancelar');
         Route::get('ofertas/{id}/pdf', [V\OfertaController::class, 'pdf'])->whereNumber('id')->name('pdf');
     });
     Route::name('crm.contratos.')->group(function () {
@@ -107,6 +110,7 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
     });
     Route::prefix('migracao')->name('crm.migracao.')->group(function () {
         Route::get('/', [V\MigracaoController::class, 'index'])->name('index');
+        Route::get('{id}/totais', [V\MigracaoController::class, 'totais'])->whereNumber('id')->name('totais');
         Route::post('preencher', [V\MigracaoController::class, 'preencher'])->name('preencher');
         Route::post('liberar', [V\MigracaoController::class, 'liberar'])->name('liberar');
         Route::patch('{id}', [V\MigracaoController::class, 'organizar'])->whereNumber('id')->name('organizar');

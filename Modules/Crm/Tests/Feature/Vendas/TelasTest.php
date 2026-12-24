@@ -90,7 +90,7 @@ function vdTodasAsTelas(): array
     }
     $n = $ids[3];
     test()->actingAs($g)->patch("/crm/negocios/{$n}", ['versao' => 0, 'qualificacao' => ['ramo' => 'grafica', 'porte' => 'pequena', 'urgencia' => 'este_mes', 'p_usa_outro_sistema_hoje' => 'Planilha']])->assertSessionHasNoErrors();
-    test()->actingAs($g)->put("/crm/negocios/{$n}/pessoas", ['pessoas' => [['nome' => 'Joana Lima', 'papel' => 'decide', 'email' => 'joana@teste.local', 'telefone' => '48 99999-0003'], ['nome' => 'Rui Alves', 'papel' => 'usa']]])->assertSessionHasNoErrors();
+    test()->actingAs($g)->put("/crm/negocios/{$n}/pessoas", ['versao' => (int) vdD($n)->versao, 'pessoas' => [['nome' => 'Joana Lima', 'papel' => 'decide', 'email' => 'joana@teste.local', 'telefone' => '48 99999-0003'], ['nome' => 'Rui Alves', 'papel' => 'usa']]])->assertSessionHasNoErrors();
     test()->actingAs($g)->post("/crm/negocios/{$n}/tarefas", ['tipo' => 'ligacao', 'titulo' => 'Tirar dúvida sobre o prazo', 'vence_em' => now()->subHour()->toDateTimeString()]);
     test()->actingAs($g)->post("/crm/negocios/{$n}/tarefas", ['tipo' => 'demonstracao', 'titulo' => 'Mostrar o orçamento na prática', 'vence_em' => now()->addDays(2)->toDateTimeString()]);
     test()->actingAs($g)->patch("/crm/negocios/{$n}/tarefas/".DB::table('crm_negocio_tarefas')->where('deal_id', $n)->min('id'), ['feita' => true, 'resultado' => 'Pediu a proposta por escrito']);
@@ -101,7 +101,7 @@ function vdTodasAsTelas(): array
         'opcoes' => [['nome' => 'Uma loja', 'itens' => [['tabela_id' => $tab[0], 'quantidade' => 1, 'desconto_pct' => 5], ['tabela_id' => $tab[1], 'quantidade' => 1]]], ['nome' => 'Duas lojas', 'itens' => [['tabela_id' => $tab[0], 'quantidade' => 1], ['tabela_id' => $tab[2], 'quantidade' => 1, 'loja' => 'Loja do Centro'], ['tabela_id' => $tab[1], 'quantidade' => 1]]]]];
     $o = $of->salvar(98, $n, null, $dados, (int) $g->id);
     $token = substr($of->link(98, $o, (int) $g->id)['url'], -48);
-    $of->abriu($token, null);
+    $of->abriu($token, null, 'Mozilla/5.0');
     $tela['proposta'] = vdTela($g, "/crm/negocios/{$n}/proposta/{$o}");
     $tela['negocio_aberto'] = vdTela($g, "/crm/negocios/{$n}");
     $tela['proposta_publica'] = vdTela(null, "/proposta/{$token}");

@@ -6,7 +6,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Inline, Stack } from '@/Components/layout';
 import { CRM_BOTAO, CrmCartao, CrmPilula } from '../../_components/CrmBlocos';
 import { crmJson } from '../../_components/crmJson';
-import { copiar, dataHora } from '../../_components/vendasUtil';
+import { copiar, dataHora, useEnviar } from '../../_components/vendasUtil';
 import type { Ajuda, EtapaDoNegocio, Evento, Roteiro } from './tipos';
 
 const PEDIDOS = [['resumo', 'Resumir'], ['mensagem', 'Escrever mensagem'], ['proposta', 'Rascunhar proposta']] as const;
@@ -53,8 +53,10 @@ export function RoteiroDaDemonstracao({ r }: { r: Roteiro }) {
   );
 }
 
-export function HistoriaDoNegocio({ historia, etapas }: { historia: Evento[]; etapas: EtapaDoNegocio[] }) {
+export function HistoriaDoNegocio({ negocioId, historia, etapas, podeEditar }: { negocioId: number; historia: Evento[]; etapas: EtapaDoNegocio[]; podeEditar: boolean }) {
   const [quantos, setQuantos] = useState(15);
+  const [nota, setNota] = useState('');
+  const { ocupado, enviar } = useEnviar();
   const nome = (id: unknown) => etapas.find((e) => e.id === id)?.rotulo ?? String(id ?? '');
   const detalhe = (e: Evento) => {
     const d = e.dados;
@@ -63,10 +65,21 @@ export function HistoriaDoNegocio({ historia, etapas }: { historia: Evento[]; et
   };
   return (
     <CrmCartao data-contract="negocio-historia" titulo="História" nota={`${historia.length} registros`}>
+      {podeEditar && (
+        <Stack gap={2} className="mb-4" data-contract="negocio-anotar">
+          <Textarea aria-label="Anotação" rows={2} maxLength={1000} placeholder="O que ficou combinado, o que você notou…" value={nota} onChange={(e) => setNota(e.target.value)} />
+          <Button size="sm" className={`${CRM_BOTAO} self-end`} disabled={ocupado || !nota.trim()} onClick={() => enviar('post', `/crm/negocios/${negocioId}/anotacoes`, { texto: nota.trim() }, () => setNota(''))}>{ocupado ? 'Anotando…' : 'Anotar'}</Button>
+        </Stack>
+      )}
       <ol className="m-0 list-none border-l border-border p-0 pl-4">
         {historia.slice(0, quantos).map((e, i) => (
           <li key={`${e.quando}-${i}`} className="relative pb-3 text-sm before:absolute before:-left-[19px] before:top-1.5 before:size-1.5 before:rounded-full before:bg-muted-foreground">
-            <span>{e.texto}{detalhe(e)}</span>
+            <span className={e.tipo === 'nota' ? 'whitespace-pre-line' : undefined}>{e.texto}{detalhe(e)}</span>
+            {!!e.mudancas?.length && (
+              <ul className="m-0 mt-1 list-none p-0 text-xs text-muted-foreground">
+                {e.mudancas.map((m) => <li key={m.campo} className="break-words">{m.campo}: <span className="line-through">{m.de}</span> <span aria-hidden>→</span><span className="sr-only"> virou </span> <span className="text-foreground">{m.para}</span></li>)}
+              </ul>
+            )}
             <span className="block text-xs text-muted-foreground">{dataHora(e.quando)}{e.quem ? ` · ${e.quem}` : ''}</span>
           </li>
         ))}

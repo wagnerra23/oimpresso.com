@@ -17,6 +17,7 @@ import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { Switch } from '@/Components/ui/switch';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CRM_BOTAO, CrmCartao, CrmGaveta, CrmMini, CrmPilula, type TomPilula } from '../_components/CrmBlocos';
@@ -32,7 +33,7 @@ interface Saude { nivel: 'bem' | 'atencao' | 'risco' | 'sem_dados'; motivos: str
 interface Props {
   implantacao: {
     id: number; titulo: string; ramo: string; situacao: string; inicio: string; prazo: string | null; prometido: string | null; pausa: { desde: string; de: string; motivo: string } | null; dias_pausada_cliente: number; entrou_em_uso: string | null; aceita_por: string | null;
-    concluida_em: string | null; negocio_id: number | null; empresa_id: number | null; tem_link: boolean; cliente: { id: number; nome: string; telefone: string | null; email: string | null }; responsavel_id: string;
+    concluida_em: string | null; negocio_id: number | null; empresa_id: number | null; primeiros_passos?: boolean; tem_link: boolean; cliente: { id: number; nome: string; telefone: string | null; email: string | null }; responsavel_id: string;
   };
   tarefas: Tarefa[]; registros: Registro[]; horas: { vendidas: number; gastas: number; valor_vendido: number; custo: number; lucro: number }; rede: Array<{ id: number; titulo: string; situacao: string; rede_de_id: number | null }>;
   trilhas: Trilhas; saude?: Saude | null; equipe: Opcao[]; pode_editar: boolean; operadora: boolean; funcoes: Record<string, boolean>;
@@ -137,6 +138,10 @@ export default function ImplantacaoFicha({ implantacao: i, tarefas, registros, h
                   {saude.motivos.length > 0 && <ul className="m-0 mb-3 list-disc pl-5 text-sm">{saude.motivos.map((m) => <li key={m}>{m}</li>)}</ul>}
                   {i.empresa_id ? <CrmMini linhas={[['Primeiro uso', saude.primeiro_uso ? dataHora(saude.primeiro_uso) : 'Ainda não'], ['Da venda ao uso', saude.dias_ate_usar === null ? '—' : `${saude.dias_ate_usar} dias`], ['Último uso', saude.ultimo_uso ? dataHora(saude.ultimo_uso) : '—'], ['Lançamentos em 30 dias', `${inteiro(saude.vendas_30)} (antes ${inteiro(saude.vendas_30_antes)})`], ['Chamados abertos', inteiro(saude.chamados_abertos)]]} />
                     : pode_editar && <Button variant="outline" size="sm" onClick={() => setAcao({ qual: 'ligar_empresa' })}>Ligar à empresa do cliente</Button>}
+                  {i.empresa_id && pode_editar && (
+                    <Inline asChild justify="between" gap={3} className="mt-3 text-sm"><label htmlFor="f-passos"><span>Mostrar os primeiros passos na tela inicial do cliente</span>
+                      <Switch id="f-passos" checked={!!i.primeiros_passos} disabled={ocupado} onCheckedChange={(v) => enviar('post', `/crm/implantacoes/${i.id}/acao`, { acao: 'primeiros_passos', mostrar: v })} /></label></Inline>
+                  )}
                 </CrmCartao>
               )}
             </DeferredComErro>

@@ -83,7 +83,7 @@ class NegocioController extends VendasController
         ]);
         // Quem só vê os seus não passa negócio adiante sem gerir vendas.
         if (isset($dados['owner_user_id']) && (int) $dados['owner_user_id'] !== (int) $d->owner_user_id && $this->donos($biz) !== null) {
-            return back()->withErrors(['geral' => 'Só quem gerencia vendas muda o responsável.']);
+            return $this->tentar(fn () => throw new \DomainException('Só quem gerencia vendas muda o responsável.'), '');
         }
 
         return $this->tentar(fn () => $this->negocios->editar($biz, $id, array_diff_key($dados, ['versao' => 1]), (int) $dados['versao'], (int) $this->pessoa()->id), 'Negócio atualizado.');
@@ -150,10 +150,22 @@ class NegocioController extends VendasController
     {
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $this->negocio($biz, $id);
-        $x = $request->validate(['pessoas' => ['present', 'array', 'max:20'], 'pessoas.*.nome' => ['required', 'string', 'max:120'], 'pessoas.*.papel' => ['required', Rule::in(['decide', 'usa', 'paga', 'influencia'])], 'pessoas.*.email' => ['nullable', 'email', 'max:160'], 'pessoas.*.telefone' => ['nullable', 'string', 'max:30']]);
-        $this->negocios->definirPessoas($biz, $id, $x['pessoas'], (int) $this->pessoa()->id);
+        $x = $request->validate(['versao' => ['required', 'integer', 'min:0'], 'pessoas' => ['present', 'array', 'max:20'], 'pessoas.*.nome' => ['required', 'string', 'max:120'], 'pessoas.*.papel' => ['required', Rule::in(['decide', 'usa', 'paga', 'influencia'])], 'pessoas.*.email' => ['nullable', 'email', 'max:160'], 'pessoas.*.telefone' => ['nullable', 'string', 'max:30']]);
 
-        return back()->with('success', 'Pessoas atualizadas.');
+        return $this->tentar(function () use ($biz, $id, $x) {
+            $this->negocios->definirPessoas($biz, $id, $x['pessoas'], (int) $x['versao'], (int) $this->pessoa()->id);
+        }, 'Pessoas atualizadas.');
+    }
+
+    public function anotar(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
+        $this->negocio($biz, $id);
+        $x = $request->validate(['texto' => ['required', 'string', 'max:1000']], ['texto.required' => 'Escreva a anotação.']);
+
+        return $this->tentar(function () use ($biz, $id, $x) {
+            $this->negocios->comentar($biz, $id, $x['texto'], (int) $this->pessoa()->id);
+        }, 'Anotado.');
     }
 
     /** Um vendedor saiu, ou uma seleção muda de mãos. Só quem gerencia vendas. */
@@ -174,11 +186,12 @@ class NegocioController extends VendasController
         $biz = $this->empresa('crm.funil.editar', 'negocio_completo');
         $x = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer'], 'etapa' => ['required', 'string', 'max:40'], 'motivo' => ['nullable', 'string', 'max:40'], 'texto' => ['nullable', 'string', 'max:500']]);
         $r = $this->negocios->moverVarios($biz, $x['ids'], $x['etapa'], $x, $this->donos($biz), (int) $this->pessoa()->id);
-        if ($r['recusados'] !== []) {
-            return back()->withErrors(['geral' => "{$r['feitos']} mudaram e ".count($r['recusados']).' ficaram: '.implode(' ', array_unique($r['recusados']))]);
+        $feito = $r['recusados'] === [] ? "{$r['feitos']} negócio(s) mudaram de etapa." : "{$r['feitos']} mudaram e ".count($r['recusados']).' ficaram: '.implode(' ', array_unique($r['recusados']));
+        if ($this->porIntegracao()) {
+            return response()->json(['message' => $feito, 'feitos' => $r['feitos'], 'recusados' => (object) $r['recusados']], $r['feitos'] === 0 && $r['recusados'] !== [] ? 422 : 200);
         }
 
-        return back()->with('success', "{$r['feitos']} negócio(s) mudaram de etapa.");
+        return $r['recusados'] === [] ? back()->with('success', $feito) : back()->withErrors(['geral' => $feito]);
     }
 
     /** Conversas do WhatsApp que ainda não viraram negócio. */
@@ -218,7 +231,9 @@ class NegocioController extends VendasController
             $novo->nasceu($biz, $id, false);
         }
 
-        return redirect("/crm/negocios/{$id}")->with('success', $nasceu ? 'Conversa virou negócio.' : 'Esta conversa já tem negócio aberto.');
+        $feito = $nasceu ? 'Conversa virou negócio.' : 'Esta conversa já tem negócio aberto.';
+
+        return $this->porIntegracao() ? response()->json(['message' => $feito, 'id' => $id]) : redirect("/crm/negocios/{$id}")->with('success', $feito);
     }
 
     public function ia(Request $request, int $id, AjudaDaIa $ia): JsonResponse
@@ -238,10 +253,10 @@ class NegocioController extends VendasController
     {
         $biz = $this->empresa('crm.funil.ver', 'negocio_completo');
         $donos = $this->donos($biz);
-        $funilId = ctype_digit((string) $request->input('funil')) ? (int) $request->input('funil') : null;
+        $funilId = ctype_digit($this->texto($request, 'funil')) ? (int) $this->texto($request, 'funil') : null;
         $rotulos = array_column($this->funil->etapas($biz, $funilId), 'rotulo', 'id');
         $q = $this->funil->negocios($biz, $funilId, $donos)->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'crm_deals.contact_id')->where('c.business_id', $biz))->leftJoin('users as u', 'u.id', '=', 'crm_deals.owner_user_id')
-            ->when($request->filled('responsavel'), fn ($x) => $x->where('crm_deals.owner_user_id', (int) $request->input('responsavel')))
+            ->when($this->texto($request, 'responsavel') !== '', fn ($x) => $x->where('crm_deals.owner_user_id', (int) $this->texto($request, 'responsavel')))
             ->select(['crm_deals.*', 'c.name as contato', 'c.supplier_business_name as empresa', 'u.first_name', 'u.last_name'])->orderBy('crm_deals.id');
         $seguro = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v;
 

@@ -257,6 +257,9 @@ class CrmServiceProvider extends ServiceProvider
                 // US-CRM-111 — só faz algo com a função `primeiros_90_dias` ligada na operadora.
                 $schedule->command('crm:cuidar-dos-clientes')->dailyAt('07:30')->withoutOverlapping(60)
                     ->onFailure(fn () => \Illuminate\Support\Facades\Log::channel('single')->error('Schedule crm:cuidar-dos-clientes FALHOU'));
+                // US-CRM-113 — só mexe na empresa que ligou `esquecer_contatos` nos ajustes.
+                $schedule->command('crm:esquecer-contatos --ligadas')->monthlyOn(1, '03:20')->withoutOverlapping(60)
+                    ->onFailure(fn () => \Illuminate\Support\Facades\Log::channel('single')->error('Schedule crm:esquecer-contatos FALHOU'));
                 if (config('crm.rfm.enabled', false)) {
                     $schedule->command('crm:rfm-calcular')->dailyAt('04:30')->withoutOverlapping();
                 }

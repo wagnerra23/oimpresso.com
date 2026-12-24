@@ -124,7 +124,7 @@ return new class extends Migration {
             $t->unsignedInteger('numero');
             $t->unsignedSmallInteger('versao')->default(1);
             $t->unsignedBigInteger('anterior_id')->nullable()->comment('versão que esta substitui');
-            $t->string('situacao', 20)->default('rascunho')->comment('rascunho, aprovacao, liberada, enviada, aceita, recusada ou substituida');
+            $t->string('situacao', 20)->default('rascunho')->comment('rascunho, aprovacao, liberada, enviada, aceita, recusada, cancelada ou substituida');
             $t->string('titulo', 191);
             $t->text('texto')->nullable();
             $t->json('opcoes')->comment('nome e totais de cada opção');
@@ -147,6 +147,8 @@ return new class extends Migration {
             $t->longText('retrato')->nullable()->comment('o que foi aceito ou recusado, como o cliente viu; texto puro porque a coluna JSON reordena e a prova (retrato_hash) deixaria de bater');
             $t->char('retrato_hash', 64)->nullable();
             $t->unsignedInteger('created_by')->nullable();
+            $t->json('autores')->nullable()->comment('quem criou ou mudou os valores; nenhum deles aprova o desconto');
+            $t->unsignedInteger('edicao')->default(0)->comment('sobe a cada mudança; a tela manda a que leu');
             $t->unique(['business_id', 'numero', 'versao'], 'uq_crm_ofertas_numero');
             $t->index(['business_id', 'situacao', 'valida_ate'], 'idx_crm_ofertas_sit');
             $t->foreign('deal_id', 'fk_crm_ofertas_deal')->references('id')->on('crm_deals')->onDelete('cascade');

@@ -91,7 +91,7 @@ export function PerguntasDoNegocio({ n, ramos, perguntas, podeEditar }: { n: Neg
 
 const PESSOA: Pessoa = { nome: '', papel: 'decide', email: '', telefone: '' };
 
-export function PessoasDoNegocio({ negocioId, pessoas, podeEditar }: { negocioId: number; pessoas: Pessoa[]; podeEditar: boolean }) {
+export function PessoasDoNegocio({ negocioId, versao, pessoas, podeEditar }: { negocioId: number; versao: number; pessoas: Pessoa[]; podeEditar: boolean }) {
   const { ocupado, erros, enviar } = useEnviar();
   const [lista, setLista] = useState<Pessoa[] | null>(null);
   const muda = (i: number, x: Partial<Pessoa>) => setLista((l) => (l ?? []).map((p, j) => (j === i ? { ...p, ...x } : p)));
@@ -107,7 +107,7 @@ export function PessoasDoNegocio({ negocioId, pessoas, podeEditar }: { negocioId
       )}
       {lista && (
         <CrmGaveta titulo="Pessoas do negócio" onFechar={() => setLista(null)}
-          rodape={<><Button variant="outline" onClick={() => setLista(null)}>Cancelar</Button><Button disabled={ocupado || lista.some((p) => !p.nome.trim())} onClick={() => enviar('put', `/crm/negocios/${negocioId}/pessoas`, { pessoas: lista.map((p) => ({ ...p, email: p.email || null, telefone: p.telefone || null })) }, () => setLista(null))}>{ocupado ? 'Salvando…' : 'Salvar'}</Button></>}>
+          rodape={<><Button variant="outline" onClick={() => setLista(null)}>Cancelar</Button><Button disabled={ocupado || lista.some((p) => !p.nome.trim())} onClick={() => enviar('put', `/crm/negocios/${negocioId}/pessoas`, { versao, pessoas: lista.map((p) => ({ ...p, email: p.email || null, telefone: p.telefone || null })) }, () => setLista(null))}>{ocupado ? 'Salvando…' : 'Salvar'}</Button></>}>
           <Stack gap={5} className="px-[18px] pb-4">
             {lista.map((p, i) => (
               <Stack key={i} gap={3} className="rounded-lg border p-3">

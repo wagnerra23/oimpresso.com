@@ -71,9 +71,16 @@ it('UC-VDMIG-03 · simulada só com os totais batendo, e não dá para pular pas
     $id = vdMigracao(['situacao' => 'preparando']);
     vdMuda($id, ['para' => 'marcada', 'virada_em' => today()->addDays(3)->toDateString()])->assertSessionHasErrors('geral');
     vdMuda($id, ['para' => 'simulada'])->assertSessionHasErrors('geral');
-    vdMuda($id, ['para' => 'simulada', 'totais' => ['Clientes' => ['antigo' => 10, 'novo' => 9]]])->assertSessionHasErrors(['geral' => 'Os totais não batem: Clientes.']);
-    vdMuda($id, ['para' => 'simulada', 'totais' => ['Clientes' => ['antigo' => 10, 'novo' => 10]]])->assertSessionHasNoErrors();
-    expect(DB::table('crm_migracoes')->where('id', $id)->value('situacao'))->toBe('simulada');
+    vdVenda(['ref_no' => '9001', 'final_total' => 80.5]);
+    $aqui = $this->actingAs(vdOperador())->getJson("/crm/migracao/{$id}/totais")->assertOk()->json('totais');
+    expect(array_keys($aqui))->toBe(['Clientes', 'Fornecedores', 'Produtos', 'Peças em estoque', 'Vendas', 'Valor das vendas', 'A receber em aberto', 'A pagar em aberto']);
+    $iguais = array_map(fn ($v) => ['antigo' => $v], $aqui);
+    // faltar um total, digitar um diferente ou inventar o lado novo não passa
+    vdMuda($id, ['para' => 'simulada', 'totais' => array_slice($iguais, 0, 7)])->assertSessionHasErrors(['geral' => 'Informe do programa antigo: A pagar em aberto.']);
+    vdMuda($id, ['para' => 'simulada', 'totais' => ['Clientes' => ['antigo' => 98765, 'novo' => 98765]] + $iguais])->assertSessionHasErrors(['geral' => 'Os totais não batem: Clientes.']);
+    vdMuda($id, ['para' => 'simulada', 'totais' => $iguais])->assertSessionHasNoErrors();
+    $m = DB::table('crm_migracoes')->where('id', $id)->first();
+    expect($m->situacao)->toBe('simulada')->and(json_decode($m->conferencia, true)['totais']['Vendas']['novo'])->toEqual($aqui['Vendas'])->and($aqui['Vendas'])->toBeGreaterThanOrEqual(1);
 });
 
 it('UC-VDMIG-04 · ondas: a semana tem limite de viradas', function () {

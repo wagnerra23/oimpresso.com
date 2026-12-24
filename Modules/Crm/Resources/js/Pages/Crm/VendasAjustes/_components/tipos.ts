@@ -21,7 +21,8 @@ export interface Ajustes {
   roteiros: { ramos: Array<{ ramo: string; mostrar: string[]; nao_prometer: string[] }> };
   perguntas: { ramos: Array<{ ramo: string; perguntas: Array<{ chave: string; texto: string }> }> };
 }
+export interface Formulario { id: number; nome: string; owner_user_id: number; obrigado_url: string | null; ativo: boolean; endereco: string }
 export interface PropsDosAjustes {
   funcoes: Array<{ recurso: string; nome: string; efeito: string; ligado: boolean }>; funis: Funil[]; campos: Record<string, string>; usos: Record<string, string>; ajustes: Ajustes; tabela: Preco[];
-  modelos: Modelo[]; ramos: Record<string, string>; equipe: Opcao[]; quando: Record<string, string>; fazer: Record<string, string>; lotes: Lote[]; colunas: Record<string, string[]>; mes: string;
+  modelos: Modelo[]; ramos: Record<string, string>; equipe: Opcao[]; quando: Record<string, string>; fazer: Record<string, string>; formularios?: Formulario[]; lotes: Lote[]; colunas: Record<string, string[]>; mes: string;
 }

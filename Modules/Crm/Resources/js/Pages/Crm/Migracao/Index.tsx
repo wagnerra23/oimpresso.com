@@ -14,14 +14,14 @@ import DeferredComErro from '@/Components/shared/DeferredComErro';
 import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
-import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
-import { CRM_BOTAO, CrmCartao, CrmGaveta, CrmMini, CrmPilula, CrmSecao, type TomPilula } from '../_components/CrmBlocos';
+import { CrmCartao, CrmGaveta, CrmMini, CrmPilula, CrmSecao, type TomPilula } from '../_components/CrmBlocos';
 import { crmJson } from '../_components/crmJson';
 import { Campo, Escolha } from '../_components/vendas';
 import { dataHora, inteiro, opcoesDe, useEnviar, type Opcao } from '../_components/vendasUtil';
@@ -31,7 +31,7 @@ interface Cliente {
   id: number; empresa_id: number; empresa: string; situacao: string; proximos: string[]; onda: number | null; prioridade: number; maquinas: number; ultimo_uso: string | null; versao: string | null; virada_em: string | null; juntos_ate: string | null; responsavel: string | null;
   conferencia: { totais: Record<string, Total>; em: string } | null; historico: Array<{ em: string; de: string; para: string; nota: string | null; quem: string | null }>;
 }
-interface Conferencia { pendencias: string[]; feitas_antes: number; vindas_depois: number; em_dobro: Array<{ data: string; aqui: number; antigo: string }> }
+interface Conferencia { pendencias: string[]; feitas_antes: number; vindas_depois: number; vindas_juntos?: number; em_dobro: Array<{ data: string; aqui: number; antigo: string }> }
 interface Props { painel: { por_situacao: Record<string, number>; total: number; faltam: number; parada: boolean; motivo: string | null; por_semana: number }; fila?: Cliente[]; situacoes: Record<string, string>; equipe: Opcao[] }
 
 const TOM: Record<string, TomPilula> = { fila: 'mute', preparando: 'info', simulada: 'info', marcada: 'warn', virada: 'warn', confirmada: 'ok', voltou: 'neg', desistiu: 'mute' };
@@ -99,7 +99,8 @@ function Detalhe({ c, situacoes, equipe, onFechar }: { c: Cliente; situacoes: Re
   const { ocupado, enviar } = useEnviar();
   const [para, setPara] = useState<string | null>(null);
   const [x, setX] = useState({ virada_em: c.virada_em?.slice(0, 10) ?? '', juntos_ate: c.juntos_ate?.slice(0, 10) ?? '', motivo: '' });
-  const [totais, setTotais] = useState<Array<{ nome: string } & Total>>([{ nome: 'Clientes', antigo: 0, novo: 0 }, { nome: 'Vendas', antigo: 0, novo: 0 }, { nome: 'Contas em aberto', antigo: 0, novo: 0 }]);
+  const [aqui, setAqui] = useState<Record<string, number> | null>(null);
+  const [antigos, setAntigos] = useState<Record<string, number>>({});
   const [o, setO] = useState({ onda: c.onda ?? '', prioridade: c.prioridade, responsavel_id: equipe.find((e) => e.label.split(' ')[0] === c.responsavel)?.value ?? '' });
   const [conf, setConf] = useState<Conferencia | null>(null);
   const conferir = async () => {
@@ -107,32 +108,41 @@ function Detalhe({ c, situacoes, equipe, onFechar }: { c: Cliente; situacoes: Re
     if (r.ok) setConf(r.dados);
     else toast.error(r.msg ?? 'Não foi possível conferir.');
   };
-  const mudar = () => enviar('post', `/crm/migracao/${c.id}/situacao`, { para, virada_em: x.virada_em || null, juntos_ate: x.juntos_ate || null, motivo: x.motivo.trim() || null, ...(para === 'simulada' ? { totais: Object.fromEntries(totais.filter((t) => t.nome.trim()).map((t) => [t.nome.trim(), { antigo: t.antigo, novo: t.novo }])) } : {}) }, () => setPara(null));
-  const difere = totais.some((t) => t.antigo !== t.novo);
-  const falta = (para === 'marcada' && !x.virada_em) || (['voltou', 'desistiu'].includes(para ?? '') && !x.motivo.trim()) || (para === 'simulada' && (difere || totais.length === 0));
+  const escolher = async (p: string) => {
+    setPara(p);
+    if (p !== 'simulada') return;
+    const r = await crmJson<{ totais: Record<string, number> }>(`/crm/migracao/${c.id}/totais`);
+    if (r.ok && r.dados) setAqui(r.dados.totais);
+    else toast.error(r.msg ?? 'Não foi possível contar o que já está no sistema novo.');
+  };
+  const mudar = () => enviar('post', `/crm/migracao/${c.id}/situacao`, { para, virada_em: x.virada_em || null, juntos_ate: x.juntos_ate || null, motivo: x.motivo.trim() || null, ...(para === 'simulada' ? { totais: Object.fromEntries(Object.keys(aqui ?? {}).map((k) => [k, { antigo: antigos[k] ?? 0 }])) } : {}) }, () => setPara(null));
+  const diferentes = Object.entries(aqui ?? {}).filter(([k, v]) => Math.abs((antigos[k] ?? 0) - v) >= 0.01).map(([k]) => k);
+  const falta = (para === 'marcada' && !x.virada_em) || (['voltou', 'desistiu'].includes(para ?? '') && !x.motivo.trim()) || (para === 'simulada' && (aqui === null || diferentes.length > 0));
   return (
     <CrmGaveta selo={<CrmPilula tom={TOM[c.situacao]}>{situacoes[c.situacao]}</CrmPilula>} titulo={c.empresa} subtitulo={`Empresa ${c.empresa_id} · ${c.maquinas} máquinas${c.versao ? ` · versão ${c.versao}` : ''}`} onFechar={onFechar}
       rodape={para ? <><Button variant="outline" onClick={() => setPara(null)}>Voltar</Button><Button variant={para === 'voltou' ? 'destructive' : 'default'} disabled={ocupado || falta} onClick={mudar}>{ocupado ? 'Salvando…' : BOTAO[para]}</Button></> : undefined}>
       {para ? (
         <CrmSecao titulo={BOTAO[para]}>
           <Stack gap={4}>
-            {para === 'marcada' && <><Campo id="mg-v" rotulo="Dia da virada" ajuda="Deste dia em diante, o cliente lança só no sistema novo."><Input id="mg-v" type="date" value={x.virada_em} onChange={(e) => setX({ ...x, virada_em: e.target.value })} /></Campo><Campo id="mg-j" rotulo="Os dois juntos até (opcional)" ajuda="O antigo fica aberto só para consulta."><Input id="mg-j" type="date" value={x.juntos_ate} onChange={(e) => setX({ ...x, juntos_ate: e.target.value })} /></Campo></>}
+            {para === 'marcada' && <><Campo id="mg-v" rotulo="Dia da virada" ajuda="Deste dia em diante, o cliente lança só no sistema novo."><Input id="mg-v" type="date" value={x.virada_em} onChange={(e) => setX({ ...x, virada_em: e.target.value })} /></Campo><Campo id="mg-j" rotulo="Os dois juntos até (opcional)" ajuda="Até este dia, a conferência aceita venda lançada no antigo. Só dá para confirmar depois dele."><Input id="mg-j" type="date" value={x.juntos_ate} onChange={(e) => setX({ ...x, juntos_ate: e.target.value })} /></Campo></>}
             {para === 'simulada' && (
               <Stack gap={3}>
-                <p className="m-0 text-sm text-muted-foreground">Ponha os totais dos dois lados. Só segue com todos iguais.</p>
-                {totais.map((t, i) => {
-                  const muda = (y: Partial<(typeof totais)[number]>) => setTotais((l) => l.map((z, j) => (j === i ? { ...z, ...y } : z)));
-                  return (
-                    <div key={i} className="grid grid-cols-[1.2fr_1fr_1fr_auto] items-end gap-2">
-                      <Campo id={`tt-${i}`} rotulo="O quê"><Input id={`tt-${i}`} value={t.nome} onChange={(e) => muda({ nome: e.target.value })} /></Campo>
-                      <Campo id={`ta-${i}`} rotulo="Antigo"><NumericInputPtBR id={`ta-${i}`} value={t.antigo} onChange={(v) => muda({ antigo: v })} /></Campo>
-                      <Campo id={`tn-${i}`} rotulo="Novo"><NumericInputPtBR id={`tn-${i}`} value={t.novo} aria-invalid={t.antigo !== t.novo || undefined} onChange={(v) => muda({ novo: v })} /></Campo>
-                      <Button variant="ghost" size="icon" aria-label={`Tirar ${t.nome}`} onClick={() => setTotais(totais.filter((_, j) => j !== i))}><Trash2 aria-hidden /></Button>
-                    </div>
-                  );
-                })}
-                <Button variant="outline" size="sm" className={`${CRM_BOTAO} self-start`} disabled={totais.length >= 20} onClick={() => setTotais([...totais, { nome: '', antigo: 0, novo: 0 }])}><Plus aria-hidden /> Total</Button>
-                {difere && <p role="alert" className="m-0 text-sm text-destructive">Há total diferente. Confira antes de seguir.</p>}
+                <p className="m-0 text-sm text-muted-foreground">O lado novo é contado no sistema. Copie o do programa antigo; só segue com todos iguais.</p>
+                {aqui === null ? <Skeleton className="h-64 w-full" /> : (
+                  <table className="w-full text-sm" data-contract="migracao-totais">
+                    <thead><tr className="text-left text-xs text-muted-foreground"><th scope="col" className="pb-1 font-medium">O quê</th><th scope="col" className="w-36 pb-1 font-medium">Antigo</th><th scope="col" className="pb-1 text-right font-medium">Novo</th></tr></thead>
+                    <tbody>
+                      {Object.entries(aqui).map(([k, v]) => (
+                        <tr key={k}>
+                          <th scope="row" className="py-1 pr-2 text-left font-normal">{k}</th>
+                          <td className="py-1"><NumericInputPtBR aria-label={`${k} no programa antigo`} value={antigos[k] ?? 0} aria-invalid={diferentes.includes(k) || undefined} onChange={(n) => setAntigos((l) => ({ ...l, [k]: n }))} /></td>
+                          <td className="py-1 pl-2 text-right tabular-nums">{v.toLocaleString('pt-BR')}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {diferentes.length > 0 && <p role="alert" className="m-0 text-sm text-destructive">Diferente: {diferentes.join(', ').toLowerCase()}.</p>}
               </Stack>
             )}
             {['voltou', 'desistiu', 'preparando', 'fila', 'simulada'].includes(para) && <Campo id="mg-m" rotulo={['voltou', 'desistiu'].includes(para) ? 'Motivo' : 'Anotação (opcional)'} ajuda={para === 'voltou' ? 'As outras viradas param até a causa ser conferida.' : undefined}><Input id="mg-m" maxLength={500} value={x.motivo} onChange={(e) => setX({ ...x, motivo: e.target.value })} /></Campo>}
@@ -141,7 +151,7 @@ function Detalhe({ c, situacoes, equipe, onFechar }: { c: Cliente; situacoes: Re
         </CrmSecao>
       ) : (
         <>
-          {c.proximos.length > 0 && <CrmSecao titulo="Próximo passo"><Inline gap={2} wrap>{c.proximos.map((p, i) => <Button key={p} size="sm" variant={i === 0 ? 'default' : 'outline'} onClick={() => setPara(p)}>{BOTAO[p]}</Button>)}</Inline></CrmSecao>}
+          {c.proximos.length > 0 && <CrmSecao titulo="Próximo passo"><Inline gap={2} wrap>{c.proximos.map((p, i) => <Button key={p} size="sm" variant={i === 0 ? 'default' : 'outline'} onClick={() => escolher(p)}>{BOTAO[p]}</Button>)}</Inline></CrmSecao>}
           <CrmSecao titulo="Organizar">
             <Stack gap={3}>
               <Grid cols={2} gap={3}><Campo id="mo-o" rotulo="Onda"><Input id="mo-o" type="number" min={1} max={999} value={o.onda} onChange={(e) => setO({ ...o, onda: e.target.value })} /></Campo><Campo id="mo-p" rotulo="Prioridade"><Input id="mo-p" type="number" min={-100} max={100} value={o.prioridade} onChange={(e) => setO({ ...o, prioridade: Number(e.target.value) })} /></Campo></Grid>
@@ -155,6 +165,7 @@ function Detalhe({ c, situacoes, equipe, onFechar }: { c: Cliente; situacoes: Re
                 <p className="m-0">Virada em {dia(c.virada_em)}{c.juntos_ate ? `, os dois juntos até ${dia(c.juntos_ate)}` : ''}.</p>
                 <Button size="sm" variant="outline" className="self-start" onClick={conferir}>Conferir lançamentos</Button>
                 {conf && (conf.pendencias.length === 0 ? <CrmPilula tom="ok">Nenhum lançamento repetido ou fora do lado certo</CrmPilula> : <ul className="m-0 list-disc pl-5">{conf.pendencias.map((p) => <li key={p}>{p}</li>)}</ul>)}
+                {conf && !!conf.vindas_juntos && <p className="m-0 text-sm text-muted-foreground">{inteiro(conf.vindas_juntos)} venda(s) vieram do antigo enquanto os dois rodavam juntos.</p>}
                 {conf && conf.em_dobro.length > 0 && <CrmMini cabecalho={['Data', 'Aqui', 'Antigo']} linhas={conf.em_dobro.map((l) => [l.data, l.aqui, l.antigo])} />}
               </Stack>
             </CrmSecao>
