@@ -31,6 +31,8 @@ class CancelSubscriptionRequest extends FormRequest
                 'outro',
             ])],
             'observacao' => ['nullable', 'string', 'max:500'],
+            // UC-RBSUB-24: o que fazer com a fatura que já saiu e ainda vai vencer. Sem dizer, ela fica.
+            'faturas_a_vencer' => ['nullable', 'string', Rule::in(['cancelar', 'manter'])],
         ];
     }
 
@@ -39,6 +41,7 @@ class CancelSubscriptionRequest extends FormRequest
         return [
             'churn_reason.required' => 'Selecione o motivo do cancelamento.',
             'churn_reason.in'       => 'Motivo inválido.',
+            'faturas_a_vencer.in'   => 'Escolha cancelar ou manter as faturas que ainda vão vencer.',
         ];
     }
 }

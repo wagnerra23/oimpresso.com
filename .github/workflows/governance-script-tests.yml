@@ -297,6 +297,9 @@ jobs:
       - name: Deploy — sync leve vai ao SHA do run quando o servidor está atrás (git real · 4 RELEASE + 2 BITE)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/deploy-sync-leve.test.mjs
+      - name: Deploy — volta automática (servidor em git real + site HTTP; volta quando deve, recusa quando não deve)
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/deploy-volta.test.mjs
       - name: Deploy — sonda de rota, reprise em outra máquina e máquina reservada (rede real · mordidas)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/deploy-reprise.test.mjs
@@ -402,6 +405,9 @@ jobs:
       - name: Git history guard (raso morde · completo solta · finura da órfã)
         if: always() && steps.setup.outcome == 'success'
         run: node --test scripts/governance/git-history.test.mjs
+      - name: Índice de citação de UC (mesma resposta do includes no corpus inteiro)
+        if: always() && steps.setup.outcome == 'success'
+        run: node --test scripts/governance/indice-de-citacao.test.mjs
       - name: Função-scorecard blind pack (IDs opacos + docblocks sem tells + scorer compatível)
         if: always() && steps.setup.outcome == 'success'
         run: node --test scripts/governance/funcao-scorecard-calibracao.test.mjs
