@@ -4,10 +4,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 # Casos de Uso & Aceite — Ponto/Mobile/Index
+
+<!-- REVALIDAÇÃO 2026-12-23 (G-6): a tela mudou em 23/12 (#13280) só na montagem do menu, que passou para o layout persistente. Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
 > **Cobre:** US-PONTO-001 (UC-REPP-01..05) · US-PONTO-020 (UC-REPP-17..23).
 
@@ -179,10 +181,10 @@ last_run: "2026-12-22"
 - **Teste:** `EspelhoCienciaContratoTest.php` — *"UC-REPP-23"*.
 - **Status: 🧪**
 
-## UC-REPP-24 · Duplo toque ou retry não grava marcação duplicada
+## UC-REPP-26 · Duplo toque ou retry não grava marcação duplicada
 - **Origem:** auditoria do Ponto 2026-12-22 (lote 1.4) · Portaria MTP 671/2021 (marcação append-only).
 - **Aceite:** Dado que bati ENTRADA · Quando o mesmo pedido chega de novo em até 30 segundos (retry de rede, duplo toque) · Então recebo a mesma marcação (mesmo id e NSR), com `repetida: true`, e nada novo é gravado. Tipo diferente na mesma janela grava; passada a janela, o mesmo tipo grava.
-- **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-24"*.
+- **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-26"*.
 - **Status: 🧪**
 
 ## UC-REPP-25 · As rotas do celular e da API do app têm limite de taxa

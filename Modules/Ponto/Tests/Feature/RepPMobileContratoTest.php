@@ -274,7 +274,7 @@ it('UC-REPP-09: o menu mostra "Bater ponto" (→ /ponto/mobile) a quem tem cadas
     expect($rotulosSem)->not->toContain('Bater ponto');
 });
 
-it('UC-REPP-24: duplo toque ou retry do mesmo tipo em segundos devolve a marcação já gravada, sem gravar outra', function () {
+it('UC-REPP-26: duplo toque ou retry do mesmo tipo em segundos devolve a marcação já gravada, sem gravar outra', function () {
     $u = rpmUsuario();
     $this->actingAs($u);
 
