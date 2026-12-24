@@ -19,7 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { Campo, ComoChegar, Recusa } from './_components/campo';
+import { CampoRotulado, ComoChegar, Recusa } from './_components/campo';
 import { API, TREINO, chamar, dataDoIso as fmtDia, hora, ate3Casas, somaDias, useAcao } from './_lib/campo';
 
 export interface ItemDoDia {
@@ -127,9 +127,9 @@ function Treinamentos({ lista, pessoas }: { lista: Treino[]; pessoas: { id: numb
           <Stack asChild gap={2}>
             <form onSubmit={salvar}>
               <Grid cols={1} gap={2} className="sm:grid-cols-3">
-                <Campo id="tr-quem" rotulo="Pessoa"><Select value={f.quem} onValueChange={(quem) => setF({ ...f, quem })}><SelectTrigger id="tr-quem"><SelectValue placeholder="Escolha" /></SelectTrigger><SelectContent>{pessoas.map((p) => <SelectItem key={p.id} value={String(p.id)}>{p.nome || `Pessoa ${p.id}`}</SelectItem>)}</SelectContent></Select></Campo>
-                <Campo id="tr-tipo" rotulo="Treinamento"><Select value={f.tipo} onValueChange={(tipo) => setF({ ...f, tipo })}><SelectTrigger id="tr-tipo"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(TREINO).map(([k, n]) => <SelectItem key={k} value={k}>{n}</SelectItem>)}</SelectContent></Select></Campo>
-                <Campo id="tr-val" rotulo="Vale até"><Input id="tr-val" type="date" required value={f.validade} onChange={(e) => setF({ ...f, validade: e.target.value })} /></Campo>
+                <CampoRotulado id="tr-quem" rotulo="Pessoa"><Select value={f.quem} onValueChange={(quem) => setF({ ...f, quem })}><SelectTrigger id="tr-quem"><SelectValue placeholder="Escolha" /></SelectTrigger><SelectContent>{pessoas.map((p) => <SelectItem key={p.id} value={String(p.id)}>{p.nome || `Pessoa ${p.id}`}</SelectItem>)}</SelectContent></Select></CampoRotulado>
+                <CampoRotulado id="tr-tipo" rotulo="Treinamento"><Select value={f.tipo} onValueChange={(tipo) => setF({ ...f, tipo })}><SelectTrigger id="tr-tipo"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(TREINO).map(([k, n]) => <SelectItem key={k} value={k}>{n}</SelectItem>)}</SelectContent></Select></CampoRotulado>
+                <CampoRotulado id="tr-val" rotulo="Vale até"><Input id="tr-val" type="date" required value={f.validade} onChange={(e) => setF({ ...f, validade: e.target.value })} /></CampoRotulado>
               </Grid>
               <Button type="submit" size="sm" variant="outline" className="w-fit" disabled={ocupado || f.quem === '' || f.validade === ''}>Salvar treinamento</Button>
             </form>

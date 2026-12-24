@@ -18,7 +18,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { AvisoDaFila, BotaoDeFoto, Campo, ComoChegar, Recusa } from './_components/campo';
+import { AvisoDaFila, BotaoDeFoto, CampoRotulado, ComoChegar, Recusa } from './_components/campo';
 import { API, ESTADO, brl, chamar, ddmm, depositoDoNavegador, dataDoIso, hora, medidaDigitada, ate3Casas, useAcao, useFila } from './_lib/campo';
 import { FotoComCotas, type Foto } from './_components/FotoComCotas';
 import { RelatorioFalado } from './_components/LeiturasComIa';
@@ -123,7 +123,7 @@ function Roteiro({ perguntas, respostas, ocupado, onSalvar }: { perguntas: Pergu
         <Stack asChild gap={3}>
           <form onSubmit={(e) => { e.preventDefault(); const c = { ...r }; perguntas.forEach((q) => { if (q.opcoes === 'numero' && typeof c[q.chave] === 'string' && c[q.chave] !== '') c[q.chave] = medidaDigitada(String(c[q.chave])); }); void onSalvar(c); }}>
             {perguntas.map((q) => (
-              <Campo key={q.chave} id={`rot-${q.chave}`} rotulo={q.pergunta}>
+              <CampoRotulado key={q.chave} id={`rot-${q.chave}`} rotulo={q.pergunta}>
                 {q.opcoes === 'texto' || q.opcoes === 'numero' ? (
                   <Input id={`rot-${q.chave}`} inputMode={q.opcoes === 'numero' ? 'decimal' : 'text'} maxLength={255} value={String(r[q.chave] ?? '')} onChange={(e) => muda(q.chave, e.target.value)} />
                 ) : (
@@ -132,7 +132,7 @@ function Roteiro({ perguntas, respostas, ocupado, onSalvar }: { perguntas: Pergu
                     <SelectContent>{(q.opcoes === 'sim_nao' ? [['sim', 'Sim'], ['nao', 'Não']] : q.opcoes.map((o) => [o, o])).map(([k, n]) => <SelectItem key={k} value={k!}>{n}</SelectItem>)}</SelectContent>
                   </Select>
                 )}
-              </Campo>
+              </CampoRotulado>
             ))}
             <Button type="submit" variant="outline" disabled={ocupado}>Salvar respostas</Button>
           </form>
@@ -184,18 +184,18 @@ function Medidas({ p, pode, ocupado, onMedir, onErro }: { p: PropsVisita; pode: 
           {f && (
             <Stack asChild gap={3}>
               <form onSubmit={salvar}>
-                <Campo id="med-desc" rotulo="Peça"><Input id="med-desc" maxLength={255} required value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
+                <CampoRotulado id="med-desc" rotulo="Peça"><Input id="med-desc" maxLength={255} required value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></CampoRotulado>
                 <Grid cols={3} gap={2}>
-                  <Campo id="med-l" rotulo="Largura (m)"><Input id="med-l" inputMode="decimal" value={f.l} onChange={(e) => setF({ ...f, l: e.target.value })} /></Campo>
-                  <Campo id="med-a" rotulo="Altura (m)"><Input id="med-a" inputMode="decimal" value={f.a} onChange={(e) => setF({ ...f, a: e.target.value })} /></Campo>
-                  <Campo id="med-q" rotulo="Peças"><Input id="med-q" inputMode="numeric" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></Campo>
+                  <CampoRotulado id="med-l" rotulo="Largura (m)"><Input id="med-l" inputMode="decimal" value={f.l} onChange={(e) => setF({ ...f, l: e.target.value })} /></CampoRotulado>
+                  <CampoRotulado id="med-a" rotulo="Altura (m)"><Input id="med-a" inputMode="decimal" value={f.a} onChange={(e) => setF({ ...f, a: e.target.value })} /></CampoRotulado>
+                  <CampoRotulado id="med-q" rotulo="Peças"><Input id="med-q" inputMode="numeric" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></CampoRotulado>
                 </Grid>
                 {!f.peca && (
-                  <Campo id="med-mat" rotulo="Material">
+                  <CampoRotulado id="med-mat" rotulo="Material">
                     <Select value={f.material} onValueChange={(x) => setF({ ...f, material: x })}><SelectTrigger id="med-mat" className="w-full"><SelectValue placeholder="Escolha depois, se não souber" /></SelectTrigger><SelectContent>{p.materiais.map((m) => <SelectItem key={m.id} value={String(m.id)}>{m.nome}</SelectItem>)}</SelectContent></Select>
-                  </Campo>
+                  </CampoRotulado>
                 )}
-                <Campo id="med-obs" rotulo="Observação"><Input id="med-obs" maxLength={500} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></Campo>
+                <CampoRotulado id="med-obs" rotulo="Observação"><Input id="med-obs" maxLength={500} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></CampoRotulado>
                 <Inline gap={2}><Button type="submit" disabled={ocupado}>Salvar medida</Button><Button type="button" variant="ghost" onClick={() => setF(null)}>Desistir</Button></Inline>
               </form>
             </Stack>
@@ -217,7 +217,7 @@ function Encerrar({ p, ocupado, agir, api }: { p: PropsVisita; ocupado: boolean;
       <CardContent className="pt-4">
         <Stack gap={3}>
           {p.ia && <RelatorioFalado onUsar={setRelatorio} onMedida={(m) => void agir(() => chamar('POST', `${api}/medidas`, { ...m }))} />}
-          <Campo id="vis-relatorio" rotulo="Relatório, se precisar"><Textarea id="vis-relatorio" maxLength={5000} value={relatorio} onChange={(e) => setRelatorio(e.target.value)} /></Campo>
+          <CampoRotulado id="vis-relatorio" rotulo="Relatório, se precisar"><Textarea id="vis-relatorio" maxLength={5000} value={relatorio} onChange={(e) => setRelatorio(e.target.value)} /></CampoRotulado>
           <Button type="button" className="h-11 w-full" disabled={ocupado} onClick={() => agir(() => chamar('POST', `${api}/concluir`, { relatorio: relatorio.trim() || null }))}>Concluir visita</Button>
           <Inline wrap gap={2}>
             <Button type="button" size="sm" variant="ghost" onClick={() => setAcao('ausente')}>Cliente não estava</Button>
@@ -227,7 +227,7 @@ function Encerrar({ p, ocupado, agir, api }: { p: PropsVisita; ocupado: boolean;
           {(acao === 'ausente' || acao === 'cancelar') && (
             <Stack asChild gap={2}>
               <form onSubmit={(e) => { e.preventDefault(); void agir(() => chamar('POST', `${api}/${acao}`, { motivo })); }}>
-                <Campo id="vis-motivo" rotulo={acao === 'ausente' ? 'O que aconteceu' : 'Por que cancelou'}><Input id="vis-motivo" required maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Campo>
+                <CampoRotulado id="vis-motivo" rotulo={acao === 'ausente' ? 'O que aconteceu' : 'Por que cancelou'}><Input id="vis-motivo" required maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></CampoRotulado>
                 <Button type="submit" size="sm" variant="outline" disabled={ocupado || motivo.trim() === ''}>{acao === 'ausente' ? 'Registrar ausência' : 'Cancelar visita'}</Button>
               </form>
             </Stack>
@@ -244,12 +244,12 @@ function Remarcar({ ocupado, agir, api }: { ocupado: boolean; agir: Agir; api: s
   return (
     <Stack asChild gap={2} data-contract="remarcar">
       <form onSubmit={(e) => { e.preventDefault(); void agir(() => chamar('POST', `${api}/remarcar`, { inicio: `${f.dia} ${f.de}`, fim: `${f.dia} ${f.ate}`, motivo: f.motivo })); }}>
-        <Campo id="rem-dia" rotulo="Nova data"><Input id="rem-dia" type="date" required value={f.dia} onChange={(e) => setF({ ...f, dia: e.target.value })} /></Campo>
+        <CampoRotulado id="rem-dia" rotulo="Nova data"><Input id="rem-dia" type="date" required value={f.dia} onChange={(e) => setF({ ...f, dia: e.target.value })} /></CampoRotulado>
         <Grid cols={2} gap={2}>
-          <Campo id="rem-de" rotulo="Início"><Input id="rem-de" type="time" required value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} /></Campo>
-          <Campo id="rem-ate" rotulo="Fim"><Input id="rem-ate" type="time" required value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} /></Campo>
+          <CampoRotulado id="rem-de" rotulo="Início"><Input id="rem-de" type="time" required value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} /></CampoRotulado>
+          <CampoRotulado id="rem-ate" rotulo="Fim"><Input id="rem-ate" type="time" required value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} /></CampoRotulado>
         </Grid>
-        <Campo id="rem-motivo" rotulo="Motivo"><Input id="rem-motivo" required maxLength={500} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} /></Campo>
+        <CampoRotulado id="rem-motivo" rotulo="Motivo"><Input id="rem-motivo" required maxLength={500} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} /></CampoRotulado>
         <Button type="submit" size="sm" disabled={ocupado}>Remarcar visita</Button>
       </form>
     </Stack>

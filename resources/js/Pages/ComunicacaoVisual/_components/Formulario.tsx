@@ -8,19 +8,19 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
 import { linkWhatsApp } from '@/Lib/whatsapp';
-import { Campo } from './campo';
+import { CampoRotulado } from './campo';
 
 export interface Opcao { id: number; nome: string }
 
 export function EscolherUm({ id, rotulo, valor, onMudar, opcoes, vazio = 'Escolha' }: { id: string; rotulo: string; valor: string; onMudar: (v: string) => void; opcoes: Opcao[] | Record<string, string>; vazio?: string }) {
   const pares: [string, string][] = Array.isArray(opcoes) ? opcoes.map((o) => [String(o.id), o.nome]) : Object.entries(opcoes);
   return (
-    <Campo id={id} rotulo={rotulo}>
+    <CampoRotulado id={id} rotulo={rotulo}>
       <Select value={valor} onValueChange={onMudar}>
         <SelectTrigger id={id} className="w-full"><SelectValue placeholder={vazio} /></SelectTrigger>
         <SelectContent>{pares.map(([k, n]) => <SelectItem key={k} value={k}>{n}</SelectItem>)}</SelectContent>
       </Select>
-    </Campo>
+    </CampoRotulado>
   );
 }
 
@@ -44,9 +44,9 @@ export interface Janela { dia: string; de: string; ate: string }
 export function EscolherJanela({ id, valor, onMudar }: { id: string; valor: Janela; onMudar: (v: Janela) => void }) {
   return (
     <Inline wrap align="end" gap={2}>
-      <Campo id={`${id}-dia`} rotulo="Dia"><Input id={`${id}-dia`} type="date" required value={valor.dia} onChange={(e) => onMudar({ ...valor, dia: e.target.value })} /></Campo>
-      <Campo id={`${id}-de`} rotulo="Das"><Input id={`${id}-de`} type="time" required value={valor.de} onChange={(e) => onMudar({ ...valor, de: e.target.value })} /></Campo>
-      <Campo id={`${id}-ate`} rotulo="Às"><Input id={`${id}-ate`} type="time" required value={valor.ate} onChange={(e) => onMudar({ ...valor, ate: e.target.value })} /></Campo>
+      <CampoRotulado id={`${id}-dia`} rotulo="Dia"><Input id={`${id}-dia`} type="date" required value={valor.dia} onChange={(e) => onMudar({ ...valor, dia: e.target.value })} /></CampoRotulado>
+      <CampoRotulado id={`${id}-de`} rotulo="Das"><Input id={`${id}-de`} type="time" required value={valor.de} onChange={(e) => onMudar({ ...valor, de: e.target.value })} /></CampoRotulado>
+      <CampoRotulado id={`${id}-ate`} rotulo="Às"><Input id={`${id}-ate`} type="time" required value={valor.ate} onChange={(e) => onMudar({ ...valor, ate: e.target.value })} /></CampoRotulado>
     </Inline>
   );
 }
@@ -66,7 +66,7 @@ export function Painelzinho({ nome, onEnviar, onVoltar, enviar, ocupado, pronto 
 }
 
 export function Texto({ id, rotulo, valor, onMudar, tipo = 'text', ...x }: { id: string; rotulo: string; valor: string; onMudar: (v: string) => void; tipo?: string } & Omit<React.ComponentProps<'input'>, 'id' | 'value' | 'onChange' | 'type'>) {
-  return <Campo id={id} rotulo={rotulo}><Input id={id} type={tipo} value={valor} onChange={(e) => onMudar(e.target.value)} {...x} /></Campo>;
+  return <CampoRotulado id={id} rotulo={rotulo}><Input id={id} type={tipo} value={valor} onChange={(e) => onMudar(e.target.value)} {...x} /></CampoRotulado>;
 }
 
 /** O link só aparece aqui: a empresa copia e manda por onde quiser. */

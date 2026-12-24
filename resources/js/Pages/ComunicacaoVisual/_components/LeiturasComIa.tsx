@@ -10,7 +10,7 @@ import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import { Inline, Stack } from '@/Components/layout';
 import useLimiteDaIa from '@/Hooks/useLimiteDaIa';
-import { Campo, Recusa } from './campo';
+import { CampoRotulado, Recusa } from './campo';
 import { API, ate3Casas, chamar, medidaDigitada } from '../_lib/campo';
 import { Painelzinho, Texto } from './Formulario';
 
@@ -91,7 +91,7 @@ export function RelatorioFalado({ onUsar, onMedida }: { onUsar: (texto: string) 
     <Moldura titulo="Relatório pelo áudio ou texto">
       <Painelzinho nome="Relatório pelo áudio ou texto" enviar={lendo ? 'Escrevendo' : 'Montar o relatório'} ocupado={lendo || parada} pronto={audio !== null || texto.trim() !== ''} onEnviar={() => void ler(() => chamar<RelatorioLido>('POST', `${API}/ia/relatorio`, form({ audio, texto: texto.trim() || null })))}>
         <Arquivo rotulo="Gravar ou escolher o áudio" aceita="audio/*" nome={audio?.name ?? null} onEscolher={(x) => { setAudio(x); setLido(null); }} />
-        <Campo id="rf-texto" rotulo="Ou escreva do seu jeito"><Textarea id="rf-texto" rows={3} maxLength={8000} value={texto} onChange={(e) => setTexto(e.target.value)} /></Campo>
+        <CampoRotulado id="rf-texto" rotulo="Ou escreva do seu jeito"><Textarea id="rf-texto" rows={3} maxLength={8000} value={texto} onChange={(e) => setTexto(e.target.value)} /></CampoRotulado>
         <CustoDaIa usos={audio ? 2 : 1} />
       </Painelzinho>
       <Recusa erro={erro} />

@@ -13,7 +13,7 @@ export function Recusa({ erro }: { erro: string | null }) {
   return erro ? <Alert variant="destructive" role="alert" data-contract="recusa"><AlertDescription>{erro}</AlertDescription></Alert> : null;
 }
 
-export function Campo({ id, rotulo, children }: { id: string; rotulo: string; children: ReactNode }) {
+export function CampoRotulado({ id, rotulo, children }: { id: string; rotulo: string; children: ReactNode }) {
   return <Stack gap={1}><Label htmlFor={id}>{rotulo}</Label>{children}</Stack>;
 }
 

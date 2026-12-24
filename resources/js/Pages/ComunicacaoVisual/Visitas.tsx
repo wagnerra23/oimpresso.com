@@ -20,7 +20,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { Campo, Recusa } from './_components/campo';
+import { CampoRotulado, Recusa } from './_components/campo';
 import { API, ESTADO, chamar, ddmm, hora, medidaDigitada, somaDias, useAcao } from './_lib/campo';
 
 export interface LinhaVisita { id: number; tipo: string; inicio: string; fim: string; endereco: string | null; status: string; tecnico: string; cliente: string | null; orcamento: string | null }
@@ -117,12 +117,12 @@ export function Semana({ semana, visitas }: { semana: string; visitas: LinhaVisi
 
 function Escolha({ id, rotulo, valor, onMudar, opcoes, vazio }: { id: string; rotulo: string; valor: string; onMudar: (v: string) => void; opcoes: [string, string][]; vazio: string }) {
   return (
-    <Campo id={id} rotulo={rotulo}>
+    <CampoRotulado id={id} rotulo={rotulo}>
       <Select value={valor} onValueChange={onMudar}>
         <SelectTrigger id={id} className="w-full"><SelectValue placeholder={vazio} /></SelectTrigger>
         <SelectContent>{opcoes.map(([k, n]) => <SelectItem key={k} value={k}>{n}</SelectItem>)}</SelectContent>
       </Select>
-    </Campo>
+    </CampoRotulado>
   );
 }
 
@@ -153,13 +153,13 @@ export function Marcar({ semana, tipos, tecnicos, clientes, orcamentos }: Pick<P
             <Escolha id="vis-cliente" rotulo="Cliente" valor={f.cliente} onMudar={muda('cliente')} opcoes={clientes.map((c) => [String(c.id), c.nome])} vazio="Escolha o cliente" />
             {orcamentos.length > 0 && <Escolha id="vis-orcamento" rotulo="Orçamento, se já existe" valor={f.orcamento} onMudar={muda('orcamento')} opcoes={orcamentos.map((o) => [String(o.id), o.numero])} vazio="Nenhum" />}
             <Escolha id="vis-tecnico" rotulo="Quem vai" valor={f.tecnico} onMudar={muda('tecnico')} opcoes={tecnicos.map((t) => [String(t.id), t.nome || `Pessoa ${t.id}`])} vazio="Escolha a pessoa" />
-            <Campo id="vis-dia" rotulo="Dia"><Input id="vis-dia" type="date" required value={f.dia} onChange={(e) => muda('dia')(e.target.value)} /></Campo>
+            <CampoRotulado id="vis-dia" rotulo="Dia"><Input id="vis-dia" type="date" required value={f.dia} onChange={(e) => muda('dia')(e.target.value)} /></CampoRotulado>
             <Grid cols={2} gap={2}>
-              <Campo id="vis-de" rotulo="Início"><Input id="vis-de" type="time" required value={f.de} onChange={(e) => muda('de')(e.target.value)} /></Campo>
-              <Campo id="vis-ate" rotulo="Fim"><Input id="vis-ate" type="time" required value={f.ate} onChange={(e) => muda('ate')(e.target.value)} /></Campo>
+              <CampoRotulado id="vis-de" rotulo="Início"><Input id="vis-de" type="time" required value={f.de} onChange={(e) => muda('de')(e.target.value)} /></CampoRotulado>
+              <CampoRotulado id="vis-ate" rotulo="Fim"><Input id="vis-ate" type="time" required value={f.ate} onChange={(e) => muda('ate')(e.target.value)} /></CampoRotulado>
             </Grid>
-            <Campo id="vis-endereco" rotulo="Endereço"><Input id="vis-endereco" maxLength={255} placeholder="Vazio usa o do cadastro" value={f.endereco} onChange={(e) => muda('endereco')(e.target.value)} /></Campo>
-            <Campo id="vis-taxa" rotulo="Taxa da visita"><Input id="vis-taxa" inputMode="decimal" placeholder="Sem taxa" value={f.taxa} onChange={(e) => muda('taxa')(e.target.value)} /></Campo>
+            <CampoRotulado id="vis-endereco" rotulo="Endereço"><Input id="vis-endereco" maxLength={255} placeholder="Vazio usa o do cadastro" value={f.endereco} onChange={(e) => muda('endereco')(e.target.value)} /></CampoRotulado>
+            <CampoRotulado id="vis-taxa" rotulo="Taxa da visita"><Input id="vis-taxa" inputMode="decimal" placeholder="Sem taxa" value={f.taxa} onChange={(e) => muda('taxa')(e.target.value)} /></CampoRotulado>
             <Button type="submit" disabled={ocupado}>{ocupado ? 'Marcando…' : 'Marcar visita'}</Button>
           </form>
         </Stack>
