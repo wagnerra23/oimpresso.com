@@ -41,6 +41,9 @@ A gráfica vê as OS que nasceram dos orçamentos aprovados e as leva da arte at
 - O número da OS abre a ficha dela (`/comunicacao-visual/ordens/{id}`, rota `comunicacao-visual.ordem`, [`Ordem.charter.md`](Ordem.charter.md)): peças, arquivos, produção e instalação
 - PT-BR em todo label/placeholder/mensagem
 
+- Com a função "entregas" ligada: dias de espera da peça pronta e a prateleira, a mais antiga primeiro (UC-CVMUD-14)
+- Com a função "espera_cliente" ligada: há quantos dias a OS está parada pelo cliente (UC-CVDIA-01)
+
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não volta etapa nem cancela OS

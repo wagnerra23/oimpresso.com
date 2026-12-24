@@ -145,14 +145,9 @@ jobs:
           DB_DATABASE: oimpresso_test
           DB_USERNAME: root
           DB_PASSWORD: root
-        # ⚠️ FORA desde 2026-10-01, medido no 1º run desta lane (run 36835992221:
-        # 179 passed · 10 failed · 13 errors · 1 skipped · 665 assertions). Não ficou provado
-        # se o defeito é do teste ou da produção — consertar produção às cegas está proibido;
-        # voltam quando a causa for medida:
-        #   - MultiTenantIsolationTest (6/6): 5 com FK (contacts/transactions.created_by,
-        #     products.unit_id) — fixture sem dono; 1 acusa "User biz=1 visível com session
-        #     biz=99" (o teste presume global scope de business_id no App\User).
-        # VOLTARAM (conserto medido, não a produção às cegas):
+        # VOLTARAM depois de ficar fora em 2026-10-01 (conserto medido, não a produção às cegas):
+        #   - MultiTenantIsolationTest: reescrito por HTTP com token real, 98 × 99. O antigo
+        #     consultava os models com session() e a fixture não tinha dono.
         #   - DelphiOImpressoContractTest, os 3 casos com token VÁLIDO (fora até 2026-12-23): o 401
         #     era da fixture. O client pessoal criado no setup tinha segredo, não tinha dono e
         #     tinha o mesmo id do usuário; o TokenGuard do Passport 13 lê esse token como
@@ -192,6 +187,7 @@ jobs:
             Modules/Connector/Tests/Feature/LicencaComputadorApiEscopoTest.php \
             Modules/Connector/Tests/Feature/LicencaComputadorSegredoDesktopTest.php \
             Modules/Connector/Tests/Feature/LimiteDeRequisicoesTest.php \
+            Modules/Connector/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/Connector/Tests/Feature/ObservabilityTest.php \
             Modules/Connector/Tests/Feature/PasswordGrantUsuarioAtivoTest.php \
             Modules/Connector/Tests/Feature/ScaffoldConnectorTest.php \

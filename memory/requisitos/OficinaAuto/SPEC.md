@@ -489,9 +489,9 @@ Job daily compara `oa_garantias.expira_em - 7d` → dispara WhatsApp template "S
 > owner: — · priority: p1 · estimate: 4h · type: story · origin: SPEC antecipatório §US-AUTO-003
 > blocked_by: US-OFICINA-006
 
-**Implementado em:** _parcial_ · `Modules/OficinaAuto/Http/Controllers/VehicleController.php` · `resources/js/Pages/OficinaAuto/Vehicles/Show.tsx` · verificado@dd3ed7c (2026-07-01) — Show carrega `serviceOrders` e renderiza a seção "Histórico de OS" (status badge por linha); falta a soma de km entre revisões + foto antes/depois por OS + export PDF "passaporte" + integração Jana
+**Implementado em:** _parcial_ · `Modules/OficinaAuto/Http/Controllers/VehicleController.php` · `Modules/OficinaAuto/Services/ListaDeVeiculos.php` · `resources/js/Pages/OficinaAuto/Vehicles/Show.tsx` · verificado@dd3ed7c (2026-07-01) — a ficha lista as OS com etapa, km e valor e a próxima revisão (2026-12-23); falta a soma de km entre revisões + foto antes/depois por OS + export PDF "passaporte" + integração Jana
 
-**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderCrudTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderCrudTest.php` · `Modules/OficinaAuto/Tests/Feature/ListaDeVeiculosTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
 
 Page `Vehicles/Show.tsx` aba "Histórico" lista todas OS daquele veículo + foto antes/depois + soma km percorrido entre revisões. Útil Vargas (mesmo caminhão volta a cada 6m recapagem).
 
@@ -1598,6 +1598,42 @@ A agenda que já existe no app das lojas passa a ter tela na web: ver por dia, m
 - [x] Marcar, confirmar e cancelar, com as permissões do app
 - [x] Chegada: OS e entrada atendida na mesma transação
 - [x] Tier 0: entrada, veículo e cliente só da própria empresa
+
+### US-OFICINA-050 · Funções da oficina por porte, ligadas por empresa
+
+> owner: — · priority: p1 · estimate: 24h (IA-pair fator 10x ADR 0106) · status: done · type: story · origin: pedido [W] 2026-12-24 (casos de uso de oficina pequena, média e grande)
+> blocked_by: —
+
+Onze funções que nascem desligadas (`RecursosDaOficina`): controle da OS, venda com peças, orçamento, peças, entrega, garantia, equipe, cobrança, frota, unidades e acompanhamento. As telas só mudam na empresa que liga.
+
+**Implementado em:** `Modules/OficinaAuto/Services/Recursos/RecursosDaOficina.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/GestaoOficinaController.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/OsRecursosController.php` · `resources/js/Pages/OficinaAuto/Gestao.tsx` · `resources/js/Pages/OficinaAuto/AcompanhamentoPublico.tsx` · `resources/js/Pages/OficinaAuto/FrotaPublica.tsx`
+
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+
+**Casos:** UC-OGE-01..08 e 14 (`Gestao.casos.md`), UC-OAC-01..02, UC-OFR-01..02, UC-OSH-33..35, UC-OAG-09, UC-OCR-10, UC-OED-21, UC-OAP-14.
+
+**DoD:**
+- [x] Empresa sem função ligada recebe o mesmo de antes
+- [x] Cada função com teste de comportamento
+- [x] Tier 0: busca, link e lista só da própria empresa
+
+### US-OFICINA-051 · Automação e assistente com IA, ligados por empresa
+
+> owner: — · priority: p1 · estimate: 12h (IA-pair fator 10x ADR 0106) · status: done · type: story · origin: pedido [W] 2026-12-24 ("Inclua automação e ia")
+> blocked_by: —
+
+Duas funções que nascem desligadas (`RecursosDaOficina`). `automacao`, sem custo: mensagens prontas, resumo do dia, avisos, manutenção prevista, horário livre e pedido de horário pelo link. `ia`, paga e dentro do limite de IA da empresa: ditado, texto para o cliente, serviços e causas sugeridos, vistoria falada, foto, pergunta e resumo da frota. O sistema prepara; quem envia e quem grava é a pessoa.
+
+**Implementado em:** `Modules/OficinaAuto/Services/Automacao/MensagensProntas.php` · `Modules/OficinaAuto/Services/Automacao/AssistenteDaOs.php` · `Modules/OficinaAuto/Http/Controllers/Automacao/AutomacaoController.php` · `Modules/OficinaAuto/Http/Controllers/Automacao/AssistenteController.php` · `resources/js/Pages/OficinaAuto/HorarioPublico.tsx`
+
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php` · `Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+
+**Casos:** UC-OGE-09..13 (`Gestao.casos.md`), UC-OSH-36 (`Show.casos.md`), UC-OHP-01..02 (`HorarioPublico.casos.md`).
+
+**DoD:**
+- [x] Nada é enviado ao cliente nem gravado na OS sem a pessoa
+- [x] A IA não recebe nome, placa, telefone nem documento
+- [x] Serviço sugerido só sai do cadastro da empresa, com o preço de lá
 
 ### US-OFICINA-027 · Itens da OS (peça, mão de obra, serviço) + box e responsável
 

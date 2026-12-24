@@ -32,9 +32,13 @@ interface Props {
   entregueEm?: string | null;
   /** Bump: a etapa mudou com o histórico aberto. */
   refreshToken?: number;
+  /** Registros das funções ligadas na empresa, misturados pela data. */
+  eventos?: Array<{ id: number; em: string; titulo: string; detalhe?: string; quem?: string | null }>;
 }
 
 interface Linha {
+  /** Data do registro, para ordenar; a abertura fica sempre por último. */
+  em?: string | null;
   id: string;
   titulo: string;
   detalhe?: string | null;
@@ -49,13 +53,14 @@ function linhaDe(item: TimelineItem): Linha {
   const troca = item.from_stage && item.to_stage ? `De ${item.from_stage.name} para ${item.to_stage.name}` : null;
   return {
     id: String(item.id),
+    em: item.executed_at,
     titulo: entrou ? 'Entrou no fluxo' : (item.action?.label ?? item.to_stage?.name ?? 'Etapa alterada'),
     detalhe: juntar(entrou ? item.to_stage?.name : troca, motivo ? `Motivo: ${motivo}` : null),
     rodape: juntar(quando(item.executed_at), item.user.name),
   };
 }
 
-export default function ServiceOrderTimeline({ serviceOrderId, enabled, abertaEm, concluidaEm, entregueEm, refreshToken = 0 }: Props) {
+export default function ServiceOrderTimeline({ serviceOrderId, enabled, abertaEm, concluidaEm, entregueEm, refreshToken = 0, eventos }: Props) {
   const [items, setItems] = useState<TimelineItem[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -85,8 +90,13 @@ export default function ServiceOrderTimeline({ serviceOrderId, enabled, abertaEm
   if (items === null) return <Skeleton className="mt-5 h-40 w-full" />;
 
   const datas: Array<[string, string | null | undefined]> = items.length > 0 ? [] : [['Veículo entregue', entregueEm], ['Serviço concluído', concluidaEm]];
+  const daEtapa = items.map(linhaDe);
+  const mudancas = !eventos?.length ? daEtapa : [
+    ...daEtapa,
+    ...eventos.map((e): Linha => ({ id: `ev-${e.id}`, em: e.em, titulo: e.titulo, detalhe: e.detalhe, rodape: juntar(quando(e.em), e.quem) })),
+  ].sort((a, b) => new Date(b.em ?? 0).getTime() - new Date(a.em ?? 0).getTime());
   const linhas: Linha[] = [
-    ...items.map(linhaDe),
+    ...mudancas,
     ...[...datas, ['OS aberta', abertaEm] as [string, string | null]]
       .filter(([, d]) => quando(d) !== null)
       .map(([titulo, d]) => ({ id: titulo, titulo, rodape: quando(d) ?? '' })),

@@ -11,6 +11,7 @@ use Modules\PaymentGateway\Events\CobrancaCancelada;
 use Modules\PaymentGateway\Events\CobrancaCanceladaPaga;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Events\CobrancaVencida;
+use Modules\PaymentGateway\Events\RetornoCnabAplicado;
 use Modules\PaymentGateway\Jobs\CnabRetornoProcessor;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\CnabRetornoUpload;
@@ -174,7 +175,8 @@ beforeEach(function () {
     setupCnabRetornoSchema();
     session(['business.id' => 1]);
     Storage::fake('local');
-    Event::fake([CobrancaPaga::class, CobrancaCancelada::class, CobrancaVencida::class]);
+    // O aviso de retorno lido também fica de fora: em horário comercial a régua o ouve e lê a empresa.
+    Event::fake([CobrancaPaga::class, CobrancaCancelada::class, CobrancaVencida::class, RetornoCnabAplicado::class]);
 
     $this->cred = PaymentGatewayCredential::query()->create([
         'business_id'  => 1,

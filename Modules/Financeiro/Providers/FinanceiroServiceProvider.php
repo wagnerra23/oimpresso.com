@@ -82,6 +82,9 @@ class FinanceiroServiceProvider extends ServiceProvider
         // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
         $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);
 
+        // Boleto por arquivo: o lembrete que esperava o retorno do dia sai quando ele é lido (só com a régua ligada).
+        $events->listen(\Modules\PaymentGateway\Events\RetornoCnabAplicado::class, [\Modules\Financeiro\Listeners\RefazerReguaAposRetorno::class, 'handle']);
+
         // ADR 0183 — Ponte cash_registers → fin_titulos (multi-caixa canon)
         $events->listen(CashRegisterClosed::class, [OnCashRegisterClosedCreateFinanceiroTitulo::class, 'handle']);
 

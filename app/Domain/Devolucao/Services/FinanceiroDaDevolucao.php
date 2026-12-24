@@ -8,6 +8,7 @@ use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Events\TransactionPaymentAdded;
 use App\Events\TransactionPaymentDeleted;
 use App\Exceptions\SellReturnExceedsSold;
+use App\Services\Sells\TurnoDoCaixa;
 use App\Services\Sells\ValeTrocaException;
 use App\Services\Sells\ValeTrocaService;
 use App\Transaction;
@@ -330,6 +331,7 @@ final class FinanceiroDaDevolucao
                 case DevolucaoOcorrencia::FIN_ESTORNO:
                     $pagamentoId = $this->pagar($businessId, $acumulador, $valor, 'card', self::PREFIXOS[$opcao] . $numero,
                         "Devolução {$numero}: estorno na adquirente do cartão", $userId, ['card_transaction_number' => (string) $dados['autorizacao']]);
+                    app(TurnoDoCaixa::class)->registrarReembolso(TransactionPayment::where('business_id', $businessId)->findOrFail($pagamentoId), $userId);
                     break;
 
                 case DevolucaoOcorrencia::FIN_COBRAR:
@@ -437,8 +439,11 @@ final class FinanceiroDaDevolucao
             }
             $nota = trim((string) ($dados['observacao'] ?? '')) ?: 'Reembolso ao cliente pela devolução';
             $id = $this->pagar($businessId, $devolucao, $valor, $dados['metodo'], null, $nota, $userId, $extra);
+            $pagamento = TransactionPayment::where('business_id', $businessId)->findOrFail($id);
+            // UC-SCAIXA-19: o dinheiro sai da gaveta de quem pagou o cliente.
+            app(TurnoDoCaixa::class)->registrarReembolso($pagamento, $userId);
 
-            return TransactionPayment::where('business_id', $businessId)->findOrFail($id);
+            return $pagamento;
         });
     }
 

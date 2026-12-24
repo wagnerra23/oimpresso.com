@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 ---
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): nasce UC-COB-22.** O aviso de pagamento sem título ganha o motivo "Cobrança estava cancelada". Os demais UCs não mudam.
@@ -153,6 +153,7 @@ Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap 
 - **UC-COBENV-08** · A 2ª via não desliga a trava do envio automático: o aviso repetido da emissão continua sem mandar de novo.
 - **UC-COBENV-09** · O botão só aparece em boleto ou Pix em aberto (emitida ou vencida) com cliente cadastrado; paga ou cancelada volta 422 e nada sai. Quando não sai (ex.: cliente sem e-mail), o motivo volta para a tela em português.
 - **UC-COBENV-10** · **[T0]** Usuário de outra empresa recebe 404; sem a permissão da tela (`financeiro.dashboard.view`), 403. Nos dois casos nada sai nem é registrado.
+- **UC-COBENV-11** · Boleto por arquivo que o banco ainda não devolveu não vai ao cliente, nem ao emitir nem na 2ª via (que diz por quê); quando a linha digitável chega, vai uma vez. `CobrancaEmitidaAoClienteContratoTest` · 🧪
 
 ## UC-COBJ-01..06 — A jornada do boleto pela API do C6, da Cora e do Sicredi
 Status: 🧪 (`Modules/PaymentGateway/Tests/Feature/JornadaDoBoletoNosBancosTest` — 6 casos × 3 bancos, 18 verdes no CT 100 em 2026-12-16; 5 defeitos plantados no código, todos pegos)
@@ -193,6 +194,7 @@ Decisão [W] 2026-12-23: *"Sim, as cinco"* (boleto cancelado que recebe pagament
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-24 · [W+C] `UC-COBENV-11`: Inter por arquivo ([W]: a API do Inter está fechada por 6 meses). A gaveta Remessa/Retorno passa a dizer que nele um arquivo só leva o lote.
 - 2026-12-22 · [W+C] `UC-COB-21`: detalhe e "Nova cobrança" no `Sheet` do DS; data da linha do tempo junto do evento; aviso no boleto sem dados.
 - 2026-12-16 · [CC] `UC-COBJ-01..06`: jornada do boleto pela API do C6, da Cora e do Sicredi (emitir → aviso → conferência → baixa do título → extrato na Conciliação), com banco fora do ar, aviso repetido, aviso antes da confirmação, duplo clique e cancelamento.
 - 2026-12-14 · [CC] `UC-COB-19`: boleto sem CPF/CNPJ e endereço reais não sai mais com pagador inventado; a "Nova cobrança" escolhe o cliente do cadastro (V2 da auditoria de usabilidade).

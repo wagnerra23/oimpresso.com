@@ -14,13 +14,14 @@ module: PaymentGateway
 >
 > **O que isto é:** o inventário completo das raízes `Modules/PaymentGateway/**` + `resources/js/Pages/PaymentGateway/**` + `resources/js/Pages/Settings/**` (namespaces Inertia `PaymentGateway`, `Settings`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `PaymentGateway` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 220 arquivos em 16 papéis.
+**Total mapeado:** 232 arquivos em 16 papéis.
 
-## Controllers — 16
+## Controllers — 17
 
 - [DataController.php](../../../Modules/PaymentGateway/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/PaymentGateway/Http/Controllers/InstallController.php)
 - [CobrancaCnabArquivosController.php](../../../Modules/PaymentGateway/Http/Controllers/Settings/CobrancaCnabArquivosController.php)
+- [InterRemessaController.php](../../../Modules/PaymentGateway/Http/Controllers/Settings/InterRemessaController.php)
 - [PaymentGatewaysCnabRetornoController.php](../../../Modules/PaymentGateway/Http/Controllers/Settings/PaymentGatewaysCnabRetornoController.php)
 - [PaymentGatewaysController.php](../../../Modules/PaymentGateway/Http/Controllers/Settings/PaymentGatewaysController.php)
 - [TefController.php](../../../Modules/PaymentGateway/Http/Controllers/TefController.php)
@@ -35,7 +36,7 @@ module: PaymentGateway
 - [SicrediApiWebhookController.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/SicrediApiWebhookController.php)
 - [WebhookProcessor.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/WebhookProcessor.php)
 
-## Services — 41
+## Services — 47
 
 - [BaixaDeBoletoMigrado.php](../../../Modules/PaymentGateway/Services/BaixaDeBoletoMigrado.php)
 - [BoletosDaVendaParaAnexo.php](../../../Modules/PaymentGateway/Services/BoletosDaVendaParaAnexo.php)
@@ -48,10 +49,16 @@ module: PaymentGateway
 - [BtgCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/BtgCnabDriver.php)
 - [CaixaCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/CaixaCnabDriver.php)
 - [CresolCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/CresolCnabDriver.php)
+- [InterCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/InterCnabDriver.php)
 - [ItauCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/ItauCnabDriver.php)
 - [SantanderCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/SantanderCnabDriver.php)
 - [SicoobCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/SicoobCnabDriver.php)
 - [SicrediCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/SicrediCnabDriver.php)
+- [BoletoInterPorArquivo.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/BoletoInterPorArquivo.php)
+- [InterLoteRemessa.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterLoteRemessa.php)
+- [InterRemessa400.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterRemessa400.php)
+- [InterRetorno.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterRetorno.php)
+- [RetornoDoDia.php](../../../Modules/PaymentGateway/Services/Cnab/RetornoDoDia.php)
 - [CobrancaDoAppGateway.php](../../../Modules/PaymentGateway/Services/CobrancaDoAppGateway.php)
 - [CobrancaVivaDaDivida.php](../../../Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php)
 - [ConferirEmissaoPendente.php](../../../Modules/PaymentGateway/Services/ConferirEmissaoPendente.php)
@@ -98,7 +105,7 @@ module: PaymentGateway
 - [ProcessarWebhookPixInterJob.php](../../../Modules/PaymentGateway/Jobs/ProcessarWebhookPixInterJob.php)
 - [RetryOrphanWebhookJob.php](../../../Modules/PaymentGateway/Jobs/RetryOrphanWebhookJob.php)
 
-## Events / Listeners — 8
+## Events / Listeners — 9
 
 - [CobrancaCancelada.php](../../../Modules/PaymentGateway/Events/CobrancaCancelada.php)
 - [CobrancaCanceladaPaga.php](../../../Modules/PaymentGateway/Events/CobrancaCanceladaPaga.php)
@@ -107,6 +114,7 @@ module: PaymentGateway
 - [CobrancaPaga.php](../../../Modules/PaymentGateway/Events/CobrancaPaga.php)
 - [CobrancaVencida.php](../../../Modules/PaymentGateway/Events/CobrancaVencida.php)
 - [RecorrenciaPixAtualizada.php](../../../Modules/PaymentGateway/Events/RecorrenciaPixAtualizada.php)
+- [RetornoCnabAplicado.php](../../../Modules/PaymentGateway/Events/RetornoCnabAplicado.php)
 - [LancarPagamentoDaCobrancaNaVenda.php](../../../Modules/PaymentGateway/Listeners/LancarPagamentoDaCobrancaNaVenda.php)
 
 ## Console / Commands — 12
@@ -133,7 +141,7 @@ module: PaymentGateway
 
 - [web.php](../../../Modules/PaymentGateway/Routes/web.php)
 
-## Migrations (schema) — 17
+## Migrations (schema) — 18
 
 - [2026_05_19_120000_create_payment_gateway_credentials_table.php](../../../Modules/PaymentGateway/Database/Migrations/2026_05_19_120000_create_payment_gateway_credentials_table.php)
 - [2026_05_19_120001_create_cobrancas_table.php](../../../Modules/PaymentGateway/Database/Migrations/2026_05_19_120001_create_cobrancas_table.php)
@@ -152,6 +160,7 @@ module: PaymentGateway
 - [2026_12_15_120000_add_cora_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_15_120000_add_cora_to_payment_gateway_credentials.php)
 - [2026_12_15_130000_add_sicredi_api_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_15_130000_add_sicredi_api_to_payment_gateway_credentials.php)
 - [2026_12_22_120000_add_confirmacao_to_cnab_retorno_uploads.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_22_120000_add_confirmacao_to_cnab_retorno_uploads.php)
+- [2026_12_24_120000_add_inter_cnab_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_24_120000_add_inter_cnab_to_payment_gateway_credentials.php)
 
 ## Config — 1
 
@@ -162,8 +171,10 @@ module: PaymentGateway
 - [CnabRetorno.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.tsx)
 - [Index.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/Index.tsx)
 
-## Componentes / apoio de tela — 6
+## Componentes / apoio de tela — 8
 
+- [ArquivoDeEnvioInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/ArquivoDeEnvioInter.tsx)
+- [CamposInterPorArquivo.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/CamposInterPorArquivo.tsx)
 - [CheatSheetSettings.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/CheatSheetSettings.tsx)
 - [ConfirmToggleModal.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/ConfirmToggleModal.tsx)
 - [DrawerGateway.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/DrawerGateway.tsx)
@@ -181,9 +192,9 @@ module: PaymentGateway
 - [CnabRetorno.casos.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.casos.md)
 - [Index.casos.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/Index.casos.md)
 
-## Testes (Pest) — 69
+## Testes (Pest) — 70
 
-- 62 em [Modules/PaymentGateway/Tests/Feature/](../../../Modules/PaymentGateway/Tests/Feature)
+- 63 em [Modules/PaymentGateway/Tests/Feature/](../../../Modules/PaymentGateway/Tests/Feature)
 - 1 em [Modules/PaymentGateway/Tests/Feature/Cnab/Drivers/](../../../Modules/PaymentGateway/Tests/Feature/Cnab/Drivers)
 - 6 em [Modules/PaymentGateway/Tests/Feature/Settings/](../../../Modules/PaymentGateway/Tests/Feature/Settings)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

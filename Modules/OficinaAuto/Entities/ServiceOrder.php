@@ -47,6 +47,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property \Illuminate\Support\Carbon|null $approval_requested_at  F3 OS-V2-3 — gate enviado (pending)
  * @property \Illuminate\Support\Carbon|null $approval_decided_at    F3 OS-V2-3 — decisão do cliente
  * @property string|null  $approval_decision  F3 OS-V2-3 — approved | declined | null
+ * @property array<int, array{product_id: int|null, total: float}>|null $approval_items  UC-OBD-17 — itens e valores que o cliente aprovou
  * @property string|null  $notes
  * @property int|null     $garantia_de_id           Devolução V3.2 onda 4 — OS original (garantia/retrabalho)
  * @property int|null     $devolucao_ocorrencia_id  Devolução V3.2 onda 4 — ocorrência que abriu a OS
@@ -127,6 +128,7 @@ class ServiceOrder extends Model
         'delivered_at'          => 'datetime',
         'approval_requested_at' => 'datetime', // F3 OS-V2-3
         'approval_decided_at'   => 'datetime', // F3 OS-V2-3
+        'approval_items'        => 'array',    // UC-OBD-17
         'garantia_de_id'          => 'integer', // Devolução V3.2 onda 4
         'devolucao_ocorrencia_id' => 'integer', // Devolução V3.2 onda 4
     ];
@@ -137,6 +139,9 @@ class ServiceOrder extends Model
 
     protected static function booted(): void
     {
+        // Função `unidades` (por empresa, desligada por padrão): quem só trabalha numa unidade só vê as OS dela.
+        static::addGlobalScope('unidade', fn ($q) => app(\Modules\OficinaAuto\Services\Recursos\UnidadesDaOficina::class)->filtrar($q));
+
         // Escopo por empresa: trait EscopoPorNegocioDaSessao (mesmo filtro, movido para trait).
         static::creating(function (ServiceOrder $row) {
             if ($row->business_id === null) {

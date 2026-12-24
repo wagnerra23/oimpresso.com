@@ -41,6 +41,7 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
                 DemoSeedCommand::class,
                 ComvisHealthCommand::class,
                 PrepararFaturamentoCommand::class,
+                \Modules\ComunicacaoVisual\Console\Commands\FuncoesCommand::class,
             ]);
         }
 

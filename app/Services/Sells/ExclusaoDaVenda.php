@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * O que impede EXCLUIR uma venda (UC-VEXC-01..04).
+ * O que impede EXCLUIR uma venda (UC-VEXC-01..04 e 06).
  *
  * Excluir apaga a venda e devolve o estoque. Só serve para a venda que não deixou rastro fora dela:
  * com nota autorizada, dinheiro recebido pelo Financeiro ou cobrança aberta no banco, o caminho é
@@ -29,6 +29,8 @@ final class ExclusaoDaVenda
     public const MSG_NOTA = 'Venda com nota autorizada não pode ser excluída. Cancele a venda: a nota é cancelada junto, se estiver no prazo.';
 
     public const MSG_BAIXA = 'O Financeiro já recebeu por esta venda. Estorne o recebimento antes de excluir.';
+
+    public const MSG_PAGAMENTO = 'A venda tem pagamento lançado. Remova o pagamento antes de excluir, ou cancele a venda.';
 
     public const MSG_COBRANCA = 'A venda tem boleto ou Pix em aberto. Cancele a cobrança, ou cancele a venda, em vez de excluir.';
 
@@ -52,6 +54,11 @@ final class ExclusaoDaVenda
         }
         if ($this->recebido->temBaixa($biz, $id)) {
             return self::MSG_BAIXA;
+        }
+        // UC-VEXC-06 (regra do Wagner, 2026-12-24): dinheiro lançado na venda não some junto com ela.
+        if (abs((float) DB::table('transaction_payments')->where('transaction_id', $id)
+            ->sum(DB::raw('IF(is_return = 1, -1 * amount, amount)'))) > 0.005) {
+            return self::MSG_PAGAMENTO;
         }
 
         return $this->temCobrancaAberta($biz, $id) ? self::MSG_COBRANCA : null;

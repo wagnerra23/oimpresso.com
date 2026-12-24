@@ -321,13 +321,14 @@ it('UC-VREM-09 · loja de roupa: da grade à compra, venda, troca, remarcação 
     expect(jlrEstoque($this))->toBe(['P/Preto' => 4.0, 'M/Preto' => 9.0, 'P/Azul' => 4.0, 'M/Azul' => 4.0]);
 
     // 9. Tela Caixa: 356,00 no dia, por forma. O fechamento guarda a contagem da gaveta (100,00 + 184,00).
-    // LACUNA: as vendas desta tela não entram no turno (`cash_register_transactions`), então o "esperado em dinheiro"
-    // do turno fica só com a abertura. Aqui se confere o dia e a contagem gravada, não o esperado do turno.
     $dia = jlrCaixaDoDia($this);
     foreach (['cash' => 184.0, 'card' => 100.0, 'advance' => 72.0] as $forma => $valor) {
         expect(round($dia[$forma] - ($diaAntes[$forma] ?? 0), 2))->toBe($valor, "forma {$forma}");
     }
     $registro = (int) DB::table('cash_registers')->where('user_id', $this->vendedora->id)->where('status', 'open')->value('id');
+    // O turno da vendedora espera na gaveta o mesmo que ela contou (UC-SCAIXA-16).
+    $turno = app(\App\Utils\CashRegisterUtil::class)->getRegisterDetails($registro);
+    expect([(float) $turno->cash_in_hand, (float) $turno->total_cash, (float) $turno->total_card])->toBe([100.0, 184.0, 100.0]);
     $this->post('/cash-register/close-register', ['user_id' => $this->vendedora->id, 'closing_amount' => '284,00', 'total_card_slips' => 1, 'total_cheques' => 0])
         ->assertRedirect();
     $fechado = DB::table('cash_registers')->where('id', $registro)->first();

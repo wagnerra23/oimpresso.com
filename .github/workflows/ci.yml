@@ -293,6 +293,8 @@ jobs:
       - name: Cliente — "Novo fornecedor" cria o rascunho como fornecedor (UC-CIDX-42)
         run: npx vitest run tests/js/cliente-novo-fornecedor.test.ts
 
+      - name: Conta de cobrança — cadastro dos bancos, prévia do retorno e arquivo de envio do Inter (vitest, UC-PGSET-17, UC-PGCNAB-12/21)
+        run: npx vitest run tests/js/paymentgateway-inter-por-arquivo.test.tsx tests/js/paymentgateway-cnab-previa.test.tsx tests/js/paymentgateway-sicredi-credencial.test.tsx tests/js/paymentgateway-wizard-usabilidade.test.tsx
       - name: Status fiscal da venda (vitest, UC-NFST-06/07)
         run: npx vitest run tests/js/nfe-status-tela.test.tsx
       - name: Importar regras por CSV — resumo na tela e confirmação ao aplicar (vitest, UC-NFIM-12/13/16)
@@ -394,6 +396,8 @@ jobs:
             tests/js/cv-aceite-link.test.tsx \
             tests/js/cv-roteiro-padrao.test.tsx \
             tests/js/cv-cliente-orcamento.test.tsx \
+            tests/js/cv-mudancas-do-combinado.test.tsx \
+            tests/js/cv-regras-de-preco.test.tsx \
             tests/js/cv-ordens-materiais.test.tsx \
             tests/js/cv-prazo.test.tsx \
             tests/js/cv-salvar-confere.test.tsx \
