@@ -952,6 +952,9 @@ class UnificadoController extends Controller
             $valor = $informado === null ? $aberto : min((float) $informado, $aberto);
             $restante = round($aberto - $valor, 2);
             $parcial = $restante > 0.001;
+            if ($parcial && ($inteiro = $titulo->bloqueioDeBaixaParcial()) !== null) {
+                return back()->with('error', $inteiro);
+            }
             if ($plano) {
                 $titulo->plano_conta_id = $plano->id;
             }
