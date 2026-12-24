@@ -174,6 +174,8 @@ Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
 # Fase 4: envio com aprovação pelo hash, lote, recusa com motivo, regras do dono, regra de envio (ADR 0498).
 Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php
 Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php
+# Auditoria Forja 2026-12-22 (a2): a retransmissão da nota vai para a fila do motor, não para a default.
+Modules/Forja/Tests/Feature/Motor/RetransmitirNfeJobFilaTest.php
 Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
 # Simulação do financeiro (não dono) arrumando a conferência na empresa 98 e o motor cobrando depois.
 Modules/Forja/Tests/Feature/Motor/ConferenciaFinanceiroSimulacaoTest.php
