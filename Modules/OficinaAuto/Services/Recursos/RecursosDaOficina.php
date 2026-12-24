@@ -101,11 +101,13 @@ final class RecursosDaOficina
 
     private function ler(int $businessId): array
     {
-        if (! isset($this->lido[$businessId])) {
-            $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
-            $this->lido[$businessId] = is_array($tudo) ? (array) ($tudo[self::CHAVE] ?? []) : [];
-        }
+        return $this->lido[$businessId] ??= $this->buscar($businessId);
+    }
 
-        return $this->lido[$businessId];
+    private function buscar(int $businessId): array
+    {
+        $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
+
+        return is_array($tudo) ? (array) ($tudo[self::CHAVE] ?? []) : [];
     }
 }
