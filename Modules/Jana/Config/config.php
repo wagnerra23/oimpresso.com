@@ -211,7 +211,7 @@ return [
     */
     'limite_ia' => [
         'respostas_sem_pro'   => 100,
-        'gasto_maximo_brl'    => (float) env('JANA_LIMITE_IA_GASTO_MAXIMO_BRL', 50),
+        'gasto_maximo_brl'    => 50.0,
         'para_conversa_desde' => '2027-01-01',
     ],
 
