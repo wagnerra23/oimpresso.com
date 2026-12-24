@@ -44,7 +44,11 @@ jobs:
     # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # 25 -> 45 min (2026-12-23, [W]). Medido nas 60 execuções concluídas mais recentes: a suíte
+    # inteira que passa leva até 1465s (24m25s) contra o teto de 1500s, e 4 foram cortadas no teto
+    # (51391463720, 51391687404, 51395635000, 51413498300). O corte vira `cancelled`: a suíte rodou
+    # quase toda e o veredito se perde. O teto só limita job travado; não deixa o job mais longo.
+    timeout-minutes: 45
     services:
       mysql:
         image: mysql:8.0
@@ -228,6 +232,7 @@ jobs:
         #          o teto de 1500s (25 min): folga ~490s acima dos ~41s normais deste passo.
         # 8 min cobre os quase-cortes e ainda cabe no job (1008 - 41 + 480 = 1447s < 1500). Acima
         # disso a troca volta a ser este teto pelo do job (o motivo original do teto, acima).
+        # (Conta de 2026-10-01, quando o teto do job era 25 min; ele é 45 desde 2026-12-23.)
         #
         # CACHE DOS .deb FOI MEDIDO E NÃO ENTROU (2026-10-01): o cache do repo estava no limite
         # (10,6 GB em 26 entradas, quase tudo `playwright-all-browsers` de 474 MB duplicado por PR)

@@ -978,6 +978,12 @@
       "terminal": "automacao",
       "anchor": "decisão [W] 2026-12-24: ligar as funções novas primeiro na Gráfica Demonstração e depois nas gráficas dos clientes; a sessão não tem SSH (US-COMVIS-024, UC-CVMUD-16)"
     },
+    "ia-uso-medida.yml": {
+      "nome": "IA — conta em produção (só leitura) quantas empresas passam do limite de IA por mês, via scripts/deploy/ia-uso-medida.php no Hostinger, quando o script ou o workflow chegam ao main e sob demanda; publica só quantidades",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-24: 100 respostas por mês para empresa sem o Jana Pro e um teto de gasto por empresa; medir antes de publicar, e o uso só existe no servidor"
+    },
     "jana-modelo-smoke.yml": {
       "nome": "Jana — modelo em produção: roda scripts/deploy/jana-modelo-smoke.php (só leitura) no Hostinger via SSH quando o script ou o workflow chegam ao main e sob demanda; publica as variáveis do .env que fixam modelo, a config resolvida e uma chamada de chat e uma de sugestão pelo laravel/ai",
       "classe": "automacao",

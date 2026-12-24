@@ -14,7 +14,7 @@ last_run: "2026-10-14"
 > [login-spec 2026-04-26](../../../../memory/requisitos/Cms/login-spec-2026-04-26.md) (social-first;
 > senha é fallback) + SPEC Cms **US-CMS-008** (login social Google/Microsoft). **Não** o `.tsx`.
 > **Fixture:** nenhuma credencial real — usuário inexistente e senha descartável.
-> **Fora daqui:** o fluxo Socialite (redirect/callback) já é de `Modules/Cms/Tests/Feature/AuthSocialTest.php`.
+> **Fora daqui:** o fluxo Socialite (redirect/callback) já é de `tests/Feature/Auth/AuthSocialTest.php`.
 > **Status:** ✅ passa · 🧪 teste cita o UC, veredito pendente da lane · ⬜ não verificado · ❌ quebrou.
 > Teste: `tests/Feature/Site/SiteAuthContratoTest.php`, lane `verticais-pest` (MySQL).
 
