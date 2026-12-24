@@ -86,7 +86,8 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
 | UC-PFIX-01 | Saldo em pt-BR (`"1.500"`) grava 1500, não 1,5 | US-PROD-028 | must `[V0]` | REGRA MESTRE + DOC-RAIZ §10 | `EstoqueFixMismatchNumUfTest` | 🧪 (verde — já em lane desde #4636) |
 | UC-PFIX-02 | O Fix não altera saldo de variação de outro business | US-PROD-028 | must `[T0]` | `CU-PROD-10` + [ADR 0093](../../../decisions/0093-multi-tenant-isolation-tier-0.md) | `AjusteEstoqueRelatorioContratoTest` | 🧪 (verde esperado) |
 | UC-PFIX-03 | Reconciliar um local não mexe no saldo dos outros | US-PROD-028 | must `[V0]` | DOC-RAIZ §7 INV-6 + `AR-PROD-051/052` | `AjusteEstoqueRelatorioContratoTest` | 🧪 (verde esperado) |
-| **Σ US-PROD-028** | — | — | — | 3 UC, 0 órfão | 2 arquivos, ambos em lane | 🧪 pendente da lane |
+| UC-PFIX-04 | O Fix grava o saldo recalculado no servidor, com três casas | US-PROD-028 | must `[V0]` | REGRA MESTRE + DOC-RAIZ §10 | `QaEstoqueCasosTest` | 🧪 (verde esperado) |
+| **Σ US-PROD-028** | — | — | — | 4 UC, 0 órfão | 3 arquivos, ambos em lane | 🧪 pendente da lane |
 
 > 🧪 **e não ✅**: eu não rodo teste (CT 100 · [ADR 0062](../../../decisions/0062-separacao-runtime-hostinger-ct100.md)).
 > O `UC-PFIX-01` tem histórico de execução (era RED antes do fix, recibo no docblock do teste:
@@ -163,6 +164,18 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
   passa a **apagar** o saldo dos outros locais: em silêncio, dentro de um `GET`, sem confirmação e
   sem rastro no kardex. Nenhum teste cobria a especificidade por local neste caminho.
 - **Status: 🧪** — verde esperado (trava `[V0]` de alcance da escrita).
+
+---
+
+## UC-PFIX-04 · O Fix grava o saldo recalculado no servidor, com três casas · `must` `[V0]`
+
+- **Persona:** Larissa clica em "Fix" na linha de um material medido em três casas (12,125).
+- **Aceite:** *Dado* saldo 20 e movimentos que somam 12,125 · *Quando* o Fix roda pela rota · *Então*
+  o saldo fica 12,125, qualquer que seja o número recebido na URL.
+- **Teste:** [`QaEstoqueCasosTest`](../../../../tests/Feature/Estoque/QaEstoqueCasosTest.php)
+  — `UC-PFIX-04 · o ajuste do relatório grava o saldo recalculado no servidor, com três casas`.
+- **Contrato:** REGRA MESTRE de estoque + DOC-RAIZ §10 (número na borda).
+- **Status: 🧪** — verde esperado.
 
 ---
 

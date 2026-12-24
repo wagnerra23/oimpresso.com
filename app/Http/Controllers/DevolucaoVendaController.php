@@ -305,7 +305,7 @@ class DevolucaoVendaController extends Controller
                 'v.invoice_no as venda_numero',
                 'c.name as contato_nome',
                 'c.supplier_business_name as contato_empresa',
-                DB::raw('(SELECT COUNT(*) FROM transaction_sell_lines l WHERE l.transaction_id = v.id AND l.quantity_returned > 0) as n_itens')
+                DB::raw('(SELECT COUNT(*) FROM transaction_sell_lines l WHERE l.transaction_id = v.id AND l.quantity_returned > 0 AND l.children_type <> \'combo\') as n_itens')
             );
 
         if ($q !== '') {
@@ -663,6 +663,7 @@ class DevolucaoVendaController extends Controller
             ->join('transactions as t', 't.id', '=', 'transaction_sell_lines.transaction_id')
             ->where('t.business_id', $businessId)
             ->where('transaction_sell_lines.transaction_id', $venda->id)
+            ->where('transaction_sell_lines.children_type', '<>', 'combo') // UC-EST-21: a peça volta com o kit
             ->select('transaction_sell_lines.*')
             ->orderBy('transaction_sell_lines.id')
             ->get();

@@ -17,8 +17,7 @@ use Modules\NfeBrasil\Models\NfeEmissao;
  * A checagem roda ANTES de cancelar, dentro da transação da ação FSM: o cancelamento na SEFAZ é
  * assíncrono e irreversível, então o que já se sabe que vai falhar recusa a venda inteira.
  *
- * NFS-e fica de fora: `nfse_emissoes` tem dois donos com vocabulários diferentes e o cancelamento
- * é tratado pelos lotes do módulo NFSe.
+ * NFS-e: Modules\NFSe\Services\CancelamentoFiscalNfse, que pede para cancelar a nota antes.
  */
 final class CancelamentoFiscalNfeBrasil implements CancelamentoFiscalDaVenda
 {

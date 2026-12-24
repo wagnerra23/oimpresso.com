@@ -134,7 +134,8 @@ class BcbPixDriver implements PaymentDriverContract, CobrancaRecorrenteDriver
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "BcbPix recorrência falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "BcbPix recorrência falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 
@@ -198,7 +199,8 @@ class BcbPixDriver implements PaymentDriverContract, CobrancaRecorrenteDriver
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "BcbPix cobrança recorrente falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "BcbPix cobrança recorrente falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 
@@ -249,7 +251,8 @@ class BcbPixDriver implements PaymentDriverContract, CobrancaRecorrenteDriver
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "BcbPix revogar mandato falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "BcbPix revogar mandato falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
     }
@@ -274,7 +277,8 @@ class BcbPixDriver implements PaymentDriverContract, CobrancaRecorrenteDriver
         $response = HttpClientFactory::send(fn () => $this->client($cred)->post('/v2/locrec'));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "BcbPix location da recorrência falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "BcbPix location da recorrência falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
         $data = $response->json() ?? [];
@@ -299,7 +303,8 @@ class BcbPixDriver implements PaymentDriverContract, CobrancaRecorrenteDriver
         $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/v2/rec/{$idRec}"));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "BcbPix consultar recorrência falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "BcbPix consultar recorrência falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 
@@ -317,7 +322,8 @@ class BcbPixDriver implements PaymentDriverContract, CobrancaRecorrenteDriver
         $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/v2/rec/{$idRec}"));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "BcbPix consultar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "BcbPix consultar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 

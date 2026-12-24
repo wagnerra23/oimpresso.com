@@ -90,7 +90,7 @@ class PagamentosController extends Controller
         return $c ? $this->item($c) : null;
     }
 
-    /** Cobranças do business, menos as que deram erro no gateway (nunca viraram cobrança). */
+    /** Cobranças do business, menos as que deram erro no gateway e o boleto que o banco ainda não confirmou. */
     private function base(int $bizId): Builder
     {
         return DB::table('cobrancas as c')
@@ -104,6 +104,7 @@ class PagamentosController extends Controller
             })
             ->where('c.business_id', $bizId)
             ->where('c.status', '!=', 'erro')
+            ->whereNot(fn ($q) => $q->where('c.tipo', 'boleto')->where('c.status', 'pending')->whereNull('c.gateway_external_id'))
             ->select([
                 'c.id', 'c.tipo', 'c.forma_pagamento', 'c.valor_centavos', 'c.vencimento', 'c.paga_em',
                 'c.descricao', 'c.payer_name', 'c.pix_emv', 'c.boleto_pdf_url', 'c.created_at',

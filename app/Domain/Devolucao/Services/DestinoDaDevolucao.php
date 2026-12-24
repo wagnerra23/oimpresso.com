@@ -231,22 +231,36 @@ final class DestinoDaDevolucao
                 ->join('transactions as t', 't.id', '=', 'tsl.transaction_id')
                 ->where('t.business_id', $businessId)
                 ->where('tsl.id', $item->transaction_sell_line_id)
-                ->first(['tsl.product_id', 'tsl.variation_id']);
+                ->first(['tsl.id', 'tsl.product_id', 'tsl.variation_id', 'tsl.quantity']);
             if ($linhaVenda === null) {
                 throw new SellReturnExceedsSold('Um item da devolução aponta para uma linha que não é desta empresa.');
             }
-            $produto = Product::where('business_id', $businessId)->find($linhaVenda->product_id);
-            if ($produto === null || ! $this->productUtil->temSaldoProprio($produto)) {
-                continue;
+            // UC-EST-21: do kit, quem vai ao destino são as peças, na proporção do que voltou.
+            $mover = [[(int) $linhaVenda->product_id, (int) $linhaVenda->variation_id, (float) $item->quantidade]];
+            if ((float) $linhaVenda->quantity > 0) {
+                $pecas = DB::table('transaction_sell_lines')
+                    ->where('parent_sell_line_id', $linhaVenda->id)
+                    ->where('children_type', 'combo')
+                    ->orderBy('id')
+                    ->get(['product_id', 'variation_id', 'quantity']);
+                foreach ($pecas as $peca) {
+                    $mover[] = [(int) $peca->product_id, (int) $peca->variation_id, (float) $item->quantidade * (float) $peca->quantity / (float) $linhaVenda->quantity];
+                }
             }
-            $custo = (float) (DB::table('variations')->where('id', $linhaVenda->variation_id)->value('default_purchase_price') ?? 0);
-            $linhas[] = [
-                'item_id' => (int) $item->id,
-                'product_id' => (int) $linhaVenda->product_id,
-                'variation_id' => (int) $linhaVenda->variation_id,
-                'quantidade' => round((float) $item->quantidade, 4),
-                'custo' => round($custo, 4),
-            ];
+            foreach ($mover as [$produtoId, $variacaoId, $quantidade]) {
+                $produto = Product::where('business_id', $businessId)->find($produtoId);
+                if ($produto === null || ! $this->productUtil->temSaldoProprio($produto)) {
+                    continue;
+                }
+                $custo = (float) (DB::table('variations')->where('id', $variacaoId)->value('default_purchase_price') ?? 0);
+                $linhas[] = [
+                    'item_id' => (int) $item->id,
+                    'product_id' => $produtoId,
+                    'variation_id' => $variacaoId,
+                    'quantidade' => round($quantidade, 4),
+                    'custo' => round($custo, 4),
+                ];
+            }
         }
 
         return $linhas;

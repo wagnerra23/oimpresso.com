@@ -71,6 +71,7 @@ const FLX_REFS = [
     'IntercorrenciaController' => \Modules\Ponto\Http\Controllers\IntercorrenciaController::class,
     'AprovacaoController' => \Modules\Ponto\Http\Controllers\AprovacaoController::class,
     'ApuracaoService' => \Modules\Ponto\Services\ApuracaoService::class,
+    'MudancaDaInstalacao' => \Modules\ComunicacaoVisual\Services\MudancaDaInstalacao::class,
     'AgendaInstalacao' => \Modules\ComunicacaoVisual\Services\AgendaInstalacao::class,
     'AplicarModelo' => \App\Domain\Fsm\Modelos\AplicarModelo::class,
     'ExecuteStageActionService' => \App\Domain\Fsm\Services\ExecuteStageActionService::class,
@@ -299,9 +300,10 @@ it('o que a cobertura afirma sobre o código continua verdadeiro', function () {
     // contratos do Modules/Producao (ProducaoCriarOsDaVenda, SituacaoDaOrdem, ConcluirItem).
     expect(str_contains($rotas, 'PurchaseXmlController'))->toBeFalse()
         ->and(collect(flxChamadores("'past_due'"))->filter(fn ($p) => str_contains($p, 'Modules/RecurringBilling/') && preg_match('/status[\'"]?\s*=>\s*[\'"]past_due/', (string) file_get_contents($p)))->all())->toBe([])
-        // "o status de reagendamento de cv_instalacoes não é gravado por nenhum código" (Confirmar nova
-        // data = nao): só a Entity cita o valor. A agenda (UC-FLX-21) grava em cv_instalacoes, mas nunca esse status.
-        ->and(collect(flxChamadores("'aguardando_reagendamento'"))->reject(fn ($p) => str_contains($p, '/Entities/'))->all())->toBe([])
+        // "Confirmar nova data" = parcial: só a MudancaDaInstalacao (US-COMVIS-025, função desligada por padrão) grava
+        // o status de reagendamento de cv_instalacoes. Outro escritor = a cobertura escrita mudou.
+        ->and(collect(flxChamadores("'aguardando_reagendamento'"))->reject(fn ($p) => str_contains($p, '/Entities/'))->values()->all())
+        ->toBe([flxCaminho('Modules/ComunicacaoVisual/Services/MudancaDaInstalacao.php')])
         // controle positivo: a sonda acha o valor onde ele mora (senão o [] acima seria vácuo).
         ->and(collect(flxChamadores("'aguardando_reagendamento'"))->filter(fn ($p) => str_contains($p, '/Entities/Instalacao.php'))->isNotEmpty())->toBeTrue();
 });
@@ -361,7 +363,7 @@ it('devolução completa, cobertura sem órfão e resumos', function () {
         ->and(CatalogoProcessos::resumo('requisicao'))->toBe(['sim' => 0, 'parcial' => 0, 'nao' => 3, 'nao_verificado' => 0, 'total' => 3])
         ->and(CatalogoProcessos::resumo('inventario'))->toBe(['sim' => 0, 'parcial' => 1, 'nao' => 2, 'nao_verificado' => 0, 'total' => 3])
         ->and(CatalogoProcessos::resumo('producao'))->toBe(['sim' => 1, 'parcial' => 11, 'nao' => 0, 'nao_verificado' => 0, 'total' => 12])
-        ->and(CatalogoProcessos::resumo('entrega'))->toBe(['sim' => 0, 'parcial' => 5, 'nao' => 1, 'nao_verificado' => 0, 'total' => 6])
+        ->and(CatalogoProcessos::resumo('entrega'))->toBe(['sim' => 0, 'parcial' => 6, 'nao' => 0, 'nao_verificado' => 0, 'total' => 6])
         ->and(CatalogoProcessos::resumo('atendimento'))->toBe(['sim' => 0, 'parcial' => 2, 'nao' => 2, 'nao_verificado' => 0, 'total' => 4])
         ->and(CatalogoProcessos::resumo('contrato'))->toBe(['sim' => 1, 'parcial' => 3, 'nao' => 2, 'nao_verificado' => 0, 'total' => 6])
         ->and(CatalogoProcessos::resumo('ponto'))->toBe(['sim' => 2, 'parcial' => 3, 'nao' => 0, 'nao_verificado' => 0, 'total' => 5]);

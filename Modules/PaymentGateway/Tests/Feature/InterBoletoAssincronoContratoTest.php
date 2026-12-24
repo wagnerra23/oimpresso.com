@@ -20,7 +20,7 @@ use Modules\PaymentGateway\Services\PaymentGatewayService;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * O boleto da mensalidade pelo Inter — UC-RBFAT-24..26
+ * O boleto da mensalidade pelo Inter — UC-RBFAT-24..26 e 31
  * (resources/js/Pages/RecurringBilling/Faturas/Index.casos.md).
  *
  * A API Cobrança v3 é assíncrona: o POST devolve só `codigoSolicitacao` (36 posições); linha, Pix e
@@ -140,10 +140,12 @@ it('UC-RBFAT-25 [V0] boleto pago no banco vira pago uma vez, com o valor e a dat
     $pago = ($this->boleto)($cred, 'zz-pago', ['status' => 'vencida']);
     $aberto = ($this->boleto)($cred, 'zz-aberto', ['linha_digitavel' => 'linha-que-ja-tinha']);
     $expirado = ($this->boleto)($cred, 'zz-expirado');
+    $naoSaiu = ($this->boleto)($cred, 'zz-falha');
     ($this->noBanco)([
         'zz-pago' => ($this->detalhe)('zz-pago', 'RECEBIDO', ['valorTotalRecebido' => '151.40']),
         'zz-aberto' => ($this->detalhe)('zz-aberto', 'A_RECEBER'),
         'zz-expirado' => ($this->detalhe)('zz-expirado', 'EXPIRADO'),
+        'zz-falha' => ($this->detalhe)('zz-falha', 'FALHA_EMISSAO'),
     ]);
 
     Artisan::call('paymentgateway:inter-conferir-boletos', ['--business' => (string) $this->b98]);
@@ -156,7 +158,8 @@ it('UC-RBFAT-25 [V0] boleto pago no banco vira pago uma vez, com o valor e a dat
         ->and($aberto->fresh()->status)->toBe('emitida')
         ->and($aberto->fresh()->paga_em)->toBeNull()
         ->and($aberto->fresh()->linha_digitavel)->toBe('linha-que-ja-tinha')
-        ->and($expirado->fresh()->status)->toBe('cancelada');
+        ->and($expirado->fresh()->status)->toBe('cancelada')
+        ->and($naoSaiu->fresh()->status)->toBe('erro');
     Event::assertDispatchedTimes(CobrancaPaga::class, 1);
     Event::assertDispatched(CobrancaPaga::class, fn (CobrancaPaga $e) => $e->cobrancaId === (int) $pago->id && $e->valorPagoCentavos === 15140);
 });
@@ -192,4 +195,36 @@ it('UC-RBFAT-26 [V0] duas empresas na mesma conta do Inter: o boleto que o oimpr
     $importados = fn (string $ref) => DB::table('fin_titulos')->where('business_id', $this->b98)->where('metadata->inter_ref', $ref)->count();
     expect($importados('zz-da-99'))->toBe(0)
         ->and($importados('zz-do-legado'))->toBe(1);
+});
+
+it('UC-RBFAT-31 [V0] o aviso do Inter acha a cobrança pelo código da solicitação; pelo nosso número só quando é uma; nunca a de outra empresa', function () {
+    $cred = ($this->credencial)($this->b98);
+    $cred99 = ($this->credencial)($this->b99);
+    $nova = ($this->boleto)($cred, INTER_CODIGO, ['nosso_numero' => '90000000001']);
+    $antiga = ($this->boleto)($cred, '90000000002');
+    ($this->boleto)($cred, 'zz-rep-1', ['nosso_numero' => '90000000003']);
+    ($this->boleto)($cred, 'zz-rep-2', ['nosso_numero' => '90000000003']);
+    $resolver = app(\Modules\PaymentGateway\Services\Webhook\CobrancaWebhookResolver::class);
+    $acha = fn (array $aviso, int $biz, $c) => $resolver->resolve($biz, 'inter', $aviso, $c)?->id;
+
+    // A v3 manda uma lista.
+    $aviso = [['codigoSolicitacao' => INTER_CODIGO, 'nossoNumero' => '90000000001', 'situacao' => 'RECEBIDO']];
+    expect($acha($aviso, $this->b98, $cred))->toBe($nova->id)
+        ->and($acha(['codigoSolicitacao' => 'zz-desconhecido', 'nossoNumero' => '90000000002'], $this->b98, $cred))->toBe($antiga->id)
+        ->and($acha(['nossoNumero' => '90000000001'], $this->b98, $cred))->toBe($nova->id)
+        ->and($acha(['nossoNumero' => '90000000003'], $this->b98, $cred))->toBeNull()
+        ->and($acha($aviso, $this->b99, $cred99))->toBeNull();
+});
+
+it('UC-RBFAT-31 sem chave, a conferência automática não roda; com a de todas, entra quem tem boleto do Inter em aberto', function () {
+    $cred = ($this->credencial)($this->b98);
+    ($this->credencial)($this->b99); // credencial sem boleto em aberto
+    DB::table('cobrancas')->where('business_id', $this->b99)->update(['status' => 'cancelada']);
+    ($this->boleto)($cred, 'zz-aberto-todas', ['origem_type' => 'sale']);
+    $empresas = fn () => \Modules\PaymentGateway\Console\Commands\InterConferirBoletosCommand::empresas();
+
+    expect(config('fiscal.inter_conferir_todas'))->toBeFalse()
+        ->and($empresas())->toBe([]);
+    config(['fiscal.inter_conferir_todas' => true]);
+    expect($empresas())->toContain($this->b98)->not->toContain($this->b99);
 });

@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 ---
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13296](https://github.com/wagnerra23/oimpresso.com/pull/13296): o menu saiu do JSX para `Page.layout`, sem mudar o que a tela mostra. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.
@@ -1193,3 +1193,48 @@ ADR 0506. O prazo de um dia é escolha do protótipo, aberta a mudar.
 
 **Regressão que defende:** o dono e quem responde decidirem a mesma coisa ao mesmo tempo, ou uma decisão parada com
 a equipe sumir da vista do dono.
+
+## Limite de IA da empresa
+
+Fonte única: `App\Contracts\Ia\LimiteDeIa` (implementação `LimiteDeIaDaJana`). Pedido [W] 2026-12-24: "Limite da ia deve ir
+junto no rodapé do sidebar". O valor é o da franquia do Jana Pro (decisão [W] 2026-12-15). Testes: `LimiteDeIaTest`.
+
+## UC-IALIM-01 — [T0] Uma conta só, por empresa e por mês
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-01 …`)
+
+**Aceite:** O uso é a soma das respostas da Jana nas conversas da empresa com os usos das outras funções com IA, desde o
+dia 1º. Fala da pessoa, mês passado e outra empresa ficam fora. É a mesma conta do rodapé (UC-SB-24) e de Ajustes › Plano.
+
+## UC-IALIM-02 — [T0] No limite, a função com IA não chama a IA e diz por quê
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-02 …`)
+
+**Aceite:** Dado a empresa no limite · Quando usa uma função com IA · Então a IA não é chamada e a tela diz "A sua empresa
+chegou no limite de IA deste mês. A IA volta em 01/02; o resto do sistema funciona normalmente." A empresa vizinha segue. Na
+virada do mês volta. Chamada que falha não gasta o limite.
+
+## UC-IALIM-03 — Sem limite definido, função nova com IA não roda
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-03 …`)
+
+**Aceite:** Empresa sem o Jana Pro e sem `copiloto.limite_ia.respostas_sem_pro` recebe o aviso de que não tem limite de IA
+definido, e a conversa da Jana segue como antes. O valor é decisão de [W].
+
+## UC-IALIM-04 — No limite, a conversa da Jana avisa e trava o campo
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-04 …`)
+
+**Aceite:** A tela única mostra "Limite de IA do mês atingido" e o campo fica travado; o painel e o app recebem a mesma
+mensagem; o turno não é gravado. Vale a partir de `copiloto.limite_ia.para_conversa_desde` (01/01/2027), para ninguém ser pego
+no meio de dezembro.
+
+## UC-IALIM-05 — Toda chamada grava o gasto da empresa
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-05 …`)
+
+**Aceite:** Cada chamada de agente com empresa grava modelo, tokens e custo em `ai_usage_log`, sem contar uso. Com a conversa
+parada, a chamada nem sai. Rotina da plataforma, sem empresa, passa.
+
+## UC-IALIM-06 — O teto de gasto para a IA mesmo com resposta sobrando
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-06 …`)
+
+**Aceite:** Com `copiloto.limite_ia.gasto_maximo_brl` definido, a empresa que chega nele para. O cliente vê o anel cheio, não o
+valor em reais. Sem o teto, só as respostas contam. O valor é decisão de [W].
+
+**Regressão que defende:** função nova chamando IA paga sem limite, ou uma empresa gastando o limite da outra.

@@ -94,7 +94,7 @@ it('AssinaturaService::pausar bloqueia subscription cancelada (422 — guard can
     expect($src)->toContain("Assinatura cancelada nao pode ser pausada");
 });
 
-it('AssinaturaService::retomar recalcula next_due_date pra hoje + 1 ciclo (anti-retroativo)', function () {
+it('AssinaturaService::retomar leva next_due_date para hoje em diante (anti-retroativo)', function () {
     $src = file_get_contents(base_path('Modules/RecurringBilling/Services/AssinaturaService.php'));
 
     expect($src)->toContain("'next_due_date' => \$novoVencimento");

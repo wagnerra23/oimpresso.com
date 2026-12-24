@@ -29,6 +29,11 @@ final class AcessoEdicaoVenda
             abort(403, 'Unauthorized action.');
         }
 
+        // UC-SEDIT-21
+        if ((string) $venda->getRawOriginal('status') === 'cancelled') {
+            $this->recusar(TravaDaVenda::MSG_CANCELADA);
+        }
+
         if (! $this->util->canBeEdited($venda, $editDays)) {
             $this->recusar(__('messages.transaction_edit_not_allowed', ['days' => $editDays]));
         }
