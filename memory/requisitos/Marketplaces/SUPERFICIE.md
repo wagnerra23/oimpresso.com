@@ -14,9 +14,7 @@ module: Marketplaces
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Marketplaces/**` + `resources/js/Pages/Marketplaces/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 62 arquivos em 16 papéis.
-
-## Controllers — 7
+## Controllers
 
 - [ContasController.php](../../../Modules/Marketplaces/Http/Controllers/ContasController.php)
 - [ContasNuvemshopController.php](../../../Modules/Marketplaces/Http/Controllers/ContasNuvemshopController.php)
@@ -26,11 +24,11 @@ module: Marketplaces
 - [NotificacoesNuvemshopController.php](../../../Modules/Marketplaces/Http/Controllers/NotificacoesNuvemshopController.php)
 - [PedidosController.php](../../../Modules/Marketplaces/Http/Controllers/PedidosController.php)
 
-## Middleware — 1
+## Middleware
 
 - [MarketplacesLiberado.php](../../../Modules/Marketplaces/Http/Middleware/MarketplacesLiberado.php)
 
-## Services — 10
+## Services
 
 - [ContasVendedor.php](../../../Modules/Marketplaces/Services/ContasVendedor.php)
 - [FalhaDoPedido.php](../../../Modules/Marketplaces/Services/FalhaDoPedido.php)
@@ -43,7 +41,7 @@ module: Marketplaces
 - [NuvemshopOAuth.php](../../../Modules/Marketplaces/Services/Nuvemshop/NuvemshopOAuth.php)
 - [PedidoParaVenda.php](../../../Modules/Marketplaces/Services/PedidoParaVenda.php)
 
-## Models / Entities — 5
+## Models / Entities
 
 - [Anuncio.php](../../../Modules/Marketplaces/Entities/Anuncio.php)
 - [ContaVendedor.php](../../../Modules/Marketplaces/Entities/ContaVendedor.php)
@@ -51,28 +49,28 @@ module: Marketplaces
 - [PedidoMarketplace.php](../../../Modules/Marketplaces/Entities/PedidoMarketplace.php)
 - [WebhookRecebido.php](../../../Modules/Marketplaces/Entities/WebhookRecebido.php)
 
-## Jobs — 4
+## Jobs
 
 - [EmitirNfeDoPedidoJob.php](../../../Modules/Marketplaces/Jobs/EmitirNfeDoPedidoJob.php)
 - [ProcessarNotificacaoMercadoLivreJob.php](../../../Modules/Marketplaces/Jobs/ProcessarNotificacaoMercadoLivreJob.php)
 - [RenovarTokenContaJob.php](../../../Modules/Marketplaces/Jobs/RenovarTokenContaJob.php)
 - [VirarVendaJob.php](../../../Modules/Marketplaces/Jobs/VirarVendaJob.php)
 
-## Console / Commands — 2
+## Console / Commands
 
 - [CifrarPedidosCommand.php](../../../Modules/Marketplaces/Console/CifrarPedidosCommand.php)
 - [RenovarTokensCommand.php](../../../Modules/Marketplaces/Console/RenovarTokensCommand.php)
 
-## Providers — 2
+## Providers
 
 - [MarketplacesServiceProvider.php](../../../Modules/Marketplaces/Providers/MarketplacesServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Marketplaces/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/Marketplaces/Routes/web.php)
 
-## Migrations (schema) — 6
+## Migrations (schema)
 
 - [2026_10_26_000001_create_mkt_tables.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_26_000001_create_mkt_tables.php)
 - [2026_10_26_000002_seed_mkt_marketplaces.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_26_000002_seed_mkt_marketplaces.php)
@@ -81,32 +79,32 @@ module: Marketplaces
 - [2026_12_22_000005_mkt_orders_comprador_longtext.php](../../../Modules/Marketplaces/Database/Migrations/2026_12_22_000005_mkt_orders_comprador_longtext.php)
 - [2026_12_22_200000_add_falha_to_mkt_orders.php](../../../Modules/Marketplaces/Database/Migrations/2026_12_22_200000_add_falha_to_mkt_orders.php)
 
-## Seeders — 1
+## Seeders
 
 - [FsmProcessoVendaMarketplaceSeeder.php](../../../Modules/Marketplaces/Database/Seeders/FsmProcessoVendaMarketplaceSeeder.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/Marketplaces/Config/config.php)
 
-## Telas (Inertia/React) — 1
+## Telas (Inertia/React)
 
 - [Pedidos.tsx](../../../resources/js/Pages/Marketplaces/Pedidos.tsx)
 
-## Charters (lei da tela) — 1
+## Charters (lei da tela)
 
 - [Pedidos.charter.md](../../../resources/js/Pages/Marketplaces/Pedidos.charter.md)
 
-## Casos (contrato UC) — 1
+## Casos (contrato UC)
 
 - [Pedidos.casos.md](../../../resources/js/Pages/Marketplaces/Pedidos.casos.md)
 
-## Testes (Pest) — 14
+## Testes (Pest)
 
-- 14 em [Modules/Marketplaces/Tests/Feature/](../../../Modules/Marketplaces/Tests/Feature)
+- [Modules/Marketplaces/Tests/Feature/](../../../Modules/Marketplaces/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 5
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [marketplaces.php](../../../Modules/Marketplaces/Resources/lang/pt-BR/marketplaces.php)
 - [EmitirNfeAoEnviar.php](../../../Modules/Marketplaces/SideEffects/EmitirNfeAoEnviar.php)

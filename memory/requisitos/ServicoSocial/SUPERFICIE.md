@@ -14,9 +14,7 @@ module: ServicoSocial
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ServicoSocial/**` + `resources/js/Pages/ServicoSocial/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 74 arquivos em 15 papéis.
-
-## Controllers — 6
+## Controllers
 
 - [CasoController.php](../../../Modules/ServicoSocial/Http/Controllers/CasoController.php)
 - [DataController.php](../../../Modules/ServicoSocial/Http/Controllers/DataController.php)
@@ -25,11 +23,11 @@ module: ServicoSocial
 - [PerfisController.php](../../../Modules/ServicoSocial/Http/Controllers/PerfisController.php)
 - [RascunhoJanaController.php](../../../Modules/ServicoSocial/Http/Controllers/RascunhoJanaController.php)
 
-## Middleware — 1
+## Middleware
 
 - [ServicoSocialLiberado.php](../../../Modules/ServicoSocial/Http/Middleware/ServicoSocialLiberado.php)
 
-## Services — 15
+## Services
 
 - [AssinaturaIcpBrasil.php](../../../Modules/ServicoSocial/Services/AssinaturaIcpBrasil.php)
 - [Auditar.php](../../../Modules/ServicoSocial/Services/Auditar.php)
@@ -47,7 +45,7 @@ module: ServicoSocial
 - [RascunhoDaJana.php](../../../Modules/ServicoSocial/Services/RascunhoDaJana.php)
 - [ServicoSocialAcesso.php](../../../Modules/ServicoSocial/Services/ServicoSocialAcesso.php)
 
-## Models / Entities — 12
+## Models / Entities
 
 - [Assinatura.php](../../../Modules/ServicoSocial/Entities/Assinatura.php)
 - [Auditoria.php](../../../Modules/ServicoSocial/Entities/Auditoria.php)
@@ -62,21 +60,21 @@ module: ServicoSocial
 - [Sigiloso.php](../../../Modules/ServicoSocial/Entities/Sigiloso.php)
 - [Transferencia.php](../../../Modules/ServicoSocial/Entities/Transferencia.php)
 
-## Events / Listeners — 2
+## Events / Listeners
 
 - [LaudoConjuntoConcluido.php](../../../Modules/ServicoSocial/Events/LaudoConjuntoConcluido.php)
 - [AvisarLaudoPronto.php](../../../Modules/ServicoSocial/Listeners/AvisarLaudoPronto.php)
 
-## Providers — 2
+## Providers
 
 - [RouteServiceProvider.php](../../../Modules/ServicoSocial/Providers/RouteServiceProvider.php)
 - [ServicoSocialServiceProvider.php](../../../Modules/ServicoSocial/Providers/ServicoSocialServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/ServicoSocial/Routes/web.php)
 
-## Migrations (schema) — 5
+## Migrations (schema)
 
 - [2026_12_01_000100_create_servicosocial_tables.php](../../../Modules/ServicoSocial/Database/Migrations/2026_12_01_000100_create_servicosocial_tables.php)
 - [2026_12_03_100001_create_ss_rascunhos_ia_e_avisos.php](../../../Modules/ServicoSocial/Database/Migrations/2026_12_03_100001_create_ss_rascunhos_ia_e_avisos.php)
@@ -84,17 +82,17 @@ module: ServicoSocial
 - [2026_12_08_000001_create_ss_encaminhamentos.php](../../../Modules/ServicoSocial/Database/Migrations/2026_12_08_000001_create_ss_encaminhamentos.php)
 - [2026_12_08_000002_create_ss_fichas_socioeconomicas.php](../../../Modules/ServicoSocial/Database/Migrations/2026_12_08_000002_create_ss_fichas_socioeconomicas.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/ServicoSocial/Config/config.php)
 
-## Telas (Inertia/React) — 3
+## Telas (Inertia/React)
 
 - [Caso.tsx](../../../resources/js/Pages/ServicoSocial/Caso.tsx)
 - [Index.tsx](../../../resources/js/Pages/ServicoSocial/Index.tsx)
 - [Laudo.tsx](../../../resources/js/Pages/ServicoSocial/Laudo.tsx)
 
-## Componentes / apoio de tela — 5
+## Componentes / apoio de tela
 
 - [AssinarIcp.tsx](../../../resources/js/Pages/ServicoSocial/_components/AssinarIcp.tsx)
 - [Encaminhamentos.tsx](../../../resources/js/Pages/ServicoSocial/_components/Encaminhamentos.tsx)
@@ -102,25 +100,25 @@ module: ServicoSocial
 - [FichaSocioeconomica.tsx](../../../resources/js/Pages/ServicoSocial/_components/FichaSocioeconomica.tsx)
 - [RascunhoDaJana.tsx](../../../resources/js/Pages/ServicoSocial/_components/RascunhoDaJana.tsx)
 
-## Charters (lei da tela) — 3
+## Charters (lei da tela)
 
 - [Caso.charter.md](../../../resources/js/Pages/ServicoSocial/Caso.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/ServicoSocial/Index.charter.md)
 - [Laudo.charter.md](../../../resources/js/Pages/ServicoSocial/Laudo.charter.md)
 
-## Casos (contrato UC) — 3
+## Casos (contrato UC)
 
 - [Caso.casos.md](../../../resources/js/Pages/ServicoSocial/Caso.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/ServicoSocial/Index.casos.md)
 - [Laudo.casos.md](../../../resources/js/Pages/ServicoSocial/Laudo.casos.md)
 
-## Testes (Pest) — 8
+## Testes (Pest)
 
-- 7 em [Modules/ServicoSocial/Tests/Feature/](../../../Modules/ServicoSocial/Tests/Feature)
-- 1 em [Modules/ServicoSocial/Tests/Support/](../../../Modules/ServicoSocial/Tests/Support)
+- [Modules/ServicoSocial/Tests/Feature/](../../../Modules/ServicoSocial/Tests/Feature)
+- [Modules/ServicoSocial/Tests/Support/](../../../Modules/ServicoSocial/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 7
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [RascunhoDaSecaoAgent.php](../../../Modules/ServicoSocial/Ai/Agents/RascunhoDaSecaoAgent.php)
 - [FonteDaSecao.php](../../../Modules/ServicoSocial/Contracts/FonteDaSecao.php)

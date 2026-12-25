@@ -14,9 +14,7 @@ module: Compras
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Compras/**` + `resources/js/Pages/Compras/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 90 arquivos em 19 papéis.
-
-## Controllers — 5
+## Controllers
 
 - [ComprasController.php](../../../Modules/Compras/Http/Controllers/ComprasController.php)
 - [DataController.php](../../../Modules/Compras/Http/Controllers/DataController.php)
@@ -24,15 +22,15 @@ module: Compras
 - [InsumoMetodoCustoController.php](../../../Modules/Compras/Http/Controllers/InsumoMetodoCustoController.php)
 - [PropostasPrecoController.php](../../../Modules/Compras/Http/Controllers/PropostasPrecoController.php)
 
-## Requests (validação) — 1
+## Requests (validação)
 
 - [ListarComprasRequest.php](../../../Modules/Compras/Http/Requests/ListarComprasRequest.php)
 
-## Middleware — 1
+## Middleware
 
 - [ComprasLiberado.php](../../../Modules/Compras/Http/Middleware/ComprasLiberado.php)
 
-## Services — 15
+## Services
 
 - [AlcadaDoPedido.php](../../../Modules/Compras/Services/AlcadaDoPedido.php)
 - [AplicarCustoDoRecebimento.php](../../../Modules/Compras/Services/AplicarCustoDoRecebimento.php)
@@ -50,35 +48,35 @@ module: Compras
 - [ReconciliacaoCustoMedio.php](../../../Modules/Compras/Services/ReconciliacaoCustoMedio.php)
 - [RequisicaoEstoqueMinimoService.php](../../../Modules/Compras/Services/RequisicaoEstoqueMinimoService.php)
 
-## Models / Entities — 1
+## Models / Entities
 
 - [InsumoMetodoCusto.php](../../../Modules/Compras/Entities/InsumoMetodoCusto.php)
 
-## Observers — 2
+## Observers
 
 - [CompraRecebidaCustoMedioObserver.php](../../../Modules/Compras/Observers/CompraRecebidaCustoMedioObserver.php)
 - [TransactionSellLineCustoObserver.php](../../../Modules/Compras/Observers/TransactionSellLineCustoObserver.php)
 
-## Jobs — 1
+## Jobs
 
 - [RequisicaoEstoqueMinimoJob.php](../../../Modules/Compras/Jobs/RequisicaoEstoqueMinimoJob.php)
 
-## Console / Commands — 3
+## Console / Commands
 
 - [CustoMedioReconciliarCommand.php](../../../Modules/Compras/Console/Commands/CustoMedioReconciliarCommand.php)
 - [CustoMedioSemearCommand.php](../../../Modules/Compras/Console/Commands/CustoMedioSemearCommand.php)
 - [RequisicaoEstoqueMinimoCommand.php](../../../Modules/Compras/Console/Commands/RequisicaoEstoqueMinimoCommand.php)
 
-## Providers — 2
+## Providers
 
 - [ComprasServiceProvider.php](../../../Modules/Compras/Providers/ComprasServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Compras/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/Compras/Routes/web.php)
 
-## Migrations (schema) — 10
+## Migrations (schema)
 
 - [2026_10_20_000001_create_compras_insumo_metodo_custo_table.php](../../../Modules/Compras/Database/Migrations/2026_10_20_000001_create_compras_insumo_metodo_custo_table.php)
 - [2026_10_20_120000_create_compras_propostas_preco_table.php](../../../Modules/Compras/Database/Migrations/2026_10_20_120000_create_compras_propostas_preco_table.php)
@@ -91,38 +89,38 @@ module: Compras
 - [2026_11_09_100000_add_estorno_to_compras_custo_medio_movimentos.php](../../../Modules/Compras/Database/Migrations/2026_11_09_100000_add_estorno_to_compras_custo_medio_movimentos.php)
 - [2026_11_30_120000_grava_compras_version_no_system.php](../../../Modules/Compras/Database/Migrations/2026_11_30_120000_grava_compras_version_no_system.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/Compras/Config/config.php)
 
-## Views (Blade) — 1
+## Views (Blade)
 
 - [metodo_custo_produto.blade.php](../../../Modules/Compras/Resources/views/partials/metodo_custo_produto.blade.php)
 
-## Telas (Inertia/React) — 1
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Compras/Index.tsx)
 
-## Componentes / apoio de tela — 3
+## Componentes / apoio de tela
 
 - [AcoesDropdown.tsx](../../../resources/js/Pages/Compras/components/AcoesDropdown.tsx)
 - [Drawer.tsx](../../../resources/js/Pages/Compras/components/Drawer.tsx)
 - [VisibilidadeColunas.tsx](../../../resources/js/Pages/Compras/components/VisibilidadeColunas.tsx)
 
-## Charters (lei da tela) — 1
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Compras/Index.charter.md)
 
-## Casos (contrato UC) — 1
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Compras/Index.casos.md)
 
-## Testes (Pest) — 37
+## Testes (Pest)
 
-- 37 em [Modules/Compras/Tests/Feature/](../../../Modules/Compras/Tests/Feature)
+- [Modules/Compras/Tests/Feature/](../../../Modules/Compras/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 3
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [composer.json](../../../Modules/Compras/composer.json)
 - [module.json](../../../Modules/Compras/module.json)
