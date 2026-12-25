@@ -3679,11 +3679,11 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Regressão que defende:** mudança de número em quem tem uma loja
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
-## UC-VLOJ-735 · Gaveta completa também separa por loja
+## UC-VLOJ-735 · Gaveta completa: a conta antiga entra no turno de quem recebeu
 - **Persona:** operadora de caixa
-- **Aceite:** Dado a função "gaveta completa" ligada e o turno na loja 1 · Quando recebe conta antiga das duas lojas, na venda e pela ficha · Então entra só o que é da loja 1 e o resto aparece fora do turno
+- **Aceite:** Dado a função "gaveta completa" ligada, sem o crediário, e o turno na loja 1 · Quando recebe conta antiga das duas lojas, na venda e pela ficha · Então tudo entra no turno dela, porque o dinheiro está nessa gaveta (como já era com o crediário, UC-VLOJ-670); a venda nova feita na loja 2 segue fora
 - **Teste:** `tests/Feature/Domain/Loja/TurnoDaLojaDaVendaTest.php`
-- **Regressão que defende:** recebimento antigo de outra loja inflando o esperado
+- **Regressão que defende:** dinheiro na gaveta que o esperado não conta, e sobra acusada no fechamento
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
 ## UC-VLOJ-736 · Formas de pagamento mais "A receber" somam o faturado
@@ -3838,4 +3838,123 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Aceite:** Dado a gaveta completa, com ou sem crediário e com ou sem multa · Quando recebe 150 de uma dívida de 100 e paga 30 e 20 a fornecedor · Então a gaveta vai a 150, 120 e 100, e apagar o de 30 a leva a 130
 - **Teste:** `tests/Feature/Domain/Loja/CrediarioComGavetaEEstornoTest.php`
 - **Regressão que defende:** com as duas ligadas, o conserto deixar de contar a compra ou a sobra
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-770 · parcela de acordo da venda de uma loja, recebida na outra, entra no acerto
+- **Persona:** dona das lojas
+- **Aceite:** Dado uma venda da loja A trocada por um acordo · Quando a parcela de 50,00 é recebida no caixa da loja B · Então a B deve 50,00 à A; fechado o acerto, não repete; apagada a parcela depois, os 50,00 voltam ao contrário no período seguinte
+- **Teste:** `tests/Feature/Domain/Loja/AcertoDoAcordoEDoAdiantamentoTest.php`
+- **Regressão que defende:** a parcela do acordo entrava no turno sem venda e sumia do acerto
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-771 · acordo que junta vendas de lojas diferentes divide o recebido pela origem
+- **Persona:** dona das lojas
+- **Aceite:** Dado um acordo com vendas de mais de uma loja, ou um acordo de outro acordo · Quando as parcelas são recebidas em outra loja · Então cada loja recebe a parte da venda dela, em centavos, e a soma das partes é o recebido, com a multa junto
+- **Teste:** `tests/Feature/Domain/Loja/AcertoDoAcordoEDoAdiantamentoTest.php`
+- **Regressão que defende:** centavo perdido na divisão, ou tudo creditado a uma loja só
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-772 · adiantamento deixado em uma loja e gasto em outra entra no acerto
+- **Persona:** dona das lojas
+- **Aceite:** Dado 30,00 deixados pela cliente na loja B, sem nenhuma troca antes · Quando ela gasta na loja A · Então a B deve 30,00 à A; gasto na mesma loja não conta, e a sobra de um recebimento com multa conta inteira
+- **Teste:** `tests/Feature/Domain/Loja/AcertoDoAcordoEDoAdiantamentoTest.php`
+- **Regressão que defende:** o acerto só olhava cliente com crédito de troca
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-773 · sinal de reserva gasto, devolvido ou retido em outra loja
+- **Persona:** dona das lojas
+- **Aceite:** Dado o sinal recebido no caixa da loja B · Quando a reserva é concluída, devolvida ou retida em outra loja · Então a B deve o sinal à loja que entregou a peça, devolveu o dinheiro ou ficou com a receita
+- **Teste:** `tests/Feature/Domain/Loja/AcertoDoAcordoEDoAdiantamentoTest.php`
+- **Regressão que defende:** o sinal ficava com a loja que recebeu, sem aparecer em lugar nenhum
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-774 · recebido em um caixa e devolvido por outro
+- **Persona:** dona das lojas
+- **Aceite:** Dado 60,00 recebidos no caixa da loja B, com o turno já fechado · Quando a loja C apaga o recebimento e devolve o dinheiro · Então a B deve 60,00 à C, e nada à dona da venda
+- **Teste:** `tests/Feature/Domain/Loja/AcertoDoAcordoEDoAdiantamentoTest.php`
+- **Regressão que defende:** a loja que devolveu ficava no prejuízo
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-775 · só com a gaveta completa, o acerto conta o mesmo
+- **Persona:** dona das lojas
+- **Aceite:** Dado a loja sem o crediário e com a gaveta completa ligada · Quando o caixa da B recebe acordo e sobra da A e paga uma despesa da A · Então a B deve o recebido menos o que pagou, e a gaveta conta o dinheiro uma vez
+- **Teste:** `tests/Feature/Domain/Loja/AcertoDoAcordoEDoAdiantamentoTest.php`
+- **Regressão que defende:** o acerto dependia do crediário para enxergar o dinheiro
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-776 · com a chave ligada, ninguém grava em loja que não tem, por nenhuma porta
+- **Persona:** funcionária de uma loja só
+- **Aceite:** Dado a chave `conferir_loja_ao_gravar` ligada e uma pessoa só da loja A · Quando ela lança, muda ou exclui despesa, muda entrega pela integração, devolve, ajusta, importa ou edita na loja B · Então recebe o motivo e nada é gravado; na loja A tudo segue
+- **Teste:** `tests/Feature/Domain/Loja/OutrasPortasDaLojaTest.php`
+- **Regressão que defende:** 25 portas que ainda gravavam em loja alheia
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-777 · com a chave desligada, as mesmas portas gravam como antes
+- **Persona:** funcionária de uma loja só
+- **Aceite:** Dado a chave desligada · Quando a pessoa usa as mesmas portas na loja B · Então grava como sempre gravou
+- **Teste:** `tests/Feature/Domain/Loja/OutrasPortasDaLojaTest.php`
+- **Regressão que defende:** empresa que não ligou a chave perder acesso
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-778 · [T0] a despesa não muda para loja alheia, nem para loja de outra empresa
+- **Persona:** funcionária de uma loja só
+- **Aceite:** Dado uma despesa da loja A · Quando a pessoa a muda para a loja B, ou para uma loja da empresa vizinha · Então a primeira é recusada com a chave ligada, e a segunda sempre
+- **Teste:** `tests/Feature/Domain/Loja/OutrasPortasDaLojaTest.php`
+- **Regressão que defende:** despesa empurrada para outra loja ou outra empresa
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-779 · tabela de preço que a vendedora não tem é recusada
+- **Persona:** vendedora
+- **Aceite:** Dado a chave `desconto_do_item_no_limite` ligada e uma tabela de atacado que a vendedora não pode usar · Quando o pedido chega com essa tabela, na venda ou na edição · Então é recusado; quem tem a permissão usa, a tabela que a venda já tinha fica, e a do grupo da cliente vale para todas
+- **Teste:** `tests/Feature/Domain/Loja/LimiteNaTabelaENaIntegracaoTest.php`
+- **Regressão que defende:** desconto por troca de tabela, sem passar pelo limite
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-780 · a venda pela integração respeita o limite de desconto
+- **Persona:** gerente da loja
+- **Aceite:** Dado limite de 10% e a chave ligada · Quando a integração grava ou edita uma venda com item, desconto ou soma dos dois acima do limite · Então é recusada; no limite grava; mudar só o texto não mede nada; desligada, grava como antes
+- **Teste:** `tests/Feature/Domain/Loja/LimiteNaTabelaENaIntegracaoTest.php`
+- **Regressão que defende:** desconto sem limite pela porta da integração
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-781 · mudar a venda vencida não apaga a multa e os juros
+- **Persona:** vendedora sem a permissão de dispensar juros
+- **Aceite:** Dado `juros_no_crediario` ligada e uma venda de 100,00 vencida há 40 dias (12,67 de multa e juros) · Quando ela volta a venda a rascunho, muda a data, aumenta o prazo ou refaz o carnê, na tela ou pela integração · Então é recusado com o valor na mensagem; antecipar ou mudar só o texto segue, e quem pode dispensar também
+- **Teste:** `tests/Feature/Domain/Loja/MudarPrazoNaoApagaMultaTest.php`
+- **Regressão que defende:** 12,67 viravam 0,00 com uma edição de data
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-782 · mudar o vencimento da parcela também não
+- **Persona:** financeiro sem a permissão de dispensar juros
+- **Aceite:** Dado duas parcelas vencidas que devem 25,34 a mais · Quando a pessoa adia o vencimento na Visão Unificada ou no app, agrupa, renegocia com menos de 25,34 de acréscimo ou guarda um cheque para depois · Então é recusado com o valor; com os 25,34 o acordo sai, a parcela em dia muda à vontade, e desligada tudo segue como antes
+- **Teste:** `tests/Feature/Domain/Loja/MudarPrazoNaoApagaMultaTest.php`
+- **Regressão que defende:** multa e juros dispensados sem permissão e sem registro
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-783 · terminais e condicionais no mesmo instante não dão erro
+- **Persona:** cliente no autoatendimento e vendedora com condicional
+- **Aceite:** Dado quatro terminais, ou três condicionais, fechando juntos · Quando os pedidos chegam ao mesmo tempo · Então todos são gravados, cada um com o seu número, e o estoque fecha; disputando a última peça, uma leva e a outra é avisada
+- **Teste:** `tests/Feature/Domain/Loja/AutoatendimentoAoMesmoTempoTest.php`
+- **Regressão que defende:** erro 500 por trava do banco na numeração da remessa
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-784 · receber no caixa, fechar no terminal e vender no balcão ao mesmo tempo
+- **Persona:** caixa da loja
+- **Aceite:** Dado dois pedidos do terminal esperando pagamento · Quando dois caixas recebem, outro terminal fecha e uma venda comum da mesma peça é gravada, tudo junto · Então os quatro passam, e o estoque desce só o que saiu
+- **Teste:** `tests/Feature/Domain/Loja/AutoatendimentoAoMesmoTempoTest.php`
+- **Regressão que defende:** a fila da numeração derrubar a venda comum do balcão
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-785 · cancelar o que acabou de ser pago responde que já foi pago
+- **Persona:** atendente do autoatendimento
+- **Aceite:** Dado um pedido esperando pagamento · Quando a atendente cancela no instante em que o caixa recebe · Então ela lê "Este pedido já foi pago.", a venda fica e a peça não volta ao estoque
+- **Teste:** `tests/Feature/Domain/Loja/AutoatendimentoAoMesmoTempoTest.php`
+- **Regressão que defende:** a tela dizia que cancelou, e o pedido estava pago
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-786 · [T0] sem nenhuma chave nada muda no turno, e a vizinha não vê o acerto da outra
+- **Persona:** dona das lojas e dona da loja vizinha
+- **Aceite:** Dado as chaves desligadas · Quando a parcela de outra loja é recebida pela ficha · Então a venda fica paga e nenhum turno ganha linha, como antes; e a empresa vizinha, com a chave dela ligada, não vê nenhuma operação da outra
+- **Teste:** `tests/Feature/Domain/Loja/AcertoDoAcordoEDoAdiantamentoTest.php`
+- **Regressão que defende:** mudança de caixa para quem não ligou nada, ou vazamento entre empresas
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

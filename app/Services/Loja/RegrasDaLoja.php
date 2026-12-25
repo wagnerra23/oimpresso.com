@@ -23,12 +23,12 @@ final class RegrasDaLoja
     /** Regra => o que muda quando a empresa liga. */
     public const REGRAS = [
         'promocao_no_caixa' => 'A promoção cadastrada em Descontos vale no caixa: a busca traz o preço com desconto.',
-        'desconto_do_item_no_limite' => 'O desconto dado no item também conta no limite de desconto da vendedora.',
+        'desconto_do_item_no_limite' => 'O desconto dado no item também conta no limite de desconto da vendedora, na tela e na integração, e só se vende por tabela de preço que a pessoa tem.',
         'limite_de_credito' => 'O limite e o prazo digitados na ficha do cliente ficam gravados e valem na venda a prazo; a dívida desconta o que o Financeiro recebeu e o que foi devolvido.',
         'bloqueio_por_atraso' => 'Venda a prazo é recusada para cliente com parcela vencida há mais dias que o permitido (número de dias).',
         'comissao_desconta_devolucao' => 'Na comissão por valor recebido, a devolução a pagar só sai da base no dia em que o dinheiro volta à cliente.',
         'transito_fora_do_saldo' => 'Transferência em trânsito já baixa a loja de origem; o destino só soma ao receber.',
-        'conferir_loja_ao_gravar' => 'Venda, compra, transferência e pagamento só gravam em loja que o usuário tem permissão de usar, e a tela Caixa soma só essas lojas.',
+        'conferir_loja_ao_gravar' => 'Venda, compra, transferência, estoque, pagamento, despesa, entrega e abertura do caixa só gravam em loja que o usuário tem permissão de usar, na tela e na integração, e a tela Caixa soma só essas lojas. Receber a dívida pela ficha da cliente segue valendo para qualquer loja.',
         'tabela_por_loja' => 'Trocar a loja no caixa troca a tabela de preço para a daquela loja.',
         'alerta_por_tamanho' => 'O aviso de estoque baixo olha cada tamanho e cor, e não a soma do produto.',
         'credito_vence_na_hora' => 'O crédito de troca com validade deixa de pagar assim que vence, sem esperar a rotina da madrugada.',
@@ -37,7 +37,7 @@ final class RegrasDaLoja
         'condicional' => 'Peças que o cliente leva para provar em casa, com prazo e comprovante; o que não volta vira venda (número: dias de prazo sugeridos).',
         'contagem_de_estoque' => 'Tela de contagem de estoque com leitor, por setor e sem fechar a loja; só a diferença aprovada mexe no saldo.',
         'crediario' => 'Venda de balcão em parcelas com carnê e promissória, renegociação das parcelas, quem pode comprar na ficha, e a dívida recebida entra no turno do caixa, pela ordem do vencimento, com baixa no Financeiro. Também desfaz recebimento na Visão Unificada.',
-        'juros_no_crediario' => 'Receber parcela vencida, pelo Financeiro, pela ficha do cliente ou pela venda, soma a multa e os juros da loja, e o acréscimo entra como receita à parte.',
+        'juros_no_crediario' => 'Receber parcela vencida, pelo Financeiro, pela ficha do cliente ou pela venda, soma a multa e os juros da loja, e o acréscimo entra como receita à parte. Quem não pode dispensar também não os apaga mudando a data, o prazo ou o vencimento.',
         'crediario_multa_pct' => 'Multa da parcela vencida, em % do valor, cobrada uma vez (número, até 2 casas).',
         'crediario_juros_mes_pct' => 'Juros da parcela vencida, em % ao mês, contados por dia de atraso (número, até 2 casas).',
         'parcelas_na_compra' => 'Compra em parcelas (30/60/90 ou datas e valores): uma conta a pagar por parcela.',

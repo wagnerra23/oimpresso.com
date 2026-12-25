@@ -526,6 +526,11 @@ class StockAdjustmentController extends Controller
             abort(404);
         }
 
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'excluir ajuste', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+        }
+
         // Consignação (onda 8): o ajuste da remessa só sai cancelando a remessa.
         $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->doAjuste((int) $business_id, (int) $id);
         if ($trava !== null) {
@@ -645,6 +650,11 @@ class StockAdjustmentController extends Controller
         $comprasDaEmpresa = Transaction::where('business_id', $business_id)->select('id');
         if (! PurchaseLine::whereKey($purchase_line_id)->whereIn('transaction_id', $comprasDaEmpresa)->exists()) {
             abort(404);
+        }
+
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'descartar peça vencida', PurchaseLine::whereKey($purchase_line_id)->value('transaction_id')); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }
 
         try {

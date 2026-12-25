@@ -34,7 +34,7 @@ final class ValePresente
     /** Marca do pagamento feito com vale, no `transaction_no`. */
     public const USO = 'VP-';
 
-    private const VENDA = 'VPV-';
+    public const VENDA = 'VPV-';
 
     /** Forma de pagamento que só existe dentro do pedido, para as conferências contarem o vale como pago. */
     public const FORMA = 'vale_presente';

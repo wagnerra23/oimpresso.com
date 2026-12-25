@@ -229,18 +229,29 @@ it('UC-VLOJ-734 · empresa de uma loja só: com ou sem a loja gravada no turno, 
     expect(array_values(array_filter($antes, 'is_float')))->toBe([250.0, 350.0, 320.0, 220.0, 100.0, 100.0])->and($roteiro(false))->toBe($antes);
 });
 
-it('UC-VLOJ-735 · gaveta completa: venda antiga da loja 2 recebida depois não entra no turno da loja 1; a da loja 1 e a despesa entram', function () {
+it('UC-VLOJ-735 · gaveta completa: conta antiga da loja 2 recebida no balcão da loja 1 entra no turno de quem recebeu; a venda nova da loja 2 segue fora', function () {
     app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->definir($this->biz, 'gaveta_completa', true, (int) $this->pessoa->id);
     [$daUm, $daDois] = [($this->vender)($this->l1, 1, ['cash' => 0], ['pay_term_number' => 30]), ($this->vender)($this->l2, 2, ['cash' => 0], ['pay_term_number' => 30])];
     $turno = ($this->abrir)($this->l1);
     $receber = fn (int $venda, string $valor) => $this->post('/payments', ['transaction_id' => $venda, 'amount' => $valor, 'method' => 'cash', 'paid_on' => now()->format('d/m/Y H:i'), 'note' => '']);
     $receber($daUm, '40,00');
     $receber($daDois, '50,00');
-    expect((float) DB::table('transaction_payments')->where('transaction_id', $daDois)->sum('amount'))->toBe(50.0)->and(($this->esperado)($turno))->toBe(140.0);
+    // CONTA À MÃO: 100 de fundo + 40 da loja 1 + 50 da loja 2, tudo na gaveta da loja 1 = 190,00.
+    expect((float) DB::table('transaction_payments')->where('transaction_id', $daDois)->sum('amount'))->toBe(50.0)->and(($this->esperado)($turno))->toBe(190.0)
+        ->and(($this->turnosDa)($daDois))->toBe([$turno]);
 
-    // Pela ficha, 210,00 pagam os 60,00 da loja 1 e os 150,00 da loja 2: só os 60,00 entram.
+    // Pela ficha, 210,00 pagam os 60,00 da loja 1 e os 150,00 da loja 2: 190 + 210 = 400,00.
     $this->post('/payments/pay-contact-due', ['contact_id' => $this->cliente, 'due_payment_type' => 'sell', 'amount' => '210,00', 'method' => 'cash', 'paid_on' => now()->format('d/m/Y H:i')]);
-    expect(DB::table('transactions')->whereIn('id', [$daUm, $daDois])->pluck('payment_status')->unique()->all())->toBe(['paid'])->and(($this->esperado)($turno))->toBe(200.0);
-    $fora = ($this->tela)('/vendas/caixa', 'turno')['turno']['foraDoTurno'];
-    expect(array_map(fn ($f) => [$f['forma'], (float) $f['valor']], $fora))->toBe([['Dinheiro', 200.0]]);
+    expect(DB::table('transactions')->whereIn('id', [$daUm, $daDois])->pluck('payment_status')->unique()->all())->toBe(['paid'])->and(($this->esperado)($turno))->toBe(400.0);
+    expect(($this->tela)('/vendas/caixa', 'turno')['turno']['foraDoTurno'])->toBe([]);
+
+    // Venda nova, feita e paga na loja 2: o dinheiro ficou lá.
+    ($this->vender)($this->l2, 1);
+    expect(($this->esperado)($turno))->toBe(400.0)
+        ->and(array_map(fn ($f) => [$f['forma'], (float) $f['valor']], ($this->tela)('/vendas/caixa', 'turno')['turno']['foraDoTurno']))->toBe([['Dinheiro', 100.0]]);
+
+    // Apagar o recebimento de 50,00 da loja 2 tira da gaveta em que ele entrou.
+    $p = (int) DB::table('transaction_payments')->where('transaction_id', $daDois)->where('amount', 50)->value('id');
+    $this->delete("/payments/{$p}", [], $this->ajax)->assertOk();
+    expect(($this->esperado)($turno))->toBe(350.0);
 });

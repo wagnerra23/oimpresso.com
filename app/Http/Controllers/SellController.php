@@ -4128,6 +4128,10 @@ class SellController extends Controller
                         ->where('type', 'sell')
                         ->queAListaMostraPara(auth()->user()) // UC-SIDX-14: só copia o que a lista mostra
                         ->findorfail($id);
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'copiar venda', $transaction->location_id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => $lojaAlheia]); // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+        }
 
         try {
             $duplicate_transaction_data = [];

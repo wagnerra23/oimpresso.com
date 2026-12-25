@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * Loja (UC-VLOJ-730 a 735): turno que tem loja só recebe a venda da loja dele. A venda da outra loja entra no turno que a
  * pessoa tiver aberto lá; sem ele, grava normalmente e aparece como recebida fora do turno. Turno sem loja recebe de todas.
+ * A conta antiga recebida no balcão é outra coisa: o dinheiro está na gaveta de quem recebeu, e entra no turno dela.
  *
  * Tier 0 (ADR 0093): `cash_registers` não tem escopo global; aqui é sempre pela empresa da venda.
  */
@@ -57,8 +58,13 @@ final class TurnoDoCaixa
     /**
      * US-FIN-104, só na empresa que ligou `gaveta_completa`: conta antiga recebida, compra ou despesa paga com o caixa
      * aberto também passou pela gaveta. O pagamento pela ficha do contato entra conta por conta, e a sobra (sinal) à parte.
+     *
+     * Conta antiga de venda de outra loja: entra no turno de quem recebeu, porque é nessa gaveta que o dinheiro está (UC-VLOJ-735),
+     * como já era com o crediário. A venda nova é de `registrarVenda`, e segue só no turno da loja dela.
+     *
+     * @param  int|null  $dono  o pagamento que guarda a linha da sobra, quando `$pagamento` é uma cópia com outro valor
      */
-    public function registrarPagamento(TransactionPayment $pagamento, int $userId): void
+    public function registrarPagamento(TransactionPayment $pagamento, int $userId, ?int $dono = null): void
     {
         $biz = (int) $pagamento->business_id;
         if (! self::gavetaCompleta($biz) || $pagamento->getRawOriginal('method') === 'advance' || ! empty($pagamento->is_return)) {
@@ -76,10 +82,13 @@ final class TurnoDoCaixa
             $tipo = (string) $conta?->getRawOriginal('type');
             $sobra -= $p === $pagamento ? 0.0 : (float) $p->amount;
             if ($tipo === 'sell') {
-                $daVenda = $this->daLoja($biz, $userId, (int) $conta->location_id);
-                if ($daVenda !== null && ! $this->antesDoTurno($daVenda, $pagamento->paid_on)) {
+                $daVenda = $this->daLoja($biz, $userId, (int) $conta->location_id) ?? $turno;
+                if (! $this->antesDoTurno($daVenda, $pagamento->paid_on)) {
                     $this->lancar($daVenda, (int) $p->transaction_id, $forma, 'credit', 'sell', (float) $p->amount);
                 }
+            } elseif ($p !== $pagamento && empty($p->transaction_id)) {
+                // Parcela de acordo: não tem venda, e a receita já é da baixa no título dela.
+                $this->guardarLinha((int) $p->id, $this->lancar($turno, null, $forma, 'credit', 'sell', (float) $p->amount, true));
             } elseif ($tipo === 'opening_balance') {
                 $this->lancar($turno, (int) $p->transaction_id, $forma, 'credit', 'sell', (float) $p->amount);
             } elseif (in_array($tipo, self::SAI, true)) {
@@ -88,8 +97,15 @@ final class TurnoDoCaixa
         }
         if ($sobra > self::EPS) {
             $sai = $pagamento->getRawOriginal('payment_type') === 'debit';
-            $this->lancar($turno, null, $forma, $sai ? 'debit' : 'credit', $sai ? 'expense' : 'sell', round($sobra, 2));
+            $linha = $this->lancar($turno, null, $forma, $sai ? 'debit' : 'credit', $sai ? 'expense' : 'sell', round($sobra, 2), ! empty($pagamento->parent_id)); // com pai e sem conta é a parcela de um acordo
+            $this->guardarLinha($dono ?? (int) $pagamento->id, $linha);
         }
+    }
+
+    /** O pagamento sem venda guarda a linha do turno dele: é por ela que se sabe em que caixa o dinheiro entrou. */
+    private function guardarLinha(int $pagamentoId, int $linha): void
+    {
+        DB::table('transaction_payments')->where('id', $pagamentoId)->update(['turno_linha_id' => $linha]);
     }
 
     private const SAI = ['purchase', 'expense'];
@@ -238,7 +254,9 @@ final class TurnoDoCaixa
             if ($turno !== null) {
                 // Entrada desfeita sai; saída desfeita volta (negativo no mesmo tipo, como no reembolso).
                 $sinal = $linha->getAttribute('type') === 'credit' ? 1 : -1;
-                $this->lancar($turno, null, (string) $linha->getAttribute('pay_method'), 'debit', 'refund', $sinal * (float) $linha->getAttribute('amount'), true);
+                $volta = $this->lancar($turno, null, (string) $linha->getAttribute('pay_method'), 'debit', 'refund', $sinal * (float) $linha->getAttribute('amount'), ! empty($linha->getAttribute('sem_receita')));
+                // Recebido num caixa e devolvido em outro: o acerto entre lojas precisa das duas pontas (UC-VLOJ-774).
+                DB::table('cash_register_transactions')->where('id', $volta)->update(['desfaz_linha_id' => $linha->getKey()]);
             }
 
             return;

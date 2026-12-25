@@ -80,6 +80,11 @@ class CashRegisterController extends Controller
             || ($this->moduleUtil->hasThePermissionInSubscription($request->session()->get('user.business_id'), 'repair_module') && $user->can('repair.create')),
             403, 'Unauthorized action.');
 
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $request->session()->get('user.business_id'), 'abrir caixa', \App\Services\Sells\TurnoDoCaixa::lojaAoAbrir((int) $request->session()->get('user.business_id'), $request->input('location_id'))); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => $lojaAlheia]); // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+        }
+
         //like:repair
         $sub_type = request()->get('sub_type');
 

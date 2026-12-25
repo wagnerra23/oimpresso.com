@@ -2042,8 +2042,11 @@ class SellPosController extends Controller
                 //Begin transaction
                 DB::beginTransaction();
 
+                $atrasoDaVenda = app(\App\Services\Loja\CobrancaDoAtraso::class); // UC-VLOJ-781
+                $prazoAntes = $atrasoDaVenda->antesDaEdicao($transaction_before);
                 $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id,
                     recebidas: $manterAusentes ? array_map('strval', array_keys($request->all())) : null);
+                $atrasoDaVenda->conferirPrazo($prazoAntes, $transaction, $input);
                 if ($viraVenda) {
                     $pixNoCaixa->usar($transaction, $input);
                 }
@@ -3276,6 +3279,11 @@ class SellPosController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'parar assinatura', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
             $transaction = Transaction::where('business_id', $business_id)
@@ -3595,6 +3603,11 @@ class SellPosController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'orçamento vira venda', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 0, 'msg' => $lojaAlheia]);
+        }
+
         // UC-QUO-04 (Q3 venda-menu): a 2ª conversão da mesma cotação responde 409 em vez
         // de 404 — a venda existe no business, só não é mais rascunho. Fica FORA do try
         // de propósito: dentro dele o abort viraria "algo deu errado" quando o catch
@@ -3780,6 +3793,11 @@ class SellPosController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'orçamento vira proforma', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia];
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
 
@@ -3814,6 +3832,11 @@ class SellPosController extends Controller
     {
         if (!auth()->user()->can('quotation.update')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'copiar orçamento', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia];
         }
 
         try {

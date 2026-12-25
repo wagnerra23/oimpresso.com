@@ -46,6 +46,14 @@ beforeEach(function () {
     $this->v = (int) $this->peca->variations[0]['variation_id'];
     $this->regras = app(RegrasDaLoja::class);
     $this->regras->definir($this->biz, 'desconto_do_item_no_limite', true);
+    /** Tabela de preço que a vendedora pode usar (sem a permissão, o pedido é recusado: UC-VLOJ-779). */
+    $this->tabela = function (array $precos, string $tipo = 'fixed'): int {
+        $id = CaixaDaLoja::tabela($this->biz, $precos, $tipo);
+        $this->vendedora->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('selling_price_group.'.$id, 'web'));
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return $id;
+    };
     CaixaDaLoja::entrar($this, $this->vendedora);
     /** Uma peça pelo preço digitado, com desconto (%) no total. */
     $this->digitar = fn (float $preco, float $noTotal = 0, array $mais = [], float $qtd = 1, ?int $cliente = null) => CaixaDaLoja::vender($this, $this->loja, $cliente ?? $this->cliente,
@@ -129,10 +137,10 @@ it('UC-VLOJ-636 · o preço que a própria loja baixou não é desconto dela: ta
         expect(($this->digitar)($preco, 0, $mais, $qtd, $cliente))->toBeGreaterThan(0, $caso.': '.CaixaDaLoja::recusa())
             ->and(($this->digitar)(round($preco * 0.89, 2), 0, $mais, $qtd, $cliente))->toBe(0, $caso);
     };
-    $tabela = CaixaDaLoja::tabela($this->biz, [$this->v => 70.0]);
+    $tabela = ($this->tabela)([$this->v => 70.0]);
     $confere('tabela', 70, ['price_group' => $tabela, 'default_price_group' => $tabela]);
     expect(($this->digitar)(70))->toBe(0); // o preço da tabela sem a venda estar nela é desconto
-    $pct = CaixaDaLoja::tabela($this->biz, [$this->v => 75.0], 'percentage');
+    $pct = ($this->tabela)([$this->v => 75.0], 'percentage');
     $confere('tabela em %', 75, ['price_group' => $pct]);
 
     $this->regras->definir($this->biz, 'pedido_por_grade', true);
@@ -204,7 +212,7 @@ it('UC-VLOJ-638 · a gerente libera o preço digitado como libera o desconto: s�
     expect($venda)->toBeGreaterThan(0, CaixaDaLoja::recusa())->and(($this->total)($venda))->toBe(75.0)->and($vender(75))->toBe(0);
 
     // Na tabela de 50,00 a conta parte dos 50,00: 40,00 são 20%, e a gerente vê a mesma conta.
-    $tabela = CaixaDaLoja::tabela($this->biz, [$this->v => 50.0]);
+    $tabela = ($this->tabela)([$this->v => 50.0]);
     expect($vender(40, ['price_group' => $tabela]))->toBe(0);
     $liberar()->assertOk();
     expect($vender(40, ['price_group' => $tabela]))->toBeGreaterThan(0, CaixaDaLoja::recusa());

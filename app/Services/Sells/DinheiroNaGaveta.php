@@ -49,12 +49,12 @@ final class DinheiroNaGaveta
         }
         $sobra = $pai->valorRecebido();
         foreach (TransactionPayment::where('business_id', $biz)->where('parent_id', $pai->id)->orderBy('id')->get() as $parte) {
-            $this->turno->registrarPagamento(self::inteiro($parte), $userId);
+            $this->turno->registrarPagamento(self::inteiro($parte), $userId); // a de um acordo não tem conta: entra como dinheiro sem venda
             $sobra -= $parte->valorRecebido();
         }
         if ($sobra >= 0.005) {
             // Só o que virou saldo do cliente. Sem o número do pai, o turno não soma as partes de novo.
-            $this->turno->registrarPagamento((clone $pai)->forceFill(['id' => -1, 'amount' => round($sobra, 2)]), $userId);
+            $this->turno->registrarPagamento((clone $pai)->forceFill(['id' => -1, 'amount' => round($sobra, 2)]), $userId, (int) $pai->id);
         }
     }
 
