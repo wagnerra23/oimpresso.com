@@ -4,7 +4,7 @@ irmaos: Vida.charter.md (lei) · Vida.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: bem que sumiu ou parou por falta de manutenção só aparece quando faz falta; a baixa errada muda o patrimônio da empresa.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 

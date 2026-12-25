@@ -4,7 +4,7 @@ irmaos: Conferencia.charter.md (lei) · Conferencia.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a conferência tira mercadoria do estoque e cria crédito com o fornecedor; errar a conta muda saldo e dinheiro.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 

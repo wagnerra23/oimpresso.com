@@ -4,7 +4,7 @@ irmaos: Cotacoes.charter.md (lei) · Cotacoes.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a cotação decide para quem vai o dinheiro da compra; comparar sem o frete ou somar errado escolhe o fornecedor errado.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 

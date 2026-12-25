@@ -4,7 +4,7 @@ irmaos: Show.charter.md (lei) · Show.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a aprovação muda o saldo e o valor do estoque; a conta precisa ser feita à mão e conferida por outra pessoa.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "nasce neste PR; veredito pendente da lane Domain · Pest (MySQL)"
 ---
 

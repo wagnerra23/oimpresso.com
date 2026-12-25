@@ -4,7 +4,7 @@ irmaos: Painel.charter.md (lei) · Painel.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: estes controles mexem em saldo, custo e conta a pagar; a conta errada só aparece no fim do mês.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: pedido de outro negócio, de local vetado ou com quantidade restante diferente da Blade leva o comprador a comprar errado.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-25"
 ---
 
 > ℹ️ **`last_run` 2026-12-07 → 2026-12-14 (onda E parte 3):** a tela ganhou a entrega prometida, o selo de atraso, o KPI e o filtro "Só atrasados", o botão "Receber" e o cartão do gerente (UC-PEDC-12 a UC-PEDC-15). Os UCs novos têm teste; os antigos não mudaram de comportamento.
