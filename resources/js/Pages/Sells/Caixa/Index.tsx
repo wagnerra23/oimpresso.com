@@ -282,7 +282,7 @@ export default function SellsCaixaIndex() {
             <Deferred data={DIA_PROPS} fallback={<KpiCarregando />}>
               <span className="os-kpi-value">{porOrigem.length}</span>
             </Deferred>
-            <span className="os-kpi-sub">balcão · oficina · online</span>
+            <span className="os-kpi-sub">de onde vieram as vendas</span>
           </div>
         </div>
 

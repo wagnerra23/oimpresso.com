@@ -38,7 +38,7 @@ export default function LinksDasVendedoras({ onFechar }: { onFechar: () => void 
           <SheetTitle>Link da vendedora</SheetTitle>
           <SheetDescription>Cada uma divulga o catálogo pelo próprio link. O pedido que vier por ele fica com ela.</SheetDescription>
         </SheetHeader>
-        <Stack gap={4} align="stretch" className="mt-4">
+        <Stack gap={4} align="stretch" className="px-4 pb-6">
           {d && !d.comissao && <p className="text-sm text-muted-foreground">A comissão por vendedora está desligada nas configurações da empresa. O pedido mostra a vendedora, mas a venda não entra na comissão.</p>}
           {d && d.catalogos.length > 1 && (
             <Stack gap={1} align="stretch">

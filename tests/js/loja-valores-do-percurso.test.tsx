@@ -79,7 +79,7 @@ describe('Metas, fechamento e cadastro da loja', () => {
 
   it('UC-VLOJ-742 · o fechamento diz quanto foi devolvido no dia', () => {
     render(<Fechamento dia="2026-12-25" hoje="2026-12-25" lojas={[{ id: 1, loja: 'Loja 1', vendas: 10, total: 1433.33, devolvido: 66.67, recebido: 913.33, pendencias: [], fechado: null }]} />);
-    expect(texto()).toContain('10 vendas, R$ 1.433,33 vendidos, R$ 913,33 recebidos, já sem R$ 66,67 devolvidos');
+    expect(texto()).toContain('10 vendas, R$ 1.433,33 vendidos, R$ 913,33 recebidos. O vendido já está sem R$ 66,67 de devoluções');
   });
 
   it('UC-VLOJ-737 · o campo do CEP aceita 9 caracteres e explica o formato', async () => {

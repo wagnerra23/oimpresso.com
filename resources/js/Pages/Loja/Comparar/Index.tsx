@@ -38,18 +38,33 @@ function Corpo({ dados, verMargem }: Pick<CompararProps, 'dados' | 'verMargem'>)
     ...(verMargem ? [{ titulo: 'Margem', numero: true, ver: (l: LojaComparada) => de(talvez(l.agora.margem_pct, (v) => `${qtd(v)}%`), talvez(l.antes.margem_pct, (v) => `${qtd(v)}%`)) }] : []),
     ...(mesma.some((l) => l.meta !== null) ? [{ titulo: 'Meta', numero: true, ver: (l: LojaComparada) => (l.meta === null ? '—' : de(`${qtd(l.meta_pct ?? 0)}%`, brl(l.meta))) }] : []),
   ];
+  // Rede nova: sem ano passado não há "mesmas lojas", mas dá para pôr uma loja ao lado da outra neste período.
+  const lado: Coluna<LojaComparada>[] = [
+    { titulo: 'Loja', ver: (l) => l.nome },
+    { titulo: 'Vendido agora', numero: true, ver: (l) => brl(l.agora.vendido) },
+    { titulo: 'Vendas', numero: true, ver: (l) => qtd(l.agora.vendas) },
+    { titulo: 'Ticket médio', numero: true, ver: (l) => talvez(l.agora.ticket, brl) },
+    { titulo: 'Peças por venda', numero: true, ver: (l) => talvez(l.agora.pecas_por_venda, qtd) },
+    ...(verMargem ? [{ titulo: 'Margem', numero: true, ver: (l: LojaComparada) => talvez(l.agora.margem_pct, (v) => `${qtd(v)}%`) }] : []),
+    { titulo: 'Por quê', ver: (l) => l.fora },
+  ];
   return (
     <Stack gap={4} align="stretch">
-      <Grid fit="sm" gap={3}>
-        <KpiCard label="Mesmas lojas" value={pct(dados.total.cresceu)} description={dados.total.lojas === 1 ? '1 loja que já vendia no ano passado' : `${dados.total.lojas} lojas que já vendiam no ano passado`} />
-        <KpiCard label="Vendido agora" value={brl(dados.total.agora)} /><KpiCard label="No ano passado" value={brl(dados.total.antes)} description={`De ${dia(dados.antes.de)} a ${dia(dados.antes.ate)}`} />
-      </Grid>
-      {mesma.length > 0 ? <Tabela legenda="Lojas na mesma base" linhas={mesma} chave={(l) => l.id} colunas={colunas} /> : <p className="text-sm">Nenhuma loja vendia nos dois períodos.</p>}
-      <p className="text-xs text-muted-foreground">Em cada célula, em cima é agora e embaixo o ano passado.{verMargem && ' A margem fica em branco quando alguma peça saiu sem custo registrado.'}</p>
+      {mesma.length > 0 && (
+        <>
+          <Grid fit="sm" gap={3}>
+            <KpiCard label="Mesmas lojas" value={pct(dados.total.cresceu)} description={dados.total.lojas === 1 ? '1 loja que já vendia no ano passado' : `${dados.total.lojas} lojas que já vendiam no ano passado`} />
+            <KpiCard label="Vendido agora" value={brl(dados.total.agora)} /><KpiCard label="No ano passado" value={brl(dados.total.antes)} description={`De ${dia(dados.antes.de)} a ${dia(dados.antes.ate)}`} />
+          </Grid>
+          <Tabela legenda="Lojas na mesma base" linhas={mesma} chave={(l) => l.id} colunas={colunas} />
+          <p className="text-xs text-muted-foreground">Em cada célula, em cima é agora e embaixo o ano passado.{verMargem && ' A margem fica em branco quando alguma peça saiu sem custo registrado.'}</p>
+        </>
+      )}
       {fora.length > 0 && (
         <Stack gap={2} align="stretch">
-          <h2 className="text-base font-semibold">Fora da comparação</h2>
-          <Tabela legenda="Lojas fora da comparação" linhas={fora} chave={(l) => l.id} colunas={[{ titulo: 'Loja', ver: (l) => l.nome }, { titulo: 'Vendido agora', numero: true, ver: (l) => brl(l.agora.vendido) }, { titulo: 'Por quê', ver: (l) => l.fora }]} />
+          <h2 className="text-base font-semibold">{mesma.length > 0 ? 'Fora da comparação' : 'As lojas lado a lado, só neste período'}</h2>
+          {mesma.length === 0 && <p className="text-sm">Nenhuma loja vendia nos dois períodos, então ainda não há crescimento para mostrar.</p>}
+          <Tabela legenda={mesma.length > 0 ? 'Lojas fora da comparação' : 'Lojas lado a lado'} linhas={fora} chave={(l) => l.id} colunas={lado} />
         </Stack>
       )}
     </Stack>
