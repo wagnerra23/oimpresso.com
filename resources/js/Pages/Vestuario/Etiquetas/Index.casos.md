@@ -56,7 +56,8 @@ G-2 UC↔teste) e o `anchor-lint ADR 0273`, esses sim required.
 | UC-VET-05 | Etiqueta cabe em 50×30mm: trunca, mantém acento, respeita a config | must | `CU-VEST-04` itens 1-4 | `EtiquetaTagContratoTest` | 🧪 |
 | UC-VET-20 | O código impresso é o sub_sku que o caixa bipa | must | `CU-VEST-03` itens 1, 2, 4 e 5 | `EtiquetaTagContratoTest` | 🧪 |
 | UC-VET-21 | Texto do cadastro não vira comando de impressora | must | `CU-VEST-02` item 2 | `EtiquetaTagContratoTest` | 🧪 |
-| UC-VET-06 | Gerar etiqueta NÃO grava nada e não lê preço do produto | must `[V0]` | `CU-VEST-07` itens 1-2 | `EtiquetaTagContratoTest` | 🧪 |
+| UC-VET-06 | Gerar etiqueta NÃO grava nada e imprime o preço que está na tela | must `[V0]` | `CU-VEST-07` itens 1-2 | `EtiquetaTagContratoTest` | 🧪 |
+| UC-VET-26 | O preço já vem do cadastro, igual ao da venda, e dá para mudar | must `[V0]` | `CU-VEST-07` item 3 | `EtiquetaPrecoContratoTest` · `tests/js/vestuario-etiquetas-busca.test.tsx` | 🧪 |
 | UC-VET-07 | QR Code liga por business e não vaza | should `[T0]` | `CU-VEST-05` itens 1-2 | `VestuarioSettingsIsolamentoContratoTest` (MySQL, 98×99) · `UsVest020EtiquetaTagControllerTest` | 🧪 *(skip gracioso sem tabela)* |
 | UC-VET-24 | Achar a peça por nome ou SKU, sem digitar id | must | `CU-VEST-01` item 6 | `tests/js/vestuario-etiquetas-busca.test.tsx` | 🧪 |
 | UC-VET-08 | PDF A4 traz as N etiquetas com os mesmos campos do ZPL | must | `CU-VEST-06` itens 1-4 | `UsVest020EtiquetaTagControllerTest` | 🧪 |
@@ -182,7 +183,7 @@ G-2 UC↔teste) e o `anchor-lint ADR 0273`, esses sim required.
   algo que nenhum teste de conteúdo pegaria (a string em PHP continua certa).
 - **Status: 🧪** — teste cita o UC; veredito pendente da lane (advisory).
 
-## UC-VET-06 · Gerar etiqueta NÃO grava nada e não lê preço do produto · `must` `[V0]`
+## UC-VET-06 · Gerar etiqueta NÃO grava nada e imprime o preço que está na tela · `must` `[V0]`
 
 - **Persona:** Larissa — etiquetar a arara **não pode** mexer no estoque nem no preço das peças.
 - **Aceite:** Dado um lote de 2 itens · Quando o ZPL é gerado · Então **nenhuma** escrita
@@ -327,7 +328,15 @@ G-2 UC↔teste) e o `anchor-lint ADR 0273`, esses sim required.
 
 ## UC-VET-25 · "P/Preto" sai como tamanho P e cor Preto `[should]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
-- **Aceite:** Dado uma peça da grade "P/Preto" · Quando entra no lote · Então Tam = P e Cor = Preto; rótulo só de tamanho ou só de cor continua no campo certo. O preço segue sendo o que o operador informa (UC-VET-06). A tela mostra a etiqueta em milímetros.
+- **Aceite:** Dado uma peça da grade "P/Preto" · Quando entra no lote · Então Tam = P e Cor = Preto; rótulo só de tamanho ou só de cor continua no campo certo. O preço vem do cadastro (UC-VET-26). A tela mostra a etiqueta em milímetros.
 - **Teste:** `tests/js/loja-de-roupa-demonstracao.test.tsx` — `UC-VET-25`.
 - **Regressão que defende:** etiqueta com "P/Preto" no lugar do tamanho.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-VET-26 · O preço já vem do cadastro, igual ao da venda, e dá para mudar · `must` `[V0]`
+- **Fonte:** decisão de [W] em 2026-12-24 ("Sim, com o preço"). Inverte o item 2 do `CU-VEST-07`, que deixava o preço em branco para a pessoa digitar.
+- **Aceite:** Dado uma camiseta de 80,00 no cadastro · Quando entra no lote · Então o preço nasce 80,00, o de venda com imposto, e o que a pessoa digitar por cima é o que sai impresso · E, com tabela de preço por loja, vale o da loja escolhida, a mesma tabela com que a venda daquela loja abre · E loja ou tabela de outra empresa nunca aparece.
+- **Exemplo:** cadastro 80,00 e tabela da loja do shopping 95,00 → matriz sai 80,00, shopping sai 95,00. Nada é gravado.
+- **Teste:** `Modules/Vestuario/Tests/Feature/EtiquetaPrecoContratoTest.php` + `tests/js/vestuario-etiquetas-busca.test.tsx`.
+- **Regressão que defende:** etiqueta com um preço e caixa cobrando outro.
+- **Status: 🧪**

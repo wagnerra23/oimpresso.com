@@ -17,9 +17,11 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
 import BuscaVariacao from './_components/BuscaVariacao';
 import { tamanhoECor, type VariacaoEncontrada } from './_components/variacao';
+import { precoDaBusca } from '../../Sells/_components/precoDaBusca';
 
 interface EtiquetaConfig {
   width_dots: number;
@@ -43,11 +45,19 @@ interface EtiquetaItem {
   ean13: string;
 }
 
-interface Props {
-  config: EtiquetaConfig;
+interface Loja {
+  id: number;
+  nome: string;
+  tabela: number | null;
 }
 
-// O preço fica em 0 de propósito: quem informa é o operador (UC-VET-06).
+interface Props {
+  config: EtiquetaConfig;
+  /** Vazia quando nenhuma loja tem tabela própria de preço. */
+  lojas?: Loja[];
+}
+
+// O preço nasce do cadastro, igual ao que a venda cobra, e a pessoa ainda pode mudar (UC-VET-26, decisão [W] de 2026-12-24).
 const mm = (pontos: number, dpi: number) => Math.round((pontos / (dpi || 203)) * 25.4);
 function itemDaVariacao(v: VariacaoEncontrada): EtiquetaItem {
   return {
@@ -57,7 +67,7 @@ function itemDaVariacao(v: VariacaoEncontrada): EtiquetaItem {
     nome: v.name.slice(0, 120),
     ...tamanhoECor(v),
     colecao: '',
-    preco: 0,
+    preco: Math.round(precoDaBusca(v) * 100) / 100,
     sku: v.sub_sku ?? '',
     ean13: '',
   };
@@ -72,7 +82,9 @@ function Campo({ id, rotulo, span, children }: { id: string; rotulo: string; spa
   );
 }
 
-export default function EtiquetasIndex({ config }: Props) {
+export default function EtiquetasIndex({ config, lojas = [] }: Props) {
+  const [lojaId, setLojaId] = useState(String(lojas[0]?.id ?? ''));
+  const loja = lojas.find((l) => String(l.id) === lojaId);
   const [items, setItems] = useState<EtiquetaItem[]>([]);
   const [copies, setCopies] = useState(1);
   const [submitting, setSubmitting] = useState<'zpl' | 'pdf' | null>(null);
@@ -210,7 +222,19 @@ export default function EtiquetasIndex({ config }: Props) {
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            <BuscaVariacao onEscolher={addItem} />
+            {lojas.length > 1 && (
+              <div className="max-w-xs">
+                <Label htmlFor="loja" className="text-xs">Preço da loja</Label>
+                <Select value={lojaId} onValueChange={setLojaId} disabled={items.length > 0}>
+                  <SelectTrigger id="loja"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {lojas.map((l) => <SelectItem key={l.id} value={String(l.id)}>{l.nome}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {items.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Cada lote é de uma loja. Para trocar, esvazie o lote.</p>}
+              </div>
+            )}
+            <BuscaVariacao onEscolher={addItem} tabela={loja?.tabela ?? null} />
 
             {items.length === 0 && (
               <p className="text-sm text-muted-foreground">Busque um produto para montar o lote.</p>

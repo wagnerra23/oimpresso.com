@@ -1,10 +1,10 @@
 /**
  * Vestuario/Etiquetas — o operador acha a peça pelo nome ou SKU, sem digitar id.
  *
- * @covers-us UC-VET-24
+ * @covers-us UC-VET-24 UC-VET-26
  *
  * O caso é de tela: o Pest prova o que o servidor devolve, só o render prova que a linha do lote
- * nasce com o sub_sku certo e que o preço continua sendo o que o operador digita.
+ * nasce com o sub_sku e o preço do cadastro, e que o digitado por cima é o que vai para a etiqueta.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -55,13 +55,13 @@ describe('UC-VET-24 · busca por nome ou SKU', () => {
     expect(screen.getByLabelText('Buscar produto')).toBeTruthy()
   })
 
-  it('escolher a variação preenche a linha com nome, tamanho e sub_sku, e não o preço', async () => {
+  it('UC-VET-26 · escolher a variação preenche nome, tamanho, sub_sku e o preço do cadastro', async () => {
     await buscarEEscolher()
 
     expect((screen.getByLabelText('Nome') as HTMLInputElement).value).toBe('Camiseta Básica')
     expect((screen.getByLabelText('Tam') as HTMLInputElement).value).toBe('M')
     expect((screen.getByLabelText('SKU') as HTMLInputElement).value).toBe('CAMI-042-M-AZU')
-    expect((screen.getByLabelText('Preço') as HTMLInputElement).value).toBe('0')
+    expect((screen.getByLabelText('Preço') as HTMLInputElement).value).toBe('99.9')
     expect(String(fetchMock.mock.calls[0][0])).toContain('term=cami')
   })
 
@@ -74,6 +74,27 @@ describe('UC-VET-24 · busca por nome ou SKU', () => {
     expect(JSON.parse(init.body).items[0]).toMatchObject({
       product_id: 42, variation_id: 7, sku: 'CAMI-042-M-AZU',
     })
+  })
+
+  it('UC-VET-26 · o preço digitado por cima é o que sai na etiqueta', async () => {
+    await buscarEEscolher()
+    fireEvent.change(screen.getByLabelText('Preço'), { target: { value: '89.9' } })
+    fireEvent.click(screen.getByRole('button', { name: /Arquivo da impressora/ }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/lote/zpl'))).toBe(true))
+    const [, init] = fetchMock.mock.calls.find(([u]) => String(u).includes('/lote/zpl'))!
+    expect(JSON.parse(init.body).items[0].preco).toBe(89.9)
+  })
+
+  it('UC-VET-26 · com tabela por loja, busca o preço da tabela da loja e usa o dela', async () => {
+    fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify([
+      { ...achado, selling_price: '80.0000', variation_group_price: String(url).includes('price_group=5') ? '95.0000' : null },
+    ]), { status: 200 }))
+    render(<EtiquetasIndex {...props} {...({ lojas: [{ id: 1, nome: 'Shopping', tabela: 5 }, { id: 2, nome: 'Matriz', tabela: null }] } as never)} />)
+    expect(screen.getByLabelText('Preço da loja').textContent).toContain('Shopping')
+    fireEvent.change(screen.getByLabelText('Buscar produto'), { target: { value: 'cami' } })
+    fireEvent.click(await screen.findByText(/CAMI-042-M-AZU/))
+    expect((screen.getByLabelText('Preço') as HTMLInputElement).value).toBe('95')
+    expect((screen.getByLabelText('Preço da loja') as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('UC-VET-24 · o campo de busca aponta para uma lista que existe, antes e depois de digitar', async () => {
