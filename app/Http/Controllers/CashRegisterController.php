@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\BusinessLocation;
 use App\CashRegister;
+use App\User;
 use App\Utils\CashRegisterUtil;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CashRegisterController extends Controller
 {
@@ -67,10 +69,17 @@ class CashRegisterController extends Controller
      */
     public function store(Request $request)
     {
+        // US-FIN-096: abre caixa quem abre a tela de venda do caixa (a mesma regra do SellPosController::create).
+        $user = auth()->user();
+        abort_unless($user->can('superadmin') || $user->can('sell.create')
+            || ($this->moduleUtil->hasThePermissionInSubscription($request->session()->get('user.business_id'), 'repair_module') && $user->can('repair.create')),
+            403, 'Unauthorized action.');
+
         //like:repair
         $sub_type = request()->get('sub_type');
 
         try {
+            DB::beginTransaction();
             $initial_amount = 0;
             if (! empty($request->input('amount'))) {
                 $initial_amount = $this->cashRegisterUtil->num_uf($request->input('amount'));
@@ -78,14 +87,18 @@ class CashRegisterController extends Controller
             $user_id = $request->session()->get('user.id');
             $business_id = $request->session()->get('user.business_id');
 
-            $register = CashRegister::create([
+            // Uma pessoa, um caixa aberto: o clique duplo entra em fila pela linha da pessoa e o segundo acha o primeiro.
+            User::whereKey($user_id)->lockForUpdate()->value('id');
+            $ja_aberto = CashRegister::where('user_id', $user_id)->where('status', 'open')->lockForUpdate()->first();
+
+            $register = $ja_aberto ?? CashRegister::create([
                 'business_id' => $business_id,
                 'user_id' => $user_id,
                 'status' => 'open',
                 'location_id' => $request->input('location_id'),
                 'created_at' => \Carbon::now()->format('Y-m-d H:i:00'),
             ]);
-            if (! empty($initial_amount)) {
+            if ($ja_aberto === null && ! empty($initial_amount)) {
                 $register->cash_register_transactions()->create([
                     'amount' => $initial_amount,
                     'pay_method' => 'cash',
@@ -93,7 +106,9 @@ class CashRegisterController extends Controller
                     'transaction_type' => 'initial',
                 ]);
             }
+            DB::commit();
         } catch (\Exception $e) {
+            DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
         }
 
@@ -220,10 +235,21 @@ class CashRegisterController extends Controller
             // Tier 0 (ADR 0093): CashRegister não tem global scope e $user_id vem do request.
             // Sem o filtro business_id, um tenant fecharia o caixa de outro business
             // passando um user_id alheio. business_id vem SEMPRE da session, nunca do input.
+            $turnos = CashRegister::where('business_id', $business_id)->where('user_id', $user_id)->where('status', 'open')->pluck('id');
             CashRegister::where('business_id', $business_id)
                                 ->where('user_id', $user_id)
                                 ->where('status', 'open')
                                 ->update($input);
+            // US-FIN-099: a sobra ou a falta de cada forma fica gravada, na empresa que ligou a função.
+            $conferencia = app(\App\Contracts\Financeiro\ConferenciaDoCaixa::class);
+            if ($conferencia->ligada((int) $business_id)) {
+                $contado = collect((array) $request->input('contado'))->only(['card', 'cheque', 'bank_transfer', 'other', ...array_map(fn ($n) => "custom_pay_{$n}", range(1, 7))])
+                    ->filter(fn ($v) => $v !== null && $v !== '')->map(fn ($v) => (float) $this->cashRegisterUtil->num_uf($v))->all();
+                foreach ($turnos as $id) {
+                    $conferencia->conferir((int) $business_id, (int) $id, ['cash' => (float) $input['closing_amount']] + $contado,
+                        $request->input('closing_note'), (int) auth()->id());
+                }
+            }
             $output = ['success' => 1,
                 'msg' => __('cash_register.close_success'),
             ];

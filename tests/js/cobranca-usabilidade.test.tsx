@@ -1,4 +1,4 @@
-// Financeiro/Cobranca — usabilidade: nada de tela de mentira nem jargão (UC-COB-16, 17, 18, 23).
+// Financeiro/Cobranca — usabilidade: nada de tela de mentira nem jargão (UC-COB-16, 17, 18, 24).
 //
 // Auditoria de usabilidade de 2026-12-11: a gaveta Remessa/Retorno listava arquivos inventados e
 // tinha botões que não faziam nada; o KPI "Próx. janela remessa · hoje 18:30" era fixo para toda
@@ -9,7 +9,7 @@
 // Mede os componentes REAIS. Os mocks cobrem só a casca (Inertia, toast, Radix Select).
 //
 // Comando local: npx vitest run tests/js/cobranca-usabilidade.test.tsx
-// @see resources/js/Pages/Financeiro/Cobranca/Index.casos.md (UC-COB-16, UC-COB-17, UC-COB-18, UC-COB-23)
+// @see resources/js/Pages/Financeiro/Cobranca/Index.casos.md (UC-COB-16, UC-COB-17, UC-COB-18, UC-COB-24)
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
@@ -130,14 +130,14 @@ describe('UC-COB-18 · o detalhe dá ao cliente o que serve para pagar', () => {
   });
 });
 
-describe('UC-COB-23 · o passo de hoje na troca de arquivos com o Inter', () => {
+describe('UC-COB-24 · o passo de hoje na troca de arquivos com o Inter', () => {
   const conta = (extra: Partial<ArquivosInter> = {}): ArquivosInter => ({
     conta_id: 3, passo: 'enviar', enviar: { boletos: 42, baixas: 0, vencidos: 0, total_centavos: 1264000 },
     confirmar: { boletos: 0, total_centavos: 0 }, pagamentos: { boletos: 0, total_centavos: 0 }, recusados: { total: 0 }, falta_retorno: false, ...extra,
   });
   const texto = () => (document.body.textContent ?? '').replace(/\u00a0/g, ' ');
 
-  it('UC-COB-23 · diz o passo, quantos boletos e quanto, e o botão abre a tela guiada da conta', () => {
+  it('UC-COB-24 · diz o passo, quantos boletos e quanto, e o botão abre a tela guiada da conta', () => {
     render(<HojeNoInter contas={[conta()]} />);
     expect(texto()).toContain('Hoje no Inter: enviar os boletos ao banco');
     expect(texto()).toContain('passo 1 de 3');
@@ -146,7 +146,7 @@ describe('UC-COB-23 · o passo de hoje na troca de arquivos com o Inter', () => 
     expect(vi.mocked(router.visit)).toHaveBeenCalledWith('/settings/payment-gateways/3/cnab-retorno');
   });
 
-  it('UC-COB-23 · o retorno que falta vem antes do envio; em dia, a faixa some', () => {
+  it('UC-COB-24 · o retorno que falta vem antes do envio; em dia, a faixa some', () => {
     const { rerender } = render(<HojeNoInter contas={[conta({ falta_retorno: true, pagamentos: { boletos: 37, total_centavos: 1115000 } })]} />);
     expect(texto()).toContain('falta o retorno do dia');
     expect(texto()).not.toContain('enviar os boletos');
@@ -154,7 +154,7 @@ describe('UC-COB-23 · o passo de hoje na troca de arquivos com o Inter', () => 
     expect(texto()).toBe('');
   });
 
-  it('UC-COB-23 · com o Inter como única conta por arquivo em uso, o atalho é direto; com outra, a gaveta escolhe', () => {
+  it('UC-COB-24 · com o Inter como única conta por arquivo em uso, o atalho é direto; com outra, a gaveta escolhe', () => {
     const inter = { id: 3, key: 'inter_cnab', nome: 'Inter por arquivo', ativo: true };
     const bb = { id: 5, key: 'bb_cnab', nome: 'BB cobrança', ativo: true };
     expect(contaUnicaDoInter([inter, { id: 6, key: 'inter', nome: 'Inter PJ', ativo: true }])).toBe(3);

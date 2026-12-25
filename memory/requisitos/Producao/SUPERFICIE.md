@@ -14,9 +14,7 @@ module: Producao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Producao/**` + `resources/js/Pages/Producao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 232 arquivos em 17 papéis.
-
-## Controllers — 29
+## Controllers
 
 - [AlocacaoController.php](../../../Modules/Producao/Http/Controllers/AlocacaoController.php)
 - [AppApontamentoController.php](../../../Modules/Producao/Http/Controllers/Api/AppApontamentoController.php)
@@ -48,11 +46,11 @@ module: Producao
 - [RomaneioController.php](../../../Modules/Producao/Http/Controllers/RomaneioController.php)
 - [RoteirosController.php](../../../Modules/Producao/Http/Controllers/RoteirosController.php)
 
-## Requests (validação) — 1
+## Requests (validação)
 
 - [SalvarRoteiroRequest.php](../../../Modules/Producao/Http/Requests/SalvarRoteiroRequest.php)
 
-## Services — 53
+## Services
 
 - [AlocacaoDaEtapa.php](../../../Modules/Producao/Services/AlocacaoDaEtapa.php)
 - [ApontamentoOperadorService.php](../../../Modules/Producao/Services/ApontamentoOperadorService.php)
@@ -108,7 +106,7 @@ module: Producao
 - [TurnoService.php](../../../Modules/Producao/Services/TurnoService.php)
 - [VersaoDaArte.php](../../../Modules/Producao/Services/VersaoDaArte.php)
 
-## Models / Entities — 18
+## Models / Entities
 
 - [Apontamento.php](../../../Modules/Producao/Entities/Apontamento.php)
 - [AprovacaoArte.php](../../../Modules/Producao/Entities/AprovacaoArte.php)
@@ -129,24 +127,24 @@ module: Producao
 - [RoteiroEtapa.php](../../../Modules/Producao/Entities/RoteiroEtapa.php)
 - [Turno.php](../../../Modules/Producao/Entities/Turno.php)
 
-## Jobs — 1
+## Jobs
 
 - [CriarOsDaVendaJob.php](../../../Modules/Producao/Jobs/CriarOsDaVendaJob.php)
 
-## Console / Commands — 1
+## Console / Commands
 
 - [FecharTurnoCommand.php](../../../Modules/Producao/Console/FecharTurnoCommand.php)
 
-## Providers — 2
+## Providers
 
 - [ProducaoServiceProvider.php](../../../Modules/Producao/Providers/ProducaoServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Producao/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/Producao/Routes/web.php)
 
-## Migrations (schema) — 22
+## Migrations (schema)
 
 - [2026_10_15_000001_create_pcp_fundo_tables.php](../../../Modules/Producao/Database/Migrations/2026_10_15_000001_create_pcp_fundo_tables.php)
 - [2026_10_16_000001_create_pcp_cadastros_tables.php](../../../Modules/Producao/Database/Migrations/2026_10_16_000001_create_pcp_cadastros_tables.php)
@@ -171,16 +169,16 @@ module: Producao
 - [2026_12_22_120000_add_instrucoes_do_item_to_pcp_ordens.php](../../../Modules/Producao/Database/Migrations/2026_12_22_120000_add_instrucoes_do_item_to_pcp_ordens.php)
 - [2026_12_24_190000_create_pcp_paradas_maquina.php](../../../Modules/Producao/Database/Migrations/2026_12_24_190000_create_pcp_paradas_maquina.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/Producao/Config/config.php)
 
-## Views (Blade) — 2
+## Views (Blade)
 
 - [aprovacao-arte.blade.php](../../../Modules/Producao/Resources/views/aprovacao-arte.blade.php)
 - [etiqueta-os.blade.php](../../../Modules/Producao/Resources/views/etiqueta-os.blade.php)
 
-## Telas (Inertia/React) — 8
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/Index.tsx)
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Linha/Index.tsx)
@@ -191,7 +189,7 @@ module: Producao
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/Index.tsx)
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.tsx)
 
-## Componentes / apoio de tela — 14
+## Componentes / apoio de tela
 
 - [FormMaterial.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_components/FormMaterial.tsx)
 - [AcaoDaProva.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Painel/_components/AcaoDaProva.tsx)
@@ -208,7 +206,7 @@ module: Producao
 - [PainelDaFicha.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/PainelDaFicha.tsx)
 - [ProducaoAbas.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/ProducaoAbas.tsx)
 
-## Charters (lei da tela) — 9
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/Index.charter.md)
 - [Index.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/Linha/Index.charter.md)
@@ -220,7 +218,7 @@ module: Producao
 - [Index.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.charter.md)
 - [FichaDaOs.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.charter.md)
 
-## Casos (contrato UC) — 9
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/Index.casos.md)
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Linha/Index.casos.md)
@@ -232,12 +230,12 @@ module: Producao
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.casos.md)
 - [FichaDaOs.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.casos.md)
 
-## Testes (Pest) — 46
+## Testes (Pest)
 
-- 46 em [Modules/Producao/Tests/Feature/](../../../Modules/Producao/Tests/Feature)
+- [Modules/Producao/Tests/Feature/](../../../Modules/Producao/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 15
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [ApontamentoRecusado.php](../../../Modules/Producao/Exceptions/ApontamentoRecusado.php)
 - [camera.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_lib/camera.ts)

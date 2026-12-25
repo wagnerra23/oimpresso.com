@@ -41,6 +41,18 @@ final class CobrancaAbertaDoTitulo
     /** @return Collection<int, Cobranca> da mais nova para a mais antiga */
     public function abertas(int $businessId, int $tituloId): Collection
     {
+        return $this->daDivida($businessId, $tituloId, self::PAGAVEL);
+    }
+
+    /** @return Collection<int, Cobranca> as já pagas da mesma dívida (US-FIN-103) */
+    public function pagas(int $businessId, int $tituloId): Collection
+    {
+        return $this->daDivida($businessId, $tituloId, ['paga']);
+    }
+
+    /** @param list<string> $status @return Collection<int, Cobranca> */
+    private function daDivida(int $businessId, int $tituloId, array $status): Collection
+    {
         if (! Schema::hasTable('cobrancas')) {
             return new Collection;
         }
@@ -50,7 +62,7 @@ final class CobrancaAbertaDoTitulo
         }
 
         // SUPERADMIN: também roda na régua e no link público, sem sessão; o business_id de quem chama filtra.
-        return Cobranca::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('status', self::PAGAVEL)
+        return Cobranca::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('status', $status)
             ->where(function ($q) use ($familia) {
                 $q->where(fn ($q) => $q->where('origem_type', 'fin_titulo')->whereIn('origem_id', $familia->pluck('id')->all()));
                 foreach (self::DA_ORIGEM as $origem => $tipo) {
@@ -75,7 +87,7 @@ final class CobrancaAbertaDoTitulo
             default => $this->emAberto($businessId, $tituloId),
         };
 
-        return $aberto === null || $aberto === (int) $cobranca->getAttribute('valor_centavos');
+        return $aberto === null || $aberto === $cobranca->principalCentavos();
     }
 
     /** A cobrança aberta que cobra outro valor. Impede gerar outra até ser cancelada. */

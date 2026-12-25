@@ -675,6 +675,8 @@ class SellController extends Controller
             'datatableUrl' => '/sells',
             // US-SELL-COWORK-COMMISSION — flag que liga/desliga coluna Comissão na grade (gap PR #1043).
             'coworkCommissionEnabled' => $coworkCommissionEnabled,
+            // UC-VLOJ-592 — a tela de pagamento pergunta ao servidor a multa e os juros da venda vencida.
+            ...(app(\App\Services\Loja\CobrancaDoAtraso::class)->ligada((int) $business_id) ? ['cobraAtraso' => true] : []),
             // US-SELL-COWORK-R5-POLISH — agregados Cowork (sparkline 30d + deltas + top vendedor).
             // Inertia::defer pra não bloquear render inicial (pages.md rule canon).
             'coworkAggregates' => \Inertia\Inertia::defer(fn () => $cockpitAggregator->buildCoworkAggregates($business_id)),
@@ -731,9 +733,24 @@ class SellController extends Controller
         // Agregações do dia: deferidas (RUNBOOK-caixa §3). As 4 props saem do MESMO
         // cálculo, feito uma vez só por request (memo). A troca de data pede as 4 no
         // `only:` e elas são calculadas na hora. REGRA MESTRE valor: nenhuma conta mudou.
+        // UC-VLOJ-32: só as lojas do usuário (chave `conferir_loja_ao_gravar`; desligada, o dia inteiro, como sempre),
+        // ou uma delas com `?location_id=`.
+        // Nulo = todas, sem filtro: a venda sem loja continua na conta de quem tem acesso a tudo.
+        $lojas = auth()->user()->permitted_locations($business_id);
+        $lojas = $lojas === 'all' ? null : array_map('intval', (array) $lojas);
+        $porLoja = $lojas;
+        if ($request->filled('location_id')) {
+            $escolhida = $request->integer('location_id');
+            $daEmpresa = \App\BusinessLocation::where('business_id', $business_id)->whereKey($escolhida)->exists();
+            abort_unless($daEmpresa && ($lojas === null || in_array($escolhida, $lojas, true)), 404);
+            $lojas = $porLoja = [$escolhida];
+        } elseif (! app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'conferir_loja_ao_gravar')) {
+            $lojas = null;
+        }
+
         $memoDia = null;
-        $dia = function () use (&$memoDia, $business_id, $dayStart, $dayEnd, $payMethodLabels) {
-            return $memoDia ??= $this->buildCaixaDiaPayload($business_id, $dayStart, $dayEnd, $payMethodLabels);
+        $dia = function () use (&$memoDia, $business_id, $dayStart, $dayEnd, $payMethodLabels, $lojas) {
+            return $memoDia ??= $this->buildCaixaDiaPayload($business_id, $dayStart, $dayEnd, $payMethodLabels, $lojas);
         };
 
         // ── Caixa aberto (UPOS canonical) ──────────────────────────────────────
@@ -758,6 +775,8 @@ class SellController extends Controller
             'porOrigem' => \Inertia\Inertia::defer(fn () => $dia()['porOrigem'], 'dia'),
             'totalDia' => \Inertia\Inertia::defer(fn () => $dia()['totalDia'], 'dia'),
             'countDia' => \Inertia\Inertia::defer(fn () => $dia()['countDia'], 'dia'),
+            // UC-VLOJ-33: fechamento por loja. `optional`: só é calculado quando a tela pede (`only: ['porLoja']`).
+            'porLoja' => \Inertia\Inertia::optional(fn () => app(\App\Services\Loja\CaixaPorLoja::class)->doDia($business_id, $dayStart, $dayEnd, $porLoja)),
             'caixaAberto' => fn () => $openCashRegister() !== null,
             'cashRegisterId' => fn () => $openCashRegister()?->id,
             'dateSelected' => $date->format('Y-m-d'),
@@ -775,14 +794,17 @@ class SellController extends Controller
      * Agregações do dia da Caixa (UC-SCAIXA-01, 05, 06): total, contagem, por forma de
      * pagamento e por origem. Código movido de inertiaCaixa sem mudar nenhuma query.
      * Multi-tenant Tier 0: business_id explícito em toda query.
+     *
+     * @param  list<int>|null  $lojas  lojas do usuário; nulo = todas (UC-VLOJ-32)
      */
-    private function buildCaixaDiaPayload(int $business_id, \Carbon\Carbon $dayStart, \Carbon\Carbon $dayEnd, array $payMethodLabels): array
+    private function buildCaixaDiaPayload(int $business_id, \Carbon\Carbon $dayStart, \Carbon\Carbon $dayEnd, array $payMethodLabels, ?array $lojas): array
     {
         // Base query Transactions vendas final do dia (Tier 0 multi-tenant).
         $base = \App\Transaction::where('transactions.business_id', $business_id)
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')
+            ->when($lojas !== null, fn ($q) => $q->whereIn('transactions.location_id', $lojas))
             ->whereBetween('transactions.transaction_date', [$dayStart, $dayEnd]);
 
         // Total/count dia.
@@ -798,6 +820,7 @@ class SellController extends Controller
             ->where('t.type', 'sell')
             ->where('t.status', 'final')
             ->whereNull('t.sub_type')
+            ->when($lojas !== null, fn ($q) => $q->whereIn('t.location_id', $lojas))
             ->whereBetween('t.transaction_date', [$dayStart, $dayEnd])
             ->where('tp.is_return', 0)
             ->selectRaw('tp.method as method, COUNT(DISTINCT tp.transaction_id) as cnt, SUM(tp.amount) as tot')
@@ -909,7 +932,7 @@ class SellController extends Controller
             }
         }
 
-        $tipos = ['initial' => 'Abertura', 'sell' => 'Venda', 'expense' => 'Despesa', 'refund' => 'Devolução'];
+        $tipos = ['initial' => 'Abertura', 'sell' => 'Venda', 'expense' => 'Despesa', 'refund' => 'Devolução', 'sangria' => 'Sangria', 'suprimento' => 'Suprimento'];
         $movimentos = \DB::table('cash_register_transactions as crt')
             ->join('cash_registers as cr', 'cr.id', '=', 'crt.cash_register_id')
             ->leftJoin('transactions as t', function ($j) use ($business_id) {
@@ -944,7 +967,10 @@ class SellController extends Controller
             // que close_register_modal.blade.php preenche "Total em dinheiro" (o campo gravado):
             // cash_in_hand + total_cash − total_cash_refund − total_cash_expense. Nada novo.
             'esperadoDinheiro' => $m2((float) $d->cash_in_hand + (float) $d->total_cash
-                - (float) $d->total_cash_refund - (float) $d->total_cash_expense),
+                - (float) $d->total_cash_refund - (float) $d->total_cash_expense + (float) $d->total_movimento_caixa),
+            // US-FIN-099: sangria, suprimento e conferência por forma, só na empresa que ligou.
+            'recursos' => array_intersect_key(app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->daEmpresa($business_id),
+                ['caixa_movimentos' => 1, 'caixa_conferencia' => 1]),
             'cartoes' => (int) $d->total_card_slips,
             'cheques' => (int) $d->total_cheques,
             'userId' => (int) $reg->user_id,
@@ -1136,6 +1162,16 @@ class SellController extends Controller
                 : $taxes,
             'priceGroups'          => $price_groups,
             'defaultPriceGroupId'  => $default_price_group_id,
+            // Regras da loja `tabela_por_loja` e `promocao_no_caixa` (null com as duas desligadas).
+            'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
+            'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
+            'pedidoPorGrade'       => app(\App\Services\Loja\PedidoPorGrade::class)->props((int) $business_id),
+            'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
+            'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
+            'vendaSemInternet'     => \App\Services\Sells\VendaOffline::pelaLoja((int) $business_id),
+            'pecaDeOutraLoja'      => app(\App\Services\Loja\SeparacaoDaLoja::class)->ligada((int) $business_id),
+            // Venda em parcelas com carnê (null com a chave `crediario` desligada).
+            'crediario'            => app(\App\Services\Loja\Crediario::class)->props((int) $business_id),
             'shippingStatuses'     => $shipping_statuses,
             // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
             // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
@@ -1998,6 +2034,8 @@ class SellController extends Controller
             'invoice_no' => $sale->invoice_no,
             'transaction_date' => $sale->transaction_date,
             'final_total' => (float) $sale->final_total,
+            // UC-VLOJ-592 — só com a chave ligada: a gaveta pergunta ao servidor a multa e os juros da venda vencida.
+            ...(app(\App\Services\Loja\CobrancaDoAtraso::class)->ligada((int) $business_id) ? ['cobra_atraso' => true] : []),
             'total_paid' => $totalPaid,
             'tax_amount' => (float) $sale->tax_amount,
             'discount_amount' => (float) $sale->discount_amount,
@@ -2054,6 +2092,12 @@ class SellController extends Controller
             // P-031 — vínculo de duplicação nos dois sentidos, escopado pela empresa.
             'duplicated_from' => $this->origensDaDuplicacao($business_id, [$sale->id])->get($sale->id),
             'duplicated_into' => $this->copiasDaDuplicacao($business_id, $sale->id),
+            // Carnê, promissória e quem retirou (null com a chave `crediario` desligada ou sem parcelas).
+            'crediario' => app(\App\Services\Loja\Crediario::class)->daVenda((int) $business_id, (int) $sale->id),
+            // Endereço do cupom de presente (null com a chave `cupom_de_presente` desligada ou venda não finalizada).
+            'cupom_de_presente' => app(\App\Services\Loja\TrocaDePresente::class)->enderecoDoCupom((int) $business_id, (int) $sale->id, (string) $sale->status),
+            // Mandar a peça para a costureira (null com a chave `ajuste_de_peca` desligada ou venda não finalizada).
+            'ajuste_da_peca' => app(\App\Services\Loja\AjustesDaLoja::class)->endereco((int) $business_id, (int) $sale->id, (string) $sale->status),
             // F3 PaymentGateway UI Tela 3 — cobrança vinculada à venda (ADR 0144 + 0170).
             // null = não emitida ainda; UI mostra chip "Emitir cobrança" no footer drawer.
             'cobranca' => $this->buildCobrancaState($sale),
@@ -2548,6 +2592,24 @@ class SellController extends Controller
     }
 
     /**
+     * GET /sells/{id}/a-receber?em=AAAA-MM-DD — o que a venda deve no dia, com multa e juros, para a tela de pagamento
+     * propor o valor (UC-VLOJ-592). 404 com a chave `juros_no_crediario` desligada.
+     */
+    public function aReceber(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $business_id = (int) $request->session()->get('user.business_id');
+        $atraso = app(\App\Services\Loja\CobrancaDoAtraso::class);
+        abort_unless($atraso->ligada($business_id), 404);
+        abort_unless(auth()->user()->can('sell.payments'), 403);
+        $em = $request->validate(['em' => ['nullable', 'date_format:Y-m-d']])['em'] ?? now()->toDateString();
+        $venda = \App\Transaction::where('business_id', $business_id)->where('type', 'sell')->whereNull('sub_type')
+            ->queAListaMostraPara(auth()->user())->findOrFail($id);
+
+        return response()->json(\App\Services\Loja\CobrancaDoAtraso::resumo($atraso->parcelas($business_id, (int) $venda->contact_id, $em, $id))
+            + ['pode_dispensar' => auth()->user()->can(\App\Services\Loja\CobrancaDoAtraso::PERMISSAO_DISPENSAR)]);
+    }
+
+    /**
      * US-SELL-PAY-DRAWER — POST JSON pra criar TransactionPayment a partir do
      * drawer SaleSheet. Versão enxuta de TransactionPaymentController@store
      * (sem cartão/cheque/denominations) que retorna JSON em vez de redirect.
@@ -2588,12 +2650,17 @@ class SellController extends Controller
             'account_id' => ['nullable', 'integer'],
         ]);
 
+        $dispensar = \App\Services\Loja\CobrancaDoAtraso::dispensa($request, (int) $business_id);
+
         try {
             \DB::beginTransaction();
 
+            // UC-VLOJ-592: na parcela vencida, o que entrou paga primeiro a multa e os juros da loja.
+            $acrescimo = app(\App\Services\Loja\CobrancaDoAtraso::class)->doPagamento($sale, (float) $data['amount'],
+                \Carbon\Carbon::parse($data['paid_on'] ?? null)->toDateString(), $dispensar, $data['note'] ?? null);
             $ref_count = $this->transactionUtil->setAndGetReferenceCount('sell_payment');
 
-            $payment = \App\TransactionPayment::create([
+            $payment = \App\TransactionPayment::create(($acrescimo ?? []) + [
                 'business_id'    => $business_id,
                 'transaction_id' => $sale->id,
                 'amount'         => $data['amount'],
@@ -2607,6 +2674,10 @@ class SellController extends Controller
                 'payment_for'    => $sale->contact_id,
                 'payment_ref_no' => $this->transactionUtil->generateReferenceNumber('sell_payment', $ref_count),
             ]);
+            if ($acrescimo !== null) {
+                \App\Services\Loja\CobrancaDoAtraso::marcar($payment);
+            }
+            app(\App\Services\Sells\TurnoDoCaixa::class)->registrarRecebimento($payment, $sale); // UC-VLOJ-596
 
             event(new \App\Events\TransactionPaymentAdded($payment, [
                 'transaction_type' => $sale->type,
@@ -2636,6 +2707,10 @@ class SellController extends Controller
                     'note'    => $payment->note,
                 ],
             ]);
+        } catch (\App\Services\Loja\LojaException $e) {
+            \DB::rollBack();
+
+            return response()->json(['success' => false, 'msg' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
             \DB::rollBack();
             \Log::error('SellController.quickPayment failed', [
@@ -2967,6 +3042,12 @@ class SellController extends Controller
                     'sheet_data' => '/sells/' . $id . '/sheet-data',
                     'back' => '/sells',
                 ],
+                // Carnê, promissória e quem retirou (null com a chave `crediario` desligada ou sem parcelas).
+                'crediario' => app(\App\Services\Loja\Crediario::class)->daVenda((int) $business_id, (int) $id),
+                // Endereço do cupom de presente (null com a chave `cupom_de_presente` desligada ou venda não finalizada).
+                'cupomDePresente' => app(\App\Services\Loja\TrocaDePresente::class)->enderecoDoCupom((int) $business_id, (int) $id),
+                // Mandar a peça para a costureira (null com a chave `ajuste_de_peca` desligada ou venda não finalizada).
+                'ajusteDaPeca' => app(\App\Services\Loja\AjustesDaLoja::class)->endereco((int) $business_id, (int) $id, (string) \Illuminate\Support\Facades\DB::table('transactions')->where('business_id', $business_id)->where('id', $id)->value('status')),
             ]);
         }
 
@@ -3428,6 +3509,8 @@ class SellController extends Controller
                     // UC-SEDIT-12 — venda de reparo: opções da seção Reparo (as mesmas do PDV) e os
                     // valores gravados. null = não é venda de reparo, ou o módulo não está na assinatura.
                     'reparo' => $this->reparoDaEdicao($transaction),
+                    // UC-VLOJ-598 — venda com carnê: as parcelas, para refazer quando o total mudar. Só vem quando há plano.
+                    ...(($carne = app(\App\Services\Sells\RefazerParcelasDaVenda::class)->paraTela($transaction)) !== null ? ['carne' => $carne] : []),
                 ];
             };
 

@@ -16,7 +16,7 @@ class RecurringExpense extends Command
      *
      * @var string
      */
-    protected $signature = 'pos:generateRecurringExpense';
+    protected $signature = 'pos:generateRecurringExpense {--ligadas : só as empresas de config(despesa_fixa.business_ids); é como o agendador chama}';
 
     /**
      * The console command description.
@@ -52,12 +52,14 @@ class RecurringExpense extends Command
 
         try {
             ini_set('max_execution_time', 0);
-            ini_set('memory_limit', '512M');
+            // Com mais de 512 MB já em uso o PHP recusa baixar o limite e avisa; o aviso não pode derrubar a rotina.
+            @ini_set('memory_limit', '512M');
             $transactions = Transaction::where('is_recurring', 1)
                                 ->where('type', 'expense')
                                 ->whereNull('recur_stopped_on')
                                 ->whereNotNull('recur_interval')
                                 ->whereNotNull('recur_interval_type')
+                                ->when($this->option('ligadas'), fn ($q) => $q->whereIn('business_id', config('despesa_fixa.business_ids', [])))
                                 ->with(['recurring_invoices', 'business'])
                                 ->get();
 

@@ -315,12 +315,15 @@ class InterDriver implements LocalizaBoletoDriver, PaymentDriverContract
             );
         }
 
-        $idDevolucao = (string) ($cobranca->refund_idempotency_key ?? 'devolucao-' . substr(md5($extId . microtime()), 0, 20));
-        $valorReais = $valorCentavos !== null
-            ? number_format($valorCentavos / 100, 2, '.', '')
-            : null;
+        // Sem valor informado a devolução é do que o cliente pagou. O banco não aceita 0,00, e ele não é "tudo".
+        $valorCentavos ??= (int) ($cobranca->valor_pago_centavos ?? $cobranca->valor_centavos ?? 0);
+        if ($valorCentavos <= 0) {
+            throw new InvalidPayerException('Cobrança sem valor pago conhecido: informe quanto devolver no Inter');
+        }
 
-        $payload = ['valor' => $valorReais ?? '0.00'];
+        $idDevolucao = (string) ($cobranca->refund_idempotency_key ?? 'devolucao-' . substr(md5($extId . microtime()), 0, 20));
+
+        $payload = ['valor' => number_format($valorCentavos / 100, 2, '.', '')];
         if ($motivo !== '') {
             $payload['descricao'] = substr($motivo, 0, 140);
         }
@@ -337,6 +340,11 @@ class InterDriver implements LocalizaBoletoDriver, PaymentDriverContract
 
     public function consultar(object $cobranca, object $cred): CobrancaStatus
     {
+        // O txid do Pix não existe na API de boleto: perguntar lá responde sempre "não encontrada".
+        if (in_array((string) ($cobranca->tipo ?? ''), ['pix_cob', 'pix_cobv'], true)) {
+            return $this->consultarPixCob($cobranca, $cred);
+        }
+
         $this->assertCredential($cred);
         $nossoNumero = (string) ($cobranca->gateway_external_id ?? '');
         if ($nossoNumero === '') {

@@ -13,8 +13,12 @@ use Inertia\Response;
 use Modules\Financeiro\Models\BankStatementLine;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Services\Conciliacao\ConciliacaoComBaixa;
 use Modules\Financeiro\Services\Conciliacao\RegrasConciliacaoService;
 use Modules\Financeiro\Services\FinanceiroAuditLogger;
+use Modules\Financeiro\Services\Recursos\ContasReservadas;
+use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
+use Modules\RecurringBilling\Services\Banking\Drivers\OfxStatementDriver;
 
 /**
  * Conciliação OFX — Onda 19 (2026-05-19) #49.
@@ -50,6 +54,11 @@ use Modules\Financeiro\Services\FinanceiroAuditLogger;
  */
 class ConciliacaoController extends Controller
 {
+    private const POR_PAGINA = 200;
+
+    /** Distância máxima entre o dia no banco e o vencimento para sugerir o título. */
+    private const JANELA_SUGESTAO_DIAS = 3;
+
     /**
      * Gate de permissão (Camada 3 Spatie). Até 2026-09-23 este controller não
      * verificava permissão nenhuma — rota e FormRequest só exigiam login.
@@ -59,6 +68,14 @@ class ConciliacaoController extends Controller
     public function __construct()
     {
         $this->middleware('can:financeiro.conciliacao.manage');
+        // US-FIN-105: a linha de uma conta reservada a outras pessoas não se confirma, lança, ignora nem reabre pelo id.
+        $this->middleware(function (Request $request, \Closure $next) {
+            $fora = app(ContasReservadas::class)->idsBloqueados((int) session('user.business_id'), $request->user());
+            abort_if($fora !== [] && $request->route('lineId') !== null && $this->conciliacaoTable($request->input('origem') === 'api' ? 'api' : 'ofx')
+                ->where('id', (int) $request->route('lineId'))->whereIn('conta_bancaria_id', $fora)->exists(), 404);
+
+            return $next($request);
+        });
     }
 
     public function index(Request $request): Response
@@ -73,6 +90,12 @@ class ConciliacaoController extends Controller
             ? ['pendente', 'sugerido', 'conciliado', 'ignorado']
             : ['pendente', 'sugerido'];
 
+        // US-FIN-102: extrato grande vem em páginas de 200, e a busca procura em todas as linhas, não só nas da tela.
+        $busca = mb_substr(trim((string) $request->query('busca', '')), 0, 100);
+        $pagina = max(1, min(500, (int) $request->query('pagina', '1')));
+        $ate = $pagina * self::POR_PAGINA + 1; // uma a mais diz se há outra página
+        $parecido = '%'.addcslashes($busca, '%_\\').'%';
+
         // OFX (upload manual): pendentes/sugeridas (+ resolvidas se o toggle ligado).
         // Tier 0 (re-impl #2045): roteado pela Model BankStatementLine — BusinessScope
         // (business_id) + SoftDeletes (deleted_at) são aplicados pelos global scopes;
@@ -80,10 +103,11 @@ class ConciliacaoController extends Controller
         // `->toBase()->get()` devolve stdClass: payload Inertia byte-for-byte idêntico
         // ao DB::table anterior (casts da Model NÃO reformatam datas/decimais no wire);
         // os scopes são aplicados antes do toBase() (Eloquent\Builder::toBase() chama applyScopes()).
-        $linhas = BankStatementLine::where('business_id', $businessId)
+        $linhas = $this->linhasDaPessoa(BankStatementLine::where('business_id', $businessId), $businessId)
             ->whereIn('status', $statusFiltro)
-            ->orderBy('data_movimento', 'desc')
-            ->limit(200)
+            ->when($busca !== '', fn ($q) => $q->where('descricao', 'like', $parecido))
+            ->orderBy('data_movimento', 'desc')->orderBy('id', 'desc')
+            ->limit($ate)
             ->toBase()
             ->get()
             ->map(fn ($l) => $this->normalizeOfx($l));
@@ -91,21 +115,24 @@ class ConciliacaoController extends Controller
         // API (sync banco): linhas nunca avaliadas (status NULL) + sugeridas.
         // Guard hasColumn: degrada pra OFX-only enquanto a migration Fase 1 não rodou.
         if ($this->apiConciliavel()) {
-            $api = DB::table('fin_extrato_lancamentos')
-                ->where('business_id', $businessId)
+            $api = $this->linhasDaPessoa(DB::table('fin_extrato_lancamentos')->where('business_id', $businessId), $businessId)
                 ->where(function ($q) use ($incluirResolvidos) {
                     $q->whereNull('status')->orWhere('status', 'sugerido');
                     if ($incluirResolvidos) {
                         $q->orWhereIn('status', ['conciliado', 'ignorado']);
                     }
                 })
-                ->orderBy('data', 'desc')
-                ->limit(200)
+                ->when($busca !== '', fn ($q) => $q->where('descricao', 'like', $parecido))
+                ->orderBy('data', 'desc')->orderBy('id', 'desc')
+                ->limit($ate)
                 ->get()
                 ->map(fn ($l) => $this->normalizeApi($l));
 
             $linhas = $linhas->concat($api)->sortByDesc('data_movimento')->values();
         }
+
+        $temMais = $linhas->count() >= $ate;
+        $linhas = $linhas->slice(($pagina - 1) * self::POR_PAGINA, self::POR_PAGINA)->values();
 
         // FIN-4b (2026-09-23): a coluna "Sistema" do protótipo mostra o título
         // vinculado/sugerido. Leitura só de exibição — nada é criado nem editado
@@ -115,7 +142,7 @@ class ConciliacaoController extends Controller
         $stats = $this->statsConsolidados($businessId);
 
         // ContaBancaria.nome é accessor que lê de Account.name (eager load needed)
-        $contas = ContaBancaria::where('business_id', $businessId)
+        $contas = app(ContasReservadas::class)->semReservadas(ContaBancaria::where('business_id', $businessId), $businessId, $request->user())
             ->with('account:id,name')
             ->get(['id', 'account_id'])
             ->map(fn ($c) => ['id' => $c->id, 'nome' => $c->nome]);
@@ -130,11 +157,28 @@ class ConciliacaoController extends Controller
             'contas' => $contas,
             'filters' => [
                 'incluir_resolvidos' => $incluirResolvidos,
+                'busca' => $busca,
+                'pagina' => $pagina,
+                'tem_mais' => $temMais,
             ],
+            // US-FIN-099: funções ligadas na empresa, e as contas em aberto para dividir uma linha (só quando a gaveta abre).
+            'recursos' => app(RecursosDoFinanceiro::class)->daEmpresa($businessId),
+            'planosConta' => Inertia::optional(fn () => \Modules\Financeiro\Models\PlanoConta::where('business_id', $businessId)->where('ativo', true)
+                ->where('aceita_lancamento', true)->orderBy('codigo')->get(['id', 'codigo', 'nome', 'tipo', 'nivel'])),
+            'abertos' => Inertia::optional(fn () => Titulo::where('business_id', $businessId)->whereIn('status', ['aberto', 'parcial'])
+                ->where('tipo', $request->input('lado') === 'pagar' ? 'pagar' : 'receber')->orderBy('vencimento')->limit(300)
+                ->get(['id', 'numero', 'cliente_descricao', 'valor_aberto', 'vencimento'])
+                ->map(fn (Titulo $t) => ['id' => (int) $t->id, 'numero' => $t->numero, 'descricao' => $t->getAttribute('cliente_descricao'),
+                    'aberto' => round((float) $t->valor_aberto, 2), 'vencimento' => $t->vencimento?->toDateString()])),
         ]);
     }
 
     /** Fase 1 ADR 0236: extrato API só é conciliável após a migration que adiciona `status`. */
+    private function linhasDaPessoa(mixed $q, int $businessId): mixed
+    {
+        return app(ContasReservadas::class)->semLinhasReservadas($q, $businessId, auth()->user());
+    }
+
     private function apiConciliavel(): bool
     {
         return Schema::hasTable('fin_extrato_lancamentos')
@@ -185,7 +229,7 @@ class ConciliacaoController extends Controller
     {
         // OFX via Model (BusinessScope + SoftDeletes aplicam business_id/deleted_at);
         // where('business_id', …) explícito mantido como defesa em profundidade.
-        $ofxBase = fn () => BankStatementLine::where('business_id', $businessId);
+        $ofxBase = fn () => $this->linhasDaPessoa(BankStatementLine::where('business_id', $businessId), $businessId);
 
         $stats = [
             'pendentes'   => (clone $ofxBase())->where('status', 'pendente')->count(),
@@ -195,7 +239,7 @@ class ConciliacaoController extends Controller
         ];
 
         if ($this->apiConciliavel()) {
-            $apiBase = fn () => DB::table('fin_extrato_lancamentos')->where('business_id', $businessId);
+            $apiBase = fn () => $this->linhasDaPessoa(DB::table('fin_extrato_lancamentos')->where('business_id', $businessId), $businessId);
             $stats['pendentes']   += (clone $apiBase())->where(fn ($q) => $q->whereNull('status')->orWhere('status', 'pendente'))->count();
             $stats['sugeridos']   += (clone $apiBase())->where('status', 'sugerido')->count();
             $stats['conciliados'] += (clone $apiBase())->where('status', 'conciliado')->count();
@@ -247,7 +291,7 @@ class ConciliacaoController extends Controller
      */
     private function resumoExtrato(int $businessId): array
     {
-        $ofx = BankStatementLine::where('business_id', $businessId)
+        $ofx = $this->linhasDaPessoa(BankStatementLine::where('business_id', $businessId), $businessId)
             ->toBase()
             ->selectRaw('MIN(data_movimento) AS ini, MAX(data_movimento) AS fim, COUNT(*) AS n')
             ->selectRaw('COALESCE(SUM(CASE WHEN valor > 0 THEN valor ELSE 0 END), 0) AS entradas')
@@ -261,8 +305,7 @@ class ConciliacaoController extends Controller
         $n = (int) $ofx->n;
 
         if ($this->apiConciliavel()) {
-            $api = DB::table('fin_extrato_lancamentos')
-                ->where('business_id', $businessId)
+            $api = $this->linhasDaPessoa(DB::table('fin_extrato_lancamentos')->where('business_id', $businessId), $businessId)
                 ->selectRaw('MIN(data) AS ini, MAX(data) AS fim, COUNT(*) AS n')
                 ->selectRaw("COALESCE(SUM(CASE WHEN tipo = 'D' THEN 0 ELSE ABS(valor) END), 0) AS entradas")
                 ->selectRaw("COALESCE(SUM(CASE WHEN tipo = 'D' THEN -ABS(valor) ELSE 0 END), 0) AS saidas")
@@ -298,6 +341,7 @@ class ConciliacaoController extends Controller
             'conta_bancaria_id' => [
                 'nullable', 'integer',
                 \Illuminate\Validation\Rule::exists('fin_contas_bancarias', 'id')->where('business_id', (int) session('user.business_id')),
+                \Illuminate\Validation\Rule::notIn(app(ContasReservadas::class)->idsBloqueados((int) session('user.business_id'), $request->user())),
             ],
         ]);
 
@@ -310,24 +354,43 @@ class ConciliacaoController extends Controller
         // Parser OFX simples — regex pra STMTTRN blocks.
         // Formato OFX: <STMTTRN><TRNTYPE>...</TRNTYPE><DTPOSTED>20260520</DTPOSTED>
         //              <TRNAMT>-30000.00</TRNAMT><FITID>...</FITID><MEMO>...</MEMO></STMTTRN>
+        // Banco brasileiro costuma exportar em Windows-1252: gravar os bytes crus corta a descrição no 1º acento.
+        $utf8 = mb_check_encoding($content, 'UTF-8');
+        $contaId = $request->integer('conta_bancaria_id') ?: null;
         $transacoes = [];
+        $semFitid = [];
         if (preg_match_all('#<STMTTRN>(.+?)</STMTTRN>#s', $content, $matches)) {
             foreach ($matches[1] as $block) {
-                $get = fn (string $tag): ?string => (preg_match('#<' . $tag . '>([^<\r\n]+)#', $block, $m) ? trim($m[1]) : null);
-                $valor = $get('TRNAMT');
-                $data = $get('DTPOSTED');
-                if (! $valor || ! $data) {
+                $get = function (string $tag) use ($block, $utf8): ?string {
+                    if (! preg_match('#<' . $tag . '>([^<\r\n]+)#', $block, $m)) {
+                        return null;
+                    }
+
+                    return trim($utf8 ? $m[1] : mb_convert_encoding($m[1], 'UTF-8', 'Windows-1252'));
+                };
+                // Mesma leitura do extrato por conta: vírgula é decimal ("-1.234,56"), texto que não é número é pulado.
+                $valor = OfxStatementDriver::valor($get('TRNAMT'));
+                $data = (string) $get('DTPOSTED');
+                if ($valor === null || ! preg_match('/^\d{8}/', $data)) {
                     continue;
+                }
+                $fitid = $get('FITID');
+                if (! $fitid) {
+                    // Sem FITID a chave sai do conteúdo, e dois Pix iguais no dia têm o mesmo conteúdo: a repetição
+                    // leva a ordem dela no arquivo. A 1ª mantém a chave de sempre, e reimportar não duplica.
+                    $hash = 'auto-' . md5($block);
+                    $semFitid[$hash] = ($semFitid[$hash] ?? 0) + 1;
+                    $fitid = $semFitid[$hash] === 1 ? $hash : $hash . '-' . $semFitid[$hash];
                 }
                 $transacoes[] = [
                     'business_id' => $businessId,
-                    'conta_bancaria_id' => $request->integer('conta_bancaria_id') ?: null,
-                    'fitid' => $get('FITID') ?: 'auto-' . md5($block),
+                    'conta_bancaria_id' => $contaId,
+                    'fitid' => $fitid,
                     'data_movimento' => CarbonImmutable::createFromFormat('Ymd', substr($data, 0, 8))->toDateString(),
-                    'descricao' => $get('MEMO') ?: $get('NAME') ?: 'Transação importada',
-                    'valor' => (float) $valor,
-                    'tipo' => $this->detectarTipo($get('TRNTYPE'), (float) $valor),
-                    'memo' => $get('MEMO'),
+                    'descricao' => mb_substr($get('MEMO') ?: $get('NAME') ?: 'Transação importada', 0, 255),
+                    'valor' => $valor,
+                    'tipo' => $this->detectarTipo($get('TRNTYPE'), $valor),
+                    'memo' => $get('MEMO') !== null ? mb_substr($get('MEMO'), 0, 500) : null,
                     'status' => 'pendente',
                     'source_file' => $sourceFile,
                     'uploaded_by' => $userId,
@@ -341,41 +404,79 @@ class ConciliacaoController extends Controller
             return back()->with('error', 'Nenhuma transação encontrada no arquivo OFX. Verifique formato.');
         }
 
+        [$transacoes, $recusadas] = $this->separarJaImportadas($businessId, $contaId, $transacoes);
+
         // Insert idempotente — insertOrIgnore é atômico no banco: pula linhas que
-        // violam o unique (business_id, fitid). Dois uploads concorrentes do mesmo
+        // violam o unique (business_id, conta, fitid). Dois uploads concorrentes do mesmo
         // arquivo (double-click / retry) NÃO causam mais QueryException/500 — antes,
         // o check-then-insert (exists() + insert()) tinha uma janela de corrida onde
         // ambos passavam no exists() e o segundo insert estourava o constraint.
         // É insertOrIgnore (e não upsert) de propósito: a semântica é PULAR
         // duplicados, nunca sobrescrever — uma linha já conciliada/sugerida não pode
         // ser revertida por um reimport do mesmo extrato.
-        $fitids = array_column($transacoes, 'fitid');
-
-        // fitids que já existiam ANTES do insert. Sem filtro de deleted_at de
-        // propósito: o unique constraint não distingue soft-deletes, então o
-        // comportamento bate com o exists() original (que também não filtrava).
-        $jaExistentes = [];
-        foreach (array_chunk(array_unique($fitids), 1000) as $chunk) {
-            $jaExistentes = array_merge($jaExistentes, DB::table('fin_bank_statement_lines')
-                ->where('business_id', $businessId)
-                ->whereIn('fitid', $chunk)
-                ->pluck('fitid')
-                ->all());
-        }
-
-        // insertOrIgnore em lotes (evita estourar bind vars / max_allowed_packet
-        // em arquivos OFX grandes — o loop anterior inseria 1 linha por vez).
+        // Em lotes: evita estourar bind vars / max_allowed_packet em arquivo grande.
+        $count = 0;
         foreach (array_chunk($transacoes, 500) as $lote) {
-            DB::table('fin_bank_statement_lines')->insertOrIgnore($lote);
+            $count += DB::table('fin_bank_statement_lines')->insertOrIgnore($lote);
         }
-
-        // Conta só os fitids realmente novos (distintos, menos os já existentes).
-        $count = count(array_diff(array_unique($fitids), $jaExistentes));
 
         // Sugestão automática de match (fuzzy: valor + data ±3 dias).
         $this->sugerirMatches($businessId);
 
-        return back()->with('success', "OFX processado: {$count} novas transações importadas.");
+        $aviso = $recusadas === 0 ? '' : " {$recusadas} ficaram de fora: o identificador delas já existe com outra data ou outro valor. "
+            . ($contaId === null ? 'Se o arquivo é de outra conta, escolha a conta e importe de novo.' : 'Confira se a conta escolhida é a do arquivo.');
+
+        return back()->with('success', "OFX processado: {$count} novas transações importadas.{$aviso}");
+    }
+
+    /**
+     * Tira do lote o que já está gravado e conta o que o banco recusaria sem ser repetição.
+     *
+     * O FITID só é único dentro da conta, e a conta é opcional no envio. Por isso a mesma transação
+     * (FITID, data e valor) já importada SEM conta não entra de novo quando o arquivo volta com a conta
+     * escolhida, nem o contrário. Com o mesmo FITID e outra data ou outro valor, na mesma conta, é outra
+     * transação que a chave não deixa entrar: sai no aviso, nunca em silêncio.
+     *
+     * Sem filtro de deleted_at de propósito: o índice único não distingue linha apagada.
+     *
+     * @param  list<array<string, mixed>>  $transacoes
+     * @return array{0: list<array<string, mixed>>, 1: int}
+     */
+    private function separarJaImportadas(int $businessId, ?int $contaId, array $transacoes): array
+    {
+        $assinatura = fn (string $data, $valor): string => substr($data, 0, 10) . '|' . number_format((float) $valor, 2, '.', '');
+
+        $gravadas = [];
+        foreach (array_chunk(array_values(array_unique(array_column($transacoes, 'fitid'))), 1000) as $fitids) {
+            $linhas = DB::table('fin_bank_statement_lines')
+                ->where('business_id', $businessId)
+                ->whereIn('fitid', $fitids)
+                ->get(['fitid', 'conta_bancaria_id', 'data_movimento', 'valor']);
+            foreach ($linhas as $l) {
+                $gravadas[mb_strtolower($l->fitid)][(int) $l->conta_bancaria_id] = $assinatura((string) $l->data_movimento, $l->valor);
+            }
+        }
+
+        $novas = [];
+        $recusadas = 0;
+        foreach ($transacoes as $t) {
+            $chave = mb_strtolower($t['fitid']); // o índice do MySQL não distingue maiúscula
+            $minha = $assinatura($t['data_movimento'], $t['valor']);
+            $porConta = $gravadas[$chave] ?? [];
+            if (isset($porConta[(int) $contaId])) {
+                $recusadas += $porConta[(int) $contaId] === $minha ? 0 : 1;
+
+                continue;
+            }
+            $semConta = $contaId === null ? $porConta : array_intersect_key($porConta, [0 => true]);
+            if (in_array($minha, $semConta, true)) {
+                continue;
+            }
+            $gravadas[$chave][(int) $contaId] = $minha;
+            $novas[] = $t;
+        }
+
+        return [$novas, $recusadas];
     }
 
     /**
@@ -388,12 +489,18 @@ class ConciliacaoController extends Controller
     public function match(Request $request, int $lineId): RedirectResponse
     {
         $request->validate([
-            'titulo_id' => 'required|integer',
+            'titulo_id' => 'required_without:titulos|integer',
             'origem'    => 'nullable|in:ofx,api',
+            'titulos'   => 'sometimes|array|min:1|max:50',
+            'titulos.*.titulo_id' => 'required|integer|distinct',
+            'titulos.*.valor'     => 'nullable|numeric|min:0.01|decimal:0,2',
         ]);
         $businessId = (int) session('user.business_id');
-        $tituloId = $request->integer('titulo_id');
         $userId = $request->user()?->id;
+        if (($resposta = $this->conciliarBaixando($request, $businessId, $lineId)) !== null) {
+            return $resposta;
+        }
+        $tituloId = $request->integer('titulo_id');
 
         // Tier 0 (ADR 0093): o título tem de ser da empresa da sessão. O `where` explícito
         // não depende do BusinessScope global (que superadmin ignora). Título de outra
@@ -405,16 +512,33 @@ class ConciliacaoController extends Controller
 
         // Fase 1 ADR 0236: conciliacaoTable() resolve a tabela certa pela origem
         // (OFX/API). $afetadas alimenta a auditoria (quantas linhas o UPDATE tocou).
-        $afetadas = $this->conciliacaoTable($request->input('origem', 'ofx'))
-            ->where('id', $lineId)
-            ->where('business_id', $businessId)
-            ->update([
-                'status'        => 'conciliado',
-                'titulo_id'     => $tituloId,
-                'conciliado_by' => $userId,
-                'conciliado_at' => now(),
-                'updated_at'    => now(),
-            ]);
+        $origem = (string) $request->input('origem', 'ofx');
+        $origem = $origem === 'api' && $this->apiConciliavel() ? 'api' : 'ofx';
+        [$motivo, $afetadas] = DB::transaction(function () use ($businessId, $origem, $lineId, $tituloId, $userId): array {
+            // A trava no título faz duas confirmações do mesmo título entrarem uma de cada vez.
+            $titulo = Titulo::query()->where('business_id', $businessId)->whereKey($tituloId)->lockForUpdate()->firstOrFail();
+            $linha = $this->conciliacaoTable($origem)->where('id', $lineId)->where('business_id', $businessId)->first();
+            abort_if($linha === null, 404);
+
+            $motivo = $this->motivoParaNaoConciliar($businessId, $origem, $linha, $titulo);
+            if ($motivo !== null) {
+                return [$motivo, 0];
+            }
+
+            return [null, $this->conciliacaoTable($origem)
+                ->where('id', $lineId)
+                ->where('business_id', $businessId)
+                ->update([
+                    'status'        => 'conciliado',
+                    'titulo_id'     => $tituloId,
+                    'conciliado_by' => $userId,
+                    'conciliado_at' => now(),
+                    'updated_at'    => now(),
+                ])];
+        });
+        if ($motivo !== null) {
+            return back()->with('error', $motivo);
+        }
 
         // Auditoria append-only (ADR 0093 + Wave 14 D7.a) — quem/o quê/quando.
         // business_id/titulo_id são chaves operacionais (não redacionadas).
@@ -431,6 +555,112 @@ class ConciliacaoController extends Controller
         );
 
         return back()->with('success', 'Conciliação confirmada.');
+    }
+
+    /**
+     * US-FIN-099: na empresa que ligou, confirmar dá baixa, e uma linha pode pagar várias contas. null = segue o vínculo
+     * de sempre (função desligada, ou conta já paga que a pessoa só está conferindo).
+     */
+    private function conciliarBaixando(Request $request, int $businessId, int $lineId): ?RedirectResponse
+    {
+        $ligado = app(RecursosDoFinanceiro::class)->ligado($businessId, 'conciliar_baixando');
+        $partes = $request->input('titulos');
+        if (! $ligado) {
+            abort_if($partes !== null, 404);
+
+            return null;
+        }
+        $partes = array_values(array_map(fn (array $p) => ['titulo_id' => (int) $p['titulo_id'], 'valor' => isset($p['valor']) ? (float) $p['valor'] : null],
+            $partes ?? [['titulo_id' => $request->integer('titulo_id')]]));
+        if (count($partes) === 1 && Titulo::query()->where('business_id', $businessId)->whereKey($partes[0]['titulo_id'])->where('status', 'quitado')->exists()) {
+            return null;
+        }
+        $this->exigirBaixa($request);
+        $origem = $this->origem($request);
+        try {
+            $titulos = app(ConciliacaoComBaixa::class)->confirmar($businessId, $origem, $lineId, $partes, (int) $request->user()->id);
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        $this->auditar('conciliacao.baixar: linha conciliada com baixa', $businessId, $lineId, ['titulos' => $titulos, 'origem' => $origem]);
+
+        return back()->with('success', count($titulos) === 1 ? 'Conciliação confirmada e baixa feita.' : 'Conciliação confirmada: '.count($titulos).' contas baixadas.');
+    }
+
+    /** US-FIN-099: a linha do extrato vira um lançamento já pago (tarifa, juros do banco, rendimento). */
+    public function lancar(Request $request, int $lineId): RedirectResponse
+    {
+        $businessId = (int) session('user.business_id');
+        app(RecursosDoFinanceiro::class)->exigir($businessId, 'lancar_do_extrato');
+        $this->exigirBaixa($request);
+        $daEmpresa = fn (string $tabela) => \Illuminate\Validation\Rule::exists($tabela, 'id')->where('business_id', $businessId);
+        $dados = $request->validate([
+            'origem' => 'nullable|in:ofx,api',
+            'descricao' => 'required|string|max:255',
+            'plano_conta_id' => ['nullable', 'integer', $daEmpresa('fin_planos_conta')],
+            'categoria_id' => ['nullable', 'integer', $daEmpresa('fin_categorias')],
+        ]);
+        $origem = $this->origem($request);
+        try {
+            $titulo = app(ConciliacaoComBaixa::class)->lancar($businessId, $origem, $lineId, $dados['descricao'],
+                $dados['plano_conta_id'] ?? null, $dados['categoria_id'] ?? null, (int) $request->user()->id);
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        $this->auditar('conciliacao.lancar: lançamento criado pela linha', $businessId, $lineId, ['titulos' => [(int) $titulo->id], 'origem' => $origem]);
+
+        return back()->with('success', "Lançamento {$titulo->numero} criado e já pago.");
+    }
+
+    /** Quem só confere o extrato não movimenta dinheiro: a baixa pede a permissão dela. */
+    private function exigirBaixa(Request $request): void
+    {
+        abort_unless($request->user()->can('financeiro.dashboard.view') || $request->user()->can('financeiro.contas_receber.baixar')
+            || $request->user()->can('financeiro.contas_pagar.pagar'), 403);
+    }
+
+    private function origem(Request $request): string
+    {
+        return $request->input('origem') === 'api' && $this->apiConciliavel() ? 'api' : 'ofx';
+    }
+
+    /** @param array<string, mixed> $extra */
+    private function auditar(string $texto, int $businessId, int $lineId, array $extra): void
+    {
+        app(FinanceiroAuditLogger::class)->info($texto, ['business_id' => $businessId, 'line_id' => $lineId, 'user_id' => auth()->id()] + $extra);
+    }
+
+    /**
+     * Por que esta linha não pode ser ligada a este título, ou null. Valor diferente passa (tarifa, juros
+     * e desconto fazem o banco divergir do título, e a pessoa está confirmando); título já quitado também:
+     * conferir o que foi pago é o uso normal da tela.
+     */
+    private function motivoParaNaoConciliar(int $businessId, string $origem, object $linha, Titulo $titulo): ?string
+    {
+        if ($titulo->status === 'cancelado') {
+            return "O título {$titulo->numero} está cancelado. Escolha outro.";
+        }
+
+        $saida = $origem === 'api' ? $linha->tipo === 'D' : (float) $linha->valor < 0;
+        if ($titulo->tipo !== ($saida ? 'pagar' : 'receber')) {
+            return $saida
+                ? 'Esta linha é uma saída do banco e o título é a receber. Escolha uma conta a pagar.'
+                : 'Esta linha é uma entrada no banco e o título é a pagar. Escolha uma conta a receber.';
+        }
+
+        foreach ($this->apiConciliavel() ? ['ofx', 'api'] : ['ofx'] as $tabela) {
+            $outra = $this->conciliacaoTable($tabela)
+                ->where('business_id', $businessId)
+                ->where('titulo_id', (int) $titulo->id)
+                ->where('status', 'conciliado')
+                ->when($tabela === $origem, fn ($q) => $q->where('id', '!=', (int) $linha->id))
+                ->exists();
+            if ($outra) {
+                return "O título {$titulo->numero} já está conciliado com outra linha do extrato.";
+            }
+        }
+
+        return null;
     }
 
     public function ignorar(Request $request, int $lineId): RedirectResponse
@@ -513,6 +743,8 @@ class ConciliacaoController extends Controller
         }
 
         $statusAnterior = $linha->status;
+        // US-FIN-099: a baixa que a conciliação fez sai junto, mesmo que a função já tenha sido desligada.
+        $desfeitas = app(ConciliacaoComBaixa::class)->desfazer($businessId, $origem, $lineId, (int) $userId);
 
         // Campos comuns às 2 origens; conciliado_by/at só existem no OFX.
         $update = [
@@ -549,7 +781,7 @@ class ConciliacaoController extends Controller
             ]
         );
 
-        return back()->with('success', 'Linha reaberta — voltou para pendente.');
+        return back()->with('success', $desfeitas > 0 ? 'Linha reaberta. A baixa que ela tinha feito foi estornada.' : 'Linha reaberta — voltou para pendente.');
     }
 
     /**
@@ -590,7 +822,13 @@ class ConciliacaoController extends Controller
         // US-FIN-080: as regras do usuário decidem primeiro (desligado por padrão — flag
         // financeiro.conciliacao.regras_enabled). O que elas casam sai de `pendente`; o resto
         // cai no casamento por valor e data abaixo, como sempre.
-        app(RegrasConciliacaoService::class)->aplicar($businessId);
+        if (app(RecursosDoFinanceiro::class)->ligado($businessId, 'baixa_automatica')) {
+            app(ConciliacaoComBaixa::class)->automatica($businessId);
+        }
+        $regras = app(RegrasConciliacaoService::class);
+        $regras->aplicar($businessId);
+        // Um título só serve a uma linha: o que já está preso (sugerido ou conciliado) sai da busca.
+        $usados = $regras->titulosJaVinculados($businessId);
 
         // OFX — data em `data_movimento`, valor já com sinal. Tier 0 (re-impl #2045):
         // candidatas roteadas pela Model (BusinessScope + SoftDeletes); `->toBase()->get()`
@@ -600,17 +838,18 @@ class ConciliacaoController extends Controller
             ->toBase()
             ->get();
         foreach ($ofx as $linha) {
-            $this->sugerirParaLinha($businessId, 'ofx', $linha->id, $linha->valor, $linha->data_movimento);
+            $this->sugerirParaLinha($businessId, 'ofx', (int) $linha->id, (float) $linha->valor, $linha->data_movimento, $usados);
         }
 
-        // API — data em `data`, valor positivo (abs já é aplicado no matcher).
+        // API — data em `data`, valor positivo + tipo C/D: vira valor com sinal.
         if ($this->apiConciliavel()) {
             $api = DB::table('fin_extrato_lancamentos')
                 ->where('business_id', $businessId)
                 ->whereNull('status')
                 ->get();
             foreach ($api as $linha) {
-                $this->sugerirParaLinha($businessId, 'api', $linha->id, $linha->valor, $linha->data);
+                $valor = abs((float) $linha->valor);
+                $this->sugerirParaLinha($businessId, 'api', (int) $linha->id, $linha->tipo === 'D' ? -$valor : $valor, $linha->data, $usados);
             }
         }
     }
@@ -619,21 +858,24 @@ class ConciliacaoController extends Controller
      * Casa UMA linha de extrato (qualquer origem) com um Titulo aberto e marca sugerido.
      * `$origem` (ofx|api) resolve a tabela via conciliacaoTable() — na origem OFX o
      * UPDATE passa pela Model (BusinessScope embutido); na API segue via DB::table.
+     *
+     * Quem pode ser candidato é a mesma regra da conciliação por regras (lado, valor em aberto do
+     * parcial): RegrasConciliacaoService::titulosPossiveis.
+     *
+     * @param  float  $valor  com sinal: entrada positiva, saída negativa
+     * @param  array<int,bool>  $usados  títulos já presos a uma linha; o escolhido aqui entra
      */
-    private function sugerirParaLinha(int $businessId, string $origem, int $id, $valor, string $data): void
+    private function sugerirParaLinha(int $businessId, string $origem, int $id, float $valor, string $data, array &$usados): void
     {
-        $valorAbs = abs((float) $valor);
-        $candidato = Titulo::where('business_id', $businessId)
-            ->whereIn('status', ['aberto', 'parcial'])
-            ->whereRaw('ABS(valor_total - ?) < 0.01', [$valorAbs])
-            ->whereBetween('vencimento', [
-                CarbonImmutable::parse($data)->subDays(3)->toDateString(),
-                CarbonImmutable::parse($data)->addDays(3)->toDateString(),
-            ])
+        $candidato = app(RegrasConciliacaoService::class)
+            ->titulosPossiveis($businessId, $valor, CarbonImmutable::parse($data), self::JANELA_SUGESTAO_DIAS)
             ->orderByRaw('ABS(DATEDIFF(vencimento, ?))', [$data])
-            ->first();
+            ->orderBy('id')
+            ->get(['id', 'status', 'valor_total', 'valor_aberto', 'vencimento'])
+            ->first(fn (Titulo $t) => ! isset($usados[(int) $t->id]));
 
         if ($candidato) {
+            $usados[(int) $candidato->id] = true;
             $this->conciliacaoTable($origem)
                 ->where('id', $id)
                 ->where('business_id', $businessId) // Tier 0 reforçado no UPDATE.
@@ -641,8 +883,8 @@ class ConciliacaoController extends Controller
                     'status'      => 'sugerido',
                     'titulo_id'   => $candidato->id,
                     'match_score' => $this->calcularMatchScore(
-                        $valorAbs,
-                        (float) $candidato->getAttribute('valor_total'),
+                        abs($valor),
+                        (float) $candidato->getAttribute($candidato->status === 'parcial' ? 'valor_aberto' : 'valor_total'),
                         $data,
                         CarbonImmutable::parse((string) $candidato->getAttribute('vencimento'))->toDateString(),
                     ),

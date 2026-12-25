@@ -217,12 +217,20 @@
           </small>
         </td>
       </tr>
+      @if((float) ($register_details->total_movimento_caixa ?? 0) !== 0.0)
+      {{-- US-FIN-099: reforço soma, retirada tira --}}
+      <tr>
+        <td>Sangria e suprimento:</td>
+        <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_movimento_caixa }}</span></td>
+        <td>--</td>
+      </tr>
+      @endif
       <tr class="success">
         <th>
           @lang('lang_v1.total_payment')
         </th>
         <td>
-          <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->cash_in_hand + $register_details->total_cash - $register_details->total_cash_refund }}</span></b>
+          <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->cash_in_hand + $register_details->total_cash - $register_details->total_cash_refund + ($register_details->total_movimento_caixa ?? 0) }}</span></b>
         </td>
       </tr>
       <tr class="success">

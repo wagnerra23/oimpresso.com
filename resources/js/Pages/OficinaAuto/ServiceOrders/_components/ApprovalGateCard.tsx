@@ -11,17 +11,20 @@ import { quando, reais } from './detalhe/tipos';
 interface Props {
   approval: ApprovalInfo | null;
   cliente: string | null;
-  temVistoria: boolean;
+  /** A OS tem peça ou mão de obra lançada: é isso que o cliente vê no link. */
+  temItens: boolean;
   /** OS entregue ou cancelada: não há mais o que enviar. */
   encerrada: boolean;
   enviando: boolean;
   onEnviar: () => void;
 }
 
-export default function ApprovalGateCard({ approval, cliente, temVistoria, encerrada, enviando, onEnviar }: Props) {
+export default function ApprovalGateCard({ approval, cliente, temItens, encerrada, enviando, onEnviar }: Props) {
   const estado = approval?.state ?? 'none';
   const nome = cliente ?? 'O cliente';
-  const enviada = quando(approval?.requested_at);
+  const enviada = quando(approval?.link_enviado_em);
+  const pedida = quando(approval?.requested_at);
+  const naoSaiu = approval?.link_nao_saiu;
   const decidida = quando(approval?.decided_at);
   const botao = (rotulo: string, bloqueado = false) =>
     encerrada ? null : (
@@ -39,17 +42,23 @@ export default function ApprovalGateCard({ approval, cliente, temVistoria, encer
             {approval?.mudou
               ? 'O orçamento mudou depois da aprovação. Peça a aprovação de novo para concluir a OS.'
               : 'O orçamento ainda não foi enviado.'}
-            {!encerrada && !temVistoria ? ' Lance ao menos um item na vistoria para enviar.' : ''}
+            {!encerrada && !temItens ? ' Lance ao menos uma peça ou mão de obra para enviar.' : ''}
           </p>
-          {botao('Pedir aprovação', !temVistoria)}
+          {botao('Pedir aprovação', !temItens)}
         </>
       )}
       {estado === 'pending' && (
         <>
-          <p className="text-foreground">
-            Aguardando aprovação. {enviada ? `Link enviado em ${enviada}; ` : ''}{nome} ainda não respondeu.
-          </p>
-          {botao('Reenviar link ao cliente')}
+          {enviada ? (
+            <p className="text-foreground">Link enviado em {enviada}. {nome} ainda não respondeu.</p>
+          ) : naoSaiu ? (
+            <p role="status" className="text-warning-fg">
+              O link ainda não foi enviado: {naoSaiu}. Resolva isso e envie de novo, ou combine com o cliente por outro meio.
+            </p>
+          ) : (
+            <p className="text-foreground">Pedido feito{pedida ? ` em ${pedida}` : ''}. O WhatsApp ainda não confirmou o envio do link.</p>
+          )}
+          {botao(enviada ? 'Reenviar link ao cliente' : 'Enviar o link de novo')}
         </>
       )}
       {estado === 'approved' && (
@@ -59,7 +68,7 @@ export default function ApprovalGateCard({ approval, cliente, temVistoria, encer
         <>
           <p className="text-destructive">{nome} recusou o orçamento{decidida ? `, em ${decidida}` : ''}.</p>
           <p className="mt-1 text-muted-foreground">Reveja a vistoria e os itens antes de enviar de novo.</p>
-          {botao('Enviar de novo', !temVistoria)}
+          {botao('Enviar de novo', !temItens)}
         </>
       )}
       {(approval?.total ?? 0) > 0 ? (

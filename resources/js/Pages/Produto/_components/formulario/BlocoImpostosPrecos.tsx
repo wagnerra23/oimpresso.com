@@ -247,6 +247,7 @@ export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, pr
             sku={data.sku}
             tipoCodigo={String(data.barcode_type ?? '')}
             erro={grade.erro}
+            cruzada={opcoes.gradeCruzada}
           />
         )}
         {gradeGravada && (

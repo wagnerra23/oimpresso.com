@@ -280,7 +280,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
         </PageHeader>
       </div>
 
-      {/* UC-COB-23: o passo de hoje na troca de arquivos com o Inter — só aparece quando há o que fazer */}
+      {/* UC-COB-24: o passo de hoje na troca de arquivos com o Inter — só aparece quando há o que fazer */}
       {podeTrocarArquivos && (
         <Deferred data="arquivosInter" fallback={null}>
           {arquivosInter?.some(c => oQueFaltaHoje(c)) ? (

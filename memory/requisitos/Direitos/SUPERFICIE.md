@@ -14,9 +14,7 @@ module: Direitos
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Direitos/**` + `resources/js/Pages/Direitos/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 61 arquivos em 15 papéis.
-
-## Controllers — 7
+## Controllers
 
 - [DataController.php](../../../Modules/Direitos/Http/Controllers/DataController.php)
 - [DocumentosController.php](../../../Modules/Direitos/Http/Controllers/DocumentosController.php)
@@ -26,11 +24,11 @@ module: Direitos
 - [PedidosController.php](../../../Modules/Direitos/Http/Controllers/PedidosController.php)
 - [SimuladorController.php](../../../Modules/Direitos/Http/Controllers/SimuladorController.php)
 
-## Middleware — 1
+## Middleware
 
 - [DireitosLiberado.php](../../../Modules/Direitos/Http/Middleware/DireitosLiberado.php)
 
-## Services — 11
+## Services
 
 - [AcompanhamentoDePedido.php](../../../Modules/Direitos/Services/AcompanhamentoDePedido.php)
 - [ChecklistDireitos.php](../../../Modules/Direitos/Services/ChecklistDireitos.php)
@@ -44,39 +42,39 @@ module: Direitos
 - [SecaoDireitosDoDossie.php](../../../Modules/Direitos/Services/SecaoDireitosDoDossie.php)
 - [SimuladorLc142.php](../../../Modules/Direitos/Services/SimuladorLc142.php)
 
-## Models / Entities — 3
+## Models / Entities
 
 - [Documento.php](../../../Modules/Direitos/Entities/Documento.php)
 - [Evento.php](../../../Modules/Direitos/Entities/Evento.php)
 - [Pedido.php](../../../Modules/Direitos/Entities/Pedido.php)
 
-## Console / Commands — 1
+## Console / Commands
 
 - [LembretesCommand.php](../../../Modules/Direitos/Console/LembretesCommand.php)
 
-## Providers — 2
+## Providers
 
 - [DireitosServiceProvider.php](../../../Modules/Direitos/Providers/DireitosServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Direitos/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/Direitos/Routes/web.php)
 
-## Migrations (schema) — 1
+## Migrations (schema)
 
 - [2026_12_02_000001_create_direitos_tables.php](../../../Modules/Direitos/Database/Migrations/2026_12_02_000001_create_direitos_tables.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/Direitos/Config/config.php)
 
-## Views (Blade) — 2
+## Views (Blade)
 
 - [documento.blade.php](../../../Modules/Direitos/Resources/views/pdf/documento.blade.php)
 - [dossie.blade.php](../../../Modules/Direitos/Resources/views/pdf/dossie.blade.php)
 
-## Telas (Inertia/React) — 5
+## Telas (Inertia/React)
 
 - [Documento.tsx](../../../resources/js/Pages/Direitos/Documento.tsx)
 - [Dossie.tsx](../../../resources/js/Pages/Direitos/Dossie.tsx)
@@ -84,7 +82,7 @@ module: Direitos
 - [Guia.tsx](../../../resources/js/Pages/Direitos/Public/Guia.tsx)
 - [Simulador.tsx](../../../resources/js/Pages/Direitos/Simulador.tsx)
 
-## Charters (lei da tela) — 5
+## Charters (lei da tela)
 
 - [Documento.charter.md](../../../resources/js/Pages/Direitos/Documento.charter.md)
 - [Dossie.charter.md](../../../resources/js/Pages/Direitos/Dossie.charter.md)
@@ -92,7 +90,7 @@ module: Direitos
 - [Guia.charter.md](../../../resources/js/Pages/Direitos/Public/Guia.charter.md)
 - [Simulador.charter.md](../../../resources/js/Pages/Direitos/Simulador.charter.md)
 
-## Casos (contrato UC) — 5
+## Casos (contrato UC)
 
 - [Documento.casos.md](../../../resources/js/Pages/Direitos/Documento.casos.md)
 - [Dossie.casos.md](../../../resources/js/Pages/Direitos/Dossie.casos.md)
@@ -100,13 +98,13 @@ module: Direitos
 - [Guia.casos.md](../../../resources/js/Pages/Direitos/Public/Guia.casos.md)
 - [Simulador.casos.md](../../../resources/js/Pages/Direitos/Simulador.casos.md)
 
-## Testes (Pest) — 10
+## Testes (Pest)
 
-- 9 em [Modules/Direitos/Tests/Feature/](../../../Modules/Direitos/Tests/Feature)
-- 1 em [Modules/Direitos/Tests/Support/](../../../Modules/Direitos/Tests/Support)
+- [Modules/Direitos/Tests/Feature/](../../../Modules/Direitos/Tests/Feature)
+- [Modules/Direitos/Tests/Support/](../../../Modules/Direitos/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 6
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [direitos.php](../../../Modules/Direitos/Resources/lang/pt-BR/direitos.php)
 - [composer.json](../../../Modules/Direitos/composer.json)

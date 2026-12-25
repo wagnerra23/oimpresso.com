@@ -23,7 +23,7 @@ import { brl, fmtDate } from '../_lib/cobranca-shared';
 
 export interface PagamentoSemDestinoItem {
   id: number;
-  cobranca_id: number;
+  cobranca_id: number | null;
   titulo_id: number | null;
   titulo_numero: string | null;
   titulo_href: string | null;
@@ -62,15 +62,20 @@ const MOTIVO: Record<string, string> = {
   sem_conta: 'Sem conta bancária',
   cobranca_cancelada: 'Cobrança estava cancelada',
   pago_a_mais: 'Pago a mais que o que faltava',
+  devolvido_pelo_banco: 'O banco devolveu ao cliente',
 };
 
-type Acao = { id: number; tipo: 'baixar' | 'devolver' } | null;
+/** US-FIN-103: aqui o dinheiro já voltou para o cliente; as saídas são outras. */
+const DEVOLVIDO = 'devolvido_pelo_banco';
+
+type Acao = { id: number; tipo: 'baixar' | 'devolver' | 'devolvido' } | null;
 
 export default function PagamentosSemDestino({ dados, contas = [] }: { dados?: PagamentosSemDestinoProps | null; contas?: Conta[] }) {
   // Recolhido por padrão (decisão [W] 2026-12-09): uma linha com quantidade e total; a lista abre ao clicar.
   const [aberto, setAberto] = useState(false);
   const [acao, setAcao] = useState<Acao>(null);
   if (!dados || dados.qtd === 0) return null;
+  const temDevolvido = dados.itens.some(i => i.motivo === DEVOLVIDO);
 
   return (
     <section data-contract="cob-sem-destino" className="overflow-hidden rounded-lg border border-warning/30 bg-card">
@@ -79,13 +84,16 @@ export default function PagamentosSemDestino({ dados, contas = [] }: { dados?: P
         <div className="min-w-0 flex-1">
           <Inline wrap gap={2} align="baseline">
             <h3 className="text-[13.5px] font-semibold text-warning-fg">
-              {dados.qtd === 1 ? '1 boleto pago que não baixou nenhum título' : `${dados.qtd} boletos pagos que não baixaram nenhum título`}
+              {temDevolvido
+                ? (dados.qtd === 1 ? '1 pagamento devolvido pelo banco espera decisão' : `${dados.qtd} pagamentos esperam decisão`)
+                : dados.qtd === 1 ? '1 boleto pago que não baixou nenhum título' : `${dados.qtd} boletos pagos que não baixaram nenhum título`}
             </h3>
             <span className="text-[15px] font-semibold tabular-nums text-warning-fg">{brl(dados.total)}</span>
           </Inline>
           {aberto && (
             <p className="mt-0.5 text-[12.5px] text-foreground/80">
               O dinheiro já entrou no banco. Escolha o destino de cada pagamento: baixar em outro título ou devolver ao cliente.
+              {temDevolvido && ' No que o banco devolveu ao cliente, diga se ele será cobrado de novo.'}
             </p>
           )}
         </div>
@@ -127,15 +135,23 @@ export default function PagamentosSemDestino({ dados, contas = [] }: { dados?: P
                     </td>
                     <td className="px-4 py-2 max-md:order-6 max-md:col-span-2 max-md:p-0 max-md:pt-1">
                       <Inline wrap gap={2} justify="end" className="max-md:justify-start">
-                        <Button variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'baixar' })}>Baixar em outro título</Button>
-                        <Button variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'devolver' })}>Devolver ao cliente</Button>
+                        {i.motivo === DEVOLVIDO ? (
+                          <Button variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'devolvido' })}>Decidir</Button>
+                        ) : (
+                          <>
+                            <Button variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'baixar' })}>Baixar em outro título</Button>
+                            <Button variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'devolver' })}>Devolver ao cliente</Button>
+                          </>
+                        )}
                       </Inline>
                     </td>
                   </tr>
                   {acao?.id === i.id && (
                     <tr className="border-b bg-muted/40 max-md:block">
                       <td colSpan={6} className="px-4 py-3 max-md:block">
-                        {acao.tipo === 'baixar'
+                        {acao.tipo === 'devolvido'
+                          ? <PainelDevolvido item={i} contas={contas} onFechar={() => setAcao(null)} />
+                          : acao.tipo === 'baixar'
                           ? <PainelBaixar item={i} contas={contas} onFechar={() => setAcao(null)} />
                           : <PainelDevolver item={i} contas={contas} onFechar={() => setAcao(null)} />}
                       </td>
@@ -241,6 +257,38 @@ function PainelBaixar({ item, contas, onFechar }: { item: PagamentoSemDestinoIte
       )}
       <Inline gap={2}>
         <Button size="sm" disabled={!pronto || enviando} onClick={confirmar}>{enviando ? 'Baixando…' : 'Confirmar baixa'}</Button>
+        <Button variant="ghost" size="sm" onClick={onFechar}>Cancelar</Button>
+      </Inline>
+    </Stack>
+  );
+}
+
+function PainelDevolvido({ item, contas, onFechar }: { item: PagamentoSemDestinoItem; contas: Conta[]; onFechar: () => void }) {
+  const [conta, setConta] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const pronto = !item.precisa_conta || conta !== '';
+
+  const decidir = (decisao: 'cobrar_de_novo' | 'so_devolvido' | 'dinheiro_ficou') => {
+    if (enviando) return;
+    setEnviando(true);
+    router.post(`/financeiro/cobranca/sem-destino/${item.id}/devolvido-pelo-banco`,
+      { decisao, conta_bancaria_id: conta === '' ? null : Number(conta) },
+      { preserveScroll: true, only: ['pagamentosSemDestino', 'flash'], onFinish: () => setEnviando(false), onSuccess: onFechar });
+  };
+
+  return (
+    <Stack gap={2} className="max-w-[760px]">
+      <div className="text-[12.5px] font-medium">O banco devolveu {brl(item.valor_restante)} a {item.cliente ?? 'este cliente'}</div>
+      <p className="text-[12px] text-muted-foreground">
+        A baixa antiga fica como está. As duas primeiras escolhas registram a saída de{' '}
+        <strong className="tabular-nums text-foreground">{brl(item.valor_restante)}</strong> da conta;{' '}
+        <strong className="text-foreground">cobrar de novo</strong> cria também uma conta a receber, sem enviar nada ao cliente.
+      </p>
+      {item.precisa_conta && <SeletorConta contas={contas} valor={conta} onChange={setConta} />}
+      <Inline wrap gap={2}>
+        <Button size="sm" disabled={!pronto || enviando} onClick={() => decidir('cobrar_de_novo')}>Cobrar de novo</Button>
+        <Button variant="outline" size="sm" disabled={!pronto || enviando} onClick={() => decidir('so_devolvido')}>Só registrar a saída</Button>
+        <Button variant="outline" size="sm" disabled={enviando} onClick={() => decidir('dinheiro_ficou')}>O dinheiro ficou com a empresa</Button>
         <Button variant="ghost" size="sm" onClick={onFechar}>Cancelar</Button>
       </Inline>
     </Stack>

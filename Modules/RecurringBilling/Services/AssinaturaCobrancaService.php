@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
+use Modules\PaymentGateway\Services\CobrancaVivaDaDivida;
 use Modules\RecurringBilling\Events\AssinaturaAtualizada;
 use Modules\RecurringBilling\Events\FaturaCancelada;
 use Modules\RecurringBilling\Models\Invoice;
@@ -62,6 +63,50 @@ class AssinaturaCobrancaService
         ]);
     }
 
+    /**
+     * UC-RBSUB-24 — as faturas em aberto de um contrato que acabou de ser cancelado.
+     *
+     * A que já venceu é dívida e nunca é mexida. A que ainda vai vencer só é cancelada se quem cancelou pediu: pelo
+     * mesmo caminho do botão Cancelar da fatura, que cancela também no banco e na conta a receber.
+     *
+     * @return list<array{id: int, numero: string, vencimento: string, valor: float, situacao: string, motivo: ?string}>
+     *         situacao: vencida | mantida | cancelada | falhou
+     */
+    public function faturasDoContratoCancelado(int $businessId, int $subscriptionId, bool $cancelarAVencer): array
+    {
+        $hoje = now()->toDateString();
+        $saida = [];
+        $abertas = Invoice::where('business_id', $businessId)->where('subscription_id', $subscriptionId)
+            ->whereIn('status', ['open', 'overdue'])->orderBy('vencimento')->orderBy('id')->get();
+        foreach ($abertas as $f) {
+            $vencimento = (string) $f->vencimento?->toDateString();
+            $situacao = $f->status === 'overdue' || $vencimento < $hoje ? 'vencida' : 'mantida';
+            $motivo = null;
+            if ($situacao === 'mantida' && $cancelarAVencer) {
+                $r = $this->cancelInvoice($businessId, (int) $f->id, 'ACERTOS');
+                $situacao = $r['ok'] ? 'cancelada' : 'falhou';
+                $motivo = $r['ok'] ? null : (string) ($r['error'] ?? 'O banco não respondeu.');
+            }
+            $saida[] = ['id' => (int) $f->id, 'numero' => (string) $f->numero_documento, 'vencimento' => $vencimento,
+                'valor' => (float) $f->valor, 'situacao' => $situacao, 'motivo' => $motivo];
+        }
+
+        return $saida;
+    }
+
+    /** @param  list<array{situacao: string}>  $faturas */
+    public static function resumoDasFaturas(array $faturas): string
+    {
+        $n = array_count_values(array_column($faturas, 'situacao'));
+        $frase = fn (string $s, string $uma, string $varias) => ($n[$s] ?? 0) === 0 ? ''
+            : ' '.$n[$s].' '.($n[$s] === 1 ? $uma : $varias);
+
+        return $frase('cancelada', 'fatura a vencer foi cancelada.', 'faturas a vencer foram canceladas.')
+            .$frase('mantida', 'fatura ainda vai vencer e segue em cobrança.', 'faturas ainda vão vencer e seguem em cobrança.')
+            .$frase('vencida', 'fatura vencida segue em aberto.', 'faturas vencidas seguem em aberto.')
+            .$frase('falhou', 'fatura não foi cancelada no banco: cancele pela tela Faturas.', 'faturas não foram canceladas no banco: cancele pela tela Faturas.');
+    }
+
     private function cancelInvoiceInternal(
         int $businessId,
         int $invoiceId,
@@ -89,20 +134,7 @@ class AssinaturaCobrancaService
             ];
         }
 
-        if (! $invoice->gateway || ! $invoice->gateway_ref) {
-            // Nunca foi tentada cobrança no gateway — só marca local
-            $invoice->update(['status' => 'canceled']);
-            event(new FaturaCancelada((int) $invoice->business_id, (int) $invoice->id, $motivo));
-
-            return [
-                'ok' => true,
-                'gateway_call' => false,
-                'gateway_used' => null,
-                'invoice' => $invoice->refresh(),
-            ];
-        }
-
-        if ($invoice->gateway === 'c6') {
+        if ($invoice->gateway === 'c6' && $invoice->gateway_ref) {
             // C6: cancelamento manual no portal do banco (CNAB de baixa) — o mesmo contrato de antes,
             // sem chamar API nenhuma. Não muda com a troca de driver.
             return [
@@ -112,6 +144,40 @@ class AssinaturaCobrancaService
                 'requires_manual_action' => true,
                 'http_status' => 501,
                 'invoice' => $invoice,
+            ];
+        }
+
+        // US-FIN-103: tudo o que o cliente ainda pode pagar desta fatura cai antes dela, também o boleto que saiu pela
+        // conta no Financeiro. Se o banco não cancelar, a fatura fica como está: cancelada aqui e pagável lá, o dinheiro
+        // entraria sem dono. Uma a uma e fora de transação: a que já caiu no banco fica gravada como cancelada.
+        $caiuADaFatura = false;
+        $canceladas = 0;
+        try {
+            foreach (app(CobrancaVivaDaDivida::class)->pagaveis((int) $invoice->business_id, 'invoice', (int) $invoice->id) as $cobranca) {
+                $this->gateway->cancelarCobranca($cobranca, $motivo);
+                $caiuADaFatura = $caiuADaFatura || (string) $cobranca->getAttribute('gateway_external_id') === (string) $invoice->gateway_ref;
+                $canceladas++;
+            }
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'gateway' => $invoice->gateway,
+                'error' => $e->getMessage(),
+                'http_status' => 502,
+                'invoice' => $invoice,
+            ];
+        }
+
+        if (! $invoice->gateway || ! $invoice->gateway_ref || $caiuADaFatura) {
+            // Nada mais no gateway: ou nunca houve cobrança, ou a que havia acabou de cair.
+            $invoice->update(['status' => 'canceled']);
+            event(new FaturaCancelada((int) $invoice->business_id, (int) $invoice->id, $motivo));
+
+            return [
+                'ok' => true,
+                'gateway_call' => $canceladas > 0,
+                'gateway_used' => $canceladas > 0 ? $invoice->gateway : null,
+                'invoice' => $invoice->refresh(),
             ];
         }
 
@@ -279,10 +345,13 @@ class AssinaturaCobrancaService
                 $ciclo,
                 $formaPagamento,
                 $metadata,
+                $cicloAtual,
             ) {
                 $novoMetadata = $metadata;
                 if ($mudouValor) {
                     $novoMetadata['valor'] = $valor;
+                    // A fatura só usa o valor combinado quando o ciclo está gravado junto: sem ele, sairia pelo preço do plano.
+                    $novoMetadata['ciclo'] = $novoMetadata['ciclo'] ?? $cicloAtual;
                 }
                 if ($mudouCiclo) {
                     $novoMetadata['ciclo'] = $ciclo;

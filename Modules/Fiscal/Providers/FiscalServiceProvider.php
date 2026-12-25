@@ -38,6 +38,7 @@ class FiscalServiceProvider extends ServiceProvider
             $this->commands([
                 HabilitarBusinessCommand::class,
                 CertHealthCheckCommand::class,
+                \Modules\Fiscal\Console\Commands\RoteiroDeTesteCommand::class,
             ]);
         }
     }

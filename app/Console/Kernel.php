@@ -53,6 +53,10 @@ class Kernel extends ConsoleKernel
 
             //Schedule to create recurring invoices
             $schedule->command('pos:generateSubscriptionInvoices')->dailyAt('23:30');
+            // US-FIN-096: a despesa fixa também nasce sozinha, nas empresas de FIN_DESPESA_FIXA_BIZ (vazio = nenhuma).
+            $schedule->command('pos:generateRecurringExpense --ligadas')->dailyAt('23:35');
+            // US-FIN-099: baixa pelo extrato do banco, só nas empresas que ligaram a função (vazio = nenhuma).
+            $schedule->command('financeiro:conciliar-sozinho')->hourlyAt(40)->withoutOverlapping();
             $schedule->command('pos:updateRewardPoints')->dailyAt('23:45');
 
             $schedule->command('pos:autoSendPaymentReminder')->dailyAt('8:00');
@@ -99,6 +103,13 @@ class Kernel extends ConsoleKernel
                     'Schedule devolucao:vencer-creditos FALHOU — créditos vencidos podem seguir no saldo do cliente'
                 );
             });
+
+        // UC-VLOJ-353: reserva da loja com o prazo vencido solta a peça; o sinal fica de crédito do cliente.
+        $schedule->command('loja:vencer-reservas')->dailyAt('02:20')->withoutOverlapping(30)->environments(['live']);
+        // UC-VLOJ-472: remarcação que alguém aprovou para hoje, antes de a loja abrir.
+        $schedule->command('loja:remarcacoes-do-dia')->dailyAt('05:40')->withoutOverlapping(30)->environments(['live']);
+        // UC-VLOJ-462: aviso da manhã no sino (como foi ontem e tamanhos acabando), só para quem trabalha na loja.
+        $schedule->command('loja:avisos')->dailyAt('07:10')->withoutOverlapping(30)->environments(['live']);
 
         // PaymentGateway — polling de reconciliação PIX Inter (fallback do webhook).
         // O Inter não empurra confirmação sozinho; este cron PERGUNTA ao Inter

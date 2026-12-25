@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): a gaveta (`SaleSheet.tsx`), com a chave `cupom_de_presente` ligada, o menu Imprimir ganha "Cupom de presente" (UC-TROCP-03, em `SellReturn/Presente.casos.md`).
+     Desligada, o menu é o de antes. Nenhum UC muda de texto ou de status. -->
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6), 2ª: o link `/sells?open=ID` aceita `&aba=` e a venda abre nessa aba. Quem usa é o
 "Abrir a venda" da nota recusada, que manda emitir pela aba Fiscal. Sem `aba`, ou com aba que não existe, abre em
@@ -952,6 +955,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/js/sells-cobranca-gaveta-tema.test.tsx` — os `UC-SIDX-20 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SIDX-41 · Emitir NF-e em lote emite de verdade e diz o resultado de cada venda `[V0]` `[must]`
+- **Persona:** quem fatura no fim do dia, com várias vendas prontas.
+- **Aceite:** Dado três vendas marcadas · Quando mando emitir · Então cada uma passa pela mesma emissão da nota única, uma por vez, e a lista mostra o número da nota autorizada ou o motivo de cada recusa · Quando mando parar · Então as que faltam não são emitidas · Dado uma nota sem resposta · Então ela não conta como autorizada.
+- **Regressão que defende:** até 2026-12-24 a janela sorteava o resultado e inventava o protocolo; nenhuma nota saía.
+- **Teste:** `tests/js/sells-emitir-nota-lote.test.tsx` — os `UC-SIDX-41 …` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 > Excluir venda (UC-VEXC): a conferência fica em `app/Services/Sells/ExclusaoDaVenda.php` e vale na lista, no caixa, na API e ao reverter importação.
 
 ## UC-VEXC-01 · Venda cancelada não se exclui `[V0]` `[must]`
@@ -1009,3 +1019,10 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado uma venda com nota autorizada · Quando a API manda editar ou excluir · Então nada muda: itens, valor e saldo ficam como estavam.
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VAPI-02`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-JUROF-03 · Pagar venda em atraso
+- **Persona:** vendedora
+- **Aceite:** Dado uma venda vencida · Quando abre o pagamento rápido · Então o valor só muda com a chave ligada, e sem permissão não há dispensa
+- **Teste:** `tests/js/loja-juros-na-ficha.test.tsx`
+- **Regressão que defende:** loja sem a regra passar a cobrar
+- **Status: ⬜** (contrato nasce neste PR)

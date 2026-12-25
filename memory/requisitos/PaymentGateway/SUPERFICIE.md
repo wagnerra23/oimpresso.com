@@ -14,9 +14,7 @@ module: PaymentGateway
 >
 > **O que isto é:** o inventário completo das raízes `Modules/PaymentGateway/**` + `resources/js/Pages/PaymentGateway/**` + `resources/js/Pages/Settings/**` (namespaces Inertia `PaymentGateway`, `Settings`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `PaymentGateway` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 237 arquivos em 16 papéis.
-
-## Controllers — 17
+## Controllers
 
 - [DataController.php](../../../Modules/PaymentGateway/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/PaymentGateway/Http/Controllers/InstallController.php)
@@ -36,7 +34,7 @@ module: PaymentGateway
 - [SicrediApiWebhookController.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/SicrediApiWebhookController.php)
 - [WebhookProcessor.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/WebhookProcessor.php)
 
-## Services — 48
+## Services
 
 - [BaixaDeBoletoMigrado.php](../../../Modules/PaymentGateway/Services/BaixaDeBoletoMigrado.php)
 - [BoletosDaVendaParaAnexo.php](../../../Modules/PaymentGateway/Services/BoletosDaVendaParaAnexo.php)
@@ -56,7 +54,6 @@ module: PaymentGateway
 - [SicrediCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/SicrediCnabDriver.php)
 - [BoletoInterPorArquivo.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/BoletoInterPorArquivo.php)
 - [InterLoteRemessa.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterLoteRemessa.php)
-- [InterPassoDoDia.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterPassoDoDia.php)
 - [InterRemessa400.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterRemessa400.php)
 - [InterRetorno.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterRetorno.php)
 - [RetornoDoDia.php](../../../Modules/PaymentGateway/Services/Cnab/RetornoDoDia.php)
@@ -78,6 +75,7 @@ module: PaymentGateway
 - [HttpClientFactory.php](../../../Modules/PaymentGateway/Services/HttpClientFactory.php)
 - [JurosMultaCarteira.php](../../../Modules/PaymentGateway/Services/JurosMultaCarteira.php)
 - [PagadorDoBoleto.php](../../../Modules/PaymentGateway/Services/PagadorDoBoleto.php)
+- [PagamentoDevolvido.php](../../../Modules/PaymentGateway/Services/PagamentoDevolvido.php)
 - [PaymentGatewayService.php](../../../Modules/PaymentGateway/Services/PaymentGatewayService.php)
 - [ReconciliarCobrancaService.php](../../../Modules/PaymentGateway/Services/ReconciliarCobrancaService.php)
 - [StatusDaCobrancaMigrada.php](../../../Modules/PaymentGateway/Services/StatusDaCobrancaMigrada.php)
@@ -87,7 +85,7 @@ module: PaymentGateway
 - [EnderecoWebhook.php](../../../Modules/PaymentGateway/Services/Webhook/EnderecoWebhook.php)
 - [WebhookEventId.php](../../../Modules/PaymentGateway/Services/Webhook/WebhookEventId.php)
 
-## Models / Entities — 7
+## Models / Entities
 
 - [CnabRetornoUpload.php](../../../Modules/PaymentGateway/Models/CnabRetornoUpload.php)
 - [Cobranca.php](../../../Modules/PaymentGateway/Models/Cobranca.php)
@@ -97,7 +95,7 @@ module: PaymentGateway
 - [PaymentGatewayCredential.php](../../../Modules/PaymentGateway/Models/PaymentGatewayCredential.php)
 - [TefTransacao.php](../../../Modules/PaymentGateway/Models/TefTransacao.php)
 
-## Jobs — 6
+## Jobs
 
 - [CancelarCobrancasDaVendaJob.php](../../../Modules/PaymentGateway/Jobs/CancelarCobrancasDaVendaJob.php)
 - [CnabRetornoProcessor.php](../../../Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php)
@@ -106,19 +104,20 @@ module: PaymentGateway
 - [ProcessarWebhookPixInterJob.php](../../../Modules/PaymentGateway/Jobs/ProcessarWebhookPixInterJob.php)
 - [RetryOrphanWebhookJob.php](../../../Modules/PaymentGateway/Jobs/RetryOrphanWebhookJob.php)
 
-## Events / Listeners — 9
+## Events / Listeners
 
 - [CobrancaCancelada.php](../../../Modules/PaymentGateway/Events/CobrancaCancelada.php)
 - [CobrancaCanceladaPaga.php](../../../Modules/PaymentGateway/Events/CobrancaCanceladaPaga.php)
 - [CobrancaEmitida.php](../../../Modules/PaymentGateway/Events/CobrancaEmitida.php)
 - [CobrancaErro.php](../../../Modules/PaymentGateway/Events/CobrancaErro.php)
 - [CobrancaPaga.php](../../../Modules/PaymentGateway/Events/CobrancaPaga.php)
+- [CobrancaPagaDevolvida.php](../../../Modules/PaymentGateway/Events/CobrancaPagaDevolvida.php)
 - [CobrancaVencida.php](../../../Modules/PaymentGateway/Events/CobrancaVencida.php)
 - [RecorrenciaPixAtualizada.php](../../../Modules/PaymentGateway/Events/RecorrenciaPixAtualizada.php)
 - [RetornoCnabAplicado.php](../../../Modules/PaymentGateway/Events/RetornoCnabAplicado.php)
 - [LancarPagamentoDaCobrancaNaVenda.php](../../../Modules/PaymentGateway/Listeners/LancarPagamentoDaCobrancaNaVenda.php)
 
-## Console / Commands — 12
+## Console / Commands
 
 - [CorrigirStatusVazioCobrancasCommand.php](../../../Modules/PaymentGateway/Console/Commands/CorrigirStatusVazioCobrancasCommand.php)
 - [EmitTrialExpiredCobrancasCommand.php](../../../Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php)
@@ -133,16 +132,16 @@ module: PaymentGateway
 - [RetryOrphanWebhookCommand.php](../../../Modules/PaymentGateway/Console/Commands/RetryOrphanWebhookCommand.php)
 - [RewrapCredentialsCommand.php](../../../Modules/PaymentGateway/Console/Commands/RewrapCredentialsCommand.php)
 
-## Providers — 2
+## Providers
 
 - [PaymentGatewayServiceProvider.php](../../../Modules/PaymentGateway/Providers/PaymentGatewayServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/PaymentGateway/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/PaymentGateway/Routes/web.php)
 
-## Migrations (schema) — 18
+## Migrations (schema)
 
 - [2026_05_19_120000_create_payment_gateway_credentials_table.php](../../../Modules/PaymentGateway/Database/Migrations/2026_05_19_120000_create_payment_gateway_credentials_table.php)
 - [2026_05_19_120001_create_cobrancas_table.php](../../../Modules/PaymentGateway/Database/Migrations/2026_05_19_120001_create_cobrancas_table.php)
@@ -162,48 +161,47 @@ module: PaymentGateway
 - [2026_12_15_130000_add_sicredi_api_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_15_130000_add_sicredi_api_to_payment_gateway_credentials.php)
 - [2026_12_22_120000_add_confirmacao_to_cnab_retorno_uploads.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_22_120000_add_confirmacao_to_cnab_retorno_uploads.php)
 - [2026_12_24_120000_add_inter_cnab_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_24_120000_add_inter_cnab_to_payment_gateway_credentials.php)
+- [2026_12_24_211000_add_acrescimo_centavos_to_cobrancas.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_24_211000_add_acrescimo_centavos_to_cobrancas.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/PaymentGateway/Config/config.php)
 
-## Telas (Inertia/React) — 2
+## Telas (Inertia/React)
 
 - [CnabRetorno.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.tsx)
 - [Index.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/Index.tsx)
 
-## Componentes / apoio de tela — 11
+## Componentes / apoio de tela
 
-- [ArquivosDoInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/ArquivosDoInter.tsx)
+- [ArquivoDeEnvioInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/ArquivoDeEnvioInter.tsx)
 - [CamposInterPorArquivo.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/CamposInterPorArquivo.tsx)
 - [CheatSheetSettings.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/CheatSheetSettings.tsx)
 - [ConfirmToggleModal.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/ConfirmToggleModal.tsx)
 - [DrawerGateway.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/DrawerGateway.tsx)
-- [PassosDoInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/PassosDoInter.tsx)
 - [PreviaRetornoCnab.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/PreviaRetornoCnab.tsx)
-- [PreviaRetornoInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/PreviaRetornoInter.tsx)
 - [SheetNovoGateway.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/SheetNovoGateway.tsx)
-- [TrazerRetornoInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/TrazerRetornoInter.tsx)
 - [atoms-settings.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/atoms-settings.tsx)
 
-## Charters (lei da tela) — 2
+## Charters (lei da tela)
 
 - [CnabRetorno.charter.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.charter.md)
 - [Index.charter.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/Index.charter.md)
 
-## Casos (contrato UC) — 2
+## Casos (contrato UC)
 
 - [CnabRetorno.casos.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.casos.md)
 - [Index.casos.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/Index.casos.md)
 
-## Testes (Pest) — 70
+## Testes (Pest)
 
-- 63 em [Modules/PaymentGateway/Tests/Feature/](../../../Modules/PaymentGateway/Tests/Feature)
-- 1 em [Modules/PaymentGateway/Tests/Feature/Cnab/Drivers/](../../../Modules/PaymentGateway/Tests/Feature/Cnab/Drivers)
-- 6 em [Modules/PaymentGateway/Tests/Feature/Settings/](../../../Modules/PaymentGateway/Tests/Feature/Settings)
+- [Modules/PaymentGateway/Tests/Feature/](../../../Modules/PaymentGateway/Tests/Feature)
+- [Modules/PaymentGateway/Tests/Feature/Cnab/Drivers/](../../../Modules/PaymentGateway/Tests/Feature/Cnab/Drivers)
+- [Modules/PaymentGateway/Tests/Feature/Settings/](../../../Modules/PaymentGateway/Tests/Feature/Settings)
+- [Modules/PaymentGateway/Tests/Support/](../../../Modules/PaymentGateway/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 29
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [CobrancaRecorrenteDriver.php](../../../Modules/PaymentGateway/Contracts/CobrancaRecorrenteDriver.php)
 - [LocalizaBoletoDriver.php](../../../Modules/PaymentGateway/Contracts/LocalizaBoletoDriver.php)
@@ -227,7 +225,6 @@ module: PaymentGateway
 - [PaymentGatewayException.php](../../../Modules/PaymentGateway/Exceptions/PaymentGatewayException.php)
 - [WebhookSignatureInvalidException.php](../../../Modules/PaymentGateway/Exceptions/WebhookSignatureInvalidException.php)
 - [CobrancaQuery.php](../../../Modules/PaymentGateway/Repositories/CobrancaQuery.php)
-- [arquivos-inter.ts](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_lib/arquivos-inter.ts)
 - [gateway-shared.ts](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_lib/gateway-shared.ts)
 - [paymentgateway.php](../../../Modules/PaymentGateway/Resources/lang/pt-BR/paymentgateway.php)
 - [paymentgateway.php](../../../Modules/PaymentGateway/Resources/lang/pt/paymentgateway.php)

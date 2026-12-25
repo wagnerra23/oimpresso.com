@@ -369,7 +369,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 **Aceite:**
 - A página do retorno da conta Inter por arquivo vira "Arquivos do Inter", aberta no passo do dia: enviar ao banco, trazer a confirmação, trazer os pagamentos (UC-PGCNAB-21 a 24).
-- A Cobrança diz o que falta hoje e leva ao passo (UC-COB-23).
+- A Cobrança diz o que falta hoje e leva ao passo (UC-COB-24).
 - Quem troca arquivos tem permissão própria, que nasce sem nenhum papel (UC-PGCNAB-25).
 - Gerar o arquivo não envia nada ao banco, e só a confirmação da conferência dá baixa.
 

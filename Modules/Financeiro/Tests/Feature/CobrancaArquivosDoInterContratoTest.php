@@ -9,7 +9,7 @@ use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Tests\Support\WithSeededTenant;
 
 /**
- * UC-COB-23 — a Cobrança diz o passo de hoje na troca de arquivos com o Inter, só para quem pode trocar arquivos.
+ * UC-COB-24 — a Cobrança diz o passo de hoje na troca de arquivos com o Inter, só para quem pode trocar arquivos.
  * Contrato: resources/js/Pages/Financeiro/Cobranca/Index.casos.md. O cálculo do passo é do UC-PGCNAB-22.
  *
  * Tenant 98 (ADR 0358); adversário 99. Só leitura. Valores fictícios.
@@ -57,7 +57,7 @@ beforeEach(function () {
     };
 });
 
-it('UC-COB-23 [T0] quem pode trocar arquivos recebe o passo da conta da própria empresa', function () {
+it('UC-COB-24 [T0] quem pode trocar arquivos recebe o passo da conta da própria empresa', function () {
     $id = ($this->conta)($this->biz, 31245);
     ($this->conta)($this->outro, 99900);
 
@@ -68,7 +68,7 @@ it('UC-COB-23 [T0] quem pode trocar arquivos recebe o passo da conta da própria
         ->and($contas[0]['enviar'])->toMatchArray(['boletos' => 1, 'total_centavos' => 31245]);
 });
 
-it('UC-COB-23 sem a permissão a Cobrança abre igual, sem o passo do Inter', function () {
+it('UC-COB-24 sem a permissão a Cobrança abre igual, sem o passo do Inter', function () {
     ($this->conta)($this->biz, 31245);
 
     expect(($this->pedir)(['financeiro.dashboard.view']))->toBe([false, []]);

@@ -50,7 +50,8 @@ class MapPurchaseSell extends Command
     {
         try {
             ini_set('max_execution_time', 0);
-            ini_set('memory_limit', '512M');
+            // Com mais de 512 MB já em uso o PHP recusa baixar o limite e avisa; o aviso não pode derrubar a rotina.
+            @ini_set('memory_limit', '512M');
 
             DB::beginTransaction();
 

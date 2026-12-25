@@ -13,6 +13,7 @@ use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Support\DiaDoVencimento;
 use Throwable;
 
 /**
@@ -26,7 +27,7 @@ use Throwable;
  *   2. Cria Invoice (status=open, vencimento=next_due_date, valor=plan.valor,
  *      conta_bancaria_id da subscription, numero_documento RB-{id}-{YYYY-MM}).
  *   3. Avança Subscription.next_due_date += ciclo (monthly/quarterly/semiannual/
- *      yearly) usando addMonth*NoOverflow (Carbon — preserva anchor dia 31 → fev).
+ *      yearly), no dia do cliente: 31/01 → 28/02 → 31/03 (`DiaDoVencimento`, US-FIN-097).
  *   4. Logga SubscriptionEvent kind=event-charge pra timeline append-only.
  *
  * Tudo dentro de DB::transaction per-subscription pra atomicidade.
@@ -123,7 +124,8 @@ class InvoiceGeneratorService
             $planCiclo = (string) $plan->getAttribute('ciclo');
             // O valor e o ciclo editados na assinatura vencem os do plano. Desligado por padrão: muda
             // quanto e quando se cobra. Quem muda sai em `rb:conferir-assinaturas`. Ligar é decisão [W].
-            if ((bool) config('fiscal.fatura_usa_valor_da_assinatura', false)) {
+            // A reajustada na rotina do Financeiro já teve o sim, com a prévia do valor (US-FIN-100).
+            if ((bool) config('fiscal.fatura_usa_valor_da_assinatura', false) || ! empty(((array) $sub->getAttribute('metadata'))['reajustada_em'])) {
                 [$planValor, $planCiclo] = self::efetivo($sub);
             }
         } else {
@@ -159,7 +161,7 @@ class InvoiceGeneratorService
             ->whereNotIn('status', ['canceled'])
             ->exists();
 
-        $proximo = $this->avancarCiclo($vencimento, $planCiclo);
+        $proximo = $this->avancarCiclo($vencimento, $planCiclo, DiaDoVencimento::de($sub));
 
         if ($exists) {
             $stats['skipped']++;
@@ -313,21 +315,13 @@ class InvoiceGeneratorService
     ];
 
     /**
-     * Avança a data conforme o ciclo do plano. Carbon addMonthsNoOverflow
-     * preserva o anchor dia 31 (jan 31 + 1 mês = fev 28, depois fev 28 + 1 = mar 28
-     * — anchor "vira" 28, é o comportamento esperado pra cobrança recorrente real).
+     * Avança a data conforme o ciclo do plano, sem estourar o mês (31/01 + 1 mês = 28/02), e no dia do cliente
+     * quando o mês curto o escondeu (28/02 + 1 mês = 31/03, US-FIN-097).
      *
-     * Enum rb_plans.ciclo: monthly|quarterly|semiannual|yearly|custom
+     * Enum rb_plans.ciclo: monthly|quarterly|semiannual|yearly|custom (custom = mensal).
      */
-    private function avancarCiclo(Carbon $base, string $ciclo): string
+    private function avancarCiclo(Carbon $base, string $ciclo, ?int $dia = null): string
     {
-        return match ($ciclo) {
-            'monthly'    => $base->copy()->addMonthNoOverflow()->toDateString(),
-            'quarterly'  => $base->copy()->addMonthsNoOverflow(3)->toDateString(),
-            'semiannual' => $base->copy()->addMonthsNoOverflow(6)->toDateString(),
-            'yearly'     => $base->copy()->addYearNoOverflow()->toDateString(),
-            'custom'     => $base->copy()->addMonthNoOverflow()->toDateString(), // fallback monthly
-            default      => $base->copy()->addMonthNoOverflow()->toDateString(),
-        };
+        return CicloDaAssinatura::avancar($base, CicloDaAssinatura::meses($ciclo), $dia)->toDateString();
     }
 }

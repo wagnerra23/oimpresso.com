@@ -6,13 +6,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Fiscal\Services\NotasUnifiedService;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Models\NfeEvento;
+use Modules\NfeBrasil\Models\NfeInutilizacao;
+use Modules\NfeBrasil\Models\NfeSefazStatus;
 use Modules\NfeBrasil\Models\NfseEmissao;
+use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
 
 /**
  * Cockpit Fiscal (sub-página 1 do design KB-9.75).
@@ -30,6 +35,8 @@ use Modules\NfeBrasil\Models\NfseEmissao;
  */
 class CockpitController extends Controller
 {
+    use ResolveUfEmitente;
+
     /**
      * Cache key pra KPIs do cockpit por business — 60s TTL (GAP-FISCAL-002).
      * Invalidado via InvalidaCockpitCacheListener (autorização, cancelamento, inutilização,
@@ -96,10 +103,10 @@ class CockpitController extends Controller
             // rebuildar assets no mesmo passo do PHP.
             'notasMock'   => $notas,
             'savedViewCounts' => $notasService->contadores($notas),
-            'sefazStatus'    => $this->mockSefazStatus(),
+            'sefazStatus'    => $this->situacaoDaSefaz($businessId),
             // Onda 2 — drawer Eventos do header. O "Enviar p/ contabilidade" busca os próprios
             // dados ao abrir (GET /fiscal/contabilidade/resumo, UC-FNFE-94) e não passa por aqui.
-            'eventosMock'    => $this->mockEventos(),
+            'eventosSemana'  => $this->eventosDaSemana($this->businessIdDaSessao()),
             'procedencia'     => $this->procedencia(),
             // Atalho "Naturezas de operação" no topo (RUNBOOK-tributacao §Naturezas): a seção
             // mora na Tributação; aqui é só o caminho até ela. null = botão não aparece.
@@ -160,12 +167,12 @@ class CockpitController extends Controller
                 'explica' => 'Contadores derivados da mesma lista exibida — por construção, chip e tabela concordam.',
             ],
             'sefaz' => [
-                'origem'  => 'demonstracao',
-                'explica' => 'Situação fixa no código. Ser real depende de consumir o webservice de status da SEFAZ por UF.',
+                'origem'  => 'real',
+                'explica' => 'Última verificação da SEFAZ do estado da empresa, gravada pelo monitor da SEFAZ. Sem verificação em 24 horas, a tela diz isso.',
             ],
             'eventos' => [
-                'origem'  => 'demonstracao',
-                'explica' => 'Os 5 eventos do cabeçalho são inventados, autores inclusive. Ser real depende de consultar nfe_eventos.',
+                'origem'  => 'real',
+                'explica' => 'Eventos em nfe_eventos e faixas em nfe_inutilizacoes dos últimos 7 dias, só da empresa. Autor não é gravado.',
             ],
             'contabil' => [
                 'origem'  => 'real',
@@ -175,41 +182,52 @@ class CockpitController extends Controller
     }
 
     /**
-     * Mock eventos fiscais (CC-e, cancelamento, inutilização, EPEC,
-     * manifestação) pra alimentar EventosDrawer do header. Onda 2.
-     * TODO[CL]: substituir por query real em nfe_eventos (NfeBrasil).
+     * Eventos das notas da empresa nos últimos 7 dias (cancelamento, carta de correção, EPEC) e faixas
+     * inutilizadas, para a gaveta do topo. Autor não é gravado pela SEFAZ nem por nós: a coluna mostra "—".
      *
-     * @return array<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
-    protected function mockEventos(): array
+    protected function eventosDaSemana(int $businessId): array
     {
-        $now = now();
+        $desde = now()->subDays(7);
+        $eventos = NfeEvento::query()->with(['emissao:id,numero,modelo'])->where('business_id', $businessId)->where('created_at', '>=', $desde)
+            ->orderByDesc('id')->limit(50)->get()->map(function (NfeEvento $e): array {
+                $tipo = EventosController::TIPOS[$e->tipo] ?? ['kind' => 'manifest', 'label' => "Evento {$e->tipo}"];
+                /** @var NfeEmissao|null $nota */
+                $nota = $e->emissao;
 
-        return [
-            ['id' => 'evt-1', 'tipo' => 'Carta de Correção', 'kind' => 'cce', 'nota' => 'NFe 8424',
-             'sequencia' => 1, 'descricao' => 'Corrigir info adicional natureza operação',
-             'emit' => $now->copy()->subHours(3)->format('d/m H:i'), 'autor' => 'Eliana', 'sefaz' => 100],
-            ['id' => 'evt-2', 'tipo' => 'Cancelamento', 'kind' => 'cancel', 'nota' => 'NFe 8420',
-             'descricao' => 'Cliente desistiu da compra antes de envelopamento',
-             'emit' => $now->copy()->subHours(8)->format('d/m H:i'), 'autor' => 'Eliana', 'sefaz' => 101],
-            ['id' => 'evt-3', 'tipo' => 'Inutilização', 'kind' => 'inutilizacao', 'nota' => 'Faixa 8418-8419',
-             'descricao' => 'Inutilização de faixa numérica saltada (erro digitação)',
-             'emit' => $now->copy()->subDay()->format('d/m H:i'), 'autor' => 'Wagner', 'sefaz' => 102],
-            ['id' => 'evt-4', 'tipo' => 'Manifestação destinatário', 'kind' => 'manifest', 'nota' => 'NFe entrada 982',
-             'descricao' => 'Confirmação operação fornecedor TechSupply Ltda',
-             'emit' => $now->copy()->subDays(2)->format('d/m H:i'), 'autor' => 'Wagner', 'sefaz' => 135],
-            ['id' => 'evt-5', 'tipo' => 'Cancelamento', 'kind' => 'cancel', 'nota' => 'NFCe 9005',
-             'descricao' => 'Cliente devolveu mercadoria mesma data',
-             'emit' => $now->copy()->subDays(3)->format('d/m H:i'), 'autor' => 'Larissa', 'sefaz' => 101],
-        ];
+                return ['quando' => $e->created_at, 'id' => "evt-{$e->id}", 'tipo' => $tipo['label'], 'kind' => $tipo['kind'],
+                    'nota' => $nota === null ? null : ((string) $nota->modelo === '65' ? 'NFC-e ' : 'NF-e ') . $nota->numero,
+                    'sequencia' => data_get($e->payload_json, 'n_seq_evento'), 'descricao' => mb_substr((string) $e->justificativa, 0, 200), 'sefaz' => (int) $e->cstat_evento];
+            });
+        $faixas = NfeInutilizacao::query()->where('business_id', $businessId)->where('created_at', '>=', $desde)->orderByDesc('id')->limit(50)->get()
+            ->map(fn (NfeInutilizacao $i): array => ['quando' => $i->created_at, 'id' => "inut-{$i->id}", 'tipo' => 'Inutilização', 'kind' => EventosController::KIND_INUTILIZACAO,
+                'nota' => "Série {$i->serie}, {$i->numero_de} a {$i->numero_ate}", 'sequencia' => null, 'descricao' => mb_substr((string) $i->justificativa, 0, 200), 'sefaz' => (int) $i->cstat]);
+
+        return collect([...$eventos, ...$faixas])->sortByDesc('quando')->values()
+            ->map(fn (array $l): array => ['emit' => $l['quando']?->format('d/m H:i')] + array_diff_key($l, ['quando' => true]))->all();
     }
 
     /**
-     * Status SEFAZ-SP atual (mock — TODO[CL] consumir webservice status).
+     * Situação da SEFAZ do estado da empresa, pela última verificação gravada pelo
+     * `nfe:health` e pela retransmissão da contingência (SefazStatusRecorder). Sem verificação nas últimas 24 horas, diz isso: nunca inventa verde.
+     *
+     * @return array{uf:string,operacional:bool,tom:string,label:string}
      */
-    protected function mockSefazStatus(): array
+    protected function situacaoDaSefaz(int $businessId): array
     {
-        return ['uf' => 'SP', 'operacional' => true, 'label' => 'SEFAZ-SP operacional'];
+        $uf = strtoupper($this->resolverUfEmitente($businessId));
+        $s = Schema::hasTable('nfe_sefaz_status') ? NfeSefazStatus::find($uf) : null;
+        if ($s === null || $s->last_check_at === null || $s->last_check_at->lt(now()->subDay())) {
+            return ['uf' => $uf, 'operacional' => false, 'tom' => 'warn', 'label' => "SEFAZ-{$uf} sem verificação recente"];
+        }
+        [$tom, $texto] = match ($s->status) {
+            NfeSefazStatus::VERDE => ['ok', 'operacional'],
+            NfeSefazStatus::AMARELO => ['warn', 'instável'],
+            default => ['bad', 'fora do ar'],
+        };
+
+        return ['uf' => $uf, 'operacional' => $tom === 'ok', 'tom' => $tom, 'label' => "SEFAZ-{$uf} {$texto}"];
     }
 
     /** Empresa ativa — a mesma chave de sessão que o ScopeByBusiness lê. 0 = sem empresa. */

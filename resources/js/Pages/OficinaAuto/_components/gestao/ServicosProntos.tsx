@@ -69,12 +69,15 @@ function Formulario({ s, onFechar, onSalvo }: { s: Servico | null; onFechar: () 
             {linhas.map((l, i) => (
               <li key={l.chave} className="rounded-lg border border-border p-3">
                 <Inline gap={2} className="mb-2">
-                  <Select value={l.tipo} onValueChange={(v) => mudar(l.chave, { tipo: v, peca: null })}>
-                    <SelectTrigger aria-label={`Tipo do item ${i + 1}`} className="w-44"><SelectValue /></SelectTrigger>
-                    <SelectContent>{TIPOS.map(([v, n]) => <SelectItem key={v} value={v}>{n}</SelectItem>)}</SelectContent>
-                  </Select>
-                  {l.tipo === 'peca' ? <div className="min-w-0 flex-1"><EscolhaRemota id={`sp-peca-${l.chave}`} tipo="peca" valor={l.peca} opcional onEscolher={(p) => mudar(l.chave, { peca: p, ...(p ? { descricao: p.nome } : {}) })} /></div> : <span className="flex-1" />}
-                  <Button type="button" size="icon" variant="ghost" aria-label={`Tirar o item ${i + 1}`} disabled={linhas.length === 1} onClick={() => setLinhas((a) => a.filter((x) => x.chave !== l.chave))}><Trash2 className="size-4" aria-hidden /></Button>
+                  {/* A largura fica no contêiner: o campo do design system ocupa 100% de onde está. */}
+                  <div className="w-36 shrink-0 sm:w-44">
+                    <Select value={l.tipo} onValueChange={(v) => mudar(l.chave, { tipo: v, peca: null })}>
+                      <SelectTrigger aria-label={`Tipo do item ${i + 1}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>{TIPOS.map(([v, n]) => <SelectItem key={v} value={v}>{n}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  {l.tipo === 'peca' ? <div className="min-w-0 flex-1"><EscolhaRemota id={`sp-peca-${l.chave}`} tipo="peca" valor={l.peca} opcional onEscolher={(p) => mudar(l.chave, { peca: p, ...(p ? { descricao: p.nome, ...(l.valor === 0 && p.preco ? { valor: p.preco } : {}) } : {}) })} /></div> : <span className="flex-1" />}
+                  <Button type="button" size="icon" variant="ghost" className="shrink-0" aria-label={`Tirar o item ${i + 1}`} disabled={linhas.length === 1} onClick={() => setLinhas((a) => a.filter((x) => x.chave !== l.chave))}><Trash2 className="size-4" aria-hidden /></Button>
                 </Inline>
                 <Grid gap={2} className="grid-cols-[minmax(0,1fr)_80px_112px]">
                   <Input aria-label={`Descrição do item ${i + 1}`} required maxLength={255} value={l.descricao} placeholder="Descrição" onChange={(e) => mudar(l.chave, { descricao: e.target.value })} />

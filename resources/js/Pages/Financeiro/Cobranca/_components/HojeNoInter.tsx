@@ -1,4 +1,4 @@
-// HojeNoInter.tsx — o que falta hoje na troca de arquivos com o Inter, com um botão para o passo (UC-COB-23).
+// HojeNoInter.tsx — o que falta hoje na troca de arquivos com o Inter, com um botão para o passo (UC-COB-24).
 //
 // [W] 2026-12-24 (prévia aprovada: "Construir a tela"). O passo vem do servidor
 // (Modules/PaymentGateway/Services/Cnab/Inter/InterPassoDoDia.php); aqui só se diz e se leva à tela guiada.

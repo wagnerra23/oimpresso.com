@@ -1,4 +1,4 @@
-// O passo de hoje na troca de arquivos com o Inter, em uma frase para a Cobrança (UC-COB-23).
+// O passo de hoje na troca de arquivos com o Inter, em uma frase para a Cobrança (UC-COB-24).
 // Contrato: Modules/PaymentGateway/Services/Cnab/Inter/InterPassoDoDia.php :: resumo().
 import { brl } from './cobranca-shared';
 

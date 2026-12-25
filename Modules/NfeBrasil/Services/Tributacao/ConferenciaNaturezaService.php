@@ -184,6 +184,8 @@ final class ConferenciaNaturezaService
         // IBS e CBS
         if (! empty($ibs['on']) && ! preg_match('/^\d{6}$/', preg_replace('/\D/', '', (string) ($ibs['cClass'] ?? '')))) {
             $add(self::ERRO, 'ibs', 'Informe o cClassTrib do IBS/CBS com 6 dígitos.');
+        } elseif (! empty($ibs['on']) && ! str_starts_with(preg_replace('/\D/', '', (string) $ibs['cClass']), (string) ($ibs['cst'] ?? ''))) {
+            $add(self::ERRO, 'ibs', 'O cClassTrib ' . $ibs['cClass'] . ' não é do CST ' . $ibs['cst'] . ': os 3 primeiros dígitos têm de ser iguais. A SEFAZ recusa a nota.');
         }
         if (! $sn && empty($ibs['on'])) {
             $add(self::INFO, 'ibs', 'IBS e CBS desligados. Em 2026 os grupos já vão no XML do regime normal.');
