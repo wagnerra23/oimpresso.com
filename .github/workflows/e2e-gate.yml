@@ -24,10 +24,13 @@ on:
     # que o required-always-run exige pra esta lane poder virar required (sem isso o context
     # some no 2º push e a proteção fica esperando check que não nasce). Ser required continua
     # sendo flip [W] na branch protection; este arquivo não decide isso.
-    # O custo do push sem app é o skip-as-pass interno (dorny/paths-filter abaixo).
+    # O custo do push sem app é o skip-as-pass interno (dorny/paths-filter abaixo). Reenvio que não
+    # muda tela também pula (telas-no-envio.mjs); a etiqueta `testar-telas` pede a suíte de novo.
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
   workflow_dispatch:
+  # Chamado por telas-a-pedido.yml quando alguém põe a etiqueta `testar-telas` no PR.
+  workflow_call:
   # Run diário no main (ENTRA 2026-12-04). O casos-results-publish colhe o manifesto do run mais
   # recente DO MAIN que tenha o artifact, e este workflow só rodava em pull_request: medido, o
   # último run no main era de 2026-06-11. Os UCs provados aqui (ex.: UC-ASSOCI-21, UC-INICIO-07..09,
@@ -56,12 +59,18 @@ concurrency:
   group: e2e-gate-${{ github.ref }}
   # Só PR cancela o anterior. No main, push e agendamento enfileiram (no máximo 1 rodando + 1
   # pendente): um push não pode cancelar o run diário que alimenta o casos-results-publish.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A pedido (`labeled`) não cancela: é o mesmo envio.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
 
 jobs:
   e2e:
     # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
-    if: ${{ !github.event.pull_request.draft }}
+    # A pedido roda mesmo em rascunho (`labeled` só chega por telas-a-pedido.yml).
+    if: ${{ !github.event.pull_request.draft || github.event.action == 'labeled' }}
+    permissions:
+      contents: read
+      pull-requests: read # dorny/paths-filter lê os arquivos do PR
+      actions: read # telas-no-envio.mjs procura o último envio deste PR em que a suíte passou
     name: E2E Playwright · UCs críticos
     # ubuntu-24.04 fixo: em 2026-11-04 o ubuntu-latest passou a cair no 26.04, que o Playwright do lock (1.60) não suporta (só 1.64+). Subir o Playwright troca o Chromium e mexe na rasterização do visual-regression.
     runs-on: ubuntu-24.04
@@ -93,6 +102,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: true
+          fetch-depth: 2 # os dois pais do merge do PR, para o telas-no-envio.mjs comparar
 
       - name: Detectar mudanças de app (skip-as-pass — required-readiness)
         id: changes
@@ -117,13 +127,19 @@ jobs:
               - 'playwright.config.ts'
               - '.github/workflows/e2e-gate.yml'
 
-      - name: Decidir execução (dispatch roda sempre; PR só quando app/E2E mudou)
-        id: decide
-        run: echo "run=${{ github.event_name != 'pull_request' || steps.changes.outputs.app == 'true' }}" >> "$GITHUB_OUTPUT"
+      - name: Este envio precisa repetir as telas?
+        id: envio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/governance/telas-no-envio.mjs --suite=e2e
 
-      - name: Skip-as-pass (nada de app/E2E mudou)
+      - name: Decidir execução (dispatch roda sempre; PR só quando app/E2E mudou e há tela a medir)
+        id: decide
+        run: echo "run=${{ github.event_name != 'pull_request' || (steps.changes.outputs.app == 'true' && steps.envio.outputs.rodar != 'false') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Skip-as-pass (nada de app/E2E mudou, ou nenhuma tela mudou neste envio)
         if: steps.decide.outputs.run != 'true'
-        run: echo "✅ Sem mudanças de app/E2E — skip-as-pass (required-ready, padrão ADR 0271 onda 2)."
+        run: echo "Pulado, não mediu. Sem mudança de app/E2E no PR, ou sem tela mudada desde o envio em que a suíte passou (motivo no passo anterior)."
 
       - name: Setup PHP 8.4
         if: steps.decide.outputs.run == 'true'
@@ -373,6 +389,19 @@ jobs:
           path: test-results/usabilidade-tarefas/
           if-no-files-found: ignore
           retention-days: 30
+
+      # Só com a suíte verde. É o que deixa o próximo reenvio sem tela mudada pular (telas-no-envio.mjs).
+      - name: Marcar este envio como testado
+        if: success() && steps.decide.outputs.run == 'true' && github.event_name == 'pull_request'
+        run: echo "$GITHUB_RUN_ID" > /tmp/telas-ok.txt
+      - name: Guardar a marca
+        if: success() && steps.decide.outputs.run == 'true' && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.envio.outputs.marca }}
+          path: /tmp/telas-ok.txt
+          overwrite: true
+          retention-days: 14
 
       - name: Upload trace/report + serve log on failure
         if: failure()

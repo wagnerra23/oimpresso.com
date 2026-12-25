@@ -333,10 +333,7 @@ class LaudoBiopsicossocialController extends Controller
 
     private function crefitoDoPerfil(int $biz, int $userId): ?string
     {
-        $valor = app(ConfiguracaoClinica::class)->ler($biz, 'perfil.crefito', null, $userId);
-        $valor = is_string($valor) ? trim($valor) : '';
-
-        return $valor === '' ? null : mb_substr($valor, 0, 40);
+        return app(ConfiguracaoClinica::class)->crefitoDe($biz, $userId);
     }
 
     private function nomeDoUsuario(int $userId): string

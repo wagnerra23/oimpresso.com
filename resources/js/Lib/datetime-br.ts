@@ -60,6 +60,19 @@ export function fmtDataBr(ymd: string | null | undefined): string {
 }
 
 /**
+ * Data e hora do servidor (ISO com o fuso da empresa, `toIso8601String()`) no relógio DA EMPRESA.
+ *
+ * `new Date("2026-12-25T14:00:00-03:00")` converte para o fuso do computador: quem abre a agenda em
+ * Manaus via a sessão das 14h às 13h. Aqui o deslocamento é ignorado e `getHours()`, `getDate()` e
+ * `toLocaleString()` devolvem o que está escrito. Só para MOSTRAR: para comparar com o agora, use
+ * `new Date(iso)`. Hora em UTC (`Z`) não diz o fuso da empresa e segue convertida.
+ */
+export function relogioDaEmpresa(iso: string): Date {
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)(?:\.\d+)?(?:[+-]\d{2}:?\d{2})?$/.exec(iso);
+  return new Date(m ? `${m[1]}T${m[2]}` : iso);
+}
+
+/**
  * Data de hoje no fuso do navegador (AAAA-MM-DD), para valor inicial e limite de `<input type="date">`.
  *
  * `new Date().toISOString().slice(0, 10)` daria o dia em UTC: das 21h à meia-noite de Brasília já é
