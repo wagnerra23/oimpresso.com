@@ -92,6 +92,7 @@ import CommandPalette from '@/Components/CommandPalette';
 import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoas';
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
+import { AvisoNoAlto, type Aviso } from '@/Components/shared/NovidadesDoSistema';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
 import RelatarChamado from '@/Components/shared/RelatarChamado';
 import PainelDoAssistente from '@/Components/shared/PainelDoAssistente';
@@ -281,6 +282,8 @@ export default function AppShellV2({
       /** HandleInertiaRequests::sidebarShortcuts — `ia` = módulo Jana liberado (false no espaço/VivaFibro). */
       /** `lado` = a mesma tela sem o menu, no painel ao lado da conversa (MolduraAoLado, UC-SHELL). */
       moldura?: 'lado' | 'inteira';
+      /** Aviso da empresa de software: problema em aberto ou manutenção perto (US-FORJA-030). */
+      do_sistema?: { aviso: Aviso | null } | null;
       shortcuts?: { ia?: boolean; tarefas?: boolean; atendimento?: boolean } | null;
     };
     auth?: {
@@ -889,6 +892,7 @@ export default function AppShellV2({
              no canto inferior ESQUERDO — os botões de ação das telas ficam à direita. */}
           {!aoLado && !isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
           {!aoLado && <RelatarChamado />}
+          {!aoLado && <AvisoNoAlto aviso={shellProps?.do_sistema?.aviso} />}
 
           <main className="main-body" ref={mainBodyRef} style={menuNovo ? TELA_SOB_A_BARRA : undefined}>
             {espaco && (

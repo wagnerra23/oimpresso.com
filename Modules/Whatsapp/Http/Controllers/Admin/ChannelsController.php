@@ -101,15 +101,22 @@ class ChannelsController extends Controller
             Channel::TYPE_WHATSAPP_WHATSMEOW => $data['config']['whatsmeow_phone_e164'] ?? null,
             Channel::TYPE_WHATSAPP_ZAPI => $data['config']['zapi_instance_id'] ?? null,
             Channel::TYPE_WHATSAPP_META => $data['config']['meta_phone_number_id'] ?? null,
+            Channel::TYPE_EMAIL_IMAP => mb_strtolower((string) $data['config']['email_endereco']),
             default => null,
         };
+        if ($data['type'] === Channel::TYPE_EMAIL_IMAP) {
+            $channel->status = 'active'; // não tem QR Code: recebe assim que o serviço de e-mail encaminhar
+            $channel->handles_outbound_default = false; // os avisos da empresa saem por WhatsApp
+        }
 
         $channel->save();
         if ($channel->handles_outbound_default) {
             $this->marcarSaidaPadrao($businessId, $channel);
         }
 
-        return back()->with('success', "Canal '{$channel->label}' criado. Status: setup pendente.");
+        return back()->with('success', $channel->type === Channel::TYPE_EMAIL_IMAP
+            ? "Canal '{$channel->label}' criado. Abra o canal para ver o endereço que o serviço de e-mail usa."
+            : "Canal '{$channel->label}' criado. Status: setup pendente.");
     }
 
     public function destroy(int $id): RedirectResponse
@@ -204,6 +211,9 @@ class ChannelsController extends Controller
         $channel = Channel::query()
             ->where('business_id', $businessId)
             ->findOrFail($id);
+        if ($channel->type === Channel::TYPE_EMAIL_IMAP) {
+            return back()->withErrors(['ligado' => 'Os avisos da empresa saem por WhatsApp, não por e-mail.']);
+        }
 
         if ((bool) $dados['ligado']) {
             $this->marcarSaidaPadrao($businessId, $channel);
@@ -1047,6 +1057,7 @@ class ChannelsController extends Controller
             'whatsmeow_phone_e164' => $cfg['whatsmeow_phone_e164'] ?? null, // não-secreto
             'zapi_instance_id' => $cfg['zapi_instance_id'] ?? null,     // não-secreto
             'meta_phone_number_id' => $cfg['meta_phone_number_id'] ?? null, // não-secreto
+            'endereco_de_entrada' => $channel->type === Channel::TYPE_EMAIL_IMAP ? route('whatsapp.webhook.email.receber', $channel->channel_uuid) : null,
             // Wagner request 2026-05-14: botão "Importar Histórico" gated por
             // feature flag por business_id. Frontend checa pra renderizar
             // botão habilitado/desabilitado. Backend valida de novo no endpoint.
@@ -1104,9 +1115,9 @@ class ChannelsController extends Controller
             ],
             [
                 'value' => Channel::TYPE_EMAIL_IMAP,
-                'label' => 'Email (IMAP)',
-                'description' => 'Fase 2 — aguarda implementação driver',
-                'enabled' => false,
+                'label' => 'E-mail',
+                'description' => 'O e-mail do cliente vira conversa e a resposta volta no mesmo assunto. Ligue a função no Painel do atendimento e use um serviço que encaminhe a caixa, como o Mailgun.',
+                'enabled' => app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->ligado((int) session('user.business_id'), 'canal_email'),
             ],
             [
                 'value' => Channel::TYPE_MERCADOLIVRE,

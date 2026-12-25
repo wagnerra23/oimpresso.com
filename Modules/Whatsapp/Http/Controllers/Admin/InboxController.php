@@ -28,6 +28,7 @@ use Modules\Whatsapp\Services\Notes\SlashCommandParser;
 use Modules\Whatsapp\Services\Notes\SlashCommandRegistry;
 use Modules\Whatsapp\Services\Notes\SlashCommandResult;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
+use Modules\Whatsapp\Services\Privacidade\DadosSensiveis;
 
 /**
  * InboxController — UI omnichannel `/atendimento/inbox` (ADR 0135 Fase 0).
@@ -298,7 +299,7 @@ class InboxController extends Controller
             'last_message_at' => optional($c->last_message_at)->toIso8601String(),
             'last_inbound_at' => optional($c->last_inbound_at)->toIso8601String(),
             // Preview (compat ConversationList legacy) — denormalizado (US-WA-072)
-            'last_message_preview' => $c->last_message_preview,
+            'last_message_preview' => DadosSensiveis::paraTela((int) $c->business_id, $c->last_message_preview),
             'last_message_direction' => $c->last_message_direction,
             // US-WA-043 — type da última msg pra UI ícone semântico (📷/🎵/🎥/📄)
             'last_message_type' => $c->getAttribute('last_message_type'),
@@ -428,7 +429,8 @@ class InboxController extends Controller
             'direction' => $m->direction,
             'provider' => $m->provider,
             'type' => $m->type,
-            'body' => $m->body,
+            'body' => DadosSensiveis::paraTela((int) $m->business_id, $m->body),
+            'subject' => DadosSensiveis::paraTela((int) $m->business_id, $m->subject),
             'status' => $m->status,
             'failed_reason' => $m->failed_reason,
             'sender_kind' => $m->sender_kind,
@@ -449,7 +451,7 @@ class InboxController extends Controller
             'media_size_bytes' => $m->media_size_bytes,
             'media_duration_s' => $m->media_duration_s,
             'media_thumbnail_url' => $this->resolveMediaUrl($m->media_thumbnail_url),
-            'media_transcription' => $m->media_transcription,
+            'media_transcription' => DadosSensiveis::paraTela((int) $m->business_id, $m->media_transcription),
             'media_filename' => $m->media_filename,
             'created_at' => $m->created_at?->toIso8601String() ?? now()->toIso8601String(),
         ];
@@ -549,6 +551,18 @@ class InboxController extends Controller
         if (! $channel instanceof Channel) {
             return back()->withErrors(['send' => 'Canal não associado à conversa.']);
         }
+        if ($conversation->is_blocked && ! $isInternalNote) {
+            return back()->withErrors(['send' => 'Contato bloqueado. Desbloqueie para responder.']);
+        }
+
+        if (! $isInternalNote && ($aprovacao = app(\Modules\Whatsapp\Services\Atendimento\Aprovacao::class))->precisa($businessId, $userId)) {
+            if ($data['kind'] === 'template') {
+                return back()->withErrors(['send' => 'Em treinamento, só texto: ele vai ao supervisor antes do cliente.']);
+            }
+            $aprovacao->segurar($conversation, $userId, (string) $data['body']);
+
+            return back()->with('success', 'Enviada ao supervisor para aprovar. O cliente recebe depois.');
+        }
 
         // Persiste Message outbound em status=queued ANTES do dispatch — defesa
         // em profundidade. Se daemon falhar, a row já existe no DB pra retry.
@@ -583,10 +597,10 @@ class InboxController extends Controller
             'is_internal_note' => $isInternalNote,
         ]);
 
-        $conversation->forceFill([
-            'last_outbound_at' => now(),
-            'last_message_at' => now(),
-        ])->save();
+        // A resposta só conta quando sai: quem marca `last_outbound_at` é o MessageObserver.
+        if (! $isInternalNote) {
+            $conversation->forceFill(['last_message_at' => now()])->save();
+        }
 
         // US-WA-071 Tier 0 IRREVOGÁVEL — nota interna NUNCA vai pro driver.
         // Gate aplicado AQUI antes de qualquer HTTP. ADR 0142 §1.
@@ -598,6 +612,10 @@ class InboxController extends Controller
                 'business_id' => $businessId,
                 'author_user_id' => $userId,
             ]);
+
+            if (\Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento::pronto()) {
+                app(\Modules\Whatsapp\Services\Atendimento\Avisos::class)->citar($conversation, (string) ($data['body'] ?? ''), $userId);
+            }
 
             // US-WA-074 (ADR 0142) — slash commands em notas internas.
             // Gate DUPLO Tier 0: parser SÓ roda quando is_internal_note=true.
@@ -617,7 +635,8 @@ class InboxController extends Controller
 
         // Despacho ao daemon (Baileys/Whatsmeow) num Service público, para o app das lojas
         // (/api/app/atendimento) enviar pelo MESMO caminho. Textos de erro iguais aos de antes.
-        $r = app(EnvioDeTextoNoCanal::class)->despachar($message, $conversation, $channel, $data['body'] ?? null);
+        $r = app(EnvioDeTextoNoCanal::class)->despachar($message, $conversation, $channel,
+            app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->ligado($businessId, 'mostrar_nome') ? $finalBody : ($data['body'] ?? null));
 
         return $r['ok']
             ? back()->with('success', 'Mensagem enviada.')
@@ -793,6 +812,13 @@ class InboxController extends Controller
                 ->whereNull('deleted_at')
                 ->where('id', (int) $targetId)
                 ->exists();
+            $alvo = $targetExists ? User::find((int) $targetId) : null;
+            if ($alvo !== null && app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->ligado($businessId, 'so_quem_tem_canal')
+                && ! \Modules\Whatsapp\Services\Atendimento\AcessoAoCanal::enxerga($alvo, $businessId, (int) $conversation->channel_id)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'assigned_user_id' => 'Esta pessoa não tem acesso a este canal e não veria a conversa. Dê o acesso em Canais ou escolha outra.',
+                ]);
+            }
             if (! $targetExists) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
                     'assigned_user_id' => 'Operador não encontrado neste business.',
@@ -926,12 +952,8 @@ class InboxController extends Controller
         }
         $externalId = '+' . $digits;
 
-        // Find-or-create — número que já conversou reabre a thread (não duplica)
-        $conversation = Conversation::query()
-            ->where('business_id', $businessId)
-            ->where('channel_id', $channel->id)
-            ->where('customer_external_id', $externalId)
-            ->first();
+        // Find-or-create — número que já conversou reabre a thread (não duplica), com ou sem o nono dígito
+        $conversation = \Modules\Whatsapp\Services\Contacts\ConversaDoNumero::achar($businessId, (int) $channel->id, $externalId);
 
         if (! $conversation) {
             $conversation = Conversation::query()->create([
@@ -939,6 +961,7 @@ class InboxController extends Controller
                 'channel_id' => $channel->id,
                 'contact_id' => $contactId,
                 'customer_external_id' => $externalId,
+                'phone_e164' => $externalId,
                 'contact_name' => $name !== '' ? $name : $externalId,
                 'status' => 'open',
                 'last_message_at' => now(),
@@ -978,7 +1001,7 @@ class InboxController extends Controller
     public function searchContacts(\Illuminate\Http\Request $request): JsonResponse
     {
         $businessId = (int) session('user.business_id');
-        $q = trim((string) $request->input('q', ''));
+        $q = is_string($request->input('q')) ? trim($request->input('q')) : '';
 
         if (mb_strlen($q) < 2) {
             return response()->json(['contacts' => []], 200);
@@ -1111,14 +1134,16 @@ class InboxController extends Controller
         // Nome cadastrado vai ser: push_name (já curado pelo webhook),
         // ou fallback "Cliente {E.164 truncado}" se vazio. Atendente edita
         // depois via /contacts/{id}.
-        $contactName = trim((string) ($conversation->contact_name ?? ''));
+        $contactName = trim((string) ($request->input('name') ?: ($conversation->contact_name ?? '')));
+        $contactName = mb_substr($contactName, 0, 120);
         if ($contactName === '' || $contactName === $conversation->customer_external_id) {
             $contactName = 'Cliente ' . mb_substr((string) $conversation->customer_external_id, -4);
         }
 
         // Mobile: usa o E.164 cru (com '+'). UltimatePOS Contact aceita
         // string livre — atendente normaliza no /contacts edit depois.
-        $mobile = (string) $conversation->customer_external_id;
+        // No WhatsMeow o id externo é o LID, que não é telefone.
+        $mobile = (string) ($conversation->phone_e164 ?: $conversation->customer_external_id);
 
         try {
             // Gera `contact_id` UltimatePOS (numérico/string formatado tipo
@@ -1218,6 +1243,8 @@ class InboxController extends Controller
             ->with('channel')
             ->findOrFail($id);
 
+        $this->ensureChannelAccessOrAbort($conversation, $businessId, $userId);
+
         if ($conversation->is_blocked) {
             return back()->withErrors(['send_media' => 'Contato bloqueado.']);
         }
@@ -1225,6 +1252,10 @@ class InboxController extends Controller
         $channel = $conversation->channel;
         if (! $channel) {
             return back()->withErrors(['send_media' => 'Canal não associado à conversa.']);
+        }
+
+        if (app(\Modules\Whatsapp\Services\Atendimento\Aprovacao::class)->precisa($businessId, $userId)) {
+            return back()->withErrors(['send_media' => 'Em treinamento, só texto: ele vai ao supervisor antes do cliente.']);
         }
 
         // Salva o arquivo no disco public
@@ -1265,10 +1296,7 @@ class InboxController extends Controller
             'media_filename' => $file->getClientOriginalName(),
         ]);
 
-        $conversation->forceFill([
-            'last_outbound_at' => now(),
-            'last_message_at' => now(),
-        ])->save();
+        $conversation->forceFill(['last_message_at' => now()])->save();
 
         // M3 fix 2026-05-28: aceita Baileys OU Whatsmeow (incident outbound mídia
         // hardcoded só Baileys). SendMediaJob faz dispatch por type pro daemon.
@@ -1325,6 +1353,10 @@ class InboxController extends Controller
         $channel = $conversation->channel;
         if (! $channel) {
             return back()->withErrors(['send_interactive' => 'Canal não associado à conversa.']);
+        }
+
+        if (app(\Modules\Whatsapp\Services\Atendimento\Aprovacao::class)->precisa($businessId, $userId)) {
+            return back()->withErrors(['send_interactive' => 'Em treinamento, só texto: ele vai ao supervisor antes do cliente.']);
         }
 
         // Validação base — `type` discrimina o resto via rules condicionais.
@@ -1419,16 +1451,23 @@ class InboxController extends Controller
             'is_internal_note' => false,
         ]);
 
-        $conversation->forceFill([
-            'last_outbound_at' => now(),
-            'last_message_at' => now(),
-        ])->save();
+        $conversation->forceFill(['last_message_at' => now()])->save();
 
         // Path baileys: chama daemon direto (mesmo quick-path do send()).
         // Path meta: dispatch Job — driver MetaCloudDriver vai fazer o POST.
         // Path zapi: dispatch Job idem (driver decide se rejeita).
         if ($channel->type === Channel::TYPE_WHATSAPP_BAILEYS) {
             return $this->dispatchInteractiveViaBaileysDaemon($message, $conversation, $channel, $interactive);
+        }
+
+        // WhatsMeow não tem botão nem lista: vai como texto numerado, que o cliente responde com o número.
+        if ($channel instanceof Channel && $channel->type === Channel::TYPE_WHATSAPP_WHATSMEOW) {
+            $itens = $interactive['type'] === 'list' ? collect($interactive['sections'])->flatMap(fn ($sec) => $sec['items'])->map(fn ($i) => $i['title'].(isset($i['description']) ? ' ('.$i['description'].')' : ''))->all() : array_column($interactive['buttons'], 'label');
+            $texto = trim(implode("\n", array_filter([$interactive['header'] ?? null, $data['body'], '', ...array_map(fn ($t, $i) => ($i + 1).' - '.$t, $itens, array_keys($itens)), '', $interactive['footer'] ?? null], fn ($l) => $l !== null)));
+            $message->forceFill(['type' => 'text', 'body' => $texto])->save();
+            $r = app(EnvioDeTextoNoCanal::class)->despachar($message, $conversation, $channel, $texto);
+
+            return $r['ok'] ? back()->with('success', 'Mensagem enviada.') : back()->withErrors(['send_interactive' => $r['erro']]);
         }
 
         // Meta/Z-API: usa Job (SendInteractiveJob — PR #715). Job espera

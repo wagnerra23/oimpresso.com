@@ -11,6 +11,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Validator;
 use Modules\Crm\Entities\FormularioCaptura;
 use Modules\Crm\Services\CapturaDeLead;
+use Modules\Crm\Services\Vendas\RecursosDeVendas;
 
 /**
  * POST /api/crm/captura/{chave} — formulário público de captura de lead (US-CRM-096).
@@ -28,12 +29,12 @@ class CapturaLeadController extends Controller
 {
     public function __construct(private readonly CapturaDeLead $captura) {}
 
-    public function store(Request $request, string $chave): JsonResponse|RedirectResponse
+    public function store(Request $request, RecursosDeVendas $recursos, string $chave): JsonResponse|RedirectResponse
     {
-        abort_unless((bool) config('crm.captura_lead_enabled', false), 404);
-
         $form = FormularioCaptura::ativoPelaChave($chave);
         abort_if($form === null, 404);
+        // A empresa liga o seu em Ajustes de venda; a chave geral do servidor continua valendo para todas.
+        abort_unless((bool) config('crm.captura_lead_enabled', false) || $recursos->ligado((int) $form->business_id, 'formulario_do_site'), 404);
 
         if (trim((string) $request->input('website', '')) !== '') {
             return $this->resposta($request, $form);

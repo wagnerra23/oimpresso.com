@@ -1,0 +1,88 @@
+{
+  "_nota": "Contrato de tela (US-CRM-099, US-CRM-101, US-CRM-102, US-CRM-103, US-CRM-106, US-CRM-108, US-CRM-109, US-CRM-111). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
+  "tela": "Crm/VendasAjustes/Index",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-02-Form-Drawer.md",
+  "alvo": [
+    "Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/Index.tsx",
+    "Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/Vendedores.tsx",
+    "Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/FunisEPropostas.tsx",
+    "Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/ImplantacaoEImportacao.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "ajustes-funcoes",
+      "copy": []
+    },
+    {
+      "id": "ajustes-assuntos",
+      "copy": []
+    },
+    {
+      "id": "ajustes-rodizio",
+      "copy": []
+    },
+    {
+      "id": "ajustes-retorno",
+      "copy": []
+    },
+    {
+      "id": "ajustes-equipes",
+      "copy": []
+    },
+    {
+      "id": "ajustes-metas",
+      "copy": []
+    },
+    {
+      "id": "ajustes-comissao",
+      "copy": []
+    },
+    {
+      "id": "ajustes-funis",
+      "copy": []
+    },
+    {
+      "id": "ajustes-precos",
+      "copy": []
+    },
+    {
+      "id": "ajustes-desconto",
+      "copy": []
+    },
+    {
+      "id": "ajustes-mensagens",
+      "copy": []
+    },
+    {
+      "id": "ajustes-perguntas",
+      "copy": []
+    },
+    {
+      "id": "ajustes-regras",
+      "copy": []
+    },
+    {
+      "id": "ajustes-capacidade",
+      "copy": []
+    },
+    {
+      "id": "ajustes-modelos",
+      "copy": []
+    },
+    {
+      "id": "ajustes-trilhas",
+      "copy": []
+    },
+    {
+      "id": "ajustes-importar",
+      "copy": []
+    },
+    {
+      "id": "ajustes-roteiros",
+      "copy": []
+    }
+  ],
+  "_pendente_w": [
+    "COPY DE CADA SEÇÃO — vazia de propósito; copy literal é decisão [W]."
+  ]
+}

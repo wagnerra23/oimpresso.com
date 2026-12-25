@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: campanhas carregam os destinatários de SMS e e-mail de um negócio. Errar o escopo mostra campanha de outro negócio ou de colega; errar o desvio Inertia × DataTables entrega JSON cru no lugar da tela; renderizar o corpo como HTML abre script gravado por quem cria a campanha.
 owner: wagner
-last_run: "2026-12-14"
-last_run_nota: "2026-12-14 onda F-backend: excluir e enviar com confirmação, ordenar por situação (UC-CRMCAM-09/10/11). 2026-12-14 onda F de usabilidade (só apresentação): molde de Leads, coluna \"Ação\" do protótipo (ver, editar, ir à tela clássica), selos no tom do CRM, gaveta CrmGaveta, vazio que diz o próximo passo, carga adiada com \"Tentar de novo\". Nenhuma prop mudou; enviar e excluir seguem na tela clássica. 2026-11-26 a pilha do inventário (CRM-03 + CRM-10/11) entra junta no main; a tela só junta os imports dos dois lados (CrmCabecalho e useCockpit), nenhum UC muda — UCs relidos contra o diff. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. Também 2026-11-25 CRM-03: portais no .cockpit, nenhum UC muda. Antes: 2026-10-13 thread Crm/11 F3: trio nasce; os testes moram em Modules/Crm/Tests/Feature/CrmCampanhasContratoTest.php (lane verticais-pest)."
+last_run: "2026-12-24"
+last_run_nota: "2026-12-24: quem pediu para não receber fica fora do envio (só servidor). 2026-12-14 onda F-backend: excluir e enviar com confirmação, ordenar por situação (UC-CRMCAM-09/10/11). 2026-12-14 onda F de usabilidade (só apresentação): molde de Leads, coluna \"Ação\" do protótipo (ver, editar, ir à tela clássica), selos no tom do CRM, gaveta CrmGaveta, vazio que diz o próximo passo, carga adiada com \"Tentar de novo\". Nenhuma prop mudou; enviar e excluir seguem na tela clássica. 2026-11-26 a pilha do inventário (CRM-03 + CRM-10/11) entra junta no main; a tela só junta os imports dos dois lados (CrmCabecalho e useCockpit), nenhum UC muda — UCs relidos contra o diff. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. Também 2026-11-25 CRM-03: portais no .cockpit, nenhum UC muda. Antes: 2026-10-13 thread Crm/11 F3: trio nasce; os testes moram em Modules/Crm/Tests/Feature/CrmCampanhasContratoTest.php (lane verticais-pest)."
 last_run_ci: "_pendente_ — o veredito por UC entra no manifesto quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -135,3 +135,23 @@ Status: 🧪 — onda F-backend 2026-12-14; `CrmCampanhasContratoTest` com `Noti
 a paginação preserva filtros e ordem, e o desempate é a mais recente primeiro.
 
 Status: 🧪 — onda F-backend 2026-12-14; `CrmCampanhasContratoTest`.
+
+---
+
+## UC-CRMCAM-12 · Quem pediu para não receber fica fora da campanha · `must`
+
+Quem pediu para não receber fica fora da campanha.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-CRMCAM-12 · quem pediu para não receber fica fora da campanha`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CRMCAM-13 · Marcar na ficha que não quer receber · `must`
+
+A ficha do cliente marca que ele não quer receber, e a campanha o deixa de fora.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-CRMCAM-13 · a ficha do cliente marca que ele não quer receber, e a campanha o deixa de fora`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

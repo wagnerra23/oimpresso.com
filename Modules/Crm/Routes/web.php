@@ -3,6 +3,8 @@
 // use App\Http\Controllers\Modules;
 // use Illuminate\Support\Facades\Route;
 
+use Modules\Crm\Http\Controllers\Vendas as V;
+
 Route::middleware('web', 'authh', 'SetSessionData', 'auth', 'language', 'timezone', 'ContactSidebarMenu', 'CheckContactLogin')->prefix('contact')->group(function () {
     Route::resource('contact-dashboard', 'Modules\Crm\Http\Controllers\DashboardController');
     Route::get('contact-profile', [Modules\Crm\Http\Controllers\ManageProfileController::class, 'getProfile']);
@@ -51,6 +53,70 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
     Route::get('funil', [Modules\Crm\Http\Controllers\FunilController::class, 'index'])->name('crm.funil.index');
     Route::post('funil', [Modules\Crm\Http\Controllers\FunilController::class, 'store'])->name('crm.funil.store');
     Route::patch('funil/{id}/etapa', [Modules\Crm\Http\Controllers\FunilController::class, 'mover'])->whereNumber('id')->name('crm.funil.mover');
+
+    // US-CRM-099 a US-CRM-113 — venda e implantação. Toda função nasce desligada por empresa (`crm_recursos`): rota de função desligada responde 404.
+    Route::get('vendas', [V\PainelDeVendasController::class, 'index'])->name('crm.vendas.index');
+    Route::prefix('vendas/ajustes')->name('crm.vendas.ajustes.')->group(function () {
+        Route::get('/', [V\AjustesDeVendasController::class, 'index'])->name('index');
+        Route::post('funcao', [V\AjustesDeVendasController::class, 'funcao'])->name('funcao');
+        Route::put('valor/{chave}', [V\AjustesDeVendasController::class, 'ajuste'])->where('chave', '[a-z_]+')->name('valor');
+        Route::post('funis/{id?}', [V\AjustesDeVendasController::class, 'funil'])->whereNumber('id')->name('funil');
+        Route::delete('funis/{id}', [V\AjustesDeVendasController::class, 'encerrarFunil'])->whereNumber('id')->name('funil.encerrar');
+        Route::post('precos/{id?}', [V\AjustesDeVendasController::class, 'preco'])->whereNumber('id')->name('preco');
+        Route::post('modelos/{id?}', [V\AjustesDeVendasController::class, 'modelo'])->whereNumber('id')->name('modelo');
+        Route::post('formularios/{id?}', [V\AjustesDeVendasController::class, 'formulario'])->whereNumber('id')->name('formulario');
+        Route::post('importar', [V\AjustesDeVendasController::class, 'importar'])->middleware('throttle:20,1')->name('importar');
+        Route::delete('importar/{lote}', [V\AjustesDeVendasController::class, 'desfazerImportacao'])->whereNumber('lote')->name('importar.desfazer');
+    });
+    Route::name('crm.negocios.')->group(function () {
+        Route::get('funil/exportar', [V\NegocioController::class, 'exportar'])->name('exportar');
+        Route::post('negocios/transferir', [V\NegocioController::class, 'transferir'])->name('transferir');
+        Route::post('negocios/em-massa', [V\NegocioController::class, 'moverVarios'])->name('massa');
+        Route::get('negocios/conversas', [V\NegocioController::class, 'conversas'])->name('conversas');
+        Route::post('negocios/da-conversa/{conversa}', [V\NegocioController::class, 'daConversa'])->whereNumber('conversa')->name('da-conversa');
+        Route::get('negocios/{id}', [V\NegocioController::class, 'show'])->whereNumber('id')->name('show');
+        Route::patch('negocios/{id}', [V\NegocioController::class, 'update'])->whereNumber('id')->name('update');
+        Route::post('negocios/{id}/etapa', [V\NegocioController::class, 'etapa'])->whereNumber('id')->name('etapa');
+        Route::post('negocios/{id}/reabrir', [V\NegocioController::class, 'reabrir'])->whereNumber('id')->name('reabrir');
+        Route::post('negocios/{id}/tarefas', [V\NegocioController::class, 'tarefa'])->whereNumber('id')->name('tarefa');
+        Route::patch('negocios/{id}/tarefas/{tarefa}', [V\NegocioController::class, 'mudarTarefa'])->whereNumber(['id', 'tarefa'])->name('tarefa.mudar');
+        Route::post('negocios/{id}/anotacoes', [V\NegocioController::class, 'anotar'])->whereNumber('id')->name('anotar');
+        Route::put('negocios/{id}/pessoas', [V\NegocioController::class, 'pessoas'])->whereNumber('id')->name('pessoas');
+        Route::post('negocios/{id}/ia', [V\NegocioController::class, 'ia'])->whereNumber('id')->middleware('throttle:20,1')->name('ia');
+    });
+    Route::name('crm.ofertas.')->group(function () {
+        Route::get('negocios/{id}/proposta/{oferta?}', [V\OfertaController::class, 'form'])->whereNumber(['id', 'oferta'])->name('form');
+        Route::post('negocios/{id}/proposta/{oferta?}', [V\OfertaController::class, 'salvar'])->whereNumber(['id', 'oferta'])->name('salvar');
+        Route::post('ofertas/{id}/link', [V\OfertaController::class, 'link'])->whereNumber('id')->name('link');
+        Route::post('ofertas/{id}/aprovar', [V\OfertaController::class, 'aprovar'])->whereNumber('id')->name('aprovar');
+        Route::post('ofertas/{id}/cancelar', [V\OfertaController::class, 'cancelar'])->whereNumber('id')->name('cancelar');
+        Route::get('ofertas/{id}/pdf', [V\OfertaController::class, 'pdf'])->whereNumber('id')->name('pdf');
+    });
+    Route::name('crm.contratos.')->group(function () {
+        Route::get('negocios/{id}/contrato/pdf', [V\ContratoController::class, 'pdf'])->whereNumber('id')->name('pdf');
+        Route::post('negocios/{id}/contrato/assinado', [V\ContratoController::class, 'assinado'])->whereNumber('id')->middleware('throttle:20,1')->name('assinado');
+        Route::get('negocios/{id}/contrato/assinado', [V\ContratoController::class, 'baixarAssinado'])->whereNumber('id')->name('assinado.baixar');
+        Route::post('negocios/{id}/mensalidade', [V\ContratoController::class, 'mensalidade'])->whereNumber('id')->name('mensalidade');
+        Route::patch('negocios/{id}/mensalidade', [V\ContratoController::class, 'atualizarMensalidade'])->whereNumber('id')->name('mensalidade.atualizar');
+    });
+    Route::prefix('implantacoes')->name('crm.implantacoes.')->group(function () {
+        Route::get('/', [V\ImplantacaoController::class, 'index'])->name('index');
+        Route::post('/', [V\ImplantacaoController::class, 'store'])->name('store');
+        Route::get('{id}', [V\ImplantacaoController::class, 'show'])->whereNumber('id')->name('show');
+        Route::post('{id}/acao', [V\ImplantacaoController::class, 'acao'])->whereNumber('id')->name('acao');
+        Route::post('{id}/link', [V\ImplantacaoController::class, 'link'])->whereNumber('id')->name('link');
+        Route::post('{id}/tarefas/{tarefa?}', [V\ImplantacaoController::class, 'tarefa'])->whereNumber(['id', 'tarefa'])->name('tarefa');
+        Route::post('{id}/registros/{registro?}', [V\ImplantacaoController::class, 'registro'])->whereNumber(['id', 'registro'])->name('registro');
+    });
+    Route::prefix('migracao')->name('crm.migracao.')->group(function () {
+        Route::get('/', [V\MigracaoController::class, 'index'])->name('index');
+        Route::get('{id}/totais', [V\MigracaoController::class, 'totais'])->whereNumber('id')->name('totais');
+        Route::post('preencher', [V\MigracaoController::class, 'preencher'])->name('preencher');
+        Route::post('liberar', [V\MigracaoController::class, 'liberar'])->name('liberar');
+        Route::patch('{id}', [V\MigracaoController::class, 'organizar'])->whereNumber('id')->name('organizar');
+        Route::post('{id}/situacao', [V\MigracaoController::class, 'mudar'])->whereNumber('id')->name('mudar');
+        Route::get('{id}/conferir', [V\MigracaoController::class, 'conferir'])->whereNumber('id')->name('conferir');
+    });
 
     Route::resource('leads', 'Modules\Crm\Http\Controllers\LeadController');
     Route::get('lead/{id}/convert', [Modules\Crm\Http\Controllers\LeadController::class, 'convertToCustomer']);
@@ -293,3 +359,19 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
             ->whereNumber('id')
             ->name('auditoria.export');
     });
+
+// ── US-CRM-105 e US-CRM-110 · páginas do cliente, sem login ──
+// A empresa vem do token (só o sha256 fica no banco), nunca da URL. Limite de 30 por minuto contra varredura; `web` dá sessão e CSRF.
+Route::middleware(['web', 'throttle:30,1'])->group(function () {
+    Route::prefix('proposta')->name('crm.proposta.publica.')->where(['token' => '[A-Za-z0-9]{48}'])->group(function () {
+        Route::get('{token}', [V\OfertaPublicaController::class, 'mostrar'])->name('mostrar');
+        Route::post('{token}/aceitar', [V\OfertaPublicaController::class, 'aceitar'])->name('aceitar');
+        Route::post('{token}/recusar', [V\OfertaPublicaController::class, 'recusar'])->name('recusar');
+        Route::get('{token}/pdf', [V\OfertaPublicaController::class, 'pdf'])->name('pdf');
+    });
+    Route::prefix('implantacao')->name('crm.implantacao.publica.')->where(['token' => '[A-Za-z0-9]{48}'])->group(function () {
+        Route::get('{token}', [V\ImplantacaoPublicaController::class, 'mostrar'])->name('mostrar');
+        Route::post('{token}/tarefas/{tarefa}', [V\ImplantacaoPublicaController::class, 'tarefa'])->whereNumber('tarefa')->name('tarefa');
+        Route::post('{token}/aceitar', [V\ImplantacaoPublicaController::class, 'aceitar'])->name('aceitar');
+    });
+});

@@ -24,6 +24,7 @@
 // o charter §"Diferenças declaradas".
 
 import type { CSSProperties } from 'react';
+import { SITUACAO, TIPOS as DA_EQUIPE } from '../../Desenvolvimento/_components/comum';
 import { FASE_HUE, PAPEIS, PRIO_HUE, STATUS_FJ, TIPOS } from './trabalhoTokens';
 
 /* ─── Átomos ─────────────────────────────────────────────────────────────── */
@@ -35,7 +36,7 @@ export function PrioDot({ prio, title }: { prio: string; title?: string }) {
 
 export function TypeChip({ tipo }: { tipo: string }) {
   const t = TIPOS[tipo];
-  return <span className="fj-type" style={{ '--ty': t?.hue ?? 250 } as CSSProperties}>{t?.label ?? tipo}</span>;
+  return <span className="fj-type" style={{ '--ty': t?.hue ?? 250 } as CSSProperties}>{t?.label ?? DA_EQUIPE.find((o) => o.value === tipo)?.label ?? tipo}</span>;
 }
 
 export function PhaseBadge({ fase, label }: { fase: string; label?: string }) {
@@ -47,7 +48,7 @@ export function PhaseBadge({ fase, label }: { fase: string; label?: string }) {
 }
 
 export function StatusPill({ s }: { s: string }) {
-  const st = STATUS_FJ[s || 'backlog'] ?? { label: s || '—', hue: 250, neutral: true };
+  const st = STATUS_FJ[s || 'backlog'] ?? { label: SITUACAO[s ?? ''] ?? (s || '—'), hue: 250, neutral: true };
   return (
     <span className="fj-exec" title={`Status de execução: ${st.label} (fora do pipeline de telas)`}>
       <i style={{ background: st.neutral ? 'var(--text-mute)' : `oklch(0.6 0.14 ${st.hue})` }} />
@@ -96,13 +97,14 @@ export function RoleBadge({ papel, showName }: { papel: string; showName?: boole
  * charter proíbe a heurística com todas as letras: `claude*` erra, e o selo
  * mente sobre quem fez o trabalho.
  */
-export function OwnerSeal({ papel, owner, agents }: { papel: string | null; owner: string | null; agents: string[] }) {
+export function OwnerSeal({ papel, owner, agents, nomes }: { papel: string | null; owner: string | null; agents: string[]; /** login => nome, com a tarefa na tela ligada */ nomes?: Record<string, string> }) {
   if (papel && PAPEIS[papel]) return <RoleBadge papel={papel} />;
   if (!owner) return <span className="fj-owner vazio">—</span>;
   const ag = agents.includes(owner.toLowerCase());
+  const nome = nomes?.[owner.toLowerCase()] ?? owner;
   return (
-    <span className={'fj-owner' + (ag ? ' agente' : '')} title={(ag ? 'Agente: ' : 'Humano: ') + owner}>
-      {ag ? IcAgente : IcHumano}{owner}
+    <span className={'fj-owner' + (ag ? ' agente' : '')} title={(ag ? 'Agente: ' : 'Humano: ') + nome}>
+      {ag ? IcAgente : IcHumano}<span className="truncate">{nome}</span>
     </span>
   );
 }

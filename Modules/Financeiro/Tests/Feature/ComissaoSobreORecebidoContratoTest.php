@@ -143,3 +143,21 @@ it('US-FIN-096 · recebimento da empresa vizinha não entra na comissão daqui',
         'data_baixa' => now()->toDateString(), 'meio_pagamento' => 'pix', 'idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'created_by' => $this->eu->id]);
     expect(csrRecebido($this))->toBe(0.0);
 });
+
+it('UC-COMI-14 · venda dividida e recebida no Financeiro dá a cada um a sua parte, igual no relatório, no app e no fechamento', function () {
+    // Venda de 100, meio a meio, 10%. Recebe 60 no Financeiro e devolve 20 ao cliente: entram 40, 20 para cada um, 2,00 de comissão.
+    DB::table('business')->where('id', $this->biz)->update(['pos_settings' => json_encode(['cmmsn_calculation_type' => 'payment_received'])]);
+    app(\App\Services\Sells\RegrasDeComissao::class)->salvar($this->biz, ['divide' => true]);
+    $outro = \App\User::factory()->create(['business_id' => $this->biz, 'cmmsn_percent' => 10]);
+    $v = $this->transacao('sell', 100, $this->vendedor);
+    DB::table('transactions')->where('id', $v->id)->update(['commission_split' => json_encode(['mecanico_id' => $this->eu->id, 'mecanico_pct' => 50, 'balcao_id' => $outro->id, 'balcao_pct' => 50])]);
+    $this->baixarTitulo((int) $this->tituloDe($v)->id, ['valor_baixa' => '60']);
+    $this->pagarNaOrigem(csrDevolver($this, $v, 20), '20');
+
+    expect(csrRecebido($this))->toBe(20.0)
+        ->and(array_intersect_key(csrNoApp($this), ['comissao' => 1, 'a_liberar' => 1]))->toBe(['comissao' => 2.0, 'a_liberar' => 2.0]);
+    $mes = app(\App\Services\Gestao\ComissaoDoMes::class)->doMes($this->biz, CarbonImmutable::now()->startOfMonth());
+    $linhas = collect($mes['pessoas'])->flatMap(fn ($p) => collect($p['linhas'])->map(fn ($l) => $l + ['quem' => $p['user_id']]))->where('venda_id', $v->id)->sortBy('quem')->values();
+    expect($linhas->pluck('quem')->all())->toEqualCanonicalizing([$this->eu->id, $outro->id])
+        ->and($linhas->map(fn ($l) => [(float) $l['base'], (float) $l['comissao']])->all())->toBe([[20.0, 2.0], [20.0, 2.0]]);
+});

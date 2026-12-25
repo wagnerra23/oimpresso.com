@@ -22,11 +22,16 @@ use Modules\Ponto\Entities\Marcacao;
  *    scope lê a sessão.
  *  - Marcação anulada (há linha `ANULACAO` apontando para ela) não conta, nem a própria
  *    linha de anulação.
- *  - A escolha das batidas é a do `ApuracaoService::carregarMarcacoes`: 1ª ENTRADA, última
- *    SAIDA, 1º par de almoço. Quem mudar a regra lá muda aqui.
+ *  - Quais batidas são do dia e que períodos elas formam vem de `JornadaDoDia`, a mesma leitura
+ *    da apuração: turno que passa da meia-noite e mais de um intervalo contam igual nos dois.
+ *    Na empresa sem a conta nova vale a leitura de antes, a mesma do `ApuracaoAnterior`.
  */
 class PresencaDoDiaService
 {
+    public function __construct(private readonly JornadaDoDia $jornada, private readonly ParametrosDaEmpresa $parametros)
+    {
+    }
+
     /**
      * @return array{entrada: ?CarbonImmutable, saida: ?CarbonImmutable, almoco_minutos: int, presenca_minutos: ?int}|null
      *         null = o usuário não tem cadastro no ponto desta empresa (não controla ponto aqui).
@@ -34,15 +39,41 @@ class PresencaDoDiaService
      */
     public function doUsuario(int $businessId, int $userId, CarbonInterface $dia): ?array
     {
-        $colaboradorId = DB::table('ponto_colaborador_config')
+        $colaborador = DB::table('ponto_colaborador_config')
             ->where('business_id', $businessId)
             ->where('user_id', $userId)
-            ->value('id');
+            ->first(['id', 'escala_atual_id']);
 
-        if ($colaboradorId === null) {
+        if ($colaborador === null) {
             return null;
         }
 
+        if (! $this->parametros->contaNova($businessId)) {
+            return $this->comoAntes($businessId, (int) $colaborador->id, $dia);
+        }
+
+        $marcacoes = $this->jornada->marcacoes(
+            $businessId,
+            (int) $colaborador->id,
+            $dia,
+            $colaborador->escala_atual_id ? (int) $colaborador->escala_atual_id : null
+        );
+
+        $entrada  = $marcacoes->firstWhere('tipo', Marcacao::TIPO_ENTRADA)?->momento;
+        $saida    = $marcacoes->where('tipo', Marcacao::TIPO_SAIDA)->last()?->momento;
+        $periodos = JornadaDoDia::periodos($marcacoes);
+
+        return [
+            'entrada' => $entrada,
+            'saida' => $saida,
+            'almoco_minutos' => array_sum(JornadaDoDia::intervalos($periodos)),
+            'presenca_minutos' => ($entrada && $saida) ? JornadaDoDia::minutos($periodos) : null,
+        ];
+    }
+
+    /** 1ª ENTRADA, última SAIDA e 1º par de almoço das batidas da data do calendário. */
+    private function comoAntes(int $businessId, int $colaboradorId, CarbonInterface $dia): array
+    {
         $anuladas = DB::table('ponto_marcacoes')
             ->where('business_id', $businessId)
             ->where('origem', Marcacao::ORIGEM_ANULACAO)

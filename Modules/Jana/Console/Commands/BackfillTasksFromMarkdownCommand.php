@@ -11,7 +11,7 @@ use Modules\Jana\Entities\Mcp\McpCycle;
 use Modules\Jana\Entities\Mcp\McpCycleGoal;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
 
 /**
  * ADR 0070 — Backfill 1× das tasks/cycles que viviam em CURRENT.md + TASKS.md
@@ -352,7 +352,7 @@ class BackfillTasksFromMarkdownCommand extends Command
             ];
 
             McpTask::create($row);
-            McpTaskEvent::log(
+            EventoDaTarefa::log(
                 taskId: $identifier,
                 eventType: 'created',
                 author: 'backfill',

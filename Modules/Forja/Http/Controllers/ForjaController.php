@@ -19,6 +19,8 @@ use Modules\Jana\Entities\Mcp\McpMemoryDocument;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 use Modules\Forja\Services\ForjaBacklogService;
 use Modules\Forja\Services\ForjaChangelogService;
@@ -363,10 +365,10 @@ class ForjaController extends Controller
                 ])->values()->all()
             : [];
 
-        $atividade = McpTaskEvent::where('task_id', $task->task_id)
+        $atividade = \Modules\Jana\Services\TaskRegistry\HistoricoSemDados::ler($task->task_id, McpTaskEvent::where('task_id', $task->task_id)
             ->orderByDesc('occurred_at')
             ->limit(30)
-            ->get()
+            ->get())
             ->map(fn ($e) => [
                 'event_type'  => $e->event_type,
                 'from_value'  => $e->from_value,
@@ -478,6 +480,9 @@ class ForjaController extends Controller
         if (! $task) {
             return response()->json(['error' => 'Task não encontrada.'], 404);
         }
+        if (! EsperaDoDono::podeDecidir($task->status, $request->user())) {
+            return response()->json(['error' => EsperaDoDono::AVISO], 403);
+        }
         try {
             app(TaskCrudService::class)->update($task->task_id, ['status' => 'cancelled'], $this->resolveAuthor($request));
         } catch (\Throwable $e) {
@@ -506,6 +511,9 @@ class ForjaController extends Controller
             return response()->json(['error' => 'Não dá pra fundir uma task nela mesma.'], 422);
         }
 
+        if (! EsperaDoDono::podeDecidir($task->status, $request->user())) {
+            return response()->json(['error' => EsperaDoDono::AVISO], 403);
+        }
         $author = $this->resolveAuthor($request);
         // Cancela PRIMEIRO; só anota a fusão se o cancel passar a FSM (evita evento órfão
         // quando o source não é cancelável, ex. done→cancelled — review PR-5a).
@@ -514,7 +522,7 @@ class ForjaController extends Controller
         } catch (\Throwable $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             $task->task_id,
             'field_updated',
             null,
