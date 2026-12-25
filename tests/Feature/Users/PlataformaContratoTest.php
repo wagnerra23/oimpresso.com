@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Backup\Events\BackupHasFailed;
+use Spatie\Backup\Tasks\Backup\DbDumperFactory;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Support\TokenPassport;
@@ -66,7 +67,7 @@ function plaBanco(array $menos = [], bool $inteiro = true): string
         }
     }
 
-    return $sql.($inteiro ? "-- Dump completed on 2026-12-25\n" : '');
+    return $sql.($inteiro ? "/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;\n" : '');
 }
 
 it('a conferência da cópia passa com o banco inteiro e avisa a equipe quando falta algo', function () {
@@ -78,6 +79,39 @@ it('a conferência da cópia passa com o banco inteiro e avisa a equipe quando f
     $this->artisan('backup:ensaiar', ['--arquivo' => plaCopia(plaBanco(inteiro: false))])->assertFailed();
     $this->artisan('backup:ensaiar', ['--arquivo' => plaCopia(plaBanco()), '--conexao' => 'mysql'])->assertFailed();
     Notification::assertSentTo($this->admin, AvisoDaLojaNotification::class, 1);
+});
+
+/** O banco copiado com o mesmo comando da cópia da madrugada. */
+function plaCopiaDeVerdade(): string
+{
+    $sql = tempnam(sys_get_temp_dir(), 'banco').'.sql';
+    $conexao = (string) config('backup.backup.source.databases')[0];
+    // O teste roda dentro de uma transação: sem isto a cópia esperaria por ela para travar as tabelas.
+    config(["database.connections.{$conexao}.dump.use_single_transaction" => true]);
+    DbDumperFactory::createFromConnection($conexao)->dumpToFile($sql);
+
+    return $sql;
+}
+
+it('a conferência aceita a cópia feita pelo próprio sistema e recusa a mesma cópia cortada', function () {
+    config(['backup.backup.password' => null]);
+    $sql = (string) file_get_contents(plaCopiaDeVerdade());
+
+    $this->artisan('backup:ensaiar', ['--arquivo' => plaCopia($sql)])->assertSuccessful();
+    Notification::assertNothingSent();
+
+    $semOFim = substr(rtrim($sql), 0, (int) strrpos(rtrim($sql), "\n"));
+    foreach ([$semOFim, substr($sql, 0, intdiv(strlen($sql) * 9, 10))] as $cortada) {
+        $this->artisan('backup:ensaiar', ['--arquivo' => plaCopia($cortada)])
+            ->expectsOutputToContain('está cortado')->assertFailed();
+    }
+    Notification::assertSentTo($this->admin, AvisoDaLojaNotification::class, 1);
+});
+
+it('a conferência reconhece o fim da cópia feita pelo MariaDB', function () {
+    config(['backup.backup.password' => null]);
+    $sql = plaBanco(inteiro: false)."/*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;\n";
+    $this->artisan('backup:ensaiar', ['--arquivo' => plaCopia($sql)])->assertSuccessful();
 });
 
 it('cópia que falha avisa a equipe no mesmo dia, uma vez, e marca a tela', function () {

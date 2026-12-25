@@ -161,7 +161,9 @@ final class BackupEnsaiarCommand extends Command
         }
         fclose($f);
 
-        return [$linhas, str_contains($fim, 'Dump completed')];
+        // A cópia é feita sem comentários, então "Dump completed" não aparece. A última linha é a que devolve os
+        // avisos do banco ao que eram: SQL_NOTES no MySQL, NOTE_VERBOSITY no MariaDB novo.
+        return [$linhas, preg_match('/SET (?:SQL_NOTES|NOTE_VERBOSITY)=@OLD_|Dump completed/', $fim) === 1];
     }
 
     /**
