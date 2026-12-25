@@ -65,10 +65,10 @@ export interface Remessa {
 const POR_PAGINA = 25;
 const VAZIO = '—';
 
-/** O JSON legado traz algumas colunas como HTML — o texto sai por DOMParser (não executa script). */
+/** Toda coluna do JSON legado vem como HTML, também o nome ("D&#039;Ávila &amp; Filhos"): o texto sai por DOMParser, que não executa script. */
 function texto(v: unknown): string {
   const s = v == null ? '' : String(v);
-  if (!s.includes('<')) return s.replace(/\s+/g, ' ').trim();
+  if (!/[<&]/.test(s)) return s.replace(/\s+/g, ' ').trim();
   return (new DOMParser().parseFromString(s, 'text/html').body.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 

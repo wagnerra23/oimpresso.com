@@ -942,6 +942,12 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/Browser/Sells/VendaAoLadoBrowserTest.php` — os dois `UC-SH-20 …` (step "E2E de render · venda ao lado" do `visual-regression.yml`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SH-22 · O cliente paga a venda pela página do link `[V0]`
+- **Persona:** cliente da empresa que recebeu o link de pagamento da venda.
+- **Aceite:** Dado o link de pagamento ligado e uma venda finalizada em aberto · Quando o cliente abre a página e paga · Então o valor cobrado é o que falta, entra um pagamento só e ele volta à mesma página, com a venda paga · E, com o cartão recusado, volta à página com o aviso e nada é gravado · E sem o link da venda, com a função desligada ou com a venda não finalizada, a resposta é "não encontrado".
+- **Teste:** `tests/Feature/Sells/PagamentoPeloLinkContratoTest.php` — os três `UC-SH-22 …` (operadora de cartão simulada).
+- **Status: 🧪**
+
 ## UC-SIDX-19 · Filtro que terminou ontem não é "antigo" `[must]`
 - **Persona:** quem abre a lista com um filtro personalizado salvo.
 - **Aceite:** Dado hoje 20/12 · Quando o filtro salvo termina em 20/12 ou 19/12 · Então a faixa "Filtro antigo escondendo vendas novas" não aparece e o chip fica normal, de manhã ou à noite · Quando termina em 18/12 · Então a faixa aparece e o chip fica marcado.

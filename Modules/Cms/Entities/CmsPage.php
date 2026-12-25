@@ -5,6 +5,7 @@ namespace Modules\Cms\Entities;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Arquivos\Concerns\HasArquivos;
 use Modules\Arquivos\Entities\Arquivo;
+use Modules\Cms\Entities\Concerns\RegistraCamposAlterados;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -12,6 +13,7 @@ class CmsPage extends Model
 {
     use HasArquivos; // ADR 0123 — adopcao Sprint 4 (feature_image via arquivos)
     use LogsActivity;
+    use RegistraCamposAlterados;
 
     /**
      * Auditoria LGPD D7.b — registra alterações de páginas/posts/blogs públicos
@@ -25,10 +27,10 @@ class CmsPage extends Model
      */
     public function getActivitylogOptions(): LogOptions
     {
+        // Título e conteúdo entram só pelo nome do campo: título de depoimento é nome de pessoa.
         return LogOptions::defaults()
-            ->logFillable()
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs();
+            ->logOnly(['type', 'layout', 'is_enabled', 'priority'])
+            ->logOnlyDirty();
     }
 
     /**

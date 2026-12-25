@@ -142,10 +142,3 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
 
     Route::post('call-logs', [Modules\Connector\Http\Controllers\Api\Crm\CallLogsController::class, 'saveCallLogs']);
 });
-
-// FieldForce: grupo separado, mesma política de limite
-Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/api')->name('connector.fieldforce.')->group(function () {
-    Route::get('field-force', [Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'index']);
-    Route::post('field-force/create', [Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'store']);
-    Route::post('field-force/update-visit-status/{id}', [Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'updateStatus']);
-});

@@ -29,14 +29,12 @@ const GRUPOS = [
   { id: 'financeiro', label: 'Financeiro e relatórios' },
   { id: 'pessoas', label: 'Pessoas, ponto e conta' },
   { id: 'crm', label: 'CRM', desc: 'Prefixo próprio: connector/api/crm' },
-  { id: 'ff', label: 'Field Force' },
   { id: 'outros', label: 'Outras rotas' },
 ] as const;
 
 function grupoDe(e: Endpoint): string {
   const [classe = '', metodo = ''] = e.acao.split('@');
   if (e.rota.startsWith('crm/')) return 'crm';
-  if (e.rota.startsWith('field-force')) return 'ff';
   if (DELPHI.includes(classe)) return 'delphi';
   if (['SellController', 'CashRegisterController'].includes(classe)) return 'vendas';
   if (classe === 'ExpenseController' || (classe === 'CommonResourceController' && FINANCEIRO_COMUM.includes(metodo))) return 'financeiro';

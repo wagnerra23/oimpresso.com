@@ -4038,13 +4038,6 @@
       "desc": ""
     },
     {
-      "id": "component:Connector/Api/FieldForce/FieldForceController",
-      "type": "component",
-      "module": "Connector",
-      "name": "Api/FieldForce/FieldForceController",
-      "desc": ""
-    },
-    {
       "id": "component:Connector/Api/LicencaComputadorController",
       "type": "component",
       "module": "Connector",
@@ -15687,12 +15680,6 @@
     {
       "from": "module:Connector",
       "to": "component:Connector/Api/ExpenseController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Connector",
-      "to": "component:Connector/Api/FieldForce/FieldForceController",
       "type": "hasComponent",
       "source": "contains"
     },

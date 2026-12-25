@@ -1,5 +1,5 @@
 // connector-api.jsx — catálogo da API + saúde do módulo Conector.
-// Fonte lida no main NESTE turno: Modules/Connector/Routes/api.php (grupos core · crm · fieldforce
+// Fonte lida no main NESTE turno: Modules/Connector/Routes/api.php (grupos core · crm
 // com throttle:120,1 + log.delphi + auth:api), Services/DelphiSyncService.php (3 formatos de body
 // e os contratos literais de resposta) e Console/Commands/ConnectorHealthCommand.php (3 checks).
 // Nada aqui é invenção de endpoint: cada linha tem rota + controller do arquivo de rotas.
@@ -65,11 +65,6 @@ const GRUPOS = [
     { m:"GET", p:"crm/follow-up-resources", c:"Crm/FollowUpController@getFollowUpResources" },
     { m:"GET", p:"crm/leads", c:"Crm/FollowUpController@getLeads" },
     { m:"POST", p:"crm/call-logs", c:"Crm/CallLogsController@saveCallLogs" },
-  ]},
-  { id:"ff", label:"Field Force", eps:[
-    { m:"GET", p:"field-force", c:"FieldForce/FieldForceController@index" },
-    { m:"POST", p:"field-force/create", c:"FieldForce/FieldForceController@store" },
-    { m:"POST", p:"field-force/update-visit-status/{id}", c:"FieldForce/FieldForceController@updateStatus" },
   ]},
 ];
 const TOTAL = GRUPOS.reduce((n, g) => n + g.eps.length, 0);
