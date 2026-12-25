@@ -1143,6 +1143,7 @@ jobs:
           pest_shard --no-coverage \
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/JornadaAssociacaoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php \
@@ -1364,6 +1365,7 @@ jobs:
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaTurmasContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
+            Modules/Fisio/Tests/Feature/JornadaClinicaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
             Modules/Fisio/Tests/Feature/FisioAlertaCheckinReenvioTest.php \
             Modules/Fisio/Tests/Feature/FisioAssistentePesquisaTest.php \
@@ -1480,6 +1482,7 @@ jobs:
             Modules/Juridico/Tests/Feature/Escritorio/QuesitosContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/RecebimentoHistoricoContratoTest.php \
             Modules/Juridico/Tests/Feature/GestaoDoEscritorioContratoTest.php \
+            Modules/Juridico/Tests/Feature/JornadaEscritorioTest.php \
             Modules/Juridico/Tests/Feature/JuridicoAssociadoAppContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCalculoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \

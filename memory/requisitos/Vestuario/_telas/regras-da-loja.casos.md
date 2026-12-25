@@ -3531,3 +3531,311 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Teste:** `tests/Feature/Domain/Loja/TendenciasPelasFotosTest.php`
 - **Regressão que defende:** foto de terceiro guardada para sempre
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-710 · a loja que ligou a grade pronta ou a coleção cadastra na tela que tem as duas
+- **Persona:** quem cadastra a peça
+- **Aceite:** Dado `grade_cruzada` ou `colecao` ligada · Quando abre Adicionar produto em página inteira · Então abre a tela nova; com `?classico=1`, a antiga; com as duas desligadas, ou ligadas só em outra empresa, nada muda
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php`
+- **Regressão que defende:** função ligada que não aparece em lugar nenhum
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-711 · etiqueta em empresa sem nenhum modelo
+- **Persona:** quem etiqueta
+- **Aceite:** Dado nenhum modelo cadastrado · Quando abre Imprimir etiquetas · Então lê o motivo; com a permissão do cadastro cria três prontos no clique, só na empresa dela, e clicar de novo não repete; abrir a tela não cria nada
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php` e `tests/js/loja-consertos-do-percurso.test.tsx`
+- **Regressão que defende:** Imprimir apagado sem explicação em toda empresa nova
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-712 · servidor lento não é falta de internet
+- **Persona:** vendedora no balcão
+- **Aceite:** Dado a internet boa e o servidor passando de 4 segundos · Quando salva · Então a venda segue o caminho normal, com aviso de demora; só rede caída guarda no computador; a fila espera sem marcar erro
+- **Teste:** `tests/js/loja-consertos-do-percurso.test.tsx`
+- **Regressão que defende:** venda sem número e sem recibo com a internet boa
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-713 · a venda guardada entra na hora da loja
+- **Persona:** gerente
+- **Aceite:** Dado 14h na loja, computador marcando 17h e venda feita há 20 minutos · Quando a fila envia · Então grava 13h40; a data que a pessoa escolheu fica como está
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php` e `tests/js/loja-consertos-do-percurso.test.tsx`
+- **Regressão que defende:** venda em outro dia no caixa e na comissão por causa do fuso do computador
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-714 · salvar de novo a venda que gravou e não respondeu
+- **Persona:** vendedora no balcão
+- **Aceite:** Dado a venda de 200,00 gravada sem resposta · Quando salva de novo · Então a tela diz que entrou, há uma venda só e o estoque baixa uma vez
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php` e `tests/js/loja-consertos-do-percurso.test.tsx`
+- **Regressão que defende:** venda em dobro quando o servidor demora
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-715 · hora da promoção
+- **Persona:** quem cadastra a promoção
+- **Aceite:** Dado a promoção de 01:35 a 01:35 · Quando abre a lista, edita e salva duas vezes sem mudar · Então mostra 01:35 e grava 01:35
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php`
+- **Regressão que defende:** promoção empurrada 3 horas a cada salvar
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-716 · resumo do turno com venda direta e vale-presente
+- **Persona:** operadora do caixa
+- **Aceite:** Dado 6 vendas de 780,00 (9 peças) e um vale de 50,00 · Quando abre o resumo ou o fechamento · Então vendas 780,00, a crédito 0,00, vale 50,00 à parte, 9 peças na lista e 863,33 em dinheiro; a venda de antes do turno não entra
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php`
+- **Regressão que defende:** "Vendas a crédito -830" e lista de produtos vazia
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-717 · turno sem venda direta e sem vale
+- **Persona:** operadora do caixa
+- **Aceite:** Dado 300,00 no caixa antigo com 250,00 pagos · Quando abre o resumo · Então 300,00 de vendas e 50,00 a crédito, como antes; a venda direta de outra pessoa não entra
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php`
+- **Regressão que defende:** número de quem não usa a tela nova mudar
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-718 · gerar as variações no primeiro clique
+- **Persona:** quem cadastra a peça
+- **Aceite:** Dado cores e tamanhos digitados sem Enter · Quando clica em Gerar variações · Então gera P, M e G/Preto no primeiro clique
+- **Teste:** `tests/js/loja-consertos-do-percurso.test.tsx`
+- **Regressão que defende:** clique perdido porque a tela mudou de altura
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-719 · causa da troca na loja de roupa
+- **Persona:** quem faz a troca
+- **Aceite:** Dado a troca de tamanho · Quando escolhe a causa · Então há "Não serviu / trocou o tamanho" e "Não gostou / arrependimento"; o relatório ganha a coluna só em quem usou, e o já gravado não muda
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php`
+- **Regressão que defende:** troca de tamanho gravada como erro de Produção ou Comercial
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-720 · a busca diz que está procurando
+- **Persona:** quem busca peça ou cliente
+- **Aceite:** Dado a busca sem resposta ainda · Quando espera · Então lê "Procurando..."; "Nenhum" só depois da resposta; busca que falhou diz que falhou
+- **Teste:** `tests/js/loja-consertos-do-percurso.test.tsx`
+- **Regressão que defende:** cadastrar de novo o cliente que já existe
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-721 · acerto da condicional no cartão
+- **Persona:** operadora do caixa
+- **Aceite:** Dado 200,00 no crédito e 100,00 no débito · Quando acerta · Então grava cartão com o tipo, as vendas ficam pagas e o turno tem 300,00 em cartão
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php`
+- **Regressão que defende:** cartão lançado como dinheiro
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-722 · terminar o atendimento com a venda certa
+- **Persona:** vendedora
+- **Aceite:** Dado uma venda de antes e uma de depois do início · Quando termina · Então só aparece e só é aceita a de depois; venda sem número diz "Venda sem número"
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php` e `tests/js/loja-consertos-do-percurso.test.tsx`
+- **Regressão que defende:** conversão com a venda de outra cliente
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-723 · saldo na grade da venda antes de digitar
+- **Persona:** vendedora
+- **Aceite:** Dado G/Azul com 5 · Quando digita 9 · Então já via "tem 5" e o botão apaga; em orçamento, em empresa que vende sem estoque ou com peça de outra loja, só avisa
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php` e `tests/js/loja-consertos-do-percurso.test.tsx`
+- **Regressão que defende:** descobrir a falta só ao errar
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-724 · valor do dia inteiro e plural certo
+- **Persona:** gerente
+- **Aceite:** Dado 1.020,00 vendidos hoje · Quando abre Vendas · Então lê R$ 1.020,00; cupom diz "1 de 5 vezes"
+- **Teste:** `tests/js/loja-consertos-do-percurso.test.tsx` e `tests/js/discount-loja.test.tsx`
+- **Regressão que defende:** "R$ 1,0k" onde a loja confere o caixa
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-725 · forma de pagamento com vale na lista de vendas
+- **Persona:** gerente
+- **Aceite:** Dado 66,67 de crédito e 33,33 em dinheiro · Quando abre Vendas · Então lê "Adiantamento + Dinheiro"; com vale-presente, "Dinheiro + Vale-presente"; de uma forma só, igual a antes
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php` e `tests/js/loja-consertos-do-percurso.test.tsx`
+- **Regressão que defende:** vale contado como dinheiro ao conferir
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-730 · Venda de outra loja não entra no turno desta gaveta
+- **Persona:** operadora de caixa que atende duas lojas
+- **Aceite:** Dado o turno aberto na loja 1 com 100,00 e 300,00 vendidos lá · Quando ela vende 200,00 em dinheiro na loja 2 · Então a venda grava paga, o esperado segue 400,00, a tela Caixa mostra "Recebido em outra loja, fora deste turno" com 200,00 e o turno fecha batendo
+- **Teste:** `tests/Feature/Domain/Loja/TurnoDaLojaDaVendaTest.php` · `tests/js/loja-valores-do-percurso.test.tsx`
+- **Regressão que defende:** conferência acusando falta de dinheiro que nunca passou pela gaveta
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-731 · O dinheiro entra no turno da loja da venda, e todo acerto acha o mesmo turno
+- **Persona:** gerente
+- **Aceite:** Dado turno aberto na loja da venda · Quando vende, troca o valor, apaga o pagamento ou exclui a venda (mesmo por outra pessoa, com turno em outra loja) · Então só o turno da loja da venda muda; se ele já fechou, o acerto não cai na gaveta de outra loja
+- **Teste:** `tests/Feature/Domain/Loja/TurnoDaLojaDaVendaTest.php`
+- **Regressão que defende:** acerto caindo na gaveta errada
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-732 · PDV antigo segue a mesma regra
+- **Persona:** operadora do PDV
+- **Aceite:** Dado turno aberto na loja 1 · Quando vende na loja 2 pelo PDV, edita a venda e, no dia seguinte, edita de novo com turno na loja 2 · Então nada entra no turno da loja 1 nem o dinheiro de ontem entra no de hoje
+- **Teste:** `tests/Feature/Domain/Loja/TurnoDaLojaDaVendaTest.php`
+- **Regressão que defende:** CashRegisterUtil olhando só a pessoa
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-733 · O turno grava a loja ao abrir
+- **Persona:** operadora de caixa
+- **Aceite:** Dado a abertura do turno · Quando ela escolhe a loja, ou só tem uma · Então a loja fica gravada e aparece em /financeiro/caixa; com várias e nenhuma escolhida abre sem loja e recebe de todas; loja de outra empresa não é gravada
+- **Teste:** `tests/Feature/Domain/Loja/TurnoDaLojaDaVendaTest.php`
+- **Regressão que defende:** "Loja —" no financeiro e turno sem dono
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-734 · Empresa de uma loja só não muda
+- **Persona:** dona de loja única
+- **Aceite:** Dado o mesmo roteiro (vender, PDV, trocar valor, trocar forma, apagar, vender a prazo) · Quando o turno tem a loja gravada e quando não tem · Então todos os números são idênticos: 250, 350, 320, 220, 100, 100
+- **Teste:** `tests/Feature/Domain/Loja/TurnoDaLojaDaVendaTest.php`
+- **Regressão que defende:** mudança de número em quem tem uma loja
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-735 · Gaveta completa também separa por loja
+- **Persona:** operadora de caixa
+- **Aceite:** Dado a função "gaveta completa" ligada e o turno na loja 1 · Quando recebe conta antiga das duas lojas, na venda e pela ficha · Então entra só o que é da loja 1 e o resto aparece fora do turno
+- **Teste:** `tests/Feature/Domain/Loja/TurnoDaLojaDaVendaTest.php`
+- **Regressão que defende:** recebimento antigo de outra loja inflando o esperado
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-736 · Formas de pagamento mais "A receber" somam o faturado
+- **Persona:** gerente
+- **Aceite:** Dado 100,00 em dinheiro, 440,00 com 60,00 pagos e 80,00 a prazo · Quando abre /vendas/caixa · Então 160,00 recebidos + 460,00 a receber = 620,00, também no dia só com venda a prazo
+- **Teste:** `tests/Feature/Domain/Loja/ValoresDoPercursoTest.php` · `tests/js/loja-valores-do-percurso.test.tsx`
+- **Regressão que defende:** coluna que não soma o total
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-737 · CEP da loja com 8 números
+- **Persona:** dona da loja
+- **Aceite:** Dado o cadastro da loja · Quando grava 88700-000 ou 88700000 · Então fica inteiro; acima de 10 caracteres volta com a explicação; CEP de 7 já gravado não trava a edição
+- **Teste:** `tests/Feature/Domain/Loja/ValoresDoPercursoTest.php` · `tests/js/loja-valores-do-percurso.test.tsx`
+- **Regressão que defende:** CEP cortado em silêncio (88700-000 virava 88700-0)
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-738 · Previsão conta os dias sem a peça desde que ela chegou
+- **Persona:** compradora
+- **Aceite:** Dado peça cadastrada hoje com estoque inicial (gravado em 01/01) e 2 vendidas · Quando abre a previsão de 45 dias · Então 89 dias sem peça e previsão 3,9; a peça de janeiro segue 0 e 1,0
+- **Teste:** `tests/Feature/Domain/Loja/ValoresDoPercursoTest.php`
+- **Regressão que defende:** previsão quatro vezes menor em peça nova
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-739 · Peça nova não aparece como encalhada nem para remarcar como velha
+- **Persona:** gerente
+- **Aceite:** Dado uma peça cadastrada há 2 dias e outra em 10/01, as duas com estoque inicial em 01/01 · Quando abre coleção, mais vendidas e remarcação · Então os dias são 2 e 349, só a velha está encalhada, e a data gravada não muda
+- **Teste:** `tests/Feature/Domain/Loja/ValoresDoPercursoTest.php`
+- **Regressão que defende:** peça de ontem com 358 dias de loja
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-740 · Percentual da rede só com as lojas que têm meta
+- **Persona:** gerente da rede
+- **Aceite:** Dado loja 1 com 1.433,33 sem meta e loja 2 com 200,00 e meta de 1.000,00 · Quando abre as metas · Então o cartão diz 20% e faltam 800,00, com o vendido total 1.633,33
+- **Teste:** `tests/Feature/Domain/Loja/ValoresDoPercursoTest.php` · `tests/js/loja-valores-do-percurso.test.tsx`
+- **Regressão que defende:** 163,3% com a loja que tem meta em 20%
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-741 · Promoção da loja não é desconto da vendedora
+- **Persona:** gerente
+- **Aceite:** Dado promoção de 10% vendida pelo preço baixado, como desconto do item e dentro do leve 3 pague 2, e uma venda com mais 5,00 dela · Quando abre fora do padrão · Então o desconto dela é 5,00 em 1 venda
+- **Teste:** `tests/Feature/Domain/Loja/ValoresDoPercursoTest.php`
+- **Regressão que defende:** acusar quem vendeu pela promoção
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-742 · Fechamento, resumo e comparar com o mesmo vendido
+- **Persona:** gerente
+- **Aceite:** Dado 1.640,00 vendidos na rede e 66,67 devolvidos em dinheiro · Quando abre as três telas · Então as três dizem 1.573,33, o recebido da loja cai 66,67 e a diferença é o que falta receber; devolução depois de assinar aparece como mudança
+- **Teste:** `tests/Feature/Domain/Loja/ValoresDoPercursoTest.php` · `tests/js/loja-valores-do-percurso.test.tsx`
+- **Regressão que defende:** três telas com dois "vendidos"
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-743 · Salão desconta o que voltou
+- **Persona:** vendedora
+- **Aceite:** Dado M vendido e devolvido e P com 3 vendidos e 1 devolvido · Quando abre a lista do salão · Então "vendeu em 30 dias" diz 0 e 2
+- **Teste:** `tests/Feature/Domain/Loja/ValoresDoPercursoTest.php`
+- **Regressão que defende:** ordem de reposição por peça que voltou
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-744 · A lista de transferências diz se a origem já baixou
+- **Persona:** estoquista
+- **Aceite:** Dado a regra "peça em trânsito fora do saldo" · Quando a transferência está em trânsito · Então a coluna diz "Saiu da origem, falta entrar no destino"; a aberta antes da regra diz "Não"; recebida, "Sim"
+- **Teste:** `tests/Feature/Domain/Loja/ValoresDoPercursoTest.php` · `tests/js/loja-valores-do-percurso.test.tsx`
+- **Regressão que defende:** lista dizendo que o saldo não mexeu quando mexeu
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-750 · a peça que chega na loja nova por transferência ou compra é achada na venda de lá
+- **Persona:** gerente da rede e vendedora da loja nova
+- **Aceite:** Dado uma loja sem a peça no cadastro e a chave `peca_vende_onde_chegou` ligada · Quando a peça chega por transferência ou por compra recebida · Então a busca da venda daquela loja acha a peça e vende, a ligação nasce uma vez só, e a compra apenas pedida não liga; com a chave desligada, nada muda
+- **Teste:** `tests/Feature/Domain/Loja/PassosQueTravavamTest.php`
+- **Regressão que defende:** a loja nova recebia 6 peças e não vendia nenhuma
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-751 · contagem aprovada com sobra e troca recebida também ligam a peça à loja
+- **Persona:** gerente da loja
+- **Aceite:** Dado a chave ligada · Quando a contagem aprovada soma saldo ou a troca entra em outra loja · Então a peça passa a aparecer na venda de lá; contar sem aprovar não liga
+- **Teste:** `tests/Feature/Domain/Loja/PassosQueTravavamTest.php`
+- **Regressão que defende:** uma das portas de entrada ficar de fora
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-752 · a tela da regra conta e liga, só no clique, o que já tem saldo e não aparece
+- **Persona:** dona da loja
+- **Aceite:** Dado peças com saldo em loja onde não estão no cadastro · Quando a dona abre Regras da loja · Então vê quantas são e um botão; só o clique liga, só da empresa dela, repetir liga zero, e quem não mexe nas configurações recebe 403
+- **Teste:** `tests/Feature/Domain/Loja/PassosQueTravavamTest.php` e `tests/js/loja-passos-que-travavam.test.tsx`
+- **Regressão que defende:** o que chegou antes da chave continuar invisível, ou ligar sem a pessoa pedir
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-753 · quem tem mais de uma loja escolhe a que recebe a troca
+- **Persona:** dona e gerente da rede
+- **Aceite:** Dado a venda da loja A e uma pessoa que vê todas as lojas · Quando recebe a troca dizendo que está na B · Então A fica com 9 e B com 1, a tela da devolução já abre na B; loja de outra empresa, sem permissão ou com a chave desligada responde 404
+- **Teste:** `tests/Feature/Domain/Loja/PassosQueTravavamTest.php` e `tests/js/loja-passos-que-travavam.test.tsx`
+- **Regressão que defende:** a peça entrar no estoque da loja da venda, e não na que recebeu
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-754 · sem as faixas no plano, Metas diz onde fica o percentual da vendedora
+- **Persona:** gerente
+- **Aceite:** Dado um plano sem o módulo Essentials · Quando abre Metas do mês · Então não há o botão que dava 403, a tela explica a comissão fixa no cadastro da vendedora e só leva a Usuários quem pode; com o módulo, o botão volta
+- **Teste:** `tests/Feature/Domain/Loja/PassosQueTravavamTest.php` e `tests/js/loja-passos-que-travavam.test.tsx`
+- **Regressão que defende:** botão que termina em "403 Unauthorized action."
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-755 · a regra da facção avisa antes de ligar que a ficha técnica é da Fabricação
+- **Persona:** dona da loja
+- **Aceite:** Dado um plano sem a Fabricação · Quando olha a regra ou abre Confecção e facção · Então lê o que falta e o que dá para fazer sem ela, sem link que dá 403; o plano conferido é o da empresa mostrada, mesmo para o superadmin
+- **Teste:** `tests/Feature/Domain/Loja/PassosQueTravavamTest.php` e `tests/js/loja-passos-que-travavam.test.tsx`
+- **Regressão que defende:** ligar a função e não conseguir criar nenhuma ordem
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-756 · ordem de confecção sem ficha técnica
+- **Persona:** quem manda costurar fora
+- **Aceite:** Dado uma peça sem ficha · Quando a pessoa marca que pede sem ela, com 6 peças a 8,00 · Então nada sai do estoque, 5 boas entram a 8,00 e a mão de obra a pagar soma 40,00; sem marcar, ou com mão de obra zero, a ordem é recusada
+- **Teste:** `tests/Feature/Domain/Loja/PassosQueTravavamTest.php` e `tests/js/loja-passos-que-travavam.test.tsx`
+- **Regressão que defende:** ordem impossível sem a Fabricação, e peça entrando com custo zero sem ninguém saber
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-757 · cadastrar o fornecedor de dentro da compra
+- **Persona:** quem lança a compra
+- **Aceite:** Dado um fornecedor que não existe e a permissão `supplier.create` · Quando cadastra pela busca da compra · Então ele fica escolhido sem sair da tela nem gravar a compra; sem a permissão, a opção não aparece
+- **Teste:** `tests/Feature/Domain/Loja/PassosQueTravavamTest.php` e `tests/js/loja-passos-que-travavam.test.tsx`
+- **Regressão que defende:** sair da compra, cadastrar em Contatos e recomeçar
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-758 · a regra diz o cadastro que falta e só leva a tela que abre
+- **Persona:** dona da loja
+- **Aceite:** Dado uma regra que depende de cadastro · Quando está desligada · Então o aviso diz "Depois de ligar" sem link para a tela que ainda não existe; ligada, traz o link; cadastrado, o aviso some, e o cadastro da vizinha não conta
+- **Teste:** `tests/Feature/Domain/Loja/PassosQueTravavamTest.php`
+- **Regressão que defende:** link que dá 404 e função ligada que não faz nada
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-759 · publicação no meio do trabalho não culpa a internet, e o campo estreito não cobre o nome
+- **Persona:** vendedora
+- **Aceite:** Dado o servidor em atualização (503) · Quando salva · Então lê "O sistema está sendo atualizado, tente de novo em instantes." e a nova tentativa não grava em dobro; os campos pequenos das telas da loja ficam na largura pedida
+- **Teste:** `tests/js/loja-passos-que-travavam.test.tsx`
+- **Regressão que defende:** a loja procurar defeito na internet dela, e o campo por cima do nome da peça ou da vendedora
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente do Vitest)
+
+## UC-VLOJ-760 · só com o crediário ligado, desfazer uma parte recebida não deixa dívida solta
+- **Persona:** gerente
+- **Aceite:** Dado 40 recebidos de 100 no Financeiro · Quando desfaz na Visão Unificada e recebe os 100 na venda ou na ficha · Então sobra uma conta só de 100 depois de desfazer, e zero em aberto depois de receber
+- **Teste:** `tests/Feature/Domain/Loja/CrediarioComGavetaEEstornoTest.php`
+- **Regressão que defende:** venda paga com 40,00 ainda cobráveis
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-761 · o dinheiro recebido entra na gaveta uma vez, com a multa
+- **Persona:** operadora do caixa
+- **Aceite:** Dado crediário e gaveta completa em qualquer combinação · Quando recebe 100, ou 103 com multa, na venda, em Pagamentos ou na ficha · Então a gaveta espera 100 ou 103 com qualquer uma ligada e 0 com as duas desligadas, e apagar o pagamento a devolve a zero
+- **Teste:** `tests/Feature/Domain/Loja/CrediarioComGavetaEEstornoTest.php`
+- **Regressão que defende:** 100 contados como 200, 103 como 203 ou como 100, e o recebimento pela venda fora da gaveta
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-762 · a sobra da ficha entra uma vez, e a conta do fornecedor segue saindo uma vez
+- **Persona:** operadora do caixa
+- **Aceite:** Dado a gaveta completa, com ou sem crediário e com ou sem multa · Quando recebe 150 de uma dívida de 100 e paga 30 e 20 a fornecedor · Então a gaveta vai a 150, 120 e 100, e apagar o de 30 a leva a 130
+- **Teste:** `tests/Feature/Domain/Loja/CrediarioComGavetaEEstornoTest.php`
+- **Regressão que defende:** com as duas ligadas, o conserto deixar de contar a compra ou a sobra
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
