@@ -77,7 +77,7 @@ export interface IdentificacaoTabProps {
   onSaved?: (field: string, value: unknown) => void;
   /**
    * Callback disparado APOS lookup CNPJ persistir endereco e/ou contato com
-   * sucesso. Pai (ClienteSheet) usa pra `router.reload({ only: ['rows'] })`
+   * sucesso. Pai (ClienteSheet) usa pra `router.reload({ only: ['customers'] })`
    * -- refresca contact em rows pra EnderecoTab/ContatoTab re-renderizarem
    * com os campos preenchidos. Wagner 2026-05-22.
    */
