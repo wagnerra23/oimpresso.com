@@ -457,6 +457,23 @@ it('UC-JURG-22 · quadro por etapa, com a etapa nova criando o próximo passo um
     expect(collect($q)->firstWhere('titulo', 'Preparando a peça')['cartoes'][0]['titulo'])->toBe('Parada Fixture')->and(($this->linhas)('gestao', 'parados'))->toBeEmpty();
 });
 
+it('UC-JURG-22 · a tarefa automática não espera o recesso do tribunal, pula o feriado do escritório, e o painel só conta a segunda conferência com ela ligada', function () {
+    $this->travelTo(Carbon::parse('2026-12-23 09:00:00'));
+    ($this->ligar)('proximo_passo');
+    ($this->ok)('gestao/cadastros/passos', ['etapa' => 'inicial', 'titulo' => 'Revisar documentos', 'dias' => 2]);
+    ($this->ok)('gestao/cadastros/feriados', ['dia' => '2026-12-24', 'nome' => 'Escritório fechado']);
+    $c = ($this->caso)();
+    ($this->ok)("casos/{$c->id}/gestao/mover", ['etapa' => 'inicial']);
+    // 24 fechado, 25 Natal, 26 e 27 fim de semana: conta 28 e 29.
+    expect(DB::table('jr_compromissos')->where('caso_id', $c->id)->value('inicio'))->toBe('2026-12-29 09:00:00');
+    // O prazo do processo continua esperando o recesso.
+    expect(app(\Modules\Juridico\Services\CalculadoraDePrazo::class)->vencimento(\Carbon\CarbonImmutable::parse('2026-12-23'), 2, 'uteis')->toDateString())->toBe('2027-01-22');
+    $rotulos = fn () => json_encode(($this->tela)('gestao'), JSON_UNESCAPED_UNICODE);
+    expect($rotulos())->not->toContain('Prazos sem segunda conferência');
+    ($this->ligar)('dupla_conferencia');
+    expect($rotulos())->toContain('Prazos sem segunda conferência');
+});
+
 it('UC-JURG-23 · honorário fixo: as parcelas somam o contrato e entram no Financeiro uma vez', function () {
     ($this->ligar)('honorarios');
     $c = ($this->caso)();

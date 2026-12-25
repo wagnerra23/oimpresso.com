@@ -646,7 +646,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-JURG-22 · Quadro por etapa, com a etapa nova criando o próximo passo uma vez e o tempo parado no painel · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então quadro por etapa, com a etapa nova criando o próximo passo uma vez e o tempo parado no painel.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então quadro por etapa, com a etapa nova criando o próximo passo uma vez e o tempo parado no painel. A tarefa conta os dias de expediente do escritório: não espera o recesso do tribunal e pula o feriado cadastrado.
 - **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-22`.
 - **Status: 🧪**
 
