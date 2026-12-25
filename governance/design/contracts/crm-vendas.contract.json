@@ -1,0 +1,61 @@
+{
+  "_nota": "Contrato de tela (US-CRM-102, US-CRM-108, US-CRM-113). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
+  "tela": "Crm/Vendas/Index",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-04-Dashboard.md",
+  "alvo": [
+    "Modules/Crm/Resources/js/Pages/Crm/Vendas/Index.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "vendas-periodo",
+      "copy": []
+    },
+    {
+      "id": "vendas-numeros",
+      "copy": []
+    },
+    {
+      "id": "vendas-metas",
+      "copy": []
+    },
+    {
+      "id": "vendas-origens",
+      "copy": []
+    },
+    {
+      "id": "vendas-motivos",
+      "copy": []
+    },
+    {
+      "id": "vendas-etapas",
+      "copy": []
+    },
+    {
+      "id": "vendas-retorno",
+      "copy": []
+    },
+    {
+      "id": "vendas-indicacoes",
+      "copy": []
+    },
+    {
+      "id": "vendas-renovacoes",
+      "copy": []
+    },
+    {
+      "id": "vendas-tarefas",
+      "copy": []
+    },
+    {
+      "id": "vendas-propostas",
+      "copy": []
+    },
+    {
+      "id": "vendas-parados",
+      "copy": []
+    }
+  ],
+  "_pendente_w": [
+    "COPY DE CADA SEÇÃO — vazia de propósito; copy literal é decisão [W]."
+  ]
+}

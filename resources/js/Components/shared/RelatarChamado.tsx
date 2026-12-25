@@ -12,6 +12,7 @@ import { usePage } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { Inline, Stack } from '@/Components/layout';
 import FotosDoChamado from '@/Components/shared/FotosDoChamado';
+import { DarNota, Novidades, PlanoPublicado } from '@/Components/shared/NovidadesDoSistema';
 import SubNav from '@/Components/shared/SubNav';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -21,7 +22,8 @@ import { Label } from '@/Components/ui/label';
 import { Segmented } from '@/Components/ui/segmented';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Textarea } from '@/Components/ui/textarea';
-import { abrirRelatar, falar, marcarNovidades, moduloDaTela, useNovidades, type ItemComEnderecos, type MeuChamado } from '@/Lib/chamados';
+import { useCockpit } from '@/Hooks/useCockpit';
+import { abrirRelatar, falar, marcarNovidades, moduloDaTela, useNovidades, type AbaRelatar, type ItemComEnderecos, type MeuChamado } from '@/Lib/chamados';
 
 const TIPOS = [
   { value: 'problema', label: 'Problema' },
@@ -52,7 +54,7 @@ let rascunho = VAZIO;
 
 interface PropsCompartilhadas {
   csrf_token?: string;
-  shell?: { voz_do_cliente?: boolean; voz_novidades?: number; menu?: ItemComEnderecos[] };
+  shell?: { voz_do_cliente?: boolean; voz_novidades?: number; do_sistema?: { novidades: boolean; plano: boolean } | null; menu?: ItemComEnderecos[] };
   [k: string]: unknown;
 }
 
@@ -98,13 +100,14 @@ function Escrever({ id, rotulo, falta, minimo, botao, enviar, cancelar }: {
   );
 }
 
-function Meu({ x, voltou, responder }: { x: MeuChamado; voltou: (t: string) => Promise<string | null>; responder: (t: string) => Promise<string | null> }) {
+function Meu({ x, voltou, responder, token }: { x: MeuChamado; token?: string; voltou: (t: string) => Promise<string | null>; responder: (t: string) => Promise<string | null> }) {
   const [insistindo, setInsistindo] = useState(false);
   return (
     <li className="space-y-2 py-4 first:pt-0" data-chamado={x.id}>
       <Inline gap={2} wrap align="center">
         <SeloDaPessoa x={x} />
         {x.nova && x.situacao === 'fim' && <Badge variant="outline">Resposta nova</Badge>}
+        {x.nova && x.situacao === 'resolvendo' && x.prazo && <Badge variant="outline">Prazo novo</Badge>}
       </Inline>
       <p className="whitespace-pre-line break-words text-sm">{x.texto}</p>
       <p className="text-xs text-muted-foreground">
@@ -125,6 +128,8 @@ function Meu({ x, voltou, responder }: { x: MeuChamado; voltou: (t: string) => P
           <p className="whitespace-pre-line break-words">{x.resposta}</p>
         </div>
       )}
+      {x.prazo && <p className="text-sm">Previsto para {x.prazo.slice(0, 10).split('-').reverse().join('/')}.</p>}
+      {x.avaliar && <DarNota tarefa={x.avaliar} nota={x.nota ?? null} token={token} />}
       {x.pode_voltar && (insistindo
         ? <Escrever id={`ainda-${x.id}`} rotulo="O que ainda acontece?" falta="Conte o que ainda acontece." minimo={5} botao="Enviar" enviar={voltou} cancelar={() => setInsistindo(false)} />
         : <Button size="sm" variant="outline" onClick={() => setInsistindo(true)}>Ainda não resolveu</Button>)}
@@ -140,8 +145,10 @@ const jaAvisados = (): number[] => {
 export default function RelatarChamado() {
   const { props } = usePage<PropsCompartilhadas>();
   const ativo = !!props.shell?.voz_do_cliente;
+  const doSistema = props.shell?.do_sistema;
   const novidades = useNovidades(props.shell?.voz_novidades ?? 0);
-  const [aba, setAba] = useState<'novo' | 'meus' | null>(null);
+  const cockpit = useCockpit();
+  const [aba, setAba] = useState<AbaRelatar | null>(null);
   const [f, setF] = useState<Rascunho>(rascunho);
   const [onde, setOnde] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -169,13 +176,13 @@ export default function RelatarChamado() {
 
   /** Saiu de "Meus chamados": o que estava na tela foi lido. A pergunta continua esperando resposta. */
   const lerTudo = () => {
-    if (aba !== 'meus' || !meus?.some((x) => x.nova && x.situacao === 'fim')) return;
-    const restam = meus.map((x) => (x.situacao === 'fim' ? { ...x, nova: false } : x));
+    if (aba !== 'meus' || !meus?.some((x) => x.nova && x.situacao !== 'pergunta')) return;
+    const restam = meus.map((x) => (x.situacao === 'pergunta' ? x : { ...x, nova: false }));
     setMeus(restam);
     void falar('/voz-do-cliente/meus/lidos', {}, token).then((r) => r.ok && marcarNovidades(restam.filter((x) => x.nova).length));
   };
 
-  const ir = (para: 'novo' | 'meus' | null) => {
+  const ir = (para: AbaRelatar | null) => {
     lerTudo();
     setErro(null);
     setFalhou(false);
@@ -188,7 +195,7 @@ export default function RelatarChamado() {
   irAtual.current = ir;
 
   useEffect(() => {
-    const abrir = (e: Event) => irAtual.current((e as CustomEvent<'novo' | 'meus'>).detail);
+    const abrir = (e: Event) => irAtual.current((e as CustomEvent<AbaRelatar>).detail);
     window.addEventListener('oi:relatar', abrir);
     return () => window.removeEventListener('oi:relatar', abrir);
   }, []);
@@ -265,9 +272,10 @@ export default function RelatarChamado() {
     <>
       <Dialog open={aba !== null} onOpenChange={(v) => !v && ir(null)}>
         <DialogContent
-          className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+          container={cockpit}
+          className="max-h-[90dvh] overflow-y-auto max-sm:p-4 sm:max-w-lg"
           data-contract="shell-reclamar-dialogo"
-          onOpenAutoFocus={(e) => { if (aba === 'novo') { e.preventDefault(); texto.current?.focus(); } }}
+          onOpenAutoFocus={(e) => { e.preventDefault(); if (aba === 'novo') texto.current?.focus(); else (e.currentTarget as HTMLElement).focus(); }}
         >
           <DialogHeader>
             <DialogTitle>Reclamar ou sugerir</DialogTitle>
@@ -275,9 +283,13 @@ export default function RelatarChamado() {
           </DialogHeader>
           <SubNav
             ariaLabel="Reclamar ou sugerir"
+            className="max-sm:[&>[role=tab]]:px-1.5"
             value={aba ?? 'novo'}
-            onChange={(v) => ir(v as 'novo' | 'meus')}
-            items={[{ value: 'novo', label: 'Novo' }, { value: 'meus', label: 'Meus chamados', badge: novidades || undefined }]}
+            onChange={(v) => ir(v as AbaRelatar)}
+            items={[
+              { value: 'novo', label: 'Novo' }, { value: 'meus', label: 'Meus chamados', badge: novidades || undefined },
+              ...(doSistema?.novidades ? [{ value: 'novidades', label: 'Novidades' }] : []), ...(doSistema?.plano ? [{ value: 'plano', label: 'Plano' }] : []),
+            ]}
           />
 
           {aba === 'novo' && (
@@ -342,6 +354,8 @@ export default function RelatarChamado() {
             </form>
           )}
 
+          {aba === 'novidades' && <Novidades token={token} />}
+          {aba === 'plano' && <PlanoPublicado token={token} />}
           {aba === 'meus' && (
             <Stack gap={3}>
               {ok && <p role="status" className="text-sm font-medium">{ok}</p>}
@@ -356,7 +370,7 @@ export default function RelatarChamado() {
                 <p className="text-sm text-muted-foreground">Você ainda não enviou nenhum chamado.</p>
               ) : (
                 <ul className="divide-y" aria-label="Meus chamados">
-                  {meus.map((x) => <Meu key={`${x.id}-${x.situacao}`} x={x} voltou={devolver(x, 'voltou')} responder={devolver(x, 'responder')} />)}
+                  {meus.map((x) => <Meu key={`${x.id}-${x.situacao}`} x={x} token={token} voltou={devolver(x, 'voltou')} responder={devolver(x, 'responder')} />)}
                 </ul>
               )}
             </Stack>
@@ -375,9 +389,11 @@ export default function RelatarChamado() {
           <span>
             {primeiro.situacao === 'pergunta'
               ? `A equipe tem uma pergunta sobre o chamado ${primeiro.id}.`
+              : chegou.length === 1 && primeiro.situacao === 'fim' && primeiro.prazo ? `Seu chamado ${primeiro.id} tem novidade.`
+              : chegou.every((x) => x.situacao !== 'fim') ? (chegou.length === 1 ? `O prazo do chamado ${primeiro.id} mudou.` : `O prazo de ${chegou.length} chamados seus mudou.`)
               : chegou.length === 1 ? `Seu chamado ${primeiro.id} foi respondido.` : `${chegou.length} chamados seus foram respondidos.`}
           </span>
-          <Button size="sm" variant="outline" onClick={() => { jaVi(); abrirRelatar('meus'); }}>{primeiro.situacao === 'pergunta' ? 'Responder' : 'Ver resposta'}</Button>
+          <Button size="sm" variant="outline" onClick={() => { jaVi(); abrirRelatar('meus'); }}>{primeiro.situacao === 'pergunta' ? 'Responder' : primeiro.situacao === 'fim' ? 'Ver resposta' : 'Ver prazo'}</Button>
           <Button size="icon" variant="ghost" aria-label="Fechar aviso" onClick={jaVi}><X className="size-4" aria-hidden="true" /></Button>
         </Inline>
       )}

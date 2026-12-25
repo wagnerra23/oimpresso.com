@@ -30,8 +30,9 @@ final class TeleconsultaDaClinica
             throw new DomainException('Informe o endereço da sala de vídeo, começando com https://.');
         }
         $token = Str::random(40);
+        // Gerar de novo troca o link e a sala. O termo já aceito e a entrada são registro do atendimento: ficam.
         DB::table('clinica_teleconsultas')->updateOrInsert(['business_id' => $businessId, 'consulta_id' => $consultaId],
-            ['sala_url' => $salaUrl, 'token_hash' => hash('sha256', $token), 'termo_versao' => null, 'termo_aceito_em' => null, 'entrou_em' => null, 'created_at' => now(), 'updated_at' => now()]);
+            fn (bool $existe) => ['sala_url' => $salaUrl, 'token_hash' => hash('sha256', $token), 'updated_at' => now()] + ($existe ? [] : ['created_at' => now()]));
         $this->agenda->registrar($c, 'video', $userId);
         $link = route('clinica.video', $token);
 

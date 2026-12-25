@@ -5,7 +5,7 @@ irmaos: Agenda.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-24"
 related_us: [US-OFICINA-049]
 related_cu: [CU-OFI-20, CU-OFI-15]
 ---

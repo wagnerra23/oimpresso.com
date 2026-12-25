@@ -273,3 +273,29 @@ it('UC-REPP-09: o menu mostra "Bater ponto" (→ /ponto/mobile) a quem tem cadas
     expect($rotulosSem)->toContain(__('pontowr2::ponto.module_label')); // sem isto o `not` abaixo passaria no vazio
     expect($rotulosSem)->not->toContain('Bater ponto');
 });
+
+it('UC-REPP-25: sem internet, a batida guardada sobe com a hora do aparelho, uma vez só, e vai para o gestor conferir', function () {
+    $u = rpmUsuario();
+    $this->actingAs($u);
+    $quando = now()->subHours(5)->startOfSecond();
+    $corpo = rpmPayload(['offline' => true, 'timestamp_device' => $quando->toIso8601String()]);
+
+    // Desligado (padrão): recusa, como hoje.
+    $this->postJson('/ponto/mobile/marcar', $corpo)->assertStatus(422);
+    expect(rpmMarcacoesDo($u))->toBe(0);
+
+    app(Modules\Ponto\Services\ParametrosDaEmpresa::class)->salvar(RPM_BIZ, ['marcacao.aceita_offline' => true], $u->id);
+    $r = $this->postJson('/ponto/mobile/marcar', $corpo)->assertStatus(201);
+    $this->postJson('/ponto/mobile/marcar', $corpo)->assertStatus(201); // o aparelho reenviou
+    expect(rpmMarcacoesDo($u))->toBe(1);
+    $m = Marcacao::withoutGlobalScopes()->find($r->json('marcacao.id'));
+    expect($m->momento->equalTo($quando))->toBeTrue();
+    $fila = app(Modules\Ponto\Services\FilaGestorRepPService::class)->fila(RPM_BIZ);
+    expect(collect($fila)->flatten()->contains($m->id) || str_contains(json_encode($fila), $m->id))->toBeTrue();
+
+    // Hora no futuro ou velha demais não entra; quem tem internet não escolhe a hora.
+    $this->postJson('/ponto/mobile/marcar', rpmPayload(['offline' => true, 'timestamp_device' => now()->addHour()->toIso8601String()]))->assertStatus(422);
+    $this->postJson('/ponto/mobile/marcar', rpmPayload(['offline' => true, 'timestamp_device' => now()->subHours(80)->toIso8601String()]))->assertStatus(422);
+    $this->postJson('/ponto/mobile/marcar', rpmPayload(['timestamp_device' => now()->subHours(5)->toIso8601String()]))->assertStatus(422);
+    expect(rpmMarcacoesDo($u))->toBe(1);
+});

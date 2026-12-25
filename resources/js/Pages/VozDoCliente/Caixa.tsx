@@ -24,7 +24,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
-import AcoesDoChamado from './_components/AcoesDoChamado';
+import AcoesDoChamado, { type Ajuda } from './_components/AcoesDoChamado';
 import ChamadoAberto, { Selos } from './_components/ChamadoAberto';
 import { idade, juntar, type Chamado, type Situacao } from './_components/chamado';
 
@@ -35,6 +35,8 @@ interface Props {
   /** Superadmin: a caixa junta os relatos de todas as empresas (decisão [W] 2026-12-11). */
   todas_empresas?: boolean;
   pode_decidir?: boolean;
+  /** Tarefas parecidas e rascunho da IA, só com as funções ligadas (US-FORJA-030). */
+  ajuda?: Ajuda;
   contagem: Record<Situacao, number>;
   /** Data do chamado mais antigo da Entrada — quanto tempo o cliente está esperando. */
   mais_antigo?: string | null;
@@ -50,7 +52,8 @@ const ABAS: Array<{ id: Situacao; label: string; vazio: string; ajuda: string }>
   { id: 'closed', label: 'Concluídos', vazio: 'Nenhum chamado concluído.', ajuda: 'O chamado resolvido fica aqui, com a resposta.' },
 ];
 
-function Fila({ itens, total, abrir, todasEmpresas, podeDecidir, abertos, mais }: {
+function Fila({ itens, total, abrir, todasEmpresas, podeDecidir, abertos, ajuda, mais }: {
+  ajuda?: Ajuda;
   itens: Chamado[];
   total: number;
   abrir: number | null;
@@ -100,14 +103,14 @@ function Fila({ itens, total, abrir, todasEmpresas, podeDecidir, abertos, mais }
           <ArrowLeft aria-hidden="true" /> Voltar para a fila
         </Button>
         {aberto && (
-          <ChamadoAberto c={aberto} todasEmpresas={todasEmpresas} acoes={<AcoesDoChamado key={aberto.id} c={aberto} decideDireto={podeDecidir} abertos={abertos} />} />
+          <ChamadoAberto c={aberto} todasEmpresas={todasEmpresas} acoes={<AcoesDoChamado key={aberto.id} c={aberto} decideDireto={podeDecidir} abertos={abertos} ajuda={ajuda} />} />
         )}
       </div>
     </Grid>
   );
 }
 
-export default function VozDoClienteCaixa({ filtro, todas_empresas = false, pode_decidir = false, contagem, mais_antigo = null, sinais, abertos = [] }: Props) {
+export default function VozDoClienteCaixa({ filtro, todas_empresas = false, pode_decidir = false, contagem, mais_antigo = null, sinais, abertos = [], ajuda }: Props) {
   const [busca, setBusca] = useState(filtro.busca);
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(espera.current), []);
@@ -199,6 +202,7 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, pode
                     abrir={filtro.chamado}
                     todasEmpresas={todas_empresas}
                     podeDecidir={pode_decidir}
+                    ajuda={ajuda}
                     abertos={abertos}
                     mais={() => ir({ mostrar: filtro.mostrar + POR_VEZ })}
                   />

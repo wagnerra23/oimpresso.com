@@ -51,7 +51,7 @@ export default function CrmCabecalho({ aba, acoes, abas = true }: {
   return (
     <div className="flex flex-col" data-contract="crm-cabecalho">
       {contexto && (
-        <p className="-mb-5 font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-muted-foreground [text-wrap:pretty]">
+        <p className="-mb-5 px-6 pt-2 font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-muted-foreground [text-wrap:pretty]">
           {contexto}
         </p>
       )}
@@ -64,12 +64,12 @@ export default function CrmCabecalho({ aba, acoes, abas = true }: {
         title="CRM"
         subtitle={aba}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               onClick={reapurar}
               title="Reapurar agora"
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
             >
               <span aria-hidden className="size-1.5 rounded-full bg-success" />
               Atualizado {hora}

@@ -69,7 +69,7 @@ class GestaoAcoesController extends Controller
                 $this->texto($r, 'Dias pulados', implode("\n", array_map(fn ($p) => Carbon::parse($p['dia'])->format('d/m/Y').': '.$p['motivo'], $s['puladas'])));
             }
 
-            return count($s['marcadas']).' sessões marcadas'.($s['puladas'] !== [] ? ', pulando '.count($s['puladas']).' dias.' : '.');
+            return count($s['marcadas']).(count($s['marcadas']) === 1 ? ' sessão marcada' : ' sessões marcadas').($s['puladas'] !== [] ? ', pulando '.count($s['puladas']).(count($s['puladas']) === 1 ? ' dia.' : ' dias.') : '.');
         });
     }
 

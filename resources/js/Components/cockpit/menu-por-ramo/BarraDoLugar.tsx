@@ -53,7 +53,7 @@ export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoSh
     ? quantasCabem(larguras, ordem.findIndex((t) => t.href === aba?.href), aVista, espaco, LARGURA_DO_MAIS)
     : aVista;
   // A segunda linha começa pela própria aba quando ela é uma tela e não só a porta da primeira filha.
-  const linha2 = aba && segunda.length > 0 && !segunda.some((s) => s.href === aba.href) ? [{ ...aba, nome: 'Todas' }, ...segunda] : segunda;
+  const linha2 = aba && segunda.length > 0 && !segunda.some((s) => s.href === aba.href) ? [{ ...aba, nome: aba.propria ?? 'Todas' }, ...segunda] : segunda;
   const atual = filha?.href ?? aba?.href;
   const abrirNoClique = (e: React.MouseEvent<HTMLElement>) => {
     const href = linkDoClique(e);
@@ -73,7 +73,7 @@ export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoSh
         {lugar.telas.length > 1 && (
           <AbasDoShell.Provider value={SEM_ABAS_NO_SHELL}>
             <PageHeaderTabs
-              className="flex-nowrap max-md:[&_[role=tab]]:h-11"
+              className="flex-nowrap max-md:[&_[role=tab]]:h-11 max-md:[&_[aria-haspopup]]:h-11"
               ghosts={ordem.map((t) => ({ key: t.href, label: t.nome, href: t.href, badge: numeros[t.href] }))}
               aoAbrir={aoAbrir}
               activeGhostKey={aba?.href}

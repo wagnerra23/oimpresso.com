@@ -6,7 +6,7 @@ namespace Modules\Juridico\Services\Escritorio;
 
 use App\Contracts\Ia\LimiteDeIa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
-use App\Support\Privacy\PiiRedactor;
+use App\Support\Privacy\TextoSemPessoas;
 use App\User;
 use DomainException;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -20,7 +20,7 @@ use Modules\Juridico\Services\RegistroDeAcesso;
 /** Peça com versões: nenhuma se perde. Rascunho da IA e peça sem aprovação não são protocolados. */
 final class PecasDoEscritorio
 {
-    public function __construct(private readonly FuncoesDaEmpresa $funcoes, private readonly RegistroDeAcesso $registro, private readonly PiiRedactor $pii, private readonly EquipeDoEscritorio $equipe) {}
+    public function __construct(private readonly FuncoesDaEmpresa $funcoes, private readonly RegistroDeAcesso $registro, private readonly TextoSemPessoas $limpeza, private readonly EquipeDoEscritorio $equipe) {}
 
     public function criar(Caso $c, string $titulo, string $texto, Authenticatable $quem): int
     {
@@ -150,11 +150,12 @@ final class PecasDoEscritorio
             throw new DomainException('A IA configurada não está na lista das que não usam o conteúdo para treino.');
         }
         // Nome das partes sai antes e volta depois: a IA trabalha com [cliente] e [parte contrária].
-        $trocas = DB::table('jr_partes')->where('caso_id', $c->id)->get(['nome', 'lado'])->mapWithKeys(fn ($p) => [$p->nome => $p->lado === 'cliente' ? '[cliente]' : ($p->lado === 'contraria' ? '[parte contrária]' : '[terceiro]')])->all();
-        $cli = (string) DB::table('contacts')->where('business_id', $biz)->where('id', $c->contact_id)->value('name');
-        $cli !== '' && $trocas[$cli] = '[cliente]';
+        $cli = DB::table('contacts')->where('business_id', $biz)->where('id', $c->contact_id)->first(['name', 'mobile', 'landline', 'alternate_number', 'email', 'cpf_cnpj', 'tax_number']);
+        $trocas = $this->marcasDasPartes($c, trim((string) $cli?->name));
         $corpo = "Peça: {$titulo}\nO que o advogado quer: ".trim($pedido)."\n<fontes>\n".implode("\n", array_map(fn ($k, $v) => "[{$k}] {$v}", array_keys($f), $f))."\n</fontes>";
-        $r = app(LimiteDeIa::class)->usar($biz, 'juridico.ia_peca', fn () => $ag->prompt($this->pii->redact(str_ireplace(array_keys($trocas), array_values($trocas), $corpo))), (int) $quem->id);
+        $limpo = $this->limpeza->limpar($corpo, $trocas + $this->limpeza->doCadastro($biz, $corpo),
+            $cli !== null ? [$cli->mobile, $cli->landline, $cli->alternate_number, $cli->cpf_cnpj, $cli->tax_number] : [], [$cli?->email]);
+        $r = app(LimiteDeIa::class)->usar($biz, 'juridico.ia_peca', fn () => $ag->prompt($limpo), (int) $quem->id);
         $texto = trim((string) ($r['texto'] ?? ''));
         preg_match_all('/\[(F\d+)\]/', $texto, $m);
         $usadas = array_values(array_unique($m[1]));
@@ -167,8 +168,32 @@ final class PecasDoEscritorio
         foreach ($trocas as $nome => $marca) {
             $texto = str_replace($marca, $nome, $texto);
         }
+        // O que saiu e não tem como voltar sozinho o advogado escreve: a peça não é aprovada com "[completar".
+        $texto = (string) preg_replace('/\[(pessoa|documento|número|endereço|nascimento|conta|processo|e-mail)\]/u', '[completar: $1]', (string) preg_replace('/\[REDACTED:[A-Z]+\]/', '[completar: dado]', $texto));
 
         return $this->versao($c, $pecaId, $texto, $quem, 'ia', array_map(fn ($k) => $k.': '.mb_strimwidth($f[$k], 0, 160, '…'), $usadas), $novas !== [] ? 'Citação fora das fontes, confira ou apague: '.implode('; ', $novas) : null);
+    }
+
+    /**
+     * Marca de cada parte, uma para cada nome, para o nome certo voltar depois.
+     *
+     * @return array<string, string> nome → marca
+     */
+    private function marcasDasPartes(Caso $c, string $cliente): array
+    {
+        $trocas = $cliente !== '' ? [$cliente => '[cliente]'] : [];
+        $n = $cliente !== '' ? ['cliente' => 1] : [];
+        foreach (DB::table('jr_partes')->where('caso_id', $c->id)->orderBy('id')->get(['nome', 'lado']) as $p) {
+            $nome = trim((string) $p->nome);
+            if ($nome === '' || isset($trocas[$nome])) {
+                continue;
+            }
+            $lado = ['cliente' => 'cliente', 'contraria' => 'parte contrária'][$p->lado] ?? 'terceiro';
+            $n[$lado] = ($n[$lado] ?? 0) + 1;
+            $trocas[$nome] = '['.$lado.($n[$lado] > 1 ? ' '.$n[$lado] : '').']';
+        }
+
+        return $trocas;
     }
 
     private function ultima(int $pecaId): object

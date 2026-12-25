@@ -92,6 +92,7 @@ import CommandPalette from '@/Components/CommandPalette';
 import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoas';
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
+import { AvisoNoAlto, type Aviso } from '@/Components/shared/NovidadesDoSistema';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
 import RelatarChamado from '@/Components/shared/RelatarChamado';
 import PainelDoAssistente from '@/Components/shared/PainelDoAssistente';
@@ -106,7 +107,7 @@ import {
   SidebarReopenHandle,
 } from '@/Components/cockpit/Sidebar';
 import {
-  AbasDoShell, SEM_ABAS_NO_SHELL, enderecosDoMenu, nomeDaTela, ondeEstou, useMenuAnterior, usarMenuAnterior, type AbasNoShell, type MenuNovo,
+  AbasDoShell, SEM_ABAS_NO_SHELL, enderecosDoMenu, ondeEstou, useMenuAnterior, usarMenuAnterior, tituloDaTela, type AbasNoShell, type MenuNovo,
 } from '@/Components/cockpit/menu-por-ramo/menu';
 import MenuLateral, { TrocarDeMenu } from '@/Components/cockpit/menu-por-ramo/MenuLateral';
 import BarraDoLugar from '@/Components/cockpit/menu-por-ramo/BarraDoLugar';
@@ -281,6 +282,8 @@ export default function AppShellV2({
       /** HandleInertiaRequests::sidebarShortcuts — `ia` = módulo Jana liberado (false no espaço/VivaFibro). */
       /** `lado` = a mesma tela sem o menu, no painel ao lado da conversa (MolduraAoLado, UC-SHELL). */
       moldura?: 'lado' | 'inteira';
+      /** Aviso da empresa de software: problema em aberto ou manutenção perto (US-FORJA-030). */
+      do_sistema?: { aviso: Aviso | null } | null;
       shortcuts?: { ia?: boolean; tarefas?: boolean; atendimento?: boolean } | null;
     };
     auth?: {
@@ -347,7 +350,7 @@ export default function AppShellV2({
   // Números das abas que a tela aberta informa; trocar de tela limpa.
   const [numerosDasAbas, setNumerosDasAbas] = useState<{ tela: string; numeros: Record<string, number | string> }>({ tela: '', numeros: {} });
   const abasNoShell = useMemo<AbasNoShell>(() => (menuNovo
-    ? { enderecos: enderecosDoMenu(menuNovo), tela: page.url, nome: nomeDaTela(onde, page.url), anotar: (numeros) => setNumerosDasAbas({ tela: page.component, numeros }) }
+    ? { enderecos: enderecosDoMenu(menuNovo), tela: page.url, titulo: tituloDaTela(onde, page.url), anotar: (numeros) => setNumerosDasAbas({ tela: page.component, numeros }) }
     : SEM_ABAS_NO_SHELL), [menuNovo, onde, page.component, page.url]);
   const [telasOpen, setTelasOpen] = useState(false);
   const chaveDoMenu = shellProps?.menu_novo_chave ?? null;
@@ -778,11 +781,11 @@ export default function AppShellV2({
         )}
 
         {/* MAIN COLUMN */}
-        <div className="main" data-topbar={hideTopbar || aoLado ? 'hidden' : 'on'} style={menuNovo ? COLUNA_COM_BARRA : undefined}>
+        <div className={menuNovo ? 'main max-md:[&_.os-btn.primary]:min-h-11' : 'main'} data-topbar={hideTopbar || aoLado ? 'hidden' : 'on'} style={menuNovo ? COLUNA_COM_BARRA : undefined}>
           {menuNovo && (
             <div className="shrink-0" data-clarity-unmask="True">
               {isMobile && (
-                <BarraDoCelular onde={onde} titulo={title ?? business.nome} menuAberto={mobileMenuOpen} onMenu={() => setMobileMenuOpen((v) => !v)} onBuscar={buscarTela} />
+                <BarraDoCelular empresa={business.nome} menuAberto={mobileMenuOpen} onMenu={() => setMobileMenuOpen((v) => !v)} onBuscar={buscarTela} />
               )}
               {onde && <BarraDoLugar onde={onde} numeros={numerosDasAbas.tela === page.component ? numerosDasAbas.numeros : undefined} />}
             </div>
@@ -889,6 +892,7 @@ export default function AppShellV2({
              no canto inferior ESQUERDO — os botões de ação das telas ficam à direita. */}
           {!aoLado && !isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
           {!aoLado && <RelatarChamado />}
+          {!aoLado && <AvisoNoAlto aviso={shellProps?.do_sistema?.aviso} />}
 
           <main className="main-body" ref={mainBodyRef} style={menuNovo ? TELA_SOB_A_BARRA : undefined}>
             {espaco && (

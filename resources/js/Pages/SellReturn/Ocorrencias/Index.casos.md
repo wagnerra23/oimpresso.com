@@ -9,7 +9,8 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe U
 ---
 
 <!-- REVALIDAÇÃO 2026-12-25 (G-6, ADR 0511): com o menu por ramo ligado na empresa, "Por causa", "RMA" e "Motivo → depósito"
-saem do cabeçalho, porque já são abas no alto da tela. Sem a chave, os três botões seguem onde estavam. Nenhum UC muda de regra. -->
+saem do cabeçalho, porque já são abas no alto da tela. A faixa de estados só aparece quando há
+mais de um. Sem a chave, os três botões e a faixa seguem onde estavam. Nenhum UC muda de regra. -->
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
 seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-DVOC-39; os demais UCs não mudam. -->

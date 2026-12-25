@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Whatsapp\Entities\CustomerMemory;
 use Modules\Whatsapp\Services\CustomerMemory\CustomerMemoryRebuilder;
@@ -55,6 +56,12 @@ class RebuildCustomerMemoryJob implements ShouldQueue
 
     public function handle(CustomerMemoryRebuilder $rebuilder): void
     {
+        // A pessoa pediu para apagar os dados enquanto isto esperava na fila: sem conversa nem memória, não refaz.
+        $ids = [ltrim($this->customerExternalId, '+'), '+'.ltrim($this->customerExternalId, '+')];
+        $existe = fn (string $tabela) => DB::table($tabela)->where('business_id', $this->businessId)->whereIn('customer_external_id', $ids)->exists();
+        if (! $existe('conversations') && ! $existe('customer_memory')) {
+            return;
+        }
         $rebuilder->rebuild($this->businessId, $this->customerExternalId, $this->via);
     }
 

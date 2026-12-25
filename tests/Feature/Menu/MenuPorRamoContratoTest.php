@@ -220,6 +220,21 @@ it('UC-SHELL-20 · tela que o menu de hoje não publica só entra com a permiss�
     expect($enderecos(ramoShell()))->toContain('/customer-group')->toContain('/contacts/import')->not->toContain('/users');
 });
 
+it('UC-SHELL-20 · a tela de um módulo não entra pela porta de outro que usa o mesmo caminho', function () {
+    $pessoa = ramoEntrar($this);
+    ramoLigar($this);
+    $daAssistencia = '/pos/create?sub_type=repair';
+    $doPatrimonio = '/auditoria?subject_type=Modules%5CAssetManagement%5CEntities%5CAsset';
+    $com = [['label' => 'PDV', 'href' => '/pos/create'], ['label' => 'Auditoria', 'href' => '/auditoria'], ['label' => 'Vendas', 'href' => '/sells', 'primary' => ['label' => 'Nova venda', 'href' => '/sells/create']], ['label' => 'Apoio', 'href' => '/units']];
+    $novo = ramoEnderecosDoNovo(ramoMontar($this, $pessoa, $com));
+    // O PDV e a Auditoria não provam a Assistência nem o Patrimônio; as abas de /units e o novo orçamento são da mesma tela.
+    expect($novo)->toHaveKeys(['/pos/create', '/auditoria', '/units?aba=marcas', '/sells/create?status=quotation'])
+        ->not->toHaveKeys([$daAssistencia])->not->toHaveKeys([$doPatrimonio]);
+
+    $com[] = ['label' => 'Assistência técnica', 'href' => '/repair/dashboard', 'primary' => ['label' => 'Nova OS', 'href' => $daAssistencia]];
+    expect(ramoEnderecosDoNovo(ramoMontar($this, $pessoa, $com)))->toHaveKey($daAssistencia);
+});
+
 it('UC-SHELL-20 · quem só vende abre tudo o que o menu mostra: nenhuma tela responde 403 ou 404', function () {
     ramoEntrar($this, ['sell.view', 'sell.create', 'direct_sell.view', 'customer.view', 'product.view']);
     ramoLigar($this);
@@ -304,7 +319,24 @@ it('UC-SHELL-26 · a tela antiga abre com o menu por ramo só com a chave ligada
     preg_match('~id="menu-por-ramo-dados">(.*?)</script>~s', $ligada, $dados);
     $menu = json_decode($dados[1] ?? '', true)['menu'] ?? [];
     expect($ligada)->toContain('id="menu-por-ramo-barra"')->toContain('side-bar')->toContain('Usar o menu novo')
-        ->and(ramoEnderecosDoNovo($menu))->toHaveKey('/reports/profit-loss');
+        ->and(ramoEnderecosDoNovo($menu))->toHaveKey('/reports/profit-loss')
+        ->and(json_decode($dados[1] ?? '', true)['casa'] ?? [])->toHaveKeys(['businessNome', 'businesses', 'usuarioNome', 'usuarioCargo']);
+});
+
+it('UC-SHELL-26 · build sem o arquivo do menu não derruba a tela antiga: ela abre com o menu de sempre', function () {
+    ramoEntrar($this);
+    ramoLigar($this);
+    $this->app->instance(\Illuminate\Foundation\Vite::class, new class extends \Illuminate\Foundation\Vite
+    {
+        public function __invoke($entrypoints, $buildDirectory = null)
+        {
+            throw_if(in_array('resources/js/menu-na-tela-antiga.tsx', (array) $entrypoints, true), new \Exception('Unable to locate file in Vite manifest'));
+
+            return new \Illuminate\Support\HtmlString('');
+        }
+    });
+    $html = (string) $this->flushHeaders()->get('/reports/profit-loss')->assertOk()->getContent();
+    expect($html)->toContain('side-bar')->not->toContain('id="menu-por-ramo');
 });
 
 it('UC-SHELL-21 · quem não tem a tela atual no menu fica na antiga', function () {

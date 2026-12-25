@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services\TaskRegistry;
 
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use App\Util\OtelHelper;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskComment;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
 
 /**
  * ADR 0070 — Bidirectional git sync.
@@ -84,7 +84,7 @@ class GitTaskLinkerService
             $sha = (string) ($commit['id'] ?? '');
             $msg = (string) ($commit['message'] ?? '');
             $author = (string) ($commit['author']['username'] ?? $commit['author']['name'] ?? '');
-            $occurredAt = isset($commit['timestamp']) ? Carbon::parse($commit['timestamp']) : now();
+            $occurredAt = isset($commit['timestamp']) ? Carbon::parse($commit['timestamp'])->setTimezone((string) config('app.timezone')) : now();
 
             $refs = $this->extractRefsFromMessage($msg);
             foreach ($refs as $ref) {
@@ -129,8 +129,8 @@ class GitTaskLinkerService
                         // passar pelo guard quebraria o git linking. Follow-up: modelar como
                         // transição de sistema explícita em vez de bypass.
                         if ($linkAction === 'fixes') {
-                            $newStatus = $isMain ? 'done' : 'review';
-                            if (in_array($task->status, ['todo', 'doing', 'review', 'blocked'], true) && $task->status !== $newStatus) {
+                            [$newStatus, $falta] = $this->cobrarRegras($task, $this->situacaoPeloGit($task, $isMain ? 'done' : 'review'), $author);
+                            if ($newStatus !== null && in_array($task->status, ['todo', 'doing', 'review', 'blocked'], true) && $task->status !== $newStatus) {
                                 $oldStatus = $task->status;
                                 $task->status = $newStatus;
                                 if ($newStatus === 'done' && ! $task->completed_at) {
@@ -141,13 +141,13 @@ class GitTaskLinkerService
                                 }
                                 $task->save();
 
-                                McpTaskEvent::log(
+                                EventoDaTarefa::log(
                                     taskId: $task->task_id,
                                     eventType: 'status_changed',
                                     from: $oldStatus,
                                     to: $newStatus,
                                     author: $author ?: 'github-bot',
-                                    note: "Auto via git: {$ref['verb']} {$ref['key']}-{$ref['number']} (commit " . substr($sha, 0, 7) . ')',
+                                    note: "Auto via git: {$ref['verb']} {$ref['key']}-{$ref['number']} (commit " . substr($sha, 0, 7) . ')' . $falta,
                                 );
                                 $tasksUpdated++;
                             }
@@ -207,7 +207,7 @@ class GitTaskLinkerService
         $title = (string) ($pr['title'] ?? '');
         $body = (string) ($pr['body'] ?? '');
         $author = (string) ($pr['user']['login'] ?? '');
-        $occurredAt = isset($pr['updated_at']) ? Carbon::parse($pr['updated_at']) : now();
+        $occurredAt = isset($pr['updated_at']) ? Carbon::parse($pr['updated_at'])->setTimezone((string) config('app.timezone')) : now();
 
         $linksCreated = 0;
         $tasksUpdated = 0;
@@ -218,11 +218,15 @@ class GitTaskLinkerService
             $this->extractRefsFromMessage($body),
         );
         if (preg_match(self::BRANCH_PATTERN, $branch, $bm)) {
-            $refs[] = ['verb' => 'refs', 'key' => $bm[1], 'number' => (int) $bm[2]];
+            // O ramo com o número da tarefa É o trabalho dela, não uma citação.
+            $refs[] = ['verb' => 'bracket', 'key' => $bm[1], 'number' => (int) $bm[2]];
         }
-        $refs = array_values(array_unique(
-            array_map(fn ($r) => $r['key'] . '-' . $r['number'], $refs)
-        ));
+        // Por tarefa: true quando o PR a entrega, false quando só a cita ("refs X-1").
+        $entrega = [];
+        foreach ($refs as $r) {
+            $k = strtoupper($r['key']) . '-' . $r['number'];
+            $entrega[$k] = ($entrega[$k] ?? false) || $r['verb'] !== 'refs';
+        }
 
         $linkAction = match ($action) {
             'opened', 'reopened', 'synchronize' => 'pr_opened',
@@ -231,7 +235,7 @@ class GitTaskLinkerService
             default => 'pr_opened',
         };
 
-        foreach ($refs as $key) {
+        foreach ($entrega as $key => $entregue) {
             [$projKey, $num] = explode('-', $key);
             $task = $this->findTaskByKey($projKey, (int) $num);
             if (! $task) continue;
@@ -252,25 +256,31 @@ class GitTaskLinkerService
             // Status auto:
             //   pr_opened/synchronize → review (se task estava em todo/doing)
             //   pr_merged             → done   (se task ainda aberta)
-            if ($linkAction === 'pr_opened' && in_array($task->status, ['todo', 'doing'], true)) {
+            //   só citada             → nada, fica o vínculo
+            [$destino, $falta] = $this->cobrarRegras($task, ! $entregue ? null : match ($linkAction) {
+                'pr_opened' => $this->situacaoPeloGit($task, 'review'),
+                'pr_merged' => $this->situacaoPeloGit($task, 'done'),
+                default => null,
+            }, $author);
+            if ($destino === 'review' && in_array($task->status, ['todo', 'doing'], true)) {
                 $task->status = 'review';
                 if (! $task->started_at) $task->started_at = $occurredAt;
                 $task->save();
-                McpTaskEvent::log(
+                EventoDaTarefa::log(
                     taskId: $task->task_id,
                     eventType: 'status_changed',
                     from: 'todo|doing',
                     to: 'review',
                     author: $author ?: 'github-bot',
-                    note: "Auto via PR #{$prNumber} {$action}",
+                    note: "Auto via PR #{$prNumber} " . ($merged ? (Recursos::ligado('versoes') ? 'merged, falta publicar' : 'merged') : $action) . $falta,
                 );
                 $tasksUpdated++;
-            } elseif ($linkAction === 'pr_merged' && ! $task->isClosed()) {
+            } elseif ($destino === 'done' && ! $task->isClosed()) {
                 $oldStatus = $task->status;
                 $task->status = 'done';
                 $task->completed_at = $occurredAt;
                 $task->save();
-                McpTaskEvent::log(
+                EventoDaTarefa::log(
                     taskId: $task->task_id,
                     eventType: 'status_changed',
                     from: $oldStatus,
@@ -312,6 +322,40 @@ class GitTaskLinkerService
             ];
         }
         return $refs;
+    }
+
+    /**
+     * Até onde o git leva a tarefa; `null` = não mexe na situação.
+     *
+     * - A que espera a decisão do dono não começa nem termina por um merge (ADR 0368).
+     * - Com Versões ligada, a de chamado para em Revisão: código juntado não é versão no ar, e terminar a
+     *   tarefa responde "Ficou pronto" a quem relatou (ADR 0509). Termina na publicação ou pela mão do dono.
+     *   Desligada, ninguém publicaria pela tela e quem relatou ficaria sem resposta: termina no merge.
+     */
+    protected function situacaoPeloGit(McpTask $task, string $destino): ?string
+    {
+        if ($task->status === McpTask::AWAITING_HUMAN) {
+            return null;
+        }
+
+        if ($destino === 'done') {
+            return Recursos::ligado('versoes') && EsperaDoDono::ehDeChamado($task) ? 'review' : RegrasDaTarefa::situacaoDoCodigoPronto();
+        }
+
+        return $destino;
+    }
+
+    /**
+     * O merge não passa por cima das regras ligadas: com subtarefa aberta ou aprovação faltando, a tarefa
+     * para em conferência e o histórico diz o que falta.
+     *
+     * @return array{0: ?string, 1: string}  até onde vai, e o que falta
+     */
+    protected function cobrarRegras(McpTask $task, ?string $destino, string $autor): array
+    {
+        $falta = $destino === 'done' && ! $task->isClosed() ? app(RegrasDaTarefa::class)->faltaParaTerminar($task, $autor) : null;
+
+        return $falta === null ? [$destino, ''] : ['review', ". {$falta}"];
     }
 
     /**

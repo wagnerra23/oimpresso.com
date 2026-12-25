@@ -15,8 +15,9 @@ use Modules\Ponto\Entities\Colaborador;
  * gravou em `ponto_apuracao_dia`. Não reapura e não calcula valor em dinheiro: entrega horas,
  * para a folha da contabilidade importar.
  *
- *   - he          HE 50% diurna · HE noturna · HE de feriado (100%) · adicional noturno · DSR
- *   - atrasos     atrasos · saídas antecipadas · faltas (dias e horas)
+ *   - he          HE 50% diurna · HE noturna · HE de feriado (100%) · adicional noturno · DSR ·
+ *                 noturno em horas de 52min30s (CLT art. 73 §1º) · extra que foi para o banco
+ *   - atrasos     atrasos · saídas antecipadas · faltas (dias e horas) · o que já saiu do banco
  *   - banco-horas crédito e débito do mês · saldo atual
  *
  * Formato: CSV com `;` (padrão do Excel pt-BR), UTF-8 com BOM, horas em `hh:mm`. Colaborador
@@ -85,6 +86,14 @@ class ExportacaoFolhaService
             $cabecalho[] = 'Saldo atual';
         }
         $cabecalho[] = 'Dias apurados';
+        // Depois das colunas de sempre, para não tirar do lugar quem já importa o arquivo.
+        // Só na conta nova: o arquivo de quem não ligou fica igual ao de antes.
+        $contaNova = app(ParametrosDaEmpresa::class)->contaNova($businessId);
+        array_push($cabecalho, ...match ($contaNova ? $tipo : '') {
+            'he'      => ['Noturno em hora reduzida', 'Extra no banco de horas (não pagar)'],
+            'atrasos' => ['Já debitado no banco de horas'],
+            default   => [],
+        });
 
         $dias = ApuracaoDia::where('business_id', $businessId)
             ->whereBetween('data', [$inicio->toDateString(), $fim->toDateString()])
@@ -125,6 +134,14 @@ class ExportacaoFolhaService
                 $linha[] = $this->hm((int) ($saldos[$c->id] ?? 0));
             }
             $linha[] = (string) $doColab->count();
+            if ($contaNova && $tipo === 'he') {
+                $segundos = max(1, (int) config('pontowr2.clt.hora_noturna_ficta_segundos', 3150));
+                $linha[] = $this->hm((int) round((int) $doColab->sum('adicional_noturno_minutos') * 3600 / $segundos));
+                $linha[] = $this->hm((int) $doColab->sum('banco_horas_credito_minutos'));
+            }
+            if ($contaNova && $tipo === 'atrasos') {
+                $linha[] = $this->hm((int) $doColab->sum('banco_horas_debito_minutos'));
+            }
             $linhas[] = $linha;
         }
 

@@ -5,12 +5,12 @@ component: Modules/Forja/Resources/js/Pages/Forja/Trabalho/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/forja-page.jsx
 owner: wagner
 status: draft
-last_validated: "2026-09-02"
+last_validated: "2026-12-24"
 parent_module: Forja
-related_us: [US-FORJA-006]
+related_us: [US-FORJA-006, US-FORJA-030]
 related_adrs: [70, 93, 253, 388]
 tier: B
-charter_version: 7
+charter_version: 8
 ---
 
 # Page Charter — /forja/trabalho
@@ -287,3 +287,9 @@ Travado por `governance/design/contracts/forja-trabalho.contract.json` (gate `co
 `data-contract` no `.tsx`. A copy literal e a ordem das seções são de lá — esta seção **aponta**,
 não repete. Só entra copy que existe no protótipo e no código da tela (fora de comentário); o que
 diverge está no `_nota_recorte` do contrato.
+
+## A tarefa na própria lista (US-FORJA-030)
+
+Atrás das chaves `tarefa_na_tela` e `fila_por_resultado`, que nascem desligadas. A linha continua `listitem`
+(UC-TRAB-17): quem abre a gaveta é o botão do título, e a caixa de marcar ocupa o recuo. A escrita segue
+pelo `TaskCrudService`, uma tarefa por vez, também em "Mudar várias": a que não pode mudar volta com o motivo.

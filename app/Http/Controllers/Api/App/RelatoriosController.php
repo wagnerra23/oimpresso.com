@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\App;
 
 use App\Http\Controllers\Controller;
 use App\Services\AppLojas\AjustesDaEmpresa;
+use App\Services\Sells\RegrasDeComissao;
 use App\User;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -371,58 +372,58 @@ class RelatoriosController extends Controller
         $base = (is_array($pos) ? ($pos['cmmsn_calculation_type'] ?? '') : '') === 'payment_received' ? 'payment_received' : 'invoice_value';
         $locais = $user->permitted_locations($bizId);
         $periodo = [$de->toDateString(), $ate->toDateString()];
+        $regras = app(RegrasDeComissao::class)->daEmpresa($bizId);
 
-        // UC-VLOJ-425: venda dividida entre vendedoras (chave `venda_dividida`); desligada, fica como era.
-        $divisao = ['vendedora' => 't.commission_agent', 'peso' => '1'];
-        $vendas = function () use ($bizId, $locais, $escopo, $user, &$divisao) {
+        $vendas = function () use ($bizId, $locais, $escopo, $user, $regras) {
+            // `pt` = quem participa da venda e com que parte (comissão dividida, se a empresa ligou).
             $q = DB::table('transactions as t')
+                ->joinSub(RegrasDeComissao::partes($bizId, $regras['divide']), 'pt', 'pt.venda_id', '=', 't.id')
                 ->where('t.business_id', $bizId)
                 ->where('t.type', 'sell')
-                ->where('t.status', 'final')
-                ->whereNotNull('t.commission_agent');
-            $divisao = \App\Services\Loja\VendaDividida::juntar($q, $bizId);
+                ->where('t.status', 'final');
             if ($locais !== 'all') {
                 $q->whereIn('t.location_id', $locais ?: [0]);
             }
             if ($escopo === 'propria') {
-                $q->whereRaw($divisao['vendedora'].' = ?', [(int) $user->id]);
+                $q->where('pt.pessoa_id', (int) $user->id);
             }
 
-            return $q->groupByRaw($divisao['vendedora'])->selectRaw($divisao['vendedora'].' as agente');
+            return $q;
         };
+
+        $fator = $regras['sem_desconto'] ? ' * '.RegrasDeComissao::fatorDoDesconto('t') : '';
 
         $vendido = $vendas()
             ->join('transaction_sell_lines as tsl', 'tsl.transaction_id', '=', 't.id')
             ->whereBetween(DB::raw('date(t.transaction_date)'), $periodo)
+            ->groupBy('pt.pessoa_id')
             // Devolução onda 4 (2026-12-09): o abatimento sai da base, como em TransactionUtil::getTotalSellCommission.
-            ->selectRaw('SUM('.$divisao['peso'].' * ((tsl.quantity - tsl.quantity_returned) * tsl.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('tsl', 't').')) as total')
+            ->selectRaw('pt.pessoa_id as agente, SUM(((tsl.quantity - tsl.quantity_returned) * tsl.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('tsl', 't').') * pt.parte'.$fator.') as total')
             ->pluck('total', 'agente');
         $recebido = $vendas()
             ->join('transaction_payments as tp', 'tp.transaction_id', '=', 't.id')
             ->whereBetween(DB::raw('date(tp.paid_on)'), $periodo)
-            ->selectRaw('SUM('.$divisao['peso'].' * IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as total')
+            ->groupBy('pt.pessoa_id')
+            ->selectRaw('pt.pessoa_id as agente, SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1) * pt.parte) as total')
             ->pluck('total', 'agente');
         // US-FIN-096: o recebido direto no Financeiro entra; o devolvido ao cliente sai. A mesma conta do computador.
-        $aMais = app(\App\Utils\TransactionUtil::class)->recebidoAMaisParaComissao($bizId, function ($q) use ($locais) {
-            $q->whereNotNull('t.commission_agent')
-                ->when($locais !== 'all', fn ($w) => $w->whereIn('t.location_id', $locais ?: [0]));
-        }, $periodo, $escopo === 'propria' ? (int) $user->id : null);
-        foreach ($aMais as $agente => $valor) {
+        $aMais = app(\App\Utils\TransactionUtil::class)->recebidoAMaisParaComissao($bizId,
+            fn ($q) => $q->when($locais !== 'all', fn ($w) => $w->whereIn('t.location_id', $locais ?: [0])), $periodo, $regras['divide']);
+        foreach ($escopo === 'propria' ? array_intersect_key($aMais, [(int) $user->id => 0]) : array_diff_key($aMais, [0 => 0]) as $agente => $valor) {
             $recebido[$agente] = (float) ($recebido[$agente] ?? 0) + $valor;
         }
         $aberto = collect();
         if ($base === 'payment_received') {
             $abertas = $vendas()
                 ->whereBetween(DB::raw('date(t.transaction_date)'), $periodo)
-                ->groupByRaw('t.id, t.final_total, '.$divisao['peso'])
-                ->selectRaw('t.id, t.final_total, '.$divisao['peso'].' as peso, COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1))'
+                ->selectRaw('t.id, pt.pessoa_id as agente, pt.parte, t.final_total, COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1))'
                     . ' FROM transaction_payments tp WHERE tp.transaction_id = t.id), 0) as pago')
                 ->get();
             $centavos = fn ($v): int => (int) round(((float) $v) * 100);
             $saldos = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->dividas($bizId,
                 $abertas->mapWithKeys(fn ($v) => [(int) $v->id => $centavos($v->final_total) - $centavos($v->pago)])->all(),
                 $abertas->mapWithKeys(fn ($v) => [(int) $v->id => $centavos($v->final_total)])->all());
-            $aberto = $abertas->groupBy('agente')->map(fn ($vs) => $vs->sum(fn ($v) => (float) $v->peso * max(0, $saldos[(int) $v->id])) / 100);
+            $aberto = $abertas->groupBy('agente')->map(fn ($vs) => $vs->sum(fn ($v) => max(0, $saldos[(int) $v->id]) * (float) $v->parte) / 100);
         }
 
         $ids = $vendido->keys()->merge($recebido->keys())->map(fn ($id) => (int) $id)->unique()->values()->all();

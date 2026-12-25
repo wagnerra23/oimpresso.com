@@ -37,7 +37,7 @@ import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, C
 import { PageHeader } from '@/Components/PageHeader';
 import AcoesDaTela from '@/Pages/Financeiro/_shared/AcoesDaTela';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
-import { useAbasNoShell, useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import type { PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import LembretesPainel, { type Lembretes } from '@/Pages/Financeiro/_shared/LembretesPainel';
 import { Inline, Stack } from '@/Components/layout';
@@ -1607,7 +1607,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
           preservado via children (escape hatch) — mirror do pattern Dre/ContasPagar. */}
       <PageHeader
         title="Financeiro"
-        suffix={` · ${useNomeNoMenu('Visão unificada')}`}
+        suffix=" · Visão unificada"
         subtitle={<>{periodLabel}{businessName ? ` · ${businessName}` : ''} · caixa unificado</>}
       >
         <div className={`flex-shrink-0 flex items-center gap-1.5 ml-auto${noMenuPorRamo ? ' max-md:shrink max-md:flex-wrap max-md:ml-0' : ''}`} data-contract="header-acoes">

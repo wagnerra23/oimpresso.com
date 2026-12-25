@@ -84,6 +84,8 @@ on:
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CelularNaConferencia.tsx'
       - 'tests/js/forja-conferencia-celular.test.tsx'
+      - 'tests/js/forja-desenvolvimento.test.tsx'
+      - 'Modules/Forja/Resources/js/Pages/**'
       - '.github/workflows/forja-jsdom-gate.yml'
   push:
     branches: [main]
@@ -100,6 +102,8 @@ on:
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CelularNaConferencia.tsx'
       - 'tests/js/forja-conferencia-celular.test.tsx'
+      - 'tests/js/forja-desenvolvimento.test.tsx'
+      - 'Modules/Forja/Resources/js/Pages/**'
 
 concurrency:
   group: forja-jsdom-gate-${{ github.ref }}
@@ -130,6 +134,7 @@ jobs:
             tests/js/forja-runbook.test.tsx \
             tests/js/forja-scorecard-semaforo.test.tsx \
             tests/js/forja-conferencia-celular.test.tsx \
+            tests/js/forja-desenvolvimento.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-forja-jsdom-junit.xml

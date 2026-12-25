@@ -43,7 +43,8 @@ diferentes. Muitas telas só abriam por endereço ou por dentro de outra. Em 202
    `config/menu_novo.php`, e o grupo do ramo (oficina, loja, clínica) só aparece para quem tem telas dele.
 2. **O menu novo não dá acesso.** Ele só reorganiza o que os módulos já publicaram para aquela pessoa, naquela empresa. Uma
    tela que o menu de hoje não publica entra só com a prova do módulo e a mesma permissão da rota (`junto` e `pede`). A rota
-   continua conferindo tudo.
+   continua conferindo tudo. A prova é o endereço inteiro: `/pos/create` do PDV não prova `/pos/create?sub_type=repair` da
+   Assistência; as abas de uma tela só (`/units?aba=marcas`) dizem isso na linha delas (`caminho`).
 3. **Nada se perde.** O que um módulo publica e a config não lista entra ao lado dos irmãos. Um teste compara os dois menus.
 4. **Chave por empresa**, `menu_novo.menu_por_ramo` (`FuncoesDaEmpresa`), nasce desligada. Só o superadmin liga, pelo menu
    da conta. Com ela desligada, nada muda: nem o menu, nem a barra, nem os redirecionamentos. O shell só recebe duas
@@ -56,8 +57,11 @@ diferentes. Muitas telas só abriam por endereço ou por dentro de outra. Em 202
 7. **A busca (Ctrl K) acha telas e ações**, pelo nome novo e pelo antigo, e só entre as que a pessoa pode abrir. No celular,
    uma barra fixa troca o botão flutuante.
 8. **A tela que ainda responde Blade abre com o mesmo menu**, montado por `resources/js/menu-na-tela-antiga.tsx` com as peças
-   do shell, isolado em shadow root para o Bootstrap dela e o estilo do menu não se misturarem. Se o arquivo não carregar, o
-   menu de sempre aparece.
+   do shell, isolado em shadow root para o Bootstrap dela e o estilo do menu não se misturarem. Se o arquivo não carregar, ou
+   faltar no build, o menu de sempre aparece. O cabeçalho antigo fica só com o que o menu não tem (criar, calculadora, lucro
+   do dia, avisos).
+9. **Um cabeçalho só.** O `PageHeader` do alto da tela mede a margem que ela já tem e completa até 24px, e o título fala o
+   lugar e a aba. Com a chave desligada ele não muda em nada.
 
 ## Consequências
 

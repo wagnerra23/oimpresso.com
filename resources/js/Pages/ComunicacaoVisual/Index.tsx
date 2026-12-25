@@ -36,7 +36,6 @@ import { Plus, Trash2, Calculator, ServerCog, Ruler, Clock, Printer, Save, Folde
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
-import { useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
@@ -905,7 +904,7 @@ export default function Index({
       <div data-contract="cabecalho">
       <PageHeader
         leading={<Printer className="h-5 w-5 text-primary" aria-hidden="true" />}
-        title={useNomeNoMenu('Comunicação Visual')}
+        title="Comunicação Visual"
         subtitle={`Orçamento por m² pra ${bizName} — banner, lona, adesivo, fachada. Calcule na hora, sem abrir o Excel.`}
         below={<ModuleTabs modulo="Comunicação Visual" />}
       />

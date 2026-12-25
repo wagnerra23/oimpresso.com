@@ -301,7 +301,7 @@ function ListaDePresenca({ a, podeEditar }: { a: Aberta; podeEditar: boolean }) 
           <Inline gap={2} wrap>
             <div className="relative w-full sm:w-72">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input className="pl-8" aria-label="Buscar associada na lista" placeholder="Buscar associada" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <Input className="cw-input-icon-left" aria-label="Buscar associada na lista" placeholder="Buscar associada" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
             {podeEditar && <Button variant="ghost" size="sm" onClick={() => setMarcadas(a.associadas.map((x) => x.contact_id))}>Marcar todas</Button>}
             {podeEditar && <Button variant="ghost" size="sm" onClick={() => setMarcadas([])}>Limpar</Button>}

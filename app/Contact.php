@@ -264,6 +264,17 @@ class Contact extends Authenticatable
         return $this->email_consent !== false;
     }
 
+    /** O que o cliente aceita receber, para a aba Contato da ficha: tudo, sem_whatsapp, sem_email ou nada. */
+    public function oQueRecebe(): string
+    {
+        return match ([$this->canReceiveWhatsappNotification(), $this->canReceiveEmailNotification()]) {
+            [true, true] => 'tudo',
+            [false, true] => 'sem_whatsapp',
+            [true, false] => 'sem_email',
+            [false, false] => 'nada',
+        };
+    }
+
     /**
      * Get the business that owns the user.
      */

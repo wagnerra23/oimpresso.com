@@ -33,7 +33,8 @@ class StoreLeadRequest extends FormRequest
         $businessId = $this->session()->get('user.business_id');
         $moduleUtil = app(ModuleUtil::class);
 
-        return (bool) $moduleUtil->hasThePermissionInSubscription($businessId, 'crm_module');
+        return (bool) $moduleUtil->hasThePermissionInSubscription($businessId, 'crm_module')
+            && ($user->can('crm.access_all_leads') || $user->can('crm.access_own_leads') || ! $this->ligou('permissao_de_vendas'));
     }
 
     /**
@@ -49,7 +50,8 @@ class StoreLeadRequest extends FormRequest
             'middle_name' => ['nullable', 'string', 'max:191'],
             'last_name' => ['nullable', 'string', 'max:191'],
             'tax_number' => ['nullable', 'string', 'max:50'],
-            'mobile' => ['nullable', 'string', 'max:50'],
+            // Só na empresa que ligou: sem telefone e sem e-mail não há retorno, e o repetido é recusado. Desligado, só avisa.
+            'mobile' => ['nullable', 'string', 'max:50', ...($this->ligou('contato_sem_repetir') ? ['required_without_all:email,landline,alternate_number', new \Modules\Crm\Rules\ContatoNaoRepetido($this)] : [])],
             'landline' => ['nullable', 'string', 'max:50'],
             'alternate_number' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:191'],
@@ -69,5 +71,15 @@ class StoreLeadRequest extends FormRequest
             'user_id.*' => ['integer'],
             'is_export' => ['nullable'],
         ];
+    }
+
+    private function ligou(string $recurso): bool
+    {
+        return app(\Modules\Crm\Services\Vendas\RecursosDeVendas::class)->ligado((int) $this->session()->get('user.business_id'), $recurso);
+    }
+
+    public function messages(): array
+    {
+        return ['mobile.required_without_all' => 'Informe o telefone ou o e-mail, para dar o retorno.'];
     }
 }
