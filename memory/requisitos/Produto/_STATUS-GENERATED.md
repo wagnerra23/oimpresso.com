@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 282 |
-| UC com teste que os cita | 266 |
+| UC declarados | 283 |
+| UC com teste que os cita | 267 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -228,6 +228,7 @@ authority: generated
 | UC-PFIX-01 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
 | UC-PFIX-02 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
 | UC-PFIX-03 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
+| UC-PFIX-04 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
 | UC-PIDX-01 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-02 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-03 | Index | 🧪 aguarda veredito da lane |

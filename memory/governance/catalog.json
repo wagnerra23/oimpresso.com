@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1533,
-    "edges": 2067,
+    "nodes": 1534,
+    "edges": 2068,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 963,
+      "component": 964,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 972,
+      "hasComponent": 973,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -8893,6 +8893,13 @@
       "type": "component",
       "module": "Whatsapp",
       "name": "\"AjudaController\"  # Artigos de ajuda públicos",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"CanalEmailWebhookController\"  # E-mail do cliente vira conversa",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"CanalEmailWebhookController\"  # E-mail do cliente vira conversa",
       "desc": ""
     },
     {
@@ -24526,6 +24533,12 @@
     {
       "from": "module:Whatsapp",
       "to": "component:Whatsapp/\"AjudaController\"  # Artigos de ajuda públicos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"CanalEmailWebhookController\"  # E-mail do cliente vira conversa",
       "type": "hasComponent",
       "source": "contains"
     },
