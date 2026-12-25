@@ -25,6 +25,9 @@ Route::middleware('throttle:60,1', 'web', 'SetSessionData', 'auth', 'language', 
     Route::post('/webhooks', [Modules\Connector\Http\Controllers\WebhookDestinoController::class, 'store'])->name('connector.webhooks.store');
     Route::post('/webhooks/avisos/{id}/enviar', [Modules\Connector\Http\Controllers\WebhookDestinoController::class, 'reenviar'])->whereNumber('id')->name('connector.webhooks.reenviar');
     Route::delete('/webhooks/{id}', [Modules\Connector\Http\Controllers\WebhookDestinoController::class, 'destroy'])->whereNumber('id')->name('connector.webhooks.destroy');
+    // UC-CONN-51 · documentação da API para o administrador da empresa e para quem integra o sistema dela.
+    Route::get('/documentacao', [Modules\Connector\Http\Controllers\DocumentacaoController::class, 'index'])->name('connector.documentacao');
+    Route::get('/documentacao/openapi.json', [Modules\Connector\Http\Controllers\DocumentacaoController::class, 'openApi'])->name('connector.documentacao.openapi');
     // CONN-O4 · [W] D4 (2026-08-19): a rota GET de regenerar chaves saiu (rodava
     // passport:install --force e derrubava a integracao de todos os negocios). Regenerar
     // chave e operacao de servidor, nao de tela.

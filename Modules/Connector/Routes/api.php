@@ -105,7 +105,7 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
     Route::get('expense-categories', [Modules\Connector\Http\Controllers\Api\ExpenseController::class, 'listExpenseCategories']);
 
     Route::resource('cash-register', Modules\Connector\Http\Controllers\Api\CashRegisterController::class)->only('index', 'show')->middleware('confere.leitura:caixa');
-    Route::resource('cash-register', Modules\Connector\Http\Controllers\Api\CashRegisterController::class)->only('store', 'update');
+    Route::resource('cash-register', Modules\Connector\Http\Controllers\Api\CashRegisterController::class)->only('store');
 
     Route::get('business-details', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getBusinessDetails']);
 

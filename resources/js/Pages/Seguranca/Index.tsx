@@ -46,6 +46,7 @@ interface Props {
   conferencia?: Conferencia;
   suporte?: Suporte;
   avisos_proprios: boolean;
+  documentacao_da_api?: boolean;
   copia_ligada: boolean;
   copias?: Copia[];
   permissoes?: Permissao[];
@@ -128,7 +129,10 @@ export default function SegurancaIndex(p: Props) {
   return (
     <Stack gap={4}>
       <PageHeader title="Segurança" subtitle="Quem entra, de onde e com que regra"
-        actions={p.avisos_proprios ? <Button asChild size="sm" variant="outline"><Link href="/connector/avisos">Avisos a outros sistemas</Link></Button> : null} />
+        actions={<>
+          {p.avisos_proprios ? <Button asChild size="sm" variant="outline"><Link href="/connector/avisos">Avisos a outros sistemas</Link></Button> : null}
+          {p.documentacao_da_api ? <Button asChild size="sm" variant="outline"><Link href="/connector/documentacao">Documentação da API</Link></Button> : null}
+        </>} />
 
       <SubNav items={ABAS.map(([value, label]) => ({ value, label }))} value={aba} onChange={(v) => { setAba(v as Aba); setAviso(null); }} ariaLabel="Segurança da empresa" />
       {aviso ? <p role="status" className={aviso.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive'}>{aviso.texto}</p> : null}

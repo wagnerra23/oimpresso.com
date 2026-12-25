@@ -67,6 +67,7 @@ final class SegurancaController extends Controller
             'alertas' => Inertia::defer(fn () => $this->historico->alertas($biz), 'uso'),
             'suporte' => Inertia::defer(fn () => ['fechado' => $this->suporte->fechada($biz), 'entradas' => $this->suporte->entradas($biz)], 'uso'),
             'avisos_proprios' => $this->regras->vale('avisos_proprios', $biz),
+            'documentacao_da_api' => \Illuminate\Support\Facades\Route::has('connector.documentacao'),
             'copia_ligada' => CopiaDosDados::ligada($biz),
             'copias' => Inertia::defer(fn () => app(CopiaDosDados::class)->de($biz), 'uso'),
             // Quem pode o quê: só vem no partial reload que pergunta por uma pessoa ou por uma permissão.
