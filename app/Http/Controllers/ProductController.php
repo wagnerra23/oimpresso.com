@@ -3861,7 +3861,9 @@ class ProductController extends Controller
             $product->tax = $product_details['tax'];
             $product->barcode_type = $product_details['barcode_type'];
             $product->sku = $product_details['sku'];
-            $product->alert_quantity = ! empty($product_details['alert_quantity']) ? $this->productUtil->num_uf($product_details['alert_quantity']) : $product_details['alert_quantity'];
+            if ($request->has('alert_quantity')) { // UC-PEDIT-42: ausência preserva; vazio tira o mínimo
+                $product->alert_quantity = ! empty($product_details['alert_quantity']) ? $this->productUtil->num_uf($product_details['alert_quantity']) : $product_details['alert_quantity'];
+            }
             $product->tax_type = $product_details['tax_type'];
             $product->weight = $product_details['weight'];
             // Origem da mercadoria: só muda quando o formulário manda (o Blade não manda e não

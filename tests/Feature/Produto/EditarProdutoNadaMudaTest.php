@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Cobre UC-PEDIT-40 e UC-PEDIT-41 (resources/js/Pages/Produto/Edit.casos.md) e UC-PCAD-42
+// Cobre UC-PEDIT-40, UC-PEDIT-41 e UC-PEDIT-42 (resources/js/Pages/Produto/Edit.casos.md) e UC-PCAD-42
 // (resources/js/Pages/Produto/Create.casos.md) — G-2 rastreabilidade caso↔teste.
 
 use App\Product;
@@ -10,8 +10,10 @@ use App\System;
 use App\User;
 use App\Variation;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\EstoqueProduto;
@@ -241,4 +243,33 @@ it('UC-PCAD-42 · a cópia leva o que a do Blade leva: estoque, venda, validade,
         ->and($props['unidadePadrao'])->toBe($p->unitId)
         ->and($props['segundaUnidade'])->toBeTrue()
         ->and($props['imagemObrigatoria'])->toBeFalse();
+});
+
+it('UC-PEDIT-42 · envio sem os três campos não apaga nenhum; vazio tira, e o histórico guarda o antes e o depois', function () {
+    $p = pnadaProduto('single', (int) $this->business->id);
+    pnadaEncher($p, (int) $this->business->id, (int) $this->user->id);
+    $tres = ['secondary_unit_id', 'woocommerce_disable_sync', 'alert_quantity'];
+    $gravado = fn (): array => array_map(fn ($v) => $v === null ? null : (float) $v, (array) DB::table('products')->where('id', $p->productId)->first($tres));
+    $antes = $gravado();
+    $conta = function (): array {
+        Artisan::call('produto:campos-do-editar', ['--business' => [$this->business->id], '--json' => true]);
+
+        return json_decode(Artisan::output(), true)[0] ?? ['segunda_unidade' => 0, 'fora_da_loja' => 0, 'minimo_quebrado' => 0];
+    };
+    $contaAntes = $conta();
+
+    $props = $this->withHeaders(pnadaVisita())->get("/products/{$p->productId}/edit")->assertOk()->json('props');
+    $semOsTres = array_diff_key(pnadaEnvio($props), array_flip($tres));
+    pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$p->productId}", $semOsTres));
+    expect($gravado())->toBe($antes);
+
+    pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$p->productId}", ['secondary_unit_id' => '', 'woocommerce_disable_sync' => 0, 'alert_quantity' => ''] + $semOsTres));
+    expect($gravado())->toBe(['secondary_unit_id' => null, 'woocommerce_disable_sync' => 0.0, 'alert_quantity' => null]);
+
+    $log = Activity::query()->where('subject_type', Product::class)->where('subject_id', $p->productId)->where('event', 'updated')->latest('id')->firstOrFail();
+    expect(array_map('floatval', array_intersect_key($log->properties['old'], array_flip($tres))))->toEqual($antes)
+        ->and((float) $log->properties['attributes']['alert_quantity'])->toBe(0.0);
+    foreach (['segunda_unidade', 'fora_da_loja', 'minimo_quebrado'] as $campo) {
+        expect($contaAntes[$campo] - $conta()[$campo])->toBe(1);
+    }
 });
