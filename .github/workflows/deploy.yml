@@ -68,6 +68,11 @@ jobs:
     # Desligar: apagar a variável.
     runs-on: ${{ fromJSON(github.run_attempt == 1 && vars.DEPLOY_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 20
+    env:
+      # O limite padrão do Node é metade da memória da máquina. Na reservada dava 1,8 GB,
+      # e o build das telas precisa de pouco mais que isso: parou 2 de 4 deploys em 2026-12-25.
+      # Pico medido com 2560: 3,1 GB.
+      NODE_OPTIONS: --max-old-space-size=2560
     outputs:
       frontend_changed: ${{ steps.diff.outputs.frontend_changed }}
       # runtime_changed=false → o push NÃO tocou nada que roda em produção.
