@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { maskCEP, maskCNPJ } from '@/Lib/br-mask';
 
 export interface Emitente {
@@ -83,9 +83,9 @@ export default function DadosDaEmpresa({ emitente }: { emitente: Emitente }) {
             : 'Sem estes dados a empresa não emite NF-e nem NFC-e. Digite o CNPJ e busque o resto.'}
       </p>
       <Stack asChild gap={3} className="max-w-xl"><form onSubmit={salvar} noValidate>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Grid min="sm" gap={3}>
           {CAMPOS.map(({ nome, rotulo, max, largo }) => (
-            <div key={nome} className={largo ? 'sm:col-span-2' : undefined}>
+            <div key={nome} className={largo ? 'col-span-full' : undefined}>
               <Label htmlFor={`emitente-${nome}`} className="text-xs">{rotulo}</Label>
               <Inline gap={2}>
                 <Input id={`emitente-${nome}`} value={form.data[nome]} maxLength={max} readOnly={emitente.soLeitura}
@@ -99,7 +99,7 @@ export default function DadosDaEmpresa({ emitente }: { emitente: Emitente }) {
               {form.errors[nome] && <small id={`emitente-${nome}-erro`} role="alert" className="text-destructive">{form.errors[nome]}</small>}
             </div>
           ))}
-        </div>
+        </Grid>
         <small>Cidade: {cidade || 'sai do CEP'}</small>
         {!emitente.soLeitura && (
           <div><Button type="submit" variant="cowork-primary" disabled={form.processing || !form.isDirty}>Salvar dados da empresa</Button></div>

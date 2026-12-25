@@ -31,7 +31,7 @@ beforeEach(function () {
     Storage::fake('nfe_fiscal');
     $this->biz = (int) $this->seededTenant()->id;
     session(['user.business_id' => $this->biz, 'business.id' => $this->biz]);
-    DB::table('business')->where('id', $this->biz)->update(['cnpj' => '00.000.000/0000-00', 'razao_social' => '*', 'ie' => '00000000000', 'rua' => '*', 'numero' => '*',
+    DB::table('business')->where('id', $this->biz)->update(['cnpj' => '00.000.000/0000-00', 'razao_social' => '*', 'ie' => '00000000000', 'rua' => '*', 'numero' => '*', // pii-allowlist (valor de enfeite da coluna, só zeros)
         'bairro' => '*', 'cep' => '00000-000', 'cidade_id' => null, 'regime' => 1, 'ambiente' => 2, 'is_officeimpresso' => 0]);
     DB::table('business_locations')->where('business_id', $this->biz)->update(['state' => 'SC']);
     DB::table('nfe_business_configs')->where('business_id', $this->biz)->delete();
@@ -146,7 +146,7 @@ it('UC-FCFG-34 · dado que a SEFAZ recusaria não é gravado, e a tela diz por q
     $this->post('/fiscal/config/emitente', $troca + EDE_DADOS)->assertSessionHasErrors($campo);
     expect(DB::table('business')->where('id', $this->biz)->value('razao_social'))->toBe('*');
 })->with([
-    'CNPJ errado' => [['cnpj' => '11.222.333/0001-80'], 'cnpj'],
+    'CNPJ errado' => [['cnpj' => '11.222.333/0001-80'], 'cnpj'], // pii-allowlist (documento fictício e inválido)
     'CNPJ com letras' => [['cnpj' => '12.ABC.345/01DE-35'], 'cnpj'],
     'sem inscrição' => [['ie' => 'ISENTO'], 'ie'],
     'CEP que não existe' => [['cep' => '99999-999'], 'cep'],
