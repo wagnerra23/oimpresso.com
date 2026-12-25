@@ -23,6 +23,8 @@ async function abrir(page: Page, t: (typeof TAMANHOS)[number]) {
   await page.setViewportSize({ width: t.width, height: t.height });
   await page.goto(`/_visreg-login/${plataforma}?to=${encodeURIComponent('/connector/client?aba=webhooks')}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Conector — webhooks' })).toBeVisible();
+  const cookies = page.getByRole('button', { name: 'Só essenciais' });
+  if (await cookies.isVisible().catch(() => false)) await cookies.click();
 }
 
 for (const t of TAMANHOS) {
@@ -34,6 +36,9 @@ for (const t of TAMANHOS) {
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sobra, 'a página rola para o lado').toBeLessThanOrEqual(0);
 
+    await page.getByRole('heading', { name: 'Últimos avisos' }).evaluate((h) => h.scrollIntoView({ block: 'start' }));
+    await page.screenshot({ path: `${PASTA}/avisos-${t.nome}.png` });
+
     await page.getByRole('button', { name: 'Cadastrar destino' }).first().click();
     await page.getByLabel('Endereço que recebe o aviso').fill('http://sem-seguranca.example');
     await page.getByRole('button', { name: 'Cadastrar', exact: true }).click();
@@ -42,7 +47,7 @@ for (const t of TAMANHOS) {
   });
 }
 
-for (const t of TAMANHOS) test(`UC-CONN-37 · o segredo aparece uma vez no ${t.nome}`, async ({ page }) => {
+for (const t of TAMANHOS) test(`UC-CONN-37 · o segredo aparece uma vez, e recarregar não o traz de volta (${t.nome})`, async ({ page }) => {
   await abrir(page, t);
   const url = `https://example.com/avisos/${Date.now()}`;
   await page.getByRole('button', { name: 'Cadastrar destino' }).first().click();

@@ -33,6 +33,8 @@ const TABELA = 'w-full text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:p
 const CABECALHO = 'border-b text-left text-xs text-muted-foreground';
 // No celular ficam as colunas que decidem; o resto desce para baixo do endereço.
 const SO_NO_LARGO = 'hidden md:table-cell';
+// Endereço longo quebra nas barras e hífens; `break-all` partia as palavras do texto em volta.
+const QUEBRA = '[overflow-wrap:anywhere]';
 
 export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSegredo }: {
   dados: Webhooks; eventos: EventoDeAviso[]; empresa: Empresa; demo: boolean; segredo: SegredoDoDestino | null; onFecharSegredo: () => void;
@@ -67,11 +69,11 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
             </Inline>
             <table className={`mt-2 ${TABELA}`}>
               <thead><tr className={CABECALHO}>
-                <th>Endereço</th><th className={SO_NO_LARGO}>Avisa quando</th><th>Situação</th><th className={SO_NO_LARGO}>Último aviso</th><th className={SO_NO_LARGO}>Criado</th><th><span className="sr-only">Ações</span></th>
+                <th className="w-full md:w-auto">Endereço</th><th className={SO_NO_LARGO}>Avisa quando</th><th>Situação</th><th className={SO_NO_LARGO}>Último aviso</th><th className={SO_NO_LARGO}>Criado</th><th><span className="sr-only">Ações</span></th>
               </tr></thead>
               <tbody>{destinos.map((d) => (
                 <tr key={d.id} className="border-b">
-                  <td><span className="break-all font-mono text-xs">{d.url}</span>
+                  <td><span className={`${QUEBRA} font-mono text-xs`}>{d.url}</span>
                     <p className="mt-1 text-xs text-muted-foreground md:hidden">{d.avisa.join(', ')} · {d.ultimo_aviso ? `último aviso ${d.ultimo_aviso}` : 'nenhum aviso ainda'}</p></td>
                   <td className={SO_NO_LARGO}>{d.avisa.join(', ')}</td>
                   <td><Badge variant={d.ativo ? 'success' : 'neutral'}>{d.ativo ? 'Ativo' : 'Desativado'}</Badge></td>
@@ -79,7 +81,7 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
                   <td className={`${SO_NO_LARGO} tabular-nums`}>{d.criado}</td>
                   <td className="text-right">{d.ativo && (
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label={`Ações do destino ${d.url}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="-my-1.5" aria-label={`Ações do destino ${d.url}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end"><DropdownMenuItem className="text-destructive" onSelect={() => setDesativar(d)}>Desativar destino</DropdownMenuItem></DropdownMenuContent>
                     </DropdownMenu>
                   )}</td>
@@ -92,12 +94,12 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
             <p className="text-xs text-muted-foreground">Os 20 mais recentes. Quando o outro sistema não responde, o envio é repetido até 5 vezes, em cerca de uma hora e meia.</p>
             {avisos.length === 0 ? <p className="mt-2 text-sm">Nenhum aviso enviado ainda. O primeiro sai na próxima vez que algo escolhido acontecer.</p> : (
               <table className={`mt-2 ${TABELA}`}>
-                <thead><tr className={CABECALHO}><th className={SO_NO_LARGO}>Quando</th><th>Aviso</th><th className={SO_NO_LARGO}>Destino</th><th>Resultado</th><th className={SO_NO_LARGO}>Tentativas</th></tr></thead>
+                <thead><tr className={CABECALHO}><th className={SO_NO_LARGO}>Quando</th><th className="w-1/2 md:w-auto">Aviso</th><th className={SO_NO_LARGO}>Destino</th><th>Resultado</th><th className={SO_NO_LARGO}>Tentativas</th></tr></thead>
                 <tbody>{avisos.map((a) => (
                   <tr key={a.id} className="border-b">
                     <td className={`${SO_NO_LARGO} whitespace-nowrap tabular-nums`}>{a.quando}</td>
-                    <td>{a.aviso}<p className="mt-1 break-all text-xs text-muted-foreground md:hidden">{a.quando} · {a.url}</p></td>
-                    <td className={SO_NO_LARGO}><span className="break-all font-mono text-xs">{a.url}</span></td>
+                    <td>{a.aviso}<p className={`mt-1 ${QUEBRA} text-xs text-muted-foreground md:hidden`}>{a.quando} · {a.url}</p></td>
+                    <td className={SO_NO_LARGO}><span className={`${QUEBRA} font-mono text-xs`}>{a.url}</span></td>
                     <td><Badge variant={SITUACAO[a.situacao].cor}>{SITUACAO[a.situacao].nome}</Badge><p className="mt-1 text-xs text-muted-foreground">{a.detalhe}<span className="md:hidden"> · {a.tentativas} de 5</span></p></td>
                     <td className={`${SO_NO_LARGO} tabular-nums`}>{a.tentativas} de 5</td>
                   </tr>))}</tbody>
@@ -113,12 +115,12 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
         <AlertDialogContent data-contract="webhook-desativar">
           <AlertDialogHeader>
             <AlertDialogTitle>Desativar este destino?</AlertDialogTitle>
-            <AlertDialogDescription className="break-all">{desativar?.url} deixa de ser avisado, inclusive do que ainda estava na fila de envio.</AlertDialogDescription>
+            <AlertDialogDescription className={QUEBRA}>{desativar?.url} deixa de ser avisado, inclusive do que ainda estava na fila de envio.</AlertDialogDescription>
           </AlertDialogHeader>
           <p className="text-sm">O histórico fica. Para voltar a avisar, cadastre o endereço de novo; o segredo será outro.</p>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90"
+            <AlertDialogAction variant="destructive"
               onClick={() => desativar && router.delete(`/connector/webhooks/${desativar.id}`, { preserveScroll: true })}>Desativar destino</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -139,7 +141,7 @@ function SegredoUmaVez({ segredo, onFechar }: { segredo: SegredoDoDestino; onFec
 
   return (
     <div role="status" data-contract="webhook-segredo" className="rounded-md border border-warning/40 bg-warning/5 p-4 text-sm">
-      <Inline justify="between" align="start" gap={3}><b className="break-all">Destino cadastrado em {segredo.empresa}: {segredo.url}</b><Button variant="ghost" size="sm" onClick={onFechar}>Fechar</Button></Inline>
+      <Inline justify="between" align="start" gap={3}><b className={QUEBRA}>Destino cadastrado em {segredo.empresa}: {segredo.url}</b><Button variant="ghost" size="sm" onClick={onFechar}>Fechar</Button></Inline>
       <Inline gap={2} align="center" className="mt-2"><span className="text-xs text-muted-foreground">Segredo</span>
         <code className="select-all break-all font-mono">{segredo.segredo}</code>
         <Button variant="ghost" size="sm" aria-label="Copiar segredo" onClick={copiar}><Copy className="size-3.5" /></Button></Inline>
@@ -190,7 +192,7 @@ function NovoDestino({ open, onClose, eventos, empresa }: { open: boolean; onClo
                 <Inline key={ev.chave} gap={2} align="start">
                   <Checkbox id={`wh-${ev.chave}`} className="mt-0.5" checked={form.data.eventos.includes(ev.chave)}
                     onCheckedChange={(v) => form.setData('eventos', v === true ? [...form.data.eventos, ev.chave] : form.data.eventos.filter((x) => x !== ev.chave))} />
-                  <div><Label htmlFor={`wh-${ev.chave}`}>{ev.nome}</Label><p className="text-xs text-muted-foreground">Vai no aviso: {ev.vai}</p></div>
+                  <div><Label variant="shadcn" htmlFor={`wh-${ev.chave}`}>{ev.nome}</Label><p className="mt-1 text-xs text-muted-foreground">Vai no aviso: {ev.vai.charAt(0).toLowerCase() + ev.vai.slice(1)}</p></div>
                 </Inline>
               ))}
               {mostraEventos && <p role="alert" className="text-xs text-destructive">{mostraEventos}</p>}
