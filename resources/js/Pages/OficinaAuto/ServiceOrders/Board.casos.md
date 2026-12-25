@@ -5,7 +5,7 @@ irmaos: Board.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 related_us: [US-OFICINA-004, US-AUTO-005]
 related_cu: [CU-OFI-14, CU-OFI-07]
 ---
@@ -170,3 +170,8 @@ related_cu: [CU-OFI-14, CU-OFI-07]
 - 2026-06-04 · [CC] importado pro repo via handoff. Pointers `Index.*`; nota de mapeamento design→produção adicionada.
 - 2026-06-10 · [CL] UC-11 adicionado (PACOTE QUALIDADE-9 PR-1 — caminho fim-a-fim da Larissa) + spec Playwright `oficina-os-funcional-fluxo.spec.ts`.
 - 2026-06-11 · [CL] **Re-ancorado no Board canônico** (Onda Q2): movido de `ProducaoOficina/Index.casos.md` (tela substituída pelo workspace #2551, rota virou redirect). UC-04/05/07/09 ganharam teste e2e real; UC-06 re-contratado pro veredito no drop; ex-casos 08/10 → Backlog sem token (zero órfão novo); `Status: ✅` só com veredito `pass` no manifesto G-7.
+
+## UC-OBD-18 · Oficina nova já tem as etapas `[V0]` `[must]`
+- **Aceite:** Dado uma empresa que acabou de receber o módulo · Quando abre o Pátio, abre a primeira OS ou tem uma função ligada na tela Funções · Então as etapas da oficina são criadas e a OS nasce na Recepção · E OS aberta antes disso entra pelo botão "Iniciar o fluxo" · E quem já tem etapas, ajustadas ou desligadas, fica exatamente como está.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php`
+- **Status: 🧪**

@@ -1,7 +1,7 @@
 // Cliente da OS na edição (UC-OED-19): a OS pode nascer sem cliente, e sem ele concluir não cobra
 // ninguém. Mesmo combobox da Nova OS. Depois de faturada o cliente é o da venda e não muda aqui.
 import { useState } from 'react';
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
@@ -9,6 +9,7 @@ import {
 import { Label } from '@/Components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover';
 import { cn } from '@/Lib/utils';
+import QuickAddCustomerSheet from '@/Pages/Sells/_components/QuickAddCustomerSheet';
 
 export interface ClienteOpcao {
   id: number;
@@ -20,10 +21,13 @@ interface Props {
   valor: string;
   erro?: string;
   onEscolher: (id: string) => void;
+  /** Cliente cadastrado aqui mesmo: quem chama o põe na lista. Sem isto, o botão não aparece. */
+  onNovo?: (c: ClienteOpcao) => void;
 }
 
-export default function CampoCliente({ clientes, valor, erro, onEscolher }: Props) {
+export default function CampoCliente({ clientes, valor, erro, onEscolher, onNovo }: Props) {
   const [aberto, setAberto] = useState(false);
+  const [cadastrando, setCadastrando] = useState(false);
   const escolhido = clientes.find((c) => String(c.id) === valor);
 
   return (
@@ -77,6 +81,18 @@ export default function CampoCliente({ clientes, valor, erro, onEscolher }: Prop
           <p className="text-xs text-muted-foreground mt-1">Sem cliente, concluir o serviço não gera cobrança.</p>
         )
       )}
+      {onNovo ? (
+        <>
+          <Button type="button" variant="outline" size="sm" className="mt-2 pointer-coarse:min-h-11" data-testid="os-cadastrar-cliente" onClick={() => setCadastrando(true)}>
+            <Plus aria-hidden /> Cadastrar cliente novo
+          </Button>
+          <QuickAddCustomerSheet
+            open={cadastrando}
+            onClose={() => setCadastrando(false)}
+            onCreated={(c) => { onNovo({ id: Number(c.id), name: c.text }); onEscolher(String(c.id)); }}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

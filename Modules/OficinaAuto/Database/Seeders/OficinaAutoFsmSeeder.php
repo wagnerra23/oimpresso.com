@@ -9,6 +9,7 @@ use App\Domain\Fsm\Models\SaleProcessStage;
 use App\Domain\Fsm\Models\SaleStageAction;
 use App\Domain\Fsm\Models\SaleStageActionRole;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use App\Scopes\ScopeByBusiness;
 use Spatie\Permission\Models\Role;
@@ -159,6 +160,29 @@ class OficinaAutoFsmSeeder extends Seeder
         $this->seedLocacaoProcess($businessId, $roleMap);
         $this->seedManutencaoProcess($businessId, $roleMap);
         $this->seedMecanicaOsProcess($businessId, $roleMap);
+    }
+
+    /**
+     * Cria só o processo pedido, e só quando a empresa ainda não o tem (ligado ou não): etapa que a empresa
+     * já ajustou não muda. É o caminho da empresa que recebeu o módulo depois das migrations.
+     */
+    public function criarSeFaltar(int $businessId, string $processo): bool
+    {
+        if ($businessId <= 0 || SaleProcess::withoutGlobalScope(ScopeByBusiness::class) // SUPERADMIN: troca o escopo pelo business_id explícito
+            ->where('business_id', $businessId)->where('key', $processo)->exists()) {
+            return false;
+        }
+        try {
+            DB::transaction(fn () => match ($processo) {
+                'oficina_mecanica_os' => $this->seedMecanicaOsProcess($businessId, $this->ensureRoles($businessId)),
+                'cacamba_manutencao' => $this->seedManutencaoProcess($businessId, $this->ensureRoles($businessId)),
+                default => throw new \InvalidArgumentException("Processo desconhecido: {$processo}"),
+            });
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            return false; // outra tela criou ao mesmo tempo
+        }
+
+        return true;
     }
 
     // ------------------------------------------------------------------

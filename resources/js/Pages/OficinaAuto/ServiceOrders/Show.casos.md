@@ -392,3 +392,13 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Aceite:** Dado a função ligada e a OS aberta · Quando pede serviço, causa, texto, vistoria ou foto · Então vê a sugestão marcada como de IA e nada muda na OS até clicar em cada uma · E a IA não recebe nome, placa nem telefone · E IA fora do ar não mexe na OS.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php` + `tests/js/oficina-automacao.test.tsx`
 - **Status: 🧪**
+
+## UC-OSH-37 · Item da OS ligado à peça do cadastro `[V0]`
+- **Aceite:** Dado "Adicionar item" com o tipo Peça · Quando escolhe a peça por nome ou código · Então a descrição e o preço de venda vêm do cadastro, o que a pessoa já escreveu fica, e o item passa a separar, encomendar e baixar do estoque · E trocar a peça solta a que estava separada e separa a nova · E quem não pode ver valores não recebe o preço · E peça de outra empresa não aparece · E "Separar peças" conta quais ficaram de fora por não estarem no cadastro.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php` + `tests/js/oficina-percurso-demonstracao.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-38 · Só diz "enviado" quando o link saiu `[V0]`
+- **Aceite:** Quando pede a aprovação · Então a OS diz "Link enviado" só depois que o WhatsApp aceita o link · E, se ele não pode sair, diz o motivo (cliente sem celular, por exemplo) · E um pedido novo recomeça a conta · E o pedido depende dos itens da OS, que é o que o cliente vê, e não da vistoria: orçamento vazio não vai para ninguém.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php` + `tests/js/oficina-percurso-demonstracao.test.tsx`
+- **Status: 🧪**
