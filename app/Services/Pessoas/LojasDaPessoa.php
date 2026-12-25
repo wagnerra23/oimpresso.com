@@ -26,10 +26,13 @@ final class LojasDaPessoa
     /** A venda, compra ou despesa é de uma loja que a pessoa não alcança? */
     public static function deOutra(object $transacao): bool
     {
-        $lojas = self::lojas();
         $loja = (int) ($transacao->location_id ?? 0);
+        if ($loja <= 0 || ($transacao->type ?? null) === 'opening_balance') {
+            return false; // sem ler o banco: dentro de uma transação, a primeira leitura fixa a foto antes da fila (UC-VLOJ-623)
+        }
+        $lojas = self::lojas();
 
-        return $lojas !== null && $loja > 0 && ($transacao->type ?? null) !== 'opening_balance' && ! in_array($loja, $lojas, true);
+        return $lojas !== null && ! in_array($loja, $lojas, true);
     }
 
     /** A pessoa só alcança algumas lojas. O que não tem loja, como a parcela de um acordo, não é dela. */
