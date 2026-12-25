@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
-use App\Support\BR\FaixaDoCep;
 use App\Contracts\Arquivos\AnexosDoApp;
 use App\Support\AssinaturaPng;
+use App\Support\BR\FaixaDoCep;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;

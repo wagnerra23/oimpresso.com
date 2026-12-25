@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 use App\Contracts\Rh\CalendarioDaEmpresa;
+use App\Support\FeriadosNacionais;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
@@ -117,7 +118,7 @@ final class ContratosDeManutencao
         $folgas = $calendario?->expediente((int) $c->business_id)['folgas'] ?? [];
         $folgas = $folgas === [] || count($folgas) >= 7 ? [0, 6] : $folgas;
         $feriados = $calendario?->diasNaoUteis((int) $c->business_id, null, $dia, $dia->copy()->addDays(20)) ?? [];
-        for ($d = $dia->copy(), $n = 0; $n < 20 && (in_array($d->dayOfWeek, $folgas, true) || in_array($d->toDateString(), $feriados, true)); $n++) {
+        for ($d = $dia->copy(), $n = 0; $n < 20 && (in_array($d->dayOfWeek, $folgas, true) || in_array($d->toDateString(), $feriados, true) || FeriadosNacionais::cai($d)); $n++) {
             $d->addDay();
         }
 
