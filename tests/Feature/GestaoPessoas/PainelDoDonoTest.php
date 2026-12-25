@@ -118,6 +118,18 @@ it('UC-PDON-08: resumo da semana e do mês saem sozinhos, uma vez, com os númer
         ->and($r['mes']['de'])->toBe('2026-10-01')->and($r['semana']['texto'][0])->toStartWith('Vendas: R$ ');
 });
 
+it('UC-PDON-21: férias que já passaram do prazo saem separadas das que ainda vão vencer', function () {
+    $conta = fn () => collect($this->p->espera($this->dono, $this->hoje))->pluck('quantos', 'o_que');
+    $antes = $conta();
+    G::pessoa($this->biz, 'Rui', null, 0, '2024-12-05'); // prazo em 04/12/2026
+    $perto = $conta();
+    G::pessoa($this->biz, 'Eva', null, 0, '2024-11-05'); // prazo em 04/11/2026, seis dias atrás
+    $depois = $conta();
+    [$p, $v] = ['Férias perto de vencer em dobro', 'Férias já vencidas, devidas em dobro'];
+    expect($perto[$p] - ($antes[$p] ?? 0))->toBe(1)->and($perto[$v] ?? 0)->toBe($antes[$v] ?? 0)
+        ->and($depois[$v] - ($antes[$v] ?? 0))->toBe(1)->and($depois[$p])->toBe($perto[$p]);
+});
+
 it('UC-PDON-20: semana igual à anterior sai como igual no resumo, e não como 0,0% acima', function () {
     G::venda($this->biz, 700, '2026-03-04');
     G::venda($this->biz, 700, '2026-03-11');

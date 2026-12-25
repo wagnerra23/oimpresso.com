@@ -143,6 +143,13 @@ last_run: "2026-12-25"
 
 ---
 
+## UC-PDON-21 · Férias que já passaram do prazo saem separadas das que ainda vão vencer
+- **Dado** uma pessoa com o prazo das férias vencido e outra a poucos dias dele · **Quando** o dono abre o painel · **Então** vê duas linhas: as já vencidas, devidas em dobro, e as que ainda dá tempo de marcar.
+- **Teste:** `tests/Feature/GestaoPessoas/PainelDoDonoTest.php` e `tests/gestao-telas.test.tsx`.
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
 - 2026-12-25 · margens, números e textos acertados depois das primeiras fotos.
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

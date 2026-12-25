@@ -7,7 +7,7 @@ import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Segmented } from '@/Components/ui/segmented';
 import { Stack } from '@/Components/layout';
 import { diaMesAno, porcento, quantos } from './_components/formatos';
-import { Abrir, Bloco, CorpoDaGestao, Formulario, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, type Opcao } from './_components/gestao';
+import { Abrir, Bloco, CorpoDaGestao, FormularioEmJanela, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, type Opcao } from './_components/gestao';
 import { Ficha, type Periodo, type Registro } from './_components/Ficha';
 import { Organograma, PedidosDaPessoa, Pesquisas, Vagas, type DaEquipe, type No, type Pedido, type Pesquisa, type Vaga } from './_components/PessoasPartes';
 
@@ -57,10 +57,11 @@ export default function Pessoas(p: Props) {
 
         {aba === 'ferias' && (
           <Bloco titulo={`Férias de ${ano}`} ancora="ferias" acao={pode.rh && (
-            <Formulario botao="Férias coletivas" titulo="Férias coletivas" descricao="Lança para todos ou para ninguém. Avisar o Ministério do Trabalho e o sindicato é com a empresa." url="/gestao/pessoas/ferias/coletivas" enviar="Lançar" campos={[
+            <FormularioEmJanela botao="Férias coletivas" titulo="Férias coletivas" descricao="Lança para todos ou para ninguém. Avisar o Ministério do Trabalho e o sindicato é com a empresa." url="/gestao/pessoas/ferias/coletivas" enviar="Lançar" campos={[
               { nome: 'setor_id', rotulo: 'Setor', tipo: 'opcao', opcoes: p.setores, opcional: true, ajuda: 'Em branco, a empresa toda' }, { nome: 'de', rotulo: 'De', tipo: 'data' }, { nome: 'ate', rotulo: 'Até', tipo: 'data' }]} />
           )}>
-            {p.ferias_vencendo.length > 0 && <p role="status" className="pb-2 text-sm">Perto de vencer em dobro: {p.ferias_vencendo.map((f) => `${nomes.get(f.user_id) ?? ''} (${diaMesAno(f.vence)})`).join(', ')}.</p>}
+            {([['Já vencidas, devidas em dobro', p.ferias_vencendo.filter((f) => f.dias === null)], ['Perto de vencer em dobro', p.ferias_vencendo.filter((f) => f.dias !== null)]] as const).map(([rotulo, fs]) => fs.length > 0
+              && <p key={rotulo} role="status" className="m-0 pb-2 text-sm">{rotulo}: {fs.map((f) => `${nomes.get(f.user_id) ?? ''} (${diaMesAno(f.vence)})`).join(', ')}.</p>)}
             <TabelaDaGestao linhas={p.ferias} chave={(f) => f.id} vazio="Nenhuma férias pedida neste ano." colunas={[
               { titulo: 'Pessoa', valor: (f) => f.pessoa }, { titulo: 'Setor', valor: (f) => f.setor ?? '—' }, { titulo: 'Período', valor: (f) => `${diaMesAno(f.de)} a ${diaMesAno(f.ate)}` }, { titulo: 'Situação', valor: (f) => (f.aprovada ? 'Aprovada' : 'Em análise') },
               { titulo: 'Fora junto no setor', valor: (f) => f.junto_com.join(', ') || '—' }]} />
@@ -78,7 +79,7 @@ export default function Pessoas(p: Props) {
             <Organograma nos={p.organograma} />
             {pode.editar && p.setores.length > 0 && <TabelaDaGestao linhas={p.setores} chave={(s) => s.id} vazio="" colunas={[
               { titulo: 'Setor', valor: (s) => s.nome }, { titulo: 'Responsável', valor: (s) => (s.responsavel_id ? nomes.get(s.responsavel_id) ?? '—' : 'Sem responsável') },
-              { titulo: '', direita: true, valor: (s) => <Formulario botao="Definir" titulo={s.nome} descricao="O substituto aprova no lugar do responsável nas datas combinadas." metodo="put" url={`/gestao/pessoas/setores/${s.id}`} campos={[
+              { titulo: '', direita: true, valor: (s) => <FormularioEmJanela botao="Definir" titulo={s.nome} descricao="O substituto aprova no lugar do responsável nas datas combinadas." metodo="put" url={`/gestao/pessoas/setores/${s.id}`} campos={[
                 { nome: 'responsavel_id', rotulo: 'Responsável', tipo: 'opcao', opcoes: pessoas, inicial: s.responsavel_id ? String(s.responsavel_id) : '' }, { nome: 'substituto_id', rotulo: 'Substituto', tipo: 'opcao', opcoes: pessoas, opcional: true, inicial: s.substituto_id ? String(s.substituto_id) : '' },
                 { nome: 'substituto_de', rotulo: 'Substitui de', tipo: 'data', opcional: true, inicial: s.substituto_de ?? '' }, { nome: 'substituto_ate', rotulo: 'Até', tipo: 'data', opcional: true, inicial: s.substituto_ate ?? '' },
                 { nome: 'setor_pai_id', rotulo: 'Fica abaixo de', tipo: 'opcao', opcoes: p.setores.filter((o) => o.id !== s.id), opcional: true, inicial: s.setor_pai_id ? String(s.setor_pai_id) : '' }]} /> }]} />}

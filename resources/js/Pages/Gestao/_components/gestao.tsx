@@ -205,7 +205,7 @@ function LinhaDoCampo({ campo, valor, mudar, erro }: { campo: Campo; valor: Valo
 }
 
 /** Botão que abre uma janela com os campos e envia para a rota. O erro do servidor aparece no campo. */
-export function Formulario({ botao, titulo, descricao, campos, url, metodo = 'post', extra, enviar = 'Salvar', variante = 'outline', arruma, aoEnviar }: {
+export function FormularioEmJanela({ botao, titulo, descricao, campos, url, metodo = 'post', extra, enviar = 'Salvar', variante = 'outline', arruma, aoEnviar }: {
   botao: string; titulo: string; descricao?: string; campos: Campo[]; url: string; metodo?: 'post' | 'put'; extra?: Record<string, unknown>;
   enviar?: string; variante?: 'default' | 'outline' | 'ghost'; arruma?: (v: Record<string, Valor>) => Record<string, unknown>;
   /** Em vez de enviar para `url`, entrega os valores (consulta que só muda a tela). */
