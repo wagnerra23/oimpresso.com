@@ -10,7 +10,8 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Inline, Stack } from '@/Components/layout';
-import { emReais, somar } from '@/Pages/Financeiro/Unificado/_lib/moeda';
+import { brl } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
+import { somar } from '@/Pages/Financeiro/Unificado/_lib/moeda';
 import { CampoMoeda } from '@/Pages/Financeiro/Unificado/_components/CampoMoeda';
 import { FinCampo } from '@/Pages/Financeiro/Unificado/_components/FinCampo';
 import { PlanoContaCombobox, type PlanoConta } from '@/Pages/Financeiro/Unificado/_components/PlanoContaCombobox';
@@ -36,7 +37,7 @@ export function LinhaDoExtratoSheet({ linha, modo, abertos, planos, onClose }: {
       <SheetContent side="right" className="w-[500px] sm:max-w-[500px] gap-0 p-0">
         <SheetHeader className="border-b border-border px-5 pt-5 pb-3 pr-12">
           <SheetTitle>{modo === 'contas' ? 'Escolher as contas desta linha' : 'Lançar esta linha'}</SheetTitle>
-          <SheetDescription>{dia(linha.data_movimento)} · {linha.descricao} · {entrou ? 'entrou' : 'saiu'} {emReais(total)}</SheetDescription>
+          <SheetDescription>{dia(linha.data_movimento)} · {linha.descricao} · {entrou ? 'entrou' : 'saiu'} {brl(total)}</SheetDescription>
         </SheetHeader>
         {modo === 'contas'
           ? <EscolherContas linha={linha} total={total} abertos={abertos} onClose={onClose} />
@@ -90,7 +91,7 @@ function EscolherContas({ linha, total, abertos, onClose }: { linha: Linha; tota
                   {c.descricao ?? 'Sem nome'}
                   <span className="block text-[11px] text-muted-foreground">{c.numero} · vence {dia(c.vencimento)}</span>
                 </span>
-                <span className="tabular-nums">{emReais(c.aberto)}</span>
+                <span className="tabular-nums">{brl(c.aberto)}</span>
               </label>
               </Inline>
               {partes[c.id] !== undefined && !uma && (
@@ -101,7 +102,7 @@ function EscolherContas({ linha, total, abertos, onClose }: { linha: Linha; tota
         </Stack>
         <Inline gap={2} justify="between" className="border-t border-border px-5 py-3">
           <span role="status" className={`text-[12px] ${escolhidas.length > 1 && falta !== 0 ? 'text-warning-fg' : 'text-muted-foreground'}`}>
-            {escolhidas.length === 0 ? 'Marque uma ou mais contas.' : uma ? '1 conta escolhida' : falta === 0 ? `${escolhidas.length} contas, soma certa` : falta > 0 ? `Faltam ${emReais(falta)}` : `Passou ${emReais(-falta)}`}
+            {escolhidas.length === 0 ? 'Marque uma ou mais contas.' : uma ? '1 conta escolhida' : falta === 0 ? `${escolhidas.length} contas, soma certa` : falta > 0 ? `Faltam ${brl(falta)}` : `Passou ${brl(-falta)}`}
           </span>
           <Button type="submit" disabled={!pronto || enviando}>{enviando ? 'Salvando…' : 'Conciliar e dar baixa'}</Button>
         </Inline>
@@ -120,7 +121,7 @@ function Lancar({ linha, entrou, planos, onClose }: { linha: Linha; entrou: bool
   return (
     <Stack asChild gap={4} className="p-5 text-[13px]">
       <form onSubmit={enviar}>
-        <p className="m-0">Cria {entrou ? 'uma receita já recebida' : 'uma despesa já paga'} de {emReais(Math.abs(linha.valor))}, no dia {dia(linha.data_movimento)}. Reabrir a linha desfaz.</p>
+        <p className="m-0">Cria {entrou ? 'uma receita já recebida' : 'uma despesa já paga'} de {brl(Math.abs(linha.valor))}, no dia {dia(linha.data_movimento)}. Reabrir a linha desfaz.</p>
         <FinCampo id="lc-desc" label="Descrição" required error={form.errors.descricao}>
           <Input id="lc-desc" value={form.data.descricao} maxLength={255} onChange={(e) => form.setData('descricao', e.target.value)} />
         </FinCampo>

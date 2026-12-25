@@ -10,7 +10,7 @@ import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
 import { enviarJson } from '@/Lib/enviarJson';
 import GradeMatrixInput, { type GradeCell, type GradeCol, type GradeRow } from '@/Pages/Purchase/_components/GradeMatrixInput';
 import BuscaDePeca from '../../_shared/BuscaDePeca';
-import { Escolha } from '../../_shared/Filtros';
+import { EscolhaDoFiltro } from '../../_shared/Filtros';
 import { juntar, type PecaEscolhida } from '../../_shared/pecasEscolhidas';
 import { brl, primeiroErro, qtd } from '../../_shared/texto';
 import type { Franqueado } from './franquia';
@@ -60,8 +60,8 @@ export default function PedidoNovoDaFranquia({ franqueados, onFechar, onFeito }:
         <SheetHeader><SheetTitle>Pedir mercadoria</SheetTitle><SheetDescription>A rede confere, separa e manda. O total pode mudar se faltar peça.</SheetDescription></SheetHeader>
         <Stack gap={4} align="stretch" className="mt-4">
           <Inline gap={3} wrap>
-            {franqueados.length > 1 && <Escolha rotulo="Franqueado" valor={quem} opcoes={franqueados.map((x) => ({ id: x.id, nome: x.nome }))} mudar={(v) => { setQuem(v); setDestino(null); setPecas([]); setGrade(null); }} />}
-            {destinos.length > 1 && <Escolha rotulo="Para a loja" valor={destino} opcoes={destinos} mudar={setDestino} />}
+            {franqueados.length > 1 && <EscolhaDoFiltro rotulo="Franqueado" valor={quem} opcoes={franqueados.map((x) => ({ id: x.id, nome: x.nome }))} mudar={(v) => { setQuem(v); setDestino(null); setPecas([]); setGrade(null); }} />}
+            {destinos.length > 1 && <EscolhaDoFiltro rotulo="Para a loja" valor={destino} opcoes={destinos} mudar={setDestino} />}
           </Inline>
           {quem && !grade && <BuscaDePeca url="/loja/franquias/pecas" rotulo="Peça" escolhida={null} onEscolher={(p) => p && abrir(p.product_id)} />}
           {grade && (

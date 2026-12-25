@@ -9,7 +9,7 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
-import { Escolha } from '../../_shared/Filtros';
+import { EscolhaDoFiltro } from '../../_shared/Filtros';
 import { brl, primeiroErro, qtd } from '../../_shared/texto';
 import { CONTA, quantidadesDoPasso, type Franqueado, type PedidoAberto } from './franquia';
 
@@ -49,7 +49,7 @@ export default function PedidoDaFranquia({ pedido: p, franqueado, rede, podePedi
             {p.transferencia_id && <Link href="/stock-transfers" className="text-sm underline">Ver em Transferências</Link>}
           </Inline>
           {p.motivo && <p className="text-sm">Motivo: {p.motivo}</p>}
-          {passo === 'separar' && <Escolha rotulo="Sai da loja" valor={origem} opcoes={daRede} mudar={(v) => { setOrigem(v); setQuantas(quantidadesDoPasso(p.itens, 'separar', v)); }} />}
+          {passo === 'separar' && <EscolhaDoFiltro rotulo="Sai da loja" valor={origem} opcoes={daRede} mudar={(v) => { setOrigem(v); setQuantas(quantidadesDoPasso(p.itens, 'separar', v)); }} />}
           <ul className="divide-y divide-border">
             {p.itens.map((i) => (
               <li key={i.id} className="py-2"><Inline gap={2} justify="between" wrap>

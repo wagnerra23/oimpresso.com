@@ -18,13 +18,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\BaixaManual;
 use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
 use Modules\Financeiro\Services\EstornoDeBaixa;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
 use Modules\Financeiro\Services\RecebimentoComAcrescimo;
 use Modules\Financeiro\Services\Recursos\ContasReservadas;
+use Modules\Financeiro\Services\Recursos\MesFechado;
 use Modules\Financeiro\Services\ValorDoTituloPeloDono;
 
 /**
@@ -120,10 +123,14 @@ class FinanceiroLancamentoAcoesController extends Controller
             }
             // A regra é a mesma do botão "Desfazer recebimento" da Visão Unificada.
             try {
-                app(EstornoDeBaixa::class)->estornar($t, $user, 'pelo app');
+                // Retornar é ato de hoje: a conta antiga reabre mesmo com o mês dela fechado, como na tela.
+                MesFechado::pagando(fn () => app(EstornoDeBaixa::class)->estornar($t, $user, 'pelo app'));
             } catch (\DomainException $e) {
                 return $this->estado($e->getMessage());
             }
+
+            // Pedaço de uma baixa em partes do computador volta para a conta de onde saiu, como lá.
+            app(BaixaManual::class)->juntarAoOriginal($t->refresh(), (int) $user->id);
 
             return null;
         });
@@ -202,7 +209,7 @@ class FinanceiroLancamentoAcoesController extends Controller
                 return $this->estado('Este pagamento já foi aprovado.');
             }
             // forceFill: as colunas de aprovação ficam fora do $fillable de propósito.
-            $t->forceFill(['aprovacao_status' => 'pendente', 'aprovado_by' => null, 'aprovado_at' => null, 'aprovacao_motivo' => null])->save();
+            $t->pedirAprovacao((int) $user->id)->save();
             $this->historico($t, $user, 'Aprovação pedida');
 
             return null;
@@ -289,6 +296,9 @@ class FinanceiroLancamentoAcoesController extends Controller
             }
         }
 
+        $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+        $origens = $nome === 'estornar' ? $trava->origensDoTitulo($bizId, $id) : [];
+        PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
         DB::beginTransaction();
         try {
             try {
@@ -301,7 +311,10 @@ class FinanceiroLancamentoAcoesController extends Controller
 
                 return $this->erro('em_andamento', 'Esta ação ainda está sendo registrada. Tente de novo.', 409);
             }
-            $t = Titulo::withTrashed()->where('business_id', $bizId)->whereKey($id)->lockForUpdate()->first();
+            // A venda e as contas dela primeiro, na ordem de quem recebe na venda: um espera o outro, sem impasse.
+            array_map(fn (int $venda) => $trava->travar($bizId, $venda), $origens);
+            $t = Titulo::withTrashed()->where('business_id', $bizId)->whereKey($id)
+                ->when($this->financeiro->soDaLoja($bizId, 'fin_titulos'), fn ($q, string $so) => $q->whereRaw("({$so})"))->lockForUpdate()->first();
             if ($t === null) {
                 DB::rollBack();
 
@@ -314,6 +327,10 @@ class FinanceiroLancamentoAcoesController extends Controller
                 return $resposta;
             }
             DB::commit();
+        } catch (ValidationException|\DomainException $e) {
+            DB::rollBack(); // recusa com a frase para a pessoa: mês fechado, alçada, medição de contrato
+
+            return $this->estado($e instanceof ValidationException ? (string) collect($e->errors())->flatten()->first() : $e->getMessage());
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error("API app financeiro.lancamentos.{$nome}: " . $e->getMessage(), ['business_id' => $bizId, 'titulo_id' => $id]);
@@ -480,7 +497,7 @@ class FinanceiroLancamentoAcoesController extends Controller
         $hoje = CarbonImmutable::today()->toDateString();
         $recebe = $t->tipo === 'receber';
         $pagoEm = (string) ($c['pago_em'] ?? '');
-        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $pagoEm) || $pagoEm > $hoje) {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $pagoEm) || $pagoEm > $hoje || $pagoEm < '2000-01-01') {
             return $this->invalido(['pago_em' => 'Data do pagamento inválida.']);
         }
         $aberto = (int) round(((float) $t->valor_aberto) * 100);
@@ -562,7 +579,7 @@ class FinanceiroLancamentoAcoesController extends Controller
             if ($extra['multa'] + $extra['juros'] + $extra['dispensado'] > 0) {
                 RecebimentoComAcrescimo::marcarPagoAte($novo, $t, $pagoEm); // o que falta não paga a multa de novo
             }
-            $novo->save();
+            MesFechado::pagando(fn () => $novo->save());
             $this->historico($novo, $user, "Criado com o restante do lançamento #{$t->id} (pagamento parcial de {$rs($pago)})");
             $this->avisarCobrancaAntiga($novo, $user);
 
@@ -590,7 +607,7 @@ class FinanceiroLancamentoAcoesController extends Controller
             'observacoes' => mb_substr('Baixa pelo app'.$nota, 0, 250),
             'created_by' => $user->id,
         ]);
-        \Modules\Financeiro\Services\Recursos\MesFechado::pagando(fn () => $t->fill(['valor_aberto' => '0.00', 'status' => 'quitado', 'updated_by' => $user->id])->save());
+        MesFechado::pagando(fn () => $t->fill(['valor_aberto' => '0.00', 'status' => 'quitado', 'updated_by' => $user->id])->save());
         $this->historico($t, $user, $texto);
 
         return null;
@@ -679,6 +696,9 @@ class FinanceiroLancamentoAcoesController extends Controller
      */
     private function cancelar(Titulo $t, User $user, ?string $motivo): void
     {
+        if (! MesFechado::estaPagando()) {
+            app(MesFechado::class)->exigirAberto((int) $t->business_id, [$t->getAttribute('competencia_mes')]);
+        }
         EstornoDeBaixa::cancelar($t, $user, $motivo);
     }
 

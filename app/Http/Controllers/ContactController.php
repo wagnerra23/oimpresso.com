@@ -2759,6 +2759,10 @@ class ContactController extends Controller
             if (! $input['is_export']) {
                 unset($input['export_custom_field_1'], $input['export_custom_field_2'], $input['export_custom_field_3'], $input['export_custom_field_4'], $input['export_custom_field_5'], $input['export_custom_field_6']);
             }
+            // UC-CEDI-06: a tela não mostra "exportação". Sem a chave, o cadastro fica como está em vez de virar "não".
+            if ($request->header('X-Inertia') && ! $request->has('is_export')) {
+                unset($input['is_export']);
+            }
 
             if (! empty($input['dob'])) {
                 $input['dob'] = $this->commonUtil->uf_date($input['dob']);

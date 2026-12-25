@@ -1762,7 +1762,7 @@ class SellPosController extends Controller
             // calcula nada. Sem nota nem pagamento, segue o caminho de sempre (abaixo).
             // UC-VLOJ-22: a loja da venda e a do pedido (é dela que o estoque sai) têm de ser do usuário.
             $empresaDaVenda = (int) $request->session()->get('user.business_id');
-            $daVenda = Transaction::where('business_id', $empresaDaVenda)->find($id, ['id', 'location_id', 'is_direct_sale']);
+            $daVenda = Transaction::where('business_id', $empresaDaVenda)->find($id, ['id', 'location_id', 'is_direct_sale', 'status', 'sub_status', 'is_quotation']);
             $lojas = app(\App\Services\Loja\LojaDoUsuario::class);
             $lojaAlheia = $daVenda === null ? null : ($lojas->recusa($empresaDaVenda, 'editar venda', $daVenda->location_id)
                 ?? ((int) $daVenda->location_id === (int) $request->input('location_id') ? null
@@ -1775,6 +1775,16 @@ class SellPosController extends Controller
             $travada = $this->travaDaVenda($request, (int) $id, $input);
             if ($travada !== null) {
                 return $travada;
+            }
+
+            // UC-SEDIT-24: a tela React e a Venda V3 pedem o total ao servidor; o que elas não mandam fica como está.
+            $manterAusentes = $request->boolean('calcular_total_no_servidor');
+            // UC-SEDIT-25: a tela aberta antes deste conserto lê o orçamento como `draft` e devolve `draft`, o que o tirava
+            // da lista de orçamentos. A tela nova diz o que leu em `status_lido`; aí `draft` é escolha da pessoa.
+            if ($manterAusentes && $input['status'] === 'draft' && $input['sub_status'] === null
+                && $daVenda?->status === 'draft' && $request->input('status_lido', 'draft') === 'draft') {
+                $input['sub_status'] = $daVenda->sub_status;
+                $input['is_quotation'] = (int) $daVenda->is_quotation;
             }
 
             if (!empty($input['products'])) {
@@ -2020,7 +2030,8 @@ class SellPosController extends Controller
                 //Begin transaction
                 DB::beginTransaction();
 
-                $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id);
+                $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id,
+                    recebidas: $manterAusentes ? array_map('strval', array_keys($request->all())) : null);
                 if ($viraVenda) {
                     $pixNoCaixa->usar($transaction, $input);
                 }
@@ -2075,7 +2086,7 @@ class SellPosController extends Controller
                     ? $separacao->guardadas((int) $business_id, (int) $input['location_id'], $this->productUtil->variacoesDoPedido($input['products']), (int) $transaction->id) : [];
 
                 //Update Sell lines
-                $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before);
+                $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, manter_ausentes: $manterAusentes);
 
                 // Venda V3 reaberta (US-SELL-081 · UC-V419/V420): medidas e produção de cada linha, na
                 // mesma transação. Sem a marca (Edit, Blade, PDV) nada muda.
@@ -3615,7 +3626,10 @@ class SellPosController extends Controller
                     ->with('status', $output);
             }
 
-            $atraso = app(\App\Services\Loja\BloqueioPorAtraso::class)->recusa((int) $business_id, $data);
+            // O orçamento já pago não é venda a prazo: o que entrou está gravado nele.
+            $pago = (float) DB::table('transaction_payments')->where('transaction_id', $transaction->id)->selectRaw('SUM(IF(is_return = 1, -amount, amount)) AS v')->value('v');
+            $atraso = (float) $transaction->final_total <= $pago + 0.004 ? null
+                : app(\App\Services\Loja\BloqueioPorAtraso::class)->recusa((int) $business_id, $data);
             if ($atraso !== null) {
                 return redirect()->back()->with('status', ['success' => 0, 'msg' => $atraso]);
             }

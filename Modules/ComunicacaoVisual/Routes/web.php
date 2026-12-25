@@ -86,7 +86,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                     ->where('comvis_materiais.business_id', $businessId)
                     ->orderBy('categoria')
                     ->orderBy('nome')
-                    ->get(['id', 'nome', 'categoria', 'unidade', 'preco_venda_m2'])
+                    ->get(['id', 'nome', 'categoria', 'unidade', 'preco_venda_m2', 'minimo_m2', 'perda_pct', 'largura_bobina_m', 'preco_solda_m'])
                     ->map(fn ($m) => [
                         'id'             => $m->id,
                         'nome'           => $m->nome,
@@ -94,6 +94,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                         'unidade'        => $m->unidade,
                         // A tela faz BRL.format(preco_venda_m2): número, não string decimal.
                         'preco_venda_m2' => (float) $m->preco_venda_m2,
+                        // UC-CVFAC-14: a prévia da tela cobra o mínimo, a perda e a emenda que o servidor cobra.
+                        ...array_map(fn ($v) => $v === null ? null : (float) $v, $m->only(['minimo_m2', 'perda_pct', 'largura_bobina_m', 'preco_solda_m'])),
                     ])
                     ->values();
 

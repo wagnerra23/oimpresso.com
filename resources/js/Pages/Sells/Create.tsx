@@ -266,7 +266,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const auth = useAuth();
   const business = useBusiness();
   // Defaults conservadores ROTA LIVRE: status=final, transaction_date=HOJE (robusto).
-  const { data, setData, post, processing, errors, transform } = useForm({
+  const { data, setData, post, processing, errors, clearErrors, transform } = useForm({
     location_id: osOrigem?.location_id ?? props.defaultLocation?.id ?? null,
     contact_id: props.walkInCustomer.id,
     transaction_date: defaultTransactionDate(props.defaultDatetime),
@@ -306,6 +306,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       discount_type: 'fixed' | 'percentage';
       // Paridade Edit — IMEI/serial opcional por linha (Blade legacy).
       imei_number?: string;
+      /** Só da tela: o produto controla número de série (cadastro do produto). */
+      pede_serie?: boolean;
       loja_saida_id?: number | null; // a peça sai desta outra loja (chave `peca_de_outra_loja`)
       /** Preço com que a linha veio da tabela; diferente do unit_price = a vendedora digitou (tabelaPorLoja.ts). */
       preco_tabela?: number;
@@ -355,6 +357,14 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       { key: '', value: 0 },
     ] as Array<{ key: string; value: number }>,
   });
+
+  // A recusa do servidor (ex.: desconto acima do limite) some quando a pessoa corrige a venda.
+  useEffect(() => {
+    if (Object.keys(errors).length === 0) return;
+    clearErrors();
+    toast.dismiss('venda-recusada');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando a venda muda
+  }, [data]);
 
   // Persistir <details> open state em localStorage (DESIGN.md §12)
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
@@ -505,6 +515,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         discount: 0,
         discount_type: 'fixed' as const,
         imei_number: '',
+        pede_serie: Boolean(Number(p.enable_sr_no ?? 0)),
       },
     ]);
   };
@@ -966,6 +977,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       // TransactionUtil.php:297-394 createOrUpdateSellLines.
       products: d.products.map((p) => ({
         ...p,
+        pede_serie: undefined, // só da tela
         preco_tabela: undefined, // só da tela
         saldo_visto: undefined, // só da tela
         ...camposDaFaixa(p),
@@ -1023,7 +1035,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         // redirecionar pra lista — assim o carrinho fica intacto e o operador
         // corrige sem perder a venda. Mostramos o motivo em toast (8s).
         if (errs.venda) {
-          toast.error(errs.venda, { duration: 8000 });
+          toast.error(errs.venda, { id: 'venda-recusada', duration: 8000 });
         }
         // Erro POR ITEM (estoque/compra: chave 'item.{variation_id}') → rola
         // pra seção de Produtos, onde a linha já fica contornada em vermelho.
@@ -1445,7 +1457,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               podeCadastrar={props.permissions.criarCliente !== false}
             />
             <p className="text-xs text-muted-foreground">
-              Digite ≥2 caracteres pra buscar. Limpe pra voltar ao cliente padrão.
+              Digite duas letras do nome ou do telefone. Limpe para voltar ao cliente padrão.
             </p>
             <FieldError message={errors.contact_id as string | undefined} />
           </div>
@@ -1656,8 +1668,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             {p.variation && <> — <span className="text-muted-foreground">{p.variation}</span></>}
                           </div>
                           <div className="text-xs text-muted-foreground">SKU {p.sku}</div>
-                          {/* Paridade Edit — IMEI/serial inline opcional por linha. */}
-                          <Input
+                          {/* IMEI/serial por linha: só no produto que controla série, ou na venda que já tem um. */}
+                          {(p.pede_serie || p.imei_number) && <Input
                             type="text"
                             value={p.imei_number ?? ''}
                             onChange={(e) => {
@@ -1668,7 +1680,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             placeholder="IMEI / nº série (opcional)"
                             className="mt-1 h-7 text-xs"
                             aria-label={`IMEI ou número de série de ${p.name}`}
-                          />
+                          />}
                           {props.pecaDeOutraLoja && data.status === 'final' && (
                             <SaidaDeOutraLoja
                               key={`${p.variation_id}-${data.location_id}`}

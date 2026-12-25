@@ -33,14 +33,14 @@ class AcoesDoCaso
         return [
             'simulacao' => $this->simulacao($request, $caso, $liberaCnis),
             'destinos' => $this->opcoes('juridico.destinos_exportacao'),
-            'modelos' => collect(ModelosJuridicos::CAMPOS)->map(fn ($campos, $k) => [
+            'modelos' => collect(ModelosJuridicos::para($caso))->map(fn ($campos, $k) => [
                 'valor' => $k,
                 'rotulo' => (string) config("juridico.modelos.{$k}.rotulo", $k),
                 'campos' => collect($campos)->map(fn ($r, $c) => ['campo' => $c, 'rotulo' => $r])->values()->all(),
                 'peca' => in_array($k, ModelosJuridicos::PECAS, true),
                 'sugestao' => (object) array_filter($sugestoes[$k] ?? [], static fn ($v) => trim((string) $v) !== ''),
             ])->values()->all(),
-            'poderes_padrao' => ModelosJuridicos::PODERES_PADRAO,
+            'poderes_padrao' => ModelosJuridicos::poderesPadrao($caso),
             'documentos' => $this->documentos($caso),
             'tipos_prazo' => collect((array) config('juridico.tipos_prazo'))->map(fn ($t, $k) => ['valor' => $k, 'rotulo' => $t['rotulo'], 'contagem' => $t['contagem']])->values()->all(),
             'prazos' => $this->prazos($caso),

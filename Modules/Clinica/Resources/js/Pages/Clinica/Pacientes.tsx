@@ -11,6 +11,7 @@ import { Link, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { CalendarPlus, ChevronRight, Search, UserRound, X } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
+import Paginas, { type PaginaAtual } from '@/Components/shared/Paginas';
 import { Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -18,11 +19,11 @@ import { Label } from '@/Components/ui/label';
 import { BOTAO, CAMPO } from './_components/celular';
 
 interface Paciente { id: number; nome: string; celular_final: string | null; proxima: string | null }
-interface Props { busca: string; pacientes: Paciente[]; pode: { clinico: boolean; agenda: boolean } }
+interface Props { busca: string; pacientes: Paciente[]; paginacao: PaginaAtual; pode: { clinico: boolean; agenda: boolean } }
 
 const quando = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)} às ${iso.slice(11, 16)}`;
 
-export default function ClinicaPacientes({ busca, pacientes, pode }: Props) {
+export default function ClinicaPacientes({ busca, pacientes, paginacao, pode }: Props) {
   const [texto, setTexto] = useState(busca);
   const buscar = (e: FormEvent) => {
     e.preventDefault();
@@ -70,7 +71,7 @@ export default function ClinicaPacientes({ busca, pacientes, pode }: Props) {
           </div>
         ) : (
           <>
-            <p className="text-muted-foreground" role="status">{pacientes.length === 1 ? '1 paciente' : `${pacientes.length} pacientes`}{busca ? ` com “${busca}”` : ''}</p>
+            <p className="text-muted-foreground" role="status">{paginacao.total === 1 ? '1 paciente' : `${paginacao.total} pacientes`}{busca ? ` com “${busca}”` : ''}</p>
             <ul aria-label="Pacientes" className="flex flex-col divide-y divide-border rounded-lg border border-border">
               {pacientes.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
@@ -95,6 +96,7 @@ export default function ClinicaPacientes({ busca, pacientes, pode }: Props) {
                 </li>
               ))}
             </ul>
+            <Paginas de={paginacao} rotulo="pacientes" />
           </>
         )}
       </Stack>

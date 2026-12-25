@@ -22,7 +22,7 @@ import { folga, ocupaNoDia } from '@/Pages/ComunicacaoVisual/_lib/semana';
 
 const EQUIPE = [{ id: 7, nome: 'Instalador Alfa' }];
 const OS = [{ id: 41, numero: 'OS-41', etapa: 'instalacao' }];
-const MSG = 'Sem janela: Instalador Alfa já está na instalação #12 (OS OS-40), de 21/10/2026 09:00 a 11:00.';
+const MSG = 'Sem janela: Instalador Alfa já está na instalação #12 (OS-40), de 21/10/2026 09:00 a 11:00.';
 
 function responde(status: number, corpo: unknown) {
   globalThis.fetch = vi.fn().mockResolvedValue({ status, json: () => Promise.resolve(corpo) }) as unknown as typeof fetch;

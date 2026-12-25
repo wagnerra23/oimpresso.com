@@ -11,6 +11,7 @@ use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
 use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
 use Modules\ComunicacaoVisual\Services\OsViraVenda;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 use Modules\ComunicacaoVisual\Tests\Support\CenarioDaGrafica;
 use Tests\Support\EstoqueFixture;
 
@@ -146,4 +147,41 @@ it('UC-CVSDO-05 Tier 0, função desligada e quem não vê valor', function () {
     $this->desligar('saldo_da_os');
     $this->api('GET', "os/{$this->os}/saldo")->assertNotFound();
     ($this->pagar)(10)->assertNotFound();
+});
+
+it('UC-CVSDO-11 as formas de receber começam pelo Pix e só trazem as que a empresa nomeou', function () {
+    DB::table('business')->where('id', $this->biz->id)->update(['custom_labels' => null]);
+    $formas = ($this->saldo)()['formas'];
+    expect(array_key_first($formas))->toBe('custom_pay_1')->and($formas['custom_pay_1'])->toBe('Pix')
+        ->and(array_filter(array_keys($formas), fn ($c) => str_starts_with($c, 'custom_pay_')))->toBe(['custom_pay_1'])
+        ->and(implode(' ', $formas))->not->toContain('personalizado');
+    DB::table('business')->where('id', $this->biz->id)->update(['custom_labels' => json_encode(['payments' => ['custom_pay_1' => 'Pix da loja', 'custom_pay_3' => 'Permuta']])]);
+    expect(($this->saldo)()['formas'])->toMatchArray(['custom_pay_1' => 'Pix da loja', 'custom_pay_3' => 'Permuta'])->not->toHaveKey('custom_pay_2');
+    ($this->pagar)(10, ['forma' => 'custom_pay_1'])->assertCreated();
+    ($this->pagar)(10, ['forma' => 'custom_pay_2'])->assertStatus(422);
+});
+
+it('UC-CVSDO-12 [V0] [T0] só a empresa que ligou "OS concluída vira venda" fatura, com os dois produtos já criados', function () {
+    EstoqueFixture::locationId($this->biz->id, '-CV');
+    foreach (['sku_material' => 'CVM-', 'sku_servico' => 'CVS-'] as $chave => $prefixo) {
+        config(["comunicacao-visual.faturamento.{$chave}" => $prefixo.strtoupper(bin2hex(random_bytes(4)))]);
+    }
+    $novaOsAprovada = function () {
+        $orc = app(OrcamentoGravador::class)->gravar($this->biz->id, app(OrcamentoCalculator::class)->calcular(['data_emissao' => '2026-10-10', 'contato_id' => $this->cli, 'custo_instalacao' => 350,
+            'itens' => [['descricao' => 'Painel', 'largura_m' => 4, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 300]]]), 'enviado');
+
+        return app(OrcamentoViraOs::class)->aprovar($this->biz->id, $orc->id)[0]; // 4 m² × 300 + 350 = 1.550
+    };
+    $antes = $novaOsAprovada();
+    $antes->update(['status_etapa' => 'concluida']);
+    expect($antes->fresh()->transaction_id)->toBeNull(); // nasce desligada
+
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'faturar_os', true, null);
+    expect(OsViraVenda::ligado($this->biz->id))->toBeTrue()->and(OsViraVenda::ligado($this->outra->id))->toBeFalse();
+    $os = $novaOsAprovada();
+    ($this->pagar)(1550, ['forma' => 'custom_pay_1'], (int) $os->id)->assertCreated();
+    session(['business' => App\Business::findOrFail($this->biz->id)]); // como no login de verdade: a empresa inteira na sessão
+    $os->update(['status_etapa' => 'concluida']);
+    $venda = DB::table('transactions')->where('id', $os->fresh()->transaction_id)->first();
+    expect([(int) $venda->business_id, (float) $venda->final_total, $venda->payment_status])->toBe([$this->biz->id, 1550.0, 'paid']);
 });

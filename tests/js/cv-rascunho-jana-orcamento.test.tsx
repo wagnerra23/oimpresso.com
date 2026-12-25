@@ -86,7 +86,7 @@ describe('Calculadora CV · orçamento preenchido pela Jana', () => {
     expect(chamadas()).toHaveLength(2);
     // O rascunho continua aberto e a tela passa a mostrar o total do servidor.
     expect(document.querySelector('[data-contract="rascunho-jana"]')).not.toBeNull();
-    expect(screen.getByText(/vale este/).textContent).toMatch(/600/);
+    expect(screen.getByText(/Conferido:/).textContent).toMatch(/600/);
 
     fireEvent.click(screen.getByRole('button', { name: /Salvar orçamento/ }));
     await waitFor(() => expect(chamadas()).toHaveLength(3));

@@ -8,7 +8,7 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
 import BuscaDePeca from '../../_shared/BuscaDePeca';
-import { Escolha } from '../../_shared/Filtros';
+import { EscolhaDoFiltro } from '../../_shared/Filtros';
 import { primeiroErro } from '../../_shared/texto';
 import type { Terminal } from './painel';
 
@@ -31,7 +31,7 @@ export default function FormTerminal({ terminal, lojas, onFechar, onGravou }: { 
         <DialogHeader><DialogTitle>{terminal ? `Mudar ${terminal.nome}` : 'Ligar um terminal'}</DialogTitle><DialogDescription>O terminal não entra no sistema: só monta a compra de quem está na frente dele.</DialogDescription></DialogHeader>
         <Stack gap={3} align="stretch">
           <Stack gap={1} align="stretch"><Label htmlFor="term-nome">Nome</Label><Input id="term-nome" maxLength={60} placeholder="Terminal da entrada" value={nome} onChange={(e) => setNome(e.target.value)} /></Stack>
-          {!terminal && ids.length > 1 && <Escolha rotulo="Loja" valor={loja} opcoes={lojas} mudar={setLoja} />}
+          {!terminal && ids.length > 1 && <EscolhaDoFiltro rotulo="Loja" valor={loja} opcoes={lojas} mudar={setLoja} />}
           <Stack gap={1} align="start"><Label htmlFor="term-amostra">Conferir 1 pedido a cada (0 = nenhum)</Label><NumericInputPtBR id="term-amostra" className="w-28" precision={0} value={amostra} onChange={setAmostra} /></Stack>
           <Stack gap={1} align="start"><Label htmlFor="term-min">Minutos para pagar antes de soltar as peças</Label><NumericInputPtBR id="term-min" className="w-28" precision={0} value={minutos} onChange={setMinutos} /></Stack>
           <Stack gap={1} align="stretch"><span className="text-sm font-medium">Sacola que o cliente pode comprar (se quiser)</span><BuscaDePeca url="/loja/autoatendimento/painel/sacolas" rotulo="Sacola" porTamanho escolhida={sacola?.nome ?? null} onEscolher={(p) => setSacola(p ? { id: p.variation_id, nome: p.nome } : null)} /></Stack>

@@ -34,5 +34,17 @@ Route::middleware('throttle:60,1', 'web', 'authh', 'auth', 'SetSessionData', 'la
     Route::resource('settings', Modules\AssetManagement\Http\Controllers\AssetSettingsController::class, ['as' => 'asset'])->only(['index', 'store']);
     Route::get('dashboard', [Modules\AssetManagement\Http\Controllers\AssetController::class, 'dashboard']);
 
+    // US-ASSET-010 e 012: vida do bem. Permissão, filial e chave da empresa no controller.
+    Route::prefix('vida')->name('asset.vida.')->controller(Modules\AssetManagement\Http\Controllers\VidaDoBemController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/conferir', 'conferir')->name('conferir');
+        Route::post('/{bem}/baixar', 'baixar')->whereNumber('bem')->middleware('envio.unico')->name('baixar');
+        Route::post('/{bem}/eventos/{evento}/desfazer', 'desfazer')->whereNumber(['bem', 'evento'])->name('desfazer');
+        Route::post('/{bem}/transferir', 'transferir')->whereNumber('bem')->name('transferir');
+        Route::post('/{bem}/manutencao', 'manutencao')->whereNumber('bem')->middleware('envio.unico')->name('manutencao');
+        Route::post('/{bem}/planos', 'plano')->whereNumber('bem')->name('plano');
+        Route::post('/{bem}/planos/{plano}/uso', 'uso')->whereNumber(['bem', 'plano'])->name('uso');
+        Route::post('/{bem}/planos/{plano}/encerrar', 'encerrarPlano')->whereNumber(['bem', 'plano'])->name('plano.encerrar');
+    });
     Route::resource('asset-maintenance', 'Modules\AssetManagement\Http\Controllers\AssetMaitenanceController')->except(['show']);
 });

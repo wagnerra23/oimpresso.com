@@ -9,7 +9,7 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
 import EscolherCliente, { type ClienteEscolhido } from '../../_shared/EscolherCliente';
-import { Escolha } from '../../_shared/Filtros';
+import { EscolhaDoFiltro } from '../../_shared/Filtros';
 import { primeiroErro } from '../../_shared/texto';
 import type { Franqueado } from './franquia';
 
@@ -57,7 +57,7 @@ export default function Contrato({ franqueado: f, todos, lojas, tabelas, hoje, o
           <Inline gap={3} wrap align="end">
             <Stack gap={1}><Label htmlFor="fr-ini">Contrato começa</Label><Input id="fr-ini" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} /></Stack>
             <Stack gap={1}><Label htmlFor="fr-fim">Acaba (se tiver data)</Label><Input id="fr-fim" type="date" value={fim} onChange={(e) => setFim(e.target.value)} /></Stack>
-            <Escolha rotulo="Preço da mercadoria para ele" valor={tabela} opcoes={tabelas} todas="Preço de loja" mudar={setTabela} />
+            <EscolhaDoFiltro rotulo="Preço da mercadoria para ele" valor={tabela} opcoes={tabelas} todas="Preço de loja" mudar={setTabela} />
           </Inline>
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         </Stack>
