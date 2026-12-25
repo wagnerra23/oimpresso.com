@@ -620,6 +620,13 @@ class SellReturnController extends Controller
             }
         }
 
+        $devolucao = Transaction::where('business_id', $businessId)->where('type', 'sell_return')->whereKey($id)->first(['location_id', 'return_parent_id']);
+        // UC-VLOJ-776: a troca de peça de outra loja (chave própria) segue podendo creditar.
+        if ($devolucao !== null && ! app(\App\Services\Loja\TrocaDeOutraLoja::class)->liberada($businessId, (int) $devolucao->return_parent_id)
+            && ($recusa = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($businessId, 'vale-troca', $devolucao->location_id)) !== null) {
+            return response()->json(['erro' => 'loja', 'mensagem' => $recusa], 403);
+        }
+
         try {
             $r = app(\App\Services\Sells\ValeTrocaService::class)->creditar($businessId, $id, (int) $user->id);
         } catch (\App\Services\Sells\ValeTrocaException $e) {

@@ -525,8 +525,13 @@ class SellPosController extends Controller
             if ($offlineUuid && ($jaGravada = VendaOffline::jaRecebida($offlineBiz, $offlineUuid))) {
                 return response()->json(VendaOffline::resposta(true, $jaGravada, trans('sale.pos_sale_added'), true));
             }
+            // UC-VLOJ-714: servidor lento gravou e não respondeu, e a pessoa salvou de novo a mesma venda.
+            $envioUuid = VendaOffline::chaveDoEnvio($request, $offlineBiz);
+            if ($envioUuid && VendaOffline::jaRecebida($offlineBiz, $envioUuid)) {
+                return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
+            }
 
-            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'envio_uuid');
+            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid');
 
             // sub_type é TIPO de venda, nunca texto livre: o TransactionUtil grava o que vier.
             // Aceitos: reparo (UC-S03) e bonificação (P-154, UC-SBON-01). Outro valor vira
@@ -734,6 +739,8 @@ class SellPosController extends Controller
                     }
                     $input['transaction_date'] = $parsedDate;
                 }
+                // UC-VLOJ-713: a venda guardada sem internet entra na hora em que foi feita, pelo relógio do servidor.
+                $input['transaction_date'] = ($offlineUuid ? VendaOffline::feitaEm($request) : null) ?? $input['transaction_date'];
                 if ($is_direct_sale) {
                     $input['is_direct_sale'] = 1;
                 }
@@ -848,7 +855,7 @@ class SellPosController extends Controller
                 $pixNoCaixa->usar($transaction, $offlineUuid ? [] : $input);
                 if ($offlineUuid) {
                     VendaOffline::registrar($business_id, $offlineUuid, (int) $transaction->id, $request->input('offline_vendida_em'));
-                } elseif ($envioUuid = VendaOffline::chaveDoEnvio($request, (int) $business_id)) {
+                } elseif ($envioUuid) {
                     VendaOffline::registrar((int) $business_id, $envioUuid, (int) $transaction->id, null);
                 }
 
@@ -1087,6 +1094,11 @@ class SellPosController extends Controller
             if ($itemVariationId !== null) {
                 $output['item_variation_id'] = $itemVariationId;
             }
+        }
+
+        // UC-VLOJ-714: as duas chegaram juntas; a chave única barrou esta, e a outra gravou a venda.
+        if (! empty($envioUuid) && $output['success'] === 0 && VendaOffline::jaRecebida($offlineBiz, $envioUuid)) {
+            return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
         }
 
         if ($offlineUuid) {
@@ -2037,8 +2049,11 @@ class SellPosController extends Controller
                 //Begin transaction
                 DB::beginTransaction();
 
+                $atrasoDaVenda = app(\App\Services\Loja\CobrancaDoAtraso::class); // UC-VLOJ-781
+                $prazoAntes = $atrasoDaVenda->antesDaEdicao($transaction_before);
                 $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id,
                     recebidas: $manterAusentes ? array_map('strval', array_keys($request->all())) : null);
+                $atrasoDaVenda->conferirPrazo($prazoAntes, $transaction, $input);
                 if ($viraVenda) {
                     $pixNoCaixa->usar($transaction, $input);
                 }
@@ -2131,6 +2146,7 @@ class SellPosController extends Controller
                     if (!$is_direct_sale || auth()->user()->can('sell.payments')) {
                         $turno = app(\App\Services\Sells\TurnoDoCaixa::class);
                         $pago_antes = $turno->pagoPorForma($transaction);
+                        $pagamentos_antes = $turno->pagamentosDe($transaction);
                         if ($status_before != 'final' && $transaction->status == 'final') {
                             $input['payment'] = \App\Services\Sells\TurnoDoCaixa::semTroco($input['payment'], (float) $transaction->final_total, fn ($v) => $this->transactionUtil->num_uf($v));
                         }
@@ -2147,7 +2163,7 @@ class SellPosController extends Controller
                             $turno->registrarVenda($transaction, (int) $user_id);
                         } elseif ($transaction->status == 'final') {
                             // UC-SCAIXA-20: a venda que está no turno e mudou de pagamento acerta o turno.
-                            $turno->acertar($transaction, $pago_antes, (int) $user_id);
+                            $turno->acertar($transaction, $pago_antes, (int) $user_id, $pagamentos_antes);
                         }
                     }
                 }
@@ -2933,12 +2949,12 @@ class SellPosController extends Controller
      */
     public function invoicePayment($token)
     {
-        $transaction = Transaction::where('invoice_token', $token)->with(['business', 'contact', 'location'])->first();
+        $transaction = Transaction::where('invoice_token', $token)->with(['business', 'contact', 'location'])->firstOrFail();
         $business = $transaction->business;
         $business_details = $this->businessUtil->getDetails($business->id);
         $pos_settings = empty($business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business->pos_settings, true);
 
-        if (!empty($transaction) && $transaction->status == 'final' && !empty($pos_settings['enable_payment_link'])) {
+        if ($transaction->status == 'final' && !empty($pos_settings['enable_payment_link'])) {
             $title = $transaction->business->name . ' | ' . $transaction->invoice_no;
             $paid_amount = $this->transactionUtil->getTotalPaid($transaction->id);
             $total_payable = $transaction->final_total - $paid_amount;
@@ -2993,14 +3009,19 @@ class SellPosController extends Controller
         return $charge->id;
     }
 
-    public function confirmPayment($id, Request $request)
+    /**
+     * Recebe o pagamento feito na página `/pay/{token}`. A venda vem do mesmo link da página.
+     */
+    public function confirmPayment(string $token, Request $request)
     {
+        $transaction = Transaction::where('invoice_token', $token)->where('type', 'sell')->where('status', 'final')
+            ->with(['business'])->firstOrFail();
+        $pos_settings = json_decode((string) \App\Business::whereKey($transaction->business_id)->value('pos_settings'), true);
+        abort_if(empty($pos_settings['enable_payment_link']) || ! in_array($request->input('gateway'), ['razorpay', 'stripe'], true), 404);
+        $payment_link = route('invoice_payment', ['token' => $token]);
+
         try {
-            $transaction = Transaction::with(['business'])->find($id);
-
             $transaction_before = $transaction->replicate();
-
-            $payment_link = $this->transactionUtil->getInvoicePaymentLink($transaction->id, $transaction->business_id);
 
             $paid_amount = $this->transactionUtil->getTotalPaid($transaction->id);
             $total_payable = $transaction->final_total - $paid_amount;
@@ -3272,6 +3293,11 @@ class SellPosController extends Controller
     {
         if (!auth()->user()->can('sell.create')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'parar assinatura', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
         }
 
         try {
@@ -3593,6 +3619,11 @@ class SellPosController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'orçamento vira venda', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 0, 'msg' => $lojaAlheia]);
+        }
+
         // UC-QUO-04 (Q3 venda-menu): a 2ª conversão da mesma cotação responde 409 em vez
         // de 404 — a venda existe no business, só não é mais rascunho. Fica FORA do try
         // de propósito: dentro dele o abort viraria "algo deu errado" quando o catch
@@ -3778,6 +3809,11 @@ class SellPosController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'orçamento vira proforma', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia];
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
 
@@ -3812,6 +3848,11 @@ class SellPosController extends Controller
     {
         if (!auth()->user()->can('quotation.update')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'copiar orçamento', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia];
         }
 
         try {

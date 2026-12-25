@@ -1,4 +1,4 @@
-// UC-PBULK-09, 12, 13, 15 e 17 (BulkEdit.casos.md): a edição em massa manda só o que a pessoa mexeu.
+// UC-PBULK-09, 12, 13, 15, 17 e 18 (BulkEdit.casos.md): a edição em massa manda só o que a pessoa mexeu.
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,7 +12,8 @@ vi.mock('@inertiajs/react', async () => {
     router: { post: vi.fn() },
     useForm: (inicial: Record<string, unknown>) => {
       const [data, set] = useState(inicial)
-      return { data, setData: (k: string, v: unknown) => set((d) => ({ ...d, [k]: v })), post: (url: string, opcoes: unknown) => enviado(url, data, opcoes), processing: false }
+      let noEnvio = (d: Record<string, unknown>) => d
+      return { data, transform: (f: typeof noEnvio) => { noEnvio = f }, setData: (k: string, v: unknown) => set((d) => ({ ...d, [k]: v })), post: (url: string, opcoes: unknown) => enviado(url, noEnvio(data), opcoes), processing: false }
     },
   }
 })
@@ -53,7 +54,7 @@ const salvar = () => {
   const form = document.getElementById('bulk-edit-form')!
   fireEvent.submit(form) // pede a confirmação
   fireEvent.submit(form)
-  return enviado.mock.calls[0][1].products[1]
+  return enviado.mock.calls[0][1].products[1] ?? {}
 }
 
 describe('UC-PBULK-09 · preço na edição em massa', () => {
@@ -63,7 +64,7 @@ describe('UC-PBULK-09 · preço na edição em massa', () => {
     abrir()
     expect(campo('Preço de compra sem imposto V12').value).toBe('18,18')
     expect(campo('Preço de venda com imposto V12').value).toBe('36,67')
-    expect(salvar().variations).toEqual({ 11: {}, 12: {} })
+    expect(salvar()).toEqual({})
     expect(enviado.mock.calls[0][0]).toBe('/products/bulk-update')
   })
 
@@ -78,15 +79,14 @@ describe('UC-PBULK-09 · preço na edição em massa', () => {
     abrir()
     digitar('Preço de venda com imposto V12', '40')
     digitar('Preço de venda com imposto V12', '36,67')
-    expect(salvar().variations[12]).toEqual({})
+    expect(salvar()).toEqual({})
   })
 
   it('trocar o imposto mostra a venda refeita e não manda preço', () => {
     abrir()
     trocarImposto('8')
     expect(campo('Preço de venda com imposto V11').value).toBe('24,00')
-    const p = salvar()
-    expect([p.tax, p.variations]).toEqual([8, { 11: {}, 12: {} }])
+    expect(salvar()).toEqual({ tax: 8 })
   })
 
   it('a venda digitada fica como foi digitada quando o imposto muda depois', () => {
@@ -138,7 +138,7 @@ describe('UC-PBULK-13 · os cinco preços e a tabela de preço', () => {
       fireEvent.focus(campo(nome))
       fireEvent.blur(campo(nome))
     }
-    expect(salvar().variations).toEqual({ 11: {}, 12: {} })
+    expect(salvar()).toEqual({})
   })
 
   it('a tabela de preço mostra o gravado, fica vazia onde não tem e manda só a mexida', () => {
@@ -153,18 +153,46 @@ describe('UC-PBULK-13 · os cinco preços e a tabela de preço', () => {
 describe('UC-PBULK-12 · categoria, marca e locais', () => {
   beforeEach(() => enviado.mockClear())
 
-  it('sem mexer, devolve tudo como veio, inclusive o local e a marca que a tela não lista', () => {
+  it('sem mexer, nada vai no envio, e o cadastro que saiu da lista aparece como está', () => {
     abrir()
-    expect(salvar()).toEqual({ category_id: 1, sub_category_id: 2, brand_id: 9, tax: 7, product_locations: [3, 99], variations: { 11: {}, 12: {} } })
+    expect(salvar()).toEqual({})
     expect(screen.getByRole('option', { name: 'Cadastro atual, fora da lista' })).toBeTruthy()
   })
 
-  it('trocar a categoria tira a subcategoria da outra; marcar um local acrescenta', () => {
+  it('trocar a categoria tira a subcategoria da outra; marcar um local manda só ele', () => {
     abrir()
     fireEvent.change(screen.getByRole('option', { name: 'Faixas' }).closest('select')!, { target: { value: '4' } })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Filial' }))
-    const p = salvar()
-    expect([p.category_id, p.sub_category_id, p.product_locations]).toEqual([4, null, [3, 99, 4]])
+    expect(salvar()).toEqual({ category_id: 4, sub_category_id: null, locais_novos: [4] })
+  })
+})
+
+describe('UC-PBULK-18 · só o que a pessoa mexeu vai no envio', () => {
+  beforeEach(() => enviado.mockClear())
+  const segundo = { id: 2, name: 'Faixa', sku: 'F', type: 'single', categoryId: 4, subCategoryId: 6, brandId: 8, tax: 7, productLocations: [3], variations: [variacao(21, 10, 22, 20)] }
+  const primeiro = tela().props.products[0]
+
+  it('o produto em que ninguém mexeu não vai, e o lote diz quais estavam abertos', () => {
+    render(tela({ products: [primeiro, segundo] }))
+    digitar('Preço de compra sem imposto V21', '12')
+    salvar()
+    expect(enviado.mock.calls[0][1]).toEqual({ so_mexidos: true, lote: '1,2', products: { 2: { variations: { 21: { default_purchase_price: 12 } } } } })
+  })
+
+  it('desmarcar um local manda só o local desmarcado; trocar só a subcategoria leva a categoria dela', () => {
+    abrir()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Matriz' }))
+    fireEvent.change(screen.getByRole('option', { name: 'ACM' }).closest('select')!, { target: { value: '' } })
+    expect(salvar()).toEqual({ category_id: 1, sub_category_id: null, locais_tirados: [3] })
+  })
+
+  it('mexer e voltar atrás é não mexer', () => {
+    abrir()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Filial' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Filial' }))
+    trocarImposto('8')
+    trocarImposto('7')
+    expect(salvar()).toEqual({})
   })
 })
 

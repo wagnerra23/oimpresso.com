@@ -23,7 +23,7 @@ Achar pelo número a venda feita em outra loja da rede e receber a troca aqui.
 ## Regras
 
 - R1 A busca é pelo número exato do papel; não há lista de vendas da outra loja.
-- R2 A peça entra no estoque da loja de quem atende.
+- R2 A peça entra no estoque da loja que recebe: a única da pessoa ou, com mais de uma, a que ela escolhe antes de abrir a devolução (UC-VLOJ-753).
 - R3 Depois de achar, segue na tela de devolução de sempre.
 - R4 A conta é toda do servidor (`App\Services\Loja\TrocaDeOutraLoja`).
 

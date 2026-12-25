@@ -19,6 +19,8 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 
 # Casos de Uso & Aceite — Transferências de estoque (lista)
 
+> 2026-12-25: com a peça em trânsito fora do saldo, a coluna "Mexeu no saldo?" diz que a origem já baixou (UC-VLOJ-744).
+
 > **Fonte:** [DOC-RAIZ-ESTOQUE](../../../../memory/requisitos/Estoque/DOC-RAIZ-ESTOQUE.md) §3/§6/§7 + RUNBOOK da tela (`memory/requisitos/Estoque/_telas/`); o controller só confirma. Nada aqui deriva do `.tsx`.
 > Ajuste e transferência gravam quantidade: conserto de qualquer item do Backlog segue a REGRA MESTRE e o merge é do [W].
 > **Teste:** `tests/Feature/Stock/MovimentacoesTelasContratoTest.php` (só leitura · tenants 98 × 99 · lane `PHP / Pest (Estoque · MySQL)`).

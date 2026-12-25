@@ -41,7 +41,7 @@ final class CorridaDeCaixas
     /**
      * Solta os pedidos juntos.
      *
-     * @param  list<array{0: string, 1: array<string, mixed>, 2?: array<string, string>}>  $pedidos  endereço, corpo e cabeçalhos (HTTP_…)
+     * @param  list<array{0: string, 1: array<string, mixed>, 2?: array<string, string>, 3?: array<string, string>}>  $pedidos  endereço, corpo, cabeçalhos (HTTP_…) e cookies
      * @param  string|null  $presas  SELECT das linhas que seguram a fila, sem o FOR UPDATE; nulo = só solta ao mesmo tempo
      * @return list<array<string, mixed>> `http`, `status` e `corpo` de cada um, na ordem
      */
@@ -55,14 +55,15 @@ final class CorridaDeCaixas
         }
         $processos = array_map(function (array $p) use ($userId): Process {
             $um = new Process([PHP_BINARY, base_path('tests/Support/pedido_em_outro_processo.php'),
-                json_encode(['user' => $userId, 'uri' => $p[0], 'body' => $p[1], 'server' => ($p[2] ?? []) + ['HTTP_ACCEPT' => 'application/json']], JSON_THROW_ON_ERROR)],
+                json_encode(['user' => $userId, 'uri' => $p[0], 'body' => $p[1], 'server' => ($p[2] ?? []) + ['HTTP_ACCEPT' => 'application/json'], 'cookies' => $p[3] ?? []], JSON_THROW_ON_ERROR)],
                 base_path(), null, null, 120);
             $um->start();
 
             return $um;
         }, $pedidos);
         $naFila = fn (): int => (int) $trava->query("SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id
-            WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE()")->fetchColumn();
+            WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE()")->fetchColumn()
+            + (int) $trava->query("SELECT COUNT(*) FROM information_schema.processlist WHERE state = 'User lock' AND db = DATABASE()")->fetchColumn(); // fila por nome (GET_LOCK)
         for ($t = 0; $presas !== null && $t < 300 && $naFila() < count(array_filter($processos, fn (Process $p) => $p->isRunning())); $t++) {
             usleep(100_000);
         }

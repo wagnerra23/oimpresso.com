@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Loja;
 use App\Business;
 use App\Http\Controllers\Controller;
 use App\Services\Loja\PainelDasRegras;
+use App\Services\Loja\PecaVendeOndeChegou;
 use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,6 +55,17 @@ class RegrasController extends Controller
         $this->painel->desfazer((int) $empresa->id, (int) $d['id']);
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Liga às lojas as peças que já têm saldo lá e não aparecem na venda (UC-VLOJ-752). */
+    public function ligarPecas(Request $request, PecaVendeOndeChegou $chegada, RegrasDaLoja $regras): JsonResponse
+    {
+        $empresa = $this->empresa($request);
+        abort_unless($regras->ligada((int) $empresa->id, PecaVendeOndeChegou::CHAVE), 404);
+        $n = $chegada->ligarParadas((int) $empresa->id);
+        activity(RegrasDaLoja::GRUPO.'_pecas')->performedOn($empresa)->withProperties(['ligadas' => $n])->log('ligou peças com saldo às lojas');
+
+        return response()->json(['ligadas' => $n]);
     }
 
     private function empresa(Request $request): Business

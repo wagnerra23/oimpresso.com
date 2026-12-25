@@ -234,7 +234,8 @@ class StockTransferController extends Controller
                 'transactions.final_total',
                 'transactions.shipping_charges',
                 'transactions.additional_notes',
-                'transactions.status'
+                'transactions.status',
+                'transactions.sub_status'
             )
             ->orderByDesc('transactions.transaction_date')
             ->limit(200)
@@ -256,6 +257,8 @@ class StockTransferController extends Controller
                 'location_from' => $r->location_from,
                 'location_to' => $r->location_to,
                 'status' => $r->status === 'final' ? 'completed' : $r->status,
+                // UC-VLOJ-744: a origem já baixou e o destino ainda não somou (peça em trânsito fora do saldo).
+                'saiu_da_origem' => $r->sub_status === \App\Services\Loja\EstoqueEmTransito::MARCA && $r->status !== 'final',
                 'final_total' => $ve_custo ? (float) $r->final_total : null,
                 'shipping_charges' => (float) $r->shipping_charges,
                 'additional_notes' => $r->additional_notes,

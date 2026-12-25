@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa da operadora + critério de aceite verificável (Dado/Quando/Então)
 por_que: a fila mexe com o ganho de cada vendedora; a ordem que a tela mostra tem de ser a que o servidor guarda.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 ---
 
@@ -40,3 +40,5 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 - **Teste:** `tests/js/loja-lista-da-vez.test.tsx`
 - **Regressão que defende:** resultado da colega exposto no balcão
 - **Status: ⬜** (contrato nasce neste PR)
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-722**: ao terminar, só as vendas desta loja lançadas depois que o atendimento começou; venda sem número é legível.

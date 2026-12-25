@@ -230,7 +230,7 @@ final class OcorrenciaDevolucaoVenda
             $partes[$id] = ($partes[$id] ?? 0) + 1;
             $causa = isset($item['causa']) && $item['causa'] !== '' ? (string) $item['causa'] : null;
             if ($causa !== null && ! array_key_exists($causa, DevolucaoOcorrenciaItem::CAUSAS)) {
-                throw new SellReturnExceedsSold('Causa inválida: Produção, Arte, Comercial, Transporte ou Cliente.');
+                throw new SellReturnExceedsSold('Causa inválida: '.implode(', ', DevolucaoOcorrenciaItem::CAUSAS).'.');
             }
 
             $multiplicador = $this->multiplicador($businessId, $linha);

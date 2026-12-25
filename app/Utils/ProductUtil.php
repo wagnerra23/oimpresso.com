@@ -382,6 +382,10 @@ class ProductUtil extends Util
                 // UC-VLOJ-25: soma no banco, como a baixa. Somar o valor lido e gravar apagava a venda feita no meio.
                 $variation_location_d->increment('qty_available', $qty_difference);
             }
+            // UC-VLOJ-750: a peça chegou nesta loja; com a chave da empresa, passa a ser achada na venda de lá.
+            if ($qty_difference > 0) {
+                app(\App\Services\Loja\PecaVendeOndeChegou::class)->chegou((int) $product->business_id, (int) $product->id, (int) $location_id);
+            }
         }
 
         return true;

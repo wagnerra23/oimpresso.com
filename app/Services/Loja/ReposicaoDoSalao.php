@@ -40,7 +40,7 @@ final class ReposicaoDoSalao
     {
         $padrao = $this->idealPadrao($biz);
         $vendeu = DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.business_id', $biz)->where('t.location_id', $loja)
-            ->where('t.type', 'sell')->where('t.status', 'final')->where('t.transaction_date', '>=', now()->subDays(30))->groupBy('l.variation_id')->selectRaw('l.variation_id, SUM(l.quantity) as q');
+            ->where('t.type', 'sell')->where('t.status', 'final')->where('t.transaction_date', '>=', now()->subDays(30))->groupBy('l.variation_id')->selectRaw('l.variation_id, SUM(l.quantity - l.quantity_returned) as q');
         $linhas = $this->base($biz, $loja)->leftJoinSub($vendeu, 'm', 'm.variation_id', '=', 'v.id')
             ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('p.name', 'like', "%{$busca}%")->orWhere('v.sub_sku', 'like', "{$busca}%")))
             ->addSelect(['p.name', 'p.type', 'v.name as grade', 'v.sub_sku', DB::raw('COALESCE(m.q, 0) as vendeu')])->orderBy('p.name')->orderBy('v.id')->get();
