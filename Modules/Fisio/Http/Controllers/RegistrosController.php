@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\Fisio\Entities\Patient;
@@ -95,6 +96,8 @@ class RegistrosController extends Controller
                 'signed_at' => now(),
             ]);
 
+            $this->completarFicha($paciente, $registro);
+
             return [$registro, app(AgendaService::class)->concluirAoAssinar($registro)];
         });
 
@@ -109,6 +112,31 @@ class RegistrosController extends Controller
         });
     }
 
+    /**
+     * A avaliação assinada completa a queixa e os objetivos da ficha quando estão vazios (UC-FPS-56).
+     * O que o profissional já escreveu na ficha não muda.
+     */
+    private function completarFicha(Patient $paciente, Record $registro): void
+    {
+        if ($registro->kind !== Record::KIND_AVALIACAO) {
+            return;
+        }
+        // O corpo aceita o campo em texto (a tela) ou em lista (integração).
+        $texto = static fn (string $campo): string => trim(implode("\n", array_filter((array) ($registro->body[$campo] ?? []), 'is_string')));
+        $campos = [];
+        if (trim((string) $paciente->main_complaint) === '' && $texto('queixa_principal') !== '') {
+            $campos['main_complaint'] = Str::limit($texto('queixa_principal'), 1990);
+        }
+        if (($paciente->goals ?? []) === []) {
+            // Mesmos limites da edição do perfil: até 10 objetivos de 255 letras.
+            $linhas = array_values(array_filter(array_map('trim', preg_split('/\R/u', $texto('objetivos')) ?: []), static fn (string $l) => $l !== ''));
+            $campos += $linhas === [] ? [] : ['goals' => array_map(static fn (string $l) => Str::limit($l, 250), array_slice($linhas, 0, 10))];
+        }
+        if ($campos !== []) {
+            $paciente->update($campos);
+        }
+    }
+
     /** Não existe edição nem exclusão de registro: corrige-se por adendo (UC-FPS-04). */
     public function imutavel(): never
     {
@@ -118,10 +146,7 @@ class RegistrosController extends Controller
     /** CREFITO do profissional logado, do perfil dele na clínica; nulo quando não cadastrado. */
     private function crefitoDoPerfil(int $biz, int $userId): ?string
     {
-        $valor = app(ConfiguracaoClinica::class)->ler($biz, 'perfil.crefito', null, $userId);
-        $valor = is_string($valor) ? trim($valor) : '';
-
-        return $valor === '' ? null : mb_substr($valor, 0, 40);
+        return app(ConfiguracaoClinica::class)->crefitoDe($biz, $userId);
     }
 
     /** @return array<string, mixed> */

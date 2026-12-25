@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela onde o vocabulário do banco e o vocabulário do negócio NÃO coincidem — `trial` não é status, `approved` significa duas coisas conforme a data, e `declined` não é cancelamento. Sem casos travando a tradução, a próxima sessão "simplifica" o mapa e a tela passa a reportar cobrança errada sem quebrar nada visivelmente.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 revalidacao_2026_12_21: "O `.tsx` mudou só no CABEÇALHO: shared/PageHeader com `moduleNav` vira o canon @/Components/PageHeader (`subtitle`), sem o menu do módulo ao lado do título (pedido [W] 2026-12-21). Nenhum UC deste arquivo fala do cabeçalho; nenhum muda de veredito."
 revalidacao_2026_08_21: "O `.tsx` mudou de verdade nesta onda (SA-O4b): a tabela ganhou coluna de ações com kebab, e entrou a gaveta de dois modos. Não é toque cosmético — é comportamento novo, e por isso os UCs novos (UC-SAASS-11 a 16) nascem junto, cada um com fixture própria. Os UCs 01-10 não mudam de veredito: a leitura da lista continua idêntica."
@@ -269,6 +269,55 @@ Status: 🧪
 pagamento, e o botão Aprovar da tela continua recusando a negada.
 
 Teste: `Modules/Superadmin/Tests/Feature/PagamentoLiberaBloqueadoContratoTest.php`. Contrato: US-RB-071.
+
+Status: 🧪
+
+---
+
+## UC-SAASS-20 · Empresa em teste grátis usa os módulos do pacote · `must`
+
+**Dado** uma empresa nova em teste (assinatura `waiting`, com o fim do teste gravado)
+**Quando** ela entra no sistema
+**Então** usa os módulos do pacote até esse dia e perde o acesso depois, se não pagar. A empresa que já estava em teste antes
+da regra só entra com `SUPERADMIN_TESTE_COM_MODULOS`.
+
+Teste: `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`. Contrato: US-RB-075.
+
+Status: 🧪
+
+---
+
+## UC-SAASS-21 · A mensalidade seguinte da licença, paga, estende a vigência · `must`
+
+**Dado** uma licença nova aprovada (a de antes da regra, só com `SUPERADMIN_RENOVAR_COM_PAGAMENTO`)
+**Quando** outra cobrança dessa licença é paga
+**Então** nasce um período novo a partir do fim do atual, uma vez por cobrança; aviso repetido e valor diferente não contam.
+
+Teste: `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`. Contrato: US-RB-075.
+
+Status: 🧪
+
+---
+
+## UC-SAASS-22 · Dois pagamentos juntos dão dois períodos · `must`
+
+**Dado** uma licença nova aprovada
+**Quando** dois pagamentos diferentes dela chegam no mesmo instante
+**Então** o segundo período começa onde o primeiro acaba: quem paga dois leva dois.
+
+Teste: `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`. Contrato: US-RB-079.
+
+Status: 🧪
+
+---
+
+## UC-SAASS-23 · Empresa em teste vende e cadastra dentro do limite do plano · `must`
+
+**Dado** uma empresa nova em teste, que ainda não tem início nem fim de licença gravados
+**Quando** ela vende, cadastra produto ou usuário, ou abre a tela que mostra o período da licença
+**Então** o limite do plano conta do início ao fim do teste e a tela mostra essas duas datas. Nada disso é gravado na licença.
+
+Teste: `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`. Contrato: US-RB-075.
 
 Status: 🧪
 

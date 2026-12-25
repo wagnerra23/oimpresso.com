@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\RecurringBilling\Http\Controllers\ConfiguracoesController;
+use Modules\RecurringBilling\Http\Controllers\ContratosController;
 use Modules\RecurringBilling\Http\Controllers\InstallController;
 use Modules\RecurringBilling\Http\Controllers\InterWebhookController;
 use Modules\RecurringBilling\Http\Controllers\InvoiceController;
@@ -95,6 +96,35 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
             ->name('recurring-billing.faturas.index');
 
         // Onda 8 v9,75 — Page Configurações (gateways · régua dunning · NFe auto · webhooks).
+        // US-RB-072 — o contrato da mensalidade. Cada ação confere a função ligada na empresa.
+        Route::prefix('contratos')->group(function () {
+            Route::get('/', [ContratosController::class, 'index'])->name('recurring-billing.contratos.index');
+            Route::post('/funcoes', [ContratosController::class, 'funcoes'])->name('recurring-billing.contratos.funcoes');
+            Route::get('/exportar/{o}', [ContratosController::class, 'exportar'])->whereIn('o', ['contratos', 'faturas'])->name('recurring-billing.contratos.exportar');
+            Route::post('/importar', [ContratosController::class, 'importar'])->name('recurring-billing.contratos.importar');
+            Route::post('/acordo', [ContratosController::class, 'acordo'])->name('recurring-billing.contratos.acordo');
+            Route::post('/confiar/{contato}', [ContratosController::class, 'confiar'])->whereNumber('contato')->name('recurring-billing.contratos.confiar');
+            Route::post('/desbloquear/{contato}', [ContratosController::class, 'desbloquear'])->whereNumber('contato')->name('recurring-billing.contratos.desbloquear');
+            Route::post('/indices', [ContratosController::class, 'indices'])->middleware('throttle:6,1')->name('recurring-billing.contratos.indices');
+            Route::post('/faturas/{fatura}/vencimento', [ContratosController::class, 'vencimento'])->whereNumber('fatura')->name('recurring-billing.contratos.vencimento');
+            Route::post('/faturas/{fatura}/perda', [ContratosController::class, 'perda'])->whereNumber('fatura')->name('recurring-billing.contratos.perda');
+            Route::post('/faturas/{fatura}/devolver', [ContratosController::class, 'devolver'])->whereNumber('fatura')->name('recurring-billing.contratos.devolver');
+            Route::post('/custo', [ContratosController::class, 'custo'])->name('recurring-billing.contratos.custo');
+            Route::post('/risco/ia', [ContratosController::class, 'explicarRisco'])->middleware('throttle:10,1')->name('recurring-billing.contratos.risco.ia');
+            Route::post('/reajuste', [ContratosController::class, 'reajuste'])->name('recurring-billing.contratos.reajuste');
+            Route::post('/reajuste/{lote}/{acao}', [ContratosController::class, 'loteDoReajuste'])->whereUuid('lote')->whereIn('acao', ['aprovar', 'recusar', 'desfazer'])
+                ->name('recurring-billing.contratos.reajuste.lote');
+            Route::post('/cupons', [ContratosController::class, 'cupom'])->name('recurring-billing.contratos.cupom');
+        });
+        Route::get('/{id}/contrato', [ContratosController::class, 'show'])->whereNumber('id')->name('recurring-billing.contrato.show');
+        Route::post('/{id}/contrato/arquivo', [ContratosController::class, 'anexar'])->whereNumber('id')->name('recurring-billing.contrato.anexar');
+        Route::get('/{id}/contrato/arquivo', [ContratosController::class, 'arquivo'])->whereNumber('id')->name('recurring-billing.contrato.arquivo');
+        Route::get('/{id}/contrato/mensagem/{tipo}', [ContratosController::class, 'mensagem'])->whereNumber('id')
+            ->whereIn('tipo', ['cobranca', 'renovacao', 'reajuste', 'teste', 'ficar'])->name('recurring-billing.contrato.mensagem');
+        Route::post('/{id}/contrato/mensagem/{tipo}/ia', [ContratosController::class, 'reescrever'])->whereNumber('id')->middleware('throttle:10,1')
+            ->whereIn('tipo', ['cobranca', 'renovacao', 'reajuste', 'teste', 'ficar'])->name('recurring-billing.contrato.mensagem.ia');
+        Route::post('/{id}/contrato/{acao}', [ContratosController::class, 'agir'])->whereNumber('id')->where('acao', '[a-z_]+')->name('recurring-billing.contrato.agir');
+
         Route::get('/configuracoes', [ConfiguracoesController::class, 'index'])
             ->name('recurring-billing.configuracoes.index');
 
@@ -148,3 +178,12 @@ Route::post('/webhooks/inter/pix/{businessId}', [InterWebhookController::class, 
     ->where('businessId', '[0-9]+')
     ->middleware('throttle:60,1')
     ->name('webhooks.inter.pix');
+
+// US-RB-074 — a página do cliente: contrato, faturas e troca da forma de pagamento, por link assinado e com validade.
+// Sem login: a assinatura do link carrega a empresa e o cliente, e a função `portal` precisa estar ligada na empresa.
+Route::middleware(['web', 'throttle:30,1'])->group(function () {
+    Route::get('/mensalidade/{empresa}/{cliente}', [\Modules\RecurringBilling\Http\Controllers\Publico\PortalDaMensalidadeController::class, 'show'])
+        ->whereNumber(['empresa', 'cliente'])->name('mensalidade.portal.show');
+    Route::post('/mensalidade/{empresa}/{cliente}/forma', [\Modules\RecurringBilling\Http\Controllers\Publico\PortalDaMensalidadeController::class, 'forma'])
+        ->whereNumber(['empresa', 'cliente'])->name('mensalidade.portal.forma');
+});

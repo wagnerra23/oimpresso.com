@@ -83,6 +83,7 @@ interface PageProps {
   filters: Filters;
   plans?: PlansPaginated;
   kpis?: KpisPayload;
+  regras?: { licencas: boolean; uso: boolean };
   flash?: { success?: string; error?: string };
   /** Create/Edit abrem a lista com o drawer já aberto (URLs /novo e /{id}/editar). */
   drawerInicial?: PlanoDrawerModo | null;
@@ -602,7 +603,7 @@ export default function PlanosIndex(props: PageProps) {
       </div>
 
       {/* Onda 21 v9,75 — Overlays: Tour onboarding (1ª vez compartilhado), CheatSheet (?), CmdPalette (⌘K) */}
-      {drawer && <PlanoFormDrawer key={drawer.modo === 'editar' ? drawer.plan.id : 'novo'} alvo={drawer} onClose={fecharDrawer} />}
+      {drawer && <PlanoFormDrawer key={drawer.modo === 'editar' ? drawer.plan.id : 'novo'} alvo={drawer} regras={props.regras} onClose={fecharDrawer} />}
       {showTour && (
         <TourOnboarding onClose={() => setShowTour(false)} />
       )}
