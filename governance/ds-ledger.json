@@ -13,7 +13,7 @@
     },
     {
       "screen": "Connector",
-      "note": "4 arquivo(s)",
+      "note": "7 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -24,7 +24,7 @@
     },
     {
       "screen": "Jana",
-      "note": "77 arquivo(s)",
+      "note": "78 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -57,7 +57,7 @@
     },
     {
       "screen": "Associacoes",
-      "note": "49 arquivo(s)",
+      "note": "52 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -68,7 +68,7 @@
     },
     {
       "screen": "Auditoria",
-      "note": "2 arquivo(s)",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -90,7 +90,7 @@
     },
     {
       "screen": "Cliente",
-      "note": "47 arquivo(s)",
+      "note": "51 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -134,7 +134,7 @@
     },
     {
       "screen": "ComunicacaoVisual",
-      "note": "9 arquivo(s)",
+      "note": "59 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -200,7 +200,7 @@
     },
     {
       "screen": "Discount",
-      "note": "1 arquivo(s)",
+      "note": "2 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -244,7 +244,7 @@
     },
     {
       "screen": "Estoque",
-      "note": "3 arquivo(s)",
+      "note": "9 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -255,7 +255,7 @@
     },
     {
       "screen": "Financeiro",
-      "note": "86 arquivo(s)",
+      "note": "106 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -266,7 +266,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "46 arquivo(s)",
+      "note": "57 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -277,7 +277,7 @@
     },
     {
       "screen": "Fisio",
-      "note": "81 arquivo(s)",
+      "note": "83 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -300,6 +300,17 @@
     {
       "screen": "Funcoes",
       "note": "3 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "Gestao",
+      "note": "5 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -364,8 +375,19 @@
       }
     },
     {
+      "screen": "Loja",
+      "note": "110 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "Manufacturing",
-      "note": "18 arquivo(s)",
+      "note": "19 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -441,8 +463,19 @@
       }
     },
     {
+      "screen": "OficinaAuto",
+      "note": "97 arquivo(s)",
+      "cells": {
+        "tokens": "no",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "yes"
+      }
+    },
+    {
       "screen": "Patrimonio",
-      "note": "17 arquivo(s)",
+      "note": "18 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -474,6 +507,17 @@
       }
     },
     {
+      "screen": "Produto",
+      "note": "85 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "no",
+        "probe": "na",
+        "dark": "na",
+        "approved": "yes"
+      }
+    },
+    {
       "screen": "Psicologia",
       "note": "5 arquivo(s)",
       "cells": {
@@ -486,7 +530,7 @@
     },
     {
       "screen": "PurchaseOrder",
-      "note": "1 arquivo(s)",
+      "note": "2 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -519,7 +563,7 @@
     },
     {
       "screen": "RecurringBilling",
-      "note": "27 arquivo(s)",
+      "note": "35 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -573,8 +617,8 @@
       }
     },
     {
-      "screen": "SellReturn",
-      "note": "20 arquivo(s)",
+      "screen": "Seguranca",
+      "note": "10 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -584,14 +628,14 @@
       }
     },
     {
-      "screen": "Sells",
-      "note": "118 arquivo(s)",
+      "screen": "SellReturn",
+      "note": "21 arquivo(s)",
       "cells": {
-        "tokens": "no",
+        "tokens": "yes",
         "primitivos": "yes",
         "probe": "na",
         "dark": "na",
-        "approved": "yes"
+        "approved": "no"
       }
     },
     {
@@ -607,7 +651,7 @@
     },
     {
       "screen": "Site",
-      "note": "6 arquivo(s)",
+      "note": "8 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "no",
@@ -639,6 +683,17 @@
       }
     },
     {
+      "screen": "Suprimentos",
+      "note": "3 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "TerapiaOcupacional",
       "note": "6 arquivo(s)",
       "cells": {
@@ -651,7 +706,7 @@
     },
     {
       "screen": "User",
-      "note": "1 arquivo(s)",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -662,7 +717,7 @@
     },
     {
       "screen": "Usuarios",
-      "note": "3 arquivo(s)",
+      "note": "5 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -684,7 +739,7 @@
     },
     {
       "screen": "VozDoCliente",
-      "note": "2 arquivo(s)",
+      "note": "4 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -706,7 +761,7 @@
     },
     {
       "screen": "Forja",
-      "note": "69 arquivo(s)",
+      "note": "70 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -739,7 +794,7 @@
     },
     {
       "screen": "Nfse",
-      "note": "4 arquivo(s)",
+      "note": "7 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -749,19 +804,8 @@
       }
     },
     {
-      "screen": "OficinaAuto",
-      "note": "39 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "no",
-        "probe": "na",
-        "dark": "na",
-        "approved": "yes"
-      }
-    },
-    {
       "screen": "PaymentGateway",
-      "note": "8 arquivo(s)",
+      "note": "15 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -782,25 +826,25 @@
       }
     },
     {
-      "screen": "Produto",
-      "note": "78 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "no",
-        "probe": "na",
-        "dark": "na",
-        "approved": "yes"
-      }
-    },
-    {
       "screen": "Purchase",
-      "note": "14 arquivo(s)",
+      "note": "22 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
         "probe": "na",
         "dark": "na",
         "approved": "no"
+      }
+    },
+    {
+      "screen": "Sells",
+      "note": "150 arquivo(s)",
+      "cells": {
+        "tokens": "no",
+        "primitivos": "no",
+        "probe": "na",
+        "dark": "na",
+        "approved": "yes"
       }
     },
     {
@@ -827,7 +871,7 @@
     },
     {
       "screen": "Superadmin",
-      "note": "25 arquivo(s)",
+      "note": "27 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -860,7 +904,7 @@
     },
     {
       "screen": "Compras",
-      "note": "4 arquivo(s)",
+      "note": "6 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -870,18 +914,18 @@
       }
     }
   ],
-  "progressPct": 73,
+  "progressPct": 75,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "d99609f9eb",
-  "generatedAt": "2026-12-23T16:57:04.446Z",
+  "measuredAgainstSha": "670a2ec8b9",
+  "generatedAt": "2026-12-25T16:46:27.287Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
   },
   "counts": {
-    "screens": 79,
-    "done": 58,
+    "screens": 83,
+    "done": 62,
     "references": 0
   }
 }
