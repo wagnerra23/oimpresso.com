@@ -86,6 +86,20 @@
         </div>
     </div>
 
+    {{-- UC-VLOJ-237: quanto saiu por perda, furto, avaria e uso interno. As linhas vêm do mesmo pedido dos totais (report.js). --}}
+    <div class="row">
+        <div class="col-sm-12">
+            @component('components.widget', ['title' => 'Total por motivo'])
+                <div class="table-responsive">
+                    <table class="table" id="stock_adjustment_por_motivo">
+                        <thead><tr><th>Motivo</th><th class="text-right">Ajustes</th><th class="text-right">Peças</th><th class="text-right">Total</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            @endcomponent
+        </div>
+    </div>
+
     <div class="row">
         <div class="col-sm-12">
             @component('components.widget', ['class' => 'box-primary', 'title' => __('stock_adjustment.stock_adjustments')])

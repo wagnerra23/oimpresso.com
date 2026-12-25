@@ -138,9 +138,7 @@ class ProposalController extends Controller
                 foreach ($proposal_template->media as $media) {
                     $doc_name = time().'_'.$media->display_name;
                     $file_names[] = $doc_name;
-                    file_put_contents(
-                            public_path('uploads/media/').$doc_name, file_get_contents($media->display_url)
-                        );
+                    copy(public_path('uploads/media/').basename((string) $media->file_name), public_path('uploads/media/').$doc_name);
                 }
 
                 Media::attachMediaToModel($proposal, $business_id, $file_names);

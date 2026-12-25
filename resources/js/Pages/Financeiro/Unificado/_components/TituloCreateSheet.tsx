@@ -34,6 +34,8 @@ interface ValorSugerido {
   count: number;
   ultimo_valor: number | null;
   media_valor: number | null;
+  /** US-FIN-099: só vem na empresa que ligou a função. */
+  categoria?: { categoria_id: number | null; plano_conta_id: number | null; vezes: number; de: number } | null;
 }
 
 interface Categoria {
@@ -106,8 +108,7 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tipo, open, rascunho]);
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const enviar = (mesmoAssim: boolean) => {
     const data: Record<string, unknown> = {
       tipo: form.data.tipo,
       cliente_descricao: form.data.cliente_descricao || null,
@@ -118,6 +119,7 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
       valor_total: form.data.valor_total,
       forma_pagamento: form.data.forma_pagamento || null,
       ...(rascunho ? { rascunho: rascunho.id } : {}),
+      ...(mesmoAssim ? { repetido_ok: true } : {}),
       idempotency_key: chave.current,
     };
     // O `data` nas opções do post é ignorado pelo Inertia: o corpo certo vai pelo transform, como na gaveta da baixa.
@@ -127,6 +129,11 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
       onSuccess: () => onClose(),
       onError: (errs) => focarPrimeiroErro(errs as Record<string, string>, CAMPOS_CRIAR),
     });
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    enviar(false);
   };
 
   const titulo = tipo === 'receber' ? 'Nova conta a receber' : 'Nova conta a pagar';
@@ -154,7 +161,15 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
         <Stack asChild gap={0} className="min-h-0 flex-1">
           <form onSubmit={submit} aria-busy={form.processing}>
             <Stack gap={4} className="flex-1 overflow-y-auto p-5 text-[13px]">
-              <FinErrosSoltos errors={errors} campos={CAMPOS_CRIAR.map(([c]) => c)} />
+              <FinErrosSoltos errors={errors} campos={[...CAMPOS_CRIAR.map(([c]) => c), 'repetido']} />
+              {errors.repetido && (
+                <div role="alert" className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-[12px] text-warning-fg" data-contract="aviso-de-repetido">
+                  <p className="m-0">{errors.repetido}</p>
+                  <Button type="button" size="xs" variant="outline" className="mt-2" disabled={form.processing} onClick={() => enviar(true)}>
+                    Lançar mesmo assim
+                  </Button>
+                </div>
+              )}
 
               <FinCampo id="cr-desc" label={tipo === 'receber' ? 'Cliente ou descrição' : 'Fornecedor ou descrição'} error={errors.cliente_descricao}>
                 {/* Fila P10 (inventário 2026-07-07) — fecha US-FIN-024: ClienteCombobox
@@ -201,6 +216,22 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
                     onClick={() => form.setData('valor_total', sugestao.ultimo_valor ?? 0)}
                   >
                     Usar o último valor
+                  </Button>
+                </p>
+              )}
+
+              {sugestao?.categoria && form.data.categoria_id === '' && form.data.plano_conta_id === null && (
+                <p role="status" className="-mt-2 text-[11px] text-muted-foreground" data-contract="categoria-sugerida">
+                  Nos últimos {sugestao.categoria.de} lançamentos, {sugestao.categoria.vezes} foram em{' '}
+                  <b>{[categorias.find((c) => c.id === sugestao.categoria?.categoria_id)?.nome, planos.find((p) => p.id === sugestao.categoria?.plano_conta_id)?.nome].filter(Boolean).join(' · ') || 'outra categoria'}</b>.
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    className="ml-1 h-6 px-1 text-[11px]"
+                    onClick={() => form.setData((d) => ({ ...d, categoria_id: sugestao.categoria?.categoria_id ?? '', plano_conta_id: sugestao.categoria?.plano_conta_id ?? null }))}
+                  >
+                    Usar esta classificação
                   </Button>
                 </p>
               )}

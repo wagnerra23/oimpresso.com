@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Services\Loja\RegrasDaLoja;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -22,9 +23,20 @@ use Illuminate\Support\Facades\DB;
  */
 final class CupomDaVenda
 {
-    public static function ligado(): bool
+    /** Por que o cupom não vale, em palavras. */
+    public const MENSAGEM = [
+        'invalido' => 'Cupom não encontrado.',
+        'fora_da_validade' => 'Este cupom está fora da validade.',
+        'esgotado' => 'Este cupom já foi usado o número máximo de vezes.',
+        'abaixo_do_minimo' => 'A compra não chegou ao valor mínimo deste cupom.',
+        'promocao_maior' => 'A promoção do carrinho já dá mais desconto que este cupom, e ele não acumula.',
+    ];
+
+    /** Pela configuração antiga (todas as empresas) ou pela chave `cupom` da empresa. */
+    public static function ligado(?int $businessId = null): bool
     {
-        return (bool) config('sells.cupom.ativo', false);
+        return (bool) config('sells.cupom.ativo', false)
+            || ($businessId !== null && $businessId > 0 && app(RegrasDaLoja::class)->ligada($businessId, 'cupom'));
     }
 
     /**
@@ -70,6 +82,35 @@ final class CupomDaVenda
         return DB::table('sell_coupons')->where('id', $cupomId)->where('business_id', $businessId)
             ->where(fn ($q) => $q->whereNull('limite_usos')->orWhereColumn('usos', '<', 'limite_usos'))
             ->increment('usos') === 1;
+    }
+
+    /**
+     * Gasta o cupom na venda que está sendo gravada e guarda qual venda gastou. O limite é conferido no próprio UPDATE, com a
+     * linha do cupom travada até a venda terminar: dois caixas com o último uso, só um grava (UC-VLOJ-213).
+     */
+    public function gastarNaVenda(int $businessId, int $cupomId, int $vendaId, float $desconto): void
+    {
+        if (! $this->consumir($businessId, $cupomId)) {
+            throw new CupomEsgotadoException('Este cupom acabou de ser usado o número máximo de vezes. Tire o cupom e salve de novo.');
+        }
+        DB::table('sell_coupon_usos')->insert(['business_id' => $businessId, 'sell_coupon_id' => $cupomId, 'transaction_id' => $vendaId,
+            'desconto' => $desconto, 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    /** Venda cancelada ou excluída: o uso volta para o cupom, uma vez só. (Rascunho não devolve: o desconto continua na venda.) */
+    public function devolverDaVenda(int $businessId, int $vendaId): bool
+    {
+        return DB::transaction(function () use ($businessId, $vendaId) {
+            $uso = DB::table('sell_coupon_usos')->where('business_id', $businessId)->where('transaction_id', $vendaId)
+                ->whereNull('devolvido_em')->lockForUpdate()->first(['id', 'sell_coupon_id']);
+            if ($uso === null) {
+                return false;
+            }
+            DB::table('sell_coupon_usos')->where('id', $uso->id)->update(['devolvido_em' => now(), 'updated_at' => now()]);
+            DB::table('sell_coupons')->where('business_id', $businessId)->where('id', $uso->sell_coupon_id)->where('usos', '>', 0)->decrement('usos');
+
+            return true;
+        });
     }
 
     public static function normalizar(string $codigo): string

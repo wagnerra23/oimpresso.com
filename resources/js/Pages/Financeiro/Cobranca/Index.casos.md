@@ -186,6 +186,20 @@ Decisão [W] 2026-12-23: *"Sim, as cinco"* (boleto cancelado que recebe pagament
 - **Teste:** `Modules/Financeiro/Tests/Feature/CobrancaCanceladaPagaContratoTest.php` (lane Financeiro · MySQL) · `Modules/PaymentGateway/Tests/Feature/AvisoDoBancoDaBaixaTest.php` (lane PaymentGateway · MySQL) · `Modules/PaymentGateway/Tests/Feature/CnabRetornoProcessorTest.php` (sqlite).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
+## UC-COB-23 — O banco devolveu ao cliente um pagamento já baixado `[T0]`
+- **Origem:** US-FIN-103 (2026-12-24). O aviso de estorno ou de contestação do cartão chegava e era ignorado: a conta seguia quitada e ninguém ficava sabendo.
+- **Aceite:** Dado uma conta de 100,00 paga pelo Asaas ou pelo Pagar.me · Quando o banco avisa e, consultado, confirma que devolveu · Então a baixa antiga fica como está e aparece **uma** pendência "O banco devolveu ao cliente". Quem pode baixar decide: **Cobrar de novo** (saída de 100,00 na conta e conta nova a receber de 100,00), **Só registrar a saída**, ou **O dinheiro ficou com a empresa** (nada é lançado). Estorno pedido e ainda em análise não conta. Aviso repetido não duplica nem reabre. Dinheiro que ainda esperava destino e foi devolvido fecha a pendência antiga. Nada é enviado ao cliente. **[T0]** pendência e contas só da empresa da cobrança.
+- **Teste:** `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php` · `tests/js/cobranca-sem-destino-recolhido.test.tsx`.
+- **Não prova:** os outros bancos, em que a consulta não diz que houve devolução.
+- **Status: 🧪**
+
+## UC-COB-24 · A Cobrança diz o passo de hoje na troca de arquivos com o Inter `[T0]`
+Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a tela").
+- **Persona:** quem cuida da cobrança e troca arquivos com o banco.
+- **Aceite:** Dado a conta do Inter por arquivo em uso · Quando abro a Cobrança · Então uma faixa diz o passo de hoje, quantos boletos e quanto, e o botão abre a tela no passo certo; o retorno que falta vem antes do envio; em dia, a faixa não aparece. Com o Inter como única conta por arquivo, "Arquivos do Inter" abre direto; com outra, a gaveta do UC-COB-16 deixa escolher. **[T0]** só a conta da própria empresa, e só para quem pode trocar arquivos.
+- **Teste:** `Modules/Financeiro/Tests/Feature/CobrancaArquivosDoInterContratoTest.php` (MySQL) · `tests/js/cobranca-usabilidade.test.tsx`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -194,6 +208,8 @@ Decisão [W] 2026-12-23: *"Sim, as cinco"* (boleto cancelado que recebe pagament
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-24 · [W+C] `UC-COB-24`: faixa com o passo de hoje do Inter e atalho "Arquivos do Inter".
+- 2026-12-24 · [W+C] `UC-COB-23` (US-FIN-103): pagamento devolvido pelo banco vira pendência, com três saídas.
 - 2026-12-24 · [W+C] `UC-COBENV-11`: Inter por arquivo ([W]: a API do Inter está fechada por 6 meses). A gaveta Remessa/Retorno passa a dizer que nele um arquivo só leva o lote.
 - 2026-12-22 · [W+C] `UC-COB-21`: detalhe e "Nova cobrança" no `Sheet` do DS; data da linha do tempo junto do evento; aviso no boleto sem dados.
 - 2026-12-16 · [CC] `UC-COBJ-01..06`: jornada do boleto pela API do C6, da Cora e do Sicredi (emitir → aviso → conferência → baixa do título → extrato na Conciliação), com banco fora do ar, aviso repetido, aviso antes da confirmação, duplo clique e cancelamento.

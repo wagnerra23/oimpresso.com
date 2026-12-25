@@ -65,7 +65,7 @@ Caixa do dia — resumo financeiro por forma de pagamento + **por origem** (Balc
 
 ## Non-Goals — não faz nesta v1 (Onda 6)
 
-- ❌ Lançar sangria/suprimento — o caixa do UltimatePOS não grava esses tipos; seria regra nova (decisão [W])
+- ~~❌ Lançar sangria/suprimento~~ — **emendado 2026-12-24 (US-FIN-099, [W] "Todos"):** existe na empresa que ligar `caixa_movimentos`; desligada, segue fora
 - ❌ Histórico de caixas fechados — vai pra `/cash-register/close-register/{id}` legacy ou `/financeiro/caixa` (ADR 0183 PR D já entrega)
 - ❌ Rota/endpoint novo de fechamento — a conferência física grava pelo `POST /cash-register/close-register` existente; o botão do topo segue abrindo o modal legado (contagem por cédula)
 - ❌ Impressão Z própria — por ora "Imprimir Z" reaproveita `/cash-register/register-details` legacy (Onda 6+2 substitui) · _reconciliado 2026-09-23 (decisão [W])_

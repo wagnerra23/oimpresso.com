@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
 import AddDiscountModal from './AddDiscountModal';
+import ReceberDividaDialog from './ReceberDividaDialog';
 
 export interface ActionsMenuProps {
   contactId: number;
@@ -121,8 +122,14 @@ export default function ActionsMenu({
     }
   };
 
+  const [receber, setReceber] = useState(false);
   const goToPay = () => {
-    // Modal de pagamento existe em legacy via /payments/pay-contact-due/{id}
+    // Cliente: janela própria. O endereço /payments/pay-contact-due/{id} só devolve o modal antigo, e aberto como página
+    // vinha em branco (UC-VLOJ-590).
+    if (contactType !== 'supplier') {
+      setReceber(true);
+      return;
+    }
     window.location.href = `/payments/pay-contact-due/${contactId}`;
   };
 
@@ -209,6 +216,17 @@ export default function ActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
+      {receber && (
+        <ReceberDividaDialog
+          contactId={contactId}
+          contactName={contactName}
+          onClose={() => setReceber(false)}
+          onSuccess={() => {
+            setReceber(false);
+            router.reload({ only: ['ledger', 'stats', 'transactions'] });
+          }}
+        />
+      )}
       {discountModalOpen && (
         <AddDiscountModal
           contactId={contactId}

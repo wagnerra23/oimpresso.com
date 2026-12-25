@@ -10,6 +10,8 @@ namespace Modules\Financeiro\Services;
  * Aceita 2 formatos:
  *  - 44 dígitos (código de barras): banco(3) + moeda(1) + DAC(1) + fator_venc(4) + valor(10) + campo_livre(25)
  *  - 47 dígitos (linha digitável): 3 campos com DAC mod10 + 1 DAC geral mod11 + fator/valor
+ *  - 48 dígitos (conta de luz, água, telefone, tributo): 4 blocos de 11 + dígito, começa com 8; o código de barras
+ *    dela também tem 44, com outra regra de dígito (FEBRABAN, arrecadação)
  *
  * Algoritmo módulo 11 (CNAB FEBRABAN):
  *  - Soma com pesos cíclicos 2 a 9 da direita pra esquerda
@@ -19,8 +21,11 @@ class LinhaDigitavelValidator
 {
     public static function validar(string $linhaOuCodigo): bool
     {
-        $digitos = preg_replace('/[^0-9]/', '', $linhaOuCodigo);
+        $digitos = (string) preg_replace('/[^0-9]/', '', $linhaOuCodigo);
         $len = strlen($digitos);
+        if (self::ehConta($digitos)) {
+            return self::barrasDaConta($digitos) !== null;
+        }
 
         if ($len === 44) {
             return self::validarCodigoBarras44($digitos);
@@ -38,8 +43,11 @@ class LinhaDigitavelValidator
      */
     public static function toCodigoBarras(string $linhaOuCodigo): ?string
     {
-        $digitos = preg_replace('/[^0-9]/', '', $linhaOuCodigo);
+        $digitos = (string) preg_replace('/[^0-9]/', '', $linhaOuCodigo);
         $len = strlen($digitos);
+        if (self::ehConta($digitos)) {
+            return self::barrasDaConta($digitos);
+        }
 
         if ($len === 44 && self::validarCodigoBarras44($digitos)) {
             return $digitos;
@@ -65,6 +73,58 @@ class LinhaDigitavelValidator
         }
 
         return null;
+    }
+
+    /** Conta de concessionária ou tributo: começa com 8, em 48 dígitos digitáveis ou 44 de código de barras. */
+    public static function ehConta(string $digitos): bool
+    {
+        return ($digitos[0] ?? '') === '8' && in_array(strlen($digitos), [44, 48], true);
+    }
+
+    /** O valor em centavos que a conta de concessionária traz; null quando ela não diz o valor em reais. */
+    public static function centavosDaConta(string $barras): ?int
+    {
+        $centavos = (int) substr($barras, 4, 11);
+
+        return in_array($barras[2] ?? '', ['6', '8'], true) && $centavos > 0 ? $centavos : null;
+    }
+
+    private static function barrasDaConta(string $digitos): ?string
+    {
+        $tipo = $digitos[2] ?? '';
+        if (! in_array($tipo, ['6', '7', '8', '9'], true)) {
+            return null;
+        }
+        $digito = in_array($tipo, ['6', '7'], true) ? self::mod10(...) : self::mod11DaConta(...);
+        if (strlen($digitos) === 48) {
+            $barras = '';
+            foreach (str_split($digitos, 12) as $bloco) {
+                if ($digito(substr($bloco, 0, 11)) !== (int) $bloco[11]) {
+                    return null;
+                }
+                $barras .= substr($bloco, 0, 11);
+            }
+            $digitos = $barras;
+        }
+
+        return $digito(substr($digitos, 0, 3).substr($digitos, 4)) === (int) $digitos[3] ? $digitos : null;
+    }
+
+    private static function mod11DaConta(string $bloco): int
+    {
+        $soma = 0;
+        $peso = 2;
+        for ($i = strlen($bloco) - 1; $i >= 0; $i--) {
+            $soma += ((int) $bloco[$i]) * $peso;
+            $peso = $peso === 9 ? 2 : $peso + 1;
+        }
+        $resto = $soma % 11;
+
+        return match (true) {
+            $resto < 2 => 0,
+            $resto === 10 => 1,
+            default => 11 - $resto,
+        };
     }
 
     private static function validarCodigoBarras44(string $codigo): bool

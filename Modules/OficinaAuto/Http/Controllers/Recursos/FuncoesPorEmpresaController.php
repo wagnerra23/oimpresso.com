@@ -13,6 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\OficinaAuto\Services\Recursos\AntesDeLigar;
 use Modules\OficinaAuto\Services\Recursos\RecursosDaOficina;
+use Modules\OficinaAuto\Services\ServiceOrderPipelineStarter;
 
 /** Tela da plataforma (`superadmin`): liga e desliga as funções da oficina em cada empresa. */
 class FuncoesPorEmpresaController extends Controller
@@ -32,6 +33,10 @@ class FuncoesPorEmpresaController extends Controller
             'desligar' => ['array'], 'desligar.*' => ['string', Rule::in(array_keys(RecursosDaOficina::RECURSOS))],
         ]);
         $antes->mudar($empresa, array_values($d['ligar'] ?? []), array_values($d['desligar'] ?? []));
+
+        if (! empty($d['ligar'])) {
+            app(ServiceOrderPipelineStarter::class)->garantirEtapas($empresa);
+        }
 
         return response()->json(['ok' => true, 'empresa' => $antes->empresa($empresa)]);
     }

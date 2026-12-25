@@ -4,9 +4,12 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVREG-24 e 25 (aprovação por valor e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test; decisão 4 do Luiz (2026-12-10) mudou o caminho sem escolha financeira do UC-DVREG-14 (parcela a pagar em vez de abater a parcela da venda), teste em Modules/Financeiro/Tests/Feature/DevolucaoSemEscolhaAPagarContratoTest; decisão 8 do Luiz (2026-12-10) trouxe UC-MM-03 (de qual parcela sai o abatimento; a próxima em aberto vem marcada), teste em DevolucaoAbaterParcelaEscolhidaTest; decisão 4 do Luiz (2026-12-10) trouxe UC-DVREG-26 (o abater agrupa sozinho, com a prévia na tela), teste em DevolucaoFinanceiroOnda3Test e tests/js/devolucao-agrupa-sozinho.test.tsx"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): troca recebida em outra loja da rede (chave `troca_de_outra_loja`, UC-VLOJ-405 a 407). Só quando o
+servidor manda `local_que_recebe` a peça entra na loja de quem atende; sem ele, a tela é a de antes. Nenhum UC daqui muda. -->
 
 <!-- REVALIDAÇÃO 2026-12-23 (G-6, aprovado pela Maiara em 2026-12-23, caso DV-0005 da Rota Livre): a devolução
 devolve o VALOR PAGO. O desconto geral da venda vem sugerido em % também quando foi lançado em valor fixo

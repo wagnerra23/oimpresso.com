@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\DB;
  * Forma de pagamento (protótipo Devolução V3.2, `FORMAS_AC`):
  *   - dinheiro / pix: recebido agora; o título nasce e é baixado. Entra no caixa aberto do usuário;
  *   - prazo: sem pagamento; o título fica a receber com o vencimento escolhido;
+ *   - cartao: como dinheiro e pix, na forma cartão (reserva da loja);
  *   - credito: paga com o crédito do revendedor (o crédito do cliente da onda 3, o saldo do contato);
  *     se não cobrir, a diferença fica a receber com o vencimento.
  *
@@ -38,10 +39,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class VendaDoAcerto
 {
-    public const FORMAS = ['dinheiro', 'pix', 'prazo', 'credito'];
+    public const FORMAS = ['dinheiro', 'pix', 'cartao', 'prazo', 'credito'];
 
     /** forma → método do ERP. PIX = custom_pay_1, a convenção da web (RegistrarVendaRapida::METODOS). */
-    private const METODO = ['dinheiro' => 'cash', 'pix' => 'custom_pay_1'];
+    private const METODO = ['dinheiro' => 'cash', 'pix' => 'custom_pay_1', 'cartao' => 'card'];
 
     public function __construct(
         private readonly TransactionUtil $transactionUtil,
@@ -62,15 +63,20 @@ final class VendaDoAcerto
 
     /**
      * @param  list<array{product_id:int, variation_id:int, quantidade:float, preco:float}>  $linhas  preço com imposto
+     * @param  int|null  $vendedoraId  quem atendeu a condicional: é a comissionada, se a empresa usa comissão
+     * @param  array{abater?:float, frete?:float, endereco?:?string, envio?:?string}  $mais  da reserva: o sinal já pago (está no
+     *                                                                                      saldo do cliente), o frete e a entrega
      * @return array{venda: Transaction, pagamentos: list<int>, recebido: float, a_receber: float, no_caixa: bool}
      */
-    public function criar(int $businessId, int $localId, int $contatoId, array $linhas, string $forma, ?string $vencimento, string $nota, int $userId): array
+    public function criar(int $businessId, int $localId, int $contatoId, array $linhas, string $forma, ?string $vencimento, string $nota, int $userId, string $quem = 'revendedor', ?int $vendedoraId = null, array $mais = []): array
     {
         if (! in_array($forma, self::FORMAS, true)) {
             throw new ConsignacaoRecusada('Escolha a forma de pagamento do acerto.');
         }
         $business = Business::findOrFail($businessId);
         [$produtos, $total] = $this->produtos($businessId, $linhas);
+        $frete = round(max(0.0, (float) ($mais['frete'] ?? 0)), 2);
+        $total = round($total + $frete, 2);
 
         $vence = $this->vencimento($forma, $vencimento);
         $cg = (object) $this->contactUtil->getCustomerGroup($businessId, $contatoId);
@@ -86,8 +92,12 @@ final class VendaDoAcerto
             'is_direct_sale' => 1,
             'sale_note' => $nota,
             'customer_group_id' => ! empty($cg->id) ? (int) $cg->id : null,
-            'commission_agent' => $business->sales_cmsn_agnt === 'logged_in_user' ? $userId : null,
+            'commission_agent' => $vendedoraId !== null && ! empty($business->sales_cmsn_agnt) ? $vendedoraId
+                : ($business->sales_cmsn_agnt === 'logged_in_user' ? $userId : null),
         ];
+        if ($frete > 0 || ! empty($mais['envio'])) {
+            $input += ['shipping_charges' => $frete, 'shipping_address' => $mais['endereco'] ?? null, 'shipping_status' => $mais['envio'] ?? null];
+        }
         if ($vence !== null) {
             // O Financeiro calcula o vencimento do título pelo prazo (TituloAutoService::vencimento).
             $input['pay_term_number'] = max(0, (int) Carbon::today()->diffInDays($vence, false));
@@ -98,7 +108,7 @@ final class VendaDoAcerto
         $venda = $this->transactionUtil->createSellTransaction($businessId, $input, $invoiceTotal, $userId, false);
         $this->transactionUtil->createOrUpdateSellLines($venda, $produtos, $localId, false, null, [], false); // @phpstan-ignore argument.type (o id do local é o que o SellPosController passa)
 
-        $pagamentos = $this->pagamentos($businessId, $contatoId, $forma, $total);
+        $pagamentos = $this->pagamentos($businessId, $contatoId, $forma, $total, round((float) ($mais['abater'] ?? 0), 2));
         if ($pagamentos !== []) {
             // Pago só em parte (o crédito não cobre): a venda nasce "a receber" ANTES do pagamento.
             // Assim o título do Financeiro já existe quando o pagamento é gravado e recebe a baixa
@@ -111,7 +121,7 @@ final class VendaDoAcerto
             try {
                 $this->transactionUtil->createOrUpdatePaymentLines($venda, $pagamentos, $businessId, $userId, false);
             } catch (AdvanceBalanceNotAvailable $e) {
-                throw new ConsignacaoRecusada('O crédito do revendedor mudou enquanto o acerto era feito. Confira o saldo e tente de novo.');
+                throw new ConsignacaoRecusada('O crédito do '.$quem.' mudou enquanto o acerto era feito. Confira o saldo e tente de novo.');
             }
         }
 
@@ -135,8 +145,10 @@ final class VendaDoAcerto
         }
 
         $noCaixa = false;
-        if (in_array($forma, ['dinheiro', 'pix'], true) && $this->caixaAberto($businessId, $userId) !== null) {
-            $this->cashRegisterUtil->addSellPayments($venda, $pagamentos);
+        // O sinal abatido não passa pela gaveta de hoje: só o que entrou agora.
+        $agora = array_values(array_filter($pagamentos, fn (array $p) => $p['method'] !== 'advance'));
+        if ($agora !== [] && $this->caixaAberto($businessId, $userId) !== null) {
+            $this->cashRegisterUtil->addSellPayments($venda, $agora);
             $noCaixa = true;
         }
 
@@ -244,9 +256,18 @@ final class VendaDoAcerto
     }
 
     /** @return list<array<string, mixed>> */
-    private function pagamentos(int $businessId, int $contatoId, string $forma, float $total): array
+    private function pagamentos(int $businessId, int $contatoId, string $forma, float $total, float $abater = 0.0): array
     {
-        if ($total <= 0 || $forma === 'prazo') {
+        if ($total <= 0) {
+            return [];
+        }
+        if ($abater > 0 && $forma !== 'credito') {
+            $usar = round(min($abater, $total), 2);
+            $resto = $this->pagamentos($businessId, $contatoId, $forma, round($total - $usar, 2));
+
+            return [['amount' => $usar, 'method' => 'advance', 'paid_on' => now()->toDateTimeString()], ...$resto];
+        }
+        if ($forma === 'prazo') {
             return [];
         }
         if ($forma === 'credito') {

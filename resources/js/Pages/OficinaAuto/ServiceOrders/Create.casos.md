@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "UC-OCR-11 a 19 nascem com o formulário novo; os de tela rodam no vitest; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
 related_us: [US-OFICINA-001, US-OFICINA-003, US-OFICINA-027, US-OFICINA-038, US-OFICINA-039, US-AUTO-005]
 related_cu: [CU-OFI-04, CU-OFI-07, CU-OFI-15, CU-OFI-19]
@@ -181,4 +181,9 @@ related_cu: [CU-OFI-04, CU-OFI-07, CU-OFI-15, CU-OFI-19]
 - **Persona:** balcão da oficina, com o cliente na frente.
 - **Aceite:** Dado que a empresa ligou a função · Quando escolhe o veículo ou o cliente · Então vê dívida vencida, garantia, serviço recusado antes e revisão vencida, sem ser impedido de abrir · E km menor que o da última visita é recusado até marcar que conferiu o painel · E na empresa sem função ligada a tela não pede nada a mais.
 - **Teste:** `tests/js/oficina-recursos.test.tsx` + `Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php` + `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php`
+- **Status: 🧪**
+
+## UC-OCR-20 · Cliente novo sem sair da OS
+- **Aceite:** Dado a Nova OS (ou a edição, antes de faturar) · Quando toca em "Cadastrar cliente novo" · Então cadastra na gaveta e volta com ele escolhido, sem perder o que já preencheu.
+- **Teste:** `tests/js/oficina-percurso-demonstracao.test.tsx`
 - **Status: 🧪**

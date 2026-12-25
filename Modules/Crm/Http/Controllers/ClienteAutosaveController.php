@@ -6,6 +6,7 @@ namespace Modules\Crm\Http\Controllers;
 
 use App\Contact;
 use App\Http\Controllers\Controller;
+use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -231,6 +232,10 @@ class ClienteAutosaveController extends Controller
             'rg' => ['nullable', 'string', 'max:20'],
             'nascimento' => ['nullable', 'date', 'before:today'],
             'cargo' => ['nullable', 'string', 'max:80'],
+            // UC-VLOJ-238 — tamanhos que a cliente veste. Texto livre: "M", "40", "38/39".
+            'tamanho_blusa' => ['nullable', 'string', 'max:10'],
+            'tamanho_calca' => ['nullable', 'string', 'max:10'],
+            'tamanho_calcado' => ['nullable', 'string', 'max:10'],
             // Daniela 2026-05-27 -- nome do responsavel principal (PJ). Coluna
             // criada nesta sessao via migration 2026_05_27_180000.
             'contato' => ['nullable', 'string', 'max:100'],
@@ -422,7 +427,7 @@ class ClienteAutosaveController extends Controller
     /**
      * PATCH /cliente/{id}/comercial
      *
-     * Campos: credit_limit, pay_term_number, customer_group_id, selling_price_group_id (P-087),
+     * Campos: credit_limit (ou limite_credito), pay_term_number (ou prazo_padrao_dias), customer_group_id, selling_price_group_id (P-087),
      *         tabela_preco_padrao,
      *         pgto_padrao, mensagem_venda, obs_comercial.
      *
@@ -449,7 +454,22 @@ class ClienteAutosaveController extends Controller
         // customer_groups WHERE business_id = sessão. NUNCA cross-tenant.
         $businessId = (int) $request->session()->get('user.business_id');
 
-        $validator = Validator::make($request->all(), [
+        // A tela (ComercialTab.tsx) manda `limite_credito` e `prazo_padrao_dias`; a coluna é `credit_limit` e
+        // `pay_term_number`. Sem traduzir, a resposta era 200 e nada ficava gravado (UC-VLOJ-01).
+        // Só com a chave `limite_de_credito`: ligada, o limite digitado passa a recusar venda a prazo. Desligada, como era.
+        $input = $request->all();
+        $daTela = app(RegrasDaLoja::class)->ligada($businessId, 'limite_de_credito')
+            ? ['credit_limit' => 'limite_credito', 'pay_term_number' => 'prazo_padrao_dias'] : [];
+        foreach ($daTela as $coluna => $campo) {
+            if (array_key_exists($campo, $input) && ! array_key_exists($coluna, $input)) {
+                $input[$coluna] = $input[$campo];
+            }
+        }
+        if ($daTela !== [] && is_string($input['credit_limit'] ?? null)) {
+            $input['credit_limit'] = $this->reais($input['credit_limit']);
+        }
+
+        $validator = Validator::make($input, [
             'credit_limit' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
             'pay_term_number' => ['nullable', 'integer', 'min:0', 'max:9999'],
             // Tabela de preço REAL — FK customer_groups (scoped ao business da sessão).
@@ -479,10 +499,46 @@ class ClienteAutosaveController extends Controller
         ], $this->messages());
 
         if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
+            $erros = $validator->errors()->toArray();
+            foreach ($daTela as $coluna => $campo) {
+                if (isset($erros[$coluna]) && $request->has($campo)) {
+                    $erros[$campo] = $erros[$coluna]; // a tela procura o erro pelo nome que ela mandou
+                }
+            }
+
+            return response()->json(['errors' => $erros], 422);
         }
 
-        return $this->updateAndRespond($contact, $validator->validated());
+        $dados = $validator->validated();
+        // O campo da tela é em dias, e o vencimento da venda só usa o prazo que tem tipo. Prazo antigo em
+        // meses só vira dias se o número mudou (sair do campo sem mexer também salva).
+        if ($daTela !== [] && $request->has('prazo_padrao_dias') && array_key_exists('pay_term_number', $dados)) {
+            $prazo = $dados['pay_term_number'];
+            if ($prazo === null) {
+                $dados['pay_term_type'] = null;
+            } elseif (empty($contact->pay_term_type) || (int) $prazo !== (int) $contact->pay_term_number) {
+                $dados['pay_term_type'] = 'days';
+            }
+        }
+
+        return $this->updateAndRespond($contact, $dados);
+    }
+
+    /**
+     * "1.500,50", "1500,5" e "R$ 1.500" em número. Sem vírgula, o ponto é milhar com 3 casas ("1.500") e
+     * decimal com 1 ou 2 ("1500.50"). Fora desses formatos ("1,500.50") volta como veio, e a validação
+     * recusa: melhor perguntar de novo do que gravar um limite errado.
+     */
+    private function reais(string $digitado): ?string
+    {
+        $v = trim(str_replace(['R$', "\u{A0}", ' '], '', $digitado));
+
+        return match (true) {
+            $v === '' => null,
+            preg_match('/^(\d{1,3}(\.\d{3})+|\d+),\d{1,2}$/', $v) === 1 => str_replace(['.', ','], ['', '.'], $v),
+            preg_match('/^\d{1,3}(\.\d{3})+$/', $v) === 1 => str_replace('.', '', $v),
+            default => $v,
+        };
     }
 
     /**
@@ -720,6 +776,9 @@ class ClienteAutosaveController extends Controller
             'rg' => $contact->rg ?? null,
             'nascimento' => $contact->nascimento ?? null,
             'cargo' => $contact->cargo ?? null,
+            'tamanho_blusa' => $contact->tamanho_blusa ?? null,
+            'tamanho_calca' => $contact->tamanho_calca ?? null,
+            'tamanho_calcado' => $contact->tamanho_calcado ?? null,
             // Daniela 2026-05-27 — Nome do responsavel principal. Coluna
             // criada via migration 2026_05_27_180000_add_contato_to_contacts.
             'contato' => $contact->contato ?? null,
