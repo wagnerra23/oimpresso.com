@@ -28,6 +28,9 @@ use Modules\Fisio\Services\ResponsavelPaciente;
  */
 class AgendaService
 {
+    /** O que, assinado, conclui a sessão: a avaliação inicial também (UC-FAG-06). */
+    private const REGISTROS_QUE_CONCLUEM = [Record::KIND_AVALIACAO, Record::KIND_EVOLUCAO];
+
     /** Transições permitidas (A10). Realizado, faltou e cancelado são finais. */
     private const TRANSICOES = [
         'agendado' => ['confirmado', 'chegou', 'em_atendimento', 'realizado', 'faltou', 'cancelado'],
@@ -106,13 +109,11 @@ class AgendaService
         $agora ??= now();
         $campos = ['status' => $novo];
         if ($novo === 'realizado') {
-            $recordId ??= $this->evolucaoDoDia($a);
-            // SUPERADMIN: o registro tem que ser da mesma empresa e do mesmo paciente.
-            $assinado = $recordId !== null && Record::withoutGlobalScopes()->where('business_id', $a->business_id)
-                ->where('patient_id', $a->patient_id)->whereKey($recordId)
-                ->whereIn('kind', ['avaliacao', 'evolucao'])->whereNotNull('signed_at')->exists();
+            $recordId ??= $this->registroDaSessao($a);
+            // Da mesma empresa, do mesmo paciente e sem ter concluído outra sessão: um registro conclui uma só.
+            $assinado = $recordId !== null && $this->registrosLivres((int) $a->business_id, (int) $a->patient_id)->whereKey($recordId)->exists();
             if (! $assinado) {
-                throw ValidationException::withMessages(['record_id' => 'Para marcar como realizado, assine a evolução do atendimento.']);
+                throw ValidationException::withMessages(['record_id' => 'Para marcar como realizado, assine a evolução ou a avaliação do atendimento.']);
             }
             $campos['record_id'] = $recordId;
         }
@@ -136,14 +137,14 @@ class AgendaService
     }
 
     /**
-     * Assinar a evolução conclui a sessão, sem segundo passo (UC-FAG-06): só quando há UMA sessão
+     * Assinar a evolução ou a avaliação conclui a sessão, sem segundo passo (UC-FAG-06): só quando há UMA sessão
      * daquele paciente com quem assinou, no dia, já em "chegou" ou "em atendimento". Com duas ou
-     * nenhuma não adivinha: a evolução fica assinada e a agenda oferece "Concluir sessão".
+     * nenhuma não adivinha: o registro fica assinado e a agenda oferece "Concluir sessão".
      * Quem chama abre a transação: a assinatura e a conclusão valem juntas.
      */
     public function concluirAoAssinar(Record $r): ?Appointment
     {
-        if ($r->kind !== Record::KIND_EVOLUCAO || $r->signed_by === null || $r->signed_at === null) {
+        if (! in_array($r->kind, self::REGISTROS_QUE_CONCLUEM, true) || $r->signed_by === null || $r->signed_at === null) {
             return null;
         }
         $abertas = $this->sessoesAbertas((int) $r->business_id, (int) $r->patient_id, (int) $r->signed_by, $r->signed_at, true);
@@ -165,19 +166,46 @@ class AgendaService
             ->when($travar, fn ($q) => $q->lockForUpdate())->orderBy('starts_at')->get();
     }
 
-    /** A evolução (ou avaliação) assinada no dia da sessão e que ainda não fechou outra sessão. */
-    private function evolucaoDoDia(Appointment $a): ?int
+    /**
+     * O registro que conclui a sessão pelo botão: assinado no dia dela (de preferência por quem
+     * atende) ou, se a assinatura ficou para depois, o primeiro que o mesmo profissional assinou em
+     * dia posterior. Nunca um já ligado a outra sessão, nem o de um dia que tem outra sessão deles em
+     * aberto, porque aquele registro é da outra.
+     */
+    private function registroDaSessao(Appointment $a): ?int
     {
-        $dia = $a->starts_at->copy();
-        // SUPERADMIN: só registros da mesma empresa e do mesmo paciente.
-        $id = Record::withoutGlobalScopes()->where('business_id', $a->business_id)->where('patient_id', $a->patient_id)
-            ->whereIn('kind', ['avaliacao', 'evolucao'])
-            ->whereBetween('signed_at', [$dia->copy()->startOfDay(), $dia->copy()->endOfDay()])
-            // SUPERADMIN: as sessões já fechadas, também só da mesma empresa.
-            ->whereNotIn('id', Appointment::withoutGlobalScopes()->where('business_id', $a->business_id)->whereNotNull('record_id')->select('record_id'))
-            ->orderBy('signed_at')->orderBy('id')->value('id');
+        [$ini, $fim, $prof] = [$a->starts_at->copy()->startOfDay(), $a->starts_at->copy()->endOfDay(), (int) $a->professional_id];
+        $livres = fn () => $this->registrosLivres((int) $a->business_id, (int) $a->patient_id);
+        $id = $livres()->whereBetween('signed_at', [$ini, $fim])
+            ->orderByRaw('signed_by = ? desc', [$prof])->orderBy('signed_at')->orderBy('id')->value('id');
+        if ($id !== null) {
+            return (int) $id;
+        }
+        foreach ($livres()->where('signed_by', $prof)->where('signed_at', '>', $fim)->orderBy('signed_at')->orderBy('id')->limit(30)->get(['id', 'signed_at']) as $r) {
+            // SUPERADMIN: empresa explícita.
+            $deOutra = Appointment::withoutGlobalScopes()->where('business_id', $a->business_id)->where('patient_id', $a->patient_id)
+                ->where('professional_id', $prof)->whereKeyNot($a->id)->whereIn('status', ['agendado', 'confirmado', 'chegou', 'em_atendimento'])
+                ->whereBetween('starts_at', [$r->signed_at->copy()->startOfDay(), $r->signed_at->copy()->endOfDay()])->exists();
+            if (! $deOutra) {
+                return (int) $r->id;
+            }
+        }
 
-        return $id === null ? null : (int) $id;
+        return null;
+    }
+
+    /**
+     * Avaliações e evoluções assinadas do paciente que ainda não concluíram nenhuma sessão.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Record>
+     */
+    private function registrosLivres(int $biz, int $pacienteId): \Illuminate\Database\Eloquent\Builder
+    {
+        // SUPERADMIN: só registros da mesma empresa e do mesmo paciente.
+        return Record::withoutGlobalScopes()->where('business_id', $biz)->where('patient_id', $pacienteId)
+            ->whereIn('kind', self::REGISTROS_QUE_CONCLUEM)->whereNotNull('signed_at')
+            // SUPERADMIN: as sessões já concluídas, também só da mesma empresa.
+            ->whereNotIn('id', Appointment::withoutGlobalScopes()->where('business_id', $biz)->whereNotNull('record_id')->select('record_id'));
     }
 
     /**

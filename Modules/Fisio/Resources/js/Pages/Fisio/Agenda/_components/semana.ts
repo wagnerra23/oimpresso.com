@@ -40,7 +40,7 @@ export const TOM: Record<ReturnType<typeof tomDo>, string> = {
 
 /**
  * Status que a agenda oferece a partir do status atual. Espelha AgendaService::TRANSICOES; a regra
- * vale no servidor. "Realizado" exige a evolução assinada na ficha no dia da sessão: sem ela, o
+ * vale no servidor. "Realizado" exige a evolução ou a avaliação assinada na ficha: sem ela, o
  * servidor recusa e a tela diz o que falta.
  */
 const PROXIMOS: Partial<Record<StatusAtendimento, StatusAtendimento[]>> = {

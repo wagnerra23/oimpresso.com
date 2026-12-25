@@ -218,7 +218,7 @@ class PacientesController extends Controller
             ],
             default => [
                 'prontuario' => Inertia::defer(fn () => $this->linhaDoTempo($paciente)),
-                // A sessão que se conclui junto com a assinatura da evolução (UC-FAG-06); nula com duas ou nenhuma.
+                // A sessão que se conclui junto com a assinatura (UC-FAG-06); nula com duas ou nenhuma.
                 'sessao_aberta' => Inertia::defer(function () use ($paciente, $request) {
                     $s = app(\Modules\Fisio\Services\Agenda\AgendaService::class)->sessoesAbertas($this->businessId($request), (int) $paciente->id, (int) $request->user()->id, now());
 

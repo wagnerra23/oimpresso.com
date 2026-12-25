@@ -75,7 +75,7 @@ interface Props {
   /** Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3) liberado para este usuário. */
   dossie?: boolean;
   prontuario?: Registro[];
-  /** Hora da sessão de hoje que se conclui ao assinar a evolução (UC-FAG-06). */
+  /** Hora da sessão de hoje que se conclui ao assinar a evolução ou a avaliação (UC-FAG-06). */
   sessao_aberta?: string | null;
   instrumentos?: Instrumento[];
   questionarios?: RespostaQuestionario[];
@@ -271,7 +271,7 @@ export function NovoRegistro({ pacienteId, corrigindo, onPronto, cif, sessaoAber
   };
   const erros = form.errors as Record<string, string>;
   // Avaliação usa o formulário em seções do protótipo (Lote 2); evolução e adendo seguem aqui.
-  if (!corrigindo && tipo === 'avaliacao') return <AvaliacaoEstruturada pacienteId={pacienteId} cif={cif} onPronto={onPronto} onEvolucao={() => setTipo('evolucao')} />;
+  if (!corrigindo && tipo === 'avaliacao') return <AvaliacaoEstruturada pacienteId={pacienteId} cif={cif} sessaoAberta={sessaoAberta} onPronto={onPronto} onEvolucao={() => setTipo('evolucao')} />;
 
   return (
     <form onSubmit={assinar} className="flex flex-col gap-3 rounded-lg border border-border p-4">

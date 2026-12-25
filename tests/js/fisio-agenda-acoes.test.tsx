@@ -46,7 +46,7 @@ describe('ações da sessão na agenda', () => {
     expect(post).toHaveBeenCalledWith('/fisio/agenda/atendimentos/7/cancelar', { por: 'paciente', motivo: null }, expect.any(Object));
   });
 
-  it('UC-FAG-06 · em atendimento só oferece concluir, e diz que a evolução precisa estar assinada', () => {
+  it('UC-FAG-06 · em atendimento só oferece concluir, e diz que o registro precisa estar assinado', () => {
     render(<AtendimentoAcoes a={sessao({ status: 'em_atendimento' })} fechar={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Desmarcar sessão' })).toBeNull();

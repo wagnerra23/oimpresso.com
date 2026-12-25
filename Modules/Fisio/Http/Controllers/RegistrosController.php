@@ -104,7 +104,7 @@ class RegistrosController extends Controller
 
         return back()->with('success', match (true) {
             $sessao !== null => "Registro assinado e sessão das {$sessao->starts_at->format('H:i')} concluída.",
-            $registro->kind === Record::KIND_EVOLUCAO && app(AgendaService::class)->sessoesAbertas($biz, (int) $paciente->id, (int) $request->user()->id, now())->isNotEmpty() => 'Registro assinado. Há mais de uma sessão aberta hoje: conclua a certa na agenda.',
+            $registro->kind !== Record::KIND_ADENDO && app(AgendaService::class)->sessoesAbertas($biz, (int) $paciente->id, (int) $request->user()->id, now())->isNotEmpty() => 'Registro assinado. Há mais de uma sessão aberta hoje: conclua a certa na agenda.',
             default => 'Registro assinado.',
         });
     }

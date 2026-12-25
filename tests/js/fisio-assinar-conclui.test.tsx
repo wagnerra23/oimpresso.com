@@ -1,5 +1,5 @@
-// UC-FAG-06: assinar a evolução avisa, antes, que a sessão de hoje se conclui junto.
-import { cleanup, render, screen } from '@testing-library/react';
+// UC-FAG-06: assinar a evolução ou a avaliação avisa, antes, que a sessão de hoje se conclui junto.
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@inertiajs/react', async (orig) => ({
@@ -12,9 +12,11 @@ import { NovoRegistro } from '@/../../Modules/Fisio/Resources/js/Pages/Fisio/Pac
 afterEach(cleanup);
 const base = { pacienteId: 3, corrigindo: null, onPronto: vi.fn(), cif: [] };
 
-describe('assinar a evolução', () => {
+describe('assinar o registro', () => {
   it('UC-FAG-06 · com uma sessão aberta hoje, a tela diz qual se conclui junto; sem ela, não diz nada', () => {
     const { rerender } = render(<NovoRegistro {...base} sessaoAberta="09:00" />);
+    expect(screen.getByText(/A sessão das 09:00 é concluída junto\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Avaliação' }));
     expect(screen.getByText(/A sessão das 09:00 é concluída junto\./)).toBeTruthy();
     rerender(<NovoRegistro {...base} sessaoAberta={null} />);
     expect(screen.queryByText(/concluída junto/)).toBeNull();

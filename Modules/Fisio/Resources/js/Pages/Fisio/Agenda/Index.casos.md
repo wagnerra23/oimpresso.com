@@ -62,10 +62,10 @@ related_us: [US-FISIO-014, US-FISIO-015]
 
 ## UC-FAG-06 · Mudar o status da sessão pela agenda `[T0]` · `must`
 - **Persona:** recepção durante o dia.
-- **Aceite:** Dado uma sessão aguardando · Quando quem tem `fisio.editar` clica nela na semana · Então vê só os próximos status que a regra permite (Confirmar, Chegou, Iniciar atendimento, Marcar falta); confirmar grava o status e a hora da confirmação. Assinar a evolução na ficha conclui a sessão junto, quando há uma só sessão daquele paciente com quem assinou, no dia, em "Chegou" ou "Em atendimento"; com duas ou nenhuma, só assina. Como reserva, em atendimento a tela oferece "Concluir sessão": o servidor procura a evolução assinada daquele paciente no dia da sessão, ainda não usada em outra, e marca "Realizado"; sem ela, recusa e diz para assinar na ficha. Transição inválida volta com o motivo; sem `fisio.editar` responde 403 e o bloco só leva à ficha.
+- **Aceite:** Dado uma sessão aguardando · Quando quem tem `fisio.editar` clica nela na semana · Então vê só os próximos status que a regra permite (Confirmar, Chegou, Iniciar atendimento, Marcar falta); confirmar grava o status e a hora da confirmação. Assinar a evolução ou a avaliação na ficha conclui a sessão junto, quando há uma só sessão daquele paciente com quem assinou, no dia, em "Chegou" ou "Em atendimento"; com duas ou nenhuma, só assina. Como reserva, em atendimento a tela oferece "Concluir sessão": o servidor usa a evolução ou a avaliação assinada no dia ou, se a assinatura ficou para outro dia, a que o mesmo profissional assinou depois, e marca "Realizado"; sem ela, recusa e diz para assinar na ficha. Um registro conclui uma sessão só, e o de um dia que tem outra sessão deles em aberto não serve para a anterior. Transição inválida volta com o motivo; sem `fisio.editar` responde 403 e o bloco só leva à ficha.
 - **Âncora:** etapa 04 §3.2 A10.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php` · `tests/js/fisio-agenda-acoes.test.tsx`
-- **Autorização:** Wagner, 2026-12-24, "Pôr o botão" (Concluir sessão na agenda). _Concluir ao assinar: pendente de autorização._
+- **Autorização:** Wagner, 2026-12-24: "Pôr o botão" (Concluir sessão na agenda) e "Sim, com os dois casos" (concluir ao assinar, com a avaliação inicial e a evolução de outro dia).
 - **Status: 🧪**
 
 ## UC-FAG-07 · Lista de espera pela agenda · `should`

@@ -45,7 +45,7 @@ export function AtendimentoAcoes({ a, fechar }: { a: Atendimento; fechar: () => 
           </div>
         )}
         {a.status === 'em_atendimento' && (
-          <p className="text-sm text-muted-foreground">Para concluir, a evolução precisa estar assinada na <Link href={`/fisio/pacientes/${a.patient_id}`} className="text-primary underline-offset-4 hover:underline">ficha do paciente</Link>.</p>
+          <p className="text-sm text-muted-foreground">Para concluir, a evolução ou a avaliação precisa estar assinada na <Link href={`/fisio/pacientes/${a.patient_id}`} className="text-primary underline-offset-4 hover:underline">ficha do paciente</Link>.</p>
         )}
         {podeDesmarcar(a.status) && (
           <section className="flex flex-col gap-2 border-t border-border pt-3" aria-label="Desmarcar">
