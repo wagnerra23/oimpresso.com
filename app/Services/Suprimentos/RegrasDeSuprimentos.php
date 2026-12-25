@@ -30,6 +30,8 @@ final class RegrasDeSuprimentos
         'contagem_de_estoque' => 'A tela de contagem de estoque fica disponível.',
         'recontar_acima_de' => 'A contagem só fecha depois de contar de novo o item com diferença acima do limite (número = % do saldo).',
         'transferencia_cobre_venda_sem_lote' => 'Ao concluir a transferência pela situação, a venda sem lote do destino passa a sair do lote que chegou, e o custo dela muda.',
+        'transferencia_pelo_custo_do_lote' => 'A transferência leva para o destino o custo do lote que saiu, não o do cadastro.',
+        'vencido_nao_entra_na_fabricacao' => 'A ordem de fabricação não usa lote vencido.',
         'contagem_aprovada_por_outro' => 'Quem abriu a contagem não pode aprovar o ajuste dela.',
         'vence_primeiro_sai_primeiro' => 'Venda, perda e produção usam primeiro o lote que vence antes.',
         'periodo_fechado_ate' => 'Compra, ajuste, transferência e ordem com data até a do valor (AAAAMMDD) não são lançados, mudados nem excluídos.',

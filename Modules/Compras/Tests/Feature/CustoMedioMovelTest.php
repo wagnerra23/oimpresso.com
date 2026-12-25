@@ -454,3 +454,56 @@ it('UC-CMED-23 · entrada perdida é apontada e nunca gravada', function () {
         ->and(($this->guardado)())->toBe('15.0000')
         ->and(DB::table('compras_custo_medio_movimentos')->where('transaction_id', $perdida)->count())->toBe(0);
 });
+
+it('UC-CMED-07 · devolver ao fornecedor tira o lote devolvido pelo custo dele: 10 a 10,00 e 10 a 20,00, sobra 10,0000', function () {
+    ($this->lote)($this->biz->id, 'opening_stock', 'received', 10, 10.00);
+    $compra = ($this->lote)($this->biz->id, 'purchase', 'received', 10, 20.00);
+    ($this->estoque)(20);
+    $this->servico->registrarEntrada($compra);
+    $devolver = function (float $qtd, float $resta) use ($compra): void {
+        DB::table('purchase_lines')->where('transaction_id', $compra)->update(['quantity_returned' => $qtd]);
+        DB::table('variation_location_details')->where('variation_id', $this->variationId)->update(['qty_available' => $resta]);
+    };
+
+    // Devolvi 4: restam 10 a 10,00 e 6 a 20,00 → 220 / 16 = 13,7500.
+    $devolucao = ($this->lote)($this->biz->id, 'purchase_return', 'final', 0, 0);
+    DB::table('transactions')->where('id', $devolucao)->update(['return_parent_id' => $compra]);
+    $devolver(4, 16);
+    $this->servico->sincronizar($devolucao);
+    expect(($this->guardado)())->toBe('13.7500');
+
+    // Corrigi para 10 devolvidos, e chamar de novo não desconta duas vezes.
+    $devolver(10, 10);
+    $this->servico->sincronizar($devolucao);
+    $this->servico->sincronizar($devolucao);
+    expect(($this->guardado)())->toBe('10.0000');
+
+    // Excluir a devolução traz o custo de volta.
+    $this->servico->estornarEntrada($this->biz->id, $devolucao);
+    expect(($this->guardado)())->toBe('15.0000');
+});
+
+it('UC-CMED-08 · corrigir preço ou quantidade da compra refaz a conta dali em diante, e compra de antes do histórico não entra', function () {
+    ($this->lote)($this->biz->id, 'opening_stock', 'received', 10, 10.00);
+    $c1 = ($this->lote)($this->biz->id, 'purchase', 'received', 10, 20.00);
+    ($this->estoque)(20);
+    $this->servico->registrarEntrada($c1);
+    $c2 = ($this->lote)($this->biz->id, 'purchase', 'received', 20, 30.00);
+    DB::table('variation_location_details')->where('variation_id', $this->variationId)->update(['qty_available' => 40]);
+    $this->servico->registrarEntrada($c2);
+    expect(($this->guardado)())->toBe('22.5000');
+
+    // A primeira compra era a 30,00: (100 + 300) / 20 = 20, e com a segunda (400 + 600) / 40 = 25.
+    DB::table('purchase_lines')->where('transaction_id', $c1)->update(['purchase_price' => 30, 'purchase_price_inc_tax' => 30]);
+    $this->servico->sincronizar($c1, true);
+    expect(($this->guardado)())->toBe('25.0000');
+
+    // E eram 30 unidades, não 10: (100 + 900 + 600) / 60 = 26,6667.
+    DB::table('purchase_lines')->where('transaction_id', $c1)->update(['quantity' => 30]);
+    $this->servico->sincronizar($c1, true);
+    expect(($this->guardado)())->toBe('26.6667')
+        ->and(DB::table('compras_custo_medio_movimentos')->where('variation_id', $this->variationId)->count())->toBe(2);
+
+    $antiga = ($this->lote)($this->biz->id, 'purchase', 'received', 5, 99.00);
+    expect($this->servico->sincronizar($antiga, true))->toBe([])->and(($this->guardado)())->toBe('26.6667');
+});

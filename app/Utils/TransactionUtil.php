@@ -3422,7 +3422,9 @@ class TransactionUtil extends Util
             }
         }
 
-        $vencePrimeiro = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business['id'], 'vence_primeiro_sai_primeiro');
+        $regras = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class);
+        $semVencido = $mapping_type === 'production_purchase' && empty($purchase_line_id) && $regras->ligada((int) $business['id'], 'vencido_nao_entra_na_fabricacao');
+        $vencePrimeiro = $regras->ligada((int) $business['id'], 'vence_primeiro_sai_primeiro');
         // US-ESTOQUE-012: o que está em endereço bloqueado ou em inspeção não sai (só a perda, por ajuste).
         if ($mapping_type !== 'stock_adjustment') {
             app(\App\Services\Suprimentos\EnderecosDoEstoque::class)->exigirLivre((int) $business['id'], (int) $business['location_id'], $transaction_lines);
@@ -3457,6 +3459,12 @@ class TransactionUtil extends Util
                     $q->whereNull('PL.exp_date')
                         ->orWhereRaw('PL.exp_date > ?', [$expiry_date]);
                 });
+            }
+
+            // US-ESTOQUE-014: vencido não vira insumo. A data do lote ainda vale no próprio dia.
+            $vencidos = $semVencido ? (clone $query)->where('PL.exp_date', '<', \Carbon::today()->toDateString()) : null;
+            if ($semVencido) {
+                $query->where(fn ($q) => $q->whereNull('PL.exp_date')->orWhere('PL.exp_date', '>=', \Carbon::today()->toDateString()));
             }
 
             //If lot number present consider only lot number purchase line
@@ -3562,7 +3570,8 @@ class TransactionUtil extends Util
 
             if (! ($qty_selling == 0 || is_null($qty_selling))) {
                 //If overselling not allowed through exception else create mapping with blank purchase_line_id
-                if (! $allow_overselling) {
+                $soVencido = $vencidos !== null && $vencidos->exists();
+                if (! $allow_overselling || $soVencido) {
                     $variation = Variation::find($line->variation_id);
                     $mismatch_name = $product->name;
                     if (! empty($variation->sub_sku)) {
@@ -3591,6 +3600,9 @@ class TransactionUtil extends Util
                             'lang_v1.quantity_mismatch_exception',
                             ['product' => $mismatch_name]
                         );
+                        if ($soVencido) {
+                            $mismatch_error .= ' Lote vencido não é usado na fabricação.';
+                        }
                     }
 
                     $business_name = optional(Business::find($business['id']))->name;
@@ -3622,6 +3634,11 @@ class TransactionUtil extends Util
             }
             if (! empty($purchase_sell_map)) {
                 TransactionSellLinesPurchaseLines::insert($purchase_sell_map);
+            }
+        }
+        if ($mapping_type === 'purchase' && $regras->ligada((int) $business['id'], 'transferencia_pelo_custo_do_lote')) {
+            foreach (collect($transaction_lines)->pluck('transaction_id')->unique() as $saida) {
+                app(\App\Services\Estoque\CustoDaTransferencia::class)->peloLote((int) $business['id'], (int) $saida);
             }
         }
     }

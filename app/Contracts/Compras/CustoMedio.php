@@ -18,4 +18,7 @@ interface CustoMedio
 
     /** O custo médio vigente num momento (imposto incluso, por unidade base), ou nulo se não havia. */
     public function noMomento(int $biz, int $variationId, string $momento): ?float;
+
+    /** Refaz a conta pelo documento como ele está agora (compra recebida ou devolução ao fornecedor). @return list<array<string, mixed>> */
+    public function sincronizar(int $transactionId, bool $soSeJaConta = false): array;
 }

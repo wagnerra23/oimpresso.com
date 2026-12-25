@@ -69,7 +69,7 @@ it('UC-COTA-02 · a cotação nasce da requisição, com os itens dela', functio
 });
 
 it('UC-COTA-03 · cada item mostra o que já foi pago, por fornecedor: último, menor e quantas compras', function () {
-    S::entrar($this, COTA_PERMISSOES);
+    S::entrar($this, [...COTA_PERMISSOES, 'view_purchase_price']);
     $local = S::local();
     [$a, $b] = [S::fornecedor(), S::fornecedor()];
     $p = EstoqueFixture::singleProduct(S::BIZ);
@@ -195,4 +195,23 @@ it('UC-SUPRI-41 · o PDF do pedido sai para quem pode vê-lo, e não para outra 
     expect(substr((string) $r->getContent(), 0, 5))->toBe('%PDF-')->and($r->headers->get('Content-Disposition'))->toContain('PO-PO2026-0001.pdf');
     $this->get('/download-purchase-order/'.$pedido(S::BIZ, EstoqueFixture::userId(S::BIZ), $local).'/pdf')->assertNotFound();
     $this->get('/download-purchase-order/'.$pedido(S::VIZINHA, $quem->id, S::local(S::VIZINHA)).'/pdf')->assertNotFound();
+});
+
+it('UC-COTA-07 · sem ver preço de compra, a cotação não conta o que já foi pago; quem só acompanha não vê valor nenhum', function () {
+    S::entrar($this, [...COTA_PERMISSOES, 'view_purchase_price']);
+    $local = S::local();
+    $f = S::fornecedor();
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    DB::table('transactions')->where('id', DB::table('purchase_lines')->where('id', S::lote($p, $local, 5, 7.77))->value('transaction_id'))->update(['contact_id' => $f]);
+    $id = $this->postJson('/compras/cotacoes', ['location_id' => $local, 'fornecedores' => [$f], 'itens' => [['variation_id' => $p->variationId(), 'quantidade' => 2]]])->assertOk()->json('cotacao.id');
+    $item = DB::table('compras_cotacao_itens')->where('cotacao_id', $id)->value('id');
+    $responder = fn () => $this->postJson("/compras/cotacoes/{$id}/responder", ['fornecedor_id' => $f, 'frete' => 3, 'itens' => [['id' => $item, 'preco' => 8.88, 'prazo' => 2]]])->assertOk()->json('cotacao.itens.0');
+    expect($responder())->toMatchArray(['ja_pago' => [['ultimo' => 7.77] + $responder()['ja_pago'][0]]]);
+
+    S::entrar($this, COTA_PERMISSOES);
+    expect($responder())->toMatchArray(['ja_pago' => [], 'melhor' => $f]);
+
+    S::entrar($this, ['purchase_order.view_all']);
+    $this->get("/compras/cotacoes?cotacao={$id}")->assertInertia(fn (AssertableInertia $i) => $i->component('Compras/Cotacoes', false)
+        ->where('cotacao.ve_preco', false)->where('cotacao.itens.0.ja_pago', [])->where('cotacao.itens.0.respostas.0.preco', null)->where('cotacao.fornecedores.0.frete', null));
 });

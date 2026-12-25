@@ -1017,6 +1017,10 @@ class ProductionController extends Controller
                     // Finalizada ou id que não existe: nada foi apagado, a resposta não diz que foi.
                     throw new ModelNotFoundException();
                 }
+                $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'excluir ordem', $ordem->location_id);
+                if ($lojaAlheia !== null) {
+                    return ['success' => false, 'msg' => $lojaAlheia];
+                }
 
                 DB::beginTransaction();
                 // Model a model (não Builder): o `LogsActivity` registra cada exclusão.

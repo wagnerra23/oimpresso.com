@@ -303,6 +303,7 @@ class StockAdjustmentController extends Controller
         $porta->filial($negocio, $request->input('location_id'));
         $porta->situacao($request->input('adjustment_type'), ['normal' => '', 'abnormal' => ''], 'adjustment_type');
         $porta->itens($negocio, $request->input('products'), 'products', ['unit_price']);
+        app(\App\Services\Estoque\CustoDaTransferencia::class)->completar($request, $negocio, (int) $request->input('location_id'));
         // O total é Σ quantidade × custo, a mesma conta da tela; o que o navegador manda não entra.
         $total = round(collect((array) $request->input('products'))
             ->sum(fn ($p) => $porta->numero($p['quantity']) * $porta->numero($p['unit_price'] ?? null)), 4);
@@ -524,6 +525,10 @@ class StockAdjustmentController extends Controller
         $business_id = request()->session()->get('user.business_id');
         if (! Transaction::where('business_id', $business_id)->where('type', 'stock_adjustment')->whereKey($id)->exists()) {
             abort(404);
+        }
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'excluir ajuste', Transaction::whereKey($id)->value('location_id'));
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }
 
         // Consignação (onda 8): o ajuste da remessa só sai cancelando a remessa.

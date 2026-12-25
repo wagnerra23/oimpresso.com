@@ -474,8 +474,9 @@ class StockTransferController extends Controller
             'unidade' => (string) $product->getAttribute('unit'),
             'unit_id' => $unit_id,
             'permite_decimal' => (int) $product->getAttribute('unit_allow_decimal') === 1,
-            // Mesmo valor que a Blade põe no campo de preço da linha (`last_purchased_price`).
-            'custo' => (float) $product->getAttribute('last_purchased_price'),
+            // Mesmo valor que a Blade põe no campo de preço da linha (`last_purchased_price`). Quem não vê preço de compra
+            // recebe zero, e o servidor preenche ao gravar (`CustoDaTransferencia::completar`).
+            'custo' => app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto() ? (float) $product->getAttribute('last_purchased_price') : 0.0,
             'sub_unidades' => $sub_unidades,
             'usa_lote' => $usa_lote,
             'usa_validade' => $usa_validade,
@@ -535,6 +536,7 @@ class StockTransferController extends Controller
             $porta->recusar('transfer_location_id', 'O destino precisa ser diferente da origem.');
         }
         $this->conferirItensESituacao($porta, $negocio, $request);
+        app(\App\Services\Estoque\CustoDaTransferencia::class)->completar($request, $negocio, $origem);
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -1173,6 +1175,7 @@ class StockTransferController extends Controller
         $porta = app(PortaDoMovimento::class);
         $this->exigirFilialDaTransferencia($porta, $negocio, (int) $id);
         $this->conferirItensESituacao($porta, $negocio, $request);
+        app(\App\Services\Estoque\CustoDaTransferencia::class)->completar($request, $negocio, (int) Transaction::where('business_id', $negocio)->whereKey($id)->value('location_id'));
 
         try {
             $business_id = $request->session()->get('user.business_id');

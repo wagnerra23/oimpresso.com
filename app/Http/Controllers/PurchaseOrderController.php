@@ -959,6 +959,7 @@ class PurchaseOrderController extends Controller
             $transaction_before = $transaction->replicate();
 
             $purchase_requisition_ids = $transaction->purchase_requisition_ids ?? [];
+            $retrato = \App\Services\Suprimentos\ControleDoPedido::retrato((int) $transaction->id);
 
             DB::beginTransaction();
 
@@ -984,15 +985,16 @@ class PurchaseOrderController extends Controller
             // US-COM-032 (auditoria 2026-11-05, A7): a alçada era decidida só quando o pedido
             // nascia. Subir o valor na edição mantinha a aprovação dada ao valor antigo e o
             // pedido podia virar compra recebida sem quem tem alçada ver o valor novo. Valor
-            // mudou: a regra roda de novo para o valor gravado, com quem editou como autor.
+            // mudou: a regra roda de novo para o valor gravado, com quem editou como autor. Trocar fornecedor, filial,
+            // produto, quantidade ou preço com o mesmo total também: não é mais o que foi aprovado.
             $aprovacao = app(\App\Services\Suprimentos\ControleDoPedido::class)->conferir((int) $business_id, (int) $transaction->id, (int) auth()->id(),
-                (string) $transaction_before->final_total !== (string) $transaction->fresh()->final_total);
+                $retrato !== \App\Services\Suprimentos\ControleDoPedido::retrato((int) $transaction->id));
 
             DB::commit();
 
             $output = ['success' => 1,
                 'msg' => $aprovacao === 'pendente'
-                    ? 'Pedido salvo. O valor novo passou do seu limite e aguarda aprovação.'
+                    ? 'Pedido salvo. O que mudou passa do seu limite e aguarda aprovação.'
                     : __('purchase.purchase_update_success'),
             ];
         } catch (\DomainException $e) {

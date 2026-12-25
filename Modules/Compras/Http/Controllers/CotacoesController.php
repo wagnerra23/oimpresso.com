@@ -135,7 +135,7 @@ class CotacoesController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['cotacao' => $this->painel->detalhe($empresa, $id)]);
+        return response()->json(['cotacao' => $this->mostrar($this->painel->detalhe($empresa, $id))]);
     }
 
     private function empresa(Request $request, bool $cotar = true): int
@@ -154,7 +154,28 @@ class CotacoesController extends Controller
         $detalhe = $this->painel->detalhe($empresa, $id) ?? abort(404);
         $this->naFilial($empresa, (int) $detalhe['location_id']);
 
-        return $detalhe;
+        return $this->mostrar($detalhe);
+    }
+
+    /**
+     * Sem a permissão de ver preço de compra, a cotação não conta o que já foi pago a cada fornecedor. O que responderam
+     * nesta cotação segue visível para quem cota, que digita esses preços e gera o pedido com eles; quem só acompanha não vê.
+     */
+    private function mostrar(?array $c): ?array
+    {
+        $user = auth()->user();
+        if ($c === null || $user->can('view_purchase_price')) {
+            return $c;
+        }
+        $c['itens'] = array_map(fn (array $i) => ['ja_pago' => []] + $i, $c['itens']);
+        if ($user->can('purchase_order.create')) {
+            return $c;
+        }
+        $c['ve_preco'] = false;
+        $c['itens'] = array_map(fn (array $i) => ['melhor' => null, 'respostas' => array_map(fn (array $r) => ['preco' => null] + $r, $i['respostas'])] + $i, $c['itens']);
+        $c['fornecedores'] = array_map(fn (array $f) => ['frete' => null] + $f, $c['fornecedores']);
+
+        return $c;
     }
 
     private function naFilial(int $empresa, int $locationId): void

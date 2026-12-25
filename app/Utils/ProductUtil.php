@@ -1260,6 +1260,8 @@ class ProductUtil extends Util
         $updated_purchase_lines = [];
         $updated_purchase_line_ids = [0];
         $exchange_rate = ! empty($transaction->exchange_rate) ? $transaction->exchange_rate : 1;
+        $trilha = app(\App\Services\Suprimentos\TrilhaDeCompras::class);
+        $itens_antes = $trilha->antesDeMudar($transaction);
 
         foreach ($input_data as $data) {
             $multiplier = 1;
@@ -1390,6 +1392,14 @@ class ProductUtil extends Util
         //update purchase lines
         if (! empty($updated_purchase_lines)) {
             $transaction->purchase_lines()->saveMany($updated_purchase_lines);
+        }
+        $trilha->itensMudaram($transaction, $itens_antes);
+        // O observer do custo médio só vê o que muda no total; quantidade e preço trocados no mesmo total chegam por aqui.
+        if (app()->bound(\App\Contracts\Compras\CustoMedio::class) && $transaction->type === 'purchase' && $transaction->status === 'received') {
+            $medio = app(\App\Contracts\Compras\CustoMedio::class);
+            if ($medio->ligado()) {
+                DB::afterCommit(fn () => rescue(fn () => $medio->sincronizar((int) $transaction->id, true)));
+            }
         }
 
         return $delete_purchase_lines;

@@ -212,6 +212,44 @@ it('UC-SUPRI-07 · a trilha guarda quem fez o quê, e acusa linha mudada ou apag
     expect(app(TrilhaDeCompras::class)->conferir(S::BIZ))->toBe((int) $fez[2]->id);
 });
 
+it('UC-SUPRI-56 · trocar fornecedor ou produto com o mesmo total pede aprovação de novo, e a trilha guarda a troca', function () {
+    Painel::ligar('trilha_de_compras');
+    app(AlcadaDoPedido::class)->definir(S::BIZ, true, '100', '5000');
+    $gerente = S::entrar($this, [...CC_PERMISSOES, 'compras.alcada.gerente']);
+    S::entrar($this, [...CC_PERMISSOES, 'purchase_order.update']);
+    $local = S::local();
+    [$f, $outroFornecedor] = [S::fornecedor(), S::fornecedor()];
+    [$p, $outro] = [EstoqueFixture::singleProduct(S::BIZ), EstoqueFixture::singleProduct(S::BIZ)];
+    $pedido = ccPedido($this, $local, $f, [S::item($p, '50')], 500);
+    $situacao = fn () => DB::table('compras_aprovacoes_pedido')->where('transaction_id', $pedido->id)->value('status');
+    $aprovar = fn () => app(AlcadaDoPedido::class)->decidir(S::BIZ, (int) $pedido->id, $gerente, true);
+    $salvar = function (int $fornecedor, array $itens, array $extra = []) use ($pedido, $local): void {
+        $linhas = DB::table('purchase_lines')->where('transaction_id', $pedido->id)->orderBy('id')->pluck('id');
+        $this->put("/purchase-order/{$pedido->id}", array_merge(['ref_no' => $pedido->ref_no, 'contact_id' => $fornecedor, 'transaction_date' => now()->format('d/m/Y H:i'), 'total_before_tax' => '500', 'location_id' => $local, 'discount_type' => '',
+            'discount_amount' => '0', 'tax_id' => '', 'tax_amount' => '0', 'shipping_charges' => '0', 'final_total' => '500', 'exchange_rate' => '1',
+            'purchases' => array_map(fn ($i, $k) => $i + (isset($linhas[$k]) && $i['mesma'] ? ['purchase_line_id' => $linhas[$k]] : []), $itens, array_keys($itens))], $extra));
+    };
+    $mesmo = S::item($p, '50', '10', ['mesma' => true]);
+    $aprovar();
+    // Só a observação: o que foi aprovado continua o mesmo.
+    $salvar($f, [$mesmo], ['additional_notes' => 'entregar cedo']);
+    expect($situacao())->toBe('aprovado');
+    $salvar($outroFornecedor, [$mesmo]);
+    expect($situacao())->toBe('pendente', 'outro fornecedor');
+    $aprovar();
+    $salvar($outroFornecedor, [S::item($p, '25', '20', ['mesma' => true])]);
+    expect($situacao())->toBe('pendente', 'metade da quantidade pelo dobro do preço');
+    $aprovar();
+    $salvar($outroFornecedor, [S::item($outro, '25', '20', ['mesma' => false])]);
+    expect($situacao())->toBe('pendente', 'outro produto');
+
+    $itens = DB::table('compras_trilha')->where('transaction_id', $pedido->id)->orderBy('id')->pluck('dados')->map(fn ($d) => json_decode($d, true)['itens'] ?? null)->filter()->values();
+    $sku = fn ($x) => DB::table('variations')->where('id', $x->variationId())->value('sub_sku');
+    expect($itens->all())->toBe([[$sku($p).': 50 x 10', $sku($p).': 25 x 20'], [$sku($p).': 25 x 20', $sku($outro).': 25 x 20']])
+        ->and(app(TrilhaDeCompras::class)->conferir(S::BIZ))->toBeNull();
+    expect(collect(Painel::linhas($this, 'compras/trilha'))->pluck('detalhe')->implode(' | '))->toContain('itens de '.$sku($p).': 50 x 10 para '.$sku($p).': 25 x 20');
+});
+
 it('UC-SUPRI-08 · desligado não existe, sem permissão é recusado, e dado de outra empresa ou filial não entra', function () {
     S::entrar($this, CC_PERMISSOES);
     $this->get('/suprimentos/compras')->assertNotFound();

@@ -30,7 +30,8 @@ use Illuminate\Support\Facades\DB;
  * ela não tivesse existido, e a margem de venda lida depois (noMomento) também. Venda não muda o
  * custo médio, então venda no meio do caminho não atrapalha. Quando as unidades canceladas já
  * tinham saído antes da entrada seguinte, a conta exata pediria estoque negativo: a entrada seguinte
- * passa a valer só pelo próprio custo. O custo recalculado usa `custo_entrada`, de 4 casas, e pode
+ * passa a valer só pelo próprio custo. A devolução ao fornecedor tira a mercadoria pelo custo do lote
+ * devolvido, e corrigir quantidade ou preço de uma compra recebida refaz a conta dali em diante. O custo recalculado usa `custo_entrada`, de 4 casas, e pode
  * diferir do original na 4ª casa.
  *
  * Tier 0 (ADR 0093): variação só da empresa da compra (join em `products.business_id`); estoque
@@ -46,31 +47,62 @@ final class CustoMedioMovel implements \App\Contracts\Compras\CustoMedio
     /** @return list<array<string, mixed>> os recálculos feitos */
     public function registrarEntrada(int $transactionId): array
     {
-        $tx = DB::table('transactions')->where('id', $transactionId)->first(['id', 'business_id', 'type', 'status']);
-        if ($tx === null || $tx->type !== 'purchase' || $tx->status !== 'received') {
+        return $this->sincronizar($transactionId);
+    }
+
+    /**
+     * Deixa o histórico igual ao documento como ele está agora: compra recebida entra, devolução ao fornecedor sai (pelo
+     * custo do lote devolvido), e o que mudou de quantidade ou preço refaz a conta dali em diante, na ordem em que
+     * aconteceu. Chamar de novo sem mudança não faz nada. `$soSeJaConta`: documento de antes do histórico, que nunca entrou
+     * na conta, não entra agora só porque foi mexido (um pagamento, uma observação).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function sincronizar(int $transactionId, bool $soSeJaConta = false): array
+    {
+        $tx = DB::table('transactions')->where('id', $transactionId)->first(['id', 'business_id', 'type', 'status', 'return_parent_id']);
+        if ($tx === null || ! in_array($tx->type, ['purchase', 'purchase_return'], true)) {
             return [];
         }
         $biz = (int) $tx->business_id;
-
-        $entradas = DB::table('purchase_lines as pl')
-            ->join('variations as v', 'v.id', '=', 'pl.variation_id')
-            ->join('products as p', 'p.id', '=', 'v.product_id')
-            ->where('pl.transaction_id', $transactionId)
-            ->where('p.business_id', $biz)
-            ->groupBy('pl.variation_id')
-            ->selectRaw('pl.variation_id, SUM(pl.quantity) as qtd, SUM(pl.quantity * pl.purchase_price_inc_tax) as valor')
-            ->get();
+        $deveria = $this->movimentado($tx);
+        $ativos = DB::table('compras_custo_medio_movimentos')->where('business_id', $biz)->where('transaction_id', $transactionId)->where('ativo', 1)->get()->keyBy('variation_id');
+        if ($soSeJaConta && $ativos->isEmpty()) {
+            return [];
+        }
 
         $feito = [];
-        foreach ($entradas as $e) {
-            $qtd = (float) $e->qtd;
-            if ($qtd <= 0) {
-                continue;
+        foreach ($ativos->diffKeys($deveria) as $variacao => $_) {
+            $feito[] = DB::transaction(fn () => $this->estornarVariacao($biz, (int) $variacao, $transactionId));
+        }
+        foreach ($deveria as $variacao => [$qtd, $valor]) {
+            $m = $ativos[$variacao] ?? null;
+            if ($m === null) {
+                $feito[] = DB::transaction(fn () => $this->recalcular($biz, (int) $variacao, $transactionId, $qtd, $valor));
+            } elseif (abs((float) $m->qtd_entrada - $qtd) >= 0.00005 || abs((float) $m->custo_entrada - $valor / $qtd) >= 0.00005) {
+                $feito[] = DB::transaction(fn () => $this->refazer($biz, (int) $variacao, (int) $m->id, $qtd, round($valor / $qtd, 4)));
             }
-            $feito[] = DB::transaction(fn () => $this->recalcular($biz, (int) $e->variation_id, $transactionId, $qtd, (float) $e->valor));
         }
 
         return array_values(array_filter($feito));
+    }
+
+    /** @return array<int, array{float, float}> variação => [quantidade com sinal, valor com sinal] */
+    private function movimentado(\stdClass $tx): array
+    {
+        if ($tx->type === 'purchase' && $tx->status !== 'received') {
+            return [];
+        }
+        // A devolução de uma compra fica nas linhas da própria compra; a avulsa tem linhas dela.
+        $devolucao = $tx->type === 'purchase_return';
+        $coluna = $devolucao ? 'pl.quantity_returned' : 'pl.quantity';
+        $sinal = $devolucao ? -1 : 1;
+
+        return DB::table('purchase_lines as pl')->join('variations as v', 'v.id', '=', 'pl.variation_id')->join('products as p', 'p.id', '=', 'v.product_id')
+            ->where('pl.transaction_id', $devolucao && $tx->return_parent_id ? $tx->return_parent_id : $tx->id)->where('p.business_id', $tx->business_id)
+            ->groupBy('pl.variation_id')->havingRaw("SUM({$coluna}) > 0")
+            ->selectRaw("pl.variation_id, SUM({$coluna}) as qtd, SUM({$coluna} * pl.purchase_price_inc_tax) as valor")->get()
+            ->mapWithKeys(fn ($l) => [(int) $l->variation_id => [$sinal * (float) $l->qtd, $sinal * (float) $l->valor]])->all();
     }
 
     /** @return array<string, mixed>|null */
@@ -88,19 +120,22 @@ final class CustoMedioMovel implements \App\Contracts\Compras\CustoMedio
             ->where('business_id', $biz)->where('variation_id', $variationId)
             ->lockForUpdate()->first(['id', 'custo_medio']);
 
-        $qtdAntes = max(0.0, $this->estoque($biz, $variationId) - $qtd);
+        // Conferência no recebimento: a devolução é gravada junto com a compra, então o estoque de agora já saiu com ela.
+        $devolvidoJunto = $qtd > 0 ? $this->devolvidoSemMovimento($biz, $variationId, $transactionId) : 0.0;
+        $qtdAntes = max(0.0, $this->estoque($biz, $variationId) + $devolvidoJunto - $qtd);
         $custoAntes = $atual !== null ? (float) $atual->custo_medio : $this->semente($biz, $variationId, $transactionId);
         $custoEntrada = round($valor / $qtd, 4);
 
-        $depois = ($qtdAntes > 0 && $custoAntes !== null)
-            ? round(($custoAntes * $qtdAntes + $valor) / ($qtdAntes + $qtd), 4)
-            : $custoEntrada;
+        if ($qtd < 0 && $atual === null) {
+            return null; // sem custo guardado não há o que corrigir: a semente da próxima entrada já olha o que resta
+        }
+        $depois = $this->ponderar($custoAntes, $qtdAntes, $qtd, $custoEntrada);
 
         $agora = now();
         $this->gravar($biz, $variationId, $depois, $atual?->id);
         DB::table('compras_custo_medio_movimentos')->insert([
             'business_id' => $biz, 'variation_id' => $variationId, 'transaction_id' => $transactionId,
-            'origem' => 'entrada', 'qtd_antes' => $qtdAntes, 'custo_antes' => $custoAntes,
+            'origem' => $qtd < 0 ? 'devolucao' : 'entrada', 'qtd_antes' => $qtdAntes, 'custo_antes' => $custoAntes,
             'qtd_entrada' => $qtd, 'custo_entrada' => $custoEntrada, 'custo_depois' => $depois,
             'registrado_em' => $agora, 'created_at' => $agora, 'updated_at' => $agora,
         ]);
@@ -150,20 +185,8 @@ final class CustoMedioMovel implements \App\Contracts\Compras\CustoMedio
             'ativo' => null, 'estornado_em' => now(), 'updated_at' => now(),
         ]);
 
-        $custo = $alvo->custo_antes !== null ? (float) $alvo->custo_antes : null;
-        $seguintes = $movimentos->where('id', '>', $alvo->id)->where('origem', 'entrada');
-        foreach ($seguintes as $m) {
-            $qtdAntes = max(0.0, (float) $m->qtd_antes - (float) $alvo->qtd_entrada);
-            $qtdEntrada = (float) $m->qtd_entrada;
-            $custoEntrada = (float) $m->custo_entrada;
-            $depois = ($qtdAntes > 0 && $custo !== null)
-                ? round(($custo * $qtdAntes + $custoEntrada * $qtdEntrada) / ($qtdAntes + $qtdEntrada), 4)
-                : $custoEntrada;
-            DB::table('compras_custo_medio_movimentos')->where('id', $m->id)->update([
-                'qtd_antes' => $qtdAntes, 'custo_antes' => $custo, 'custo_depois' => $depois, 'updated_at' => now(),
-            ]);
-            $custo = $depois;
-        }
+        $seguintes = $movimentos->where('id', '>', $alvo->id);
+        $custo = $this->seguir($seguintes, $alvo->custo_antes !== null ? (float) $alvo->custo_antes : null, -(float) $alvo->qtd_entrada);
 
         $eraOPrimeiro = (int) $movimentos->min('id') === (int) $alvo->id;
         if ($eraOPrimeiro && $seguintes->isEmpty()) {
@@ -174,6 +197,63 @@ final class CustoMedioMovel implements \App\Contracts\Compras\CustoMedio
         }
 
         return ['variation_id' => $variationId, 'custo_antes_do_estorno' => $atual?->custo_medio, 'custo_depois_do_estorno' => $custo];
+    }
+
+    /** A compra ou a devolução mudou depois de gravada: corrige o movimento dela e os seguintes. @return array<string, mixed> */
+    private function refazer(int $biz, int $variationId, int $movimentoId, float $qtd, float $custoEntrada): array
+    {
+        $atual = DB::table('compras_custo_medio')->where('business_id', $biz)->where('variation_id', $variationId)->lockForUpdate()->first(['id', 'custo_medio']);
+        $movimentos = DB::table('compras_custo_medio_movimentos')->where('business_id', $biz)->where('variation_id', $variationId)->where('ativo', 1)->where('id', '>=', $movimentoId)->orderBy('id')->get();
+        $m = $movimentos->shift();
+        $antes = $m->custo_antes !== null ? (float) $m->custo_antes : null;
+        $depois = $this->ponderar($antes, (float) $m->qtd_antes, $qtd, $custoEntrada);
+        DB::table('compras_custo_medio_movimentos')->where('id', $movimentoId)->update(['qtd_entrada' => $qtd, 'custo_entrada' => $custoEntrada, 'custo_depois' => $depois, 'updated_at' => now()]);
+        $custo = $this->seguir($movimentos, $depois, $qtd - (float) $m->qtd_entrada);
+        $this->gravar($biz, $variationId, (float) $custo, $atual?->id);
+
+        return ['variation_id' => $variationId, 'qtd_antes' => (float) $m->qtd_antes, 'custo_antes' => $antes, 'qtd_entrada' => $qtd, 'custo_entrada' => $custoEntrada, 'custo_depois' => $custo];
+    }
+
+    /**
+     * Refaz os movimentos seguintes a partir de um custo novo, com `$diferenca` a mais (ou a menos) no estoque de antes.
+     *
+     * @param  iterable<\stdClass>  $movimentos
+     */
+    private function seguir(iterable $movimentos, ?float $custo, float $diferenca): ?float
+    {
+        foreach ($movimentos as $m) {
+            $qtdAntes = max(0.0, (float) $m->qtd_antes + $diferenca);
+            $depois = match ($m->origem) {
+                'semente' => (float) $m->custo_depois,
+                // Despesa: valor somado sem entrar mercadoria. O valor é o mesmo; muda por quantas unidades se divide.
+                'despesa' => $qtdAntes > 0 && $custo !== null
+                    ? max(0.0, round($custo + ((float) $m->custo_depois - (float) $m->custo_antes) * (float) $m->qtd_antes / $qtdAntes, 4)) : (float) $custo,
+                default => $this->ponderar($custo, $qtdAntes, (float) $m->qtd_entrada, (float) $m->custo_entrada),
+            };
+            DB::table('compras_custo_medio_movimentos')->where('id', $m->id)->update(['qtd_antes' => $qtdAntes, 'custo_antes' => $custo, 'custo_depois' => $depois, 'updated_at' => now()]);
+            $custo = $depois;
+        }
+
+        return $custo;
+    }
+
+    /** Quantidade negativa é saída pelo custo do lote. Saída que zera o estoque deixa o último custo. */
+    private function ponderar(?float $custoAntes, float $qtdAntes, float $qtd, float $custo): float
+    {
+        if ($custoAntes === null || $qtdAntes <= 0) {
+            return $qtd > 0 || $custoAntes === null ? $custo : $custoAntes;
+        }
+        $resta = $qtdAntes + $qtd;
+
+        return $resta < 0.00005 ? $custoAntes : max(0.0, round(($custoAntes * $qtdAntes + $custo * $qtd) / $resta, 4));
+    }
+
+    private function devolvidoSemMovimento(int $biz, int $variationId, int $compraId): float
+    {
+        $registrada = DB::table('compras_custo_medio_movimentos as m')->join('transactions as d', 'd.id', '=', 'm.transaction_id')
+            ->where('m.business_id', $biz)->where('m.variation_id', $variationId)->where('m.ativo', 1)->where('d.return_parent_id', $compraId)->exists();
+
+        return $registrada ? 0.0 : (float) DB::table('purchase_lines')->where('transaction_id', $compraId)->where('variation_id', $variationId)->sum('quantity_returned');
     }
 
     /**
