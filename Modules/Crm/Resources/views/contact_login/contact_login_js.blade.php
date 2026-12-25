@@ -67,7 +67,7 @@
 		                },
 		                password: {
 		                    required: true,
-		                    minlength: 5
+		                    minlength: 8
 		                },
 		                confirm_password: {
 		                    equalTo: "#password"
@@ -87,7 +87,7 @@
 		            },
 		            messages: {
 		                password: {
-		                    minlength: 'Password should be minimum 5 characters',
+		                    minlength: LANG.password_min_length,
 		                },
 		                confirm_password: {
 		                    equalTo: 'Should be same as password'
@@ -122,7 +122,7 @@
 		                    }
 		                },
 		                password: {
-		                    minlength: 5
+		                    minlength: 8
 		                },
 		                confirm_password: {
 		                    equalTo: "#password"
@@ -130,7 +130,7 @@
 		            },
 		            messages: {
 		                password: {
-		                    minlength: 'Password should be minimum 5 characters',
+		                    minlength: LANG.password_min_length,
 		                },
 		                confirm_password: {
 		                    equalTo: 'Should be same as password'
