@@ -165,7 +165,7 @@ class ConciliacaoController extends Controller
             'recursos' => app(RecursosDoFinanceiro::class)->daEmpresa($businessId),
             'planosConta' => Inertia::optional(fn () => \Modules\Financeiro\Models\PlanoConta::where('business_id', $businessId)->where('ativo', true)
                 ->where('aceita_lancamento', true)->orderBy('codigo')->get(['id', 'codigo', 'nome', 'tipo', 'nivel'])),
-            'abertos' => Inertia::optional(fn () => Titulo::where('business_id', $businessId)->whereIn('status', ['aberto', 'parcial'])
+            'abertos' => Inertia::optional(fn () => $this->titulos($businessId)->whereIn('status', ['aberto', 'parcial'])
                 ->where('tipo', $request->input('lado') === 'pagar' ? 'pagar' : 'receber')->orderBy('vencimento')->limit(300)
                 ->get(['id', 'numero', 'cliente_descricao', 'valor_aberto', 'vencimento'])
                 ->map(fn (Titulo $t) => ['id' => (int) $t->id, 'numero' => $t->numero, 'descricao' => $t->getAttribute('cliente_descricao'),
@@ -173,12 +173,18 @@ class ConciliacaoController extends Controller
         ]);
     }
 
-    /** Fase 1 ADR 0236: extrato API só é conciliável após a migration que adiciona `status`. */
+    /** @return \Illuminate\Database\Eloquent\Builder<Titulo> as contas que esta pessoa vê */
+    private function titulos(int $businessId): \Illuminate\Database\Eloquent\Builder
+    {
+        return app(\Modules\Financeiro\Services\Recursos\ContasDaLoja::class)->limitar(Titulo::query()->where('fin_titulos.business_id', $businessId), $businessId, auth()->user());
+    }
+
     private function linhasDaPessoa(mixed $q, int $businessId): mixed
     {
         return app(ContasReservadas::class)->semLinhasReservadas($q, $businessId, auth()->user());
     }
 
+    /** Fase 1 ADR 0236: extrato API só é conciliável após a migration que adiciona `status`. */
     private function apiConciliavel(): bool
     {
         return Schema::hasTable('fin_extrato_lancamentos')
@@ -261,7 +267,7 @@ class ConciliacaoController extends Controller
         $titulos = $ids->isEmpty()
             ? collect()
             // Titulo aplica BusinessScope + SoftDeletes; where explícito = defesa em profundidade.
-            : Titulo::where('business_id', $businessId)
+            : $this->titulos($businessId)
                 ->whereIn('id', $ids)
                 ->get(['id', 'numero', 'tipo', 'cliente_descricao', 'valor_total', 'vencimento'])
                 ->keyBy('id');
@@ -506,7 +512,7 @@ class ConciliacaoController extends Controller
         // não depende do BusinessScope global (que superadmin ignora). Título de outra
         // empresa = 404, sem gravar nada na linha (UC-FCC-23).
         abort_unless(
-            Titulo::query()->where('business_id', $businessId)->whereKey($tituloId)->exists(),
+            $this->titulos($businessId)->whereKey($tituloId)->exists(),
             404
         );
 
@@ -575,6 +581,9 @@ class ConciliacaoController extends Controller
         if (count($partes) === 1 && Titulo::query()->where('business_id', $businessId)->whereKey($partes[0]['titulo_id'])->where('status', 'quitado')->exists()) {
             return null;
         }
+        // Conta de outra loja não existe para quem só vê a própria (US-FIN-102).
+        $ids = array_unique(array_column($partes, 'titulo_id'));
+        abort_unless($this->titulos($businessId)->whereIn('id', $ids)->count() === count($ids), 404);
         $this->exigirBaixa($request);
         $origem = $this->origem($request);
         try {

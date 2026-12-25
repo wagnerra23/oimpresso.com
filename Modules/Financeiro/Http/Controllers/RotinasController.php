@@ -31,7 +31,7 @@ final class RotinasController extends Controller
             'rotinas' => collect($todas)->map(fn (Rotina $r, string $nome) => ['nome' => $nome, 'titulo' => $r->nome(), 'descricao' => $r->descricao(), 'consulta' => $r->soConsulta()])->values(),
             'segredo' => session('segredo'), // chave ou convite recém-criado: uma vez, só para quem criou
             'aberta' => isset($todas[$aberta]) ? ['nome' => $aberta, 'titulo' => $todas[$aberta]->nome(), 'descricao' => $todas[$aberta]->descricao(), 'consulta' => $todas[$aberta]->soConsulta(),
-                'campos' => $todas[$aberta]->campos($biz), 'historico' => $this->rotinas->historico($biz, $aberta), 'arquivos' => $todas[$aberta]->arquivos($biz)] : null,
+                'campos' => $todas[$aberta]->campos($biz), 'historico' => $this->rotinas->historico($biz, $aberta, $request->user()), 'arquivos' => $todas[$aberta]->arquivos($biz)] : null,
         ]);
     }
 
@@ -39,7 +39,8 @@ final class RotinasController extends Controller
     {
         $biz = (int) session('user.business_id');
         try {
-            $previa = $this->achar($request, $rotina)->previa($biz, $this->dados($request), $request->user());
+            $r = $this->achar($request, $rotina);
+            $previa = $r->previa($biz, $this->dados($request, $r), $request->user());
         } catch (\DomainException|\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -54,7 +55,7 @@ final class RotinasController extends Controller
         abort_if($r->soConsulta(), 404);
         $request->validate(['marca' => 'required|string|size:64', 'idempotency_key' => 'required|uuid']);
         try {
-            $feito = $this->rotinas->fazer($biz, $rotina, $r, $this->dados($request), (string) $request->input('marca'), (string) $request->input('idempotency_key'), $request->user());
+            $feito = $this->rotinas->fazer($biz, $rotina, $r, $this->dados($request, $r), (string) $request->input('marca'), (string) $request->input('idempotency_key'), $request->user());
         } catch (\DomainException|\InvalidArgumentException $e) {
             return back()->withErrors(['rotina' => $e->getMessage()]);
         }
@@ -78,10 +79,19 @@ final class RotinasController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function dados(Request $request): array
+    private function dados(Request $request, Rotina $rotina): array
     {
         $request->validate(['dados' => 'present|array|max:30', 'dados.*' => 'nullable']);
 
-        return (array) $request->input('dados');
+        $dados = (array) $request->input('dados');
+        // Só o campo de várias escolhas recebe lista, e de valores simples: o resto é pedido adulterado.
+        $varios = array_column(array_filter($rotina->campos((int) session('user.business_id')), fn (array $c) => in_array($c['tipo'], ['varios', 'pares'], true)), 'nome');
+        foreach ($dados as $campo => $v) {
+            if (is_array($v) && (! in_array($campo, $varios, true) || array_filter($v, 'is_array') !== [])) {
+                throw new \DomainException('Um dos campos veio num formato que não serve. Abra a rotina de novo.');
+            }
+        }
+
+        return $dados;
     }
 }

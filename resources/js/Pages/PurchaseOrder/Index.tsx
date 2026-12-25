@@ -30,6 +30,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import DataTable from '@/Components/shared/DataTable';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Inline, Stack } from '@/Components/layout';
+import EncerrarPedido from './_components/EncerrarPedido';
 import CartoesNoTrabalho from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
 
 export interface Pedido {
@@ -50,6 +51,8 @@ export interface Pedido {
   entrega: string | null;
   /** Dias de atraso (entrega prometida já passou e ainda falta item); nulo = em dia. */
   atraso_dias: number | null;
+  /** Encerrado com saldo que o fornecedor não vai entregar (US-ESTOQUE-009). */
+  encerrado?: boolean;
 }
 interface Lista {
   linhas: Pedido[];
@@ -65,7 +68,7 @@ interface Opcoes {
 type Filtros = { location_id: string | null; supplier_id: string | null; status: string | null; shipping_status: string | null; atrasados: string | null };
 interface Props {
   filtros: Filtros;
-  permissoes: { criar: boolean; editar: boolean; receber: boolean };
+  permissoes: { criar: boolean; editar: boolean; receber: boolean; encerrar?: boolean };
   pedidos?: Lista;
   opcoes?: Opcoes;
 }
@@ -141,6 +144,7 @@ function PedidosIndex({ filtros, permissoes, pedidos, opcoes }: Props) {
       id: 'acoes', header: '', meta: { align: 'right' },
       cell: ({ row: { original: p } }) => (
         <Inline gap={1} justify="end">
+          {permissoes.encerrar && <EncerrarPedido pedido={{ ...p, encerrado: p.encerrado ?? false }} />}
           {permissoes.receber && p.status !== 'completed' && p.restante > 0 && (
             <Button asChild variant="outline" size="sm">
               <a href={`/purchases/create?pedido=${p.id}`} aria-label={`Receber o pedido ${p.ref}`}><PackageCheck className="size-4" /> Receber</a>

@@ -477,6 +477,7 @@ module: Jana
 - [VendasPeriodoTool.php](../../../Modules/Jana/Ai/Tools/BriefDiario/VendasPeriodoTool.php)
 - [CaixaNaConversaTool.php](../../../Modules/Jana/Ai/Tools/Caixa/CaixaNaConversaTool.php)
 - [CompraPelaConversaTool.php](../../../Modules/Jana/Ai/Tools/Compra/CompraPelaConversaTool.php)
+- [EstoqueAcabandoTool.php](../../../Modules/Jana/Ai/Tools/Compra/EstoqueAcabandoTool.php)
 - [ProdutoFiscalTool.php](../../../Modules/Jana/Ai/Tools/Fiscal/ProdutoFiscalTool.php)
 - [PecasDaLojaTool.php](../../../Modules/Jana/Ai/Tools/Loja/PecasDaLojaTool.php)
 - [MensalidadesNaConversaTool.php](../../../Modules/Jana/Ai/Tools/Mensalidades/MensalidadesNaConversaTool.php)

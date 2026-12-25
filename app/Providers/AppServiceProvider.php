@@ -313,6 +313,8 @@ class AppServiceProvider extends ServiceProvider
 
         // UC-VLOJ-212: venda cancelada ou excluída devolve o uso do cupom. Ver BeneficiosDaVendaObserver.
         \App\Transaction::observe(\App\Observers\BeneficiosDaVendaObserver::class);
+        // US-ESTOQUE-012: trilha dos documentos de compra, só na empresa que ligou.
+        \App\Transaction::observe(\App\Observers\TrilhaDeComprasObserver::class);
 
         // FSM (parecer juiz 2026-07-21): zera o singleton FsmAuthorizationFlag
         // ANTES de cada job — impede que uma flag não-consumida (exceção antes

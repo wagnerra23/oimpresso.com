@@ -75,7 +75,8 @@ class PacientesController extends Controller
             'plano_gratis' => $this->usoDoPlano($biz),
             // Link para o Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3), só com o módulo liberado.
             'dossie' => $this->dossieLiberado($request),
-            'pacientes' => Inertia::defer(fn () => $this->listarPacientes($q, $respId)),
+            'pacientes' => Inertia::defer(fn () => $this->listarPacientes($q, $respId, max(1, (int) $request->query('pagina', 1)))),
+            'paginacao' => Inertia::defer(fn () => $this->paginas($q, $respId, max(1, (int) $request->query('pagina', 1)))),
             'profissionais' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->profissionais($biz)->all()),
         ]);
     }
@@ -217,6 +218,12 @@ class PacientesController extends Controller
             ],
             default => [
                 'prontuario' => Inertia::defer(fn () => $this->linhaDoTempo($paciente)),
+                // A sessão que se conclui junto com a assinatura (UC-FAG-06); nula com duas ou nenhuma.
+                'sessao_aberta' => Inertia::defer(function () use ($paciente, $request) {
+                    $s = app(\Modules\Fisio\Services\Agenda\AgendaService::class)->sessoesAbertas($this->businessId($request), (int) $paciente->id, (int) $request->user()->id, now());
+
+                    return $s->count() === 1 ? $s->first()->starts_at->format('H:i') : null;
+                }),
                 // Qualificadores CIF da avaliação (US-FISIO-081): lista fechada e estática, vai junto.
                 'cif_catalogo' => CifDorGeneralizada::catalogo(),
                 // Aba Evolução (US-FISIO-010): série de dor e adesão, só na visão do profissional
@@ -301,15 +308,12 @@ class PacientesController extends Controller
     }
 
     /** @return list<array<string, mixed>> */
-    private function listarPacientes(string $q, ?int $responsavelId): array
+    private function listarPacientes(string $q, ?int $responsavelId, int $pagina = 1): array
     {
-        return Patient::query()
-            ->whereNull('blocked_at')
+        return $this->filtrados($q, $responsavelId)
             ->with(['contact:id,name,mobile', 'responsavel:id,first_name,last_name,username'])
-            ->when($q !== '', fn ($query) => $query->whereHas('contact', fn ($c) => $c->where('name', 'like', '%'.$q.'%')))
-            ->when($responsavelId !== null, fn ($query) => $query->where('responsible_user_id', $responsavelId))
             ->orderByDesc('id')
-            ->limit(200)
+            ->forPage($pagina, self::POR_PAGINA)
             ->get()
             ->map(fn (Patient $p) => [
                 'id' => $p->id,
@@ -321,6 +325,25 @@ class PacientesController extends Controller
                 'responsavel' => $this->responsavelResumo($p),
             ])
             ->all();
+    }
+
+    private const POR_PAGINA = 100;
+
+    /** @return \Illuminate\Database\Eloquent\Builder<Patient> */
+    private function filtrados(string $q, ?int $responsavelId): \Illuminate\Database\Eloquent\Builder
+    {
+        return Patient::query()
+            ->whereNull('blocked_at')
+            ->when($q !== '', fn ($query) => $query->whereHas('contact', fn ($c) => $c->where('name', 'like', '%'.addcslashes($q, '%_\\').'%')))
+            ->when($responsavelId !== null, fn ($query) => $query->where('responsible_user_id', $responsavelId));
+    }
+
+    /** @return array{pagina: int, paginas: int, total: int} a lista não para em silêncio: diz quantos são */
+    private function paginas(string $q, ?int $responsavelId, int $pagina): array
+    {
+        $total = $this->filtrados($q, $responsavelId)->count();
+
+        return ['pagina' => $pagina, 'paginas' => max(1, (int) ceil($total / self::POR_PAGINA)), 'total' => $total];
     }
 
     /** @return array{id: int, nome: string}|null */

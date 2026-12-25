@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Entities;
 
+use Modules\Fisio\Casts\CorpoClinico;
 use App\Concerns\HasBusinessScope;
 use App\User;
 use Illuminate\Database\Eloquent\Model;
@@ -46,7 +47,7 @@ class DocumentoEmitido extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'conteudo' => 'array',
+        'conteudo' => CorpoClinico::class,
         'created_at' => 'datetime',
     ];
 

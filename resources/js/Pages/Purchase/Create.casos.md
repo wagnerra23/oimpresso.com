@@ -747,6 +747,19 @@ O saldo fiscal do produto e o aviso na emissão estão em `Produto/Index.casos.m
 
 ---
 
+## UC-PURCRE-24 · A nota do fornecedor preenche a compra · `should` `[V0]`
+
+- **Persona:** quem dá entrada na mercadoria com o XML na mão. Desligado por empresa (`compra_pela_nota`).
+- **Aceite:** Dado o XML · Quando a pessoa o envia · Então entram fornecedor, linhas com lote e custo, prazo pelo primeiro
+  vencimento e o total da nota. Item sem produto aparece para ligar, com sugestão e conversão, e não trava o Salvar
+  (D-20). A tela avisa custo acima do último, preço diferente do pedido e parcelas que não somam o valor.
+- **Teste:** [`purchase-nota-do-fornecedor.test.tsx`](../../../../tests/js/purchase-nota-do-fornecedor.test.tsx) (a tela) ·
+  [`CompraPelaNotaTest.php`](../../../../tests/Feature/Estoque/CompraPelaNotaTest.php) (o servidor).
+- **Contrato:** US-COM-003, US-COM-012.
+- **Status: 🧪 comportamento**
+
+---
+
 ## Produto duplicado pela nota de compra (pedido de 2026-10-28)
 
 > PraMoto e Techpress importam notas de fornecedores diferentes e não ligam o item da nota ao produto já
