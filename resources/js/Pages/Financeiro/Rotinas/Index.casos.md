@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Rotinas do Financeiro
@@ -48,4 +48,16 @@ last_run: "2026-12-24"
 - **Persona:** Wagner [W].
 - **Aceite:** Dado alçada, troca de dados bancários ou protesto · Quando a mesma pessoa tenta aprovar · Então é recusada; outra pessoa consegue.
 - **Teste:** RotinasDaEmpresaGrandeContratoTest ("alçada", "lote de pagamentos", "protesto").
+- **Status: 🧪**
+
+## UC-FROT-07 · Cobrar no cartão em até 12 vezes `[must]`
+- **Persona:** quem cobra na empresa.
+- **Aceite:** Dado uma conta de 100,00 sem cobrança · Quando pede em 3 vezes e confirma · Então a página do Asaas aparece para abrir, nada vai ao cliente, e a compra aprovada recebe a conta inteira uma vez só.
+- **Teste:** ReprovadosDaQuintaAvaliacaoContratoTest ("M26") e tests/js/financeiro-rotinas.test.tsx.
+- **Status: 🧪**
+
+## UC-FROT-08 · Negativar só depois da aprovação e do prazo `[must]`
+- **Persona:** Wagner [W].
+- **Aceite:** Dado uma conta vencida separada por uma pessoa e aprovada por outra · Quando o prazo dado ao cliente passa · Então dá para pedir a negativação; antes, ou já paga, é recusado, e o pagamento pede a retirada sozinho.
+- **Teste:** ReprovadosDaQuintaAvaliacaoContratoTest ("M28").
 - **Status: 🧪**

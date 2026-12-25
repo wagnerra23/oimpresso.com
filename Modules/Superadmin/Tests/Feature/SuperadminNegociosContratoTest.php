@@ -624,7 +624,7 @@ it('UC-SANEG-21 · a empresa nova nasce em portugues e com a data no formato do 
         $this->actingAs(negSuperadmin())->withSession(['user.id' => negSuperadmin()->id])->post('/superadmin/business', [
             'sistema' => 'online', 'name' => 'Cliente '.$usuario, 'currency_id' => DB::table('currencies')->value('id'),
             'time_zone' => 'America/Sao_Paulo', 'first_name' => 'Dono', 'username' => $usuario, 'email' => $usuario.'@test.local',
-            'password' => str_repeat('x', 12), 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
+            'password' => \Illuminate\Support\Str::password(16), 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
         ])->assertSessionHasNoErrors();
         $dono = \App\User::where('username', $usuario)->firstOrFail();
         expect($dono->language)->toBe('pt')

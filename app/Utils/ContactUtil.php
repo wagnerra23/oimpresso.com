@@ -72,7 +72,7 @@ class ContactUtil extends Util
     {
         $contact = Contact::where('contacts.id', $contact_id)
                     ->where('contacts.business_id', $business_id)
-                    ->leftjoin('transactions AS t', 'contacts.id', '=', 't.contact_id')
+                    ->leftjoin('transactions AS t', fn ($j) => $j->on('contacts.id', '=', 't.contact_id')->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t')))
                     ->with(['business'])
                     ->select(
                         DB::raw("SUM(IF(t.type = 'purchase', final_total, 0)) as total_purchase"),

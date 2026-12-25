@@ -661,7 +661,7 @@ Route::middleware(['setData'])->group(function () {
         ->middleware('throttle:30,1')
         ->name('invoice_payment');
     // /confirm-payment — manipula pagamento; throttle:10,1 mais conservador.
-    Route::post('/confirm-payment/{id}', [SellPosController::class, 'confirmPayment'])
+    Route::post('/confirm-payment/{token}', [SellPosController::class, 'confirmPayment'])
         ->middleware('throttle:10,1')
         ->name('confirm_payment');
 

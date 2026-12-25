@@ -434,7 +434,8 @@ it('UC-SH-21 · o recibo, a fatura, a mensagem e a ficha do cliente descontam o 
 
     // Link de pagamento: a venda já recebida não é cobrada de novo, e nada é lançado.
     $antes = DB::table('transaction_payments')->where('transaction_id', $cheia->id)->count();
-    $this->post("/confirm-payment/{$cheia->id}", ['gateway' => 'stripe', 'stripeToken' => 'x'])->assertRedirect()
+    DB::table('business')->where('id', $this->biz)->update(['pos_settings' => json_encode(['enable_payment_link' => 1])]);
+    $this->post("/confirm-payment/{$cheia->invoice_token}", ['gateway' => 'stripe', 'stripeToken' => 'x'])->assertRedirect()
         ->assertSessionHas('status', fn ($s) => $s['success'] === 0 && str_contains($s['msg'], 'já está paga'));
     expect(DB::table('transaction_payments')->where('transaction_id', $cheia->id)->count())->toBe($antes);
 });

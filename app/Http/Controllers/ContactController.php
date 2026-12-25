@@ -9,6 +9,7 @@ use App\CustomerGroup;
 use App\NotificationTemplate;
 use App\Notifications\CustomerNotification;
 use App\PurchaseLine;
+use App\Services\Pessoas\LojasDaPessoa;
 use App\Transaction;
 use App\TransactionPayment;
 use App\User;
@@ -89,6 +90,7 @@ class ContactController extends Controller
             ->where('contact_id', $contactId)
             ->where('type', 'sell')
             ->whereNotIn('status', ['draft', 'cancelled'])
+            ->whereRaw(LojasDaPessoa::sql())
             ->leftJoin('business_locations as bl', 'transactions.location_id', '=', 'bl.id')
             ->select(
                 'transactions.id',
@@ -717,7 +719,7 @@ class ContactController extends Controller
                   ->from('transactions')
                   ->whereColumn('transactions.contact_id', 'contacts.id')
                   ->where('transactions.type', 'sell')
-                  ->whereIn('transactions.payment_status', ['due', 'partial'])
+                  ->whereRaw(LojasDaPessoa::sql())->whereIn('transactions.payment_status', ['due', 'partial'])
                   ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'));
             })
             ->count();
@@ -727,7 +729,7 @@ class ContactController extends Controller
                   ->from('transactions')
                   ->whereColumn('transactions.contact_id', 'contacts.id')
                   ->where('transactions.type', 'sell')
-                  ->whereIn('transactions.payment_status', ['due', 'partial'])
+                  ->whereRaw(LojasDaPessoa::sql())->whereIn('transactions.payment_status', ['due', 'partial'])
                   ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'))
                   ->whereNotNull('transactions.due_date')
                   ->where('transactions.due_date', '<', now());
@@ -744,7 +746,7 @@ class ContactController extends Controller
                   ->whereColumn('transactions.contact_id', 'contacts.id')
                   ->where('transactions.business_id', $business_id)
                   ->where('transactions.type', 'sell')
-                  ->whereIn('transactions.payment_status', ['due', 'partial'])
+                  ->whereRaw(LojasDaPessoa::sql())->whereIn('transactions.payment_status', ['due', 'partial'])
                   ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'));
             })
             ->count();
@@ -753,7 +755,7 @@ class ContactController extends Controller
         $totalPaidSub = '(SELECT COALESCE(SUM(amount), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
         $valor_total_aberto = (float) Transaction::where('transactions.business_id', $business_id)
             ->where('transactions.type', 'sell')
-            ->whereIn('transactions.payment_status', ['due', 'partial'])
+            ->whereRaw(LojasDaPessoa::sql())->whereIn('transactions.payment_status', ['due', 'partial'])
             ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'))
             ->sum(DB::raw("final_total - {$totalPaidSub}"));
 
@@ -1078,6 +1080,7 @@ class ContactController extends Controller
             $aggSub = Transaction::query()
                 ->where('business_id', $business_id)
                 ->where('type', 'sell')
+                ->whereRaw(LojasDaPessoa::sql())
                 ->groupBy('contact_id')
                 ->select(
                     'contact_id',
@@ -1152,6 +1155,7 @@ class ContactController extends Controller
         $stats = Transaction::where('transactions.business_id', $business_id)
             ->whereIn('transactions.contact_id', $contactIds)
             ->where('transactions.type', 'sell')
+            ->whereRaw(LojasDaPessoa::sql())
             ->select(
                 'contact_id',
                 DB::raw('COUNT(*) AS total_os'),
@@ -2455,6 +2459,7 @@ class ContactController extends Controller
                 ]),
                 'transactions' => Inertia::defer(fn () => Transaction::where('business_id', $business_id)
                     ->where('contact_id', $contact->id)
+                    ->whereRaw(LojasDaPessoa::sql())
                     ->whereIn('type', ['sell', 'purchase'])
                     ->orderByDesc('transaction_date')
                     ->limit(20)
