@@ -12,6 +12,8 @@ related_us: [US-FIN-081]
 
 > ℹ️ **`last_run` 2026-10-27 → 2026-12-09 (G-6): a tela NÃO mudou de comportamento.** O `PagamentoPublico.tsx` tinha um toque de 2026-10-28 (o próprio PR da US-FIN-081) depois do `last_run` antigo. O que muda em 2026-12-09 é o backend: a baixa do boleto deixou de depender da flag do link (US-FIN-088), e o UC-FINPAG-05 foi reescrito junto com o teste dele. Os demais UCs não foram reexecutados; o bump registra o trio reconciliado nesta data.
 
+> ℹ️ **2026-12-25:** com a chave da loja `juros_no_crediario` ligada, a parcela vencida mostra e cobra o total do dia (principal, multa e juros). O contrato disso é o UC-VLOJ-629 em [regras-da-loja.casos.md](../../../../memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md); com a chave desligada, os casos abaixo seguem iguais.
+
 # Casos de Uso & Aceite — Pagamento público do título (`/pagar/{token}`)
 
 > Os UC derivam da US-FIN-081 do [SPEC](../../../../memory/requisitos/Financeiro/SPEC.md) e do charter,

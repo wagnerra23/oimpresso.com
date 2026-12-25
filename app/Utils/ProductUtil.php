@@ -1320,7 +1320,8 @@ class ProductUtil extends Util
             $updated_purchase_lines[] = $purchase_line;
 
             //Edit product price
-            if ($enable_product_editing == 1 && $transaction->type == 'purchase') {
+            // Bonificação da nota do fornecedor entra com custo zero, mas não zera o custo do cadastro (US-COM-003).
+            if ($enable_product_editing == 1 && $transaction->type == 'purchase' && empty($data['bonificacao'])) {
                 if (isset($data['default_sell_price'])) {
                     $variation_data['sell_price_inc_tax'] = ($this->num_uf($data['default_sell_price'], $currency_details)) / $multiplier;
                 }
@@ -1528,7 +1529,7 @@ class ProductUtil extends Util
      * Adjusts stock over selling with purchases, opening stocks andstock transfers
      * Also maps with respective sells
      *
-     * @param  obj  $transaction
+     * @param  mixed  $transaction  a compra (App\Transaction)
      * @return void
      */
     public function adjustStockOverSelling($transaction)
@@ -1788,6 +1789,7 @@ class ProductUtil extends Util
                 'products.name',
                 'products.type',
                 'products.enable_stock',
+                'products.enable_sr_no',
                 'variations.id as variation_id',
                 'variations.name as variation',
                 'VLD.qty_available',

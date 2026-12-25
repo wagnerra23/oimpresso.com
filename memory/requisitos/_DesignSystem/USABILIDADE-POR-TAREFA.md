@@ -62,7 +62,7 @@ O aviso de cookies do 1º acesso é fechado **antes** de contar (aparece uma vez
 ## 3. Resultados medidos no CI
 
 **Nota 0–10 (critério explícito, calculado do JSON):** começa em 10 e perde
-- **0,25 por clique acima da meta** (máx. 3). Meta = menor caminho com fonte: T1 = 5 (JTBD da Larissa); nas demais, o mínimo lógico da tarefa, uma decisão indispensável = 1 clique (T2 = 2: Recebi + Confirmar; T3 = 16; T4 = 4; T5 = 3; T6 = 1: o ícone de imprimir da linha; T7 = 1: o cliente clica "Aceitar orçamento");
+- **0,25 por clique acima da meta** (máx. 3). Meta = menor caminho com fonte: T1 = 5 (JTBD da Larissa); nas demais, o mínimo lógico da tarefa, uma decisão indispensável = 1 clique (T2 = 2: Recebi + Confirmar; T3 = 16; T4 = 4; T5 = 3; T6 = 1: o ícone de imprimir da linha; T7 = 2: o cliente clica "Aceitar orçamento", escreve o nome e confirma, desde 2026-12-25, UC-CVACEP-12);
 - **1,0 por contorno** (navegação que a tela não oferece);
 - **0,5 por erro de console** (máx. 1,5);
 - **0,5 por defeito de atrito** registrado no passo (campo que recusa entrada pt-BR, fluxo que perde contexto, botão sem ação…), quando não já contado em clique ou contorno;
@@ -249,7 +249,7 @@ que a tela mostra (o WhatsApp da prova, `PRODUCAO_ARTE_WHATSAPP`, é desligado p
 
 | # | Persona | Tarefa | Meta (cliques) | Fonte da meta | Resultado |
 |---|---|---|---|---|---|
-| T8 | Vendedor (1280) | orçamento de adesivo de vitrine 2×1,5 m em vinil com laminação fosca do catálogo, conferir, salvar, aprovar e criar a OS | 8 — material 2 + acabamento 2 + conferir 1 + salvar 1 + aprovar 1 + confirmar 1 | `ComunicacaoVisual/Index.casos.md` UC-CVACB-01 (acabamento do catálogo) + UC-FLX-01 (aprovar cria a OS, dois passos) | **10** · 8 cliques |
+| T8 | Vendedor (1280) | orçamento de adesivo de vitrine 2×1,5 m em vinil com laminação fosca do catálogo, conferir, salvar, aprovar e criar a OS | 9 — cliente 1 + material 2 + acabamento 2 + conferir 1 + salvar 1 + aprovar 1 + confirmar 1 | `ComunicacaoVisual/Index.casos.md` UC-CVACB-01 (acabamento do catálogo) + UC-FLX-01 (aprovar cria a OS, dois passos) | **10** · 8 cliques |
 | T9 | Produção / PCP (1280) + cliente no celular | reenviar o link da prova pela fila do Painel e o cliente aprovar a arte sem login | 2 — reenviar 1 + aprovar 1 | `Producao/Painel/Index.casos.md` UC-PCART-07 + `Producao/Apontamento/Index.casos.md` UC-PCART-01 | **10** · 2 |
 | T10 | Operador (1280) | iniciar e concluir a etapa de Impressão que a arte liberou | 2 — iniciar 1 + concluir 1 | `Producao/Apontamento/Index.casos.md` UC-PCV-19 + UC-PCV-21 | **10** · 2 |
 | T11 | PCP (1280) | levar a OS da arte até a instalação, uma etapa por vez | 4 — uma etapa por clique: Produção → Acabamento → Pronta para entrega → Instalação | `ComunicacaoVisual/Ordens.casos.md` UC-CVOSL-02 | **10** · 4 |

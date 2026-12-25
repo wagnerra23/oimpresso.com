@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-25"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela passou a listar os valores à parte da venda (UC-VSHOW-32). Os outros UCs não mudam de texto. -->
+
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela juntou o crediário da loja com o prazo de cancelar da SEFAZ. Os cinco testes de contrato da tela
      (SellsShow*ContratoTest, UC-VSHOW-01 a 08, 17, 22 a 26 e 28) foram reexecutados e passam. Nenhum UC muda de texto. -->
 
@@ -448,6 +450,51 @@ Na venda finalizada, para quem vê custo, o detalhe traz a margem pelo custo mé
 
 - **Âncora:** Constituição UI v2 / PRE-MERGE-UI (confirmação e aviso pelos componentes do DS) · PT-01 §Estados (erro com saída). O servidor do `DELETE` não muda.
 - **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` — `UC-VSHOW-27 …` (2 casos).
+
+Status: 🧪
+
+## UC-VSHOW-32 · A venda mostra tudo o que soma no total · `should`
+
+**Dado** uma venda com valores que não são produto (mão de obra e serviço de terceiro da OS, franquia, taxa)
+**Quando** abre a tela da venda
+**Então** cada valor aparece junto dos itens, com o nome gravado na venda, e a soma fecha com o total
+**E** venda sem esses valores fica igual, e a origem "OS" abre a própria ordem de serviço.
+
+- **Âncora:** segunda volta da oficina na empresa de demonstração (25/12/2026): a venda de uma OS listava só as peças do estoque, bem menos que o total.
+- **Teste:** `tests/js/sells-venda-da-oficina.test.tsx` · `tests/Unit/Services/ValoresAParteDaVendaTest.php` — `UC-VSHOW-32 …`.
+
+Status: 🧪
+
+## UC-VSHOW-29 · A venda aberta direto pelo endereço mostra o menu lateral · `must`
+
+**Dado** quem abre `/sells/{id}` por um link, pelo F5 ou vindo de outra tela com carga inteira
+**Quando** a página carrega
+**Então** o menu lateral vem montado (antes: "Menu vazio, sem itens disponíveis"). O mesmo vale para `/purchases/{id}`.
+
+- **Âncora:** ensaio de demonstração de 2026-12-24 · `app/Http/Middleware/AdminSidebarMenu.php` (é ele que monta o menu do shell).
+- **Teste:** `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-29 …`.
+
+Status: 🧪
+
+## UC-VSHOW-30 · O histórico da venda fala português · `should`
+
+**Dado** uma venda com pagamento nas vagas livres de forma (a primeira é o Pix) e registro de criação
+**Quando** abre o Histórico
+**Então** lê "Pix" (ou o nome que a empresa deu) e "Venda criada", sem `custom_pay_1`, `Created` nem `sales.transaction`.
+
+- **Âncora:** ensaio de demonstração de 2026-12-24 · `App\Services\AppLojas\RegistrarVendaRapida` (custom_pay_1 = Pix).
+- **Teste:** `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-30 …`.
+
+Status: 🧪
+
+## UC-VSHOW-31 · A venda diz o que foi feito e quanto falta · `should`
+
+**Dado** a venda que nasceu de uma OS, com um produto só e a nota da linha listando as peças
+**Quando** abro a venda
+**Então** leio as peças embaixo do produto, com medida e valor, e, sem pagamento, "Falta receber" com o valor no lugar de "Venda à vista zerada ou a receber".
+
+- **Âncora:** ensaio de demonstração da gráfica de 2026-12-24 · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` (grava a nota).
+- **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` · `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-31 …`.
 
 Status: 🧪
 

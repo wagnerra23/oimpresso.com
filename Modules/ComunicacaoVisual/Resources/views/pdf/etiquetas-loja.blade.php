@@ -9,7 +9,7 @@
             <div class="loja">{{ $l['codigo'] ? $l['codigo'].' · ' : '' }}{{ $l['nome'] }}</div>
             <div class="onde">{{ $l['endereco'] ?? 'Sem endereço' }}</div>
             <div class="volume">{{ $n }} de {{ $volumes }}</div>
-            <div class="topo">{{ $l['os'] ? 'OS '.$l['os'] : 'Ainda sem OS' }}@if ($l['onda']) · Onda {{ $l['onda'] }}@endif</div>
+            <div class="topo">{{ $l['os'] ? \Modules\ComunicacaoVisual\Services\NumeroDaOs::com($l['os']) : 'Ainda sem OS' }}@if ($l['onda']) · Onda {{ $l['onda'] }}@endif</div>
         </div>
     @endfor
 @endforeach

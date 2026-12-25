@@ -1079,10 +1079,12 @@ class UnificadoController extends Controller
             if ($chave !== '' && ($repetida = $this->respostaDeBaixaRepetida($businessId, $titulo, $chave)) !== null) {
                 return $repetida;
             }
+            $pelaData = null;
             if ($taxas !== null && ! in_array($titulo->status, ['quitado', 'cancelado'], true) && (float) $titulo->valor_aberto >= 0.005) {
                 // Primeiro multa e juros, depois o principal; o que não cabe é recusado, nunca cortado.
                 try {
                     $extra = $comAcrescimo->repartir($titulo, $informado === null ? null : (float) $informado, $dataBaixa, $taxas, $dispensar);
+                    $pelaData = $comAcrescimo->pelaData($titulo, $extra['principal'], $dataBaixa, $taxas);
                 } catch (\DomainException $e) {
                     throw ValidationException::withMessages(['valor_baixa' => $e->getMessage()]);
                 }
@@ -1090,6 +1092,7 @@ class UnificadoController extends Controller
                 $acrescimos = ['juros' => $extra['juros'] / 100, 'multa' => $extra['multa'] / 100];
             }
             $nota = $extra['dispensado'] > 0 ? ' · multa e juros dispensados: R$ '.number_format($extra['dispensado'] / 100, 2, ',', '.') : '';
+            $nota .= $pelaData === null ? '' : ' · '.$pelaData;
             if ($plano) {
                 $titulo->plano_conta_id = $plano->id;
             }

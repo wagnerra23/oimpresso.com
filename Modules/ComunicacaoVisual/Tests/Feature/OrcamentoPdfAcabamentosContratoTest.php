@@ -197,7 +197,8 @@ it('UC-CVPDF-01 · a view do PDF mostra peças, acabamentos e o total gravado, s
 
     expect($html)->toContain('Lona fachada')
         ->and($html)->toContain('+ Ilhós: '.cvReais('12,00'))
-        ->and($html)->toContain('Acabamentos')
+        ->and($html)->toContain('Peças com acabamento')
+        ->and($html)->not->toContain('<td>Acabamentos</td>') // já está no valor da peça: embaixo pareceria cobrado de novo
         ->and($html)->toContain(cvReais('130,00'))  // peça 100 + acabamentos 30, à mão
         ->and($html)->toContain(cvReais('220,00'))  // total gravado
         ->and($html)->not->toContain('nota interna')

@@ -15,7 +15,7 @@ import { enviarJson } from '@/Lib/enviarJson';
 import { brl, primeiroErro, qtd } from '../_shared/texto';
 
 export interface LinhaDoOrcamento { colecao: string; verba: number | null; recebido: number; comprometido: number; pode: number | null; usado_pct: number | null }
-export interface OrcamentoProps { linhas: LinhaDoOrcamento[]; colecoes: string[]; comColecao: boolean }
+export interface OrcamentoProps { linhas: LinhaDoOrcamento[]; colecoes: string[]; comColecao: boolean; /** Coleção que veio de Tendências pelas fotos: já preenchida. */ sugerida?: string }
 
 async function gravar(colecao: string, valor: number): Promise<string> {
   const r = await enviarJson('/loja/orcamento', { colecao, valor });
@@ -56,8 +56,8 @@ function Linha({ l }: { l: LinhaDoOrcamento }) {
   );
 }
 
-export default function Orcamento({ linhas, colecoes, comColecao }: OrcamentoProps) {
-  const [nome, setNome] = useState('');
+export default function Orcamento({ linhas, colecoes, comColecao, sugerida = '' }: OrcamentoProps) {
+  const [nome, setNome] = useState(sugerida);
   const [verba, setVerba] = useState(0);
   const [erro, setErro] = useState('');
   return (

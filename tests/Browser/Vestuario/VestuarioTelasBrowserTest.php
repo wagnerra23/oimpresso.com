@@ -92,10 +92,10 @@ function vebAbrir(string $rota, string $secao)
 
 it('UC-VET-02 · etiquetas abre com a config padrão da empresa e o lote vazio, sem erro e no axe', function () {
     vebAbrir('/vestuario/etiquetas', 'lote')
-        ->assertSee('Etiquetas TAG vestuário')
+        ->assertSee('Etiquetas de roupa')
         ->assertVisible('[data-contract="config"]')
-        ->assertSee('400×240 dots')
-        ->assertSee('QR desligado')
+        ->assertSee('50 × 30 mm')
+        ->assertSee('sem QR code')
         ->assertNoConsoleLogs()
         ->assertNoAccessibilityIssues(level: 1);
 });

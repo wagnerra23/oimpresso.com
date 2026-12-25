@@ -65,6 +65,7 @@ module: _Geral
 - [DeferredComErro.tsx](../../../resources/js/Components/shared/DeferredComErro.tsx)
 - [Dossie.tsx](../../../resources/js/Components/shared/Dossie.tsx)
 - [EmptyState.tsx](../../../resources/js/Components/shared/EmptyState.tsx)
+- [EscolherVariacao.tsx](../../../resources/js/Components/shared/EscolherVariacao.tsx)
 - [FotosDoChamado.tsx](../../../resources/js/Components/shared/FotosDoChamado.tsx)
 - [KanbanDndProvider.tsx](../../../resources/js/Components/shared/KanbanDndProvider.tsx)
 - [KpiCard.tsx](../../../resources/js/Components/shared/KpiCard.tsx)

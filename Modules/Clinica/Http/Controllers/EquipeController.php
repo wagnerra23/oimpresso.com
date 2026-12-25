@@ -43,7 +43,7 @@ class EquipeController extends Controller
             'nome' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'usuario' => ['required', 'string', 'min:4', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username'],
-            'senha' => ['required', 'string', 'min:8', 'max:120'],
+            'senha' => ['bail', 'required', 'string', 'max:120', new \App\Rules\SenhaNova($request->input('usuario'), $request->input('email'), (int) $biz)],
             'nivel' => ['required', 'in:'.implode(',', array_keys(NiveisDaClinica::niveis()))],
             'profissao' => ['nullable', 'required_unless:nivel,recepcao', 'in:'.implode(',', array_keys((array) config('clinica.profissoes')))],
             'numero' => ['nullable', 'string', 'max:30'],

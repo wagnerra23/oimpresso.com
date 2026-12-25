@@ -282,6 +282,7 @@ class OrcamentoCalculator
             'regra_do_preco'      => $daRegra['regra'] ?? null,
             'material_do_cliente' => $doCliente,
             'regra_peca_id'       => $porPeca === null ? null : (int) $item['regra_peca_id'],
+            'custo_da_peca'       => $porPeca['custo'] ?? null, // só para o custo previsto; não vai para a tela
             'chapas'              => $chapas,
             'sobra_m2'            => $chapas === null ? null : round($areaCobrada - $areaMeta, 3, PHP_ROUND_HALF_UP),
         ]);

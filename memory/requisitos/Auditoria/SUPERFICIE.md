@@ -72,6 +72,10 @@ module: Auditoria
 - [Detail.tsx](../../../resources/js/Pages/Auditoria/Detail.tsx)
 - [Index.tsx](../../../resources/js/Pages/Auditoria/Index.tsx)
 
+## Componentes / apoio de tela
+
+- [ExportarTrilha.tsx](../../../resources/js/Pages/Auditoria/_components/ExportarTrilha.tsx)
+
 ## Charters (lei da tela)
 
 - [Detail.charter.md](../../../resources/js/Pages/Auditoria/Detail.charter.md)

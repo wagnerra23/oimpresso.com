@@ -462,10 +462,10 @@ class Util
             ->where('business_id', $business_id)
             ->first();
         if (! empty($ref)) {
-            $ref->ref_count += 1;
-            $ref->save();
+            // Soma no banco e lê de volta: com o valor lido antes, dois lançamentos juntos saíam com o mesmo número (UC-SUPRI-40).
+            $ref->increment('ref_count');
 
-            return $ref->ref_count;
+            return (int) ReferenceCount::whereKey($ref->getKey())->value('ref_count');
         } else {
             $new_ref = ReferenceCount::create([
                 'ref_type' => $type,

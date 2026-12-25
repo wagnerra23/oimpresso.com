@@ -550,6 +550,7 @@ class AssociadasController extends Controller
             'business_id' => $biz,
             'type' => 'customer',
             'is_customer' => 1,
+            'contact_type' => 'person',
             'name' => $novo['nome'],
             'mobile' => $novo['celular'],
             'city' => $novo['cidade'] !== '' ? $novo['cidade'] : null,

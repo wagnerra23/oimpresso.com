@@ -52,7 +52,8 @@ final class NomesDaListaUnificada
     }
 
     /**
-     * A forma que a empresa criou ("Pix", "Vale-refeição") chega ao Financeiro como "outro". Devolve o nome dela.
+     * A forma que a empresa criou ("Pix da loja", "Vale-refeição") chega ao Financeiro como "pix", "boleto" ou "outro"
+     * (`MeioDaFormaDePagamento`). Devolve o nome que ela deu.
      *
      * @param  Collection<int, Titulo>  $titulos  com `baixas` carregadas, a mais nova primeiro
      * @return array<int, string>
@@ -62,7 +63,7 @@ final class NomesDaListaUnificada
         $pagamentos = [];
         foreach ($titulos as $t) {
             $ultima = $t->baixas->first();
-            if ($ultima instanceof TituloBaixa && $ultima->meio_pagamento === 'outro' && $ultima->transaction_payment_id !== null) {
+            if ($ultima instanceof TituloBaixa && in_array($ultima->meio_pagamento, ['outro', 'pix', 'boleto'], true) && $ultima->transaction_payment_id !== null) {
                 $pagamentos[(int) $t->id] = (int) $ultima->transaction_payment_id;
             }
         }

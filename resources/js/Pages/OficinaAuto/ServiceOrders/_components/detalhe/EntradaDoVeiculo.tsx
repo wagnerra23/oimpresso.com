@@ -2,6 +2,7 @@
 import { Grid, Inline } from '@/Components/layout';
 import Secao from './Secao';
 import { quando, type DetalheOs } from './tipos';
+import { NIVEIS } from '../formulario/combustivel';
 
 export default function EntradaDoVeiculo({ os }: { os: DetalheOs }) {
   const avarias = os.entry_damages ?? [];
@@ -9,7 +10,7 @@ export default function EntradaDoVeiculo({ os }: { os: DetalheOs }) {
   const fatos: Array<[string, string | null]> = [
     ['Entrada', quando(os.entered_at)],
     ['Quilometragem', os.mileage_at_service != null ? `${os.mileage_at_service.toLocaleString('pt-BR')} km` : null],
-    ['Combustível', combustivel !== null ? `${combustivel}%` : null],
+    ['Combustível', combustivel !== null ? (NIVEIS.find((n) => n.valor === String(combustivel))?.nome ?? `${combustivel}%`) : null],
   ];
   const conhecidos = fatos.filter(([, v]) => v !== null);
   if (conhecidos.length === 0 && avarias.length === 0) return null;

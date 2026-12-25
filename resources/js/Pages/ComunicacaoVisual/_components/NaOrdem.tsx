@@ -1,21 +1,23 @@
 /** O que a ficha da OS ganhou com a comunicação visual: garantia por parte, obra com várias equipes, sugestão de agenda, portfólio e quem mudou o quê. */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Skeleton } from '@/Components/ui/skeleton';
 import { Inline, Stack } from '@/Components/layout';
 import { Recusa } from './campo';
 import { API, brl, chamar, ddmm, dataDoIso, hora, medidaDigitada } from '../_lib/campo';
 import { EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './Formulario';
 
-/** Lê ao abrir a ficha; sem resposta, o bloco não aparece. */
-function useDados<T>(url: string): [T | null, () => void] {
+/** Lê ao abrir a ficha e de novo quando `versao` muda (a ficha gravou algo). O número antigo fica até o novo chegar. Sem resposta, o bloco não aparece. */
+function useDados<T>(url: string, versao = 0): [T | null, () => Promise<void>, boolean] {
   const [d, setD] = useState<T | null>(null);
-  const [vez, setVez] = useState(0);
-  useEffect(() => { let vivo = true; chamar<{ data: T }>('GET', url).then((r) => { if (vivo) setD(r.data); }).catch(() => undefined); return () => { vivo = false; }; }, [url, vez]);
-  return [d, () => setVez((n) => n + 1)];
+  const [lendo, setLendo] = useState(true);
+  const ler = useCallback(() => chamar<{ data: T }>('GET', url).then((r) => r.data).catch(() => null), [url]);
+  useEffect(() => { let vivo = true; void ler().then((x) => { if (!vivo) return; if (x !== null) setD(x); setLendo(false); }); return () => { vivo = false; }; }, [ler, versao]);
+  return [d, async () => { const x = await ler(); if (x !== null) setD(x); }, lendo];
 }
 function useEnvio() {
   const [ocupado, setOcupado] = useState(false);
@@ -24,8 +26,8 @@ function useEnvio() {
   return { ocupado, erro, enviar };
 }
 
-export function GarantiaPorParte({ osId }: { osId: number }) {
-  const [partes] = useDados<{ parte: string; vale_ate: string; vencida: boolean }[]>(`${API}/os/${osId}/garantias`);
+export function GarantiaPorParte({ osId, versao }: { osId: number; versao?: number }) {
+  const [partes] = useDados<{ parte: string; vale_ate: string; vencida: boolean }[]>(`${API}/os/${osId}/garantias`, versao);
   if (!partes?.length) return null;
   return (
     <Card data-contract="garantia-por-parte"><CardHeader><CardTitle className="text-sm font-medium">Garantia de cada parte</CardTitle></CardHeader><CardContent>
@@ -34,35 +36,50 @@ export function GarantiaPorParte({ osId }: { osId: number }) {
   );
 }
 
-interface Saldo { total: string; recebido: string; saldo: string; a_mais: string; devolver: string; cancelada: boolean; faturada: boolean; recebimentos: { id: number; valor: string; forma: string; dia: string; na_venda: string | null }[]; formas: Record<string, string> }
+interface Saldo { total: string; recebido: string; saldo: string; a_mais: string; devolver: string; estornado?: string; cancelada: boolean; faturada: boolean; vira_venda?: boolean; sugerido?: string; recebimentos: { id: number; valor: string; forma: string; dia: string; na_venda: string | null }[]; formas: Record<string, string> }
+const novaChave = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : null);
 /** Quanto o cliente já pagou e quanto falta (US-COMVIS-081). Quem não vê valor recebe 403 e o bloco não aparece. */
-export function SaldoDaOs({ osId }: { osId: number }) {
-  const [s, recarregar] = useDados<Saldo>(`${API}/os/${osId}/saldo`);
+export function SaldoDaOs({ osId, versao }: { osId: number; versao?: number }) {
+  const [s, recarregar, lendo] = useDados<Saldo>(`${API}/os/${osId}/saldo`, versao);
   const { ocupado, erro, enviar } = useEnvio();
   const [f, setF] = useState({ valor: '', forma: '', dia: '' });
   const [aberto, setAberto] = useState(false);
+  // Um número por registro: se a resposta se perder e a pessoa mandar o mesmo de novo, o servidor não grava duas vezes.
+  const [chave, setChave] = useState(novaChave);
+  const mudar = (x: Partial<typeof f>) => { setF({ ...f, ...x }); setChave(novaChave()); };
+  const [engano, setEngano] = useState<number | null>(null);
+  if (!s && lendo) { // guarda o lugar: o cartão não empurra a ficha quando chega
+    return <Card data-contract="saldo-da-os" id="sinal-e-saldo"><CardHeader><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle></CardHeader><CardContent><Stack gap={3} aria-label="Lendo o saldo"><Skeleton className="h-5 w-2/3" /><Skeleton className="h-9 w-40" /></Stack></CardContent></Card>;
+  }
   if (!s || (s.cancelada && Number(s.total) === 0 && s.recebimentos.length === 0)) return null;
   const falta = Number(s.saldo);
   const devolver = Number(s.devolver);
-  const mandar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('POST', url, corpo); setAberto(false); setF({ valor: '', forma: '', dia: '' }); recarregar(); router.reload({ only: ['os', 'mudancas'] }); });
+  const mandar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('POST', url, corpo); await recarregar(); setAberto(false); setEngano(null); setF({ valor: '', forma: '', dia: '' }); setChave(novaChave()); router.reload({ only: ['os', 'mudancas', 'travas'] }); });
   return (
-    <Card data-contract="saldo-da-os"><CardHeader><Inline wrap gap={2}><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle><Badge variant={falta !== 0 ? 'warning' : 'success'}>{devolver > 0 ? `Devolver ${brl(devolver)}` : falta > 0 ? `Falta ${brl(falta)}` : 'Tudo certo'}</Badge></Inline></CardHeader><CardContent><Stack gap={3}>
-      <p className="text-sm tabular-nums">{s.cancelada ? 'OS cancelada. A cobrar' : 'Total'} {brl(Number(s.total))}{Number(s.a_mais) > 0 && `, com ${brl(Number(s.a_mais))} combinados depois do orçamento`}. Recebido {brl(Number(s.recebido))}.</p>
+    <Card data-contract="saldo-da-os" id="sinal-e-saldo" className="scroll-mt-20"><CardHeader><Inline wrap gap={2}><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle><Badge variant={falta !== 0 ? 'warning' : 'success'}>{devolver > 0 ? `Devolver ${brl(devolver)}` : falta > 0 ? `Falta ${brl(falta)}` : 'Tudo certo'}</Badge></Inline></CardHeader><CardContent><Stack gap={3}>
+      <p className="text-sm tabular-nums">{s.cancelada ? 'OS cancelada. A cobrar' : 'Total'} {brl(Number(s.total))}{Number(s.a_mais) > 0 && `, com ${brl(Number(s.a_mais))} combinados depois do orçamento`}. Recebido {brl(Number(s.recebido))}{Number(s.estornado) > 0 && `, já sem ${brl(Number(s.estornado))} estornados na venda`}.</p>
       {s.recebimentos.length > 0 && <ul className="divide-y divide-border text-sm">{s.recebimentos.map((r) => (
         <li key={r.id} className="py-2"><Inline wrap gap={2}><span>{dataDoIso(r.dia)}</span><span className="tabular-nums">{brl(Math.abs(Number(r.valor)))}</span><span className="text-muted-foreground">{Number(r.valor) < 0 ? `Devolvido, ${r.forma}` : r.forma}</span>
-          {r.na_venda ? <Badge variant="neutral" className="ml-auto">{r.na_venda === r.valor ? 'Na venda' : `${brl(Number(r.na_venda))} na venda`}</Badge> : <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => mandar(`${API}/recebimentos/${r.id}/desfazer`, {})}>Foi engano</Button>}</Inline></li>
+          {r.na_venda ? <Badge variant="neutral" className="ml-auto">{r.na_venda === r.valor ? 'Na venda' : `${brl(Number(r.na_venda))} na venda`}</Badge> : engano !== r.id && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => setEngano(r.id)}>Foi engano</Button>}</Inline>
+          {engano === r.id && (
+            <Inline wrap gap={2} role="group" aria-label="Desfazer o registro" className="mt-2 rounded-lg border bg-muted/30 p-3">
+              <span className="flex-1">Desfazer {Number(r.valor) < 0 ? 'a devolução' : 'o recebimento'} de {brl(Math.abs(Number(r.valor)))}? Fica anotado quem desfez e quando.</span>
+              <Button type="button" size="sm" variant="destructive" disabled={ocupado} onClick={() => mandar(`${API}/recebimentos/${r.id}/desfazer`, {})}>Desfazer</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setEngano(null)}>Voltar</Button>
+            </Inline>
+          )}</li>
       ))}</ul>}
-      {s.faturada && devolver <= 0 ? <p className="text-sm text-muted-foreground">A OS já virou venda: receba o saldo por ela.</p> : (falta > 0 || devolver > 0) && !aberto && <div><Button type="button" size="sm" variant="outline" onClick={() => { setF({ valor: devolver > 0 ? s.devolver.replace('.', ',') : '', forma: '', dia: '' }); setAberto(true); }}>{devolver > 0 ? 'Registrar devolução' : 'Registrar pagamento'}</Button></div>}
+      {s.faturada && devolver <= 0 ? <p className="text-sm text-muted-foreground">A OS já virou venda: receba o saldo por ela.</p> : (falta > 0 || devolver > 0) && !aberto && <div><Button type="button" size="sm" variant="outline" onClick={() => { setF({ valor: (devolver > 0 ? s.devolver : s.sugerido ?? '').replace('.', ','), forma: '', dia: '' }); setAberto(true); }}>{devolver > 0 ? 'Registrar devolução' : 'Registrar pagamento'}</Button></div>}
       {aberto && devolver > 0 && (
-        <Painelzinho nome="Registrar devolução" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/devolucoes`, { valor: medidaDigitada(f.valor), forma: f.forma })}>
-          <Inline wrap align="end" gap={3}><Texto id="sd-volta" rotulo="Quanto devolveu (R$)" valor={f.valor} onMudar={(valor) => setF({ ...f, valor })} inputMode="decimal" /><EscolherUm id="sd-como" rotulo="Como devolveu" valor={f.forma} onMudar={(forma) => setF({ ...f, forma })} opcoes={s.formas} /></Inline>
+        <Painelzinho nome="Registrar devolução" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/devolucoes`, { valor: medidaDigitada(f.valor), forma: f.forma, chave })}>
+          <Inline wrap align="end" gap={3}><Texto id="sd-volta" rotulo="Quanto devolveu (R$)" valor={f.valor} onMudar={(valor) => mudar({ valor })} inputMode="decimal" /><EscolherUm id="sd-como" rotulo="Como devolveu" valor={f.forma} onMudar={(forma) => mudar({ forma })} opcoes={s.formas} /></Inline>
           <p className="text-xs text-muted-foreground">Só registra o que você já devolveu ao cliente.</p>
         </Painelzinho>
       )}
       {aberto && devolver <= 0 && (
-        <Painelzinho nome="Registrar pagamento" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/recebimentos`, { valor: medidaDigitada(f.valor), forma: f.forma, dia: f.dia || null })}>
-          <Inline wrap align="end" gap={3}><Texto id="sd-valor" rotulo="Quanto pagou (R$)" valor={f.valor} onMudar={(valor) => setF({ ...f, valor })} inputMode="decimal" /><EscolherUm id="sd-forma" rotulo="Como pagou" valor={f.forma} onMudar={(forma) => setF({ ...f, forma })} opcoes={s.formas} /><Texto id="sd-dia" rotulo="Dia. Vazio: hoje" tipo="date" valor={f.dia} onMudar={(d) => setF({ ...f, dia: d })} /></Inline>
-          <p className="text-xs text-muted-foreground">Registra o que o cliente pagou desta OS. O dinheiro entra no caixa como você já faz.</p>
+        <Painelzinho nome="Registrar pagamento" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/recebimentos`, { valor: medidaDigitada(f.valor), forma: f.forma, dia: f.dia || null, chave })}>
+          <Inline wrap align="end" gap={3}><Texto id="sd-valor" rotulo="Quanto pagou (R$)" valor={f.valor} onMudar={(valor) => mudar({ valor })} inputMode="decimal" /><EscolherUm id="sd-forma" rotulo="Como pagou" valor={f.forma} onMudar={(forma) => mudar({ forma })} opcoes={s.formas} /><Texto id="sd-dia" rotulo="Dia. Vazio: hoje" tipo="date" valor={f.dia} onMudar={(dia) => mudar({ dia })} /></Inline>
+          <p className="text-xs text-muted-foreground">{s.vira_venda ? 'O valor já aparece no Financeiro, no dia do pagamento. Quando a OS virar venda, ele entra nela como pagamento: não lance de novo.' : 'Fica anotado só nesta OS: não entra no caixa nem no Financeiro. Lá, lance uma vez só, no pagamento da venda deste pedido.'}</p>
         </Painelzinho>
       )}
       <Recusa erro={erro} />
@@ -71,11 +88,11 @@ export function SaldoDaOs({ osId }: { osId: number }) {
 }
 
 interface Obra { responsavel: { id: number; nome: string } | null; avanco: number | null; equipes: { id: number; inicio: string; fim: string | null; status: string; filial_id: number | null; filial: string | null; terceirizado: string | null; pessoas: string[] }[]; filiais: Opcao[]; pessoas: Opcao[] }
-export function ObraDaOs({ osId, podeMudar }: { osId: number; podeMudar: boolean }) {
-  const [o, recarregar] = useDados<Obra>(`${API}/os/${osId}/obra`);
+export function ObraDaOs({ osId, podeMudar, versao }: { osId: number; podeMudar: boolean; versao?: number }) {
+  const [o, recarregar] = useDados<Obra>(`${API}/os/${osId}/obra`, versao);
   const { ocupado, erro, enviar } = useEnvio();
   if (!o || o.equipes.length === 0) return null;
-  const mudar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('PUT', url, corpo); recarregar(); });
+  const mudar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('PUT', url, corpo); await recarregar(); });
   const comFilial = o.filiais.length > 1;
   return (
     <Card data-contract="obra"><CardHeader><Inline wrap gap={2}><CardTitle className="text-sm font-medium">Equipes na obra</CardTitle>{o.avanco !== null && <Badge variant="info">{o.avanco}% feito</Badge>}<span className="text-sm text-muted-foreground">{o.responsavel ? `Responsável: ${o.responsavel.nome}` : 'Sem responsável'}</span></Inline></CardHeader><CardContent><Stack gap={3}>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Loja;
 
 use App\Contact;
+use App\Contracts\Financeiro\RecebeParcelaDoAcordo;
 use App\Services\Pessoas\LojasDaPessoa;
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Services\Sells\TurnoDoCaixa;
@@ -27,6 +28,9 @@ use Illuminate\Support\Carbon;
  * Financeiro é das partes (o pai não tem venda, e o observer o ignora). As partes ficam sem `account_id`,
  * como sempre: com ele, editar a parte lançaria a conta de novo.
  *
+ * A parcela de um acordo entra na mesma ordem e é baixada no título dela; as vendas ficam pagas quando o acordo inteiro é
+ * recebido (UC-VLOJ-631).
+ *
  * Só com `crediario` ou `juros_no_crediario` ligada (UC-VLOJ-615): sem elas o recebimento segue pelo núcleo antigo, sem
  * mudar ordem, valor nem título.
  *
@@ -42,6 +46,7 @@ final class RecebimentoDaDivida
         private readonly TurnoDoCaixa $turno,
         private readonly RegrasDaLoja $regras,
         private readonly PagamentoDaVendaPeloFinanceiro $financeiro,
+        private readonly RecebeParcelaDoAcordo $acordos,
     ) {}
 
     public function ligada(int $businessId): bool
@@ -52,7 +57,8 @@ final class RecebimentoDaDivida
     /**
      * Como o recebimento se divide, antes de gravar: saldo de abertura, depois as parcelas pelo vencimento. Em centavos.
      *
-     * @return array{partes: list<array{parcela: array{venda: Transaction, valor: int, vencimento: string, titulo: int|null, dias: int, multa: int, juros: int}, principal: int, multa: int, juros: int, dispensado: int}>, sobra: int}
+     * @return array{partes: list<array{parcela: array{venda: Transaction|null, acordo?: string, valor: int, vencimento: string, titulo: int|null, dias: int, multa: int, juros: int}, principal: int, multa: int, juros: int, dispensado: int}>, sobra: int, nota: string|null}
+     *         `nota`: o que a data anterior a hoje tirou da multa e dos juros
      *
      * @throws LojaException o valor não cobre a multa e os juros de uma parcela
      */
@@ -63,8 +69,10 @@ final class RecebimentoDaDivida
             Contact::query()->where('business_id', $businessId)->whereKey($contactId)->lockForUpdate()->first(['id']);
         }
 
-        return CobrancaDoAtraso::repartir([...$this->saldosIniciais($businessId, $contactId), ...$this->parcelas($businessId, $contactId, $em)],
+        $plano = CobrancaDoAtraso::repartir([...$this->saldosIniciais($businessId, $contactId), ...$this->parcelas($businessId, $contactId, $em)],
             (int) round($recebido * 100), $dispensar);
+
+        return $plano + ['nota' => $this->atraso->pelaData($businessId, $contactId, $plano['partes'], $em)];
     }
 
     /** O que a cliente deve em `$em`, com multa e juros, na ordem de receber. @return array<string, mixed> valores em reais */
@@ -76,13 +84,14 @@ final class RecebimentoDaDivida
     }
 
     /**
-     * As parcelas que a pessoa pode receber: com "contas só da própria loja", as das lojas dela (US-FIN-107).
+     * As parcelas que a pessoa pode receber: com "contas só da própria loja", as das lojas dela (US-FIN-107). A parcela de
+     * acordo não tem loja, então fica para quem vê todas, como no Financeiro.
      *
-     * @return list<array{venda: Transaction, valor: int, vencimento: string, titulo: int|null, dias: int, multa: int, juros: int}>
+     * @return list<array{venda: Transaction|null, acordo?: string, valor: int, vencimento: string, titulo: int|null, dias: int, multa: int, juros: int}>
      */
     private function parcelas(int $businessId, int $contactId, string $em): array
     {
-        return array_values(array_filter($this->atraso->parcelas($businessId, $contactId, $em), fn (array $p) => ! LojasDaPessoa::deOutra($p['venda'])));
+        return array_values(array_filter($this->atraso->parcelas($businessId, $contactId, $em), fn (array $p) => $p['venda'] === null ? ! LojasDaPessoa::limitada() : ! LojasDaPessoa::deOutra($p['venda'])));
     }
 
     /**
@@ -97,6 +106,11 @@ final class RecebimentoDaDivida
 
         $porVenda = []; // um pagamento por venda, somando as parcelas dela
         foreach ($plano['partes'] as $parte) {
+            if ($parte['parcela']['venda'] === null) {
+                $this->pagarAcordo($pai, $parte, $em);
+
+                continue;
+            }
             $porVenda[(int) $parte['parcela']['venda']->id][] = $parte;
         }
         foreach ($porVenda as $partes) {
@@ -110,14 +124,28 @@ final class RecebimentoDaDivida
         return $sobra;
     }
 
-    /** @param  list<array<string, mixed>>  $partes */
-    private function pagar(TransactionPayment $pai, Transaction $venda, array $partes, string $em): void
+    /**
+     * Parcela de acordo (UC-VLOJ-631): a parte fica sem venda, com o nome do acordo na observação, e a baixa vai no título
+     * dela. O turno do caixa conta o dinheiro sem lançar receita de novo, como a sobra.
+     *
+     * @param  array<string, mixed>  $parte
+     */
+    private function pagarAcordo(TransactionPayment $pai, array $parte, string $em): void
     {
-        $antes = $venda->replicate();
+        $pago = $this->gravarParte($pai, null, [$parte], $em, (string) $parte['parcela']['acordo']);
+        CobrancaDoAtraso::marcar($pago);
+        $this->acordos->receber($pago, (int) $parte['parcela']['titulo']);
+        $this->turno->registrarSobra($pago, $pago->valorRecebido());
+    }
+
+    /** @param  list<array<string, mixed>>  $partes */
+    private function gravarParte(TransactionPayment $pai, ?int $venda, array $partes, string $em, ?string $nota): TransactionPayment
+    {
         $numero = $this->util->setAndGetReferenceCount('sell_payment', $pai->business_id);
-        $valores = CobrancaDoAtraso::campos($partes, $em, null) ?? ['amount' => array_sum(array_column($partes, 'principal')) / 100];
-        $parte = TransactionPayment::create($valores + [
-            'transaction_id' => $venda->id,
+        $valores = CobrancaDoAtraso::campos($partes, $em, $nota) ?? ['amount' => array_sum(array_column($partes, 'principal')) / 100, 'note' => $nota];
+
+        return TransactionPayment::create($valores + [
+            'transaction_id' => $venda,
             'transaction_no' => $pai->method,
             'payment_ref_no' => $this->util->generateReferenceNumber('sell_payment', $numero, $pai->business_id),
             'parent_id' => $pai->id,
@@ -125,6 +153,13 @@ final class RecebimentoDaDivida
             'business_id', 'method', 'card_transaction_number', 'card_number', 'card_type', 'card_holder_name', 'card_month',
             'card_year', 'card_security', 'cheque_number', 'bank_account_number', 'paid_on', 'created_by', 'payment_for',
         ]));
+    }
+
+    /** @param  list<array<string, mixed>>  $partes */
+    private function pagar(TransactionPayment $pai, Transaction $venda, array $partes, string $em): void
+    {
+        $antes = $venda->replicate();
+        $parte = $this->gravarParte($pai, (int) $venda->id, $partes, $em, null);
         CobrancaDoAtraso::marcar($parte);
         $this->turno->registrarRecebimento($parte, $venda);
 

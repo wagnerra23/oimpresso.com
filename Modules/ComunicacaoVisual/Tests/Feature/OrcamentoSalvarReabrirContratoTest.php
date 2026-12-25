@@ -164,3 +164,29 @@ it('UC-CVSAL-06 · sem permissão de criar não salva nem regrava', function () 
     expect(DB::table('comvis_orcamentos')->where('business_id', $this->biz->id)->count())->toBe($antes)
         ->and(cvsalChamar($this, 'index', [], ['comvis.orcamento.view'])->getStatusCode())->toBe(200);
 });
+
+it('UC-CVSAL-11 · a lista traz o nome do cliente e a busca acha qualquer orçamento da empresa, nunca o de outra', function () {
+    $marca = 'Zeta'.uniqid();
+    $contato = fn (int $biz, string $nome) => (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => $nome, 'mobile' => '', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    $novo = function (int $biz, array $x = []) {
+        $o = app(\Modules\ComunicacaoVisual\Services\OrcamentoGravador::class)->gravar($biz, app(\Modules\ComunicacaoVisual\Services\OrcamentoCalculator::class)->calcular(['data_emissao' => '2026-10-20',
+            'itens' => [['descricao' => 'Faixa', 'largura_m' => 1, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 10]]], $biz));
+        DB::table('comvis_orcamentos')->where('id', $o->id)->update($x + ['updated_at' => now()]);
+
+        return $o->refresh();
+    };
+    $antigo = $novo($this->biz->id, ['contato_id' => $contato($this->biz->id, "Padaria {$marca}")]);
+    $internet = $novo($this->biz->id, ['pela_internet' => true, 'observacoes' => "Pedido pela internet de Rui {$marca}, telefone 48 90000-0000."]);
+    $opcao = $novo($this->biz->id, ['opcao_grupo' => 1, 'opcao_nome' => 'Com luz '.$marca]);
+    $novo($this->outra->id, ['contato_id' => $contato($this->outra->id, "Outra {$marca}")]);
+    foreach (range(1, 20) as $k) {
+        $novo($this->biz->id);
+    }
+    $busca = fn (string $t) => collect(OrcamentoController::recentes($this->biz->id, 20, $t));
+    expect(collect(OrcamentoController::recentes($this->biz->id))->pluck('id'))->not->toContain($antigo->id) // fora dos 20 mais novos
+        ->and($busca($marca)->pluck('id')->all())->toBe([$opcao->id, $internet->id, $antigo->id])
+        ->and($busca($marca)->pluck('cliente')->all())->toBe([null, "Rui {$marca}", "Padaria {$marca}"])
+        ->and($busca($marca)->first()['opcao'])->toBe('Com luz '.$marca)
+        ->and($busca($antigo->numero)->pluck('id')->all())->toContain($antigo->id)
+        ->and($busca('%')->count())->toBe(0); // o que a pessoa digita não vira curinga
+});

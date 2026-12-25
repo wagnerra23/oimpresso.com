@@ -860,7 +860,8 @@ class StockTransferController extends Controller
 
         // Consignação (onda 8): a transferência do acerto só sai cancelando o acerto.
         $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daTransferencia((int) $business_id, (int) $id)
-            ?? \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id); // UC-VLOJ-402
+            ?? \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id) // UC-VLOJ-402
+            ?? app(\App\Services\Loja\NotaDaTransferencia::class)->trava((int) $business_id, (int) $id); // UC-VLOJ-663
         if ($trava !== null) {
             return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }
@@ -1205,7 +1206,8 @@ class StockTransferController extends Controller
                 ]);
             }
 
-            $trava = \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id); // UC-VLOJ-402
+            $trava = \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id) // UC-VLOJ-402
+                ?? app(\App\Services\Loja\NotaDaTransferencia::class)->trava((int) $business_id, (int) $id); // UC-VLOJ-663
             if ($trava !== null) {
                 return redirect('stock-transfers')->with('status', ['success' => 0, 'msg' => $trava]); // @phpstan-ignore return.type (como as outras recusas)
             }
@@ -1482,6 +1484,14 @@ class StockTransferController extends Controller
                 return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
             }
 
+            // UC-VLOJ-663: com a nota transmitida, a mercadoria não volta a "pendente" como se não tivesse saído.
+            $travaDaNota = $status === 'pending' ? app(\App\Services\Loja\NotaDaTransferencia::class)->trava((int) $business_id, (int) $id) : null;
+            if ($travaDaNota !== null) {
+                DB::rollBack($nivel);
+
+                return ['success' => 0, 'msg' => $travaDaNota]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+            }
+
             // UC-VLOJ-23: manda quem tem a loja de origem. Receber o que já está no caminho, também quem tem a de destino.
             $recebendo = $status == 'completed' && $sell_transfer->getAttribute('status') === 'in_transit';
             $lojaAlheia = app(LojaDoUsuario::class)->recusa((int) $business_id, 'situação da transferência',
@@ -1528,6 +1538,13 @@ class StockTransferController extends Controller
                     }
                 }
 
+                // O núcleo só cobre a venda sem lote do destino com compra já "recebida" (UC-EST-43). Muda o custo da
+                // venda já gravada, por isso só na empresa que ligou; desligada, a venda segue sem lote.
+                if (app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'transferencia_cobre_venda_sem_lote')) {
+                    $purchase_transfer->status = 'received';
+                    $purchase_transfer->save();
+                }
+
                 //Adjust stock over selling if found
                 $this->productUtil->adjustStockOverSelling($purchase_transfer);
 
@@ -1546,6 +1563,7 @@ class StockTransferController extends Controller
             $sell_transfer->save();
 
             DB::commit();
+            app(\App\Services\Loja\NotaDaTransferencia::class)->acompanhar((int) $business_id, (int) $id, (int) auth()->id()); // UC-VLOJ-660
 
             $output = ['success' => 1,
                 'msg' => __('lang_v1.updated_succesfully'),

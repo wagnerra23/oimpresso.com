@@ -96,4 +96,18 @@ describe('Superadmin · Clientes', () => {
     montar({ aberto: 13, detalhe: { ...detalhe, suporte: false } });
     expect(screen.queryByRole('button', { name: 'Entrar pelo suporte' })).toBeNull();
   });
+
+  it('UC-SANEG-17 "Entrar como" pede o motivo e manda junto', () => {
+    const lista = [{ id: 71, nome: 'Pessoa Ficticia', username: 'pessoa', email: null, papel: 'Caixa' }];
+    montar({ aberto: 13, detalhe: { ...detalhe, usuarios: { pode_agir: true, lista } } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar como' }));
+    const motivo = screen.getByLabelText('Motivo') as HTMLInputElement;
+    const form = motivo.form as HTMLFormElement;
+    expect(form.checkValidity()).toBe(false);
+    fireEvent.change(motivo, { target: { value: 'Chamado 123' } });
+    expect(form.checkValidity()).toBe(true);
+    expect(form.method).toBe('get');
+    expect(form.getAttribute('action')).toBe('/sign-in-as-user/71');
+    expect(Object.fromEntries(new FormData(form))).toEqual({ save_current: 'true', motivo: 'Chamado 123' });
+  });
 });

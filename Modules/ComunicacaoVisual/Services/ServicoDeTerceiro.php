@@ -26,7 +26,7 @@ final class ServicoDeTerceiro
         $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->first()
             ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
         if (in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-            throw new \DomainException("A OS {$os->numero} está encerrada.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." está encerrada.");
         }
         if (! in_array($dados['tipo'], Terceiro::TIPOS, true) || trim($dados['descricao']) === '') {
             throw new \DomainException('Diga o que vai para o terceiro.');

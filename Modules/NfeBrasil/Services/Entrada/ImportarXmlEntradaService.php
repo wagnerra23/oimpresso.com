@@ -19,15 +19,22 @@ use Modules\NfeBrasil\Support\CnpjDoEmitente;
  * quando o destinatário do XML é a própria empresa (Tier 0, ADR 0093) e a chave ainda não existe
  * para ela. Não cria compra: isso é do Compras (US-COM-003).
  *
- * Atrás da flag `nfebrasil.entrada_xml_enabled` (desligada por padrão).
+ * Desligada por padrão: liga pela flag da instalação (`nfebrasil.entrada_xml_enabled`) ou, empresa por empresa,
+ * pela regra `compra_pela_nota` (US-COM-003) ou pela chave da loja `entrada_xml`.
  */
 final class ImportarXmlEntradaService
 {
+    public function ligada(int $businessId): bool
+    {
+        return (bool) config('nfebrasil.entrada_xml_enabled')
+            || app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($businessId, 'compra_pela_nota')
+            || app(RegrasDaLoja::class)->ligada($businessId, 'entrada_xml');
+    }
+
     /** @throws EntradaXmlRecusadaException com a razão em linguagem de gente */
     public function importar(int $businessId, string $xml): NfeDfeRecebido
     {
-        // Ligada para a instalação toda, ou só para a loja que ligou a entrada por XML (chave `entrada_xml`).
-        if (! config('nfebrasil.entrada_xml_enabled') && ! app(RegrasDaLoja::class)->ligada($businessId, 'entrada_xml')) {
+        if (! $this->ligada($businessId)) {
             throw new EntradaXmlRecusadaException('A entrada por XML está desligada para esta instalação.');
         }
 
@@ -47,13 +54,22 @@ final class ImportarXmlEntradaService
         if (strlen($nota['chave_44']) !== 44) {
             throw new EntradaXmlRecusadaException('A chave de acesso da nota não tem 44 dígitos.');
         }
-        if (NfeDfeRecebido::where('business_id', $businessId)->where('chave_44', $nota['chave_44'])->exists()) {
-            throw new EntradaXmlRecusadaException('Esta nota já foi importada.');
-        }
 
         return DB::transaction(function () use ($businessId, $nota, $xml) {
+            // A busca na SEFAZ grava primeiro o resumo, sem itens: o XML enviado completa essa nota (UC-FDFE-22).
+            $resumo = NfeDfeRecebido::where('business_id', $businessId)->where('chave_44', $nota['chave_44'])->lockForUpdate()->first();
+            if ($resumo !== null && NfeDfeItem::where('business_id', $businessId)->where('dfe_recebido_id', $resumo->id)->exists()) {
+                throw new EntradaXmlRecusadaException('Esta nota já foi importada.');
+            }
             $path = sprintf('nfe-brasil/%d/dfes-recebidos/%s.xml', $businessId, $nota['chave_44']);
             Storage::disk(config('nfebrasil.dfes_recebidos_disk', ArquivoFiscal::DISCO))->put($path, $xml);
+
+            if ($resumo !== null) {
+                $resumo->update(['xml_path' => $path, 'num_protocolo' => $resumo->num_protocolo ?: ($nota['num_protocolo'] ?: null)]);
+                NfeDfeItem::gravarDaNota($businessId, $resumo->id, $nota['itens']);
+
+                return $resumo;
+            }
 
             $recebido = NfeDfeRecebido::create([
                 'business_id'         => $businessId,

@@ -21,6 +21,7 @@ use Modules\OficinaAuto\Services\EtapasDaOs;
 use Modules\OficinaAuto\Services\FormularioDaOs;
 use Modules\OficinaAuto\Services\ListaDeOrdens;
 use Modules\OficinaAuto\Services\SituacaoNoPatio;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /**
  * ServiceOrderController — CRUD de Ordens de Serviço (Modules/OficinaAuto V0).
@@ -835,10 +836,13 @@ class ServiceOrderController extends Controller
         // D8 Security Wave 15: Policy multi-tenant + FormRequest validation.
         $this->authorize('update', $order);
 
-        if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
-            app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
-        }
-        $order->update($request->validated());
+        DB::transaction(function () use ($request, $order): void {
+            UmaPorVez::conferir($order); // outra pessoa pode ter concluído ou cancelado entre abrir esta requisição e gravar
+            if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
+                app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
+            }
+            $order->update($request->validated());
+        });
 
         return redirect('/oficina-auto/ordens-servico/' . $order->id)
             ->with('status', ['success' => 1, 'msg' => 'OS atualizada.']);
@@ -857,24 +861,22 @@ class ServiceOrderController extends Controller
      *
      * Defesa em profundidade: Policy update(ServiceOrder) (sameTenant ADR 0093).
      */
-    public function enviarAprovacao(ServiceOrder $order): RedirectResponse
+    public function enviarAprovacao(Request $request, ServiceOrder $order): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $this->authorize('update', $order);
+        // A tela pede em JSON: o link para mandar na mão não pode depender do aviso da sessão, que outra leitura ao mesmo tempo apaga.
+        $responder = fn (bool $ok, string $msg, ?array $emMaos = null) => $request->wantsJson() && ! $request->header('X-Inertia')
+            ? response()->json(['ok' => $ok, 'msg' => $msg, 'em_maos' => $emMaos])
+            : back()->with('status', ['success' => (int) $ok, 'msg' => $msg]);
 
         // Estados terminais/já-aprovados não reenviam aprovação.
         if (in_array($order->status, ['aprovada', 'concluida', 'entregue', 'cancelada'], true)) {
-            return back()->with('status', [
-                'success' => 0,
-                'msg'     => 'OS já está aprovada ou finalizada.',
-            ]);
+            return $responder(false, 'OS já está aprovada ou finalizada.');
         }
 
         // O cliente vê as peças e a mão de obra da OS (não a vistoria): sem elas, abriria um orçamento vazio.
         if (! $order->items()->exists()) {
-            return back()->with('status', [
-                'success' => 0,
-                'msg'     => 'Lance ao menos uma peça ou mão de obra antes de pedir a aprovação.',
-            ]);
+            return $responder(false, 'Lance ao menos uma peça ou mão de obra antes de pedir a aprovação.');
         }
 
         // F3 OS-V2-3 — distingue 1º envio de RE-envio ("Cobrar" / "Revisar e reenviar").
@@ -885,13 +887,16 @@ class ServiceOrderController extends Controller
 
         // Carimba o gate: pending (requested_at) + zera decisão anterior (caso reenvio
         // pós-declined → volta pra pending). status → orcamento (Observer envia WhatsApp).
-        $order->forceFill([
-            'status'                => 'orcamento',
-            'approval_requested_at' => now(),
-            'approval_link_sent_at' => null,
-            'approval_decided_at'   => null,
-            'approval_decision'     => null,
-        ])->save();
+        DB::transaction(function () use ($order): void {
+            UmaPorVez::conferir($order);
+            $order->forceFill([
+                'status'                => 'orcamento',
+                'approval_requested_at' => now(),
+                'approval_link_sent_at' => null,
+                'approval_decided_at'   => null,
+                'approval_decision'     => null,
+            ])->save();
+        });
 
         if ($jaEmOrcamento) {
             \Illuminate\Support\Facades\Cache::forget("oficina:approval_dispatched:{$order->id}");
@@ -906,17 +911,19 @@ class ServiceOrderController extends Controller
         // mensagem saía mesmo quando o Job ia pular em silêncio (auditoria 2026-11-05, M1).
         // A entrega em si é assíncrona e segue com o módulo WhatsApp.
         $diag = \Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob::diagnosticar((int) $order->business_id, $order);
+        $cliente = $diag['motivo'] === null || ! $request->wantsJson() ? null : \App\Contact::query()->where('business_id', $order->business_id)->whereKey($order->contact_id)->first(['id', 'name', 'mobile']);
+        if ($cliente !== null) {
+            // O sistema não manda, mas a pessoa pode: o link e o código saem uma vez para a tela (UC-OSH-39).
+            $aprovacao = app(\Modules\OficinaAuto\Services\AprovacaoOsService::class)->gerarTokenAprovacao($order);
+
+            return $responder(true, 'Orçamento pronto. Mande o link ao cliente.', ['os' => (int) $order->id, 'link' => url('/aprovar-os/'.$aprovacao['token']),
+                'codigo' => $aprovacao['pin'], 'motivo' => $diag['motivo'], 'celular' => $cliente->mobile]);
+        }
         if ($diag['motivo'] !== null) {
-            return back()->with('status', [
-                'success' => 0,
-                'msg'     => "OS #{$order->id} em orçamento, mas o link de aprovação NÃO foi enviado: {$diag['motivo']}. Avise o cliente por outro meio.",
-            ]);
+            return $responder(false, "OS #{$order->id} em orçamento, mas o link de aprovação NÃO foi enviado: {$diag['motivo']}. Avise o cliente por outro meio.");
         }
 
-        return back()->with('status', [
-            'success' => 1,
-            'msg'     => "OS #{$order->id}: link de aprovação e PIN na fila de envio do WhatsApp para o cliente.",
-        ]);
+        return $responder(true, "OS #{$order->id}: link de aprovação e PIN na fila de envio do WhatsApp para o cliente.");
     }
 
     public function destroy(ServiceOrder $order): RedirectResponse

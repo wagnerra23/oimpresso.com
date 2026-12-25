@@ -5,7 +5,7 @@ irmaos: Visita.charter.md (lei) · Visita.tsx (código)
 tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Dado/Quando/Então)
 por_que: medida errada vira peça refeita; mudança de preço sem antes e depois vira briga com o cliente.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
@@ -125,5 +125,56 @@ Status: 🧪
 
 **Dado** um desconto do vendedor maior que o total das medidas novas **Quando** aplico **Então** é recusado e nada muda.
 Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVVIS-20 · O endereço leva número e bairro · `must`
+
+**Dado** um cliente com número e bairro no cadastro **Quando** marco a visita ou abro o dia da equipe **Então** o endereço (e o mapa) traz a porta certa, sem repetir o número que já esteja na rua, e o número da OS continua sendo o da OS.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+## Depois do percurso de 24/12
+
+### UC-CVVIS-21 · Medida lançada a mais sai com o motivo · `must` `[V0]`
+
+**Dado** uma medida que não vale **Quando** retiro e escrevo o porquê **Então** ela não vai ao orçamento e fica no histórico com quem tirou; medida que já está no orçamento não se retira.
+Teste: `VisitaTecnicaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVIS-22 · A faixa da rua não vira complemento · `must`
+
+**Dado** um CEP cujo complemento é só a faixa da rua ("até 477/478", "lado ímpar") **Quando** busco o CEP ou traço a rota de quem já tem a faixa no cadastro **Então** ela não entra no endereço; complemento de verdade, como bloco e sala, fica.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVVIS-23 · A taxa recebida diz como veio · `must` `[V0]`
+
+**Quando** marco a taxa como recebida **Então** escolho a forma, e ficam a forma, quem marcou e quando, uma vez só; o abatimento no orçamento segue o mesmo.
+Teste: `VisitaTecnicaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVIS-26 · A taxa recebida entra no Financeiro do dia · `must` `[V0]` `[T0]`
+
+**Quando** marco a taxa como recebida **Então** ela aparece no Financeiro de hoje, uma vez só, com a forma escolhida, e a tela avisa para não lançar de novo. **Quando** foi engano **Então** desfaço e ela sai de lá, com o rastro, enquanto não foi abatida no orçamento. Como o orçamento já desconta a taxa, a venda nunca a conta de novo.
+Teste: `VisitaTecnicaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVIS-27 · Visita cancelada com a taxa recebida · `must` `[V0]`
+
+**Dado** a taxa recebida e a visita cancelada **Quando** registro que devolvi **Então** ela sai do Financeiro, com o rastro, e a visita guarda que foi devolvida. Cancelar não devolve sozinho, e na visita cancelada a taxa que ninguém pagou aparece como não cobrada.
+Teste: `VisitaTecnicaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVIS-24 · A visita se lê depois de feita · `must`
+
+**Quando** salvo as respostas **Então** a tela confirma. **Dada** a visita concluída **Então** quem monta o orçamento lê as respostas em texto. Há o caminho de volta para a semana da visita.
+Teste: `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪

@@ -312,7 +312,12 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
         // US-FIN-088: o principal nunca passa do aberto; o que o cliente pagou acima do valor do BOLETO é juros
         // (pago depois do vencimento), como no título migrado (UC-FBOL-02). O que passou só do aberto é dinheiro do
         // cliente: parte do título já tinha sido recebida, ou o valor caiu, depois da emissão (UC-FBT-18).
-        $quitadoCentavos = $pagoCentavos + $descontoCentavos;
+        // UC-VLOJ-629: a cobrança do link já saiu com a multa e os juros da loja; eles vão às colunas deles, e o resto segue igual.
+        ['multa' => $multaDaLoja, 'juros' => $jurosDaLoja] = CobrancaAbertaDoTitulo::acrescimo($cobranca);
+        if ($multaDaLoja + $jurosDaLoja >= $pagoCentavos) {
+            $multaDaLoja = $jurosDaLoja = 0; // pagou menos que o acréscimo: tudo abate a dívida, e a pessoa confere
+        }
+        $quitadoCentavos = $pagoCentavos - $multaDaLoja - $jurosDaLoja + $descontoCentavos;
         $principalCentavos = min($abertoCentavos, $quitadoCentavos);
         $jurosCentavos = min($quitadoCentavos - $principalCentavos, max(0, $quitadoCentavos - $cobranca->principalCentavos()));
         $sobraCentavos = $quitadoCentavos - $principalCentavos - $jurosCentavos;
@@ -322,8 +327,8 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
             'titulo_id'         => $titulo->id,
             'conta_bancaria_id' => $contaBancariaId,
             'valor_baixa'       => $principalCentavos / 100,
-            'juros'             => $jurosCentavos / 100,
-            'multa'             => 0,
+            'juros'             => ($jurosCentavos + $jurosDaLoja) / 100,
+            'multa'             => $multaDaLoja / 100,
             'desconto'          => $descontoCentavos / 100,
             'data_baixa'        => $pagaEm->format('Y-m-d'),
             'meio_pagamento'    => $this->mapMeioPagamento($cobranca->tipo, $cobranca->forma_pagamento),

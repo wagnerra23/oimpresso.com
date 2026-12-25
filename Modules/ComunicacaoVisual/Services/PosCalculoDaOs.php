@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
  *                    Nulo quando nenhuma peça tem custo do m²: sem preço o material engana.
  *                    O apontamento da ficha da OS (`comvis_apontamentos`: impresso + perdido) vale quando é
  *                    maior que o do roteiro; somar os dois contaria o mesmo m² duas vezes.
+ *                    Letra caixa e parte de veículo custam por peça, sem m²: entram pelo custo previsto (UC-CVFAC-17).
  *                    Com a baixa de estoque completa (US-COMVIS-083), vale o custo do lote que saiu.
  *   real.maquina   = horas de máquina apontadas nas etapas do roteiro (contrato CustoRealDaOs)
  *   real.pessoa    = horas de pessoa idem
@@ -48,18 +49,20 @@ final class PosCalculoDaOs
                 $j->on('it.id', '=', 'oi.orcamento_item_id')->on('it.business_id', '=', 'oi.business_id');
             })
             ->where('oi.business_id', $businessId)->where('oi.os_id', $osId)
-            ->get(['it.area_m2', 'it.custo_previsto', 'it.custo_previsto_m2', 'it.custo_maquina_previsto']);
+            ->get(['it.area_m2', 'it.custo_previsto', 'it.custo_previsto_m2', 'it.custo_maquina_previsto', 'it.regra_peca_id']);
 
         $orcadoMaterial = 0;
         $orcadoMaquina = 0;
         $comCusto = 0;
         $areaComCusto = 0; // milésimos de m²
+        $porPeca = 0; // letra caixa e parte de veículo
         foreach ($itens as $i) {
             if ($i->custo_previsto !== null) {
                 $comCusto++;
                 $orcadoMaterial += self::centavos($i->custo_previsto);
+                $porPeca += $i->regra_peca_id !== null ? self::centavos($i->custo_previsto) : 0;
                 $orcadoMaquina += self::centavos($i->custo_maquina_previsto ?? '0');
-                $areaComCusto += self::milesimos($i->area_m2 ?? '0');
+                $areaComCusto += $i->regra_peca_id !== null ? 0 : self::milesimos($i->area_m2 ?? '0');
             }
         }
         $orcadoCompleto = $itens->isNotEmpty() && $comCusto === $itens->count();
@@ -72,8 +75,8 @@ final class PosCalculoDaOs
             ->selectRaw('SUM(COALESCE(m2_produzido, 0) + COALESCE(m2_refugo, 0)) as m2')->value('m2') ?? '0')));
         $doEstoque = app(BaixaDeMaterial::class)->custoEmCentavos($businessId, $osId, $os->status_etapa === 'concluida');
         $material = $doEstoque !== null ? $doEstoque : ($areaComCusto > 0
-            ? intdiv(2 * $m2Impresso * $orcadoMaterial + $areaComCusto, 2 * $areaComCusto)
-            : null);
+            ? $porPeca + intdiv(2 * $m2Impresso * ($orcadoMaterial - $porPeca) + $areaComCusto, 2 * $areaComCusto)
+            : ($porPeca > 0 ? $porPeca : null));
 
         $preco = self::centavos($os->valor_total);
         $real = [

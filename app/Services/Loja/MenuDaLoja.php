@@ -21,6 +21,8 @@ final class MenuDaLoja
         ['nome' => 'Metas do mês', 'url' => '/loja/metas', 'chaves' => ['metas_da_loja'], 'permissoes' => ['sell.create', 'essentials.access_sales_target']],
         ['nome' => 'Lista da vez', 'url' => '/loja/lista-da-vez', 'chaves' => ['lista_da_vez'], 'permissoes' => ['sell.create']],
         ['nome' => 'Receber transferência', 'url' => '/loja/receber-transferencias', 'chaves' => ['receber_conferindo'], 'permissoes' => ['purchase.update']],
+        ['nome' => 'Notas de transferência', 'url' => '/loja/notas-de-transferencia', 'chaves' => ['transferencia_com_nota'], 'permissoes' => ['purchase.view', 'purchase.create', 'purchase.update']],
+        ['nome' => 'Acerto entre lojas', 'url' => '/loja/acerto-entre-lojas', 'chaves' => ['acerto_entre_lojas'], 'permissoes' => ['purchase_n_sell_report.view']],
         ['nome' => 'Compra da funcionária', 'url' => '/loja/compra-da-funcionaria', 'chaves' => ['compra_da_funcionaria'], 'permissoes' => ['sell.create', 'direct_sell.access']],
         ['nome' => 'Ajuste e bainha', 'url' => '/loja/ajustes', 'chaves' => ['ajuste_de_peca'], 'permissoes' => ['sell.create', 'direct_sell.access']],
         ['nome' => 'Reservas e pedidos', 'url' => '/loja/pedidos', 'chaves' => ['reserva_com_sinal', 'pedido_online'], 'permissoes' => ['sell.view']],
@@ -53,6 +55,9 @@ final class MenuDaLoja
         ['nome' => 'Entradas e conversão', 'url' => '/loja/entradas', 'chaves' => ['entradas_na_loja'], 'permissoes' => ['sell.create', 'purchase_n_sell_report.view']],
         ['nome' => 'Confecção e facção', 'url' => '/loja/faccao', 'chaves' => ['faccao'], 'permissoes' => ['manufacturing.access_production']],
         ['nome' => 'Arrumar foto da peça', 'url' => '/loja/foto-da-peca', 'chaves' => ['foto_da_peca'], 'permissoes' => ['product.update']],
+        ['nome' => 'Autoatendimento', 'url' => '/loja/autoatendimento/painel', 'chaves' => ['autoatendimento'], 'permissoes' => ['sell.create', 'direct_sell.access', 'business_settings.access']],
+        ['nome' => 'Franquias', 'url' => '/loja/franquias', 'chaves' => ['franquia'], 'permissoes' => FranqueadosDaRede::PERMISSOES],
+        ['nome' => 'Tendências pelas fotos', 'url' => '/loja/tendencias', 'chaves' => ['tendencia_por_foto'], 'permissoes' => ['purchase.create']],
         ['nome' => 'Clientes para chamar', 'url' => '/loja/campanhas', 'chaves' => ['campanhas_da_loja'], 'permissoes' => ['customer.view', 'customer.view_own']],
     ];
 
