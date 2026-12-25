@@ -812,6 +812,11 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `CliquesJuntosTest`: `UC-JUNTOS-04`.
 - **Status: 🧪**
 
+## UC-JURJOR-01 · Escritório: do primeiro contato ao honorário recebido · `must`
+- **Aceite:** Dado um escritório fictício (98, vizinho 99) · Quando confere conflito, abre o caso com número CNJ, conta o prazo com recesso, prepara a peça, contrata o honorário em parcelas e recebe a primeira · Então o prazo cai no dia certo, a parcela de 1.666,67 entra uma vez no Financeiro com o nome do cliente e o caso mostra o recebido · E o vizinho recebe 404.
+- **Teste:** `Modules/Juridico/Tests/Feature/JornadaEscritorioTest.php`
+- **Status: 🧪**
+
 # Tabela de alimentos da clínica · `/nutricao` · US-NUT-013
 
 ## UC-NUTC-01 · O plano é somado pela tabela da clínica e o que falta é dito, não escondido · `must`
