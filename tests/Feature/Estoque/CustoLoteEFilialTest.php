@@ -273,3 +273,81 @@ it('UC-PURCRE-25 · o câmbio só é pedido na empresa que compra em outra moeda
     DB::table('business')->where('id', S::BIZ)->update(['purchase_in_diff_currency' => 0]);
     expect($cambio())->toBeNull();
 });
+
+it('UC-EST-83 · na empresa que esconde o custo, a lista, o detalhe e a impressão da transferência e do ajuste não mandam o valor a quem não vê', function () {
+    $permissoes = ['purchase.view', 'purchase.create', 'stock_adjustment.create'];
+    S::entrar($this, [...$permissoes, 'view_purchase_price']);
+    $local = S::local();
+    $p = S::produtoComSaldo($local, 10, 13.57);
+    $saida = clfTransferir($this, $local, S::local(), $p, '3', '13.57', 'completed', 40.71);
+    $corpo = S::ajuste($local, $p, '1');
+    $corpo['products'][0]['unit_price'] = '13.57';
+    $this->post('/stock-adjustments', $corpo)->assertRedirect();
+    $ajuste = Transaction::where('business_id', S::BIZ)->where('type', 'stock_adjustment')->latest('id')->firstOrFail();
+    // Tudo o que as cinco portas mandam ao navegador, junto.
+    $recebido = function () use ($saida, $ajuste): string {
+        $lista = fn (string $uri, int $id): string => (string) json_encode(collect($this->get($uri)->assertOk()->viewData('page')['props']['rows'])->firstWhere('id', $id));
+
+        return implode('|', [$lista('/stock-transfers', $saida->id), $lista('/stock-adjustments', $ajuste->id), $this->get("/stock-transfers/{$saida->id}")->assertOk()->getContent(),
+            $this->get("/stock-adjustments/{$ajuste->id}")->assertOk()->getContent(), $this->getJson("/stock-transfers/print/{$saida->id}")->assertJson(['success' => 1])->json('receipt.html_content')]);
+    };
+    $custo = '/40[.,]71|13[.,]57/';
+    S::entrar($this, $permissoes);
+    expect($recebido())->toMatch($custo); // sem a regra, como sempre foi
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'custo_so_para_quem_ve', true);
+    expect($recebido())->not->toMatch($custo)->toContain($saida->ref_no);
+    S::entrar($this, [...$permissoes, 'view_purchase_price']);
+    expect($this->getJson("/stock-transfers/print/{$saida->id}")->json('receipt.html_content'))->toMatch('/40[.,]71/');
+});
+
+it('UC-EST-85 · o imposto do lote viaja com a mercadoria: transferir não muda o valor do estoque nas consultas', function () {
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'transferencia_pelo_custo_do_lote', true);
+    S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'view_purchase_price']);
+    [$origem, $destino] = [S::local(), S::local()];
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    foreach ([[10, 1, 5], [20, 2, 2]] as [$custo, $imposto, $dias]) {
+        S::lote($p, $origem, 10, $custo, ['item_tax' => $imposto, 'purchase_price_inc_tax' => $custo + $imposto], $dias);
+    }
+    EstoqueFixture::setStock($p, 0, $origem, 20);
+    $valor = fn (): float => round((float) app(\App\Services\Estoque\ConsultasDeEstoque::class)->naData(S::BIZ, null, now()->toDateString())->where('variation_id', $p->variationId())->sum('valor'), 2);
+    expect($valor())->toBe(330.0);
+    clfTransferir($this, $origem, $destino, $p, '12', '20', 'completed', 240);
+    // Saem 10 de 11,00 e 2 de 22,00.
+    expect($valor())->toEqualWithDelta(330.0, 0.01)->and(clfValor($p))->toEqualWithDelta(330.0, 0.01);
+});
+
+it('UC-EST-86 · a conferência que devolve ao fornecedor refaz o custo médio, e religar a regra recomeça do que há no estoque', function () {
+    $regras = app(\App\Services\Suprimentos\AntesDeLigarRegra::class);
+    $regras->mudar(S::BIZ, 'custo_medio_movel', true, null);
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'conferencia_no_recebimento', true);
+    $quem = S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'view_purchase_price']);
+    $local = S::local();
+    $f = S::fornecedor();
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    $medio = fn (): float => (float) DB::table('compras_custo_medio')->where('business_id', S::BIZ)->where('variation_id', $p->variationId())->value('custo_medio');
+    S::comprar($this, $local, $f, [S::item($p, '10', '10')], '100');
+    $compra = S::comprar($this, $local, $f, [S::item($p, '10', '20')], '200');
+    expect($medio())->toBe(15.0);
+    $linha = (int) DB::table('purchase_lines')->where('transaction_id', $compra->id)->value('id');
+    app(\Modules\Compras\Services\InspecaoDoRecebimento::class)->registrar(S::BIZ, (int) $compra->id, (int) $quem->id, [$linha => ['aprovada' => '5', 'reprovada' => '5', 'motivo' => 'amassado']]);
+    // Restam 10 de 10,00 e 5 de 20,00: 200,00 em 15 peças.
+    expect(S::saldo($p, $local))->toBe(15.0)->and($medio())->toEqualWithDelta(13.3333, 0.0001);
+
+    // Desligada, a compra de 15 a 40,00 passa sem contar. Religada, vale o que há: 800,00 em 30 peças.
+    $regras->mudar(S::BIZ, 'custo_medio_movel', false, null);
+    S::comprar($this, $local, $f, [S::item($p, '15', '40')], '600');
+    expect($medio())->toEqualWithDelta(13.3333, 0.0001);
+    $regras->mudar(S::BIZ, 'custo_medio_movel', true, null);
+    expect($medio())->toEqualWithDelta(26.6667, 0.0001);
+    S::comprar($this, $local, $f, [S::item($p, '10', '10')], '100');
+    expect($medio())->toEqualWithDelta(22.5, 0.0001);
+});
+
+it('UC-EST-87 · câmbio zero ou negativo não grava compra', function (string $cambio) {
+    S::entrar($this, ['purchase.view', 'purchase.create', 'view_purchase_price']);
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    $local = S::local();
+    $antes = DB::table('transactions')->where('business_id', S::BIZ)->count();
+    $this->postJson('/purchases', S::compra($local, S::fornecedor(), [S::item($p, '2', '10')], '20', ['exchange_rate' => $cambio]))->assertUnprocessable()->assertJsonValidationErrors('exchange_rate');
+    expect(DB::table('transactions')->where('business_id', S::BIZ)->count())->toBe($antes)->and(S::saldo($p, $local))->toBe(0.0);
+})->with(['0', '-1']);

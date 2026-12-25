@@ -78,3 +78,15 @@ it('UC-SUPRI-59 · a regra que guarda um número pede o número, e a data tem de
     DB::table('business')->where('id', S::BIZ)->update(['purchase_in_diff_currency' => 1]);
     expect(($this->regra)('cambio_na_compra')['aviso'])->toBeNull();
 });
+
+it('UC-SUPRI-60 · segurar a mercadoria até conferir só liga com a conferência ligada, que depois não sai antes dela', function () {
+    expect(($this->regra)('bloquear_ate_conferir')['motivo'])->toContain('Ligue antes a conferência');
+    ($this->mudar)('bloquear_ate_conferir', true, 20261201)->assertUnprocessable();
+    ($this->mudar)('conferencia_no_recebimento', true)->assertOk();
+    expect(($this->regra)('bloquear_ate_conferir')['motivo'])->toBeNull();
+    ($this->mudar)('bloquear_ate_conferir', true, 20261201)->assertOk();
+    ($this->mudar)('conferencia_no_recebimento', false)->assertUnprocessable();
+    ($this->mudar)('bloquear_ate_conferir', false)->assertOk();
+    ($this->mudar)('conferencia_no_recebimento', false)->assertOk();
+    expect($this->regras->ligada(S::BIZ, 'bloquear_ate_conferir'))->toBeFalse()->and($this->regras->ligada(S::BIZ, 'conferencia_no_recebimento'))->toBeFalse();
+});

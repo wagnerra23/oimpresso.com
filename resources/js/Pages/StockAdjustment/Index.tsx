@@ -40,7 +40,7 @@ interface AdjustmentRow {
   transaction_date: string;
   location_name: string;
   adjustment_type: AdjustmentType;
-  final_total: number;
+  final_total: number | null; // nulo: a empresa esconde o custo de quem não vê preço de compra
   total_amount_recovered: number;
   additional_notes: string | null;
   motivo?: string | null;

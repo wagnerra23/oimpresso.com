@@ -209,6 +209,8 @@ class StockAdjustmentController extends Controller
             ->map(fn ($name, $id) => ['id' => $id, 'label' => $name])
             ->values();
 
+        $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
+
         return Inertia::render('StockAdjustment/Index', [
             'rows' => $rows->map(fn ($r) => [
                 'id' => $r->id,
@@ -216,7 +218,7 @@ class StockAdjustmentController extends Controller
                 'transaction_date' => $r->transaction_date,
                 'location_name' => $r->location_name,
                 'adjustment_type' => $r->adjustment_type ?: 'normal',
-                'final_total' => (float) $r->final_total,
+                'final_total' => $ve_custo ? (float) $r->final_total : null,
                 'total_amount_recovered' => (float) ($r->total_amount_recovered ?? 0),
                 'additional_notes' => $r->additional_notes,
                 'motivo' => \App\Services\Loja\MotivoDoAjuste::nome($r->getAttribute('motivo_do_ajuste')),
@@ -447,8 +449,10 @@ class StockAdjustmentController extends Controller
             return response()->json($this->detalheJson($stock_adjustment, $lot_n_exp_enabled));
         }
 
+        $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
+
         return view('stock_adjustment.show')
-                ->with(compact('stock_adjustment', 'lot_n_exp_enabled', 'activities'));
+                ->with(compact('stock_adjustment', 'lot_n_exp_enabled', 'activities', 've_custo'));
     }
 
     /**

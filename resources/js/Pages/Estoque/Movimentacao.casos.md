@@ -600,6 +600,41 @@ last_run: "2026-07-02"
 - **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
 - **Status: 🧪**
 
+## UC-EST-83 · Quem não vê custo também não o recebe na lista, no detalhe nem na impressão
+- **Fluxo:** Estoque › Transferências e Ajustes, na empresa com `custo_so_para_quem_ve`.
+- **Aceite:** Dado uma transferência e um ajuste com custo · Quando quem não tem a permissão de ver preço de compra abre a lista, abre o detalhe ou imprime · Então nem o custo nem o total chegam ao navegador. Quem tem a permissão recebe tudo, e sem a regra nada muda.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-84 · A devolução de uma venda já cancelada não se exclui `[V0]`
+- **Fluxo:** Vendas › Devoluções, Excluir.
+- **Aceite:** Dado 10 comprados, 6 vendidos, 2 devolvidos e a venda cancelada depois · Quando excluo a devolução · Então é recusado com o motivo e o saldo segue 10. A conferência de movimento em dobro e o extrato também dão 10.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php`.
+- **Status: 🧪**
+
+## UC-EST-85 · O imposto do lote viaja com a mercadoria `[V0]`
+- **Fluxo:** Estoque › Transferências, com `transferencia_pelo_custo_do_lote`.
+- **Aceite:** Dado lotes com imposto que somam 330,00 · Quando transfiro parte para outra filial · Então o estoque da empresa segue valendo 330,00 nas consultas.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-86 · A conferência refaz o custo médio, e religar recomeça do que há `[V0]`
+- **Fluxo:** Compras › Conferir recebimento e a regra `custo_medio_movel`.
+- **Aceite:** Dado 10 a 10,00 e 10 a 20,00 · Quando a conferência devolve 5 da segunda compra · Então o custo médio vai de 15,00 a 13,33. Dado a regra desligada durante uma compra · Quando religo · Então o custo médio é o do que há no estoque, não o do dia em que desligou.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-87 · Câmbio zero ou negativo não grava compra `[V0]`
+- **Fluxo:** Compras › Nova e Editar.
+- **Aceite:** Dado uma compra com câmbio 0 ou menor · Quando salvo por qualquer porta · Então é recusada com o motivo e o estoque não muda.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
 ---
 
 ## UC-INV-02 · INV-2: rascunho/cotação NÃO movimenta
@@ -661,6 +696,7 @@ last_run: "2026-07-02"
 - 2026-12-24 · [CC] UC-EST-20 a UC-EST-28: casos da revisão de qualidade de estoque (importação com três casas, kit na devolução, caixa, ajuste e transferência de vários lotes, redução de venda, reserva consumida, histórico só de leitura, venda cancelada).
 - 2026-12-24 · [CC] UC-EST-29 a UC-EST-40: a conferência no servidor antes de mexer no estoque (US-ESTOQUE-006), com o controle positivo ao lado de cada recusa.
 - 2026-12-25 · [CC] UC-EST-72 a UC-EST-79: o custo e o lote que passam de um documento para o outro, filial, mês fechado, material com terceiro e prazo do fornecedor (US-ESTOQUE-014).
+- 2026-12-25 · [CC] UC-EST-83 a UC-EST-87: custo escondido também na impressão, devolução de venda cancelada, imposto do lote, custo médio na conferência e câmbio (terceira avaliação).
 - 2026-12-25 · [CC] UC-EST-80 a UC-EST-82: cancelar a venda na mesma fila, entradas do mesmo pedido e nota que não vale (segunda avaliação).
 - 2026-12-25 · [CC] UC-EST-67 a UC-EST-71: dois pedidos no mesmo documento correm um depois do outro, e o comando que conta os casos antigos (US-ESTOQUE-013).
 - 2026-12-24 · [CC] UC-EST-66: o lote é travado e relido na hora de casar a saída (US-ESTOQUE-009).

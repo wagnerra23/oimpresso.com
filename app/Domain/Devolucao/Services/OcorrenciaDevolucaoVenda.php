@@ -800,6 +800,10 @@ final class OcorrenciaDevolucaoVenda
         $this->notaDeCredito->travarCancelamento($businessId, $ocorrencia);
         $this->refacao->desfazer($businessId, $ocorrencia);
         if ($ocorrencia->contaNoAcumulado()) {
+            // O cancelamento já devolveu ao estoque só o que faltava: tirar esta parte agora contaria a peça a menos.
+            if ($temDevolver && $venda->getAttribute('status') === 'cancelled') {
+                throw new SellReturnExceedsSold("A venda {$venda->invoice_no} foi cancelada depois desta devolução, e as peças já estão no estoque. A devolução não pode mais ser cancelada nem excluída.");
+            }
             if ($temDevolver && $this->transactionUtil->vendaTemNfeDeDevolucao($businessId, (int) $venda->id)) {
                 throw new SellReturnExceedsSold(
                     "A ocorrência {$ocorrencia->numero} não pode ser cancelada: a venda tem NF-e de devolução valendo. "

@@ -26,3 +26,8 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Aceite:** Dado o mês fechado, a conferência ou a recontagem · Quando ligo sem preencher, ou com data que não existe · Então é recusado. O câmbio avisa quando a empresa não compra em outra moeda.
 - **Teste:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php` + `tests/js/suprimentos-regras.test.tsx`
 - **Status: 🧪**
+
+## UC-SUPRI-60 · Segurar a mercadoria até conferir pede a conferência ligada `[should]`
+- **Aceite:** Dado a conferência no recebimento desligada · Quando ligo a trava da mercadoria · Então é recusado e a tela diz o que ligar antes. Com a trava ligada, a conferência não se desliga.
+- **Teste:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php`
+- **Status: 🧪**

@@ -235,11 +235,15 @@ final class ConsultasDeEstoque
      */
     private function lotes(int $businessId, ?array $filiais, string $dia): Builder
     {
+        $voltou = DB::table('transactions as r')->where('r.business_id', $businessId)->where('r.type', 'sell_return')->whereNotNull('r.return_parent_id')
+            ->groupBy('r.return_parent_id')->selectRaw('r.return_parent_id, DATE(MIN(r.transaction_date)) as dia');
         $usado = DB::table('transaction_sell_lines_purchase_lines as m')->join('purchase_lines as pl', 'pl.id', '=', 'm.purchase_line_id')
             ->join('transactions as pt', fn ($j) => $j->on('pt.id', '=', 'pl.transaction_id')->where('pt.business_id', $businessId))
             ->leftJoin('transaction_sell_lines as sl', 'sl.id', '=', 'm.sell_line_id')->leftJoin('stock_adjustment_lines as al', 'al.id', '=', 'm.stock_adjustment_line_id')
             ->join('transactions as t', 't.id', '=', DB::raw('COALESCE(sl.transaction_id, al.transaction_id)'))->whereDate('t.transaction_date', '<=', $dia)
-            ->groupBy('m.purchase_line_id')->selectRaw('m.purchase_line_id, SUM(m.quantity - m.qty_returned) as qtd');
+            // O que o cliente devolveu depois do dia ainda estava com ele. A venda cancelada nunca contou como saída.
+            ->leftJoinSub($voltou, 'v', 'v.return_parent_id', '=', 't.id')
+            ->groupBy('m.purchase_line_id')->selectRaw("m.purchase_line_id, SUM(m.quantity - IF(v.dia > ? AND t.status <> 'cancelled', 0, m.qty_returned)) as qtd", [$dia]);
         $devolvido = DB::table('transactions as r')->where('r.business_id', $businessId)->where('r.type', 'purchase_return')->whereNotNull('r.return_parent_id')->whereDate('r.transaction_date', '<=', $dia)
             ->groupBy('r.return_parent_id')->selectRaw('r.return_parent_id');
         $resta = 'GREATEST(l.quantity - COALESCE(u.qtd, 0) - IF(d.return_parent_id IS NULL, 0, l.quantity_returned), 0)';

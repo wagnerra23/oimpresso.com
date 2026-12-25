@@ -2105,6 +2105,7 @@ class ProductUtil extends Util
                                     'al.quantity as stock_adjusted',
                                     'pl.quantity_returned as combined_purchase_return',
                                     'transactions.return_parent_id',
+                                    'return.status as situacao_da_origem',
                                     'transactions.transaction_date',
                                     'transactions.status',
                                     'transactions.sub_status',
@@ -2258,6 +2259,10 @@ class ProductUtil extends Util
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);
             } elseif ($stock_line->transaction_type == 'sell_return') {
+                // A venda cancelada não conta como saída: a devolução que ela teve antes também não entra.
+                if ($stock_line->getAttribute('situacao_da_origem') === 'cancelled') {
+                    continue;
+                }
                 $quantity_change = $stock_line->sell_return;
                 $stock += $quantity_change;
                 $stock_history_array[] = array_merge($temp_array, [

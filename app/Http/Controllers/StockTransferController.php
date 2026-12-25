@@ -246,6 +246,8 @@ class StockTransferController extends Controller
             ->map(fn ($name, $id) => ['id' => $id, 'label' => $name])
             ->values();
 
+        $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
+
         return Inertia::render('StockTransfer/Index', [
             'rows' => $rows->map(fn ($r) => [
                 'id' => $r->id,
@@ -254,7 +256,7 @@ class StockTransferController extends Controller
                 'location_from' => $r->location_from,
                 'location_to' => $r->location_to,
                 'status' => $r->status === 'final' ? 'completed' : $r->status,
-                'final_total' => (float) $r->final_total,
+                'final_total' => $ve_custo ? (float) $r->final_total : null,
                 'shipping_charges' => (float) $r->shipping_charges,
                 'additional_notes' => $r->additional_notes,
             ]),
@@ -794,8 +796,10 @@ class StockTransferController extends Controller
             return response()->json($this->detalheJson($sell_transfer, $location_details, $statuses, $lot_n_exp_enabled));
         }
 
+        $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
+
         return view('stock_transfer.show')
-                ->with(compact('sell_transfer', 'location_details', 'lot_n_exp_enabled', 'statuses', 'activities'));
+                ->with(compact('sell_transfer', 'location_details', 'lot_n_exp_enabled', 'statuses', 'activities', 've_custo'));
     }
 
     /**
@@ -1024,7 +1028,8 @@ class StockTransferController extends Controller
             }
 
             $output = ['success' => 1, 'receipt' => [], 'print_title' => $sell_transfer->ref_no];
-            $output['receipt']['html_content'] = view('stock_transfer.print', compact('sell_transfer', 'location_details', 'lot_n_exp_enabled'))->render();
+            $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
+            $output['receipt']['html_content'] = view('stock_transfer.print', compact('sell_transfer', 'location_details', 'lot_n_exp_enabled', 've_custo'))->render();
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 

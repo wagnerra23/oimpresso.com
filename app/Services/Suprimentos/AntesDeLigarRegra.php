@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Suprimentos;
 
 use App\Business;
+use App\Contracts\Compras\CustoMedio;
+use App\Services\Loja\RegrasDaLoja;
 use App\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -63,13 +65,15 @@ final class AntesDeLigarRegra
     /** O que fica desligado e por quê. @return array<string, string> */
     public function motivos(int $businessId): array
     {
+        // Sem quem confira, a mercadoria nova ficaria presa para sempre.
+        $motivos = $this->temConferencia($businessId) ? [] : ['bloquear_ate_conferir' => 'Ligue antes a conferência no recebimento: sem ela, ninguém consegue liberar a mercadoria comprada.'];
         $sem = $this->usamOCustoSemPermissao($businessId);
         if ($sem === []) {
-            return [];
+            return $motivos;
         }
         $nomes = implode(', ', array_slice($sem, 0, 5)).(count($sem) > 5 ? ' e mais '.(count($sem) - 5) : '');
 
-        return ['custo_so_para_quem_ve' => (count($sem) === 1 ? "{$nomes} lançou" : "{$nomes} lançaram").' transferência, ajuste ou cotação nos últimos '.self::DIAS
+        return $motivos + ['custo_so_para_quem_ve' => (count($sem) === 1 ? "{$nomes} lançou" : "{$nomes} lançaram").' transferência, ajuste ou cotação nos últimos '.self::DIAS
             .' dias sem a permissão de ver preço de compra, e a regra esconderia o custo. Dê antes a permissão a quem precisa dele.'];
     }
 
@@ -98,6 +102,9 @@ final class AntesDeLigarRegra
                 throw new DomainException($this->motivos($businessId)[$regra]);
             }
         }
+        if ($valor === null && $regra === 'conferencia_no_recebimento' && $this->regras->ligada($businessId, 'bloquear_ate_conferir') && ! $this->temConferencia($businessId, false)) {
+            throw new DomainException('Desligue antes a regra que segura a mercadoria até a conferência: sem conferir, ela ficaria presa.');
+        }
         DB::transaction(function () use ($businessId, $regra, $valor, $antes, $quem): void {
             $this->regras->definir($businessId, $regra, $valor);
             DB::table('activity_log')->insert([
@@ -105,7 +112,20 @@ final class AntesDeLigarRegra
                 'business_id' => $businessId, 'causer_type' => $quem === null ? null : User::class, 'causer_id' => $quem?->id,
                 'properties' => json_encode(['regra' => $regra, 'antes' => $antes, 'depois' => $valor]), 'created_at' => now(), 'updated_at' => now(),
             ]);
+            // O custo médio parou de aprender enquanto esteve desligado: religado, recomeça do que há hoje no estoque.
+            if ($regra === 'custo_medio_movel' && $antes === null && app()->bound(CustoMedio::class)) {
+                app(CustoMedio::class)->recomecar($businessId);
+            }
         });
+    }
+
+    /** A conferência no recebimento liga por três lugares, os mesmos de `InspecaoDoRecebimento::ativa`. */
+    private function temConferencia(int $businessId, bool $peloEstoque = true): bool
+    {
+        $gerais = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
+
+        return ($peloEstoque && $this->regras->ligada($businessId, 'conferencia_no_recebimento')) || (bool) ($gerais['compras_inspecao_recebimento'] ?? false)
+            || app(RegrasDaLoja::class)->ligada($businessId, 'qualidade_no_recebimento');
     }
 
     /** O que vale saber antes de ligar, sem impedir. @return array<string, string> */

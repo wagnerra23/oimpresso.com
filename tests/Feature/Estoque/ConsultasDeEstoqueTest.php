@@ -251,3 +251,22 @@ it('UC-CEST-06 · sem a regra não existe, sem a permissão é recusada, e filia
     $this->get('/estoque/consultas?local='.$outra)->assertNotFound();
     expect(cestLinha(cestVer($this, 'ver=data'), $daOutra))->toBeNull();
 });
+
+it('UC-CEST-08 · o que o cliente devolve em janeiro não muda o inventário de dezembro', function () {
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    $barato = S::lote($p, $this->local, 10, 10, [], 60);
+    S::lote($p, $this->local, 10, 30, [], 50);
+    $venda = cestVenda($p, $this->local, 10, $barato, 40);
+    EstoqueFixture::setStock($p, 0, $this->local, 10);
+    $em = fn (int $dias): array => collect(cestLinha(cestVer($this, 'ver=data&dia='.now()->subDays($dias)->toDateString()), $p))->only(['saldo', 'valor'])->all();
+    expect($em(30))->toEqual(['saldo' => 10, 'valor' => 300]);
+
+    // Cinco voltam dez dias atrás: só dali em diante o lote de 10,00 tem peça de novo.
+    DB::table('transactions')->insert(['business_id' => S::BIZ, 'location_id' => $this->local, 'type' => 'sell_return', 'status' => 'final', 'return_parent_id' => $venda, 'transaction_date' => now()->subDays(10),
+        'total_before_tax' => 1, 'final_total' => 1, 'created_by' => EstoqueFixture::userId(S::BIZ), 'essentials_duration' => 0]);
+    DB::table('transaction_sell_lines')->where('transaction_id', $venda)->update(['quantity_returned' => 5]);
+    DB::table('transaction_sell_lines_purchase_lines')->where('purchase_line_id', $barato)->update(['qty_returned' => 5]);
+    DB::table('purchase_lines')->where('id', $barato)->update(['quantity_sold' => 5]);
+    EstoqueFixture::setStock($p, 0, $this->local, 15);
+    expect($em(30))->toEqual(['saldo' => 10, 'valor' => 300])->and($em(0))->toEqual(['saldo' => 15, 'valor' => 350]);
+});

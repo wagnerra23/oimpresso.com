@@ -327,6 +327,29 @@ final class CustoMedioMovel implements \App\Contracts\Compras\CustoMedio
         });
     }
 
+    public function recomecar(int $biz): int
+    {
+        $mudou = 0;
+        foreach (DB::table('compras_custo_medio')->where('business_id', $biz)->orderBy('id')->pluck('variation_id') as $variacao) {
+            $mudou += (int) DB::transaction(function () use ($biz, $variacao): bool {
+                $atual = DB::table('compras_custo_medio')->where('business_id', $biz)->where('variation_id', $variacao)->lockForUpdate()->first(['id', 'custo_medio']);
+                $custo = $this->semente($biz, (int) $variacao);
+                if ($atual === null || $custo === null || abs($custo - (float) $atual->custo_medio) < 0.00005) {
+                    return false; // sem mercadoria, a próxima entrada já vale pelo próprio custo
+                }
+                $this->gravar($biz, (int) $variacao, $custo, (int) $atual->id);
+                DB::table('compras_custo_medio_movimentos')->insert([
+                    'business_id' => $biz, 'variation_id' => $variacao, 'transaction_id' => null, 'origem' => 'semente', 'qtd_antes' => $this->estoque($biz, (int) $variacao), 'custo_antes' => $atual->custo_medio,
+                    'qtd_entrada' => 0, 'custo_entrada' => null, 'custo_depois' => $custo, 'registrado_em' => now(), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+
+                return true;
+            });
+        }
+
+        return $mudou;
+    }
+
     /**
      * Soma (ou tira) valor do estoque que ainda existe, sem entrar mercadoria: a despesa que chegou depois da compra
      * (US-ESTOQUE-012). Fica no histórico como movimento de quantidade zero. Sem estoque ou sem custo guardado, nada muda.

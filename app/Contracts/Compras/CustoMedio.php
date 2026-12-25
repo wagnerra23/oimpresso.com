@@ -21,4 +21,7 @@ interface CustoMedio
 
     /** Refaz a conta pelo documento como ele está agora (compra recebida ou devolução ao fornecedor). @return list<array<string, mixed>> */
     public function sincronizar(int $transactionId, bool $soSeJaConta = false): array;
+
+    /** Ao ligar de novo: o custo guardado parou no dia em que desligou, então recomeça do que há hoje nos lotes. @return int quantos mudaram */
+    public function recomecar(int $biz): int;
 }

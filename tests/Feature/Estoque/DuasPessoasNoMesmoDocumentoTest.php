@@ -353,3 +353,22 @@ it('UC-EST-71 · devolução em dobro que não deixou marca no documento aparece
     EstoqueFixture::setStock($this->peca, 0, $this->local, -6);
     expect($conferir())->toContain('Produto com saldo diferente dos documentos')->toMatch('/'.preg_quote((string) $sku, '/').' \([^)]+\): -6 no saldo, 2 pelos documentos/');
 });
+
+it('UC-EST-84 · a devolução de uma venda já cancelada não se exclui, e a conferência não acusa essa venda', function () {
+    [$venda, , $linha] = ($this->vender)(($this->comprar)(10));
+    $this->post('/sell-return', ['transaction_id' => $venda, 'invoice_no' => '', 'discount_type' => 'fixed', 'discount_amount' => '0', 'tax_id' => '', 'tax_amount' => '0', 'tax_percent' => '0', 'transaction_date' => now()->format('d/m/Y H:i'),
+        'products' => [['sell_line_id' => $linha, 'quantity' => '2', 'unit_price_inc_tax' => '10']]]);
+    $devolucao = (int) DB::table('transactions')->where('return_parent_id', $venda)->where('type', 'sell_return')->value('id');
+    expect($devolucao)->toBeGreaterThan(0)->and(($this->saldo)())->toBe(6.0);
+    DB::transaction(fn () => app(CancelamentoDaVenda::class)->aplicar(S::BIZ, $venda, 'teste'));
+    expect(($this->saldo)())->toBe(10.0);
+
+    $r = $this->deleteJson("/sell-return/{$devolucao}", [], ['X-Requested-With' => 'XMLHttpRequest'])->json();
+    expect($r['success'])->toBe(0)->and($r['msg'])->toContain('foi cancelada depois desta devolução')
+        ->and(($this->saldo)())->toBe(10.0)->and((float) DB::table('transaction_sell_lines')->where('id', $linha)->value('quantity_returned'))->toBe(2.0);
+
+    // Comprou 10 e a venda não vale mais: os documentos dão 10, pelos dois caminhos.
+    Artisan::call('estoque:conferir-dobro', ['--business' => S::BIZ]);
+    expect(Artisan::output())->not->toContain((string) DB::table('variations')->where('id', $this->peca->variationId())->value('sub_sku'))
+        ->and((float) collect(app(\App\Utils\ProductUtil::class)->getVariationStockHistory(S::BIZ, $this->peca->variationId(), $this->local))->sum('quantity_change'))->toBe(10.0);
+});

@@ -47,7 +47,7 @@ interface TransferRow {
   location_to: string;
   status: TransferStatus;
   shipping_charges: number;
-  final_total: number;
+  final_total: number | null; // nulo: a empresa esconde o custo de quem não vê preço de compra
   additional_notes: string | null;
 }
 

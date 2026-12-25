@@ -52,7 +52,10 @@ final class CustoDaTransferencia
             foreach ($chegou as $n => $linha) {
                 $de = $aosPares ? collect([$linhas[$n]]) : $linhas;
                 $quantidade = $de->sum(fn ($l) => (float) $l->quantity);
-                $linha->update(['purchase_price' => round($de->sum(fn ($l) => (float) $l->valor) / $quantidade, 4), 'purchase_price_inc_tax' => round($de->sum(fn ($l) => (float) $l->com_imposto) / $quantidade, 4)]);
+                $sem = round($de->sum(fn ($l) => (float) $l->valor) / $quantidade, 4);
+                $com = round($de->sum(fn ($l) => (float) $l->com_imposto) / $quantidade, 4);
+                // O imposto viaja junto: as consultas somam `purchase_price` e `item_tax`.
+                $linha->update(['purchase_price' => $sem, 'item_tax' => round($com - $sem, 4), 'purchase_price_inc_tax' => $com]);
             }
             foreach ($linhas as $l) {
                 $custo = round((float) $l->com_imposto / (float) $l->quantity, 4);

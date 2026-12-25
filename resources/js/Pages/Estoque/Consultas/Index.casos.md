@@ -46,3 +46,8 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Aceite:** Dado 100 comprados a 10 e 1 a 30 · Quando peço o saldo de hoje · Então o valor é 1.030, e não 101 vezes o último custo.
 - **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor)
 - **Status: 🧪**
+
+## UC-CEST-08 · Devolução de cliente não muda a data passada `[V0]` `[must]`
+- **Aceite:** Dado 10 peças valendo 300,00 em 31/12 · Quando o cliente devolve 5 em janeiro · Então 31/12 segue com 10 peças e 300,00, e a data da devolução em diante mostra 15.
+- **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor)
+- **Status: 🧪**
