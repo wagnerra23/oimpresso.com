@@ -101,6 +101,7 @@ it('UC-SAASS-25 · a rotina apaga pessoas e acessos, guarda a venda e não toca 
 });
 
 it('UC-SEGU-27 · apagar a pedido não quebra a conferência da auditoria, e o trecho já mexido continua acusando', function () {
+    config(['acesso.testemunho_da_auditoria' => sys_get_temp_dir().'/selos-'.uniqid().'.ndjson']);
     DB::table('acesso_selos')->delete();
     DB::table('activity_log')->delete();
     $linha = fn (string $quando, int $id) => DB::table('activity_log')->insertGetId(['log_name' => 'default', 'description' => 'updated', 'subject_type' => Contact::class, 'subject_id' => $id, 'business_id' => $this->biz,
