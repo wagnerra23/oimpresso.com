@@ -371,7 +371,7 @@ O resumo chega primeiro e, depois da ciência, vem a nota completa com a mesma c
 
 ## UC-FDFE-24 — A conta nasce desligada e diz o que falta `[must]` `[T0]`
 
-**Dado** a função desligada, ou nota de outra empresa **Então** 404. Fornecedor do mesmo estado, ou sem a alíquota interna cadastrada, volta com o motivo. Só calcula: não gera guia nem lançamento.
+**Dado** a função desligada, ou nota de outra empresa **Então** 404. Fornecedor do mesmo estado, ou sem a alíquota interna cadastrada, volta com o motivo. A tela diz que é estimativa: não gera guia nem conta a pagar.
 
 - **Teste:** `DifalDaCompraTest` — `UC-FDFE-24 · …`.
 - **Status:** 🧪

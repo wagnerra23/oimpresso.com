@@ -75,7 +75,10 @@ it('UC-FDFE-24 · a conta nasce desligada, é só da própria empresa e diz o qu
     $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.dfe.manage']))->withSession(['business.id' => $this->biz, 'user.business_id' => $this->biz]);
     $this->getJson("/fiscal/dfe/{$minha}/difal")->assertNotFound();
     FuncoesDoFiscal::definir($this->biz, ['difal_compra']);
+    $contas = fn (): array => [DB::table('transactions')->where('business_id', $this->biz)->count(), DB::table('fin_titulos')->where('business_id', $this->biz)->count()];
+    $antes = $contas();
     $this->getJson("/fiscal/dfe/{$minha}/difal")->assertOk()->assertJsonPath('uso', 152.4);
+    expect($contas())->toBe($antes); // é estimativa: nenhuma conta a pagar nasce daqui
     $this->getJson('/fiscal/dfe/' . dcNota($this->outra, '41', DC_ITENS) . '/difal')->assertNotFound();
     $this->getJson('/fiscal/dfe/' . dcNota($this->biz, '42', DC_ITENS) . '/difal')->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'mesmo estado'));
     $this->getJson('/fiscal/dfe/' . dcNota($this->biz, '35', DC_ITENS) . '/difal')->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'Quem informa é o contador'));

@@ -41,7 +41,8 @@ export default function DifalDaCompra({ id, emitente }: { id: number; emitente: 
           <DialogHeader><DialogTitle>ICMS da compra de {r?.uf_origem} para {r?.uf_destino}</DialogTitle></DialogHeader>
           {r && (
             <Stack gap={3}>
-              <p>Se for para uso próprio ou imobilizado, a diferença é <b>{brl(r.uso)}</b>.</p>
+              <p className="text-sm text-muted-foreground">Estimativa: nada foi lançado em contas a pagar, e nenhuma guia foi gerada.</p>
+              <p>Se for para uso próprio ou imobilizado, a diferença estimada é <b>{brl(r.uso)}</b>.</p>
               <p>{r.simples ? <>Se for para revender, é <b>{brl(r.revenda)}</b>, nos estados que cobram a antecipação do Simples.</> : 'Se for para revender, nada a pagar agora: o ICMS se acerta na venda.'}</p>
               <Stack asChild gap={2} className="max-h-72 overflow-y-auto"><ul>
                 {r.itens.map((i, k) => (
