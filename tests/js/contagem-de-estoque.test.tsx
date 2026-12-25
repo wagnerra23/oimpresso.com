@@ -2,6 +2,7 @@
  * Contagem de estoque na tela: leitor, falha de rede, diferenças e aprovação.
  *
  * Cobre UC-VLOJ-129 e UC-SUPRI-54. O servidor está em tests/Feature/Domain/Loja/ContagemDeEstoqueTest.php (UC-VLOJ-116 a 128).
+ * @covers-us US-ESTOQUE-008
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';

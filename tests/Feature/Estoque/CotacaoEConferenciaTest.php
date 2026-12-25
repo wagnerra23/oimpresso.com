@@ -16,6 +16,7 @@ use Tests\Support\SuprimentosFixture as S;
  *
  * @covers-us US-COM-036
  * @covers-us US-COM-034
+ * @covers-us US-ESTOQUE-012
  */
 uses(DatabaseTransactions::class);
 

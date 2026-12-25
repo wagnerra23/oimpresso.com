@@ -39,7 +39,7 @@ import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
 import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
 import { pedir } from '@/Lib/pedir';
 import NotaDoFornecedor from '@/Pages/Purchase/_components/NotaDoFornecedor';
-import { juntarLinhas, numero, prazoDaNota, reais, type NotaDaCompra } from '@/Pages/Purchase/_components/contasDaNota';
+import { juntarLinhas, numero, prazoDaNota, dinheiroDaNota, type NotaDaCompra } from '@/Pages/Purchase/_components/contasDaNota';
 import { linhaDaCompraParaServidor, valoresDaCompraParaServidor } from '@/Pages/Purchase/_components/numerosDaCompra';
 
 // ---------- Tipos ----------
@@ -312,7 +312,7 @@ function PurchaseCreate({
       contact_name: n.fornecedor?.nome ?? form.data.contact_name,
       ref_no: form.data.ref_no || n.numero,
       ...(primeira && n.vencimentos.length > 1
-        ? { additional_notes: `Parcelas da nota ${n.numero}: ${n.vencimentos.map((v) => `${v.data.split('-').reverse().join('/')} ${reais(v.valor)}`).join('; ')}.` }
+        ? { additional_notes: `Parcelas da nota ${n.numero}: ${n.vencimentos.map((v) => `${v.data.split('-').reverse().join('/')} ${dinheiroDaNota(v.valor)}`).join('; ')}.` }
         : {}),
     });
   };
@@ -822,10 +822,10 @@ function PurchaseCreate({
                           {linha.nota_fator !== 1 && <> × {numero(linha.nota_fator ?? 1)}</>}
                           {linha.lot_number && <> · lote {linha.lot_number}</>}
                           {linha.exp_date && <> · validade {linha.exp_date}</>}
-                          {linha.item_tax > 0 && <> · com {reais(linha.item_tax, 4)} de IPI e ST por unidade</>}
+                          {linha.item_tax > 0 && <> · com {dinheiroDaNota(linha.item_tax, 4)} de IPI e ST por unidade</>}
                           {linha.bonificacao && <> · bonificação, sem custo</>}
                           {linha.pedido_custo != null && Math.abs(linha.pedido_custo - linha.purchase_price_inc_tax) > 0.005 && (
-                            <span className="text-destructive"> · no pedido era {reais(linha.pedido_custo, 4)}</span>
+                            <span className="text-destructive"> · no pedido era {dinheiroDaNota(linha.pedido_custo, 4)}</span>
                           )}
                           {(linha.acima_do_ultimo ?? 0) > 0 && <span className="text-destructive"> · {linha.acima_do_ultimo}% acima do último custo</span>}{' '}
                           <button type="button" className="underline" onClick={() => trocarProduto(linha.item_da_nota!)}>

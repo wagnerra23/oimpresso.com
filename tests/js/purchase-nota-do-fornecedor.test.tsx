@@ -1,5 +1,6 @@
 // A nota do fornecedor preenche a Nova compra (UC-PURCRE-24 · US-COM-003). O servidor é
 // tests/Feature/Estoque/CompraPelaNotaTest.php (UC-EST-50 a 58). Cobre UC-PURCRE-24 (Purchase/Create.casos.md).
+// @covers-us US-COM-003
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';

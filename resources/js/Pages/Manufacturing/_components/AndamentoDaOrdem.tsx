@@ -21,7 +21,7 @@ import { FieldError } from '@/Components/ui/field-state';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Stack } from '@/Components/layout/stack';
-import EscolherVariacao, { type VariacaoEscolhida } from '@/Components/EscolherVariacao';
+import EscolherVariacao, { type VariacaoEscolhida } from '@/Components/shared/EscolherVariacao';
 import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 import { pedir } from '@/Lib/pedir';
 import { num } from '../_lib/formato';

@@ -1,6 +1,7 @@
 // UC-EST-63, 64 e 65 · Manufacturing/Index — a ordem em andamento no painel: previsto contra usado, terminar uma parte,
 // trocar insumo e reabrir. Cada ação só aparece na empresa que ligou a regra dela.
 // @see resources/js/Pages/Estoque/Movimentacao.casos.md (UC-EST-63 a 65)
+// @covers-us US-ESTOQUE-010
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';

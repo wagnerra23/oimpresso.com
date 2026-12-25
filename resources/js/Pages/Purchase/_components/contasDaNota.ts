@@ -99,5 +99,5 @@ export function prazoDaNota(nota: NotaDaCompra, dataDaCompra: string): number | 
 
 export const dataCurta = (iso: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
 export const numero = (v: number, casas = 4) => v.toLocaleString('pt-BR', { maximumFractionDigits: casas });
-export const reais = (v: number, casas = 2) =>
+export const dinheiroDaNota = (v: number, casas = 2) =>
   v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: casas });

@@ -11,7 +11,7 @@ import { Input } from '@/Components/ui/input';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Inline, Stack } from '@/Components/layout';
 import { pedir } from '@/Lib/pedir';
-import { dataCurta, numero, reais, type ItemALigar, type NotaDaCompra, type NotaPendente } from './contasDaNota';
+import { dataCurta, numero, dinheiroDaNota, type ItemALigar, type NotaDaCompra, type NotaPendente } from './contasDaNota';
 
 interface Escolha {
   variation_id: number;
@@ -60,7 +60,7 @@ function ItemSemProduto({ item, ocupado, podeCriarProduto, ligar, cadastrar }: {
       <Inline className="justify-between">
         <span className="text-[13px] font-medium text-foreground">{item.descricao}</span>
         <span className="text-[12px] text-muted-foreground tabular-nums">
-          {numero(item.quantidade)} {item.unidade} · {reais(item.valor)}
+          {numero(item.quantidade)} {item.unidade} · {dinheiroDaNota(item.valor)}
         </span>
       </Inline>
 
@@ -110,7 +110,7 @@ function ItemSemProduto({ item, ocupado, podeCriarProduto, ligar, cadastrar }: {
           </Inline>
           {fator > 0 && (
             <p className="text-[12px] text-muted-foreground tabular-nums">
-              {numero(item.quantidade)} × {numero(fator)} = {numero(total)} no estoque, a {reais(item.valor / total, 4)} cada.
+              {numero(item.quantidade)} × {numero(fator)} = {numero(total)} no estoque, a {dinheiroDaNota(item.valor / total, 4)} cada.
             </p>
           )}
           <Inline>
@@ -203,7 +203,7 @@ export default function NotaDoFornecedor({ nota, podeCriarFornecedor, podeCriarP
                         {n.fornecedor} · nota {n.numero} · {dataCurta(n.data)}
                       </span>
                       <Inline>
-                        <span className="tabular-nums">{reais(n.valor)}</span>
+                        <span className="tabular-nums">{dinheiroDaNota(n.valor)}</span>
                         <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void fazer(`/compras/notas/${n.id}`)}>
                           {n.compra_id ? 'Conferir itens' : 'Dar entrada'}
                         </Button>
@@ -219,14 +219,14 @@ export default function NotaDoFornecedor({ nota, podeCriarFornecedor, podeCriarP
         {nota && (
           <Stack>
             <p role="status" className="text-[13px] text-foreground">
-              Nota {nota.numero} de <strong>{nota.fornecedor?.nome ?? nota.fornecedor_na_nota}</strong>, {reais(nota.valor_a_pagar)} a pagar
-              {nota.bonificado > 0 && <> (fora {reais(nota.bonificado)} de bonificação)</>}
-              {nota.vencimentos.length > 0 && <>, {nota.vencimentos.map((v) => `${dataCurta(v.data)} ${reais(v.valor)}`).join(' · ')}</>}.
+              Nota {nota.numero} de <strong>{nota.fornecedor?.nome ?? nota.fornecedor_na_nota}</strong>, {dinheiroDaNota(nota.valor_a_pagar)} a pagar
+              {nota.bonificado > 0 && <> (fora {dinheiroDaNota(nota.bonificado)} de bonificação)</>}
+              {nota.vencimentos.length > 0 && <>, {nota.vencimentos.map((v) => `${dataCurta(v.data)} ${dinheiroDaNota(v.valor)}`).join(' · ')}</>}.
               {nota.compra_id && (aConferir > 0 ? ' A compra já está gravada; falta ligar o que está abaixo.' : ' Tudo conferido: os itens entraram na compra já gravada.')}
             </p>
             {somaDasParcelas > 0 && Math.abs(somaDasParcelas - nota.valor_a_pagar) > 0.05 && (
               <p role="alert" className="text-[13px] text-destructive">
-                As parcelas da nota somam {reais(somaDasParcelas)}, diferente do valor a pagar. Confira com o fornecedor antes de salvar.
+                As parcelas da nota somam {dinheiroDaNota(somaDasParcelas)}, diferente do valor a pagar. Confira com o fornecedor antes de salvar.
               </p>
             )}
             {!nota.fornecedor && (

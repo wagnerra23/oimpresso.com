@@ -1,5 +1,6 @@
 // A tela Consultas de estoque (US-ESTOQUE-011). O servidor é tests/Feature/Estoque/ConsultasDeEstoqueTest.php.
 // Cobre UC-CEST-01 a UC-CEST-05 (Estoque/Consultas/Index.casos.md).
+// @covers-us US-ESTOQUE-011
 
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';

@@ -1,5 +1,6 @@
 // Controles de suprimentos (US-ESTOQUE-012): a tela desenha o que o servidor manda. O servidor é
 // tests/Feature/Estoque/Controles*Test.php. Cobre UC-SUPRI-50.
+// @covers-us US-ESTOQUE-012
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';

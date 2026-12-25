@@ -83,7 +83,8 @@ function Conferencia({ compra, cega, linhas }: ConferenciaPageProps) {
       />
       <Card className="mx-6 mb-8 mt-4 py-0" data-contract="conferencia">
         <CardContent className="p-4">
-          <Stack>
+          <Stack asChild>
+            <form onSubmit={(e) => { e.preventDefault(); if (aConferir.length > 0 && compra.recebida) setConfirmando(true); }}>
             {!compra.recebida && <p role="alert" className="text-sm text-destructive">Esta compra ainda não está como recebida. Marque como recebida para conferir.</p>}
             <ul className="divide-y divide-border">
               {linhas.map((l) => (
@@ -122,7 +123,7 @@ function Conferencia({ compra, cega, linhas }: ConferenciaPageProps) {
             {aConferir.length > 0 && compra.recebida && (
               <Inline className="flex-wrap">
                 {!confirmando ? (
-                  <Button type="button" size="sm" onClick={() => setConfirmando(true)}>Terminar conferência</Button>
+                  <Button type="submit" size="sm">Terminar conferência</Button>
                 ) : (
                   <>
                     <span className="text-sm">
@@ -135,6 +136,7 @@ function Conferencia({ compra, cega, linhas }: ConferenciaPageProps) {
                 )}
               </Inline>
             )}
+            </form>
           </Stack>
         </CardContent>
       </Card>

@@ -1,5 +1,6 @@
 // A tela Vida do bem (US-ASSET-010 e US-ASSET-012). O servidor é tests/Feature/Estoque/VidaDoBemTest.php.
 // Cobre UC-VIDA-01 a UC-VIDA-05 (Patrimonio/Vida.casos.md).
+// @covers-us US-ASSET-012
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';

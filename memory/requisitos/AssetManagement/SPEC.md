@@ -132,9 +132,11 @@ Como dono, quero ver quanto cada bem já perdeu de valor e quanto vale hoje, cal
 
 Como responsável pelo patrimônio, quero cadastrar a cada quantos dias um bem precisa de manutenção e ver os que estão vencendo, para não descobrir a falha só quando o bem para.
 
-**Implementado em:** `Modules/AssetManagement/Services/VidaDoBem.php` · `Modules/AssetManagement/Http/Controllers/VidaDoBemController.php` · `resources/js/Pages/Patrimonio/Vida.tsx`
+**Implementado em:** `Modules/AssetManagement/Services/VidaDoBem.php` · `Modules/AssetManagement/Http/Controllers/VidaDoBemController.php` · `resources/js/Pages/Patrimonio/Vida.tsx` · verificado@380732c (2026-12-25)
 
 **Testado em:** `tests/Feature/Estoque/VidaDoBemTest.php`
+
+**Aceite:** dado um bem com plano por dias, horas ou quilômetros, a tela mostra a próxima data ou o que falta de uso, e o vencido aparece primeiro; registrar a manutenção recomeça a contagem; bem de outra empresa ou filial não aparece.
 
 - Desligada por empresa: regra `vida_do_bem`. O plano conta por dias, horas ou quilômetros.
 
@@ -158,9 +160,11 @@ Como dono, quero definir nas Configurações um prazo padrão de vida útil por 
 
 Como responsável pelo patrimônio, quero dar baixa no que saiu, mudar o bem de filial, saber quanto ele custa para manter e conferir pela etiqueta quem ainda está no lugar.
 
-**Implementado em:** `Modules/AssetManagement/Services/VidaDoBem.php` · `Modules/AssetManagement/Services/PainelDaVidaDoBem.php` · `Modules/AssetManagement/Http/Controllers/VidaDoBemController.php` · `resources/js/Pages/Patrimonio/Vida.tsx`
+**Implementado em:** `Modules/AssetManagement/Services/VidaDoBem.php` · `Modules/AssetManagement/Services/PainelDaVidaDoBem.php` · `Modules/AssetManagement/Http/Controllers/VidaDoBemController.php` · `resources/js/Pages/Patrimonio/Vida.tsx` · verificado@380732c (2026-12-25)
 
 **Testado em:** `tests/Feature/Estoque/VidaDoBemTest.php` · `tests/js/patrimonio-vida.test.tsx`
+
+**Aceite:** a baixa tira a quantidade com motivo, mostra o resultado e pode ser desfeita; a mudança de filial fica no histórico; a conferência pela etiqueta diz o que está e o que falta; com a regra desligada a tela não existe.
 
 **Antes → depois**, com a regra `vida_do_bem` ligada (desligada, nada muda):
 

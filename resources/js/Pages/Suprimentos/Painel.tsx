@@ -8,7 +8,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import { Icon } from '@/Components/Icon';
-import EscolherVariacao from '@/Components/EscolherVariacao';
+import EscolherVariacao from '@/Components/shared/EscolherVariacao';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';

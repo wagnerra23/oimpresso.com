@@ -119,9 +119,11 @@ Como user com permission `purchase.create`, quero clicar "+ Nova compra" no cock
 **Implementado em:** `Modules/Compras/Services/PreencherCompraPelaNota.php` · `Modules/Compras/Http/Controllers/CompraPelaNotaController.php` · `resources/js/Pages/Purchase/_components/NotaDoFornecedor.tsx`
 **Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php` (UC-EST-50 a 58) · `tests/js/purchase-nota-do-fornecedor.test.tsx` (UC-PURCRE-24)
 
-Como ficou (2026-12-24, ADR `proposals/2026-10-06-entrada-xml-compra.md`): a nota preenche a tela Nova compra e quem grava é o `PurchaseController@store`; não existe um segundo caminho de gravação. Item sem produto não trava (D-20). Fica fora: tirar do custo o ICMS recuperável, que depende do regime e do contador; e as parcelas da nota viram um prazo só, o do primeiro vencimento, com as demais escritas na observação.
+Como ficou (2026-12-24, ADR `proposals/2026-10-06-entrada-xml-compra.md`): a nota preenche a tela Nova compra e quem grava é o `PurchaseController@store`; não existe um segundo caminho de gravação. Item sem produto não trava (D-20). O imposto que a empresa recupera sai do custo só onde a regra `impostos_fora_do_custo` está ligada.
 
 Como user com permission `compras.import_xml`, quero abrir modal "Importar XML" e ver lista de DF-e pendentes do meu business (puxadas pela rotina SEFAZ NSU), selecionar uma e auto-criar compra com lines pré-populadas + fornecedor auto-matchado por CNPJ, pra não digitar nada.
+
+**Aceite:** o XML da própria empresa preenche fornecedor, itens, custo, lote e vencimentos; item sem produto não trava e fica para ligar; a mesma nota não entra duas vezes; o total da compra é o da nota; com a regra desligada nada muda.
 
 **Regras:**
 
@@ -342,12 +344,14 @@ Como time, quero um teste E2E que submete uma compra (com grade + frete + descon
 
 ### US-COM-012 · Matching automático XML→produto (EAN + xProd; fallback manual)
 
-> owner: — · priority: p0 · estimate: M · status: todo · type: story · parent_plan: programa-ondas · tags: [capterra-gap, onda-2.1] · cycle: —
+> owner: — · priority: p0 · estimate: M · status: done · type: story · parent_plan: programa-ondas · tags: [capterra-gap, onda-2.1] · cycle: —
 > blocked_by: US-COM-003
 
 **Implementado em:** `Modules/Compras/Services/PreencherCompraPelaNota.php` (código de barras e nome só sugerem; a pessoa confirma e a ligação fica lembrada por fornecedor, com a conversão). A aprovação na tela de Movimentação segue na US-ESTOQUE-005.
 
 **Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php`
+
+**Aceite:** código do fornecedor já ligado entra sozinho; código de barras e nome igual só sugerem; o que a pessoa confirma vale para a próxima nota do mesmo fornecedor, com a conversão de unidade.
 
 Como user importando DF-e, quero que cada item do XML seja auto-matchado ao produto do catálogo por EAN (`cEAN`) e, no fallback, por similaridade de `xProd`, com resolução manual pro que não casar, pra não mapear item a item.
 

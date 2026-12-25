@@ -1,5 +1,6 @@
 // Cotação entre fornecedores (US-COM-036) e conferência da mercadoria (US-COM-034). O servidor é
 // tests/Feature/Estoque/CotacaoEConferenciaTest.php. Cobre UC-COTA-01 e UC-CONF-01/02.
+// @covers-us US-COM-036
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
