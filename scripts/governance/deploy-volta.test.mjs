@@ -95,13 +95,16 @@ if [ "$1" = install ]; then cat composer.lock > vendor/autoload.php; fi
   if (migration) grava(dev, 'Modules/Vendas/Database/Migrations/2026_12_24_1_ação.php', migration);
   if (lockMuda) grava(dev, 'composer.lock', 'lock-B');
   const B = commit('B');
+  // os bundles entram como no deploy: assets com o site aberto, índice e css com ele fechado
+  const fase = async (f) => { const r = await roda(`${ssh} "cd ${srv} && bash -s -- ${f}"`, {}, join(DEPLOY, 'bundles-remoto.sh')); if (r.rc) throw new Error(`${f}: ${r.out}`); };
+  grava(srv, 'public/.deploy_incoming/build-inertia/manifest.json', manifest('B')); grava(srv, 'public/.deploy_incoming/build-inertia/assets/app-B.js', 'B'); grava(srv, 'public/.deploy_incoming/css/tailwind.css', 'css-B');
+  await fase('acrescenta');
   grava(srv, 'storage/framework/down', '{}');
   git(srv, 'fetch', '-q', 'origin'); git(srv, 'reset', '-q', '--hard', B);
   if (lockMuda) grava(srv, 'vendor/autoload.php', 'lock-B');
   const artefato = join(raiz, 'manifest-novo.json'); writeFileSync(artefato, manifest('B'));
-  // publica como o deploy: grava por cima e poda o que tem mais de 3 dias
-  writeFileSync(join(srv, 'public/build-inertia/manifest.json'), manifest('B')); grava(srv, 'public/build-inertia/assets/app-B.js', 'B');
-  execFileSync('find', [join(srv, 'public/build-inertia/assets'), '-type', 'f', '-mtime', '+3', '-delete']); writeFileSync(join(srv, 'public/css/tailwind.css'), 'css-B');
+  // a poda só roda depois do smoke; aqui roda antes da volta, que é o pior caso para ela
+  await fase('troca'); await fase('poda');
   chmodSync(join(srv, 'storage/oauth-private.key'), 0o775);
 
   const volta = async (env = {}) => {
