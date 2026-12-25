@@ -560,7 +560,7 @@ export default function Config({
         <div className="fx-cert-grid">
           <section className="fx-cert-card">
             <h3>Certificado digital A1</h3>
-            <p className="lead">Instalado em MemCofre · SEFAZ exige renovação anual.</p>
+            <p className="lead">Guardado com senha no servidor. Vale 12 meses.</p>
 
             {certificado ? (
               <>
