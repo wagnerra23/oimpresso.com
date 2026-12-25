@@ -112,6 +112,7 @@ final class OnCobrancaPagaUpdateSubscription
                 'paid_via' => 'paymentgateway_pix_automatico',
                 'payment_transaction_id' => (string) $event->cobrancaId,
             ],
+            pagou: true,
         );
 
         if (!$aprovou) {

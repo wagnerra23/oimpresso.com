@@ -16,6 +16,7 @@ use Modules\PaymentGateway\Jobs\CnabRetornoProcessor;
 use Modules\PaymentGateway\Models\CnabRetornoUpload;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Cnab\CnabRetornoLeitura;
+use Modules\PaymentGateway\Services\Cnab\Inter\InterLoteRemessa;
 
 /**
  * Upload + histórico de arquivos de RETORNO CNAB por credencial.
@@ -79,6 +80,10 @@ class PaymentGatewaysCnabRetornoController extends Controller
                 fn () => (new CnabRetornoLeitura())->previa($cred, $aConfirmar->arquivo_path),
                 'previa',
             ),
+            // Só o Inter por arquivo tem arquivo de envio com o lote; nos outros a remessa nasce com cada boleto.
+            'remessa' => (new CnabRetornoLeitura())->interPorArquivo($cred)
+                ? app(InterLoteRemessa::class)->aguardando($cred) + ['arquivos' => app(InterLoteRemessa::class)->arquivos($cred)]
+                : null,
             'uploads' => Inertia::defer(fn () => $this->listarUploads($cred->id, $businessId)),
             'limites' => [
                 'tamanho_max_kb' => self::TAMANHO_MAX_KB,

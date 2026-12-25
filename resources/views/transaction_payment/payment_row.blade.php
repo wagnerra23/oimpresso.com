@@ -3,6 +3,8 @@
 
     {!! Form::open(['url' => action([\App\Http\Controllers\TransactionPaymentController::class, 'store']), 'method' => 'post', 'id' => 'transaction_payment_add_form', 'files' => true ]) !!}
     {!! Form::hidden('transaction_id', $transaction->id); !!}
+    {{-- Uma chave por janela aberta: o clique duplo não grava dois pagamentos (US-FIN-096). --}}
+    {!! Form::hidden('idempotency_key', (string) \Illuminate\Support\Str::uuid(), ['id' => 'pagamento_idempotency_key']); !!}
     @if(!empty($transaction->location))
       {!! Form::hidden('default_payment_accounts', $transaction->location->default_payment_accounts, ['id' => 'default_payment_accounts']); !!}
     @endif

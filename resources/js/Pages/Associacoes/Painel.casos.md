@@ -4,7 +4,7 @@ irmaos: Painel.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 ---
 
 # Casos de Uso & Aceite — Associacoes/Painel
@@ -155,6 +155,7 @@ last_run: "2026-12-22"
 - **[BACKLOG]** Unificar a regra de pendência com o Service da onda 3 (tela de associações).
 
 ## Trilha do tempo
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": bloco que não carrega mostra aviso com "Tentar de novo" na plataforma e na associação. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-06 · [CC] go-live VivaFibro item 4: UC-PAINEL-10 (isolamento 98×99 do bloco da ficha, ADR 0470) e UC-PAINEL-11 (props deferidas, DoD da US-ASSOC-004). Os UC-PAINEL-00..09 já existiam e estavam cobertos; o que faltava era o bloco da ficha e o defer.
 - 2026-12-03 · [CC] avaliação pós-deploy do #11864: coluna Plano ganha pl-4 — o traço de Planos ativos (à direita) encostava no de Plano. Nenhum UC muda.
 - 2026-12-03 · [CC] avaliação pós-deploy: coluna Plano com respiro (pr-4) e traço dos vazios sempre em cinza, igual a Módulos ligados. Nenhum UC muda.

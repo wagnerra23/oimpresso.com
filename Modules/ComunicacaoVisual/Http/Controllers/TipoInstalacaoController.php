@@ -79,7 +79,7 @@ class TipoInstalacaoController extends Controller
             $entrada['nome'] = trim($entrada['nome']);
         }
         if (isset($entrada['itens']) && is_array($entrada['itens'])) {
-            $entrada['itens'] = array_map(fn ($i) => is_string($i) ? trim($i) : $i, $entrada['itens']);
+            $entrada['itens'] = array_map(fn ($i) => is_string($i) ? trim($i) : null, $entrada['itens']); // o que não é texto cai em "item em branco"
         }
 
         $dados = validator($entrada, [
@@ -87,7 +87,7 @@ class TipoInstalacaoController extends Controller
             'exige_nr35' => ['sometimes', 'boolean'],
             'ativo' => [$novo ? 'prohibited' : 'sometimes', 'boolean'],
             'itens' => ['sometimes', 'array', 'max:'.self::MAX_ITENS],
-            'itens.*' => ['required', 'string', 'max:80', 'distinct:ignore_case'],
+            'itens.*' => ['bail', 'required', 'string', 'max:80', 'distinct:ignore_case'],
         ], [
             'nome.required' => 'Dê um nome ao tipo de instalação.',
             'nome.max' => 'O nome tem no máximo 150 caracteres.',

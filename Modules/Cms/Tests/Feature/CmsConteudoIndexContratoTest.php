@@ -244,29 +244,27 @@ it('UC-CMS-24 · salvar os destaques grava o registro que a home pública lê', 
 });
 
 it('UC-CMS-25 · a migration troca só o seed em inglês, e deixa conteúdo editado em paz', function () {
-    $homeId = DB::table('cms_pages')->where('type', 'page')->where('layout', 'home')->value('id');
-    if ($homeId === null) {
-        $this->markTestSkipped('sem página layout=home no ambiente.');
-    }
-
     $migration = require base_path('Modules/Cms/Database/Migrations/2026_09_23_180000_cms_home_destaques_troca_seed_pelo_conteudo_do_site.php');
     $seed = json_encode(['id' => '2', 'title' => 'Features to skyrocket 🚀 your business growth', 'description' => '<p>x</p>',
         'content' => [['icon' => 'fas fa-cloud', 'title' => 'Access Anywhere!', 'description' => 'd']]]);
     $editado = json_encode(['title' => 'Escrito pelo Wagner', 'content' => [['icon' => '✨', 'title' => 'Access Anywhere!', 'description' => 'd']]]);
-    $gravado = fn () => json_decode((string) DB::table('cms_page_metas')->where('cms_page_id', $homeId)->where('meta_key', 'feature')->value('meta_value'), true);
+    $gravado = fn (int $homeId) => json_decode((string) DB::table('cms_page_metas')->where('cms_page_id', $homeId)->where('meta_key', 'feature')->value('meta_value'), true);
 
     // Escrita dentro de transação revertida: o banco do CT 100 persiste entre runs (§5 2026-09-18).
     DB::beginTransaction();
     try {
-        DB::table('cms_page_metas')->updateOrInsert(['cms_page_id' => $homeId, 'meta_key' => 'feature'], ['meta_value' => $seed]);
+        // A home nasce aqui: a migration pega a primeira, então a do ambiente sai enquanto o teste roda.
+        DB::table('cms_pages')->where('type', 'page')->where('layout', 'home')->delete();
+        $homeId = CmsPage::create(['type' => 'page', 'title' => 'Contrato cms01 home seed', 'content' => 'x', 'layout' => 'home'])->id;
+        DB::table('cms_page_metas')->insert(['cms_page_id' => $homeId, 'meta_key' => 'feature', 'meta_value' => $seed]);
         $migration->up();
-        expect($gravado()['title'])->toBe('Oito módulos. Uma plataforma.')
-            ->and(count($gravado()['content']))->toBe(8)
-            ->and($gravado()['content'][0]['icon'])->toBe('📐');
+        expect($gravado($homeId)['title'])->toBe('Oito módulos. Uma plataforma.')
+            ->and(count($gravado($homeId)['content']))->toBe(8)
+            ->and($gravado($homeId)['content'][0]['icon'])->toBe('📐');
 
         DB::table('cms_page_metas')->where('cms_page_id', $homeId)->where('meta_key', 'feature')->update(['meta_value' => $editado]);
         $migration->up();
-        expect($gravado()['title'])->toBe('Escrito pelo Wagner');
+        expect($gravado($homeId)['title'])->toBe('Escrito pelo Wagner');
     } finally {
         DB::rollBack();
     }

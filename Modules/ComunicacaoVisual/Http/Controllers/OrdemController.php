@@ -99,6 +99,8 @@ class OrdemController extends Controller
             'mudancas' => app(\Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->biz(), $id,
                 $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'), OrcamentoController::podeVerCusto()),
             'podeMudarPedido' => $super || $user->can('comvis.orcamento.create'),
+            // Com o faturamento da OS desligado, a ficha manda lançar a venda em vez de prometer uma que não vem.
+            'viraVenda' => \Modules\ComunicacaoVisual\Services\OsViraVenda::ligado($this->biz()),
             // UC-CVOSF-10: da OS entregue à prévia da NFS-e da venda dela (quem emite é a tela do NFSe).
             'podeEmitirNfse' => Route::has('nfse.create') && ($super || $user->can('nfse.emit')),
             // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
@@ -165,6 +167,22 @@ class OrdemController extends Controller
                 return response()->json(['message' => $msg], 422);
             }
 
+            // US-COMVIS-082: sem arte aprovada e sinal pago ela não vai para a produção.
+            if ($dados['etapa'] === 'producao') {
+                $liberacao = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class);
+                $ordem = $liberacao->acompanhar($biz, $os, (int) auth()->id());
+                if (($segura = $liberacao->oQueSegura($biz, $ordem)) !== null) {
+                    return response()->json(['message' => $segura], 422);
+                }
+            }
+
+            // UC-CVDIA-09: a OS parada esperando o cliente não anda sem alguém dizer que ela voltou.
+            if ($ordem->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'espera_cliente')) {
+                $motivo = \Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[(string) $ordem->parada_motivo] ?? 'esperando o cliente';
+
+                return response()->json(['message' => "A OS {$ordem->numero} está parada: ".mb_strtolower($motivo).'. Toque em "Voltar a produzir" antes de mudar a etapa.'], 422);
+            }
+
             // UC-CVJOR-05: entrega com instalação marcada só depois do comprovante (fotos e assinatura).
             if ($dados['etapa'] === 'concluida' && \Modules\ComunicacaoVisual\Entities\Instalacao::query()
                 ->where('cv_instalacoes.business_id', $biz)->where('os_id', $ordem->id)
@@ -185,6 +203,9 @@ class OrdemController extends Controller
                 $ordem->data_conclusao = Carbon::today()->toDateString();
             }
             $ordem->save();
+            if ($dados['etapa'] === 'concluida') { // US-COMVIS-069: o prazo de cada parte vale o do dia da entrega
+                app(\Modules\ComunicacaoVisual\Services\GarantiaPorParte::class)->fixar($biz, (int) $ordem->id);
+            }
             // Salvou o rascunho que a Jana preencheu (UC-JUNICA-34): fecha só o desta pessoa, desta OS.
             if (! empty($dados['rascunho'])) {
                 app(\App\Services\Jana\RascunhosAoLado::class)->fechar($biz, (int) auth()->id(), (int) $dados['rascunho'], 'salvo', 'os_grafica', (int) $ordem->id);
@@ -203,6 +224,13 @@ class OrdemController extends Controller
     /** Serviço no terceiro segura a saída (US-COMVIS-027); entrega em partes segura o "entregue" (US-COMVIS-028). */
     private function oQueSegura(int $biz, int $os, string $etapa): ?string
     {
+        if (in_array($etapa, ['instalacao', 'concluida'], true)) { // US-COMVIS-068: aplicar no veículo só com a vistoria assinada
+            try {
+                app(\Modules\ComunicacaoVisual\Services\Envelopamento::class)->exigirVistoria($biz, $os);
+            } catch (\DomainException $e) {
+                return $e->getMessage();
+            }
+        }
         if (in_array($etapa, ['entrega', 'instalacao', 'concluida'], true)
             && ($fora = app(\Modules\ComunicacaoVisual\Services\ServicoDeTerceiro::class)->pendentes($biz, $os)) !== []) {
             return 'Ainda está com o terceiro: '.implode(', ', $fora).'. Registre a volta antes de seguir.';

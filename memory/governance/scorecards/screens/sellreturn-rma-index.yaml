@@ -1,0 +1,61 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: SellReturn/Rma/Index
+path: resources/js/Pages/SellReturn/Rma/Index.tsx
+archetype: list
+persona: nao-resolvida
+nota: 75
+nivel: "Advanced"
+baseline_anterior: 75   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "RMA por estado com gaveta que explica o efeito de cada resposta. DEFEITO DE VALOR: o crédito digitado com ponto decimal é multiplicado por cem e vira título a receber. Também pesam: enviar ao fabricante baixa estoque num clique e nada é adiado."
+dimensoes: { performance_perceived: 64, error_recovery: 50, a11y_wcag: 74, mobile_fit: 72, i18n_ptbr: 92, microcopy: 84, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "DevolucaoRmaController.php:55-61 props em closure, sem defer; Index.tsx:443 a gaveta usa only"
+  error_recovery: "Index.tsx:183 apaga todo ponto antes de converter: \"150.50\" vira 15050; :380 envia e baixa estoque sem confirmar; :360-375 cancelar explica"
+  a11y_wcag: "Index.tsx:472 nav com rótulo; :305 Label solta; motivo do botão desativado não aparece"
+  mobile_fit: "Index.tsx:208 gaveta ocupa a tela no celular"
+  i18n_ptbr: "Index.tsx textos em PT-BR"
+  microcopy: "Index.tsx:314-355 diz o que acontece com estoque e financeiro"
+  information_hierarchy: "Index.tsx:221-301 itens, valor e linha do tempo"
+  internal_consistency: "Index.tsx:471-490 abas em <button> cru; não usa parseDecimalPtBR como o Registrar"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo devolucao-v3-2.html + casos.md com 9 UCs; tests/js/devolucao-onda5-rma; empresa explícita nas consultas"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Regra mestre de valor do projeto (incidente num_uf de 2026-06-05)"
+    fix: "DEFEITO DE VALOR: trocar a conversão de Index.tsx:183 por parseDecimalPtBR, com teste para vírgula, ponto e milhar. Exige dupla prova e antes/depois para o [W]"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: repete o valor antes de confirmar"
+    fix: "Mostrar o crédito já formatado junto do botão Confirmar resposta (Index.tsx:386-397)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Shopify: baixa de estoque pede confirmação"
+    fix: "AlertDialog ao Enviar ao fabricante (Index.tsx:380), com itens e quantidades"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "GOV.UK: botão desativado diz o que falta"
+    fix: "Escrever o que falta (valor, vencimento) quando Confirmar estiver desligado (Index.tsx:185-186)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: moldura na hora, dados depois"
+    fix: "Adiar rmas (DevolucaoRmaController.php:57) com skeleton"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

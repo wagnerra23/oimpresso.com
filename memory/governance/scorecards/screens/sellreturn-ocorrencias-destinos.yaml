@@ -1,0 +1,56 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: SellReturn/Ocorrencias/Destinos
+path: resources/js/Pages/SellReturn/Ocorrencias/Destinos.tsx
+archetype: settings
+persona: nao-resolvida
+nota: 77
+nivel: "Advanced"
+baseline_anterior: 77   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Regras da devolução com explicação de cada efeito e salvar que só liga quando muda. Seguram a nota: \"Salvar destinos\" salva cinco blocos, sair perde o que mudou e a aprovação usa campo numérico comum."
+dimensoes: { performance_perceived: 64, error_recovery: 78, a11y_wcag: 72, mobile_fit: 72, i18n_ptbr: 92, microcopy: 88, information_hierarchy: 80, internal_consistency: 70, brand_confidence: 70, preflight_conformance: 82 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "DevolucaoDestinoController.php:58-61 eager; consulta pequena"
+  error_recovery: "Destinos.tsx:59-67 valida cada campo; :101-103 recusa em toast; falta aviso ao sair sem salvar"
+  a11y_wcag: "Destinos.tsx:186,210,233 erro sem ligação ao campo; :137-138 th sem scope"
+  mobile_fit: "Destinos.tsx:152 seletor de largura fixa dentro da tabela, sem rolagem"
+  i18n_ptbr: "Destinos.tsx textos em PT-BR"
+  microcopy: "Destinos.tsx:133,172,218 cada bloco explica o efeito"
+  information_hierarchy: "Destinos.tsx:119-122 \"Motivo → depósito\" nomeia só o primeiro bloco"
+  internal_consistency: "Destinos.tsx:134 <table> própria; :222-229 valor em Input number"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo devolucao-v3-2.html + casos.md; DevolucaoDestinoController.php:132 exige duas permissões"
+gaps:
+  - dim: "Microcopy"
+    best_of_class: "Stripe Settings: o botão diz o que salva"
+    fix: "Trocar \"Salvar destinos\" por \"Salvar regras\" e o título por \"Regras da devolução\" (Destinos.tsx:122,251)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Linear: avisa antes de descartar"
+    fix: "Aviso ao sair com mudança não salva (Destinos.tsx:70-75 já sabe se mudou)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Internal-consistency"
+    best_of_class: "DS oimpresso: campo de dinheiro"
+    fix: "Valor da aprovação com vírgula e máscara (Destinos.tsx:222-229), lido por parseDecimalPtBR"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "GOV.UK: erro ligado ao campo"
+    fix: "aria-describedby nas três mensagens e scope nos th (Destinos.tsx:137,186,210,233)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

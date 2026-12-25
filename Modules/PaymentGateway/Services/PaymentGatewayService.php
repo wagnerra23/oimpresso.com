@@ -31,6 +31,7 @@ use Modules\PaymentGateway\Services\Cnab\Drivers\BradescoCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\BtgCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\CaixaCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\CresolCnabDriver;
+use Modules\PaymentGateway\Services\Cnab\Drivers\InterCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\ItauCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\SantanderCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\SicoobCnabDriver;
@@ -101,6 +102,8 @@ class PaymentGatewayService implements PaymentGatewayContract
         'cresol_cnab'    => CresolCnabDriver::class,
         'banrisul_cnab'  => BanrisulCnabDriver::class,
         'btg_cnab'       => BtgCnabDriver::class,
+        // Inter por arquivo, para quem não tem a API liberada — [W] 2026-12-24.
+        'inter_cnab'     => InterCnabDriver::class,
     ];
 
     /**

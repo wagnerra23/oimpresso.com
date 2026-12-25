@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\PaymentGateway\Http\Controllers\InstallController;
 use Modules\PaymentGateway\Http\Controllers\Settings\CobrancaCnabArquivosController;
+use Modules\PaymentGateway\Http\Controllers\Settings\InterRemessaController;
 use Modules\PaymentGateway\Http\Controllers\Settings\PaymentGatewaysCnabRetornoController;
 use Modules\PaymentGateway\Http\Controllers\Settings\PaymentGatewaysController;
 use Modules\PaymentGateway\Http\Controllers\TefController;
@@ -112,6 +113,15 @@ Route::middleware(['web', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'c
             ->whereNumber('credentialId')
             ->whereNumber('uploadId')
             ->name('payment-gateways.cnab-retorno.confirmar');
+
+        // Inter por arquivo ([W] 2026-12-24): um arquivo de envio com o lote. Gerar não envia ao banco.
+        Route::post('payment-gateways/{credentialId}/remessa', [InterRemessaController::class, 'gerar'])
+            ->whereNumber('credentialId')
+            ->name('payment-gateways.remessa.gerar');
+        Route::get('payment-gateways/{credentialId}/remessa/{nome}', [InterRemessaController::class, 'baixar'])
+            ->whereNumber('credentialId')
+            ->where('nome', 'CI400_001_[0-9]{7}\.REM')
+            ->name('payment-gateways.remessa.baixar');
 
         // P-157 — arquivos de um boleto emitido por CNAB: remessa (.rem pro banco) e PDF pro cliente.
         Route::get('payment-gateways/cobrancas/{cobrancaId}/remessa', [CobrancaCnabArquivosController::class, 'remessa'])

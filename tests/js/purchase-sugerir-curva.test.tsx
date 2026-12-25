@@ -101,8 +101,8 @@ it('UC-PURCRE-17 · quem compra edita a sugestão e o salvar leva a quantidade e
   await screen.findByText('3 itens');
   expect(postado).not.toHaveBeenCalled();
   fireEvent.submit(container.querySelector('form') as HTMLFormElement);
-  const corpo = postado.mock.calls[0]?.[1] as { purchases: { variation_id: number; quantity: number }[] };
-  expect(corpo.purchases.map((l) => [l.variation_id, l.quantity])).toEqual([[11, 2], [12, 9], [13, 1]]);
+  const corpo = postado.mock.calls[0]?.[1] as { purchases: { variation_id: number; quantity: string }[] };
+  expect(corpo.purchases.map((l) => [l.variation_id, l.quantity])).toEqual([[11, '2'], [12, '9'], [13, '1']]);
 });
 
 it('UC-PURCRE-19 · sem o módulo no pacote o botão não aparece', async () => {

@@ -8,7 +8,6 @@ use App\Contracts\Jana\Ficha;
 use App\Contracts\Jana\FichaAoLado;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Carbon;
-use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Services\FluxoCaixaService;
 
 /**
@@ -36,8 +35,8 @@ final class CaixaAoLado implements FichaAoLado
         $data = fn (array $d): string => Carbon::parse($d['data'])->format('d/m');
         $pior = collect($dias)->sortBy('saldo_acumulado')->first(); // empate: o primeiro dia
         $fim = end($dias);
-        // Sem saldo de banco, a projeção partiria de zero: mostra só o que entra e o que sai.
-        $temSaldo = ContaBancaria::query()->where('business_id', $businessId)->whereNotNull('saldo_cached')->exists();
+        // Sem saldo em nenhuma conta, a projeção partiria de zero: mostra só o que entra e o que sai.
+        $temSaldo = $projecao['tem_saldo'];
 
         return new Ficha(
             caminho: 'Finanças › Fluxo de caixa',

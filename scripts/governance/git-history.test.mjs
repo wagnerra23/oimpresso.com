@@ -125,3 +125,53 @@ test('memo: mesmo cwd não re-mede (o detector custa execSync)', () => {
   _resetCacheParaTeste();
   assert.equal(isShallowHistory({ cwd: dir }), isShallowHistory({ cwd: dir }));
 });
+
+// ══ 3. LOTE — a history lida uma vez responde igual ao `git log -1 -- <path>` ═════════════
+// O oráculo é o próprio git: cada path do repo passa pelos dois caminhos.
+
+/** History com o que quebra um lote ingênuo: merge real, conflito resolvido, reversão, rename, exclusão. */
+function repoComMerges() {
+  const dir = repoComHistoria(1);
+  let dia = 1;
+  const grava = (arq, txt) => writeFileSync(join(dir, arq), txt);
+  const commit = (msg) => {
+    const quando = `2026-01-${String(++dia).padStart(2, '0')}T12:00:00Z`;
+    sh('git add -A', dir);
+    execSync(`git commit -q --allow-empty -m "${msg}"`, {
+      cwd: dir, stdio: 'ignore', env: { ...process.env, GIT_AUTHOR_DATE: quando, GIT_COMMITTER_DATE: quando },
+    });
+  };
+  const merge = (ramo, opts = '') => {
+    const quando = `2026-01-${String(++dia).padStart(2, '0')}T12:00:00Z`;
+    const env = { ...process.env, GIT_AUTHOR_DATE: quando, GIT_COMMITTER_DATE: quando };
+    try { execSync(`git merge -q --no-ff ${opts} -m "merge ${ramo}" ${ramo}`, { cwd: dir, stdio: 'ignore', env }); }
+    catch { grava('conflito.md', 'resolvido\n'); sh('git add -A', dir); execSync(`git commit -q -m "merge ${ramo}"`, { cwd: dir, stdio: 'ignore', env }); }
+  };
+  for (const a of ['so-main.md', 'so-ramo.md', 'conflito.md', 'revertido.md', 'apagado.md', 'velho.md', 'ação é.md']) grava(a, 'v0\n');
+  commit('base');
+  sh('git checkout -q -b ramo', dir);
+  grava('so-ramo.md', 'v1\n'); commit('ramo mexe');
+  grava('conflito.md', 'ramo\n'); grava('revertido.md', 'mexido\n'); commit('ramo conflita');
+  grava('revertido.md', 'v0\n'); commit('ramo desfaz'); // merge fica igual ao 1º pai neste path
+  sh('git checkout -q main', dir);
+  grava('so-main.md', 'v1\n'); grava('conflito.md', 'main\n'); commit('main mexe');
+  merge('ramo');
+  sh('git checkout -q -b ramo2', dir); grava('so-ramo.md', 'v2\n'); commit('ramo2');
+  sh('git checkout -q main', dir); grava('so-ramo.md', 'outro\n'); commit('main diverge');
+  merge('ramo2', '-s ours'); // a mudança do ramo2 é descartada: a data certa é a do main
+  sh('git mv velho.md novo.md', dir); sh('git rm -q apagado.md', dir); commit('rename e exclusao');
+  return dir;
+}
+
+test('LOTE = git log individual em todo path, com merge, conflito, reversão, rename e exclusão', () => {
+  const dir = repoComMerges();
+  const paths = [...sh('git -c core.quotepath=off ls-files', dir).split('\n'), 'apagado.md', 'velho.md', '.', 'nunca-existiu.md'];
+  const pergunta = (loteApartirDe) => {
+    _resetCacheParaTeste();
+    return paths.map((p) => [p, gitLastDate(p, { cwd: dir, raso: false, loteApartirDe })]);
+  };
+  const individual = pergunta(Infinity);
+  assert.deepEqual(pergunta(0), individual);
+  // controle: a fixture tem datas diferentes entre si, senão a igualdade acima não prova nada
+  assert.ok(new Set(individual.map(([, d]) => d)).size >= 5, JSON.stringify(individual));
+});
