@@ -139,6 +139,8 @@ tests/js/fisio-usabilidade-onda3.test.tsx
 tests/js/cliente-extrato-email.test.tsx
 tests/js/cliente-ficha-recusa-servidor.test.tsx
 tests/js/cliente-form-grupo-nenhum.test.tsx
+# Abrir e salvar sem mexer não inventa valor: venda e cliente (UC-SEDIT-25, UC-CEDI-06)
+tests/js/edicao-nao-inventa-valor.test.tsx
 # Comportamento React — Ponto, atalho "Config" dos Colaboradores abre a configuração (UC-COLIDX-06)
 tests/js/ponto-colaboradores-link-config.test.tsx
 # Comportamento React — Ponto, "hoje" é o dia de Brasília também depois das 21h (UC-INTCRE-05)
