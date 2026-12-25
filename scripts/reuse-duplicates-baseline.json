@@ -1,7 +1,7 @@
 {
-  "measured_against_sha": "171093dd6",
+  "measured_against_sha": "ee740b80f",
   "generated_by": "reuse-index.mjs --write-baseline",
-  "count": 37,
+  "count": 38,
   "keys": [
     "component:Acerto",
     "component:Agenda",
@@ -14,6 +14,7 @@
     "component:Dia",
     "component:Dossie",
     "component:Frota",
+    "component:Funcoes",
     "component:Login",
     "component:Metas",
     "component:PageHeader",

@@ -30,7 +30,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/Components/ui/dialog';
 import { Checkbox } from '@/Components/ui/checkbox';
-import { Inline } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
@@ -529,8 +529,11 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
             {type === 'whatsapp_meta' && (
               <MetaFields config={config} setConfig={setConfig} />
             )}
+            {type === 'email_imap' && (
+              <EmailFields config={config} setConfig={setConfig} />
+            )}
 
-            <Inline gap={2} align="start" className="rounded-md border p-3 text-xs">
+            {type !== 'email_imap' && <Inline gap={2} align="start" className="rounded-md border p-3 text-xs">
               <Checkbox
                 id="saida-padrao"
                 checked={saidaPadrao}
@@ -541,7 +544,7 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
                 Saída padrão: os avisos da empresa, como o aviso da Jana no WhatsApp do dono, saem por este número.
                 Se outro canal for a saída padrão, ele deixa de ser.
               </Label>
-            </Inline>
+            </Inline>}
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowAddDialog(false)}>
@@ -762,6 +765,24 @@ function WhatsmeowFields({
           Fallback Meta Cloud obrigatório quando driver_health degrada (ADR 0204).
         </Label>
       </div>
+    </>
+  );
+}
+
+function EmailFields({
+  config, setConfig,
+}: { config: Record<string, string>; setConfig: (c: Record<string, string>) => void }) {
+  return (
+    <>
+      <Stack gap={1}>
+        <Label htmlFor="email_endereco">E-mail do atendimento</Label>
+        <Input id="email_endereco" type="email" value={config.email_endereco || ''} onChange={(e) => setConfig({ ...config, email_endereco: e.target.value })} placeholder="suporte@suaempresa.com.br" required />
+      </Stack>
+      <Stack gap={1}>
+        <Label htmlFor="email_chave">Chave de assinatura do serviço de e-mail</Label>
+        <Input id="email_chave" type="password" autoComplete="off" value={config.email_chave || ''} onChange={(e) => setConfig({ ...config, email_chave: e.target.value })} required />
+        <p className="text-xs text-muted-foreground">No Mailgun, fica em Settings, API Security. Fica guardada cifrada e não aparece de novo.</p>
+      </Stack>
     </>
   );
 }

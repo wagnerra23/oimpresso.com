@@ -90,7 +90,7 @@ class EscritorioProvasController extends Controller
         $nome = \App\Contact::query()->where('business_id', $caso->business_id)->whereKey($caso->contact_id)->value('name');
 
         return Inertia::render('Juridico/EscritorioProva', [
-            'aviso' => (string) config('juridico.aviso_oab'),
+            'aviso' => (string) config('juridico.aviso_escritorio'),
             'caso' => ['id' => (int) $caso->id, 'cliente' => (string) ($nome ?? '—')],
             'prova' => $this->leitura->paraTela($registro),
             'tipos' => collect((array) config('juridico.tipos_prova'))->map(fn ($r, $k) => ['valor' => $k, 'rotulo' => $r])->values(),

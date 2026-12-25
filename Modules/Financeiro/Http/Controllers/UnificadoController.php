@@ -837,7 +837,10 @@ class UnificadoController extends Controller
                 $comAtraso = 0;
                 $total = 0.0;
                 $dataBaixa = now()->toDateString();
-                DB::transaction(function () use (&$elegiveis, &$semAprovacao, &$comAtraso, $ids, $businessId, $conta, $dataBaixa, $request, &$total) {
+                $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+                $origens = $titulos->flatMap(fn (Titulo $t) => $trava->origensDoTitulo($businessId, (int) $t->id))->unique()->sort()->values()->all();
+                DB::transaction(function () use ($trava, $origens, &$elegiveis, &$semAprovacao, &$comAtraso, $ids, $businessId, $conta, $dataBaixa, $request, &$total) {
+                    array_map(fn (int $venda) => $trava->travarConta($businessId, $venda), $origens); // a venda primeiro: ver o motivo lá
                     // Relê com trava: o mesmo lote enviado duas vezes acha tudo quitado na segunda.
                     $livres = $this->titulos($businessId)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()
                         ->filter(fn (Titulo $t) => ! in_array($t->status, ['quitado', 'cancelado'], true) && (float) $t->valor_aberto > 0);
@@ -1079,8 +1082,11 @@ class UnificadoController extends Controller
             ], ['min' => 'Informe zero ou mais.', 'numeric' => 'Informe um valor.', 'decimal' => 'Use no máximo duas casas.'])));
         }
 
+        $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+        $origens = $trava->origensDoTitulo($businessId, (int) $titulo->id); // antes da transação: é leitura comum
         /** @var RedirectResponse|array{valor: float, restante: float, parcial: bool} $feito */
-        $feito = DB::transaction(function () use ($businessId, &$titulo, $conta, $informado, $plano, $chave, $meio, $dataBaixa, $request, $acrescimos, $comAcrescimo, $taxas, $dispensar, &$extra): RedirectResponse|array {
+        $feito = DB::transaction(function () use ($trava, $origens, $businessId, &$titulo, $conta, $informado, $plano, $chave, $meio, $dataBaixa, $request, $acrescimos, $comAcrescimo, $taxas, $dispensar, &$extra): RedirectResponse|array {
+            array_map(fn (int $venda) => $trava->travarConta($businessId, $venda), $origens); // a venda primeiro: ver o motivo lá
             // Relê com trava: dois envios ao mesmo tempo entram em fila, e o segundo vê o que o
             // primeiro gravou (chave, situação, aprovação e valor em aberto).
             $titulo = $this->titulos($businessId)->lockForUpdate()->findOrFail($titulo->id);

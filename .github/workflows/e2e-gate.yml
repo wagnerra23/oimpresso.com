@@ -279,6 +279,14 @@ jobs:
           # C3-07 (ADR 0472): profissional da empresa 1 convidada por uma 2ª associação, com plano e
           # CRN conferido lá (e2e/c3-profissional-associacoes.spec.ts). Sem as tabelas lc_*, nada.
           php artisan db:seed --class=Database\\Seeders\\VisregProfissionaisC3Seeder --force
+          # US-WA-335: canal, fila, conversas e contrato fictícios (e2e/atendimento-painel.spec.ts).
+          php artisan db:seed --class=Database\\Seeders\\VisregAtendimentoSeeder --force
+          # Empresa fictícia 92 com a gestão ligada (e2e/gestao-telas.spec.ts). Empresa própria: não muda as listas dos outros.
+          php artisan db:seed --class=Database\\Seeders\\VisregGestaoSeeder --force
+          # Empresa fictícia 90 com venda e implantação ligadas (e2e/vendas-telas.spec.ts). Empresa própria.
+          php artisan db:seed --class=Database\\Seeders\\VisregVendasSeeder --force
+          # Equipe de desenvolvimento e a empresa fictícia 89, que relata (e2e/desenvolvimento-telas.spec.ts).
+          php artisan db:seed --class=Database\\Seeders\\VisregDesenvolvimentoSeeder --force
           # Empresa fictícia 91 com contratos de mensalidade (e2e/mensalidade-telas.spec.ts). Empresa própria.
           php artisan db:seed --class=Database\\Seeders\\VisregMensalidadeSeeder --force
           # US-CONN-021: destinos e avisos fictícios da aba Webhooks (e2e/connector-webhooks.spec.ts).
@@ -371,6 +379,45 @@ jobs:
         with:
           name: e1-grade-telas
           path: test-results/e1-grade/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload grade de telas do atendimento (US-WA-335)
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: atendimento-grade-telas
+          path: test-results/atendimento-grade/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # As sete telas de Gestão no celular e no computador, a cada run.
+      - name: Upload grade de telas da gestão
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gestao-grade-telas
+          path: test-results/gestao-grade/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # As telas de venda e implantação no celular e no computador, a cada run.
+      - name: Upload grade de telas de vendas
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vendas-grade-telas
+          path: test-results/vendas-grade/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # As telas da equipe de desenvolvimento e as do cliente, no celular e no computador, a cada run.
+      - name: Upload grade de telas do desenvolvimento
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: desenvolvimento-grade-telas
+          path: test-results/desenvolvimento-grade/
           if-no-files-found: ignore
           retention-days: 14
 

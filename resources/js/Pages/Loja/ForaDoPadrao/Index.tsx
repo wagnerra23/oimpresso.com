@@ -83,8 +83,8 @@ export default function ForaDoPadrao({ de, ate, vezes, vendedoras, lojas, anteri
       <PageHeader title="Fora do padrão" subtitle="Desconto, cancelamento e devolução muito acima do normal. É pista para conversar, não prova."
         actions={(
           <Inline gap={2} wrap>
-            <Input type="date" aria-label="De" className="w-40" value={de} max={ate} onChange={(e) => { if (e.target.value) ir({ de: e.target.value }); }} />
-            <Input type="date" aria-label="Até" className="w-40" value={ate} min={de} onChange={(e) => { if (e.target.value) ir({ ate: e.target.value }); }} />
+            <Input type="date" aria-label="De" className="w-40!" value={de} max={ate} onChange={(e) => { if (e.target.value) ir({ de: e.target.value }); }} />
+            <Input type="date" aria-label="Até" className="w-40!" value={ate} min={de} onChange={(e) => { if (e.target.value) ir({ ate: e.target.value }); }} />
             <Select value={String(vezes)} onValueChange={(v) => ir({ vezes: v })}>
               <SelectTrigger aria-label="Quando avisar"><SelectValue /></SelectTrigger>
               <SelectContent>
