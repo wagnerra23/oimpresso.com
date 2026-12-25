@@ -61,6 +61,9 @@ final class MenuDaLoja
         ['nome' => 'Clientes para chamar', 'url' => '/loja/campanhas', 'chaves' => ['campanhas_da_loja'], 'permissoes' => ['customer.view', 'customer.view_own']],
     ];
 
+    /** Mora no Caixa, em Finanças (UC-VLOJ-794); em Vendas só para quem não tem aquele item no menu. */
+    private const NO_CAIXA = '/loja/fechamento';
+
     public function __construct(private readonly RegrasDaLoja $regras) {}
 
     /** @return list<array{nome: string, url: string}> */
@@ -72,11 +75,20 @@ final class MenuDaLoja
         $ligadas = array_filter($this->regras->todas((int) $user->business_id));
         $saida = [];
         foreach (self::ITENS as $item) {
+            if ($item['url'] === self::NO_CAIXA && $this->temOCaixa($user)) {
+                continue;
+            }
             if (($item['chaves'] === [] || array_intersect_key(array_flip($item['chaves']), $ligadas) !== []) && $user->canAny($item['permissoes'])) {
                 $saida[] = ['nome' => $item['nome'], 'url' => $item['url']];
             }
         }
 
         return $saida;
+    }
+
+    private function temOCaixa(User $user): bool
+    {
+        return \Nwidart\Modules\Facades\Module::isEnabled('Financeiro') && class_exists(\Modules\Financeiro\Http\Controllers\DataController::class)
+            && app(\Modules\Financeiro\Http\Controllers\DataController::class)->temNoMenu($user);
     }
 }

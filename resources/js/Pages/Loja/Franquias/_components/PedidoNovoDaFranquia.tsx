@@ -58,7 +58,7 @@ export default function PedidoNovoDaFranquia({ franqueados, onFechar, onFeito }:
     <Sheet open onOpenChange={(a) => !a && onFechar()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader><SheetTitle>Pedir mercadoria</SheetTitle><SheetDescription>A rede confere, separa e manda. O total pode mudar se faltar peça.</SheetDescription></SheetHeader>
-        <Stack gap={4} align="stretch" className="mt-4">
+        <Stack gap={4} align="stretch" className="px-4 pb-6">
           <Inline gap={3} wrap>
             {franqueados.length > 1 && <EscolhaDoFiltro rotulo="Franqueado" valor={quem} opcoes={franqueados.map((x) => ({ id: x.id, nome: x.nome }))} mudar={(v) => { setQuem(v); setDestino(null); setPecas([]); setGrade(null); }} />}
             {destinos.length > 1 && <EscolhaDoFiltro rotulo="Para a loja" valor={destino} opcoes={destinos} mudar={setDestino} />}
