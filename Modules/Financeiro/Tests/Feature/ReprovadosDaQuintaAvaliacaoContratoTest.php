@@ -206,14 +206,21 @@ it('US-FIN-107 · M59 · criar pelo app em mês fechado é recusado com o motivo
         ->assertStatus(422)->assertJsonPath('mensagem', fn ($m) => str_contains((string) $m, 'está fechado'));
 });
 
-it('US-FIN-107 · G02 · trocar o fornecedor da compra troca o nome na conta; o nome escrito à mão fica', function () {
+it('US-FIN-107 · G02 · trocar o fornecedor da compra troca a pessoa e o nome na conta, só com a função ligada; o nome escrito à mão fica', function () {
     [$x, $y] = [$this->novoContato('supplier'), $this->novoContato('supplier')];
     DB::table('contacts')->where('id', $x)->update(['name' => 'Fornecedor X']);
     DB::table('contacts')->where('id', $y)->update(['name' => 'Fornecedor Y']);
     [$a, $b] = [$this->transacao('purchase', 100, ['contact_id' => $x]), $this->transacao('purchase', 100, ['contact_id' => $x])];
     DB::table('fin_titulos')->where('id', $this->tituloDe($b)->id)->update(['cliente_descricao' => 'Papel do mês']);
+    $conta = fn () => (array) DB::table('fin_titulos')->where('id', $this->tituloDe($a)->id)->first(['cliente_id', 'cliente_descricao']);
+    $antes = $conta();
+    $a->update(['contact_id' => $y]);
+    expect($conta())->toBe($antes); // desligada, como hoje
+    $a->update(['contact_id' => $x]);
+    rfLigar($this, 'pessoa_da_origem');
     $a->update(['contact_id' => $y]);
     $b->update(['contact_id' => $y]);
+    expect((int) $conta()['cliente_id'])->toBe($y);
     expect(DB::table('fin_titulos')->where('id', $this->tituloDe($a)->id)->value('cliente_descricao'))->toStartWith('Fornecedor Y')
         ->and(DB::table('fin_titulos')->where('id', $this->tituloDe($b)->id)->value('cliente_descricao'))->toBe('Papel do mês');
 });

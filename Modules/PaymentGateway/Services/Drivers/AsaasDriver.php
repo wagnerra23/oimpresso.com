@@ -292,7 +292,7 @@ class AsaasDriver implements CartaoNaPaginaDriver, NegativacaoDriver, PaymentDri
             $this->exigirResposta($parcelas, 'ler as parcelas do cartão');
             $valor = collect((array) $parcelas->json('data'))->reject(fn ($p) => ! empty($p['deleted']))->sum(fn ($p) => (float) ($p['value'] ?? 0));
         }
-        if (($cobranca->tipo ?? null) === 'card') {
+        if (! empty($cobranca->payload_gateway['parcelas'])) { // cobrada pela página: vale o dia em que o cliente aprovou
             $quando = $data['confirmedDate'] ?? $quando;
         }
 

@@ -2826,12 +2826,12 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | Função | Quem usa | Regra |
 |---|---|---|
 | `cartao_parcelado` | cobra uma conta a receber no cartão, de 1 a 12 vezes | o cliente digita o cartão na página do Asaas; aqui não passa número de cartão. Parcela mínima de 5,00. O endereço da página fica na conta e na tela, e nada é enviado ao cliente. Aprovada a compra, a conta é recebida inteira, uma vez, pela soma das parcelas |
+| `pessoa_da_origem` | trocar o fornecedor da compra, ou o cliente da venda, atualiza a conta dela | muda a pessoa e o nome que o sistema escreveu; o nome escrito à mão fica, e nenhum valor muda |
 | `negativacao` | pede ao Asaas a negativação de um boleto vencido | só da conta separada por uma pessoa e aprovada por outra em `protesto`, depois do prazo dado ao cliente (10 dias, se não disser outro). Paga ou cancelada a conta, a retirada é pedida sozinha; dada como perda, não |
 
 Nos dois, sem resposta do Asaas, pedir de novo procura antes o que já existe lá: não sai cobrança nem negativação em dobro. As taxas do Asaas, o prazo de repasse de cada parcela e a liberação da negativação na conta são do contrato da empresa com ele.
 
-**Para todos, sem função a ligar:**
-- Trocar o fornecedor da compra, ou o cliente da venda, atualiza a conta dela: a pessoa e o nome que o sistema escreveu. O nome escrito à mão fica.
+Nada desta história muda para quem não ligou função, da loja ou do Financeiro.
 
 **Aceite:**
 - [x] Só a garantia excluída volta sozinha; com a medição excluída, volta junto com ela.
