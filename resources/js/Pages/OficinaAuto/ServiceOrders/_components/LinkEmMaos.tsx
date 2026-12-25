@@ -1,4 +1,4 @@
-// O WhatsApp não mandou o link de aprovação: a pessoa copia o link e diz o código ao cliente (UC-OSH-37).
+// O WhatsApp não mandou o link de aprovação: a pessoa copia o link e diz o código ao cliente (UC-OSH-39).
 import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { copiarTexto, linkDoWhatsapp } from '../../_components/automacao/copiar';

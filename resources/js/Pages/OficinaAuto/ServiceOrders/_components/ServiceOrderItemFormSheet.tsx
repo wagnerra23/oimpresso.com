@@ -7,7 +7,7 @@
 //
 // Multi-tenant Tier 0 [ADR 0093]: NUNCA injeta business_id no payload.
 // Controller deriva de auth()->user(). Payload aqui só carrega
-// { tipo, descricao, quantidade, valor_unitario, notes }.
+// { tipo, descricao, quantidade, valor_unitario, product_id, notes }.
 //
 // CRÍTICO React 19 — useCallback nos handlers, useMemo no total calculado
 // (lição PR #717 SaleSheet/FsmActionPanel: re-render loop em descendentes).
@@ -31,9 +31,9 @@ import { Input } from '@/Components/ui/input';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Label } from '@/Components/ui/label';
 import { PageHeaderPrimary } from '@/Components/PageHeader/PageHeaderPrimary';
-import EscolhaRemota, { type Opcao } from '../../_components/recursos/EscolhaRemota';
 import type { ItemTipo, ServiceOrderItemDto } from './ServiceOrderItemRow';
 import { AVISO_NOVO_SIM } from './avisoNovoSim';
+import EscolhaRemota, { type Opcao } from '../../_components/recursos/EscolhaRemota';
 
 interface Props {
   serviceOrderId: number;
@@ -110,27 +110,29 @@ export default function ServiceOrderItemFormSheet({
     if (item) {
       setTipo(item.tipo);
       setDescricao(item.descricao);
-      setPeca(item.product_id ? { id: item.product_id, nome: item.descricao } : null);
       setQuantidade(numeroDoServidor(item.quantidade));
       setValorUnitario(numeroDoServidor(item.valor_unitario));
       setNotes(item.notes ?? '');
+      setPeca(item.product_id ? { id: item.product_id, nome: item.produto_nome ?? item.descricao } : null);
     } else {
       setTipo('peca');
       setDescricao('');
-      setPeca(null);
       setQuantidade(1);
       setValorUnitario(0);
       setNotes('');
+      setPeca(null);
     }
     setFieldErrors({});
   }, [open, item]);
 
-  const escolherPeca = useCallback((p: PecaDoEstoque | null) => {
-    setPeca(p);
-    if (!p) return;
-    setDescricao(p.nome);
-    if (p.preco != null) setValorUnitario(p.preco);
-  }, []);
+  // Trocar de peça troca o que ela preencheu; o que a pessoa escreveu fica.
+  const escolherPeca = useCallback((nova: PecaDoEstoque | null) => {
+    if (nova) {
+      setDescricao((d) => (d.trim() === '' || d === peca?.nome ? nova.nome : d));
+      setValorUnitario((v) => ((v === 0 || v === peca?.preco) && nova.preco ? nova.preco : v));
+    }
+    setPeca(nova);
+  }, [peca]);
 
   const totalCalculado = useMemo(() => {
     return quantidade * valorUnitario;
@@ -146,9 +148,9 @@ export default function ServiceOrderItemFormSheet({
       const payload = {
         tipo,
         descricao: descricao.trim(),
-        product_id: tipo === 'peca' ? (peca?.id ?? null) : null,
         quantidade: arredondar(quantidade, 3),
         ...(semValores ? {} : { valor_unitario: arredondar(valorUnitario, 2) }),
+        product_id: tipo === 'peca' ? (peca?.id ?? null) : null,
         notes: notes.trim() || null,
         ...(isEdit && versao ? { versao } : {}),
       };
@@ -198,7 +200,7 @@ export default function ServiceOrderItemFormSheet({
         setSaving(false);
       }
     },
-    [tipo, peca, descricao, quantidade, valorUnitario, notes, isEdit, item, serviceOrderId, onSaved, onOpenChange, semValores, versao],
+    [tipo, descricao, quantidade, valorUnitario, notes, peca, isEdit, item, serviceOrderId, onSaved, onOpenChange, semValores, versao],
   );
 
   return (
@@ -297,7 +299,7 @@ export default function ServiceOrderItemFormSheet({
               <Input
                 id="item-descricao"
                 type="text"
-                maxLength={150}
+                maxLength={255}
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
                 placeholder="Ex.: Pastilha de freio dianteira"

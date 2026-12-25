@@ -7,7 +7,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover
 import { cn } from '@/Lib/utils';
 import { pedir } from './api';
 
-export interface Opcao { id: number; nome: string }
+/** `detalhe` (código e saldo) e `preco` vêm só na busca de peça. */
+export interface Opcao { id: number; nome: string; detalhe?: string; preco?: number | null }
 export type TipoDeBusca = 'usuario' | 'cliente' | 'fornecedor' | 'seguradora' | 'unidade' | 'compra' | 'veiculo' | 'peca' | 'conversa';
 
 interface Props<O extends Opcao> {
@@ -60,7 +61,14 @@ export default function EscolhaRemota<O extends Opcao = Opcao>({ id, tipo, url, 
             <CommandEmpty>{opcoes === null ? 'Buscando…' : falhou ? 'A busca falhou. Tente de novo.' : 'Nada encontrado.'}</CommandEmpty>
             <CommandGroup>
               {opcional && valor ? <CommandItem value="nenhum" onSelect={() => escolher(null)}>Nenhum</CommandItem> : null}
-              {(opcoes ?? []).map((o) => <CommandItem key={o.id} value={String(o.id)} onSelect={() => escolher(o)}>{o.nome}{detalhe?.(o) ? <span className="ml-auto pl-2 text-xs text-muted-foreground">{detalhe(o)}</span> : null}</CommandItem>)}
+              {(opcoes ?? []).map((o) => {
+                const menor = detalhe ? detalhe(o) : o.detalhe;
+                return (
+                  <CommandItem key={o.id} value={String(o.id)} onSelect={() => escolher(o)}>
+                    <span className="min-w-0 break-words">{o.nome}{menor ? <span className="block text-xs text-muted-foreground">{menor}</span> : null}</span>
+                  </CommandItem>
+                );
+              })}
             </CommandGroup>
           </CommandList>
         </Command>

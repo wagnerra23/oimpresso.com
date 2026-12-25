@@ -2,7 +2,7 @@
 
 // @covers-us US-OFICINA-001
 // @covers-us US-OFICINA-041
-// Cobre UC-OVC-05 (Vehicles/Create), UC-OED-28 (ServiceOrders/Edit), UC-OSH-37 e UC-OSH-38 (ServiceOrders/Show).
+// Cobre UC-OVC-05 (Vehicles/Create), UC-OED-28 (ServiceOrders/Edit), UC-OSH-39 e UC-OSH-40 (ServiceOrders/Show).
 
 declare(strict_types=1);
 
@@ -72,7 +72,7 @@ it('UC-OED-28 · a busca da peça traz preço e saldo da própria empresa, e a p
         ->and(collect($this->getJson($busca)->json('opcoes'))->firstWhere('id', $this->f->peca->productId)['saldo'])->toEqual(8);
 });
 
-it('UC-OSH-37 · sem WhatsApp, o link e o código saem para a pessoa mandar, e o código abre o orçamento', function () {
+it('UC-OSH-39 · sem WhatsApp, o link e o código saem para a pessoa mandar, e o código abre o orçamento', function () {
     DB::table('whatsapp_business_phones')->where('business_id', $this->f->biz)->update(['handles_outbound_default' => 0]);
     [$os] = $this->f->osOrcada('aguardando_aprovacao');
 
@@ -86,14 +86,14 @@ it('UC-OSH-37 · sem WhatsApp, o link e o código saem para a pessoa mandar, e o
         ->where('os.oficina', DB::table('business')->where('id', $this->f->biz)->value('name'))->has('os.vehicle.nome'));
 });
 
-it('UC-OSH-37 · cliente de outra empresa gravado na OS não gera link', function () {
+it('UC-OSH-39 · cliente de outra empresa gravado na OS não gera link', function () {
     [$os] = $this->f->osOrcada('aguardando_aprovacao');
     DB::table('service_orders')->where('id', $os)->update(['contact_id' => $this->f->contato('Da vizinha', $this->vizinha)]);
 
     $this->postJson("/oficina-auto/ordens-servico/{$os}/enviar-aprovacao")->assertOk()->assertJsonPath('ok', false)->assertJsonPath('em_maos', null);
 });
 
-it('UC-OSH-38 · a conta em aberto aparece no que falta para entregar, e some quando paga', function () {
+it('UC-OSH-40 · a conta em aberto aparece no que falta para entregar, e some quando paga', function () {
     $this->f->ligar('entrega');
     [$os] = $this->f->osOrcada('pronto_retirada');
     $falta = fn () => collect($this->getJson("/oficina-auto/service-orders/{$os}/fsm/gate?action_key=entregar")->assertOk()->json('requirements'))->firstWhere('key', 'pagamento');
@@ -103,7 +103,7 @@ it('UC-OSH-38 · a conta em aberto aparece no que falta para entregar, e some qu
     expect($falta())->toBeNull();
 });
 
-it('UC-OSH-38 · a foto da OS abre por um endereço assinado, só para a empresa dona', function () {
+it('UC-OSH-40 · a foto da OS abre por um endereço assinado, só para a empresa dona', function () {
     Storage::fake('arquivos');
     $novo = function (int $biz): Arquivo {
         $caminho = "biz-{$biz}/foto-".uniqid().'.jpg';

@@ -1,4 +1,4 @@
-// @covers-us UC-OSH-39
+// @covers-us UC-OSH-41
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useEffect, useState } from 'react';
@@ -22,7 +22,7 @@ function OutrasAcoes() {
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); leituras = 0; });
 
-describe('UC-OSH-39 · mudou de etapa, some o botão da etapa anterior', () => {
+describe('UC-OSH-41 · mudou de etapa, some o botão da etapa anterior', () => {
   it('as ações da etapa anterior saem da tela antes de a leitura nova chegar', async () => {
     let concluida = false;
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {

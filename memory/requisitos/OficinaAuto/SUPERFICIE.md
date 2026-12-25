@@ -142,6 +142,7 @@ module: OficinaAuto
 ## Jobs
 
 - [EnviarLinkAprovacaoWhatsappJob.php](../../../Modules/OficinaAuto/Jobs/EnviarLinkAprovacaoWhatsappJob.php)
+- [MarcarLinkEnviadoJob.php](../../../Modules/OficinaAuto/Jobs/MarcarLinkEnviadoJob.php)
 
 ## Console / Commands
 
@@ -197,6 +198,7 @@ module: OficinaAuto
 - [2026_12_22_190000_add_confirmado_em_to_oficina_agendamentos.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_22_190000_add_confirmado_em_to_oficina_agendamentos.php)
 - [2026_12_24_140000_add_approval_items_to_service_orders.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_24_140000_add_approval_items_to_service_orders.php)
 - [2026_12_24_150000_create_oficina_recursos_tables.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_24_150000_create_oficina_recursos_tables.php)
+- [2026_12_24_220000_add_approval_link_sent_at_to_service_orders.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_24_220000_add_approval_link_sent_at_to_service_orders.php)
 
 ## Seeders
 

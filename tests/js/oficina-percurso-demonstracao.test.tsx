@@ -1,0 +1,137 @@
+// O que apareceu ao percorrer uma OS inteira na empresa de demonstração (24/12/2026). Nomes, placas e valores fictícios.
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
+
+vi.mock('@inertiajs/react', () => ({
+  Head: () => null,
+  Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
+  router: { reload: vi.fn(), post: vi.fn(), on: () => () => undefined },
+  usePage: () => ({ url: '/oficina-auto/gestao', props: {} }),
+}));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
+vi.mock('@/Pages/Sells/_components/QuickAddCustomerSheet', () => ({
+  default: ({ open, onCreated }: { open: boolean; onCreated: (c: { id: number; text: string }) => void }) =>
+    (open ? <button type="button" onClick={() => onCreated({ id: 88, text: 'Cliente Novo' })}>gravar cliente</button> : null),
+}));
+
+import ServicosProntos from '@/Pages/OficinaAuto/_components/gestao/ServicosProntos';
+import ApprovalGateCard from '@/Pages/OficinaAuto/ServiceOrders/_components/ApprovalGateCard';
+import CampoCliente from '@/Pages/OficinaAuto/ServiceOrders/_components/CampoCliente';
+import ServiceOrderItemFormSheet from '@/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderItemFormSheet';
+import type { ApprovalInfo } from '@/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor';
+
+const pedidos: Array<{ url: string; corpo: Record<string, unknown> | null }> = [];
+const opcoes = [{ id: 9, nome: 'Pastilha dianteira', detalhe: 'PST-1 · 4 em estoque', preco: 150 }, { id: 10, nome: 'Pastilha traseira', detalhe: 'PST-2 · 0 em estoque', preco: 90 }];
+beforeEach(() => {
+  pedidos.length = 0;
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.hasPointerCapture = vi.fn();
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    const corpo = init?.body ? JSON.parse(String(init.body)) : null;
+    pedidos.push({ url, corpo });
+    return { ok: true, status: 200, json: async () => (url.includes('opcoes') || url.includes('pecas-do-estoque') ? { opcoes } : url.includes('servicos') ? { servicos: [] } : { id: 1, ...corpo }) };
+  }));
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+const campo = (id: string) => document.getElementById(id) as HTMLInputElement;
+const gravado = () => pedidos.find((p) => p.corpo)?.corpo;
+const form = (item: Parameters<typeof ServiceOrderItemFormSheet>[0]['item'] = null) =>
+  render(<ServiceOrderItemFormSheet serviceOrderId={7} item={item} open onOpenChange={vi.fn()} onSaved={vi.fn()} />);
+const escolher = async (nome: string) => {
+  fireEvent.click(campo('item-peca'));
+  fireEvent.click(await screen.findByText(nome));
+};
+
+describe('UC-OSH-37 · peça do cadastro na OS', () => {
+  it('escolher a peça preenche descrição e preço e liga o item ao estoque', async () => {
+    form();
+    await escolher('Pastilha dianteira');
+    expect(campo('item-descricao').value).toBe('Pastilha dianteira');
+    expect(campo('item-valor-unitario').value).toBe('150,00');
+    // Trocou de peça: o que ela preencheu acompanha.
+    await escolher('Pastilha traseira');
+    expect(campo('item-valor-unitario').value).toBe('90,00');
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement);
+    await waitFor(() => expect(gravado()).toMatchObject({ tipo: 'peca', product_id: 10, descricao: 'Pastilha traseira', valor_unitario: 90 }));
+  });
+
+  it('o que a pessoa escreveu não é trocado, e mão de obra não leva peça', async () => {
+    form();
+    fireEvent.change(campo('item-descricao'), { target: { value: 'Pastilha do lado direito' } });
+    await escolher('Pastilha dianteira');
+    expect(campo('item-descricao').value).toBe('Pastilha do lado direito');
+    fireEvent.click(screen.getByRole('button', { name: /Mão de obra/ }));
+    expect(document.getElementById('item-peca')).toBeNull();
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement);
+    await waitFor(() => expect(gravado()).toMatchObject({ tipo: 'mao_obra', product_id: null }));
+  });
+
+  it('editar mostra a peça ligada e a mantém', async () => {
+    form({ id: 3, tipo: 'peca', descricao: 'Pastilha dianteira', quantidade: 2, valor_unitario: 150, valor_total: 300, product_id: 9, produto_nome: 'Pastilha dianteira PST-1', notes: null });
+    expect(campo('item-peca').textContent).toContain('Pastilha dianteira PST-1');
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement);
+    await waitFor(() => expect(gravado()).toMatchObject({ product_id: 9, valor_unitario: 150 }));
+  });
+});
+
+describe('UC-OSH-38 · a OS só diz enviado quando o link saiu', () => {
+  const base: ApprovalInfo = { state: 'pending', total: 0, requested_at: '2026-12-24T21:33:00-03:00', decided_at: null, decision: null };
+  const cartao = (approval: ApprovalInfo | null, temItens = true) =>
+    render(<ApprovalGateCard approval={approval} cliente="Cliente Teste" temItens={temItens} encerrada={false} enviando={false} onEnviar={vi.fn()} />);
+
+  it('sem celular, diz que não foi enviado e por quê', () => {
+    cartao({ ...base, link_enviado_em: null, link_nao_saiu: 'o cliente não tem celular cadastrado' });
+    expect(screen.getByRole('status').textContent).toContain('O link ainda não foi enviado: o cliente não tem celular cadastrado');
+    expect(screen.queryByText(/Link enviado/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Enviar o link de novo' })).toBeTruthy();
+  });
+
+  it('na fila, diz que falta a confirmação; confirmado, diz enviado', () => {
+    cartao({ ...base, link_enviado_em: null, link_nao_saiu: null });
+    expect(screen.getByText(/ainda não confirmou o envio/)).toBeTruthy();
+    cleanup();
+    cartao({ ...base, link_enviado_em: '2026-12-24T21:34:00-03:00', link_nao_saiu: null });
+    expect(screen.getByText(/^Link enviado em/)).toBeTruthy();
+  });
+
+  it('pedir aprovação depende dos itens da OS, não da vistoria', () => {
+    cartao(null);
+    expect((screen.getByRole('button', { name: 'Pedir aprovação' }) as HTMLButtonElement).disabled).toBe(false);
+    cleanup();
+    cartao(null, false);
+    expect((screen.getByRole('button', { name: 'Pedir aprovação' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/ao menos uma peça ou mão de obra/)).toBeTruthy();
+  });
+});
+
+describe('UC-OCR-20 · cliente novo sem sair da OS', () => {
+  it('cadastra, entra na lista e já fica escolhido', () => {
+    const novo = vi.fn();
+    const escolhido = vi.fn();
+    render(<CampoCliente clientes={[]} valor="" onEscolher={escolhido} onNovo={novo} />);
+    fireEvent.click(screen.getByTestId('os-cadastrar-cliente'));
+    fireEvent.click(screen.getByText('gravar cliente'));
+    expect(novo).toHaveBeenCalledWith({ id: 88, name: 'Cliente Novo' });
+    expect(escolhido).toHaveBeenCalledWith('88');
+  });
+});
+
+describe('UC-OGE-15 · peça do serviço pronto', () => {
+  it('a busca da peça tem o seu espaço ao lado do tipo e da lixeira, e traz o preço', async () => {
+    render(<ServicosProntos podeMexer />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Novo serviço' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar item' }));
+    const busca = document.querySelector<HTMLElement>('[id^="sp-peca-"]')!;
+    const tipo = screen.getByRole('combobox', { name: 'Tipo do item 2' });
+    // O campo do design system ocupa 100% do contêiner: quem limita a largura é o contêiner, não ele.
+    expect(tipo.className).not.toMatch(/\bw-44\b/);
+    expect(tipo.parentElement!.className).toMatch(/shrink-0/);
+    expect(busca.parentElement!.className).toMatch(/min-w-0 flex-1/);
+    fireEvent.click(busca);
+    fireEvent.click(await screen.findByText('Pastilha dianteira'));
+    expect((screen.getByRole('textbox', { name: 'Valor do item 2' }) as HTMLInputElement).value).toBe('150,00');
+  });
+});
