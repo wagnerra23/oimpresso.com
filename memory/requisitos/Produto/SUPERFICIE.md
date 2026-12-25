@@ -197,6 +197,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [estoque-inicial-dominio.ts](../../../resources/js/Pages/Produto/_components/lista/estoque-inicial-dominio.ts)
 - [filtros-abertos.ts](../../../resources/js/Pages/Produto/_components/lista/filtros-abertos.ts)
 - [formato.ts](../../../resources/js/Pages/Produto/_components/lista/formato.ts)
+- [mexidosDoLote.ts](../../../resources/js/Pages/Produto/_components/lista/mexidosDoLote.ts)
 - [moldura-janela.ts](../../../resources/js/Pages/Produto/_components/lista/moldura-janela.ts)
 - [navegacao.ts](../../../resources/js/Pages/Produto/_components/lista/navegacao.ts)
 - [origem-de-busca.ts](../../../resources/js/Pages/Produto/_components/lista/origem-de-busca.ts)

@@ -120,3 +120,9 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - 2026-12-11 · [L+C] revalidação G-6: o cabeçalho da tabela ganhou a faixa `--bg-2` do protótipo (`prototipo-ui/cowork/Wagner/styles.css`, `.vd-aplus-table thead th`), a mesma nas 9 telas de Vendas; antes era da cor das linhas. Só cor de fundo; nenhum UC muda.
 - 2026-12-18 · [L+C] revalidação G-6: o filtro Cliente deixou de ser um Select com a lista inteira de clientes (travava a tela ao abrir a aba) e passou a buscar no servidor (`_components/FiltroCliente.tsx` + `GET /shipments/clientes`). Nasce o UC-REM-08; o aceite do UC-REM-07 passa a citar a rota de busca. Os demais UCs não mudam.
 - 2026-12-25 · [W+C] a tela ganhou anexos, histórico, atendente, períodos prontos, recibo e nota de entrega, e a gaveta passou a gravar só o que mudou (UC-REM-09..13); a flag por empresa é o UC-REM-14. No celular, cada entrega vira um cartão. No UC-REM-04 mudou só a forma do código que o teste lê. Os demais UCs não mudam.
+
+## UC-REM-15 · O nome aparece como foi escrito `[must]`
+- **Aceite:** Dado o cliente "D'Ávila & Filhos", ou local, entregador, detalhe e situação com &, aspas ou apóstrofo, quando abro a lista, então leio o nome como foi escrito, sem código no meio.
+- **Medido antes da correção (2026-12-25):** só o texto com marcação era convertido; o resto saía como "D&amp;#039;Ávila &amp;amp; Filhos".
+- **Teste:** `tests/js/sells-remessas-editar.test.tsx`.
+- **Status: 🧪**

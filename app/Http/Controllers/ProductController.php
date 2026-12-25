@@ -2202,7 +2202,7 @@ class ProductController extends Controller
         $produtos = Product::where('business_id', $business_id)->whereIn('id', array_keys($lote))->whereNull('deleted_at')->get();
         foreach ($produtos as $produto) {
             $dados = (array) $lote[$produto->id];
-            $linha = new Request(['variacoes_editadas' => $dados['variations'] ?? []] + $dados);
+            $linha = new Request(['variacoes_editadas' => $dados['variations'] ?? []] + $dados + ['product_locations' => $dados['locais_novos'] ?? []]);
             try {
                 $this->recusarVinculoDeOutraEmpresa($linha, $business_id, $produto);
                 $this->recusarPrecoNegativo($linha);
@@ -5562,7 +5562,9 @@ class ProductController extends Controller
 
             DB::beginTransaction();
             foreach ($products as $id => $product_data) {
-                $update_data = [
+                // UC-PBULK-18: a tela React manda só o que a pessoa mexeu. Campo ausente fica como está no banco agora, e
+                // não como estava quando a tela abriu: outra pessoa pode ter mudado nesse meio-tempo.
+                $update_data = $so_mexidos ? array_intersect_key($product_data, array_flip(['category_id', 'sub_category_id', 'brand_id', 'tax'])) : [
                     'category_id' => $product_data['category_id'],
                     'sub_category_id' => $product_data['sub_category_id'],
                     'brand_id' => $product_data['brand_id'],
@@ -5576,25 +5578,40 @@ class ProductController extends Controller
                     continue; // UC-PIDX-45: excluído fica fora do lote até ser restaurado
                 }
 
-                $imposto_mudou = (int) $product->tax !== (int) $product_data['tax'];
+                $imposto = array_key_exists('tax', $update_data) ? $update_data['tax'] : $product->tax;
+                $imposto_mudou = (int) $product->tax !== (int) $imposto;
                 $product->update($update_data);
 
-                //Add product locations
-                $product_locations = ! empty($product_data['product_locations']) ?
-                                    $product_data['product_locations'] : [];
-                // UC-PBULK-16: a tela só lista os locais ativos que a pessoa vê. O que ela não mostrou fica no produto.
-                $fora_da_tela = $product->product_locations()->pluck('business_locations.id')->diff($locais_da_tela);
-                $product->product_locations()->sync($fora_da_tela->merge($product_locations)->map(fn ($id) => (int) $id)->unique()->values()->all());
+                if (! $so_mexidos || array_key_exists('product_locations', $product_data)) {
+                    //Add product locations
+                    $product_locations = ! empty($product_data['product_locations']) ?
+                                        $product_data['product_locations'] : [];
+                    // UC-PBULK-16: a tela só lista os locais ativos que a pessoa vê. O que ela não mostrou fica no produto.
+                    $fora_da_tela = $product->product_locations()->pluck('business_locations.id')->diff($locais_da_tela);
+                    $product->product_locations()->sync($fora_da_tela->merge($product_locations)->map(fn ($id) => (int) $id)->unique()->values()->all());
+                } else {
+                    // UC-PBULK-18: só o local marcado ou desmarcado, entre os que a tela lista.
+                    $product->product_locations()->syncWithoutDetaching($locais_da_tela->intersect((array) ($product_data['locais_novos'] ?? []))->values()->all());
+                    $tirados = $locais_da_tela->intersect((array) ($product_data['locais_tirados'] ?? []))->values()->all();
+                    if ($tirados !== []) { // detach() com lista vazia não tira nada, mas com null tira todos
+                        $product->product_locations()->detach($tirados);
+                    }
+                }
 
                 $variations_data = [];
 
+                $variacoes = (array) ($product_data['variations'] ?? []);
+                if ($so_mexidos && $imposto_mudou) { // trocar o imposto refaz o preço com imposto de todas, também das que não vieram
+                    $variacoes += array_fill_keys(Variation::where('product_id', $product->id)->pluck('id')->all(), []);
+                }
+
                 //Format variations data
-                foreach ($product_data['variations'] ?? [] as $key => $value) {
+                foreach ($variacoes as $key => $value) {
                     $variation = Variation::where('product_id', $product->id)->findOrFail($key);
 
                     // UC-PBULK-09: a tela React manda só o preço mexido; a Blade manda sempre os cinco.
                     if ($so_mexidos || ! array_key_exists('default_sell_price', $value)) {
-                        $this->aplicarPrecosMexidos($variation, $value, $product_data['tax'], $imposto_mudou, (int) $business_id);
+                        $this->aplicarPrecosMexidos($variation, $value, $imposto, $imposto_mudou, (int) $business_id);
                     } else {
                         // UC-PBULK-05 — a Blade manda os 5 campos (o JS do browser ja derivou).
                         // Ausencia nao pode virar zero (REGRA MESTRE: valor mudando sem ninguem ver)
@@ -5683,7 +5700,8 @@ class ProductController extends Controller
     private function devolverOLote(Request $request, string $motivo): mixed
     {
         if ($request->header('X-Inertia') && $request->boolean('so_mexidos')) {
-            $request->merge(['selected_products' => implode(',', array_keys((array) $request->input('products')))]);
+            // `lote`: todos os produtos abertos, porque `products` só traz os mexidos.
+            $request->merge(['selected_products' => $request->input('lote') ?: implode(',', array_keys((array) $request->input('products')))]);
 
             return $this->bulkEdit($request, $motivo);
         }
