@@ -133,14 +133,19 @@ final class SimplesNaReforma
         if (preg_match(self::CFOP_DE_VENDA, (string) ($det['cfop'] ?? '')) !== 1) {
             return $det;
         }
-        if (empty($det['ibscbs']['cst'])) {
-            $base = self::receitaDoItem($det);
-            $c = IbsCbsDoItem::campos('000', $base, $doAno);
-            $det['ibscbs'] = ['cst' => '000', 'c_class_trib' => '000001', 'vbc' => $base, 'valor_ibs' => $c['valor_ibs'], 'valor_cbs' => $c['valor_cbs'],
-                'aliquota_ibs' => $c['aliquota_ibs'], 'aliquota_cbs' => $c['aliquota_cbs'], 'partes' => $c['ibs_cbs']];
-        }
+        // Produto sem classificação própria sai como operação comum, tributada por inteiro (CST 000, cClassTrib 000001).
+        $det['ibscbs'] = ($det['ibscbs']['cst'] ?? '') !== '' ? $det['ibscbs'] : self::tributadaPorInteiro(self::receitaDoItem($det), $doAno);
 
         return $det + ['ativ_sn' => in_array((string) $det['ibscbs']['cst'], IbsCbsDoItem::CST_SEM_VALOR, true) ? self::ATIVIDADE_SEM_TRIBUTO : self::ATIVIDADE_VENDA];
+    }
+
+    /** @param array{uf:float,mun:float,cbs:float} $doAno @return array<string,mixed> */
+    private static function tributadaPorInteiro(float $base, array $doAno): array
+    {
+        $c = IbsCbsDoItem::campos('000', $base, $doAno);
+
+        return ['cst' => '000', 'c_class_trib' => '000001', 'vbc' => $base, 'valor_ibs' => $c['valor_ibs'], 'valor_cbs' => $c['valor_cbs'],
+            'aliquota_ibs' => $c['aliquota_ibs'], 'aliquota_cbs' => $c['aliquota_cbs'], 'partes' => $c['ibs_cbs']];
     }
 
     /** @param array<string,mixed> $det */
