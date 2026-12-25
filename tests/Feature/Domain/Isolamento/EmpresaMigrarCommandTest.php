@@ -113,7 +113,7 @@ it('[T0] move título, baixa e cliente com o mesmo id, sem tocar a terceira empr
 });
 
 it('une o cliente que está nas duas: fica o da origem, com o contato de cobrança do destino', function () {
-    $daO = emContato($this->o, '111.444.777-35', ['legacy_id' => '777', 'tax_number' => '11144477735', 'email' => 'antigo@exemplo.test', 'mobile' => '48999990000', 'email_consent' => 0]);
+    $daO = emContato($this->o, '111.444.777-35', ['legacy_id' => '777', 'tax_number' => '11144477735', 'email' => 'antigo@exemplo.test', 'mobile' => '48999990000', 'email_consent' => 0]); // CPF fictício com pontuação, de propósito # pii-allowlist
     $doD = emContato($this->d, '11144477735', ['legacy_id' => '11144477735', 'tax_number' => '11144477735', 'email' => 'cobranca@exemplo.test', 'mobile' => '', 'email_consent' => 1]);
     $viva = emAssinatura($this->d, $doD, 'paused');
     $velha = emAssinatura($this->o, $daO, 'paused');
