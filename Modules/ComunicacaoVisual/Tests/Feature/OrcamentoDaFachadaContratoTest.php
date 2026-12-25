@@ -87,6 +87,10 @@ it('UC-CVFAC-03 [V0] estrutura em barras inteiras, com a sobra dita', function (
     $id = ($this->idDe)(($this->orcar)([['largura_m' => 4, 'material_id' => $this->mat, 'preco_automatico' => true, 'regras' => [$e]]]));
     expect([($this->total)($id), ($this->somaDoBanco)($id)])->toBe([1070.0, 1070.0]) // 800 + 3 × 90
         ->and(json_decode((string) DB::table('comvis_orcamento_itens')->where('orcamento_id', $id)->value('acabamentos_json'), true)[0]['nome'])->toBe('Metalon: 3 barras de 6 m, sobra 5 m');
+    // UC-CVFAC-16: a gráfica vê barras e sobra; o cliente vê o nome e o valor.
+    $porMetro = ($this->regra)('estrutura', 'Tubo: 20 × 20', 18, ['modo' => 'metro', 'fator' => 1]);
+    $b = ($this->idDe)(($this->orcar)([['largura_m' => 4, 'material_id' => $this->mat, 'preco_automatico' => true, 'regras' => [$e, $porMetro]]]));
+    expect(OrcamentoParaCliente::montar($this->biz->id, $b)['itens'][0]['acabamentos'])->toEqual([['nome' => 'Metalon', 'valor' => 270], ['nome' => 'Tubo: 20 × 20', 'valor' => 234]]);
 });
 
 it('UC-CVFAC-04 [V0] luminoso calcula os módulos pela área e a fonte mais barata que aguenta com folga', function () {

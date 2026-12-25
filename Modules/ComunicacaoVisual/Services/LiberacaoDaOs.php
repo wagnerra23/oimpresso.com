@@ -135,15 +135,25 @@ final class LiberacaoDaOs
         return $os;
     }
 
+    /** % que o cliente paga antes de produzir: o do cadastro dele, senão o da função. 0 = sem sinal. É o que o orçamento diz ao cliente. */
+    public function pctDoSinal(int $businessId, ?int $contatoId): float
+    {
+        if (! $this->recursos->ligado($businessId, self::RECURSO) || ! $this->recursos->ligado($businessId, 'saldo_da_os')) {
+            return 0.0;
+        }
+        $doCliente = $contatoId === null ? null : DB::table('contacts')->where('business_id', $businessId)->where('id', $contatoId)->value('sinal_minimo_pct');
+
+        return max(0.0, min(100.0, (float) ($doCliente ?? $this->recursos->config($businessId, self::RECURSO)['sinal_pct'] ?? 0)));
+    }
+
     /** @return array{0: float, 1: int, 2: int} percentual, exigido e pago em centavos */
     private function sinal(int $businessId, Os $os): array
     {
         if (! $this->recursos->ligado($businessId, 'saldo_da_os')) {
             return [0.0, 0, 0];
         }
-        $doCliente = $os->orcamento_id === null ? null : DB::table('comvis_orcamentos as q')->join('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
-            ->where('q.business_id', $businessId)->where('q.id', $os->orcamento_id)->value('c.sinal_minimo_pct');
-        $pct = max(0.0, min(100.0, (float) ($doCliente ?? $this->recursos->config($businessId, self::RECURSO)['sinal_pct'] ?? 0)));
+        $contato = $os->orcamento_id === null ? null : DB::table('comvis_orcamentos')->where('business_id', $businessId)->where('id', $os->orcamento_id)->value('contato_id');
+        $pct = $this->pctDoSinal($businessId, $contato === null ? null : (int) $contato);
         $valor = (int) round((float) $os->valor_total * 100);
         $pago = (int) round((float) DB::table('comvis_recebimentos')->where('business_id', $businessId)->where('os_id', $os->id)->whereNull('desfeito_em')->sum('valor') * 100);
 

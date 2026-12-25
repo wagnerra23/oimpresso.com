@@ -71,6 +71,10 @@ final class OrcamentoParaCliente
             'entregar_a'       => $orc->entregar_a ?? null,
             'entregar_endereco' => $orc->entregar_endereco ?? null,
             'pedido_cliente'   => $orc->pedido_cliente ?? null,
+            // UC-CVACEP-13: o que o cliente precisa saber antes de aceitar. A versão nova de um pedido não pede outro sinal aqui.
+            'sinal_pct'        => $sinal = ($orc->os_alterada_id ?? null) !== null ? 0.0 : app(LiberacaoDaOs::class)->pctDoSinal($businessId, $orc->contato_id === null ? null : (int) $orc->contato_id),
+            'sinal_valor'      => round(round((float) $orc->total * 100) * $sinal / 100, 0, PHP_ROUND_HALF_UP) / 100, // a conta de LiberacaoDaOs::sinal
+            'parcelas_dias'    => array_values(array_map('intval', array_filter(explode(',', (string) ($orc->parcelas_dias ?? '')), 'is_numeric'))),
         ];
     }
 
@@ -99,7 +103,8 @@ final class OrcamentoParaCliente
         }
 
         return array_values(array_map(fn (array $a) => [
-            'nome'  => (string) ($a['nome'] ?? 'Acabamento'),
+            // Barras e sobra são a conta de compra da gráfica (UC-CVFAC-16): o cliente vê só o nome da estrutura.
+            'nome'  => ($a['tipo'] ?? '') === 'regra_estrutura' ? (string) preg_replace('/: [\d.,]+ (m|barras? de [\d.,]+ m, sobra [\d.,]+ m)$/u', '', (string) $a['nome']) : (string) ($a['nome'] ?? 'Acabamento'),
             'valor' => (float) ($a['valor'] ?? 0),
         ], array_filter($lista, 'is_array')));
     }
