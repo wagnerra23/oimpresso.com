@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Contracts\Financeiro\RecebidoAntesDaVenda;
 use App\Events\TransactionPaymentAdded;
 use App\Transaction;
 use App\TransactionPayment;
@@ -26,9 +27,9 @@ use Modules\ComunicacaoVisual\Entities\Recebimento;
  * OS cancelada: o total passa a ser o que se decidiu cobrar no cancelamento, mais a visita perdida e a arte extra já feitas.
  * O serviço a mais que não chegou a ser feito não se cobra.
  *
- * Aqui fica só o que o cliente já pagou desta OS: nada vai para o caixa nem para o Financeiro na hora. Se a OS virar venda pelo
- * sistema (OsViraVenda), o recebido entra nela como pagamento e só o saldo fica a receber; sem isso, quem lança é a pessoa, na
- * venda feita à mão. A tela diz qual dos dois vale (`vira_venda`), para ninguém lançar duas vezes. Na entrega em partes, cada
+ * Aqui fica o que o cliente já pagou desta OS. Com a venda da OS pelo sistema ligada (OsViraVenda), o Financeiro mostra no mesmo
+ * dia (UC-CVSDO-14), o recebido entra na venda como pagamento e só o saldo fica a receber; sem ela, nada vai para o Financeiro
+ * na hora e quem lança é a pessoa, na venda feita à mão. A tela diz qual dos dois vale (`vira_venda`), para ninguém lançar duas vezes. Na entrega em partes, cada
  * venda usa do sinal o que cabe nela, e o resto fica para a próxima.
  * REGRA MESTRE de valor: contas em centavos inteiros, nenhum preço é recalculado. Tier 0 (ADR 0093): filtra o `$businessId`.
  */
@@ -47,7 +48,7 @@ final class SaldoDaOs
         $doSinal = $os->status_etapa === 'arte' && $sinal !== null ? self::centavos($sinal['exigido']) - self::centavos($sinal['pago']) : 0;
 
         return ['total' => self::reais($total), 'recebido' => self::reais($recebido), 'saldo' => self::reais($total - $recebido), 'a_mais' => self::reais($aMais), 'devolver' => self::reais(max(0, $recebido - $total)), 'estornado' => self::reais(max(0, -$this->alemDaOs($businessId, $os))), 'cancelada' => $os->status_etapa === 'cancelada', 'faturada' => $os->transaction_id !== null,
-            'vira_venda' => OsViraVenda::ligadoNaOs($businessId, $osId), 'sugerido' => self::reais(max(0, $doSinal > 0 ? min($doSinal, $total - $recebido) : $total - $recebido)),
+            'vira_venda' => OsViraVenda::ligadoNaOs($businessId, $osId) || $this->noFinanceiroJa($businessId, $osId), 'sugerido' => self::reais(max(0, $doSinal > 0 ? min($doSinal, $total - $recebido) : $total - $recebido)),
             'recebimentos' => $this->vivos($businessId, $osId)->orderBy('recebido_em')->orderBy('id')->get()
                 ->map(fn (Recebimento $r) => ['id' => (int) $r->id, 'valor' => (string) $r->valor, 'forma' => $formas[$r->forma] ?? $r->forma, 'dia' => $r->recebido_em->toDateString(), 'na_venda' => self::centavos($r->na_venda) > 0 ? (string) $r->na_venda : null])->all(),
             'formas' => $formas];
@@ -78,6 +79,7 @@ final class SaldoDaOs
             }
 
             $r = Recebimento::create(['business_id' => $businessId, 'os_id' => $osId, 'valor' => self::reais($cent), 'forma' => $forma, 'recebido_em' => $quando->toDateString(), 'user_id' => $userId]);
+            $this->noFinanceiro($businessId, $os, $r, $userId);
             // Entregas que já viraram venda e seguem em aberto recebem primeiro.
             foreach (Transaction::query()->where('business_id', $businessId)->whereIn('id', $this->vendas($businessId, $os))->orderBy('id')->get() as $venda) {
                 $this->lancarNaVenda($businessId, $osId, $venda, $userId);
@@ -101,12 +103,16 @@ final class SaldoDaOs
         }
 
         return DB::transaction(function () use ($businessId, $osId, $cent, $forma, $userId) {
-            [$total, , $recebido] = $this->contas($businessId, $this->os($businessId, $osId, true));
+            $os = $this->os($businessId, $osId, true);
+            [$total, , $recebido] = $this->contas($businessId, $os);
             if ($cent > $recebido - $total) {
                 throw new \DomainException($recebido > $total ? 'Há só R$ '.number_format(($recebido - $total) / 100, 2, ',', '.').' para devolver.' : 'Não há nada para devolver nesta OS.');
             }
 
-            return Recebimento::create(['business_id' => $businessId, 'os_id' => $osId, 'valor' => self::reais(-$cent), 'forma' => $forma, 'recebido_em' => Carbon::today()->toDateString(), 'user_id' => $userId]);
+            $r = Recebimento::create(['business_id' => $businessId, 'os_id' => $osId, 'valor' => self::reais(-$cent), 'forma' => $forma, 'recebido_em' => Carbon::today()->toDateString(), 'user_id' => $userId]);
+            $this->noFinanceiro($businessId, $os, $r, $userId);
+
+            return $r;
         });
     }
 
@@ -125,6 +131,7 @@ final class SaldoDaOs
             $r->forceFill(['desfeito_em' => now()])->save();
             MudancaDaOs::create(['business_id' => $businessId, 'os_id' => (int) $r->os_id, 'tipo' => 'recebimento_desfeito', 'responsavel' => 'grafica', 'valor_cobrar' => 0, 'user_id' => $userId,
                 'motivo' => (self::centavos($r->valor) < 0 ? 'A devolução' : 'O recebimento').' de '.$r->recebido_em->format('d/m/Y').' foi registrado por engano', 'dados_json' => ['desfeito' => (string) $r->valor, 'forma' => $this->formas($businessId)[$r->forma] ?? $r->forma]]);
+            $this->noFinanceiro($businessId, $this->os($businessId, (int) $r->os_id), $r, $userId);
             app(LiberacaoDaOs::class)->acompanhar($businessId, (int) $r->os_id, $userId);
 
             return $r;
@@ -137,6 +144,7 @@ final class SaldoDaOs
         $linhas = $this->vivos($businessId, $osId)->orderBy('id')->lockForUpdate()->get();
         // Livre = recebido menos o que já entrou em venda e o que voltou para o cliente.
         $cabe = min(self::centavos((string) $venda->final_total) - $this->pagoNasVendas($businessId, [(int) $venda->id]), (int) $linhas->sum(fn (Recebimento $r) => self::centavos($r->valor) - self::centavos($r->na_venda)));
+        $os = $this->os($businessId, $osId);
         foreach ($linhas as $r) {
             $usa = min($cabe, self::centavos($r->valor) - self::centavos($r->na_venda));
             if ($usa <= 0) {
@@ -146,10 +154,34 @@ final class SaldoDaOs
             $dados = ['business_id' => $businessId, 'transaction_id' => $venda->id, 'amount' => $usa / 100, 'method' => $r->forma, 'is_return' => 0, 'paid_on' => $r->recebido_em->format('Y-m-d H:i:s'),
                 'created_by' => $userId ?? (int) $venda->created_by, 'payment_for' => $venda->contact_id, 'note' => 'Recebido na OS',
                 'payment_ref_no' => $this->transacoes->generateReferenceNumber('sell_payment', $this->transacoes->setAndGetReferenceCount('sell_payment', $businessId), $businessId)];
-            event(new TransactionPaymentAdded(TransactionPayment::create($dados), $dados + ['transaction_type' => 'sell']));
             $r->forceFill(['na_venda' => self::reais(self::centavos($r->na_venda) + $usa), 'transaction_id' => $venda->id])->save();
+            $this->noFinanceiro($businessId, $os, $r, $dados['created_by']); // sai do sinal antes de entrar na venda
+            event(new TransactionPaymentAdded(TransactionPayment::create($dados), $dados + ['transaction_type' => 'sell']));
         }
         $this->transacoes->updatePaymentStatus($venda->id, $venda->final_total);
+    }
+
+    /**
+     * O que deste recebimento ainda não é pagamento de venda aparece no Financeiro no dia em que entrou (UC-CVSDO-14). Só quando a
+     * venda da OS nasce sozinha e leva o dinheiro junto: na venda feita à mão a pessoa lança o pagamento por lá, e contaria duas vezes.
+     */
+    private function noFinanceiro(int $businessId, Os $os, Recebimento $r, ?int $userId): void
+    {
+        if (! OsViraVenda::ligadoNaOs($businessId, (int) $os->id) && ! $this->noFinanceiroJa($businessId, (int) $os->id)) {
+            return;
+        }
+        $fora = $r->desfeito_em !== null ? 0 : self::centavos($r->valor) - self::centavos($r->na_venda);
+        $contato = DB::table('comvis_orcamentos')->where('business_id', $businessId)->where('id', $os->orcamento_id)->value('contato_id');
+        app(RecebidoAntesDaVenda::class)->acompanhar($businessId, 'comvis_sinal', (int) $r->id, $fora, (string) $r->forma, $r->recebido_em->toDateString(), $contato === null ? null : (int) $contato,
+            (self::centavos($r->valor) < 0 ? 'Devolvido ao cliente na ' : 'Recebido na ').NumeroDaOs::com($os->numero), $userId);
+    }
+
+    /** A chave foi desligada depois: o que já está lá continua certo, a devolução inclusive. */
+    private function noFinanceiroJa(int $businessId, int $osId): bool
+    {
+        $ids = Recebimento::query()->where('comvis_recebimentos.business_id', $businessId)->where('os_id', $osId)->pluck('id')->map(fn ($i) => (int) $i)->all();
+
+        return $ids !== [] && app(RecebidoAntesDaVenda::class)->acompanha($businessId, 'comvis_sinal', $ids);
     }
 
     /**

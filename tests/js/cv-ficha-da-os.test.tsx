@@ -155,7 +155,7 @@ describe('sinal e saldo', () => {
     render(<SaldoDaOs osId={7} />);
     expect(contrato('saldo-da-os')).toBeTruthy(); // já ocupa o lugar antes de o servidor responder
     fireEvent.click(await screen.findByRole('button', { name: 'Registrar pagamento' }));
-    expect(screen.getByText(/entra na venda como pagamento: não lance de novo/)).toBeTruthy();
+    expect(screen.getByText(/entra nela como pagamento: não lance de novo/)).toBeTruthy();
   });
 });
 

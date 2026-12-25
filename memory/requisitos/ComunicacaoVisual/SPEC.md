@@ -2198,13 +2198,13 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 > owner: — · priority: p1 · estimate: 5h · type: story
 > blocked_by: —
 
-**Implementado em:** `Modules/ComunicacaoVisual/Services/SaldoDaOs.php` · `Modules/ComunicacaoVisual/Http/Controllers/SaldoController.php` · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` · `resources/js/Pages/ComunicacaoVisual/_components/NaOrdem.tsx`
+**Implementado em:** `Modules/ComunicacaoVisual/Services/SaldoDaOs.php` · `Modules/ComunicacaoVisual/Http/Controllers/SaldoController.php` · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` · `Modules/Financeiro/Services/RecebidoAntesDaVenda.php` · `resources/js/Pages/ComunicacaoVisual/_components/NaOrdem.tsx`
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/FaturaPorEntregaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVSDO-01..11, UC-CVATE-12.
+> Contrato: UC-CVSDO-01..15, UC-CVATE-12.
 
-**Aceite:** A OS mostra total, recebido e quanto falta; o sinal entra na venda uma vez só, repartido quando a OS é cobrada por entrega; cancelar diz quanto devolver; a obra instalada com saldo aparece no dia, com o texto pronto.
+**Aceite:** A OS mostra total, recebido e quanto falta; com a venda da OS ligada, o sinal aparece no Financeiro no dia em que entrou; o sinal entra na venda uma vez só, repartido quando a OS é cobrada por entrega; cancelar diz quanto devolver; a obra instalada com saldo aparece no dia, com o texto pronto.
 
 ---
 

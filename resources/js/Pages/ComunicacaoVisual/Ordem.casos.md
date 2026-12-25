@@ -744,6 +744,20 @@ Teste: `FaturaPorEntregaContratoTest`.
 
 Status: 🧪
 
+### UC-CVSDO-14 · O sinal aparece no Financeiro no dia · `must` `[V0]` `[T0]`
+
+**Dada** a venda da OS ligada **Quando** registro o sinal **Então** o Financeiro mostra o valor recebido naquele dia, com a forma certa (Pix é Pix); desfazer tira, sem apagar o rastro, e a devolução sai como pagamento. **Dada** a venda desligada **Então** nada vai para o Financeiro na hora, porque a venda feita à mão já leva o pagamento, e a tela diz isso.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-15 · O mesmo dinheiro conta uma vez · `must` `[V0]`
+
+**Dado** o sinal no Financeiro **Quando** a OS vira venda, paga em parte ou inteira **Então** ele passa para o título da venda, o recebido segue sendo só o que o cliente pagou, e em aberto fica só o saldo.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
 ## Depois do percurso da gráfica (24/12)
 
 ### UC-CVFIC-01 · A arte chega depois que o orçamento virou OS · `must` `[T0]`

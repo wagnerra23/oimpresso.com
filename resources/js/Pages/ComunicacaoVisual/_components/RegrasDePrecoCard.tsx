@@ -27,7 +27,7 @@ const EM_TEMPO: Record<string, [string, string, string]> = { garantia_parte: ['m
 /** O que quase toda gráfica cobra e o catálogo pronto não traz: a tela oferece a regra com o nome, e o preço quem diz é a pessoa. */
 const COMUNS: [tipo: string, nome: string][] = [['pedido_minimo', 'Pedido mínimo'], ['letra', 'Letra caixa'], ['estrutura', 'Estrutura metálica'], ['led', 'Módulo de LED'], ['fonte', 'Fonte do luminoso'], ['instalacao_hora', 'Hora de instalação'], ['urgencia', 'Urgência']];
 const PARTIDA: Record<string, string> = { faixa_m2: 'A partir de (m²)', faixa_unidade: 'A partir de (peças)', instalacao_altura: 'A partir de (m de altura)', alteracao_arte: 'Alterações já inclusas', multa_atraso: 'Teto (% do valor)', letra: 'A partir de (cm de altura)', estrutura: 'Comprimento da barra (m)', led: 'Módulos por m²', fonte: 'Watts da fonte' };
-const FATOR: Record<string, string> = { estrutura: 'Uma travessa a cada (m)', led: 'Watts de cada módulo' };
+const FATOR: Record<string, string> = { estrutura: 'Uma travessa a cada (m)', led: 'Watts de cada módulo', letra: 'Custo de cada letra (R$, opcional)', veiculo: 'Custo (R$, opcional)' };
 const DO_CLIENTE = ['contrato', 'multa_atraso'];
 const FORMA: Record<string, string> = { area: 'Frente inteira (largura × altura)', perimetro: 'Volta toda (metros corridos)', fixa: 'Quantidade fixa' };
 const COM_MATERIAL = ['faixa_m2', 'faixa_unidade', 'contrato', 'preparo'];

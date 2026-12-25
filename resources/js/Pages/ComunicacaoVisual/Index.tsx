@@ -250,6 +250,7 @@ interface ServerItem {
   acabamentos?: Array<{ nome: string; valor: number }>;
   valor_acabamentos?: number;
   /** UC-FLX-03 — só vêm para quem vê custo (MargemDoOrcamento). Nulo = material sem custo. */
+  regra_peca_id?: number | null;
   custo?: number | null;
   margem?: number | null;
   margem_pct?: number | null;
@@ -1270,7 +1271,7 @@ export default function Index({
                   {doServidor && (
                     <p data-contract="margem-item" className="col-span-2 text-xs text-muted-foreground md:col-span-12 md:text-right">
                       {doServidor.custo == null ? (
-                        'Sem custo cadastrado para este material — a margem desta peça não aparece.'
+                        `Sem custo cadastrado para ${doServidor.regra_peca_id ? 'esta peça, em Regras de preço' : 'este material'}: a margem desta peça não aparece.`
                       ) : (
                         <>
                           Custo <span className="tabular-nums text-foreground">{BRL.format(doServidor.custo)}</span>

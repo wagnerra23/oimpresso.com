@@ -75,7 +75,7 @@ export function SaldoDaOs({ osId, versao }: { osId: number; versao?: number }) {
       {aberto && devolver <= 0 && (
         <Painelzinho nome="Registrar pagamento" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/recebimentos`, { valor: medidaDigitada(f.valor), forma: f.forma, dia: f.dia || null })}>
           <Inline wrap align="end" gap={3}><Texto id="sd-valor" rotulo="Quanto pagou (R$)" valor={f.valor} onMudar={(valor) => setF({ ...f, valor })} inputMode="decimal" /><EscolherUm id="sd-forma" rotulo="Como pagou" valor={f.forma} onMudar={(forma) => setF({ ...f, forma })} opcoes={s.formas} /><Texto id="sd-dia" rotulo="Dia. Vazio: hoje" tipo="date" valor={f.dia} onMudar={(d) => setF({ ...f, dia: d })} /></Inline>
-          <p className="text-xs text-muted-foreground">{s.vira_venda ? 'Fica guardado nesta OS. Quando ela for entregue e virar venda, entra na venda como pagamento: não lance de novo no caixa nem no Financeiro.' : 'Fica anotado só nesta OS: não entra no caixa nem no Financeiro. Lá, lance uma vez só, no pagamento da venda deste pedido.'}</p>
+          <p className="text-xs text-muted-foreground">{s.vira_venda ? 'O valor já aparece no Financeiro, no dia do pagamento. Quando a OS virar venda, ele entra nela como pagamento: não lance de novo.' : 'Fica anotado só nesta OS: não entra no caixa nem no Financeiro. Lá, lance uma vez só, no pagamento da venda deste pedido.'}</p>
         </Painelzinho>
       )}
       <Recusa erro={erro} />

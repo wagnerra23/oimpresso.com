@@ -143,6 +143,16 @@ describe('regras de preço em Materiais', () => {
     expect(screen.queryByLabelText(/Valor \(R\$/)).toBeNull();
   });
 
+  it('UC-CVFAC-17 · a letra caixa pede o custo de cada uma, e pode ficar sem ele', async () => {
+    const enviar = vi.fn().mockResolvedValue({});
+    render(<RegrasDePrecoCard dados={{ tipos: TIPOS, modelos: [], regras: [regra({ id: 5, tipo: 'letra', nome: 'Letra ACM', modo: 'unidade', valor: 95, a_partir_de: 40, fator: null })] }} materiais={[]} enviar={enviar} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Letra ACM' }));
+    fireEvent.change(screen.getByLabelText('Custo de cada letra (R$, opcional)'), { target: { value: '38,50' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar regra' }));
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+    expect(enviar.mock.calls[0]).toEqual(['PUT', '/comunicacao-visual/api/regras-de-preco/5', expect.objectContaining({ tipo: 'letra', valor: 95, fator: 38.5 })]);
+  });
+
   it('UC-CVREG-22 · oferece as regras comuns que faltam, sem inventar preço, e quem informa é a pessoa', async () => {
     const enviar = vi.fn().mockResolvedValue({});
     render(<RegrasDePrecoCard dados={{ tipos: TIPOS, modelos: [], regras: [regra({ tipo: 'led', nome: 'LED', modo: 'unidade', valor: 2, a_partir_de: 40, fator: 1 })] }} materiais={[]} enviar={enviar} />);

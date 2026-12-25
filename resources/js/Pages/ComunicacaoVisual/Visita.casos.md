@@ -153,7 +153,14 @@ Status: 🧪
 
 ### UC-CVVIS-23 · A taxa recebida diz como veio · `must` `[V0]`
 
-**Quando** marco a taxa como recebida **Então** escolho a forma, e ficam a forma, quem marcou e quando, uma vez só; o abatimento no orçamento segue o mesmo. A tela diz que o dinheiro se lança no Financeiro.
+**Quando** marco a taxa como recebida **Então** escolho a forma, e ficam a forma, quem marcou e quando, uma vez só; o abatimento no orçamento segue o mesmo.
+Teste: `VisitaTecnicaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVIS-26 · A taxa recebida entra no Financeiro do dia · `must` `[V0]` `[T0]`
+
+**Quando** marco a taxa como recebida **Então** ela aparece no Financeiro de hoje, uma vez só, com a forma escolhida, e a tela avisa para não lançar de novo. **Quando** foi engano **Então** desfaço e ela sai de lá, com o rastro, enquanto não foi abatida no orçamento. Como o orçamento já desconta a taxa, a venda nunca a conta de novo.
 Teste: `VisitaTecnicaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪

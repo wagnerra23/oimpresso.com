@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Contracts\Financeiro\RecebidoAntesDaVenda;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
@@ -219,7 +220,9 @@ final class VisitaTecnica
     /** Como a taxa foi recebida: só anotação no histórico da visita. */
     public const FORMAS_DA_TAXA = ['pix' => 'Pix', 'dinheiro' => 'Dinheiro', 'cartao' => 'Cartão', 'outra' => 'Outra forma'];
 
-    /** A taxa da visita foi recebida. O dinheiro entra no caixa como hoje; aqui fica só que ela pode ser abatida, e como veio. */
+    private const NO_NUCLEO = ['pix' => 'pix', 'dinheiro' => 'cash', 'cartao' => 'card', 'outra' => 'other'];
+
+    /** A taxa da visita foi recebida: aparece no Financeiro no dia (UC-CVVIS-26), pode ser abatida, e fica anotado como veio. */
     public function taxaPaga(int $businessId, int $id, ?string $forma = null, ?int $userId = null): Visita
     {
         return DB::transaction(function () use ($businessId, $id, $forma, $userId) {
@@ -230,11 +233,40 @@ final class VisitaTecnica
             if ($v->taxa_paga_em === null && $forma !== null) {
                 $this->anotar($v, 'taxa_recebida', self::FORMAS_DA_TAXA[$forma] ?? throw new \DomainException('Escolha como a taxa foi recebida.'), $userId);
             }
+            if ($v->taxa_paga_em === null) {
+                $this->taxaNoFinanceiro($v, (int) round((float) $v->taxa * 100), self::NO_NUCLEO[$forma] ?? 'other', $userId);
+            }
             $v->taxa_paga_em ??= now();
             $v->save();
 
             return $v;
         });
+    }
+
+    /** Marcou por engano: sai do Financeiro e volta a ficar a receber. Depois de abatida no orçamento, o valor já foi usado. */
+    public function taxaNaoPaga(int $businessId, int $id, ?int $userId): Visita
+    {
+        return DB::transaction(function () use ($businessId, $id, $userId) {
+            $v = $this->travar($businessId, $id, ['agendada', 'ausente', 'feita'], 'alterada');
+            if ($v->taxa_paga_em === null) {
+                throw new \DomainException('A taxa desta visita não está recebida.');
+            }
+            if ($v->taxa_abatida_em !== null) {
+                throw new \DomainException('A taxa já foi abatida no orçamento.');
+            }
+            $this->anotar($v, 'taxa_desfeita', 'Marcada como recebida por engano', $userId);
+            $this->taxaNoFinanceiro($v, 0, 'other', $userId);
+            $v->fill(['taxa_paga_em' => null])->save();
+
+            return $v;
+        });
+    }
+
+    /** O orçamento desconta a taxa, então a venda nunca a leva: aqui ela conta uma vez só. */
+    private function taxaNoFinanceiro(Visita $v, int $centavos, string $forma, ?int $userId): void
+    {
+        app(RecebidoAntesDaVenda::class)->acompanhar((int) $v->business_id, 'comvis_visita', (int) $v->id, $centavos, $forma, now()->toDateString(), $v->contato_id === null ? null : (int) $v->contato_id,
+            'Taxa da visita técnica de '.$v->inicio->format('d/m/Y'), $userId);
     }
 
     /** @throws ModelNotFoundException */

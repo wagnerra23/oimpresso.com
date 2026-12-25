@@ -175,6 +175,7 @@ function LinhaLoja({ l, campanhaId, piloto, arte, pode, marcada, marcar, pegarLi
         <Stack gap={3} className="mt-2 rounded-lg border bg-muted/30 p-4">
           <p className="text-sm">{l.endereco ?? 'Sem endereço'}{l.os_id ? <> · <a className="text-primary hover:underline" href={`/comunicacao-visual/ordens/${l.os_id}`}>{comPrefixo(l.os)}</a></> : null}{l.visita_id ? <> · <a className="text-primary hover:underline" href={`/comunicacao-visual/visitas/${l.visita_id}`}>Visita</a></> : null}</p>
           <ul className="text-sm">{l.itens.map((i, n) => <li key={n}>{i.quantidade} × {i.descricao}: {ate3Casas(i.largura_m)} × {ate3Casas(i.altura_m)} m</li>)}</ul>
+          {pode && l.os_id && l.etapa === 'liberada' && <p className="text-sm text-muted-foreground">Arte diferente só nesta loja: troque o arquivo na OS dela.</p>}
           {l.confirmada_por && <p className="text-sm">Confirmada por {l.confirmada_por}</p>}
           {l.ia_parecer && <p className="text-sm text-muted-foreground">Leitura da IA, para conferir: {l.ia_parecer}</p>}
           <Recusa erro={erro} />

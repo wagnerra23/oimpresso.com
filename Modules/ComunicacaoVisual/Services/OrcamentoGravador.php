@@ -166,12 +166,14 @@ class OrcamentoGravador
         $saida = [];
         foreach ($itens as $i => $itemCalc) {
             // Cliente que traz o material: a gráfica não gasta material nele (US-COMVIS-032).
-            $m2 = ! empty($itemCalc['material_do_cliente']) ? null : ($custoM2[(int) ($itemCalc['material_id'] ?? 0)] ?? null);
+            // Letra caixa e parte de veículo custam por peça, e não por m² (UC-CVFAC-17).
+            $porPeca = ! empty($itemCalc['regra_peca_id']);
+            $m2 = $porPeca || ! empty($itemCalc['material_do_cliente']) ? null : ($custoM2[(int) ($itemCalc['material_id'] ?? 0)] ?? null);
             $saida[$i] = [
                 'm2'       => $m2,
                 // Chapa inteira custa a chapa toda; material do cliente custa zero, e isso é um custo conhecido.
-                'material' => ! empty($itemCalc['material_do_cliente']) ? 0.0
-                    : ($m2 === null ? null : round((float) (isset($itemCalc['chapas']) ? $itemCalc['area_cobrada_m2'] : $itemCalc['area_m2']) * $m2, 2, PHP_ROUND_HALF_UP)),
+                'material' => $porPeca ? (isset($itemCalc['custo_da_peca']) ? (float) $itemCalc['custo_da_peca'] : null) : (! empty($itemCalc['material_do_cliente']) ? 0.0
+                    : ($m2 === null ? null : round((float) (isset($itemCalc['chapas']) ? $itemCalc['area_cobrada_m2'] : $itemCalc['area_m2']) * $m2, 2, PHP_ROUND_HALF_UP))),
                 'maquina'  => $this->custoMaquinaDoDia($businessId, $itemCalc, $custoHora),
             ];
         }
@@ -218,7 +220,7 @@ class OrcamentoGravador
                 // UC-FLX-33: custo do material no dia do orçamento (ver custosDoDia).
                 'custo_previsto_m2' => $m2,
                 'custo_previsto'    => $custos[$ordem]['material'],
-                'custo_previsto_em' => ($m2 === null && $maquina === null) ? null : $hoje,
+                'custo_previsto_em' => ($m2 === null && $maquina === null && $custos[$ordem]['material'] === null) ? null : $hoje,
                 // UC-FLX-33: hora de máquina do posto no dia (ver custoMaquinaDoDia).
                 'posto_id'                => $maquina['posto_id'] ?? null,
                 'horas_maquina_previstas' => $maquina['horas'] ?? null,

@@ -368,6 +368,29 @@ it('UC-CVVIS-23 [V0] a taxa recebida guarda como veio e quem marcou, uma vez, e 
     ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->assertJsonPath('total', '80.00');
 });
 
+it('UC-CVVIS-26 [V0] [T0] a taxa recebida aparece no Financeiro do dia, uma vez, e o engano se desfaz enquanto não foi abatida', function () {
+    ($this->ligar)($this->biz->id, 'visitas');
+    $id = ($this->marcar)(['taxa' => 80])->json('id');
+    // Dinheiro que o Financeiro mostra: baixas sem estorno e sem ter sido estornadas.
+    $vivas = fn () => DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')->where('b.business_id', $this->biz->id)->whereNull('b.estorno_de_id')
+        ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))->get(['b.valor_baixa', 'b.meio_pagamento', 't.tipo'])->map(fn ($b) => [(float) $b->valor_baixa, $b->meio_pagamento, $b->tipo])->all();
+    ($this->api)('POST', "visitas/{$id}/taxa-desfazer")->assertStatus(422);
+    ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'dinheiro'])->assertOk();
+    ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'pix'])->assertOk(); // de novo: nada muda
+    expect($vivas())->toBe([[80.0, 'dinheiro', 'receber']]);
+    ($this->api)('POST', "visitas/{$id}/taxa-desfazer")->assertOk();
+    expect($vivas())->toBe([])->and(DB::table('comvis_visitas')->where('id', $id)->value('taxa_paga_em'))->toBeNull();
+    ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'pix'])->assertOk();
+    expect($vivas())->toBe([[80.0, 'pix', 'receber']]);
+
+    ($this->api)('POST', "visitas/{$id}/medidas", ['descricao' => 'Placa', 'largura_m' => 2, 'altura_m' => 1, 'material_id' => $this->mat])->assertCreated();
+    ($this->responderTudo)($id);
+    ($this->api)('POST', "visitas/{$id}/concluir")->assertOk();
+    ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk();
+    ($this->api)('POST', "visitas/{$id}/taxa-desfazer")->assertStatus(422)->assertJsonPath('message', 'A taxa já foi abatida no orçamento.');
+    expect($vivas())->toBe([[80.0, 'pix', 'receber']])->and(DB::table('fin_titulos')->where('business_id', $this->outra->id)->count())->toBe(0);
+});
+
 it('UC-CVVIS-12 Tier 0: nada de outra empresa, e quem é da rua só abre as visitas dele', function () {
     ($this->ligar)($this->biz->id, 'visitas');
     ($this->ligar)($this->outra->id, 'visitas');

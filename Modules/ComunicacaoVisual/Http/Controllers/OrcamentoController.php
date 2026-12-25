@@ -75,6 +75,7 @@ class OrcamentoController extends Controller
         if (self::podeVerCusto()) {
             $resultado = app(MargemDoOrcamento::class)->aplicar($this->businessId(), $resultado);
         }
+        $resultado['itens'] = array_map(fn (array $i) => array_diff_key($i, ['custo_da_peca' => 1]), $resultado['itens']);
 
         return response()->json($resultado, 200);
     }
@@ -567,7 +568,7 @@ class OrcamentoController extends Controller
      */
     private function validarPayload(Request $request): array
     {
-        return $request->validate([
+        $validado = $request->validate([
             // Cabeçalho
             'data_emissao'   => ['required', 'date'],
             'data_validade'  => ['nullable', 'date', DepoisDe::regra($request, 'data_emissao')],
@@ -646,6 +647,9 @@ class OrcamentoController extends Controller
             'itens.*.posto_id.exists'  => 'O posto informado não existe nesta empresa.',
             'itens.*.horas_maquina.min' => 'As horas de máquina não podem ser negativas.',
         ]);
+        ksort($validado['itens']); // a validação junta as peças pela primeira regra que cada uma traz; a ordem é a da tela
+
+        return $validado;
     }
 
     /** Cliente do orçamento: contato ativo da empresa da sessão (Tier 0, ADR 0093), o mesmo critério do app. */

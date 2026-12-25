@@ -365,6 +365,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('visitas/{id}/medidas/{medida}/retirar', [VisitaController::class, 'retirarMedida'])->whereNumber(['id', 'medida'])->name('comvis.api.visitas.retirar');
         Route::post('visitas/{id}/concluir', [VisitaController::class, 'concluir'])->whereNumber('id')->name('comvis.api.visitas.concluir');
         Route::post('visitas/{id}/taxa-paga', [VisitaController::class, 'taxaPaga'])->whereNumber('id')->name('comvis.api.visitas.taxaPaga');
+        Route::post('visitas/{id}/taxa-desfazer', [VisitaController::class, 'taxaNaoPaga'])->whereNumber('id')->name('comvis.api.visitas.taxaDesfazer');
         Route::get('visitas/{id}/orcamento', [VisitaController::class, 'previa'])->whereNumber('id')->name('comvis.api.visitas.previa');
         Route::post('visitas/{id}/orcamento', [VisitaController::class, 'orcar'])->whereNumber('id')->name('comvis.api.visitas.orcar');
         Route::post('instalacoes/{id}/chegar', [EquipeDeRuaController::class, 'chegar'])->whereNumber('id')->name('comvis.api.campo.chegar');

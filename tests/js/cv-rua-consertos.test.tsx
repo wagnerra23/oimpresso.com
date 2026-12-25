@@ -84,14 +84,22 @@ describe('Visita técnica', () => {
     await waitFor(() => expect(chamadas()[0]).toEqual(['POST', `${API}/visitas/7/medidas/1/retirar`, { motivo: 'Era de outra loja' }]));
   });
 
-  it('UC-CVVIS-23 · a taxa diz que está a receber, pergunta como veio e avisa que não lança no financeiro', async () => {
+  it('UC-CVVIS-23 · UC-CVVIS-26 · a taxa diz que está a receber, pergunta como veio, avisa que já entra no Financeiro e o engano se desfaz', async () => {
     render(<Visita {...V} visita={{ ...V.visita, status: 'ausente', taxa: { valor: 80, paga: false, abatida: false } }} />);
     expect(screen.getByText(/Taxa da visita: R\$\s80,00, a receber/)).toBeTruthy();
     expect(screen.getByText('Marcar nova data')).toBeTruthy(); // o formulário da ausente tem cartão e título
     clicar('Já recebi a taxa');
-    expect(screen.getByText(/O dinheiro você lança no financeiro/)).toBeTruthy();
+    expect(screen.getByText(/já entra no Financeiro de hoje: não lance de novo/)).toBeTruthy();
     clicar('Pix');
     await waitFor(() => expect(chamadas()[0]).toEqual(['POST', `${API}/visitas/7/taxa-paga`, { forma: 'pix' }]));
+    cleanup();
+    render(<Visita {...V} visita={{ ...V.visita, taxa: { valor: 80, paga: true, abatida: true } }} />);
+    expect(screen.queryByRole('button', { name: 'Foi engano' })).toBeNull(); // já abatida no orçamento
+    cleanup();
+    render(<Visita {...V} visita={{ ...V.visita, taxa: { valor: 80, paga: true, abatida: false } }} />);
+    clicar('Foi engano');
+    clicar('Desfazer');
+    await waitFor(() => expect(chamadas().at(-1)).toEqual(['POST', `${API}/visitas/7/taxa-desfazer`, {}]));
   });
 
   it('UC-CVMAN-15 · a ida de manutenção mostra o pedido, não pede medida e só conclui contando o que foi feito', async () => {

@@ -25,7 +25,7 @@ use Modules\ComunicacaoVisual\Services\VisitaViraOrcamento;
  *
  *   GET  /comunicacao-visual/visitas?dia=AAAA-MM-DD   lista da semana, feitas sem orçamento e o formulário
  *   GET  /comunicacao-visual/visitas/{id}             a visita no celular: roteiro, medidas e fotos
- *   POST …/api/visitas · …/{id}/remarcar|ausente|cancelar|concluir|taxa-paga|orcamento · PUT …/{id}/respostas · POST …/{id}/medidas · …/medidas/{medida}/retirar
+ *   POST …/api/visitas · …/{id}/remarcar|ausente|cancelar|concluir|taxa-paga|taxa-desfazer|orcamento · PUT …/{id}/respostas · POST …/{id}/medidas · …/medidas/{medida}/retirar
  *
  * Marcar é de quem cria orçamento ou cuida da OS. Quem só tem `comvis.campo` abre e preenche as visitas dele; as outras
  * respondem 404. A ida de um chamado sem OS (tipo manutencao) abre com a função Manutenção. Tier 0 (ADR 0093): a empresa vem da sessão.
@@ -177,6 +177,13 @@ class VisitaController extends Controller
         $forma = $request->validate(['forma' => ['nullable', Rule::in(array_keys(VisitaTecnica::FORMAS_DA_TAXA))]], ['forma.in' => 'Escolha como a taxa foi recebida.'])['forma'] ?? null;
 
         return $this->tentar(fn () => $this->formato($this->visitas->taxaPaga($biz, $id, $forma, (int) auth()->id())));
+    }
+
+    public function taxaNaoPaga(int $id): JsonResponse
+    {
+        $biz = $this->entrar('visitas', self::COORDENA);
+
+        return $this->tentar(fn () => $this->formato($this->visitas->taxaNaoPaga($biz, $id, (int) auth()->id())));
     }
 
     public function previa(int $id, VisitaViraOrcamento $orcar): JsonResponse

@@ -1914,6 +1914,13 @@ Teste: `OrcamentoDaFachadaContratoTest`.
 
 Status: 🧪
 
+### UC-CVFAC-17 · A letra caixa tem custo e a margem aparece · `must` `[V0]`
+
+**Dada** a regra de letra caixa, ou de parte de veículo, com o custo de cada uma **Quando** monto o orçamento **Então** o custo é a quantidade vezes o custo da faixa que vale, a margem do orçamento aparece, a margem mínima confere, e o lucro da OS conta a letra pelo custo previsto. Sem o custo, a margem segue escondida e a tela diz onde informar. Quem não cuida do custo não o recebe.
+Teste: `OrcamentoDaFachadaContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
 ### UC-CVSAL-11 · A lista mostra o cliente e acha qualquer orçamento · `must`
 
 **Dado** muitos orçamentos salvos **Quando** abro a lista **Então** cada cartão mostra cliente, número, opção, versão, situação, valor e o link da OS, e cabe em tela estreita. **Quando** busco por cliente ou número **Então** o servidor procura em todos os da empresa, não só nos últimos, e nunca nos de outra. O perdido diz o motivo em português.
