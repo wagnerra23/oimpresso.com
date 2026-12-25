@@ -1175,7 +1175,7 @@ class DevolucaoVendaController extends Controller
         return $contato !== null && ! (bool) $contato->is_default;
     }
 
-    /** @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null */
+    /** @return array{id:int, numero:string, total:float, pago:float, acertado_sem_pagar:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null */
     private function devolucaoDaVendaPorOrigem(int $businessId, int $vendaId): ?array
     {
         $id = (int) Transaction::where('business_id', $businessId)->where('type', 'sell_return')
@@ -1189,7 +1189,7 @@ class DevolucaoVendaController extends Controller
      * foi pago ao cliente e situação do pagamento. Era a linha da lista antiga /sell-return; uma
      * venda tem uma só. A NF-e de devolução é por ocorrência desde a onda 2 (`nfeDaOcorrencia`).
      *
-     * @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null
+     * @return array{id:int, numero:string, total:float, pago:float, acertado_sem_pagar:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null
      */
     private function devolucaoDaVenda(int $businessId, int $sellReturnId, int $vendaId): ?array
     {
@@ -1207,12 +1207,18 @@ class DevolucaoVendaController extends Controller
             ->where('transaction_id', $sr->id)
             ->sum(DB::raw('IF(is_return = 0, amount, -amount)'));
         $total = (float) $sr->final_total;
+        // UC-VLOJ-792: "Cobrar normalmente" e a parcela a pagar fecham a devolução sem ninguém pagar a cliente.
+        $semPagar = (float) DB::table('transaction_payments')->where('business_id', $businessId)->where('transaction_id', $sr->id)->where('method', 'other')
+            ->where(fn ($q) => $q->where('transaction_no', 'like', FinanceiroDaDevolucao::PREFIXOS[DevolucaoOcorrencia::FIN_COBRAR].'%')
+                ->orWhere('transaction_no', 'like', FinanceiroDaDevolucao::PREFIXOS[DevolucaoOcorrencia::FIN_PARCELA].'%'))
+            ->sum(DB::raw('IF(is_return = 0, amount, -amount)'));
 
         return [
             'id' => (int) $sr->id,
             'numero' => (string) $sr->invoice_no,
             'total' => round($total, 2),
-            'pago' => round($pago, 2),
+            'pago' => round($pago - $semPagar, 2),
+            'acertado_sem_pagar' => round($semPagar, 2),
             'a_pagar' => round(max(0.0, $total - $pago), 2),
             'situacao' => (string) $sr->payment_status,
             'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $sr->contact_id),

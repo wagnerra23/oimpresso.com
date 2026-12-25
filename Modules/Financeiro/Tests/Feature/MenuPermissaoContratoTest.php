@@ -155,6 +155,31 @@ it('entradas por assunto: Caixa sozinho, Banco e Financeiro com as abas deles', 
         ->and($abas['Financeiro'] ?? [])->not->toContain('extrato');
 });
 
+// [W] 2026-12-25 "Sim, levar ao Caixa": o Fechamento do dia da rede de lojas é aba do Caixa, só com a função ligada (UC-VLOJ-794).
+it('o Fechamento do dia entra no Caixa só com a função ligada, e quem só fecha o dia cai direto nele', function () {
+    $caixa = function (): ?array {
+        $menu = (array) data_get($this->get('/financeiro/configuracoes/contador')->assertOk()->viewData('page'), 'props.shell.menu', []);
+
+        return collect($menu)->firstWhere('shortcut', 'G X');
+    };
+    $regra = fn (bool $v) => app(\App\Services\Loja\RegrasDaLoja::class)->definir((int) $this->biz->id, 'fechamento_da_rede', $v);
+
+    $regra(false);
+    fmenuEntrar($this, ['close_cash_register']);
+    expect($caixa())->toBeNull();
+    $regra(true);
+    expect(array_column($caixa()['ghosts'], 'href'))->toBe(['/loja/fechamento'])->and($caixa()['href'])->toEndWith('/loja/fechamento');
+    $this->get('/loja/fechamento')->assertOk();
+
+    fmenuEntrar($this, ['close_cash_register', 'view_cash_register']);
+    expect(array_column($caixa()['ghosts'], 'key'))->toBe(['caixa', 'fechamento'])->and($caixa()['href'])->toEndWith('/financeiro/caixa');
+    fmenuEntrar($this, ['view_cash_register']);
+    expect(array_column($caixa()['ghosts'], 'key'))->toBe(['caixa']);
+    $regra(false);
+    fmenuEntrar($this, ['close_cash_register', 'view_cash_register']);
+    expect(array_column($caixa()['ghosts'], 'key'))->toBe(['caixa']);
+});
+
 it('todo link que o menu mostra abre sem 403', function () {
     fmenuEntrar($this, ['financeiro.relatorios.view', 'financeiro.contas_pagar.view', 'view_cash_register']);
 

@@ -212,6 +212,7 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
   // UC-PCAD-30: rascunho automático e aviso ao sair. O retrato junta tudo que a pessoa preenche;
   // diferente do retrato inicial, a tela tem alterações não salvas.
   const chaveRascunho = dup ? undefined : props.rascunho;
+  const enviando = useRef(false);
   const retrato = JSON.stringify({
     form: semArquivos(data as unknown as Record<string, unknown>),
     preco,
@@ -246,6 +247,7 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
   useEffect(() => {
     if (!sujo) return;
     const t = window.setTimeout(() => {
+      if (enviando.current) return;
       const hora = gravarRascunho(chaveRascunho, { form: semArquivos(data as unknown as Record<string, unknown>), preco, politica, armazenagem, metodoCusto, grade: gradeSemArquivos(grade) });
       if (hora) setSalvoAs(hora);
     }, 800);
@@ -299,9 +301,17 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
       return envio ? { ...comMetodo, submit_type: envio } : comMetodo;
     });
     aviso.liberar();
+    // O rascunho sai antes do envio: "Salvar e adicionar estoque inicial" vai para outra tela sem avisar que gravou, e a peça
+    // já cadastrada voltava como rascunho. Se o servidor recusar, ele volta.
+    enviando.current = true;
+    const guardado = lerRascunho(chaveRascunho);
+    apagarRascunho(chaveRascunho);
     post('/products', {
-      onSuccess: () => apagarRascunho(chaveRascunho),
-      onError: () => aviso.travar(),
+      onError: () => {
+        enviando.current = false;
+        if (guardado) gravarRascunho(chaveRascunho, guardado);
+        aviso.travar();
+      },
     });
   };
 

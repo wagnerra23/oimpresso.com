@@ -15,9 +15,9 @@ import { podePreparar as daParaPreparar, type Nota } from '../_shared/nota';
 import { dia, primeiroErro } from '../_shared/texto';
 
 export interface Transferencia { id: number; ref: string; data: string; chegou: boolean; origem: string; cnpj_origem: string; destino: string; cnpj_destino: string; nota: Nota | null }
-export interface NotasDeTransferenciaProps { filtros: { de: string; ate: string }; transferencias: Transferencia[]; podePreparar: boolean; verCusto: boolean; abrirFiscal: boolean }
+export interface NotasDeTransferenciaProps { filtros: { de: string; ate: string }; transferencias: Transferencia[]; podePreparar: boolean; verCusto: boolean; abrirFiscal: boolean; semCnpj?: boolean }
 
-export default function NotasDeTransferencia({ filtros, transferencias, podePreparar, verCusto, abrirFiscal }: NotasDeTransferenciaProps) {
+export default function NotasDeTransferencia({ filtros, transferencias, podePreparar, verCusto, abrirFiscal, semCnpj = false }: NotasDeTransferenciaProps) {
   const [erro, setErro] = useState('');
   const [ocupada, setOcupada] = useState<number | null>(null);
   const navegar = (m: Partial<typeof filtros>) => router.get('/loja/notas-de-transferencia', { ...filtros, ...m }, { preserveScroll: true, preserveState: true });
@@ -39,7 +39,7 @@ export default function NotasDeTransferencia({ filtros, transferencias, podePrep
         <Inline gap={3} align="end" wrap><Dia rotulo="De" valor={filtros.de} max={filtros.ate} mudar={(de) => navegar({ de })} /><Dia rotulo="Até" valor={filtros.ate} mudar={(ate) => navegar({ ate })} /></Inline>
         {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         {transferencias.length === 0
-          ? <EmptyState icon="truck" title="Nenhuma transferência entre CNPJs" description="Entre lojas do mesmo CNPJ não há nota. O CNPJ de cada loja fica no cadastro dela." />
+          ? <EmptyState icon="truck" title="Nenhuma transferência entre CNPJs" description={semCnpj ? 'Nenhuma loja tem CNPJ no cadastro. Preencha o CNPJ de cada loja para o sistema saber quando a nota é preciso.' : 'Entre lojas do mesmo CNPJ não há nota. O CNPJ de cada loja fica no cadastro dela.'} />
           : (
             <ul className="divide-y divide-border rounded-lg border">
               {transferencias.map((t) => (

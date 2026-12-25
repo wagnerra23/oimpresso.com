@@ -44,6 +44,7 @@ import {
 } from '@/Components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import MultaEJuros from '@/Components/shared/MultaEJuros';
+import ExcluirPagamento from './ExcluirPagamento';
 import useDevidoDaVenda from './useDevidoDaVenda';
 import { hojeLocal } from './visaoSalva';
 import FiscalSection from './FiscalSection';
@@ -86,6 +87,8 @@ interface Customer {
 interface Line {
   id: number;
   product_name: string | null;
+  /** Tamanho e cor da peça; nulo sem grade. */
+  variacao?: string | null;
   product_sku: string | null;
   quantity: number;
   unit_price: number;
@@ -122,6 +125,7 @@ interface SaleDetail {
   location: { id: number; name: string } | null;
   lines: Line[];
   payments: Payment[];
+  pode_excluir_pagamento?: boolean;
   urls: {
     edit: string;
     print: string;
@@ -537,7 +541,7 @@ export default function SaleSheet({
                               className="grid grid-cols-[minmax(0,1fr)_44px_84px_96px_auto] items-center gap-3 border-b border-border/60 px-3.5 py-2.5 text-[12.5px] last:border-b-0"
                             >
                               <div className="min-w-0">
-                                <b className="block font-semibold text-foreground">{l.product_name ?? '—'}</b>
+                                <b className="block font-semibold text-foreground">{l.product_name ?? '—'}{l.variacao && <span className="font-normal"> · {l.variacao}</span>}</b>
                                 {l.product_sku && (
                                   <small className="block font-mono text-[11px] text-muted-foreground">
                                     {l.product_sku}
@@ -850,6 +854,17 @@ export default function SaleSheet({
                                   {p.note && ` · ${p.note}`}
                                 </div>
                               </div>
+                              {data.pode_excluir_pagamento && (
+                                <ExcluirPagamento
+                                  id={p.id}
+                                  valor={formatBRL(p.amount)}
+                                  forma={PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                                  onExcluiu={() => {
+                                    void fetchData();
+                                    onSaleChanged?.();
+                                  }}
+                                />
+                              )}
                             </li>
                           ))}
                         </ul>

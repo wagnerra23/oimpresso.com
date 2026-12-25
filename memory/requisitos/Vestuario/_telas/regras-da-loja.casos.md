@@ -3979,3 +3979,45 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Teste:** `tests/Feature/Domain/Loja/RecebidoEmDoisCaixasTest.php`
 - **Regressão que defende:** gaveta esperando dinheiro que já foi devolvido
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-790 · excluir o recebimento na gaveta e na tela da venda
+- **Persona:** gerente da loja
+- **Aceite:** Dado uma venda com 40,00 recebidos no caixa aberto · Quando quem tem a permissão de apagar pagamento clica em excluir e confirma · Então o recebimento sai, a venda volta a dever e a gaveta fica com 0; quem não tem a permissão não vê o botão e a rota recusa; venda cancelada não oferece
+- **Teste:** `tests/Feature/Domain/Loja/QuartoPacoteDaLojaTest.php` e `tests/js/loja-quarto-pacote.test.tsx`
+- **Regressão que defende:** "Excluir venda" mandava remover um pagamento que nenhuma tela nova deixava remover
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-791 · a gaveta da venda diz o tamanho e a cor da peça
+- **Persona:** vendedora conferindo uma venda
+- **Aceite:** Dado uma venda de peça com grade · Quando abre a gaveta ou a tela da venda · Então lê "P/Preto" ao lado do nome e o código daquele tamanho; produto sem grade segue como era
+- **Teste:** `tests/Feature/Domain/Loja/QuartoPacoteDaLojaTest.php`
+- **Regressão que defende:** duas peças de tamanhos diferentes com a mesma linha na venda
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-792 · a devolução só diz "já pago ao cliente" quando alguém pagou
+- **Persona:** gerente
+- **Aceite:** Dado uma venda de 100,00 devolvida · Quando a escolha foi "Cobrar normalmente" ou parcela a pagar · Então a gaveta mostra 0,00 pago e 100,00 "acertado sem pagar agora"; em vale, 100,00 pago. Na troca recebida em outra loja, o alto da tela diz a loja que recebe a peça
+- **Teste:** `tests/Feature/Domain/Loja/QuartoPacoteDaLojaTest.php`
+- **Regressão que defende:** a tela afirmava um pagamento que ninguém fez
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-793 · dois recebimentos iguais em menos de dois minutos
+- **Persona:** operadora de caixa
+- **Aceite:** Dado 30,00 recebidos com o caixa fechado e, um minuto depois, 30,00 com ele aberto, na mesma venda e forma · Quando apaga o primeiro · Então a gaveta segue com 30,00; apagado o segundo, 0; na ordem contrária, 0 e 0
+- **Teste:** `tests/Feature/Domain/Loja/QuartoPacoteDaLojaTest.php`
+- **Regressão que defende:** a gaveta perdia o dinheiro que estava nela ao apagar o que nunca entrou
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-794 · o Fechamento do dia mora no Caixa
+- **Persona:** quem fecha o dia da rede de lojas
+- **Aceite:** Dado `fechamento_da_rede` ligada · Quando abre Finanças, Caixa · Então há as abas "Caixa do turno" e "Fechamento do dia", e o item sai de Vendas; quem só fecha o dia cai direto nele; quem não tem o item Caixa (plano sem o Financeiro ou sem a permissão) segue achando em Vendas; desligada, nada muda; o endereço é o mesmo
+- **Teste:** `tests/Feature/Domain/Loja/QuartoPacoteDaLojaTest.php`, `Modules/Financeiro/Tests/Feature/MenuPermissaoContratoTest.php` e `tests/financeiroSubNav.spec.ts`
+- **Regressão que defende:** alguém perder o acesso à tela na mudança de lugar
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-795 · o que confundia na terceira volta
+- **Persona:** vendedora, gerente e dona
+- **Aceite:** "Pagar o restante" preenche a linha que está em zero; a escolha de tamanho abre dentro da tela; título a prazo antes da data diz "A vencer"; a tela que liga o terminal avisa que quem está no sistema sai dele; lojas sem CNPJ pedem o cadastro, em vez de dizer que o CNPJ é o mesmo; peça já gravada não volta como rascunho
+- **Teste:** `tests/js/loja-quarto-pacote.test.tsx`
+- **Regressão que defende:** telas certas no valor que levavam a pessoa ao erro
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

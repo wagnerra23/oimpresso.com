@@ -669,7 +669,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
               </Stack>
               <Stack gap={0}>
                 <span className={rotulo}>Entra no estoque de</span>
-                <strong className="break-words">{venda.local ?? '—'}</strong>
+                <strong className="break-words">{(recebeAqui !== null && locais.find((l) => l.id === recebeAqui)?.nome) || (venda.local ?? '—')}</strong>
+                {recebeAqui !== null && venda.local && <span className="text-xs text-muted-foreground">A venda foi feita em {venda.local}</span>}
                 <span className="text-xs text-muted-foreground">Depois segue para o depósito de cada item</span>
               </Stack>
             </Grid>
