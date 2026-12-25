@@ -14,9 +14,7 @@ module: Restaurante
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Restaurante/**` + `resources/js/Pages/Restaurante/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 40 arquivos em 12 papéis.
-
-## Controllers — 7
+## Controllers
 
 - [BookingController.php](../../../Modules/Restaurante/Http/Controllers/BookingController.php)
 - [DataController.php](../../../Modules/Restaurante/Http/Controllers/DataController.php)
@@ -26,29 +24,29 @@ module: Restaurante
 - [OrderController.php](../../../Modules/Restaurante/Http/Controllers/OrderController.php)
 - [TableController.php](../../../Modules/Restaurante/Http/Controllers/TableController.php)
 
-## Middleware — 1
+## Middleware
 
 - [RestauranteLiberado.php](../../../Modules/Restaurante/Http/Middleware/RestauranteLiberado.php)
 
-## Services — 2
+## Services
 
 - [RestauranteNaJana.php](../../../Modules/Restaurante/Services/Jana/RestauranteNaJana.php)
 - [RestauranteAcesso.php](../../../Modules/Restaurante/Services/RestauranteAcesso.php)
 
-## Providers — 2
+## Providers
 
 - [RestauranteServiceProvider.php](../../../Modules/Restaurante/Providers/RestauranteServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Restaurante/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/Restaurante/Routes/web.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/Restaurante/Config/config.php)
 
-## Telas (Inertia/React) — 5
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Cozinha/Index.tsx)
 - [Index.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/Index.tsx)
@@ -56,13 +54,13 @@ module: Restaurante
 - [Index.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Pedidos/Index.tsx)
 - [Index.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.tsx)
 
-## Componentes / apoio de tela — 3
+## Componentes / apoio de tela
 
 - [EditorMesa.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/_components/EditorMesa.tsx)
 - [EditorConjunto.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/_components/EditorConjunto.tsx)
 - [GavetaReserva.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/_components/GavetaReserva.tsx)
 
-## Charters (lei da tela) — 5
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Cozinha/Index.charter.md)
 - [Index.charter.md](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/Index.charter.md)
@@ -70,7 +68,7 @@ module: Restaurante
 - [Index.charter.md](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Pedidos/Index.charter.md)
 - [Index.charter.md](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.charter.md)
 
-## Casos (contrato UC) — 5
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Cozinha/Index.casos.md)
 - [Index.casos.md](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/Index.casos.md)
@@ -78,12 +76,12 @@ module: Restaurante
 - [Index.casos.md](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Pedidos/Index.casos.md)
 - [Index.casos.md](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.casos.md)
 
-## Testes (Pest) — 1
+## Testes (Pest)
 
-- 1 em [Modules/Restaurante/Tests/Feature/](../../../Modules/Restaurante/Tests/Feature)
+- [Modules/Restaurante/Tests/Feature/](../../../Modules/Restaurante/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 7
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [chamarMesa.ts](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/_components/chamarMesa.ts)
 - [chamarConjunto.ts](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/_components/chamarConjunto.ts)

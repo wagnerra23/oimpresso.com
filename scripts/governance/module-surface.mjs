@@ -276,7 +276,7 @@ function nsDoModulo(mod) {
 }
 
 /**
- * Papéis, na ordem de exibição. `listar:false` = role volumoso → mostra contagem + link do dir
+ * Papéis, na ordem de exibição. `listar:false` = role volumoso → mostra só o link de cada dir
  * (Tests não precisa listar 77 arquivos; o dono da cobertura é screen-coverage/casos-gate).
  * Cada regra casa por prefixo relativo à raiz do repo. 1ª regra que casa vence (ordem importa).
  * O alternante `app/…` cobre os módulos CLASSE B (só vê os membros da semente curada).
@@ -495,8 +495,6 @@ function montar(mod, grupos, outros) {
   const pagesNs = nsDoModulo(mod); // namespaces Inertia reais (podem diferir do nome do módulo)
   const nsDiverge = pagesNs.length > 1 || pagesNs[0] !== mod;
   const nsRaizes = pagesNs.map((ns) => '`resources/js/Pages/' + ns + '/**`').join(' + ');
-  const total = grupos.reduce((n, g) => n + g.files.length, 0) + outros.length;
-  const totalPapeis = grupos.filter((g) => g.files.length).length + (outros.length ? 1 : 0);
   const L = [];
   L.push('---');
   L.push(`name: "SUPERFÍCIE — ${mod}"`);
@@ -521,11 +519,15 @@ function montar(mod, grupos, outros) {
     L.push('> **O que isto é:** o inventário completo das raízes `Modules/' + mod + '/**` + ' + nsRaizes + (nsDiverge ? ' (namespace' + (pagesNs.length > 1 ? 's' : '') + ' Inertia `' + pagesNs.join('`, `') + '`, declarado' + (pagesNs.length > 1 ? 's' : '') + ' em `module-surface.mjs::PAGES_NS` porque difere' + (pagesNs.length > 1 ? 'm' : '') + ' do nome do módulo `' + mod + '` — confira com `--namespaces`)' : '') + ', separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).');
   }
   L.push('');
-  L.push(`**Total mapeado:** ${total} arquivos em ${totalPapeis} papéis.`);
-  L.push('');
+  // SEM CONTADOR, de propósito (2026-12-24). Total, contagem por papel e contagem por diretório
+  // mudam em toda linha que qualquer PR do módulo acrescenta, então dois PRs que ligam arquivos
+  // DIFERENTES colidiam sempre na mesma linha de número. Medido em 21-24/12, refazendo cada envio
+  // de PR contra cada merge: 193 dos 349 conflitos eram só em arquivo gerado, e 121 dos 130 daqui
+  // somem sem o número. A lista, que é o que o `--check` protege, segue inteira. O número sai no
+  // terminal (`processar`).
   for (const g of grupos) {
     if (!g.files.length) continue;
-    L.push(`## ${g.rot} — ${g.files.length}`);
+    L.push(`## ${g.rot}`);
     L.push('');
     if (g.listar) {
       for (const f of g.files) {
@@ -533,7 +535,7 @@ function montar(mod, grupos, outros) {
         L.push(`- [${nome}](${linkDe(f)})`);
       }
     } else {
-      // Role volumoso: um item por DIRETÓRIO, com a contagem daquele diretório.
+      // Role volumoso: um item por DIRETÓRIO (sem contagem, ver acima).
       //
       // ⚠️ Antes isto era `g.files[0]` — o dir do PRIMEIRO arquivo, com a contagem de TODOS.
       // O ponteiro mentia sempre que o papel abrangia mais de um diretório. Medido em
@@ -547,21 +549,15 @@ function montar(mod, grupos, outros) {
       // tinha dono nenhum listando por arquivo, enquanto a cobertura dos testes é do
       // `screen-coverage`/`casos-gate`. Então o agrupamento por dir continua sendo a forma
       // certa aqui: não despeja 77 arquivos de teste e, ao contrário do `files[0]`, cada
-      // linha aponta para onde os arquivos que ela conta realmente estão.
-      const porDir = new Map();
-      for (const f of g.files) {
-        const dir = f.split('/').slice(0, -1).join('/');
-        porDir.set(dir, (porDir.get(dir) || 0) + 1);
-      }
-      for (const dir of [...porDir.keys()].sort()) {
-        L.push(`- ${porDir.get(dir)} em [${dir}/](${linkDe(dir)})`);
-      }
+      // linha aponta para onde os arquivos daquele diretório realmente estão.
+      const dirs = new Set(g.files.map((f) => f.split('/').slice(0, -1).join('/')));
+      for (const dir of [...dirs].sort()) L.push(`- [${dir}/](${linkDe(dir)})`);
       L.push(`- _Cobertura destes arquivos é do \`casos-gate\`/\`screen-coverage\`, não deste índice._`);
     }
     L.push('');
   }
   if (outros.length) {
-    L.push(`## Demais arquivos (manifestos, docs, assets e misc) — ${outros.length}`);
+    L.push('## Demais arquivos (manifestos, docs, assets e misc)');
     L.push('');
     for (const f of outros) L.push(`- [${f.split('/').pop()}](${linkDe(f)})`);
     L.push('');

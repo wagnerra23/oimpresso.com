@@ -15,9 +15,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 >
 > **O que isto é:** o módulo `Produto` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Produto/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`products`, `variations`, `product_variations`, `variation_location_details`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 162 arquivos em 9 papéis.
-
-## Controllers — 8
+## Controllers
 
 - [BarcodeController.php](../../../app/Http/Controllers/BarcodeController.php)
 - [BrandController.php](../../../app/Http/Controllers/BrandController.php)
@@ -28,11 +26,11 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [UnitController.php](../../../app/Http/Controllers/UnitController.php)
 - [VariationTemplateController.php](../../../app/Http/Controllers/VariationTemplateController.php)
 
-## Motor (Utils/Domínio) — 1
+## Motor (Utils/Domínio)
 
 - [ProductUtil.php](../../../app/Utils/ProductUtil.php)
 
-## Models / Entities — 12
+## Models / Entities
 
 - [Barcode.php](../../../app/Barcode.php)
 - [Brands.php](../../../app/Brands.php)
@@ -47,7 +45,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [VariationTemplate.php](../../../app/VariationTemplate.php)
 - [VariationValueTemplate.php](../../../app/VariationValueTemplate.php)
 
-## Views (Blade) — 38
+## Views (Blade)
 
 - [create.blade.php](../../../resources/views/brand/create.blade.php)
 - [edit.blade.php](../../../resources/views/brand/edit.blade.php)
@@ -88,7 +86,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [create.blade.php](../../../resources/views/selling_price_group/create.blade.php)
 - [edit.blade.php](../../../resources/views/selling_price_group/edit.blade.php)
 
-## Telas (Inertia/React) — 11
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Produto/AtualizarPreco/Index.tsx)
 - [BulkEdit.tsx](../../../resources/js/Pages/Produto/BulkEdit.tsx)
@@ -102,7 +100,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [Show.tsx](../../../resources/js/Pages/Produto/Show.tsx)
 - [StockHistory.tsx](../../../resources/js/Pages/Produto/StockHistory.tsx)
 
-## Componentes / apoio de tela — 40
+## Componentes / apoio de tela
 
 - [CadastroDrawer.tsx](../../../resources/js/Pages/Produto/Cadastros/_components/CadastroDrawer.tsx)
 - [EditarSoArmazenagem.tsx](../../../resources/js/Pages/Produto/_components/EditarSoArmazenagem.tsx)
@@ -145,7 +143,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [SaldoPorVariacao.tsx](../../../resources/js/Pages/Produto/_components/lista/SaldoPorVariacao.tsx)
 - [colunas.tsx](../../../resources/js/Pages/Produto/_components/lista/colunas.tsx)
 
-## Charters (lei da tela) — 11
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Produto/AtualizarPreco/Index.charter.md)
 - [BulkEdit.charter.md](../../../resources/js/Pages/Produto/BulkEdit.charter.md)
@@ -159,7 +157,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [Show.charter.md](../../../resources/js/Pages/Produto/Show.charter.md)
 - [StockHistory.charter.md](../../../resources/js/Pages/Produto/StockHistory.charter.md)
 
-## Casos (contrato UC) — 11
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Produto/AtualizarPreco/Index.casos.md)
 - [BulkEdit.casos.md](../../../resources/js/Pages/Produto/BulkEdit.casos.md)
@@ -173,7 +171,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [Show.casos.md](../../../resources/js/Pages/Produto/Show.casos.md)
 - [StockHistory.casos.md](../../../resources/js/Pages/Produto/StockHistory.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 30
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [estilo.ts](../../../resources/js/Pages/Produto/Cadastros/_components/estilo.ts)
 - [armazenagem.ts](../../../resources/js/Pages/Produto/_components/formulario/armazenagem.ts)

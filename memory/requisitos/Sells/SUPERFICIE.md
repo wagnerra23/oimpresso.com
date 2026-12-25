@@ -15,9 +15,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 >
 > **O que isto é:** o módulo `Sells` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Sells/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`transactions`, `transaction_sell_lines`, `transaction_payments`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 289 arquivos em 9 papéis.
-
-## Controllers — 6
+## Controllers
 
 - [SellAuditController.php](../../../app/Http/Controllers/SellAuditController.php)
 - [SellCommissionSplitController.php](../../../app/Http/Controllers/SellCommissionSplitController.php)
@@ -26,7 +24,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [SellReturnController.php](../../../app/Http/Controllers/SellReturnController.php)
 - [SellTranscriptPdfController.php](../../../app/Http/Controllers/SellTranscriptPdfController.php)
 
-## Motor (Utils/Domínio) — 45
+## Motor (Utils/Domínio)
 
 - [RecomendarModeloFluxoAgent.php](../../../app/Domain/Fsm/Ai/RecomendarModeloFluxoAgent.php)
 - [GuardsFsmTransitions.php](../../../app/Domain/Fsm/Concerns/GuardsFsmTransitions.php)
@@ -74,13 +72,13 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [PassosDoProcesso.php](../../../app/Domain/Fsm/Support/PassosDoProcesso.php)
 - [TransactionUtil.php](../../../app/Utils/TransactionUtil.php)
 
-## Models / Entities — 3
+## Models / Entities
 
 - [Transaction.php](../../../app/Transaction.php)
 - [TransactionPayment.php](../../../app/TransactionPayment.php)
 - [TransactionSellLine.php](../../../app/TransactionSellLine.php)
 
-## Views (Blade) — 66
+## Views (Blade)
 
 - [draft.blade.php](../../../resources/views/sale_pos/draft.blade.php)
 - [edit.blade.php](../../../resources/views/sale_pos/edit.blade.php)
@@ -149,7 +147,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [shipments.blade.php](../../../resources/views/sell/shipments.blade.php)
 - [view_media.blade.php](../../../resources/views/sell/view_media.blade.php)
 
-## Telas (Inertia/React) — 13
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Sells/Caixa/Index.tsx)
 - [Acerto.tsx](../../../resources/js/Pages/Sells/Consignacao/Acerto.tsx)
@@ -165,7 +163,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.tsx](../../../resources/js/Pages/Sells/Show.tsx)
 - [Subscriptions.tsx](../../../resources/js/Pages/Sells/Subscriptions.tsx)
 
-## Componentes / apoio de tela — 78
+## Componentes / apoio de tela
 
 - [EditarRemessaSheet.tsx](../../../resources/js/Pages/Sells/Shipments/_components/EditarRemessaSheet.tsx)
 - [FiltroCliente.tsx](../../../resources/js/Pages/Sells/Shipments/_components/FiltroCliente.tsx)
@@ -246,7 +244,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [TributacaoDoCadastro.tsx](../../../resources/js/Pages/Sells/_components/v3/TributacaoDoCadastro.tsx)
 - [primitivos.tsx](../../../resources/js/Pages/Sells/_components/v3/primitivos.tsx)
 
-## Charters (lei da tela) — 13
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Sells/Caixa/Index.charter.md)
 - [Acerto.charter.md](../../../resources/js/Pages/Sells/Consignacao/Acerto.charter.md)
@@ -262,7 +260,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.charter.md](../../../resources/js/Pages/Sells/Show.charter.md)
 - [Subscriptions.charter.md](../../../resources/js/Pages/Sells/Subscriptions.charter.md)
 
-## Casos (contrato UC) — 13
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Sells/Caixa/Index.casos.md)
 - [Acerto.casos.md](../../../resources/js/Pages/Sells/Consignacao/Acerto.casos.md)
@@ -278,7 +276,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.casos.md](../../../resources/js/Pages/Sells/Show.casos.md)
 - [Subscriptions.casos.md](../../../resources/js/Pages/Sells/Subscriptions.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 52
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [consignacao.ts](../../../resources/js/Pages/Sells/Consignacao/_components/consignacao.ts)
 - [Create.design-spec.json](../../../resources/js/Pages/Sells/Create.design-spec.json)

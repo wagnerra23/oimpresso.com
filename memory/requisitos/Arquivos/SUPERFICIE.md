@@ -14,9 +14,7 @@ module: Arquivos
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Arquivos/**` + `resources/js/Pages/Arquivos/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 100 arquivos em 17 papéis.
-
-## Controllers — 5
+## Controllers
 
 - [ArquivosAdminController.php](../../../Modules/Arquivos/Http/Controllers/ArquivosAdminController.php)
 - [DataController.php](../../../Modules/Arquivos/Http/Controllers/DataController.php)
@@ -24,7 +22,7 @@ module: Arquivos
 - [InstallController.php](../../../Modules/Arquivos/Http/Controllers/InstallController.php)
 - [RetencaoSimulacaoController.php](../../../Modules/Arquivos/Http/Controllers/RetencaoSimulacaoController.php)
 
-## Requests (validação) — 7
+## Requests (validação)
 
 - [DeleteArquivoRequest.php](../../../Modules/Arquivos/Http/Requests/DeleteArquivoRequest.php)
 - [DownloadArquivoRequest.php](../../../Modules/Arquivos/Http/Requests/DownloadArquivoRequest.php)
@@ -34,11 +32,11 @@ module: Arquivos
 - [RetentionRunRequest.php](../../../Modules/Arquivos/Http/Requests/RetentionRunRequest.php)
 - [UploadArquivoRequest.php](../../../Modules/Arquivos/Http/Requests/UploadArquivoRequest.php)
 
-## Middleware — 1
+## Middleware
 
 - [ArquivosNoPacote.php](../../../Modules/Arquivos/Http/Middleware/ArquivosNoPacote.php)
 
-## Services — 12
+## Services
 
 - [AnexosDoAppService.php](../../../Modules/Arquivos/Services/AnexosDoAppService.php)
 - [ApagaArquivosDaPessoa.php](../../../Modules/Arquivos/Services/ApagaArquivosDaPessoa.php)
@@ -53,17 +51,17 @@ module: Arquivos
 - [ValidacaoUpload.php](../../../Modules/Arquivos/Services/ValidacaoUpload.php)
 - [VaultEncryptionService.php](../../../Modules/Arquivos/Services/VaultEncryptionService.php)
 
-## Models / Entities — 2
+## Models / Entities
 
 - [Arquivo.php](../../../Modules/Arquivos/Entities/Arquivo.php)
 - [EscopoDeEmpresa.php](../../../Modules/Arquivos/Entities/Concerns/EscopoDeEmpresa.php)
 
-## Jobs — 2
+## Jobs
 
 - [AvisarTitularJob.php](../../../Modules/Arquivos/Jobs/AvisarTitularJob.php)
 - [SimularRetencaoJob.php](../../../Modules/Arquivos/Jobs/SimularRetencaoJob.php)
 
-## Console / Commands — 9
+## Console / Commands
 
 - [AuditLogCommand.php](../../../Modules/Arquivos/Console/Commands/AuditLogCommand.php)
 - [AvisarTitularesCommand.php](../../../Modules/Arquivos/Console/Commands/AvisarTitularesCommand.php)
@@ -75,15 +73,15 @@ module: Arquivos
 - [RetentionCleanupCommand.php](../../../Modules/Arquivos/Console/Commands/RetentionCleanupCommand.php)
 - [RevogarPermissoesSuperadminCommand.php](../../../Modules/Arquivos/Console/Commands/RevogarPermissoesSuperadminCommand.php)
 
-## Providers — 1
+## Providers
 
 - [ArquivosServiceProvider.php](../../../Modules/Arquivos/Providers/ArquivosServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/Arquivos/Routes/web.php)
 
-## Migrations (schema) — 11
+## Migrations (schema)
 
 - [2026_05_10_000001_create_arquivos_table.php](../../../Modules/Arquivos/Database/Migrations/2026_05_10_000001_create_arquivos_table.php)
 - [2026_05_10_000002_create_arquivos_audit_log_table.php](../../../Modules/Arquivos/Database/Migrations/2026_05_10_000002_create_arquivos_audit_log_table.php)
@@ -97,34 +95,34 @@ module: Arquivos
 - [2026_10_15_000001_add_legenda_etapa_to_arquivos.php](../../../Modules/Arquivos/Database/Migrations/2026_10_15_000001_add_legenda_etapa_to_arquivos.php)
 - [2026_11_16_000001_audit_log_append_only_e_fk_business.php](../../../Modules/Arquivos/Database/Migrations/2026_11_16_000001_audit_log_append_only_e_fk_business.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Arquivos/Config/config.php)
 - [retention.php](../../../Modules/Arquivos/Config/retention.php)
 
-## Telas (Inertia/React) — 1
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Arquivos/Index.tsx)
 
-## Componentes / apoio de tela — 2
+## Componentes / apoio de tela
 
 - [ClassificarSheet.tsx](../../../resources/js/Pages/Arquivos/_components/ClassificarSheet.tsx)
 - [ExcluirRestaurarSheet.tsx](../../../resources/js/Pages/Arquivos/_components/ExcluirRestaurarSheet.tsx)
 
-## Charters (lei da tela) — 1
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Arquivos/Index.charter.md)
 
-## Casos (contrato UC) — 1
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Arquivos/Index.casos.md)
 
-## Testes (Pest) — 38
+## Testes (Pest)
 
-- 38 em [Modules/Arquivos/Tests/Feature/](../../../Modules/Arquivos/Tests/Feature)
+- [Modules/Arquivos/Tests/Feature/](../../../Modules/Arquivos/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 4
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [HasArquivos.php](../../../Modules/Arquivos/Concerns/HasArquivos.php)
 - [AvisoTitularMail.php](../../../Modules/Arquivos/Mail/AvisoTitularMail.php)

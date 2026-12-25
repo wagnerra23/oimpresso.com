@@ -14,9 +14,7 @@ module: AssetManagement
 >
 > **O que isto é:** o inventário completo das raízes `Modules/AssetManagement/**` + `resources/js/Pages/AssetManagement/**` + `resources/js/Pages/Patrimonio/**` (namespaces Inertia `AssetManagement`, `Patrimonio`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `AssetManagement` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 140 arquivos em 17 papéis.
-
-## Controllers — 7
+## Controllers
 
 - [AssetAllocationController.php](../../../Modules/AssetManagement/Http/Controllers/AssetAllocationController.php)
 - [AssetController.php](../../../Modules/AssetManagement/Http/Controllers/AssetController.php)
@@ -26,7 +24,7 @@ module: AssetManagement
 - [InstallController.php](../../../Modules/AssetManagement/Http/Controllers/InstallController.php)
 - [RevokeAllocatedAssetController.php](../../../Modules/AssetManagement/Http/Controllers/RevokeAllocatedAssetController.php)
 
-## Requests (validação) — 5
+## Requests (validação)
 
 - [StoreAssetAllocationRequest.php](../../../Modules/AssetManagement/Http/Requests/StoreAssetAllocationRequest.php)
 - [StoreAssetMaintenanceRequest.php](../../../Modules/AssetManagement/Http/Requests/StoreAssetMaintenanceRequest.php)
@@ -34,7 +32,7 @@ module: AssetManagement
 - [UpdateAssetMaintenanceRequest.php](../../../Modules/AssetManagement/Http/Requests/UpdateAssetMaintenanceRequest.php)
 - [UpdateAssetRequest.php](../../../Modules/AssetManagement/Http/Requests/UpdateAssetRequest.php)
 
-## Services — 5
+## Services
 
 - [AssetAllocationService.php](../../../Modules/AssetManagement/Services/AssetAllocationService.php)
 - [AssetMaintenanceService.php](../../../Modules/AssetManagement/Services/AssetMaintenanceService.php)
@@ -42,29 +40,29 @@ module: AssetManagement
 - [AssetWarrantyService.php](../../../Modules/AssetManagement/Services/AssetWarrantyService.php)
 - [DepreciacaoGerencial.php](../../../Modules/AssetManagement/Services/DepreciacaoGerencial.php)
 
-## Models / Entities — 4
+## Models / Entities
 
 - [Asset.php](../../../Modules/AssetManagement/Entities/Asset.php)
 - [AssetMaintenance.php](../../../Modules/AssetManagement/Entities/AssetMaintenance.php)
 - [AssetTransaction.php](../../../Modules/AssetManagement/Entities/AssetTransaction.php)
 - [AssetWarranty.php](../../../Modules/AssetManagement/Entities/AssetWarranty.php)
 
-## Console / Commands — 2
+## Console / Commands
 
 - [AssetManagementHealthCommand.php](../../../Modules/AssetManagement/Console/Commands/AssetManagementHealthCommand.php)
 - [GarantiasOrfasCommand.php](../../../Modules/AssetManagement/Console/Commands/GarantiasOrfasCommand.php)
 
-## Providers — 2
+## Providers
 
 - [AssetManagementServiceProvider.php](../../../Modules/AssetManagement/Providers/AssetManagementServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/AssetManagement/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/AssetManagement/Routes/api.php)
 - [web.php](../../../Modules/AssetManagement/Routes/web.php)
 
-## Migrations (schema) — 7
+## Migrations (schema)
 
 - [2020_08_19_175842_add_asset_management_module_version_to_system_table.php](../../../Modules/AssetManagement/Database/Migrations/2020_08_19_175842_add_asset_management_module_version_to_system_table.php)
 - [2020_08_20_114339_create_assets_table.php](../../../Modules/AssetManagement/Database/Migrations/2020_08_20_114339_create_assets_table.php)
@@ -74,16 +72,16 @@ module: AssetManagement
 - [2022_03_26_062215_create_asset_maintenances_table.php](../../../Modules/AssetManagement/Database/Migrations/2022_03_26_062215_create_asset_maintenances_table.php)
 - [2022_05_11_070711_add_maintenance_note_column_to_asset_maintenances_table.php](../../../Modules/AssetManagement/Database/Migrations/2022_05_11_070711_add_maintenance_note_column_to_asset_maintenances_table.php)
 
-## Seeders — 1
+## Seeders
 
 - [AssetManagementDatabaseSeeder.php](../../../Modules/AssetManagement/Database/Seeders/AssetManagementDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/AssetManagement/Config/config.php)
 - [retention.php](../../../Modules/AssetManagement/Config/retention.php)
 
-## Views (Blade) — 13
+## Views (Blade)
 
 - [create.blade.php](../../../Modules/AssetManagement/Resources/views/asset/create.blade.php)
 - [dashboard.blade.php](../../../Modules/AssetManagement/Resources/views/asset/dashboard.blade.php)
@@ -99,7 +97,7 @@ module: AssetManagement
 - [notification_settings.blade.php](../../../Modules/AssetManagement/Resources/views/settings/notification_settings.blade.php)
 - [prefix_settings.blade.php](../../../Modules/AssetManagement/Resources/views/settings/prefix_settings.blade.php)
 
-## Telas (Inertia/React) — 5
+## Telas (Inertia/React)
 
 - [Alocacoes.tsx](../../../resources/js/Pages/Patrimonio/Alocacoes.tsx)
 - [Bens.tsx](../../../resources/js/Pages/Patrimonio/Bens.tsx)
@@ -107,7 +105,7 @@ module: AssetManagement
 - [Index.tsx](../../../resources/js/Pages/Patrimonio/Index.tsx)
 - [Manutencoes.tsx](../../../resources/js/Pages/Patrimonio/Manutencoes.tsx)
 
-## Componentes / apoio de tela — 6
+## Componentes / apoio de tela
 
 - [Drawers.tsx](../../../resources/js/Pages/Patrimonio/_alocacoes/Drawers.tsx)
 - [CadastroBemDrawer.tsx](../../../resources/js/Pages/Patrimonio/_shared/CadastroBemDrawer.tsx)
@@ -116,7 +114,7 @@ module: AssetManagement
 - [FalhaDeCarga.tsx](../../../resources/js/Pages/Patrimonio/_shared/FalhaDeCarga.tsx)
 - [PatrimonioSubNav.tsx](../../../resources/js/Pages/Patrimonio/_shared/PatrimonioSubNav.tsx)
 
-## Charters (lei da tela) — 5
+## Charters (lei da tela)
 
 - [Alocacoes.charter.md](../../../resources/js/Pages/Patrimonio/Alocacoes.charter.md)
 - [Bens.charter.md](../../../resources/js/Pages/Patrimonio/Bens.charter.md)
@@ -124,7 +122,7 @@ module: AssetManagement
 - [Index.charter.md](../../../resources/js/Pages/Patrimonio/Index.charter.md)
 - [Manutencoes.charter.md](../../../resources/js/Pages/Patrimonio/Manutencoes.charter.md)
 
-## Casos (contrato UC) — 5
+## Casos (contrato UC)
 
 - [Alocacoes.casos.md](../../../resources/js/Pages/Patrimonio/Alocacoes.casos.md)
 - [Bens.casos.md](../../../resources/js/Pages/Patrimonio/Bens.casos.md)
@@ -132,12 +130,12 @@ module: AssetManagement
 - [Index.casos.md](../../../resources/js/Pages/Patrimonio/Index.casos.md)
 - [Manutencoes.casos.md](../../../resources/js/Pages/Patrimonio/Manutencoes.casos.md)
 
-## Testes (Pest) — 24
+## Testes (Pest)
 
-- 24 em [Modules/AssetManagement/Tests/Feature/](../../../Modules/AssetManagement/Tests/Feature)
+- [Modules/AssetManagement/Tests/Feature/](../../../Modules/AssetManagement/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 45
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitkeep](../../../Modules/AssetManagement/Config/.gitkeep)
 - [.gitkeep](../../../Modules/AssetManagement/Console/.gitkeep)
