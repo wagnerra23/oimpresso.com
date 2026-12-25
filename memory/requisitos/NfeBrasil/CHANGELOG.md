@@ -15,6 +15,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
   desligada por empresa), com busca pelo CNPJ e pelo CEP. Quem recebe os dados do programa instalado só vê (UC-FCFG-30 a 35).
 - Com a função ligada, o código do regime na nota acompanha o regime da Tributação.
 - A recusa por falta desses dados diz o que preencher, em vez do nome do campo do leiaute.
+- O CNPJ não troca com nenhuma nota que não tenha sido recusada, NFS-e inclusive. O regime normal só desce para Simples quando a
+  pessoa troca o regime. Estado da loja por extenso vira a sigla, e estado diferente do CEP é recusado, nunca trocado. CNPJ que está
+  em outra empresa do sistema gera aviso.
 - Prova: `EmitenteDaEmpresaTest`, `tests/js/fiscal-dados-da-empresa.test.tsx`.
 
 ### Venda do Simples e do MEI para outro estado — 2026-12-25
