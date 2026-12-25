@@ -11,6 +11,8 @@ import type { ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import { RelatoriosColunaOrdenavel } from '@/Pages/Relatorios/_shared/RelatoriosColunaOrdenavel';
 import { urlDoCsv } from '@/Pages/Relatorios/_shared/urlDoCsv';
+import { RelatoriosAcoes } from '@/Pages/Relatorios/_shared/RelatoriosAcoes';
+import { RelatoriosBusca } from '@/Pages/Relatorios/_shared/RelatoriosBusca';
 import { textoDaParticipacao } from '@/Pages/Relatorios/_shared/participacao';
 import PagamentosVendaIndex from '@/Pages/Relatorios/PagamentosVenda/Index';
 import PagamentosCompraIndex from '@/Pages/Relatorios/PagamentosCompra/Index';
@@ -166,5 +168,29 @@ describe('Validade, Caixa, Mesas, Despesas e Estoque', () => {
     expect(router.get).not.toHaveBeenCalled();
     fireEvent.keyDown(campo, { key: 'Enter' });
     expect(vi.mocked(router.get).mock.calls[0][1]).toMatchObject({ q: 'camiseta', page: 1 });
+  });
+});
+
+describe('Tela nova por padrão (2026-12-25)', () => {
+  it('UC-RLP-05 · UC-RPV-08 · a versão clássica, a impressão e o CSV ficam à vista', () => {
+    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {});
+    render(<RelatoriosAcoes url="/reports/tax-details" classica="/reports/tax-report" filtros={{ tipo: 'sell' }} />);
+    expect(screen.getByRole('link', { name: 'Abrir a versão clássica' }).getAttribute('href')).toBe('/reports/tax-report?classico=1');
+    expect(screen.getByRole('link', { name: /exportar csv/i }).getAttribute('href')).toContain('tipo=sell');
+    fireEvent.click(screen.getByRole('button', { name: 'Imprimir' }));
+    expect(imprimir).toHaveBeenCalledOnce();
+    imprimir.mockRestore();
+  });
+
+  it('UC-RPV-09 · a busca só vai ao servidor com Enter ou ao sair, e não repete a mesma', () => {
+    const buscar = vi.fn();
+    render(<RelatoriosBusca rotulo="Buscar pagamento" dica="Ref." valor="V-1" buscar={buscar} />);
+    const campo = screen.getByRole('searchbox', { name: 'Buscar pagamento' });
+    fireEvent.keyDown(campo, { key: 'Enter' });
+    expect(buscar).not.toHaveBeenCalled();
+    fireEvent.change(campo, { target: { value: ' V-9 ' } });
+    expect(buscar).not.toHaveBeenCalled();
+    fireEvent.keyDown(campo, { key: 'Enter' });
+    expect(buscar).toHaveBeenCalledWith('V-9');
   });
 });

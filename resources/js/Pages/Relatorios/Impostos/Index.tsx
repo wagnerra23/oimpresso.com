@@ -12,6 +12,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
@@ -99,6 +100,10 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
           <p className="text-sm text-muted-foreground">Imposto de saída menos imposto de entrada</p>
           <p className="font-mono text-xl font-semibold tabular-nums" data-testid="rim-resumo-diferenca">{dinheiro(resumo.diferenca)}</p>
         </div>
+
+        <Inline justify="end">
+          <RelatoriosAcoes url="/reports/tax-details" classica="/reports/tax-report" filtros={{ tipo, ...filtros }} />
+        </Inline>
 
         <EstadoDaConsulta {...consulta} />
 

@@ -40,3 +40,18 @@ last_run: "2026-12-14"
 ## Backlog
 - [BACKLOG] Filtro por produto (busca com autocompletar), como a Blade.
 - [BACKLOG] Ref. da compra abrindo a compra, como a Blade.
+
+## UC-RCP-04 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
+- **Aceite:** Dado duas lojas com movimento dentro e fora do período · Quando abro `/reports/product-purchase-report` pelo menu, por favorito com
+  filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
+  clássica", recebo a Blade · E as duas dão os mesmos números por período, por loja e para quem só tem uma loja, que não vê a outra ·
+  E sem `purchase_n_sell_report.view` é 403 nas duas.
+- **Só na clássica:** ordenar clicando em qualquer coluna.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RCP-05 · Busca por produto e link da compra · `should`
+- **Aceite:** Dado compras de dois produtos · Quando busco o SKU de um · Então só a linha dele aparece · E a ref. abre a compra.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.

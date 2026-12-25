@@ -59,3 +59,19 @@ last_run: "2026-12-14"
 ## Backlog
 - [BACKLOG] Ações da linha da Blade: ver pagamento, baixar documento (abrir a venda: UC-RPV-05).
 - [BACKLOG] Detalhe da forma de pagamento (nº do cheque, do cartão, da conta, nº da transação).
+
+## UC-RPV-08 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
+- **Aceite:** Dado duas lojas com movimento dentro e fora do período · Quando abro `/reports/sell-payment-report` pelo menu, por favorito com
+  filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
+  clássica", recebo a Blade · E as duas dão os mesmos números por período, por loja e para quem só tem uma loja, que não vê a outra ·
+  E sem `purchase_n_sell_report.view` é 403 nas duas.
+- **Só na clássica:** a janela com o recibo do pagamento.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RPV-09 · Busca pelo nº da venda ou cliente e detalhe da forma · `should` `[valor]`
+- **Aceite:** Dado recebimentos de duas vendas · Quando busco o nº de uma · Então só o recebimento dela aparece e o total do
+  período é o dele · E a forma diz o número do cheque, do cartão ou da conta.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.

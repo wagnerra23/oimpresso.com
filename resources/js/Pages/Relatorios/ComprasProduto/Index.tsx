@@ -11,15 +11,17 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
+import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
-type Filtros = { supplier_id: string; location_id: string; brand_id: string; start_date: string; end_date: string };
+type Filtros = { supplier_id: string; location_id: string; brand_id: string; start_date: string; end_date: string; q?: string };
 type CampoSelect = 'supplier_id' | 'location_id' | 'brand_id';
 type Linha = {
-  produto: string; sku: string; fornecedor: string; compra: string; data: string;
+  produto: string; sku: string; fornecedor: string; compra: string; compra_id?: number; data: string;
   quantidade: number; ajustado: number; preco_unitario: number; subtotal: number; unidade: string;
 };
 type Rodape = { subtotal: number; por_unidade: { unidade: string; quantidade: number; ajustado: number }[] };
@@ -73,6 +75,11 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
+          <RelatoriosBusca rotulo="Buscar produto" dica="Produto, SKU, fornecedor ou ref." valor={filtros.q} buscar={q => navegar({ q })} />
+        </Inline>
+
+        <Inline justify="end">
+          <RelatoriosAcoes url="/reports/product-purchase-report" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
@@ -101,7 +108,11 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
                   <td className="px-[10px] py-[5px]">{l.produto}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
                   <td className="px-[10px] py-[5px]">{l.fornecedor}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.compra}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">
+                    {l.compra_id
+                      ? <a href={`/purchases/${l.compra_id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a compra ${l.compra}`}>{l.compra}</a>
+                      : l.compra}
+                  </td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.quantidade, l.unidade)}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.ajustado, l.unidade)}</td>

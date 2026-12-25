@@ -44,3 +44,6 @@ Permissão `purchase_n_sell_report.view` (a da Blade). Nada de schema.
 ## 5. Falta para o cutover (F5 — decisão [W])
 
 O filtro por produto, o link da compra, aprovação do screenshot por [W], o smoke F4 e o aviso ao cliente.
+
+**2026-12-25:** a tela nova é o padrão do endereço e a Blade fica em `?classico=1` ([W] "Começar agora"; UC-RCP-04). Só na
+clássica: ordenar clicando em qualquer coluna. Apagar a Blade pede 30 dias sem uso dela.

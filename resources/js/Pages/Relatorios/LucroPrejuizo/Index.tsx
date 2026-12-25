@@ -5,11 +5,13 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta } from '../_shared/EstadoDaConsulta';
@@ -74,6 +76,15 @@ function LucroPrejuizoIndex({ esquerda, esquerda_modulos, direita, direita_modul
             </Select>
           </CampoFiltro>
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
+        </Inline>
+
+        <Inline justify="end">
+          <RelatoriosAcoes url="/reports/profit-loss">
+            {/* As abas da clássica (por produto, categoria, marca, local, venda, data, cliente e dia), com o mesmo recorte. */}
+            <Button asChild size="sm" variant="outline">
+              <a href={`/reports/get-profit?${new URLSearchParams({ tela: 'nova', ...filtros })}`} data-contract="lucro-por">Lucro por produto, venda, cliente…</a>
+            </Button>
+          </RelatoriosAcoes>
         </Inline>
 
         <EstadoDaConsulta {...consulta} />

@@ -91,4 +91,71 @@ trait ApoioDaTelaNova
     {
         return $total > 0 ? round($valorDaLinha / $total * 100, 1) : null;
     }
+
+    /**
+     * React padrão ([W] 2026-12-25, "Começar agora"): o endereço abre a tela nova, também na visita Inertia, que manda
+     * X-Requested-With. A clássica só com `?classico=1`; o JSON do DataTable dela (XHR sem X-Inertia) não muda.
+     */
+    protected function abreATelaNova(Request $request): bool
+    {
+        return $request->query('tela') === 'nova'
+            || (! $request->has('classico') && (! $request->ajax() || $request->hasHeader('X-Inertia')));
+    }
+
+    /**
+     * Busca `q` da tela, no servidor (vale em todas as páginas): o texto em qualquer uma das colunas dadas.
+     *
+     * @template T of \Illuminate\Database\Eloquent\Builder
+     *
+     * @param  T  $consulta
+     * @param  list<string>  $colunas
+     * @return T
+     */
+    protected function comBusca($consulta, Request $request, array $colunas)
+    {
+        $busca = $this->buscaPedida($request);
+        if ($busca !== '') {
+            $termo = '%'.addcslashes($busca, '%_\\').'%';
+            $consulta->where(function ($q) use ($colunas, $termo) {
+                foreach ($colunas as $coluna) {
+                    $q->orWhere($coluna, 'like', $termo);
+                }
+            });
+        }
+
+        return $consulta;
+    }
+
+    protected function buscaPedida(Request $request): string
+    {
+        $busca = $request->query('q', '');
+
+        return is_string($busca) ? trim($busca) : '';
+    }
+
+    /** Quantidade como a tela mostra: duas casas, vírgula no decimal, e a unidade. */
+    protected function quantidadeComoNaTela(float $valor, string $unidade = ''): string
+    {
+        return trim(number_format($valor, 2, ',', '.').' '.$unidade);
+    }
+
+    /** Número do cheque, do cartão, da conta ou da transação do pagamento, como a coluna "Forma" da clássica. */
+    protected function detalheDaForma(object $pagamento): string
+    {
+        [$rotulo, $numero] = match ((string) $pagamento->method) {
+            'cheque' => ['cheque nº', $pagamento->cheque_number],
+            'card' => ['cartão nº', $pagamento->card_transaction_number],
+            'bank_transfer' => ['conta nº', $pagamento->bank_account_number],
+            'custom_pay_1', 'custom_pay_2', 'custom_pay_3' => ['transação nº', $pagamento->transaction_no],
+            default => ['', ''],
+        };
+
+        return (string) $numero === '' ? '' : '('.$rotulo.' '.$numero.')';
+    }
+
+    /** Endereço do documento anexado ao pagamento, o mesmo do botão da clássica. */
+    protected function documentoDoPagamento(object $pagamento): ?string
+    {
+        return empty($pagamento->document) ? null : asset('uploads/documents/'.rawurlencode((string) $pagamento->document));
+    }
 }

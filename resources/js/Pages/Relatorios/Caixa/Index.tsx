@@ -13,6 +13,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
@@ -25,6 +26,8 @@ type Linha = {
   comprovantes_cartao: number; cheques: number; valores: Record<string, number>; total: number;
   /** null = sem a permissão de ver o caixa. */
   fechamento_url: string | null;
+  /** Só no caixa aberto e para quem pode fechar: a janela de fechar é da versão clássica. */
+  fechar_url?: string | null;
 };
 type Props = {
   linhas: Linha[];
@@ -80,6 +83,10 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
+        <Inline justify="end">
+          <RelatoriosAcoes url="/reports/register-report" filtros={filtros} />
+        </Inline>
+
         <EstadoDaConsulta {...consulta} />
 
         <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
@@ -112,6 +119,12 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
                       <a href={l.fechamento_url} target="_blank" rel="noopener" data-contract="abrir-fechamento"
                         className="text-primary underline-offset-2 hover:underline" title={`Abrir o caixa aberto em ${l.aberto_em} em outra aba`}>
                         {l.aberto ? 'Ver caixa' : 'Ver fechamento'}
+                      </a>
+                    ) : null}
+                    {l.fechar_url ? (
+                      <a href={l.fechar_url} data-contract="fechar-caixa"
+                        className="ml-3 text-primary underline-offset-2 hover:underline" title="Fechar este caixa na versão clássica do relatório">
+                        Fechar caixa
                       </a>
                     ) : null}
                   </td>

@@ -11,12 +11,14 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
+import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number | string; nome: string };
-type Filtros = { customer_group_id: string; contact_type: string; location_id: string; contact_id: string; start_date: string; end_date: string };
+type Filtros = { customer_group_id: string; contact_type: string; location_id: string; contact_id: string; start_date: string; end_date: string; q?: string };
 type CampoSelect = 'customer_group_id' | 'contact_type' | 'location_id' | 'contact_id';
 type Coluna = 'compras' | 'devolucoes_compra' | 'vendas' | 'devolucoes_venda' | 'saldo_inicial_devido' | 'devido';
 type Linha = { id: number; nome: string } & Record<Coluna, number>;
@@ -73,6 +75,11 @@ function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, con
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           {filtro('Contato', 'Todos os contatos', contatos, 'contact_id')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} />
+          <RelatoriosBusca rotulo="Buscar contato" dica="Nome ou razão social" valor={filtros.q} buscar={q => navegar({ q })} />
+        </Inline>
+
+        <Inline justify="end">
+          <RelatoriosAcoes url="/reports/customer-supplier" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
@@ -91,7 +98,7 @@ function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, con
                 <LinhaVazia colSpan={1 + COLUNAS.length} texto="Nenhum contato com movimento no período." />
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t">
-                  <td className="px-[10px] py-[5px]">{l.nome}</td>
+                  <td className="px-[10px] py-[5px]"><a href={`/contacts/${l.id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a ficha de ${l.nome}`}>{l.nome}</a></td>
                   {COLUNAS.map(([c]) => <td key={c} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l[c])}</td>)}
                 </tr>
               ))}

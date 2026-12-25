@@ -20,7 +20,7 @@ related_runbook: memory/requisitos/Relatorios/RUNBOOK-estoque.md
 
 # Page Charter — /reports/stock-report (DRAFT)
 
-> Draft · thread `sistema/playbook/07` · responde em `?tela=nova` (sem ele, Blade) · casos: [`Index.casos.md`](./Index.casos.md).
+> Draft · thread `sistema/playbook/07` · responde no endereço de sempre desde 2026-12-25 ([W] "Começar agora"); a Blade só com `?classico=1` (UC-RES-09) · casos: [`Index.casos.md`](./Index.casos.md).
 
 ## Mission
 
