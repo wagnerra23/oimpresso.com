@@ -139,12 +139,16 @@ class AutomationsListTool extends Tool
     /**
      * Registry vazio ≠ filtro que não casou — a mensagem antiga conflatava os dois.
      *
-     * NÃO manda rodar `jana:automations:sync`: o comando existe no disco mas nunca
-     * esteve no `commands([...])` do JanaServiceProvider (`git log -S` vazio), então
-     * `php artisan` não o conhece — e nada em deploy/CI/Kernel o invoca. Medido
-     * 2026-08-10: registry 0 linhas e 0 chamadas desta tool em 103 dias de audit log.
-     * Anunciar saída que o código não honra é a classe LC-15 (proibicoes §5 2026-07-30);
-     * o certo é apontar o dono VIVO de cada eixo.
+     * NÃO manda rodar `jana:automations:sync`. Em 2026-08-10 o comando não estava no
+     * `commands([...])` do JanaServiceProvider e o artisan não o conhecia; medido nesse
+     * dia: registry 0 linhas e 0 chamadas desta tool em 103 dias de audit log. Depois
+     * ele foi registrado (JanaServiceProvider, bloco `commands([...])`, comentário
+     * "ADR 0234"), então hoje o artisan o conhece. O que segue faltando é quem o
+     * invoque: nada em deploy, CI ou Kernel o chama, e agendá-lo é decisão do [W]
+     * (o sync ESCREVE em `mcp_automations`; auditoria da Jana 2026-12-22, item b4).
+     * Enquanto ninguém o roda, o registry fica vazio, e mandar o usuário rodá-lo
+     * transfere a ele um passo que o sistema não garante (classe LC-15, proibicoes §5
+     * 2026-07-30). Por isso a mensagem aponta o dono VIVO de cada eixo.
      */
     private function mensagemRegistryVazio(): string
     {

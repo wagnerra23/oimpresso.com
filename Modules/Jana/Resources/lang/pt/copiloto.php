@@ -18,6 +18,7 @@ return [
     'permissao_acesso'         => 'Copiloto: Acesso ao módulo',
     'permissao_chat'           => 'Copiloto: Conversar (chat IA)',
     'permissao_metas'          => 'Copiloto: Gerenciar metas',
+    'permissao_acoes_aprovar'  => 'Copiloto: Aprovar ações sugeridas',
     'permissao_superadmin'     => 'Copiloto: Configurar metas da plataforma (superadmin)',
     'permissao_admin_custos'   => 'Copiloto: Visualizar custos de IA (admin)',
 

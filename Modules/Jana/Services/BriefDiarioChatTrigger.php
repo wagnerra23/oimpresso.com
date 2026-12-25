@@ -82,9 +82,11 @@ class BriefDiarioChatTrigger
         try {
             $businessName = $this->resolveBusinessName($conversa->business_id);
 
+            // L1 auditoria Jana (P5.4): o nome da empresa entra no prompt; os dados vêm
+            // pelas tools de BriefDiario, que já devolvem redigido.
             $agent = new BriefDiarioAgent(
                 businessId: $conversa->business_id,
-                businessName: $businessName,
+                businessName: $businessName !== null ? app(\App\Support\Privacy\PiiRedactor::class)->redact($businessName) : null,
             );
 
             $response = $agent->prompt(

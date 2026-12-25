@@ -693,7 +693,9 @@ class LaravelAiSdkDriver implements AiAdapter
 
             // UC-MEM-13: o que a IA deduziu vai marcado; o que uma pessoa corrigiu ou anotou, não.
             $linhas = collect($resultados)
-                ->map(fn ($m) => '- ' . $m->fato . ($this->foiDeduzido($m->metadata) ? ' (deduzido, pode estar errado)' : ''))
+                // L1 auditoria Jana (P5.2): fato salvo antes da redação no extrator ainda
+                // pode ter documento; o que vai ao provedor sai mascarado.
+                ->map(fn ($m) => '- ' . $this->mascararDocumentos((string) $m->fato) . ($this->foiDeduzido($m->metadata) ? ' (deduzido, pode estar errado)' : ''))
                 ->implode("\n");
 
             return [
@@ -881,7 +883,11 @@ class LaravelAiSdkDriver implements AiAdapter
             faturamento90d: $ctx->faturamento90d,
             clientesAtivos: $ctx->clientesAtivos,
             modulosAtivos:  $ctx->modulosAtivos,
-            metasAtivas:    $ctx->metasAtivas,
+            // L1 auditoria Jana (P5.2): o nome da meta é texto livre do usuário.
+            metasAtivas:    array_map(
+                fn (array $meta) => ['nome' => $this->mascararDocumentos($meta['nome'])] + $meta,
+                $ctx->metasAtivas,
+            ),
             observacoes:    $ctx->observacoes !== null ? $this->mascararDocumentos($ctx->observacoes) : null,
         );
     }
