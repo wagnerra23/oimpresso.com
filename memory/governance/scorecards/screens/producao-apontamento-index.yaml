@@ -1,0 +1,56 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Producao/Apontamento/Index
+path: Modules/Producao/Resources/js/Pages/Producao/Apontamento/Index.tsx
+archetype: form
+persona: nao-resolvida
+nota: 82
+nivel: "Advanced"
+baseline_anterior: 82   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Tela de chão de fábrica bem resolvida: fila sem internet, trava de toque duplo, alvos grandes e falha de carga com nova tentativa. Seguram a nota: leitor de QR sem imagem na tela, concluir sem confirmar nem desfazer e nº da OS digitado inválido virando NaN."
+dimensoes: { performance_perceived: 88, error_recovery: 80, a11y_wcag: 78, mobile_fit: 88, i18n_ptbr: 90, microcopy: 84, information_hierarchy: 85, internal_consistency: 78, brand_confidence: 70, preflight_conformance: 82 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "ApontamentoController.php:55-64 tudo que é caro em Inertia::defer; Index.tsx:145,163 <Deferred> com skeleton"
+  error_recovery: "Index.tsx:80-86,141 fila offline; :62 trava toque duplo; :133 erro de carga; faltas: :93-95 envia Number(osId) sem validar e :251 conclui direto"
+  a11y_wcag: "Index.tsx:52 cronômetro com role=timer; faltas: :119-129 o vídeo do leitor nasce fora da página, sem alternativa anunciada"
+  mobile_fit: "Index.tsx alvos min-h-11 nos botões do operador"
+  i18n_ptbr: "Index.tsx textos todos em PT-BR"
+  microcopy: "Index.tsx:110-118 erro de câmera vira aviso claro; :82 outros erros só em toast"
+  information_hierarchy: "Index.tsx:145,163 o que está rodando vem antes das etapas"
+  internal_consistency: "Index.tsx:254,331 <button> cru ao lado do Button do DS; :314,325 cast de usePage().props"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo producao-cv-campo.jsx + casos.md com 114 UCs; Producao/Tests/Feature/ProducaoApontamentoTelaTest.php"
+gaps:
+  - dim: "Affordance"
+    best_of_class: "App de banco: moldura da câmera com mira e botão cancelar"
+    fix: "Index.tsx:119-129 cria o <video> fora da página: mostrar a imagem com mira e um botão Cancelar"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: número inválido é recusado antes de enviar"
+    fix: "Index.tsx:93-95 envia Number(osId): recusar vazio ou não numérico com mensagem no campo"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Gmail: ação final com desfazer por alguns segundos"
+    fix: "Index.tsx:251 conclui num toque só: oferecer Desfazer no aviso ou AlertDialog do DS"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Internal-consistency"
+    best_of_class: "DS oimpresso"
+    fix: "Trocar os <button> crus de refugo e etapas (Index.tsx:254,331) pelo Button do DS"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

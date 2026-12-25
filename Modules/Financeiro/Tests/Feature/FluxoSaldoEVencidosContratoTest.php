@@ -73,8 +73,8 @@ it('US-FIN-098 · o saldo de abertura da conta entra no saldo de hoje, e o do ba
     ]);
     // Conta com saldo do banco: 400,00. Os 50,00 de abertura do núcleo não somam por cima.
     $b = fsvContaNova($this, 'FSV banco', '50,00');
-    DB::table('fin_contas_bancarias')->insert(['business_id' => $this->biz, 'account_id' => $b, 'banco_codigo' => '001', 'agencia' => '1', 'carteira' => '1',
-        'beneficiario_documento' => '0', 'beneficiario_razao_social' => 'FSV', 'saldo_cached' => 400]);
+    // A linha do banco nasce junto com a conta, sem saldo informado.
+    DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->where('account_id', $b)->update(['banco_codigo' => '001', 'saldo_cached' => 400]);
     // Encerrada e de outra empresa: fora.
     DB::table('accounts')->where('id', fsvContaNova($this, 'FSV encerrada', '9.000,00'))->update(['is_closed' => 1]);
     $alheia = DB::table('accounts')->insertGetId(['business_id' => $this->vizinha, 'name' => 'FSV 99', 'account_number' => '1']);

@@ -77,9 +77,6 @@ final class MarcarFaturaPagaDoTitulo
                 return ['ja_paga', null];
             }
             $meta = (array) $fatura->metadata;
-            if (isset($meta['perda'])) {
-                return ['ignorado', null]; // quem deu a perda pela mensalidade termina de fechar a fatura
-            }
             $perda = $event->perdaCentavos();
             if ($perda > 0 && $perda >= $event->baixadoCentavos()) {
                 $fatura->forceFill(['status' => 'canceled', 'metadata' => ['perda' => ['em' => $event->data(), 'motivo' => 'Dada como perda no financeiro', 'centavos' => $perda]] + $meta])->save();

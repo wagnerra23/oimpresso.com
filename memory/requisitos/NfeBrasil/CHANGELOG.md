@@ -8,6 +8,20 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Fiscal pronto para janeiro de 2027 — 2026-12-24
+
+- **IBS e CBS de 2027:** CBS 10,4% (Resolução do Senado 61/2026 menos 0,1 ponto) e IBS 0,05% do estado + 0,05% do município,
+  em `nfebrasil.ibs_cbs_por_ano`. A base deixa de incluir ICMS, PIS, COFINS e o DIFAL com FCP (LC 214/2025, art. 12, § 2º, V) a
+  partir de 01/01/2027; as notas de 2026 seguem na base cheia (`base_cheia`). Só o regime normal e quem ligou a reforma destacam.
+- **Redução no grupo próprio** (`gRed`) com a alíquota cheia no campo principal; CST 400, 410 e 820 vão só com o código.
+- **Alíquota de um ano não vai na nota de outro:** regra ou natureza com o padrão de 2026 acompanha o ano da emissão. 2028 recusa
+  até a CBS sair. A devolução repete as partes da nota de origem.
+- **A nota diz o que a venda sabe** (`DadosDaVendaNaNota`): formas de pagamento com troco e a prazo, CPF na NFC-e, transporte e
+  volumes na NF-e, canal e intermediador no pedido de marketplace. Antes saía sempre dinheiro, sem CPF e sem frete.
+- Prova: `IbsCbsDaNota2027Test.php` e `VendaNaNotaTest.php`.
+- **A nota passa a ser conferida no leiaute em que foi montada** (UC-FNFE-126): a do regime normal, a devolução com o item de
+  origem e a nota de crédito eram montadas no PL_010 e conferidas no PL_009, que as recusava antes de chegar à SEFAZ.
+
 ### Casos de uso do QA — 2026-12-24
 
 - **NFC-e com sequência própria, atrás de chave desligada** (`NFEBRASIL_NFCE_CONTADOR_PROPRIO`): série e último número em

@@ -12,11 +12,14 @@ namespace Modules\ComunicacaoVisual\Services;
  *  ai, eps, cdr                 vetorial: não dá para medir daqui, e a conferência diz isso
  *
  * Resolução = pixels ÷ (medida da peça em polegadas), na peça da mesma proporção (até 5% de diferença, girando se
- * precisar). Abaixo de MINIMO_PPP avisa; peça vista de longe pode aceitar menos, por isso é aviso e não trava.
+ * precisar). Abaixo do mínimo do tamanho dela avisa; peça vista de longe pode aceitar menos, por isso é aviso e não trava.
  */
 final class ConferenciaDoArquivo
 {
     public const MINIMO_PPP = 72;
+
+    /** Peça grande é vista de longe: até quantos metros (maior lado) vale cada mínimo. */
+    private const MINIMO_POR_TAMANHO = [[2.0, self::MINIMO_PPP], [5.0, 45], [INF, 30]];
 
     private const TOLERANCIA = 0.05;
 
@@ -50,8 +53,10 @@ final class ConferenciaDoArquivo
             $peca = $pecas[0];
         }
         $ppp = (int) floor(max($info[0], $info[1]) / (max((float) $peca['largura_m'], (float) $peca['altura_m']) / 0.0254));
-        if ($ppp < self::MINIMO_PPP) {
-            $avisos[] = "Qualidade baixa para \"{$peca['descricao']}\": {$ppp} pontos por polegada, e o mínimo é ".self::MINIMO_PPP.'.';
+        $lado = max((float) $peca['largura_m'], (float) $peca['altura_m']);
+        $minimo = collect(self::MINIMO_POR_TAMANHO)->first(fn (array $m) => $lado <= $m[0])[1];
+        if ($ppp < $minimo) {
+            $avisos[] = "Qualidade baixa para \"{$peca['descricao']}\": {$ppp} pontos por polegada, e o mínimo para esse tamanho é {$minimo}.";
         }
         if (($info['channels'] ?? 3) !== 4 && in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
             $avisos[] = 'A cor é de tela (RGB) e pode mudar na impressão.';

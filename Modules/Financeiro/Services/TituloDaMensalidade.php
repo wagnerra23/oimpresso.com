@@ -18,7 +18,8 @@ final class TituloDaMensalidade
     /** O que falta receber da fatura sai com baixa `perda`, que não é dinheiro. false = a fatura não tem conta a receber. */
     public function perder(int $businessId, int $faturaId, string $motivo, int $usuario): bool
     {
-        $t = Titulo::query()->where('business_id', $businessId)->where('tipo', 'receber')->where('origem', 'recurring')->where('origem_id', $faturaId)->lockForUpdate()->first();
+        // SUPERADMIN: também roda fora da sessão (ouvinte de fatura cancelada); a empresa recebida filtra.
+        $t = Titulo::withoutGlobalScopes()->where('business_id', $businessId)->where('tipo', 'receber')->where('origem', 'recurring')->where('origem_id', $faturaId)->lockForUpdate()->first();
         if ($t === null) {
             return false;
         }

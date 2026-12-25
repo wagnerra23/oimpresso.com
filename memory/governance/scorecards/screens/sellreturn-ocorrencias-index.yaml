@@ -1,0 +1,61 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: SellReturn/Ocorrencias/Index
+path: resources/js/Pages/SellReturn/Ocorrencias/Index.tsx
+archetype: list
+persona: nao-resolvida
+nota: 76
+nivel: "Advanced"
+baseline_anterior: 76   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Lista por estado e gaveta completa: valor, financeiro, nota, inspeção e rastro. Seguram a nota: emitir a NF-e, dar vale-troca e excluir rascunho acontecem num clique só, e a lista não aparece antes de tudo carregar."
+dimensoes: { performance_perceived: 64, error_recovery: 66, a11y_wcag: 72, mobile_fit: 70, i18n_ptbr: 90, microcopy: 84, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 84 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "DevolucaoVendaController.php:119-126 props em closure, sem defer: a primeira abertura espera tudo; Index.tsx:839 a gaveta usa only"
+  error_recovery: "Index.tsx:744-759 cancelar pede motivo e explica; faltas: :375-385,420 emitir NF-e, :782 vale-troca e :794 excluir rascunho sem confirmar"
+  a11y_wcag: "Index.tsx:897 nav com rótulo; faltas: :444-449 th sem scope; :311 coluna sem cabeçalho; :771 motivo do bloqueio só em title"
+  mobile_fit: "Index.tsx:580 gaveta ocupa a tela no celular; :442 prévia da nota em quatro colunas"
+  i18n_ptbr: "Index.tsx textos e moeda em PT-BR"
+  microcopy: "Index.tsx:755-756 diz o que o cancelamento desfaz; :504 \"Ver XML\" para o vendedor"
+  information_hierarchy: "Index.tsx:594-741 gaveta com até dez blocos seguidos"
+  internal_consistency: "Index.tsx:902-917 abas em <button> cru, iguais às do RMA; resto do DS"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo devolucao-v3-2.html + casos.md com 40 UCs; tests/js/devolucao-onda5-alcada-inspecao; empresa explícita em todas as consultas"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Bling/Omie: emitir nota pede confirmação com o total"
+    fix: "AlertDialog antes de emitir a NF-e (Index.tsx:420) e de dar vale-troca (:782): são atos fiscais e de valor"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Gmail: excluir tem volta"
+    fix: "Confirmar a exclusão do rascunho (Index.tsx:794)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: moldura na hora, dados depois"
+    fix: "Adiar kpis e ocorrencias (DevolucaoVendaController.php:119-126) com skeleton; manter abas e detalhe"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "GOV.UK: o motivo do bloqueio é texto"
+    fix: "Escrever \"falta o laudo\" ao lado do botão, como o Registrar já faz (Index.tsx:771)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Cognitive-load"
+    best_of_class: "Stripe: detalhe abre no essencial"
+    fix: "Recolher NF-e, RMA e linha do tempo; próxima ação no topo da gaveta (Index.tsx:594-741)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

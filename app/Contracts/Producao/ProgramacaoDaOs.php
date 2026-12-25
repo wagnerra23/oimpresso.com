@@ -31,6 +31,14 @@ interface ProgramacaoDaOs
     public function cancelar(int $businessId, string $osTipo, int $osId): int;
 
     /**
+     * Cria um roteiro com as etapas dadas, uma depois da outra, para o módulo que tem um jeito próprio de produzir (o
+     * envelopamento da Comunicação Visual). Já existindo um ativo com o mesmo nome e família, devolve o que existe.
+     *
+     * @param  list<array{nome: string, horas: float}>  $etapas
+     */
+    public function criarRoteiro(int $businessId, string $nome, string $familia, array $etapas): int;
+
+    /**
      * Roteiros ativos da empresa, para escolher o padrão: id, nome e família, por nome.
      *
      * @return list<array{id: int, nome: string, familia: string}>

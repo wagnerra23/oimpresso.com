@@ -14,9 +14,9 @@ module: Connector
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Connector/**` + `resources/js/Pages/Connector/**` + `resources/js/Pages/Api/**` (namespaces Inertia `Connector`, `Api`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Connector` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 148 arquivos em 19 papéis.
+**Total mapeado:** 145 arquivos em 19 papéis.
 
-## Controllers — 30
+## Controllers — 29
 
 - [ApiController.php](../../../Modules/Connector/Http/Controllers/Api/ApiController.php)
 - [AttendanceController.php](../../../Modules/Connector/Http/Controllers/Api/AttendanceController.php)
@@ -34,7 +34,6 @@ module: Connector
 - [ExpenseController.php](../../../Modules/Connector/Http/Controllers/Api/ExpenseController.php)
 - [FieldForceController.php](../../../Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php)
 - [LicencaComputadorController.php](../../../Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php)
-- [MensalidadeController.php](../../../Modules/Connector/Http/Controllers/Api/MensalidadeController.php)
 - [OImpressoRegistroController.php](../../../Modules/Connector/Http/Controllers/Api/OImpressoRegistroController.php)
 - [ProductController.php](../../../Modules/Connector/Http/Controllers/Api/ProductController.php)
 - [ProductSellController.php](../../../Modules/Connector/Http/Controllers/Api/ProductSellController.php)
@@ -91,9 +90,8 @@ module: Connector
 
 - [EnviarWebhookSaidaJob.php](../../../Modules/Connector/Jobs/EnviarWebhookSaidaJob.php)
 
-## Events / Listeners — 2
+## Events / Listeners — 1
 
-- [MensalidadeParaWebhookSaida.php](../../../Modules/Connector/Listeners/MensalidadeParaWebhookSaida.php)
 - [VendaFinalizadaParaWebhookSaida.php](../../../Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php)
 
 ## Console / Commands — 1
@@ -142,9 +140,9 @@ module: Connector
 
 - [Index.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.casos.md)
 
-## Testes (Pest) — 26
+## Testes (Pest) — 25
 
-- 26 em [Modules/Connector/Tests/Feature/](../../../Modules/Connector/Tests/Feature)
+- 25 em [Modules/Connector/Tests/Feature/](../../../Modules/Connector/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 47

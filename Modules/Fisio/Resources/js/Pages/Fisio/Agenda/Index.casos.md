@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: a agenda decide quem é atendido e quando. Sessão marcada em cima de outra, falta que não bloqueia quem falta sempre, ou paciente de outra clínica na semana são erro de operação ou vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — FisioAgendaTelaTest entra na lane Verticais · MySQL; o veredito é da lane."
 related_us: [US-FISIO-014, US-FISIO-015]
 ---
@@ -28,6 +28,7 @@ related_us: [US-FISIO-014, US-FISIO-015]
 | UC-FAG-06 | mudar o status da sessão pela agenda, só nas transições do serviço | must | `FisioAgendaTelaTest` · `fisio-agenda-acoes.test.tsx` |
 | UC-FAG-07 | pôr e tirar paciente da lista de espera | should | `FisioAgendaTelaTest` |
 | UC-FAG-08 | liberar o app do paciente travado por faltas | must | `FisioAgendaTelaTest` · `fisio-agenda-acoes.test.tsx` |
+| UC-FAG-09 | escolher o paciente por busca, sem contar acento, nos diálogos do Fisio | should | `fisio-usabilidade-onda3.test.tsx` |
 
 ---
 
@@ -79,5 +80,12 @@ related_us: [US-FISIO-014, US-FISIO-015]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php` · `tests/js/fisio-agenda-acoes.test.tsx`
 - **Status: 🧪**
 
+## UC-FAG-09 · Achar o paciente digitando · `should`
+- **Aceite:** Em "Nova sessão" e "Pôr na lista" · Quando a pessoa digita parte do nome, em qualquer ordem e sem acento · Então só os pacientes com todas as palavras aparecem, e escolher um preenche o campo. Se a lista ainda não chegou, a tela diz "Carregando pacientes…" e oferece carregar de novo, em vez de dizer que não há paciente.
+- **Regressão que defende:** lista longa em que só dava para rolar; lista que falhou parecendo clínica sem paciente.
+- **Teste:** `tests/js/fisio-usabilidade-onda3.test.tsx`
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-24 · usabilidade, onda 3 — paciente por busca (UC-FAG-09) e aviso com "Tentar de novo" quando a semana, o resumo ou a espera não carregam. UC-FAG-01..08 inalterados: rota, corpo e regra são os mesmos.
 - 2026-12-01 · US-FISIO-072 — só forma (padrão premium do protótipo): rótulo da vaga liberada "qui 10:00", números em mono tabular, "Tirar" discreto. Casos revalidados: nenhum UC muda de comportamento. O botão "Oferecer pelo WhatsApp" do protótipo não entra: a Agenda ainda não tem a oferta automática da vaga.

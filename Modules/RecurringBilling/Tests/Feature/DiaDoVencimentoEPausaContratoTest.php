@@ -19,6 +19,10 @@ use Modules\RecurringBilling\Support\DiaDoVencimento;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
+    // A pest de módulos roda em sqlite sem estas tabelas; quem executa este arquivo é a "RecurringBilling · MySQL".
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('Schema real do RecurringBilling e do Financeiro (MySQL).');
+    }
     $this->f = new CobrancaFicticia($this);
     config(['recurringbilling_pausas.retomar_business_ids' => []]);
     $this->assinatura = fn (string $vence, array $x = []): int => (int) DB::table('rb_subscriptions')->insertGetId(array_merge([

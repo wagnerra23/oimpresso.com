@@ -939,8 +939,11 @@ class UnificadoController extends Controller
             throw ValidationException::withMessages(['valor_baixa' => 'Informe um valor maior que zero.']);
         }
 
-        // Forma de pagamento: escolhida (valida enum canônico) OU 'transferencia' (default legacy).
-        $meio = (string) $request->input('meio_pagamento', 'transferencia');
+        // Forma de pagamento: escolhida (valida enum canônico) OU 'transferencia' (default legacy, baixa rápida sem o campo).
+        // "Não informar" no painel manda o campo vazio: grava 'outro', não uma transferência que ninguém disse que houve.
+        $meio = $request->exists('meio_pagamento') && ! $request->filled('meio_pagamento')
+            ? 'outro'
+            : (string) $request->input('meio_pagamento', 'transferencia');
         if (! in_array($meio, Titulo::FORMAS_PAGAMENTO, true)) {
             $meio = 'transferencia';
         }

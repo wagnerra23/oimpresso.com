@@ -5,7 +5,7 @@ irmaos: Documentos.charter.md (lei) · Documentos.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: documento vencido fecha edital; diretoria errada invalida a ata.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — nasce com o canvas aprovado (ADR 0470). O veredito entra quando a lane MySQL rodar AssociacoesGestaoTelasContratoTest."
 related_us: [US-ASSOC-002, US-ASSOC-032, US-ASSOC-007, US-ASSOC-009]
 ---
@@ -33,6 +33,7 @@ related_us: [US-ASSOC-002, US-ASSOC-032, US-ASSOC-007, US-ASSOC-009]
 | UC-ASSOCD-10 | tipo sensível vai ao núcleo do paciente | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
 | UC-ASSOCD-11 | prontidão das 5 certidões por esfera | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
 | UC-ASSOCD-12 | cadastros oficiais como processo | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
+| UC-ASSOCD-13 | motivo no diálogo do DS e recusa do servidor visível | must | `tests/js/associacoes-falhas-visiveis.test.tsx` |
 
 ---
 
@@ -107,7 +108,14 @@ related_us: [US-ASSOC-002, US-ASSOC-032, US-ASSOC-007, US-ASSOC-009]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-ASSOCD-12`.
 - **Status: 🧪**
 
+## UC-ASSOCD-13 · motivo no diálogo do DS e recusa do servidor visível · `must`
+- **Aceite:** Dado um documento na lista · Quando alguém recusa ou tira da lista · Então o motivo é pedido no diálogo do Design System, o botão só libera com 3 letras ou mais, e a recusa do servidor aparece na tela.
+- **Prioridade:** must · **US:** US-ASSOC-007
+- **Teste:** `tests/js/associacoes-falhas-visiveis.test.tsx` — `UC-ASSOCD-13`.
+- **Status: 🧪**
+
 ## Histórico
 
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": UC-ASSOCD-13 novo (motivo no diálogo do DS, era `window.prompt`); bloco que não carrega mostra aviso com "Tentar de novo"; tabela rola no celular. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-04 · [CC] onda C (motor de documentos e de processos): os 6 bullets do backlog viraram UC-ASSOCD-07..12, com teste em `AssociacoesMotorDocumentosProcessosContratoTest`. UCs 00..06 revalidados: nenhum muda.

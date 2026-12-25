@@ -5,7 +5,7 @@ irmaos: Mensalidades.charter.md (lei) · Mensalidades.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: mensalidade é dinheiro da associação: baixa fora do Financeiro ou de outra empresa quebra o caixa e vaza dado da associada.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — nasce com o canvas aprovado (ADR 0470). O veredito entra quando a lane MySQL rodar AssociacoesGestaoTelasContratoTest."
 related_us: [US-ASSOC-024, US-ASSOC-032]
 ---
@@ -83,3 +83,7 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 - **Aceite:** Dado uma ação da BulkBar ou "Gerar mensalidades do mês" · Quando o servidor recusa (erro de validação, ex.: `mensalidade` ou `associadas`) · Então a tela mostra "Não deu certo" com a mensagem do servidor, sem sair da lista. Quando pede "Suspender" · Então abre o diálogo do Design System dizendo quantas associadas e o que acontece; "Voltar" não envia nada e "Suspender mensalidade" envia. Nenhum valor é calculado na tela.
 - **Teste:** `tests/js/associacoes-confirmar-acao.test.tsx` — `UC-ASSOCM-09`.
 - **Status: 🧪**
+
+## Histórico
+
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": só forma e acessibilidade: KPIs de filtro no `KpiCard` do DS (UC-ASSOCM-00 também em `tests/js/associacoes-falhas-visiveis.test.tsx`) e cabeçalhos com `scope`. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).

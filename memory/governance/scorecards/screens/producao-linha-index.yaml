@@ -1,0 +1,61 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Producao/Linha/Index
+path: Modules/Producao/Resources/js/Pages/Producao/Linha/Index.tsx
+archetype: board
+persona: nao-resolvida
+nota: 76
+nivel: "Advanced"
+baseline_anterior: 76   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Programação do dia com arrastar, teclado e recusas claras. Seguram a nota: o aviso de retorno aparece longe do bloco e sem foco, recusa e aviso têm a mesma cor, só a sugestão tem desfazer e a linha não foi pensada para toque."
+dimensoes: { performance_perceived: 78, error_recovery: 80, a11y_wcag: 74, mobile_fit: 62, i18n_ptbr: 85, microcopy: 78, information_hierarchy: 72, internal_consistency: 76, brand_confidence: 70, preflight_conformance: 80 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "LinhaController.php:53-54 defer; Index.tsx:336 <Deferred>; falta: :208 trocar o dia recarrega tudo, sem only"
+  error_recovery: "Index.tsx:97-101 recusas explicadas; :172 desfazer da sugestão; faltas: :177-185 agrupar e :130-150 arrastar sem desfazer"
+  a11y_wcag: "Index.tsx:156-162 Alt+setas movem o bloco; faltas: :215-223 aviso sem receber foco; :262 dados do bloco só em title"
+  mobile_fit: "Index.tsx:130-150 arraste por ponteiro sem touch-action, em blocos estreitos"
+  i18n_ptbr: "Index.tsx textos em PT-BR"
+  microcopy: "Index.tsx:307 \"o encaixe na bobina é da versão 2\" é recado interno; :97-101 recusas boas"
+  information_hierarchy: "Index.tsx:210-213 ajuda longa antes da linha"
+  internal_consistency: "Index.tsx:215-223 recusa e aviso usam o mesmo tom destructive"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo producao-cv-page.jsx + casos.md; ProducaoLinhaContratoTest.php"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Google Agenda: mover um evento mostra Desfazer"
+    fix: "Dar desfazer ao arraste comum e ao agrupar (Index.tsx:130-150,177-185), como já existe na sugestão"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "Linear: o retorno da ação é anunciado onde a pessoa está"
+    fix: "Aviso de Index.tsx:215-223: role=status/alert por tipo e foco no bloco movido"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "Google Agenda no tablet: segurar para arrastar"
+    fix: "Definir touch-action e uma alternativa por menu \"Mover para\" nos blocos (Index.tsx:130-150)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: só o bloco que mudou recarrega"
+    fix: "Trocar o dia com only linha/eventos (Index.tsx:208)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Stripe: nada de plano interno na tela"
+    fix: "Tirar a frase da versão 2 (Index.tsx:307)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: troca de aba sem recarregar a página"
+    fix: "_components/ProducaoAbas.tsx:20 usa window.location.assign entre abas; trocar por router.visit do Inertia"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

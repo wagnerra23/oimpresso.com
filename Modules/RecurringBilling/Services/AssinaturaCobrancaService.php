@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
+use Modules\PaymentGateway\Services\CobrancaVivaDaDivida;
 use Modules\RecurringBilling\Events\AssinaturaAtualizada;
 use Modules\RecurringBilling\Events\FaturaCancelada;
 use Modules\RecurringBilling\Models\Invoice;
@@ -133,20 +134,7 @@ class AssinaturaCobrancaService
             ];
         }
 
-        if (! $invoice->gateway || ! $invoice->gateway_ref) {
-            // Nunca foi tentada cobrança no gateway — só marca local
-            $invoice->update(['status' => 'canceled']);
-            event(new FaturaCancelada((int) $invoice->business_id, (int) $invoice->id, $motivo));
-
-            return [
-                'ok' => true,
-                'gateway_call' => false,
-                'gateway_used' => null,
-                'invoice' => $invoice->refresh(),
-            ];
-        }
-
-        if ($invoice->gateway === 'c6') {
+        if ($invoice->gateway === 'c6' && $invoice->gateway_ref) {
             // C6: cancelamento manual no portal do banco (CNAB de baixa) — o mesmo contrato de antes,
             // sem chamar API nenhuma. Não muda com a troca de driver.
             return [
@@ -156,6 +144,40 @@ class AssinaturaCobrancaService
                 'requires_manual_action' => true,
                 'http_status' => 501,
                 'invoice' => $invoice,
+            ];
+        }
+
+        // US-FIN-103: tudo o que o cliente ainda pode pagar desta fatura cai antes dela, também o boleto que saiu pela
+        // conta no Financeiro. Se o banco não cancelar, a fatura fica como está: cancelada aqui e pagável lá, o dinheiro
+        // entraria sem dono. Uma a uma e fora de transação: a que já caiu no banco fica gravada como cancelada.
+        $caiuADaFatura = false;
+        $canceladas = 0;
+        try {
+            foreach (app(CobrancaVivaDaDivida::class)->pagaveis((int) $invoice->business_id, 'invoice', (int) $invoice->id) as $cobranca) {
+                $this->gateway->cancelarCobranca($cobranca, $motivo);
+                $caiuADaFatura = $caiuADaFatura || (string) $cobranca->getAttribute('gateway_external_id') === (string) $invoice->gateway_ref;
+                $canceladas++;
+            }
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'gateway' => $invoice->gateway,
+                'error' => $e->getMessage(),
+                'http_status' => 502,
+                'invoice' => $invoice,
+            ];
+        }
+
+        if (! $invoice->gateway || ! $invoice->gateway_ref || $caiuADaFatura) {
+            // Nada mais no gateway: ou nunca houve cobrança, ou a que havia acabou de cair.
+            $invoice->update(['status' => 'canceled']);
+            event(new FaturaCancelada((int) $invoice->business_id, (int) $invoice->id, $motivo));
+
+            return [
+                'ok' => true,
+                'gateway_call' => $canceladas > 0,
+                'gateway_used' => $canceladas > 0 ? $invoice->gateway : null,
+                'invoice' => $invoice->refresh(),
             ];
         }
 
