@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
 import { Icon } from '@/Components/Icon';
 import { navegarNoShell } from '@/Lib/navegar-no-shell';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { enderecoDo, procurar, type MenuNovo } from './menu';
 
@@ -45,7 +45,7 @@ export default function Busca({ menu, open, onOpenChange, onEquipe }: {
                 ))}
               </CommandGroup>
             )}
-            {!vazio && achados.length === 0 && <CommandEmpty>Nenhuma tela com esse nome no seu menu.</CommandEmpty>}
+            {!vazio && achados.length === 0 && <p className="px-4 py-6 text-center text-sm text-muted-foreground" role="status">Nenhuma tela com esse nome no seu menu.</p>}
             {achados.length > 0 && (
               <CommandGroup heading="Telas e ações">
                 {achados.map((a) => (

@@ -37,6 +37,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
 import SubNav from '@/Components/shared/SubNav';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
@@ -824,6 +825,8 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
 // COMPONENTE
 // ──────────────────────────────────────────────────────────────
 export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, detalhe, filtros, permissions }: Props) {
+  // Menu por ramo (ADR 0511): as telas irmãs já são abas no alto, e os botões que levavam a elas saem do cabeçalho.
+  const telasNoMenu = useTudoNoShell([{ href: '/vendas/devolucoes/por-causa' }, { href: '/vendas/devolucoes/rma' }]);
   const total = abas.reduce((s, a) => s + a.n, 0);
   const vendoAnteriores = filtros.estado === ANTERIORES;
   // Protótipo: "Todas" e, depois, só os estados com registro (mais o escolhido, para não sumir).
@@ -856,21 +859,23 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
           subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
           actions={
             <Inline gap={2}>
-              <Button asChild variant="outline">
-                <Link href="/vendas/devolucoes/por-causa" title="Relatório das devoluções por causa, no período" data-contract="link-por-causa">
-                  Por causa
-                </Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/vendas/devolucoes/rma" title="Envios ao fabricante" data-contract="link-rma">
-                  RMA
-                </Link>
-              </Button>
-              {permissions.configurar && (
+              {!telasNoMenu && <>
                 <Button asChild variant="outline">
-                  <Link href="/vendas/devolucoes/configuracao">Motivo → depósito</Link>
+                  <Link href="/vendas/devolucoes/por-causa" title="Relatório das devoluções por causa, no período" data-contract="link-por-causa">
+                    Por causa
+                  </Link>
                 </Button>
-              )}
+                <Button asChild variant="outline">
+                  <Link href="/vendas/devolucoes/rma" title="Envios ao fabricante" data-contract="link-rma">
+                    RMA
+                  </Link>
+                </Button>
+                {permissions.configurar && (
+                  <Button asChild variant="outline">
+                    <Link href="/vendas/devolucoes/configuracao">Motivo → depósito</Link>
+                  </Button>
+                )}
+              </>}
               <Button asChild>
                 <Link href="/sell-return/create" title="Escolha a venda finalizada que está voltando">
                   Nova devolução de venda

@@ -10,6 +10,8 @@ export interface TelaDoMenu {
   mais?: boolean;
   /** Nomes que a tela tinha no menu anterior: a busca acha por eles. */
   antes?: string[];
+  /** Palavras que a pessoa digita e não estão no nome ("boleto" acha Cobrança). */
+  busca?: string[];
   /** Segunda linha de abas. */
   dentro?: TelaDoMenu[];
   /** A tela já desenha as abas de `dentro`: elas só entram na busca. */
@@ -145,7 +147,7 @@ export function procurar(menu: MenuNovo, texto: string, teto = 8): Achado[] {
     .flatMap((a) => {
       const nome = semAcento(a.tela.nome);
       const antigos = a.tela.antes ?? [];
-      const tudo = [nome, ...antigos.map(semAcento), semAcento(a.caminho)].join(' ');
+      const tudo = [nome, ...antigos.map(semAcento), ...(a.tela.busca ?? []).map(semAcento), semAcento(a.caminho)].join(' ');
       if (!palavras.every((p) => tudo.includes(p))) return [];
       const antigo = antigos.find((n) => semAcento(n).includes(busca));
       const pontos = (nome === busca ? 100 : 0) + (nome.startsWith(busca) ? 50 : 0) + (nome.includes(busca) ? 20 : 0) + (antigo ? 24 : 0) - nome.length / 40;
@@ -196,19 +198,20 @@ export function useMenuAnterior(): boolean {
 // ── para as barras de abas que as telas já tinham ──────────────────────
 
 export interface AbasNoShell {
-  /** Endereços que a barra do lugar já mostra. Vazio = menu anterior, e as telas ficam como sempre. */
+  /** Endereços que o menu do lado ou a barra do lugar já mostra. Vazio = menu anterior, e as telas ficam como sempre. */
   enderecos: ReadonlySet<string>;
+  /** Endereço da página aberta. */
+  tela: string;
   /** A tela diz o número de cada aba (notas a transmitir, casos), e a barra do lugar mostra. */
   anotar: (numeros: Record<string, number | string>) => void;
 }
 
-export const SEM_ABAS_NO_SHELL: AbasNoShell = { enderecos: new Set(), anotar: () => undefined };
+export const SEM_ABAS_NO_SHELL: AbasNoShell = { enderecos: new Set(), tela: '', anotar: () => undefined };
 export const AbasDoShell = createContext<AbasNoShell>(SEM_ABAS_NO_SHELL);
 
 export function enderecosDoMenu(menu: MenuNovo): Set<string> {
   const saida = new Set<string>();
   for (const l of [...menu.topo, ...menu.grupos.flatMap((g) => g.lugares)]) {
-    if (l.telas.length < 2 && !l.telas[0]?.dentro) continue; // lugar de uma tela não tem barra
     for (const t of l.telas) {
       saida.add(t.href);
       t.dentro?.forEach((d) => saida.add(d.href));
@@ -222,20 +225,18 @@ export const useAbasNoShell = (): boolean => useContext(AbasDoShell).enderecos.s
 
 interface Aba { href: string; badge?: number | string }
 
-const faltando = <T extends Aba>(abas: T[], enderecos: ReadonlySet<string>): T[] => {
-  if (enderecos.size === 0) return abas;
-  const faltam = abas.filter((a) => !enderecos.has(a.href));
-  return faltam.length === abas.length ? abas : faltam.length < 2 ? [] : faltam;
-};
+const caminhoDe = (href: string) => new URL(href, BASE).pathname;
 
-/** Só as abas que a barra do lugar não mostra; sobrando uma, nenhuma (não há o que trocar). */
+/** Só as abas que o menu não mostra; sobrando apenas a da página aberta, nenhuma (não há para onde ir). */
 export function useAbasQueFaltam<T extends Aba>(abas: T[]): T[] {
-  const { enderecos, anotar } = useContext(AbasDoShell);
+  const { enderecos, tela, anotar } = useContext(AbasDoShell);
   const numeros = enderecos.size === 0 ? '' : JSON.stringify(Object.fromEntries(abas.filter((a) => a.badge != null && enderecos.has(a.href)).map((a) => [a.href, a.badge])));
   useEffect(() => {
     if (numeros !== '' && numeros !== '{}') anotar(JSON.parse(numeros) as Record<string, number | string>);
   }, [numeros, anotar]);
-  return faltando(abas, enderecos);
+  if (enderecos.size === 0) return abas;
+  const faltam = abas.filter((a) => !enderecos.has(a.href));
+  return faltam.length === 1 && faltam.length < abas.length && caminhoDe(faltam[0]!.href) === caminhoDe(tela) ? [] : faltam;
 }
 
 /** Todas já estão na barra do lugar: quem desenha uma faixa em volta das abas não desenha nada. */

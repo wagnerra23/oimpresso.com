@@ -105,6 +105,26 @@ describe('busca', () => {
     fireEvent.click(await screen.findByText(/antes: Lista de POS/));
     expect(visitar.mock.calls[0]?.[0]).toContain('/pos');
   });
+  it('UC-SHELL-23 · acha pela palavra do dia a dia que não está no nome, e diz quando não achou', async () => {
+    const novo = structuredClone(MENU);
+    novo.grupos[2]!.lugares[0]!.telas[1]!.busca = ['nota fiscal', 'cupom'];
+    expect(procurar(novo, 'cupom').map((a) => [a.tela.href, a.antes])).toEqual([['/fiscal/nfe', undefined]]);
+    montar('/sells', { novo });
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    fireEvent.change(await screen.findByPlaceholderText('Buscar tela ou ação'), { target: { value: 'xyz' } });
+    expect(screen.getByText('Nenhuma tela com esse nome no seu menu.')).toBeTruthy();
+  });
+  it('UC-SHELL-23 · na tela com busca própria o Ctrl K abre só a dela, mesmo registrada depois do menu', () => {
+    montar('/sells');
+    const daTela = vi.fn((e: KeyboardEvent) => e.preventDefault());
+    window.addEventListener('keydown', daTela);
+    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+    window.removeEventListener('keydown', daTela);
+    expect(daTela).toHaveBeenCalledTimes(1);
+    expect(screen.queryByPlaceholderText('Buscar tela ou ação')).toBeNull();
+    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+    expect(screen.getByPlaceholderText('Buscar tela ou ação')).toBeTruthy();
+  });
   it('UC-SHELL-23 · no espaço da empresa o Ctrl K segue buscando pessoas, e a busca de telas abre pelo menu', async () => {
     montar('/sells', { espaco: 'clinica' });
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });

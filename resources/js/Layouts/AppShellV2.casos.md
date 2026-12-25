@@ -197,7 +197,7 @@ last_run: "2026-12-25"
 
 ## UC-SHELL-23 · Buscar tela ou ação 🧪
 - **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento · Então a tela ou a ação aparece com o
-  caminho dela, e Enter abre. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
+  caminho dela, e Enter abre. Tela com busca própria (Vendas, Produtos) responde ao Ctrl K com a dela, nunca com as duas. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-23`.
 
 ## UC-SHELL-24 · Quem liga o menu por ramo 🧪

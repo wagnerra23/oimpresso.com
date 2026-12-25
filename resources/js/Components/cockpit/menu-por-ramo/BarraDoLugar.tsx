@@ -1,4 +1,5 @@
 // Abas do lugar aberto, no alto da tela. A forma é a do PageHeaderTabs, a mesma de toda barra de abas do sistema.
+import { useEffect, useRef } from 'react';
 import { cn } from '@/Lib/utils';
 import { aoClicarNoShell } from '@/Lib/navegar-no-shell';
 import { Inline } from '@/Components/layout';
@@ -7,6 +8,14 @@ import { AbasDoShell, SEM_ABAS_NO_SHELL, repartir, type OndeEstou } from './menu
 
 export default function BarraDoLugar({ onde, numeros = {} }: { onde: OndeEstou; /** Número ao lado da aba, por endereço: a tela aberta informa. */ numeros?: Record<string, number | string> }) {
   const { lugar, aba, filha } = onde;
+  const barra = useRef<HTMLElement>(null);
+  // No celular as abas correm para o lado: a aberta entra na faixa à vista. Rola só a faixa, nunca a página.
+  useEffect(() => {
+    for (const ativa of barra.current?.querySelectorAll<HTMLElement>('[role="tab"][aria-selected="true"], li:has(> [aria-current])') ?? []) {
+      const faixa = ativa.parentElement;
+      if (faixa) faixa.scrollLeft = ativa.offsetLeft - faixa.offsetLeft - (faixa.clientWidth - ativa.offsetWidth) / 2;
+    }
+  }, [lugar.chave, aba?.href, filha?.href]);
   // A tela que já desenha as próprias abas (Cadastros de apoio) não ganha a segunda linha; a busca segue achando cada uma.
   const segunda = aba?.abas_na_tela ? [] : aba?.dentro ?? [];
   if (lugar.telas.length < 2 && segunda.length === 0) return null;
@@ -18,7 +27,8 @@ export default function BarraDoLugar({ onde, numeros = {} }: { onde: OndeEstou; 
   return (
     // Os links seguem `<a href>`; o clique simples troca só a página filha, como no menu do lado.
     <div className="cockpit-lugar border-b border-border bg-background px-4 md:px-6" data-contract="barra-do-lugar" onClickCapture={aoClicarNoShell}>
-      <nav aria-label={`Telas de ${lugar.nome}`}>
+      {/* A ponta da faixa some aos poucos no celular: sinal de que há mais abas. */}
+      <nav ref={barra} aria-label={`Telas de ${lugar.nome}`} className="max-md:[&_[role=tablist]]:pr-7 max-md:[&_[role=tablist]]:[mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
         {lugar.telas.length > 1 && (
           <AbasDoShell.Provider value={SEM_ABAS_NO_SHELL}>
             <PageHeaderTabs
