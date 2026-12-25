@@ -43,8 +43,12 @@ interface AdjustmentRow {
   final_total: number;
   total_amount_recovered: number;
   additional_notes: string | null;
+  motivo?: string | null;
   added_by: string;
 }
+
+/** "Furto: levaram da arara". Sem motivo, só a observação, como antes. */
+const motivoENota = (r: Pick<AdjustmentRow, 'motivo' | 'additional_notes'>) => [r.motivo, r.additional_notes].filter(Boolean).join(': ');
 
 interface Filters {
   location_id: string;
@@ -113,7 +117,7 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
     return rows.filter(r =>
       r.ref_no.toLowerCase().includes(q) ||
       r.location_name.toLowerCase().includes(q) ||
-      (r.additional_notes ?? '').toLowerCase().includes(q)
+      motivoENota(r).toLowerCase().includes(q)
     );
   }, [rows, busca]);
 
@@ -258,8 +262,8 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
                   {/* Coluna do protótipo (`COLS_AJ` → `{ key: 'motivo', label: 'Motivo do ajuste' }`).
                       O dado já chegava e só alimentava a busca — não é prop nova. */}
                   <td className="px-2 text-muted-foreground text-[12px] max-w-[300px]">
-                    <span className="block truncate" title={r.additional_notes ?? undefined}>
-                      {r.additional_notes || '—'}
+                    <span className="block truncate" title={motivoENota(r) || undefined}>
+                      {motivoENota(r) || '—'}
                     </span>
                   </td>
                   <td className="px-2 text-muted-foreground text-[12px]">{r.added_by || '—'}</td>

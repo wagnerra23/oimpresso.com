@@ -8,7 +8,7 @@
 //   PATCH /cliente/{id}/comercial  body: { limite_credito, prazo_padrao_dias, customer_group_id, pgto_padrao, mensagem_venda, obs_comercial }
 //
 // Pegadinhas:
-//  - limite_credito é INTEGER (centavos no banco — opcional, vazio = sem limite)
+//  - limite_credito é em reais, com centavos (opcional, vazio = sem limite)
 //  - prazo é INTEGER em dias
 //  - Tabela de preço: customer_group_id REAL (FK customer_groups) — lista vem
 //    via prop `priceGroups` (id+name do business, multi-tenant scope). Substitui
@@ -91,6 +91,19 @@ function toNumberOrNull(v: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+// Limite em reais, com centavos. Tirar tudo que não é dígito transformava 1500,50 em 150050 só de sair do
+// campo. Mesma leitura do servidor (ClienteAutosaveController::reais). O que não é número vai como foi
+// digitado, para o servidor recusar: virar null apagaria o limite (vazio = sem limite).
+function toReais(v: string): number | string | null {
+  const t = v.trim();
+  if (t === '') return null;
+  const limpo = /^(\d{1,3}(\.\d{3})+|\d+),\d{0,2}$/.test(t) || /^\d{1,3}(\.\d{3})+$/.test(t)
+    ? t.replace(/\./g, '').replace(',', '.')
+    : t;
+  const n = Number(limpo);
+  return Number.isFinite(n) ? n : t;
+}
+
 // Aceita "5", "5,5" ou "5.25" → número com até 2 casas; vazio → null (sem desconto).
 function toPctOrNull(v: string): number | null {
   const t = v.trim().replace(',', '.');
@@ -113,9 +126,7 @@ export default function ComercialTab({
   onSaved,
   disabled = false,
 }: ComercialTabProps) {
-  const [limite, setLimite] = useState<string>(
-    contact.limite_credito != null ? String(contact.limite_credito) : ''
-  );
+  const [limite, setLimite] = useState<string>(pctToInput(contact.limite_credito));
   const [prazo, setPrazo] = useState<string>(
     contact.prazo_padrao_dias != null ? String(contact.prazo_padrao_dias) : ''
   );
@@ -144,7 +155,7 @@ export default function ComercialTab({
   const previousValuesRef = useRef<Record<string, unknown>>({});
 
   useEffect(() => {
-    setLimite(contact.limite_credito != null ? String(contact.limite_credito) : '');
+    setLimite(pctToInput(contact.limite_credito));
     setPrazo(contact.prazo_padrao_dias != null ? String(contact.prazo_padrao_dias) : '');
     setGrupoPreco(contact.customer_group_id != null ? String(contact.customer_group_id) : NO_GROUP);
     setTabelaPropria(contact.selling_price_group_id != null ? String(contact.selling_price_group_id) : NO_GROUP);
@@ -158,7 +169,7 @@ export default function ComercialTab({
   }, [contact.id]);
 
   const rollbackField = useCallback((field: string, prev: unknown) => {
-    if (field === 'limite_credito') setLimite(prev != null ? String(prev) : '');
+    if (field === 'limite_credito') setLimite(pctToInput(prev as number | null));
     else if (field === 'prazo_padrao_dias') setPrazo(prev != null ? String(prev) : '');
     else if (field === 'customer_group_id') setGrupoPreco(prev != null ? String(prev) : NO_GROUP);
     else if (field === 'selling_price_group_id') setTabelaPropria(prev != null ? String(prev) : NO_GROUP);
@@ -233,7 +244,7 @@ export default function ComercialTab({
   const handleBlurNumber = useCallback(
     (field: 'limite_credito' | 'prazo_padrao_dias', stringValue: string) => {
       const prev = previousValuesRef.current[field];
-      const numValue = toNumberOrNull(stringValue);
+      const numValue = field === 'limite_credito' ? toReais(stringValue) : toNumberOrNull(stringValue);
       if (debounceTimersRef.current[field]) {
         clearTimeout(debounceTimersRef.current[field]);
         delete debounceTimersRef.current[field];
@@ -312,12 +323,12 @@ export default function ComercialTab({
             value={limite}
             placeholder="0"
             disabled={disabled}
-            inputMode="numeric"
+            inputMode="decimal"
             onChange={(e) => {
               const prev = limite;
-              const v = e.target.value.replace(/\D/g, '');
+              const v = e.target.value.replace(/[^\d.,]/g, '');
               setLimite(v);
-              scheduleAutosave('limite_credito', toNumberOrNull(v), toNumberOrNull(prev));
+              scheduleAutosave('limite_credito', toReais(v), toReais(prev));
             }}
             onBlur={(e) => handleBlurNumber('limite_credito', e.target.value)}
           />

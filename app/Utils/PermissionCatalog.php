@@ -100,6 +100,8 @@ class PermissionCatalog
         'edit_purchase_payment',
         'edit_purchase_price',
         'edit_sell_payment',
+        'estoque.aprovar_contagem',
+        'estoque.contar',
         'expense.add',
         'expense.delete',
         'expense.edit',

@@ -72,6 +72,7 @@ module: _Geral
 - [LinkDoPaciente.tsx](../../../resources/js/Components/shared/LinkDoPaciente.tsx)
 - [MercosulPlate.tsx](../../../resources/js/Components/shared/MercosulPlate.tsx)
 - [ModuleTabs.tsx](../../../resources/js/Components/shared/ModuleTabs.tsx)
+- [MultaEJuros.tsx](../../../resources/js/Components/shared/MultaEJuros.tsx)
 - [PageFilters.tsx](../../../resources/js/Components/shared/PageFilters.tsx)
 - [PageHeader.tsx](../../../resources/js/Components/shared/PageHeader.tsx)
 - [PageHeaderModuleNav.tsx](../../../resources/js/Components/shared/PageHeaderModuleNav.tsx)

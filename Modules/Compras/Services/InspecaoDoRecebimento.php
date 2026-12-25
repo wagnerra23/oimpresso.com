@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Compras\Services;
 
+use App\Services\Loja\RegrasDaLoja;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,8 @@ final class InspecaoDoRecebimento
 
     public function ativa(int $businessId): bool
     {
-        return (bool) ($this->settings($businessId)[self::CHAVE] ?? false);
+        // Ligada direto na configuração, ou pela tela da loja (chave `qualidade_no_recebimento`).
+        return (bool) ($this->settings($businessId)[self::CHAVE] ?? false) || app(RegrasDaLoja::class)->ligada($businessId, QualidadeDaCompra::REGRA);
     }
 
     public function definir(int $businessId, bool $ativa): void

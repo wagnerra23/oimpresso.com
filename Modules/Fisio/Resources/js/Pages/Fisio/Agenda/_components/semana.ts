@@ -40,14 +40,12 @@ export const TOM: Record<ReturnType<typeof tomDo>, string> = {
 
 /**
  * Status que a agenda oferece a partir do status atual. Espelha AgendaService::TRANSICOES; a regra
- * vale no servidor. "Realizado" exige a evolução assinada na ficha no dia da sessão: sem ela, o
- * servidor recusa e a tela diz o que falta.
+ * vale no servidor. "Realizado" não entra: exige a evolução assinada, que se faz na ficha.
  */
 const PROXIMOS: Partial<Record<StatusAtendimento, StatusAtendimento[]>> = {
   agendado: ['confirmado', 'chegou', 'em_atendimento', 'faltou'],
   confirmado: ['chegou', 'em_atendimento', 'faltou'],
   chegou: ['em_atendimento', 'faltou'],
-  em_atendimento: ['realizado'],
 };
 export const ROTULO_STATUS: Record<StatusAtendimento, string> = {
   agendado: 'Aguardando', confirmado: 'Confirmado', chegou: 'Chegou', em_atendimento: 'Em atendimento',

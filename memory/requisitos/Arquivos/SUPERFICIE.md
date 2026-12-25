@@ -39,6 +39,7 @@ module: Arquivos
 ## Services
 
 - [AnexosDoAppService.php](../../../Modules/Arquivos/Services/AnexosDoAppService.php)
+- [ApagaArquivosDaPessoa.php](../../../Modules/Arquivos/Services/ApagaArquivosDaPessoa.php)
 - [ArquivosRetentionService.php](../../../Modules/Arquivos/Services/ArquivosRetentionService.php)
 - [ArquivosService.php](../../../Modules/Arquivos/Services/ArquivosService.php)
 - [AvisoTitularCanais.php](../../../Modules/Arquivos/Services/AvisoTitularCanais.php)

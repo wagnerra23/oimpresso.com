@@ -149,15 +149,3 @@ it('UC-FGES-08 · abrir a ficha fica registrado; quem só lê não liga função
     F::como($this, $this->usuarioComPermissoes([F::PERM_ACESSO, F::PERM_EDITAR], $this->seededSupportClientTenant()));
     $this->post("/fisio/gestao/pacotes/{$pk->id}/encerrar", ['motivo' => 'x'])->assertNotFound();
 });
-
-it('UC-FGES-11 · a sessão se conclui pela agenda quando a evolução do dia está assinada, e cada evolução fecha uma sessão só', function () {
-    [$a, $b] = [($this->marcar)(0, 9), ($this->marcar)(0, 15)];
-    $ir = fn (Appointment $x, string $s) => $this->post("/fisio/agenda/atendimentos/{$x->id}/status", ['status' => $s]);
-    $ir($a, 'em_atendimento')->assertSessionHasNoErrors();
-    $ir($a, 'realizado')->assertSessionHasErrors('record_id');
-    $reg = ($this->evolucao)();
-    $ir($a, 'realizado')->assertSessionHasNoErrors();
-    expect($a->fresh()->status)->toBe('realizado')->and((int) $a->fresh()->record_id)->toBe((int) $reg->id);
-    $ir($b, 'realizado')->assertSessionHasErrors('record_id');
-    expect($b->fresh()->status)->toBe('agendado');
-});

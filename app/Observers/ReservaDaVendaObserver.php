@@ -39,12 +39,18 @@ final class ReservaDaVendaObserver
         if (in_array((string) $tx->getAttribute('status'), ['final', 'cancelled'], true)) {
             $this->encerrar($tx);
         }
+        if ((string) $tx->getAttribute('status') === 'cancelled') {
+            app(\App\Services\Loja\SeparacaoDaLoja::class)->vendaDesfeita($tx); // UC-VLOJ-411
+            \App\Services\Loja\PixNoCaixa::soltar((int) $tx->business_id, (int) $tx->id, true); // UC-VLOJ-541
+        }
     }
 
     public function deleted(Transaction $tx): void
     {
         if ($tx->type === 'sell') {
             $this->encerrar($tx);
+            app(\App\Services\Loja\SeparacaoDaLoja::class)->vendaDesfeita($tx); // UC-VLOJ-411
+            \App\Services\Loja\PixNoCaixa::soltar((int) $tx->business_id, (int) $tx->id, true); // UC-VLOJ-541
         }
     }
 
