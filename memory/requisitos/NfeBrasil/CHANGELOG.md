@@ -27,6 +27,29 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - **MEI vendendo para fora:** o 5102 sai como 6102 também para pessoa física; o 6108 é recusado (rejeição 337).
 - **Nota da cobrança recorrente** para outro estado: usa o CFOP e o DIFAL da venda; antes saía 5102 e era recusada (R-NFE-050).
 
+### Fiscal: SPED das notas, operações de fora e outros sistemas — 2026-12-24
+
+Tudo nasce desligado por empresa, na Configuração do Fiscal. A trava do SPED não mudou.
+
+- **SPED lido das notas** (`sped_das_notas`): cada valor sai do XML autorizado, com as compras recebidas, ST, DIFAL, IPI, a conversão de
+  unidade e o inventário de 31/12 em fevereiro. O que é do contador aparece como pendência. A chave `fiscal.sped_liberar_conferido`
+  (desligada) libera o mês em que todas as notas batem com o arquivo.
+- **SPED Contribuições do Lucro Presumido** (`sped_contribuicoes`): produto, balcão e serviço, com o PIS e a Cofins do mês. O Lucro Real
+  fica de fora, porque o crédito é decisão do contador.
+- **Simples em 2027** (`simples_2027` e `simples_por_fora`): a conta está pronta, e as funções esperam a versão nova da biblioteca da NF-e.
+- **Exportação, importação, Zona Franca e produtor rural** na nota sem venda (`operacoes`).
+- **Guia do ICMS de outro estado** (`gnre`), **nota do fornecedor contra o pedido** (`nota_com_pedido`), **aviso de mudança de regra**
+  (`mudancas_de_regra`), **notas pela API** (`api_notas`) e **aviso a outro sistema** (`aviso_nota`).
+- **MDF-e e CT-e transmitem** (`mdfe`, `cte`): numerados, assinados e conferidos no leiaute oficial, com encerramento, cancelamento, troca de
+  motorista, DAMDFE e DACTE. Só na homologação, na série 800, até `fiscal.transporte_producao` ser ligada. Entram `nfephp-org/sped-mdfe` e
+  `nfephp-org/sped-cte`, com o commit fixado no `composer.lock` (ADR 0510, emenda da 0444).
+- **CT-e do frete contratado** (`cte_do_frete`): chega da SEFAZ com as notas recebidas, dizendo se quem paga é a empresa.
+- **Diferença de ICMS na compra de outro estado** (`difal_compra`): a conta da LC 87/1996 para uso próprio e a antecipação do Simples. Só mostra.
+- **NFS-e com INSS e imposto de renda retidos** (`nfse_inss_irrf`) e **de obra** (`nfse_obra`): o número no CNO ou o endereço, e o material
+  fora da base do ISS em 7.02 e 7.05. Três colunas novas em `nfse_emissoes`; o Financeiro soma o que foi retido.
+- **NFS-e de empresa sem regime** diz que falta o regime (dizia que o certificado era inválido), e **filtro repetido na URL** não derruba
+  mais as telas do Fiscal.
+
 ### Fiscal: prazo, serviço, Simples e impresso — 2026-12-24
 
 - **Prazo de cancelar do estado e do modelo** (`nfebrasil.prazo_cancelamento`): 30 minutos na NFC-e, 24 horas na NF-e, com o prazo

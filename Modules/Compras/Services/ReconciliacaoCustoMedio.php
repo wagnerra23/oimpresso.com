@@ -131,8 +131,10 @@ final class ReconciliacaoCustoMedio
                 $j->on('t.id', '=', 'm.transaction_id')->where('t.business_id', $biz);
             })
             ->where('m.business_id', $biz)->where('m.variation_id', $variationId)->where('m.ativo', 1)
-            ->where('m.origem', 'entrada')
-            ->where(fn ($q) => $q->whereNull('t.id')->orWhere('t.type', '!=', 'purchase')->orWhere('t.status', '!=', 'received'))
+            ->whereIn('m.origem', ['entrada', 'devolucao'])
+            ->where(fn ($q) => $q->whereNull('t.id')
+                ->orWhere(fn ($e) => $e->where('m.origem', 'entrada')->where(fn ($x) => $x->where('t.type', '!=', 'purchase')->orWhere('t.status', '!=', 'received')))
+                ->orWhere(fn ($d) => $d->where('m.origem', 'devolucao')->where('t.type', '!=', 'purchase_return')))
             ->orderBy('m.id')->pluck('m.transaction_id')->map(fn ($id) => (int) $id)->all();
     }
 

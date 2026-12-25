@@ -100,6 +100,7 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 | UC-FCFG-26 | a trava recusa, antes de enviar, conexão ou XML de produção, nota de venda e série em uso | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
 | UC-FCFG-27 | nota de teste não aparece em lista, total, SPED nem numeração | `[must]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
 | UC-FCFG-28 | o card só existe com a função ligada e a permissão do ambiente; o passo mostra a resposta da SEFAZ | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` · `fiscal-notas-de-teste.test.tsx` | 🧪 |
+| UC-FCFG-29 | Outro sistema é avisado quando a nota muda, sem nome nem valor, e uma vez só | `[must]` `[T0]` | função `aviso_nota` · LGPD, art. 6º | `OutroSistemaTest` | 🧪 |
 
 ---
 
@@ -404,6 +405,14 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
 - **Status:** 🧪 veredito da lane `PHP / Pest (NFSe · MySQL)`.
 
 ---
+
+## UC-FCFG-29 — Outro sistema é avisado quando a nota muda, sem nome nem valor, e uma vez só `[must]` `[T0]`
+
+**Dado** o endereço da empresa e a função ligada **Quando** a nota é autorizada, recusada ou cancelada **Então** o aviso sai assinado, sem dado do cliente, e não repete.
+
+- **Contrato:** função `aviso_nota` · LGPD, art. 6º
+- **Teste:** `OutroSistemaTest` — `UC-FCFG-29 · …`.
+- **Status:** 🧪
 
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
 

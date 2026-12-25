@@ -6,6 +6,8 @@ namespace Modules\NFSe\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\NFSe\Services\DadosDaObra;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 
 /**
  * D8.c Security Wave S — FormRequest extraído de NfseController::store (US-NFSE-006).
@@ -43,7 +45,8 @@ class StoreNfseRequest extends FormRequest
     /** @return array<string,string> */
     public function messages(): array
     {
-        return ['municipio_prestacao.digits' => 'Cidade do serviço não encontrada. Escreva o nome e o estado, como Florianópolis/SC.'];
+        return ['obra.cep.regex' => 'O CEP da obra tem 8 números.', 'material_iss.lt' => 'O material não pode chegar ao valor do serviço.', 'material_inss.lt' => 'O material não pode chegar ao valor do serviço.',
+            'municipio_prestacao.digits' => 'Cidade do serviço não encontrada. Escreva o nome e o estado, como Florianópolis/SC.'];
     }
 
     public function rules(): array
@@ -81,6 +84,17 @@ class StoreNfseRequest extends FormRequest
             'ibscbs_cindop'     => ['nullable', 'digits:6'],
             // US-NFSE-025: sessão feita na casa do cliente → cIndOp 030102 só nesta nota.
             'atendimento_domiciliar' => ['nullable', 'boolean'],
+            // Só contam com a função da empresa ligada (nfse_inss_irrf e nfse_obra).
+            'inss'          => ['nullable', 'in:11,3.5'],
+            'irrf'          => ['nullable', 'in:1.5,1'],
+            'material_inss' => ['nullable', 'numeric', 'min:0', 'lt:valor_servicos'],
+            'material_iss'  => ['nullable', 'numeric', 'min:0', 'lt:valor_servicos'],
+            'obra'          => ['nullable', 'array:cno,cep,endereco,numero,bairro'],
+            'obra.cno'      => ['nullable', 'string', 'max:30'],
+            'obra.cep'      => ['nullable', 'regex:/^\d{5}-?\d{3}$/'],
+            'obra.endereco' => ['nullable', 'string', 'max:255'],
+            'obra.numero'   => ['nullable', 'string', 'max:60'],
+            'obra.bairro'   => ['nullable', 'string', 'max:60'],
         ];
     }
 
@@ -102,9 +116,16 @@ class StoreNfseRequest extends FormRequest
                 return;
             }
             try {
-                $lista->resolver($lc116, $this->input('ctrib_nac'));
+                $codigo = $lista->resolver($lc116, $this->input('ctrib_nac'));
             } catch (\InvalidArgumentException $e) {
                 $v->errors()->add('ctrib_nac', $e->getMessage());
+
+                return;
+            }
+            if (FuncoesDoFiscal::ligada((int) session('user.business_id'), 'nfse_obra')) {
+                foreach (DadosDaObra::problemas($codigo, $this->all()) as $campo => $mensagem) {
+                    $v->errors()->add($campo, $mensagem);
+                }
             }
         });
     }

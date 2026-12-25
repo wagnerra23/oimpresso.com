@@ -5137,6 +5137,13 @@
       "desc": "sub-página 3 (NFS-e modelo 56 nacional NT 2024-001)"
     },
     {
+      "id": "component:Fiscal/NotasController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "NotasController",
+      "desc": "(Http/Controllers/Api) notas da empresa para outro sistema: lista, situação, XML e pedido de emissão (função api_notas, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/NotasDeTesteController",
       "type": "component",
       "module": "Fiscal",
@@ -5165,11 +5172,32 @@
       "desc": "nota em rascunho da condicional e da transferência da loja, transmitida só pelo clique de quem tem fiscal.nfe.acoes (chaves nota_da_condicional e transferencia_com_nota, desligadas por empresa)"
     },
     {
+      "id": "component:Fiscal/Services/AvisoDeNota",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/AvisoDeNota",
+      "desc": "aviso a outro sistema quando a nota muda, pelo webhook do Connector (função aviso_nota, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/Services/FiscalPacote",
       "type": "component",
       "module": "Fiscal",
       "name": "Services/FiscalPacote",
       "desc": "leitura do pacote fiscal_module usada pelo FiscalLiberado"
+    },
+    {
+      "id": "component:Fiscal/Services/GuiaDeOutroEstado",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/GuiaDeOutroEstado",
+      "desc": "arquivo da GNRE do DIFAL e da ST que a nota destacou (função gnre, desligada por empresa)"
+    },
+    {
+      "id": "component:Fiscal/Services/NotaContraPedido",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/NotaContraPedido",
+      "desc": "nota do fornecedor contra o pedido de compra, só leitura (função nota_com_pedido, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/Services/NotasUnifiedService",
@@ -5193,11 +5221,25 @@
       "desc": "ordem dos blocos (Guia Prático v3.2.3) e COD_VER por ano (NT 2025.001)"
     },
     {
+      "id": "component:Fiscal/Services/SpedContribuicoesService",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/SpedContribuicoesService",
+      "desc": "EFD-Contribuições do Lucro Presumido (função sped_contribuicoes, desligada por empresa)"
+    },
+    {
+      "id": "component:Fiscal/Services/SpedDasNotasService",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/SpedDasNotasService",
+      "desc": "EFD-ICMS/IPI lida das notas autorizadas, item por item, com compras, ST, DIFAL, IPI e inventário (função sped_das_notas, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/Services/SpedIcmsIpiGeneratorService",
       "type": "component",
       "module": "Fiscal",
       "name": "Services/SpedIcmsIpiGeneratorService",
-      "desc": "gerador TXT EFD-ICMS/IPI perfil A: os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS"
+      "desc": "gerador TXT EFD-ICMS/IPI perfil A: os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS (esse vai na EFD-Contribuições)"
     },
     {
       "id": "component:Fiscal/Services/SpedReferenciaArquivoService",
@@ -5218,7 +5260,7 @@
       "type": "component",
       "module": "Fiscal",
       "name": "TransporteController",
-      "desc": "MDF-e e CT-e em rascunho, sem transmitir: lista e cria sobre o TransporteRascunhoService do NfeBrasil (US-FISCAL-029), flag useV2FiscalTransporte"
+      "desc": "MDF-e e CT-e: rascunho pela flag useV2FiscalTransporte; transmitir em homologação, encerrar, cancelar, PDF e o CT-e do frete pelas funções mdfe, cte e cte_do_frete da empresa (US-FISCAL-029)"
     },
     {
       "id": "component:Fisio/Agenda: tipos de atendimento, atendimentos, bloqueios, lista de espera e regras do agendamento pelo app",
@@ -17018,6 +17060,13 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "module:Connector",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Entrega do aviso a outro sistema: destinos, assinatura e repetição (WebhookDestino e DisparadorWebhookSaida, usados por AvisoDeNota)"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -17057,6 +17106,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "NFSe federal LC 214/2025"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "module:Connector",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Entrega do aviso a outro sistema: destinos, assinatura e repetição (WebhookDestino e DisparadorWebhookSaida, usados por AvisoDeNota)"
     },
     {
       "from": "module:Fiscal",
@@ -17240,6 +17296,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/NotasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/NotasDeTesteController",
       "type": "hasComponent",
       "source": "contains"
@@ -17264,7 +17326,25 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/AvisoDeNota",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/Services/FiscalPacote",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/GuiaDeOutroEstado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/NotaContraPedido",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17283,6 +17363,18 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/Services/Sped/EfdIcmsIpiLeiaute",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/SpedContribuicoesService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/SpedDasNotasService",
       "type": "hasComponent",
       "source": "contains"
     },

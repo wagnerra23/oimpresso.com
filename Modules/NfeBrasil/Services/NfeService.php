@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services;
 
+use Carbon\CarbonImmutable;
 use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
 use App\Support\BR\CasasDecimais;
 use App\Support\BR\Cnpj;
@@ -29,6 +30,7 @@ use Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException;
 use Modules\NfeBrasil\Models\NfeOperacaoFiscal;
 use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
+use Modules\NfeBrasil\Services\Tributacao\SimplesNaReforma;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
 use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
 use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
@@ -806,6 +808,15 @@ class NfeService
             'cep'           => preg_replace('/\D/', '', (string) ($c->zip_code ?? '')),
             'email'         => ($c->email ?? '') ?: null,
         ], fn ($v) => $v !== null);
+    }
+
+    /** Grupo que só a biblioteca com o PL_010h tem; sem ela a função nem aparece (FuncoesDoFiscal::disponiveis). */
+    private function grupoDaBibliotecaNova(Make $nfe, string $grupo, object $dados): void
+    {
+        if (! method_exists($nfe, $grupo)) {
+            throw new RuntimeException('A nota do Simples de 2027 espera a versão nova da biblioteca da NF-e.');
+        }
+        $nfe->{$grupo}($dados);
     }
 
     /** R-NFE-025b · CST de PIS/COFINS que não tributam: o grupo PISNT/COFINSNT não leva base nem valor. */
@@ -2379,6 +2390,10 @@ class NfeService
      */
     private static function leiauteDoXml(string $xml): string
     {
+        if (preg_match('#<(cAtivSN|gTribSN|tpRegimeIBSCBS)[ >]#', $xml) === 1) {
+            return 'PL_010h'; // NT 2026.005
+        }
+
         return preg_match('#<(IBSCBS|IBSCBSTot|DFeReferenciado|tpNFDebito|tpNFCredito|gCompraGov|vItem|vNFTot)[ >]#', $xml) === 1
             ? 'PL_010_V1' : 'PL_009_V4';
     }
@@ -2795,7 +2810,10 @@ class NfeService
         // Legacy → new Make(null) ≡ new Make() (byte-idêntico); full → new Make('PL_010_V1').
         // O mesmo modo governa a serialização do grupo UB (IBS/CBS) nos itens (PR-D).
         // ADR 0442: o CRT decide antes do Make (mesma conta do bloco emit, abaixo).
-        $schemaReforma = $this->schemaReforma($business->id, $this->crtDaNota($business, $emitOverride))
+        // NT 2026.005: o Simples com a função ligada sai no PL_010h, o único com `gTribSN` e `cAtivSN`.
+        $simples = SimplesNaReforma::naNota((int) $business->id, $this->crtDaNota($business, $emitOverride), $dadosNfe, CarbonImmutable::now());
+        $dadosNfe['dets'] = $simples['dets'] ?? $dadosNfe['dets'];
+        $schemaReforma = ($simples !== null ? 'PL_010h' : $this->schemaReforma($business->id, $this->crtDaNota($business, $emitOverride)))
             ?? (! empty($dadosNfe['teste']) && ! empty($dadosNfe['teste_reforma']) ? 'PL_010_V1' : null);
         // Onda 2 Devolução V3.2 · a referência por item (det/DFeReferenciado, NT 2025.002-RTC VC02-14)
         // só existe no leiaute PL_010: a lib descarta o grupo no PL_009 sem avisar. Nota de devolução
@@ -2896,6 +2914,11 @@ class NfeService
             $stdRef->refNFe = (string) $dadosNfe['ref_nfe'];
             $nfe->tagrefNFe($stdRef);
         }
+        if (! empty($dadosNfe['ref_nfp'])) {
+            $r = $dadosNfe['ref_nfp']; // nota de produtor rural em papel (modelo 04)
+            $nfe->tagrefNFP((object) ['cUF' => \NFePHP\Common\UFList::getCodeByUF($r['uf']), 'AAMM' => $r['aamm'], 'CNPJ' => $r['cnpj'], 'CPF' => $r['cpf'], 'IE' => $r['ie'],
+                'mod' => '04', 'serie' => $r['serie'], 'nNF' => $r['numero']]);
+        }
 
         // ── emit ─────────────────────────────────────────────────────────────
         $crt        = $this->crtDaNota($business, $emitOverride);
@@ -2905,6 +2928,9 @@ class NfeService
         $stdEmit->xFant = $emitOverride['nome_fantasia'] ?? $business->name ?? '';
         $stdEmit->IE    = preg_replace('/\D/', '', (string) ($emitOverride['ie'] ?? $business->ie ?? ''));
         $stdEmit->CRT   = $crt;
+        if (isset($simples['regime'])) {
+            $stdEmit->tpRegimeIBSCBS = $simples['regime'];
+        }
         $nfe->tagemit($stdEmit);
 
         $stdEnderEmit          = new \stdClass();
@@ -2948,7 +2974,7 @@ class NfeService
                 $stdDest->CNPJ = $doc;
             } elseif (strlen($doc) === 11) {
                 $stdDest->CPF = $doc;
-            } elseif (!empty($dest['id_estrangeiro'])) {
+            } elseif (isset($dest['id_estrangeiro'])) { // vazio quando o país não tem documento
                 $stdDest->idEstrangeiro = (string) $dest['id_estrangeiro'];
             }
             // xNome depois do documento (canon XSD).
@@ -2956,6 +2982,9 @@ class NfeService
             $stdDest->indIEDest = $dest['ind_ie_dest'] ?? '9';
             if (! empty($dest['ie'])) {
                 $stdDest->IE = preg_replace('/\D/', '', (string) $dest['ie']);
+            }
+            if (! empty($dest['isuf'])) {
+                $stdDest->ISUF = (string) $dest['isuf'];
             }
             if (! empty($dest['email'])) {
                 $stdDest->email = $dest['email'];
@@ -2968,7 +2997,7 @@ class NfeService
 
             // cod_municipio destinatário: tenta lookup cidades por UF+nome, fallback emitente
             $codMunDest = (string) ($dest['cod_municipio'] ?? null);
-            if ($codMunDest === '' || $codMunDest === '9999999' || $codMunDest === null) {
+            if (empty($dest['pais']) && ($codMunDest === '' || $codMunDest === '9999999' || $codMunDest === null)) {
                 $xMunDestRaw = strtoupper(substr((string) ($dest['municipio'] ?? ''), 0, 40));
                 $codMunDest  = (string) (DB::table('cidades')
                     ->where('uf', strtoupper($dest['uf'] ?? $ufEmit))
@@ -2985,8 +3014,8 @@ class NfeService
             $stdEnderDest->xMun   = strtoupper((string) ($dest['municipio'] ?? ''));
             $stdEnderDest->UF     = $dest['uf'] ?? 'SP';
             $stdEnderDest->CEP    = preg_replace('/\D/', '', (string) ($dest['cep'] ?? ''));
-            $stdEnderDest->cPais  = '1058';
-            $stdEnderDest->xPais  = 'BRASIL';
+            $stdEnderDest->cPais  = $dest['pais']['codigo'] ?? '1058';
+            $stdEnderDest->xPais  = $dest['pais']['nome'] ?? 'BRASIL';
             $nfe->tagenderDest($stdEnderDest);
         }
 
@@ -3011,7 +3040,7 @@ class NfeService
         $stdICMSTot              = new \stdClass();
         $stdICMSTot->vBC         = $this->fmt($total['v_bc_icms'] ?? 0);
         $stdICMSTot->vICMS       = $this->fmt($total['v_icms'] ?? 0);
-        $stdICMSTot->vICMSDeson  = 0.00;
+        $stdICMSTot->vICMSDeson  = (float) ($total['v_icms_deson'] ?? 0) > 0 ? $this->fmt((float) $total['v_icms_deson']) : 0.00; // Zona Franca
         // R-NFE-037: soma do grupo ICMSUFDest dos itens (0 quando a nota não tem DIFAL, como antes).
         $stdICMSTot->vFCPUFDest  = (float) ($total['v_fcp_uf_dest'] ?? 0) > 0 ? $this->fmt((float) $total['v_fcp_uf_dest']) : 0.00;
         $stdICMSTot->vICMSUFDest = (float) ($total['v_icms_uf_dest'] ?? 0) > 0 ? $this->fmt((float) $total['v_icms_uf_dest']) : 0.00;
@@ -3029,7 +3058,7 @@ class NfeService
         $stdICMSTot->vFrete      = $this->fmt($total['v_frete'] ?? 0);
         $stdICMSTot->vSeg        = 0.00;
         $stdICMSTot->vDesc       = $this->fmt($total['v_desc'] ?? 0);
-        $stdICMSTot->vII         = 0.00;
+        $stdICMSTot->vII         = (float) ($total['v_ii'] ?? 0) > 0 ? $this->fmt((float) $total['v_ii']) : 0.00; // importação
         $stdICMSTot->vIPI        = (float) ($total['v_ipi'] ?? 0) > 0 ? $this->fmt((float) $total['v_ipi']) : 0.00;
         $stdICMSTot->vIPIDevol   = 0.00;
         $stdICMSTot->vPIS        = $this->fmt($total['v_pis'] ?? 0);
@@ -3092,6 +3121,10 @@ class NfeService
             $stdIntermed->CNPJ         = (string) $canal['intermediador']['cnpj'];
             $stdIntermed->idCadIntTran = (string) $canal['intermediador']['id'];
             $nfe->tagIntermed($stdIntermed);
+        }
+
+        if (! empty($dadosNfe['exporta'])) {
+            $nfe->tagexporta((object) ['UFSaidaPais' => $dadosNfe['exporta']['uf'], 'xLocExporta' => $dadosNfe['exporta']['local']]);
         }
 
         // ── infAdic ──────────────────────────────────────────────────────────
@@ -3189,10 +3222,19 @@ class NfeService
         if (($det['vseg'] ?? 0) > 0) {
             $stdProd->vSeg = $this->fmt((float) $det['vseg']);
         }
+        if (! empty($det['ativ_sn'])) {
+            $stdProd->cAtivSN = (string) $det['ativ_sn'];
+        }
         if (! empty($det['xped'])) {
             $stdProd->xPed = (string) $det['xped'];
         }
         $nfe->tagprod($stdProd);
+        if (! empty($det['di'])) {
+            $d = $det['di'];
+            $nfe->tagDI((object) ['item' => $item, 'nDI' => $d['numero'], 'dDI' => $d['data'], 'xLocDesemb' => $d['local'], 'UFDesemb' => $d['uf'], 'dDesemb' => $d['desembaraco'],
+                'tpViaTransp' => $d['via'], 'vAFRMM' => $d['via'] === 1 ? $this->fmt($d['afrmm']) : null, 'tpIntermedio' => 1, 'cExportador' => $d['exportador']]);
+            $nfe->tagadi((object) ['item' => $item, 'nDI' => $d['numero'], 'nAdicao' => $d['adicao'], 'nSeqAdic' => $d['item'], 'cFabricante' => $d['fabricante']]);
+        }
         // Convênio ICMS 142/2018: CEST no item com ST. Sem CEST no cadastro, a tag não vai (como antes)
         // e o aviso fiscal da nota aponta a falta (CoerenciaFiscalDoItem).
         if (! empty($det['cest'])) {
@@ -3304,6 +3346,10 @@ class NfeService
             $nfe->tagIPI($stdIPI);
         }
 
+        if (! empty($det['ii'])) {
+            $nfe->tagII((object) ['item' => $item, 'vBC' => $this->fmt($det['ii']['vbc']), 'vDespAdu' => $this->fmt($det['ii']['despesas']), 'vII' => $this->fmt($det['ii']['vii']), 'vIOF' => $this->fmt(0)]);
+        }
+
         // R-NFE-037: grupo NA (ICMSUFDest) — alíquotas em percentual, partilha 100% para o destino
         // desde 2019 (EC 87/2015, art. 99 do ADCT). Sem a chave, o item sai como antes.
         if (! empty($det['difal'])) {
@@ -3385,6 +3431,18 @@ class NfeService
             }
         }
         $nfe->tagIBSCBS($stdIBSCBS);
+        if (! empty($ibscbs['regular'])) { // o que seria devido sem o benefício (gTribRegular)
+            $r = $ibscbs['regular'];
+            $nfe->tagIBSCBSTribRegular((object) ['item' => $item, 'CSTReg' => $r['cst'], 'cClassTribReg' => $r['classe'],
+                'pAliqEfetRegIBSUF' => $this->fmt($r['p_uf'] * 100, 4), 'vTribRegIBSUF' => $this->fmt((float) $r['v_uf']), 'pAliqEfetRegIBSMun' => $this->fmt($r['p_mun'] * 100, 4),
+                'vTribRegIBSMun' => $this->fmt((float) $r['v_mun']), 'pAliqEfetRegCBS' => $this->fmt($r['p_cbs'] * 100, 4), 'vTribRegCBS' => $this->fmt((float) $r['v_cbs'])]);
+        }
+        if (! empty($det['trib_sn'])) {
+            $this->grupoDaBibliotecaNova($nfe, 'taggTribSN', (object) [
+                'item' => $item, 'pIBSSN' => $this->fmt($det['trib_sn']['p_ibs'], 4), 'vIBSSN' => $this->fmt($det['trib_sn']['v_ibs']),
+                'pCBSSN' => $this->fmt($det['trib_sn']['p_cbs'], 4), 'vCBSSN' => $this->fmt($det['trib_sn']['v_cbs']),
+            ]);
+        }
 
         return true;
     }
@@ -3790,6 +3848,10 @@ class NfeService
     {
         $ufEmit = $emitOverride['uf'] ?? $this->resolverUF($business);
         $ufDest = $dest['uf'] ?? $ufEmit;
+        if ($ufDest === 'EX') {
+            return 3; // operação com o exterior
+        }
+
         return $ufEmit !== $ufDest ? 2 : 1;
     }
 

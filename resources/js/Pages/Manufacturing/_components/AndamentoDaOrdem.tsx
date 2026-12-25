@@ -24,7 +24,7 @@ import { Stack } from '@/Components/layout/stack';
 import EscolherVariacao, { type VariacaoEscolhida } from '@/Components/shared/EscolherVariacao';
 import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 import { pedir } from '@/Lib/pedir';
-import { num } from '../_lib/formato';
+import { fmt, num } from '../_lib/formato';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, SecaoGaveta } from './Gaveta';
 
 export interface AcoesDaOrdem {
@@ -34,7 +34,7 @@ export interface AcoesDaOrdem {
 
 export interface PrevistoDaOrdem {
   versao: number;
-  insumos: { variation_id: number; nome: string; previsto: number; realizado: number }[];
+  insumos: { variation_id: number; nome: string; previsto: number; realizado: number; /** Em dinheiro; nulo para quem não vê custo. */ diferenca_custo?: number | null }[];
 }
 
 /** Envia a ação; `feito` só roda quando o servidor aceitou. Devolve a mensagem de erro, ou nulo. */
@@ -177,6 +177,8 @@ export function ReabrirOrdem({ ordemId, onFeito }: { ordemId: number; onFeito: (
 
 /** Só aparece em ordem que guardou a versão da receita. */
 export function PrevistoRealizado({ previsto }: { previsto: PrevistoDaOrdem }) {
+  const custos = previsto.insumos.map((i) => i.diferenca_custo).filter((v): v is number => typeof v === 'number');
+  const total = custos.reduce((s, v) => s + v, 0);
   return (
     <SecaoGaveta titulo={`Previsto e usado (receita versão ${previsto.versao})`}>
       <div className="mfg-grp">
@@ -187,11 +189,14 @@ export function PrevistoRealizado({ previsto }: { previsto: PrevistoDaOrdem }) {
               <span className="n">{i.nome}</span>
               <span className="m">{num(i.previsto, 3)}</span>
               <span className="m">{num(i.realizado, 3)}</span>
-              <span className="m tot">{Math.abs(dif) < 0.0005 ? 'igual' : `${num(Math.abs(dif), 3)} a ${dif > 0 ? 'mais' : 'menos'}`}</span>
+              <span className="m tot">{Math.abs(dif) < 0.0005 ? 'igual' : `${num(Math.abs(dif), 3)} a ${dif > 0 ? 'mais' : 'menos'}`}
+                {typeof i.diferenca_custo === 'number' && Math.abs(i.diferenca_custo) >= 0.005 ? ` (${fmt(Math.abs(i.diferenca_custo))})` : ''}
+              </span>
             </div>
           );
         })}
       </div>
+      {Math.abs(total) >= 0.005 ? <p>A ordem gastou {fmt(Math.abs(total))} {total > 0 ? 'a mais' : 'a menos'} que a receita previa.</p> : null}
     </SecaoGaveta>
   );
 }

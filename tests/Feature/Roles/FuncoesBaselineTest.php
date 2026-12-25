@@ -100,6 +100,8 @@ test('baseline: o formulário de edição abre o papel do negócio e não abre o
 
     // Hoje edit() usa find() e o null quebra no foreach: não é 200 e não mostra o papel alheio.
     // (achado da F1, parity §4: deveria ser 404 — a F3 não muda isto sem decisão.)
+    // A página de erro com app.debug lista as consultas do processo, e nelas o INSERT que este teste fez.
+    config(['app.debug' => false]);
     $r = $this->get("/roles/{$alheio->id}/edit");
     expect($r->status())->not->toBe(200);
     expect($r->getContent())->not->toContain(str_replace('#'.$this->outro->id, '', $alheio->name));

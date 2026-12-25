@@ -465,7 +465,7 @@ export default function SellsShow(props: SellsShowPageProps) {
                     Recibo / fatura (P)
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => handlePrint('packing_slip')}>
-                    Romaneio / packing slip
+                    Romaneio
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => handlePrint('delivery_note')}>
                     Nota de entrega
@@ -1050,8 +1050,11 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
         {detail.payments.length === 0 ? (
           <EmptyState
             icon="credit-card"
-            title="Nenhum pagamento registrado"
-            description={headline.final_total > headline.total_paid ? `Falta receber ${formatBRL(headline.final_total - headline.total_paid)}.` : 'Esta venda não tem valor a receber.'}
+            title={headline.total_paid > 0 ? 'Recebida pelo Financeiro' : 'Nenhum pagamento registrado'}
+            description={[
+              headline.total_paid > 0 && `Entraram ${formatBRL(headline.total_paid)} pela baixa do título; a forma e a data estão no Financeiro.`,
+              headline.final_total > headline.total_paid && `Falta receber ${formatBRL(headline.final_total - headline.total_paid)}.`,
+            ].filter(Boolean).join(' ') || 'Esta venda não tem valor a receber.'}
           />
         ) : (
           <div className="divide-y divide-border">

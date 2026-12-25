@@ -244,6 +244,7 @@ jobs:
             tests/Feature/Purchase/DevolucaoCompraStoreBaselineTest.php \
             tests/Feature/Purchase/DevolucoesCompraBaselineTest.php \
             tests/Feature/Purchase/DevolucoesCompraContratoTest.php \
+            tests/Feature/Purchase/EditarCompraSemPerdaTest.php \
             tests/Feature/Purchase/IndexPageTest.php \
             tests/Feature/Purchase/LinhaDeCompraPorTransacaoTenantTest.php \
             tests/Feature/Purchase/PedidoCompraLinhaRefTenantTest.php \
@@ -253,7 +254,6 @@ jobs:
             tests/Feature/Purchase/PedidosCompraContratoTest.php \
             tests/Feature/Purchase/PurchaseDataIsoTest.php \
             tests/Feature/Purchase/PurchaseGradeMatrixTest.php \
-            tests/Feature/Purchase/EditarCompraSemPerdaTest.php \
             tests/Feature/Purchase/PurchaseIndexTenantContratoTest.php \
             tests/Feature/Purchase/PurchaseShowItensTextoContratoTest.php \
             tests/Feature/Purchase/PurchaseShowTenantContratoTest.php \

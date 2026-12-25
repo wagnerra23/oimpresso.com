@@ -26,7 +26,7 @@ use RuntimeException;
  * vê isso escrito na tela. Função desligada por empresa (FuncoesDoFiscal `operacoes`).
  *
  * Pedido: operacao, contact_id ou local_destino (transferência), origem_id (nota já emitida), itens
- * [{product_id|n_item, quantidade, valor}], observacao e `pedido`, o número único da tela que impede a nota repetida.
+ * [{product_id|n_item, quantidade, valor, extra}], extra (os `campos` da operação), fabricado, observacao e `pedido`, o número único da tela que impede a nota repetida.
  */
 final class NotaDeOperacao
 {
@@ -127,7 +127,9 @@ final class NotaDeOperacao
     {
         $dest = $origem !== null
             ? $this->destDaOrigem($origem['dom'])
-            : ($op['filial'] ? $this->filial($business, (int) ($pedido['local_destino'] ?? 0), $emitente) : $this->contato($businessId, (int) ($pedido['contact_id'] ?? 0), $emitente['uf']));
+            : ($op['exterior'] ? $this->exterior($businessId, (int) ($pedido['contact_id'] ?? 0), $this->extra($op['campos'], $pedido)) : ($op['filial'] ? $this->filial($business, (int) ($pedido['local_destino'] ?? 0), $emitente) : $this->contato($businessId, (int) ($pedido['contact_id'] ?? 0), $emitente['uf'])));
+        $extra = $this->extra($op['campos'], $pedido);
+        $fabricado = $op['fabrica'] && ! empty($pedido['fabricado']);
         $mesmaUf = $dest['uf'] === $emitente['uf'];
         $linhas = $origem === null ? $this->linhasDosProdutos($businessId, $this->pedidos($pedido)) : $this->linhasDaOrigem($businessId, $origem, $this->pedidos($pedido), $chave);
 
@@ -137,15 +139,16 @@ final class NotaDeOperacao
 
         $config = NfeBusinessConfig::where('business_id', $businessId)->first();
         $normal = $emitente['crt'] !== null ? $emitente['crt'] === 3 : in_array($config?->regime, ['lucro_presumido', 'lucro_real'], true);
-        $cfop = $op['cfop'] === null ? null : CatalogoDeOperacoes::cfop($op['cfop'], $op['entrada'], $mesmaUf);
-        $natureza = $cfop === null ? null : NfeOperacaoFiscal::where('business_id', $businessId)->where('ativa', true)->whereNotNull('config_tela')
-            ->whereIn('cfop', [$cfop, '5' . substr($cfop, 1), '1' . substr($cfop, 1)])->orderBy('id')->first();
+        $cfop = $op['cfop'] === null ? null : CatalogoDeOperacoes::cfop($op['cfop'], $op['entrada'], $mesmaUf, $fabricado);
+        // As contas da importação e da Zona Franca são da lei, não da natureza cadastrada.
+        $natureza = $cfop === null || in_array($chave, ['importacao', 'zona_franca'], true) ? null : NfeOperacaoFiscal::where('business_id', $businessId)->where('ativa', true)->whereNotNull('config_tela')
+            ->whereIn('cfop', $op['campos'] !== [] ? [$cfop] : [$cfop, '5' . substr($cfop, 1), '1' . substr($cfop, 1)])->orderBy('id')->first();
 
         $total = round(array_sum(array_map(fn ($l) => round($l['quantidade'] * $l['valor_unitario'], 2), $linhas)), 2);
         $itens = $this->nfe->montarItensNfe(
             linhas: $linhas, valorNota: $total, frete: 0.0,
             ncmDefault: (string) ($config?->tributacao_default['ncm_default'] ?? $business->ncm_padrao ?? ''),
-            motor: $this->motor, businessId: $businessId, ufOrigem: $emitente['uf'], ufDestino: $dest['uf'],
+            motor: $this->motor, businessId: $businessId, ufOrigem: $emitente['uf'], ufDestino: $op['exterior'] ? $emitente['uf'] : $dest['uf'],
             crtEmitente: $emitente['crt'], operacaoId: $natureza?->id,
         );
         if ($cfop !== null) {
@@ -157,31 +160,42 @@ final class NotaDeOperacao
             unset($det);
         }
         if ($natureza === null) {
-            $itens = $op['imposto'] ? $itens : self::semImposto($itens, $normal, (string) $op['cst']);
+            $itens = $op['imposto'] ? $itens : self::semImposto($itens, $normal, (string) $op['cst'], $op['csosn'], $op['pc']);
             $itens = $op['ibs'] ? $itens : self::semIbsCbs($itens, $op['classe']);
+        }
+        if ($chave === 'importacao') {
+            $itens = OperacaoEspecial::importacao($itens, $this->pedidos($pedido), $extra, $normal, $fabricado);
+        } elseif ($chave === 'zona_franca') {
+            $dest['isuf'] = (string) preg_replace('/\D/', '', OperacaoEspecial::obrigatorio($extra, 'suframa', 'a inscrição do cliente na SUFRAMA'));
+            if (! in_array(strlen($dest['isuf']), [8, 9], true)) {
+                throw new RuntimeException('A inscrição na SUFRAMA tem 8 ou 9 números.');
+            }
+            $itens = OperacaoEspecial::zonaFranca($itens, (string) $emitente['uf'], (string) $dest['uf'], $normal);
         }
 
         return [
             'dest'        => $dest,
+            'exporta'     => $chave === 'exportacao' ? ['uf' => OperacaoEspecial::uf($extra['embarque_uf'] ?? '', 'do embarque'),
+                'local' => mb_substr(OperacaoEspecial::obrigatorio($extra, 'embarque_local', 'o local do embarque'), 0, 60)] : null,
             'dets'        => $itens['dets'],
             'total'       => $itens['total'],
             'valor_total' => $itens['total']['v_nf'],
             'pag'         => $op['cobra']
                 ? [['indpag' => 1, 'tpag' => '99', 'xpag' => 'A prazo', 'vpag' => $itens['total']['v_nf']]]
                 : [['tpag' => '90', 'vpag' => 0]],
-        ];
+        ] + ($chave === 'produtor_rural' ? self::notaDoProdutor($extra, $dest) : []);
     }
 
     /**
      * @param array{dets:list<array<string,mixed>>,total:array<string,float>} $itens
      * @return array{dets:list<array<string,mixed>>,total:array<string,float>}
      */
-    private static function semImposto(array $itens, bool $normal, string $cst): array
+    private static function semImposto(array $itens, bool $normal, string $cst, string $csosn = '400', ?string $pc = null): array
     {
-        $pc = $normal ? '08' : '49'; // sem incidência no regime normal; outras saídas no Simples
+        $pc ??= $normal ? '08' : '49'; // sem incidência no regime normal; outras saídas no Simples
         foreach ($itens['dets'] as &$det) {
             $det = [
-                'icms'   => ['cst_csosn' => $normal ? $cst : '400', 'orig' => $det['icms']['orig'] ?? 0, 'vbc' => 0.0, 'picms' => 0.0, 'vicms' => 0.0, 'pred_bc' => 0.0, 'st' => null],
+                'icms'   => ['cst_csosn' => $normal ? $cst : $csosn, 'orig' => $det['icms']['orig'] ?? 0, 'vbc' => 0.0, 'picms' => 0.0, 'vicms' => 0.0, 'pred_bc' => 0.0, 'st' => null],
                 'pis'    => ['cst' => $pc, 'vbc' => 0.0, 'ppis' => 0.0, 'vpis' => 0.0],
                 'cofins' => ['cst' => $pc, 'vbc' => 0.0, 'pcofins' => 0.0, 'vcofins' => 0.0],
                 'ipi'    => null, 'difal' => null, 'cbenef' => null,
@@ -348,7 +362,7 @@ final class NotaDeOperacao
             $q = round((float) ($i['quantidade'] ?? 0), 4);
             $v = round((float) ($i['valor'] ?? 0), 10);
             if ($q > 0 || $v > 0) {
-                $itens[] = ['n_item' => (int) ($i['n_item'] ?? 0), 'product_id' => (int) ($i['product_id'] ?? 0), 'quantidade' => $q, 'valor' => $v];
+                $itens[] = ['n_item' => (int) ($i['n_item'] ?? 0), 'product_id' => (int) ($i['product_id'] ?? 0), 'quantidade' => $q, 'valor' => $v, 'extra' => (array) ($i['extra'] ?? [])];
             }
         }
         if ($itens === [] && ($pedido['operacao'] ?? '') !== 'estorno') {
@@ -356,6 +370,50 @@ final class NotaDeOperacao
         }
 
         return $itens;
+    }
+
+    /** Só os campos que a operação pede. @param array<string,string> $campos @param array<string,mixed> $pedido @return array<string,string> */
+    private function extra(array $campos, array $pedido): array
+    {
+        return array_map(fn ($v): string => trim((string) $v), array_intersect_key(array_filter((array) ($pedido['extra'] ?? []), 'is_scalar'), $campos));
+    }
+
+    /**
+     * Cliente ou fornecedor de outro país: sem CNPJ, com o documento de lá se houver, e o endereço no exterior.
+     *
+     * @param array<string,string> $extra
+     * @return array<string,mixed>
+     */
+    private function exterior(int $businessId, int $id, array $extra): array
+    {
+        $c = DB::table('contacts')->where('business_id', $businessId)->where('id', $id)->whereNull('deleted_at')->first() ?? throw new RuntimeException('Escolha quem está no exterior.');
+        $pais = ltrim((string) preg_replace('/\D/', '', $extra['pais_codigo'] ?? ''), '0');
+        if (strlen($pais) < 2 || strlen($pais) > 4 || $pais === '1058') {
+            throw new RuntimeException('Informe o código do país no Banco Central. O do Brasil não serve.');
+        }
+
+        return ['id_estrangeiro' => mb_substr((string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($c->tax_number ?? '')), 0, 20), 'nome' => mb_substr((string) (($c->supplier_business_name ?? '') ?: $c->name), 0, 60),
+            'ind_ie_dest' => '9', 'logradouro' => mb_substr((string) (($c->address_line_1 ?? '') ?: 'NAO INFORMADO'), 0, 60), 'numero' => mb_substr((string) (($c->numero ?? '') ?: 'SN'), 0, 60),
+            'bairro' => mb_substr(OperacaoEspecial::obrigatorio($extra, 'cidade', 'a cidade no exterior'), 0, 60), 'municipio' => 'EXTERIOR', 'cod_municipio' => '9999999', 'uf' => 'EX',
+            'pais' => ['codigo' => $pais, 'nome' => mb_strtoupper(mb_substr(OperacaoEspecial::obrigatorio($extra, 'pais_nome', 'o país'), 0, 60))]];
+    }
+
+    /** A nota que o produtor emitiu: pela chave, se eletrônica, ou pelos dados do talão. @param array<string,string> $e @param array<string,mixed> $dest @return array<string,mixed> */
+    private static function notaDoProdutor(array $e, array $dest): array
+    {
+        $chave = (string) preg_replace('/\D/', '', $e['produtor_chave'] ?? '');
+        if ($chave !== '') {
+            return strlen($chave) === 44 ? ['ref_nfe' => $chave] : throw new RuntimeException('A chave da nota do produtor tem 44 números.');
+        }
+        $numero = (int) ($e['produtor_numero'] ?? 0);
+        if ($numero <= 0) {
+            return [];
+        }
+        if (preg_match('#^(0[1-9]|1[0-2])/20(\d{2})$#', $e['produtor_mes'] ?? '', $m) !== 1) {
+            throw new RuntimeException('Informe o mês e o ano da nota do produtor (mm/aaaa).');
+        }
+
+        return ['ref_nfp' => ['uf' => $dest['uf'], 'aamm' => $m[2] . $m[1], 'cnpj' => $dest['cnpj'] ?? null, 'cpf' => $dest['cpf'] ?? null, 'ie' => $dest['ie'] ?? 'ISENTO', 'serie' => (int) ($e['produtor_serie'] ?? 0), 'numero' => $numero]];
     }
 
     /** @return array<string,mixed> */
