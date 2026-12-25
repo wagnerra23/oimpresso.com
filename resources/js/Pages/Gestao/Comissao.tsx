@@ -8,7 +8,7 @@ import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { apagar, brl, diaMesAno, enviar, mesPorExtenso, porcento, quantos } from './_components/formatos';
-import { Abrir, Bloco, CorpoDaGestao, Formulario, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, TrocaMes, type Opcao } from './_components/gestao';
+import { Abrir, Bloco, CorpoDaGestao, FormularioEmJanela, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, TrocaMes, type Opcao } from './_components/gestao';
 
 interface Linha { venda_id: number | null; numero: string | null; data: string | null; tipo: string; descricao: string | null; base: number; percentual: number | null; comissao: number }
 interface Pessoa { user_id: number; nome: string; base: number; total: number; fechado: boolean; conta_id: number | null; linhas: Linha[] }
@@ -58,10 +58,10 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
           acao={
             <Inline gap={2} wrap>
               <Button asChild size="sm" variant="outline"><a href={`/gestao/comissao/csv?mes=${mes}`}>Baixar planilha</a></Button>
-              <Formulario botao="Contestar" titulo="Contestar a minha comissão" descricao="Quem cuida da comissão responde aqui mesmo." url="/gestao/comissao/contestar" extra={{ mes }} enviar="Enviar"
+              <FormularioEmJanela botao="Contestar" titulo="Contestar a minha comissão" descricao="Quem cuida da comissão responde aqui mesmo." url="/gestao/comissao/contestar" extra={{ mes }} enviar="Enviar"
                 campos={[{ nome: 'motivo', rotulo: 'O que está errado', tipo: 'area' }]} />
               {pode.gerenciar && regras && (
-                <Formulario botao="Ajuste" titulo="Ajuste na comissão" descricao="Em mês fechado, o ajuste entra no próximo mês aberto." url="/gestao/comissao/ajustes" extra={{ mes }}
+                <FormularioEmJanela botao="Ajuste" titulo="Ajuste na comissão" descricao="Em mês fechado, o ajuste entra no próximo mês aberto." url="/gestao/comissao/ajustes" extra={{ mes }}
                   campos={[{ nome: 'user_id', rotulo: 'Pessoa', tipo: 'opcao', opcoes: regras.pessoas }, { nome: 'valor', rotulo: 'Valor', tipo: 'numero', ajuda: 'Negativo desconta' }, { nome: 'motivo', rotulo: 'Motivo', tipo: 'area' }]} />
               )}
               {pode.fechar && faltaFechar.length > 0 && (
@@ -106,7 +106,7 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
             <TabelaDaGestao linhas={contestacoes} chave={(c) => c.id} vazio="" colunas={[
               { titulo: 'Pessoa', valor: (c) => c.nome }, { titulo: 'Mês', valor: (c) => mesPorExtenso(c.mes.slice(0, 7)) }, { titulo: 'Motivo', valor: (c) => c.motivo },
               { titulo: 'Resposta', valor: (c) => (c.situacao !== 'pedido' ? `${c.situacao === 'aceito' ? `Aceita, ${brl(c.valor)}` : 'Recusada'}. ${c.resposta ?? ''}` : pode.gerenciar ? (
-                <Formulario botao="Responder" titulo={`Responder a ${c.nome}`} url={`/gestao/comissao/contestar/${c.id}`} campos={[
+                <FormularioEmJanela botao="Responder" titulo={`Responder a ${c.nome}`} url={`/gestao/comissao/contestar/${c.id}`} campos={[
                   { nome: 'aceita', rotulo: 'Aceitar', tipo: 'sim' }, { nome: 'valor', rotulo: 'Valor do ajuste', tipo: 'numero', quando: (v) => v.aceita === true }, { nome: 'resposta', rotulo: 'Resposta', tipo: 'area' }]} />
               ) : 'Aguardando') },
             ]} />
@@ -115,7 +115,7 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
 
         {regras && (
           <Bloco titulo="Regras" ancora="regras" acao={
-            <Formulario botao="Nova regra" titulo="Nova regra de comissão" descricao="Vale para os meses abertos, com a função Comissão por produto, categoria e faixa ligada." url="/gestao/comissao/regras" campos={[
+            <FormularioEmJanela botao="Nova regra" titulo="Nova regra de comissão" descricao="Vale para os meses abertos, com a função Comissão por produto, categoria e faixa ligada." url="/gestao/comissao/regras" campos={[
               { nome: 'papel', rotulo: 'Quem ganha', tipo: 'opcao', inicial: 'vendedor', opcoes: [{ id: 'vendedor', nome: 'Quem vendeu' }, { id: 'faixa', nome: 'Quem vendeu, por faixa do mês' }, { id: 'gerente', nome: 'Responsável pelo setor' }, { id: 'parceiro', nome: 'Parceiro que indicou o cliente' }] },
               { nome: 'user_id', rotulo: 'Pessoa', tipo: 'opcao', opcoes: regras.pessoas, opcional: true, ajuda: 'Em branco, vale para todos. Responsável e parceiro precisam de pessoa.' },
               { nome: 'escopo', rotulo: 'Vale para', tipo: 'opcao', inicial: 'categoria', opcoes: [{ id: 'categoria', nome: 'Uma categoria' }, { id: 'produto', nome: 'Um produto' }, { id: 'vendedor', nome: 'Qualquer item' }], quando: (v) => v.papel === 'vendedor' },

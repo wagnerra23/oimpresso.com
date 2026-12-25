@@ -150,7 +150,7 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
       await expect(avancar, 'depois de iniciar, o próximo passo oferece a ação da etapa').toBeVisible({ timeout: 30_000 });
     }
     await (await avancar.isEnabled() ? avancar : override).click();
-    await expect(page.getByText(/Etapa avançada/i).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/A OS mudou de etapa/i).first()).toBeVisible({ timeout: 15_000 });
 
     // Histórico (OS-V2-4) registra a transição (quem · quando · de→para).
     await drawer.getByRole('tab', { name: 'Histórico' }).click();

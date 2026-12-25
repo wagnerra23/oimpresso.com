@@ -19,7 +19,7 @@ import Funcoes from '@/Pages/Gestao/Funcoes';
 import Horas from '@/Pages/Gestao/Horas';
 import LucroCliente from '@/Pages/Gestao/LucroCliente';
 import Metas from '@/Pages/Gestao/Metas';
-import Painel from '@/Pages/Gestao/Painel';
+import Painel from '@/Pages/Gestao/PainelDoDono';
 import Pessoas from '@/Pages/Gestao/Pessoas';
 
 afterEach(() => { cleanup(); visit.mockReset(); post.mockReset(); });
@@ -134,6 +134,12 @@ describe('telas de gestão', () => {
     expect(setor.className).toContain('max-md:flow-root');
     for (const vazia of screen.getAllByRole('cell', { name: '—' })) expect(vazia.className).toContain('max-md:hidden');
     expect(screen.getByText('1 pessoa')).toBeTruthy();
+  });
+
+  it('pessoas: férias já vencidas não aparecem como perto de vencer (UC-PDON-21)', () => {
+    abre(Pessoas, { ...pessoas(true), aba: 'ferias', ferias_vencendo: [{ user_id: 7, vence: '2026-02-04', dias: null }, { user_id: 7, vence: '2027-01-10', dias: 16 }] });
+    expect(screen.getByText(/Já vencidas, devidas em dobro: Ana Teste \(04\/02\/2026\)\./)).toBeTruthy();
+    expect(screen.getByText(/Perto de vencer em dobro: Ana Teste \(10\/01\/2027\)\./)).toBeTruthy();
   });
 
   it('lucro: cliente no prejuízo e horas sem custo ficam à vista', () => {

@@ -85,6 +85,7 @@ it('UC-PES-21: a cópia dos dados que o cadastro baixa não leva salário para q
 });
 
 it('UC-PES-22: abrir e mudar o salário no cadastro fica anotado, com o antes e o depois', function () {
+    DB::table('system')->updateOrInsert(['key' => 'essentials_version'], ['value' => '1']); // módulo instalado, como na empresa que usa
     $this->actingAs($this->rh)->withHeaders($this->json);
     $this->get("/users/{$this->ana->id}/edit")->assertOk();
     $this->putJson("/users/{$this->ana->id}", ['first_name' => 'Ana', 'essentials_salary' => '9000'])->assertOk();

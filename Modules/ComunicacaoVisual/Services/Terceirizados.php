@@ -50,7 +50,7 @@ final class Terceirizados
         return DB::transaction(function () use ($businessId, $osId, $parceiroId, $inicio, $fim, $valor, $userId) {
             $os = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->whereNull('deleted_at')->lockForUpdate()->first(['id', 'status_etapa', 'numero']) ?? throw (new ModelNotFoundException)->setModel(Instalacao::class, [$osId]);
             if (in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-                throw new \DomainException("A OS {$os->numero} já foi encerrada.");
+                throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já foi encerrada.");
             }
             $p = Parceiro::query()->where('comvis_parceiros.business_id', $businessId)->whereKey($parceiroId)->lockForUpdate()->first() ?? throw (new ModelNotFoundException)->setModel(Parceiro::class, [$parceiroId]);
             if (! $p->ativo) {
@@ -145,7 +145,7 @@ final class Terceirizados
             $p = $this->achar($businessId, (int) $i->parceiro_id);
             $os = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $i->os_id)->value('numero');
             $t = $this->transacoes->createExpense(new Request(['transaction_date' => now()->format('Y-m-d H:i:s'), 'location_id' => (int) $local, 'final_total' => (string) $i->parceiro_valor, 'contact_id' => $p->contato_id,
-                'additional_notes' => "Instalação da OS {$os} feita por {$p->nome}"]), $businessId, $userId, false);
+                'additional_notes' => "Instalação da ".NumeroDaOs::com($os)." feita por {$p->nome}"]), $businessId, $userId, false);
             $i->forceFill(['parceiro_transacao_id' => $t->id])->save();
 
             return $t;

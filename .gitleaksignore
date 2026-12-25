@@ -32,6 +32,9 @@
 # codigo viva, que invalidam a cada toque (foi o que quebrou as tentativas 1-4).
 719430d3936db003dd78e27eeea5c7ec5d492bb7:.gitleaksignore:generic-api-key:3
 719430d3936db003dd78e27eeea5c7ec5d492bb7:.gitleaksignore:generic-api-key:4
+# PR #13446 (Editar venda): a lista tem os quatro nomes de coluna da despesa extra em transactions, em sequência; o nome
+# seguinte foi lido como valor do anterior. Conferido no log do scan (2 achados, a mesma linha): são colunas da tabela. Nada a rotacionar.
+a476929d4e8b54c5e285ac11a32833163094f71a:app/Services/Sells/CamposNaoEnviados.php:generic-api-key:37
 #
 # Abaixo: entradas do .tsx anteriores ao rename. Provavelmente ja obsoletas (o
 # rename matou o achado), mas os commits seguem alcancaveis na branch e remove-las
@@ -132,3 +135,5 @@ b5ac4854e8bf8c82ae11378c59c561e6f6d872ff:tests/js/apoio/crm-vendas.json:generic-
 8f2bc4fd8a8d6766e1fed94b707cd9bbfc741259:tests/js/apoio/crm-vendas.json:generic-api-key:10
 60abca8b6923d39e509427ee0ecd83a3ee17d289:tests/js/apoio/crm-vendas.json:generic-api-key:4
 60abca8b6923d39e509427ee0ecd83a3ee17d289:tests/js/apoio/crm-vendas.json:generic-api-key:10
+# PR #13445 (US-COM-037): lista de nomes de coluna (additional_expense_key_1 a 4) no 1o commit do PR, sem valor nenhum; o commit seguinte monta os nomes num laco. Nada a rotacionar.
+b5d3e31009c89231d4ecbb72b68ed22fee698daa:app/Services/Compras/EdicaoDaCompra.php:generic-api-key:34

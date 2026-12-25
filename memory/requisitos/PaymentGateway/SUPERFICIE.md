@@ -54,6 +54,7 @@ module: PaymentGateway
 - [SicrediCnabDriver.php](../../../Modules/PaymentGateway/Services/Cnab/Drivers/SicrediCnabDriver.php)
 - [BoletoInterPorArquivo.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/BoletoInterPorArquivo.php)
 - [InterLoteRemessa.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterLoteRemessa.php)
+- [InterPassoDoDia.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterPassoDoDia.php)
 - [InterRemessa400.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterRemessa400.php)
 - [InterRetorno.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterRetorno.php)
 - [RetornoDoDia.php](../../../Modules/PaymentGateway/Services/Cnab/RetornoDoDia.php)
@@ -174,13 +175,16 @@ module: PaymentGateway
 
 ## Componentes / apoio de tela
 
-- [ArquivoDeEnvioInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/ArquivoDeEnvioInter.tsx)
+- [ArquivosDoInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/ArquivosDoInter.tsx)
 - [CamposInterPorArquivo.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/CamposInterPorArquivo.tsx)
 - [CheatSheetSettings.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/CheatSheetSettings.tsx)
 - [ConfirmToggleModal.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/ConfirmToggleModal.tsx)
 - [DrawerGateway.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/DrawerGateway.tsx)
+- [PassosDoInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/PassosDoInter.tsx)
 - [PreviaRetornoCnab.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/PreviaRetornoCnab.tsx)
+- [PreviaRetornoInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/PreviaRetornoInter.tsx)
 - [SheetNovoGateway.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/SheetNovoGateway.tsx)
+- [TrazerRetornoInter.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/TrazerRetornoInter.tsx)
 - [atoms-settings.tsx](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_components/atoms-settings.tsx)
 
 ## Charters (lei da tela)
@@ -225,6 +229,7 @@ module: PaymentGateway
 - [PaymentGatewayException.php](../../../Modules/PaymentGateway/Exceptions/PaymentGatewayException.php)
 - [WebhookSignatureInvalidException.php](../../../Modules/PaymentGateway/Exceptions/WebhookSignatureInvalidException.php)
 - [CobrancaQuery.php](../../../Modules/PaymentGateway/Repositories/CobrancaQuery.php)
+- [arquivos-inter.ts](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_lib/arquivos-inter.ts)
 - [gateway-shared.ts](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_lib/gateway-shared.ts)
 - [paymentgateway.php](../../../Modules/PaymentGateway/Resources/lang/pt-BR/paymentgateway.php)
 - [paymentgateway.php](../../../Modules/PaymentGateway/Resources/lang/pt/paymentgateway.php)

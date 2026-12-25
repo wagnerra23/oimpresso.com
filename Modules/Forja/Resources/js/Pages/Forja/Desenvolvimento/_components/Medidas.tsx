@@ -76,7 +76,7 @@ export default function Medidas({ dados, filtros }: { dados: Dados; pode: Pode; 
         <Segmented aria-label="Período" value={String(filtros.dias)} onValueChange={(dias) => ver({ dias })}
           options={[{ value: '30', label: '30 dias' }, { value: '90', label: '90 dias' }, { value: '365', label: '1 ano' }]} />
       </Inline>
-      <Grid fit="md" gap={3}>
+      <Grid gap={3} className="grid-cols-2 lg:grid-cols-3">
         <KpiCard label="Dias até entregar" value={numero(p.dias_ate_entregar)} description="Metade sai antes disso, contando do pedido" />
         <KpiCard label="Entregas por semana" value={numero(p.entregas_por_semana)} description={plural(p.entregas, 'entrega', 'entregas')} />
         <KpiCard label="No prazo" value={pct(p.no_prazo_pct)} description="Das que tinham prazo" />
@@ -84,7 +84,8 @@ export default function Medidas({ dados, filtros }: { dados: Dados; pode: Pode; 
         <KpiCard label="Horas até voltar ao normal" value={numero(p.horas_ate_normalizar)} />
         <KpiCard label="Nota dos clientes" value={numero(p.nota_dos_clientes)} description={p.notas ? `de 5, ${plural(p.notas, 'resposta', 'respostas')}` : 'Ninguém respondeu ainda'} />
       </Grid>
-      {p.por_semana.length > 1 && <Cartao titulo="Entregas por semana"><Chart type="bar" height={160} keyboard ariaLabel="Entregas por semana" data={p.por_semana.map((x) => ({ label: dia(x.semana).slice(0, 5), value: x.entregas }))} formatValue={(v) => numero(v, 0)} /></Cartao>}
+      {p.por_semana.length > 1 && <Cartao titulo="Entregas por semana"><Chart type="bar" height={160} keyboard axis grid={Math.min(4, Math.max(1, ...p.por_semana.map((x) => x.entregas)))} ariaLabel="Entregas por semana" data={p.por_semana.map((x) => ({ label: dia(x.semana).slice(0, 5), value: x.entregas }))} formatValue={(v) => numero(v, 0)} />
+        <Miudo>Cada barra é uma semana, de {dia(p.por_semana[0]!.semana).slice(0, 5)} até {dia(p.por_semana.at(-1)!.semana).slice(0, 5)}.</Miudo></Cartao>}
 
       <Cartao titulo="Relatório do cliente">
         <Grid fit="sm" gap={3}>

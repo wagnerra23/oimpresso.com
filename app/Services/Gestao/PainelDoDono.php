@@ -130,9 +130,12 @@ final class PainelDoDono
             if ($v->isNotEmpty()) {
                 $itens[] = ['o_que' => 'Documentos e treinamentos vencendo', 'quantos' => $v->count(), 'desde' => (string) $v->first()->vence_em, 'onde' => '/gestao/pessoas?aba=vencendo'];
             }
-            $f = $this->feriasVencendo($u, $hoje);
-            if ($f !== []) {
-                $itens[] = ['o_que' => 'Férias perto de vencer em dobro', 'quantos' => count($f), 'desde' => min(array_column($f, 'vence')), 'onde' => '/gestao/pessoas?aba=ferias'];
+            // Sem dias a contar, o prazo já passou e a empresa deve em dobro: não é a mesma urgência de quem ainda tem dias.
+            [$vencidas, $perto] = collect($this->feriasVencendo($u, $hoje))->partition(fn ($f) => $f['dias'] === null);
+            foreach (['Férias já vencidas, devidas em dobro' => $vencidas, 'Férias perto de vencer em dobro' => $perto] as $oQue => $f) {
+                if ($f->isNotEmpty()) {
+                    $itens[] = ['o_que' => $oQue, 'quantos' => $f->count(), 'desde' => (string) $f->min('vence'), 'onde' => '/gestao/pessoas?aba=ferias'];
+                }
             }
         }
 

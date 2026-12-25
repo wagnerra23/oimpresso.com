@@ -20,7 +20,7 @@ final class RotaDoDia
         $base = fn () => DB::table('comvis_os as o')->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
             ->where('o.business_id', $businessId)->whereNull('o.deleted_at');
-        $campos = ['o.id', 'o.numero', 'q.entregar_a', 'q.entregar_endereco', 'c.name as cliente', 'c.address_line_1', 'c.numero as porta', 'c.address_line_2', 'c.neighborhood', 'c.city', 'c.state', 'c.zip_code'];
+        $campos = ['o.id', 'o.numero', 'q.entregar_a', 'q.entregar_endereco', 'c.name as cliente', ...EnderecoDoCliente::colunas('c'), 'c.zip_code'];
 
         $instalacoes = $base()->join('cv_instalacoes as i', fn ($j) => $j->on('i.os_id', '=', 'o.id')->on('i.business_id', '=', 'o.business_id'))
             ->whereNull('i.deleted_at')->whereDate('i.data_agendada', $dia->toDateString())->whereIn('i.status', ['agendada', 'em_execucao', 'concluida'])
@@ -39,7 +39,7 @@ final class RotaDoDia
     {
         $instalar = isset($l->endereco_json) ? json_decode((string) $l->endereco_json, true) : null;
         $doLocal = is_array($instalar) ? implode(', ', array_filter(array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $instalar))) : '';
-        $doCadastro = implode(', ', array_filter(array_map('trim', [(string) $l->address_line_1, (string) $l->porta, (string) $l->address_line_2, (string) $l->neighborhood, (string) $l->city, (string) $l->state, (string) $l->zip_code])));
+        $doCadastro = implode(', ', array_filter([(string) EnderecoDoCliente::linha($l), trim((string) $l->zip_code)]));
         $endereco = $doLocal !== '' ? $doLocal : (trim((string) $l->entregar_endereco) !== '' ? (string) $l->entregar_endereco : $doCadastro);
 
         return ['tipo' => $tipo, 'os_id' => (int) $l->id, 'numero' => (string) $l->numero, 'hora' => $hora, 'veiculo' => $veiculo,

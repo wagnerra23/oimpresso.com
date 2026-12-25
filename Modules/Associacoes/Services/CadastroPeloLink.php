@@ -225,6 +225,38 @@ final class CadastroPeloLink
     }
 
     /**
+     * Quem pediu para entrar e ainda não confirmou, para a associação falar com a pessoa quando o WhatsApp não
+     * chegou. Some sozinho quando o pedido vence, é confirmado ou a pessoa entra por outro caminho.
+     *
+     * @return list<array{id: int, nome: string, celular: string, cidade: string, pediu_em: string, vale_ate: string}>
+     */
+    public function aguardando(Associacao $a): array
+    {
+        $biz = (int) $a->business_id;
+        $pedidos = DB::table('assoc_cadastros_pendentes as p')->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'p.contact_id')->where('c.business_id', $biz))
+            ->where('p.business_id', $biz)->where('p.associacao_id', (int) $a->id)->whereNull('p.confirmado_em')->where('p.expires_at', '>', now())
+            ->whereNotExists(fn ($q) => $q->from('assoc_associadas as x')->whereColumn('x.contact_id', 'p.contact_id')->where('x.business_id', $biz)->where('x.situacao', 'ativa'))
+            ->orderByDesc('p.id')->limit(200)->get(['p.id', 'p.celular_hash', 'p.contact_id', 'p.nome_cifrado', 'p.celular_cifrado', 'p.cidade_cifrada', 'p.created_at', 'p.expires_at', 'c.name', 'c.mobile', 'c.city']);
+        $claro = function (?string $v): string {
+            try {
+                return $v === null ? '' : \Illuminate\Support\Facades\Crypt::decryptString($v);
+            } catch (\Illuminate\Contracts\Encryption\DecryptException) {
+                return '';
+            }
+        };
+
+        // A pessoa que tentou três vezes é uma linha só: a do pedido mais novo.
+        return $pedidos->unique(fn ($p) => $p->celular_hash ?? 'c'.$p->contact_id)->map(fn ($p) => [
+            'id' => (int) $p->id,
+            'nome' => $claro($p->nome_cifrado) ?: (string) $p->name,
+            'celular' => $claro($p->celular_cifrado) ?: (string) $p->mobile,
+            'cidade' => $claro($p->cidade_cifrada) ?: (string) $p->city,
+            'pediu_em' => \Illuminate\Support\Carbon::parse((string) $p->created_at)->format('d/m H:i'),
+            'vale_ate' => \Illuminate\Support\Carbon::parse((string) $p->expires_at)->format('d/m H:i'),
+        ])->values()->all();
+    }
+
+    /**
      * Pedido pendente válido do link de confirmação, com a associação; senão null (mesmo estado vazio).
      *
      * @return array{pendente: \stdClass, associacao: Associacao}|null
@@ -457,7 +489,9 @@ final class CadastroPeloLink
         // SUPERADMIN: grava na empresa da associação (sem sessão).
         $associada = Associada::withoutGlobalScopes()->create([
             'business_id' => (int) $a->business_id, 'associacao_id' => (int) $a->id, 'contact_id' => $contato,
-            'entrou_em' => now()->toDateString(), 'situacao' => 'ativa',
+            'entrou_em' => now()->toDateString(),
+            // Com a aprovação ligada, a pessoa confirma o número e espera a diretoria: ainda não é associada.
+            'situacao' => app(\App\Services\Funcoes\FuncoesDaEmpresa::class)->ligada((int) $a->business_id, 'associacoes', 'aprovar_cadastro') ? 'aguardando' : 'ativa',
         ]);
         foreach ($this->consentimentos->finalidades() as $f) {
             if (filter_var($aceites[$f] ?? false, FILTER_VALIDATE_BOOLEAN)) {

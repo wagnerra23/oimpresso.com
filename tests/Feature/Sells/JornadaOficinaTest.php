@@ -217,6 +217,8 @@ it('UC-OBD-13 · da agenda ao recebimento: 560,00 aprovados pelo cliente, 2 peç
 
     jofClienteAprova($this, $os);
 
+    // A foto da vistoria é de antes: a do serviço só conta depois de a OS entrar em execução (data em segundos).
+    $this->travel(5)->minutes();
     // Execução, pelas etapas do quadro.
     jofComo($this, $this->mecanico);
     jofAcao($this, $os, 'aprovar_pedir_pecas')->assertOk()->assertJsonPath('to_stage.key', 'aguardando_pecas');

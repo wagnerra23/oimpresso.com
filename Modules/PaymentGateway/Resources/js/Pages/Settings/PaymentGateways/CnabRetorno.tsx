@@ -9,7 +9,7 @@
 //   Modules/PaymentGateway/Http/Controllers/Settings/PaymentGatewaysCnabRetornoController.php
 //   props: credential{id,gateway_key,nome_display,ambiente,ativo} ·
 //          uploads[] (deferred) · limites{tamanho_max_kb,extensoes} ·
-//          remessa (só Inter por arquivo; _components/ArquivoDeEnvioInter.tsx) ·
+//          remessa + passos + hoje (só Inter por arquivo: a página vira a tela guiada, _components/ArquivosDoInter.tsx) ·
 //          previa_upload{id,arquivo_nome_original}|null · previa (deferred, com ?previa={uploadId})
 //   rota POST: /settings/payment-gateways/{credential.id}/cnab-retorno (campo "arquivo") — só guarda e abre a prévia;
 //   quem aplica é POST …/cnab-retorno/{uploadId}/confirmar (_components/PreviaRetornoCnab.tsx)
@@ -27,13 +27,16 @@ import {
   useCallback, useMemo, useRef, useState,
   type ChangeEvent, type DragEvent, type FormEvent, type ReactNode,
 } from 'react';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { PageHeader } from '@/Components/PageHeader';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import PreviaRetornoCnab, { type Previa } from './_components/PreviaRetornoCnab';
-import ArquivoDeEnvioInter, { type RemessaInter } from './_components/ArquivoDeEnvioInter';
+import PreviaRetornoInter from './_components/PreviaRetornoInter';
+import ArquivosDoInter from './_components/ArquivosDoInter';
+import { diaPorExtenso, type PassosInter, type RemessaInter } from './_lib/arquivos-inter';
 
 interface CredentialInfo {
   id: number;
@@ -70,6 +73,9 @@ interface Props {
   previa?: Previa | null;
   /** Só no Inter por arquivo: o que espera ir ao banco e os arquivos já gerados. */
   remessa?: RemessaInter | null;
+  /** Só no Inter por arquivo: o passo de hoje. Com ele, a página é a tela guiada. */
+  passos?: PassosInter | null;
+  hoje?: string;
 }
 
 function fmtBytes(b: number): string {
@@ -87,7 +93,46 @@ function fmtDate(iso: string | null): string {
   }
 }
 
-function CnabRetornoPage({ credential, uploads, limites, previa_upload: previaUpload, previa, remessa }: Props) {
+function CnabRetornoPage(props: Props) {
+  return props.passos && props.remessa
+    ? <ArquivosDoInterPage {...props} passos={props.passos} remessa={props.remessa} />
+    : <RetornoPage {...props} />;
+}
+
+/** Inter por arquivo: enviar, trazer a confirmação e trazer os pagamentos num lugar só (UC-PGCNAB-22..24). */
+function ArquivosDoInterPage({ credential, uploads, limites, previa_upload: previaUpload, previa, remessa, passos, hoje = '' }:
+  Props & { passos: PassosInter; remessa: RemessaInter }) {
+  return (
+    <div className="mx-auto max-w-5xl pb-6">
+      <PageHeader
+        title="Arquivos do Inter"
+        subtitle={[hoje ? diaPorExtenso(hoje) : null, credential.nome_display].filter(Boolean).join(' · ')}
+        actions={<Button variant="outline" size="sm" onClick={() => router.visit('/financeiro/cobranca')}>Voltar para Cobrança</Button>}
+      />
+      <div className="mt-5 px-4 sm:px-6">
+        <ArquivosDoInter
+          credentialId={credential.id}
+          hoje={hoje}
+          passos={passos}
+          remessa={remessa}
+          limites={limites}
+          previa={previaUpload && (
+            <Deferred data="previa" fallback={<UploadsSkeleton />}>
+              <PreviaRetornoInter credentialId={credential.id} upload={previaUpload} previa={previa ?? undefined} />
+            </Deferred>
+          )}
+          historico={(
+            <Deferred data="uploads" fallback={<UploadsSkeleton />}>
+              <UploadsTable uploads={uploads} credentialId={credential.id} />
+            </Deferred>
+          )}
+        />
+      </div>
+    </div>
+  );
+}
+
+function RetornoPage({ credential, uploads, limites, previa_upload: previaUpload, previa }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const { data, setData, post, processing, errors, reset } = useForm<{ arquivo: File | null }>({
@@ -159,8 +204,6 @@ function CnabRetornoPage({ credential, uploads, limites, previa_upload: previaUp
             cobranças vão mudar e com que valor. Nada muda até você confirmar.
           </p>
         </Card>
-
-        {remessa && <ArquivoDeEnvioInter credentialId={credential.id} remessa={remessa} />}
 
         {previaUpload && (
           <Deferred data="previa" fallback={<UploadsSkeleton />}>
@@ -383,17 +426,18 @@ function CheckGlyph() {
   );
 }
 
-CnabRetornoPage.layout = (page: ReactNode) => (
-  <AppShellV2
-    title="Configurações — Retorno CNAB"
-    breadcrumbItems={[
-      { label: 'Configurações', href: '/settings' },
-      { label: 'Gateways', href: '/settings/payment-gateways' },
-      { label: 'Retorno CNAB' },
-    ]}
-  >
-    {page}
-  </AppShellV2>
-);
+CnabRetornoPage.layout = (page: ReactNode) => {
+  const inter = !!dadosDaTela<Partial<Props>>(page).passos;
+  return (
+    <AppShellV2
+      title={inter ? 'Cobrança — Arquivos do Inter' : 'Configurações — Retorno CNAB'}
+      breadcrumbItems={inter
+        ? [{ label: 'Financeiro', href: '/financeiro' }, { label: 'Cobrança', href: '/financeiro/cobranca' }, { label: 'Arquivos do Inter' }]
+        : [{ label: 'Configurações', href: '/settings' }, { label: 'Gateways', href: '/settings/payment-gateways' }, { label: 'Retorno CNAB' }]}
+    >
+      {page}
+    </AppShellV2>
+  );
+};
 
 export default CnabRetornoPage;

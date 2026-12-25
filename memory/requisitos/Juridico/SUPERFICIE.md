@@ -22,15 +22,18 @@ module: Juridico
 - [CnisController.php](../../../Modules/Juridico/Http/Controllers/CnisController.php)
 - [DataController.php](../../../Modules/Juridico/Http/Controllers/DataController.php)
 - [DocumentosController.php](../../../Modules/Juridico/Http/Controllers/DocumentosController.php)
+- [EscritorioAcoesController.php](../../../Modules/Juridico/Http/Controllers/EscritorioAcoesController.php)
 - [EscritorioController.php](../../../Modules/Juridico/Http/Controllers/EscritorioController.php)
 - [EscritorioDossieController.php](../../../Modules/Juridico/Http/Controllers/EscritorioDossieController.php)
 - [EscritorioEncerramentoController.php](../../../Modules/Juridico/Http/Controllers/EscritorioEncerramentoController.php)
 - [EscritorioGestaoController.php](../../../Modules/Juridico/Http/Controllers/EscritorioGestaoController.php)
+- [EscritorioPainelController.php](../../../Modules/Juridico/Http/Controllers/EscritorioPainelController.php)
 - [EscritorioProvasController.php](../../../Modules/Juridico/Http/Controllers/EscritorioProvasController.php)
 - [EscritorioQuesitosController.php](../../../Modules/Juridico/Http/Controllers/EscritorioQuesitosController.php)
 - [EscritorioRecebimentoController.php](../../../Modules/Juridico/Http/Controllers/EscritorioRecebimentoController.php)
 - [InstallController.php](../../../Modules/Juridico/Http/Controllers/InstallController.php)
 - [PortalAssociadoController.php](../../../Modules/Juridico/Http/Controllers/PortalAssociadoController.php)
+- [PortasDoEscritorioController.php](../../../Modules/Juridico/Http/Controllers/PortasDoEscritorioController.php)
 - [PrazosController.php](../../../Modules/Juridico/Http/Controllers/PrazosController.php)
 - [RelatorioController.php](../../../Modules/Juridico/Http/Controllers/RelatorioController.php)
 
@@ -63,6 +66,17 @@ module: Juridico
 - [MontadorDoDossie.php](../../../Modules/Juridico/Services/Dossie/MontadorDoDossie.php)
 - [DossieDoCaso.php](../../../Modules/Juridico/Services/DossieDoCaso.php)
 - [EncerramentoDoCaso.php](../../../Modules/Juridico/Services/Encerramento/EncerramentoDoCaso.php)
+- [AgendaDoEscritorio.php](../../../Modules/Juridico/Services/Escritorio/AgendaDoEscritorio.php)
+- [AndamentoDoCaso.php](../../../Modules/Juridico/Services/Escritorio/AndamentoDoCaso.php)
+- [EquipeDoEscritorio.php](../../../Modules/Juridico/Services/Escritorio/EquipeDoEscritorio.php)
+- [HonorariosDoCaso.php](../../../Modules/Juridico/Services/Escritorio/HonorariosDoCaso.php)
+- [LinksDoEscritorio.php](../../../Modules/Juridico/Services/Escritorio/LinksDoEscritorio.php)
+- [NumeroCnj.php](../../../Modules/Juridico/Services/Escritorio/NumeroCnj.php)
+- [PainelDoEscritorio.php](../../../Modules/Juridico/Services/Escritorio/PainelDoEscritorio.php)
+- [PecasDoEscritorio.php](../../../Modules/Juridico/Services/Escritorio/PecasDoEscritorio.php)
+- [PrazosDoEscritorio.php](../../../Modules/Juridico/Services/Escritorio/PrazosDoEscritorio.php)
+- [ProcessosDoCaso.php](../../../Modules/Juridico/Services/Escritorio/ProcessosDoCaso.php)
+- [PublicacoesDoDiario.php](../../../Modules/Juridico/Services/Escritorio/PublicacoesDoDiario.php)
 - [ExportacaoParaCalculo.php](../../../Modules/Juridico/Services/ExportacaoParaCalculo.php)
 - [JuridicoAcesso.php](../../../Modules/Juridico/Services/JuridicoAcesso.php)
 - [LacunasDoCaso.php](../../../Modules/Juridico/Services/Lacunas/LacunasDoCaso.php)
@@ -116,6 +130,7 @@ module: Juridico
 ## Console / Commands
 
 - [AvisarPrazosCommand.php](../../../Modules/Juridico/Console/AvisarPrazosCommand.php)
+- [RotinaDoEscritorioCommand.php](../../../Modules/Juridico/Console/RotinaDoEscritorioCommand.php)
 - [VerificarDadosDoCalculoCommand.php](../../../Modules/Juridico/Console/VerificarDadosDoCalculoCommand.php)
 
 ## Providers
@@ -128,6 +143,7 @@ module: Juridico
 - [casos.php](../../../Modules/Juridico/Routes/escritorio/casos.php)
 - [dossie.php](../../../Modules/Juridico/Routes/escritorio/dossie.php)
 - [gestao.php](../../../Modules/Juridico/Routes/escritorio/gestao.php)
+- [painel.php](../../../Modules/Juridico/Routes/escritorio/painel.php)
 - [provas.php](../../../Modules/Juridico/Routes/escritorio/provas.php)
 - [quesitos.php](../../../Modules/Juridico/Routes/escritorio/quesitos.php)
 - [recebimento.php](../../../Modules/Juridico/Routes/escritorio/recebimento.php)
@@ -143,6 +159,7 @@ module: Juridico
 - [2026_12_03_110000_j2_matriz_lacunas.php](../../../Modules/Juridico/Database/Migrations/2026_12_03_110000_j2_matriz_lacunas.php)
 - [2026_12_04_000100_j1_associado_avisos_relatorio.php](../../../Modules/Juridico/Database/Migrations/2026_12_04_000100_j1_associado_avisos_relatorio.php)
 - [2026_12_04_140000_j1_aviso_prazo_vespera.php](../../../Modules/Juridico/Database/Migrations/2026_12_04_140000_j1_aviso_prazo_vespera.php)
+- [2026_12_24_300200_create_juridico_gestao_do_escritorio_tables.php](../../../Modules/Juridico/Database/Migrations/2026_12_24_300200_create_juridico_gestao_do_escritorio_tables.php)
 
 ## Config
 
@@ -151,6 +168,7 @@ module: Juridico
 ## Views (Blade)
 
 - [dossie.blade.php](../../../Modules/Juridico/Resources/views/pdf/dossie.blade.php)
+- [porta.blade.php](../../../Modules/Juridico/Resources/views/porta.blade.php)
 
 ## Telas (Inertia/React)
 
@@ -222,12 +240,14 @@ module: Juridico
 
 ## Demais arquivos (manifestos, docs, assets e misc)
 
+- [RascunhoDaPecaAgent.php](../../../Modules/Juridico/Ai/Agents/RascunhoDaPecaAgent.php)
 - [correcao_oficial.php](../../../Modules/Juridico/Database/Data/calculo/correcao_oficial.php)
 - [indices_correcao.php](../../../Modules/Juridico/Database/Data/calculo/indices_correcao.php)
 - [regras_ec103.php](../../../Modules/Juridico/Database/Data/calculo/regras_ec103.php)
 - [tabuas_mortalidade.php](../../../Modules/Juridico/Database/Data/calculo/tabuas_mortalidade.php)
 - [teto_e_minimo.php](../../../Modules/Juridico/Database/Data/calculo/teto_e_minimo.php)
 - [quesitos-guia-v1.php](../../../Modules/Juridico/Database/Data/quesitos-guia-v1.php)
+- [PrazoDoEscritorio.php](../../../Modules/Juridico/Notifications/PrazoDoEscritorio.php)
 - [juridico.php](../../../Modules/Juridico/Resources/lang/pt-BR/juridico.php)
 - [composer.json](../../../Modules/Juridico/composer.json)
 - [module.json](../../../Modules/Juridico/module.json)

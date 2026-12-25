@@ -49,7 +49,7 @@ export default function Horas({ dados, pode, filtros }: { dados: Dados; pode: Po
       {dados.fechado && <Inline gap={2}><Badge variant="success" dot>Mês fechado</Badge></Inline>}
       {dados.atos.length > 0 && <Miudo>{dados.atos.map((a) => `${a.acao === 'fechado' ? 'Fechado' : 'Reaberto'} por ${a.quem ?? 'alguém que saiu'} em ${diaEHora(a.created_at)}${a.motivo ? `: ${a.motivo}` : ''}`).join(' · ')}</Miudo>}
 
-      <Cartao titulo="Por cliente" acao={pode.decidir && <Button size="sm" variant="ghost" onClick={() => mudarContrato()}>Combinar horas e prazo de entrega</Button>}>
+      <Cartao titulo="Por cliente" acao={pode.decidir && <Button size="sm" variant="outline" onClick={() => mudarContrato()}>Combinar horas e prazo de entrega</Button>}>
         {dados.clientes.length === 0 && <EmptyState icon="clock" title="Nenhuma hora neste mês" description="Lance as horas pela tarefa ou por aqui." />}
         <Stack gap={2} divider>
           {dados.clientes.map((c) => (
@@ -60,7 +60,7 @@ export default function Horas({ dados, pode, filtros }: { dados: Dados; pode: Po
               </Stack>
               <Inline gap={2} wrap>
                 {c.pacote !== null && <Badge variant={c.saldo !== null && c.saldo < 0 ? 'danger' : c.aviso ? 'warning' : 'neutral'} dot>{c.saldo !== null && c.saldo < 0 ? `Passou ${horas(-c.saldo)} do pacote` : `${c.usado_pct}% do pacote, sobram ${horas(c.saldo ?? 0)}`}</Badge>}
-                {pode.decidir && dados.contratos.some((x) => x.id === c.id) && <Button size="sm" variant="ghost" onClick={() => mudarContrato(dados.contratos.find((x) => x.id === c.id))}>Mudar combinado</Button>}
+                {pode.decidir && dados.contratos.some((x) => x.id === c.id) && <Button size="sm" variant="outline" onClick={() => mudarContrato(dados.contratos.find((x) => x.id === c.id))}>Mudar combinado</Button>}
               </Inline>
             </Inline>
           ))}
