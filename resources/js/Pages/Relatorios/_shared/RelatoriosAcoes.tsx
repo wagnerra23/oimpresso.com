@@ -1,5 +1,5 @@
 // Ações do relatório (2026-12-25): exportar, imprimir e a volta para a versão clássica (`?classico=1`), que
-// fica à vista enquanto a Blade existir. A impressão sem menu é de `resources/css/relatorios-impressao.css`.
+// fica à vista enquanto a Blade existir. A impressão sem menu está em `resources/css/cockpit.css`.
 import type { ReactNode } from 'react';
 import { Printer } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
@@ -17,7 +17,7 @@ type Props = {
 
 export function RelatoriosAcoes({ url, classica = url, filtros, children }: Props) {
   return (
-    <Inline data-contract="acoes-do-relatorio" wrap gap={2}>
+    <Inline data-contract="acoes-do-relatorio" wrap gap={2} className="print:hidden">
       {children}
       {filtros ? <RelatoriosExportarCsv url={url} filtros={filtros} /> : null}
       <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>

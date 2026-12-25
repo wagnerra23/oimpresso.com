@@ -62,9 +62,6 @@
  * próprio arquivo. Verificado que nenhum outro CSS do repo toca `.cw-input`. */
 @import "./venda-v3.css";
 
-/* Impressão dos relatórios: só em @media print e só na página do relatório. */
-@import "./relatorios-impressao.css";
-
 /* ============================================================================
  * FINANCEIRO — Design System Cowork — REATIVADO 2026-05-19 (Plano B canon)
  *
