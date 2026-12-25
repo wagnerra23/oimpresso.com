@@ -8,6 +8,7 @@ route: /settings/payment-gateways/{credentialId}/cnab-retorno
 controller: Modules/PaymentGateway/Http/Controllers/Settings/PaymentGatewaysCnabRetornoController
 page: /settings/payment-gateways/{id}/cnab-retorno
 component: Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.tsx
+related_us: [US-PG-016]
 related_prototype: n/a (herda PT-02 Form-Drawer; segue o Padrão de Tela)
 last_validated: "2026-05-31"
 parent_module: PaymentGateway
@@ -26,7 +27,7 @@ de um gateway e acompanhe a conciliação — registros baixados, valor total e 
 - G2 — Validação de formato/limite no front (extensões + tamanho de `limites`) espelhando o `validate()` do Controller.
 - G3 — Histórico de uploads (deferred `uploads`) com tamanho, datas, contadores qtd_paga/cancelada/vencida/registrada e status.
 - G5 — Prévia antes→depois do arquivo (situação e valor por cobrança) e confirmação obrigatória: enviar não aplica nada (auditoria 2026-11-19, item 4.3; REGRA MESTRE de valor).
-- G6 — Inter por arquivo ([W] 2026-12-24): gerar e baixar o arquivo de envio com o lote, na mesma página do retorno. Gerar não envia ao banco.
+- G6 — Inter por arquivo ([W] 2026-12-24): a página vira "Arquivos do Inter", com três passos (enviar ao banco, trazer a confirmação, trazer os pagamentos), aberta no passo do dia, com os recusados à vista. Gerar não envia ao banco: quem envia no Inter é a pessoa.
 - G4 — Erros de processamento (`erros[]`) visíveis e expansíveis por linha do histórico.
 
 ## Non-Goals

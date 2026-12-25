@@ -134,6 +134,7 @@ module: Connector
 - [ConnectorAbas.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/ConnectorAbas.tsx)
 - [QuemUsa.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/QuemUsa.tsx)
 - [RegrasDaCredencial.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/RegrasDaCredencial.tsx)
+- [WebhooksAba.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/WebhooksAba.tsx)
 
 ## Charters (lei da tela)
 

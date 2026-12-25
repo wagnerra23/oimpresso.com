@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Clinica\Services;
+
+use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\User;
+use DomainException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Modules\Clinica\Entities\Consulta;
+
+/**
+ * Sessões repetidas: "toda terça às 9h por 10 semanas" numa marcação só. O dia que cai em feriado,
+ * férias ou horário ocupado é pulado e a série segue até completar a quantidade pedida.
+ */
+final class SeriesDaClinica
+{
+    public function __construct(private readonly AgendaDaClinica $agenda, private readonly FuncoesDaEmpresa $funcoes) {}
+
+    /**
+     * @param  array<string, mixed>  $d  os dados da 1ª consulta (os de {@see AgendaDaClinica::marcar()})
+     * @return array{serie: string, marcadas: list<Consulta>, puladas: list<array{dia: string, motivo: string}>}
+     */
+    public function marcar(User $quem, int $businessId, array $d, int $sessoes, int $semanas = 1): array
+    {
+        $this->funcoes->exigir($businessId, 'clinica', 'series');
+        if ($sessoes < 2 || $sessoes > 60 || $semanas < 1 || $semanas > 8) {
+            throw new DomainException('Marque de 2 a 60 sessões, com intervalo de 1 a 8 semanas.');
+        }
+
+        return DB::transaction(function () use ($quem, $businessId, $d, $sessoes, $semanas) {
+            $serie = (string) Str::uuid();
+            $dia = Carbon::parse($d['dia']);
+            $marcadas = [];
+            $puladas = [];
+            // Até o dobro das semanas pedidas: um bloqueio longo não vira repetição sem fim.
+            // Série pula feriado nacional mesmo sem a função de horários; com ela, vale o que a clínica escolheu.
+            $pulaFeriado = ! $this->funcoes->ligada($businessId, 'clinica', 'horarios');
+            for ($i = 0; count($marcadas) < $sessoes && $i < $sessoes * 2 + 8; $i++) {
+                if ($pulaFeriado && HorariosDaClinica::feriadoNacional($dia)) {
+                    $puladas[] = ['dia' => $dia->toDateString(), 'motivo' => 'Neste dia é feriado nacional.'];
+                    $dia->addWeeks($semanas);
+
+                    continue;
+                }
+                try {
+                    $c = $this->agenda->marcar($quem, $businessId, ['dia' => $dia->toDateString(), 'serie' => $serie] + $d);
+                    $d = ['paciente_id' => (int) $c->contact_id] + array_diff_key($d, ['paciente_nome' => 1, 'paciente_celular' => 1]);
+                    $marcadas[] = $c;
+                } catch (ValidationException $e) {
+                    $erros = $e->errors();
+                    if (! isset($erros['hora']) && ! isset($erros['sala_id'])) {
+                        throw $e;
+                    }
+                    $puladas[] = ['dia' => $dia->toDateString(), 'motivo' => (string) (($erros['hora'] ?? $erros['sala_id'])[0])];
+                }
+                $dia->addWeeks($semanas);
+            }
+            if ($marcadas === []) {
+                throw new DomainException('Nenhuma sessão coube neste dia e horário. '.$puladas[0]['motivo']);
+            }
+
+            return compact('serie', 'marcadas', 'puladas');
+        });
+    }
+
+    /** Cancela o que ainda falta da série, desta consulta em diante. */
+    public function cancelarRestante(User $quem, int $businessId, int $consultaId, ?string $motivo): int
+    {
+        $c = Consulta::query()->where('business_id', $businessId)->findOrFail($consultaId);
+        if ($c->serie === null) {
+            throw new DomainException('Esta consulta não faz parte de uma série.');
+        }
+        $ids = Consulta::query()->where('business_id', $businessId)->where('serie', $c->serie)->where('situacao', Consulta::MARCADA)
+            ->where('inicio', '>=', $c->inicio)->pluck('id');
+        foreach ($ids as $id) {
+            $this->agenda->cancelar($businessId, (int) $id, $quem, $motivo ?? 'série cancelada');
+        }
+
+        return $ids->count();
+    }
+}

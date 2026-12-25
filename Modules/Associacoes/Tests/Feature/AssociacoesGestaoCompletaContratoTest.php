@@ -53,6 +53,15 @@ beforeEach(function () {
     $this->editor99 = $this->usuarioComPermissoes($perms, $this->t99);
 });
 
+/** A mensalidade gerada pode vencer no mês que vem, conforme o dia em que o teste roda. @return list<int> */
+function agccAdiantar(Associada $a): array
+{
+    $s = app(MensalidadesDaAssociada::class);
+    $t = $s->adiantavel($s->titulosDeMensalidade((int) $a->business_id, [(int) $a->contact_id]));
+
+    return $t === null ? [] : [$t['id']];
+}
+
 function agccComo($t, $user): void
 {
     $t->actingAs($user);
@@ -202,7 +211,7 @@ it('UC-ASSOCM-07 · "Marcar como pago" baixa na conta que recebe; conta apagada 
         $a = agccAssociada($this->b98, (int) $this->a98->id, (int) $this->editor98->id);
         agccComo($this, $this->editor98);
         $servico->gerar($a);
-        $this->post('/associacoes/mensalidades/lote', ['acao' => 'pagar', 'associadas' => [$a->id]])->assertSessionHasNoErrors();
+        $this->post('/associacoes/mensalidades/lote', ['acao' => 'pagar', 'associadas' => [$a->id], 'adiantar' => agccAdiantar($a)])->assertSessionHasNoErrors();
         $titulo = DB::table('fin_titulos')->where('business_id', $this->b98)->where('cliente_id', $a->contact_id)->where('origem_chave', 'like', 'recurring:%')->value('id');
         expect(DB::table('fin_titulo_baixas')->where('business_id', $this->b98)->where('titulo_id', $titulo)->value('conta_bancaria_id'))->toBe($escolhida);
     }

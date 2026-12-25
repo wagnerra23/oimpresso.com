@@ -32,6 +32,7 @@ import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { DocsAba, ModuloAba, SaudeAba, type Endpoint, type Execucao, type Modulo } from './_components/ConnectorAbas';
+import { WebhooksAba, type Webhooks, type EventoDeAviso, type SegredoDoDestino } from './_components/WebhooksAba';
 import { QuemUsaDrawer } from './_components/QuemUsa';
 import { RegrasDaCredencial } from './_components/RegrasDaCredencial';
 import { resumoDasRegras, type Area, type RegrasDoClient } from './_components/regrasTexto';
@@ -45,10 +46,12 @@ interface Credencial { id: number; name: string; secret: string }
 interface Props {
   clients: Client[]; is_demo: boolean; endpoints_count: number; credencial: Credencial | null;
   areas: Area[]; endpoints: Endpoint[]; modulo: Modulo; saude: Execucao[];
+  webhooks: Webhooks; webhook_eventos: EventoDeAviso[]; webhook_segredo: SegredoDoDestino | null; empresa: { id: number; nome: string };
 }
 
 const ABAS = [
   { key: 'clients', label: 'API clients', titulo: 'Conector — API clients' },
+  { key: 'webhooks', label: 'Webhooks', titulo: 'Conector — webhooks' },
   { key: 'docs', label: 'Documentação', titulo: 'Conector — documentação da API' },
   { key: 'saude', label: 'Saúde', titulo: 'Conector — saúde' },
   { key: 'modulo', label: 'Módulo', titulo: 'Conector — módulo' },
@@ -64,7 +67,7 @@ const MSG_TETO = 'O nome do client não pode ultrapassar 191 caracteres.';
 const dataCurta = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR') : '—');
 const copiar = (txt: string) => { try { void navigator.clipboard?.writeText(txt); } catch { /* sem clipboard: o valor segue na tela */ } };
 
-function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoints, modulo, saude }: Props) {
+function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoints, modulo, saude, webhooks, webhook_eventos, webhook_segredo, empresa }: Props) {
   const [aba, setAba] = useState<Aba>(abaDaUrl);
   const trocarAba = (k: string) => {
     setAba(k as Aba);
@@ -78,6 +81,12 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
   const [criada, setCriada] = useState<Credencial | null>(credencial);
   const busca = useRef<HTMLInputElement>(null);
   useEffect(() => setCriada(credencial), [credencial]);
+  // Fica até a pessoa fechar, mesmo trocando de aba ou desativando outro destino. Sai da página guardada
+  // no navegador na hora: voltar pelo histórico não mostra o segredo de novo.
+  const [segredo, setSegredo] = useState<SegredoDoDestino | null>(webhook_segredo);
+  useEffect(() => {
+    if (webhook_segredo) { setSegredo(webhook_segredo); router.replaceProp('webhook_segredo', null); }
+  }, [webhook_segredo]);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -97,12 +106,13 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
     <div className="pb-8">
       <div data-contract="page-header">
         <PageHeader below={<SuperadminTabs />} title={ABAS.find((x) => x.key === aba)?.titulo ?? 'Conector — API clients'} subtitle={<>{endpoints_count} endpoints · OAuth do Passport · 120 req/min por token</>}
-          actions={<span className="text-xs text-muted-foreground">superadmin · cross-tenant</span>} />
+          actions={<span className="text-xs text-muted-foreground">{aba === 'webhooks' ? `superadmin · ${empresa.nome}` : 'superadmin · cross-tenant'}</span>} />
       </div>
       <div data-contract="tabs" className="px-6 pt-2">
         <PageHeaderTabs group="sistema" activeGhostKey={aba} onGhostChange={trocarAba}
           ghosts={ABAS.map((x) => ({ key: x.key, label: x.label, href: x.key === 'clients' ? '/connector/client' : `/connector/client?aba=${x.key}` }))} />
       </div>
+      {aba === 'webhooks' && <div className="px-6 pt-4"><WebhooksAba dados={webhooks} eventos={webhook_eventos} empresa={empresa} demo={is_demo} segredo={segredo} onFecharSegredo={() => setSegredo(null)} /></div>}
       {aba === 'docs' && <div className="px-6 pt-4"><DocsAba endpoints={endpoints} /></div>}
       {aba === 'saude' && <div className="px-6 pt-4"><SaudeAba historico={saude ?? []} /></div>}
       {aba === 'modulo' && <div className="px-6 pt-4"><ModuloAba modulo={modulo} rotas={endpoints_count} /></div>}

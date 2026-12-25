@@ -8,11 +8,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\Fisio\Entities\Patient;
 use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 use Modules\Fisio\Entities\Record;
+use Modules\Fisio\Services\Agenda\AgendaService;
 use Modules\Fisio\Services\ConfiguracaoClinica;
 use Modules\Fisio\Services\Prontuario\CifDorGeneralizada;
 
@@ -80,22 +82,31 @@ class RegistrosController extends Controller
             throw ValidationException::withMessages(['kind' => 'Paciente bloqueado: o prontuário só aceita adendo de correção.']);
         }
 
-        $registro = Record::query()->create([
-            'business_id' => $biz,
-            'patient_id' => $paciente->id,
-            'kind' => $dados['kind'],
-            'body' => $dados['body'],
-            'amends_id' => $dados['kind'] === Record::KIND_ADENDO ? (int) $dados['amends_id'] : null,
-            'signed_by' => $request->user()->id,
-            'signed_crefito' => $crefito,
-            'signed_at' => now(),
-        ]);
+        // A assinatura e a conclusão da sessão valem juntas (UC-FAG-06).
+        [$registro, $sessao] = DB::transaction(function () use ($biz, $paciente, $dados, $request, $crefito): array {
+            $registro = Record::query()->create([
+                'business_id' => $biz,
+                'patient_id' => $paciente->id,
+                'kind' => $dados['kind'],
+                'body' => $dados['body'],
+                'amends_id' => $dados['kind'] === Record::KIND_ADENDO ? (int) $dados['amends_id'] : null,
+                'signed_by' => $request->user()->id,
+                'signed_crefito' => $crefito,
+                'signed_at' => now(),
+            ]);
+
+            return [$registro, app(AgendaService::class)->concluirAoAssinar($registro)];
+        });
 
         if ($request->wantsJson()) {
-            return response()->json(['id' => $registro->id], 201);
+            return response()->json(['id' => $registro->id] + ($sessao ? ['sessao_concluida' => (int) $sessao->id] : []), 201);
         }
 
-        return back()->with('success', 'Registro assinado.');
+        return back()->with('success', match (true) {
+            $sessao !== null => "Registro assinado e sessão das {$sessao->starts_at->format('H:i')} concluída.",
+            $registro->kind !== Record::KIND_ADENDO && app(AgendaService::class)->sessoesAbertas($biz, (int) $paciente->id, (int) $request->user()->id, now())->isNotEmpty() => 'Registro assinado. Há mais de uma sessão aberta hoje: conclua a certa na agenda.',
+            default => 'Registro assinado.',
+        });
     }
 
     /** Não existe edição nem exclusão de registro: corrige-se por adendo (UC-FPS-04). */

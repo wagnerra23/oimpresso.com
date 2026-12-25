@@ -137,6 +137,24 @@ class FiscalController extends Controller
         return back()->with('success', 'Recibo marcado como enviado.');
     }
 
+    /** As mesmas duas marcas, para o que foi recebido na tela do Financeiro. */
+    public function marcarBaixa(Request $request, int $baixa): RedirectResponse
+    {
+        abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
+        $biz = (int) $request->session()->get('user.business_id');
+        abort_unless($this->fila->baixaDePaciente($biz, $baixa), 404);
+        $dados = $request->validate([
+            'receipt_number' => ['nullable', 'string', 'max:40'],
+            'marca' => ['nullable', 'in:enviado,retificar'],
+        ]);
+        $marca = (string) ($dados['marca'] ?? ReciboSaude::ENVIADO);
+        if (! $this->fila->marcarBaixa($biz, $baixa, $marca, $dados['receipt_number'] ?? null, (int) $request->user()->id)) {
+            return back()->withErrors(['marca' => 'Só recibo já enviado pode ser marcado para retificar.']);
+        }
+
+        return back()->with('success', $marca === ReciboSaude::RETIFICAR ? 'Recibo marcado para retificar.' : 'Recibo marcado como enviado.');
+    }
+
     /**
      * Grava na NFS-e da clínica o serviço de fisioterapia já classificado (PresetsServico):
      * LC 116 4.08 · cTribNac 040802 · NBS 1.2301.92.00 · CST 200 / cClassTrib 200029 (redução de

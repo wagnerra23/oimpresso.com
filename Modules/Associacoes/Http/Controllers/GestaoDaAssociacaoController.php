@@ -121,11 +121,18 @@ class GestaoDaAssociacaoController extends Controller
             'membros.*.cargo' => ['required', 'string', 'max:60'],
             'membros.*.nome' => ['required', 'string', 'min:2', 'max:191'],
         ], ['membros.required' => 'Informe ao menos um membro da diretoria.', 'membros.*.nome.required' => 'Informe o nome.']);
+        $antes = (array) $a->diretoria;
+        // Quem continua com o mesmo nome continua ligado ao usuário dele (Gestão › Números).
+        $ligados = collect($antes)->filter(fn ($m) => ! empty($m['user_id']))->mapWithKeys(fn ($m) => [mb_strtolower(trim((string) ($m['nome'] ?? ''))) => (int) $m['user_id']]);
         $a->forceFill([
-            'diretoria' => array_values(array_map(static fn ($m) => ['cargo' => trim((string) $m['cargo']), 'nome' => trim((string) $m['nome'])], $dados['membros'])),
+            'diretoria' => array_values(array_map(static fn ($m) => array_filter(['cargo' => trim((string) $m['cargo']), 'nome' => trim((string) $m['nome']), 'user_id' => $ligados[mb_strtolower(trim((string) $m['nome']))] ?? null], fn ($v) => $v !== null), $dados['membros'])),
         ])->save();
 
-        return back()->with('success', 'Diretoria atualizada.');
+        $saiu = app(\Modules\Associacoes\Services\PerfisDaAssociacao::class)->aoTrocarDiretoria($a, $antes, (int) $request->user()->id);
+
+        return back()->with('success', 'Diretoria atualizada.'.($saiu['cortados'] !== [] ? ' Sem acesso agora: '.implode(', ', $saiu['cortados']).'.' : ''))
+            ->with('warning', implode(' ', array_filter([$saiu['ficaram'] !== [] ? 'Saíram da diretoria e ainda entram no sistema: '.implode(', ', $saiu['ficaram']).'. Confira em Usuários.' : null,
+                $saiu['conferir'] !== [] ? 'Saíram e precisam de conferência em Usuários, porque o nome não é igual: '.implode('; ', $saiu['conferir']).'.' : null])) ?: null);
     }
 
     /**

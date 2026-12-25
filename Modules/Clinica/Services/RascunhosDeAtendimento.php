@@ -15,22 +15,41 @@ use Modules\Clinica\Entities\Rascunho;
  */
 final class RascunhosDeAtendimento
 {
-    public function salvar(User $autor, int $businessId, int $contactId, ?string $evolucao, ?string $nota): void
+    /** Marca do texto guardado: diz se outra janela da mesma pessoa mexeu nele. */
+    private static function versaoDe(?Rascunho $r): string
     {
-        $vazio = trim((string) $evolucao) === '' && trim((string) $nota) === '';
-        $q = Rascunho::query()->where('business_id', $businessId)->where('user_id', (int) $autor->id)->where('contact_id', $contactId);
-        if ($vazio) {
-            $q->delete();
-
-            return;
-        }
-        $r = $q->first() ?? new Rascunho(['business_id' => $businessId, 'user_id' => (int) $autor->id, 'contact_id' => $contactId]);
-        $r->evolucao = $evolucao;
-        $r->nota_privada = $nota;
-        $r->save();
+        return $r === null ? '' : hash_hmac('sha256', $r->evolucao."\0".$r->nota_privada, (string) config('app.key'));
     }
 
-    /** @return array{evolucao: string, nota_privada: string, salvo_em: string}|null */
+    /**
+     * `$base` é a versão que a tela conhecia. Se outra janela mudou ou já registrou, nada é gravado e volta null:
+     * o texto das duas continua existindo.
+     *
+     * @return string|null a versão nova
+     */
+    public function salvar(User $autor, int $businessId, int $contactId, ?string $evolucao, ?string $nota, ?string $base = null): ?string
+    {
+        return DB::transaction(function () use ($autor, $businessId, $contactId, $evolucao, $nota, $base) {
+            $q = Rascunho::query()->where('business_id', $businessId)->where('user_id', (int) $autor->id)->where('contact_id', $contactId);
+            $r = (clone $q)->lockForUpdate()->first();
+            if ($base !== null && ! hash_equals(self::versaoDe($r), $base)) {
+                return null;
+            }
+            if (trim((string) $evolucao) === '' && trim((string) $nota) === '') {
+                $q->delete();
+
+                return '';
+            }
+            $r ??= new Rascunho(['business_id' => $businessId, 'user_id' => (int) $autor->id, 'contact_id' => $contactId]);
+            $r->evolucao = $evolucao;
+            $r->nota_privada = $nota;
+            $r->save();
+
+            return self::versaoDe($r);
+        });
+    }
+
+    /** @return array{evolucao: string, nota_privada: string, salvo_em: string, versao: string}|null */
     public function doAutor(User $autor, int $businessId, int $contactId): ?array
     {
         $r = Rascunho::query()->where('business_id', $businessId)->where('user_id', (int) $autor->id)->where('contact_id', $contactId)->first();
@@ -39,6 +58,7 @@ final class RascunhosDeAtendimento
             'evolucao' => (string) $r->evolucao,
             'nota_privada' => (string) $r->nota_privada,
             'salvo_em' => $r->updated_at?->format('Y-m-d H:i') ?? '',
+            'versao' => self::versaoDe($r),
         ];
     }
 

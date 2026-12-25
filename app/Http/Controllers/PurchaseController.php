@@ -1203,25 +1203,30 @@ class PurchaseController extends Controller
         $currency_details
     ) {
         $user = auth()->user();
+        // US-COM-037: a tela mostra e devolve na unidade em que o item foi comprado e na moeda da compra; quem multiplica
+        // é o update(). O edit() já converteu a linha para a unidade dela.
+        $cambio = \App\Services\Compras\EdicaoDaCompra::cambio($purchase);
+        $naMoeda = fn ($valor): float => (float) ($valor ?? 0) / $cambio;
 
-        $purchaseLines = $purchase->purchase_lines->map(function ($line) {
+        $purchaseLines = $purchase->purchase_lines->map(function ($line) use ($business_id, $naMoeda) {
             $product = $line->product;
-            $variation = $line->variations;
+            $unidade = \App\Services\Compras\EdicaoDaCompra::unidade($line, $business_id);
 
             return [
                 'id' => $line->id,
                 'product_name' => $product?->name ?? '',
                 'product_id' => $line->product_id,
                 'variation_id' => $line->variation_id,
-                'unit_id' => $product?->unit_id,
-                'unit_name' => $product?->unit?->short_name ?? 'un',
+                'product_unit_id' => $product?->unit_id,
+                'sub_unit_id' => $unidade?->id,
+                'unit_name' => $unidade->short_name ?? $product?->unit?->short_name ?? 'un',
                 'quantity' => (float) $line->quantity,
-                'pp_without_discount' => (float) ($line->pp_without_discount ?? 0),
+                'pp_without_discount' => $naMoeda($line->pp_without_discount),
                 'discount_percent' => (float) ($line->discount_percent ?? 0),
-                'item_tax' => (float) ($line->item_tax ?? 0),
+                'item_tax' => $naMoeda($line->item_tax),
                 'tax_id' => $line->tax_id,
-                'purchase_price' => (float) ($line->purchase_price ?? 0),
-                'purchase_price_inc_tax' => (float) ($line->purchase_price_inc_tax ?? 0),
+                'purchase_price' => $naMoeda($line->purchase_price),
+                'purchase_price_inc_tax' => $naMoeda($line->purchase_price_inc_tax),
             ];
         })->values();
 
@@ -1234,20 +1239,24 @@ class PurchaseController extends Controller
                 'status' => $purchase->status,
                 'contact_id' => $purchase->contact_id,
                 'contact_name' => $purchase->contact?->name ?? '',
-                'transaction_date' => optional($purchase->transaction_date)->format('Y-m-d H:i:s'),
+                // A data vem do banco como texto: `optional(...)->format()` devolvia nulo e o campo abria vazio.
+                'transaction_date' => (string) $purchase->getRawOriginal('transaction_date'),
                 'location_id' => $purchase->location_id,
                 'discount_type' => $purchase->discount_type ?? 'fixed',
-                'discount_amount' => (float) ($purchase->discount_amount ?? 0),
+                'discount_amount' => $purchase->discount_type === 'percentage' ? (float) $purchase->discount_amount : $naMoeda($purchase->discount_amount),
                 'tax_id' => $purchase->tax_id,
-                'tax_amount' => (float) ($purchase->tax_amount ?? 0),
-                'shipping_charges' => (float) ($purchase->shipping_charges ?? 0),
+                'tax_amount' => $naMoeda($purchase->tax_amount),
+                'shipping_charges' => $naMoeda($purchase->shipping_charges),
                 // As 4 posições, sempre: a tela devolve cada uma no salvar, senão o update() as zera
                 // (UC-PUREDT-09).
-                'additional_expenses' => $this->despesasAdicionaisDaCompra($purchase, false),
+                'additional_expenses' => array_map(
+                    fn (array $d): array => ['value' => $naMoeda($d['value'] ?? 0)] + $d,
+                    $this->despesasAdicionaisDaCompra($purchase, false)
+                ),
                 'additional_notes' => $purchase->additional_notes,
-                'exchange_rate' => (float) ($purchase->exchange_rate ?? 1),
-                'total_before_tax' => (float) ($purchase->total_before_tax ?? 0),
-                'final_total' => (float) ($purchase->final_total ?? 0),
+                'exchange_rate' => $cambio,
+                'total_before_tax' => $naMoeda($purchase->total_before_tax),
+                'final_total' => $naMoeda($purchase->final_total),
                 'purchase_lines' => $purchaseLines,
             ],
             'business_locations' => $business_locations,
@@ -1303,6 +1312,8 @@ class PurchaseController extends Controller
         // Só compra desta empresa (US-ESTOQUE-006): sem o tipo, o id de uma venda entrava aqui e a venda era
         // regravada como compra. Fora do try: outra empresa ou outro tipo é 404.
         $atual = Transaction::where('business_id', $business_id)->where('type', 'purchase')->findOrFail($id);
+        // US-COM-037: o que a tela não mandou fica como está gravado (unidade, câmbio, lote, validade, pedido, campos próprios).
+        $request->merge(app(\App\Services\Compras\EdicaoDaCompra::class)->completar($atual, $request->all()));
         $porta = app(PortaDoMovimento::class);
         $porta->filial($business_id, $atual->location_id);
         if ($request->has('contact_id')) { // sem o campo, a edição mantém o fornecedor gravado
