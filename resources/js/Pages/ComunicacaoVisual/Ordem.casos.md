@@ -670,6 +670,13 @@ Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`
 
 Status: 🧪
 
+### UC-CVFEC-07 · Ligar a venda da OS pelo modo suporte · `must` `[T0]`
+
+**Dado** o administrador do oimpresso dentro da empresa de um cliente pelo modo suporte **Quando** liga "Venda da OS entregue" **Então** a função liga só nessa empresa. Quem não é administrador, mesmo no modo suporte, é recusado com o motivo.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
 ## Segunda avaliação (24/12)
 
 ### UC-CVSDO-07 · O sinal se reparte pelas entregas · `must` `[V0]`

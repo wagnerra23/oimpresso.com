@@ -16,7 +16,7 @@ import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import { Skeleton } from '@/Components/ui/skeleton';
-import { Alert, AlertDescription } from '@/Components/ui/alert';
+import { Recusa } from './_components/campo';
 import { Inline } from '@/Components/layout';
 
 export interface OrdemRow {
@@ -253,11 +253,7 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, 
           </Inline>
         </div>
 
-        {erro && (
-          <Alert variant="destructive">
-            <AlertDescription>{erro}</AlertDescription>
-          </Alert>
-        )}
+        <Recusa erro={erro} contrato="erro" />
 
         <div data-contract="lista">
           <Deferred data="ordens" fallback={<Skeleton className="h-48 w-full" />}>

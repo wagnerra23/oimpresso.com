@@ -10,7 +10,7 @@
  * A tela não decide o que pode: manda tudo pela API do comprovante
  * (POST /comunicacao-visual/api/instalacoes/{id}/fotos|assinatura|concluir) e, quando ela recusa
  * (instalação concluída, arquivo que não é imagem, assinatura já colhida, item faltando), mostra a
- * mensagem dela no alerta "Não enviado".
+ * mensagem dela no alerta "Não gravado".
  *
  * Persona: instalador da gráfica, no celular, em pé na frente da fachada. Tokens DS v4, sem cor crua.
  *
@@ -33,7 +33,7 @@ import { Label } from '@/Components/ui/label';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Inline, Stack } from '@/Components/layout';
-import { AvisoDaFila } from './_components/campo';
+import { AvisoDaFila, Recusa } from './_components/campo';
 import { ate3Casas, depositoDoNavegador, useFila, type CorpoDaFila } from './_lib/campo';
 import { CompararFoto } from './_components/LeiturasComIa';
 import { NoLocal, type CampoProps } from './_components/NoLocal';
@@ -117,7 +117,7 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar, cam
     ? `${ddmm(instalacao.inicio)} às ${hora(instalacao.inicio)}${instalacao.fim ? `–${hora(instalacao.fim)}` : ''}`
     : 'Sem horário';
 
-  /** POST na API do comprovante. Sucesso recarrega só as props pedidas; recusa vira o alerta "Não enviado". */
+  /** POST na API do comprovante. Sucesso recarrega só as props pedidas; recusa vira o alerta "Não gravado". */
   async function postar(acao: string, caminho: string, corpo: FormData | Record<string, unknown>, sucesso: number, recarregar: string[]) {
     setEnviando(acao);
     setErro(null);
@@ -349,12 +349,7 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar, cam
           </Alert>
         )}
 
-        {erro && (
-          <Alert variant="destructive" data-contract="erro">
-            <AlertTitle>Não enviado</AlertTitle>
-            <AlertDescription>{erro}</AlertDescription>
-          </Alert>
-        )}
+        <Recusa erro={erro} contrato="erro" />
         {!podeRegistrar && !fechada && (
           <p className="text-sm text-muted-foreground">Você pode ver esta instalação, mas não registrar o comprovante.</p>
         )}

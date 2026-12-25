@@ -3,7 +3,7 @@
  * pendências antes de instalar, mudar ou cancelar o pedido, e o histórico.
  *
  * Cada bloco só existe com a função ligada na empresa (`mudancas.ligado`). A tela não decide nada: quem confere
- * permissão, saldo e regra é a API; a recusa dela aparece no alerta "Não enviado" da ficha.
+ * permissão, saldo e regra é a API; a recusa dela aparece no alerta "Não gravado" da ficha.
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { router } from '@inertiajs/react';

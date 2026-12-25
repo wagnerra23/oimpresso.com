@@ -28,6 +28,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import { Recusa } from './_components/campo';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { TextoDaArte } from './_components/Automacao';
@@ -230,12 +231,7 @@ export default function Ordem({
           </Link>
         </Button>
 
-        {erro && (
-          <Alert variant="destructive" data-contract="erro">
-            <AlertTitle>Não enviado</AlertTitle>
-            <AlertDescription>{erro}</AlertDescription>
-          </Alert>
-        )}
+        <Recusa erro={erro} contrato="erro" />
 
         {rascunho && (
           <RascunhoDaJana

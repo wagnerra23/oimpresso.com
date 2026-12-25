@@ -57,7 +57,7 @@ Status: ✅ — verde no manifesto publicado (`scripts/casos-test-results.json`,
 
 **Quando** o instalador escolhe a foto antes **Então** ela vai para `POST …/instalacoes/{id}/fotos` com o tipo
 `foto_antes`; com 201 a tela recarrega só o comprovante. Com 422 "A instalação está concluída e não recebe mais
-comprovante." aparece o alerta "Não enviado" com essa mensagem e nada recarrega.
+comprovante." aparece o alerta "Não gravado" com essa mensagem e nada recarrega.
 
 Status: 🧪
 

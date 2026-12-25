@@ -500,6 +500,13 @@ Teste: `DadoTortoContratoTest`.
 
 Status: 🧪
 
+## UC-CVHIG-05 · Recusa em português e à vista · `must`
+
+**Dado** o sistema sendo publicado **Quando** gravo qualquer coisa **Então** leio "O sistema está sendo atualizado. Espere um minuto e tente de novo", e o digitado continua na tela. Toda recusa acompanha a rolagem: quem clicou no fim de uma tela comprida vê o motivo sem subir.
+Teste: `DadoTortoContratoTest` · `tests/js/cv-instalacao.test.tsx`.
+
+Status: 🧪
+
 ## UC-CVPRC-01 · Peça menor que o mínimo do material é cobrada pelo mínimo · `must` `[V0]`
 
 - **Persona:** vendedor de gráfica orçando plaquinha de 30 × 40 cm — a gráfica não corta, imprime e

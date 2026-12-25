@@ -397,3 +397,14 @@ it('UC-CVFEC-06 [V0] entregue e a venda não nasceu: a ficha avisa, o botão diz
     $this->api('POST', "os/{$velha}/venda")->assertStatus(422);
     $this->api('POST', 'os/'.$this->novaOs('concluida', null, [], $this->outra->id).'/venda')->assertNotFound();
 });
+
+it('UC-CVFEC-07 [T0] o administrador que entrou na empresa pelo modo suporte liga a venda da OS; o suporte comum, não', function () {
+    $super = $this->usuarioComPermissoes([], $this->outra);
+    $comum = $this->usuarioComPermissoes([], $this->outra);
+    config(['constants.administrator_usernames' => $super->username]);
+    $ligar = fn (int $veioDe) => $this->withSession(['previous_user_id' => $veioDe])->api('PUT', 'recursos/faturar_os', ['ligado' => true]);
+    $ligar($comum->id)->assertForbidden()->assertJsonPath('message', fn ($m) => str_contains($m, 'Só o administrador do oimpresso'));
+    expect(OsViraVenda::ligado($this->biz->id))->toBeFalse();
+    $ligar($super->id)->assertOk();
+    expect([OsViraVenda::ligado($this->biz->id), OsViraVenda::ligado($this->outra->id)])->toBe([true, false]);
+});

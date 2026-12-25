@@ -27,7 +27,7 @@ e deixar o comprovante da instalação sem voltar ao escritório.
 4. **Concluir** — o botão só libera quando o comprovante tem foto antes, foto depois e assinatura; concluída,
    a tela mostra "Instalação concluída" e não oferece mais nada para enviar.
 5. **Recusa visível** — quando a API recusa (instalação concluída, arquivo que não é imagem, assinatura já
-   colhida, item faltando), o alerta "Não enviado" mostra a mensagem dela.
+   colhida, item faltando), o alerta "Não gravado" mostra a mensagem dela.
 
 Contrato comportamental: [`Instalacao.casos.md`](Instalacao.casos.md).
 

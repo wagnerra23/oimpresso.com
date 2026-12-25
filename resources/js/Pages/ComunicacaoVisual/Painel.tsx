@@ -18,6 +18,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import { Recusa } from './_components/campo';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -100,12 +101,7 @@ export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, 
         <PageHeader leading={<Gauge className="h-5 w-5 text-primary" aria-hidden="true" />} title="Painel da gráfica" subtitle={`O que vem primeiro hoje em ${bizName}.`} below={<ModuleTabs modulo="Comunicação Visual" active="painel" />} />
       </div>
       <Stack gap={4} className="p-4 sm:p-6">
-        {erro && (
-          <Alert variant="destructive" data-contract="erro">
-            <AlertTitle>Não gravado</AlertTitle>
-            <AlertDescription>{erro}</AlertDescription>
-          </Alert>
-        )}
+        <Recusa erro={erro} contrato="erro" />
         {ligado.automacao && (
           <Deferred data="automacao" fallback={<Skeleton className="h-24 w-full" />}>
             {automacao && <PrecisaDeAtencao d={automacao} m2PorDia={m2PorDia} podeCadastrar={podeCadastrar && !!ligado.painel_producao} ocupado={ocupado} agir={agir} />}
