@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Services\Terceirizados;
@@ -83,6 +84,17 @@ it('UC-CVPTO-04 a ficha guarda o histórico, avisa a troca e mostra o que quebra
 it('UC-CVPTO-05 as etiquetas saem em PDF, uma por ponto', function () {
     ($this->ponto)();
     $this->como($this->user, 'GET', "pontos/{$this->local}/etiquetas")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+});
+
+it('UC-CVPTO-08 o histórico da placa diz qual é o chamado e em que situação está', function () {
+    $p = ($this->ponto)()['id'];
+    $k = $this->api('POST', 'chamados', ['ponto_id' => $p, 'descricao' => 'Placa 1, Placa do hall: descolou'])->assertCreated()->json('id');
+    $h = fn () => ($this->verLocal)()['aberto']['pontos'][0]['historico'][0];
+    expect($h())->toMatchArray(['chamado_id' => $k, 'situacao' => 'aberto', 'o_que' => 'Placa 1, Placa do hall: descolou']);
+    // A placa sem OS também tem ida, no endereço do local.
+    DB::table('comvis_locais')->where('id', $this->local)->update(['endereco' => 'Rua do Prédio, 9', 'cidade' => 'Cidade P']);
+    $v = $this->api('POST', "chamados/{$k}/agendar", ['inicio' => '2026-10-21 09:00', 'fim' => '2026-10-21 10:00', 'equipe' => [$this->user->id]])->assertOk()->json('visita_id');
+    expect([$h()['situacao'], DB::table('comvis_visitas')->where('id', $v)->value('endereco')])->toBe(['agendado', 'Rua do Prédio, 9, Cidade P']);
 });
 
 it('UC-CVPTO-06 Tier 0: local, ponto e OS de outra empresa não existem', function () {
@@ -201,6 +213,45 @@ it('UC-CVTER-09 [V0] o serviço feito vira uma conta a pagar só, e a baixa é n
     expect([$lista()['a_pagar'], $lista()['servicos']])->toBe(['0.00', []]);
     $semDespesa = $this->usuarioComPermissoes(['comvis.orcamento.create'], $this->biz);
     $this->como($semDespesa, 'POST', "api/terceirizados/servicos/{$i}/financeiro")->assertForbidden();
+});
+
+it('UC-CVTER-10 mudar o dia confere documento e horário de novo e mantém o link; desmarcar fecha o link e fica na OS', function () {
+    $os = $this->novaOs('instalacao', $this->cli);
+    $p = ($this->parceiro)();
+    $r = ($this->escalar)($p, $os)->assertCreated()->json();
+    $rota = "terceirizados/servicos/{$r['id']}";
+    $dia = fn (string $d, array $x = []) => $this->api('POST', "{$rota}/remarcar", $x + ['inicio' => "{$d} 09:00", 'fim' => "{$d} 12:00", 'motivo' => 'Cliente pediu']);
+    $dia('2026-11-30', ['motivo' => ''])->assertStatus(422);
+    $dia('2027-01-10')->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'NR-35') && str_contains($m, 'vence em 31/12/2026'));
+    ($this->escalar)($p, $this->novaOs(), ['inicio' => '2026-10-23 09:00', 'fim' => '2026-10-23 12:00'])->assertCreated();
+    $dia('2026-10-23')->assertStatus(422); // já tem outro serviço
+    $dia('2026-10-22', ['inicio' => '2026-10-22 10:00'])->assertOk(); // o próprio serviço não conta como conflito
+    $dia('2026-11-30')->assertOk();
+    $link = parse_url((string) $r['link'], PHP_URL_PATH);
+    Carbon::setTestNow('2026-11-30 08:00:00'); // o link nasceu para outubro e continua abrindo no dia novo
+    $this->semLogin();
+    expect($this->get($link)->assertOk()->viewData('page')['props']['dados']['cabecalho']['inicio'])->toContain('2026-11-30');
+    $this->api('POST', "{$rota}/desmarcar", ['motivo' => 'Vai a nossa equipe'])->assertOk()->assertJsonPath('status', 'cancelada');
+    $this->api('POST', "{$rota}/desmarcar", ['motivo' => 'x'])->assertStatus(422);
+    $this->semLogin();
+    $this->get($link)->assertNotFound();
+    expect(DB::table('comvis_os_mudancas')->where('os_id', $os)->orderBy('id')->pluck('tipo')->all())->toBe(['instalacao_remarcada', 'instalacao_remarcada', 'instalacao_cancelada']);
+    $daEquipe = $this->novaInstalacao($os, [$this->user->id]);
+    $this->api('POST', "terceirizados/servicos/{$daEquipe}/desmarcar", ['motivo' => 'x'])->assertNotFound(); // só serviço de terceirizado
+});
+
+it('UC-CVTER-11 o certificado do terceirizado fica anexado a cada documento, e a lista diz de quem é a OS', function () {
+    $p = ($this->parceiro)();
+    $os = $this->novaOs('instalacao', $this->cli);
+    ($this->escalar)($p, $os)->assertCreated();
+    $this->api('POST', 'fotos', ['dono' => 'parceiro', 'dono_id' => $p, 'legenda' => 'NR-35', 'arquivo' => UploadedFile::fake()->createWithContent('nr35.pdf', "%PDF-1.4\n%%EOF")])->assertCreated();
+    $props = $this->como($this->user, 'GET', 'terceirizados')->assertOk()->viewData('page')['props'];
+    $nome = DB::table('contacts')->where('id', $this->cli)->value('name');
+    expect([$props['terceirizados'][0]['servicos'][0]['cliente'], collect($props['os'])->firstWhere('id', $os)['cliente']])->toBe([$nome, $nome]);
+    $url = str_replace('/comunicacao-visual/', '', $props['terceirizados'][0]['documentos'][0]['arquivo']);
+    $this->como($this->user, 'GET', $url)->assertOk();
+    $soVe = $this->usuarioComPermissoes(['comvis.os.view'], $this->biz);
+    $this->como($soVe, 'GET', $url)->assertForbidden(); // documento de pessoa: só quem cuida da OS
 });
 
 it('UC-CVTER-05 mostra quem mudou data, medida e situação, e quando', function () {
