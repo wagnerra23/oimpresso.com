@@ -50,7 +50,7 @@ lente: [construir]
 | Manufacturing | [BRIEFING](../requisitos/Manufacturing/BRIEFING.md) | 2026-10-26 |
 | Marketplaces | [BRIEFING](../requisitos/Marketplaces/BRIEFING.md) | 2026-10-27 |
 | Medicina | [BRIEFING](../requisitos/Medicina/BRIEFING.md) | 2026-12-03 |
-| NfeBrasil | [BRIEFING](../requisitos/NfeBrasil/BRIEFING.md) | 2026-11-23 |
+| NfeBrasil | [BRIEFING](../requisitos/NfeBrasil/BRIEFING.md) | 2026-12-24 |
 | NFSe | [BRIEFING](../requisitos/NFSe/BRIEFING.md) | 2026-12-22 |
 | NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-08 |
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-08 |
@@ -447,7 +447,7 @@ lente: [construir]
 
 ## Rastro
 
-- **649** handoffs · **855** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **650** handoffs · **855** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
   - `2026-12-21-onda1-migracao-delphi-oimpresso`
   - `2026-12-20-analise-suporte-whatsapp-clientes-delphi`

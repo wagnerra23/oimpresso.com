@@ -261,7 +261,14 @@ final class ComissaoDoMes
             $bases = $q->join('transaction_payments as tp', 'tp.transaction_id', '=', 't.id')
                 ->whereBetween(DB::raw('DATE(tp.paid_on)'), $periodo)
                 ->groupBy('t.id', 't.contact_id')
-                ->selectRaw('t.id, t.contact_id, SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as base')->get();
+                ->selectRaw('t.id, t.contact_id, SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as base')->get()->keyBy('id');
+            // US-FIN-096: o recebido direto no Financeiro entra; o devolvido ao cliente sai. A mesma conta do relatório.
+            $aMais = $this->transactionUtil->recebidoAMaisPorVenda($biz, fn () => null, $periodo);
+            $contatos = DB::table('transactions')->where('business_id', $biz)->whereIn('id', array_keys($aMais))->pluck('contact_id', 'id');
+            foreach ($aMais as $id => $valor) {
+                $bases[$id] = (object) ['id' => $id, 'contact_id' => $contatos[$id] ?? null, 'base' => (float) ($bases[$id]->base ?? 0) + $valor];
+            }
+            $bases = $bases->sortKeys()->values();
         } else {
             $fator = $regras['sem_desconto'] ? ' * ' . RegrasDeComissao::fatorDoDesconto('t') : '';
             $bases = $q->join('transaction_sell_lines as l', 'l.transaction_id', '=', 't.id')

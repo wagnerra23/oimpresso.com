@@ -14,9 +14,9 @@ module: Connector
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Connector/**` + `resources/js/Pages/Connector/**` + `resources/js/Pages/Api/**` (namespaces Inertia `Connector`, `Api`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Connector` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 146 arquivos em 19 papéis.
+**Total mapeado:** 148 arquivos em 19 papéis.
 
-## Controllers — 29
+## Controllers — 30
 
 - [ApiController.php](../../../Modules/Connector/Http/Controllers/Api/ApiController.php)
 - [AttendanceController.php](../../../Modules/Connector/Http/Controllers/Api/AttendanceController.php)
@@ -47,8 +47,9 @@ module: Connector
 - [ClientController.php](../../../Modules/Connector/Http/Controllers/ClientController.php)
 - [DataController.php](../../../Modules/Connector/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/Connector/Http/Controllers/InstallController.php)
+- [WebhookDestinoController.php](../../../Modules/Connector/Http/Controllers/WebhookDestinoController.php)
 
-## Requests (validação) — 15
+## Requests (validação) — 16
 
 - [AcceptDelphiTokenHandshakeRequest.php](../../../Modules/Connector/Http/Requests/AcceptDelphiTokenHandshakeRequest.php)
 - [RegisterUserRequest.php](../../../Modules/Connector/Http/Requests/RegisterUserRequest.php)
@@ -63,6 +64,7 @@ module: Connector
 - [StoreProductApiRequest.php](../../../Modules/Connector/Http/Requests/StoreProductApiRequest.php)
 - [StoreSellPosApiRequest.php](../../../Modules/Connector/Http/Requests/StoreSellPosApiRequest.php)
 - [StoreSyncRequest.php](../../../Modules/Connector/Http/Requests/StoreSyncRequest.php)
+- [StoreWebhookDestinoRequest.php](../../../Modules/Connector/Http/Requests/StoreWebhookDestinoRequest.php)
 - [UpdateContactApiRequest.php](../../../Modules/Connector/Http/Requests/UpdateContactApiRequest.php)
 - [UpdateFollowUpRequest.php](../../../Modules/Connector/Http/Requests/UpdateFollowUpRequest.php)
 
@@ -71,12 +73,13 @@ module: Connector
 - [CheckDemo.php](../../../Modules/Connector/Http/Middleware/CheckDemo.php)
 - [LimitaChamadaSemLogin.php](../../../Modules/Connector/Http/Middleware/LimitaChamadaSemLogin.php)
 
-## Services — 7
+## Services — 8
 
 - [ContactPayloadValidatorService.php](../../../Modules/Connector/Services/ContactPayloadValidatorService.php)
 - [DelphiSyncService.php](../../../Modules/Connector/Services/DelphiSyncService.php)
 - [DelphiVinculoService.php](../../../Modules/Connector/Services/DelphiVinculoService.php)
 - [DisparadorWebhookSaida.php](../../../Modules/Connector/Services/WebhookSaida/DisparadorWebhookSaida.php)
+- [PainelWebhooks.php](../../../Modules/Connector/Services/WebhookSaida/PainelWebhooks.php)
 - [ResolvedorDns.php](../../../Modules/Connector/Services/WebhookSaida/ResolvedorDns.php)
 - [UrlDestinoRecusada.php](../../../Modules/Connector/Services/WebhookSaida/UrlDestinoRecusada.php)
 - [ValidadorUrlDestino.php](../../../Modules/Connector/Services/WebhookSaida/ValidadorUrlDestino.php)
@@ -90,9 +93,8 @@ module: Connector
 
 - [EnviarWebhookSaidaJob.php](../../../Modules/Connector/Jobs/EnviarWebhookSaidaJob.php)
 
-## Events / Listeners — 2
+## Events / Listeners — 1
 
-- [ConversaParaWebhookSaida.php](../../../Modules/Connector/Listeners/ConversaParaWebhookSaida.php)
 - [VendaFinalizadaParaWebhookSaida.php](../../../Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php)
 
 ## Console / Commands — 1

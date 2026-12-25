@@ -4,7 +4,7 @@ irmaos: Comissao.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Gestao/Comissao
@@ -35,6 +35,12 @@ last_run: "2026-12-24"
 
 ## UC-COMI-04 · Depois de fechado o mês não muda; a devolução desconta no mês seguinte com o percentual pago
 - **Teste:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-COMI-14 · Venda dividida e recebida no Financeiro dá a cada um a sua parte
+- **Teste:** `Modules/Financeiro/Tests/Feature/ComissaoSobreORecebidoContratoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
 - **Status: 🧪**
 
 ---
