@@ -68,7 +68,7 @@ class ExpenseController extends Controller
 
             $expenses = $this->consultaDespesas((int) $business_id);
 
-            return Datatables::of($expenses)
+            return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $expenses, 'amount_paid'))
                 ->addColumn(
                     'action',
                     '<div class="btn-group">
@@ -251,6 +251,7 @@ class ExpenseController extends Controller
             ->orderBy('transaction_date', 'desc')
             ->paginate(25)
             ->withQueryString();
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago($business_id, collect($pagina->items()), 'amount_paid');
 
         $linhas = collect($pagina->items())->map(function ($r) {
             $sinal = $r->type == 'expense_refund' ? -1 : 1;

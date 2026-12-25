@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Fiscal\Services\AvisoDeNota;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeCertificado;
@@ -202,7 +203,7 @@ class ConfigController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Envio de documentos salvo.']);
     }
 
-    /** @return array{lista:list<array{chave:string,texto:string,ligada:bool}>,tributosPct:float,pedidoCampo:string,autorizados:list<string>} */
+    /** @return array{lista:list<array{chave:string,texto:string,ligada:bool}>,tributosPct:float,pedidoCampo:string,autorizados:list<string>,simplesAnexo:string,simplesRbt12:float,spedAtividade:string,spedCodReceita:string,spedSaldoCredor:float,difalCompraBase:string,aviso:array{url:string,segredo:string}} */
     private function funcoesPayload(int $businessId): array
     {
         $ligadas = FuncoesDoFiscal::ligadas($businessId);
@@ -211,12 +212,19 @@ class ConfigController extends Controller
         return [
             'lista' => array_map(
                 fn (string $chave, string $texto) => ['chave' => $chave, 'texto' => $texto, 'ligada' => in_array($chave, $ligadas, true)],
-                array_keys(FuncoesDoFiscal::FUNCOES),
-                FuncoesDoFiscal::FUNCOES,
+                array_keys(FuncoesDoFiscal::disponiveis()),
+                FuncoesDoFiscal::disponiveis(),
             ),
             'tributosPct' => (float) $ajustes['tributos_pct'],
             'pedidoCampo' => (string) $ajustes['pedido_campo'],
             'autorizados' => $ajustes['autorizados'],
+            'simplesAnexo' => (string) $ajustes['simples_anexo'],
+            'simplesRbt12' => (float) $ajustes['simples_rbt12'],
+            'spedAtividade' => (string) $ajustes['sped_atividade'],
+            'spedCodReceita' => (string) $ajustes['sped_cod_receita'],
+            'spedSaldoCredor' => (float) $ajustes['sped_saldo_credor'],
+            'difalCompraBase' => (string) $ajustes['difal_compra_base'],
+            'aviso' => AvisoDeNota::destino($businessId),
         ];
     }
 
@@ -228,16 +236,34 @@ class ConfigController extends Controller
         }
         $dados = $request->validate([
             'ligadas'      => ['present', 'array'],
-            'ligadas.*'    => ['string', 'in:' . implode(',', array_keys(FuncoesDoFiscal::FUNCOES))],
+            'ligadas.*'    => ['string', 'in:' . implode(',', array_keys(FuncoesDoFiscal::disponiveis()))],
             'tributos_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'pedido_campo' => ['nullable', 'string', 'in:' . implode(',', FuncoesDoFiscal::CAMPOS_DO_PEDIDO)],
             'autorizados'  => ['nullable', 'string', 'max:300'],
+            'simples_anexo' => ['nullable', 'string', 'in:I,II'],
+            'simples_rbt12' => ['nullable', 'numeric', 'min:0', 'max:4800000'],
+            'sped_atividade' => ['nullable', 'string', 'in:revenda,industria'],
+            'sped_cod_receita' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Za-z.\-]*$/'],
+            'sped_saldo_credor' => ['nullable', 'numeric', 'min:0'],
+            'difal_compra_base' => ['nullable', 'string', 'in:dupla,unica'],
+            'aviso_url' => ['nullable', 'string', 'max:500'],
         ]);
         $businessId = (int) $request->session()->get('business.id');
+        try {
+            AvisoDeNota::apontar($businessId, in_array('aviso_nota', $dados['ligadas'], true), (string) ($dados['aviso_url'] ?? ''), (int) $request->user()->id);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['aviso_url' => $e->getMessage()]);
+        }
         try {
             FuncoesDoFiscal::definir($businessId, $dados['ligadas'], array_filter([
                 'tributos_pct' => (float) ($dados['tributos_pct'] ?? 0),
                 'pedido_campo' => $dados['pedido_campo'] ?? null,
+                'simples_anexo' => $dados['simples_anexo'] ?? null,
+                'simples_rbt12' => (float) ($dados['simples_rbt12'] ?? 0),
+                'sped_atividade' => $dados['sped_atividade'] ?? null,
+                'sped_cod_receita' => (string) ($dados['sped_cod_receita'] ?? ''),
+                'sped_saldo_credor' => (float) ($dados['sped_saldo_credor'] ?? 0),
+                'difal_compra_base' => $dados['difal_compra_base'] ?? null,
                 'autorizados'  => preg_split('/[,;\s]+/', (string) ($dados['autorizados'] ?? ''), -1, PREG_SPLIT_NO_EMPTY),
             ], fn ($v) => $v !== null));
         } catch (\InvalidArgumentException $e) {

@@ -762,6 +762,15 @@ O saldo fiscal do produto e o aviso na emissão estão em `Produto/Index.casos.m
 
 ---
 
+## UC-PURCRE-25 · Compra em outra moeda, com o câmbio do dia · `should` `[V0]`
+
+- **Persona:** quem compra de fornecedor de fora. Só aparece na empresa configurada para comprar em outra moeda
+  e com a regra `cambio_na_compra` ligada; sem ela, grava com câmbio 1, como antes.
+- **Aceite:** Dado 2 itens de 49,00 em dólar · Quando informo 5,5 de câmbio · Então o total mostra 98,00 em dólar e 539,00
+  em reais, e o câmbio vai junto; zero não salva. Vem preenchido o último usado. A nota do fornecedor entra em reais.
+- **Teste:** [`purchase-rascunho-jana.test.tsx`](../../../../tests/js/purchase-rascunho-jana.test.tsx).
+- **Status: 🧪**
+
 ## Produto duplicado pela nota de compra (pedido de 2026-10-28)
 
 > PraMoto e Techpress importam notas de fornecedores diferentes e não ligam o item da nota ao produto já

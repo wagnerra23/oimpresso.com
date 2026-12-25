@@ -26,7 +26,7 @@ Um lugar só, com a mesma cara, para os controles que a empresa média e a grand
 
 ## Non-Goals (não faz)
 - Não calcula nada: toda conta vem do servidor.
-- Não liga nem desliga controle: isso é da implantação, por empresa.
+- Não liga nem desliga controle: isso é da tela `/suprimentos/regras`, por empresa.
 - Não manda mensagem a fornecedor nem a cliente.
 
 ## Permissões e chave

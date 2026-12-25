@@ -61,6 +61,14 @@ final class ImportarXmlEntradaService
             if ($resumo !== null && NfeDfeItem::where('business_id', $businessId)->where('dfe_recebido_id', $resumo->id)->exists()) {
                 throw new EntradaXmlRecusadaException('Esta nota já foi importada.');
             }
+            if ($resumo?->canceladaPeloFornecedor()) {
+                throw new EntradaXmlRecusadaException(NfeDfeRecebido::AVISO_CANCELADA);
+            }
+            // O resumo veio da SEFAZ: arquivo com a mesma chave e outro valor não é a nota autorizada.
+            if ($resumo !== null && (float) $resumo->valor_total > 0 && abs((float) $resumo->valor_total - (float) $nota['valor_total']) > 0.01) {
+                $valor = fn ($v): string => number_format((float) $v, 2, ',', '.');
+                throw new EntradaXmlRecusadaException("O valor deste arquivo ({$valor($nota['valor_total'])}) não é o que a SEFAZ registrou para a nota ({$valor($resumo->valor_total)}). Peça ao fornecedor o XML autorizado.");
+            }
             $path = sprintf('nfe-brasil/%d/dfes-recebidos/%s.xml', $businessId, $nota['chave_44']);
             Storage::disk(config('nfebrasil.dfes_recebidos_disk', ArquivoFiscal::DISCO))->put($path, $xml);
 

@@ -365,7 +365,8 @@ class SellController extends Controller
                 $sells->addSelect('transactions.is_recurring', 'transactions.recur_parent_id');
             }
             $sales_order_statuses = Transaction::sales_order_statuses();
-            $datatable = Datatables::of($sells)
+            // O recebido no Financeiro entra no `total_paid` da página inteira de uma vez (UC-SH-21).
+            $datatable = Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $sells))
                 ->addColumn(
                     'action',
                     function ($row) use ($only_shipments, $is_admin, $sale_type) {
@@ -852,6 +853,8 @@ class SellController extends Controller
         $countDia = (int) (clone $base)->count();
         $aReceberDia = (float) (clone $base)->selectRaw('COALESCE(SUM(GREATEST(transactions.final_total - COALESCE((SELECT SUM(p.amount)'
             . ' FROM transaction_payments p WHERE p.transaction_id = transactions.id AND p.is_return = 0), 0), 0)), 0) as falta')->value('falta');
+        // O que já entrou pelo Financeiro deixou de ser a receber (UC-SH-19).
+        $aReceberDia = $aReceberDia > 0 ? max(0.0, $aReceberDia - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro($business_id, $base, true)) : $aReceberDia;
 
         // ── Por forma de pagamento ─────────────────────────────────────────────
         // Agrega via transaction_payments (canonical UPOS — pay_method por linha).
@@ -1514,7 +1517,9 @@ class SellController extends Controller
             "COALESCE(SUM(IF({$semBonif}, (SELECT COALESCE(SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)), 0) FROM transaction_payments as tp WHERE tp.transaction_id = transactions.id), 0)), 0) as sum_total_paid"
         )->first();
         $sumFinalTotal = (float) ($totalsRow->sum_final_total ?? 0);
-        $sumTotalPaid = (float) ($totalsRow->sum_total_paid ?? 0);
+        $sumTotalPaid = (float) ($totalsRow->sum_total_paid ?? 0)
+            + ($sumFinalTotal > (float) ($totalsRow->sum_total_paid ?? 0)
+                ? app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, (clone $q)->whereRaw($semBonif), true) : 0.0);
         $totals = [
             'count'           => (int) ($totalsRow->count_rows ?? 0),
             'sum_final_total' => $sumFinalTotal,
@@ -1595,6 +1600,7 @@ class SellController extends Controller
                 'transactions.os_ref',
             ], 'page', $page);
         $rows = $paginator->getCollection();
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $rows);
 
         // US-NFE-MANUAL — lookup fiscal_status pra mostrar badge na lista (1 query extra).
         // Pega emissão mais recente por TX (autorizada > pendente > rejeitada).
@@ -2033,6 +2039,7 @@ class SellController extends Controller
             ])
             ->orderBy('transactions.transaction_date', 'desc')
             ->get();
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $rows);
 
         $filename = 'vendas-'.date('Y-m-d-His').'.csv';
         $callback = function () use ($rows, $columns, $allColumns) {
@@ -2104,6 +2111,7 @@ class SellController extends Controller
         $totalPaid = $sale->payment_lines->reduce(function ($carry, $p) {
             return $carry + ((bool) ($p->is_return ?? false) ? -1 : 1) * (float) $p->amount;
         }, 0.0);
+        $totalPaid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pago((int) $business_id, (int) $sale->id, $totalPaid);
 
         return response()->json([
             'id' => $sale->id,
@@ -2799,6 +2807,7 @@ class SellController extends Controller
             $totalPaid = (float) \DB::table('transaction_payments')
                 ->where('transaction_id', $sale->id)
                 ->sum(\DB::raw('IF(is_return = 0, amount, amount * -1)'));
+            $totalPaid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pago((int) $sale->business_id, (int) $sale->id, $totalPaid);
 
             return response()->json([
                 'success'        => true,
@@ -2985,7 +2994,9 @@ class SellController extends Controller
         // Mesmo predicado do `SellPosController` e das listas (§5 2026-09-08).
         // Detail (8 with()-pesados + activities + line_taxes) vai DEFERRED — RUNBOOK-show §3.1.
         if (! request()->boolean('classico') && (! request()->ajax() || request()->header('X-Inertia'))) {
-            $totalPaid = (float) collect($sell->payment_lines ?? [])->sum('amount');
+            // O troco sai da conta, como na gaveta; o que entrou pelo Financeiro também é pago.
+            $totalPaid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pago((int) $business_id, (int) $sell->id,
+                (float) collect($sell->payment_lines ?? [])->sum(fn ($p) => ($p->is_return ? -1 : 1) * (float) $p->amount));
 
             // US-NFE-MANUAL (espelha index linha 1265): fiscal_status da emissão mais
             // recente desta TX. Usado pelo CTA "Enviar pra faturamento" (VdNextActionPanel)
@@ -4589,7 +4600,7 @@ class SellController extends Controller
             return null;
         }
         $custoMedio = app(\App\Contracts\Compras\CustoMedio::class);
-        if (! $custoMedio->ligado()) {
+        if (! $custoMedio->ligado((int) $sell->business_id)) {
             return null;
         }
 

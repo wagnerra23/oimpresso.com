@@ -23,7 +23,15 @@ class PainelWebhooks
         'contrato.cancelado' => ['Contrato de mensalidade cancelado', 'O código do contrato e do plano'],
         'fatura.gerada' => ['Fatura da mensalidade gerada', 'Número, vencimento, total e situação'],
         'fatura.paga' => ['Fatura da mensalidade paga', 'Número, vencimento, total e situação'],
+        'nota.autorizada' => ['NF-e ou NFC-e autorizada', self::VAI_DA_NOTA],
+        'nota.recusada' => ['NF-e ou NFC-e recusada', self::VAI_DA_NOTA],
+        'nota.cancelada' => ['NF-e ou NFC-e cancelada', self::VAI_DA_NOTA],
+        'nfse.autorizada' => ['NFS-e autorizada', self::VAI_DA_NOTA],
+        'nfse.recusada' => ['NFS-e recusada', self::VAI_DA_NOTA],
+        'nfse.cancelada' => ['NFS-e cancelada', self::VAI_DA_NOTA],
     ];
+
+    private const VAI_DA_NOTA = 'Tipo, série, número, situação e o código da venda, com o aviso de nota ligado no Fiscal';
 
     private const NA_CONVERSA = ['nova' => 'começou', 'cliente_voltou' => 'reaberta pelo cliente', 'responsavel' => 'mudou de responsável'];
 
@@ -87,6 +95,7 @@ class PainelWebhooks
             'contrato.cancelado' => 'Contrato '.$e->recurso_id.' cancelado',
             'fatura.gerada' => 'Fatura '.$numero.' gerada',
             'fatura.paga' => 'Fatura '.$numero.' paga',
+            'nota.autorizada', 'nota.recusada', 'nota.cancelada', 'nfse.autorizada', 'nfse.recusada', 'nfse.cancelada' => (['nfe' => 'NF-e', 'nfce' => 'NFC-e', 'nfse' => 'NFS-e'][$dados['tipo'] ?? ''] ?? 'Nota').' '.$numero.' '.($dados['situacao'] ?? 'mudou de situação'),
             default => 'Venda '.$numero.' finalizada',
         };
     }
