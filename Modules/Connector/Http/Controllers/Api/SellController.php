@@ -920,6 +920,11 @@ class SellController extends ApiController
                         throw new \Exception('No products added');
                     }
 
+                    $acimaDoLimite = app(\App\Services\Sells\AlcadaDaVenda::class)->recusaNaIntegracao($user, (int) $business_id, $input); // UC-VLOJ-780
+                    if ($acimaDoLimite !== null) {
+                        throw new \Exception($acimaDoLimite);
+                    }
+
                     $discount = ['discount_type' => $input['discount_type'],
                         'discount_amount' => $input['discount_amount'],
                     ];
@@ -1309,6 +1314,9 @@ class SellController extends ApiController
             $motivo ??= ! empty($input['payment']) && $input['status'] === 'final'
                 ? app(\App\Services\Loja\CobrancaDoAtraso::class)->recusaNaVenda($transaction_before, (array) $input['payment'], fn ($v) => (float) $v) : null;
             $motivo ??= app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $user->business_id, 'editar venda', $transaction_before->id); // UC-VLOJ-641
+            // UC-VLOJ-780: pedido que não fala de item, desconto nem tabela não mexe no preço, e não é medido.
+            $motivo ??= array_intersect_key($sell_data, array_flip(['discount_amount', 'discount_type', 'selling_price_group_id'])) === [] && $sem_itens ? null
+                : app(\App\Services\Sells\AlcadaDaVenda::class)->recusaNaIntegracao($user, (int) $business_id, $input, $transaction_before);
             if ($motivo !== null) {
                 return ['success' => false, 'msg' => $motivo];
             }
@@ -1316,8 +1324,11 @@ class SellController extends ApiController
             //Begin transaction
             DB::beginTransaction();
 
+            $atraso = app(\App\Services\Loja\CobrancaDoAtraso::class); // UC-VLOJ-781
+            $prazo_antes = $atraso->antesDaEdicao($transaction_before);
             $transaction = $this->transactionUtil->updateSellTransaction($transaction_before, $business_id, $input, $invoice_total, $user->id, false,
                 recebidas: array_keys($input));
+            $atraso->conferirPrazo($prazo_antes, $transaction, $sell_data);
 
             //Update Sell lines
             $deleted_lines = $sem_itens ? [] : $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
@@ -1760,6 +1771,7 @@ class SellController extends ApiController
             $delivered_to = $request->input('delivered_to');
             $shipping_statuses = $this->transactionUtil->shipping_statuses();
             if (array_key_exists($shipping_status, $shipping_statuses)) {
+                $this->exigirLoja((int) $business_id, 'entrega da venda', Transaction::where('business_id', $business_id)->whereKey($sell_id)->value('location_id')); // UC-VLOJ-641
                 Transaction::where('business_id', $business_id)
                     ->where('id', $sell_id)
                     ->where('type', 'sell')
@@ -1907,6 +1919,7 @@ class SellController extends ApiController
                 $business_id = $user->business_id;
 
                 DB::beginTransaction();
+                $this->exigirLoja((int) $business_id, 'devolução de venda', Transaction::where('business_id', $business_id)->whereKey($input['transaction_id'] ?? null)->value('location_id'));
 
                 $output = $this->transactionUtil->addSellReturn($input, $business_id, $user->id);
 

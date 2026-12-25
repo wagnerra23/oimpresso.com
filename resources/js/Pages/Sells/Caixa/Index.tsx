@@ -75,6 +75,8 @@ interface Turno {
   local: string | null;
   trocoInicial: number;
   totalVendas: number;
+  /** Vale-presente, sinal e crédito: está nas formas acima, e não é venda (UC-VLOJ-716). */
+  semVenda?: number;
   totalDespesas: number;
   totalDevolucoes: number;
   esperadoDinheiro: number;
@@ -83,6 +85,8 @@ interface Turno {
   userId: number;
   porForma: TurnoForma[];
   movimentos: TurnoMovimento[];
+  /** Recebido em venda de outra loja: gravado, e fora desta gaveta (UC-VLOJ-730). */
+  foraDoTurno?: { loja: string; forma: string; valor: number }[];
   /** US-FIN-099 — funções ligadas na empresa (nascem desligadas). */
   recursos?: { caixa_movimentos?: boolean; caixa_conferencia?: boolean };
 }
@@ -291,7 +295,7 @@ export default function SellsCaixaIndex() {
               <span className="vc-muted">{fmtDateBr(date)}</span>
             </header>
             <Deferred data={DIA_PROPS} fallback={<p className="vc-empty">Carregando…</p>}>
-            {porFormaPagamento.length === 0 ? (
+            {porFormaPagamento.length === 0 && aReceberDoDia <= 0 ? (
               <p className="vc-empty">Sem movimentação no dia.</p>
             ) : (
               <table className="vc-pay-table">
@@ -629,6 +633,12 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
           ))}
         </tbody>
         <tfoot>
+          {(turno.semVenda ?? 0) !== 0 && (
+            <tr>
+              <td>Vale-presente, sinal e crédito (não é venda)</td>
+              <td className="vc-num" colSpan={3}>{fmtBRL(turno.semVenda ?? 0)}</td>
+            </tr>
+          )}
           <tr>
             <td>Total do turno</td>
             <td className="vc-num strong">{fmtBRL(turno.totalVendas)}</td>
@@ -637,6 +647,12 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
           </tr>
         </tfoot>
       </table>
+      {(turno.foraDoTurno ?? []).length > 0 && (
+        <p className="vc-empty" role="note">
+          Recebido em outra loja, fora deste turno: {(turno.foraDoTurno ?? []).map(f => `${f.loja}, ${f.forma} ${fmtBRL(f.valor)}`).join(' · ')}.
+          Não entra no esperado desta gaveta.
+        </p>
+      )}
       <h4 className="vc-sub-h" id="vc-lancamentos">Lançamentos do turno</h4>
       {turno.movimentos.length === 0 ? (
         <p className="vc-empty">Sem movimentos no turno.</p>

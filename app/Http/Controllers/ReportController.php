@@ -2338,6 +2338,10 @@ class ReportController extends Controller
 
             //Return the details in ajax call
             if ($request->ajax()) {
+                $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'validade do lote', PurchaseLine::whereKey($request->input('purchase_line_id'))->value('transaction_id')); // UC-VLOJ-776
+                if ($lojaAlheia !== null) {
+                    return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+                }
                 DB::beginTransaction();
 
                 $input = $request->only(['purchase_line_id', 'exp_date']);

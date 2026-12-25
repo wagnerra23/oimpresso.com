@@ -1205,6 +1205,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('group-taxes', GroupTaxController::class);
 
     Route::get('/barcodes/set_default/{id}', [BarcodeController::class, 'setDefault']);
+    Route::post('/barcodes/modelos-prontos', [BarcodeController::class, 'modelosProntos']); // UC-VLOJ-711
     Route::resource('barcodes', BarcodeController::class)->except(['create', 'show', 'edit']);
 
     //Invoice schemes..
@@ -1391,6 +1392,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/', 'index')->name('loja.regras');
         Route::post('/', 'definir');
         Route::post('/desfazer', 'desfazer');
+        Route::post('/ligar-pecas', 'ligarPecas');
     });
 
     // UC-VLOJ-330 a 333 — dividir a compra entre as lojas (chave `distribuir_compra`; desligada: 404).

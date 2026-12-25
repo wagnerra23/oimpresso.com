@@ -99,7 +99,7 @@ final class PedidosDaLoja
             throw new ConsignacaoRecusada('O sinal passa do total da reserva.');
         }
 
-        return DB::transaction(function () use ($biz, $d, $userId, $sinal, $entrega, $frete) {
+        return ConsignacaoDaVenda::umPorVez($biz, function () use ($biz, $d, $userId, $sinal, $entrega, $frete) {
             $contato = ! empty($d['contact_id']) ? (int) $d['contact_id'] : $this->clienteDaConversa($biz, $d['cliente'] ?? null, $userId);
             $remessa = $this->pecas->criarRemessa($biz, [
                 'tipo' => ConsignacaoRemessa::TIPO_RESERVA, 'contact_id' => $contato, 'location_id' => $d['location_id'], 'devolver_ate' => $d['devolver_ate'],
@@ -136,7 +136,7 @@ final class PedidosDaLoja
      */
     public function concluir(int $biz, int $id, string $forma, ?string $vencimento, ?string $chave, int $userId, bool $semCaixa = false): array
     {
-        return DB::transaction(function () use ($biz, $id, $forma, $vencimento, $chave, $userId, $semCaixa) {
+        return ConsignacaoDaVenda::umPorVez($biz, function () use ($biz, $id, $forma, $vencimento, $chave, $userId, $semCaixa) {
             $p = $this->pedido($biz, $id);
             if ($p->venda_id !== null && in_array($p->etapa, ['saiu', 'entregue'], true)) {
                 return ['venda_id' => (int) $p->venda_id, 'abatido' => (float) $p->sinal]; // clique duplo
@@ -183,7 +183,7 @@ final class PedidosDaLoja
     /** Cancela: a peça volta ao saldo e o sinal vai para onde a loja escolheu. */
     public function cancelar(int $biz, int $id, string $destino, ?string $forma, int $userId, string $etapa = 'cancelado'): void
     {
-        DB::transaction(function () use ($biz, $id, $destino, $forma, $userId, $etapa) {
+        ConsignacaoDaVenda::umPorVez($biz, function () use ($biz, $id, $destino, $forma, $userId, $etapa) {
             $p = $this->pedido($biz, $id);
             $this->naEtapa($p, ['reservado', 'separado'], 'Só reserva que ainda não virou venda pode ser cancelada.');
             $this->pecas->cancelarRemessa($biz, $id);

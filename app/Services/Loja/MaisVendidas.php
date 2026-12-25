@@ -141,7 +141,7 @@ final class MaisVendidas
         foreach (array_chunk($variacoes, 1000) as $lote) {
             foreach (DB::table('purchase_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.business_id', $biz)->whereIn('t.location_id', $lojas)
                 ->whereIn('t.type', ['purchase', 'opening_stock', 'purchase_transfer'])->where('t.status', 'received')->whereIn('l.variation_id', $lote)
-                ->groupBy('l.variation_id')->get(['l.variation_id as v', DB::raw('MIN(DATE(t.transaction_date)) as dia')]) as $r) {
+                ->groupBy('l.variation_id')->get(['l.variation_id as v', DB::raw('MIN('.ChegadaDaPeca::DIA.') as dia')]) as $r) {
                 $saida[(int) $r->v] = (string) $r->dia;
             }
         }

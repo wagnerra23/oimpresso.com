@@ -52,6 +52,9 @@ class SaleFsmActionController extends Controller
         if (! $venda) {
             return response()->json(['error' => 'Venda não encontrada'], 404);
         }
+        if (($lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($businessId, 'etapa da venda', $venda->location_id)) !== null) { // UC-VLOJ-776
+            return response()->json(['error' => $lojaAlheia], 403);
+        }
 
         $currentStageId = $venda->current_stage_id;
 
@@ -145,6 +148,9 @@ class SaleFsmActionController extends Controller
         if (! $venda) {
             return response()->json(['error' => 'Venda não encontrada'], 404);
         }
+        if (($lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($businessId, 'etapa da venda', $venda->location_id)) !== null) { // UC-VLOJ-776
+            return response()->json(['error' => $lojaAlheia], 403);
+        }
 
         try {
             $history = $service->execute(
@@ -210,6 +216,9 @@ class SaleFsmActionController extends Controller
 
         if (! $venda) {
             return response()->json(['error' => 'Venda não encontrada'], 404);
+        }
+        if (($lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($businessId, 'etapa da venda', $venda->location_id)) !== null) { // UC-VLOJ-776
+            return response()->json(['error' => $lojaAlheia], 403);
         }
 
         if ($venda->current_stage_id !== null) {

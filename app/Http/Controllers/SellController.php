@@ -791,8 +791,14 @@ class SellController extends Controller
             'caixaAberto' => fn () => $openCashRegister() !== null,
             'cashRegisterId' => fn () => $openCashRegister()?->id,
             'dateSelected' => $date->format('Y-m-d'),
-            // UC-SCAIXA-25: abrir o turno nesta tela. Só as lojas que a pessoa pode usar.
-            'locais' => fn () => collect(\App\BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
+            // UC-SCAIXA-25: abrir o turno nesta tela. Só as lojas que a pessoa pode usar, começando pela do último turno dela:
+            // a venda de outra loja não entra no turno (UC-VLOJ-730), então a escolha errada custa caro.
+            'locais' => function () use ($business_id) {
+                $ultima = (int) \App\CashRegister::where('business_id', $business_id)->where('user_id', auth()->user()->id)->whereNotNull('location_id')->orderByDesc('id')->value('location_id');
+
+                return collect(\App\BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()
+                    ->sortBy(fn (array $l) => $l['id'] === $ultima ? 0 : 1)->values()->all();
+            },
             'permissions' => [
                 'view' => true, // Já passou o gate acima
                 'open' => auth()->user()->can('superadmin') || auth()->user()->can('sell.create'),
@@ -922,6 +928,25 @@ class SellController extends Controller
         ];
     }
 
+    /** O nome da forma de pagamento na lista de vendas; vazio = venda sem pagamento. */
+    private function rotuloDaForma(string $metodo, string $referencia = ''): ?string
+    {
+        return match ($metodo) {
+            'cash'         => 'Dinheiro',
+            'card'         => 'Cartão',
+            'bank_transfer'=> 'Transferência',
+            'cheque'       => 'Cheque',
+            'other'        => 'Outro',
+            'custom_pay_1' => 'PIX',
+            'custom_pay_2' => 'Boleto',
+            'custom_pay_3' => 'Crediário',
+            // O mesmo rótulo da tela Caixa; o vale-presente grava como adiantamento, com a referência dele.
+            'advance'      => str_starts_with($referencia, \App\Services\Loja\ValePresente::USO) ? 'Vale-presente' : 'Adiantamento',
+            ''             => null,
+            default        => ucfirst($metodo),
+        };
+    }
+
     /**
      * Movimentos + totais do turno aberto (thread 07 venda-menu · UC-SCAIXA-10..12).
      *
@@ -986,6 +1011,7 @@ class SellController extends Controller
             'local' => $d->location_name,
             'trocoInicial' => $m2($d->cash_in_hand),
             'totalVendas' => $m2($d->total_sale),
+            'semVenda' => $m2($d->total_sem_venda),
             'totalDespesas' => $m2($d->total_expense),
             'totalDevolucoes' => $m2($d->total_refund),
             // Conferência física (thread 07, PR 2). Esperado em dinheiro = a MESMA expressão com
@@ -1001,6 +1027,9 @@ class SellController extends Controller
             'userId' => (int) $reg->user_id,
             'porForma' => $porForma,
             'movimentos' => $movimentos,
+            // UC-VLOJ-730: o que a pessoa recebeu em venda de outra loja; está gravado, e não é desta gaveta.
+            'foraDoTurno' => array_map(fn (array $f) => ['loja' => $f['loja'], 'forma' => $rotulo($f['forma']), 'valor' => $f['valor']],
+                app(\App\Services\Sells\TurnoDoCaixa::class)->foraDoTurno($reg)),
         ];
     }
 
@@ -1601,11 +1630,17 @@ class SellController extends Controller
                 'total' => (float) $d->vendida > 0 && (float) $d->devolvida >= (float) $d->vendida,
             ]]);
 
+        // UC-VLOJ-725: venda paga em mais de uma forma diz todas ("Dinheiro + Vale-presente"), na ordem em que entraram.
+        $variasFormas = $rows->filter(fn ($r) => (int) ($r->installments_count ?? 0) > 1)->pluck('id')->all();
+        $formasByTx = empty($variasFormas) ? collect() : \DB::table('transaction_payments')->whereIn('transaction_id', $variasFormas)
+            ->where('business_id', $business_id)->where('is_return', 0)->where('amount', '>', 0)->orderBy('id')->get(['transaction_id', 'method', 'transaction_no'])
+            ->groupBy('transaction_id')->map(fn ($g) => $g->map(fn ($p) => $this->rotuloDaForma((string) $p->method, (string) $p->transaction_no))->filter()->unique()->values());
+
         $podeDevolver = auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return');
         $detalhesDoPos = $listaPos ? app(\App\Services\Sells\ListaDoPos::class)->detalhes((int) $business_id, array_map('intval', $txIds)) : collect();
 
         $rows = $rows
-            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $podeDevolver, $detalhesDoPos, $listaPos) {
+            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $formasByTx, $podeDevolver, $detalhesDoPos, $listaPos) {
                 // Calcula overdue inline (boolean derivado, evita re-query).
                 $overdue = false;
                 $daysToDue = null;
@@ -1656,18 +1691,9 @@ class SellController extends Controller
                 }
 
                 // US-SELL-COWORK — payment_method_label PT-BR (UltimatePOS armazena chaves curtas).
-                $paymentMethodLabel = match ((string) ($r->last_payment_method ?? '')) {
-                    'cash'         => 'Dinheiro',
-                    'card'         => 'Cartão',
-                    'bank_transfer'=> 'Transferência',
-                    'cheque'       => 'Cheque',
-                    'other'        => 'Outro',
-                    'custom_pay_1' => 'PIX',
-                    'custom_pay_2' => 'Boleto',
-                    'custom_pay_3' => 'Crediário',
-                    ''             => null,
-                    default        => ucfirst((string) ($r->last_payment_method ?? '')),
-                };
+                $formas = $formasByTx->get($r->id);
+                $variasFormasNaVenda = $formas !== null && $formas->count() > 1;
+                $paymentMethodLabel = $variasFormasNaVenda ? $formas->implode(' + ') : $this->rotuloDaForma((string) ($r->last_payment_method ?? ''));
 
                 // US-SELL-COWORK — items_summary "Produto X · 200un" ou "Produto X (+2 itens)".
                 $itemsSummary = null;
@@ -1736,6 +1762,7 @@ class SellController extends Controller
                     'items_count' => (int) ($r->items_count ?? 0),
 
                     'payment_method_label' => $paymentMethodLabel,
+                    'formas_diferentes' => $variasFormasNaVenda,
                     'installments' => (int) ($r->installments_count ?? 0),
                     // Pago em mais de uma forma: a lista diz isso, em vez de mostrar só a última.
                     'payment_methods_count' => (int) ($r->payment_methods_count ?? 0),
@@ -2739,7 +2766,7 @@ class SellController extends Controller
             if ($acrescimo !== null) {
                 \App\Services\Loja\CobrancaDoAtraso::marcar($payment);
             }
-            app(\App\Services\Sells\TurnoDoCaixa::class)->registrarRecebimento($payment, $sale); // UC-VLOJ-596
+            app(\App\Services\Sells\DinheiroNaGaveta::class)->daConta($payment, $sale, (int) auth()->id()); // UC-VLOJ-596 e 761
 
             event(new \App\Events\TransactionPaymentAdded($payment, [
                 'transaction_type' => $sale->type,
@@ -4117,6 +4144,10 @@ class SellController extends Controller
                         ->where('type', 'sell')
                         ->queAListaMostraPara(auth()->user()) // UC-SIDX-14: só copia o que a lista mostra
                         ->findorfail($id);
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'copiar venda', $transaction->location_id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => $lojaAlheia]); // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+        }
 
         try {
             $duplicate_transaction_data = [];
