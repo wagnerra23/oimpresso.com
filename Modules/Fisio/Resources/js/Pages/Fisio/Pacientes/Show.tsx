@@ -17,13 +17,13 @@ import FisioPacienteHeader, { type AbaPaciente } from '../_components/FisioPacie
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
-import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Textarea } from '@/Components/ui/textarea';
 import { Segmented } from '@/Components/ui/segmented';
 import { FieldError } from '@/Components/ui/field-state';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 import PerfilClinicoCampos, { type PerfilClinico } from '../_components/PerfilClinicoCampos';
 import { SINAIS } from '../Public/_components/portal';
 import { limparObjetivos, rotuloCondicao } from '../_components/condicoes';
@@ -34,10 +34,11 @@ import { AvaliacaoColuna, DiarioColuna, FinanceiroColuna, HistoricoColuna, Secao
 import EnviarPrograma from '../_components/EnviarPrograma';
 import EditorPrograma, { type ExercicioBiblioteca, type Programa, type ProtocoloModelo } from '../_components/EditorPrograma';
 import ExportarProntuarioPdf from '../_components/ExportarProntuarioPdf';
+import QuemAssina from '../_components/QuemAssina';
 import AvaliacaoEstruturada from '../_components/AvaliacaoEstruturada';
 import KitFibromialgia, { type InstrumentoKit } from '../_components/KitFibromialgia';
 import ProgressaoSugerida, { type Progressao } from '../_components/ProgressaoSugerida';
-import { cifLegivel, type CategoriaCif } from '../_components/avaliacao';
+import { cifLegivel, type CategoriaCif, type FichaDoPaciente } from '../_components/avaliacao';
 import LinkPortal from '../_components/LinkPortal';
 import LaudoBiopsicossocial, { type Dominio, type LaudoBps } from '../_components/LaudoBiopsicossocial';
 import ExamesReceitas, { type DocumentoFicha } from '../_components/ExamesReceitas';
@@ -72,6 +73,8 @@ interface Props {
   paciente: Paciente;
   condicoes: string[];
   pode_editar: boolean;
+  /** CREFITO do cadastro de quem está logado; null = ainda não preenchido. */
+  crefito_perfil?: string | null;
   /** Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3) liberado para este usuário. */
   dossie?: boolean;
   prontuario?: Registro[];
@@ -131,7 +134,7 @@ const VALOR_LEGIVEL: Record<string, string> = {
 };
 
 const dataHora = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  iso ? relogioDaEmpresa(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 // Só os campos do relato traduzem valor (autor, esforço, sinais); texto clínico sai como foi assinado.
 const TRADUZ = new Set(['autor', 'effort', 'red_flags']);
 const texto = (v: unknown, campo = ''): string => {
@@ -255,11 +258,11 @@ function Perfil({ paciente, condicoes, podeEditar, variante }: { paciente: Pacie
   );
 }
 
-export function NovoRegistro({ pacienteId, corrigindo, onPronto, cif, sessaoAberta }: { pacienteId: number; corrigindo: Registro | null; onPronto: () => void; cif: CategoriaCif[]; sessaoAberta?: string | null }) {
+export function NovoRegistro({ pacienteId, ficha, crefito, corrigindo, onPronto, cif, sessaoAberta }: { pacienteId: number; ficha?: FichaDoPaciente; crefito: string | null; corrigindo: Registro | null; onPronto: () => void; cif: CategoriaCif[]; sessaoAberta?: string | null }) {
   const [tipo, setTipo] = useState<'avaliacao' | 'evolucao'>('evolucao');
   const kind = corrigindo ? 'adendo' : tipo;
   const campos = corrigindo ? [['texto', 'Correção'] as [string, string]] : tipo === 'avaliacao' ? CAMPOS_AVALIACAO : CAMPOS_EVOLUCAO;
-  const form = useForm<{ crefito: string; body: Record<string, string> }>({ crefito: '', body: {} });
+  const form = useForm<{ body: Record<string, string> }>({ body: {} });
 
   const assinar = (e: FormEvent) => {
     e.preventDefault();
@@ -271,7 +274,7 @@ export function NovoRegistro({ pacienteId, corrigindo, onPronto, cif, sessaoAber
   };
   const erros = form.errors as Record<string, string>;
   // Avaliação usa o formulário em seções do protótipo (Lote 2); evolução e adendo seguem aqui.
-  if (!corrigindo && tipo === 'avaliacao') return <AvaliacaoEstruturada pacienteId={pacienteId} cif={cif} sessaoAberta={sessaoAberta} onPronto={onPronto} onEvolucao={() => setTipo('evolucao')} />;
+  if (!corrigindo && tipo === 'avaliacao') return <AvaliacaoEstruturada pacienteId={pacienteId} ficha={ficha} crefito={crefito} cif={cif} sessaoAberta={sessaoAberta} onPronto={onPronto} onEvolucao={() => setTipo('evolucao')} />;
 
   return (
     <form onSubmit={assinar} className="flex flex-col gap-3 rounded-lg border border-border p-4">
@@ -289,12 +292,7 @@ export function NovoRegistro({ pacienteId, corrigindo, onPronto, cif, sessaoAber
           <FieldError>{erros[`body.${chave}`]}</FieldError>
         </div>
       ))}
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="reg-crefito">CREFITO de quem assina</Label>
-        <Input id="reg-crefito" className="max-w-xs" placeholder="CREFITO-10/000000-F" value={form.data.crefito} onChange={(e) => form.setData('crefito', e.target.value)} />
-        <FieldError>{erros.crefito}</FieldError>
-        {erros.amends_id && <p className="text-xs text-destructive">{erros.amends_id}</p>}
-      </div>
+      <QuemAssina crefito={crefito} erro={erros.crefito ?? erros.amends_id} />
       <p className="text-xs text-muted-foreground">Ao assinar, data, hora e seu usuário são gravados pelo sistema. Registro assinado não se edita.{!corrigindo && sessaoAberta ? ` A sessão das ${sessaoAberta} é concluída junto.` : ''}</p>
       <div className="flex gap-2">
         <Button type="submit" disabled={form.processing}>Assinar registro</Button>
@@ -332,7 +330,7 @@ function LinhaDoTempo({ registros, podeEditar, onCorrigir }: { registros: Regist
 const iniciais = (nome: string | null) =>
   (nome ?? 'P').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
 
-export default function PacienteShow({ aba, paciente, condicoes, pode_editar, prontuario, sessao_aberta, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia, coluna, kit_fibromialgia, progressao, cif_catalogo, documento_clinica_opcoes, documentos_clinica, modelos_documento, sessoes_realizadas, sugestoes_documento, dossie }: Props) {
+export default function PacienteShow({ aba, paciente, condicoes, pode_editar, crefito_perfil, prontuario, sessao_aberta, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia, coluna, kit_fibromialgia, progressao, cif_catalogo, documento_clinica_opcoes, documentos_clinica, modelos_documento, sessoes_realizadas, sugestoes_documento, dossie }: Props) {
   const [corrigindo, setCorrigindo] = useState<Registro | null>(null);
   // O formulário do prontuário abre no botão (como "Ditar evolução" no protótipo) ou ao corrigir.
   const [registrando, setRegistrando] = useState(false);
@@ -380,7 +378,7 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
                   )}
                 </div>
                 {editavel && (registrando || corrigindo) && (
-                  <NovoRegistro key={corrigindo?.id ?? 'novo'} pacienteId={paciente.id} corrigindo={corrigindo} cif={cif_catalogo ?? []} sessaoAberta={sessao_aberta} onPronto={() => { setCorrigindo(null); setRegistrando(false); }} />
+                  <NovoRegistro key={corrigindo?.id ?? 'novo'} pacienteId={paciente.id} ficha={{ queixa: paciente.main_complaint, objetivos: paciente.goals }} crefito={crefito_perfil ?? null} corrigindo={corrigindo} cif={cif_catalogo ?? []} sessaoAberta={sessao_aberta} onPronto={() => { setCorrigindo(null); setRegistrando(false); }} />
                 )}
                 <Deferred data="prontuario" fallback={<Skeleton className="h-40 w-full" />}>
                   <LinhaDoTempo registros={prontuario ?? []} podeEditar={editavel} onCorrigir={setCorrigindo} />
@@ -457,7 +455,7 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
                   <CardContent className="flex flex-col gap-4 p-4">
                     <h2 className="text-base font-semibold">Documentos da clínica</h2>
                     <Deferred data={['documentos_clinica', 'modelos_documento', 'sessoes_realizadas', 'sugestoes_documento']} fallback={<Skeleton className="h-24 w-full" />}>
-                      <DocumentosDaClinica pacienteId={paciente.id} opcoes={documento_clinica_opcoes} documentos={documentos_clinica ?? []}
+                      <DocumentosDaClinica pacienteId={paciente.id} crefitoDoPerfil={crefito_perfil ?? ''} opcoes={documento_clinica_opcoes} documentos={documentos_clinica ?? []}
                         sessoes={sessoes_realizadas ?? []} modelos={modelos_documento ?? []} sugestoes={sugestoes_documento} podeEditar={editavel} />
                     </Deferred>
                   </CardContent>

@@ -10,6 +10,7 @@ import { Button } from '@/Components/ui/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover';
 import { cn } from '@/Lib/utils';
+import { semAcento } from './condicoes';
 
 interface Props {
   id: string;
@@ -20,8 +21,6 @@ interface Props {
   /** Id do elemento com a mensagem de erro, quando há erro. */
   erroId?: string;
 }
-
-const semAcento = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
 
 /** Todas as palavras digitadas precisam estar no nome, em qualquer ordem e sem contar acento. */
 const filtrar = (_valor: string, busca: string, nomes?: string[]) => {

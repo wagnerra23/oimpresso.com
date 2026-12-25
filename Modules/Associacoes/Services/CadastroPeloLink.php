@@ -611,7 +611,7 @@ final class CadastroPeloLink
         // Sem usuário logado: o cadastro fica em nome do dono da empresa da associação.
         $dono = (int) DB::table('business')->where('id', $biz)->value('owner_id');
         $criado = $this->contatos->createNewContact(array_filter([
-            'business_id' => $biz, 'type' => 'customer', 'is_customer' => 1, 'name' => $nome, 'mobile' => $celular,
+            'business_id' => $biz, 'type' => 'customer', 'is_customer' => 1, 'contact_type' => 'person', 'name' => $nome, 'mobile' => $celular,
             'city' => $cidade !== '' ? $cidade : null, 'contact_status' => 'active', 'created_by' => $dono,
         ], static fn ($v) => $v !== null));
 

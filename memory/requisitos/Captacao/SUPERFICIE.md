@@ -141,6 +141,7 @@ module: Captacao
 - [TabelaDePrecosAprovada.php](../../../Modules/Captacao/Contracts/TabelaDePrecosAprovada.php)
 - [rotulos.ts](../../../Modules/Captacao/Resources/js/Pages/Captacao/_components/rotulos.ts)
 - [trilhaCaptacao.ts](../../../Modules/Captacao/Resources/js/Pages/Captacao/_components/trilhaCaptacao.ts)
+- [captacao.php](../../../Modules/Captacao/Resources/lang/en/captacao.php)
 - [captacao.php](../../../Modules/Captacao/Resources/lang/pt-BR/captacao.php)
 - [composer.json](../../../Modules/Captacao/composer.json)
 - [module.json](../../../Modules/Captacao/module.json)

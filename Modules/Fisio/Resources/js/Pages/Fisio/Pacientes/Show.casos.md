@@ -84,6 +84,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 | UC-FPS-53 | sugestão de progressão pela regra de dor, calculada no servidor | must | `RegraProgressaoTest`, `FisioProgressaoDorTest` |
 | UC-FPS-54 | o fisio aprova ou recusa; a decisão fica registrada e não muda | must | `FisioProgressaoDorTest` |
 | UC-FPS-55 | nenhuma referência à resolução de telessaúde revogada no módulo; telessaúde cita a 619/2025 | must | `Resolucao619Test` |
+| UC-FPS-56 | a ficha e a avaliação se completam; a tela mostra o CREFITO que assina | should | `FisioProntuarioTest` · `fisio-relogio-da-clinica.test.tsx` |
 
 ---
 
@@ -297,6 +298,12 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioProgressaoDorTest.php`
 - **Status: 🧪**
 
+## UC-FPS-56 · A ficha e a avaliação se completam · `should`
+- **Aceite:** Quando a pessoa abre a avaliação · Então a queixa e os objetivos da ficha já vêm escritos, e a tela mostra o CREFITO do cadastro dela (é ele que assina, UC-FPS-03); sem CREFITO, leva a cadastrar. Quando a avaliação é assinada e a ficha está sem queixa ou sem objetivos · Então eles entram na ficha. O que já está escrito na ficha não muda, e a evolução não mexe nela.
+- **Regressão que defende:** escrever a mesma queixa duas vezes; campo de CREFITO que se digitava e o sistema ignorava; objetivo assinado que não aparecia em "Objetivos".
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioProntuarioTest.php` · `tests/js/fisio-relogio-da-clinica.test.tsx`
+- **Status: 🧪**
+
 ## UC-FPS-55 · Telessaúde só pela Res. COFFITO 619/2025 · `must`
 - **Âncora:** US-FISIO-083 · Res. COFFITO 619/2025 (revogou a resolução de telessaúde anterior, de 2020).
 - **Aceite:** Nenhum arquivo do `Modules/Fisio` cita a resolução revogada (a guarda procura o número dela); o prontuário cita a 619/2025.
@@ -462,6 +469,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 - `[BACKLOG]` Enunciados literais da versão brasileira validada de EVA, RMDQ, PSFS, LEFS e SPADI na tela do questionário (aguarda conferência da responsável técnica contra a publicação).
 
 ## Trilha do tempo
+- 2026-12-25 · volta na clínica de demonstração — UC-FPS-56, com teste escrito junto; o campo "CREFITO de quem assina" vira texto (o servidor já usava só o do cadastro, UC-FPS-03) e a hora mostrada passa a ser a da clínica (UC-FAG-10). Demais UCs revalidados: nenhum muda.
 - 2026-12-01 · Lote G (US-FISIO-085..090) — aba Documentos ganha o cartão "Documentos da clínica" (`_components/DocumentosDaClinica.tsx`): emitir declaração de comparecimento, receituário, atestado, solicitação de exames e encaminhamento, reimprimir, avisar pelo WhatsApp e editar os modelos; contrato em `_telas/documentos-da-clinica.casos.md` (UC-FDC-01..11). A folha do programa ganha a folha de acompanhamento (UC-FDC-08) e o prontuário exportado lista os documentos emitidos (UC-FDC-06), sem mudar UC-FPS-19/37/38. Contratos da ficha preservados (US-FISIO-070): `PacientesController::show` mexeu só no braço `documentos`. Demais UCs revalidados: nenhum muda.
 - 2026-12-01 · Lote D (US-FISIO-060/063) — aba Documentos ganha o cartão "Laudo de evolução" com destinatário (`_components/LaudoEvolucaoCard.tsx`) e o laudo ganha o acompanhamento em casa: UC-FLD-04..05, com teste escrito junto. Exames e receitas: o que o paciente mandou pelo portal fica num bloco próprio acima da lista e o botão passa a "Recusar", como no protótipo (UC-FER-19 sem mudança de comportamento). Demais UCs revalidados: nenhum muda.
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.

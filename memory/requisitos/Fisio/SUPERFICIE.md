@@ -388,6 +388,7 @@ module: Fisio
 - [MidiaExercicio.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/MidiaExercicio.tsx)
 - [PerfilClinicoCampos.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/PerfilClinicoCampos.tsx)
 - [ProgressaoSugerida.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/ProgressaoSugerida.tsx)
+- [QuemAssina.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/QuemAssina.tsx)
 - [Questionarios.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/Questionarios.tsx)
 - [ResponsavelPaciente.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/ResponsavelPaciente.tsx)
 

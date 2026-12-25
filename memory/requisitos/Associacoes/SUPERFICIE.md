@@ -362,6 +362,7 @@ module: Associacoes
 - [tipos.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/tipos.ts)
 - [trilhaAssociacao.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/trilhaAssociacao.ts)
 - [useAcao.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/useAcao.ts)
+- [associacoes.php](../../../Modules/Associacoes/Resources/lang/en/associacoes.php)
 - [associacoes.php](../../../Modules/Associacoes/Resources/lang/pt-BR/associacoes.php)
 - [composer.json](../../../Modules/Associacoes/composer.json)
 - [module.json](../../../Modules/Associacoes/module.json)

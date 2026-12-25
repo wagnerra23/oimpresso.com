@@ -15,3 +15,6 @@ export const rotuloCondicao = (codigo: string) => ROTULO_CONDICAO[codigo] ?? cod
 
 /** Remove linhas vazias dos objetivos antes de enviar. */
 export const limparObjetivos = (goals: string[]) => goals.map((g) => g.trim()).filter(Boolean);
+
+/** Texto para comparar na busca: sem acento e em minúsculas. */
+export const semAcento = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
