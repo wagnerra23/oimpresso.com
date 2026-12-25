@@ -131,7 +131,7 @@ final class LinkDePagamentoDoTitulo
     }
 
     /**
-     * @return array{linha_digitavel: ?string, pix_copia_cola: ?string, boleto_url: ?string}
+     * @return array{linha_digitavel: ?string, pix_copia_cola: ?string, boleto_url: ?string, cartao?: true}
      * @throws \DomainException o cliente não pode pagar por este link agora
      */
     public function pagar(string $token, string $metodo): array

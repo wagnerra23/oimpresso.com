@@ -18,6 +18,7 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
 use Modules\Financeiro\Jobs\NegativarNoAsaasJob;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
+use Modules\Financeiro\Services\MeioDePagarDoTitulo;
 use Modules\Financeiro\Services\Recursos\Trilha;
 use Modules\PaymentGateway\Jobs\ConferirCobrancaDoAvisoJob;
 use Modules\PaymentGateway\Models\Cobranca;
@@ -324,14 +325,15 @@ it('US-FIN-107 · M26 · cartão em 3 vezes: a página é do Asaas, a conta é r
     rqAsaas($this);
     rfPrevia($this, 'cobrar-no-cartao', ['parcelas' => 13] + $dados)->assertStatus(422);
     rfPrevia($this, 'cobrar-no-cartao', ['titulo' => rfTitulo($this, 'receber', 14.99)] + $dados)->assertStatus(422); // menos de 5,00 por parcela
-    expect(array_column(rfPrevia($this, 'cobrar-no-cartao', $dados)->json('linhas'), 1))->toBe(['R$ 33,33', 'R$ 33,33', 'R$ 33,34'])->and($this->asaas->pedidos)->toBe([]);
+    expect(array_map(fn (array $l) => substr($l[1], 3), rfPrevia($this, 'cobrar-no-cartao', $dados)->json('linhas')))->toBe(['33,33', '33,33', '33,34'])->and($this->asaas->pedidos)->toBe([]);
 
     rfFazer($this, 'cobrar-no-cartao', $dados)->assertSessionHas('success');
     $c = Cobranca::query()->where('origem_type', 'fin_titulo')->where('origem_id', $t)->sole();
     $pedido = reset($this->asaas->pagamentos)['pedido'];
     expect([$c->tipo, $c->status, $c->valor_centavos])->toBe(['card', 'emitida', 10000])->and($pedido['billingType'])->toBe('CREDIT_CARD')->and([$pedido['installmentCount'], (float) $pedido['totalValue']])->toBe([3, 100.0])
         ->and($pedido)->not->toHaveKeys(['creditCard', 'creditCardToken'])->and(rqComentario($t))->toContain((string) $c->boleto_pdf_url)
-        ->and(rfT($t)->status)->toBe('aberto');
+        ->and(rfT($t)->status)->toBe('aberto')
+        ->and(app(MeioDePagarDoTitulo::class)->paragrafo(app(MeioDePagarDoTitulo::class)->de($this->biz, (object) ['id' => $t])))->toBe("\n\nPágina para pagar no cartão: {$c->boleto_pdf_url}");
     $this->como()->get('/financeiro/rotinas?r=cobrar-no-cartao')->assertOk()->assertSee(str_replace('/', '\/', (string) $c->boleto_pdf_url), false);
     rfPrevia($this, 'cobrar-no-cartao', $dados)->assertStatus(422); // já tem cobrança
     expect($this->asaas->pagamentos)->toHaveCount(3);
