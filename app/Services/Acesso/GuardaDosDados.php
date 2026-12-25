@@ -142,6 +142,7 @@ final class GuardaDosDados
         $por = (int) DB::table('acesso_encerramentos')->where('business_id', $biz)->value('marcado_por');
         $resumo = ['cadastros' => 0, 'pulados' => 0, 'usuarios' => 0];
         $dados = app(DadosDoCliente::class);
+        // SUPERADMIN: rotina da plataforma, sem sessão; a empresa é a do where.
         Contact::query()->withoutGlobalScopes()->where('business_id', $biz)->where('is_default', 0)
             // Quem pediu antes e continua apagado fica de fora; quem voltou e se cadastrou de novo na mesma ficha entra.
             ->where(fn ($w) => $w->whereNotIn('id', fn (Builder $q) => $q->select('contact_id')->from('loja_pedidos_de_dados')->where('business_id', $biz)->where('tipo', 'apagar'))

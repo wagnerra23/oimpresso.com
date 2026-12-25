@@ -151,7 +151,7 @@ export default function DadosFiscaisBRSection<T extends DadosFiscaisBRData>({
                 onChange={(e) => onCpfCnpjChange(e.target.value)}
                 aria-invalid={errors.cpf_cnpj ? true : undefined}
                 disabled={docEscondido}
-                placeholder="00.000.000/0000-00"
+                placeholder="00.000.000/0000-00" // pii-allowlist máscara visual de input
                 maxLength={18}
                 autoComplete="off"
               />
@@ -178,7 +178,7 @@ export default function DadosFiscaisBRSection<T extends DadosFiscaisBRData>({
               onChange={(e) => onCpfCnpjChange(e.target.value)}
               aria-invalid={errors.cpf_cnpj ? true : undefined}
               disabled={docEscondido}
-              placeholder="000.000.000-00"
+              placeholder="000.000.000-00" // pii-allowlist máscara visual de input
               maxLength={14}
               autoComplete="off"
             />
