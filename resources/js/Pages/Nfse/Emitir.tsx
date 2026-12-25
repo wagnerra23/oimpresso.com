@@ -20,7 +20,8 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 
 import NfseMoldura from './_components/NfseMoldura';
-import RetencoesEObra, { retencoesDeclaradas } from './_components/RetencoesEObra';
+import RetencoesEObra from './_components/RetencoesEObra';
+import { retencoesDeclaradas } from './_components/retencoesDeclaradas';
 
 interface Config {
   lc116_codigo_default: string | null;

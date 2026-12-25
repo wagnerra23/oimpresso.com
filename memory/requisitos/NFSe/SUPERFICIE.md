@@ -145,3 +145,4 @@ module: NFSe
 - [composer.json](../../../Modules/NFSe/composer.json)
 - [module.json](../../../Modules/NFSe/module.json)
 - [SCOPE.md](../../../memory/requisitos/NFSe/SCOPE.md)
+- [retencoesDeclaradas.ts](../../../resources/js/Pages/Nfse/_components/retencoesDeclaradas.ts)

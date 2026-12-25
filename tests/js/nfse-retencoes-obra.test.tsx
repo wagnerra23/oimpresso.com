@@ -2,7 +2,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import RetencoesEObra, { retencoesDeclaradas } from '@/Pages/Nfse/_components/RetencoesEObra';
+import RetencoesEObra from '@/Pages/Nfse/_components/RetencoesEObra';
+import { retencoesDeclaradas } from '@/Pages/Nfse/_components/retencoesDeclaradas';
 
 const vazio = { inss: '', irrf: '', material_inss: '', material_iss: '', obra: { cno: '', cep: '', endereco: '', numero: '', bairro: '' } };
 
