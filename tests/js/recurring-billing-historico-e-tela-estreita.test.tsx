@@ -61,14 +61,14 @@ HIST[11] = { mes: '2026-12', estado: 'aberta', pagas: 0, vencidas: 0, abertas: 1
 const KPIS = {
   mrr: 200, mrr_delta: 0, churn_count: 0, churn_rate: 0,
   next_charge_when: 'amanhã', next_charge_value: 100, next_charge_count: 1,
-  failed_count: 0, retrying_count: 0, active_count: 2, paying_count: 1, paused_count: 0, total_ltv: 0,
+  failed_count: 0, retrying_count: 0, active_count: 2, paying_count: 1, trialing_count: 0, paused_count: 0, total_ltv: 0,
   status_counts: { em_dia: 2, retentando: 0, falhou: 0, pausada: 0, cancelada: 0 },
 };
 
 const sub = (id: number, client: string, extra: Record<string, unknown> = {}) => ({
   id, client, cnpj: null, plan_id: 1, plan_name: 'Plano Teste', plan_cycle: 'mensal',
   since: null, method: 'boleto', status: 'em_dia', retry: null, retry_max: 3,
-  next_at: '2026-12-28', next_value: 100, cobra: 100, por_mes: 100, os: null, is_pinned: false,
+  next_at: '2026-12-28', next_value: 100, cobra: 100, por_mes: 100, proxima_fatura: 100, teste_ate: null, os: null, is_pinned: false,
   // paid/missed de vida toda: NÃO podem mais pintar o histórico (era a estimativa).
   paid: 9, missed: 7, ltv: 900,
   contact: { name: client, phone: '0000', email: null }, note: null,

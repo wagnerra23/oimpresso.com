@@ -29,6 +29,7 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 | UC-RBPLN-01 | Excluir plano é **soft delete**, nunca hard | must | `CU-RB-01` 4 | `Wave6PlanCrudTest` | 🧪 |
 | UC-RBPLN-02 | Plano com assinatura ativa **não** pode ser excluído | must `[V0]` | `CU-RB-01` 3 | `Wave6PlanCrudTest` | 🧪 |
 | UC-RBPLN-03 | Plano de outro business é invisível e intocável | must `[T0]` | `CU-RB-01` 5 | `Wave6PlanCrudTest` | 🧪 |
+| UC-RBPLN-04 | A receita da tela Planos é a dos contratos | must `[V0]` | US-RB-077 | `CarteiraDeContratosContratoTest` | 🧪 |
 
 ---
 
@@ -78,11 +79,18 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
   do plano é o que fatura, isso seria mexer no faturamento alheio.
 - **Status: 🧪**
 
+## UC-RBPLN-04 · A receita da tela Planos é a dos contratos · `must` `[V0]`
+- **Aceite:** Dado contrato com preço próprio, em teste e anual, Quando abro Planos, Então a receita por mês é a mesma da tela Assinaturas.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBPLN-04`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** receita pelo preço de tabela, com teste grátis somado.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** KPIs do header (total / ativos / MRR potencial / distribuição de ciclos) agregam
+- **[BACKLOG]** KPIs do header (total / ativos / distribuição de ciclos) agregam
   corretamente — hoje nenhum teste cobre o `buildKpisPayload` **desta** tela (o teste de KPI que
   existe é o da carteira de assinaturas, `Wave4PresenterIndexTest`).
 - **[BACKLOG]** `plans` e `kpis` chegam **deferidos** (`Inertia::defer`), com skeleton — o charter

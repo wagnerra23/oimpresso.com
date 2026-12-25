@@ -24,6 +24,8 @@ beforeEach(function () {
     $u = $this->usuarioComPermissoes(['recurringbilling.access', 'recurringbilling.subscriptions.manage', 'recurringbilling.plans.manage'], $this->seededTenant());
     $this->actingAs($u)->withSession(['user.business_id' => $this->biz, 'user.id' => $u->id, 'business.id' => $this->biz]);
     $this->nova = fn (array $x) => $x + ['valor' => 171.11, 'ciclo' => 'mensal', 'data_proxima_cobranca' => '2031-01-20', 'gateway' => 'inter', 'forma_pagamento' => 'boleto'];
+    $this->linhas = fn (string $dado = 'subscriptions') => $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'RecurringBilling/Index', 'X-Inertia-Partial-Data' => $dado])->get('/recurring-billing')->assertOk();
     $this->kpis = fn () => SubscriptionIndexPresenter::computeKpis(Subscription::query()->where('business_id', $this->biz)->with('plan')->get());
 });
 afterEach(fn () => Carbon::setTestNow());
@@ -89,8 +91,8 @@ it('UC-RBSUB-32 · a receita do cartão soma item e desconto de toda fatura e o 
     $this->contrato(['licencas_contratadas' => 4, 'preco_por_licenca_centavos' => 5000]);
     $this->contrato(['licencas_contratadas' => 5, 'plan_id' => $this->plano(['ciclo' => 'yearly', 'metadata' => json_encode(['faixas' => [['ate' => 3, 'preco_centavos' => 90000], ['ate' => null, 'preco_centavos' => 60000]]])])]);
     $k = SubscriptionIndexPresenter::computeKpis(app(SubscriptionRepository::class)->allForKpis($this->biz));
-    // 100 + 30 - 10; cortesia vale zero; 4 × 50; 5 × 600 por ano ÷ 12.
-    expect([$k['mrr'], $k['active_count'], $k['paying_count'], $k['next_charge_value']])->toBe([570.0, 4, 3, 120.0])
+    // 100 + 30 - 10; cortesia vale zero; 4 × 50; 5 × 600 por ano ÷ 12. A próxima fatura abate também os 90 de duas vezes.
+    expect([$k['mrr'], $k['active_count'], $k['paying_count'], $k['next_charge_value']])->toBe([570.0, 4, 3, 30.0])
         ->and(app(SubscriptionRepository::class)->mrrBaselineCached($this->biz))->toBe(570.0);
 });
 
@@ -113,10 +115,89 @@ it('UC-RBSUB-34 · cada linha diz quanto o contrato cobra e quanto entra no mês
     $anual = $this->contrato(['plan_id' => $this->plano(['valor' => '1200.00', 'ciclo' => 'yearly'])]);
     $licencas = $this->contrato(['licencas_contratadas' => 4, 'preco_por_licenca_centavos' => 5000]);
     $teste = $this->contrato(['status' => 'trialing', 'trial_ends_at' => '2031-02-01']);
-    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
-    $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao, 'X-Inertia-Partial-Component' => 'RecurringBilling/Index', 'X-Inertia-Partial-Data' => 'subscriptions'])->get('/recurring-billing')->assertOk();
+    $r = ($this->linhas)();
     $l = collect($r->json('props.subscriptions.data'))->keyBy('id')->map(fn ($s) => [(float) $s['next_value'], (float) $s['cobra'], (float) $s['por_mes']]);
     expect([$l[$anual->id], $l[$licencas->id], $l[$teste->id]])->toBe([[1200.0, 1200.0, 100.0], [100.0, 200.0, 200.0], [100.0, 100.0, 0.0]]);
+});
+
+it('UC-RBPLN-04 · a receita da tela Planos é a mesma da tela Assinaturas, e teste grátis não entra', function () {
+    $p = $this->plano(['valor' => '350.00']);
+    $this->contrato(['plan_id' => $p]);
+    $this->contrato(['plan_id' => $p, 'preco_proprio' => 1, 'metadata' => json_encode(['valor' => '300.00', 'ciclo' => 'mensal'])]);
+    $this->contrato(['plan_id' => $p, 'status' => 'trialing', 'trial_ends_at' => '2031-02-01']);
+    $this->contrato(['plan_id' => $this->plano(['valor' => '2400.00', 'ciclo' => 'yearly'])]);
+    $this->contrato([], $this->vizinho);
+    $k = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'RecurringBilling/Planos/Index', 'X-Inertia-Partial-Data' => 'kpis'])->get('/recurring-billing/planos')->assertOk()->json('props.kpis');
+    expect((float) $k['receita_por_mes'])->toBe(850.0)->and((float) ($this->kpis)()['mrr'])->toBe(850.0);
+});
+
+it('UC-RBSUB-35 · a próxima fatura mostrada é a que o gerador faz: desconto que acaba, item único, valor combinado; pausado e de saída não têm', function () {
+    $this->ligar(['itens', 'vigencia', 'valor_do_contrato']);
+    $casos = ['simples' => $this->contrato(), 'desconto' => $this->contrato(), 'unico' => $this->contrato(), 'futuro' => $this->contrato(), 'usado' => $this->contrato(), 'espera' => $this->contrato()];
+    $lanca = fn ($s, array $x) => DB::table('rb_lancamentos')->insert($x + ['business_id' => $this->biz, 'subscription_id' => $s->id, 'descricao' => 'Ficticio', 'valor_centavos' => 0, 'usadas' => 0, 'consumido_centavos' => 0, 'aguarda_aprovacao' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $lanca($casos['desconto'], ['tipo' => 'desconto', 'percentual' => 20, 'vezes' => 1]);
+    $lanca($casos['unico'], ['tipo' => 'unico', 'valor_centavos' => 3000, 'vezes' => 1]);
+    $lanca($casos['unico'], ['tipo' => 'unico', 'valor_centavos' => 7000, 'vezes' => 1, 'a_partir_de' => '2031-02-15']);
+    $lanca($casos['usado'], ['tipo' => 'desconto', 'percentual' => 50, 'vezes' => 1, 'usadas' => 1]);
+    $lanca($casos['espera'], ['tipo' => 'desconto', 'percentual' => 50, 'aguarda_aprovacao' => 1]);
+    $this->contratos()->agendarValor($this->biz, $casos['futuro']->id, '2031-01-20', 15000);
+    $pausado = $this->contrato(['status' => 'paused']);
+    $sai = $this->contrato(['cancelar_em' => '2031-01-20']);
+    $lidos = collect(($this->linhas)()->json('props.subscriptions.data'))->keyBy('id')->map(fn ($s) => $s['proxima_fatura']);
+    expect([$lidos[$pausado->id], $lidos[$sai->id]])->toBe([null, null]);
+    Carbon::setTestNow('2031-01-20 03:00:00');
+    app(\Modules\RecurringBilling\Services\RotinaDosContratos::class)->rodar($this->biz, Carbon::today());
+    $this->gerar('2031-01-20');
+    foreach (['simples' => 100, 'desconto' => 80, 'unico' => 130, 'futuro' => 150, 'usado' => 100, 'espera' => 100] as $nome => $valor) {
+        expect([$nome, (float) $lidos[$casos[$nome]->id], (float) ($this->faturas($casos[$nome])[0][1] ?? -1)])->toBe([$nome, (float) $valor, (float) $valor]);
+    }
+});
+
+it('UC-RBSUB-36 · o cartão Próxima cobrança acha a próxima data com fatura, e conta à parte quem está em teste', function () {
+    expect(($this->kpis)()['next_charge_when'])->toBe('sem cobrança próxima');
+    $this->contrato(['next_due_date' => '2031-01-20']);
+    $this->contrato(['next_due_date' => '2031-01-20', 'status' => 'trialing', 'trial_ends_at' => '2031-01-20']);
+    $this->contrato(['next_due_date' => '2031-01-25']);
+    $this->contrato(['next_due_date' => '2031-01-12', 'status' => 'paused']);
+    $this->contrato(['next_due_date' => '2031-01-13', 'cancelar_em' => '2031-01-13']);
+    $k = ($this->kpis)();
+    expect([$k['next_charge_when'], $k['next_charge_value'], $k['next_charge_count'], $k['active_count'], $k['trialing_count']])->toBe(['20/01/2031', 200.0, 2, 4, 1]);
+    $this->contrato(['next_due_date' => '2031-01-11']);
+    expect(($this->kpis)()['next_charge_when'])->toBe('amanhã');
+    $this->contrato(['next_due_date' => '2031-01-10']);
+    expect(($this->kpis)()['next_charge_when'])->toBe('hoje');
+});
+
+it('UC-RBSUB-37 · criar, pausar e reativar ficam no histórico, com a data; o plano diz os dias grátis só com a função ligada', function () {
+    $p = $this->plano(['trial_days' => 15]);
+    $dias = fn () => collect(($this->linhas)('plans')->json('props.plans'))->firstWhere('id', $p)['dias_gratis'];
+    expect($dias())->toBe(0);
+    $this->ligar(['teste_gratis']);
+    expect($dias())->toBe(15);
+    $c = $this->cliente();
+    $this->post('/recurring-billing', ($this->nova)(['contact_id' => $c, 'plan_id' => $p, 'valor' => 100]))->assertSessionHasNoErrors();
+    $s = Subscription::query()->where('contact_id', $c)->sole();
+    $texto = fn () => DB::table('rb_subscription_events')->where('subscription_id', $s->id)->orderBy('id')->pluck('body')->all();
+    expect($texto())->toBe(['Contrato criado. Teste grátis; a primeira cobrança vence em 25/01/2031.']);
+    $this->post("/recurring-billing/{$s->id}/pausar", ['paused_until' => '2031-02-10'])->assertSessionHasNoErrors();
+    $this->post("/recurring-billing/{$s->id}/reativar")->assertSessionHasNoErrors();
+    expect($texto()[1])->toBe('Pausada até 10/02/2031. Nenhuma fatura nova sai.')->and($texto()[2])->toStartWith('Reativada. Próxima cobrança em ');
+});
+
+it('UC-RBSUB-38 · nascer muito abaixo do plano segue o limite sem aprovação; sem a função, nada muda', function () {
+    $p = $this->plano();
+    $cria = fn (float $valor, string $ciclo = 'mensal') => $this->post('/recurring-billing', ($this->nova)(['contact_id' => $this->cliente(), 'plan_id' => $p, 'valor' => $valor, 'ciclo' => $ciclo]));
+    $cria(50)->assertSessionHasNoErrors();
+    $this->ligar(['segunda_aprovacao'], ['desconto_sem_aprovacao' => 10]);
+    $antes = DB::table('rb_subscriptions')->where('plan_id', $p)->count();
+    $cria(80)->assertSessionHasErrors('valor');
+    expect(DB::table('rb_subscriptions')->where('plan_id', $p)->count())->toBe($antes);
+    session()->forget('errors');
+    $cria(92)->assertSessionHasNoErrors();
+    $cria(120)->assertSessionHasNoErrors();
+    // Baixar aos poucos conta do preço do plano, não do valor em que nasceu.
+    expect((int) Subscription::query()->where('plan_id', $p)->where('metadata->valor', 92)->sole()->metadata['valor_cheio'])->toBe(10000);
 });
 
 it('UC-RBSUB-31 · criado em 31/01 vence em 28/02, não em março', function () {

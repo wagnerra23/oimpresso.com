@@ -1,7 +1,7 @@
 // Planos — CRUD Inertia (v9,75 Onda 6 + Onda 21 refinos Cowork).
 // Charter: ./Index.charter.md
 // Refs: ADR 0104 MWART · 0107 visual gate · 0093 multi-tenant Tier 0 · US-RB-001
-// Onda 21 v9,75 — refinos Cowork 11/13/14/15/18 aplicados (Sparkline, CmdPalette ⌘K,
+// Onda 21 v9,75 — refinos Cowork 11/13/14/15/18 aplicados (CmdPalette ⌘K,
 //                 Tour onboarding compartilhado, CheatSheet ?, atalhos teclado J/K/N//)
 
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -12,7 +12,6 @@ import {
   Search,
   Trash2,
   TrendingUp,
-  type LucideIcon,
 } from 'lucide-react';
 import {
   useEffect,
@@ -24,7 +23,6 @@ import {
 } from 'react';
 
 // Onda 21 v9,75 — sub-components Cowork refinos compartilhados.
-import Sparkline from '../_components/Sparkline';
 import CmdPalette from '../_components/CmdPalette';
 import TourOnboarding, { TOUR_DONE_KEY } from '../_components/TourOnboarding';
 import CheatSheet from '../_components/CheatSheet';
@@ -64,7 +62,7 @@ interface PlansPaginated {
 interface KpisPayload {
   total_planos: number;
   total_ativos: number;
-  mrr_potencial: number;
+  receita_por_mes: number;
   distribuicao: {
     monthly: number;
     quarterly: number;
@@ -97,11 +95,6 @@ interface PageProps {
 const BRL = (n: number) =>
   n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-const BRLshort = (n: number) =>
-  Math.abs(n) >= 1000
-    ? `R$ ${(n / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}k`
-    : BRL(n);
-
 const FISCAL_LABEL: Record<FiscalType, { label: string; classes: string }> = {
   nfe:  { label: 'NFe',        classes: 'bg-blue-100 text-blue-700 ring-blue-200' },
   nfse: { label: 'NFS-e',      classes: 'bg-emerald-100 text-emerald-700 ring-emerald-200' },
@@ -126,14 +119,12 @@ function KpiCard({
   delta,
   deltaTone = 'neutral',
   hero = false,
-  sparkline,
 }: {
   label: string;
   value: ReactNode;
   delta?: string;
   deltaTone?: 'ok' | 'warn' | 'bad' | 'neutral';
   hero?: boolean;
-  sparkline?: number[];
 }) {
   // Onda 21 v9,75 — paleta delta tons (espelha Index.tsx principal).
   const deltaCls = {
@@ -154,11 +145,7 @@ function KpiCard({
       <div className="rounded-lg bg-stone-900 p-4 text-white shadow-sm ring-1 ring-stone-800">
         <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
           <span>{label}</span>
-          {sparkline && sparkline.length > 0 ? (
-            <Sparkline points={sparkline} color="oklch(0.75 0.13 145)" />
-          ) : (
-            <TrendingUp size={14} className="text-emerald-400" />
-          )}
+          <TrendingUp size={14} className="text-emerald-400" />
         </div>
         <div className="mt-2 text-2xl font-bold tabular-nums">{value}</div>
         {delta && <div className={`mt-1 text-xs font-medium ${deltaCls}`}>{delta}</div>}
@@ -336,18 +323,12 @@ export default function PlanosIndex(props: PageProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [rows, activeId, drawer]);
 
-  // Onda 21 v9,75 — KPIs derivados (ticket médio + plano top vendido).
-  const ticketMedio = useMemo(() => {
-    if (!kpis || kpis.total_planos === 0) return 0;
-    // Aproximação: MRR potencial / total planos. Quando backend fornecer mrr_real, trocar.
-    return kpis.mrr_potencial / Math.max(kpis.total_planos, 1);
-  }, [kpis]);
-
+  // O plano com mais assinaturas; sem nenhuma, não há campeão.
   const topPlan = useMemo(() => {
     if (rows.length === 0) return null;
     return rows.reduce<PlanRow | null>(
       (best, p) =>
-        !best || p.assinaturas_ativas_count > best.assinaturas_ativas_count ? p : best,
+        p.assinaturas_ativas_count > (best?.assinaturas_ativas_count ?? 0) ? p : best,
       null,
     );
   }, [rows]);
@@ -391,7 +372,7 @@ export default function PlanosIndex(props: PageProps) {
               <div className="mt-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 {kpis ? (
                   <>
-                    {kpis.total_planos} PLANOS · {kpis.total_ativos} ATIVOS · MRR potencial {BRL(kpis.mrr_potencial)}
+                    {kpis.total_planos} {kpis.total_planos === 1 ? 'PLANO' : 'PLANOS'} · {kpis.total_ativos} {kpis.total_ativos === 1 ? 'ATIVO' : 'ATIVOS'} · POR MÊS {BRL(kpis.receita_por_mes)}
                   </>
                 ) : (
                   'carregando…'
@@ -428,22 +409,17 @@ export default function PlanosIndex(props: PageProps) {
 
         <FlashBanner flash={flash} />
 
-        {/* KPIs — Onda 21 v9,75: 4 cards (Ticket médio hero+sparkline, Total planos, Total ativos, Plano top) + Distribuição abaixo */}
+        {/* KPIs — Onda 21 v9,75: 4 cards (Receita por mês, Total planos, Total ativos, Plano top) + Distribuição abaixo */}
         <Deferred data="kpis" fallback={<KpiSkeleton />}>
           {kpis && (
             <>
               <div data-contract="kpis" className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <KpiCard
-                  label="Ticket médio · MRR potencial"
-                  value={BRL(ticketMedio)}
-                  delta={`MRR total ${BRLshort(kpis.mrr_potencial)}`}
+                  label="Receita por mês"
+                  value={BRL(kpis.receita_por_mes)}
+                  delta="a mesma da tela Assinaturas"
                   deltaTone="ok"
                   hero
-                  sparkline={(() => {
-                    // Onda 21 v9,75 — sparkline mock 12 pontos crescente (futuro: backend retorna ticket histórico 12m real).
-                    if (ticketMedio === 0) return [];
-                    return [0.72, 0.76, 0.79, 0.82, 0.85, 0.87, 0.9, 0.92, 0.94, 0.96, 0.98, 1].map((r) => ticketMedio * r);
-                  })()}
                 />
                 <KpiCard
                   label="Total planos"
@@ -458,11 +434,11 @@ export default function PlanosIndex(props: PageProps) {
                   deltaTone="ok"
                 />
                 <KpiCard
-                  label="Plano top vendido"
+                  label="Plano mais usado"
                   value={topPlan ? topPlan.name : '—'}
                   delta={
                     topPlan && topPlan.assinaturas_ativas_count > 0
-                      ? `${topPlan.assinaturas_ativas_count} assin. · ${BRLshort(topPlan.valor)}`
+                      ? `${topPlan.assinaturas_ativas_count} assin. · ${BRL(topPlan.valor)}`
                       : 'sem assinaturas ativas'
                   }
                   deltaTone={topPlan && topPlan.assinaturas_ativas_count > 0 ? 'ok' : 'neutral'}
@@ -547,7 +523,7 @@ export default function PlanosIndex(props: PageProps) {
                           )}
                         </td>
                         <td className="px-4 py-2.5 text-right font-mono tabular-nums text-foreground">
-                          {BRLshort(p.valor)}
+                          {BRL(p.valor)}
                         </td>
                         <td className="px-4 py-2.5 text-center font-mono tabular-nums text-foreground">
                           {p.assinaturas_ativas_count}
@@ -685,8 +661,5 @@ function ListSkeleton() {
     </div>
   );
 }
-
-// Re-export ícone pra silenciar TS-warn (Pencil/Trash2/etc importados acima).
-type _Unused = LucideIcon;
 
 PlanosIndex.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

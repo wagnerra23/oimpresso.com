@@ -5,10 +5,10 @@ import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 export const TOUR_DONE_KEY = 'oimpresso.rec.tour-done';
 
 const STEPS: Array<{ title: string; body: string }> = [
-  { title: '3 colunas canônicas', body: 'Filtros · Lista · Drawer detalhe — tudo cabe na tela sem scroll horizontal.' },
-  { title: '5 estados visuais', body: 'em dia · retentando (com pips N/M) · falhou Nx · pausada · cancelada (strike).' },
-  { title: 'Atalhos teclado', body: 'J/K navegar · ⌘K palette · ? cheatsheet · B favoritar · ⇧P apresentação.' },
-  { title: 'Ações executáveis', body: 'No drawer: Pausar / Cancelar / Reativar com confirmação. Diagnosticar abre árvore de decisão.' },
+  { title: 'Comece pelos planos', body: 'Cadastre os planos na aba Planos e depois crie a assinatura de cada cliente aqui, em Nova assinatura. Clique numa linha para ver o contrato ao lado.' },
+  { title: 'O que cada situação diz', body: 'Em dia, em teste, atrasada, tentando cobrar de novo, falhou, pausada ou cancelada. Os botões acima da lista filtram por elas.' },
+  { title: 'Atalhos do teclado', body: 'J e K andam pela lista, B marca como favorita, e ? mostra todos os atalhos.' },
+  { title: 'O que dá para fazer', body: 'Ao lado da lista: pausar, cancelar e reativar, sempre com confirmação. Quando a cobrança falha, Diagnosticar mostra o que tentar.' },
 ];
 
 interface Props { onClose: () => void }

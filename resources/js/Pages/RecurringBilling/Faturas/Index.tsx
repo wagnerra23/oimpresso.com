@@ -189,7 +189,7 @@ const STATUS_PILLS: Array<{ key: StatusFilter; label: string }> = [
 ];
 
 const GATEWAY_OPTIONS: Array<{ key: GatewayFilter; label: string }> = [
-  { key: 'all', label: 'Todos gateways' },
+  { key: 'all', label: 'Todas as contas' },
   { key: 'inter', label: 'Banco Inter' },
   { key: 'c6', label: 'C6 Bank' },
   { key: 'asaas', label: 'Asaas' },
@@ -337,6 +337,7 @@ function CancelDialog({
           aqui ele volta ao botão "Cancelar" da linha que abriu o diálogo. */}
       <AlertDialogContent
         data-contract="confirm-cancelar"
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         onCloseAutoFocus={(e) => {
           e.preventDefault();
           origem?.focus();
@@ -546,7 +547,7 @@ export default function FaturasIndex(props: PageProps) {
               <KpiCard
                 label="Pago este mês"
                 value={BRL(kpis.total_pago_mes)}
-                delta="faturas liquidadas no mês corrente"
+                delta="faturas pagas neste mês"
                 icon={CheckCircle2}
                 hero
               />

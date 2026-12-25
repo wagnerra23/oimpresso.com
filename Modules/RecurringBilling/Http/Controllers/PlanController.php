@@ -17,6 +17,7 @@ use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Services\ContratoDaMensalidade;
 use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Repositories\SubscriptionRepository;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -378,7 +379,7 @@ class PlanController extends Controller
     }
 
     /**
-     * KPIs agregados do business — total planos, ativos, MRR potencial,
+     * KPIs agregados do business — total planos, ativos, receita por mês,
      * distribuição de ciclos.
      */
     private function buildKpisPayload(int $businessId): array
@@ -388,24 +389,8 @@ class PlanController extends Controller
         $total       = (clone $base)->count();
         $ativos      = (clone $base)->where('ativo', true)->count();
 
-        // MRR potencial = soma de (valor convertido pra mensal × assinaturas ativas).
-        // Converte cada ciclo pra equivalente mensal pra somar consistente.
-        $planosAtivos = (clone $base)
-            ->where('ativo', true)
-            ->select('id', 'valor', 'ciclo', 'ciclo_dias')
-            ->get();
-
-        $mrrPotencial = 0.0;
-        foreach ($planosAtivos as $p) {
-            $assinaturas = Subscription::query()
-                ->where('business_id', $businessId)
-                ->where('plan_id', $p->id)
-                ->whereIn('status', ['active', 'trialing', 'past_due'])
-                ->count();
-
-            $mensal = $this->valorMensalEquivalente((float) $p->valor, (string) $p->ciclo, (int) ($p->ciclo_dias ?? 30));
-            $mrrPotencial += $mensal * $assinaturas;
-        }
+        // A mesma receita da tela Assinaturas: o que os contratos cobram, não o preço de tabela; teste grátis fica de fora.
+        $receita = app(SubscriptionRepository::class)->mrrBaselineCached($businessId);
 
         // Distribuição de ciclos (só ativos pra ser sinal útil).
         $distribuicao = (clone $base)
@@ -418,7 +403,7 @@ class PlanController extends Controller
         return [
             'total_planos'    => $total,
             'total_ativos'    => $ativos,
-            'mrr_potencial'   => round($mrrPotencial, 2),
+            'receita_por_mes' => round($receita, 2),
             'distribuicao'    => [
                 'monthly'    => (int) ($distribuicao['monthly']    ?? 0),
                 'quarterly'  => (int) ($distribuicao['quarterly']  ?? 0),
@@ -438,18 +423,6 @@ class PlanController extends Controller
             'yearly'     => 'anual',
             'custom'     => 'customizado',
             default      => $ciclo,
-        };
-    }
-
-    private function valorMensalEquivalente(float $valor, string $ciclo, int $cicloDias): float
-    {
-        return match ($ciclo) {
-            'monthly'    => $valor,
-            'quarterly'  => $valor / 3,
-            'semiannual' => $valor / 6,
-            'yearly'     => $valor / 12,
-            'custom'     => $cicloDias > 0 ? ($valor * 30 / $cicloDias) : $valor,
-            default      => $valor,
         };
     }
 }

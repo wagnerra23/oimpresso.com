@@ -267,7 +267,7 @@ class SubscriptionRepository
     /** O que a conta da receita e a do cancelamento leem do contrato. @return list<string> */
     private static function colunasDoContrato(): array
     {
-        return FuncoesDaMensalidade::esquemaPronto() ? ['preco_proprio', 'licencas_contratadas', 'preco_por_licenca_centavos', 'trial_ends_at'] : [];
+        return FuncoesDaMensalidade::esquemaPronto() ? ['preco_proprio', 'licencas_contratadas', 'preco_por_licenca_centavos', 'trial_ends_at', 'cancelar_em', 'renovacao', 'vigencia_fim'] : [];
     }
 
     /**
