@@ -111,6 +111,34 @@ class DisparadorWebhookSaida
     }
 
     /**
+     * Manda de novo um aviso que esgotou as tentativas, com o mesmo identificador, para o outro sistema não
+     * contar duas vezes. A troca de situação vai na própria consulta: dois cliques juntos enviam uma vez só.
+     *
+     * @return string|null o motivo de não enviar; null = foi para a fila
+     */
+    public function reenviar(int $businessId, int $entregaId): ?string
+    {
+        // SUPERADMIN: pode rodar em fila/CLI sem sessão — business_id vai explícito em toda consulta.
+        $entrega = WebhookEntrega::withoutGlobalScopes()->where('business_id', $businessId)->find($entregaId);
+        if ($entrega === null) {
+            return 'Aviso não encontrado nesta empresa.';
+        }
+        // SUPERADMIN: mesma razão acima.
+        if (! WebhookDestino::withoutGlobalScopes()->where('business_id', $businessId)->whereKey($entrega->destino_id)->where('ativo', true)->exists()) {
+            return 'O destino deste aviso está desativado. Cadastre o endereço de novo para voltar a avisar.';
+        }
+        // SUPERADMIN: mesma razão acima.
+        $mudou = WebhookEntrega::withoutGlobalScopes()->where('business_id', $businessId)->whereKey($entregaId)
+            ->where('status', WebhookEntrega::FALHOU)->update(['status' => WebhookEntrega::PENDENTE, 'ultimo_erro' => null]);
+        if ($mudou === 0) {
+            return 'Só dá para enviar de novo o aviso que não foi entregue.';
+        }
+        $this->enfileirarDepoisDoCommit($entrega->refresh());
+
+        return null;
+    }
+
+    /**
      * Enfileira só depois do commit da venda. O callback roda DENTRO do commit, fora do try/catch
      * do listener: se a fila falhar aqui, a venda já foi gravada e não pode receber erro. A entrega
      * fica `falhou`, com o motivo, em vez de `pendente` sem ninguém para enviar.

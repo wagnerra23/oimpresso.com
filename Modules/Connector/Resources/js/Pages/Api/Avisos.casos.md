@@ -26,3 +26,11 @@ Status: 🧪
 ou desativa **Então** recebe 403 e nada é gravado.
 
 Status: 🧪
+
+## UC-CONN-50 · Aviso que falhou vai de novo · `must` `[T0]`
+
+**Dado** um aviso que esgotou as tentativas **Quando** a pessoa filtra os não entregues e toca em "Enviar de novo" **Então** ele
+volta para a fila com o mesmo identificador, uma vez só mesmo com dois cliques. Aviso entregue, de destino desativado ou de outra
+empresa não é reenviado, e a tela diz o motivo. O histórico mostra os avisos mais antigos sob pedido.
+
+Status: 🧪

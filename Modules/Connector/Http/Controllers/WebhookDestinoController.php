@@ -14,6 +14,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Connector\Entities\WebhookDestino;
 use Modules\Connector\Http\Requests\StoreWebhookDestinoRequest;
+use Modules\Connector\Services\WebhookSaida\DisparadorWebhookSaida;
 use Modules\Connector\Services\WebhookSaida\PainelWebhooks;
 use Throwable;
 
@@ -31,7 +32,7 @@ class WebhookDestinoController extends Controller
         abort_unless(config('app.env') !== 'demo' && WebhookDestino::podeGerir(auth()->user(), $empresa), 403, 'Unauthorized action.');
 
         return Inertia::render('Api/Avisos', [
-            'webhooks' => $painel->daEmpresa($empresa),
+            'webhooks' => $painel->daEmpresa($empresa, ...PainelWebhooks::pedido(request())),
             'webhook_eventos' => $painel->eventos(),
             'empresa' => ['id' => $empresa, 'nome' => (string) Business::whereKey($empresa)->value('name')],
             // Mesma regra do painel da plataforma: só gasta quando a tela pede.
@@ -76,6 +77,16 @@ class WebhookDestinoController extends Controller
         }
 
         return redirect()->back()->with('status', ['success' => true, 'msg' => 'Destino desativado.']);
+    }
+
+    /** Envia de novo o aviso que não foi entregue (UC-CONN-50). */
+    public function reenviar(int $id, DisparadorWebhookSaida $disparador): RedirectResponse
+    {
+        $empresa = (int) request()->session()->get('user.business_id');
+        abort_unless(config('app.env') !== 'demo' && WebhookDestino::podeGerir(auth()->user(), $empresa), 403, 'Unauthorized action.');
+        $motivo = $disparador->reenviar($empresa, $id);
+
+        return redirect()->back()->with('status', ['success' => $motivo === null, 'msg' => $motivo ?? 'Aviso na fila de envio.']);
     }
 
     /** Só o domínio: o caminho e a query do endereço podem carregar token do outro sistema. */
