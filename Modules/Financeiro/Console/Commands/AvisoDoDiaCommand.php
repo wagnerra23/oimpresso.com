@@ -19,6 +19,9 @@ final class AvisoDoDiaCommand extends Command
     public function handle(RecursosDoFinanceiro $recursos): int
     {
         $falhou = false;
+        if (! \Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::instalado()) {
+            return self::SUCCESS;
+        }
         foreach (DB::table('fin_recursos')->where('recurso', 'aviso_do_dia')->where('ligado', true)->pluck('business_id') as $biz) {
             try {
                 $enviado = AvisoDoDia::enviar((int) $biz, (int) ($recursos->opcoes((int) $biz, 'aviso_do_dia')['pessoa'] ?? 0), now()->toDateString());

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services\Recursos;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Funções novas do Financeiro, ligadas por empresa (US-FIN-099). Todas nascem DESLIGADAS: sem linha em `fin_recursos`, ou
@@ -90,9 +91,20 @@ final class RecursosDoFinanceiro
         'por_conta' => ['Conta bancária só para quem você escolher', 'Quem não está na lista não vê a conta nem recebe, paga ou concilia por ela.'],
     ];
 
+    private static bool $instalado = false;
+
+    /** Entre o código novo no ar e a migração, a tabela ainda não existe: vale tudo desligado, sem erro na tela. */
+    public static function instalado(): bool
+    {
+        $tem = self::$instalado || Schema::hasTable('fin_recursos');
+        self::$instalado = $tem && DB::connection()->getDriverName() === 'mysql'; // no sqlite dos testes a tabela vai e volta
+
+        return $tem;
+    }
+
     public function ligado(int $businessId, string $recurso): bool
     {
-        return isset(self::CATALOGO[$recurso]) && DB::table('fin_recursos')
+        return isset(self::CATALOGO[$recurso]) && self::instalado() && DB::table('fin_recursos')
             ->where('business_id', $businessId)->where('recurso', $recurso)->where('ligado', true)->exists();
     }
 
@@ -104,7 +116,7 @@ final class RecursosDoFinanceiro
     /** @return array<string, bool> todas as chaves, ligadas ou não */
     public function daEmpresa(int $businessId): array
     {
-        $ligados = DB::table('fin_recursos')->where('business_id', $businessId)->where('ligado', true)->pluck('recurso')->flip();
+        $ligados = self::instalado() ? DB::table('fin_recursos')->where('business_id', $businessId)->where('ligado', true)->pluck('recurso')->flip() : collect();
 
         return collect(self::CATALOGO)->map(fn ($v, string $chave) => $ligados->has($chave))->all();
     }

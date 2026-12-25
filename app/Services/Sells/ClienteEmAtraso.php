@@ -39,6 +39,9 @@ final class ClienteEmAtraso
 
     private function atraso(int $businessId, int $contato): ?string
     {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('fin_recursos')) {
+            return null; // código novo no ar, migração ainda não rodou
+        }
         $regra = DB::table('fin_recursos')->where('business_id', $businessId)->where('recurso', 'bloqueio_atraso')->where('ligado', true)->value('opcoes');
         $dias = (int) (((array) json_decode((string) $regra, true))['dias'] ?? 0);
         if ($dias <= 0) {
