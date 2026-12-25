@@ -1281,17 +1281,17 @@ a.fj-ho-pr:hover{ color:var(--accent); }
 .fj-group-head > .fj-group-toggle{ min-height:24px; }
 .fj-search > input{ min-height:24px; padding:0; }
 /* o input cresce 19,5 → 24; o padding vertical da caixa cai 6 → 3,75 pra caixa seguir com 33,5px */
-.fj-toolbar > .fj-search{ padding-top:3.75px; padding-bottom:3.75px; }
+.fj-toolbar > .fj-search{ padding-top:3.75px; padding-bottom:3.75px; } .fj-toolbar > .fj-groupby{ flex:1 1 480px; } /* a busca fica ao lado, não numa linha só dela */
 
 /* Celular (pedido [W] 2026-12-22): o título da tarefa abre a linha inteira e nada passa da largura. */
 @media (max-width:720px){
   .cockpit .fj-page{ min-width:0; max-width:100%; }
   .fj-row, .fj-list.compact .fj-row{ height:auto; min-height:44px; flex-wrap:wrap; padding:8px 18px; }
   .fj-list .fj-row .fj-title{ order:-1; flex:1 0 calc(100% - 32px); white-space:normal; } .fj-list .fj-row .fj-star{ order:-1; } /* a estrela fica na linha do título */
-  .fj-list .fj-id{ min-width:0; } .fj-list .fj-row .fj-owner{ flex:1 1 64px; max-width:none; } .fj-list .fj-row .fj-pin:not(.on){ display:none; } /* sem como aparecer aqui: só o marcado */
+  .fj-list .fj-id{ min-width:0; } .fj-list .fj-row .fj-owner{ flex:1 1 64px; max-width:none; } .fj-list .fj-row .fj-exec{ min-width:0; } .fj-list .fj-row .fj-pin:not(.on){ display:none; } /* sem como aparecer aqui: só o marcado */
   .fj-row-indent{ display:none; }
   .fj-toolbar{ flex-wrap:wrap; }
-  .fj-toolbar > .fj-groupby{ max-width:100%; flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; }
+  .fj-toolbar > .fj-groupby{ flex:0 1 auto; max-width:100%; flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; }
   .fj-toolbar > .fj-search{ flex:1 1 100%; min-width:0; margin-left:0; }
   .fj-filterbar2{ flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; padding:8px 18px; }
   .fj-kpirow{ padding:10px 18px 0; }

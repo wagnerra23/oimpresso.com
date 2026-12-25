@@ -118,7 +118,7 @@ export default function GavetaDaTarefa({ id, recursos, fechar, abrir }: { id: st
 
   return (
     <Sheet open onOpenChange={(v) => !v && fechar()}>
-      <SheetContent container={cockpit} className="w-full overflow-y-auto sm:max-w-2xl" data-contract="forja.tarefa.gaveta">
+      <SheetContent container={cockpit} className="w-full overflow-y-auto outline-none sm:max-w-2xl" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} data-contract="forja.tarefa.gaveta">
         <SheetHeader>
           <SheetTitle>{t?.titulo ?? 'Tarefa'}</SheetTitle>
           <SheetDescription>{t?.numero ?? id}</SheetDescription>

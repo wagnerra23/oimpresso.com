@@ -274,6 +274,20 @@ describe('UC-DEV-174 e UC-DEV-175 · a aparência que as fotos mostraram', () =>
     expect(css('cowork-forja-bundle')).toMatch(/\.fj-list \.fj-row \.fj-star\{ order:-1; \}/);
   });
 
+  it('o gráfico de entregas diz a escala e de quando a quando vai', () => {
+    const { container } = abrir('medidas');
+    expect(container.querySelector('[data-chart-axis]')?.textContent).toMatch(/\d/);
+    expect(screen.getByText(/^Cada barra é uma semana, de \d\d\/\d\d até \d\d\/\d\d\.$/)).toBeTruthy();
+  });
+
+  it('a gaveta abre com o foco nela, sem moldura no botão de fechar', async () => {
+    respostas['/forja/tarefas/DEV-41'] = { corpo: { ok: true, tarefa } };
+    lista(recursos);
+    fireEvent.click(screen.getByTestId('trabalho-abrir'));
+    await screen.findByText('Quem faz');
+    expect(document.activeElement?.getAttribute('data-contract')).toBe('forja.tarefa.gaveta');
+  });
+
   it('nos Ajustes, o nome da função sai no tamanho do texto, não no de rótulo', () => {
     abrir('ajustes');
     expect(screen.getByText('Criar e mudar tarefa na tela').className).toContain('text-sm');

@@ -63,7 +63,7 @@ export default function Ciclos({ dados, pode }: { dados: Dados; pode: Pode }) {
             {c.fim?.bom && <Text size="sm" className="whitespace-pre-line"><b>Foi bem:</b> {c.fim.bom}</Text>}
             {c.fim?.ruim && <Text size="sm" className="whitespace-pre-line"><b>Dá para melhorar:</b> {c.fim.ruim}</Text>}
           </Cartao>
-          <Grid fit="sm" gap={3}>
+          <Grid gap={3} className="grid-cols-2 lg:grid-cols-4">
             <KpiCard label="Cabe na equipe" value={`${numero(c.cabe)} h`} description={c.cabe ? undefined : 'Diga as horas de cada pessoa em Ajustes'} />
             <KpiCard label="Previsto" value={`${numero(c.previsto)} h`} tone={c.passa ? 'warning' : 'default'}
               description={c.passa ? `Passa ${numero(c.previsto - c.cabe)} h do que cabe` : c.sem_previsao ? `${plural(c.sem_previsao, 'tarefa', 'tarefas')} sem horas previstas` : undefined} />
