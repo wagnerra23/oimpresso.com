@@ -408,11 +408,11 @@ export default function Trabalho({
             colapsados={colapsados} onColapsar={(g) => setColapsados((c) => alternar(c, g))}
             favoritos={favoritos} onFavoritar={(id) => setFavoritos((c) => alternar(c, id))}
             fixados={fixados} onFixar={(id) => setFixados((c) => alternar(c, id))}
-            agents={agents} faseLabel={faseLabel}
+            agents={agents} nomes={recursos?.nomes} faseLabel={faseLabel}
           />
         ) : (
           <TrabalhoQuadro
-            tasks={ordenadas} eixo={eixo} agents={agents}
+            tasks={ordenadas} eixo={eixo} agents={agents} nomes={recursos?.nomes}
             favoritos={favoritos} onFavoritar={(id) => setFavoritos((c) => alternar(c, id))}
           />
         )}

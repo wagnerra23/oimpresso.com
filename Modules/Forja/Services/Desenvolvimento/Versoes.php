@@ -275,7 +275,7 @@ final class Versoes implements LiberacaoPorEtapas
             'empresas'     => $v->empresas === null ? null : json_decode($v->empresas, true),
             'desfeita_motivo' => $v->desfeita_motivo,
             'normalizada_em'  => $v->normalizada_em,
-            'conferencia'  => json_decode((string) $v->conferencia, true) ?: [],
+            'conferencia'  => array_map(fn (array $i): array => ['por' => $this->pessoas->chama($i['por'] ?? null)] + $i, json_decode((string) $v->conferencia, true) ?: []),
             'tarefas'      => $tarefas->get($v->id, collect())->map(fn (object $t): array => ['id' => $t->task_id, 'titulo' => $t->title, 'situacao' => $t->status, 'tipo' => $t->type])->values()->all(),
             'defeitos'     => (int) ($defeitos[$v->id] ?? 0),
             'falta'        => $v->situacao === 'planejada' ? $this->oQueFalta($v) : [],

@@ -271,7 +271,7 @@ it('UC-DEV-160 — quem pediu para sair some do histórico e de todo campo que a
     $tudo .= json_encode([$gaveta->json(), dvLado($dono, "/{$id}/dossier", [], 'getJson')->assertOk()->json(), dvSess($dono)->getJson("/team-mcp/tasks/{$id}/detail")->assertOk()->json()], JSON_UNESCAPED_UNICODE);
     $tudo .= app(Modules\Jana\Mcp\Tools\TasksDetailTool::class)->handle(new Laravel\Mcp\Request(['task_id' => $id]))->content();
     expect($tudo)->not->toContain('Conce')->not->toContain('99999')->not->toContain('u00e7')->toContain('Falta ligar da [nome]')->toContain('2027-04-20')
-        ->and(collect($gaveta->json('tarefa.historico'))->where('author', $dono->username)->count())->toBeGreaterThan(10)
+        ->and(collect($gaveta->json('tarefa.historico'))->where('author', trim("{$dono->first_name} {$dono->last_name}"))->count())->toBeGreaterThan(10)
         ->and($gaveta->json('tarefa.historico.0.note'))->toContain('o registro antigo fica guardado')
         ->and(McpTask::where('task_id', $id)->first()->custom_fields)->toBe([McpTask::REFUSAL_REASON_KEY => 'Pedido da [nome], [telefone]']);
 });
@@ -429,4 +429,37 @@ it('UC-DEV-173 — a planilha baixada antes de renomear a tarefa não cria outra
     $n = McpTask::count();
     $r = dvSess($dono)->post('/forja/tarefas/planilha', ['arquivo' => Illuminate\Http\UploadedFile::fake()->createWithContent('a.csv', $csv)], ['Accept' => 'application/json'])->assertOk()->json();
     expect([$r['criadas'], McpTask::count()])->toBe([0, $n]);
+});
+
+it('UC-DEV-174 — a tela chama a pessoa pelo nome; o login fica só por dentro', function () {
+    foreach (['defeitos', 'medidas', 'ciclos', 'versoes'] as $r) {
+        Recursos::gravar($r, true);
+    }
+    $dono = dvDono();
+    $beto = dvUser(['jana.mcp.usage.all'], null, ['first_name' => 'Beto', 'last_name' => 'Modelo']);
+    $saiu = dvUser([], null, ['first_name' => 'Nina', 'last_name' => 'Que Saiu', 'allow_login' => 0]);
+    dvT('NM', ['owner' => $beto->username, 'status' => 'done', 'completed_at' => now()->subHour()]);
+    dvT('NS', ['owner' => $saiu->username]);
+    dvT('NP', ['owner' => 'BETO', 'status' => 'done', 'completed_at' => now()->subHour()]);
+    dvT('NC', ['owner' => 'claude', 'status' => 'done', 'completed_at' => now()->subHour()]);
+
+    $medidas = dvDados($dono, '/forja/desenvolvimento/medidas');
+    $quem = collect($medidas['semana']['saiu'])->pluck('quem', 'id');
+    expect([$quem['DV-NM'], $quem['DV-NP'], $quem['DV-NC']])->toBe(['Beto Modelo', 'Beto Modelo', 'claude'])
+        ->and(json_encode($medidas))->toContain('Nina Que Saiu')->not->toContain($beto->username);
+
+    $v = dvLado($dono, '/desenvolvimento/versoes', ['produto' => 'online', 'numero' => '9.9', 'para' => '2027-03-20'])->assertOk()->json('id');
+    dvLado($beto, "/desenvolvimento/versoes/{$v}/conferir", ['item' => 0, 'feito' => true]);
+    dvLado($dono, "/desenvolvimento/versoes/{$v}/conferir", ['item' => 1, 'feito' => true])->assertOk();
+    expect(json_encode(dvDados($dono, '/forja/desenvolvimento/versoes')))->not->toContain($dono->username)->not->toContain($beto->username);
+
+    dvLado($dono, '/tarefas/DV-NS', ['owner' => $beto->username, 'vistos' => ['owner' => $saiu->username]])->assertOk();
+    $t = dvSess($dono)->getJson('/forja/tarefas/DV-NS')->assertOk()->json('tarefa');
+    // A escolha "Quem faz" continua gravando o login; o que se lê é o nome.
+    expect([$t['quem'], $t['quem_nome']])->toBe([$beto->username, 'Beto Modelo'])
+        ->and(json_encode([$t['historico'], $t['comentarios']]))->toContain('Beto Modelo')->not->toContain($beto->username)->not->toContain($dono->username);
+
+    test()->flushHeaders();
+    $recursos = dvSess($dono)->get('/forja/trabalho')->assertOk()->viewData('page')['props']['recursos'];
+    expect(((array) $recursos['nomes'])[$beto->username])->toBe('Beto Modelo');
 });

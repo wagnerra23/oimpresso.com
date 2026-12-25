@@ -85,7 +85,7 @@ export default function Novidades({ dados, pode }: { dados: Dados; pode: Pode })
         <Janela titulo="Atualizar o aviso" explica="Quem já tinha lido vê de novo." botao="Avisar" fechar={() => setAtual(null)}
           salvar={async () => (await agir(`/forja/desenvolvimento/novidades/${atual.n.id}/atualizar`, { texto: atual.texto, resolvido: atual.resolvido }, true)).erro}>
           <Escrever rotulo="O que mudou" linhas={2} limite={500} valor={atual.texto} mudar={(texto) => setAtual({ ...atual, texto })} />
-          <Inline gap={2}><Switch id="aviso-resolvido" checked={atual.resolvido} onCheckedChange={(resolvido) => setAtual({ ...atual, resolvido })} /><Label htmlFor="aviso-resolvido">Já voltou ao normal</Label></Inline>
+          <Inline gap={2}><Switch id="aviso-resolvido" checked={atual.resolvido} onCheckedChange={(resolvido) => setAtual({ ...atual, resolvido })} /><Label variant="shadcn" htmlFor="aviso-resolvido">Já voltou ao normal</Label></Inline>
         </Janela>
       )}
       {versao !== null && (

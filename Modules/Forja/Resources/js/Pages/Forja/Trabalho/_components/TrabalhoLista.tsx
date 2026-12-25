@@ -116,6 +116,8 @@ interface Props {
   onFixar: (id: string) => void;
   /** Slugs de atores-agente (allowlist do backend) — alimenta o `OwnerSeal`. */
   agents: string[];
+  /** Login => nome da pessoa, também para o `OwnerSeal`. */
+  nomes?: Record<string, string>;
   /** Rótulo curto da fase (`F3 Code` → `Code`), do dono das fases. */
   faseLabel: (fase: string) => string | undefined;
   /** Com "Criar e mudar tarefa na tela" ligado (US-FORJA-030): o título abre a gaveta e a caixa marca para mudar várias. */
@@ -126,7 +128,7 @@ interface Props {
 
 export default function TrabalhoLista({
   tarefas, grupos, denso, colapsados, onColapsar,
-  favoritos, onFavoritar, fixados, onFixar, agents, faseLabel, abrir, marcadas, onMarcar,
+  favoritos, onFavoritar, fixados, onFixar, agents, nomes, faseLabel, abrir, marcadas, onMarcar,
 }: Props) {
   return (
     <div className={'fj-list' + (denso ? ' compact' : '')} role="list" data-testid="trabalho-lista">
@@ -182,7 +184,7 @@ export default function TrabalhoLista({
                     ? <PhaseBadge fase={t.forja_fase} label={faseLabel(t.forja_fase)} />
                     : <StatusPill s={t.status} />}
 
-                  <OwnerSeal papel={t.forja_papel} owner={t.owner} agents={agents} />
+                  <OwnerSeal papel={t.forja_papel} owner={t.owner} agents={agents} nomes={nomes} />
                   <Pin on={fixados.has(t.task_id)} onClick={() => onFixar(t.task_id)} />
                   <Star on={favoritos.has(t.task_id)} onClick={() => onFavoritar(t.task_id)} />
                 </div>

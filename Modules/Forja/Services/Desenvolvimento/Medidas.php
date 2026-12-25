@@ -56,7 +56,7 @@ final class Medidas
         return $this->tarefas($equipe)->whereIn('status', ['doing', 'review', 'blocked'])->where('updated_at', '<', $limite)
             ->whereNotExists(fn ($q) => $q->from('mcp_task_events as e')->whereColumn('e.task_id', 'mcp_tasks.task_id')->whereRaw('COALESCE(e.created_at, e.occurred_at) >= ?', [$limite]))
             ->orderBy('updated_at')->limit(100)->get()
-            ->map(fn (McpTask $t): array => ['id' => $t->task_id, 'titulo' => $t->title, 'situacao' => $t->status, 'quem' => $t->owner,
+            ->map(fn (McpTask $t): array => ['id' => $t->task_id, 'titulo' => $t->title, 'situacao' => $t->status, 'quem' => $this->pessoas->chama($t->owner),
                 'dias' => (int) $t->updated_at->diffInDays(now(), true)])->all();
     }
 
@@ -65,7 +65,7 @@ final class Medidas
     {
         return McpTask::whereNotIn('status', McpTask::CLOSED_STATUSES)->whereNotNull('owner')->where('owner', '!=', '')->limit(2000)->get(['task_id', 'title', 'owner'])
             ->filter(fn (McpTask $t): bool => $this->pessoas->saiu($t->owner))
-            ->map(fn (McpTask $t): array => ['id' => $t->task_id, 'titulo' => $t->title, 'quem' => $t->owner])->values()->take(100)->all();
+            ->map(fn (McpTask $t): array => ['id' => $t->task_id, 'titulo' => $t->title, 'quem' => $this->pessoas->chama($t->owner)])->values()->take(100)->all();
     }
 
     /**
@@ -77,7 +77,7 @@ final class Medidas
     {
         $ate ??= CarbonImmutable::now();
         $de = $ate->subDays(7);
-        $curta = static fn (Collection $c): array => $c->map(fn (McpTask $t): array => ['id' => $t->task_id, 'titulo' => $t->title, 'quem' => $t->owner, 'prazo' => $t->due_date?->toDateString()])->values()->all();
+        $curta = fn (Collection $c): array => $c->map(fn (McpTask $t): array => ['id' => $t->task_id, 'titulo' => $t->title, 'quem' => $this->pessoas->chama($t->owner), 'prazo' => $t->due_date?->toDateString()])->values()->all();
         $saiu = $curta($this->tarefas($equipe)->where('status', 'done')->whereBetween('completed_at', [$de, $ate])->orderByDesc('completed_at')->limit(100)->get());
         $atrasou = $curta($this->tarefas($equipe)->whereNotIn('status', [...McpTask::CLOSED_STATUSES, McpTask::AWAITING_HUMAN])->whereDate('due_date', '<', $ate->toDateString())->orderBy('due_date')->limit(100)->get());
         $espera = $curta($this->tarefas($equipe)->where('status', McpTask::AWAITING_HUMAN)->orderBy('id')->limit(100)->get());

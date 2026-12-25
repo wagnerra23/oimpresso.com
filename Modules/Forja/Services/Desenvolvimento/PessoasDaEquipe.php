@@ -23,6 +23,9 @@ final class PessoasDaEquipe implements PapeisDaEquipe
     /** @var Collection<int, covariant array<string, mixed>>|null */
     private ?Collection $lista = null;
 
+    /** @var array<string, string>|null */
+    private ?array $nomes = null;
+
     public static function empresa(): int
     {
         return (int) config('constants.operator_business_id');
@@ -47,6 +50,31 @@ final class PessoasDaEquipe implements PapeisDaEquipe
                 'equipe_id'    => $fichas->get($u->id)?->equipe_id,
                 'dono'         => $u->can('superadmin'),
             ]]);
+    }
+
+    /**
+     * Como a tela chama quem está escrito na tarefa: a tarefa guarda o login ou o primeiro nome, e a
+     * pessoa lê o nome inteiro. Quem já saiu entra; quem não é gente da casa ("claude") fica como está.
+     *
+     * @return array<string, string>  em minúsculas => nome
+     */
+    public function nomes(): array
+    {
+        if ($this->nomes !== null) {
+            return $this->nomes;
+        }
+        $gente = DB::table('users')->where('business_id', self::empresa())->orderBy('id')->get(['username', 'first_name', 'last_name'])
+            ->map(static fn (object $u): array => ['login' => mb_strtolower((string) $u->username), 'primeiro' => mb_strtolower(trim((string) $u->first_name)), 'nome' => trim("{$u->first_name} {$u->last_name}")])
+            ->filter(static fn (array $u): bool => $u['nome'] !== '');
+        // Dois com o mesmo primeiro nome: não dá para saber qual, então fica o que está escrito.
+        $primeiros = $gente->groupBy('primeiro')->filter(static fn (Collection $g): bool => $g->count() === 1)->map(static fn (Collection $g): string => $g->first()['nome']);
+
+        return $this->nomes = $gente->pluck('nome', 'login')->all() + $primeiros->all();
+    }
+
+    public function chama(?string $escrito): ?string
+    {
+        return $escrito === null ? null : ($this->nomes()[mb_strtolower($escrito)] ?? $escrito);
     }
 
     public function pode(User $quem, string $papel): bool

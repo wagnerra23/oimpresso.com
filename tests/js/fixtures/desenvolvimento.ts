@@ -79,9 +79,9 @@ export const dados = {
   },
 };
 
-export const recursos = { tarefa: true, fila: true, ia: true, horas: true, versoes: true, aprovar: false, conferencia: true, dono: true, pessoas: equipe, pode, modelos: { bug: 'O que acontece:\n', task: 'O que a pessoa consegue fazer depois:\n' }, equipes: [{ id: 1, nome: 'Notas' }, { id: 2, nome: 'Aplicativo' }] };
+export const recursos = { tarefa: true, fila: true, ia: true, horas: true, versoes: true, aprovar: false, conferencia: true, dono: true, pessoas: equipe, nomes: { ana: 'Ana Souza', beto: 'Beto Lima' }, pode, modelos: { bug: 'O que acontece:\n', task: 'O que a pessoa consegue fazer depois:\n' }, equipes: [{ id: 1, nome: 'Notas' }, { id: 2, nome: 'Aplicativo' }] };
 export const tarefa = {
-  id: 'DEV-41', numero: 'DEV-41', titulo: 'Nota sai sem o desconto', detalhes: 'O desconto da venda não vai para a nota.', tipo: 'bug', situacao: 'review', pode_ir: ['doing', 'done', 'blocked'], prioridade: 'p1', modulo: 'Vendas', quem: 'ana', dono_saiu: false,
+  id: 'DEV-41', numero: 'DEV-41', titulo: 'Nota sai sem o desconto', detalhes: 'O desconto da venda não vai para a nota.', tipo: 'bug', situacao: 'review', pode_ir: ['doing', 'done', 'blocked'], prioridade: 'p1', modulo: 'Vendas', quem: 'ana', quem_nome: 'Ana Souza', dono_saiu: false,
   prazo: '2027-03-19', horas: 6, extras: { gravidade: 3, impacto: 2, manutencao: false, sensivel: false, como_testado: null, prazo_cliente: '2027-03-22', titulo_publico: null, resultado_esperado: 'Nenhuma nota corrigida à mão' }, conferida: null, aprovacoes: [], clientes: 2, pedidos: 3,
   versao: { produto: 'online', numero: '2027.03.19', situacao: 'planejada', publicada_em: null }, horas_feitas: 3.5, notas: [{ nota: 4, texto: 'Ficou ótimo' }, { nota: 5, texto: null }], travada_por: [], subtarefas: [{ task_id: 'DEV-44', title: 'Teste da nota com desconto', status: 'done' }],
   codigo: [{ action: 'pr_merged', pr_number: 900, branch: null, occurred_at: '2027-03-16 17:00:00' }], comentarios: [{ author: 'beto', body: 'Vi em duas notas.', created_at: '2027-03-16T12:00:00.000000Z' }],

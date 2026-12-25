@@ -74,7 +74,7 @@ final class Defeitos
                 'empresas'   => $g->reject(fn (ErrorGroup $x): bool => ! empty($x->sample_payload['sem_empresa']))->count(),
                 'primeira'   => (string) $g->min(fn (ErrorGroup $x) => $x->first_seen?->toDateTimeString()),
                 'ultima'     => (string) $g->max(fn (ErrorGroup $x) => $x->last_seen?->toDateTimeString()),
-                'tarefa'     => $d === null ? null : ['id' => $d->task_id, 'titulo' => $d->title, 'situacao' => $d->status, 'quem' => $d->owner],
+                'tarefa'     => $d === null ? null : ['id' => $d->task_id, 'titulo' => $d->title, 'situacao' => $d->status, 'quem' => $this->pessoas->chama($d->owner)],
                 'prazo_em'   => $d?->prazo_em,
                 'estourou'   => $d !== null && $d->resolvido_em === null && $d->prazo_em !== null && $d->prazo_em < now()->toDateTimeString(),
                 'versao'     => $d?->versao,
