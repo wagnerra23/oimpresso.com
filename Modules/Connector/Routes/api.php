@@ -22,7 +22,7 @@ use Modules\Connector\Http\Middleware\SemPrecoDeCusto;
 // `SomenteLeituraSemAssinatura`: plano vencido, com a regra ligada pela plataforma, lê e não grava, como nas telas.
 // `ModuloDoPlano`: sem o módulo no plano, com a regra ligada pela plataforma, a API não abre; o programa de mesa segue.
 // `RepeticaoSegura`: com o cabeçalho Idempotency-Key, repetir a mesma gravação não duplica.
-$pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone', SomenteLeituraSemAssinatura::class.':plano', ModuloDoPlano::class, RepeticaoSegura::class, SemPrecoDeCusto::class];
+$pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone', SomenteLeituraSemAssinatura::class.':plano', ModuloDoPlano::class, RepeticaoSegura::class, SemPrecoDeCusto::class, \App\Http\Middleware\EscondeCampos::class];
 
 Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/api')->name('connector.')->group(function () {
     // === DELPHI OImpresso endpoints (restaurado do 3.7 — ADR 0021) ===

@@ -100,6 +100,7 @@ module: Superadmin
 - [2026_08_19_000001_widen_subscriptions_status_enum.php](../../../Modules/Superadmin/Database/Migrations/2026_08_19_000001_widen_subscriptions_status_enum.php)
 - [2026_08_19_000002_add_cancel_reason_to_subscriptions.php](../../../Modules/Superadmin/Database/Migrations/2026_08_19_000002_add_cancel_reason_to_subscriptions.php)
 - [2026_12_24_190000_regras_novas_da_licenca.php](../../../Modules/Superadmin/Database/Migrations/2026_12_24_190000_regras_novas_da_licenca.php)
+- [2026_12_25_160000_cancelada_em_da_licenca.php](../../../Modules/Superadmin/Database/Migrations/2026_12_25_160000_cancelada_em_da_licenca.php)
 
 ## Seeders
 

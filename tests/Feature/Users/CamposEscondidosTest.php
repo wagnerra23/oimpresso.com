@@ -113,6 +113,12 @@ it('UC-SEGU-38 · consulta e planilha saem sem o campo; o documento da empresa, 
     expect(($this->entra)()->get('/_ce/print/recibo')->getContent())->toContain(CE_CPF);
 });
 
+it('UC-SEGU-38 · vale para toda rota da API da empresa e do aplicativo', function () {
+    $sem = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => preg_match('#^(connector/api|api/app)/#', $r->uri()) === 1 && in_array('auth:api', $r->gatherMiddleware(), true)
+        && ! in_array(App\Http\Middleware\EscondeCampos::class, $r->gatherMiddleware(), true))->map->uri()->values()->all();
+    expect($sem)->toBe([]);
+});
+
 it('UC-SEGU-38 · o histórico do cliente diz que o limite mudou sem dizer de quanto para quanto', function () {
     $nota = fn () => activity('crm.contact')->performedOn(Contact::find($this->cliente->id))->event('updated')->withProperties(['old' => ['credit_limit' => '777.0000'], 'attributes' => ['credit_limit' => '888.0000']])->log('updated');
     $nota();

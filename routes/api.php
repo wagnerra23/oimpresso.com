@@ -21,7 +21,7 @@ Route::middleware('auth:api')->get('/user', function (Request $request) {
 // do próprio app; tenant = business do usuário do token. Contrato:
 // memory/requisitos/AppMobile/API-CONTRATO-v1.md.
 // Plano vencido, com a regra ligada pela plataforma: o aplicativo lê e não grava, como as telas.
-Route::middleware([\App\Http\Middleware\VersaoDoApp::class, 'auth:api', \App\Http\Middleware\SomenteLeituraSemAssinatura::class.':plano'])->prefix('app')->name('app.')->group(function () {
+Route::middleware([\App\Http\Middleware\VersaoDoApp::class, 'auth:api', \App\Http\Middleware\SomenteLeituraSemAssinatura::class.':plano', \App\Http\Middleware\EscondeCampos::class])->prefix('app')->name('app.')->group(function () {
     // Uma área por arquivo em routes/api/app/ (ordem alfabética); nada de rota solta aqui,
     // para os PRs do app não disputarem as mesmas linhas.
     foreach (glob(__DIR__ . '/api/app/*.php') as $arquivo) {

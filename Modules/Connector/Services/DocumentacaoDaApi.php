@@ -143,7 +143,7 @@ final class DocumentacaoDaApi
             $propriedades[$nome] = ['type' => 'array', 'items' => $this->corpo($itens)] + ($propriedades[$nome] ?? []);
         }
 
-        return array_filter(['type' => 'object', 'required' => array_values(array_column(array_filter($raiz, fn (array $f) => $f['obrigatorio']), 'nome')), 'properties' => $propriedades]);
+        return array_filter(['type' => 'object', 'required' => array_column(array_filter($raiz, fn (array $f) => $f['obrigatorio']), 'nome'), 'properties' => $propriedades]);
     }
 
     /** @param array{tipo: string, exemplo: ?string} $campo @return array<string, mixed> */

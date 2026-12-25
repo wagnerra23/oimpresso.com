@@ -12,6 +12,9 @@ final class ConectorDaFila extends DatabaseConnector
     /** @param array<string, mixed> $config */
     public function connect(array $config)
     {
-        return new FilaEmRodizio($this->connections->connection($config['connection'] ?? null), $config['table'], $config['queue'], $config['retry_after'] ?? 60, $config['after_commit'] ?? null);
+        /** @var \Illuminate\Database\Connection $banco */
+        $banco = $this->connections->connection($config['connection'] ?? null);
+
+        return new FilaEmRodizio($banco, $config['table'], $config['queue'], $config['retry_after'] ?? 60, $config['after_commit'] ?? null);
     }
 }

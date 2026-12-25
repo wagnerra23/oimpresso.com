@@ -88,7 +88,6 @@ class Kernel extends HttpKernel
 
         'api' => [
             'throttle:api',
-            \App\Http\Middleware\EscondeCampos::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
     ];

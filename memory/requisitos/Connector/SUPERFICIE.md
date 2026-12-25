@@ -45,6 +45,7 @@ module: Connector
 - [UserController.php](../../../Modules/Connector/Http/Controllers/Api/UserController.php)
 - [ClientController.php](../../../Modules/Connector/Http/Controllers/ClientController.php)
 - [DataController.php](../../../Modules/Connector/Http/Controllers/DataController.php)
+- [DocumentacaoController.php](../../../Modules/Connector/Http/Controllers/DocumentacaoController.php)
 - [InstallController.php](../../../Modules/Connector/Http/Controllers/InstallController.php)
 - [WebhookDestinoController.php](../../../Modules/Connector/Http/Controllers/WebhookDestinoController.php)
 
@@ -79,6 +80,7 @@ module: Connector
 - [ContactPayloadValidatorService.php](../../../Modules/Connector/Services/ContactPayloadValidatorService.php)
 - [DelphiSyncService.php](../../../Modules/Connector/Services/DelphiSyncService.php)
 - [DelphiVinculoService.php](../../../Modules/Connector/Services/DelphiVinculoService.php)
+- [DocumentacaoDaApi.php](../../../Modules/Connector/Services/DocumentacaoDaApi.php)
 - [DisparadorWebhookSaida.php](../../../Modules/Connector/Services/WebhookSaida/DisparadorWebhookSaida.php)
 - [PainelWebhooks.php](../../../Modules/Connector/Services/WebhookSaida/PainelWebhooks.php)
 - [ResolvedorDns.php](../../../Modules/Connector/Services/WebhookSaida/ResolvedorDns.php)
@@ -128,10 +130,12 @@ module: Connector
 ## Config
 
 - [config.php](../../../Modules/Connector/Config/config.php)
+- [documentacao.php](../../../Modules/Connector/Config/documentacao.php)
 
 ## Telas (Inertia/React)
 
 - [Avisos.tsx](../../../Modules/Connector/Resources/js/Pages/Api/Avisos.tsx)
+- [Documentacao.tsx](../../../Modules/Connector/Resources/js/Pages/Api/Documentacao.tsx)
 - [Index.tsx](../../../Modules/Connector/Resources/js/Pages/Api/Index.tsx)
 
 ## Componentes / apoio de tela
@@ -144,11 +148,13 @@ module: Connector
 ## Charters (lei da tela)
 
 - [Avisos.charter.md](../../../Modules/Connector/Resources/js/Pages/Api/Avisos.charter.md)
+- [Documentacao.charter.md](../../../Modules/Connector/Resources/js/Pages/Api/Documentacao.charter.md)
 - [Index.charter.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.charter.md)
 
 ## Casos (contrato UC)
 
 - [Avisos.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Avisos.casos.md)
+- [Documentacao.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Documentacao.casos.md)
 - [Index.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.casos.md)
 
 ## Testes (Pest)

@@ -160,8 +160,8 @@ function ProPage({ plan, pricing, proof, pedido, pode_pedir = false }: Props) {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-    // activate muda com o plano e o pedido: sem isto o atalho pediria de novo o que já foi pedido.
-  }, [plan, emAberto, enviando, pode_pedir])
+    // Sem lista: activate muda com o plano e o pedido, e o atalho não pode pedir de novo o que já foi pedido.
+  })
 
   const priceLabel = fmtBRL(pricing.monthly)
 
