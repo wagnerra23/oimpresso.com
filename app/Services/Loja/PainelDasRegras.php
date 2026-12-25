@@ -69,7 +69,7 @@ final class PainelDasRegras
         'Rede e internet' => [
             'peca_vende_onde_chegou' => 'Vender onde a peça chegou',
             'receber_conferindo' => 'Receber transferência conferindo', 'transferencia_com_nota' => 'Transferência com nota',
-            'acerto_entre_lojas' => 'Acerto entre lojas', 'peca_de_outra_loja' => 'Peça de outra loja',
+            'acerto_entre_lojas' => 'Acerto entre lojas', 'caixa_por_loja' => 'Caixa por loja', 'peca_de_outra_loja' => 'Peça de outra loja',
             'fechamento_da_rede' => 'Fechamento de todas as lojas', 'grupos_de_lojas' => 'Grupos de lojas', 'franquia' => 'Franquias e royalties', 'comparar_lojas' => 'Comparar lojas',
             'pedido_online' => 'Pedido do WhatsApp e do catálogo', 'pedido_do_site_na_loja' => 'Pedido do site na loja',
             'estoque_de_seguranca' => 'Estoque de segurança na internet', 'saldo_no_mercado_livre' => 'Saldo no Mercado Livre',

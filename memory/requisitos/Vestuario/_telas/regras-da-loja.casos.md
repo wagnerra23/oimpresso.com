@@ -3646,21 +3646,21 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-730 · Venda de outra loja não entra no turno desta gaveta
 - **Persona:** operadora de caixa que atende duas lojas
-- **Aceite:** Dado o turno aberto na loja 1 com 100,00 e 300,00 vendidos lá · Quando ela vende 200,00 em dinheiro na loja 2 · Então a venda grava paga, o esperado segue 400,00, a tela Caixa mostra "Recebido em outra loja, fora deste turno" com 200,00 e o turno fecha batendo
+- **Aceite:** Dado a chave `caixa_por_loja` ligada e o turno aberto na loja 1 com 100,00 e 300,00 vendidos lá · Quando ela vende 200,00 em dinheiro na loja 2 · Então a venda grava paga, o esperado segue 400,00, a tela Caixa mostra "Recebido em outra loja, fora deste turno" com 200,00 e o turno fecha batendo; com a chave desligada, o turno recebe a venda das duas lojas, como antes
 - **Teste:** `tests/Feature/Domain/Loja/TurnoDaLojaDaVendaTest.php` · `tests/js/loja-valores-do-percurso.test.tsx`
 - **Regressão que defende:** conferência acusando falta de dinheiro que nunca passou pela gaveta
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
 ## UC-VLOJ-731 · O dinheiro entra no turno da loja da venda, e todo acerto acha o mesmo turno
 - **Persona:** gerente
-- **Aceite:** Dado turno aberto na loja da venda · Quando vende, troca o valor, apaga o pagamento ou exclui a venda (mesmo por outra pessoa, com turno em outra loja) · Então só o turno da loja da venda muda; se ele já fechou, o acerto não cai na gaveta de outra loja
+- **Aceite:** Dado a chave `caixa_por_loja` ligada e turno aberto na loja da venda · Quando vende, troca o valor, apaga o pagamento ou exclui a venda (mesmo por outra pessoa, com turno em outra loja) · Então só o turno da loja da venda muda; se ele já fechou, o acerto não cai na gaveta de outra loja
 - **Teste:** `tests/Feature/Domain/Loja/TurnoDaLojaDaVendaTest.php`
 - **Regressão que defende:** acerto caindo na gaveta errada
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
 ## UC-VLOJ-732 · PDV antigo segue a mesma regra
 - **Persona:** operadora do PDV
-- **Aceite:** Dado turno aberto na loja 1 · Quando vende na loja 2 pelo PDV, edita a venda e, no dia seguinte, edita de novo com turno na loja 2 · Então nada entra no turno da loja 1 nem o dinheiro de ontem entra no de hoje
+- **Aceite:** Dado a chave `caixa_por_loja` ligada e turno aberto na loja 1 · Quando vende na loja 2 pelo PDV, edita a venda e, no dia seguinte, edita de novo com turno na loja 2 · Então nada entra no turno da loja 1 nem o dinheiro de ontem entra no de hoje
 - **Teste:** `tests/Feature/Domain/Loja/TurnoDaLojaDaVendaTest.php`
 - **Regressão que defende:** CashRegisterUtil olhando só a pessoa
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

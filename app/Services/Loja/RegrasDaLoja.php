@@ -100,6 +100,7 @@ final class RegrasDaLoja
         'inventario_rfid' => 'Na contagem de estoque, cola ou envia o que a leitora de RFID leu: cada etiqueta conta uma vez, e as desconhecidas aparecem.',
         'entradas_na_loja' => 'Quantas pessoas entraram por hora, digitado ou do contador, e quantas compraram.',
         'faccao' => 'Ordem de confecção com a grade inteira, remessa do tecido cortado para a facção, retorno com perda e a mão de obra a pagar.',
+        'caixa_por_loja' => 'O dinheiro da venda só entra no caixa aberto na loja da venda. Recebido em outra loja, aparece ao lado, fora do turno.',
         'autoatendimento' => 'O cliente passa as próprias peças num terminal da loja e paga no Pix ou no caixa; a atendente libera, confere por amostra e recebe.',
         'franquia' => 'Franqueados com contrato: pedido de mercadoria pela grade, royalties e fundo de propaganda do mês, com a cobrança no Financeiro.',
         'tendencia_por_foto' => 'A IA lê as roupas das fotos que você separou, soma o que se repete e compara com o seu estoque e as suas vendas. Conta no limite de IA.',

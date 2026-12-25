@@ -37,6 +37,8 @@ beforeEach(function () {
     $this->cliente = CaixaDaLoja::cliente($this->biz);
     $this->peca = CaixaDaLoja::peca($this->biz, ['P'], 100.0, [$this->l1 => 50.0, $this->l2 => 50.0]);
     CaixaDaLoja::entrar($this, $this->pessoa);
+    $this->porLoja = fn (bool $liga) => app(\App\Services\Loja\RegrasDaLoja::class)->definir($this->biz, 'caixa_por_loja', $liga);
+    ($this->porLoja)(true);
     $this->ajax = ['X-Requested-With' => 'XMLHttpRequest'];
     /** Abre pela rota da tela e devolve o id do turno. */
     $this->abrir = function (?int $loja, string $fundo = '100,00'): int {
@@ -88,6 +90,17 @@ it('UC-VLOJ-730 · venda da loja 2 não entra no turno da loja 1: não é barrad
     expect($r->status)->toBe('close')->and((float) $r->closing_amount)->toBe(($this->esperado)($turno));
     $porLoja = array_column(($this->tela)('/vendas/caixa', 'porLoja')['porLoja'], null, 'location_id');
     expect([(float) $porLoja[$this->l1]['total'], (float) $porLoja[$this->l2]['total']])->toBe([300.0, 200.0]);
+});
+
+it('UC-VLOJ-730 · com a chave desligada, o turno aberto recebe a venda das duas lojas, como sempre foi', function () {
+    ($this->porLoja)(false);
+    $turno = ($this->abrir)($this->l1);
+    ($this->vender)($this->l1, 3);
+    $outra = ($this->vender)($this->l2, 2);
+    expect(($this->esperado)($turno))->toBe(600.0)->and(($this->turnosDa)($outra))->toBe([$turno])
+        ->and(($this->tela)('/vendas/caixa', 'turno')['turno']['foraDoTurno'])->toBe([]);
+    $this->delete('/payments/'.(int) DB::table('transaction_payments')->where('transaction_id', $outra)->value('id'), [], $this->ajax)->assertOk();
+    expect(($this->esperado)($turno))->toBe(400.0);
 });
 
 it('UC-VLOJ-731 · com turno aberto na loja da venda, o dinheiro entra nele; editar, apagar e excluir acham o mesmo turno', function () {
