@@ -259,7 +259,7 @@ function slaLabel(kind: SlaKind, days: number | null): string {
   if (kind === 'paid') return 'paga';
   if (kind === 'overdue') return `estourado · ${Math.abs(days ?? 0)}d`;
   if (kind === 'warning') return `atrasando · ${days ?? 0}d`;
-  return days != null ? `vence ${days}d` : 'fresco';
+  return days != null ? `vence ${days}d` : 'em dia';
 }
 // slaShort (rótulo curto da pílula de prazo) mora em _components/prazoPagamento.ts.
 
@@ -1307,7 +1307,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
               {slaCounts.fresh > 0 && (
                 <span className="vd-sla-mini fresh">
                   <span className="ic">●</span>
-                  {`${slaCounts.fresh} fresco${slaCounts.fresh > 1 ? 's' : ''}`}
+                  {`${slaCounts.fresh} em dia`}
                 </span>
               )}
             </span>

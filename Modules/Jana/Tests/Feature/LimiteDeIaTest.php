@@ -155,6 +155,20 @@ it('UC-IALIM-03 · empresa sem limite definido não roda função nova com IA, e
         ->and(liaLimite()->estado(LIA_EMPRESA)['parada'])->toBeTrue();
 });
 
+it('UC-IALIM-03 · com os valores publicados, quem não tem o Pro roda até 100 respostas no mês e para; a vizinha segue', function () {
+    config(['copiloto.limite_ia' => (require base_path('Modules/Jana/Config/config.php'))['limite_ia']]);
+    liaPro([]);
+    $usos = array_fill(0, 99, ['business_id' => LIA_EMPRESA, 'feature' => 'oficina.laudo', 'provider' => 'openai', 'model' => '', 'operation' => 'uso',
+        'cost_usd' => 0, 'status' => 'ok', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('ai_usage_log')->insert($usos);
+    expect(liaLimite()->estado(LIA_EMPRESA))->toMatchArray(['respostas' => 99, 'franquia' => 100, 'parada' => false]);
+
+    expect(liaLimite()->usar(LIA_EMPRESA, 'oficina.laudo', fn () => 'sim'))->toBe('sim');
+    expect(fn () => liaLimite()->usar(LIA_EMPRESA, 'oficina.laudo', fn () => 'não'))->toThrow(LimiteDeIaAtingido::class, 'chegou no limite de IA deste mês');
+    expect(liaLimite()->estado(LIA_VIZINHA)['parada'])->toBeFalse()
+        ->and(config('copiloto.limite_ia.gasto_maximo_brl'))->toBeGreaterThan(0);
+});
+
 it('UC-IALIM-04 · no limite a conversa da Jana avisa e não grava o turno; antes da data marcada, segue respondendo', function () {
     $c = liaConversa(LIA_EMPRESA);
     foreach ([1, 2, 3] as $_) {

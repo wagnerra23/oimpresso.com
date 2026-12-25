@@ -143,9 +143,8 @@ class Arquivo extends Model
     /**
      * display_url — URL pública ou signed URL pra download.
      *
-     * Arquivos no disk 'arquivos' (public-like) usam asset() direto.
-     * Arquivos no disk 'vault' (encrypted) usam signed route — 1h validade.
-     * Fallback pro storage_path bruto se não há route disponível.
+     * Disco privado ('arquivos', o padrão, e 'vault') sai pela rota assinada, com 1h de validade.
+     * Só disco com raiz dentro de public/ tem endereço direto.
      */
     public function getDisplayUrlAttribute(): string
     {
@@ -158,8 +157,15 @@ class Arquivo extends Model
             }
         }
 
-        // Disk local padrão — serve via asset path direto.
-        return asset($this->storage_path ?? '');
+        // Disco privado (o padrão): nenhum endereço direto abre o arquivo. Vai pela rota assinada, que confere a empresa.
+        $raiz = (string) config("filesystems.disks.{$this->disk}.root");
+        if ($raiz !== '' && ! str_starts_with($raiz, public_path())) {
+            return \Illuminate\Support\Facades\URL::temporarySignedRoute('arquivos.download', now()->addMinutes(60), ['arquivo' => $this->id]);
+        }
+
+        $dentro = $raiz === '' ? '' : trim(substr($raiz, strlen(public_path())), '/').'/';
+
+        return asset($dentro.($this->storage_path ?? ''));
     }
 
     /**

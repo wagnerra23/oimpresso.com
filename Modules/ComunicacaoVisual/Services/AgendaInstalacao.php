@@ -133,7 +133,7 @@ final class AgendaInstalacao
                     'Sem janela: %s na instalação #%d%s, de %s a %s.',
                     $motivo,
                     $outra->id,
-                    $numero ? " (OS {$numero})" : '',
+                    $numero ? " (".NumeroDaOs::com($numero).")" : '',
                     Carbon::parse($outra->data_agendada)->format('d/m/Y H:i'),
                     Carbon::parse($outra->data_fim)->format('H:i'),
                 ));

@@ -34,7 +34,7 @@ final class MaterialDeCampo
             ->where('i.business_id', $businessId)->where('i.id', $instalacaoId)->whereNull('i.deleted_at')->first(['i.id', 'i.status', 'o.id as os_id', 'o.numero', 'o.status_etapa'])
             ?? throw (new ModelNotFoundException)->setModel(Ocorrencia::class, [$instalacaoId]);
         if (in_array($i->status_etapa, ['concluida', 'cancelada'], true)) {
-            throw new \DomainException("A OS {$i->numero} já foi encerrada.");
+            throw new \DomainException("A ".NumeroDaOs::com($i->numero)." já foi encerrada.");
         }
         $m = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)->where('v.id', $variationId)->whereNull('v.deleted_at')
             ->first(['v.id', 'v.product_id', 'p.name', 'p.enable_stock']) ?? throw (new ModelNotFoundException)->setModel(Ocorrencia::class, [$variationId]);
@@ -84,7 +84,7 @@ final class MaterialDeCampo
             }
             $os = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $o->os_id)->first(['numero', 'status_etapa']);
             if ($os !== null && in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-                throw new \DomainException("A OS {$os->numero} já foi encerrada.");
+                throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já foi encerrada.");
             }
             $saida = Transaction::query()->where('business_id', $businessId)->where('type', 'production_sell')->where('status', 'final')->whereKey((int) ($dados['transaction_id'] ?? 0))->lockForUpdate()->first()
                 ?? throw new \DomainException('A saída de estoque desta baixa não foi encontrada.');

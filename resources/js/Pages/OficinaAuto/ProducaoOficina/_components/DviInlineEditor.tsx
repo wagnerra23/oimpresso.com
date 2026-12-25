@@ -413,7 +413,7 @@ export default function DviInlineEditor({
               gap={2}
               key={item.id}
               className={
-                'grid-cols-[auto_1fr_72px_auto] items-center px-2.5 py-2 ' +
+                'grid-cols-[minmax(0,1fr)_72px_auto] items-center px-2.5 py-2 max-sm:[&>:first-child]:col-span-3 sm:grid-cols-[auto_minmax(0,1fr)_72px_auto] ' +
                 (item.severity === 'critico' ? 'bg-destructive/5' : '')
               }
             >
