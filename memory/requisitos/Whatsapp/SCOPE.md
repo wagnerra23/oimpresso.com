@@ -6,6 +6,7 @@ contains:
   - "ConversaAtendimentoController"  # Atendimento da conversa (US-WA-335)
   - "PainelAtendimentoController"  # Painel do atendimento (US-WA-335)
   - "CanalSocialWebhookController"  # Entrada de canal social (US-WA-335)
+  - "CanalEmailWebhookController"  # E-mail do cliente vira conversa (US-WA-335), desligado por empresa
   - "AjudaController"  # Artigos de ajuda públicos (US-WA-335)
   # Install (ADR 0024)
   - "InstallController — extends BaseModuleInstallController (rotas install/uninstall/update)"
