@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Loja;
 
 use App\Contact;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Services\Sells\TurnoDoCaixa;
 use App\Transaction;
 use App\TransactionPayment;
@@ -39,6 +40,7 @@ final class RecebimentoDaDivida
         private readonly CobrancaDoAtraso $atraso,
         private readonly TurnoDoCaixa $turno,
         private readonly RegrasDaLoja $regras,
+        private readonly PagamentoDaVendaPeloFinanceiro $financeiro,
     ) {}
 
     public function ligada(int $businessId): bool
@@ -135,7 +137,7 @@ final class RecebimentoDaDivida
     }
 
     /**
-     * Cada lançamento em aberto inteiro, menos o pago nele: a conta do núcleo antigo.
+     * Cada lançamento em aberto inteiro, menos o que já entrou nele: a conta do núcleo (`payAtOnce`).
      *
      * @param  list<string>  $tipos
      * @return list<array{venda: Transaction, valor: int, vencimento: string, titulo: null, dias: int, multa: int, juros: int}>
@@ -147,7 +149,7 @@ final class RecebimentoDaDivida
             ->orderBy('transaction_date')->get()
             ->map(fn (Transaction $t) => ['venda' => $t, 'vencimento' => substr((string) $t->transaction_date, 0, 10),
                 'titulo' => null, 'dias' => 0, 'multa' => 0, 'juros' => 0,
-                'valor' => (int) round(((float) $t->final_total - (float) $this->util->getTotalPaid($t->id)) * 100)])
+                'valor' => $this->financeiro->falta($businessId, (int) $t->id, $t->final_total)])
             ->filter(fn (array $p) => $p['valor'] > 0)->values()->all();
     }
 }

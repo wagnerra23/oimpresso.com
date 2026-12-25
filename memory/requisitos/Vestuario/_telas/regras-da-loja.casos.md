@@ -109,16 +109,16 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Regressão que defende:** pagar o que ainda não venceu e deixar parcela atrasada
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
-## UC-VLOJ-13 · [T0] venda paga e reembolsada não paga comissão, só na loja que ligou a chave
+## UC-VLOJ-13 · [T0] venda paga e reembolsada não paga comissão, com e sem a chave
 - **Persona:** gerente que fecha a comissão
-- **Aceite:** Dado comissão de 5% sobre o recebido e uma venda de 100 paga e reembolsada · Quando a chave `comissao_desconta_devolucao` está ligada · Então a base é 0; desligada, segue 100; o desconto cai no mês em que o dinheiro voltou; a tela e o app dão o mesmo número
+- **Aceite:** Dado comissão de 5% sobre o recebido e uma venda de 100 paga e reembolsada · Quando a comissão é calculada · Então a base é 0 em toda empresa, e a chave `comissao_desconta_devolucao` não desconta de novo; o desconto cai no mês em que o dinheiro voltou; a tela e o app dão o mesmo número
 - **Teste:** `tests/Feature/Domain/Loja/ComissaoDescontaDevolucaoTest.php`
 - **Regressão que defende:** pagar comissão de venda desfeita
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
 ## UC-VLOJ-14 · vale-troca também sai da base, e a parcela a pagar só quando é paga
 - **Persona:** gerente que fecha a comissão
-- **Aceite:** Dado uma venda de 100 devolvida por vale, e o vale gasto em outra peça de 100 · Quando a chave está ligada · Então a base é 100, e não 200; a devolução com parcela a pagar só desconta no dia em que o Financeiro paga
+- **Aceite:** Dado uma venda de 100 devolvida por vale, e o vale gasto em outra peça de 100 · Quando a chave está ligada · Então a base é 100, e não 200; com a chave, a devolução com parcela a pagar só desconta no dia em que o Financeiro paga; sem ela, no dia da devolução
 - **Teste:** `tests/Feature/Domain/Loja/ComissaoDescontaDevolucaoTest.php`
 - **Regressão que defende:** os mesmos 100 reais pagarem comissão duas vezes
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -2930,9 +2930,9 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Regressão que defende:** um limite que ninguém pediu passar a recusar venda no balcão no dia da publicação
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
-## UC-VLOJ-613 · [T0] sem a chave, a venda a prazo passa e é recusada como antes
+## UC-VLOJ-613 · [T0] sem a chave, a venda a prazo passa e é recusada pela conta do núcleo
 - **Persona:** vendedora no caixa
-- **Aceite:** Dado limite 200 e uma venda de 160 a prazo, com a chave desligada · Quando entram 60 no Financeiro, 50 na venda e a peça é devolvida · Então cabem mais 40, 90 e 90, a conta de antes (total das vendas menos o pago nelas), e um centavo a mais é recusado
+- **Aceite:** Dado limite 200 e uma venda de 160 a prazo, com a chave desligada · Quando entram 60 no Financeiro e 50 na venda · Então cabem mais 100 e depois 150, a conta do núcleo (US-FIN-096: o recebido no Financeiro também abate), e um centavo a mais é recusado
 - **Teste:** `tests/Feature/Domain/Loja/LimiteDeCreditoTest.php`
 - **Regressão que defende:** a conta nova mudar a recusa de quem já tem limite gravado
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -2944,9 +2944,9 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Regressão que defende:** empresa que não usa crediário ter a edição de venda barrada
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
-## UC-VLOJ-615 · [T0] sem a chave, receber a dívida segue como antes
+## UC-VLOJ-615 · [T0] sem a chave, receber a dívida segue o núcleo
 - **Persona:** quem recebe no balcão
-- **Aceite:** Dado a chave `crediario` desligada e duas vendas de 100, a mais antiga vencendo depois · Quando recebe 150 · Então a mais antiga fica paga e a outra com 50, os títulos do Financeiro não mudam, e a janela mostra a mesma conta
+- **Aceite:** Dado a chave `crediario` desligada e duas vendas de 100, a mais antiga vencendo depois · Quando recebe 150 · Então a mais antiga fica paga e a outra com 50, os títulos acompanham, e a janela mostra a mesma conta
 - **Teste:** `tests/Feature/Domain/Loja/ReceberDividaDoClienteTest.php`
 - **Regressão que defende:** a ordem do recebimento mudar para empresa que não pediu
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

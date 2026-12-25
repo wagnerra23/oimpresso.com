@@ -58,7 +58,7 @@ final class PainelDasRegras
             'foto_da_peca' => 'Arrumar a foto da peça', 'faccao' => 'Confecção própria e facção',
         ],
         'Equipe e clientes' => [
-            'metas_da_loja' => 'Metas do mês', 'comissao_desconta_devolucao' => 'Comissão sem o que voltou',
+            'metas_da_loja' => 'Metas do mês', 'comissao_desconta_devolucao' => 'Comissão e devolução a pagar',
             'aniversario_da_ficha_na_regua' => 'Aniversário da ficha nas mensagens',
             'campanhas_da_loja' => 'Campanhas e clientes para chamar', 'fidelidade_por_nivel' => 'Fidelidade por nível',
             'dados_do_cliente' => 'Dados pessoais do cliente', 'combina_com' => 'Combina com', 'tamanho_da_cliente' => 'Tamanho da cliente',

@@ -28,6 +28,13 @@ use Modules\Financeiro\Models\TituloBaixa;
  */
 class RelatoriosController extends Controller
 {
+    /**
+     * Maior período aceito. O filtro devolvido à tela mostra o período realmente somado, então
+     * nenhuma parte do que está escrito fica de fora do total.
+     */
+    private const MAX_ANOS = 10;
+
+    private const MAX_SEMANAS = self::MAX_ANOS * 53;
 
     public function __construct()
     {
@@ -97,6 +104,10 @@ class RelatoriosController extends Controller
         if ($de->gt($ate)) {
             [$de, $ate] = [$ate, $de];
         }
+        $limite = $ate->copy()->subYearsNoOverflow(self::MAX_ANOS);
+        if ($de->lt($limite)) {
+            $de = $limite;
+        }
 
         return [
             'data_de'  => $de->toDateString(),
@@ -136,11 +147,13 @@ class RelatoriosController extends Controller
         $semanas = [];
         $cur = Carbon::parse($de)->startOfWeek();
         $end = Carbon::parse($ate)->endOfWeek();
+        // Passou de um ano, "05/01" existe duas vezes: o rótulo leva o ano.
+        $rotulo = $cur->diffInWeeks($end) > 53 ? 'd/m/y' : 'd/m';
         $guard = 0;
-        while ($cur->lte($end) && $guard < 53) {
+        while ($cur->lte($end) && $guard < self::MAX_SEMANAS) {
             $semanas[$cur->toDateString()] = [
                 'semana_inicio' => $cur->toDateString(),
-                'semana_label'  => $cur->format('d/m'),
+                'semana_label'  => $cur->format($rotulo),
                 'projetado_receber' => 0.0,
                 'projetado_pagar'   => 0.0,
                 'realizado_receber' => 0.0,
@@ -166,11 +179,10 @@ class RelatoriosController extends Controller
             $semanas[$weekKey][$field] += (float) $t->valor_aberto;
         }
 
-        // Realizado: baixas no range (não-estornos), agrupando pelo tipo do titulo
-        $real = TituloBaixa::query()
+        // Realizado: baixas que valem no range (sem o estorno e sem a estornada), pelo tipo do titulo
+        $real = TituloBaixa::semEstornadas(TituloBaixa::query())
             ->join('fin_titulos', 'fin_titulo_baixas.titulo_id', '=', 'fin_titulos.id')
             ->where('fin_titulo_baixas.business_id', $businessId)
-            ->whereNull('fin_titulo_baixas.estorno_de_id')
             ->whereBetween('fin_titulo_baixas.data_baixa', [$de, $ate])
             // A perda quita sem dinheiro: não é realizado (a compensação segue como antes).
             ->where(fn ($q) => TituloBaixa::semPerda($q, 'fin_titulo_baixas.meio_pagamento'))
@@ -231,15 +243,13 @@ class RelatoriosController extends Controller
         $vencidosReceber = (clone $receber)->where('vencimento', '<', $hoje);
         $vencidosPagar = (clone $pagar)->where('vencimento', '<', $hoje);
 
-        $recebidoPeriodo = TituloBaixa::semPerda(TituloBaixa::query()
+        $recebidoPeriodo = TituloBaixa::semPerda(TituloBaixa::semEstornadas(TituloBaixa::query())
             ->where('business_id', $businessId)
-            ->whereNull('estorno_de_id')
             ->whereBetween('data_baixa', [$de, $ate])
             ->whereHas('titulo', fn ($q) => $q->where('tipo', 'receber')));
 
-        $pagoPeriodo = TituloBaixa::semPerda(TituloBaixa::query()
+        $pagoPeriodo = TituloBaixa::semPerda(TituloBaixa::semEstornadas(TituloBaixa::query())
             ->where('business_id', $businessId)
-            ->whereNull('estorno_de_id')
             ->whereBetween('data_baixa', [$de, $ate])
             ->whereHas('titulo', fn ($q) => $q->where('tipo', 'pagar')));
 
@@ -292,36 +302,49 @@ class RelatoriosController extends Controller
     {
         $fluxo = $this->montarFluxo($businessId, $filters);
 
-        fputcsv($out, ['Fluxo de Caixa — ' . $filters['data_de'] . ' a ' . $filters['data_ate']]);
-        fputcsv($out, []);
-        fputcsv($out, ['Semana', 'Projetado Receber', 'Projetado Pagar', 'Realizado Receber', 'Realizado Pagar']);
+        $this->linhaCsv($out, ['Fluxo de Caixa — ' . $filters['data_de'] . ' a ' . $filters['data_ate']]);
+        $this->linhaCsv($out, []);
+        $this->linhaCsv($out, ['Semana', 'Projetado Receber', 'Projetado Pagar', 'Realizado Receber', 'Realizado Pagar']);
         foreach ($fluxo['semanas'] as $s) {
-            fputcsv($out, [
+            $this->linhaCsv($out, [
                 $s['semana_inicio'],
-                $s['projetado_receber'],
-                $s['projetado_pagar'],
-                $s['realizado_receber'],
-                $s['realizado_pagar'],
+                $this->numeroCsv($s['projetado_receber']),
+                $this->numeroCsv($s['projetado_pagar']),
+                $this->numeroCsv($s['realizado_receber']),
+                $this->numeroCsv($s['realizado_pagar']),
             ]);
         }
         $t = $fluxo['totais'];
-        fputcsv($out, ['TOTAL', $t['projetado_receber'], $t['projetado_pagar'], $t['realizado_receber'], $t['realizado_pagar']]);
+        $this->linhaCsv($out, ['TOTAL', $this->numeroCsv($t['projetado_receber']), $this->numeroCsv($t['projetado_pagar']),
+            $this->numeroCsv($t['realizado_receber']), $this->numeroCsv($t['realizado_pagar'])]);
+    }
+
+    /** Ponto e vírgula entre as colunas, como a exportação da Visão unificada: é o que o Excel em português abre em colunas. */
+    private function linhaCsv($out, array $campos): void
+    {
+        fputcsv($out, $campos, ';', '"', '\\');
+    }
+
+    /** Vírgula decimal e sem milhar: é assim que a planilha em português lê como número. */
+    private function numeroCsv(float $valor): string
+    {
+        return number_format($valor, 2, ',', '');
     }
 
     private function csvResumo($out, int $businessId, array $filters): void
     {
         $r = $this->montarResumo($businessId, $filters);
 
-        fputcsv($out, ['Resumo do Período — ' . $r['periodo']['de'] . ' a ' . $r['periodo']['ate']]);
-        fputcsv($out, []);
-        fputcsv($out, ['Indicador', 'Quantidade', 'Valor']);
-        fputcsv($out, ['A receber (aberto)',     $r['a_receber']['qtd'], $r['a_receber']['valor']]);
-        fputcsv($out, ['  vencidos',              $r['a_receber']['vencidos_qtd'], $r['a_receber']['vencidos_valor']]);
-        fputcsv($out, ['A pagar (aberto)',       $r['a_pagar']['qtd'], $r['a_pagar']['valor']]);
-        fputcsv($out, ['  vencidos',              $r['a_pagar']['vencidos_qtd'], $r['a_pagar']['vencidos_valor']]);
-        fputcsv($out, ['Recebido no período',    $r['recebido_periodo']['qtd'], $r['recebido_periodo']['valor']]);
-        fputcsv($out, ['Pago no período',        $r['pago_periodo']['qtd'], $r['pago_periodo']['valor']]);
-        fputcsv($out, ['Saldo em aberto',        '', $r['saldo_aberto']]);
-        fputcsv($out, ['Saldo do período',       '', $r['saldo_periodo']]);
+        $this->linhaCsv($out, ['Resumo do Período — ' . $r['periodo']['de'] . ' a ' . $r['periodo']['ate']]);
+        $this->linhaCsv($out, []);
+        $this->linhaCsv($out, ['Indicador', 'Quantidade', 'Valor']);
+        $this->linhaCsv($out, ['A receber (aberto)',     $r['a_receber']['qtd'], $this->numeroCsv($r['a_receber']['valor'])]);
+        $this->linhaCsv($out, ['  vencidos',              $r['a_receber']['vencidos_qtd'], $this->numeroCsv($r['a_receber']['vencidos_valor'])]);
+        $this->linhaCsv($out, ['A pagar (aberto)',       $r['a_pagar']['qtd'], $this->numeroCsv($r['a_pagar']['valor'])]);
+        $this->linhaCsv($out, ['  vencidos',              $r['a_pagar']['vencidos_qtd'], $this->numeroCsv($r['a_pagar']['vencidos_valor'])]);
+        $this->linhaCsv($out, ['Recebido no período',    $r['recebido_periodo']['qtd'], $this->numeroCsv($r['recebido_periodo']['valor'])]);
+        $this->linhaCsv($out, ['Pago no período',        $r['pago_periodo']['qtd'], $this->numeroCsv($r['pago_periodo']['valor'])]);
+        $this->linhaCsv($out, ['Saldo em aberto',        '', $this->numeroCsv($r['saldo_aberto'])]);
+        $this->linhaCsv($out, ['Saldo do período',       '', $this->numeroCsv($r['saldo_periodo'])]);
     }
 }

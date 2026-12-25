@@ -91,26 +91,22 @@ it('UC-VLOJ-06 · pagamento na venda e recebimento no Financeiro não contam em 
     expect($this->loja->vender($this->cliente, 500, ['cash' => 500]))->toBeGreaterThan(0);
 });
 
-it('UC-VLOJ-613 · sem a chave, a venda a prazo passa e é recusada exatamente como antes', function () {
+it('UC-VLOJ-613 · sem a chave, a venda a prazo passa e é recusada pela conta do núcleo', function () {
     app(RegrasDaLoja::class)->definir((int) $this->loja->biz, 'limite_de_credito', null);
     app(RegrasDaLoja::class)->definir((int) $this->loja->vizinha->id, 'limite_de_credito', true); // [T0]
-    // A conta de antes deste pacote, copiada: soma das vendas finais menos os pagamentos lançados nelas.
-    $deAntes = fn (): float => (float) DB::table('transactions as t')->where('t.contact_id', $this->cliente)->where('t.type', 'sell')->where('t.status', 'final')
-        ->selectRaw('SUM(t.final_total) - COALESCE(SUM((SELECT SUM(IF(is_return = 1, -1 * amount, amount)) FROM transaction_payments p WHERE p.transaction_id = t.id)), 0) as devido')->value('devido');
-    $cabeAte = function (float $quanto, float $devido) use ($deAntes) {
-        expect($deAntes())->toBe($devido)->and(($this->passa)($quanto))->toBeTrue()->and(($this->passa)($quanto + 0.01))->toBeFalse();
+    // Segundo caminho: o que falta nos títulos da venda (o núcleo já desconta o recebido no Financeiro, US-FIN-096).
+    $cabeAte = function (float $quanto, float $devido) use (&$venda) {
+        expect($this->loja->aberto($venda))->toBe($devido)->and(($this->passa)($quanto))->toBeTrue()->and(($this->passa)($quanto + 0.01))->toBeFalse();
     };
 
     $venda = $this->loja->vender($this->cliente, 160);
     $cabeAte(40, 160.0);
     $this->loja->receberNoFinanceiro($venda, 60);
-    $cabeAte(40, 160.0);
-    expect($this->loja->vender($this->cliente, 41))->toBe(0)->and((string) session('status.msg'))->toContain('200,00');
+    $cabeAte(100, 100.0);
+    expect($this->loja->vender($this->cliente, 101))->toBe(0)->and((string) session('status.msg'))->toContain('200,00');
 
     $this->post('/payments', ['transaction_id' => $venda, 'amount' => '50,00', 'method' => 'cash', 'paid_on' => now()->format('d/m/Y H:i')]);
-    $cabeAte(90, 110.0);
-    $this->loja->devolver($venda)->assertOk();
-    $cabeAte(90, 110.0);
+    $cabeAte(150, 50.0);
 
     // Sem limite no cadastro, e à vista, nunca é recusada.
     expect($this->loja->vender($this->cliente, 500, ['cash' => 500]))->toBeGreaterThan(0);

@@ -52,6 +52,14 @@ class TituloAutoService
      */
     public const SUB_TYPE_BONIFICACAO = 'bonificacao';
 
+    /** Chave de `metadata`: o vencimento que a origem (venda, compra, despesa) mandou na última sincronização. */
+    private const VENCIMENTO_DA_ORIGEM = 'vencimento_da_origem';
+
+    /** O mesmo, para o título que segue o plano de parcelas da venda. */
+    private const VENCIMENTO_DO_PLANO = 'vencimento_do_plano';
+
+    private const CAMPOS_DO_PRAZO = ['due_date', 'pay_term_number', 'pay_term_type', 'transaction_date'];
+
     /**
      * Cria ou atualiza Titulo a partir de Transaction (sell, purchase ou expense).
      * No-op se transaction não for sell/purchase/expense.
@@ -111,8 +119,9 @@ class TituloAutoService
             return $marcado;
         }
 
-        // UC-SH-19: o que o Financeiro recebeu ou dividiu não se refaz pelo total da venda.
-        if ($tx->type === 'sell' && empty($tx->cancelled_at) && ($recebido = $this->sincronizarRecebidoNoFinanceiro($tx)) !== null) {
+        // UC-SH-19: o que o Financeiro recebeu ou dividiu não se refaz pelo total da venda (nem da compra ou da
+        // despesa, US-FIN-096).
+        if (empty($tx->cancelled_at) && ($recebido = $this->sincronizarRecebidoNoFinanceiro($tx)) !== null) {
             return $recebido;
         }
 
@@ -148,8 +157,9 @@ class TituloAutoService
             $numero = $existing?->numero ?? $this->proximoNumero($tx->business_id, $tipo);
 
             // Valor em aberto (US-FIN-073):
-            //  - expense: regra da Fase 5.5 intacta (paga → 0; senão o atributo, que nas despesas
-            //    vem do bridge F5 — fora do escopo deste conserto).
+            //  - expense: BRUTO − o que foi pago em Despesas − baixas do Financeiro (US-FIN-096). O pagamento da
+            //    despesa não vira baixa (ADR 0482 D1), por isso as duas partes somam. Paga sem nenhum pagamento
+            //    gravado (despesa antiga ou importada) segue quitada, como na Fase 5.5.
             //  - sell/purchase: BRUTO − BAIXAS do próprio título, a mesma conta do
             //    recalcularTitulo(). Antes lia `$tx->total_remaining_amount`, coluna que NÃO existe
             //    em `transactions` (BridgeExpenseToTitulosCommand:30) — o `?? final_total` sempre
@@ -157,9 +167,11 @@ class TituloAutoService
             //    cada pagamento) devolvia o aberto ao bruto, apagando os pagamentos já baixados.
             //    As baixas são escritas pelo TransactionPaymentObserver; ler delas não duplica nada.
             if ($tx->type === 'expense') {
-                $valorAberto = $tx->payment_status === 'paid'
+                $baixado = $existing ? $valorTotal - $this->abertoPorBaixas((int) $existing->id, $valorTotal) : 0.0;
+                $pagoEmDespesas = $this->pagoNaDespesa((int) $tx->id);
+                $valorAberto = $tx->payment_status === 'paid' && $baixado + $pagoEmDespesas < 0.005
                     ? 0.0
-                    : (float) ($tx->total_remaining_amount ?? $tx->final_total);
+                    : round(max(0.0, $valorTotal - $baixado - $pagoEmDespesas), 2);
             } else {
                 $valorAberto = $existing
                     ? $this->abertoPorBaixas((int) $existing->id, $valorTotal)
@@ -186,6 +198,8 @@ class TituloAutoService
                 ? $existing->cliente_descricao
                 : $descricaoSugerida;
 
+            $vencimento = $this->calcularVencimento($tx);
+
             // SUPERADMIN: idem Observer — updateOrCreate com business_id da Transaction
             return Titulo::query()
                 ->withoutGlobalScope(BusinessScopeImpl::class)
@@ -206,7 +220,7 @@ class TituloAutoService
                         'valor_aberto' => $valorAberto,
                         'moeda' => 'BRL',
                         'emissao' => Carbon::parse($tx->transaction_date, config('app.timezone'))->toDateString(),
-                        'vencimento' => $this->calcularVencimento($tx),
+                        'vencimento' => $this->vencimentoQueVale($existing, $vencimento, $tx->wasChanged(self::CAMPOS_DO_PRAZO)),
                         'competencia_mes' => Carbon::parse($tx->transaction_date, config('app.timezone'))->format('Y-m'),
                         'observacoes' => $tx->additional_notes,
                         'created_by' => $tx->created_by,
@@ -214,8 +228,9 @@ class TituloAutoService
                             'auto_created' => true,
                             'transaction_invoice_no' => $tx->invoice_no,
                             'cross_link' => $crossLink,
-                            // Até que dia a multa e os juros foram recebidos (UC-VLOJ-591): regravar a venda não apaga.
-                        ] + array_intersect_key((array) ($existing->metadata ?? []), [\App\Services\Loja\AcrescimoPorAtraso::PAGO_ATE => true]),
+                            self::VENCIMENTO_DA_ORIGEM => $vencimento,
+                            // PAGO_ATE: até que dia a multa e os juros foram recebidos (UC-VLOJ-591). Regravar a venda não apaga.
+                        ] + array_intersect_key((array) ($existing->metadata ?? []), [self::VENCIMENTO_DO_PLANO => true, \App\Services\Loja\AcrescimoPorAtraso::PAGO_ATE => true]),
                     ]
                 );
         });
@@ -416,14 +431,17 @@ class TituloAutoService
         // SUPERADMIN: Observer sem session — baixas pelo titulo_id (biz preservado pela FK Titulo)
         $baixas = fn (Titulo $t) => TituloBaixa::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('titulo_id', $t->id);
         $temBaixa = fn (Titulo $t) => $baixas($t)->exists();
-        // O que a baixa em partes separou deste título (outro lançamento, `origem = manual`).
-        $separado = fn (Titulo $t) => (int) $this->nascidosDe($bizId, (int) $t->id)->sum(fn (Titulo $f) => $cent($f->valor_total));
-        $separados = $filhos->map($separado);
+        $fixos = $filhos->filter(fn (Titulo $t) => $t->status !== 'cancelado' && $temBaixa($t));
+        $somaFixos = $fixos->sum(fn (Titulo $t) => $cent($t->valor_total));
+        // US-FIN-096: a baixa em partes separa um pedaço da parcela num título novo. O pedaço já é dinheiro recebido (ou
+        // o restante a receber): sai do valor da parcela, senão o plano a devolveria ao cheio e ele seria cobrado de novo.
+        $separado = fn (Titulo $t): int => (int) $this->nascidosDe($bizId, (int) $t->id)->sum(fn (Titulo $f) => $cent($f->valor_total));
         $separadoDoPai = $separado($titulo);
-        $fixos = $filhos->filter(fn (Titulo $t, int $k) => $t->status !== 'cancelado' && ($separados[$k] > 0 || $temBaixa($t)));
-        $somaFixos = $fixos->sum(fn (Titulo $t) => $cent($t->valor_total) + $separados[(int) $t->parcela_numero]);
-        $cancelar = function (Titulo $t, string $motivo) use ($fixos): void {
-            if ($t->status !== 'cancelado' && ! $fixos->has((int) $t->parcela_numero)) {
+        // Vale também para a parcela cancelada: o pedaço dela segue vivo e não volta ao título da venda (UC-VLOJ-134).
+        $separadoDaParcela = $filhos->map($separado);
+        $somaSeparada = $separadoDoPai + (int) $separadoDaParcela->sum();
+        $cancelar = function (Titulo $t, string $motivo) use ($temBaixa): void {
+            if ($t->status !== 'cancelado' && ! $temBaixa($t)) {
                 $t->status = 'cancelado';
                 $t->observacoes = trim(($t->observacoes ?? '') . "\nCancelado: {$motivo}");
                 $t->save();
@@ -441,7 +459,7 @@ class TituloAutoService
             ]);
             $filhos->each(fn (Titulo $t) => $cancelar($t, $primeira === null ? 'a compra deixou de ter parcelas'
                 : "o total da {$origem} mudou depois do plano de parcelas"));
-            $titulo->valor_total = $reais(max(0, $total - $somaFixos - $separadoDoPai));
+            $titulo->valor_total = $reais(max(0, $total - $somaFixos - $somaSeparada));
             $this->recalcularTitulo($titulo);
 
             return $titulo->fresh() ?? $titulo;
@@ -457,18 +475,18 @@ class TituloAutoService
             if ($fixos->has($k)) {
                 continue; // dinheiro já baixado nesta parcela: não reescreve nem abate
             }
-            $abate = min((int) $p['centavos'], $excesso);
+            $falta = max(0, (int) $p['centavos'] - (int) ($separadoDaParcela[$k] ?? 0));
+            $abate = min($falta, $excesso);
             $excesso -= $abate;
-            $abertas[$k] = ['p' => $p, 'valor' => (int) $p['centavos'] - $abate];
+            $abertas[$k] = ['p' => $p, 'valor' => $falta - $abate];
         }
 
         // O título da venda fica com o que as parcelas não levam: soma dos vivos = total da venda.
         $titulo->fill([
-            'valor_total' => $reais(max(0, $total - $somaFixos - $separadoDoPai - array_sum(array_column($abertas, 'valor')))),
-            'vencimento' => $primeira['vencimento'],
+            'valor_total' => $reais(max(0, $total - $somaFixos - $somaSeparada - array_sum(array_column($abertas, 'valor')))),
             'forma_pagamento' => $primeira['forma'],
             'conta_bancaria_id' => $primeira['conta'],
-        ]);
+        ] + $this->vencimentoDaParcela($titulo, (string) $primeira['vencimento']));
         $this->recalcularTitulo($titulo);
 
         foreach ($abertas as $k => ['p' => $p, 'valor' => $valor]) {
@@ -482,7 +500,6 @@ class TituloAutoService
             }
             $dados = [
                 'valor_total' => $reais($valor),
-                'vencimento' => $p['vencimento'],
                 'forma_pagamento' => $p['forma'],
                 'conta_bancaria_id' => $p['conta'],
                 'parcela_total' => $n,
@@ -490,6 +507,7 @@ class TituloAutoService
             if ($filho === null) {
                 $filho = new Titulo();
                 $filho->fill($dados + [
+                    'vencimento' => $p['vencimento'],
                     'business_id' => $bizId,
                     'numero' => $this->proximoNumero($bizId, $tipo),
                     'tipo' => $tipo,
@@ -506,7 +524,8 @@ class TituloAutoService
                     'titulo_pai_id' => (int) $titulo->id,
                     'created_by' => $tx->created_by,
                     'metadata' => ['auto_created' => true, 'plano_de_parcelas' => true,
-                        'cross_link' => ($titulo->metadata['cross_link'] ?? null)],
+                        'cross_link' => ($titulo->metadata['cross_link'] ?? null),
+                        self::VENCIMENTO_DO_PLANO => $p['vencimento']],
                 ]);
                 $filho->save();
 
@@ -519,7 +538,7 @@ class TituloAutoService
                 // Volta a valer (parcelas refeitas): a nota de cancelamento não fica no lançamento vivo.
                 $filho->observacoes = trim((string) preg_replace('/^Cancelado: .*$/m', '', (string) $filho->observacoes)) ?: null;
             }
-            $filho->fill($dados + ['status' => 'aberto']);
+            $filho->fill($dados + ['status' => 'aberto'] + $this->vencimentoDaParcela($filho, (string) $p['vencimento']));
             $this->recalcularTitulo($filho);
         }
 
@@ -547,7 +566,7 @@ class TituloAutoService
     }
 
     /**
-     * Venda com baixa em partes, ou paga por recebimento do Financeiro (baixa sem `transaction_payment_id`): a soma do
+     * Venda (compra ou despesa, US-FIN-096) com baixa em partes, agrupada, ou paga por recebimento do Financeiro (baixa sem `transaction_payment_id`): a soma do
      * título com os que nasceram dele já é o total da venda. Devolver o título ao total cheio contaria a parte separada
      * duas vezes, e cancelá-lo ("quitada no caixa") sumiria com o recebimento. Aqui só entram o prazo novo, a diferença
      * se o total da venda mudou e os pagamentos do núcleo ainda sem baixa. null = segue a regra de sempre.
@@ -556,7 +575,7 @@ class TituloAutoService
     {
         // SUPERADMIN: Observer Transaction sem session — título da venda pelo business_id dela
         $titulo = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
-            ->where('business_id', $tx->business_id)->where('origem', 'venda')->where('origem_id', $tx->id)
+            ->where('business_id', $tx->business_id)->where('origem', $this->origemDe($tx))->where('origem_id', $tx->id)
             ->whereNull('parcela_numero')->where('status', '!=', 'cancelado')->first();
         if ($titulo === null) {
             return null;
@@ -568,12 +587,18 @@ class TituloAutoService
 
         $emAberto = in_array($tx->payment_status, ['due', 'partial'], true);
         if ($emAberto && $titulo->status !== 'quitado') {
-            $titulo->fill(['vencimento' => $this->calcularVencimento($tx)]);
+            $vencimento = $this->calcularVencimento($tx);
+            $titulo->fill(['vencimento' => $this->vencimentoQueVale($titulo, $vencimento, $tx->wasChanged(self::CAMPOS_DO_PRAZO)),
+                'metadata' => array_merge((array) $titulo->metadata, [self::VENCIMENTO_DA_ORIGEM => $vencimento])]);
         }
         if ($tx->wasChanged('final_total')) {
             $titulo->valor_total = max(0.0, round((float) $titulo->valor_total + (float) $tx->final_total - (float) $tx->getOriginal('final_total'), 2));
         }
         $this->recalcularTitulo($titulo);
+        if ($tx->type === 'expense') {
+            // O pago em Despesas que não coube neste título abate o restante que a baixa em partes separou.
+            $divididos->each(fn (Titulo $t) => $this->recalcularTitulo($t));
+        }
         if ($emAberto) {
             $this->baixasQueFaltam($tx, aplicar: true);
         }
@@ -581,14 +606,79 @@ class TituloAutoService
         return $titulo->fresh() ?? $titulo;
     }
 
+    private function origemDe(Transaction $tx): string
+    {
+        return ['purchase' => 'compra', 'expense' => 'despesa'][(string) $tx->getAttribute('type')] ?? 'venda';
+    }
+
+    /**
+     * US-FIN-096: o vencimento trocado à mão no Financeiro fica, até o prazo mudar na origem. Compara com o que a origem
+     * mandou da última vez; o título de antes desta regra não tem isso guardado e só muda se o prazo mudou agora.
+     */
+    private function vencimentoQueVale(?Titulo $titulo, string $daOrigem, bool $prazoMudou): string
+    {
+        if ($titulo === null || $titulo->status === 'cancelado') {
+            return $daOrigem;
+        }
+        $antes = $titulo->metadata[self::VENCIMENTO_DA_ORIGEM] ?? null;
+
+        return ($antes === null ? $prazoMudou : $antes !== $daOrigem) ? $daOrigem : $titulo->vencimento->toDateString();
+    }
+
+    /** @return array{vencimento: string, metadata: array<string, mixed>} o mesmo, para a parcela do plano da venda */
+    private function vencimentoDaParcela(Titulo $titulo, string $doPlano): array
+    {
+        $meta = (array) $titulo->metadata;
+        $vale = ($meta[self::VENCIMENTO_DO_PLANO] ?? null) === $doPlano ? $titulo->vencimento->toDateString() : $doPlano;
+
+        return ['vencimento' => $vale, 'metadata' => array_merge($meta, [self::VENCIMENTO_DO_PLANO => $doPlano])];
+    }
+
     /**
      * Baixa dada por uma pessoa no Financeiro. O boleto do título pago no banco (`cobranca_id`) fica de fora: ele também
      * lança o pagamento na venda, e o destino do título da venda paga ali é a chave D2 da empresa (ADR 0482).
+     * US-FIN-096: a conta agrupada também: o dinheiro entrou na parcela do agrupamento.
      */
     private function temRecebimentoDoFinanceiro(Titulo $titulo): bool
     {
         return (float) DB::table('fin_titulo_baixas')->where('business_id', $titulo->business_id)->where('titulo_id', $titulo->id)
-            ->whereNull('transaction_payment_id')->whereNull('cobranca_id')->whereNotIn('meio_pagamento', TituloBaixa::MEIOS_SEM_CAIXA)->sum('valor_baixa') > 0.005;
+            ->whereNull('transaction_payment_id')->whereNull('cobranca_id')->whereNotIn('meio_pagamento', TituloBaixa::MEIOS_SEM_CAIXA)->sum('valor_baixa') > 0.005
+            || app(AgrupamentoDeTitulos::class)->doTitulo((int) $titulo->business_id, (int) $titulo->id) !== null;
+    }
+
+    /** Pago na tela de Despesas (líquido de troco). Não vira baixa (ADR 0482 D1). */
+    private function pagoNaDespesa(int $transactionId): float
+    {
+        return (float) TransactionPayment::query()->where('transaction_id', $transactionId)
+            ->selectRaw('COALESCE(SUM(IF(is_return = 1, -1 * amount, amount)), 0) AS pago')->value('pago');
+    }
+
+    /**
+     * Quanto do pago em Despesas cabe neste título. Vai primeiro ao título da despesa e o que sobra ao restante que a
+     * baixa em partes separou, na ordem; cada título calcula a sua parte sozinho, e a soma nunca passa do pago.
+     */
+    private function parteDaDespesaPaga(Titulo $titulo): float
+    {
+        $raiz = $titulo;
+        for ($nivel = 0; $nivel < 12 && $raiz !== null && $raiz->origem === 'manual' && $raiz->titulo_pai_id; $nivel++) {
+            // SUPERADMIN: Observer sem session — pai pelo business_id do próprio título
+            $raiz = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
+                ->where('business_id', $titulo->business_id)->find($raiz->titulo_pai_id);
+        }
+        if ($raiz === null || $raiz->origem !== 'despesa' || ! $raiz->origem_id) {
+            return 0.0;
+        }
+        $pago = $this->pagoNaDespesa((int) $raiz->origem_id);
+        foreach (collect([$raiz])->concat($pago > 0 ? $this->nascidosDe((int) $raiz->business_id, (int) $raiz->id) : []) as $t) {
+            $ehEste = (int) $t->id === (int) $titulo->id;
+            $cabe = min($pago, $this->abertoPorBaixas((int) $t->id, (float) ($ehEste ? $titulo->valor_total : $t->valor_total)));
+            if ($ehEste) {
+                return max(0.0, $cabe);
+            }
+            $pago -= $cabe;
+        }
+
+        return 0.0;
     }
 
     /**
@@ -686,6 +776,8 @@ class TituloAutoService
         $pagamentos = TransactionPayment::query()
             ->where('transaction_id', $tx->id)
             ->where('business_id', $tx->business_id)
+            // US-FIN-096: o troco primeiro. O que cabe no título é o pagamento já sem ele.
+            ->orderByDesc('is_return')
             ->orderBy('id')
             ->get();
 
@@ -699,6 +791,16 @@ class TituloAutoService
             // Pagamento zerado não é dinheiro: baixa e entrada no caixa de 0,00 só poluiriam o extrato.
             if ($valor <= 0) {
                 $itens[] = ['tp_id' => (int) $tp->id, 'valor' => $valor / 100, 'acao' => 'zerado'];
+
+                continue;
+            }
+
+            if ((int) $tp->is_return === 1) {
+                $itens[] = ['tp_id' => (int) $tp->id, 'valor' => -$valor / 100, 'acao' => 'baixar'];
+                $aberto += $valor;
+                if ($aplicar) {
+                    $this->registrarPagamento($tp);
+                }
 
                 continue;
             }
@@ -802,6 +904,14 @@ class TituloAutoService
             return null;
         }
 
+        // US-FIN-096: a despesa não ganha baixa (ADR 0482 D1), mas o aberto dela acompanha cada pagamento. A situação da
+        // despesa não serve de aviso: do segundo pagamento em partes em diante ela não muda.
+        if ($tx->type === 'expense') {
+            $this->sincronizarDeTransacao($tx);
+
+            return null;
+        }
+
         $origem = match ($tx->type) {
             'sell' => 'venda',
             'purchase' => 'compra',
@@ -846,9 +956,9 @@ class TituloAutoService
                 return $existenteAtiva;
             }
 
-            // Baixa em partes pelo app: o título da venda ficou quitado e o que falta está no restante. O pagamento
+            // Baixa em partes pelo app: o título da venda (ou da compra) ficou quitado e o que falta está no restante. O pagamento
             // entra nele; no título quitado, o restante seguiria a receber e seria cobrado de novo.
-            if ($origem === 'venda' && $titulo->status === 'quitado' && ! $tp->is_return) {
+            if ($titulo->status === 'quitado' && ! $tp->is_return) {
                 $resto = $this->nascidosDe((int) $tx->business_id, (int) $titulo->id)
                     ->first(fn (Titulo $t) => (float) $t->valor_aberto > 0.005 && (float) $t->valor_aberto + 0.005 >= (float) $tp->amount);
                 if ($resto !== null) {
@@ -879,7 +989,10 @@ class TituloAutoService
                 );
             }
 
+            // US-FIN-096: o troco é dinheiro que sai. A baixa dele abate a do pagamento, e o recebido fica líquido.
+            $troco = (int) $tp->is_return === 1;
             $valor = (float) $tp->amount;
+            $entrou = ($origem === 'venda') !== $troco;
 
             // SUPERADMIN: Observer TransactionPayment registrarPagamento — INSERT TituloBaixa com business_id da Transaction
             $baixa = TituloBaixa::query()
@@ -888,7 +1001,7 @@ class TituloAutoService
                     'business_id' => $tx->business_id,
                     'titulo_id' => $titulo->id,
                     'conta_bancaria_id' => $contaBancaria?->id,
-                    'valor_baixa' => $valor,
+                    'valor_baixa' => $troco ? -1 * $valor : $valor,
                     // UC-VLOJ-590: multa e juros recebidos na ficha ou na venda entram como receita à parte.
                     'juros' => (float) ($tp->getAttributes()['acrescimo_juros'] ?? 0),
                     'multa' => (float) ($tp->getAttributes()['acrescimo_multa'] ?? 0),
@@ -920,7 +1033,7 @@ class TituloAutoService
                 ->create([
                     'business_id' => $tx->business_id,
                     'conta_bancaria_id' => $contaBancaria?->id,
-                    'tipo' => $origem === 'venda' ? 'entrada' : 'saida',
+                    'tipo' => $entrou ? 'entrada' : 'saida',
                     'valor' => $tp->valorRecebido(),
                     'data' => $baixa->data_baixa,
                     'saldo_apos' => 0, // Snapshot real é responsabilidade de service de saldo (futuro)
@@ -928,7 +1041,7 @@ class TituloAutoService
                     'origem_id' => $baixa->id,
                     'descricao' => sprintf(
                         '%s %s — %s',
-                        $origem === 'venda' ? 'Recebimento' : 'Pagamento',
+                        $troco ? 'Troco' : ($origem === 'venda' ? 'Recebimento' : 'Pagamento'),
                         $titulo->numero,
                         $tp->method ?? 'pagamento'
                     ),
@@ -950,6 +1063,13 @@ class TituloAutoService
      */
     public function cancelarPagamento(TransactionPayment $tp): ?TituloBaixa
     {
+        $despesa = Transaction::query()->where('type', 'expense')->find($tp->transaction_id);
+        if ($despesa !== null) {
+            $this->sincronizarDeTransacao($despesa); // US-FIN-096: não há baixa a estornar, só o aberto a refazer.
+
+            return null;
+        }
+
         return DB::transaction(function () use ($tp) {
             // Busca a baixa "ativa" pra esse TP — não-estorno e ainda não estornada.
             $original = $this->baixaAtivaPorTp((int) $tp->business_id, $tp);
@@ -1032,7 +1152,7 @@ class TituloAutoService
     public function recalcularTitulo(Titulo $titulo): void
     {
         $valorTotal = (float) $titulo->valor_total;
-        $valorAberto = $this->abertoPorBaixas((int) $titulo->id, $valorTotal);
+        $valorAberto = round($this->abertoPorBaixas((int) $titulo->id, $valorTotal) - $this->parteDaDespesaPaga($titulo), 2);
 
         if ($titulo->status === 'cancelado') {
             // Cancelado fica cancelado — só atualiza valor_aberto pra refletir baixas.
@@ -1101,18 +1221,19 @@ class TituloAutoService
         $prefix = $tipo === 'receber' ? 'R' : 'P';
 
         // SUPERADMIN: Observer/Job sem session — sequencial business-isolado, business_id explícito como param
-        $ultimo = Titulo::query()
+        // US-FIN-096: o maior da própria série (R000001). O último por id podia ser da série `R-00001` do Financeiro, e
+        // a contagem voltava ao começo, com dois títulos do mesmo número.
+        $ultimo = (int) Titulo::query()
             ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->withTrashed()
             ->where('business_id', $businessId)
-            ->where('tipo', $tipo)
             ->where('numero', 'like', $prefix . '%')
-            ->orderByDesc('id')
+            ->where('numero', 'not like', $prefix . '-%')
             ->lockForUpdate()
-            ->value('numero');
+            ->selectRaw('MAX(CAST(SUBSTRING(numero, 2) AS UNSIGNED)) as maior')
+            ->value('maior');
 
-        $seq = $ultimo ? ((int) preg_replace('/\D/', '', $ultimo)) + 1 : 1;
-
-        return $prefix . str_pad((string) $seq, 6, '0', STR_PAD_LEFT);
+        return $prefix . str_pad((string) ($ultimo + 1), 6, '0', STR_PAD_LEFT);
     }
 
     /**

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
-use App\Services\Loja\AcordosDaVenda;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `transactions.payment_status` da venda depois da baixa feita no Financeiro (UC-SH-19).
+ * `transactions.payment_status` da venda (e da compra e da despesa, US-FIN-096) depois da baixa feita no
+ * Financeiro (UC-SH-19).
  *
  * O problema: a venda final ganha título a receber (`fin_titulos`, origem `venda`). Quem recebe pelo
  * Financeiro (POST /financeiro/unificado/{id}/baixar) grava `fin_titulo_baixas`, mas o núcleo calcula
@@ -35,6 +35,10 @@ use Illuminate\Support\Facades\Schema;
  *  - situação = a mais avançada das duas. Todo pagamento do núcleo já vira baixa no título
  *    (TransactionPaymentObserver), então somar as duas contaria em dobro; tomar a maior, não.
  *
+ *  - despesa (US-FIN-096): o pagamento feito em Despesas não vira baixa (ADR 0482 D1), então ali as duas SOMAM;
+ *  - conta agrupada (US-FIN-096): conta o que entrou na parcela do agrupamento, na proporção da conta no grupo, e o
+ *    que se compensou lá dentro (venda contra compra). Só agrupar não é receber.
+ *
  * `manter()` é o outro lado: quando o núcleo recalcula (editar a venda, mexer num pagamento), ele só
  * enxerga os pagamentos e voltaria a venda para `due`. Se a situação gravada está acima do núcleo e o
  * Financeiro ainda a sustenta, ela fica. Fora disso o núcleo decide como sempre — nada muda para venda
@@ -54,56 +58,76 @@ final class PagamentoDaVendaPeloFinanceiro
 
     private const ORDEM = ['due' => 0, 'partial' => 1, 'paid' => 2];
 
+    /** Baixas que não são dinheiro que entrou: as de cima e o desconto concedido (que quita a venda, mas ninguém pagou). */
+    private const MEIOS_SEM_ENTRADA = ['compensacao', 'perda', 'desconto'];
+
+    /** Tipo da `transactions` => origem do título dela. */
+    private const ORIGENS = ['sell' => 'venda', 'purchase' => 'compra', 'expense' => 'despesa'];
+
+    /** Igual a `Modules\Financeiro\Services\AgrupamentoDeTitulos::PREFIXO_CHAVE`. */
+    private const CHAVE_DO_GRUPO = 'agrupamento:';
+
+    /** Igual a `LancarPagamentoDaCobrancaNaVenda::PREFIXO_TITULO`: o pagamento que o boleto do título lança na venda. */
+    private const PAGAMENTO_DO_BOLETO = 'PG-TIT-';
+
     /**
-     * Depois de uma baixa num título: acha a venda dele (subindo pelos pais) e acerta a situação.
+     * Depois de uma baixa num título: acha a conta de origem dele (subindo pelos pais e, na parcela de um agrupamento,
+     * por todas as contas agrupadas) e acerta a situação de cada uma.
      *
-     * @return string|null a situação gravada, ou null se o título não é de venda
+     * @return string|null a situação gravada (na parcela de agrupamento, a da primeira conta), ou null se o título não
+     *                     é de venda, compra nem despesa
      */
     public function sincronizarDoTitulo(int $businessId, int $tituloId): ?string
     {
         if (! Schema::hasTable('fin_titulos')) {
             return null;
         }
-        $id = $tituloId;
-        for ($nivel = 0; $nivel <= self::NIVEIS; $nivel++) {
-            $t = DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $id)
-                ->first(['origem', 'origem_id', 'tipo', 'titulo_pai_id', 'origem_chave']);
-            if ($t === null) {
-                return null;
-            }
-            // Parcela de um acordo: quem muda de situação são as vendas que ele renegociou.
-            if ($t->origem_chave !== null && str_starts_with((string) $t->origem_chave, 'agrupamento:')) {
-                $situacao = null;
-                foreach (app(AcordosDaVenda::class)->vendasDaParcela($businessId, (string) $t->origem_chave) as $venda) {
-                    $situacao = $this->sincronizar($businessId, $venda);
-                }
+        $situacoes = array_map(fn (int $id) => $this->sincronizar($businessId, $id), $this->origensDoTitulo($businessId, $tituloId));
 
-                return $situacao;
+        return $situacoes[0] ?? null;
+    }
+
+    /** @return list<int> as `transactions` de onde o título veio */
+    private function origensDoTitulo(int $businessId, int $tituloId): array
+    {
+        $origens = [];
+        $vistos = [];
+        $fila = [$tituloId];
+        for ($nivel = 0; $nivel <= self::NIVEIS && $fila !== []; $nivel++) {
+            $vistos = array_merge($vistos, $fila);
+            $titulos = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('id', $fila)
+                ->get(['origem', 'origem_id', 'origem_chave', 'tipo', 'titulo_pai_id']);
+            $fila = [];
+            foreach ($titulos as $t) {
+                if ($t->origem_id && self::ladoDaOrigem((string) $t->origem) === $t->tipo) {
+                    $origens[] = (int) $t->origem_id;
+                } elseif ($t->titulo_pai_id) {
+                    $fila[] = (int) $t->titulo_pai_id;
+                } elseif (str_starts_with((string) $t->origem_chave, self::CHAVE_DO_GRUPO) && $this->temAgrupamento()) {
+                    array_push($fila, ...DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)
+                        ->where('agrupamento_id', (int) substr((string) $t->origem_chave, strlen(self::CHAVE_DO_GRUPO)))
+                        ->orderBy('id')->pluck('titulo_id')->map(fn ($v) => (int) $v)->all());
+                }
             }
-            if ($t->origem === 'venda' && $t->tipo === 'receber' && $t->origem_id) {
-                return $this->sincronizar($businessId, (int) $t->origem_id);
-            }
-            if (! $t->titulo_pai_id) {
-                return null;
-            }
-            $id = (int) $t->titulo_pai_id;
+            $fila = array_values(array_diff(array_unique($fila), $vistos));
         }
 
-        return null;
+        return array_values(array_unique($origens));
     }
 
     /**
-     * Acerta `payment_status` da venda final pela mais avançada entre Financeiro e núcleo. Idempotente:
-     * só escreve se mudou.
+     * Acerta `payment_status` da venda final, da compra ou da despesa pela mais avançada entre Financeiro e núcleo.
+     * Idempotente: só escreve se mudou.
      *
-     * @return string|null a situação depois, ou null se não é venda final desta empresa
+     * @return string|null a situação depois, ou null se não é uma dessas contas desta empresa
      */
     public function sincronizar(int $businessId, int $transactionId): ?string
     {
         $venda = DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)
-            ->where('type', 'sell')->where('status', 'final')
-            ->first(['id', 'payment_status', 'final_total', 'sub_type']);
-        if ($venda === null || $venda->sub_type === 'bonificacao') {
+            ->where(fn ($q) => $q->where(fn ($v) => $v->where('type', 'sell')->where('status', 'final'))
+                ->orWhereIn('type', ['purchase', 'expense']))
+            ->first(['id', 'type', 'payment_status', 'final_total', 'sub_type']);
+        if ($venda === null || ($venda->type === 'sell' && $venda->sub_type === 'bonificacao')) {
             return null;
         }
         $total = self::centavos($venda->final_total);
@@ -118,7 +142,7 @@ final class PagamentoDaVendaPeloFinanceiro
             // UPDATE direto, sem evento de modelo: o save() dispararia a re-sincronização do título
             // (ver o cabeçalho). Só a coluna da situação; nenhum valor.
             DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)
-                ->where('type', 'sell')->update(['payment_status' => $nova]);
+                ->where('type', $venda->type)->update(['payment_status' => $nova]);
         }
 
         return $nova;
@@ -151,14 +175,75 @@ final class PagamentoDaVendaPeloFinanceiro
     public function saldos(int $businessId, array $saldoNoNucleo, array $totais): array
     {
         // Para cobrar, a compensação também abate: a dívida passou para o agrupamento, ou a devolução já a reduziu.
-        $recebido = $this->recebidoPorVenda($businessId, array_keys($saldoNoNucleo), array_diff(self::MEIOS_SEM_DINHEIRO, ['compensacao']));
-        foreach ($saldoNoNucleo as $id => $saldo) {
-            if (isset($recebido[$id])) {
-                $saldoNoNucleo[$id] = min($saldo, $totais[$id] - $recebido[$id]);
-            }
+        foreach ($this->partesRecebidas($businessId, array_keys($saldoNoNucleo)) as $id => $p) {
+            $saldoNoNucleo[$id] = min($saldoNoNucleo[$id], $totais[$id] - $p['proprio'] - $p['compensado']);
         }
 
         return $saldoNoNucleo;
+    }
+
+    /** O que esta conta ainda aceita receber (ou pagar) na própria tela, em centavos: `saldos()` de uma só. */
+    public function falta(int $businessId, int $transactionId, mixed $finalTotal): int
+    {
+        return $this->saldos($businessId, [$transactionId => $this->saldoNoNucleo($businessId, $transactionId, $finalTotal)],
+            [$transactionId => self::centavos($finalTotal)])[$transactionId];
+    }
+
+    /**
+     * Quanto o cliente ainda deve de verdade, por venda, em centavos. Diferente de `saldos()` na venda agrupada: a
+     * dívida só mudou de parcela, então continua devida até o grupo ser recebido (limite de crédito, US-FIN-096).
+     *
+     * @param  array<int, int>  $saldoNoNucleo  venda => final_total − pago no núcleo, em centavos
+     * @param  array<int, int>  $totais  venda => final_total, em centavos
+     * @return array<int, int>
+     */
+    public function dividas(int $businessId, array $saldoNoNucleo, array $totais): array
+    {
+        foreach ($this->partesRecebidas($businessId, array_keys($saldoNoNucleo)) as $id => $p) {
+            $saldoNoNucleo[$id] = min($saldoNoNucleo[$id], $totais[$id] - $p['proprio'] - $p['pelo_grupo'] - $p['devolvido']);
+        }
+
+        return $saldoNoNucleo;
+    }
+
+    /**
+     * Trava a conta e os títulos dela, nesta ordem, para o "quanto falta" ser lido já com o que outro pedido gravou.
+     * A baixa do Financeiro trava o título e solta antes de mexer na conta, então as duas entram em fila sem impasse.
+     * Chamar dentro da transação e ANTES de qualquer leitura comum: é ela que fixa a foto do banco.
+     */
+    public function travar(int $businessId, int $transactionId): void
+    {
+        DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->value('id');
+        if (! Schema::hasTable('fin_titulos')) {
+            return;
+        }
+        $vistos = [];
+        $fronteira = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('origem', array_values(self::ORIGENS))
+            ->where('origem_id', $transactionId)->orderBy('id')->lockForUpdate()->pluck('id')->all();
+        for ($nivel = 0; $nivel < self::NIVEIS && $fronteira !== []; $nivel++) {
+            $vistos = array_merge($vistos, $fronteira);
+            $fronteira = array_values(array_diff(DB::table('fin_titulos')->where('business_id', $businessId)
+                ->whereIn('titulo_pai_id', $fronteira)->orderBy('id')->lockForUpdate()->pluck('id')->all(), $vistos));
+        }
+    }
+
+    /**
+     * O agrupamento vivo em que a conta está, para dizer onde receber: o número do grupo e o da parcela dele (null
+     * quando tudo se compensou). null = não está agrupada.
+     *
+     * @return array{grupo: string, parcela: ?string}|null
+     */
+    public function agrupamento(int $businessId, int $transactionId): ?array
+    {
+        $titulos = array_keys($this->titulosDaVenda($businessId, [$transactionId]));
+        if ($titulos === [] || ! $this->temAgrupamento()) {
+            return null;
+        }
+        $g = $this->itensDeGrupoVivo($businessId, $titulos)
+            ->leftJoin('fin_titulos as n', fn ($j) => $j->on('n.id', '=', 'g.titulo_id')->on('n.business_id', '=', 'g.business_id'))
+            ->orderByDesc('g.id')->first(['g.numero as grupo', 'n.numero as parcela']);
+
+        return $g === null ? null : ['grupo' => (string) $g->grupo, 'parcela' => $g->parcela === null ? null : (string) $g->parcela];
     }
 
     /** null = sem título de venda (Financeiro desligado ou venda sem título): quem decide é o núcleo. */
@@ -167,21 +252,22 @@ final class PagamentoDaVendaPeloFinanceiro
         if ($total <= 0) {
             return null;
         }
-        $recebido = $this->recebidoPorVenda($businessId, [$transactionId])[$transactionId] ?? null;
+        $p = $this->partesRecebidas($businessId, [$transactionId])[$transactionId] ?? null;
 
-        return $recebido === null ? null : self::situacao($recebido, $total);
+        return $p === null ? null : self::situacao($p['proprio'] + $p['pelo_grupo'], $total);
     }
 
     /**
-     * Recebido no Financeiro por venda, em centavos (títulos da venda e os filhos deles). Venda sem título não vem.
-     *
-     * O troco lançado como pagamento de volta (`is_return`) sai da conta, como no núcleo.
+     * O que o Financeiro sabe de cada conta, em centavos. Conta sem título não vem.
+     *  - proprio: baixas dos títulos dela e dos filhos (fora `MEIOS_SEM_DINHEIRO`); na despesa, mais o pago em Despesas;
+     *  - compensado: baixas de compensação (agrupamento e devolução);
+     *  - devolvido: a parte da compensação que é devolução (o resto é agrupamento);
+     *  - pelo_grupo: o que já foi coberto na parcela do agrupamento, na proporção da conta.
      *
      * @param  list<int>  $transactionIds
-     * @param  array<int, string>  $semDinheiro  meios de baixa que não contam
-     * @return array<int, int>
+     * @return array<int, array{proprio: int, compensado: int, devolvido: int, pelo_grupo: int}>
      */
-    private function recebidoPorVenda(int $businessId, array $transactionIds, array $semDinheiro = self::MEIOS_SEM_DINHEIRO): array
+    private function partesRecebidas(int $businessId, array $transactionIds): array
     {
         if ($transactionIds === [] || ! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
             return [];
@@ -190,25 +276,233 @@ final class PagamentoDaVendaPeloFinanceiro
         if ($vendaDe === []) {
             return [];
         }
-
-        $porTitulo = DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)->whereIn('b.titulo_id', array_keys($vendaDe))
-            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', $semDinheiro))
-            ->leftJoin('transaction_payments as tp', fn ($j) => $j->on('tp.id', '=', 'b.transaction_payment_id')->on('tp.business_id', '=', 'b.business_id'))
-            // Editar a venda apaga pagamentos em massa, sem evento: a baixa daquele pagamento fica, mas o dinheiro não.
-            ->where(fn ($q) => $q->whereNull('b.transaction_payment_id')->orWhereNotNull('tp.id'))
-            ->groupBy('b.titulo_id')->selectRaw('b.titulo_id, SUM(IF(tp.is_return = 1, -b.valor_baixa, b.valor_baixa)) AS soma')->pluck('soma', 'titulo_id');
-        $recebido = array_fill_keys(array_values($vendaDe), 0);
-        foreach ($porTitulo as $titulo => $soma) {
-            $recebido[$vendaDe[(int) $titulo]] += self::centavos($soma);
+        $contas = array_values(array_unique($vendaDe));
+        $partes = array_fill_keys($contas, ['proprio' => 0, 'compensado' => 0, 'devolvido' => 0, 'pelo_grupo' => 0]);
+        foreach ($this->baixasDosTitulos($businessId, array_keys($vendaDe)) as $b) {
+            if (! in_array($b['meio'], self::MEIOS_SEM_DINHEIRO, true)) {
+                $partes[$vendaDe[$b['titulo']]]['proprio'] += $b['valor'];
+            } elseif ($b['meio'] === 'compensacao') {
+                $partes[$vendaDe[$b['titulo']]]['compensado'] += $b['valor'];
+                $partes[$vendaDe[$b['titulo']]]['devolvido'] += $b['valor'];
+            }
         }
-        // Renegociada: a compensação não é dinheiro, mas vale como recebida quando o acordo inteiro foi pago.
-        if (in_array('compensacao', $semDinheiro, true)) {
-            foreach (app(AcordosDaVenda::class)->quitadoPorAcordo($businessId, array_keys($vendaDe)) as $titulo => $centavos) {
-                $recebido[$vendaDe[$titulo]] += $centavos;
+        foreach ($this->pelosGrupos($businessId, array_keys($vendaDe)) as $titulo => $g) {
+            $partes[$vendaDe[$titulo]]['devolvido'] -= $g['no_grupo'];
+            $partes[$vendaDe[$titulo]]['pelo_grupo'] += $g['coberto'];
+        }
+
+        $despesas = DB::table('transactions')->where('business_id', $businessId)->whereIn('id', $contas)->where('type', 'expense')->pluck('id');
+        if ($despesas->isNotEmpty()) {
+            DB::table('transaction_payments')->whereIn('transaction_id', $despesas)->groupBy('transaction_id')
+                ->selectRaw('transaction_id, SUM(IF(is_return = 1, -amount, amount)) AS pago')->get()
+                ->each(function ($r) use (&$partes): void {
+                    $partes[(int) $r->transaction_id]['proprio'] += self::centavos($r->pago);
+                });
+        }
+
+        return $partes;
+    }
+
+    /**
+     * Baixas dos títulos, em centavos, já com o sinal certo: o troco lançado como pagamento de volta (`is_return`) sai
+     * da conta, como no núcleo. A baixa dele já nasceu positiva (antes da US-FIN-096) e hoje nasce negativa, daí o ABS.
+     *
+     * @param  list<int>  $titulos
+     * @return list<array{titulo: int, meio: string, valor: int}>
+     */
+    private function baixasDosTitulos(int $businessId, array $titulos): array
+    {
+        return array_values(DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)->whereIn('b.titulo_id', $titulos)
+            ->leftJoin('transaction_payments as tp', fn ($j) => $j->on('tp.id', '=', 'b.transaction_payment_id')->on('tp.business_id', '=', 'b.business_id'))
+            // Editar a venda já apagou pagamentos em massa, sem evento: a baixa daquele pagamento ficou, mas o dinheiro não.
+            ->where(fn ($q) => $q->whereNull('b.transaction_payment_id')->orWhereNotNull('tp.id'))
+            ->groupBy('b.titulo_id', 'b.transaction_payment_id', 'tp.is_return', 'b.meio_pagamento')
+            ->selectRaw('b.titulo_id, b.meio_pagamento AS meio, IF(tp.is_return = 1, -ABS(SUM(b.valor_baixa)), SUM(b.valor_baixa)) AS soma')
+            ->get()->map(fn ($r) => ['titulo' => (int) $r->titulo_id, 'meio' => (string) $r->meio, 'valor' => self::centavos($r->soma)])->all());
+    }
+
+    /**
+     * Para cada título que está num agrupamento vivo: quanto dele entrou no grupo, quanto disso já foi coberto (dinheiro
+     * na parcela do grupo mais o que se compensou lá dentro) e quanto entrou em dinheiro. Centavos.
+     *
+     * Exemplo: a receber 60 + 40 contra a pagar 20 dá parcela de 80. O lado a pagar está coberto na hora. Do lado a
+     * receber, 20 de 100 já se compensaram; recebidos os 80, estão cobertos os 100.
+     *
+     * @param  list<int>  $titulos
+     * @return array<int, array{no_grupo: int, coberto: int, dinheiro: int}>
+     */
+    private function pelosGrupos(int $businessId, array $titulos, int $nivel = 0): array
+    {
+        if ($titulos === [] || $nivel > self::NIVEIS || ! $this->temAgrupamento()) {
+            return [];
+        }
+        $itens = $this->itensDeGrupoVivo($businessId, $titulos)->get(['i.titulo_id', 'i.tipo', 'i.valor', 'i.agrupamento_id', 'g.titulo_id as parcela']);
+        $saida = [];
+        foreach ($itens->groupBy('agrupamento_id') as $grupo => $doGrupo) {
+            $lados = DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)->where('agrupamento_id', $grupo)
+                ->groupBy('tipo')->selectRaw('tipo, SUM(valor) AS soma')->pluck('soma', 'tipo')->map(fn ($v) => self::centavos($v));
+            $receber = (int) ($lados['receber'] ?? 0);
+            $pagar = (int) ($lados['pagar'] ?? 0);
+            $maior = max($receber, $pagar);
+            $naParcela = $this->recebidoNoGrupo($businessId, (int) $grupo, $doGrupo->first()->parcela, abs($receber - $pagar), $nivel + 1);
+            foreach ($doGrupo as $i) {
+                $valor = self::centavos($i->valor);
+                $ehMaior = ($i->tipo === 'receber' ? $receber : $pagar) === $maior;
+                $parte = fn (int $c): int => $c >= $maior ? $valor : intdiv($valor * max(0, $c), $maior);
+                $saida[(int) $i->titulo_id] = [
+                    'no_grupo' => $valor + ($saida[(int) $i->titulo_id]['no_grupo'] ?? 0),
+                    'coberto' => ($ehMaior ? $parte(min($receber, $pagar) + $naParcela['coberto']) : $valor) + ($saida[(int) $i->titulo_id]['coberto'] ?? 0),
+                    'dinheiro' => ($ehMaior ? $parte($naParcela['dinheiro']) : 0) + ($saida[(int) $i->titulo_id]['dinheiro'] ?? 0),
+                ];
             }
         }
 
-        return $recebido;
+        return $saida;
+    }
+
+    /**
+     * O que entrou na parcela nova do grupo, que também pode estar noutro grupo. A renegociação (`agrupamento:{id}:p1`,
+     * `:p2`, entrada `:e`) tem várias, e o total delas muda com o acréscimo e o desconto: o coberto é a proporção do que se
+     * trocou (`$trocado`), e só fecha com todas pagas (UC-VLOJ-610).
+     *
+     * @return array{coberto: int, dinheiro: int}
+     */
+    private function recebidoNoGrupo(int $businessId, int $grupo, mixed $parcela, int $trocado, int $nivel): array
+    {
+        $soma = ['coberto' => 0, 'dinheiro' => 0];
+        $titulos = DB::table('fin_titulos')->where('business_id', $businessId)->whereNull('deleted_at')->where('status', '!=', 'cancelado')
+            ->where('origem_chave', 'like', self::CHAVE_DO_GRUPO.$grupo.':%')->pluck('valor_total', 'id');
+        $varias = $titulos->isNotEmpty();
+        $ids = $varias ? $titulos->keys()->map(fn ($id) => (int) $id)->all() : ($parcela === null ? [] : [(int) $parcela]);
+        if ($ids === []) {
+            return $soma;
+        }
+        $total = self::centavos($titulos->sum(fn ($v) => (float) $v));
+        if ($varias) {
+            // A baixa em partes separa um pedaço da parcela num título novo, que continua sendo do acordo.
+            for ($n = 0, $pais = $ids; $n < self::NIVEIS && $pais !== []; $n++) {
+                $filhos = DB::table('fin_titulos')->where('business_id', $businessId)->whereNull('deleted_at')->where('status', '!=', 'cancelado')
+                    ->whereIn('titulo_pai_id', $pais)->whereNotIn('id', $ids)->pluck('valor_total', 'id');
+                $pais = $filhos->keys()->map(fn ($id) => (int) $id)->all();
+                $ids = array_merge($ids, $pais);
+                $total += self::centavos($filhos->sum(fn ($v) => (float) $v));
+            }
+        }
+        foreach ($this->baixasDosTitulos($businessId, $ids) as $b) {
+            $soma['coberto'] += in_array($b['meio'], self::MEIOS_SEM_DINHEIRO, true) ? 0 : $b['valor'];
+            $soma['dinheiro'] += in_array($b['meio'], self::MEIOS_SEM_ENTRADA, true) ? 0 : $b['valor'];
+        }
+        foreach ($this->pelosGrupos($businessId, $ids, $nivel) as $g) {
+            $soma['coberto'] += $g['coberto'];
+            $soma['dinheiro'] += $g['dinheiro'];
+        }
+        if ($varias) {
+            $soma['coberto'] = $soma['coberto'] >= $total ? $trocado : intdiv($trocado * max(0, $soma['coberto']), max(1, $total));
+        }
+
+        return $soma;
+    }
+
+    /** @param list<int> $titulos */
+    private function itensDeGrupoVivo(int $businessId, array $titulos): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('fin_titulo_agrupamento_itens as i')
+            ->join('fin_titulo_agrupamentos as g', fn ($j) => $j->on('g.id', '=', 'i.agrupamento_id')->on('g.business_id', '=', 'i.business_id'))
+            ->where('i.business_id', $businessId)->whereIn('i.titulo_id', $titulos)
+            // O desconto do acordo já é baixa do próprio título: contá-lo aqui também somaria duas vezes.
+            ->whereIn('i.tipo', ['receber', 'pagar'])->whereNull('i.estorno_baixa_id')->whereNull('g.desfeito_em');
+    }
+
+    private function temAgrupamento(): bool
+    {
+        return Schema::hasTable('fin_titulo_agrupamentos') && Schema::hasTable('fin_titulo_agrupamento_itens');
+    }
+
+    /**
+     * Recebido de cada título a receber das vendas, em centavos, com os pedaços da baixa em partes somados a ele
+     * (US-FIN-096, comissão por parcela). `coberto` inclui o que se compensou num agrupamento; `dinheiro`, não.
+     *
+     * @param  list<int>  $transactionIds
+     * @return array<int, array{total: int, coberto: int, dinheiro: int, sem_dinheiro: int}> título da venda => partes
+     */
+    public function recebidoPorTitulo(int $businessId, array $transactionIds): array
+    {
+        $familia = $this->familiaDosTitulos($businessId, $transactionIds);
+        if ($familia === [] || ! Schema::hasTable('fin_titulo_baixas')) {
+            return [];
+        }
+        $saida = array_fill_keys(array_values(array_unique($familia)), ['total' => 0, 'coberto' => 0, 'dinheiro' => 0, 'sem_dinheiro' => 0]);
+        DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('id', array_keys($familia))->where('status', '!=', 'cancelado')
+            ->get(['id', 'valor_total'])->each(function ($t) use (&$saida, $familia): void {
+                $saida[$familia[(int) $t->id]]['total'] += self::centavos($t->valor_total);
+            });
+        foreach ($this->baixasDosTitulos($businessId, array_keys($familia)) as $b) {
+            $semDinheiro = in_array($b['meio'], self::MEIOS_SEM_DINHEIRO, true);
+            $saida[$familia[$b['titulo']]]['sem_dinheiro'] += $semDinheiro ? $b['valor'] : 0;
+            $saida[$familia[$b['titulo']]]['coberto'] += $semDinheiro ? 0 : $b['valor'];
+            $saida[$familia[$b['titulo']]]['dinheiro'] += in_array($b['meio'], self::MEIOS_SEM_ENTRADA, true) ? 0 : $b['valor'];
+        }
+        foreach ($this->pelosGrupos($businessId, array_keys($familia)) as $titulo => $g) {
+            $saida[$familia[$titulo]]['coberto'] += $g['coberto'];
+            $saida[$familia[$titulo]]['dinheiro'] += $g['dinheiro'];
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Dinheiro que entrou pelo Financeiro no período, por venda, em centavos: só as baixas que não vieram de um
+     * pagamento da venda (essas já estão em `transaction_payments`). O recebido na parcela de um agrupamento é
+     * repartido entre as contas a receber dele, sem perder centavo (US-FIN-096, comissão por recebido).
+     *
+     * @return array<int, int> venda => centavos
+     */
+    public function entradasForaDaVenda(int $businessId, ?string $inicio, ?string $fim): array
+    {
+        if (! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
+            return [];
+        }
+        $baixas = DB::table('fin_titulo_baixas')->where('business_id', $businessId)->whereNull('transaction_payment_id')
+            ->where(fn ($q) => $q->whereNull('meio_pagamento')->orWhereNotIn('meio_pagamento', self::MEIOS_SEM_ENTRADA))
+            ->when($inicio !== null && $fim !== null, fn ($q) => $q->whereBetween('data_baixa', [$inicio, $fim]))
+            ->groupBy('titulo_id', 'cobranca_id')->selectRaw('titulo_id, cobranca_id, SUM(valor_baixa) AS soma')->get();
+        // O boleto do título também lança o pagamento na venda (PG-TIT-): contar a baixa dele somaria duas vezes.
+        $cobrancas = $baixas->pluck('cobranca_id')->filter()->map(fn ($v) => self::PAGAMENTO_DO_BOLETO.$v)->unique();
+        $jaNaVenda = $cobrancas->isEmpty() ? [] : DB::table('transaction_payments')->where('business_id', $businessId)
+            ->whereIn('transaction_no', $cobrancas->values()->all())->pluck('transaction_no')->flip()->all();
+        $porTitulo = $baixas->reject(fn ($b) => $b->cobranca_id !== null && isset($jaNaVenda[self::PAGAMENTO_DO_BOLETO.$b->cobranca_id]))
+            ->groupBy('titulo_id')->map(fn ($bs) => (int) $bs->sum(fn ($b) => self::centavos($b->soma)))->filter()->all();
+
+        $porVenda = [];
+        for ($nivel = 0; $nivel <= self::NIVEIS && $porTitulo !== []; $nivel++) {
+            $acima = [];
+            foreach (array_chunk(array_keys($porTitulo), 1000) as $ids) {
+                $titulos = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('id', $ids)->where('tipo', 'receber')
+                    ->where('status', '!=', 'cancelado')->get(['id', 'origem', 'origem_id', 'origem_chave', 'titulo_pai_id']);
+                foreach ($titulos as $t) {
+                    $valor = $porTitulo[(int) $t->id];
+                    if ($t->origem === 'venda' && $t->origem_id) {
+                        $porVenda[(int) $t->origem_id] = ($porVenda[(int) $t->origem_id] ?? 0) + $valor;
+                    } elseif ($t->titulo_pai_id) {
+                        $acima[(int) $t->titulo_pai_id] = ($acima[(int) $t->titulo_pai_id] ?? 0) + $valor;
+                    } elseif (str_starts_with((string) $t->origem_chave, self::CHAVE_DO_GRUPO) && $this->temAgrupamento()) {
+                        $itens = DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)->where('tipo', 'receber')
+                            ->where('agrupamento_id', (int) substr((string) $t->origem_chave, strlen(self::CHAVE_DO_GRUPO)))
+                            ->orderBy('id')->get(['titulo_id', 'valor'])->map(fn ($i) => ['titulo' => (int) $i->titulo_id, 'peso' => self::centavos($i->valor)])->all();
+                        $peso = array_sum(array_column($itens, 'peso'));
+                        $resta = $valor;
+                        foreach ($itens as $k => $i) {
+                            $parte = $k === count($itens) - 1 ? $resta : intdiv($valor * $i['peso'], max(1, $peso));
+                            $resta -= $parte;
+                            $acima[$i['titulo']] = ($acima[$i['titulo']] ?? 0) + $parte;
+                        }
+                    }
+                }
+            }
+            $porTitulo = $acima;
+        }
+
+        return $porVenda;
     }
 
     /**
@@ -245,35 +539,61 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
-     * Os títulos a receber das vendas e os que saíram deles na baixa em partes.
+     * Os títulos das contas (a receber da venda, a pagar da compra e da despesa) e os que saíram deles na baixa em partes.
      *
      * @param  list<int>  $transactionIds
-     * @return array<int, int> título => venda
+     * @return array<int, int> título => venda, compra ou despesa
      */
     private function titulosDaVenda(int $businessId, array $transactionIds): array
+    {
+        $familia = $this->familiaDosTitulos($businessId, $transactionIds);
+        if ($familia === []) {
+            return [];
+        }
+        $contaDe = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('id', array_unique($familia))->pluck('origem_id', 'id');
+
+        return array_map(fn (int $raiz) => (int) $contaDe[$raiz], $familia);
+    }
+
+    /**
+     * @param  list<int>  $transactionIds
+     * @return array<int, int> título => título da conta de onde ele saiu (ele mesmo, se não é filho)
+     */
+    private function familiaDosTitulos(int $businessId, array $transactionIds): array
     {
         if ($transactionIds === [] || ! Schema::hasTable('fin_titulos')) {
             return [];
         }
-        /** @var array<int, int> $vendaDe título => venda */
-        $vendaDe = DB::table('fin_titulos')->where('business_id', $businessId)
-            ->where('origem', 'venda')->whereIn('origem_id', $transactionIds)->where('tipo', 'receber')
-            ->whereNull('deleted_at')->pluck('origem_id', 'id')->map(fn ($v) => (int) $v)->all();
-        if ($vendaDe === []) {
-            return [];
-        }
-        $fronteira = array_keys($vendaDe);
+        /** @var array<int, int> $raizDe */
+        $raizDe = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('origem_id', $transactionIds)
+            ->where(function ($q): void {
+                foreach (self::ORIGENS as $origem) {
+                    $q->orWhere(fn ($o) => $o->where('origem', $origem)->where('tipo', self::ladoDaOrigem($origem)));
+                }
+            })
+            ->whereNull('deleted_at')->pluck('id', 'id')->map(fn ($v) => (int) $v)->all();
+        $fronteira = array_keys($raizDe);
         for ($nivel = 0; $nivel < self::NIVEIS && $fronteira !== []; $nivel++) {
             $filhos = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('titulo_pai_id', $fronteira)
                 ->whereNull('deleted_at')->pluck('titulo_pai_id', 'id')->all();
-            $novos = array_diff_key($filhos, $vendaDe); // título já visitado não volta (laço na árvore)
+            $novos = array_diff_key($filhos, $raizDe); // título já visitado não volta (laço na árvore, ou parcela da venda)
             foreach ($novos as $id => $pai) {
-                $vendaDe[(int) $id] = $vendaDe[(int) $pai];
+                $raizDe[(int) $id] = $raizDe[(int) $pai];
             }
             $fronteira = array_keys($novos);
         }
 
-        return $vendaDe;
+        return $raizDe;
+    }
+
+    /** Lado do título de cada origem: a venda é a receber; compra e despesa, a pagar. */
+    private static function ladoDaOrigem(string $origem): ?string
+    {
+        return match ($origem) {
+            'venda' => 'receber',
+            'compra', 'despesa' => 'pagar',
+            default => null,
+        };
     }
 
     /** Total menos o pago na própria venda, em centavos. */

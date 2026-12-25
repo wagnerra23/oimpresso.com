@@ -26,7 +26,7 @@ final class RegrasDaLoja
         'desconto_do_item_no_limite' => 'O desconto dado no item também conta no limite de desconto da vendedora.',
         'limite_de_credito' => 'O limite e o prazo digitados na ficha do cliente ficam gravados e valem na venda a prazo; a dívida desconta o que o Financeiro recebeu e o que foi devolvido.',
         'bloqueio_por_atraso' => 'Venda a prazo é recusada para cliente com parcela vencida há mais dias que o permitido (número de dias).',
-        'comissao_desconta_devolucao' => 'Na comissão por valor recebido, o que voltou ao cliente sai da base.',
+        'comissao_desconta_devolucao' => 'Na comissão por valor recebido, a devolução a pagar só sai da base no dia em que o dinheiro volta à cliente.',
         'transito_fora_do_saldo' => 'Transferência em trânsito já baixa a loja de origem; o destino só soma ao receber.',
         'conferir_loja_ao_gravar' => 'Venda, compra e transferência só gravam em loja que o usuário tem permissão de usar, e a tela Caixa soma só essas lojas.',
         'tabela_por_loja' => 'Trocar a loja no caixa troca a tabela de preço para a daquela loja.',

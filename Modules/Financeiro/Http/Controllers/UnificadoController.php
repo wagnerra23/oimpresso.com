@@ -26,6 +26,7 @@ use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Models\TituloComment;
 use Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo;
 use App\Services\Jana\RascunhosAoLado;
+use App\Support\EnvioUnico;
 use Modules\Financeiro\Services\BoletoOcrService;
 use Modules\Financeiro\Services\Jana\ContaPagarDaNota;
 use Modules\Financeiro\Services\LembretesCobrancaService;
@@ -254,7 +255,7 @@ class UnificadoController extends Controller
                               return;
                           }
                           $maxDate = (clone $today)->subDays($min)->toDateString();
-                          $minDate = (clone $today)->subDays($max + 1)->toDateString();
+                          $minDate = (clone $today)->subDays($max)->toDateString();
                           $qqq->whereBetween('vencimento', [$minDate, $maxDate]);
                       });
                   }
@@ -442,8 +443,37 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
         $userId = $request->user()->id;
         $request->assertPlanoCoerente();
+        // US-FIN-096: a gaveta gera a chave ao abrir; o mesmo lançamento enviado duas vezes cria um título só.
+        $chave = $request->input('idempotency_key');
+        if (! EnvioUnico::ocupar('titulo_novo', $businessId, $chave)) {
+            return back()->with('success', 'Este lançamento já foi enviado. Confira na lista.');
+        }
 
-        $titulo = DB::transaction(function () use ($request, $businessId, $userId) {
+        try {
+            $titulo = $this->criarTituloDaGaveta($request, $businessId, (int) $userId);
+        } catch (Throwable $e) {
+            EnvioUnico::devolver('titulo_novo', $businessId, $chave);
+            throw $e;
+        }
+
+        $label = $titulo->tipo === 'receber' ? 'a receber' : 'a pagar';
+
+        // PR F (2026-05-25) G9 — Event TituloCriado abre caminho de extensão
+        // (notify fornecedor, recalcular cache KPIs, sincronizar accounting).
+        // Listener canônico inicial: OnTituloCriadoLog (audit log INFO).
+        TituloCriado::dispatch($titulo);
+
+        // UC-JUNICA-65: salvou a conta que a Jana preencheu com a foto da nota; fecha só o rascunho aberto desta pessoa.
+        if ($request->integer('rascunho') > 0) {
+            app(RascunhosAoLado::class)->fechar($businessId, (int) $userId, $request->integer('rascunho'), 'salvo', ContaPagarDaNota::TIPO, 0);
+        }
+
+        return back()->with('success', "Lançamento {$titulo->numero} ({$label}) criado.");
+    }
+
+    private function criarTituloDaGaveta(StoreTituloRequest $request, int $businessId, int $userId): Titulo
+    {
+        return DB::transaction(function () use ($request, $businessId, $userId) {
             // US-FIN-085: número R-/P- com lock e padrões do título vêm do LancamentoDeTitulo (mesma receita de antes).
             $valor = (float) $request->input('valor_total');
 
@@ -468,20 +498,6 @@ class UnificadoController extends Controller
                 'updated_by'        => $userId,
             ]);
         });
-
-        $label = $titulo->tipo === 'receber' ? 'a receber' : 'a pagar';
-
-        // PR F (2026-05-25) G9 — Event TituloCriado abre caminho de extensão
-        // (notify fornecedor, recalcular cache KPIs, sincronizar accounting).
-        // Listener canônico inicial: OnTituloCriadoLog (audit log INFO).
-        TituloCriado::dispatch($titulo);
-
-        // UC-JUNICA-65: salvou a conta que a Jana preencheu com a foto da nota; fecha só o rascunho aberto desta pessoa.
-        if ($request->integer('rascunho') > 0) {
-            app(RascunhosAoLado::class)->fechar($businessId, (int) $userId, $request->integer('rascunho'), 'salvo', ContaPagarDaNota::TIPO, 0);
-        }
-
-        return back()->with('success', "Lançamento {$titulo->numero} ({$label}) criado.");
     }
 
     /**
@@ -516,20 +532,27 @@ class UnificadoController extends Controller
         $pendencia = null;
         if ($request->has('valor_total')) {
             $valorTotal = (float) $request->input('valor_total');
+            // US-FIN-096: a venda, a compra e a despesa são donas do valor; mudado só aqui, ele voltava na próxima
+            // mudança da origem. A mesma recusa do app.
+            $origem = ['venda' => 'uma venda', 'compra' => 'uma compra', 'despesa' => 'uma despesa'][(string) $titulo->getAttribute('origem')] ?? null;
+            if ($origem !== null && round($valorTotal, 2) !== round((float) $titulo->valor_total, 2)) {
+                throw ValidationException::withMessages(['valor_total' => "O valor de lançamento gerado por {$origem} se altera na origem."]);
+            }
             if ($valorDono->precisaDoDono($request->user(), $businessId, $titulo, $valorTotal)) {
                 $pendencia = $valorDono->pedir($titulo, $valorTotal, $request->user());
             } else {
-                // Recalcula valor_aberto preservando baixas existentes.
-                $somaBaixas = (float) $titulo->baixas()->sum('valor_baixa');
                 if (round($valorTotal, 2) !== round((float) $titulo->valor_total, 2)) {
                     $titulo->derrubarAprovacao();
                 }
                 $payload['valor_total'] = $valorTotal;
-                $payload['valor_aberto'] = max(0, $valorTotal - $somaBaixas);
             }
         }
 
         $titulo->fill($payload)->save();
+        if (isset($payload['valor_total'])) {
+            // US-FIN-096: aberto e situação saem da mesma conta de sempre; valor igual ao já pago fecha a conta.
+            app(\Modules\Financeiro\Services\TituloAutoService::class)->recalcularTitulo($titulo);
+        }
 
         if ($pendencia !== null) {
             return back()->with('success', "Lançamento {$titulo->numero} atualizado. O valor novo espera o dono confirmar no celular; até lá vale o valor atual.");
@@ -1067,8 +1090,11 @@ class UnificadoController extends Controller
                     'created_by'        => $request->user()->id,
                 ]);
 
-                // Reduz o original pro restante (fill evita acesso dinâmico).
-                $titulo->fill(['valor_total' => $restante, 'valor_aberto' => $restante])->save();
+                // Reduz o original pelo que saiu para o filho (fill evita acesso dinâmico). O total desce só o valor
+                // recebido agora: com um pagamento anterior já baixado neste título, levá-lo ao restante faria esse
+                // pagamento contar outra vez no próximo recálculo (US-FIN-096).
+                $titulo->fill(['valor_total' => round((float) $titulo->valor_total - $valor, 2), 'valor_aberto' => $restante])->save();
+                app(\Modules\Financeiro\Services\RateioService::class)->separar($titulo, $filho);
             } else {
                 // Quitação total: baixa no próprio título.
                 TituloBaixa::create([
@@ -1668,7 +1694,9 @@ class UnificadoController extends Controller
             ->join('fin_titulos as t', 't.id', '=', 'tb.titulo_id')
             ->where('tb.business_id', $businessId)
             ->where('t.status', '!=', 'cancelado') // não conta baixas de títulos cancelados (Wagner 2026-06-03)
+            // US-FIN-096: recebimento desfeito sai junto com o estorno dele, como no cartão Recebido (UC-FUNI-25).
             ->whereNull('tb.estorno_de_id')
+            ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as e')->where('e.business_id', $businessId)->whereColumn('e.estorno_de_id', 'tb.id'))
             ->where(fn ($q) => TituloBaixa::semPerda($q, 'tb.meio_pagamento')) // a perda não mexe no saldo
             ->whereBetween('tb.data_baixa', [$inicioStr, $hojeStr])
             ->groupBy('tb.data_baixa', 't.tipo')
@@ -1904,7 +1932,7 @@ class UnificadoController extends Controller
         $today = now();
         $bucketRange = function (int $minDays, int $maxDays) use ($today) {
             $maxDate = (clone $today)->subDays($minDays)->toDateString();
-            $minDate = (clone $today)->subDays($maxDays + 1)->toDateString();
+            $minDate = (clone $today)->subDays($maxDays)->toDateString(); // as faixas não se sobrepõem: 30 dias é só 30-60
             return [$minDate, $maxDate];
         };
 

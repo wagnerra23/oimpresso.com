@@ -58,12 +58,12 @@ beforeEach(function () {
     $this->ligar = fn (bool $v, ?int $biz = null) => app(RegrasDaLoja::class)->definir($biz ?? $this->loja->biz, 'comissao_desconta_devolucao', $v);
 });
 
-it('UC-VLOJ-13 · [T0] venda paga e reembolsada não paga comissão, só na loja que ligou a chave', function () {
+it('UC-VLOJ-13 · [T0] venda paga e reembolsada não paga comissão, com e sem a chave', function () {
     $venda = ($this->vender)(100, ['cash' => 100]);
     $this->loja->devolverEReembolsar($venda);
 
-    ($this->ligar)(true, (int) $this->loja->vizinha->id);
-    expect(($this->comissao)())->toBe([100.0, 5.0]);
+    // Vale para toda empresa (US-FIN-096); com a chave, o desconto não sai duas vezes.
+    expect(($this->comissao)())->toBe([0.0, 0.0]);
     ($this->ligar)(true);
     expect(($this->comissao)())->toBe([0.0, 0.0]);
 
@@ -84,7 +84,7 @@ it('UC-VLOJ-14 · vale-troca também sai da base, e a parcela a pagar só quando
     expect((float) DB::table('contacts')->where('id', $this->cliente)->value('balance'))->toBe(100.0);
     ($this->vender)(100, ['advance' => 100]);
 
-    expect(($this->comissao)())->toBe([200.0, 10.0]);
+    expect(($this->comissao)())->toBe([100.0, 5.0]);
     ($this->ligar)(true);
     expect(($this->comissao)())->toBe([100.0, 5.0]);
 
@@ -92,6 +92,10 @@ it('UC-VLOJ-14 · vale-troca também sai da base, e a parcela a pagar só quando
     $outra = ($this->vender)(100, ['cash' => 100]);
     $this->loja->devolver($outra, ['opcao' => 'parcela', 'forma' => 'pix', 'vencimento' => now()->addDays(7)->toDateString()])->assertOk();
     expect(($this->comissao)())->toBe([200.0, 10.0]);
+    ($this->ligar)(false);
+    ($this->ligar)(true, (int) $this->loja->vizinha->id);
+    expect(($this->comissao)())->toBe([100.0, 5.0]); // sem a chave, já sai no dia da devolução
+    ($this->ligar)(true);
     $parcela = (int) DB::table('fin_titulos')->where('business_id', $this->loja->biz)->where('tipo', 'pagar')->where('cliente_id', $this->cliente)->sole()->id;
     $this->loja->pagarNoFinanceiro($parcela, 100);
     expect(($this->comissao)())->toBe([100.0, 5.0]);

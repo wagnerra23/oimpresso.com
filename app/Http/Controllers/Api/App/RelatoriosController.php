@@ -400,22 +400,28 @@ class RelatoriosController extends Controller
             ->whereBetween(DB::raw('date(tp.paid_on)'), $periodo)
             ->selectRaw('SUM('.$divisao['peso'].' * IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as total')
             ->pluck('total', 'agente');
-        // UC-VLOJ-13: a mesma chave e a mesma conta do relatório da tela (getTotalPaymentWithCommission).
-        if (app(\App\Services\Loja\RegrasDaLoja::class)->ligada($bizId, 'comissao_desconta_devolucao')) {
-            $devolvido = app(\App\Services\Loja\ReembolsoNaComissao::class)->porVendedora($bizId, $periodo[0], $periodo[1], fn ($q) => $q
-                ->whereNotNull('t.commission_agent')
-                ->when($locais !== 'all', fn ($w) => $w->whereIn('t.location_id', $locais ?: [0])), $escopo === 'propria' ? (int) $user->id : null);
-            foreach ($devolvido as $agente => $valor) {
-                $recebido[$agente] = (float) ($recebido[$agente] ?? 0) - $valor;
-            }
+        // US-FIN-096: o recebido direto no Financeiro entra; o devolvido ao cliente sai. A mesma conta do computador.
+        $aMais = app(\App\Utils\TransactionUtil::class)->recebidoAMaisParaComissao($bizId, function ($q) use ($locais) {
+            $q->whereNotNull('t.commission_agent')
+                ->when($locais !== 'all', fn ($w) => $w->whereIn('t.location_id', $locais ?: [0]));
+        }, $periodo, $escopo === 'propria' ? (int) $user->id : null);
+        foreach ($aMais as $agente => $valor) {
+            $recebido[$agente] = (float) ($recebido[$agente] ?? 0) + $valor;
         }
-        $aberto = $base === 'payment_received'
-            ? $vendas()
+        $aberto = collect();
+        if ($base === 'payment_received') {
+            $abertas = $vendas()
                 ->whereBetween(DB::raw('date(t.transaction_date)'), $periodo)
-                ->selectRaw('SUM('.$divisao['peso'].' * GREATEST(t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1))'
-                    . ' FROM transaction_payments tp WHERE tp.transaction_id = t.id), 0), 0)) as total')
-                ->pluck('total', 'agente')
-            : collect();
+                ->groupByRaw('t.id, t.final_total, '.$divisao['peso'])
+                ->selectRaw('t.id, t.final_total, '.$divisao['peso'].' as peso, COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1))'
+                    . ' FROM transaction_payments tp WHERE tp.transaction_id = t.id), 0) as pago')
+                ->get();
+            $centavos = fn ($v): int => (int) round(((float) $v) * 100);
+            $saldos = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->dividas($bizId,
+                $abertas->mapWithKeys(fn ($v) => [(int) $v->id => $centavos($v->final_total) - $centavos($v->pago)])->all(),
+                $abertas->mapWithKeys(fn ($v) => [(int) $v->id => $centavos($v->final_total)])->all());
+            $aberto = $abertas->groupBy('agente')->map(fn ($vs) => $vs->sum(fn ($v) => (float) $v->peso * max(0, $saldos[(int) $v->id])) / 100);
+        }
 
         $ids = $vendido->keys()->merge($recebido->keys())->map(fn ($id) => (int) $id)->unique()->values()->all();
         $usuarios = User::where('business_id', $bizId)

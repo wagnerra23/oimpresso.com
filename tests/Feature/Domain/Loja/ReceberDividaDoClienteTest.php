@@ -107,7 +107,7 @@ it('UC-VLOJ-12 · a ordem é pelo vencimento, parcela a parcela, e a vizinha nã
     expect([$this->loja->situacao($abertura), ($this->pagos)($abertura), $this->loja->situacao($venda), $this->loja->aberto($venda)])->toBe(['paid', [30.0], 'partial', 80.0]);
 });
 
-it('UC-VLOJ-615 · sem a chave, receber a dívida segue como antes: pela data da venda, sem mexer no Financeiro', function () {
+it('UC-VLOJ-615 · sem a chave, receber a dívida segue o núcleo: pela data da venda, e não pelo vencimento', function () {
     app(RegrasDaLoja::class)->definir($this->loja->biz, 'crediario', null);
     app(RegrasDaLoja::class)->definir((int) $this->loja->vizinha->id, 'crediario', true); // [T0]
     $a = $this->loja->vender($this->cliente, 100, [], ['transaction_date' => now()->subDays(5)->format('d/m/Y H:i'), 'pay_term_number' => 65]);
@@ -119,6 +119,6 @@ it('UC-VLOJ-615 · sem a chave, receber a dívida segue como antes: pela data da
     $this->flushHeaders();
     $this->loja->receberDivida($this->cliente, '150,00')->assertSessionHas('status.success', true);
     expect([$this->loja->situacao($a), ($this->pagos)($a), $this->loja->situacao($b), ($this->pagos)($b)])->toBe(['paid', [100.0], 'partial', [50.0]]);
-    expect([$this->loja->aberto($a), $this->loja->aberto($b), ($this->caixa)($a, $b), ($this->saldo)()])->toBe([0.0, 100.0, 0.0, 0.0]);
+    expect([$this->loja->aberto($a), $this->loja->aberto($b), ($this->caixa)($a, $b), ($this->saldo)()])->toBe([0.0, 50.0, 150.0, 0.0]); // o título acompanha (US-FIN-096)
     expect($resumo())->toBe(50.0);
 });
