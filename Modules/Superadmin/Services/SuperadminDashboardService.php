@@ -209,8 +209,7 @@ class SuperadminDashboardService
             // `churn_reason`; não precisou de coluna nova.
             $canceladas = AssinaturaRecorrente::query()
                 ->where('business_id', $biz)
-                ->where('status', 'canceled')
-                ->whereNotNull('canceled_at')
+                ->queForamClientes() // quem desistiu no teste grátis nunca pagou: não é saída
                 ->where('canceled_at', '>=', Carbon::today()->subDays(30))
                 ->count();
 
