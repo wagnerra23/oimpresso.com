@@ -4024,6 +4024,13 @@
       "desc": ""
     },
     {
+      "id": "component:Connector/Api/EntradasNaLojaController",
+      "type": "component",
+      "module": "Connector",
+      "name": "Api/EntradasNaLojaController",
+      "desc": ""
+    },
+    {
       "id": "component:Connector/Api/ExpenseController",
       "type": "component",
       "module": "Connector",
@@ -15614,6 +15621,12 @@
     {
       "from": "module:Connector",
       "to": "component:Connector/Api/Crm/FollowUpController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/Api/EntradasNaLojaController",
       "type": "hasComponent",
       "source": "contains"
     },
