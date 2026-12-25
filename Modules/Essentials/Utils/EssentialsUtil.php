@@ -262,8 +262,9 @@ class EssentialsUtil extends Util
     }
 
     /**
-     * Dias de licença APROVADA da pessoa dentro do período. A licença que atravessa o mês entra com
-     * os dias que caem nele; pedido em análise, recusado ou cancelado não conta.
+     * Dias de licença da pessoa no período, para a folha. Na empresa que ligou `folha_licenca_aprovada`,
+     * só a aprovada, com os dias que caem no período. Nas outras, como sempre: todo pedido que começa e
+     * termina dentro dele.
      *
      * @param  int  $business_id
      * @param  int  $employee_id
@@ -272,11 +273,12 @@ class EssentialsUtil extends Util
      */
     public function getTotalLeavesForGivenDateOfAnEmployee($business_id, $employee_id, $start_date, $end_date)
     {
+        $so_aprovada = app(\Modules\Essentials\Services\RegrasDaLicenca::class)->config((int) $business_id)['folha_licenca_aprovada'];
         $leaves = EssentialsLeave::where('business_id', $business_id)
                         ->where('user_id', $employee_id)
-                        ->where('status', 'approved')
-                        ->whereDate('start_date', '<=', $end_date)
-                        ->whereDate('end_date', '>=', $start_date)
+                        ->when($so_aprovada,
+                            fn ($q) => $q->where('status', 'approved')->whereDate('start_date', '<=', $end_date)->whereDate('end_date', '>=', $start_date),
+                            fn ($q) => $q->whereDate('start_date', '>=', $start_date)->whereDate('end_date', '<=', $end_date))
                         ->get();
 
         $total_leaves = 0;

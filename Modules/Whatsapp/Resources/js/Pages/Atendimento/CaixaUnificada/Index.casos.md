@@ -380,9 +380,9 @@ last_run: "2026-12-25"
 - **Regressão que defende:** só o envio de texto conferia o acesso.
 - **Status: 🧪** — MySQL local 2026-12-24.
 
-## UC-CXU-39 · Só dá para atribuir a quem enxerga o canal
+## UC-CXU-39 · Na empresa que ligou, só dá para atribuir a quem enxerga o canal
 - **Persona:** supervisor que distribui.
-- **Aceite:** Dado um colega sem o canal · Quando atribuo a ele · Então recuso com o motivo.
+- **Aceite:** Dado um colega sem o canal e `so_quem_tem_canal` ligada · Quando atribuo a ele · Então recuso com o motivo · Desligada, atribui como antes.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-39 · …`.
 - **Regressão que defende:** a conversa ia para quem não a via e ficava sem dono.
 - **Status: 🧪** — MySQL local 2026-12-24.

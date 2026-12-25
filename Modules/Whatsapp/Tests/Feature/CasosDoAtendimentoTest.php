@@ -237,13 +237,17 @@ it('UC-CXU-38 · sem acesso ao canal não manda arquivo nem resposta pronta', fu
     expect(DB::table('messages')->where('conversation_id', $c)->count())->toBe(0);
 });
 
-it('UC-CXU-39 · só dá para atribuir a quem enxerga o canal', function () {
+it('UC-CXU-39 · na empresa que ligou, só dá para atribuir a quem enxerga o canal; nas outras, como antes', function () {
     ($this->entrar)(ATD_TUDO);
     $c = ($this->conversa)();
     $semCanal = $this->usuarioComPermissoes(['whatsapp.access'], $this->biz);
 
-    $this->patch(route('atendimento.inbox.assign', $c), ['assigned_user_id' => $semCanal->id])->assertSessionHasErrors('assigned_user_id');
+    $this->patch(route('atendimento.inbox.assign', $c), ['assigned_user_id' => $semCanal->id])->assertSessionHasNoErrors();
+    expect((int) ($this->ler)($c)->assigned_user_id)->toBe((int) $semCanal->id);
+    $this->patch(route('atendimento.inbox.assign', $c), ['assigned_user_id' => null])->assertSessionHasNoErrors();
 
+    ($this->ligar)('so_quem_tem_canal');
+    $this->patch(route('atendimento.inbox.assign', $c), ['assigned_user_id' => $semCanal->id])->assertSessionHasErrors('assigned_user_id');
     expect(($this->ler)($c)->assigned_user_id)->toBeNull();
 });
 

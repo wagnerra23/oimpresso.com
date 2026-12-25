@@ -219,9 +219,9 @@ Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest loca
 
 ## UC-CRMLD-19 · Lead sem telefone e sem e-mail, com a recusa ligada · `must`
 
-Com "Não repetir contato" ligado, lead sem telefone e sem e-mail é recusado; o telefone fixo basta; sem permissão de leads nada é gravado.
+Com "Não repetir contato" ligado, lead sem telefone e sem e-mail é recusado; o telefone fixo basta.
 
-- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-CRMLD-19 · com "Não repetir contato" ligado, lead sem telefone e sem e-mail é recusado; o telefone fixo basta; sem permissão de leads nada é gravado`.
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-CRMLD-19 · com "Não repetir contato" ligado, lead sem telefone e sem e-mail é recusado; o telefone fixo basta`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
 
@@ -242,5 +242,15 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 Desligado, o lead sem contato ou com telefone repetido é criado como antes, e quem criou lê o aviso.
 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-CRMLD-21 · desligado, o lead sem contato ou com telefone repetido é criado como antes, e quem criou lê o aviso`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-25; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CRMLD-22 · Criar lead pede a permissão, na empresa que ligou · `must`
+
+Com "Só cria contato e manda proposta quem tem a permissão" ligado, quem não tem a permissão de leads não abre o cadastro nem grava. Desligado, continua como antes.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-CRMLD-22 · criar lead só pede a permissão de leads na empresa que ligou; nas outras, continua como antes`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-25; o veredito do CI entra no manifesto quando a lane rodar no PR.

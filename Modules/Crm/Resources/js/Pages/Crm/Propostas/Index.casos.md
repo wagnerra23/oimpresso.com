@@ -126,13 +126,23 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 ---
 
-## UC-CRMPRO-11 · Sem crm.access_proposal não grava nem envia · `must`
+## UC-CRMPRO-11 · Sem a permissão de proposta não grava nem envia, na empresa que ligou · `must`
 
-Sem crm.access_proposal não grava nem envia.
+Com "Só cria contato e manda proposta quem tem a permissão" ligado, sem crm.access_proposal não grava nem envia.
 
-- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php` — `UC-CRMPRO-11 · sem crm.access_proposal não grava nem envia`.
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php` — `UC-CRMPRO-11 · na empresa que ligou, sem crm.access_proposal não grava nem envia`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CRMPRO-13 · Sem ligar a permissão, a proposta sai como antes · `must`
+
+Sem ligar a permissão, quem já mandava proposta continua mandando.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php` — `UC-CRMPRO-13 · sem ligar a permissão, quem já mandava proposta continua mandando`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-25; o veredito do CI entra no manifesto quando a lane rodar no PR.
 
 ---
 

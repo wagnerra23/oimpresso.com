@@ -34,6 +34,18 @@ class FechamentoService
     }
 
     /**
+     * O mesmo, para quem vai gravar o dia: dentro da transação, o fechamento que chega neste instante
+     * espera ela terminar. Sem isso, um cálculo começado antes gravava depois do mês fechado.
+     */
+    public static function mesFechadoParaGravar(int $businessId, \DateTimeInterface $data): bool
+    {
+        return DB::table('ponto_competencias')
+            ->where('business_id', $businessId)
+            ->where('competencia', $data->format('Y-m-01'))
+            ->sharedLock()->value('id') !== null;
+    }
+
+    /**
      * Bloqueios da pré-checagem. `grave` = impede fechar sem aceite explícito.
      *
      * @return array<int, array{id:string, grave:bool, n:int}>

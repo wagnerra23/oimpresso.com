@@ -7029,7 +7029,7 @@ class TransactionUtil extends Util
     }
 
     /**
-     * Venda da pessoa no período, para a meta. O último dia entra inteiro (a hora da venda não conta).
+     * Venda da pessoa no período, para a meta. O último dia só entra inteiro na empresa que ligou `meta_ultimo_dia`.
      */
     public function getUserTotalSales($business_id, $user_id, $start_date, $end_date, ?array $regras = null)
     {
@@ -7039,8 +7039,10 @@ class TransactionUtil extends Util
         $totals = Transaction::where('transactions.business_id', $business_id)
                                 ->where('type', 'sell')
                                 ->where('status', 'final')
-                                ->whereDate('transaction_date', '>=', \Carbon::parse($start_date)->toDateString())
-                                ->whereDate('transaction_date', '<=', \Carbon::parse($end_date)->toDateString());
+                                ->when($regras['meta_ultimo_dia'] ?? false,
+                                    fn ($q) => $q->whereDate('transaction_date', '>=', \Carbon::parse($start_date)->toDateString())
+                                        ->whereDate('transaction_date', '<=', \Carbon::parse($end_date)->toDateString()),
+                                    fn ($q) => $q->whereBetween('transaction_date', [$start_date, $end_date]));
         $parte = \App\Services\Sells\RegrasDeComissao::soDaPessoa($totals, 'transactions', (int) $business_id, (int) $user_id, false); // UC-VLOJ-425
         $totals = $totals->select(
                                     DB::raw("SUM({$parte} * (final_total - {$devolvido})) as total_sales"),

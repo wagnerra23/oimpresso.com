@@ -58,6 +58,7 @@ class EssentialsSettingsController extends Controller
                 'licenca_por_outra_pessoa'                      => ! empty($settings['licenca_por_outra_pessoa']),
                 'folha_uma_por_mes'                             => ! empty($settings['folha_uma_por_mes']),
                 'folha_sem_quem_saiu'                           => ! empty($settings['folha_sem_quem_saiu']),
+                'folha_licenca_aprovada'                        => ! empty($settings['folha_licenca_aprovada']),
                 'ferias_regras_clt'                             => ! empty($settings['ferias_regras_clt']),
                 'limite_ausentes_setor'                         => (int) ($settings['limite_ausentes_setor'] ?? 0),
             ],
@@ -80,6 +81,7 @@ class EssentialsSettingsController extends Controller
             'licenca_por_outra_pessoa'                      => 'sometimes|boolean',
             'folha_uma_por_mes'                             => 'sometimes|boolean',
             'folha_sem_quem_saiu'                           => 'sometimes|boolean',
+            'folha_licenca_aprovada'                        => 'sometimes|boolean',
             'ferias_regras_clt'                             => 'sometimes|boolean',
             'limite_ausentes_setor'                         => 'sometimes|integer|between:0,99',
         ]);

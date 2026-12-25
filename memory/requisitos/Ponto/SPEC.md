@@ -562,4 +562,4 @@ compensado no mesmo dia, folga do banco debitada uma vez e adicional noturno na 
 12x36, art. 59-A). Desligada, vale `ApuracaoAnterior`, a conta de antes. `banco_horas.vence_no_prazo`: o comando diário
 `ponto:vencer-banco-horas` tira o crédito vencido do saldo e o resumo do contador o mostra como hora a pagar.
 `aprovacao.por_outra_pessoa`: ninguém decide o próprio ajuste. Dia já fechado não é recalculado.
-Aceite: `UC-APUR-30` a `UC-APUR-38`.
+Aceite: `UC-APUR-30` a `UC-APUR-39`.

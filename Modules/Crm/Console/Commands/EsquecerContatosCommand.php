@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Crm\Console\Commands;
 
+use App\Contact;
+use App\DocumentAndNote;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Modules\Crm\Entities\CrmContact;
+use Modules\Crm\Entities\Schedule;
 
 /**
  * Apaga os dados pessoais de quem deixou contato e não virou cliente, passado o prazo de
@@ -51,7 +56,7 @@ class EsquecerContatosCommand extends Command
             $ids = $this->vencidos($biz, $dias);
             if ($valendo && $ids !== []) {
                 foreach (array_chunk($ids, 200) as $p) {
-                    DB::transaction(function () use ($biz, $p, $vazios) {
+                    $arquivos = DB::transaction(function () use ($biz, $p, $vazios) {
                         DB::table('contacts')->where('business_id', $biz)->whereIn('id', $p)->update(['name' => 'Contato apagado', 'mobile' => '0', 'updated_at' => now()] + $vazios);
                         // O formulário guarda o que a pessoa escreveu, e o título traz o nome dela.
                         DB::table('crm_deals')->where('business_id', $biz)->whereIn('contact_id', $p)->update(['titulo' => 'Negócio de contato apagado', 'metadata' => null, 'updated_at' => now()]);
@@ -64,14 +69,61 @@ class EsquecerContatosCommand extends Command
                         DB::table('crm_ofertas')->where('business_id', $biz)->whereIn('id', $propostas)->update(['titulo' => 'Proposta de contato apagado', 'texto' => null, 'comparativo' => null, 'decidida_por' => null,
                             'decidida_cargo' => null, 'decidida_ip' => null, 'decidida_navegador' => null, 'motivo' => null, 'retrato' => null, 'retrato_hash' => null, 'token_hash' => null]);
                         DB::table('crm_oferta_itens')->where('business_id', $biz)->whereIn('oferta_id', $propostas)->update(['loja' => null]);
+                        // O item da tabela de preços não fala da pessoa; o escrito à mão pode trazer o nome dela.
+                        DB::table('crm_oferta_itens')->where('business_id', $biz)->whereIn('oferta_id', $propostas)->whereNull('tabela_id')->update(['descricao' => 'Item']);
                         DB::table('crm_oferta_aprovacoes')->where('business_id', $biz)->whereIn('oferta_id', $propostas)->update(['comentario' => null]);
+                        $this->conversas($biz, $p);
+
+                        return $this->anexos($biz, $p);
                     });
+                    // Só depois de gravado: arquivo apagado não volta com o banco.
+                    foreach ($arquivos as $arquivo) {
+                        File::delete(public_path('uploads/media/'.basename($arquivo)));
+                    }
                 }
             }
             $this->line("empresa {$biz}: ".count($ids).($valendo ? ' apagado(s)' : ' passaram do prazo (nada foi apagado)'));
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Retornos, propostas por e-mail e ligações: a linha fica, para as contagens, sem o que fala da pessoa.
+     *
+     * @param  list<int>  $contatos
+     */
+    private function conversas(int $biz, array $contatos): void
+    {
+        $retornos = DB::table('crm_schedules')->where('business_id', $biz)->whereIn('contact_id', $contatos)->pluck('id');
+        DB::table('crm_schedules')->whereIn('id', $retornos)->update(['title' => 'Retorno de contato apagado', 'description' => null, 'followup_additional_info' => null]);
+        DB::table('crm_schedule_logs')->whereIn('schedule_id', $retornos)->update(['subject' => 'Apagado pelo prazo de guarda', 'description' => null]);
+        DB::table('crm_proposals')->where('business_id', $biz)->whereIn('contact_id', $contatos)->update(['subject' => 'Proposta de contato apagado', 'body' => '', 'cc' => null, 'bcc' => null]);
+        DB::table('crm_call_logs')->where('business_id', $biz)->whereIn('contact_id', $contatos)->update(['mobile_number' => '', 'mobile_name' => null]);
+        // O histórico de alterações guarda os valores antigos: fica quem mexeu e quando.
+        $apagado = ['properties' => json_encode(['apagado' => true])];
+        DB::table('activity_log')->whereIn('subject_type', [Contact::class, CrmContact::class])->whereIn('subject_id', $contatos)->update($apagado);
+        DB::table('activity_log')->where('subject_type', Schedule::class)->whereIn('subject_id', $retornos)->update($apagado);
+    }
+
+    /**
+     * Notas e documentos da ficha.
+     *
+     * @param  list<int>  $contatos
+     * @return list<string> arquivos do disco para apagar depois de gravar
+     */
+    private function anexos(int $biz, array $contatos): array
+    {
+        $donos = [Contact::class, CrmContact::class];
+        $notas = DB::table('document_and_notes')->where('business_id', $biz)->whereIn('notable_type', $donos)->whereIn('notable_id', $contatos)->pluck('id');
+        $midia = DB::table('media')->where('business_id', $biz)->where(fn ($q) => $q->where(fn ($w) => $w->whereIn('model_type', $donos)->whereIn('model_id', $contatos))
+            ->orWhere(fn ($w) => $w->where('model_type', DocumentAndNote::class)->whereIn('model_id', $notas)));
+        $nomes = $midia->pluck('file_name')->filter()->map(fn ($n) => (string) $n)->values()->all();
+        $midia->delete();
+        DB::table('activity_log')->where('subject_type', DocumentAndNote::class)->whereIn('subject_id', $notas)->update(['properties' => json_encode(['apagado' => true])]);
+        DB::table('document_and_notes')->whereIn('id', $notas)->delete();
+
+        return $nomes;
     }
 
     /** @return list<int> */
