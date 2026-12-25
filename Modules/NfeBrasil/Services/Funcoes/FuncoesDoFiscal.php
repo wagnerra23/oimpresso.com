@@ -157,6 +157,9 @@ final class FuncoesDoFiscal
 
     private static function ler(int $businessId): array
     {
+        if ($businessId <= 0) {
+            return []; // sem empresa na sessão, nada está ligado
+        }
         $tudo = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
 
         return is_array($tudo) ? (array) ($tudo[self::CHAVE] ?? []) : [];
