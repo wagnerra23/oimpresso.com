@@ -1,4 +1,6 @@
 // Cálculos da grade da semana (posição, dias, tom do status). Sem React, para a tela e o teste.
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
+
 export type StatusAtendimento = 'agendado' | 'confirmado' | 'chegou' | 'em_atendimento' | 'realizado' | 'faltou' | 'cancelado';
 
 export interface Atendimento {
@@ -59,7 +61,8 @@ export const podeDesmarcar = (s: StatusAtendimento) => ['agendado', 'confirmado'
 
 const ROTULO_DIA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
-export const dataLocal = (iso: string) => new Date(iso);
+/** O horário é sempre o da clínica, não o do computador de quem olha (UC-FAG-10). */
+export const dataLocal = relogioDaEmpresa;
 export const isoDia = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const horasDecimais = (d: Date) => d.getHours() + d.getMinutes() / 60;
 

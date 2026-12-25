@@ -19,7 +19,8 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Textarea } from '@/Components/ui/textarea';
-import { rotuloCondicao } from './condicoes';
+import { rotuloCondicao, semAcento } from './condicoes';
+import { legivel } from '../Biblioteca/_components/facetas';
 
 export interface ItemPrograma {
   id: number;
@@ -101,8 +102,6 @@ const errosDe = (json: Record<string, unknown>): Erros =>
 
 const recarregar = () => router.reload({ only: ['programa', 'exercicios', 'protocolos', 'prontuario'] });
 const linhas = (t: string) => t.split('\n').map((l) => l.trim()).filter(Boolean);
-const doseTexto = (s: number | null, r: number | null, h: number | null) =>
-  [s ? `${s}×` : null, r ? `${r}` : null, h ? `${h}s` : null].filter(Boolean).join(' ') || '—';
 /** Dose compacta da linha do programa, como no protótipo: "2×10 · 5s". */
 const doseCompacta = (s: number | null, r: number | null, h: number | null) =>
   [s && r ? `${s}×${r}` : r ? `${r} rep.` : s ? `${s} ${s === 1 ? 'série' : 'séries'}` : null, h ? `${h}s` : null].filter(Boolean).join(' · ') || '—';
@@ -286,7 +285,7 @@ function LinhaItem({ programaId, item, podeEditar, primeiro, ultimo, onMover }: 
             <span className="font-medium">{item.nome ?? 'Exercício'}</span>
             <span className="font-mono text-xs tabular-nums text-muted-foreground">{doseCompacta(item.sets, item.reps, item.hold_s)} · {item.times_per_day}×/dia</span>
           </p>
-          {(item.notes || item.regiao) && <p className="text-xs text-muted-foreground">{item.notes || item.regiao}</p>}
+          {(item.notes || item.regiao) && <p className="text-xs text-muted-foreground">{item.notes || legivel(item.regiao ?? '')}</p>}
           {item.contraindicacao.length > 0 && (
             <div className="mt-1 flex flex-wrap items-center gap-1">
               {item.contraindicacao.map((f) => <Badge key={f} variant="warning">{rotuloCondicao(f)}</Badge>)}
@@ -366,8 +365,8 @@ function AdicionarExercicio({ programaId, exercicios, onAviso }: { programaId: n
   const [busca, setBusca] = useState('');
   const [erro, setErro] = useState('');
   const visiveis = useMemo(() => {
-    const q = busca.trim().toLocaleLowerCase('pt-BR');
-    return (q ? exercicios.filter((e) => e.nome.toLocaleLowerCase('pt-BR').includes(q) || e.regiao.toLocaleLowerCase('pt-BR').includes(q)) : exercicios).slice(0, 40);
+    const q = semAcento(busca.trim());
+    return (q ? exercicios.filter((e) => semAcento(`${e.nome} ${legivel(e.regiao)}`).includes(q)) : exercicios).slice(0, 40);
   }, [busca, exercicios]);
 
   if (exercicios.length === 0) {
@@ -399,7 +398,7 @@ function AdicionarExercicio({ programaId, exercicios, onAviso }: { programaId: n
         {visiveis.map((ex) => (
           <li key={ex.id} className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-muted">
             <span>{ex.nome}</span>
-            <span className="text-muted-foreground">{ex.regiao} · {doseTexto(...ex.dose)}</span>
+            <span className="text-muted-foreground">{legivel(ex.regiao)} · {doseCompacta(...ex.dose)}</span>
             {ex.proprio && <Badge variant="neutral">Da clínica</Badge>}
             {ex.contraindicacao.length > 0 && <Badge variant="warning">Contraindicação</Badge>}
             <Button size="sm" variant="outline" className="ml-auto" onClick={() => adicionar(ex)}>Adicionar</Button>
@@ -452,7 +451,7 @@ function Protocolos({ programa, protocolos, podeEditar, onAviso }: {
           {protocolos.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1 text-sm">
               <span>{p.nome}</span>
-              <span className="text-muted-foreground">{p.qtd_itens} exercício(s){p.regiao ? ` · ${p.regiao}` : ''}</span>
+              <span className="text-muted-foreground">{p.qtd_itens} exercício(s){p.regiao ? ` · ${legivel(p.regiao)}` : ''}</span>
               <Badge variant={p.modelo_global ? 'info' : 'neutral'}>{p.modelo_global ? 'Modelo oimpresso' : 'Da clínica'}</Badge>
               {podeEditar && (
                 <div className="ml-auto flex gap-1">

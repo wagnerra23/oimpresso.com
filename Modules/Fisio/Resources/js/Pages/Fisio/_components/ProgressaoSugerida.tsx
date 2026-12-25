@@ -8,6 +8,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 
 export type RegraProgressao = 'reduzir_carga' | 'aumentar_duracao';
 export interface SugestaoProgressao { regra: RegraProgressao; versao: string; texto: string; evidencia: { ate: string } & Record<string, unknown> }
@@ -27,7 +28,7 @@ const ROTULO_REGRA: Record<RegraProgressao, string> = {
   aumentar_duracao: 'Aumentar a duração (~10%)',
 };
 
-const quando = (iso: string | null) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+const quando = (iso: string | null) => (iso ? relogioDaEmpresa(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 
 export default function ProgressaoSugerida({ pacienteId, progressao, podeDecidir }: { pacienteId: number; progressao: Progressao; podeDecidir: boolean }) {
   const [nota, setNota] = useState('');
