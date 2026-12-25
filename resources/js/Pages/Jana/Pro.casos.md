@@ -61,13 +61,17 @@ CTA "14 dias grátis"). Âncora: charter Goals "R$ 49/mês" + CTA "Pro ativo · 
 ProController (`monthly => 49`, `trialDays => 14`).
 **Pronto quando:** `pricing.monthly === 49` e `pricing.trialDays === 14`.
 
-## UC-PRO-04 — Plano atual é 'free' (paywall assume Grátis) — Sprint A
-Status: 🧪 (ProContractTest P4 — plan free mock)
-Enquanto o billing real (Asaas) é Sprint JANA-B, a tela assume `plan = 'free'` (estado mock A1,
-como PainelController). A comparação Grátis×Pro e a CTA "Ativar" partem daí. Âncora: charter
-Non-Goals "Billing real é Sprint JANA-B; CTA é mock client-side" + Controller comentário A1.
-**Pronto quando:** `plan === 'free'`. **Nota de escopo:** quando Sprint B ligar assinatura real,
-este UC muda de "sempre free" para "reflete a assinatura" — o teste será atualizado junto.
+## UC-PRO-04 — O plano mostrado é o plano de verdade
+Status: 🧪 (ProContractTest P4 — empresa sem Pro; AdicionaisDoPlanoContratoTest — com Pro)
+`plan` é `pro` quando a assinatura em vigor traz a Jana Pro ou o adicional foi ligado pela plataforma; senão, `free`.
+**Pronto quando:** empresa sem o Pro vê `free`; com ele ligado, `pro`, e o botão de ativar some.
+
+## UC-PRO-08 — Pedir a Jana Pro registra o pedido, e a tela só diz "ativa" quando está
+Status: 🧪 (`Modules/Superadmin/Tests/Feature/AdicionaisDoPlanoContratoTest.php`; `tests/js/jana-pro-pedido.test.tsx`)
+O administrador toca em "Ativar Jana Pro" e a empresa fica com um pedido em aberto, com a data. Nada é cobrado nem ligado. Pedir
+duas vezes não cria dois. Ele pode desistir. A plataforma confirma o pagamento e liga; recusado ou desligado, a tela diz o motivo.
+Quem não é administrador lê que só ele pede.
+**Pronto quando:** o pedido não muda o plano; ligar muda; a resposta de outra empresa não aparece.
 
 ## UC-PRO-05 — Tier 0: business é o da sessão, nunca de input
 Status: 🧪 (ProContractTest P5 — business.id == sessão)

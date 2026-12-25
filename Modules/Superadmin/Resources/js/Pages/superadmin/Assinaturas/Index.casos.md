@@ -323,6 +323,18 @@ Status: 🧪
 
 ---
 
+## UC-SAASS-24 · Adicional pedido pela empresa é ligado, recusado ou desligado · `must`
+
+**Dado** uma empresa que pediu a Jana Pro **Quando** a plataforma liga, depois de conferir o pagamento **Então** ela passa a valer na
+hora e a tela da empresa diz "ativa". Recusar ou desligar pede um motivo, que a empresa lê. Dois cliques não mudam duas vezes, pedido
+que a empresa desistiu não liga, e ligar não cria cobrança.
+
+Teste: `Modules/Superadmin/Tests/Feature/AdicionaisDoPlanoContratoTest.php` e `tests/js/jana-pro-pedido.test.tsx`. Contrato: ADR 0140.
+
+Status: 🧪
+
+---
+
 ## Testes mínimos (do F1 §2)
 
 - **DQE:** 1 assinatura pendente · 1 vencida · 1 cancelada · 1 em trial · 1 bloqueada.

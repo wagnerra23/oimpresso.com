@@ -2,6 +2,7 @@
 
 namespace Modules\Superadmin\Http\Controllers;
 
+use App\Services\Acesso\AdicionaisDoPlano;
 use App\Util\OtelHelper;
 use App\Utils\BusinessUtil;
 use Illuminate\Http\Request;
@@ -66,8 +67,20 @@ class SuperadminSubscriptionsController extends BaseController
                 'pacotes' => Inertia::defer(fn () => $this->opcoesDePacote()),
                 'kpis' => Inertia::defer(fn () => $this->kpisPayload()),
                 'assinaturas' => Inertia::defer(fn () => $this->assinaturasPayload($filtros)),
+                'adicionais' => Inertia::defer(fn () => app(AdicionaisDoPlano::class)->daPlataforma()),
             ]);
         }, ['component' => 'superadmin.assinaturas.index']);
+    }
+
+    /** Liga, recusa ou desliga o adicional que a empresa pediu (UC-SAASS-24). Não cobra nada: quem liga já conferiu o pagamento. */
+    public function adicional(Request $request, AdicionaisDoPlano $adicionais, int $id): \Illuminate\Http\RedirectResponse
+    {
+        abort_unless((bool) auth()->user()?->can('superadmin'), 403, 'Unauthorized action.');
+        $d = $request->validate(['acao' => ['required', Rule::in(['ligar', 'recusar', 'desligar'])], 'motivo' => ['nullable', 'string', 'max:255', 'required_unless:acao,ligar']],
+            ['motivo.required_unless' => 'Escreva o motivo: a empresa vai ler.']);
+        $para = $adicionais->decidir($id, $d['acao'], (int) auth()->id(), $d['motivo'] ?? null);
+
+        return back()->with('status', ['success' => 1, 'msg' => ['ativo' => 'Adicional ligado.', 'recusado' => 'Pedido recusado.', 'desligado' => 'Adicional desligado.'][$para]]);
     }
 
     /**

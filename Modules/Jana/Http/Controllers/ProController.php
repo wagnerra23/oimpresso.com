@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Modules\Jana\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Services\Acesso\AdicionaisDoPlano;
+use App\Services\Acesso\ProtecaoDeConta;
+use App\Support\Plataforma\PlanoDaJana;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,26 +26,26 @@ use Inertia\Response;
  *
  * Multi-tenant Tier 0 (ADR 0093): businessId sempre da sessão, nunca de input.
  *
- * Escopo desta entrega (F3 design): tela + dados representativos. O billing
- * real (assinatura Asaas, lifecycle trial→pago) é Sprint JANA-B do roadmap
- * (ADR 0140 §Roadmap, US-COPI-211/212). A CTA "Ativar" hoje fecha o loop de
- * feedback no client (mock), como no protótipo aprovado.
+ * A CTA "Ativar" registra o PEDIDO da empresa (UC-PRO-08): nada é cobrado nem ligado por ela. Quem liga é a
+ * plataforma, em Assinaturas, depois de confirmar o pagamento. A cobrança automática (Asaas, trial→pago) é
+ * Sprint JANA-B do roadmap (ADR 0140 §Roadmap, US-COPI-211/212).
  *
  * @see memory/decisions/0140-jana-pro-produto-comercial-saas.md
  * @see Modules/Jana/Services/BriefDiarioService.php (fonte real do card de prova — Onda B)
  */
 class ProController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, PlanoDaJana $plano, AdicionaisDoPlano $adicionais, ProtecaoDeConta $contas): Response
     {
-        $businessId = $request->session()->get('user.business_id');
+        $businessId = (int) $request->session()->get('user.business_id');
+        $pedido = $adicionais->situacao($businessId, AdicionaisDoPlano::JANA_PRO);
         $business   = $request->session()->get('business');
 
         return Inertia::render('Jana/Pro', [
-            // Plano atual do business. Sprint B (ADR 0140) deriva de assinatura
-            // Asaas real; hoje a tela é paywall → assume 'free' (estado mock A1,
-            // mesmo padrão de PainelController/Dashboard que shipam mock + comentário).
-            'plan' => 'free',
+            // O plano de verdade: a assinatura em vigor com a Jana Pro, ou o adicional ligado pela plataforma.
+            'plan' => $plano->ehPro($businessId) ? 'pro' : 'free',
+            'pedido' => $pedido,
+            'pode_pedir' => $contas->administra($request->user(), $businessId),
 
             'pricing' => [
                 'monthly'   => 49,   // R$/mês por empresa (ADR 0140 tier Pro entry)
@@ -63,5 +67,26 @@ class ProController extends Controller
                 'name' => $business['name'] ?? 'Sua empresa',
             ],
         ]);
+    }
+
+    /** O administrador pede; a plataforma confirma o pagamento e liga. */
+    public function pedir(Request $request, PlanoDaJana $plano, AdicionaisDoPlano $adicionais, ProtecaoDeConta $contas): RedirectResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless($contas->administra($request->user(), $businessId), 403, 'Só o administrador da empresa pede a Jana Pro.');
+        if (! $plano->ehPro($businessId)) {
+            $adicionais->pedir($businessId, AdicionaisDoPlano::JANA_PRO, (int) $request->user()->id);
+        }
+
+        return back();
+    }
+
+    public function desistir(Request $request, AdicionaisDoPlano $adicionais, ProtecaoDeConta $contas): RedirectResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless($contas->administra($request->user(), $businessId), 403, 'Só o administrador da empresa muda o pedido.');
+        $adicionais->desistir($businessId, AdicionaisDoPlano::JANA_PRO);
+
+        return back();
     }
 }

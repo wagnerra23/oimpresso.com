@@ -45,6 +45,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/Components/ui/sheet';
+import { fmtDataBr } from '@/Lib/datetime-br';
 import { Select, plural, tomDaAssinatura } from '../_components/assinatura';
 
 const ROTA = '/superadmin/superadmin-subscription';
@@ -100,7 +101,11 @@ interface Props {
   pacotes?: PacoteOpcao[];
   kpis?: Kpis;
   assinaturas?: Pagina;
+  adicionais?: Adicional[];
 }
+
+/** Adicional do plano (Jana Pro) que uma empresa pediu ou já tem. */
+export interface Adicional { id: number; empresa: string; adicional: string; situacao: 'pedido' | 'ativo'; quando: string; quem: string }
 
 /** Rótulos de TELA. O front não conhece `declined` — quem traduz é o back (RUNBOOK §3). */
 const STATUS = [
@@ -134,7 +139,7 @@ const COLUNAS: { id: string | null; label: string; alinha?: string }[] = [
 // arquivo — Tier 0 (memory/proibicoes.md).
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
-function AssinaturasIndex({ filtros, pacotes, kpis, assinaturas }: Props) {
+function AssinaturasIndex({ filtros, pacotes, kpis, assinaturas, adicionais }: Props) {
   const filtrosAtuais = () => ({
     pacote: filtros.pacote || undefined,
     status: filtros.status || undefined,
@@ -240,6 +245,10 @@ function AssinaturasIndex({ filtros, pacotes, kpis, assinaturas }: Props) {
         </Deferred>
       </div>
 
+      <Deferred data="adicionais" fallback={null}>
+        <Adicionais lista={adicionais ?? []} />
+      </Deferred>
+
       {acao && (
         <GavetaDeAcao
           linha={acao.linha}
@@ -248,6 +257,57 @@ function AssinaturasIndex({ filtros, pacotes, kpis, assinaturas }: Props) {
         />
       )}
     </div>
+  );
+}
+
+/** Pedidos de adicional: a plataforma confere o pagamento e liga. Sem pedido nem adicional ligado, a seção não aparece. */
+export function Adicionais({ lista }: { lista: Adicional[] }) {
+  const [aberto, setAberto] = useState<{ id: number; acao: 'recusar' | 'desligar' } | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const decidir = (id: number, acao: 'ligar' | 'recusar' | 'desligar') =>
+    router.post(`/superadmin/adicionais/${id}`, { acao, motivo: acao === 'ligar' ? null : motivo.trim() }, {
+      preserveScroll: true,
+      onStart: () => { setErro(null); setEnviando(true); },
+      onSuccess: () => { setAberto(null); setMotivo(''); },
+      onError: (e) => setErro(Object.values(e)[0] ?? 'Não foi possível mudar o pedido.'),
+      onFinish: () => setEnviando(false),
+    });
+  if (lista.length === 0) return null;
+
+  return (
+    <section className="px-6 pt-6" data-contract="superadmin.assinaturas.adicionais">
+      <h2 className="text-sm font-semibold">Adicionais do plano</h2>
+      <p className="pb-2 text-xs text-muted-foreground">Ligar não cobra nada: confira o pagamento antes. A empresa vê o motivo da recusa.</p>
+      <Card>
+        <CardContent className="divide-y p-0">
+          {lista.map((a) => (
+            <div key={a.id} className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
+              <div className="min-w-48 flex-1">
+                <b className="font-medium">{a.empresa}</b> · {a.adicional}
+                <span className="block text-xs text-muted-foreground">{a.situacao === 'pedido' ? 'Pedido' : 'Ligado'} em {fmtDataBr(a.quando)}{a.quem && ` · pedido por ${a.quem}`}</span>
+              </div>
+              {a.situacao === 'pedido' && <Button size="sm" disabled={enviando} onClick={() => decidir(a.id, 'ligar')}>Ligar</Button>}
+              <Button size="sm" variant="outline" disabled={enviando} onClick={() => { setAberto({ id: a.id, acao: a.situacao === 'pedido' ? 'recusar' : 'desligar' }); setMotivo(''); setErro(null); }}>
+                {a.situacao === 'pedido' ? 'Recusar' : 'Desligar'}
+              </Button>
+              {aberto?.id === a.id && (
+                <div className="flex w-full flex-wrap items-end gap-2">
+                  <div className="min-w-64 flex-1">
+                    <Label htmlFor={`motivo-${a.id}`}>Motivo, que a empresa vai ler</Label>
+                    <Input id={`motivo-${a.id}`} value={motivo} maxLength={255} onChange={(e) => setMotivo(e.target.value)} />
+                  </div>
+                  <Button size="sm" variant="destructive" disabled={enviando || !motivo.trim()} onClick={() => decidir(a.id, aberto.acao)}>Confirmar</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setAberto(null)}>Voltar</Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+      {erro && <p role="alert" className="pt-2 text-sm text-destructive">{erro}</p>}
+    </section>
   );
 }
 
