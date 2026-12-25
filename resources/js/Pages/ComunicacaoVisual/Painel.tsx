@@ -134,7 +134,7 @@ export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, 
         )}
         {ligado.compra_das_os && (
           <Bloco contrato="compra" icone={<ShoppingCart className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="O que comprar">
-            <Deferred data="compra" fallback={<Skeleton className="h-16 w-full" />}><OQueComprar itens={compra ?? []} /></Deferred>
+            <Deferred data="compra" fallback={<Skeleton className="h-16 w-full" />}><OQueComprar itens={compra ?? []} podeLigar={podeCadastrar} /></Deferred>
           </Bloco>
         )}
         {ligado.rota_do_dia && (
@@ -260,7 +260,7 @@ function Fila({ pecas, temRitmo, podeMudar, ocupado, agir }: { pecas: PecaDaFila
   );
 }
 
-function OQueComprar({ itens }: { itens: Compra[] }) {
+function OQueComprar({ itens, podeLigar }: { itens: Compra[]; podeLigar: boolean }) {
   if (itens.length === 0) return <Vazio>Nenhuma OS aberta precisa de material.</Vazio>;
   return (
     <ul className="divide-y divide-border">
@@ -273,7 +273,7 @@ function OQueComprar({ itens }: { itens: Compra[] }) {
                 {c.os.join(', ')} · precisa de {num(c.precisa_m2)} m²{c.tem_m2 != null && `, tem ${num(c.tem_m2)}`}{c.minimo_m2 > 0 && `, mínimo ${num(c.minimo_m2)}`}
               </span>
             </Stack>
-            {c.comprar_m2 == null ? <Button asChild size="sm" variant="outline"><Link href="/comunicacao-visual/materiais">Ligar ao estoque</Link></Button> : c.comprar_m2 > 0 ? <Badge variant="warning">Comprar {num(c.comprar_m2)} m²</Badge> : <Badge variant="success">Tem</Badge>}
+            {c.comprar_m2 == null ? (podeLigar ? <Button asChild size="sm" variant="outline"><Link href="/comunicacao-visual/materiais">Ligar ao estoque</Link></Button> : <Badge variant="neutral">Sem controle de estoque</Badge>) : c.comprar_m2 > 0 ? <Badge variant="warning">Comprar {num(c.comprar_m2)} m²</Badge> : <Badge variant="success">Tem</Badge>}
           </li>
         </Inline>
       ))}
