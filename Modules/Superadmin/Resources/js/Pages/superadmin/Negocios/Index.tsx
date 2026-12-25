@@ -89,6 +89,7 @@ interface NegocioLinha {
   assinatura: string;
   sistema: Sistema;
   bloqueado: boolean;
+  demonstracao?: boolean;
   uso: Sinal;
   maquinas: Maquinas;
 }
@@ -510,6 +511,7 @@ function Tabela({
                       nº {n.id}
                       {n.cidade ? `, ${n.cidade}` : ''}
                       {n.ativo ? '' : ' · cadastro desativado'}
+                      {n.demonstracao ? ' · demonstração' : ''}
                     </span>
                   </td>
                   <td className="px-4 py-2.5">
