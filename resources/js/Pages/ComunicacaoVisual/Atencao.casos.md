@@ -1,0 +1,209 @@
+---
+id: resources-js-pages-comunicacao-visual-atencao-casos
+casos: Atenção do dia · /comunicacao-visual/atencao
+irmaos: Atencao.charter.md (lei) · Atencao.tsx (código)
+tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Dado/Quando/Então)
+por_que: quem descobre às 9h que a peça não está pronta já mandou a equipe.
+owner: wagner
+last_run: "2026-12-24"
+last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+---
+
+# Casos de Uso & Aceite — Atenção do dia (`/comunicacao-visual/atencao`)
+
+> **Âncora:** SPEC US-COMVIS-077 a 079. As leituras com IA (UC-CVIA) ficam nas telas de cada trabalho e são contratadas aqui, porque compartilham limite e regra.
+
+| UC | Caso | Prioridade | Origem | Teste | Status |
+|---|---|---|---|---|---|
+| UC-CVATE-01 | A manhã, só com o que está gravado | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVATE-02 | Instalação ameaçada | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-03 | O que vence | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-04 | Terceiro atrasado | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-05 | Lembrete da véspera | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVATE-06 | Sugerir dia e equipe | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-07 | Resumo no sino | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-08 | Várias equipes, um responsável | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-10 | Perguntar em português | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-11 | Nada de outra empresa | must `[T0]` | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVIA-01 | Medida pela foto | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVIA-02 | Estimativa não vai para a produção | must `[V0]` | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-03 | A arte bate com o cadastro | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-04 | Áudio vira relatório | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-05 | Foto da instalação contra a arte | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-06 | Foto da loja contra o padrão | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-07 | A IA acha as colunas | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-08 | Placas do edital | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVIA-09 | No limite a IA não é chamada | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVIA-10 | Gasto por pessoa e por campanha | must `[T0]` | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
+| UC-CVIA-11 | Orçamento falado | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVSIM-01 | Simular a arte na foto | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+
+### UC-CVATE-01 · A manhã, só com o que está gravado · `must`
+
+**Dado** nada marcado **Então** a tela diz que está vazia. Com instalações e atrasos, eles aparecem com o que fazer.
+Teste: `AtencaoDoDiaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+### UC-CVATE-02 · Instalação ameaçada · `must`
+
+**Dado** uma instalação amanhã e a OS em produção, parada ou esperando terceiro **Então** aparece com a causa; com folga, não aparece.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-03 · O que vence · `must`
+
+**Dado** licença, treinamento, documento de terceirizado, contrato ou peça no fim da vida útil **Então** cada um avisa antes, uma linha só.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-04 · Terceiro atrasado · `must`
+
+**Dado** a data prometida vencida **Então** aparece com os dias de atraso e o texto de cobrança pronto.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-05 · Lembrete da véspera · `must`
+
+**Quando** há visita ou instalação amanhã **Então** o texto vem pronto, com hora, endereço e o que o cliente providencia; quem manda é a pessoa.
+Teste: `AtencaoDoDiaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+### UC-CVATE-06 · Sugerir dia e equipe · `must`
+
+**Quando** peço **Então** vêm até três opções com o motivo, sem choque, respeitando terceiro, documento e treinamento; nada é agendado.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-07 · Resumo no sino · `must`
+
+**Dado** a função ligada **Quando** a rotina das 6h50 roda duas vezes **Então** cada pessoa que cuida das OS recebe um aviso só.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-08 · Várias equipes, um responsável · `must`
+
+**Dado** uma OS com duas equipes **Quando** escolho o responsável **Então** vale para todas; a filial é de cada uma.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-10 · Perguntar em português · `must`
+
+**Quando** pergunto à Jana o que tem para instalar, o que atrasou ou onde está o pedido **Então** ela responde com os dados da tela, com a permissão da pessoa.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-11 · Nada de outra empresa · `must` `[T0]`
+
+**Então** nada da empresa 99 aparece na tela, na sugestão ou na conversa.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVIA-01 · Medida pela foto · `must`
+
+**Dado** uma foto e um objeto de tamanho conhecido **Quando** peço **Então** vem a medida estimada, com a confiança; sem régua não há estimativa.
+Teste: `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+### UC-CVIA-02 · Estimativa não vai para a produção · `must` `[V0]`
+
+**Dado** uma peça com medida estimada **Quando** aprovo o orçamento **Então** é recusado até alguém medir no local.
+Teste: `IaDaRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVIA-03 · A arte bate com o cadastro · `must`
+
+**Quando** o telefone, o nome ou o endereço escrito é outro **Então** a tela diz qual; a IA só copia o texto e o sistema compara.
+Teste: `IaDaRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVIA-04 · Áudio vira relatório · `must`
+
+**Quando** o técnico fala ou escreve **Então** vêm resumo, medidas e pendências para ele conferir; nada é gravado sozinho.
+Teste: `IaDaRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVIA-05 · Foto da instalação contra a arte · `should`
+
+**Então** a resposta é parece igual, parece diferente (e em quê) ou não deu para comparar.
+Teste: `IaDaRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVIA-06 · Foto da loja contra o padrão · `should`
+
+**Dado** a foto padrão da campanha **Quando** confiro a loja **Então** o parecer fica nela, para a pessoa olhar.
+Teste: `IaDaRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVIA-07 · A IA acha as colunas · `must`
+
+**Quando** a IA responde coluna ou campo que não existe **Então** é descartado antes de aparecer.
+Teste: `IaDaRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVIA-08 · Placas do edital · `should`
+
+**Quando** mando o PDF **Então** vem a lista para conferir; só vira ponto o que a pessoa guardar.
+Teste: `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+### UC-CVIA-09 · No limite a IA não é chamada · `must`
+
+**Dado** o limite da empresa atingido, ou nenhum limite definido **Quando** peço **Então** a IA nem é chamada e a tela diz por quê; se ela falha, não conta.
+Teste: `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+### UC-CVIA-10 · Gasto por pessoa e por campanha · `must` `[T0]`
+
+**Então** quem cuida do cadastro vê quantas respostas cada pessoa e cada campanha usou, só desta empresa.
+Teste: `IaDaRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVIA-11 · Orçamento falado · `must`
+
+**Quando** gravo o pedido **Então** ele aparece escrito para eu conferir e preenche as peças da calculadora; nada é gravado sozinho.
+Teste: `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+### UC-CVSIM-01 · Simular a arte na foto · `should`
+
+**Quando** puxo os quatro cantos **Então** a arte acompanha a perspectiva; a imagem sai com o aviso de que é simulação.
+Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+## Depois da avaliação (24/12)
+
+### UC-CVATE-12 · Instalada e ainda aberta · `should`
+
+**Dado** tudo instalado desde ontem **Quando** a OS continua aberta **Então** aparece o aviso para concluir; com outra ida marcada, não.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSIM-02 · Simular pela tela até salvar · `must`
+
+**Dado** a foto e a arte escolhidas **Quando** puxo os cantos e salvo **Então** a imagem sai com a arte no lugar e o aviso de simulação.
+Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪

@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: mudar o valor do plano muda o que TODAS as assinatura ligadas a ele vão faturar no próximo ciclo.
 owner: wagner
-last_run: "2026-11-23"
+last_run: "2026-12-24"
 last_run_ci: "2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: a URL passa a renderizar a lista de planos com o PlanoFormDrawer aberto (o formulario da pagina saiu); o controller manda tambem as props da lista. Os UCs de gravacao, slug e tenant seguem pelos mesmos POST/PUT e pelo mesmo findOrFail escopado; o UC novo desta revisao tem teste em Wave6PlanCrudTest. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-09-08. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: last_run 2026-07-28."
 ---
 
@@ -31,6 +31,7 @@ last_run_ci: "2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) �
 | UC-RBPNE-01 | Editar valor/ciclo preserva os demais campos | must `[V0]` | `CU-RB-01` 2 | `Wave6PlanCrudTest` | 🧪 |
 | UC-RBPNE-02 | Editar plano de outro business é 404 | must `[T0]` | `CU-RB-01` 5 | `Wave6PlanCrudTest` | 🧪 |
 | UC-RBPNE-03 | `/planos/{id}/editar` é a lista com o drawer de edição aberto | must | `CU-RB-01` 2 | `Wave6PlanCrudTest` | 🧪 |
+| UC-RBPNE-04 | Trocar valor ou ciclo diz quantos contratos muda e só grava com o aceite | must `[V0]` | `CU-RB-01` 2 | `CancelarAssinaturaFaturasContratoTest` | 🧪 |
 
 ---
 
@@ -80,6 +81,18 @@ last_run_ci: "2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) �
   carregar o `plan` junto da lista.
 - **Status: 🧪**
 
+## UC-RBPNE-04 · Trocar valor ou ciclo diz quantos contratos muda e só grava com o aceite · `must` `[V0]`
+
+**Dado** um plano com contratos vivos (ativos, em teste, atrasados ou pausados)
+**Quando** salvo com valor ou ciclo diferente
+**Então** nada é gravado e o drawer diz quantos contratos passam a ser cobrados pelo valor novo na próxima fatura;
+só grava depois de marcar "Mudar também quem já é cliente". Nome, descrição e fiscal não pedem aceite. Com
+`RB_FATURA_USA_VALOR_DA_ASSINATURA` ligado a fatura já sai pelo valor do contrato, e não há o que confirmar.
+
+- **Teste:** [`CancelarAssinaturaFaturasContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php) — `UC-RBPNE-04`.
+- **Contrato:** US-RB-070 · REGRA MESTRE (apresentar o impacto antes de aplicar).
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -87,11 +100,8 @@ last_run_ci: "2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) �
 - **[BACKLOG]** Editar plano **soft-deleted** é impossível (`findOrFail` ignora trashed) — o charter
   declara como anti-pattern; nenhum teste prova.
 - **[BACKLOG]** Mudar o `slug` avisa o risco (é parte da URL pública futura) — hoje é só copy do charter.
-- **[BACKLOG]** 🔴 **O que ninguém defende hoje:** salvar um `valor` novo **não avisa quantas
-  assinaturas ativas serão refaturadas com o valor novo no próximo ciclo**. A REGRA MESTRE exige
-  "apresentar o impacto antes de aplicar" — e esta tela não apresenta nada. **Vira UC quando [W]
-  decidir o remédio** (confirmação com contagem × versionar preço × congelar valor na assinatura);
-  são remédios que se anulam, e escolher é decisão de produto.
+- **[BACKLOG]** O impacto já aparece antes de gravar (UC-RBPNE-04). Congelar o valor no contrato, para o
+  plano novo valer só para cliente novo, segue como escolha por empresa e decisão de [W].
 
 ---
 

@@ -30,10 +30,19 @@ class InterStatementDriver implements BankStatementDriverContract
     {
         $transacoes = $this->client->getExtrato($from, $to);
 
-        return collect($transacoes)->map(fn (array $t) => $this->parse($t));
+        // Sem idTransacao nem endToEndId a chave sai do conteúdo, e duas entradas iguais no dia têm o mesmo
+        // conteúdo: a repetição leva a ordem dela. A 1ª mantém a chave de sempre, e o sync de novo não duplica.
+        $vezes = [];
+
+        return collect($transacoes)->map(function (array $t) use (&$vezes) {
+            $hash = sha1((string) json_encode($t));
+            $vezes[$hash] = ($vezes[$hash] ?? 0) + 1;
+
+            return $this->parse($t, $vezes[$hash] === 1 ? $hash : $hash.'-'.$vezes[$hash]);
+        });
     }
 
-    private function parse(array $t): StatementLineDto
+    private function parse(array $t, string $chaveSemId): StatementLineDto
     {
         $detalhes = $t['detalhes'] ?? [];
 
@@ -54,7 +63,7 @@ class InterStatementDriver implements BankStatementDriverContract
             idempotencyKey: (string) (
                 $t['idTransacao']
                 ?? $detalhes['endToEndId']
-                ?? sha1((string) json_encode($t))
+                ?? $chaveSemId
             ),
             raw: $t,
         );

@@ -2,11 +2,12 @@
 # Extraída de financeiro-pest.yml (FV-F2, plano SDD 2026-06-12) pra reuso
 # pelas lanes de burn-down por módulo (FV B1/B2/...) sem copy-paste.
 #
-# ⚠️ LIMITAÇÃO GitHub Actions: composite action NÃO pode declarar `services:`
-# (service containers são job-level). O JOB CONSUMIDOR DEVE declarar o service
-# mysql:8.0 com MYSQL_ROOT_PASSWORD/MYSQL_DATABASE compatíveis com os inputs
-# (ver .github/workflows/financeiro-pest.yml — bloco `services.mysql`).
-# Esta action cobre o resto: PHP + deps + .env + migrate + seed multi-tenant.
+# O MySQL sobe AQUI, por `docker run`, e não num bloco `services:` do job. Service container
+# é job-level: sobe antes do 1º passo, inclusive quando a lane conclui que nada dela mudou.
+# Medido em 2026-12-24 (17h-21h UTC): 846 jobs sem o que testar gastaram ~27 s cada subindo
+# o banco, numa conta com teto de 40 jobs simultâneos. Agora só sobe quem vai testar.
+# O job consumidor NÃO deve declarar `services: mysql` (a porta 3306 colidiria).
+# Esta action cobre: MySQL + PHP + deps + .env + migrate + seed multi-tenant.
 #
 # Usa o SCHEMA BASELINE (database/schema/mysql-schema.sql, gerado via schema:dump
 # da prod 2026-06-04 com as 820 migrations registradas). `migrate` carrega o
@@ -17,7 +18,7 @@ name: 'Pest MySQL Setup'
 description: >-
   PHP 8.4 + Composer + .env MySQL + migrate (schema baseline) + seed mínimo
   multi-tenant: biz=1 (fixture completa) E biz=2 (Tier 0 cross-tenant).
-  Requer service container MySQL declarado no job consumidor.
+  Sobe o próprio MySQL 8.0; o job consumidor não declara service container.
 
 inputs:
   php-version:
@@ -48,6 +49,21 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Sobe o MySQL em segundo plano
+      # Em segundo plano: a imagem baixa enquanto PHP e Composer instalam. Quem espera e
+      # reprova é o passo "Wait for MySQL". Três tentativas de pull, como o `services:` faz.
+      shell: bash
+      run: |
+        cat > "$RUNNER_TEMP/sobe-mysql.sh" <<'EOF'
+        set -u
+        for i in 1 2 3; do docker pull -q mysql:8.0 && break; sleep $((i * 5)); done
+        exec docker run -d --name ci-mysql -p ${{ inputs.db-port }}:3306 \
+          -e MYSQL_ROOT_PASSWORD='${{ inputs.db-password }}' \
+          -e MYSQL_DATABASE='${{ inputs.db-database }}' \
+          mysql:8.0
+        EOF
+        nohup bash "$RUNNER_TEMP/sobe-mysql.sh" > "$RUNNER_TEMP/sobe-mysql.log" 2>&1 &
+
     - name: Setup PHP
       uses: shivammathur/setup-php@v2
       with:
@@ -76,10 +92,16 @@ runs:
     - name: Wait for MySQL
       shell: bash
       run: |
-        for i in $(seq 1 30); do
-          if mysqladmin ping -h${{ inputs.db-host }} -u${{ inputs.db-username }} -p${{ inputs.db-password }} --silent; then echo "MySQL up"; break; fi
+        # Durante a inicialização o servidor temporário da imagem não escuta TCP, então o
+        # ping por TCP só responde quando o banco definitivo está de pé.
+        for i in $(seq 1 60); do
+          if mysqladmin ping -h${{ inputs.db-host }} -P${{ inputs.db-port }} -u${{ inputs.db-username }} -p${{ inputs.db-password }} --silent; then echo "MySQL up"; exit 0; fi
           echo "waiting mysql ($i)"; sleep 2
         done
+        echo "::error::MySQL não respondeu em 120 s"
+        cat "$RUNNER_TEMP/sobe-mysql.log" || true
+        docker logs --tail 50 ci-mysql || true
+        exit 1
 
     - name: Create .env (MySQL)
       shell: bash

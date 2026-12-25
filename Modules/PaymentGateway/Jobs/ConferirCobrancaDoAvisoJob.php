@@ -37,7 +37,8 @@ class ConferirCobrancaDoAvisoJob implements ShouldQueue
     use InteractsWithQueue;
     use Queueable;
 
-    private const PAGAVEL = ['pending', 'emitida', 'vencida'];
+    /** Cancelada entra (2026-12-23): o cliente pode ter pago o boleto que cancelamos aqui. */
+    private const PAGAVEL = ['pending', 'emitida', 'vencida', 'cancelada'];
 
     public int $tries = 3;
 
@@ -80,7 +81,7 @@ class ConferirCobrancaDoAvisoJob implements ShouldQueue
         }
 
         // Exceção (banco fora do ar) sobe: a fila re-tenta e o aviso segue sem processed_at.
-        $banco->consultar($this->businessId, (int) $cobranca->id);
+        $banco->consultar($this->businessId, (int) $cobranca->id, incluirCancelada: true);
 
         $depois = (string) $cobranca->fresh()->status;
         $aviso->update([

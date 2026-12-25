@@ -54,10 +54,23 @@ final class OrcamentoViraOs
                 throw new \DomainException("Orçamento {$orc->status} não pode virar OS.");
             }
 
+            // US-COMVIS-078: medida tirada de foto é estimativa; a produção só começa com a medida do local.
+            $estimada = DB::table('comvis_orcamento_itens')->where('business_id', $businessId)->where('orcamento_id', $orc->id)->where('medida_estimada', true)->orderBy('ordem')->value('descricao');
+            if ($estimada !== null) {
+                throw new \DomainException("A medida de \"{$estimada}\" foi estimada pela foto e ainda precisa ser conferida no local.");
+            }
+
+            if ((float) $orc->total < 0) { // gravado antes do piso da calculadora
+                throw new \DomainException("O orçamento {$orc->numero} está com o total negativo: diminua o desconto e salve de novo.");
+            }
+            app(DuasAprovacoes::class)->conferir($businessId, $orc); // US-COMVIS-044, só com a função ligada
+            app(EmpenhoDoGoverno::class)->conferir($businessId, $orc); // US-COMVIS-052, idem
+            app(LimiteDoCliente::class)->conferir($businessId, $orc, $userId); // US-COMVIS-055, idem
             if ($orc->status !== 'aprovado') {
                 $orc->status = 'aprovado';
                 $orc->save();
             }
+            app(OpcoesDaProposta::class)->encerrarAsOutras($businessId, (int) $orc->id); // US-COMVIS-067
             // US-COMVIS-030: versão nova de um pedido já aceito muda a OS que existe, sem criar outra.
             if ($orc->os_alterada_id !== null) {
                 $os = app(VersoesDoOrcamento::class)->aplicarNaOs($businessId, $orc, $userId);
@@ -100,9 +113,10 @@ final class OrcamentoViraOs
             $this->copiarArquivos($businessId, $orc, $os, $userId);
             // US-COMVIS-003 (decisão [W] 2026-10-26): entra no quadro do PCP com o roteiro padrão.
             $this->roteiroPadrao->programar($businessId, $os, $userId);
+            app(LiberacaoDaOs::class)->acompanhar($businessId, (int) $os->id, $userId); // US-COMVIS-082, só com a função ligada
 
-            return [$os->load('itens'), true];
-        });
+            return [$os->refresh()->load('itens'), true];
+        }, 3); // dois clientes aceitando na mesma hora: o banco escolhe um, e o outro tenta de novo sozinho
     }
 
     /** Os anexos do orçamento passam a aparecer na OS — mesma `file_name`, mesmo arquivo em disco. */
@@ -126,9 +140,11 @@ final class OrcamentoViraOs
     /** OS-YYYY-NNNNN por empresa, recomeça a cada ano (mesma regra do número do orçamento). */
     public function proximoNumero(int $businessId): string
     {
+        // Mesma trava do orçamento (UC-CVNUM-01): um número por vez na empresa.
+        DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
         $prefixo = 'OS-' . now()->year . '-';
         $ultimo = Os::query()->withTrashed()->where('business_id', $businessId)
-            ->where('numero', 'LIKE', "{$prefixo}%")->max('numero');
+            ->where('numero', 'LIKE', "{$prefixo}%")->lockForUpdate()->max('numero'); // leitura atual, não a foto do começo da transação
 
         $proximo = $ultimo ? ((int) substr((string) $ultimo, strlen($prefixo))) + 1 : 1;
 

@@ -7,6 +7,7 @@ namespace Modules\PaymentGateway\Services;
 use App\Domain\Fsm\Support\FsmAuthorizationFlag;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\Titulo;
+use Modules\PaymentGateway\Events\CobrancaCanceladaPaga;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Models\Cobranca;
 
@@ -22,6 +23,9 @@ use Modules\PaymentGateway\Models\Cobranca;
  *   1. Cobranca.status='paga' + valor_pago + paga_em + forma_pagamento
  *   2. Títulos vinculados (origem='manual' + origem_id=cobranca.id) → quitado
  *   3. Dispara evento `CobrancaPaga` (listener Financeiro cria Titulo + Baixa)
+ *
+ * Exceção: se a cobrança estava CANCELADA, só o item 1 acontece e sai `CobrancaCanceladaPaga`
+ * no lugar do `CobrancaPaga` (vira pendência no Financeiro).
  *
  * Abre a própria transação (savepoint quando o caller já está numa) para
  * travar a linha da cobrança — ver marcarPaga().
@@ -73,6 +77,8 @@ class ReconciliarCobrancaService
                 return false;
             }
 
+            $estavaCancelada = $travada->getAttribute('status') === 'cancelada';
+
             $travada->update([
                 'status'              => 'paga',
                 'valor_pago_centavos' => $valorPagoCentavos,
@@ -80,6 +86,19 @@ class ReconciliarCobrancaService
                 'forma_pagamento'     => $formaPagamento,
             ]);
             $cobranca->setRawAttributes($travada->getAttributes(), true);
+
+            // Decisão [W] 2026-12-23: cobrança cancelada que recebe pagamento não quita nada sozinha.
+            // O dinheiro fica registrado nela e vira pendência para o financeiro decidir.
+            if ($estavaCancelada) {
+                event(new CobrancaCanceladaPaga(
+                    cobrancaId: (int) $travada->getKey(),
+                    businessId: $businessId,
+                    valorPagoCentavos: $valorPagoCentavos,
+                    pagaEm: $pagaEm,
+                ));
+
+                return true;
+            }
 
             $this->marcarTitulosQuitados($businessId, (int) $travada->getKey());
 

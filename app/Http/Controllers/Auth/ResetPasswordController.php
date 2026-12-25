@@ -4,7 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Providers\RouteServiceProvider;
+use App\Services\Acesso\SituacaoDoAcesso;
+use App\User;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Foundation\Auth\ResetsPasswords;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class ResetPasswordController extends Controller
 {
@@ -27,4 +33,39 @@ class ResetPasswordController extends Controller
      * @var string
      */
     protected $redirectTo = RouteServiceProvider::HOME;
+
+    /** Mensagem de quem redefiniu a senha com o acesso desligado; null entra direto. */
+    private ?string $bloqueio = null;
+
+    /**
+     * A senha nova vale, mas só entra direto quem passaria no login.
+     *
+     * @param  User  $user
+     * @param  string  $password
+     */
+    protected function resetPassword($user, $password)
+    {
+        $this->setUserPassword($user, $password);
+        $user->setRememberToken(Str::random(60));
+        $user->save();
+        event(new PasswordReset($user));
+
+        $this->bloqueio = app(SituacaoDoAcesso::class)->motivoDoBloqueio($user);
+        if ($this->bloqueio === null) {
+            $this->guard()->login($user);
+        }
+    }
+
+    protected function sendResetResponse(Request $request, $response)
+    {
+        if ($this->bloqueio !== null) {
+            return $request->wantsJson()
+                ? new JsonResponse(['message' => $this->bloqueio], 403)
+                : redirect()->route('login')->with('status', ['success' => 0, 'msg' => $this->bloqueio]);
+        }
+
+        return $request->wantsJson()
+            ? new JsonResponse(['message' => trans($response)], 200)
+            : redirect($this->redirectPath())->with('status', trans($response));
+    }
 }

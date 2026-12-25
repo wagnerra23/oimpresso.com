@@ -132,7 +132,7 @@ Status: 🧪
 **Dado** uma gráfica fictícia com lona, vinil, bainha e ilhós cadastrados pela tela de Materiais, e um vendedor só com as
 permissões de orçamento **Quando** ele confere uma lona de 5 × 3 m com bainha e 32 ilhós, salva, abre o PDF e gera o link, e
 o cliente aceita sem estar logado **Então** o total é 880,00 (750 + 48 + 32 + 50 da emenda) na calculadora, no banco, na página
-do cliente e na OS; a OS nasce uma vez só, em arte, com prazo, medidas, material e acabamentos. 50 adesivos de 30 × 20 cm dão
+do cliente e na OS; a OS nasce uma vez só, em arte, com prazo, medidas, material e acabamentos com a quantidade (32 ilhós). 50 adesivos de 30 × 20 cm dão
 962,50 (mínimo por peça e perda), não 210,00. A produção não cria orçamento nem vê o valor; o vendedor não muda etapa.
 
 Teste: `tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php` (`UC-CVJOR-01 …`)
@@ -154,7 +154,7 @@ Status: ⬜ — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
 **Dado** o faturamento automático desligado, como vem **Quando** a OS de 880,00 é entregue **Então** nenhuma venda nem título
 nasce. O caixa lança a venda à mão pelo mesmo valor: nasce um título a receber de 880,00; a baixa é recusada sem conta bancária e
-também com a conta só cadastrada, e passa depois de salvar os dados de boleto dela. Título quitado, venda paga, uma baixa só.
+passa com a conta criada só com o nome, sem dados de boleto. Título quitado, venda paga, uma baixa só.
 Quem não é do Financeiro recebe 403 e a empresa vizinha 404. Título vencido em mês anterior aparece em "Só atrasados".
 **Lacunas provadas:** a OS não fica ligada à venda lançada à mão, e a lona usada não sai do estoque.
 

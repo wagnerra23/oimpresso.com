@@ -58,7 +58,8 @@ class CashRegisterUtil extends Util
         }
 
         if (! empty($payments_formatted)) {
-            $register->cash_register_transactions()->saveMany($payments_formatted);
+            // Sem caixa aberto não há gaveta a mexer: a despesa ou a venda segue gravada (US-FIN-096).
+            $register?->cash_register_transactions()->saveMany($payments_formatted);
         }
 
         return true;
@@ -146,7 +147,7 @@ class CashRegisterUtil extends Util
                     }
                 }
                 if (! empty($payments_formatted)) {
-                    $register->cash_register_transactions()->saveMany($payments_formatted);
+                    $register?->cash_register_transactions()->saveMany($payments_formatted);
                 }
             }
         }
@@ -210,7 +211,7 @@ class CashRegisterUtil extends Util
         }
 
         if (! empty($refund_formatted)) {
-            $register->cash_register_transactions()->saveMany($refund_formatted);
+            $register?->cash_register_transactions()->saveMany($refund_formatted);
         }
 
         return true;

@@ -19,7 +19,7 @@ declare(strict_types=1);
  *
  * Cobre apenas CAMPOS CADASTRAIS do UpdateServiceOrderRequest:
  *  - notes, status, mileage_at_service, entered_at, expected_completion,
- *    completed_at, delivered_at
+ *    completed_at, delivered_at, box_label
  *
  * NÃO cobre (separation of concerns):
  *  - FSM Pipeline transitions (current_stage_id) — ADR 0143 tem test próprio
@@ -77,6 +77,9 @@ return [
 
             // delivered_at não sai no JSON do show: a persistência se confere no banco.
             ['send' => 'delivered_at', 'value' => '2026-05-30 09:30:00', 'recv' => 'delivered_at', 'match' => 'partial', 'no_banco' => true],
+
+            // Box em texto. O mecânico depende de um usuário da empresa: FormularioDaOsTest (UC-OED-26).
+            ['send' => 'box_label', 'value' => 'CT-{stamp} box', 'recv' => 'box_label', 'no_banco' => true],
         ],
     ],
 ];

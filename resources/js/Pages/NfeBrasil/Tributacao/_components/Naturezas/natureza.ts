@@ -86,7 +86,7 @@ export const ORIG_ICMS: readonly Opcao[] = [['uf', 'Pela UF (interna ou interest
 export const ORIG_MVA: readonly Opcao[] = [['produto', 'Da regra do NCM (Tributação › Regras NCM)'], ['fixa', 'Fixa nesta natureza']];
 export const ORIG_IPI: readonly Opcao[] = [['produto', 'Da regra do NCM (Tributação › Regras NCM)'], ['fixa', 'Fixa nesta natureza'], ['origem', 'Da nota de origem']];
 export const ORIG_PC: readonly Opcao[] = [['regime', 'Padrão do regime da empresa'], ['fixa', 'Fixa nesta natureza'], ['origem', 'Da nota de origem']];
-export const ORIG_IBS: readonly Opcao[] = [['padrao', 'Padrão do ano (teste em 2026)'], ['fixa', 'Fixa nesta natureza']];
+export const ORIG_IBS: readonly Opcao[] = [['padrao', 'Padrão do ano da nota'], ['fixa', 'Fixa nesta natureza']];
 
 export const CST_COM_ST = ['10', '30', '70', '201', '202', '203'];
 

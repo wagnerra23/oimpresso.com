@@ -31,7 +31,7 @@ uses(Tests\TestCase::class);
  * Cobertura:
  *  1. expense due → fin_titulo aberto, valor_aberto = final_total
  *  2. expense paid → fin_titulo quitado, valor_aberto = 0
- *  3. expense partial → fin_titulo parcial, valor_aberto = total_remaining_amount
+ *  3. expense partial → fin_titulo parcial, valor_aberto = total − pago em Despesas (US-FIN-096)
  *  4. expense atualizada (final_total mudou) → fin_titulo atualizado (updateOrCreate)
  *  5. expense deletada → fin_titulo cancelado
  *  6. Tier 0 isolation: expense biz A não cria fin_titulo biz B
@@ -63,7 +63,7 @@ function expenseBootstrap(): array
     return ['business' => $business, 'user' => $user];
 }
 
-function expenseCriarTxDirect(int $businessId, int $userId, string $paymentStatus, float $total, ?float $remaining = null): Transaction
+function expenseCriarTxDirect(int $businessId, int $userId, string $paymentStatus, float $total): Transaction
 {
     /** @var Transaction $tx */
     $tx = Transaction::create([
@@ -77,7 +77,6 @@ function expenseCriarTxDirect(int $businessId, int $userId, string $paymentStatu
         'transaction_date' => '2026-05-20 12:00:00',
         'total_before_tax' => $total,
         'final_total' => $total,
-        'total_remaining_amount' => $remaining ?? ($paymentStatus === 'paid' ? 0.0 : $total),
         'created_by' => $userId,
     ]);
 
@@ -93,6 +92,7 @@ function expenseCleanup(Transaction $tx): void
         ->where('origem', 'despesa')
         ->forceDelete();
 
+    \DB::table('transaction_payments')->where('transaction_id', $tx->id)->delete();
     \DB::table('transactions')->where('id', $tx->id)->delete();
 }
 
@@ -145,13 +145,16 @@ it('expense PAID gera fin_titulo quitado com valor_aberto=0 (divergência vs sel
     }
 })->group('fase5.5-expense');
 
-it('expense PARTIAL gera fin_titulo parcial com valor_aberto=total_remaining_amount', function () {
+it('expense PARTIAL gera fin_titulo parcial com valor_aberto=total menos o pago', function () {
     ['business' => $business, 'user' => $user] = expenseBootstrap();
 
     config(['app.timezone' => 'America/Sao_Paulo']);
 
-    // 500 total, 200 remaining = 300 já pago
-    $tx = expenseCriarTxDirect($business->id, $user->id, 'partial', 500.00, 200.00);
+    // 500 de total, 300 pagos em Despesas: faltam 200. O pago vem de transaction_payments, como na tela; a coluna que
+    // este teste gravava antes (`total_remaining_amount`) nunca existiu no banco.
+    $tx = expenseCriarTxDirect($business->id, $user->id, 'partial', 500.00);
+    \DB::table('transaction_payments')->insert(['transaction_id' => $tx->id, 'business_id' => $business->id, 'amount' => 300.00,
+        'method' => 'cash', 'paid_on' => '2026-05-20 12:00:00', 'created_by' => $user->id, 'created_at' => now(), 'updated_at' => now()]);
 
     try {
         $service = app(TituloAutoService::class);
@@ -180,7 +183,6 @@ it('expense atualizada (final_total novo) atualiza fin_titulo (updateOrCreate)',
 
         // Edita a transaction — final_total dobra
         $tx->final_total = 200.00;
-        $tx->total_remaining_amount = 200.00;
         $tx->save();
 
         $t2 = $service->sincronizarDeTransacao($tx);
