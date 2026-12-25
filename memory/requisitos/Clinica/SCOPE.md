@@ -16,6 +16,9 @@ contains:
   - "RascunhosDeAtendimento + Rascunho — rascunho do atendimento salvo sozinho, cifrado, só do autor — US-CLIN-007 (PR U2)"
   - "ClinicaAcesso — detector do espaço `clinica` (config/espacos.php); PacientesNaBusca — fonte da busca de pessoas (config/busca.php) — ADR 0479"
   - "RegistroProfissional + RegistroPeloConselho — porta para o conselho conferido do C3 (ConferenciaDoConselho); sem o C3, ninguém escreve"
+  - "GestaoController — gestão da clínica em /clinica/gestao: as telas das funções que cada clínica liga (agenda, recebimento, repasse, convênio, material, privacidade) — US-CLIN-010"
+  - "GestaoAcoesController — as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-CLIN-010"
+  - "PortasDoPacienteController — páginas por link para o paciente: aceitar a vaga, responder a pesquisa e entrar na consulta por vídeo — US-CLIN-010"
 not_contains:
   - "Convite, compartilhamento, leitura do dado do paciente e escrita no plano → Modules/NucleoPaciente (porta única entre empresas, ADR 0474 D3..D5)"
   - "Tela \"Meus profissionais\" do paciente → Modules/Associacoes (área do associado)"

@@ -137,9 +137,15 @@ export default function ClienteEdit(props: ClienteEditPageProps) {
   // Lead: o update do Crm grava o documento em `tax_number` (não lê cpf_cnpj).
   transform((payload) => {
     const cpf_cnpj = unmaskDigits(payload.cpf_cnpj);
+    // UC-CEDI-06 — cadastro sem a resposta (null) mostra um padrão na tela; salvar sem mexer não pode gravá-lo.
+    const semResposta = {
+      ...(c.contact_type == null && payload.contact_type_radio === 'person' ? { contact_type_radio: null } : {}),
+      ...(c.consumidor_final == null && !payload.consumidor_final ? { consumidor_final: null } : {}),
+      ...(c.contribuinte == null && payload.contribuinte ? { contribuinte: null } : {}),
+    };
     return ehLead
       ? { ...payload, cpf_cnpj, tax_number: payload.tax_number || cpf_cnpj }
-      : { ...payload, cpf_cnpj };
+      : { ...payload, cpf_cnpj, ...semResposta };
   });
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {

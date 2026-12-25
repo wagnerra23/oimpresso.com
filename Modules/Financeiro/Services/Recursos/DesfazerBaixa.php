@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services\Recursos;
 
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
@@ -24,7 +25,12 @@ final class DesfazerBaixa
     /** @throws \DomainException recusa, com a frase para a tela */
     public function desfazer(int $businessId, int $tituloId, string $motivo, int $userId): Titulo
     {
-        $titulo = DB::transaction(function () use ($businessId, $tituloId, $motivo, $userId): Titulo {
+        $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+        $origens = $trava->origensDoTitulo($businessId, $tituloId);
+        PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
+        $titulo = DB::transaction(function () use ($businessId, $tituloId, $motivo, $userId, $trava, $origens): Titulo {
+            // A venda e as contas dela primeiro, na ordem de quem recebe na venda: um espera o outro, sem impasse.
+            array_map(fn (int $id) => $trava->travar($businessId, $id), $origens);
             // SUPERADMIN: empresa explícita; trava a conta para dois cliques não estornarem duas vezes.
             $titulo = Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->lockForUpdate()->findOrFail($tituloId);
             $baixas = TituloBaixa::semEstornadas(TituloBaixa::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)

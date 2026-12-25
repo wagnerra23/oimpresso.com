@@ -40,6 +40,15 @@ final class ResultadoRecebido extends Consulta
             ->selectRaw("t.plano_conta_id, SUM(t.valor_total * {$sinal}) AS soma")->pluck('soma', 'plano_conta_id')->map(fn ($v) => self::centavos($v))->all();
         $recebido = $this->dinheiro($biz, $de, $ate)->where(fn ($q) => $q->whereNull('t.origem_chave')->orWhere('t.origem_chave', 'not like', $chave))->groupBy('t.plano_conta_id')
             ->selectRaw('t.plano_conta_id, SUM((b.valor_baixa + b.juros + b.multa - b.desconto) * '.$sinal.') AS soma')->pluck('soma', 'plano_conta_id')->map(fn ($v) => self::centavos($v))->all();
+        // A despesa paga em Despesas não vira baixa: o dinheiro dela está no pagamento, e a conta do plano, no título.
+        $emDespesas = DB::table('transaction_payments as p')->join('transactions as x', 'x.id', '=', 'p.transaction_id')
+            ->leftJoin('fin_titulos as t', fn ($j) => $j->on('t.origem_id', '=', 'x.id')->on('t.business_id', '=', 'x.business_id')->where('t.origem', 'despesa')->whereNull('t.parcela_numero')->whereNull('t.deleted_at'))
+            ->where('x.business_id', $biz)->where('p.business_id', $biz)->where('x.type', 'expense')->whereBetween('p.paid_on', [$de.' 00:00:00', $ate.' 23:59:59'])
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('fin_titulo_baixas as b')->whereColumn('b.transaction_payment_id', 'p.id')->whereColumn('b.business_id', 'p.business_id'))
+            ->groupBy('t.plano_conta_id')->selectRaw('t.plano_conta_id, SUM(IF(p.is_return = 1, p.amount, -p.amount)) AS soma')->pluck('soma', 'plano_conta_id')->map(fn ($v) => self::centavos($v))->all();
+        foreach ($emDespesas as $plano => $c) {
+            $recebido[$plano] = ($recebido[$plano] ?? 0) + $c;
+        }
         foreach ($this->dosGrupos($biz, $de, $ate, $chave) as $plano => $c) {
             $recebido[$plano] = ($recebido[$plano] ?? 0) + $c;
         }

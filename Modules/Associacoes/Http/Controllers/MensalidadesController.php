@@ -16,9 +16,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
+use Modules\Associacoes\Jobs\GerarMensalidadesEmLote;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\MensalidadesDaAssociada;
+use Modules\Financeiro\Models\Titulo;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -32,9 +34,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class MensalidadesController extends Controller
 {
+    /** Até aqui gera na hora; acima disso, na fila. */
+    public const NA_HORA = 300;
+
     public const FILTROS = ['inadimplentes', 'em_dia', 'sem_mensalidade'];
 
-    public const ACOES = ['segunda_via', 'pagar', 'suspender'];
+    public const ACOES = ['segunda_via', 'pagar', 'suspender', 'retomar'];
 
     public function __construct(
         private readonly AssociacoesAcesso $acesso,
@@ -79,21 +84,31 @@ class MensalidadesController extends Controller
     public function gerarMes(Request $request): RedirectResponse
     {
         $this->exigirEdicao($request);
-        $gerou = 0;
-        $falhas = [];
-        foreach ($this->associadasAtivas($request) as $a) {
-            try {
-                $r = $this->mensalidades->gerar($a);
-                $gerou += $r['titulos'] > 0 ? 1 : 0;
-            } catch (DomainException $e) {
-                $falhas[$e->getMessage()] = true;
+        $biz = $this->empresa($request);
+        $ids = $this->acesso->restringir(Associada::query()->where('assoc_associadas.business_id', $biz)->where('situacao', 'ativa'), $request->user())->orderBy('id')->pluck('id')->map(static fn ($i) => (int) $i)->all();
+        // Muita gente: vai para a fila em lotes, para a tela não travar. Repetir o clique não duplica.
+        if (count($ids) > self::NA_HORA) {
+            foreach (array_chunk($ids, 200) as $lote) {
+                GerarMensalidadesEmLote::dispatch($biz, $lote);
             }
+
+            return back()->with('success', 'Gerando as mensalidades de '.number_format(count($ids), 0, ',', '.').' associadas. A lista vai se atualizando nos próximos minutos.');
         }
+        $lote = (new GerarMensalidadesEmLote($biz, $ids))->handle($this->mensalidades);
+        $gerou = $lote['geradas'];
+        $falhas = $lote['recusas'];
+        $suspensas = $lote['suspensas'];
         if ($gerou === 0 && $falhas !== []) {
             throw ValidationException::withMessages(['mensalidade' => (string) array_key_first($falhas)]);
         }
 
-        return back()->with('success', $gerou === 1 ? 'Mensalidade gerada para 1 associada.' : "Mensalidades geradas para {$gerou} associadas.");
+        $resposta = back()->with('success', $gerou === 1 ? 'Mensalidade gerada para 1 associada.' : "Mensalidades geradas para {$gerou} associadas.");
+
+        return $suspensas > 0
+            ? $resposta->with('warning', $suspensas === 1
+                ? '1 associada está com a mensalidade suspensa e ficou de fora. Use Retomar para voltar a cobrar.'
+                : "{$suspensas} associadas estão com a mensalidade suspensa e ficaram de fora. Use Retomar para voltar a cobrar.")
+            : $resposta;
     }
     /**
      * Ações em lote da BulkBar: 2ª via, marcar como pago (baixa no Financeiro) e suspender.
@@ -110,7 +125,9 @@ class MensalidadesController extends Controller
             'acao' => ['required', Rule::in(self::ACOES)],
             'associadas' => ['required', 'array', 'min:1', 'max:1000'],
             'associadas.*' => ['integer'],
-            'meio' => ['nullable', 'string', 'max:30'],
+            'meio' => ['nullable', Rule::in(Titulo::FORMAS_PAGAMENTO)],
+            'adiantar' => ['nullable', 'array', 'max:1000'],
+            'adiantar.*' => ['integer'],
         ], ['associadas.required' => 'Selecione ao menos uma associada.']);
         $alvo = $this->associadasAtivas($request)->whereIn('id', array_map('intval', $dados['associadas']));
         if ($alvo->isEmpty()) {
@@ -120,24 +137,41 @@ class MensalidadesController extends Controller
         if ($dados['acao'] === 'pagar') {
             $titulos = 0;
             $valor = 0.0;
+            $semDever = 0;
+            $adiantar = array_map('intval', $dados['adiantar'] ?? []);
             try {
                 foreach ($alvo as $a) {
-                    $r = $this->mensalidades->pagar($a, (int) $request->user()->id, (string) ($dados['meio'] ?? 'pix'));
+                    $r = $this->mensalidades->pagar($a, (int) $request->user()->id, (string) ($dados['meio'] ?? 'pix'), $adiantar);
                     $titulos += $r['titulos'];
                     $valor += $r['valor'];
+                    $semDever += $r['a_vencer'] > 0 ? 1 : 0;
                 }
             } catch (DomainException $e) {
                 throw ValidationException::withMessages(['mensalidade' => $e->getMessage()]);
             }
 
-            return back()->with('success', $titulos === 0
-                ? 'Nenhuma mensalidade em aberto nas associadas selecionadas.'
-                : sprintf('Recebimento registrado no Financeiro: %d %s, R$ %s.', $titulos, $titulos === 1 ? 'título' : 'títulos', number_format($valor, 2, ',', '.')));
+            if ($titulos === 0) {
+                return $semDever > 0
+                    ? back()->with('warning', 'Nada foi baixado: não há mensalidade vencida nem deste mês. A do mês que vem só entra se você escolher receber adiantado.')
+                    : back()->with('success', 'Nenhuma mensalidade em aberto nas associadas selecionadas.');
+            }
+
+            return back()->with('success', sprintf('Recebimento registrado no Financeiro: %d %s, R$ %s.', $titulos, $titulos === 1 ? 'título' : 'títulos', number_format($valor, 2, ',', '.')).($semDever === 0 ? '' : ($semDever === 1 ? ' 1 associada não devia nada e ficou de fora.' : " {$semDever} associadas não deviam nada e ficaram de fora.")));
         }
         if ($dados['acao'] === 'suspender') {
             $n = $alvo->sum(fn (Associada $a) => $this->mensalidades->suspender($a));
 
             return back()->with('success', $n === 1 ? '1 mensalidade suspensa.' : "{$n} mensalidades suspensas.");
+        }
+
+        if ($dados['acao'] === 'retomar') {
+            $n = $alvo->sum(fn (Associada $a) => $this->mensalidades->retomar($a));
+
+            return back()->with($n > 0 ? 'success' : 'warning', match ($n) {
+                0 => 'Nenhuma das selecionadas está com a mensalidade suspensa.',
+                1 => '1 mensalidade retomada. Os meses parados não são cobrados.',
+                default => "{$n} mensalidades retomadas. Os meses parados não são cobrados.",
+            });
         }
 
         // TODO(2ª via): ver o docblock — só registra, não envia.
@@ -179,12 +213,16 @@ class MensalidadesController extends Controller
         $contatos = $ativas->pluck('contact_id')->map('intval')->values()->all();
         $situacoes = $this->mensalidades->situacoes($biz, $contatos);
         $titulos = $this->mensalidades->titulosDeMensalidade($biz, $contatos);
+        $suspensas = array_flip($this->mensalidades->suspensas($biz, $contatos));
         $comWhats = $this->consentimentos->comVigente($biz, $ativas->pluck('id')->map('intval')->values()->all(), Consentimentos::WHATSAPP);
         $hoje = Carbon::today()->toDateString();
         $doMes = $titulos->filter(fn ($t) => (string) $t->competencia_mes === $mes || substr((string) $t->vencimento, 0, 7) === $mes);
 
-        $linhas = $ativas->map(function (Associada $a) use ($situacoes, $titulos, $comWhats, $hoje) {
-            $dela = $titulos->where('cliente_id', (int) $a->contact_id);
+        $titulos = $titulos->groupBy(fn ($t) => (int) $t->cliente_id);
+        $comWhats = array_flip($comWhats);
+
+        $linhas = $ativas->map(function (Associada $a) use ($situacoes, $titulos, $comWhats, $suspensas, $hoje) {
+            $dela = $titulos->get((int) $a->contact_id, collect());
             $vencidos = $dela->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true) && (string) $t->vencimento < $hoje);
             $sit = $situacoes[(int) $a->contact_id] ?? ['situacao' => 'sem_mensalidade', 'meses' => 0];
 
@@ -193,8 +231,10 @@ class MensalidadesController extends Controller
                 'nome' => (string) $a->contato?->getAttribute('name'),
                 'situacao' => $sit['situacao'],
                 'meses' => $sit['meses'],
+                'proxima' => $this->mensalidades->adiantavel($dela),
+                'suspensa' => isset($suspensas[(int) $a->contact_id]),
                 'valor_aberto' => round((float) $vencidos->sum('valor_aberto'), 2),
-                'canal' => in_array((int) $a->id, $comWhats, true) ? 'WhatsApp' : 'Ligar',
+                'canal' => isset($comWhats[(int) $a->id]) ? 'WhatsApp' : 'Ligar',
             ];
         })->sortBy([['meses', 'desc'], ['nome', 'asc']])->values()->all();
 
@@ -217,7 +257,7 @@ class MensalidadesController extends Controller
         $query = Associada::query()->where('assoc_associadas.business_id', $this->empresa($request))->where('situacao', 'ativa');
         $this->acesso->restringir($query, $request->user());
 
-        return $query->orderBy('id')->limit(2000)->get();
+        return $query->orderBy('id')->get();
     }
 
     /** A ficha da associação desta empresa (a primeira no alcance; empresa da associação tem uma). */

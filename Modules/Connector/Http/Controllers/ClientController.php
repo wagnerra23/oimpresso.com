@@ -106,10 +106,13 @@ class ClientController extends Controller
             // Unica vez que o segredo sai: o flash da criacao, lido aqui e descartado.
             'credencial' => $is_demo ? null : session('connector_credencial'),
             // Aba Webhooks (US-CONN-021): destinos e avisos da empresa da sessao. Eager como os
-            // clients: poucas linhas, consultas com indice. O segredo so vem no flash da criacao.
+            // clients: poucas linhas, consultas com indice.
             'webhooks' => $is_demo ? ['destinos' => [], 'avisos' => []] : app(PainelWebhooks::class)->daEmpresa((int) $business_id),
+            'webhook_eventos' => app(PainelWebhooks::class)->eventos(),
             'empresa' => ['id' => (int) $business_id, 'nome' => (string) Business::whereKey($business_id)->value('name')],
-            'webhook_segredo' => $is_demo ? null : session('connector_webhook_segredo'),
+            // Unica vez que o segredo sai. Closure + pull: so gasta quando a tela pede a prop. Como flash, a
+            // recarga parcial de outra coisa (ex.: resposta aos cookies) o consumia e a pessoa nunca o via.
+            'webhook_segredo' => $is_demo ? null : fn () => session()->pull('connector_webhook_segredo'),
         ]);
     }
 
