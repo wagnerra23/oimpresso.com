@@ -43,7 +43,7 @@ export function parseDecimalPtBR(input: string | number | null | undefined): num
   if (trimmed === '') return 0;
 
   // Remove símbolo moeda + espaços + qualquer caractere não-numérico exceto . , -
-  const cleaned = trimmed.replace(/[^0-9.,\-]/g, '');
+  const cleaned = trimmed.replace(/[^0-9.,-]/g, '');
   if (cleaned === '' || cleaned === '-') return NaN;
 
   // Detecta sinal

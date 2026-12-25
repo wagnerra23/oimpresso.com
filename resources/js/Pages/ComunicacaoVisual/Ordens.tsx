@@ -18,7 +18,8 @@ import { Badge } from '@/Components/ui/badge';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Recusa } from './_components/campo';
-import { ETAPAS, paradaHa, perguntaDeSeguir, ROTULO_ETAPA, rotuloAcao, useTelaEstreita } from './_lib/etapa';
+import { ETAPAS, paradaHa, perguntaDeSeguir, ROTULO_ETAPA, rotuloAcao } from './_lib/etapa';
+import { useTelaEstreita } from '@/Hooks/useTelaEstreita';
 import { Inline, Stack } from '@/Components/layout';
 
 export interface OrdemRow {

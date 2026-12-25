@@ -54,7 +54,7 @@ import { MedirPelaFoto } from './_components/LeiturasComIa';
 import { SimularNaFoto } from './_components/SimularNaFoto';
 import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type Regra, type RegrasDePreco } from './_components/RegrasNaCalculadora';
 import { CampoNumerico } from './_components/CampoNumerico';
-import { aoReabrir, baseDoAcabamento, comNumero, ehIlhos, naoBateMais, paraEnviar, type AcabamentoEscolhido } from './_components/acabamentoDaPeca';
+import { aoReabrir, baseDoAcabamento, comNumero, ehIlhos, naoBateMais, acabamentoParaEnvio, type AcabamentoEscolhido } from './_components/acabamentoDaPeca';
 import { subtotalPorPeca } from './_components/subtotalPorPeca';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
@@ -619,7 +619,7 @@ export default function Index({
           ? { preco_automatico: !!i.preco_automatico, material_do_cliente: !!i.material_do_cliente, regras: i.regras ?? [], regra_peca_id: i.regra_peca_id ?? null, ...(i.preco_automatico ? { preco_unitario_m2: undefined } : {}) }
           : {}),
         // UC-CVACB-01: só o id e a base digitada; o preço do acabamento vem do catálogo no servidor.
-        acabamentos: i.acabamentos.map((a) => paraEnviar(i, a, acabamentos.find((c) => c.id === a.acabamento_id))),
+        acabamentos: i.acabamentos.map((a) => acabamentoParaEnvio(i, a, acabamentos.find((c) => c.id === a.acabamento_id))),
       })),
     };
   }

@@ -67,7 +67,7 @@ export function naoBateMais(p: Peca, e: AcabamentoEscolhido, a: TipoDeAcabamento
 }
 
 /** O que vai para o servidor: só o id e a base. Metro que ninguém digitou vai vazio e o servidor usa a volta da peça. */
-export function paraEnviar(p: Peca, e: AcabamentoEscolhido, a: TipoDeAcabamento | undefined): { acabamento_id: number; metros?: number; quantidade?: number } {
+export function acabamentoParaEnvio(p: Peca, e: AcabamentoEscolhido, a: TipoDeAcabamento | undefined): { acabamento_id: number; metros?: number; quantidade?: number } {
   const n = a === undefined ? undefined : digitado(e, a) ?? (e.segue || ehIlhos(a) ? sugerido(p, a) : undefined);
   const metros = a === undefined ? e.metros : a.tipo === 'm_linear' ? n : undefined;
   const quantidade = a === undefined ? e.quantidade : a.tipo === 'unitario' ? n : undefined;

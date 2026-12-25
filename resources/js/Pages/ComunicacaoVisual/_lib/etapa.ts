@@ -1,5 +1,4 @@
 /** Nome das etapas da OS e o que a tela pergunta antes de seguir. Quem decide o que pode é a API (`OrdemController::avancar`). */
-import { useSyncExternalStore } from 'react';
 
 import type { PedidoConfirmacao } from '@/Hooks/useConfirmarAcao';
 
@@ -25,13 +24,3 @@ export const perguntaDeSeguir = (etapa: string, mensagem: string, onConfirmar: (
   const acao = etapa === 'concluida' ? 'Entregar' : 'Seguir';
   return { titulo: `${acao} assim mesmo?`, descricao: `${mensagem.replace(/ (Entregar|Seguir) assim mesmo\?$/, '')} Se seguir, fica anotado em "O que mudou".`, rotuloConfirmar: `${acao} assim mesmo`, onConfirmar };
 };
-
-const ESTREITA = '(max-width: 767px)';
-const busca = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(ESTREITA) : null);
-/** Celular: a lista vira cartão. Sem matchMedia (servidor) vale a tela larga. */
-export const useTelaEstreita = () =>
-  useSyncExternalStore(
-    (avisar) => { const m = busca(); m?.addEventListener?.('change', avisar); return () => m?.removeEventListener?.('change', avisar); },
-    () => busca()?.matches ?? false,
-    () => false,
-  );
