@@ -521,7 +521,7 @@ function ConferenciaFisica({ turno, podeFechar }: { turno: Turno | null; podeFec
           </tr>
         </tbody>
       </table>
-      <div className="vc-fecha">
+      <div className="grid justify-items-start gap-1.5 px-4 pb-4 pt-3 [&_textarea]:w-full">
       <label htmlFor="vc-nota" className="vc-muted">
         Observação de fechamento{precisaNota ? ' (obrigatória: há diferença)' : ''}
       </label>
@@ -556,7 +556,7 @@ function AbrirTurno({ locais }: { locais: { id: number; nome: string }[] }) {
     router.post('/cash-register', { amount: formatDecimalPtBR(parseDecimalPtBR(troco) ?? 0), location_id: local }, { onFinish: () => setEnviando(false) });
   };
   return (
-    <form onSubmit={abrir} className="vc-fecha" aria-label="Abrir caixa">
+    <form onSubmit={abrir} className="grid justify-items-start gap-1.5 px-4 pb-4 pt-3 [&_textarea]:w-full" aria-label="Abrir caixa">
       <label htmlFor="vc-troco">Quanto há de troco na gaveta?</label>
       <input id="vc-troco" className="vc-date" inputMode="decimal" placeholder="0,00" autoFocus value={troco} onChange={e => setTroco(e.target.value)} />
       {locais.length > 1 && (

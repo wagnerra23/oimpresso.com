@@ -30,7 +30,7 @@
  * TODO (quando o cliente piloto CV ativar — ADR 0105):
  *  - Anexar o PDF direto no WhatsApp (hoje vai o link, e a página do link tem o PDF).
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { Plus, Trash2, Calculator, ServerCog, Ruler, Clock, Printer, Save, FolderOpen, CheckCircle2, Paperclip, X, Send, Copy, Download } from 'lucide-react';
 
@@ -49,7 +49,8 @@ import { comPrefixo } from './_components/rotulos';
 import { LerPedido, PrecoParecido, type PecaLida } from './_components/Automacao';
 import { MedirPelaFoto } from './_components/LeiturasComIa';
 import { SimularNaFoto } from './_components/SimularNaFoto';
-import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, subtotalPorPeca, type Componentes, type Regra, type RegrasDePreco } from './_components/RegrasNaCalculadora';
+import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type Regra, type RegrasDePreco } from './_components/RegrasNaCalculadora';
+import { subtotalPorPeca } from './_components/subtotalPorPeca';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
 // Reuso do combobox de cliente da venda (Sells): só o `onSelect` com id/nome/celular é usado aqui;
@@ -582,14 +583,15 @@ export default function Index({
   }
 
   // Totais do preview client-side (feedback instantâneo enquanto digita).
-  const materialDe = (i: ItemUI) => (i.material_id === null ? undefined : materiais.find((m) => m.id === i.material_id));
+  const materialDe = useCallback((i: ItemUI) => (i.material_id === null ? undefined : materiais.find((m) => m.id === i.material_id)), [materiais]);
+  const regrasDaConta = regrasDePreco?.regras;
   const subtotalLocal = useMemo(
-    () => arred(itens.reduce((acc, i) => acc + subtotalDe(i, regrasDePreco?.regras, materialDe(i)), 0), 2),
-    [itens, materiais],
+    () => arred(itens.reduce((acc, i) => acc + subtotalDe(i, regrasDaConta, materialDe(i)), 0), 2),
+    [itens, materialDe, regrasDaConta],
   );
   const acabamentosLocal = useMemo(
     () => arred(itens.reduce((acc, i) => acc + valorAcabamentosDe(i, acabamentos) + emendaDe(i, materialDe(i)), 0), 2),
-    [itens, acabamentos, materiais],
+    [itens, acabamentos, materialDe],
   );
   // SEM clamp em zero: o servidor não clampa (total = subtotal − desconto + extras), então
   // desconto maior que o orçamento mostrava R$ 0,00 aqui e um negativo no "vale este".
