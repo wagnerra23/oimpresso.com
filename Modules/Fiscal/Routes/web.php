@@ -9,6 +9,7 @@ use Modules\Fiscal\Http\Controllers\ContabilidadeController;
 use Modules\Fiscal\Http\Controllers\DasController;
 use Modules\Fiscal\Http\Controllers\TransporteController;
 use Modules\Fiscal\Http\Controllers\DfeController;
+use Modules\Fiscal\Http\Controllers\EmitenteController;
 use Modules\Fiscal\Http\Controllers\EventosController;
 use Modules\Fiscal\Http\Controllers\InstallController;
 use Modules\Fiscal\Http\Controllers\NfeCockpitController;
@@ -97,6 +98,11 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Envio automático do DANFE por empresa (2026-11-19) — mesmo gate da tela.
         Route::post('/config/envio', [ConfigController::class, 'salvarEnvio'])
             ->middleware('throttle:20,1')->name('config.envio');
+        // Dados da empresa que saem na nota (função `cadastro_emitente`) — mesmo gate da tela.
+        Route::get('/config/emitente/consulta', [EmitenteController::class, 'consultar'])
+            ->middleware('throttle:20,1')->name('config.emitente.consulta');
+        Route::post('/config/emitente', [EmitenteController::class, 'salvar'])
+            ->middleware('throttle:20,1')->name('config.emitente');
         // Funções da nota por empresa (nascem desligadas) — mesmo gate da tela.
         Route::post('/config/funcoes', [ConfigController::class, 'salvarFuncoes'])
             ->middleware('throttle:20,1')->name('config.funcoes');
