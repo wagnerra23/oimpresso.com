@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é onde a empresa decide quem entra; uma regra errada tranca a equipe ou deixa entrar quem não devia.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Segurança
