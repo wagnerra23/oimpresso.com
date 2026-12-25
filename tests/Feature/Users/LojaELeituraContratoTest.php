@@ -81,7 +81,7 @@ function lelEntrar($teste, User $u): void
     session(['user.business_id' => 98, 'user.id' => $u->id, 'user' => ['id' => $u->id, 'business_id' => 98], 'business.id' => 98]);
 }
 
-it('UC-SEGU-36 as listas e as somas mostram só a loja da pessoa', function () {
+it('UC-SEGU-34 as listas e as somas mostram só a loja da pessoa', function () {
     $quem = lelPessoa(['sell.view', 'direct_sell.view', 'customer.view', 'sell.payments', 'purchase.payments', 'sales_representative.view'], $this->minha);
     $cliente = lelContato($quem);
     $aqui = lelLancamento($this->minha, $cliente, $quem);
@@ -115,7 +115,7 @@ it('UC-SEGU-36 as listas e as somas mostram só a loja da pessoa', function () {
     expect($this->getJson('/sells-list-json?per_page=100')->getContent())->toContain('"id":'.$la.',');
 });
 
-it('UC-SEGU-36 o lançamento que vem no corpo do pedido também é conferido', function () {
+it('UC-SEGU-34 o lançamento que vem no corpo do pedido também é conferido', function () {
     $quem = lelPessoa(['purchase.update', 'purchase.update_status', 'purchase.view'], $this->minha);
     $fornecedor = lelContato($quem, 'supplier');
     [$aqui, $la] = [lelLancamento($this->minha, $fornecedor, $quem, 'purchase'), lelLancamento($this->outra, $fornecedor, $quem, 'purchase')];
@@ -129,7 +129,7 @@ it('UC-SEGU-36 o lançamento que vem no corpo do pedido também é conferido', f
     expect($this->postJson('/purchases/update-status', ['purchase_id' => $aqui, 'status' => 'pending'])->getStatusCode())->not->toBe(403);
 });
 
-it('UC-SEGU-36 na API a venda, a despesa, o caixa e o lucro seguem a loja da pessoa', function () {
+it('UC-SEGU-34 na API a venda, a despesa, o caixa e o lucro seguem a loja da pessoa', function () {
     $quem = lelPessoa(['sell.view', 'direct_sell.view', 'all_expense.access', 'view_cash_register', 'profit_loss_report.view', 'access_shipping'], $this->minha);
     $cliente = lelContato($quem);
     [$aqui, $la] = [lelLancamento($this->minha, $cliente, $quem), lelLancamento($this->outra, $cliente, $quem)];
@@ -156,7 +156,7 @@ it('UC-SEGU-36 na API a venda, a despesa, o caixa e o lucro seguem a loja da pes
     expect($soma())->toBe(100.0);
 });
 
-it('UC-SEGU-37 só se libera a outra pessoa a loja que também se tem', function () {
+it('UC-SEGU-35 só se libera a outra pessoa a loja que também se tem', function () {
     $autor = lelPessoa(['user.create', 'user.update', 'user.view'], $this->minha);
     $colega = lelPessoa(['user.view'], $this->minha);
     $salvar = function (array $lojas) use ($autor, $colega) {

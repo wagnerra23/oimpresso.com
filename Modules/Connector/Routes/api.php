@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SomenteLeituraSemAssinatura;
 use Illuminate\Support\Facades\Route;
 use Modules\Connector\Http\Middleware\LimitaChamadaSemLogin;
 use Modules\Connector\Http\Middleware\RepeticaoSegura;
@@ -17,8 +18,9 @@ use Modules\Connector\Http\Middleware\SemPrecoDeCusto;
 //    as empresas, e elas dividiriam os 60;
 //  - `auth:api` aplica também as regras da credencial (leitura, área, rede, ritmo, validade); credencial
 //    sem regra, como a do desktop, segue igual.
+// `SomenteLeituraSemAssinatura`: plano vencido, com a regra ligada pela plataforma, lê e não grava, como nas telas.
 // `RepeticaoSegura`: com o cabeçalho Idempotency-Key, repetir a mesma gravação não duplica.
-$pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone', RepeticaoSegura::class, SemPrecoDeCusto::class];
+$pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone', SomenteLeituraSemAssinatura::class.':plano', RepeticaoSegura::class, SemPrecoDeCusto::class];
 
 Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/api')->name('connector.')->group(function () {
     // === DELPHI OImpresso endpoints (restaurado do 3.7 — ADR 0021) ===

@@ -133,12 +133,16 @@ last_run: "2026-12-25"
 - **Aceite:** Dado o histórico de entradas · Quando o dono da plataforma roda `php artisan acesso:conferir` · Então lê se os endereços são de cada pessoa ou do intermediário da hospedagem, antes de ligar rede permitida · E nada é gravado.
 - **Status: 🧪**
 
-## UC-SEGU-36 · A loja da pessoa nas listas, nas somas e na API · `[T0]`
+## UC-SEGU-34 · A loja da pessoa nas listas, nas somas e na API · `[T0]`
 - **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E desligada, ou com acesso a todas as lojas, nada muda.
 - **Status: 🧪**
 
-## UC-SEGU-37 · Liberar loja para outra pessoa · `[T0]`
+## UC-SEGU-35 · Liberar loja para outra pessoa · `[T0]`
 - **Aceite:** Dado a regra ligada · Quando alguém libera para um colega uma loja que ele mesmo não acessa, na tela ou no cadastro pela API · Então é recusado com o motivo · E a loja que o colega já tinha pode voltar igual no formulário · E o administrador libera qualquer uma.
+- **Status: 🧪**
+
+## UC-SEGU-36 · Não juntar na mesma função tarefas que convém separar
+- **Aceite:** Dado a regra ligada · Quando alguém cria ou altera uma função que passaria a cadastrar fornecedor e pagar, vender e apagar a venda ou outro par da lista · Então a função não é gravada e a mensagem diz qual par · E a função que já juntava antes continua podendo ser salva · E desligada, só avisa, como antes.
 - **Status: 🧪**
 
 ## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`

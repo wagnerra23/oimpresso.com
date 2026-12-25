@@ -15,6 +15,7 @@ export interface Regras {
   conferir_jana: boolean;
   varias_empresas: boolean;
   conferir_funcao_de_terceiros: boolean;
+  separar_tarefas: boolean;
   encerrar_outros_ao_trocar_senha: boolean;
   avisar_lugar_novo: boolean;
   copia_dos_dados: boolean;

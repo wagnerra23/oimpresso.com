@@ -41,7 +41,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class SegurancaController extends Controller
 {
     /** Regras de sim ou não que a própria empresa liga; as da plataforma não entram aqui. */
-    private const CONFERENCIAS = ['conferir_leituras', 'conferir_loja', 'conferir_jana', 'conferir_funcao_de_terceiros', 'encerrar_outros_ao_trocar_senha', 'avisar_lugar_novo', 'copia_dos_dados', 'pedir_senha_de_novo', 'auditar_leitura', 'contar_uso', 'proprio_limite', 'senha_em_todo_cadastro', 'menu_segue_permissao', 'varias_empresas'];
+    private const CONFERENCIAS = ['conferir_leituras', 'conferir_loja', 'conferir_jana', 'conferir_funcao_de_terceiros', 'separar_tarefas', 'encerrar_outros_ao_trocar_senha', 'avisar_lugar_novo', 'copia_dos_dados', 'pedir_senha_de_novo', 'auditar_leitura', 'contar_uso', 'proprio_limite', 'senha_em_todo_cadastro', 'menu_segue_permissao', 'varias_empresas'];
 
     public function __construct(
         private readonly RegrasDaEmpresa $regras,

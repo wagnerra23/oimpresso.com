@@ -66,6 +66,9 @@ class ExpenseController extends Controller
         if (request()->ajax() && ! request()->inertia()) {
             $business_id = request()->session()->get('user.business_id');
 
+            // Sem início ou tamanho da página a tabela mandava a lista inteira. "Todos" (-1) continua sendo escolha da pessoa.
+            request()->merge(['start' => (int) request()->input('start', 0), 'length' => (int) (request()->input('length') ?: 25)]);
+
             $expenses = $this->consultaDespesas((int) $business_id);
 
             return Datatables::of($expenses)

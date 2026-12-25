@@ -255,7 +255,8 @@ Status: 🧪
 
 **Dado** uma gravação com o cabeçalho `Idempotency-Key` **Quando** ela é repetida igual **Então** a
 resposta é a da primeira e nada é gravado de novo; com outros dados, 409; se a primeira deu erro, a
-chave volta a valer. Sem o cabeçalho, nada muda.
+chave volta a valer. Se o servidor parou no meio, depois de dez minutos a resposta diz para conferir se o
+registro existe antes de mandar com chave nova. Sem o cabeçalho, nada muda.
 
 Status: 🧪
 

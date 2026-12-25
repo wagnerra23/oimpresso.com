@@ -28,12 +28,13 @@ final class MesmaVersao
         return substr(hash('sha256', json_encode([array_map(fn ($v) => $v === null ? null : (string) $v, $campos), $junto], JSON_INVALID_UTF8_SUBSTITUTE) ?: ''), 0, 24);
     }
 
-    /** Preço e custo do produto, que a tela dele edita e moram na variação. @return array<int, string> */
+    /** Preço, custo e lojas do produto, que a tela dele edita e moram em outras tabelas. @return array<int, string> */
     public static function precos(int $productId): array
     {
         return DB::table('variations')->where('product_id', $productId)->whereNull('deleted_at')->orderBy('id')
             ->get(['id', 'sub_sku', 'default_purchase_price', 'profit_percent', 'default_sell_price', 'sell_price_inc_tax'])
-            ->map(fn ($v) => implode('|', array_map(strval(...), (array) $v)))->all();
+            ->map(fn ($v) => implode('|', array_map(strval(...), (array) $v)))
+            ->push('lojas '.DB::table('product_locations')->where('product_id', $productId)->orderBy('location_id')->pluck('location_id')->implode(','))->all();
     }
 
     /** @param  array<int|string, mixed>  $junto */

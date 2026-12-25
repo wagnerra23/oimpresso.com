@@ -180,8 +180,8 @@ class DataController extends Controller
             ...($this->despesasNoFinanceiro() ? [
                 ['key' => 'categorias-despesa', 'label' => 'Categorias de despesa', 'href' => '/expense-categories', 'can' => ['expense.add', 'expense.edit']],
             ] : []),
-            // A tela do gateway só exige login; fica junto de quem já opera a cobrança.
-            ['key' => 'gateway',       'label' => 'Gateway de pagamento', 'href' => '/settings/payment-gateways', 'can' => 'financeiro.dashboard.view'],
+            // A mesma permissão que a tela pede (Modules/PaymentGateway/Routes/web.php): sem ela o item levava a um 403.
+            ['key' => 'gateway',       'label' => 'Gateway de pagamento', 'href' => '/settings/payment-gateways', 'can' => 'business_settings.access'],
             ['key' => 'contador',      'label' => 'Contador',       'href' => '/financeiro/configuracoes/contador', 'can' => 'financeiro.advisor.grant'],
         ]);
 

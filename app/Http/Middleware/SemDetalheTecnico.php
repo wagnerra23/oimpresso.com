@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,12 +23,14 @@ final class SemDetalheTecnico
 
     private const TAMANHO = 65536;
 
+    private const MENSAGENS = ['msg', 'message', 'error', 'erro', 'mensagem'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $resposta = $next($request);
 
-        if ($request->hasSession() && is_array($status = $request->session()->get('status')) && $this->tecnico($status['msg'] ?? null)) {
-            $request->session()->flash('status', ['msg' => $this->trocar($status['msg'])] + $status);
+        if ($request->hasSession()) {
+            $this->limparSessao($request->session());
         }
         if ($resposta instanceof JsonResponse && ! $request->header('X-Inertia') && ($resposta->getStatusCode() >= 400 || ! $request->isMethod('GET'))
             && strlen((string) $resposta->getContent()) <= self::TAMANHO && preg_match(self::TECNICO, stripslashes((string) $resposta->getContent())) === 1) {
@@ -38,6 +43,40 @@ final class SemDetalheTecnico
         return $resposta;
     }
 
+    /** O que a próxima tela vai mostrar: o aviso do topo e os erros de cada campo. */
+    private function limparSessao(Session $sessao): void
+    {
+        $status = $sessao->get('status');
+        if (is_array($status) && $this->tecnico($status['msg'] ?? null)) {
+            $sessao->flash('status', ['msg' => $this->trocar($status['msg'])] + $status);
+        }
+        foreach (['status', ...self::MENSAGENS] as $chave) {
+            if ($this->tecnico($texto = $sessao->get($chave))) {
+                $sessao->flash($chave, $this->trocar($texto));
+            }
+        }
+        $erros = $sessao->get('errors');
+        if ($erros instanceof ViewErrorBag) {
+            foreach ($erros->getBags() as $nome => $saco) {
+                $limpos = $this->limparErros($saco->getMessages());
+                if ($limpos !== $saco->getMessages()) {
+                    $erros->put($nome, new MessageBag($limpos));
+                }
+            }
+        }
+    }
+
+    /**
+     * Erros por campo: a mensagem técnica troca, o campo e as outras mensagens ficam.
+     *
+     * @param  array<mixed>  $erros
+     * @return array<mixed>
+     */
+    private function limparErros(array $erros): array
+    {
+        return array_map(fn ($e) => is_array($e) ? $this->limparErros($e) : ($this->tecnico($e) ? $this->trocar($e) : $e), $erros);
+    }
+
     /**
      * Só as chaves de mensagem: dado que a pessoa gravou (uma nota com ".php" no texto) não muda.
      *
@@ -47,7 +86,10 @@ final class SemDetalheTecnico
     private function limpar(array $corpo): array
     {
         unset($corpo['trace'], $corpo['exception'], $corpo['file'], $corpo['line']);
-        foreach (['msg', 'message', 'error', 'erro', 'mensagem'] as $chave) {
+        if (is_array($corpo['errors'] ?? null)) {
+            $corpo['errors'] = $this->limparErros($corpo['errors']);
+        }
+        foreach (self::MENSAGENS as $chave) {
             if ($this->tecnico($corpo[$chave] ?? null)) {
                 $corpo[$chave] = $this->trocar($corpo[$chave]);
             }

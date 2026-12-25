@@ -18,6 +18,9 @@ return [
     // Função mais ampla que a da própria pessoa só é dada, criada ou alterada em outra por um administrador.
     'conferir_funcao_de_terceiros' => (bool) env('ACESSO_CONFERIR_FUNCAO_DE_TERCEIROS', false),
 
+    // Função que passa a juntar tarefas que convém separar (cadastrar fornecedor e pagar...) é recusada.
+    'separar_tarefas' => (bool) env('ACESSO_SEPARAR_TAREFAS', false),
+
     // Empresa desativada encerra também a sessão e o acesso do aplicativo que já estavam abertos.
     'encerrar_empresa_desativada' => (bool) env('ACESSO_ENCERRAR_EMPRESA_DESATIVADA', false),
 

@@ -105,20 +105,23 @@ class SomenteLeituraSemAssinatura
 
     public function __construct(private readonly SituacaoAssinatura $situacao, private readonly ?PlanoDaEmpresa $plano = null) {}
 
-    public function handle(Request $request, Closure $next): Response
+    /** `$so = 'plano'`: na API vale só o plano do ERP; a situação da VivaFibro é das telas dela. */
+    public function handle(Request $request, Closure $next, string $so = ''): Response
     {
-        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+        // O botão da lista antiga de clientes ativa e desativa por GET: é gravação do mesmo jeito.
+        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true) && ! $request->is('contacts/update-status/*')) {
             return $next($request);
         }
         $user = $request->user();
         if ($user === null || $request->routeIs(...self::LIBERADAS) || $request->routeIs(...self::CLINICAS)) {
             return $next($request);
         }
-        if ($user->can('superadmin')) {
+        // O usuário central do programa de mesa atende todas as empresas; o plano da dele não é o de quem ele atende.
+        if ($user->can('superadmin') || $so === 'plano' && in_array((int) $user->getAuthIdentifier(), array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
             return $next($request);
         }
-        $empresa = (int) ($request->session()->get('user.business_id') ?: $user->business_id);
-        $daVivaFibro = $this->situacao->somenteLeitura($empresa);
+        $empresa = (int) (($request->hasSession() ? $request->session()->get('user.business_id') : null) ?: $user->business_id);
+        $daVivaFibro = $so !== 'plano' && $this->situacao->somenteLeitura($empresa);
         // Plano do ERP vencido, com a regra ligada pela plataforma: renovar segue possível.
         if (! $daVivaFibro && ($request->is('subscription', 'subscription/*') || ! $this->plano?->somenteLeitura($empresa))) {
             return $next($request);

@@ -33,6 +33,7 @@ final class RegrasDaEmpresa
         'conferir_loja' => false,          // lançamento de outra loja não abre nem grava pelo número
         'conferir_jana' => false,          // a Jana responde com o que quem pergunta vê nas telas
         'conferir_funcao_de_terceiros' => false, // ninguém dá a outro mais do que pode
+        'separar_tarefas' => false,        // função que junta tarefas que convém separar é recusada, não só avisada
         'encerrar_outros_ao_trocar_senha' => false,
         'avisar_lugar_novo' => false,      // e-mail para a pessoa quando entram com a conta dela de um lugar novo
         'copia_dos_dados' => false,
