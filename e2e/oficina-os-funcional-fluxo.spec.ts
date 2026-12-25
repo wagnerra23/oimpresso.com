@@ -131,7 +131,7 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
     await drawer.getByRole('button', { name: /Pedir aprovação/i }).click();
     // O cliente do teste pode não ter celular: a tela diz se o link saiu ou por que não saiu.
     await expect(
-      drawer.getByText(/Link enviado em|O link ainda não foi enviado|Pedido feito/).first(),
+      drawer.getByText(/Link enviado em|O link ainda não foi enviado|O sistema não mandou o link|Pedido feito/).first(),
     ).toBeVisible({ timeout: 15_000 });
 
     // ── 7. Executar: avançar a etapa pelo gate (checklist ou override) ─────────
