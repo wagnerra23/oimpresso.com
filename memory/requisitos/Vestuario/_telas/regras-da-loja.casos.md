@@ -5,7 +5,7 @@ irmaos: ../SPEC.md
 tecnica: Caso de uso = narrativa de quem usa a loja + critério de aceite verificável (Dado/Quando/Então)
 por_que: os casos da loja de roupa mexem em dinheiro e em estoque; cada um tem de estar provado e o que muda o dia a dia só vale para a empresa que ligou.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "0 UC executado na lane: nasce neste PR"
 related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 ---

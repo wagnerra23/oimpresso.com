@@ -161,7 +161,7 @@ class CondicionalController extends ConsignacaoController
     {
         $permitidas = auth()->user()->permitted_locations($businessId);
 
-        return $permitidas === 'all' ? null : array_values(array_map('intval', (array) $permitidas));
+        return $permitidas === 'all' ? null : array_map('intval', (array) $permitidas);
     }
 
     protected function extrasDoAcerto(): array

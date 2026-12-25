@@ -49,7 +49,8 @@ final class NotaDaLojaFixture
         DB::table('nfe_business_configs')->updateOrInsert(['business_id' => $biz], ['regime' => $regime === 3 ? 'lucro_presumido' : 'simples', 'reforma_tributaria_modo' => 'legacy',
             'tributacao_default' => json_encode(['ncm_default' => '61091000']), 'created_at' => now(), 'updated_at' => now()]);
         // Loja sem CNPJ próprio emite pela empresa, e o estado da empresa é o da primeira loja.
-        DB::table('business_locations')->where('id', DB::table('business_locations')->where('business_id', $biz)->min('id'))->update(['state' => 'SC', 'cnpj' => null]);
+        DB::table('business_locations')->where('id', DB::table('business_locations')->where('business_id', $biz)
+            ->whereNotIn('id', DB::table('nfe_locais_emissores')->where('business_id', $biz)->pluck('location_id'))->min('id'))->update(['state' => 'SC', 'cnpj' => null]);
         self::cidade($biz);
     }
 
