@@ -810,6 +810,15 @@ class NfeService
         ], fn ($v) => $v !== null);
     }
 
+    /** Grupo que só a biblioteca com o PL_010h tem; sem ela a função nem aparece (FuncoesDoFiscal::disponiveis). */
+    private function grupoDaBibliotecaNova(Make $nfe, string $grupo, object $dados): void
+    {
+        if (! method_exists($nfe, $grupo)) {
+            throw new RuntimeException('A nota do Simples de 2027 espera a versão nova da biblioteca da NF-e.');
+        }
+        $nfe->{$grupo}($dados);
+    }
+
     /** R-NFE-025b · CST de PIS/COFINS que não tributam: o grupo PISNT/COFINSNT não leva base nem valor. */
     private const CST_PIS_COFINS_SEM_TRIBUTO = ['04', '05', '06', '07', '08', '09'];
 
@@ -3429,7 +3438,7 @@ class NfeService
                 'vTribRegIBSMun' => $this->fmt((float) $r['v_mun']), 'pAliqEfetRegCBS' => $this->fmt($r['p_cbs'] * 100, 4), 'vTribRegCBS' => $this->fmt((float) $r['v_cbs'])]);
         }
         if (! empty($det['trib_sn'])) {
-            $nfe->taggTribSN((object) [
+            $this->grupoDaBibliotecaNova($nfe, 'taggTribSN', (object) [
                 'item' => $item, 'pIBSSN' => $this->fmt($det['trib_sn']['p_ibs'], 4), 'vIBSSN' => $this->fmt($det['trib_sn']['v_ibs']),
                 'pCBSSN' => $this->fmt($det['trib_sn']['p_cbs'], 4), 'vCBSSN' => $this->fmt($det['trib_sn']['v_cbs']),
             ]);
