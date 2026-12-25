@@ -34,8 +34,14 @@ final class CoerenciaFiscalDoItem
     private const ST_RETIDO = ['60', '500'];
     private const SEM_ST = ['00', '20', '40', '41', '50', '51', '101', '102', '103', '300', '400'];
 
+    /** R-NFE-049: o regime normal (3) e o Simples acima do sublimite (2) informam o ICMS com CST (rejeição 591). */
+    public static function usaCst(?int $crt): bool
+    {
+        return in_array($crt, [2, 3], true);
+    }
+
     /**
-     * @param  int|null    $crt   1/2 = Simples, 3 = Regime Normal, null = não sabido
+     * @param  int|null    $crt   1 = Simples, 2 = Simples acima do sublimite, 3 = Regime Normal, 4 = MEI, null = não sabido
      * @param  string|null $cest  CEST do produto; null = não verificar (ex.: ao salvar a regra)
      * @return list<string>
      */
@@ -46,19 +52,19 @@ final class CoerenciaFiscalDoItem
         $csosn = self::digitos($csosn);
         $avisos = [];
 
-        if ($crt === 3 && $csosn !== null && $cst === null) {
-            $avisos[] = "Regime Normal usa CST, mas a operação está com CSOSN {$csosn}.";
-        } elseif (in_array($crt, [1, 2, 4], true) && $cst !== null && $csosn === null) {
+        if (self::usaCst($crt) && $csosn !== null && $cst === null) {
+            $avisos[] = ($crt === 2 ? 'Simples acima do sublimite' : 'Regime Normal') . " usa CST, mas a operação está com CSOSN {$csosn}.";
+        } elseif (in_array($crt, [1, 4], true) && $cst !== null && $csosn === null) {
             $avisos[] = "Simples Nacional usa CSOSN, mas a operação está com CST {$cst}.";
         }
 
-        $codigo = $crt === 3 ? ($cst ?? $csosn) : ($csosn ?? $cst);
+        $codigo = self::usaCst($crt) ? ($cst ?? $csosn) : ($csosn ?? $cst);
         if ($codigo === null || $cfop === null) {
             return $avisos;
         }
         $rotulo = strlen($codigo) === 3 ? "CSOSN {$codigo}" : "CST {$codigo}";
-        $esperadoSubstituto = $crt === 3 ? 'CST 10 ou 70' : ($crt === null ? 'CST 10/70 ou CSOSN 201' : 'CSOSN 201');
-        $esperadoRetido = $crt === 3 ? 'CST 60' : ($crt === null ? 'CST 60 ou CSOSN 500' : 'CSOSN 500');
+        $esperadoSubstituto = self::usaCst($crt) ? 'CST 10 ou 70' : ($crt === null ? 'CST 10/70 ou CSOSN 201' : 'CSOSN 201');
+        $esperadoRetido = self::usaCst($crt) ? 'CST 60' : ($crt === null ? 'CST 60 ou CSOSN 500' : 'CSOSN 500');
 
         if (in_array($cfop, self::CFOP_SUBSTITUTO, true) && ! in_array($codigo, self::DESTACA_ST, true)) {
             $avisos[] = "CFOP {$cfop} é de quem retém o ICMS-ST (substituto), mas o {$rotulo} não destaca o ST. Esperado: {$esperadoSubstituto}.";

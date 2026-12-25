@@ -199,3 +199,43 @@ it('UC-FNFE-137 · o regime normal segue com o DIFAL e, sem a tabela, a nota é 
         ->and((string) $nota->det->imposto->ICMSUFDest->pICMSInter)->toBe('12.00')
         ->and((string) $nota->total->ICMSTot->vICMSUFDest)->toBe('75.00');
 });
+
+it('UC-FNFE-138 · item isento ou não tributado para pessoa física de outro estado sai sem o grupo do DIFAL', function (string $regime, int $crt, array $tributacao, bool $cobra) {
+    nsoRegime($this, $regime, $tributacao);
+    nsoTabela($this, cobraDoSimples: $cobra);
+
+    [$nota, $erros] = nsoNota(nsoVenda($this, 'PR'), $crt);
+    expect($erros)->toBe([])
+        ->and(isset($nota->det->imposto->ICMSUFDest))->toBeFalse()
+        ->and((float) $nota->total->ICMSTot->vICMSUFDest)->toBe(0.0)
+        ->and((string) $nota->total->ICMSTot->vNF)->toBe('1000.00');
+})->with([
+    'regime normal, isento' => ['lucro_presumido', 3, ['cst' => '40'], false],
+    'regime normal, não tributado' => ['lucro_presumido', 3, ['cst' => '41'], false],
+    'Simples não tributado, estado que cobra' => ['simples', 1, ['csosn' => '400'], true],
+]);
+
+it('UC-FNFE-139 · acima do sublimite a nota leva CST, e sem ele é recusada com a saída, antes de gastar número', function () {
+    nsoRegime($this, 'simples', ['csosn' => '102']);
+    nsoTabela($this);
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 2]);
+    expect(fn () => nsoNota(nsoVenda($this, 'PR'), 2))->toThrow(RuntimeException::class, 'acima do sublimite');
+
+    nsoRegime($this, 'simples', ['csosn' => '102', 'cst' => '00', 'aliquota_icms' => 0.17]);
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 2]);
+    [$nota, $erros] = nsoNota(nsoVenda($this, 'SC'), 2);
+    expect($erros)->toBe([])
+        ->and((string) $nota->emit->CRT)->toBe('2')
+        ->and((string) $nota->det->imposto->ICMS->ICMS00->vICMS)->toBe('170.00')
+        ->and((string) $nota->total->ICMSTot->vICMS)->toBe('170.00');
+
+    // Para pessoa física do PR: 1.000,00 × 12% = 120,00 de ICMS e 1.000,00 × (19,5% − 12%) = 75,00 de DIFAL.
+    nsoRegime($this, 'simples', ['csosn' => '102', 'cst' => '00', 'aliquota_icms' => 0.12]);
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 2]);
+    [$nota, $erros] = nsoNota(nsoVenda($this, 'PR'), 2);
+    expect($erros)->toBe([])
+        ->and((string) $nota->det->prod->CFOP)->toBe('6108')
+        ->and((string) $nota->total->ICMSTot->vICMS)->toBe('120.00')
+        ->and((string) $nota->total->ICMSTot->vICMSUFDest)->toBe('75.00')
+        ->and((string) $nota->total->ICMSTot->vNF)->toBe('1000.00');
+});

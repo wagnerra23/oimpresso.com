@@ -253,6 +253,8 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-125 | Não corrige inscrição não habilitada, outra recusa, outra empresa, sem permissão nem com a função desligada | `[must]` `[T0]` | ADR 0093 | `CorrecaoDaRecusaTest` · `fiscal-corrigir-recusa.test.tsx` | 🧪 |
 | UC-FNFE-136 | Empresa do Simples e do MEI vende para pessoa física de outro estado, com o CFOP de fora e sem DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-137 | O DIFAL continua no regime normal e no estado que cobra do Simples | `[must]` `[fiscal]` | R-NFE-037 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-138 | Item isento ou não tributado para pessoa física de outro estado sai sem o grupo do DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20, exceção 10 · R-NFE-049 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-139 | Acima do sublimite a nota leva CST; sem ele, é recusada com a saída | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -782,6 +784,20 @@ Status: 🧪 (`NfeSimplesOutroEstadoTest`)
 **Dado** a mesma venda, com o estado marcado pelo contador como cobrador do Simples, ou uma empresa do regime normal
 **Quando** sai a NF-e **Então** o item leva o grupo `ICMSUFDest` com a interestadual do Senado: 12% e 75,00 no produto
 nacional, 4% e 155,00 no importado. No regime normal, sem a interna do destino a nota segue recusada com a saída.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-138 · Item isento ou não tributado para pessoa física de outro estado · `must`
+
+**Dado** um item com CST 40 ou 41, ou CSOSN 103, 300 ou 400, vendido a pessoa física do PR, com a tabela do estado preenchida
+**Quando** sai a NF-e **Então** o item não leva o grupo `ICMSUFDest`, a nota passa no leiaute oficial e o vNF não muda.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-139 · Empresa acima do sublimite do Simples · `must`
+
+**Dado** uma empresa com CRT 2 **Quando** sai a nota **Então** o ICMS vai com o CST e a alíquota da tributação cadastrada, e o
+DIFAL é o do regime normal (1.000,00 de SC para o PR: ICMS 120,00 e DIFAL 75,00). Se ela só tem CSOSN, a emissão é recusada antes de gastar número, com o que pedir ao contador (a SEFAZ recusa: rejeição 591).
 
 Status: 🧪 (`NfeSimplesOutroEstadoTest`)
 

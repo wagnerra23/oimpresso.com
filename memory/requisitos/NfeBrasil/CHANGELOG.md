@@ -14,6 +14,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
   0,00, que o leiaute recusa, ou porque pedia a tabela do estado. Agora a nota sai sem o grupo (R-NFE-048). O estado marcado como
   cobrador do Simples leva o DIFAL com a interestadual do Senado.
 - **CFOP da venda para fora:** o 5102 da Configuração padrão sai como 6102 ou 6108 (a SEFAZ recusava com a rejeição 733).
+- **Item isento** (CST 40 e 41, CSOSN 103, 300 e 400) para pessoa física de outro estado sai sem o grupo do DIFAL (R-NFE-049).
+- **Empresa acima do sublimite** (CRT 2) emite com o CST e o DIFAL do regime normal; antes nenhuma nota dela passava.
 
 ### Fiscal: prazo, serviço, Simples e impresso — 2026-12-24
 

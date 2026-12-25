@@ -1018,6 +1018,8 @@ class NfeService
         if (strlen($ncmDefault) !== 8) {
             throw new NcmPadraoAusenteException($businessId);
         }
+        // R-NFE-049: acima do sublimite (CRT 2) o ICMS sai do DAS e segue as normas das demais empresas (LC 123/2006, art. 20).
+        $crtEmitente ??= $crtDaNota === 2 ? 2 : null;
 
         // 1. vProd por item, em centavos
         $itens = [];
@@ -1110,8 +1112,18 @@ class NfeService
                 ),
             };
 
+            // P-155: no local do regime normal (CRT 3) vale o CST da regra; sem CRT, como antes.
+            $codigoIcms = Tributacao\CoerenciaFiscalDoItem::usaCst($crtEmitente)
+                ? ($tributo->cst ?? $tributo->csosn ?? '102')
+                : ($tributo->csosn ?? $tributo->cst ?? '102');
+            if ($crtEmitente === 2 && strlen($codigoIcms) === 3) {
+                throw new RuntimeException('Empresa acima do sublimite do Simples (CRT 2): a nota leva CST e alíquota de ICMS, como no regime normal, e a tributação deste produto só tem CSOSN. Peça ao contador para preencher em Tributação.');
+            }
+
             // R-NFE-048: a nota do Simples (CRT 1) e do MEI (CRT 4) sai sem o grupo ICMSUFDest.
-            $comDifal = $temDifal && ! $motor->simplesSemDifal($businessId, $crtDaNota, $ufOrigem, $ufDestino, $tributo->aliquota_icms, $crtEmitente !== null);
+            $comDifal = $temDifal && ! $motor->simplesSemDifal($businessId, $crtDaNota, $ufOrigem, $ufDestino, $tributo->aliquota_icms, $crtEmitente !== null)
+                // R-NFE-049: item isento ou não tributado sai sem o grupo (NT 2025.002, NA01-20, exceção 10).
+                && ! ($tributo->aliquota_icms <= 0 && in_array($codigoIcms, ['40', '41', '103', '300', '400'], true));
             [$pInter, $vDifal] = [$tributo->aliquota_icms, $tributo->valor_difal];
             if ($comDifal && $pInter <= 0 && in_array($crtDaNota, [1, 4], true)) {
                 // UF que cobra do Simples por lei própria: a regra do Simples não traz alíquota, vale a interestadual do Senado.
@@ -1120,10 +1132,6 @@ class NfeService
             }
 
             $vprod = $it['vprod_cent'] / 100.0;
-            // P-155: no local do regime normal (CRT 3) vale o CST da regra; sem CRT, como antes.
-            $codigoIcms = $crtEmitente === 3
-                ? ($tributo->cst ?? $tributo->csosn ?? '102')
-                : ($tributo->csosn ?? $tributo->cst ?? '102');
             // R-NFE-025b: PIS/COFINS do item com o CST da regra (helper pisCofinsDoItem).
             // Natureza da tela com "tirar o ICMS da base": a base do PIS/COFINS vem do motor.
             $pis    = $this->pisCofinsDoItem($tributo->cst_pis, $tributo->base_pis ?? $base, $tributo->aliquota_pis, $tributo->valor_pis);
@@ -3177,8 +3185,8 @@ class NfeService
 
         if ($semClassicos) {
             // nada de ICMS/PIS/COFINS: segue para IPI, DIFAL, referências e IBS/CBS
-        } elseif ($crt === 3) {
-            // Regime Normal — CST
+        } elseif ($crt === 3 || ($crt === 2 && strlen($cstCsosn) === 2)) {
+            // Regime Normal e Simples acima do sublimite — CST
             $stdICMS         = new \stdClass();
             $stdICMS->item   = $item;
             $stdICMS->orig   = $orig;
