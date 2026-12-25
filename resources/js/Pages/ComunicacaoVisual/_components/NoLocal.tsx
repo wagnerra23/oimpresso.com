@@ -132,7 +132,7 @@ export function NoLocal({ id, campo, pode, telefone = null }: { id: number; camp
           )}
           {(abrir === 'dano' || abrir === 'diario') && <Conto tipo={abrir} ocupado={ocupado} onDesistir={() => setAbrir(null)} onSalvar={(d) => feito(() => chamar('POST', `${api}/ocorrencias`, d))} />}
           {!riscoAqui && abrir === 'risco' && formDeRisco}
-          {abrir === 'material' && <Material ocupado={ocupado} onDesistir={() => setAbrir(null)} onSalvar={(d) => feito(() => chamar('POST', `${api}/material`, d))} />}
+          {abrir === 'material' && <Material instalacao={id} ocupado={ocupado} onDesistir={() => setAbrir(null)} onSalvar={(d) => feito(() => chamar('POST', `${api}/material`, d))} />}
           {abrir === 'extra' && <PedirExtra ocupado={ocupado} onDesistir={() => setAbrir(null)} onSalvar={(d) => feito(async () => setLink({ extra: null, url: (await chamar<{ link: string }>('POST', `${api}/extras`, d)).link }))} />}
         </Stack>
       </CardContent>
@@ -181,18 +181,23 @@ function Risco({ ocupado, onDesistir, onSalvar }: FormProps) {
   );
 }
 
-function Material({ ocupado, onDesistir, onSalvar }: FormProps) {
+interface MaterialAchado { id: number; nome: string; unidade?: string | null; local?: number | null; locais?: { id: number; nome: string; saldo: number }[] }
+
+function Material({ instalacao, ocupado, onDesistir, onSalvar }: FormProps & { instalacao: number }) {
   const [busca, setBusca] = useState('');
-  const [achados, setAchados] = useState<{ id: number; nome: string }[] | null>(null);
+  const [achados, setAchados] = useState<MaterialAchado[] | null>(null);
   const [procurado, setProcurado] = useState('');
-  const [f, setF] = useState({ id: '', q: '' });
-  async function procurar() { setF({ ...f, id: '' }); setProcurado(busca.trim()); setAchados((await chamar<{ data: { id: number; nome: string }[] }>('GET', `${API}/equipe-de-rua/materiais?q=${encodeURIComponent(busca)}`).catch(() => ({ data: [] }))).data); }
+  const [f, setF] = useState({ id: '', q: '', local: '' });
+  const m = achados?.find((a) => String(a.id) === f.id);
+  const locais = m?.locais ?? [];
+  async function procurar() { setF({ ...f, id: '' }); setProcurado(busca.trim()); setAchados((await chamar<{ data: MaterialAchado[] }>('GET', `${API}/equipe-de-rua/materiais?q=${encodeURIComponent(busca)}&instalacao=${instalacao}`).catch(() => ({ data: [] }))).data); }
   return (
-    <Stack asChild gap={2}><form aria-label="Material gasto" onSubmit={(e) => { e.preventDefault(); onSalvar({ variation_id: Number(f.id), quantidade: medidaDigitada(f.q) }); }}>
+    <Stack asChild gap={2}><form aria-label="Material gasto" onSubmit={(e) => { e.preventDefault(); onSalvar({ variation_id: Number(f.id), quantidade: medidaDigitada(f.q), location_id: Number(f.local) || null }); }}>
       <Inline gap={2}><Input aria-label="Procurar material" placeholder="Parafuso, silicone, fita" value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void procurar(); } }} /><Button type="button" size="sm" variant="outline" onClick={procurar}>Procurar</Button></Inline>
       {achados?.length === 0 && <p role="status" className="text-sm">Não achei {procurado ? `“${procurado}”` : 'nenhum produto'} no estoque. Tente outra palavra, ou cadastre o produto com controle de estoque.</p>}
-      {achados !== null && achados.length > 0 && <Select value={f.id} onValueChange={(id) => setF({ ...f, id })}><SelectTrigger aria-label="Material"><SelectValue placeholder="Escolha o material" /></SelectTrigger><SelectContent>{achados.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.nome}</SelectItem>)}</SelectContent></Select>}
-      <CampoRotulado id="mt-q" rotulo="Quanto gastou"><Input id="mt-q" inputMode="decimal" required value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></CampoRotulado>
+      {achados !== null && achados.length > 0 && <Select value={f.id} onValueChange={(id) => setF({ ...f, id, local: String(achados.find((a) => String(a.id) === id)?.local ?? '') })}><SelectTrigger aria-label="Material"><SelectValue placeholder="Escolha o material" /></SelectTrigger><SelectContent>{achados.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.nome}</SelectItem>)}</SelectContent></Select>}
+      {locais.length > 1 && <CampoRotulado id="mt-local" rotulo="De onde saiu"><Select value={f.local} onValueChange={(local) => setF({ ...f, local })}><SelectTrigger id="mt-local"><SelectValue placeholder="Escolha" /></SelectTrigger><SelectContent>{locais.map((l) => <SelectItem key={l.id} value={String(l.id)}>{l.nome}: {l.saldo.toLocaleString('pt-BR')} {m?.unidade ?? ''}</SelectItem>)}</SelectContent></Select></CampoRotulado>}
+      <CampoRotulado id="mt-q" rotulo={m?.unidade ? `Quanto gastou (${m.unidade})` : 'Quanto gastou'}><Input id="mt-q" inputMode="decimal" required value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></CampoRotulado>
       {f.id === '' && <p className="text-xs text-muted-foreground">Procure e escolha o material para dar baixa.</p>}
       <Botoes ocupado={ocupado || f.id === ''} onDesistir={onDesistir} rotulo="Dar baixa" />
     </form></Stack>

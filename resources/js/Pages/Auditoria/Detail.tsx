@@ -25,6 +25,7 @@ interface Activity {
   subject_id: number | null
   causer_type: string | null
   causer_id: number | null
+  feito_por?: string | null
   properties: Record<string, unknown> | null
   business_id: number | null
   created_at: string
@@ -188,6 +189,7 @@ function DetailConteudo({ activity }: Props): React.ReactElement {
               {activity.causer_id
                 ? `User #${activity.causer_id} (${activity.causer_type?.split('\\').pop() ?? 'User'})`
                 : 'sistema'}
+              {activity.feito_por ? `, por ${activity.feito_por} (suporte)` : ''}
             </dd>
 
             <dt className="text-muted-foreground">Business ID</dt>

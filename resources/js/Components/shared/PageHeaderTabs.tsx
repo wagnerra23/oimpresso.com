@@ -13,7 +13,7 @@ import {
 import { SIDEBAR_GROUP_HUE } from '@/Components/cockpit/shared';
 import { cn } from '@/Lib/utils';
 import { Grid, Inline } from '@/Components/layout';
-import { useAbasNoShell, useAbasQueFaltam } from '@/Components/cockpit/menu-por-ramo/menu';
+import { LETRA_DO_SISTEMA, useAbasNoShell, useAbasQueFaltam } from '@/Components/cockpit/menu-por-ramo/menu';
 
 /**
  * PageHeaderTabs — slot action canônico do PageHeader (ADR 0180, 2026-05-21).
@@ -497,7 +497,7 @@ export default function PageHeaderTabs({
                   {rotuloDoMais ? <span className="inline-flex items-center gap-1 text-[13px]">{rotuloDoMais}<ChevronDown size={14} aria-hidden /></span> : <MoreHorizontal size={16} />}
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-44">
+              <DropdownMenuContent align="end" className={cn('min-w-44', rotuloDoMais && LETRA_DO_SISTEMA)}>
                 {overflowGhosts.map((ghost) => (
                   <DropdownMenuItem key={ghost.key} asChild>
                     <Link href={ghost.href} onClick={(e) => abrirRecarregando(ghost, e)}>

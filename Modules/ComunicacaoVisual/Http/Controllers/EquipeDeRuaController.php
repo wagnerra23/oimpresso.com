@@ -143,14 +143,12 @@ class EquipeDeRuaController extends Controller
     }
 
     /** Produtos com estoque, para escolher o material gasto. */
-    public function materiais(Request $request): JsonResponse
+    public function materiais(Request $request, MaterialDeCampo $material): JsonResponse
     {
         $biz = $this->entrar('equipe_de_rua', ['comvis.os.update_status', 'comvis.campo']);
         $busca = is_string($q = $request->query('q')) ? trim($q) : '';
 
-        return response()->json(['data' => DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $biz)->where('p.enable_stock', 1)->where('p.is_inactive', 0)->whereNull('v.deleted_at')
-            ->when($busca !== '', fn ($q) => $q->where('p.name', 'like', '%'.addcslashes($busca, '%_\\').'%'))->orderBy('p.name')->limit(30)->get(['v.id', 'p.name', 'v.name as variacao'])
-            ->map(fn ($v) => ['id' => (int) $v->id, 'nome' => $v->name.($v->variacao && $v->variacao !== 'DUMMY' ? " · {$v->variacao}" : '')])->all()]);
+        return response()->json(['data' => $material->procurar($biz, $busca, $request->integer('instalacao') ?: null)]);
     }
 
     public function foto(Request $request, FotosDeCampo $fotos): JsonResponse

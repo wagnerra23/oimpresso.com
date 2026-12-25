@@ -2,10 +2,11 @@
 import { useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
 import { Icon } from '@/Components/Icon';
+import { cn } from '@/Lib/utils';
 import { navegarNoShell } from '@/Lib/navegar-no-shell';
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
-import { enderecoDo, procurar, type MenuNovo } from './menu';
+import { LETRA_DO_SISTEMA, enderecoDo, procurar, type MenuNovo } from './menu';
 
 export default function Busca({ menu, open, onOpenChange, onEquipe }: {
   menu: MenuNovo;
@@ -27,7 +28,7 @@ export default function Busca({ menu, open, onOpenChange, onEquipe }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden p-0 max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none" data-contract="busca-de-telas">
+      <DialogContent className={cn('overflow-hidden p-0 md:top-[14vh] md:translate-y-0 max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none', LETRA_DO_SISTEMA)} data-contract="busca-de-telas">
         <DialogHeader className="sr-only">
           <DialogTitle>Buscar tela ou ação</DialogTitle>
           <DialogDescription>Digite o nome da tela, novo ou antigo.</DialogDescription>

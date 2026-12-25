@@ -26,6 +26,7 @@ use Yajra\DataTables\Facades\DataTables;
 use App\Events\ContactCreatedOrModified;
 use App\Http\Requests\Cliente\StoreContactRequest;
 use App\Http\Requests\Cliente\UpdateContactRequest;
+use App\Support\MesmaVersao;
 use Inertia\Inertia;
 
 class ContactController extends Controller
@@ -2638,6 +2639,7 @@ class ContactController extends Controller
         }
 
         return Inertia::render('Cliente/Edit', [
+            'versao' => MesmaVersao::de($contact),
             'contact' => [
                 'id' => (int) $contact->id,
                 'type' => (string) ($contact->type ?? 'customer'),
@@ -2710,6 +2712,10 @@ class ContactController extends Controller
         // Solução: extrair processamento pra helper `processContactUpdate()` + 2 branches
         // explícitos (legacy AJAX retorna JSON UPOS; Inertia redireciona com flash,
         // espelhando o pattern de store() linhas 1291-1301).
+        if ($request->filled('_versao')) {
+            // UC-CEDI-07: outra pessoa pode ter mudado o cadastro com esta tela aberta.
+            MesmaVersao::conferir($request, Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id));
+        }
         if ($this->isLegacyAjax()) {
             return $this->processContactUpdate($request, $id);
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Acesso;
 
+use App\Notifications\EntradaDeLugarNovo;
 use App\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -23,15 +24,40 @@ final class HistoricoDeEntradas
     {
         $request ??= request();
         try {
+            $novo = $resultado === 'entrou' && $u !== null && $this->lugarNovo($u, $request);
             DB::table('acesso_entradas')->insert([
                 'business_id' => $u?->business_id, 'user_id' => $u?->id,
                 'usuario' => mb_substr((string) ($u->username ?? $digitado), 0, 100),
                 'resultado' => $resultado, 'canal' => $canal, 'ip' => EnderecoDeRede::de($request),
                 'aparelho' => Aparelhos::nome($request->userAgent()), 'created_at' => now(),
             ]);
+            if ($novo) {
+                $this->avisarLugarNovo($u, $request);
+            }
         } catch (\Throwable $e) {
             \Log::warning('acesso.entrada_nao_anotada', ['erro' => $e::class]); // nunca impede o login
         }
+    }
+
+    /** Rede e aparelho que a pessoa nunca usou. Primeira entrada da conta não conta. */
+    private function lugarNovo(User $u, Request $request): bool
+    {
+        if (trim((string) $u->email) === '' || ! app(RegrasDaEmpresa::class)->vale('avisar_lugar_novo', (int) $u->business_id)) {
+            return false;
+        }
+        $antes = DB::table('acesso_entradas')->where('user_id', $u->id)->where('resultado', 'entrou');
+        $ip = EnderecoDeRede::de($request);
+        // Celular troca de endereço dentro da mesma operadora: mesmo aparelho na mesma faixa é conhecido.
+        $faixa = str_contains($ip, ':') ? implode(':', array_slice(explode(':', $ip), 0, 2)).':' : implode('.', array_slice(explode('.', $ip), 0, 2)).'.';
+
+        return (clone $antes)->exists() && ! (clone $antes)->where(fn ($q) => $q->where('ip', $ip)
+            ->orWhere(fn ($m) => $m->where('aparelho', Aparelhos::nome($request->userAgent()))->where('ip', 'like', $faixa.'%')))->exists();
+    }
+
+    private function avisarLugarNovo(User $u, Request $request): void
+    {
+        $fuso = (string) (DB::table('business')->where('id', $u->business_id)->value('time_zone') ?: config('app.timezone'));
+        $u->notify(new EntradaDeLugarNovo(now()->setTimezone($fuso)->format('d/m/Y H:i'), Aparelhos::nome($request->userAgent()) ?: 'aparelho não identificado', EnderecoDeRede::de($request)));
     }
 
     public function aoFalhar(Failed $e): void

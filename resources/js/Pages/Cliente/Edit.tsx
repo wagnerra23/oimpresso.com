@@ -14,6 +14,7 @@ import { DadosLeadSection, type DadosLeadValores, type LeadOpcoes } from './_for
 import type { BrasilApiCnpjData } from './_form/DadosFiscaisBRSection';
 import type { ClienteFormShared, CustomerGroup } from './_form/cliente-form-types';
 import { unmaskDigits } from '@/Lib/format-br';
+import { gravarPorCima } from '@/Lib/mesma-versao';
 
 interface ContactInfo {
   id: number;
@@ -52,6 +53,8 @@ interface ContactInfo {
 }
 
 interface ClienteEditPageProps {
+  /** Impressão do cadastro que abriu; ausente no lead. */
+  versao?: string;
   contact: ContactInfo;
   types: Record<string, string>;
   customer_groups: CustomerGroup[];
@@ -135,7 +138,7 @@ export default function ClienteEdit(props: ClienteEditPageProps) {
   };
 
   // Lead: o update do Crm grava o documento em `tax_number` (não lê cpf_cnpj).
-  transform((payload) => {
+  const preparar = (porCima: boolean) => transform((payload) => {
     const cpf_cnpj = unmaskDigits(payload.cpf_cnpj);
     // UC-CEDI-06 — cadastro sem a resposta (null) mostra um padrão na tela; salvar sem mexer não pode gravá-lo.
     const semResposta = {
@@ -145,16 +148,20 @@ export default function ClienteEdit(props: ClienteEditPageProps) {
     };
     return ehLead
       ? { ...payload, cpf_cnpj, tax_number: payload.tax_number || cpf_cnpj }
-      : { ...payload, cpf_cnpj, ...semResposta };
+      : { ...payload, cpf_cnpj, ...semResposta, _versao: props.versao, ...(porCima ? { _por_cima: 1 } : {}) };
   });
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    preparar(false);
     if (props.destino) {
       put(props.destino.url, { preserveScroll: true });
       return;
     }
-    put(`/contacts/${c.id}`, { preserveScroll: true });
+    put(`/contacts/${c.id}`, {
+      preserveScroll: true,
+      onError: (erros) => { if (gravarPorCima(erros)) { preparar(true); put(`/contacts/${c.id}`, { preserveScroll: true }); } },
+    });
   };
 
   return (

@@ -18,7 +18,7 @@ final class AcessoLimparHistoricoCommand extends Command
     {
         $limite = now()->subDays(max(30, (int) config('acesso.guardar_entradas_dias')));
         // SUPERADMIN: o prazo de guarda é da plataforma e vale para todas as empresas.
-        foreach (['acesso_entradas' => 'created_at', 'acesso_aparelhos' => 'visto_em'] as $tabela => $quando) {
+        foreach (['acesso_entradas' => 'created_at', 'acesso_aparelhos' => 'visto_em', 'acesso_leituras' => 'created_at', 'acesso_uso' => 'dia'] as $tabela => $quando) {
             $n = DB::table($tabela)->where($quando, '<', $limite)->count();
             if (! $this->option('simular')) {
                 while (DB::table($tabela)->where($quando, '<', $limite)->limit(5000)->delete() > 0) {

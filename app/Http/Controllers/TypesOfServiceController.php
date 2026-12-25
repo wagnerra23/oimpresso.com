@@ -269,7 +269,7 @@ class TypesOfServiceController extends Controller
                 $business_id = request()->session()->get('user.business_id');
                 TypesOfService::where('business_id', $business_id)
                         ->where('id', $id)
-                        ->delete();
+                        ->get()->each->delete();
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.deleted_success'),

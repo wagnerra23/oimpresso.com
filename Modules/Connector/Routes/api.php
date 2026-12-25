@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Connector\Http\Middleware\LimitaChamadaSemLogin;
+use Modules\Connector\Http\Middleware\RepeticaoSegura;
 
 // log.delphi aplica a TODO /connector/api/* pra capturar payload + formato
 // de qualquer endpoint que o Delphi bate — facilita mapear novos fluxos
@@ -15,7 +16,8 @@ use Modules\Connector\Http\Middleware\LimitaChamadaSemLogin;
 //    as empresas, e elas dividiriam os 60;
 //  - `auth:api` aplica também as regras da credencial (leitura, área, rede, ritmo, validade); credencial
 //    sem regra, como a do desktop, segue igual.
-$pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone'];
+// `RepeticaoSegura`: com o cabeçalho Idempotency-Key, repetir a mesma gravação não duplica.
+$pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone', RepeticaoSegura::class];
 
 Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/api')->name('connector.')->group(function () {
     // === DELPHI OImpresso endpoints (restaurado do 3.7 — ADR 0021) ===
