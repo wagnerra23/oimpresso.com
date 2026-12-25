@@ -97,6 +97,24 @@ Route::middleware(['web', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'c
             ->whereNumber('credentialId')
             ->name('payment-gateways.quota');
 
+        // P-157 — arquivos de um boleto emitido por CNAB: remessa (.rem pro banco) e PDF pro cliente.
+        Route::get('payment-gateways/cobrancas/{cobrancaId}/remessa', [CobrancaCnabArquivosController::class, 'remessa'])
+            ->whereNumber('cobrancaId')
+            ->name('payment-gateways.cobrancas.remessa');
+
+        Route::get('payment-gateways/cobrancas/{cobrancaId}/boleto', [CobrancaCnabArquivosController::class, 'boleto'])
+            ->whereNumber('cobrancaId')
+            ->name('payment-gateways.cobrancas.boleto');
+    });
+
+// ─── Arquivos trocados com o banco ───────────────────────────────────────
+// Fora do grupo das configurações desde 2026-12-24 ([W]: a troca de arquivos ganha uma permissão só dela, que ninguém
+// recebe até ele dar). A regra `trocar-arquivos-com-o-banco` (PaymentGatewayServiceProvider) aceita
+// `paymentgateway.arquivos.trocar` ou `business_settings.access`; cadastro e chaves da conta seguem só com a segunda.
+Route::middleware(['web', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'can:trocar-arquivos-com-o-banco'])
+    ->prefix('settings')
+    ->name('settings.')
+    ->group(function () {
         // Onda 4f.0 — Fundação CNAB compartilhada (ADR 0170-drivers-separados).
         // Upload manual de arquivo retorno CNAB (240/400) → prévia → confirmação → Job CnabRetornoProcessor.
         // Tela: histórico de uploads + form upload.
@@ -122,15 +140,6 @@ Route::middleware(['web', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'c
             ->whereNumber('credentialId')
             ->where('nome', 'CI400_001_[0-9]{7}\.REM')
             ->name('payment-gateways.remessa.baixar');
-
-        // P-157 — arquivos de um boleto emitido por CNAB: remessa (.rem pro banco) e PDF pro cliente.
-        Route::get('payment-gateways/cobrancas/{cobrancaId}/remessa', [CobrancaCnabArquivosController::class, 'remessa'])
-            ->whereNumber('cobrancaId')
-            ->name('payment-gateways.cobrancas.remessa');
-
-        Route::get('payment-gateways/cobrancas/{cobrancaId}/boleto', [CobrancaCnabArquivosController::class, 'boleto'])
-            ->whereNumber('cobrancaId')
-            ->name('payment-gateways.cobrancas.boleto');
     });
 
 // ─── Webhooks (Onda 3) ───────────────────────────────────────────────────
