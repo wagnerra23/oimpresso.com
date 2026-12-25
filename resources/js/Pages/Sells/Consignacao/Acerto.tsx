@@ -6,6 +6,8 @@
 // revendedor" e Financeiro (dinheiro, PIX, a prazo, crédito do revendedor).
 // Decisões do Luiz (2026-12-14): o vendido vira venda normal em nome do revendedor; vale o preço da
 // remessa; o crédito é o crédito do cliente (onda 3); o que faltar fica a receber.
+// Na condicional (`tipo=condicional`, UC-VLOJ-106 a 115) a pessoa marca o que voltou e o botão "O que não voltou vira
+// venda" preenche o resto. Sem `tipo`, nada muda.
 // REGRA MESTRE: os números aqui são prévia; o servidor (ConsignacaoDaVenda) confere e grava.
 // Refs: Acerto.charter.md · Acerto.casos.md (UC-CONSAC-*) · ADR 0465 · ADR 0093
 
@@ -26,7 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { enviar, fmtBRL } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
-import { NAV_VENDAS, fmtQtdC, lerNumero, type AcertoResumo, type Local, type RemessaCabecalho, type RemessaItem } from './_components/consignacao';
+import { fmtQtdC, lerNumero, navDe, novaChave, textosDe, type AcertoResumo, type Local, type RemessaCabecalho, type RemessaItem, type TipoDaRemessa } from './_components/consignacao';
 
 interface Props {
   remessa: RemessaCabecalho;
@@ -37,6 +39,8 @@ interface Props {
   formas: { value: string; label: string }[];
   hoje: string;
   vencimento_padrao: string;
+  /** Só na condicional. */
+  tipo?: TipoDaRemessa;
 }
 
 interface Linha {
@@ -44,21 +48,24 @@ interface Linha {
   volta: string;
 }
 
-const OBSERVACOES = ['Não vendido na rota', 'Fim da rota', 'Produto avariado na rota'];
-
-const DICA_FORMA: Record<string, string> = {
+const dicasDe = (quem: string): Record<string, string> => ({
   dinheiro: 'Recebido agora; entra no caixa de hoje.',
   pix: 'Recebido agora; entra no caixa de hoje.',
   prazo: 'Gera conta a receber com vencimento.',
-  credito: 'Baixa do saldo de crédito do revendedor.',
-};
+  credito: `Baixa do saldo de crédito do ${quem}.`,
+});
 
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
-export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, credito, formas, hoje, vencimento_padrao }: Props) {
+export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, credito, formas, hoje, vencimento_padrao, tipo }: Props) {
+  const tx = textosDe(tipo);
+  const condicional = tipo === 'condicional';
+  const dicas = dicasDe(tx.quem);
   const [linhas, setLinhas] = useState<Record<number, Linha>>(() => Object.fromEntries(itens.map((i) => [i.id, { vendeu: '0', volta: '0' }])));
   const [deposito, setDeposito] = useState(String(remessa.location_id));
-  const [observacao, setObservacao] = useState(OBSERVACOES[0]!);
+  const [observacao, setObservacao] = useState(tx.observacaoPadrao);
+  // Uma chave por envio: só troca quando o servidor respondeu. Se a rede caiu, o reenvio leva a mesma e não vira outra venda.
+  const [chave, setChave] = useState(novaChave);
   const [forma, setForma] = useState('dinheiro');
   const [vencimento, setVencimento] = useState(vencimento_padrao);
   const [emitirNfe, setEmitirNfe] = useState(false);
@@ -91,12 +98,21 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
 
   const mudar = (id: number, campo: keyof Linha, valor: string) => setLinhas((m) => ({ ...m, [id]: { ...(m[id] ?? { vendeu: '0', volta: '0' }), [campo]: valor } }));
   // Vendeu preenche o resto em "Volta" (como no protótipo, enquanto a pessoa não mexeu na volta).
+  // Na condicional não: a peça de que ninguém falou continua com o cliente.
   const mudarVendeu = (i: RemessaItem, valor: string) => {
+    if (condicional) return mudar(i.id, 'vendeu', valor);
     const v = Math.min(Math.max(lerNumero(valor), 0), i.em_poder);
     setLinhas((m) => ({ ...m, [i.id]: { vendeu: valor, volta: String(r4(i.em_poder - v)).replace('.', ',') } }));
   };
   const tudo = (como: 'volta' | 'vendido') =>
     setLinhas(Object.fromEntries(itens.map((i) => [i.id, como === 'volta' ? { vendeu: '0', volta: fmtQtdC(i.em_poder) } : { vendeu: fmtQtdC(i.em_poder), volta: '0' }])));
+
+  // Condicional: marcado o que voltou, o resto é o que o cliente levou.
+  const restoViraVenda = () =>
+    setLinhas((m) => Object.fromEntries(itens.map((i) => {
+      const volta = m[i.id]?.volta ?? '0';
+      return [i.id, { volta, vendeu: fmtQtdC(Math.max(0, r4(i.em_poder - lerNumero(volta)))) }];
+    })));
 
   const efeito = (): [string, string] => {
     if (T.vVen <= 0) return ['Nada a cobrar.', 'Tudo o que foi acertado volta ao estoque.'];
@@ -114,24 +130,26 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
 
   const fechar = async () => {
     setEnviando(true);
-    const r = await enviar<{ ocorrencia: { numero: string }; remessa: { estado: string } }>(`/vendas/consignacoes/${remessa.id}/acerto`, 'POST', {
+    const r = await enviar<{ ocorrencia: { numero: string }; remessa: { estado: string } }>(`${tx.base}/${remessa.id}/acerto`, 'POST', {
       itens: calc.porItem.filter((p) => p.vendeu > 0 || p.volta > 0).map((p) => ({ item_id: p.item.id, vendeu: p.vendeu, volta: p.volta })),
       deposito_location_id: Number(deposito),
       observacao,
       forma: T.vVen > 0 ? forma : null,
       vencimento: T.vVen > 0 && (forma === 'prazo' || forma === 'credito') ? vencimento : null,
       emitir_nfe: T.ven > 0 && emitirNfe,
+      chave,
     });
     setEnviando(false);
+    if (r.status !== 0) setChave(novaChave());
     if (!r.ok || !r.dados) {
       toast.error(r.mensagem);
       return;
     }
     const enc = r.dados.remessa.estado === 'encerrada';
     toast.success(
-      `Acerto ${r.dados.ocorrencia.numero} fechado: ${fmtBRL(T.vVen)} a cobrar, ${fmtQtdC(T.vol)} un de volta. Remessa ${remessa.numero}${enc ? ' encerrada.' : ' continua aberta.'}`,
+      `Acerto ${r.dados.ocorrencia.numero} fechado: ${fmtBRL(T.vVen)} a cobrar, ${fmtQtdC(T.vol)} un de volta. ${tx.documento} ${remessa.numero}${enc ? ' encerrada.' : ' continua aberta.'}`,
     );
-    router.visit(`/vendas/consignacoes?estado=todas&ver=${remessa.id}`);
+    router.visit(`${tx.base}?estado=todas&ver=${remessa.id}`);
   };
 
   const [ef1, ef2] = efeito();
@@ -142,12 +160,12 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
 
       <div data-contract="cabecalho">
         <PageHeader
-          title="Acerto da consignação"
+          title={tx.acerto}
           subtitle={`${remessa.numero} · ${remessa.revendedor}`}
-          subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
+          subnav={<SubNav items={navDe(tipo)} ariaLabel="Vendas e telas vinculadas" />}
           actions={
             <Button asChild variant="outline">
-              <Link href={`/vendas/consignacoes?ver=${remessa.id}`}>Voltar às consignações</Link>
+              <Link href={`${tx.base}?ver=${remessa.id}`}>{tx.voltar}</Link>
             </Button>
           }
         />
@@ -157,23 +175,26 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
         <Stack gap={4}>
           <Card data-contract="origem">
             <CardHeader>
-              <CardTitle>1 · Remessa</CardTitle>
+              <CardTitle>1 · {tx.documento}</CardTitle>
               <CardDescription>De onde vem o acerto.</CardDescription>
             </CardHeader>
             <CardContent>
               <Grid gap={3} className="sm:grid-cols-3 text-sm">
                 <Stack gap={0}>
-                  <span className="text-xs uppercase tracking-wide text-muted-foreground">Remessa em consignação</span>
+                  <span className="text-xs uppercase tracking-wide text-muted-foreground">{tx.origem}</span>
                   <b className="font-mono">{remessa.numero}</b>
-                  <span className="text-xs text-muted-foreground">Saiu em {fmtData(remessa.saida_em)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    Saiu em {fmtData(remessa.saida_em)}
+                    {remessa.devolver_ate ? ` · devolver até ${fmtData(remessa.devolver_ate)}` : ''}
+                  </span>
                 </Stack>
                 <Stack gap={0}>
-                  <span className="text-xs uppercase tracking-wide text-muted-foreground">Revendedor</span>
+                  <span className="text-xs uppercase tracking-wide text-muted-foreground">{tx.Quem}</span>
                   <b>{remessa.revendedor}</b>
                   {remessa.rota && <span className="text-xs text-muted-foreground">{remessa.rota}</span>}
                 </Stack>
                 <Stack gap={0}>
-                  <span className="text-xs uppercase tracking-wide text-muted-foreground">Em poder do revendedor</span>
+                  <span className="text-xs uppercase tracking-wide text-muted-foreground">{condicional ? 'Com o cliente' : 'Em poder do revendedor'}</span>
                   <b className="font-mono">{fmtQtdC(itens.reduce((s, i) => s + i.em_poder, 0))} un</b>
                   <span className="text-xs text-muted-foreground">
                     {acertos.filter((a) => a.estado !== 'cancelada').length
@@ -184,9 +205,9 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
               </Grid>
               <Grid gap={3} className="mt-4 sm:grid-cols-2">
                 <Stack gap={1}>
-                  <Label>Depósito de entrada do que sobrou</Label>
+                  <Label>{condicional ? 'Onde entra o que voltou' : 'Depósito de entrada do que sobrou'}</Label>
                   <Select value={deposito} onValueChange={setDeposito}>
-                    <SelectTrigger aria-label="Depósito de entrada do que sobrou">
+                    <SelectTrigger aria-label={condicional ? 'Onde entra o que voltou' : 'Depósito de entrada do que sobrou'}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -202,7 +223,7 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
                   <Label htmlFor="obs-acerto">Observação</Label>
                   <Input id="obs-acerto" list="obs-acerto-lista" value={observacao} onChange={(e) => setObservacao(e.target.value)} maxLength={1000} />
                   <datalist id="obs-acerto-lista">
-                    {OBSERVACOES.map((o) => (
+                    {tx.observacoes.map((o) => (
                       <option key={o} value={o} />
                     ))}
                   </datalist>
@@ -215,12 +236,12 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
             <CardHeader>
               <Inline justify="between" align="center" wrap gap={2}>
                 <div>
-                  <CardTitle>2 · Acerto da remessa</CardTitle>
-                  <CardDescription>Para cada item: quanto o revendedor vendeu (é cobrado) e quanto sobrou e volta (entra no estoque).</CardDescription>
+                  <CardTitle>2 · {condicional ? 'O que voltou e o que ficou' : 'Acerto da remessa'}</CardTitle>
+                  <CardDescription>{tx.acertoDescricao}</CardDescription>
                 </div>
                 <Inline gap={2}>
-                  <Button type="button" variant="outline" size="sm" onClick={() => tudo('volta')}>Tudo volta</Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => tudo('vendido')}>Tudo vendido</Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => tudo('volta')}>{condicional ? 'Voltou tudo' : 'Tudo volta'}</Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => (condicional ? restoViraVenda() : tudo('vendido'))}>{tx.tudoVendido}</Button>
                 </Inline>
               </Inline>
             </CardHeader>
@@ -231,10 +252,10 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
                     <th className="py-1 text-left">Produto</th>
                     <th className="py-1 text-right">Saiu</th>
                     <th className="py-1 text-right">Já acertado</th>
-                    <th className="py-1 text-right">Em poder</th>
-                    <th className="py-1 text-right">Vendeu</th>
-                    <th className="py-1 text-right">Volta</th>
-                    <th className="py-1 text-right">Fica com ele</th>
+                    <th className="py-1 text-right">{condicional ? 'Com o cliente' : 'Em poder'}</th>
+                    <th className="py-1 text-right">{tx.vendeu}</th>
+                    <th className="py-1 text-right">{condicional ? 'Voltou' : 'Volta'}</th>
+                    <th className="py-1 text-right">{tx.fica}</th>
                     <th className="py-1 text-right">A cobrar</th>
                   </tr>
                 </thead>
@@ -252,11 +273,11 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
                         <td className="py-1.5 text-right font-mono">{i.vendido || i.devolvido ? fmtQtdC(i.vendido + i.devolvido) : '—'}</td>
                         <td className="py-1.5 text-right font-mono font-semibold">{fmtQtdC(i.em_poder)}</td>
                         <td className="py-1.5 text-right">
-                          <Input className="ml-auto h-8 w-20 text-right font-mono" inputMode="decimal" aria-label={`Quantidade vendida de ${i.produto}`} aria-invalid={p.acima || undefined}
+                          <Input className="ml-auto h-8 w-20 text-right font-mono" inputMode="decimal" aria-label={condicional ? `Quantas ficaram de ${i.produto}` : `Quantidade vendida de ${i.produto}`} aria-invalid={p.acima || undefined}
                             disabled={i.em_poder <= 0} value={l.vendeu} onChange={(e) => mudarVendeu(i, e.target.value)} />
                         </td>
                         <td className="py-1.5 text-right">
-                          <Input className="ml-auto h-8 w-20 text-right font-mono" inputMode="decimal" aria-label={`Quantidade que volta de ${i.produto}`} aria-invalid={p.acima || undefined}
+                          <Input className="ml-auto h-8 w-20 text-right font-mono" inputMode="decimal" aria-label={condicional ? `Quantas voltaram de ${i.produto}` : `Quantidade que volta de ${i.produto}`} aria-invalid={p.acima || undefined}
                             disabled={i.em_poder <= 0} value={l.volta} onChange={(e) => mudar(i.id, 'volta', e.target.value)} />
                           {p.acima && <span className="block text-xs text-[var(--neg)]">até {fmtQtdC(i.em_poder)} no total</span>}
                         </td>
@@ -289,9 +310,9 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
             </CardHeader>
             <CardContent>
               <Stack gap={2} className="text-sm">
-                {calc.erro && <p className="text-[var(--warn)]"><b>Quantidade acima do que está em poder.</b> Vendeu + Volta não passa do que está com o revendedor.</p>}
+                {calc.erro && <p className="text-[var(--warn)]"><b>Quantidade acima do que está em poder.</b> {condicional ? 'Ficou + Voltou não passa do que o cliente levou.' : 'Vendeu + Volta não passa do que está com o revendedor.'}</p>}
                 {nada ? (
-                  <p className="text-[var(--neg)]"><b>Nada informado.</b> Informe quanto foi vendido e quanto volta.</p>
+                  <p className="text-[var(--neg)]"><b>Nada informado.</b> {condicional ? 'Informe o que voltou e o que ficou com o cliente.' : 'Informe quanto foi vendido e quanto volta.'}</p>
                 ) : (
                   <p className="text-[var(--pos)]">
                     <b>Pronto para fechar o acerto.</b> {T.vol ? `${fmtQtdC(T.vol)} un voltam para ${depositoNome}. ` : ''}
@@ -299,16 +320,16 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
                   </p>
                 )}
                 {!nada && T.fica > 0 && (
-                  <p className="text-[var(--warn)]"><b>Ficam {fmtQtdC(T.fica)} un com {remessa.revendedor}.</b> A remessa {remessa.numero} continua aberta para o próximo acerto.</p>
+                  <p className="text-[var(--warn)]"><b>Ficam {fmtQtdC(T.fica)} un com {remessa.revendedor}.</b> A {tx.documento.toLowerCase()} {remessa.numero} continua aberta para o próximo acerto.</p>
                 )}
                 {!nada && T.fica <= 0 && (
-                  <p className="text-[var(--pos)]"><b>A remessa {remessa.numero} será encerrada.</b> Tudo o que saiu foi vendido ou volta agora.</p>
+                  <p className="text-[var(--pos)]"><b>A {tx.documento.toLowerCase()} {remessa.numero} será encerrada.</b> Tudo o que saiu foi vendido ou volta agora.</p>
                 )}
                 <p className="text-[var(--accent)]">
                   {emitirNfe && T.ven > 0 ? (
                     <><b>Sai NF-e de venda do que foi vendido.</b> A NF-e de venda (5.102) sai para {remessa.revendedor} com o vendido, pela venda do acerto; o que volta não tem nota.</>
                   ) : (
-                    <><b>Sem documento fiscal.</b> O que volta só dá entrada no estoque; o vendido vira venda sem nota em nome do revendedor.</>
+                    <><b>Sem documento fiscal.</b> O que volta só dá entrada no estoque; o vendido vira venda sem nota em nome do {tx.quem}.</>
                   )}
                 </p>
               </Stack>
@@ -319,18 +340,18 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
         <Stack gap={4} className="h-fit">
           <Card data-contract="painel">
             <CardHeader>
-              <CardTitle>Acerto da consignação</CardTitle>
+              <CardTitle>{tx.acerto}</CardTitle>
               <CardDescription>{remessa.numero} · {remessa.revendedor}</CardDescription>
             </CardHeader>
             <CardContent>
               <Stack gap={3}>
                 <div className="rounded-md border border-border bg-muted/40 p-3">
-                  <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">A cobrar do revendedor</span>
+                  <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">A cobrar do {tx.quem}</span>
                   <b className="block font-mono text-2xl">{fmtBRL(T.vVen)}</b>
                   <small className="text-muted-foreground">{fmtQtdC(T.ven)} un vendidas</small>
                 </div>
                 <Inline justify="between" className="text-sm"><span>Volta ao estoque</span><span className="font-mono">{fmtQtdC(T.vol)} un · {fmtBRL(T.vVol)}</span></Inline>
-                <Inline justify="between" className="text-sm"><span>Fica com o revendedor</span><span className="font-mono">{fmtQtdC(T.fica)} un</span></Inline>
+                <Inline justify="between" className="text-sm"><span>{condicional ? 'Continua com o cliente' : 'Fica com o revendedor'}</span><span className="font-mono">{fmtQtdC(T.fica)} un</span></Inline>
                 <Inline asChild align="start" className="text-sm">
                   <label htmlFor="emitir-nfe">
                     <Checkbox id="emitir-nfe" checked={emitirNfe} disabled={T.ven <= 0} onCheckedChange={(v) => setEmitirNfe(v === true)} />
@@ -360,7 +381,7 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
                         <span>
                           {f.label}
                           {f.value === 'credito' && <span className="font-mono text-muted-foreground"> · saldo {fmtBRL(credito)}</span>}
-                          <small className="block text-muted-foreground">{DICA_FORMA[f.value]}</small>
+                          <small className="block text-muted-foreground">{dicas[f.value]}</small>
                         </span>
                       </label>
                     </Inline>
@@ -392,7 +413,7 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
                   Fechar acerto
                 </Button>
                 <span className={`text-xs ${nada ? 'text-[var(--neg)]' : 'text-muted-foreground'}`}>
-                  {nada ? 'Informe o vendido e o que volta.' : 'Estoque e financeiro atualizados ao fechar.'}
+                  {nada ? (condicional ? 'Informe o que voltou e o que ficou.' : 'Informe o vendido e o que volta.') : 'Estoque e financeiro atualizados ao fechar.'}
                 </span>
               </Stack>
             </CardContent>
@@ -405,11 +426,12 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
 
 // Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
 ConsignacaoAcerto.layout = (page: ReactNode) => {
-  const { remessa } = dadosDaTela<Props>(page);
+  const { remessa, tipo } = dadosDaTela<Props>(page);
+  const tx = textosDe(tipo);
   return (
     <AppShellV2
       title={`Acerto ${remessa.numero}`}
-      breadcrumbItems={[{ label: 'Vendas' }, { label: 'Consignações', href: '/vendas/consignacoes' }, { label: 'Acerto' }]}
+      breadcrumbItems={[{ label: 'Vendas' }, { label: tx.titulo, href: tx.base }, { label: 'Acerto' }]}
     >
       {page}
     </AppShellV2>

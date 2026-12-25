@@ -1,4 +1,4 @@
-import type { ModeloVariacao } from './grade';
+import type { GradeCruzada, ModeloVariacao } from './grade';
 // Formulário de produto compartilhado pelas telas Novo (Create.tsx) e Editar (Edit.tsx).
 // Cada bloco deste diretório é uma seção do formulário. Cada tela monta o próprio useForm e
 // entrega aos blocos o que eles leem e escrevem.
@@ -82,6 +82,9 @@ export interface CamposProduto extends Record<CampoPersonalizado, string> {
   origem_mercadoria: number;
   /** UC-PEDIT-37: o tipo do item ('' = não informado). Só o Editar tem o campo, e só o envia quando muda. */
   tipo_item?: string;
+  /** UC-VLOJ-160: coleção e estação da peça. Só existem com a chave `colecao` da empresa ligada. */
+  colecao?: string;
+  estacao?: string;
   /** O NCM, só dígitos (ncm.ts). O Editar só o envia quando a pessoa mexeu nele. */
   ncm?: string;
   /** O CEST, só dígitos (cest.ts). O Editar só o envia quando a pessoa mexeu nele. */
@@ -127,6 +130,8 @@ export type ErrosProduto = Partial<
     | 'unit_id'
     | 'origem_mercadoria'
     | 'tipo_item'
+    | 'colecao'
+    | 'estacao'
     | 'ncm'
     | 'cest'
     | 'peso_liquido'
@@ -153,6 +158,20 @@ export interface CampoDaEmpresa {
   opcoes: string[];
 }
 
+/** UC-VLOJ-160: o que o servidor manda com a chave `colecao` ligada (ColecaoDaPeca::paraOCadastro). */
+export interface ColecaoDaPeca {
+  colecao: string;
+  estacao: string;
+  /** Coleções que a empresa já usou, para sugerir. */
+  colecoes: string[];
+  estacoes: { valor: string; nome: string }[];
+}
+
+/** Os dois campos do formulário, ou nada quando a empresa não usa coleção (o envio fica igual a antes). */
+export function camposDaColecao(c: ColecaoDaPeca | undefined): { colecao?: string; estacao?: string } {
+  return c ? { colecao: c.colecao, estacao: c.estacao } : {};
+}
+
 /** As listas de opções que as duas telas recebem do servidor. */
 export interface OpcoesProduto {
   units: OptionMap;
@@ -175,6 +194,12 @@ export interface OpcoesProduto {
   podeCriarMarca?: boolean;
   /** UC-PCAD-32: os modelos de variação da empresa, com os valores. */
   modelosVariacao?: ModeloVariacao[];
+  /** UC-VLOJ-160: coleção e estação; ausente quando a empresa não usa. */
+  colecaoDaPeca?: ColecaoDaPeca;
+  /** UC-VLOJ-170: gerador de grade cor × tamanho; ausente quando a empresa não usa. */
+  gradeCruzada?: GradeCruzada;
+  /** UC-VLOJ-457: a IA sugere nome, categoria e descrição pela foto; ausente quando a empresa não usa. */
+  pecaPelaFoto?: boolean;
 }
 
 /** Uma unidade da lista de sub-unidades: `multiplicador` em unidades da principal (a principal tem 1). */

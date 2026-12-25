@@ -20528,6 +20528,13 @@
     },
     {
       "from": "module:NfeBrasil",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Parcelas em aberto da venda para a duplicata da NF-e (ParcelasEmAbertoDaVenda, usado por ComplementosDaNota)"
+    },
+    {
+      "from": "module:NfeBrasil",
       "to": "module:Fiscal",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -20581,6 +20588,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Parcelas em aberto da venda para a duplicata da NF-e (ParcelasEmAbertoDaVenda, usado por ComplementosDaNota)"
     },
     {
       "from": "module:NfeBrasil",

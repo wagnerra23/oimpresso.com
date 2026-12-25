@@ -24,7 +24,7 @@ class PagamentoPublicoController extends Controller
 
     public function mostrar(string $token): Response
     {
-        abort_unless(LinkDePagamentoDoTitulo::ligado(), 404);
+        abort_unless(LinkDePagamentoDoTitulo::ligado($this->link->empresaDo($token)), 404);
         $titulo = $this->link->paraCliente($token);
         abort_if($titulo === null, 404);
 
@@ -41,7 +41,7 @@ class PagamentoPublicoController extends Controller
 
     public function pagar(string $token, string $metodo): RedirectResponse
     {
-        abort_unless(LinkDePagamentoDoTitulo::ligado(), 404);
+        abort_unless(LinkDePagamentoDoTitulo::ligado($this->link->empresaDo($token)), 404);
         abort_if($this->link->paraCliente($token) === null, 404);
         try {
             $meio = $this->link->pagar($token, $metodo);

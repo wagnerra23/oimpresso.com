@@ -43,12 +43,17 @@ import {
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
 import { toast } from 'sonner';
+import MultaEJuros from '@/Components/shared/MultaEJuros';
+import useDevidoDaVenda from './useDevidoDaVenda';
 import { hojeLocal } from './visaoSalva';
 import FiscalSection from './FiscalSection';
 import FsmActionPanel from './FsmActionPanel';
 import SaleTimeline from './SaleTimeline';
 import CriarOsButton from './CriarOsButton';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
+import MandarAjustar from './MandarAjustar';
+import ImprimirCupomDePresente from './ImprimirCupomDePresente';
+import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './VendaNoCrediario';
 // US-SELL-COWORK-R2-IA — painel ✦ IA do drawer (Cowork KB-9.75 Onda 2).
 // Toggle ON via botão ✦ no header; chama POST /sells/{id}/ai-ask (3 modos).
 import SaleAiPanel from './SaleAiPanel';
@@ -101,6 +106,8 @@ interface SaleDetail {
   invoice_no: string;
   transaction_date: string;
   final_total: number;
+  /** Só vem com a chave `juros_no_crediario` ligada. */
+  cobra_atraso?: boolean;
   total_paid: number;
   tax_amount: number;
   discount_amount: number;
@@ -125,6 +132,12 @@ interface SaleDetail {
   };
   /** F3 PaymentGateway — cobrança vinculada (ADR 0144 + 0170). null = não emitida. */
   cobranca?: CobrancaState | null;
+  /** Crediário (chave `crediario`): papel das parcelas e quem retirou. null = desligada ou sem parcelas. */
+  crediario?: VendaNoCrediario | null;
+  /** Endereço do cupom de presente (chave `cupom_de_presente`). null = desligada ou venda não finalizada. */
+  cupom_de_presente?: string | null;
+  /** Endereço de Ajuste e bainha com esta venda (chave `ajuste_de_peca`). */
+  ajuste_da_peca?: string | null;
   /** Empresa com o pacote fiscal_module (lote 3.3 NfeBrasil). false = sem a seção fiscal. */
   fiscal_liberado?: boolean;
   /** P-031 — venda de onde esta foi duplicada (null = não duplicada). */
@@ -284,6 +297,10 @@ export default function SaleSheet({
     fetchData();
   }, [saleId, open, fetchData]);
 
+  // Parcela vencida com multa e juros da loja (chave `juros_no_crediario`): o servidor diz quanto é.
+  const atraso = useDevidoDaVenda(showAddPayment && data?.cobra_atraso ? saleId : null, paymentDraft.paid_on, (v) =>
+    setPaymentDraft((d) => ({ ...d, amount: v.toFixed(2) })));
+
   const handleSubmitPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!saleId) return;
@@ -304,6 +321,7 @@ export default function SaleSheet({
           method: paymentDraft.method,
           paid_on: paymentDraft.paid_on,
           note: paymentDraft.note || null,
+          ...(atraso.dispensar ? { dispensar_acrescimo: 1 } : {}),
         }),
       });
       const json = await res.json();
@@ -395,6 +413,7 @@ export default function SaleSheet({
                     {formatDataHora(data.transaction_date)}
                     {data.location && ` · ${data.location.name}`}
                   </SheetDescription>
+                  <QuemRetirou crediario={data.crediario} />
                   {(data.customer?.mobile || data.customer?.email) && (
                     <Inline gap={3} wrap className="text-xs text-muted-foreground">
                       {data.customer?.mobile && (
@@ -780,6 +799,7 @@ export default function SaleSheet({
                               className="text-sm"
                             />
                           </div>
+                          <MultaEJuros devido={atraso.devido} dispensar={atraso.dispensar} onDispensar={atraso.setDispensar} />
                           {paymentError && (
                             <div className="rounded-md bg-destructive-soft border border-destructive/20 px-2.5 py-2 text-xs text-destructive-fg">
                               {paymentError}
@@ -964,8 +984,11 @@ export default function SaleSheet({
                       {mode === 'delivery_note' && 'Nota de entrega'}
                     </DropdownMenuItem>
                   ))}
+                  <ImprimirCrediario crediario={data.crediario} />
+                  <ImprimirCupomDePresente url={data.cupom_de_presente} />
                 </DropdownMenuContent>
               </DropdownMenu>
+              <MandarAjustar url={data.ajuste_da_peca} />
               <Button size="sm" variant="outline" asChild title="Abrir a venda em página inteira">
                 <Link href={`/sells/${data.id}`}>
                   Ver tela →

@@ -74,6 +74,7 @@ module: Whatsapp
 - [RecebimentoNoCanal.php](../../../Modules/Whatsapp/Services/Canais/RecebimentoNoCanal.php)
 - [CentrifugoPublisher.php](../../../Modules/Whatsapp/Services/Centrifugo/CentrifugoPublisher.php)
 - [CentrifugoTokenIssuer.php](../../../Modules/Whatsapp/Services/Centrifugo/CentrifugoTokenIssuer.php)
+- [ApagaConversasDaPessoa.php](../../../Modules/Whatsapp/Services/Contacts/ApagaConversasDaPessoa.php)
 - [ConversationContactLinker.php](../../../Modules/Whatsapp/Services/Contacts/ConversationContactLinker.php)
 - [LidPhoneResolver.php](../../../Modules/Whatsapp/Services/Contacts/LidPhoneResolver.php)
 - [VinculoClienteDaConversa.php](../../../Modules/Whatsapp/Services/Contacts/VinculoClienteDaConversa.php)

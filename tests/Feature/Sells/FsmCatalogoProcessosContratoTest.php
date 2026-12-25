@@ -287,7 +287,8 @@ it('o que a cobertura afirma sobre o código continua verdadeiro', function () {
         // US-FIN-072 · UC-FLX-30: o Financeiro passou a lançar a retenção da NFS-e como baixa (desligado por padrão).
         ->and(class_exists(\Modules\Financeiro\Services\RetencaoNfseTituloService::class))->toBeTrue()
         ->and(collect(flxChamadores('iss_retido'))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->isNotEmpty())->toBeTrue()
-        ->and(collect(flxChamadores('renegoci'))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->all())->toBe([])
+        // UC-VLOJ-154: o acordo de parcelas da loja (chave `crediario`, desligada) passou a existir no Financeiro.
+        ->and(class_exists(\Modules\Financeiro\Services\RenegociacaoDeTitulos::class))->toBeTrue()
         // NfseEmissaoService::cancelar só grava cancelada com a confirmação do provedor (#10987).
         ->and(str_contains($nfseService, '$confirmado = $this->provider->cancelarNoAmbiente('))->toBeTrue()
         ->and(str_contains($nfseService, "'CANCELAMENTO_NAO_CONFIRMADO'"))->toBeTrue()

@@ -3,15 +3,18 @@
 // poder de cada revendedor (decisão do Luiz, 2026-12-14). Abas por estado, 4 KPIs, gaveta com os itens
 // (saiu · já acertado · em poder) e os acertos (AC-0001…), "Nova remessa" e "Fazer acerto".
 // Atrás de VENDAS_CONSIGNACAO (desligada: a rota responde 404).
+// A condicional da loja (/vendas/condicionais, UC-VLOJ-100 a 115) é esta mesma tela com `tipo=condicional`: textos de
+// cliente, prazo, vencidas, vendedora, comprovante e lembrete. Sem `tipo`, nada muda.
 // REGRA MESTRE: a tela só lê e envia; quem mexe em estoque e valor é o ConsignacaoDaVenda.
 // Refs: Index.charter.md · Index.casos.md (UC-CONS-*) · ADR 0465 · ADR 0093
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
-import { Trash2 } from 'lucide-react';
+import { Copy, MessageCircle, Printer, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import SubNav from '@/Components/shared/SubNav';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -27,15 +30,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
+import { linkWhatsApp } from '@/Lib/whatsapp';
 import { buscar, enviar, fmtBRL, ESTADOS } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
 import {
   ESTADOS_REMESSA,
-  NAV_VENDAS,
   fmtQtdC,
   lerNumero,
+  navDe,
+  novaChave,
+  textosDe,
   type DetalheRemessa,
   type Local,
   type RemessaLinha,
+  type TextosDaRemessa,
+  type TipoDaRemessa,
 } from './_components/consignacao';
 
 interface Aba {
@@ -52,6 +60,12 @@ interface Props {
   detalhe: DetalheRemessa | null;
   locais: Local[];
   permissions: { criar: boolean; cancelar: boolean };
+  /** Só na condicional. */
+  tipo?: TipoDaRemessa;
+  vencidas?: number;
+  vendedoras?: Local[];
+  prazo_padrao?: string;
+  hoje?: string;
 }
 
 interface ProdutoAchado {
@@ -86,11 +100,18 @@ const estadoBadge = (estado: string) => {
   );
 };
 
-const colunas: ColumnDef<RemessaLinha>[] = [
-  { accessorKey: 'numero', header: 'Remessa', meta: { mono: true }, cell: ({ row }) => <strong>{row.original.numero}</strong> },
+const PrazoDaCondicional = ({ ate, vencida }: { ate?: string | null; vencida?: boolean }) => (
+  <Inline gap={2} align="center">
+    <span className="font-mono">{ate ? fmtData(ate) : '—'}</span>
+    {vencida && <Badge variant="danger">Vencida</Badge>}
+  </Inline>
+);
+
+const colunasDe = (tx: TextosDaRemessa, condicional: boolean): ColumnDef<RemessaLinha>[] => [
+  { accessorKey: 'numero', header: tx.documento, meta: { mono: true }, cell: ({ row }) => <strong>{row.original.numero}</strong> },
   {
     accessorKey: 'revendedor',
-    header: 'Revendedor',
+    header: tx.Quem,
     cell: ({ row }) => (
       <Stack gap={0} className="min-w-0">
         <strong className="break-words font-semibold">{row.original.revendedor}</strong>
@@ -99,14 +120,16 @@ const colunas: ColumnDef<RemessaLinha>[] = [
     ),
   },
   { accessorKey: 'saida_em', header: 'Saída', meta: { mono: true }, cell: ({ row }) => fmtData(row.original.saida_em) },
-  {
-    id: 'documento',
-    header: 'Documento',
-    cell: ({ row }) => (row.original.com_nota ? <span>NF-e de remessa (a emitir)</span> : <Badge variant="outline">Sem nota</Badge>),
-  },
+  condicional
+    ? { accessorKey: 'devolver_ate', header: 'Devolver até', cell: ({ row }) => <PrazoDaCondicional ate={row.original.devolver_ate} vencida={row.original.vencida} /> }
+    : {
+        id: 'documento',
+        header: 'Documento',
+        cell: ({ row }) => (row.original.com_nota ? <span>NF-e de remessa (a emitir)</span> : <Badge variant="outline">Sem nota</Badge>),
+      },
   { accessorKey: 'saiu', header: 'Saiu', meta: { align: 'right', mono: true }, cell: ({ row }) => fmtQtdC(row.original.saiu) },
-  { accessorKey: 'em_poder', header: 'Em poder', meta: { align: 'right', mono: true }, cell: ({ row }) => <strong>{fmtQtdC(row.original.em_poder)}</strong> },
-  { accessorKey: 'valor_em_poder', header: 'Valor em poder', meta: { align: 'right', mono: true }, cell: ({ row }) => fmtBRL(row.original.valor_em_poder) },
+  { accessorKey: 'em_poder', header: condicional ? 'Fora' : 'Em poder', meta: { align: 'right', mono: true }, cell: ({ row }) => <strong>{fmtQtdC(row.original.em_poder)}</strong> },
+  { accessorKey: 'valor_em_poder', header: condicional ? 'Valor fora' : 'Valor em poder', meta: { align: 'right', mono: true }, cell: ({ row }) => fmtBRL(row.original.valor_em_poder) },
   { accessorKey: 'acertos', header: 'Acertos', meta: { align: 'right', mono: true }, cell: ({ row }) => row.original.acertos || '—' },
   { accessorKey: 'estado', header: 'Estado', cell: ({ row }) => estadoBadge(row.original.estado) },
 ];
@@ -114,7 +137,37 @@ const colunas: ColumnDef<RemessaLinha>[] = [
 // ──────────────────────────────────────────────────────────────
 // GAVETA — itens e acertos da remessa
 // ──────────────────────────────────────────────────────────────
-function Gaveta({ detalhe, permissions, onFechar }: { detalhe: DetalheRemessa | null; permissions: Props['permissions']; onFechar: () => void }) {
+function Lembrete({ texto, celular }: { texto: string; celular?: string | null }) {
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      toast.success('Lembrete copiado.');
+    } catch {
+      toast.error('Não deu para copiar. Selecione o texto e copie.');
+    }
+  };
+  return (
+    <Stack gap={2} data-contract="lembrete">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Lembrete para o cliente</h3>
+      <p className="whitespace-pre-line rounded-md border border-[var(--border)] p-3 text-sm">{texto}</p>
+      <Inline gap={2} wrap>
+        <Button type="button" variant="outline" size="sm" onClick={copiar}>
+          <Copy className="mr-1 h-4 w-4" aria-hidden="true" /> Copiar
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <a href={linkWhatsApp(celular, texto)} target="_blank" rel="noopener noreferrer">
+            <MessageCircle className="mr-1 h-4 w-4" aria-hidden="true" /> Abrir no WhatsApp
+          </a>
+        </Button>
+      </Inline>
+      <p className="text-xs text-muted-foreground">Nada é enviado sozinho: quem manda é você.</p>
+    </Stack>
+  );
+}
+
+function Gaveta({ detalhe, permissions, tipo, onFechar }: { detalhe: DetalheRemessa | null; permissions: Props['permissions']; tipo?: TipoDaRemessa; onFechar: () => void }) {
+  const tx = textosDe(tipo);
+  const condicional = tipo === 'condicional';
   const [cancelando, setCancelando] = useState<number | null>(null);
   const [motivo, setMotivo] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -128,13 +181,13 @@ function Gaveta({ detalhe, permissions, onFechar }: { detalhe: DetalheRemessa | 
 
   const cancelarAcerto = async (id: number) => {
     setEnviando(true);
-    const r = await enviar(`/vendas/consignacoes/acertos/${id}/cancelar`, 'POST', { motivo });
+    const r = await enviar(`${tx.base}/acertos/${id}/cancelar`, 'POST', { motivo });
     setEnviando(false);
     if (!r.ok) {
       toast.error(r.mensagem);
       return;
     }
-    toast.success('Acerto cancelado. O que ele acertou voltou a ficar com o revendedor.');
+    toast.success(`Acerto cancelado. O que ele acertou voltou a ficar com o ${tx.quem}.`);
     setCancelando(null);
     setMotivo('');
     recarregar();
@@ -142,13 +195,13 @@ function Gaveta({ detalhe, permissions, onFechar }: { detalhe: DetalheRemessa | 
 
   const cancelarRemessa = async (id: number) => {
     setEnviando(true);
-    const r = await enviar(`/vendas/consignacoes/${id}/cancelar`, 'POST');
+    const r = await enviar(`${tx.base}/${id}/cancelar`, 'POST');
     setEnviando(false);
     if (!r.ok) {
       toast.error(r.mensagem);
       return;
     }
-    toast.success('Remessa cancelada. A mercadoria voltou ao estoque.');
+    toast.success(`${tx.documento} cancelada. A mercadoria voltou ao estoque.`);
     recarregar();
   };
 
@@ -170,11 +223,22 @@ function Gaveta({ detalhe, permissions, onFechar }: { detalhe: DetalheRemessa | 
             </SheetHeader>
 
             <Stack gap={4} className="mt-4">
-              <p className="text-sm text-muted-foreground" data-contract="documento">
-                {r.com_nota
-                  ? 'Remessa com NF-e de remessa em consignação (5.917): a nota sai na próxima etapa, depois do contador.'
-                  : 'Remessa sem nota: o revendedor leva a mercadoria sem documento fiscal.'}
-              </p>
+              {condicional ? (
+                <Stack gap={1} className="text-sm" data-contract="prazo">
+                  <Inline gap={2} align="center">
+                    <span className="text-muted-foreground">Devolver até</span>
+                    <PrazoDaCondicional ate={r.devolver_ate} vencida={r.vencida} />
+                  </Inline>
+                  {r.vendedora && <span className="text-muted-foreground">Atendimento: {r.vendedora}</span>}
+                  {r.observacao && <span className="text-muted-foreground">{r.observacao}</span>}
+                </Stack>
+              ) : (
+                <p className="text-sm text-muted-foreground" data-contract="documento">
+                  {r.com_nota
+                    ? 'Remessa com NF-e de remessa em consignação (5.917): a nota sai na próxima etapa, depois do contador.'
+                    : 'Remessa sem nota: o revendedor leva a mercadoria sem documento fiscal.'}
+                </p>
+              )}
 
               <div data-contract="itens">
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Itens</h3>
@@ -257,17 +321,32 @@ function Gaveta({ detalhe, permissions, onFechar }: { detalhe: DetalheRemessa | 
                   </Stack>
                 )}
               </div>
+              {r.lembrete && <Lembrete texto={r.lembrete} celular={r.celular} />}
             </Stack>
 
             <SheetFooter data-contract="acoes" className="mt-6 gap-2">
+              {condicional && (
+                <>
+                  <Button asChild variant="outline">
+                    <a href={`${tx.base}/${r.id}/comprovante?papel=80`} target="_blank" rel="noopener noreferrer">
+                      <Printer className="mr-1 h-4 w-4" aria-hidden="true" /> Comprovante 80 mm
+                    </a>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <a href={`${tx.base}/${r.id}/comprovante`} target="_blank" rel="noopener noreferrer">
+                      <Printer className="mr-1 h-4 w-4" aria-hidden="true" /> Comprovante A4
+                    </a>
+                  </Button>
+                </>
+              )}
               {permissions.cancelar && r.pode_cancelar && (
                 <Button type="button" variant="outline" disabled={enviando} onClick={() => cancelarRemessa(r.id)}>
-                  Cancelar remessa
+                  Cancelar {tx.documento.toLowerCase()}
                 </Button>
               )}
               {permissions.criar && r.estado === 'aberta' && (
                 <Button asChild>
-                  <Link href={`/vendas/consignacoes/${r.id}/acerto`}>Fazer acerto</Link>
+                  <Link href={`${tx.base}/${r.id}/acerto`}>Fazer acerto</Link>
                 </Button>
               )}
             </SheetFooter>
@@ -281,7 +360,25 @@ function Gaveta({ detalhe, permissions, onFechar }: { detalhe: DetalheRemessa | 
 // ──────────────────────────────────────────────────────────────
 // NOVA REMESSA
 // ──────────────────────────────────────────────────────────────
-function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Local[]; onFechar: () => void }) {
+interface NovaRemessaProps {
+  aberta: boolean;
+  locais: Local[];
+  onFechar: () => void;
+  tipo?: TipoDaRemessa;
+  vendedoras?: Local[];
+  prazoPadrao?: string;
+  hoje?: string;
+}
+
+const SEM_VENDEDORA = '__nenhuma__';
+
+function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPadrao = '', hoje }: NovaRemessaProps) {
+  const tx = textosDe(tipo);
+  const condicional = tipo === 'condicional';
+  const [devolverAte, setDevolverAte] = useState(prazoPadrao);
+  const [vendedora, setVendedora] = useState(SEM_VENDEDORA);
+  // Uma chave por envio: só troca quando o servidor respondeu. Se a rede caiu, o reenvio leva a mesma.
+  const [chave, setChave] = useState(novaChave);
   const [local, setLocal] = useState<string>(locais[0] ? String(locais[0].id) : '');
   const [buscaRev, setBuscaRev] = useState('');
   const [revendedores, setRevendedores] = useState<Revendedor[]>([]);
@@ -293,28 +390,50 @@ function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Lo
   const [produtos, setProdutos] = useState<ProdutoAchado[]>([]);
   const [itens, setItens] = useState<ItemNovo[]>([]);
   const [enviando, setEnviando] = useState(false);
+  // O preço da condicional pode depender do cliente (promoção de um grupo).
+  const clienteDoPreco = condicional && revendedor ? `&cliente=${revendedor.id}` : '';
+  const urlDeProdutos = useCallback((q: string) => `${tx.base}/produtos?local=${local}&q=${encodeURIComponent(q)}${clienteDoPreco}`, [tx, local, clienteDoPreco]);
 
   useEffect(() => {
     if (!aberta) return;
     const t = setTimeout(async () => {
-      const r = await buscar<{ revendedores: Revendedor[] }>(`/vendas/consignacoes/revendedores?q=${encodeURIComponent(buscaRev)}`);
+      const r = await buscar<{ revendedores: Revendedor[] }>(`${tx.base}/${tx.buscaDePessoas}?q=${encodeURIComponent(buscaRev)}`);
       setRevendedores(r.dados?.revendedores ?? []);
     }, 250);
     return () => clearTimeout(t);
-  }, [buscaRev, aberta]);
+  }, [buscaRev, aberta, tx]);
 
   useEffect(() => {
     if (!aberta || !local) return;
     const t = setTimeout(async () => {
-      const r = await buscar<{ produtos: ProdutoAchado[] }>(`/vendas/consignacoes/produtos?local=${local}&q=${encodeURIComponent(buscaProd)}`);
+      const r = await buscar<{ produtos: ProdutoAchado[] }>(urlDeProdutos(buscaProd));
       setProdutos(r.dados?.produtos ?? []);
     }, 250);
     return () => clearTimeout(t);
-  }, [buscaProd, local, aberta]);
+  }, [buscaProd, local, aberta, urlDeProdutos]);
+
+  // Leitor de código na condicional: Enter busca na hora e inclui a peça lida; lida de novo, soma uma.
+  const lerCodigo = async () => {
+    const codigo = buscaProd.trim();
+    if (!condicional || !codigo) return;
+    const r = await buscar<{ produtos: ProdutoAchado[] }>(urlDeProdutos(codigo));
+    const achados = r.dados?.produtos ?? [];
+    const peca = achados.find((p) => p.sku.toLowerCase() === codigo.toLowerCase()) ?? (achados.length === 1 ? achados[0] : undefined);
+    if (!peca) {
+      toast.error(achados.length ? 'Mais de uma peça com esse texto. Escolha na lista.' : `Nada encontrado com "${codigo}".`);
+      return;
+    }
+    setBuscaProd('');
+    if (itens.some((i) => i.variation_id === peca.variation_id)) {
+      setItens((a) => a.map((i) => (i.variation_id === peca.variation_id ? { ...i, quantidade: String(lerNumero(i.quantidade) + 1).replace('.', ',') } : i)));
+    } else {
+      incluir(peca);
+    }
+  };
 
   const incluir = (p: ProdutoAchado) => {
     if (itens.some((i) => i.variation_id === p.variation_id)) {
-      toast.info(`${p.nome} já está na remessa.`);
+      toast.info(`${p.nome} já está na ${tx.documento.toLowerCase()}.`);
       return;
     }
     setItens((a) => [...a, { variation_id: p.variation_id, nome: p.nome, estoque: p.estoque, quantidade: '1', preco: String(p.preco).replace('.', ',') }]);
@@ -322,46 +441,51 @@ function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Lo
 
   const total = itens.reduce((s, i) => s + lerNumero(i.quantidade) * lerNumero(i.preco), 0);
   const unidades = itens.reduce((s, i) => s + lerNumero(i.quantidade), 0);
-  const pronto = revendedor !== null && local !== '' && itens.length > 0 && itens.every((i) => lerNumero(i.quantidade) > 0);
+  const pronto = revendedor !== null && local !== '' && itens.length > 0 && itens.every((i) => lerNumero(i.quantidade) > 0) && (!condicional || devolverAte !== '');
 
   const salvar = async () => {
     if (!revendedor) return;
     setEnviando(true);
-    const r = await enviar<{ remessa: { id: number; numero: string } }>('/vendas/consignacoes', 'POST', {
+    const r = await enviar<{ remessa: { id: number; numero: string } }>(tx.base, 'POST', {
       contact_id: revendedor.id,
       location_id: Number(local),
       rota: rota || null,
       com_nota: comNota,
       observacao: observacao || null,
       itens: itens.map((i) => ({ variation_id: i.variation_id, quantidade: lerNumero(i.quantidade), preco_unitario: lerNumero(i.preco) })),
+      chave,
+      ...(condicional ? { devolver_ate: devolverAte, vendedora_id: vendedora === SEM_VENDEDORA ? null : Number(vendedora) } : {}),
     });
     setEnviando(false);
+    if (r.status !== 0) setChave(novaChave());
     if (!r.ok || !r.dados) {
       toast.error(r.mensagem);
       return;
     }
-    toast.success(`Remessa ${r.dados.remessa.numero} criada. ${fmtQtdC(unidades)} un saíram do estoque e estão com ${revendedor.nome}.`);
+    toast.success(`${tx.documento} ${r.dados.remessa.numero} criada. ${fmtQtdC(unidades)} un saíram do estoque e estão com ${revendedor.nome}.`);
     setItens([]);
     setRevendedor(null);
     setRota('');
     setObservacao('');
     setComNota(false);
+    setVendedora(SEM_VENDEDORA);
+    setDevolverAte(prazoPadrao);
     onFechar();
-    router.get('/vendas/consignacoes', { ver: r.dados.remessa.id }, { preserveScroll: true });
+    router.get(tx.base, { ver: r.dados.remessa.id }, { preserveScroll: true });
   };
 
   return (
     <Sheet open={aberta} onOpenChange={(a) => !a && onFechar()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl" data-contract="nova-remessa">
         <SheetHeader>
-          <SheetTitle>Nova remessa em consignação</SheetTitle>
-          <SheetDescription>A mercadoria sai do estoque da loja e fica em poder do revendedor até o acerto.</SheetDescription>
+          <SheetTitle>{tx.novaTitulo}</SheetTitle>
+          <SheetDescription>{tx.novaDescricao}</SheetDescription>
         </SheetHeader>
 
         <Stack gap={4} className="mt-4">
           <Grid gap={3} className="sm:grid-cols-2">
             <Stack gap={1}>
-              <Label htmlFor="rev-busca">Revendedor</Label>
+              <Label htmlFor="rev-busca">{tx.Quem}</Label>
               {revendedor ? (
                 <Inline justify="between" align="center" className="rounded-md border border-[var(--border)] px-3 py-2 text-sm">
                   <strong>{revendedor.nome}</strong>
@@ -372,7 +496,7 @@ function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Lo
               ) : (
                 <>
                   <Input id="rev-busca" value={buscaRev} onChange={(e) => setBuscaRev(e.target.value)} placeholder="Nome ou código do cliente" />
-                  <div className="max-h-40 overflow-y-auto rounded-md border border-[var(--border)]" role="listbox" aria-label="Revendedores">
+                  <div className="max-h-40 overflow-y-auto rounded-md border border-[var(--border)]" role="listbox" aria-label={condicional ? 'Clientes' : 'Revendedores'}>
                     {revendedores.map((c) => (
                       <button key={c.id} type="button" role="option" aria-selected={false} className="block w-full px-3 py-1.5 text-left text-sm hover:bg-primary/5" onClick={() => setRevendedor(c)}>
                         {c.nome}
@@ -400,14 +524,39 @@ function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Lo
                   </SelectContent>
                 </Select>
               </Stack>
-              <Stack gap={1}>
-                <Label htmlFor="rota">Rota</Label>
-                <Input id="rota" value={rota} onChange={(e) => setRota(e.target.value)} placeholder="Ex.: Rota Livre · Sul catarinense" maxLength={120} />
-              </Stack>
+              {condicional ? (
+                <>
+                  <Stack gap={1}>
+                    <Label htmlFor="devolver-ate">Devolver até</Label>
+                    <Input id="devolver-ate" type="date" min={hoje} value={devolverAte} onChange={(e) => setDevolverAte(e.target.value)} />
+                  </Stack>
+                  <Stack gap={1}>
+                    <Label>Vendedora</Label>
+                    <Select value={vendedora} onValueChange={setVendedora}>
+                      <SelectTrigger aria-label="Vendedora que atendeu">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={SEM_VENDEDORA}>Não informar</SelectItem>
+                        {vendedoras.map((v) => (
+                          <SelectItem key={v.id} value={String(v.id)}>
+                            {v.nome}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Stack>
+                </>
+              ) : (
+                <Stack gap={1}>
+                  <Label htmlFor="rota">Rota</Label>
+                  <Input id="rota" value={rota} onChange={(e) => setRota(e.target.value)} placeholder="Ex.: Rota Livre · Sul catarinense" maxLength={120} />
+                </Stack>
+              )}
             </Stack>
           </Grid>
 
-          <Inline asChild align="start" className="text-sm">
+          {!condicional && <Inline asChild align="start" className="text-sm">
             <label htmlFor="com-nota">
               <Checkbox id="com-nota" checked={comNota} onCheckedChange={(v) => setComNota(v === true)} />
               <span>
@@ -415,11 +564,17 @@ function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Lo
                 <small className="block text-muted-foreground">Sem marcar, sai sem nota (padrão). Marcada, a nota sai na próxima etapa, depois do contador.</small>
               </span>
             </label>
-          </Inline>
+          </Inline>}
 
           <Stack gap={2} data-contract="itens-nova">
-            <Label htmlFor="prod-busca">Itens</Label>
-            <Input id="prod-busca" value={buscaProd} onChange={(e) => setBuscaProd(e.target.value)} placeholder="Produto ou código" />
+            <Label htmlFor="prod-busca">{condicional ? 'Peças' : 'Itens'}</Label>
+            <Input id="prod-busca" value={buscaProd} onChange={(e) => setBuscaProd(e.target.value)} placeholder={condicional ? 'Leia a etiqueta ou digite o nome' : 'Produto ou código'}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && condicional) {
+                  e.preventDefault();
+                  void lerCodigo();
+                }
+              }} />
             <div className="max-h-40 overflow-y-auto rounded-md border border-[var(--border)]" role="listbox" aria-label="Produtos do local">
               {produtos.map((p) => (
                 <Inline asChild key={p.variation_id} justify="between" className="w-full px-3 py-1.5 text-left text-sm hover:bg-primary/5">
@@ -441,7 +596,7 @@ function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Lo
                   <tr>
                     <th className="py-1 text-left">Produto</th>
                     <th className="py-1 text-right">Quantidade</th>
-                    <th className="py-1 text-right">Preço combinado</th>
+                    <th className="py-1 text-right">{condicional ? 'Valor' : 'Preço combinado'}</th>
                     <th className="py-1 text-right">Total</th>
                     <th className="py-1"><span className="sr-only">Tirar</span></th>
                   </tr>
@@ -485,10 +640,10 @@ function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Lo
 
         <SheetFooter className="mt-6 items-center gap-3">
           <span className="text-sm text-muted-foreground" data-contract="total-remessa">
-            {fmtQtdC(unidades)} un · {fmtBRL(total)} pelo preço combinado
+            {fmtQtdC(unidades)} un · {fmtBRL(total)}{condicional ? '' : ' pelo preço combinado'}
           </span>
           <Button type="button" disabled={!pronto || enviando} onClick={salvar}>
-            Criar remessa
+            {condicional ? 'Registrar saída' : 'Criar remessa'}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -499,29 +654,32 @@ function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Lo
 // ──────────────────────────────────────────────────────────────
 // COMPONENTE
 // ──────────────────────────────────────────────────────────────
-export default function ConsignacaoIndex({ filtros, abas, kpis, remessas, detalhe, locais, permissions }: Props) {
+export default function ConsignacaoIndex({ filtros, abas, kpis, remessas, detalhe, locais, permissions, tipo, vencidas = 0, vendedoras, prazo_padrao, hoje }: Props) {
+  const tx = textosDe(tipo);
+  const condicional = tipo === 'condicional';
+  const colunas = useMemo(() => colunasDe(tx, condicional), [tx, condicional]);
   const [nova, setNova] = useState(false);
 
   const irPara = (params: Record<string, string | number | undefined>) =>
-    router.get('/vendas/consignacoes', params, { preserveState: true, preserveScroll: true });
+    router.get(tx.base, params, { preserveState: true, preserveScroll: true });
   const abrir = (id: number) =>
-    router.get('/vendas/consignacoes', { estado: filtros.estado, q: filtros.q || undefined, ver: id }, { only: ['detalhe'], preserveState: true, preserveScroll: true });
+    router.get(tx.base, { estado: filtros.estado, q: filtros.q || undefined, ver: id }, { only: ['detalhe'], preserveState: true, preserveScroll: true });
   const fechar = () =>
-    router.get('/vendas/consignacoes', { estado: filtros.estado, q: filtros.q || undefined }, { only: ['detalhe'], preserveState: true, preserveScroll: true });
+    router.get(tx.base, { estado: filtros.estado, q: filtros.q || undefined }, { only: ['detalhe'], preserveState: true, preserveScroll: true });
 
   return (
     <>
-      <Head title="Consignações" />
+      <Head title={tx.titulo} />
 
       <div data-contract="cabecalho">
         <PageHeader
-          title="Consignações"
-          subtitle={`${kpis.abertas} remessas abertas · ${fmtQtdC(kpis.unidades_em_poder)} un em poder de revendedores`}
-          subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
+          title={tx.titulo}
+          subtitle={`${kpis.abertas} ${tx.documentos} abertas · ${fmtQtdC(kpis.unidades_em_poder)} un ${tx.emPoderDe}`}
+          subnav={<SubNav items={navDe(tipo)} ariaLabel="Vendas e telas vinculadas" />}
           actions={
             permissions.criar ? (
               <Button type="button" onClick={() => setNova(true)}>
-                Nova remessa
+                {tx.nova}
               </Button>
             ) : undefined
           }
@@ -529,10 +687,11 @@ export default function ConsignacaoIndex({ filtros, abas, kpis, remessas, detalh
       </div>
 
       <Grid data-contract="kpis" min="sm" gap={4} className="mt-4 px-6">
-        <KpiCard label="Remessas abertas" value={kpis.abertas} description={`${kpis.revendedores} revendedores`} />
-        <KpiCard label="Em poder" value={`${fmtQtdC(kpis.unidades_em_poder)} un`} description="com os revendedores" tone={kpis.unidades_em_poder > 0 ? 'warning' : 'default'} />
-        <KpiCard label="Valor em poder" value={fmtBRL(kpis.valor_em_poder)} description="pelo preço combinado" />
-        <KpiCard label="Acertado no mês" value={fmtBRL(kpis.acertado_mes)} description="vendido nos acertos" />
+        <KpiCard label={condicional ? 'Condicionais abertas' : 'Remessas abertas'} value={kpis.abertas} description={`${kpis.revendedores} ${condicional ? 'clientes' : 'revendedores'}`} />
+        {condicional && <KpiCard label="Vencidas" value={vencidas} description="passaram do prazo" tone={vencidas > 0 ? 'danger' : 'default'} />}
+        <KpiCard label={condicional ? 'Peças fora' : 'Em poder'} value={`${fmtQtdC(kpis.unidades_em_poder)} un`} description={tx.comQuem} tone={kpis.unidades_em_poder > 0 ? 'warning' : 'default'} />
+        <KpiCard label={condicional ? 'Valor fora' : 'Valor em poder'} value={fmtBRL(kpis.valor_em_poder)} description={condicional ? 'pelo valor da saída' : 'pelo preço combinado'} />
+        {!condicional && <KpiCard label="Acertado no mês" value={fmtBRL(kpis.acertado_mes)} description="vendido nos acertos" />}
       </Grid>
 
       <Inline asChild wrap gap={1} align="end" className="mt-6 border-y border-[var(--border)] px-6">
@@ -560,33 +719,36 @@ export default function ConsignacaoIndex({ filtros, abas, kpis, remessas, detalh
         {remessas.data.length === 0 && !filtros.q ? (
           <EmptyState
             icon="package"
-            title={filtros.estado === 'aberta' ? 'Nenhuma remessa aberta' : 'Nenhuma remessa neste estado'}
-            description='Use "Nova remessa" para mandar mercadoria em consignação a um revendedor.'
+            title={filtros.estado === 'aberta' ? `Nenhuma ${tx.documento.toLowerCase()} aberta` : filtros.estado === 'vencidas' ? 'Nenhuma condicional vencida' : `Nenhuma ${tx.documento.toLowerCase()} neste estado`}
+            description={tx.vazio}
           />
         ) : (
           <DataTable
             columns={colunas}
             data={remessas.data}
             pagination={remessas}
-            endpoint="/vendas/consignacoes"
+            endpoint={tx.base}
             filters={{ estado: filtros.estado }}
             initialSearch={filtros.q}
-            searchPlaceholder="Número, revendedor ou rota"
+            searchPlaceholder={tx.buscaNaLista}
             emptyMessage="Nada com essa busca. Confira o número ou o nome."
-            caption="Remessas em consignação"
+            caption={tx.legenda}
             rowKey={(l) => l.id}
             onRowClick={(l) => abrir(l.id)}
           />
         )}
       </div>
 
-      <Gaveta detalhe={detalhe} permissions={permissions} onFechar={fechar} />
-      <NovaRemessa aberta={nova} locais={locais} onFechar={() => setNova(false)} />
+      <Gaveta detalhe={detalhe} permissions={permissions} tipo={tipo} onFechar={fechar} />
+      <NovaRemessa aberta={nova} locais={locais} onFechar={() => setNova(false)} tipo={tipo} vendedoras={vendedoras} prazoPadrao={prazo_padrao} hoje={hoje} />
     </>
   );
 }
 
 // Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
-ConsignacaoIndex.layout = (page: ReactNode) => (
-  <AppShellV2 title="Consignações" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Consignações' }]}>{page}</AppShellV2>
-);
+ConsignacaoIndex.layout = (page: ReactNode) => {
+  const { titulo } = textosDe(dadosDaTela<Partial<Props>>(page).tipo);
+  return (
+    <AppShellV2 title={titulo} breadcrumbItems={[{ label: 'Vendas' }, { label: titulo }]}>{page}</AppShellV2>
+  );
+};

@@ -7,12 +7,12 @@ related_runbook: memory/requisitos/Vestuario/RUNBOOK-remarcacao.md
 related_casos: resources/js/Pages/Vestuario/Remarcacao/Index.casos.md
 owner: wagner
 status: draft
-last_validated: "2026-11-09"
+last_validated: "2026-12-24"
 parent_module: Vestuario
 related_us: [US-VEST-032]
 related_adrs: [93, 104, 121, 438]
 tier: B
-charter_version: 2
+charter_version: 3
 ---
 
 # Page Charter — /vestuario/remarcacao (DRAFT)
@@ -35,6 +35,7 @@ depois e imprimir as etiquetas novas.
 ## Goals — Features (faz)
 
 - Filtro por categoria, subcategoria, marca e trecho do nome (coleção)
+- Com a chave de loja `colecao`: filtro por coleção e estação do cadastro, e a lista de encalhadas que chega do relatório Coleção nas lojas (`?colecao=…&produtos=…`, até 200) (`UC-VLOJ-161`)
 - Novo preço por percentual ou valor fixo, com prévia por variação
 - A prévia avisa quantas peças têm preço de grupo: o fixo não muda e o percentual acompanha o preço novo
 - Gravação com confirmação e nome do lote; lista de remarcações anteriores

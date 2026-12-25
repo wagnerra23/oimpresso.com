@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a importação cria produto, marca, categoria e estoque inicial em lote. Uma conferência que grava, ou uma tela nova que importa diferente da antiga, move estoque e preço sem ninguém ver.
 owner: wagner
-last_run: "2026-11-27"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — o trio nasce na thread Produto/05. O veredito por UC entra no manifesto quando a lane estoque-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -143,3 +143,8 @@ Origem: Anti-hook do charter (Tier 0).
 **Então** a tela mostra o erro do servidor com o número da linha e nada é gravado em nenhum dos dois.
 
 Status: 🧪
+
+---
+
+> 2026-12-24 · [W+C] **UC-VLOJ-162** ([casos da loja](../../../../../memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md)): com a chave de loja `colecao`, a planilha aceita Coleção e
+> Estação em duas colunas no fim (38ª e 39ª), e a tela as lista. Desligada, a coluna a mais segue ignorada. Teste: `ColecaoDaPecaTest`.
