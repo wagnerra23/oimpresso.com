@@ -8,6 +8,8 @@ use Modules\Arquivos\Entities\Arquivo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
+use Modules\OficinaAuto\Services\Recursos\EntregaDaOs;
+use Modules\OficinaAuto\Services\Recursos\RecursosDaOficina;
 use Modules\OficinaAuto\SideEffects\ConcluirOsOficina;
 
 /**
@@ -94,6 +96,9 @@ class StageGateEvaluator
         'cacamba_manutencao'  => ['concluir'],
     ];
 
+    /** Ações em que o carro sai da oficina. */
+    private const ACOES_DE_ENTREGA = ['entregar'];
+
     /** Requisito que nem o gerente libera: a trava está em ConcluirOsOficina. */
     public const SEM_LIBERACAO = 'cliente';
 
@@ -132,6 +137,11 @@ class StageGateEvaluator
         // UC-OBD-17: entrou item (ou subiu preço) depois do sim do cliente. Só aparece quando falta.
         if (in_array($actionKey, self::ACOES_QUE_COBRAM[$processKey ?? ''] ?? [], true) && $this->aprovacaoDosItens->faltaNovoSim($order)) {
             $rules[] = ['key' => 'novo_sim', 'label' => 'Cliente aprovou o que entrou depois do sim (envie o orçamento de novo)', 'type' => 'auto', 'blocking' => true];
+        }
+
+        // Função `entrega`: a conta em aberto prende o carro. Aparece antes do clique, e só enquanto falta.
+        if (in_array($actionKey, self::ACOES_DE_ENTREGA, true) && app(RecursosDaOficina::class)->ligado((int) $order->business_id, 'entrega') && ($entrega = app(EntregaDaOs::class))->prenderia($order)) {
+            $rules[] = ['key' => 'pagamento', 'label' => 'Pagamento recebido (faltam R$ '.number_format($entrega->faltaReceber($order), 2, ',', '.').')', 'type' => 'auto', 'blocking' => true];
         }
 
         if (empty($rules)) {
@@ -264,6 +274,7 @@ class StageGateEvaluator
             'tem_item'   => $ctx['items_count'] >= 1,
             self::SEM_LIBERACAO => false, // a regra só entra na lista quando o cliente falta
             'novo_sim'   => false, // idem: só entra quando falta o novo sim
+            'pagamento'  => false, // idem: só entra enquanto falta receber
             'aprovado'   => $ctx['approval_state'] === 'approved',
             'servico_foto' => $ctx['servico_photos'] >= 1,
             'assinatura' => $ctx['assinatura'],

@@ -58,6 +58,29 @@ afterEach(() => {
 });
 
 describe('Calculadora CV · acabamentos, instalação e entrega', () => {
+  it('UC-CVFAC-14 · a prévia já cobra emenda, mínimo por peça e perda, como o servidor', () => {
+    const materiais = [
+      { id: 1, nome: 'Lona', categoria: 'lona', unidade: 'm2', preco_venda_m2: 50, largura_bobina_m: 1.6, preco_solda_m: 10 },
+      { id: 2, nome: 'Vinil', categoria: 'vinil_adesivo', unidade: 'm2', preco_venda_m2: 70, minimo_m2: 0.25, perda_pct: 10 },
+    ];
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} acabamentos={CATALOGO} recentes={[]} />);
+    const preenche = (n: number, material: string, l: string, a: string, q: string) => {
+      fireEvent.change(screen.getAllByLabelText('Material')[n]!, { target: { value: material } });
+      fireEvent.change(screen.getAllByLabelText('Largura em metros')[n]!, { target: { value: l } });
+      fireEvent.change(screen.getAllByLabelText('Altura em metros')[n]!, { target: { value: a } });
+      fireEvent.change(screen.getAllByLabelText('Quantidade de peças')[n]!, { target: { value: q } });
+    };
+    const total = () => semEspaco(document.querySelector('[data-contract="total"]')?.textContent);
+    // 15 m² × 50 = 750 · 3 m em bobina de 1,60 = 2 tiras, 1 emenda de 5 m × 10 = 50
+    preenche(0, '1', '5', '3', '1');
+    expect(total()).toContain(reais('800,00'));
+    // 0,06 m² vira 0,25 × 1,10 × 50 = 13,75 m² × 70 = 962,50
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar peça/ }));
+    preenche(1, '2', '0.3', '0.2', '50');
+    expect(total()).toContain(reais('1.762,50'));
+    expect(total()).toContain(reais('1.712,50')); // subtotal das peças
+  });
+
   it('UC-CVACB-01 · escolher ilhós na peça soma na prévia e vai como acabamento (id + quantidade) ao conferir', async () => {
     globalThis.fetch = vi.fn().mockResolvedValueOnce(resposta(200, { subtotal: 60, total: 72, itens: [] })) as unknown as typeof fetch;
     const { container } = render(<Index podeCriar bizName="Gráfica Teste" acabamentos={CATALOGO} recentes={[]} />);

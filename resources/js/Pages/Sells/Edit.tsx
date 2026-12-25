@@ -729,7 +729,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
               </p>
             )}
             <p className="text-xs text-muted-foreground mt-1">
-              Digite ≥2 caracteres pra buscar. Cliente atual já vinculado à venda.
+              Digite duas letras para trocar o cliente desta venda.
             </p>
             {errors.contact_id && (
               <p className="text-xs text-destructive mt-1" role="alert">{errors.contact_id}</p>

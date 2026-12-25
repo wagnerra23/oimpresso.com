@@ -47,10 +47,12 @@ interface Props {
   onSaved: (item: ServiceOrderItemDto) => void;
 }
 
+interface PecaDoEstoque extends Opcao { preco?: number | null; saldo?: number | null }
+
 const TIPO_OPTIONS: Array<{ value: ItemTipo; label: string; icon: typeof Wrench; hint: string }> = [
-  { value: 'peca', label: 'Peça', icon: Package, hint: 'Material físico (cilindro, filtro)' },
+  { value: 'peca', label: 'Peça', icon: Package, hint: 'Pastilha, filtro, óleo' },
   { value: 'mao_obra', label: 'Mão de obra', icon: Wrench, hint: 'Hora trabalhada pelo mecânico' },
-  { value: 'servico_terceiro', label: 'Serviço terceiro', icon: UserCog, hint: 'Subcontratado externo' },
+  { value: 'servico_terceiro', label: 'Serviço de terceiro', icon: UserCog, hint: 'Feito fora da oficina' },
 ];
 
 function getCsrfToken(): string {
@@ -93,12 +95,12 @@ export default function ServiceOrderItemFormSheet({
 
   const [tipo, setTipo] = useState<ItemTipo>('peca');
   const [descricao, setDescricao] = useState('');
+  /** Peça do cadastro: com ela, concluir a OS baixa o estoque. */
+  const [peca, setPeca] = useState<PecaDoEstoque | null>(null);
   // Números, não texto: a digitação pt-BR ("1.234,56") é lida pelo NumericInputPtBR do DS.
   const [quantidade, setQuantidade] = useState<number>(1);
   const [valorUnitario, setValorUnitario] = useState<number>(0);
   const [notes, setNotes] = useState('');
-  // Peça do cadastro: é ela que separa, encomenda e baixa do estoque. Sem ela o item é só texto na OS.
-  const [peca, setPeca] = useState<Opcao | null>(null);
   const [saving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
@@ -124,7 +126,7 @@ export default function ServiceOrderItemFormSheet({
   }, [open, item]);
 
   // Trocar de peça troca o que ela preencheu; o que a pessoa escreveu fica.
-  const escolherPeca = useCallback((nova: Opcao | null) => {
+  const escolherPeca = useCallback((nova: PecaDoEstoque | null) => {
     if (nova) {
       setDescricao((d) => (d.trim() === '' || d === peca?.nome ? nova.nome : d));
       setValorUnitario((v) => ((v === 0 || v === peca?.preco) && nova.preco ? nova.preco : v));
@@ -269,14 +271,23 @@ export default function ServiceOrderItemFormSheet({
 
             {tipo === 'peca' ? (
               <div>
-                <Label htmlFor="item-peca" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1 block">
-                  Peça do cadastro
+                <Label htmlFor="item-peca" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Peça do estoque
                 </Label>
-                <EscolhaRemota id="item-peca" tipo="peca" valor={peca} opcional onEscolher={escolherPeca} invalido={!!fieldErrors.product_id} />
-                <p className="text-xs text-muted-foreground mt-1">
-                  {peca ? 'Sai do estoque com a OS.' : 'Sem escolher, a peça fica só escrita na OS e não mexe no estoque.'}
+                <EscolhaRemota<PecaDoEstoque>
+                  id="item-peca"
+                  url={`ordens-servico/${serviceOrderId}/pecas-do-estoque`}
+                  valor={peca}
+                  opcional
+                  detalhe={(p) => (p.saldo == null ? null : `${p.saldo.toLocaleString('pt-BR')} em estoque`)}
+                  onEscolher={escolherPeca}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {peca ? 'Sai do estoque quando o serviço for concluído.' : 'Opcional. Sem ela, o item entra na OS e o estoque não muda.'}
                 </p>
-                {fieldErrors.product_id && <p className="text-xs text-destructive mt-1">{fieldErrors.product_id[0]}</p>}
+                {fieldErrors.product_id && (
+                  <p className="text-xs text-destructive mt-1">{fieldErrors.product_id[0]}</p>
+                )}
               </div>
             ) : null}
 
@@ -291,9 +302,8 @@ export default function ServiceOrderItemFormSheet({
                 maxLength={255}
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
-                placeholder="Ex: Cilindro hidráulico 6.5T"
+                placeholder="Ex.: Pastilha de freio dianteira"
                 required
-                autoFocus={!isEdit}
                 className="mt-1"
               />
               {fieldErrors.descricao && (

@@ -17,6 +17,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { Recusa } from './_components/campo';
 import { API, brl, chamar, ddmm, dataDoIso, hora, medidaDigitada, useAcao } from './_lib/campo';
 import { EscolherJanela, EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './_components/Formulario';
+import { comPrefixo } from './_components/rotulos';
 
 export interface Terceirizado {
   id: number; contato_id: number | null; nome: string; cidade: string | null; telefone: string | null; valor_servico: string; ativo: boolean; documentos: { nome: string; validade: string; vencido: boolean }[]; a_pagar: string;
@@ -55,7 +56,7 @@ export function UmTerceirizado({ t, os, podeLancar = false, unidades = [] }: { t
       <CardContent><Stack gap={3}>
         <Inline wrap gap={2}>{t.documentos.length === 0 ? <Badge variant="destructive">Sem documento</Badge> : t.documentos.map((d) => <Badge key={d.nome} variant={d.vencido ? 'destructive' : 'success'}>{d.nome} até {dataDoIso(d.validade)}</Badge>)}</Inline>
         {t.servicos.length > 0 && <ul className="divide-y divide-border text-sm">{t.servicos.map((s) => (
-          <li key={s.id} className="py-2"><Inline wrap gap={2}><span>OS {s.os}, {ddmm(s.dia)} {hora(s.dia)}</span><span className="tabular-nums">{brl(Number(s.valor))}</span><Badge variant={s.status === 'concluida' ? 'success' : 'info'}>{s.status === 'concluida' ? 'Feito' : 'Marcado'}</Badge>
+          <li key={s.id} className="py-2"><Inline wrap gap={2}><span>{comPrefixo(s.os)}, {ddmm(s.dia)} {hora(s.dia)}</span><span className="tabular-nums">{brl(Number(s.valor))}</span><Badge variant={s.status === 'concluida' ? 'success' : 'info'}>{s.status === 'concluida' ? 'Feito' : 'Marcado'}</Badge>
             {s.no_financeiro ? <Badge variant="neutral">No Financeiro, a pagar</Badge> : s.status === 'concluida' ? <><Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${API}/terceirizados/servicos/${s.id}/pago`))}>Já paguei</Button>{podeLancar && Number(s.valor) > 0 && <Button type="button" size="sm" variant="outline" disabled={ocupado || unidade === ''} onClick={() => void agir(() => chamar('POST', `${API}/terceirizados/servicos/${s.id}/financeiro`, { location_id: Number(unidade) }))}>Lançar no Financeiro</Button>}</> : <Button type="button" size="sm" variant="ghost" disabled={ocupado} onClick={() => void agir(async () => setLink((await chamar<{ link: string }>('POST', `${API}/terceirizados/servicos/${s.id}/link`)).link))}>Novo link</Button>}</Inline></li>
         ))}</ul>}
         {podeLancar && unidades.length > 1 && t.servicos.some((s) => s.status === 'concluida' && !s.no_financeiro) && <EscolherUm id={`un-${t.id}`} rotulo="Unidade que paga" valor={unidade} onMudar={setUnidade} opcoes={unidades} />}

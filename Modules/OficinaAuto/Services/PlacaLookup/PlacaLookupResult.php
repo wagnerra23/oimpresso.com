@@ -35,7 +35,7 @@ final readonly class PlacaLookupResult
 
     /**
      * Campos prontos pra auto-preencher o form de Vehicle (apenas colunas que
-     * existem na tabela `vehicles`). Marca/modelo ficam de fora — sem coluna V0.
+     * existem na tabela `vehicles`), marca e modelo inclusive.
      *
      * Chaves vazias são omitidas pra não sobrescrever input do operador com null.
      *
@@ -44,6 +44,8 @@ final readonly class PlacaLookupResult
     public function toFormFill(): array
     {
         return array_filter([
+            'brand'            => $this->brand,
+            'model'            => $this->model,
             'manufacture_year' => $this->manufactureYear,
             'model_year'       => $this->modelYear,
             'color'            => $this->color,

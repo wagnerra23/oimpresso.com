@@ -417,3 +417,21 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Aceite:** Dado uma OS com mão de obra cobrada · Quando a equipe está desligada, falta o custo da hora ou o tempo não foi marcado · Então "Lucro desta OS" avisa que esse gasto ficou de fora e o que fazer · E, com tempo e custo da hora, o gasto entra e o aviso some.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php`
 - **Status: 🧪**
+
+## UC-OSH-39 · Sem WhatsApp, a pessoa manda o link e o código
+- **Aceite:** Dado uma oficina sem número de saída (ou cliente que não aceita mensagem) · Quando pede a aprovação · Então a tela mostra o link para copiar ou abrir na conversa, e o código à parte · E o código abre o orçamento · E cliente de outra empresa gravado na OS não gera link.
+- **Regressão que defende:** a tela dizia "Link enviado em…" com o link nunca enviado, e não havia como mandar por outro meio.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php` + `tests/js/oficina-aprovacoes.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-40 · A entrega diz o que falta antes do clique, e a foto abre `[V0]` `[T0]`
+- **Aceite:** Dado a função `entrega` com a conta em aberto · Então "Pagamento recebido" aparece entre o que falta, com o valor, e some quando paga · E a foto da OS abre por endereço assinado, só para a empresa dona.
+- **Regressão que defende:** "Tudo certo para entregar" seguido de recusa; foto guardada no disco privado e mostrada quebrada.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php`
+- **Status: 🧪**
+
+## UC-OSH-41 · Mudou de etapa, some o botão da etapa anterior
+- **Aceite:** Dado uma OS em execução · Quando concluo o serviço · Então "Concluir serviço" some na hora e ficam só as ações da etapa nova.
+- **Regressão que defende:** por alguns segundos, "Concluir serviço" seguia ao lado de "Entregar ao cliente" com o serviço já concluído.
+- **Teste:** `tests/js/oficina-etapa-anterior.test.tsx`
+- **Status: 🧪**

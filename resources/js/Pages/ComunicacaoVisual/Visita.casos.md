@@ -5,7 +5,7 @@ irmaos: Visita.charter.md (lei) · Visita.tsx (código)
 tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Dado/Quando/Então)
 por_que: medida errada vira peça refeita; mudança de preço sem antes e depois vira briga com o cliente.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
@@ -124,6 +124,13 @@ Status: 🧪
 ### UC-CVVIS-19 · Desconto maior que o total novo · `must` `[V0]`
 
 **Dado** um desconto do vendedor maior que o total das medidas novas **Quando** aplico **Então** é recusado e nada muda.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVVIS-20 · O endereço leva número e bairro · `must`
+
+**Dado** um cliente com número e bairro no cadastro **Quando** marco a visita ou abro o dia da equipe **Então** o endereço (e o mapa) traz a porta certa, sem repetir o número que já esteja na rua, e o número da OS continua sendo o da OS.
 Teste: `VisitaTecnicaContratoTest`.
 
 Status: 🧪

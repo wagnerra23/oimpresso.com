@@ -5,6 +5,8 @@
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import type { ApprovalInfo } from '../../ProducaoOficina/_components/DviInlineEditor';
+import type { AprovacaoEmMaos } from './acoesDaOs';
+import LinkEmMaos from './LinkEmMaos';
 import Secao from './detalhe/Secao';
 import { quando, reais } from './detalhe/tipos';
 
@@ -17,9 +19,11 @@ interface Props {
   encerrada: boolean;
   enviando: boolean;
   onEnviar: () => void;
+  /** O WhatsApp não mandou: a pessoa manda o link e diz o código. */
+  emMaos?: AprovacaoEmMaos | null;
 }
 
-export default function ApprovalGateCard({ approval, cliente, temItens, encerrada, enviando, onEnviar }: Props) {
+export default function ApprovalGateCard({ approval, cliente, temItens, encerrada, enviando, onEnviar, emMaos = null }: Props) {
   const estado = approval?.state ?? 'none';
   const nome = cliente ?? 'O cliente';
   const enviada = quando(approval?.link_enviado_em);
@@ -51,14 +55,16 @@ export default function ApprovalGateCard({ approval, cliente, temItens, encerrad
         <>
           {enviada ? (
             <p className="text-foreground">Link enviado em {enviada}. {nome} ainda não respondeu.</p>
+          ) : emMaos ? (
+            <p className="text-foreground">Aguardando aprovação. {nome} ainda não respondeu.</p>
           ) : naoSaiu ? (
             <p role="status" className="text-warning-fg">
-              O link ainda não foi enviado: {naoSaiu}. Resolva isso e tente enviar, ou combine com o cliente por outro meio.
+              O link ainda não foi enviado: {naoSaiu}. Peça de novo para copiar o link e mandar você.
             </p>
           ) : (
             <p className="text-foreground">Pedido feito{pedida ? ` em ${pedida}` : ''}. O WhatsApp ainda não confirmou o envio do link.</p>
           )}
-          {botao(enviada ? 'Reenviar link ao cliente' : naoSaiu ? 'Tentar enviar o link' : 'Pedir o envio de novo')}
+          {emMaos && !encerrada ? <LinkEmMaos {...emMaos} /> : botao(enviada ? 'Reenviar link ao cliente' : naoSaiu ? 'Pedir o link de novo' : 'Pedir o envio de novo')}
         </>
       )}
       {estado === 'approved' && (

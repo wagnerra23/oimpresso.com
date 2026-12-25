@@ -628,6 +628,7 @@ module: Financeiro
 - [moeda.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/moeda.ts)
 - [nomes.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/nomes.ts)
 - [perda.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/perda.ts)
+- [recibo.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/recibo.ts)
 - [README.md](../../../resources/js/Pages/Financeiro/_cowork-bundle/README.md)
 - [financeiro-ai.jsx](../../../resources/js/Pages/Financeiro/_cowork-bundle/financeiro-ai.jsx)
 - [financeiro-app.jsx](../../../resources/js/Pages/Financeiro/_cowork-bundle/financeiro-app.jsx)

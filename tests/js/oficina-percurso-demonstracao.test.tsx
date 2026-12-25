@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const corpo = init?.body ? JSON.parse(String(init.body)) : null;
     pedidos.push({ url, corpo });
-    return { ok: true, status: 200, json: async () => (url.includes('opcoes') ? { opcoes } : url.includes('servicos') ? { servicos: [] } : { id: 1, ...corpo }) };
+    return { ok: true, status: 200, json: async () => (url.includes('opcoes') || url.includes('pecas-do-estoque') ? { opcoes } : url.includes('servicos') ? { servicos: [] } : { id: 1, ...corpo }) };
   }));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -90,7 +90,7 @@ describe('UC-OSH-38 · a OS só diz enviado quando o link saiu', () => {
     cartao({ ...base, link_enviado_em: null, link_nao_saiu: 'o cliente não tem celular cadastrado' });
     expect(screen.getByRole('status').textContent).toContain('O link ainda não foi enviado: o cliente não tem celular cadastrado');
     expect(screen.queryByText(/Link enviado/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Tentar enviar o link' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pedir o link de novo' })).toBeTruthy();
   });
 
   it('na fila, diz que falta a confirmação; confirmado, diz enviado', () => {

@@ -25,7 +25,7 @@ final class ExtrasNoLocal
     {
         $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->first(['id', 'numero', 'transaction_id', 'status_etapa']) ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
         if ($os->transaction_id !== null || in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-            throw new \DomainException("A OS {$os->numero} já foi encerrada: faça outro orçamento.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já foi encerrada: faça outro orçamento.");
         }
         $valor = round((float) $valor, 2);
         if (trim($descricao) === '' || $valor <= 0 || $valor > 9999999) {
