@@ -7,8 +7,10 @@ namespace App\Services\Acesso;
 use App\Business;
 use App\Contact;
 use App\Contracts\Acesso\PlanoDaEmpresa;
+use App\Contracts\Privacidade\ApagaPessoasDaEmpresa;
 use App\Services\Loja\DadosDoCliente;
 use App\Services\Loja\LojaException;
+use App\Services\Loja\PessoasNosModulos;
 use App\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -26,6 +28,9 @@ final class GuardaDosDados
 
     public const MINIMO_DIAS = 90;
 
+    /** Pedido de renovação mais velho que isto, sem pagamento, não segura mais a exclusão. */
+    private const DIAS_ESPERANDO_PAGAMENTO = 30;
+
     public function __construct(private readonly RegrasDaPlataforma $regras, private readonly PlanoDaEmpresa $plano) {}
 
     public function dias(): int
@@ -41,6 +46,9 @@ final class GuardaDosDados
             return null;
         }
         $registro = DB::table('acesso_encerramentos')->where('business_id', $businessId)->first(['apagado_em', 'apagar_em']);
+        if ($registro?->apagado_em !== null && $fim->gt(CarbonImmutable::parse($registro->apagado_em))) {
+            $registro = null; // voltou depois da exclusão, e o contrato novo também acabou
+        }
 
         return ['fim' => $fim->toDateString(), 'ate' => $fim->addDays($dias)->toDateString(),
             'apagado_em' => $registro?->apagado_em, 'apagar_em' => $registro?->apagado_em === null ? $registro?->apagar_em : null];
@@ -74,7 +82,7 @@ final class GuardaDosDados
                 return 'O nome digitado não é o desta empresa.';
             }
             $s = $this->situacao($businessId);
-            DB::table('acesso_encerramentos')->updateOrInsert(['business_id' => $businessId], ['contrato_fim' => $s['fim'] ?? today()->toDateString(), 'marcado_por' => $quem->id,
+            DB::table('acesso_encerramentos')->updateOrInsert(['business_id' => $businessId], ['contrato_fim' => $s['fim'] ?? today()->toDateString(), 'marcado_por' => $quem->id, 'apagado_em' => null,
                 'apagar_em' => now()->addDays(self::DIAS_PARA_DESISTIR), 'updated_at' => now(), 'created_at' => now()]);
             app(RegistroDeAcesso::class)->aconteceu($empresa, 'exclusao_marcada', $businessId, ['apagar_em' => now()->addDays(self::DIAS_PARA_DESISTIR)->toDateString()]);
 
@@ -116,9 +124,16 @@ final class GuardaDosDados
             $quem !== null && (int) $quem->business_id === $businessId => 'Esta é a empresa de quem está pedindo.',
             $s === null => 'A empresa tem contrato valendo, ou não há prazo de guarda definido.',
             $s['apagado_em'] !== null => 'Os dados desta empresa já foram apagados.',
+            $this->esperaPagamento($businessId) => 'Há um pedido de renovação esperando a confirmação do pagamento.',
             $s['ate'] >= today()->toDateString() => 'O prazo de guarda vai até '.CarbonImmutable::parse($s['ate'])->format('d/m/Y').'.',
             default => null,
         };
+    }
+
+    private function esperaPagamento(int $businessId): bool
+    {
+        return DB::table('subscriptions')->where('business_id', $businessId)->whereNull('deleted_at')->where('status', 'waiting')
+            ->where('created_at', '>=', now()->subDays(self::DIAS_ESPERANDO_PAGAMENTO))->exists();
     }
 
     /** Pode parar no meio e continuar no dia seguinte: cada pessoa é apagada por inteiro, e a já apagada não volta para a fila. @return array<string, int> */
@@ -154,7 +169,14 @@ final class GuardaDosDados
         DB::table('acesso_entradas')->where('business_id', $biz)->delete();
         DB::table('acesso_aparelhos')->where('business_id', $biz)->delete();
         DB::table('acesso_apagados')->where('business_id', $biz)->delete();
-        app(SeloDaAuditoria::class)->apagarConteudo(fn (Builder $q) => $q->where('business_id', $biz)->whereIn('subject_type', [Contact::class, User::class]));
+        // O que os módulos guardam de gente, com ficha ou sem: marcação, dependente, parte do processo, conversa, anexo.
+        $dados->soltosDaEmpresa($biz);
+        $resumo['modulos'] = app(PessoasNosModulos::class)->daEmpresa($biz);
+        foreach (app()->tagged(ApagaPessoasDaEmpresa::DA_EMPRESA) as $modulo) {
+            $resumo['modulos'] += $modulo->apagarDaEmpresa($biz);
+        }
+        // Do histórico de alterações ficam a data e quem mexeu; venda, compra e nota seguem nas telas delas.
+        app(SeloDaAuditoria::class)->apagarConteudo(fn (Builder $q) => $q->where('business_id', $biz));
         DB::table('business')->where('id', $biz)->update(['is_active' => 0]);
         if ($resumo['pulados'] === 0) {
             DB::table('acesso_encerramentos')->where('business_id', $biz)->update(['apagado_em' => now(), 'resumo' => json_encode($resumo), 'updated_at' => now()]);

@@ -94,7 +94,8 @@ Status: 🧪
 
 **Dado** uma assinatura vigente **Quando** a equipe da plataforma cancela **Então** ela para de renovar, os módulos do plano seguem
 abertos até o último dia pago e a tela diz "Cancelada" com a data; no dia seguinte fecham. Por inadimplência o acesso termina
-na hora, e quem já estava cancelada antes desta regra continua como está. Assinatura nova paga vale por cima.
+na hora, e quem já estava cancelada antes desta regra continua como está. A que já estava bloqueada ou
+esperando pagamento não volta a valer por ter sido cancelada com outro motivo. Assinatura nova paga vale por cima.
 
 Status: 🧪
 

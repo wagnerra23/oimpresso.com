@@ -126,6 +126,12 @@ it('UC-SAMA-13 · cancelada vale até o último dia pago; por falta de pagamento
     $deve = ($this->licenca)($paga);
     $servico->cancel($deve, 'inadimplencia');
     expect($vigente())->toBeNull();
+    // A que já não valia não volta a valer por ter sido cancelada com outro motivo.
+    foreach (['declined', 'waiting'] as $situacao) {
+        $parada = ($this->licenca)(['status' => $situacao] + $paga);
+        expect($servico->cancel($parada, 'sem_uso'))->toBeTrue()->and($vigente())->toBeNull($situacao);
+        $parada->forceDelete();
+    }
     ($this->licenca)(['status' => 'cancelled'] + $paga);
     expect($vigente())->toBeNull();
 });

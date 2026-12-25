@@ -153,9 +153,11 @@ class SubscriptionLifecycleService
             }
 
             return DB::transaction(function () use ($subscription, $reason, $nota) {
+                $valia = $subscription->status === 'approved';
                 $subscription->status = 'cancelled';
-                // O período já pago continua valendo (LicencaDaEmpresa); por falta de pagamento, o acesso sai na hora.
-                if ($reason !== 'inadimplencia' && LicencaDaEmpresa::temColuna('cancelada_em')) {
+                // O período já pago continua valendo (LicencaDaEmpresa). Por falta de pagamento o acesso sai na hora, e a
+                // que já estava bloqueada ou esperando pagamento não volta a valer por ter sido cancelada.
+                if ($valia && $reason !== 'inadimplencia' && LicencaDaEmpresa::temColuna('cancelada_em')) {
                     $subscription->setAttribute('cancelada_em', now()->toDateString());
                 }
 

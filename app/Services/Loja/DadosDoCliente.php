@@ -10,6 +10,7 @@ use App\Domain\Devolucao\Models\ConsignacaoRemessa;
 use App\DocumentAndNote;
 use App\Media;
 use App\Services\Acesso\SeloDaAuditoria;
+use App\Transaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -107,6 +108,7 @@ final class DadosDoCliente
             foreach (app()->tagged(ApagaDadosDaPessoa::ETIQUETA) as $modulo) {
                 $resumo += $modulo->apagar($biz, $id, $documento);
             }
+            $resumo['Registros dos módulos'] = app(PessoasNosModulos::class)->daPessoa($biz, $id);
             $this->textos($biz, $id, $pistas, $nome);
             foreach (self::SOLTOS as $tabela => $colunas) {
                 $this->limpar($tabela, $colunas, fn ($q) => $q->where('business_id', $biz)->where('contact_id', $id));
@@ -125,6 +127,7 @@ final class DadosDoCliente
             $this->financeiro($biz, $id, $nome);
             // O histórico de alterações guarda nome, telefone e e-mail antigos: fica a data e quem mexeu, sai o conteúdo.
             $resumo['Histórico de alterações'] = app(SeloDaAuditoria::class)->apagarConteudo(fn ($q) => $q->where('subject_type', Contact::class)->where('subject_id', $id));
+            $resumo['Histórico das vendas'] = $this->historicoDasVendas($c, $vendas->all());
             DB::table('users')->where('business_id', $biz)->where('crm_contact_id', $id)->get(['id'])->each(fn ($u) => DB::table('users')->where('id', $u->id)->update($this->existentes('users', [
                 'allow_login' => 0, 'first_name' => 'Contato', 'last_name' => null, 'username' => "apagado-{$u->id}", 'email' => null, 'contact_no' => null, 'address' => null, 'contact_number' => null, 'alt_number' => null, 'family_number' => null])));
 
@@ -144,6 +147,48 @@ final class DadosDoCliente
         }
 
         return $resumo;
+    }
+
+    /**
+     * Fim da guarda depois do contrato: endereço, entrega e recado soltos em qualquer registro da empresa, também na venda sem
+     * cadastro. O CPF da venda com nota fica com a nota.
+     */
+    public function soltosDaEmpresa(int $biz): void
+    {
+        $daEmpresa = fn ($q) => $q->where('business_id', $biz);
+        foreach (self::SOLTOS as $tabela => $colunas) {
+            $this->limpar($tabela, $colunas, $daEmpresa);
+        }
+        foreach (array_diff_key(self::TEXTOS, ['cobrancas' => 0]) as $tabela => $colunas) {
+            $this->limpar($tabela, $colunas, $daEmpresa);
+        }
+        $this->limpar('cobrancas', ['payer_name', 'payer_cpf_cnpj', 'payer_email', 'payload_gateway'], $daEmpresa);
+        $this->limpar('loja_pedidos', ['endereco'], $daEmpresa);
+        $this->limpar('transactions', ['cpf_nota'], fn ($q) => $q->where('business_id', $biz)->when(Schema::hasTable('nfe_emissoes'),
+            fn ($w) => $w->whereNotIn('id', DB::table('nfe_emissoes')->where('business_id', $biz)->whereNotNull('transaction_id')->select('transaction_id'))));
+        if (Schema::hasTable('crm_call_logs')) {
+            DB::table('crm_call_logs')->where('business_id', $biz)->update(['mobile_number' => '', 'mobile_name' => null]);
+        }
+    }
+
+    /** O histórico da venda repete o nome, o telefone ou o documento em algumas alterações: nessas sai o conteúdo. @param array<int|string, mixed> $vendas */
+    private function historicoDasVendas(Contact $c, array $vendas): int
+    {
+        $achar = [];
+        foreach (array_filter([$c->name, $c->supplier_business_name, $c->email, $c->mobile, $c->cpf_cnpj, $c->tax_number]) as $texto) {
+            if (mb_strlen(trim((string) $texto)) >= 5) {
+                array_push($achar, trim((string) $texto), trim((string) json_encode(trim((string) $texto)), '"'));
+            }
+        }
+        if ($achar === [] || $vendas === []) {
+            return 0;
+        }
+
+        return app(SeloDaAuditoria::class)->apagarConteudo(fn ($q) => $q->where('subject_type', Transaction::class)->whereIn('subject_id', $vendas)->where(function ($w) use ($achar): void {
+            foreach (array_unique($achar) as $texto) {
+                $w->orWhere('properties', 'like', '%'.addcslashes($texto, '%_\\').'%');
+            }
+        }));
     }
 
     /** @return list<string> */

@@ -126,8 +126,63 @@ it('UC-SEGU-27 · apagar a pedido não quebra a conferência da auditoria, e o t
     $selo->selar();
     expect($selo->conferir())->toMatchArray(['ok' => true, 'trechos' => 4]);
 
+    // O selo guardado do trecho refeito faz parte da conta, e um trecho continua o outro.
+    $trecho = DB::table('acesso_selos')->whereNotNull('selo_original')->orderBy('id')->first();
+    DB::table('acesso_selos')->where('id', $trecho->id)->update(['selo_original' => $ultimo]);
+    expect($selo->conferir()['ok'])->toBeFalse();
+    DB::table('acesso_selos')->where('id', $trecho->id)->update(['selo_original' => $trecho->selo_original, 'de_id' => $trecho->de_id + 1]);
+    expect($selo->conferir()['ok'])->toBeFalse();
+    DB::table('acesso_selos')->where('id', $trecho->id)->update(['de_id' => $trecho->de_id]);
+    expect($selo->conferir()['ok'])->toBeTrue();
+
     DB::table('activity_log')->where('id', $ids[1])->update(['causer_id' => 999]);
     expect($selo->conferir()['ok'])->toBeFalse();
     $selo->apagarConteudo(fn ($q) => $q->where('subject_id', 7002));
     expect($selo->conferir()['problemas'])->toHaveCount(1);
+});
+
+it('UC-SAASS-25 · a exclusão alcança as pessoas que os módulos guardam, com ficha ou sem, e só desta empresa', function () {
+    config(['acesso.guarda_apos_contrato_dias' => 90]);
+    $q = ['created_at' => now(), 'updated_at' => now()];
+    $ids = [];
+    DB::statement('SET FOREIGN_KEY_CHECKS = 0'); // o caso e o evento não importam aqui
+    foreach ([$this->biz, 98] as $biz) {
+        $c = Contact::withoutGlobalScopes()->create(['business_id' => $biz, 'type' => 'customer', 'name' => 'Beltrana Ficticia', 'mobile' => '48911112222', 'contact_id' => 'GM'.uniqid(), 'created_by' => $this->dono->id]);
+        $venda = DB::table('transactions')->insertGetId(['business_id' => $biz, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'paid', 'contact_id' => $c->id, 'final_total' => 10, 'transaction_date' => now(), 'created_by' => $this->dono->id]);
+        $ids[$biz] = [
+            'clinica_marcacoes' => DB::table('clinica_marcacoes')->insertGetId($q + ['business_id' => $biz, 'nome' => 'Beltrana Ficticia', 'celular' => '48911112222', 'canal' => 'telefone', 'pedido_em' => now(), 'created_by' => $this->dono->id]),
+            'jr_partes' => DB::table('jr_partes')->insertGetId($q + ['business_id' => $biz, 'caso_id' => 1, 'lado' => 'contra', 'nome' => 'Beltrana Ficticia', 'nome_chave' => 'beltrana ficticia', 'documento' => 'x']),
+            'assoc_evento_inscricoes' => DB::table('assoc_evento_inscricoes')->insertGetId($q + ['business_id' => $biz, 'evento_id' => 900000 + $biz, 'nome' => 'Beltrana Ficticia', 'celular' => '48911112222', 'pessoa_hash' => hash('sha256', 'b'.$biz), 'situacao' => 'inscrito']),
+            'activity_log' => DB::table('activity_log')->insertGetId($q + ['log_name' => 'default', 'description' => 'edited', 'subject_type' => \App\Transaction::class, 'subject_id' => $venda, 'business_id' => $biz, 'properties' => json_encode(['cliente' => 'Beltrana Ficticia'])]),
+        ];
+    }
+    expect(($this->guarda)()->marcar($this->biz, 'Empresa Que Saiu', $this->dono))->toBeNull();
+    Carbon::setTestNow('2031-06-09 09:00:00');
+    expect(($this->guarda)()->apagarVencidas()[$this->biz])->toStartWith('apagada');
+    DB::statement('SET FOREIGN_KEY_CHECKS = 1');
+
+    foreach ($ids as $biz => $linhas) {
+        foreach ($linhas as $tabela => $id) {
+            $tem = str_contains((string) json_encode(DB::table($tabela)->where('id', $id)->first()), 'Beltrana');
+            expect($tem)->toBe($biz === 98, "{$tabela} da empresa {$biz}");
+        }
+    }
+});
+
+it('UC-SAASS-25 · quem pediu renovação e espera o pagamento não é apagado, e a empresa que voltou e saiu de novo pode ser marcada', function () {
+    config(['acesso.guarda_apos_contrato_dias' => 90]);
+    ($this->guarda)()->marcar($this->biz, 'Empresa Que Saiu', $this->dono);
+    Carbon::setTestNow('2031-06-09 09:00:00');
+    $espera = DB::table('subscriptions')->insertGetId(['business_id' => $this->biz, 'package_id' => DB::table('packages')->value('id') ?? 1, 'package_price' => 10, 'package_details' => '{}', 'created_id' => 1, 'status' => 'waiting', 'created_at' => now()->subDays(5), 'updated_at' => now()]);
+    expect(($this->guarda)()->apagarVencidas()[$this->biz])->toContain('esperando a confirmação do pagamento');
+    DB::table('subscriptions')->where('id', $espera)->delete();
+    ($this->guarda)()->marcar($this->biz, 'Empresa Que Saiu', $this->dono);
+    Carbon::setTestNow('2031-06-17 09:00:00');
+    expect(($this->guarda)()->apagarVencidas()[$this->biz])->toStartWith('apagada');
+
+    ($this->assina)('2032-01-31');
+    Carbon::setTestNow('2032-08-01 09:00:00');
+    app()->forgetInstance(GuardaDosDados::class);
+    expect(($this->guarda)()->situacao($this->biz))->toMatchArray(['fim' => '2032-01-31', 'apagado_em' => null])
+        ->and(($this->guarda)()->marcar($this->biz, 'Empresa Que Saiu', $this->dono))->toBeNull();
 });

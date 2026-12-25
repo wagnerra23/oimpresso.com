@@ -17,7 +17,7 @@ final class CamposSensiveis
 {
     public const REGRA = 'campos_escondidos';
 
-    public const GRUPOS = ['documento' => 'Documento (CPF, CNPJ, RG)', 'limite' => 'Limite de crédito', 'salario' => 'Salário'];
+    public const GRUPOS = ['documento' => 'Documento (CPF, CNPJ, RG)', 'limite' => 'Limite de crédito', 'salario' => 'Salário no cadastro da pessoa'];
 
     public const MARCA = '•••••';
 

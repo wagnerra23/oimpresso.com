@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Whatsapp\Services\Contacts;
 
 use App\Contracts\Privacidade\ApagaDadosDaPessoa;
+use App\Contracts\Privacidade\ApagaPessoasDaEmpresa;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -12,13 +13,24 @@ use Illuminate\Support\Facades\Schema;
  * Pedido de apagar feito na ficha do cliente: nas conversas ligadas a ela somem o nome, o telefone e o texto; ficam a data e
  * a quantidade. O arquivo de mídia no disco fica com a retenção. Conversa sem ligação com a ficha não é tocada.
  */
-final class ApagaConversasDaPessoa implements ApagaDadosDaPessoa
+final class ApagaConversasDaPessoa implements ApagaDadosDaPessoa, ApagaPessoasDaEmpresa
 {
     public const TEXTO = '[apagado a pedido da pessoa]';
 
     public function apagar(int $businessId, int $contactId, ?string $documento): array
     {
-        $da = fn (string $tabela) => DB::table($tabela)->where('business_id', $businessId)->where('contact_id', $contactId);
+        return ['Conversas no WhatsApp' => $this->limpar($businessId, $contactId)];
+    }
+
+    /** Aqui entra também a conversa de quem nunca virou ficha. */
+    public function apagarDaEmpresa(int $businessId): int
+    {
+        return $this->limpar($businessId, null);
+    }
+
+    private function limpar(int $businessId, ?int $contactId): int
+    {
+        $da = fn (string $tabela) => DB::table($tabela)->where('business_id', $businessId)->when($contactId !== null, fn ($q) => $q->where('contact_id', $contactId));
         $conversas = Schema::hasTable('conversations') ? $da('conversations')->pluck('id')->all() : [];
         foreach (array_chunk($conversas, 200) as $ids) {
             DB::table('messages')->where('business_id', $businessId)->whereIn('conversation_id', $ids)->update(['subject' => null, 'body' => self::TEXTO, 'payload' => null,
@@ -41,6 +53,6 @@ final class ApagaConversasDaPessoa implements ApagaDadosDaPessoa
             }
         }
 
-        return ['Conversas no WhatsApp' => count($conversas)];
+        return count($conversas);
     }
 }

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Loja;
 
 use App\Contact;
 use App\Http\Controllers\Controller;
+use App\Services\Acesso\CamposSensiveis;
 use App\Services\Loja\CopiaDosDadosDoCliente;
 use App\Services\Loja\DadosDoCliente;
 use App\Services\Loja\RegrasDaLoja;
@@ -62,14 +63,22 @@ class DadosDoClienteController extends Controller
     {
         $c = $this->cliente($request, $id, 'update');
         $d = $request->validate(['pedido_por' => $this->forma()]);
+        abort_unless($this->veODocumento($request), 403, 'O documento do cliente está escondido para a sua função. Peça a cópia a quem vê.');
 
         return response()->download($copia->gerar($c, $d['pedido_por'], (int) $request->user()->id), 'dados-do-cliente-'.$c->id.'-'.now()->format('Y-m-d').'.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
+    }
+
+    private function veODocumento(Request $request): bool
+    {
+        return ! in_array('documento', app(CamposSensiveis::class)->de($request->user(), (int) $request->session()->get('user.business_id')), true);
     }
 
     /** @return array<string, mixed> */
     private function tela(Contact $c, Request $request): array
     {
-        return ['ligado' => true, 'pode_alterar' => PessoaEscopo::temPermissaoNoPapel($c, $request->user(), 'update'),
+        $altera = PessoaEscopo::temPermissaoNoPapel($c, $request->user(), 'update');
+
+        return ['ligado' => true, 'pode_alterar' => $altera, 'pode_copiar' => $altera && $this->veODocumento($request),
             'pode_apagar' => PessoaEscopo::temPermissaoNoPapel($c, $request->user(), 'delete')] + $this->dados->situacao($c);
     }
 

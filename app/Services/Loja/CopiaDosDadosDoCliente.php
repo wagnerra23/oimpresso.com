@@ -88,6 +88,7 @@ final class CopiaDosDadosDoCliente
             'Pedidos e autorizações' => $tabela('loja_pedidos_de_dados', ['created_at' => 'Quando', 'tipo' => 'O quê', 'pedido_por' => 'Por onde', 'whatsapp' => 'Aceitou WhatsApp', 'email' => 'Aceitou e-mail'],
                 fn ($q) => $q->where('contact_id', $id)->orderBy('id')),
         ];
+        $saida += app(CopiaDosModulos::class)->assuntos($biz, $id);
         foreach (app()->tagged(MostraDadosDaPessoa::ETIQUETA) as $modulo) {
             $saida += $modulo->mostrar($biz, $id);
         }
@@ -121,8 +122,10 @@ final class CopiaDosDadosDoCliente
     private function leiaMe(Contact $c): string
     {
         $empresa = (string) DB::table('business')->where('id', $c->business_id)->value('name');
+        $faltam = app(CopiaDosModulos::class)->faltam((int) $c->business_id, (int) $c->id);
 
         return "Cópia dos dados pessoais que {$empresa} guarda.\r\nGerada em ".now()->format('d/m/Y H:i').", a pedido da pessoa.\r\n\r\n"
-            ."Cada planilha é um assunto. Assunto sem registro não aparece.\r\nAnotações internas da equipe e prontuário de saúde não estão aqui: o prontuário é pedido ao profissional.\r\n";
+            ."Cada planilha é um assunto. Assunto sem registro não aparece.\r\nAnotações internas da equipe e prontuário de saúde não estão aqui: o prontuário é pedido ao profissional.\r\n"
+            .($faltam === [] ? '' : "\r\nA empresa também guarda, e a pessoa pode pedir à parte: ".implode(', ', $faltam).".\r\n");
     }
 }

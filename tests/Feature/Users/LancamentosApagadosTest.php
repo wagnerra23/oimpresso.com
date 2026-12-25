@@ -104,3 +104,29 @@ it('UC-SEGU-37 [T0] outra empresa não alcança, cadastro excluído impede com o
     $this->artisan('acesso:limpar-historico')->assertSuccessful();
     expect(DB::table('acesso_apagados')->where('id', $a['id'])->exists())->toBeFalse();
 });
+
+it('UC-SEGU-37 compra e despesa de volta têm conta a pagar no Financeiro, e o mês fechado recusa dizendo o motivo', function () {
+    $novo = function (string $tipo, string $ref): array {
+        $id = DB::table('transactions')->insertGetId(['business_id' => $this->biz, 'location_id' => $this->loja, 'type' => $tipo, 'status' => $tipo === 'purchase' ? 'received' : 'final', 'payment_status' => 'due', 'ref_no' => $ref,
+            'contact_id' => CaixaDaLoja::cliente($this->biz), 'transaction_date' => now()->startOfMonth()->subMonth()->addDays(3), 'final_total' => 80, 'total_before_tax' => 80, 'created_by' => $this->admin->id, 'created_at' => now(), 'updated_at' => now()]);
+        LancamentosApagados::guardar(Transaction::findOrFail($id));
+        DB::table('transactions')->where('id', $id)->delete();
+
+        return ($this->apagado)($tipo === 'purchase' ? 'compra' : 'despesa_lancada');
+    };
+    $titulo = fn (string $origem, string $ref) => DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem', $origem)->where('origem_id', DB::table('transactions')->where('business_id', $this->biz)->where('ref_no', $ref)->value('id'))->first();
+
+    ($this->voltar)($novo('purchase', 'CP-FIN'))->assertOk();
+    ($this->voltar)($novo('expense', 'DP-FIN'))->assertOk();
+    foreach ([['compra', 'CP-FIN'], ['despesa', 'DP-FIN']] as [$origem, $ref]) {
+        expect([(float) $titulo($origem, $ref)->valor_aberto, $titulo($origem, $ref)->status, $titulo($origem, $ref)->tipo])->toBe([80.0, 'aberto', 'pagar']);
+    }
+
+    $a = $novo('expense', 'DP-FECHADO');
+    $mes = now()->startOfMonth()->subMonth()->format('Y-m');
+    app(Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->definir($this->biz, 'fechar_mes', true);
+    app(Modules\Financeiro\Services\Recursos\MesFechado::class)->fechar($this->biz, $mes, (int) $this->admin->id);
+    expect(($this->voltar)($a)->assertStatus(422)->json('msg'))->toContain('está fechado');
+    expect(DB::table('transactions')->where('ref_no', 'DP-FECHADO')->exists())->toBeFalse()
+        ->and(DB::table('acesso_apagados')->where('id', $a['id'])->value('voltou_como'))->toBeNull();
+});
