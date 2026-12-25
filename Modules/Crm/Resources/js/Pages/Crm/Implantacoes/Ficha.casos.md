@@ -5,7 +5,7 @@ irmaos: Ficha.charter.md (lei) · Ficha.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável
 por_que: é onde se vê se o cliente vai ficar. Prazo errado, treino sem registro ou risco sem dono viram cancelamento.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_nota: "2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
 related_us: [US-CRM-109, US-CRM-110, US-CRM-111]
 ---

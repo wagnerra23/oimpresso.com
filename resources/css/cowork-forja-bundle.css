@@ -1287,12 +1287,8 @@ a.fj-ho-pr:hover{ color:var(--accent); }
 @media (max-width:720px){
   .cockpit .fj-page{ min-width:0; max-width:100%; }
   .fj-row, .fj-list.compact .fj-row{ height:auto; min-height:44px; flex-wrap:wrap; padding:8px 18px; }
-  .fj-list .fj-row .fj-title{ order:-1; flex:1 0 calc(100% - 32px); white-space:normal; }
-  /* A estrela fica na linha do título; o alfinete, que aqui não tem como aparecer, só quando marcado. */
-  .fj-list .fj-row .fj-star{ order:-1; }
-  .fj-list .fj-row .fj-pin:not(.on){ display:none; }
-  .fj-list .fj-row .fj-owner{ flex:1 1 64px; max-width:none; }
-  .fj-list .fj-id{ min-width:0; }
+  .fj-list .fj-row .fj-title{ order:-1; flex:1 0 calc(100% - 32px); white-space:normal; } .fj-list .fj-row .fj-star{ order:-1; } /* a estrela fica na linha do título */
+  .fj-list .fj-id{ min-width:0; } .fj-list .fj-row .fj-owner{ flex:1 1 64px; max-width:none; } .fj-list .fj-row .fj-pin:not(.on){ display:none; } /* sem como aparecer aqui: só o marcado */
   .fj-row-indent{ display:none; }
   .fj-toolbar{ flex-wrap:wrap; }
   .fj-toolbar > .fj-groupby{ max-width:100%; flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; }
