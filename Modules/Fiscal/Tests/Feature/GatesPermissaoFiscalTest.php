@@ -174,3 +174,22 @@ it('UC-FCFG-06 · controle: superadmin NÃO recebe 403 no POST ambiente (a rota 
     // E o ambiente segue intacto — o controle positivo não pode ter efeito colateral.
     expect((int) DB::table('business')->where('id', 98)->value('ambiente'))->toBe($atual);
 });
+
+it('UC-FEVT-08 · a marca que abre o quadro interno chega falsa ao administrador da empresa e verdadeira ao superadmin', function () {
+    $papel = \Spatie\Permission\Models\Role::firstOrCreate(
+        ['name' => 'Admin#98', 'guard_name' => 'web'],
+        ['business_id' => 98],
+    );
+    $administrador = fiscalUserSemPermissao();
+    $administrador->assignRole($papel);
+
+    foreach ([[$administrador, false], [fiscalSuperadmin(), true]] as [$usuario, $esperado]) {
+        $this->actingAs($usuario);
+        session(['business.id' => 98, 'user.business_id' => 98]);
+        $pedido = \Illuminate\Http\Request::create('/fiscal/nfe');
+        $pedido->setUserResolver(fn () => $usuario);
+        $pedido->setLaravelSession(session()->driver());
+
+        expect(app(\App\Http\Middleware\HandleInertiaRequests::class)->share($pedido)['auth']['can']['superadmin'])->toBe($esperado);
+    }
+});

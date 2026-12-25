@@ -387,6 +387,8 @@ class HandleInertiaRequests extends Middleware
             'direct_sell.view',
             'view_own_sell_only',
             'view_commission_agent_sell',
+            // Quadro interno de débitos das telas do Fiscal: só a plataforma vê.
+            'superadmin',
         ];
 
         $can = [];

@@ -215,7 +215,7 @@ O protótipo Cowork ([`fiscal-subpages.jsx:33`](../../../../prototipo-ui/cowork/
 ---
 
 ## Backlog de casos` abaixo
-**Quando** a contadora abre `/fiscal/eventos`
+**Quando** o superadmin abre `/fiscal/eventos`
 **Então** ela lê, no rodapé, "Débitos conhecidos desta tela" com um item por bullet `[BACKLOG]` —
 e cada item carrega a âncora (`Arquivo.casos.md:linha`) de onde saiu.
 
@@ -227,6 +227,8 @@ e cada item carrega a âncora (`Arquivo.casos.md:linha`) de onde saiu.
   constante publicaria a mentira em produção. Aqui a fonte é o próprio `.casos.md`, via
   [`scripts/governance/fiscal-debitos-derive.mjs`](../../../../scripts/governance/fiscal-debitos-derive.mjs)
   — pagar a dívida e tachar o bullet **remove o item da tela no mesmo commit**.
+- **Quem vê (2026-12-25):** só o superadmin. O texto é interno, de quem faz o sistema; empresa
+  cliente e usuário em acesso de suporte não veem este quadro nem o de decisão pendente.
 - **Estado vazio:** nó **ausente** — tela sem débito não desenha contêiner nem mensagem, o mesmo
   contrato que a fila de alertas do cockpit já segue.
 - **Mordida provada** (4 mutações, restore byte-idêntico): remover o render do `FxShell` → 4
@@ -239,7 +241,8 @@ e cada item carrega a âncora (`Arquivo.casos.md:linha`) de onde saiu.
   (`fiscal-page.css` L216-223), medido produção × protótipo no escuro. O rótulo do marcador
   (`sem teste`, `source-grep`) não aparece na tela, porque o protótipo não o mostra; segue no
   atributo `data-rotulo`, que é o que o teste lê.
-- **Teste:** `tests/js/fiscal-debitos-conhecidos.test.tsx` — 5 casos citando `UC-FEVT-08`.
+- **Teste:** `tests/js/fiscal-debitos-conhecidos.test.tsx` — 6 casos citando `UC-FEVT-08`;
+  `GatesPermissaoFiscalTest` prova que o servidor não dá a marca ao administrador da empresa.
 - **Status:** 🧪 lane **advisory**; veredito pendente.
 
 ## UC-FEVT-12 — Faixas inutilizadas aparecem na timeline, só as da própria empresa `[must]` `[T0]`

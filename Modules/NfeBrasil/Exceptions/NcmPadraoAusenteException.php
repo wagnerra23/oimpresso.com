@@ -30,7 +30,7 @@ final class NcmPadraoAusenteException extends RuntimeException
 
     public function __construct(public readonly int $businessId)
     {
-        parent::__construct("Business {$businessId} sem NCM padrão configurado. Escolha o NCM padrão da empresa para emitir.");
+        parent::__construct("Empresa sem NCM padrão configurado. Escolha o NCM padrão da empresa para emitir.");
     }
 
     /**
