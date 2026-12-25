@@ -28,7 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { PrecisaDeAtencao, type DadosDaAutomacao } from './_components/Automacao';
-import { Empenhos, Equipes, PedidosPelaInternet, type DadosDaEquipe, type DadosDaInternet, type DadosDoEmpenho } from './_components/GraficaGrande';
+import { CARTAO_NO_CELULAR, Empenhos, Equipes, PedidosPelaInternet, type DadosDaEquipe, type DadosDaInternet, type DadosDoEmpenho } from './_components/GraficaGrande';
 import { chamar, type AgirNoPainel as Agir } from './_components/chamarDaGrafica';
 import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
@@ -36,7 +36,7 @@ export interface PecaDaFila {
   item_id: number; os_id: number; numero: string; cliente: string | null; descricao: string; material: string | null; falta_m2: number;
   prazo: string | null; prazo_da_peca: boolean; urgente: boolean; parada: boolean; previsao: string | null; atrasa: boolean;
 }
-interface LinhaDeNumero { nome: string; m2: number; refugo_m2: number; m2_por_hora: number | null; refugo_pct: number | null }
+interface LinhaDeNumero { nome: string; m2: number; refugo_m2: number; m2_por_hora: number | null; refugo_pct: number | null; curtos?: number }
 export interface Numeros {
   mes: string;
   pontualidade: { no_prazo: number; atrasadas: number; fora_da_conta: number; pct: number | null };
@@ -60,6 +60,8 @@ export interface PropsDoPainel {
   dia: string;
   mes: string;
   m2PorDia: number | null;
+  /** Nenhum feriado cadastrado no RH: a previsão da fila conta todos como dia de trabalho (UC-CVPNL-19). */
+  semFeriado?: boolean;
   podeMudar?: boolean;
   podeCadastrar?: boolean;
   fila?: PecaDaFila[];
@@ -81,14 +83,15 @@ const num = (n: number, casas = 2) => n.toLocaleString('pt-BR', { maximumFractio
 const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : 'sem prazo');
 const pct = (n: number | null) => (n == null ? 'sem dado' : `${num(n, 1)}%`);
 
-export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, m2PorDia, podeMudar = false, podeCadastrar = false, fila, numeros, compra, rota, combinado, manutencao, lucro, unidades = [], unidade = null, equipes, empenhos, internet, automacao }: PropsDoPainel) {
+export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, m2PorDia, semFeriado = false, podeMudar = false, podeCadastrar = false, fila, numeros, compra, rota, combinado, manutencao, lucro, unidades = [], unidade = null, equipes, empenhos, internet, automacao }: PropsDoPainel) {
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // `ocupado` só solta quando os dados novos chegaram: antes disso a lista ainda é a velha.
   const agir: Agir = (fn, recarregar) => {
     setOcupado(true);
     setErro(null);
     void fn()
-      .then(() => { if (recarregar) router.reload({ only: recarregar }); })
+      .then(() => (recarregar ? new Promise<void>((pronto) => { router.reload({ only: recarregar, onFinish: () => pronto() }); }) : undefined))
       .catch((e: unknown) => setErro(e instanceof Error ? e.message : 'Não deu certo agora.'))
       .finally(() => setOcupado(false));
   };
@@ -120,6 +123,11 @@ export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, 
             </Inline>
           )}>
             <Deferred data="fila" fallback={<Skeleton className="h-24 w-full" />}>
+              {semFeriado && m2PorDia !== null && (
+                <p className="mb-2 text-sm text-muted-foreground" data-contract="sem-feriado">
+                  A previsão ainda conta os feriados como dia de trabalho. <Link href="/hrm/holiday" className="font-medium text-primary underline underline-offset-2">Cadastre os feriados da gráfica</Link>.
+                </p>
+              )}
               <Fila pecas={fila ?? []} temRitmo={m2PorDia !== null} podeMudar={podeMudar} ocupado={ocupado} agir={agir} />
             </Deferred>
           </Bloco>
@@ -155,11 +163,11 @@ Painel.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
 
 function Bloco({ contrato, icone, titulo, acao, children }: { contrato: string; icone: ReactNode; titulo: string; acao?: ReactNode; children: ReactNode }) {
   return (
-    <Card data-contract={contrato}>
-      <CardHeader>
+    <Card data-contract={contrato} className={CARTAO_NO_CELULAR}>
+      <CardHeader className="px-4 sm:px-6">
         <CardTitle className="text-sm font-medium"><Inline wrap gap={2}>{icone} {titulo}{acao && <span className="ml-auto">{acao}</span>}</Inline></CardTitle>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="px-4 sm:px-6">{children}</CardContent>
     </Card>
   );
 }
@@ -265,7 +273,7 @@ function OQueComprar({ itens }: { itens: Compra[] }) {
                 {c.os.join(', ')} · precisa de {num(c.precisa_m2)} m²{c.tem_m2 != null && `, tem ${num(c.tem_m2)}`}{c.minimo_m2 > 0 && `, mínimo ${num(c.minimo_m2)}`}
               </span>
             </Stack>
-            {c.comprar_m2 == null ? <Badge variant="neutral">Ligue ao estoque</Badge> : c.comprar_m2 > 0 ? <Badge variant="warning">Comprar {num(c.comprar_m2)} m²</Badge> : <Badge variant="success">Tem</Badge>}
+            {c.comprar_m2 == null ? <Button asChild size="sm" variant="outline"><Link href="/comunicacao-visual/materiais">Ligar ao estoque</Link></Button> : c.comprar_m2 > 0 ? <Badge variant="warning">Comprar {num(c.comprar_m2)} m²</Badge> : <Badge variant="success">Tem</Badge>}
           </li>
         </Inline>
       ))}
@@ -298,24 +306,29 @@ function Rota({ rota }: { rota: PropsDoPainel['rota'] }) {
   );
 }
 
+/** Coluna de número: o espaço à esquerda impede que dois valores encostem na tela estreita, e o valor não quebra. */
+const NUMERO = 'pl-4 text-right tabular-nums whitespace-nowrap';
+
 function Tabela({ titulo, linhas }: { titulo: string; linhas: LinhaDeNumero[] }) {
+  const curtos = linhas.reduce((s, l) => s + (l.curtos ?? 0), 0);
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="text-xs text-muted-foreground">
-          <tr><th className="py-1 text-left font-medium">{titulo}</th><th className="text-right font-medium">m²</th><th className="text-right font-medium">m² por hora</th><th className="text-right font-medium">Perdido</th></tr>
+          <tr><th className="py-1 text-left font-medium">{titulo}</th><th className={`${NUMERO} font-medium`}>m²</th><th className={`${NUMERO} font-medium`}>m² por hora</th><th className={`${NUMERO} font-medium`}>Perdido</th></tr>
         </thead>
         <tbody className="divide-y divide-border">
           {linhas.map((l) => (
             <tr key={l.nome}>
               <td className="py-1.5">{l.nome}</td>
-              <td className="text-right tabular-nums">{num(l.m2)}</td>
-              <td className="text-right tabular-nums">{l.m2_por_hora == null ? 'sem dado' : num(l.m2_por_hora)}</td>
-              <td className="text-right tabular-nums">{num(l.refugo_m2)} m² ({pct(l.refugo_pct)})</td>
+              <td className={NUMERO}>{num(l.m2)}</td>
+              <td className={NUMERO}>{l.m2_por_hora == null ? 'sem dado' : num(l.m2_por_hora)}</td>
+              <td className={NUMERO}>{num(l.refugo_m2)} m² ({pct(l.refugo_pct)})</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {curtos > 0 && <p className="pt-1 text-xs text-muted-foreground">{curtos === 1 ? '1 apontamento de menos de 1 minuto ficou fora do m² por hora.' : `${curtos} apontamentos de menos de 1 minuto ficaram fora do m² por hora.`}</p>}
     </div>
   );
 }
@@ -364,7 +377,7 @@ function DoLucro({ l }: { l: Lucro }) {
         <Stack gap={0}>
           <span className="text-xs text-muted-foreground">Lucro do que foi entregue</span>
           <span className="text-2xl font-semibold tabular-nums">{brl(l.total.lucro)}</span>
-          <span className="text-xs text-muted-foreground">{brl(l.total.valor)} vendidos, {brl(l.total.custo)} de custo ({pct(l.total.pct)})</span>
+          <span className="text-xs text-muted-foreground">{l.total.pct !== null && `Lucro de ${pct(l.total.pct)}: `}{brl(l.total.valor)} vendidos, {brl(l.total.custo)} de custo</span>
           {l.com_real !== undefined && l.os > 0 && <span className="text-xs text-muted-foreground">{l.com_real === l.os ? 'Custo do que foi gasto de verdade' : `Custo do que foi gasto em ${l.com_real} de ${l.os} OS; nas outras, o previsto`}</span>}
         </Stack>
         <Inline gap={1} className="ml-auto">
@@ -376,11 +389,11 @@ function DoLucro({ l }: { l: Lucro }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted-foreground">
-              <tr><th className="py-1 text-left font-medium">{POR.find(([k]) => k === por)![1]}</th><th className="text-right font-medium">Vendido</th><th className="text-right font-medium">Custo</th><th className="text-right font-medium">Lucro</th></tr>
+              <tr><th className="py-1 text-left font-medium">{POR.find(([k]) => k === por)![1]}</th><th className={`${NUMERO} font-medium`}>Vendido</th><th className={`${NUMERO} font-medium`}>Custo</th><th className={`${NUMERO} font-medium`}>Lucro</th></tr>
             </thead>
             <tbody className="divide-y divide-border">
               {l[por].map((x) => (
-                <tr key={x.nome}><td className="py-1.5">{x.nome}</td><td className="text-right tabular-nums">{brl(x.valor)}</td><td className="text-right tabular-nums">{brl(x.custo)}</td><td className="text-right tabular-nums">{brl(x.lucro)} ({pct(x.pct)})</td></tr>
+                <tr key={x.nome}><td className="py-1.5">{x.nome}</td><td className={NUMERO}>{brl(x.valor)}</td><td className={NUMERO}>{brl(x.custo)}</td><td className={NUMERO}>{brl(x.lucro)} ({pct(x.pct)})</td></tr>
               ))}
             </tbody>
           </table>
@@ -413,7 +426,7 @@ function Manutencao({ m, podeCadastrar, ocupado, agir }: { m: NonNullable<PropsD
         )}
         {podeCadastrar && (m.maquinas.length === 0 ? <Vazio>Cadastre as máquinas na Produção para marcar a manutenção.</Vazio> : (
           <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await chamar('POST', 'paradas', { posto_id: Number(f.posto), inicio: f.inicio, fim: f.fim, motivo: f.motivo }); setF(vazio); }, ['manutencao']); }}>
-            <Grid fit="xs" gap={3} className="items-end">
+            <Grid fit="sm" gap={3} className="items-end">
               <Stack gap={1}>
                 <Label htmlFor="mt-maq">Máquina</Label>
                 <Select value={f.posto} onValueChange={(posto) => setF({ ...f, posto })}>

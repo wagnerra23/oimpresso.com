@@ -44,6 +44,20 @@ describe('painel da gráfica grande', () => {
     expect(contrato('lucro')?.textContent).not.toContain('Ana Ótica');
   });
 
+  it('UC-CVPNL-22 · a porcentagem é do lucro, e as colunas de valor não encostam', () => {
+    const l = (nome: string) => ({ nome, valor: 450, custo: 121.38, lucro: 328.62, pct: 73 });
+    render(<Painel ligado={{ painel_producao: true }} dia="2026-10-20" mes="2026-10" m2PorDia={20} semFeriado fila={[]} lucro={{ total: l(''), os: 1, sem_custo: 0, cliente: [l('Ana')], vendedor: [], tipo: [] }}
+      numeros={{ pontualidade: { no_prazo: 0, atrasadas: 0, fora_da_conta: 0, pct: null }, mes: '2026-10', motivos: [], pessoas: null, lotes_misturados: [], maquinas: [{ nome: 'Plotter 1', m2: 30, refugo_m2: 0, m2_por_hora: 10, refugo_pct: 0, curtos: 2 }] }} />);
+    expect(contrato('lucro')?.textContent).toMatch(/Lucro de 73%: R\$\s450,00 vendidos, R\$\s121,38 de custo/);
+    expect(contrato('lucro')?.textContent).not.toMatch(/de custo \(73%\)/);
+    const celulas = [...document.querySelectorAll('[data-contract="numeros"] td.tabular-nums')];
+    expect(celulas).toHaveLength(6);
+    expect(celulas.every((c) => c.classList.contains('pl-4') && c.classList.contains('whitespace-nowrap'))).toBe(true);
+    // UC-CVPNL-20 e 19: o que ficou fora da conta é dito, e a falta de feriado leva ao cadastro.
+    expect(contrato('numeros')?.textContent).toContain('2 apontamentos de menos de 1 minuto ficaram fora do m² por hora');
+    expect(contrato('sem-feriado')?.querySelector('a')?.getAttribute('href')).toBe('/hrm/holiday');
+  });
+
   it('UC-CVPNL-12 · edita a equipe e manda as pessoas marcadas', async () => {
     const f = responde({ id: 5 });
     render(<Equipes ocupado={false} agir={agir} d={{ pessoas: [{ id: 1, nome: 'Rui' }, { id: 2, nome: 'Bia' }], lista: [{ id: 5, nome: 'Rua', supervisor_id: 1, supervisor: 'Rui', vendedores: [1], pessoas: [{ nome: 'Rui', vendido: 600 }],
@@ -70,6 +84,44 @@ describe('painel da gráfica grande', () => {
     cleanup();
     render(<AcoesDoOrcamento {...(base as object as Parameters<typeof AcoesDoOrcamento>[0])} clienteId={9} empenho={1} />);
     expect(screen.getByLabelText('Empenho do ORC-7').textContent).toContain('2026NE1');
+  });
+
+  it('UC-CVPNL-21 · corrige, reforça e anula o empenho, e mostra o histórico', async () => {
+    const f = responde({ id: 1 });
+    const d = { clientes: [{ id: 9, nome: 'Prefeitura' }], materiais: [{ id: 3, nome: 'Lona' }], lista: [{ id: 1, numero: '2026NE1', contato_id: 9, orgao: 'Prefeitura', vale_ate: '2026-12-31', vencido: false,
+      itens: [{ material_id: 3, material: 'Lona', m2: 1234.5, usado: 1224.5, saldo: 10, preco_m2: 45 }], historico: [{ tipo: 'reforco', motivo: 'NE 9', mudancas: ['Lona: mais 5 m²'], quem: 'Rui', quando: '20/10/2026 08:00' }] }] };
+    render(<Empenhos ocupado={false} agir={agir} d={d} />);
+    expect(contrato('empenhos')?.textContent).toContain('Reforço em 20/10/2026 08:00, Rui: NE 9');
+    fireEvent.click(screen.getByRole('button', { name: 'Reforçar o empenho 2026NE1' }));
+    digita('Lona (m²)', '7,5');
+    digita('Documento ou motivo', 'NE 10');
+    fireEvent.click(screen.getByRole('button', { name: 'Reforçar' }));
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1));
+    expect([f.mock.calls[0]![0], JSON.parse(f.mock.calls[0]![1].body)]).toEqual(['/comunicacao-visual/api/empenhos/1/movimentos', { tipo: 'reforco', motivo: 'NE 10', itens: [{ material_id: 3, m2: 7.5 }] }]);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Anular o empenho 2026NE1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Todo o saldo' }));
+    expect((screen.getByLabelText('Lona (m²)') as HTMLInputElement).value).toBe('10');
+    // Corrigir abre com o que está gravado; mil e tanto volta como mil e tanto.
+    fireEvent.click(screen.getByRole('button', { name: 'Corrigir o empenho 2026NE1' }));
+    digita('Motivo da correção', 'Digitado errado');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(2));
+    expect([f.mock.calls[1]![0], f.mock.calls[1]![1].method, JSON.parse(f.mock.calls[1]![1].body)]).toEqual(['/comunicacao-visual/api/empenhos/1', 'PUT',
+      { contato_id: 9, numero: '2026NE1', vale_ate: '2026-12-31', motivo: 'Digitado errado', itens: [{ material_id: 3, m2: 1234.5, preco_m2: 45 }] }]);
+  });
+
+  it('UC-CVPNL-21 · enquanto a lista nova não chega, o cartão não diz que não há empenho', async () => {
+    responde({ id: 1 });
+    const { router } = await import('@inertiajs/react');
+    vi.mocked(router.reload).mockClear();
+    render(<Painel ligado={{ empenho: true }} dia="2026-10-20" mes="2026-10" m2PorDia={null} empenhos={{ clientes: [], materiais: [], lista: [] }} internet={{ url: null, escolhidos: [3], materiais: [{ id: 3, nome: 'Lona' }] }} />);
+    expect(contrato('empenhos')?.textContent).toContain('Nenhum empenho cadastrado');
+    fireEvent.click(screen.getByRole('button', { name: 'Criar o link' }));
+    await waitFor(() => expect(router.reload).toHaveBeenCalledTimes(1));
+    expect(contrato('empenhos')?.textContent).not.toContain('Nenhum empenho cadastrado');
+    act(() => (vi.mocked(router.reload).mock.calls[0]![0] as { onFinish: () => void }).onFinish());
+    await waitFor(() => expect(contrato('empenhos')?.textContent).toContain('Nenhum empenho cadastrado'));
   });
 
   it('UC-CVPED-01 · a gráfica escolhe os materiais e cria o link', async () => {

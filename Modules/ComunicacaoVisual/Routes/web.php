@@ -273,6 +273,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         // US-COMVIS-002 · UC-CVMAT / UC-CVCAT: catálogo da empresa (nada se apaga, desativa-se).
         Route::post('materiais/catalogo-pronto', [CatalogoController::class, 'catalogoPronto'])->name('comvis.api.materiais.pronto');
         Route::post('materiais', [CatalogoController::class, 'materialStore'])->name('comvis.api.materiais.store');
+        Route::post('materiais/{id}/controlar-estoque', [CatalogoController::class, 'controlarEstoque'])->whereNumber('id')->name('comvis.api.materiais.estoque');
         Route::put('materiais/{id}', [CatalogoController::class, 'materialUpdate'])
             ->whereNumber('id')->name('comvis.api.materiais.update');
         Route::post('acabamentos', [CatalogoController::class, 'acabamentoStore'])->name('comvis.api.acabamentos.store');
@@ -329,6 +330,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('equipes', [PainelController::class, 'guardarEquipe'])->name('comvis.api.equipes.store');
         Route::put('equipes/{id}', [PainelController::class, 'guardarEquipe'])->whereNumber('id')->name('comvis.api.equipes.update');
         Route::post('empenhos', [PainelController::class, 'guardarEmpenho'])->name('comvis.api.empenhos.store');
+        Route::put('empenhos/{id}', [PainelController::class, 'guardarEmpenho'])->whereNumber('id')->name('comvis.api.empenhos.update');
+        Route::post('empenhos/{id}/movimentos', [PainelController::class, 'movimentarEmpenho'])->whereNumber('id')->name('comvis.api.empenhos.movimentos');
         Route::put('pedido-internet', [PainelController::class, 'ajustarInternet'])->name('comvis.api.pedido-internet');
         Route::put('orcamentos/{id}/empenho', [OsCombinadoController::class, 'empenho'])->whereNumber('id')->name('comvis.api.orcamentos.empenho');
         Route::put('os/{os}/unidade', [OsCombinadoController::class, 'unidade'])->whereNumber('os')->name('comvis.api.os.unidade');

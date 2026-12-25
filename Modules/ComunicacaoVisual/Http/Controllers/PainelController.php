@@ -37,7 +37,7 @@ use Modules\ComunicacaoVisual\Services\RotaDoDia;
  *   PUT  …/api/recursos/{recurso}/ajustes
  *   POST …/api/paradas · DELETE …/api/paradas/{id}
  *   POST …/api/combinado/{autorizados|padroes} · PUT …/api/combinado/{autorizados|padroes}/{id}
- *   POST …/api/equipes · PUT …/api/equipes/{id} · POST …/api/empenhos · PUT …/api/pedido-internet { materiais }
+ *   POST …/api/equipes · PUT …/api/equipes/{id} · POST …/api/empenhos · PUT …/api/empenhos/{id} · POST …/api/empenhos/{id}/movimentos · PUT …/api/pedido-internet { materiais }
  *
  * Ver: `comvis.os.view` ou `comvis.os.update_status`. Mudar a fila: `comvis.os.update_status`. Cadastro e ajuste:
  * `comvis.material.manage`. Produção por pessoa: `producao.desempenho.ver`. Tier 0: empresa da sessão, outra = 404.
@@ -83,6 +83,7 @@ class PainelController extends Controller
             'podeMudar' => $pode('comvis.os.update_status'),
             'podeCadastrar' => $pode('comvis.material.manage'),
             'fila' => Inertia::defer(fn () => $ligado['painel_producao'] ? $this->fila->montar($biz, $ritmo, null, $unidade) : [], 'fila'),
+            'semFeriado' => $ligado['painel_producao'] && $ritmo !== null && $this->fila->semFeriado($biz, $unidade),
             // US-COMVIS-056..059: avisos, ritmo aprendido, juntar material e texto de retorno.
             'automacao' => Inertia::defer(fn () => ! $ligado['automacao'] ? null : ['avisos' => app(AvisosDoDia::class)->listar($biz), 'aprendido' => app(RitmoDaMaquina::class)->aprender($biz),
                 'juntar' => app(MenosTrocas::class)->sugerir($this->fila->montar($biz, $ritmo), $ritmo), 'retornos' => $pode('comvis.orcamento.create') ? app(TextoDeRetorno::class)->listar($biz) : []], 'fila'),
@@ -238,13 +239,24 @@ class PainelController extends Controller
         return $this->tentar(fn () => ['id' => $equipes->guardar($biz, $id, $d)], $id === null ? 201 : 200);
     }
 
-    public function guardarEmpenho(Request $request, EmpenhoDoGoverno $empenhos): JsonResponse
+    /** Cadastra (`$id` nulo) ou corrige; a correção diz o motivo e pode ter data que já passou. */
+    public function guardarEmpenho(Request $request, EmpenhoDoGoverno $empenhos, ?int $id = null): JsonResponse
     {
         $biz = $this->entrar('empenho', self::CADASTRO);
-        $d = $request->validate(['contato_id' => ['required', 'integer', 'min:1'], 'numero' => ['required', 'string', 'max:60'], 'vale_ate' => ['required', 'date', 'after_or_equal:today'], 'itens' => ['required', 'array', 'min:1', 'max:50'],
-            'itens.*.material_id' => ['required', 'integer', 'min:1'], 'itens.*.m2' => ['required', 'numeric', 'gt:0', 'max:9999999'], 'itens.*.preco_m2' => ['required', 'numeric', 'gt:0', 'max:9999999']], ['contato_id.required' => 'Escolha o órgão.']);
+        $d = $request->validate(($id === null ? [] : ['motivo' => ['required', 'string', 'max:200']]) + ['contato_id' => ['required', 'integer', 'min:1'], 'numero' => ['required', 'string', 'max:60'], 'vale_ate' => ['required', 'date', ...($id === null ? ['after_or_equal:today'] : [])], 'itens' => ['required', 'array', 'min:1', 'max:50'],
+            'itens.*.material_id' => ['required', 'integer', 'min:1'], 'itens.*.m2' => ['required', 'numeric', 'gt:0', 'max:9999999'], 'itens.*.preco_m2' => ['required', 'numeric', 'gt:0', 'max:9999999']], ['contato_id.required' => 'Escolha o órgão.', 'motivo.required' => 'Diga o motivo da correção.']);
 
-        return $this->tentar(fn () => ['id' => $empenhos->guardar($biz, $d)], 201);
+        return $this->tentar(fn () => ['id' => $id === null ? $empenhos->guardar($biz, $d, (int) auth()->id()) : $empenhos->corrigir($biz, $id, $d, (int) auth()->id())], $id === null ? 201 : 200);
+    }
+
+    public function movimentarEmpenho(Request $request, EmpenhoDoGoverno $empenhos, int $id): JsonResponse
+    {
+        $biz = $this->entrar('empenho', self::CADASTRO);
+        $d = $request->validate(['tipo' => ['required', 'in:reforco,anulacao'], 'motivo' => ['required', 'string', 'max:200'], 'itens' => ['required', 'array', 'min:1', 'max:50'],
+            'itens.*.material_id' => ['required', 'integer', 'min:1', 'distinct'], 'itens.*.m2' => ['required', 'numeric', 'gt:0', 'max:9999999']],
+            ['motivo.required' => 'Diga o número do documento ou o motivo.', 'itens.required' => 'Diga quantos m² de pelo menos um material.']);
+
+        return $this->tentar(fn () => ['id' => $empenhos->movimentar($biz, $id, $d['tipo'], $d['itens'], $d['motivo'], (int) auth()->id())]);
     }
 
     public function ajustarInternet(Request $request, PedidoPelaInternet $pedidos): JsonResponse
