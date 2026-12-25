@@ -11,7 +11,10 @@ use InvalidArgumentException;
  *  - dias úteis (processual, CPC art. 219): exclui o dia do começo e inclui o do vencimento (art. 224);
  *    sábado, domingo, feriado nacional e o recesso de 20 de dezembro a 20 de janeiro (art. 220) não contam;
  *  - dias corridos (administrativo, Lei 9.784/99 art. 66): conta todo dia; se vencer em dia sem expediente,
- *    passa para o próximo dia útil (art. 66 §1º).
+ *    passa para o próximo dia útil (art. 66 §1º);
+ *  - penais (CPP art. 798): dias corridos, a contagem começa no primeiro dia útil depois da intimação (Súmula 310
+ *    do STF) e, vencendo sem expediente, passa para o próximo dia útil; de 20/12 a 20/01 não corre (art. 798-A);
+ *  - penais_ja: a mesma conta sem a pausa, para réu preso, Lei Maria da Penha e medida urgente (art. 798-A).
  *
  * Feriados: os nacionais fixos da config e a Sexta-feira Santa (móvel). Feriado local, ponto facultativo e
  * suspensão determinada pelo tribunal ou pelo órgão o advogado confere — a tela avisa.
@@ -41,6 +44,22 @@ final class CalculadoraDePrazo
         if ($contagem === 'corridos') {
             $data = $data->addDays($dias);
             while (! $this->util($data, $feriadosExtras)) {
+                $data = $data->addDay();
+            }
+
+            return $data;
+        }
+
+        if ($contagem === 'penais' || $contagem === 'penais_ja') {
+            $para = fn (CarbonImmutable $d) => $contagem === 'penais' && $this->recesso($d);
+            do {
+                $data = $data->addDay();
+            } while (! $this->util($data, $feriadosExtras) || $para($data));
+            for ($contados = 1; $contados < $dias;) {
+                $data = $data->addDay();
+                $contados += $para($data) ? 0 : 1;
+            }
+            while (! $this->util($data, $feriadosExtras) || $para($data)) {
                 $data = $data->addDay();
             }
 
