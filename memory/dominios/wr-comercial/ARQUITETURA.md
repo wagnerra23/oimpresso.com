@@ -96,7 +96,7 @@ Token via `Token_Registro` global, fallback `TServiceOImpressoToken.GetToken('WR
 
 - **Breakpoint** em `Controller.Principal.pas:112` (`RegistrarSistema`). Se não é atingido, investigar acima (linha 3670 de Principal.pas, wire do evento no DFM).
 - **ShowMessage temporário** antes do `RegistrarSistema` — bom pra builds sem IDE.
-- **Backend agora captura tudo**: middleware `log.delphi` aplicado a **todo** `/connector/api/*` (inclui groups CRM + fieldforce), e roda **antes de auth:api** → grava até 401. Rode `php artisan officeimpresso:inspect-api --limit=20` pra ver payload + formato + headers das últimas chamadas em prod.
+- **Backend agora captura tudo**: middleware `log.delphi` aplicado a **todo** `/connector/api/*` (inclui o grupo CRM), e roda **antes de auth:api** → grava até 401. Rode `php artisan officeimpresso:inspect-api --limit=20` pra ver payload + formato + headers das últimas chamadas em prod.
 
 ## Onde fica a versão do schema do banco
 

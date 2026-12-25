@@ -202,10 +202,3 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
     Route::patch('migracao/{id}', [\Modules\Crm\Http\Controllers\Vendas\MigracaoController::class, 'organizar'])->whereNumber('id')->name('migracao.organizar');
     Route::post('migracao/{id}/situacao', [\Modules\Crm\Http\Controllers\Vendas\MigracaoController::class, 'mudar'])->whereNumber('id')->name('migracao.mudar');
 });
-
-// FieldForce: grupo separado, mesma política de limite
-Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/api')->name('connector.fieldforce.')->group(function () {
-    Route::get('field-force', [Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'index']);
-    Route::post('field-force/create', [Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'store']);
-    Route::post('field-force/update-visit-status/{id}', [Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'updateStatus']);
-});
