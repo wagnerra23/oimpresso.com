@@ -304,7 +304,11 @@ class MotorTributarioService
         // Padrão sem regra geral própria = o tributacao_default da empresa (R-NFE-020).
         $config = $this->buscarConfig($businessId);
         if ($config && ! empty($config->tributacao_default)) {
-            return $this->aplicarDefaults($config->tributacao_default, $produto, $operacao?->cfop, $businessId, $destino, $data);
+            $padrao = $this->aplicarDefaults($config->tributacao_default, $produto, $operacao?->cfop, $businessId, $destino, $data);
+
+            return (string) $operacao?->cfop === ''
+                ? new TributoCalculado(...array_merge(get_object_vars($padrao), ['cfop_do_padrao' => true]))
+                : $padrao;
         }
 
         throw new TributacaoNaoConfiguradaException(
@@ -514,7 +518,7 @@ class MotorTributarioService
      * "ao remetente, quando o destinatário não for contribuinte do imposto".
      *   valor_difal = valor × (interna_destino − alíquota ICMS da regra)
      *   só quando destinatário NÃO contribuinte e UF destino ≠ UF origem.
-     * O DIFAL do Simples por UF (ADI 5.464) é a thread 29 — aqui ainda não há esse corte.
+     * O corte do Simples por UF (ADI 5.464) está no fim deste método; o grupo do XML, em `simplesSemDifal`.
      *
      * Sem alíquota interna do destino o motor devolve ST e DIFAL = 0 (comportamento de antes):
      * nunca inventa a interna. O erro explicável "interna não cadastrada" é R-NFE-021 (thread 09).
@@ -546,7 +550,7 @@ class MotorTributarioService
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
         $stRetidaAntes = $crt === null
             ? (string) $regra->csosn === '500'
-            : ($crt === 3 ? (string) $regra->cst === '60' : (string) $regra->csosn === '500');
+            : (Tributacao\CoerenciaFiscalDoItem::usaCst($crt) ? (string) $regra->cst === '60' : (string) $regra->csosn === '500');
         if ($mva > 0 && $interna !== null && ! $stRetidaAntes) {
             $baseSt  = $this->fmt(($valor + $ipi) * (1 + $mva));
             $valorSt = max(0.0, $this->fmt($baseSt * $interna - $icmsProprio));
@@ -565,7 +569,7 @@ class MotorTributarioService
         // (`nfe_icms_uf.cobra_difal_simples`). Empresa fora do Simples, ou sem regime cadastrado,
         // segue a regra de antes.
         $aviso = null;
-        $simples = $crt === null ? $this->ehSimples((int) $regra->business_id) : $crt !== 3;
+        $simples = $crt === null ? $this->ehSimples((int) $regra->business_id) : ! Tributacao\CoerenciaFiscalDoItem::usaCst($crt);
         if ($valorDifal > 0 && $simples
             && ! $this->ufCobraDifalSimples((int) $regra->business_id, (string) $destino['uf_origem'], (string) $destino['uf_destino'])) {
             $valorDifal = 0.0;
@@ -639,7 +643,7 @@ class MotorTributarioService
         $recusa = fn (string $motivo) => new TributacaoNaoConfiguradaException("Natureza {$nome}: {$motivo}");
 
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
-        $simples = $crt === null ? $this->ehSimples($businessId) : $crt !== 3;
+        $simples = $crt === null ? $this->ehSimples($businessId) : ! Tributacao\CoerenciaFiscalDoItem::usaCst($crt);
         $regime = $simples ? 'SN' : (((string) ($this->buscarConfig($businessId)?->regime ?? '')) === 'lucro_real' ? 'LR' : 'LP');
 
         // CFOP pelo destino.
@@ -835,8 +839,8 @@ class MotorTributarioService
             return $valor;
         }
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
-        $codigo = (string) ($crt === 3 ? ($cst ?? $csosn) : ($csosn ?? $cst));
-        $simples = $crt === null ? $this->ehSimples($businessId) : $crt !== 3;
+        $codigo = (string) (Tributacao\CoerenciaFiscalDoItem::usaCst($crt) ? ($cst ?? $csosn) : ($csosn ?? $cst));
+        $simples = $crt === null ? $this->ehSimples($businessId) : ! Tributacao\CoerenciaFiscalDoItem::usaCst($crt);
         $temIcms = $simples ? $codigo === '900' : ! in_array($codigo, self::SEM_ICMS_PROPRIO, true);
         $tributado = fn (?string $c) => ($c = $this->cstPisCofins($c)) !== null
             && ! in_array($c, ['04', '05', '06', '07', '08', '09'], true);
@@ -871,10 +875,38 @@ class MotorTributarioService
             ?? throw $recusa('alíquota interestadual ' . strtoupper($ufOrigem) . '→' . strtoupper($ufDestino) . ' não cadastrada.');
     }
 
+    /** Interestadual da operação: 4% para importado (Resolução SF 13/2012); senão a da Resolução SF 22/1989, da tabela por UF. */
+    public function interestadualDoSenado(ProdutoFiscalContext $produto, int $businessId, string $ufOrigem, string $ufDestino): float
+    {
+        return $this->icmsPelaUf($businessId, $ufOrigem, $ufDestino, false, false, $produto, now()->toDateString(),
+            fn (string $falta) => new TributacaoNaoConfiguradaException('DIFAL para ' . strtoupper($ufDestino) . ': ' . $falta));
+    }
+
     /** Optante do Simples (ou MEI) pelo regime cadastrado em `nfe_business_configs`. */
     private function ehSimples(int $businessId): bool
     {
         return in_array((string) ($this->buscarConfig($businessId)?->regime ?? ''), ['simples', 'mei'], true);
+    }
+
+    /**
+     * R-NFE-048 · a venda a não contribuinte de outra UF sai sem o grupo ICMSUFDest.
+     *
+     * Optante do Simples não recolhe esse DIFAL (STF, ADI 5.464 e ADI 5.469), e a SEFAZ dispensa o grupo do
+     * emitente com CRT 1 ou 4 (NT 2025.002, regra NA01-20, exceção 12). Sem isso o grupo levava a alíquota da
+     * regra do Simples, 0,00, que o leiaute recusa (só aceita 4, 7 e 12).
+     *
+     * Fica como antes: a UF que o contador marcou (`cobra_difal_simples`) e a empresa cujo cadastro não diz que é
+     * do Simples e cuja regra traz alíquota, porque ali a nota já sai com o DIFAL calculado.
+     */
+    public function simplesSemDifal(int $businessId, ?int $crtDaNota, string $ufOrigem, string $ufDestino, float $aliquotaIcms, bool $regimeDoLocal = false): bool
+    {
+        if (! in_array($crtDaNota, [1, 4], true) || $this->ufCobraDifalSimples($businessId, $ufOrigem, $ufDestino)) {
+            return false;
+        }
+        // Filial com CRT próprio: vale o dela, e não o regime da empresa (P-155).
+        $regime = $regimeDoLocal ? 'simples' : (string) ($this->buscarConfig($businessId)?->regime ?? '');
+
+        return in_array($regime, ['simples', 'mei'], true) || ($regime === '' && $aliquotaIcms <= 0);
     }
 
     /** A UF de destino foi marcada pelo contador como cobradora do DIFAL do Simples. */
