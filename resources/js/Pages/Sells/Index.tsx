@@ -197,11 +197,6 @@ export interface SellsIndexPageProps {
 // ──────────────────────────────────────────────────────────────
 // HELPERS — formatação + storage
 // ──────────────────────────────────────────────────────────────
-const fmt = (n: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
-
-const fmtShort = (n: number) =>
-  n >= 1000 ? 'R$ ' + (n / 1000).toFixed(1).replace('.', ',') + 'k' : fmt(n);
 
 const fmtDateDM = (iso: string | null) => {
   if (!iso) return '—';
@@ -1245,19 +1240,19 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 {kpiTodayBySource.balcao > 0 && (
                   <div className="vd-kpi-b balcao">
                     <small>● Balcão</small>
-                    <b>{fmtShort(kpiTodayBySource.balcao)}</b>
+                    <b>{valorDoDia(kpiTodayBySource.balcao)}</b>
                   </div>
                 )}
                 {kpiTodayBySource.oficina > 0 && (
                   <div className="vd-kpi-b oficina">
                     <small>● Oficina</small>
-                    <b>{fmtShort(kpiTodayBySource.oficina)}</b>
+                    <b>{valorDoDia(kpiTodayBySource.oficina)}</b>
                   </div>
                 )}
                 {kpiTodayBySource.online > 0 && (
                   <div className="vd-kpi-b online">
                     <small>● Online</small>
-                    <b>{fmtShort(kpiTodayBySource.online)}</b>
+                    <b>{valorDoDia(kpiTodayBySource.online)}</b>
                   </div>
                 )}
               </div>
@@ -1270,7 +1265,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           {/* Ticket médio (delta WoW real US-SELL-COWORK-R5) */}
           <div className="os-kpi">
             <span className="os-kpi-label">Ticket médio</span>
-            <span className="os-kpi-value">{fmtShort(kpiToday.ticket)}</span>
+            <span className="os-kpi-value">{valorDoDia(kpiToday.ticket)}</span>
             <span
               className={
                 'os-kpi-sub ' +
@@ -1291,7 +1286,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           {/* A receber */}
           <div className="os-kpi">
             <span className="os-kpi-label">A receber</span>
-            <span className="os-kpi-value">{fmtShort(kpiAReceber)}</span>
+            <span className="os-kpi-value">{valorDoDia(kpiAReceber)}</span>
             <span className="os-kpi-sub vd-sla-counts">
               {slaCounts.overdue > 0 && (
                 <span className="vd-sla-mini overdue">
@@ -1335,7 +1330,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
             <div className="os-kpi">
               <span className="os-kpi-label">Pagos hoje</span>
               <span className="os-kpi-value">
-                {fmtShort(
+                {valorDoDia(
                   rows
                     .filter((r) => r.payment_status === 'paid' && r.transaction_date?.slice(0, 10) === todayIso)
                     .reduce((s, r) => s + r.total_paid, 0)
@@ -1374,7 +1369,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
               <span className="os-kpi-value">{topSeller ? topSeller.name : '—'}</span>
               <span className="os-kpi-sub">
                 {topSeller
-                  ? `${fmtShort(topSeller.total)} no mês`
+                  ? `${valorDoDia(topSeller.total)} no mês`
                   : props.coworkAggregates
                     ? 'sem commission_agent atribuído este mês'
                     : 'carregando…'}
@@ -1388,8 +1383,8 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           <div className="os-kpi" title="PIX hoje · share % do faturamento do dia">
             <span className="os-kpi-label">PIX hoje</span>
             <span className="os-kpi-value">
-              {fmtShort(pixHoje)}
-              <small> / {fmtShort(faturadoHoje)}</small>
+              {valorDoDia(pixHoje)}
+              <small> / {valorDoDia(faturadoHoje)}</small>
             </span>
             <span className="os-kpi-sub">
               {!props.coworkAggregates

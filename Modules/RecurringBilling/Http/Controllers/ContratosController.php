@@ -77,6 +77,9 @@ class ContratosController extends Controller
                 'permanencia' => app(CrescimentoDaCarteira::class)->permanencia($biz, $hoje), 'contas' => app(CrescimentoDaCarteira::class)->contasDeGasto($biz), 'motivos' => $this->numeros->motivos($biz, $hoje->copy()->subMonthsNoOverflow(12), $hoje),
                 'movimento' => $this->numeros->movimento($biz, $hoje->copy()->subMonthNoOverflow()->format('Y-m')), 'entrada' => $this->numeros->porEntrada($biz),
                 'competencia' => $this->numeros->porCompetencia($biz, $hoje->copy()->startOfMonth()->subMonths(5)->format('Y-m'), $mes), 'comissoes' => $this->numeros->comissoes($biz, $mes)], 'numeros'),
+            'cupons' => Inertia::defer(fn () => $this->funcoes->ligada($biz, 'cupom') ? Cupom::query()->where('business_id', $biz)->orderByDesc('id')->limit(100)->get()->map(fn (Cupom $c) => ['id' => (int) $c->id, 'codigo' => $c->codigo,
+                'percentual' => $c->percentual === null ? null : (float) $c->percentual, 'centavos' => $c->valor_centavos, 'vezes' => $c->vezes, 'usados' => $c->usados, 'limite' => $c->limite,
+                'valido_ate' => $c->valido_ate?->toDateString(), 'vale' => $c->vale()])->all() : [], 'cupons'),
             'conferencia' => Inertia::defer(fn () => $this->numeros->conferencia($biz, $hoje), 'conferencia'),
         ]);
     }
@@ -182,7 +185,7 @@ class ContratosController extends Controller
                 'lancar' => $this->contratos->lancar($biz, $id, $d, $eu)->aguarda_aprovacao ? 'Lançado. Vale depois que outra pessoa aprovar.' : 'Lançado: entra na próxima fatura.',
                 'encerrar_lancamento' => $this->doContrato($biz, $id, (int) $d['lancamento'], fn ($l) => $this->contratos->encerrarLancamento($biz, $l, $eu), 'Encerrado: não entra nas próximas faturas.'),
                 'aprovar' => $this->doContrato($biz, $id, (int) $d['lancamento'], fn ($l) => $this->contratos->aprovar($biz, $l, $eu), 'Desconto aprovado.'),
-                'cupom' => 'Cupom aplicado: '.$this->contratos->aplicarCupom($biz, $id, $d['codigo'], $eu)->descricao.'.',
+                'cupom' => ($l = $this->contratos->aplicarCupom($biz, $id, $d['codigo'], $eu))->descricao.($l->aguarda_aprovacao ? ' lançado. Vale depois que outra pessoa aprovar.' : ' aplicado: entra na próxima fatura.'),
                 'uso' => ($l = $this->contratos->registrarUso($biz, $id, $d['mes'], (int) $d['quantidade'], $eu)) === null ? 'Dentro do limite: nada a cobrar.' : 'Excedente lançado: '.$reais($l->valor_centavos).'.',
                 'trocar' => implode(' ', $this->frasesDaTroca($this->contratos->trocar($biz, $id, $d, $eu))),
                 'dia' => implode(' ', $this->frasesDoDia($this->contratos->mudarDia($biz, $id, (int) $d['dia'], $eu))),
@@ -369,6 +372,19 @@ class ContratosController extends Controller
             Cupom::create($d + ['business_id' => $biz]);
 
             return ['msg' => "Cupom {$d['codigo']} criado."];
+        });
+    }
+
+    /** Ninguém mais aplica o cupom. Quem já aplicou segue com o desconto. */
+    public function encerrarCupom(Request $request, int $id): JsonResponse
+    {
+        $this->exigirPermissao('recurringbilling.plans.manage', $request);
+        $cupom = Cupom::query()->where('business_id', $this->empresa())->findOrFail($id);
+
+        return $this->responder(function () use ($cupom): array {
+            $cupom->update(['valido_ate' => Carbon::yesterday()->toDateString()]);
+
+            return ['msg' => "Cupom {$cupom->codigo} encerrado. Quem já aplicou segue com o desconto."];
         });
     }
 

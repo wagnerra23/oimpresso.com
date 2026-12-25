@@ -48,7 +48,7 @@ export default function ReceberPedido({ pedido: p, formas, pixNoBanco, onFechar,
     <Sheet open onOpenChange={(a) => !a && onFechar()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader><SheetTitle>Pedido {p.codigo ?? 'sem código'}</SheetTitle><SheetDescription>{p.com_cpf ? 'O cliente pediu CPF na nota.' : 'Sem CPF na nota.'}</SheetDescription></SheetHeader>
-        <Stack gap={4} align="stretch" className="mt-4">
+        <Stack gap={4} align="stretch" className="px-4 pb-6">
           <Inline gap={2}><Badge variant={p.situacao === 'pago' ? 'success' : p.conferir ? 'warning' : 'neutral'}>{p.conferir ? 'Conferir antes de receber' : DO_PEDIDO[p.situacao] ?? p.situacao}</Badge>{p.venda_id && <Link href={`/sells/${p.venda_id}`} className="text-sm underline">Ver a venda</Link>}</Inline>
           {p.itens.length === 0 ? <p className="text-sm">O cliente ainda está passando as peças.</p> : (
             <ul className="divide-y divide-border text-sm">

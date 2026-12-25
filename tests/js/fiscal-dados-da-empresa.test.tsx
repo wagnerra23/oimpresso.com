@@ -20,7 +20,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import DadosDaEmpresa, { type Emitente } from '@/Pages/Fiscal/_components/DadosDaEmpresa';
 
-const vazio: Emitente = { cnpj: '', razao_social: '', ie: '', rua: '', numero: '', bairro: '', cep: '', cidade: '', uf: '', soLeitura: false, completo: false };
+const vazio: Emitente = { cnpj: '', razao_social: '', ie: '', rua: '', numero: '', bairro: '', cep: '', cidade: '', uf: '', soLeitura: false, completo: false, cnpjRepetido: false };
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); post.mockReset(); });
 
@@ -45,5 +45,11 @@ describe('Dados da empresa na nota', () => {
     expect(screen.getByText(/vêm do programa instalado/)).toBeTruthy();
     expect((screen.getByLabelText('Razão social') as HTMLInputElement).readOnly).toBe(true);
     expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByText(/outra empresa do sistema/)).toBeNull();
+  });
+
+  it('UC-FCFG-34 · CNPJ que está em outra empresa do sistema mostra o aviso', () => {
+    render(<DadosDaEmpresa emitente={{ ...vazio, cnpjRepetido: true }} />);
+    expect(screen.getByText(/outra empresa do sistema/)).toBeTruthy();
   });
 });

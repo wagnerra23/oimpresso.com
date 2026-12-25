@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Loja;
 
 use App\Http\Controllers\Controller;
+use App\Services\Loja\CnpjDaLoja;
 use App\Services\Loja\NotaDaTransferencia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class NotasDeTransferenciaController extends Controller
         $de = $f['de'] ?? Carbon::parse($ate)->subDays(30)->toDateString();
 
         return Inertia::render('Loja/NotasDeTransferencia/Index', ['filtros' => ['de' => $de, 'ate' => $ate], 'transferencias' => $this->notas->lista($biz, $this->minhasLojas($biz), $de, $ate),
+            'semCnpj' => array_filter(array_column(app(CnpjDaLoja::class)->todas($biz), 'cnpj')) === [],
             'podePreparar' => (bool) $request->user()?->can('purchase.create'), 'verCusto' => (bool) $request->user()?->can('view_purchase_price'),
             'abrirFiscal' => (bool) $request->user()?->can('fiscal.nfe.view')]);
     }

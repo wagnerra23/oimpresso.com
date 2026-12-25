@@ -311,6 +311,7 @@ def main() -> int:
 
     print("\n[Firebird] Conectando...")
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+        lido_ate = sc.hora_do_delphi(fb_con) if args.delta_since_last_sync else None
         cols_existentes_nfe = get_existing_cols(fb_con, "NOTA_FISCAL_ENTRADA")
         cols_ausentes = [c for c in COLS_FORNECEDOR_NFE if c not in cols_existentes_nfe]
         print(
@@ -341,7 +342,7 @@ def main() -> int:
             where_parts.append("ATIVO = 'S'")
         if delta_active and delta_since is not None:
             where_parts.append("DT_ALTERACAO > ?")
-            params.append(sc.format_firebird_timestamp(delta_since))
+            params.append(sc.ler_mudancas_desde(delta_since))
         where_clause = "WHERE " + " AND ".join(where_parts)
 
         # Cols pra SELECT (NF_CNPJCPF_EMITENTE + NF_RAZAOSOCIAL_EMITENTE + ATIVO se presente)
@@ -474,6 +475,7 @@ def main() -> int:
                             rows_processed=stats["inserts"]
                             + stats["updates_promoted_to_both"]
                             + stats["updates_supplier_existed"],
+                            lido_ate=lido_ate,
                         )
                         con.commit()
                     except Exception as e:

@@ -41,7 +41,7 @@ export default function PedidoDaFranquia({ pedido: p, franqueado, rede, podePedi
     <Sheet open onOpenChange={(a) => !a && onFechar()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader><SheetTitle>Pedido {p.id}{franqueado ? ` · ${franqueado.nome}` : ''}</SheetTitle><SheetDescription>{p.observacao ?? 'Sem observação.'}</SheetDescription></SheetHeader>
-        <Stack gap={4} align="stretch" className="mt-4">
+        <Stack gap={4} align="stretch" className="px-4 pb-6">
           <Inline gap={2} wrap>
             <Badge variant={p.situacao === 'concluido' ? 'success' : p.situacao === 'recusado' ? 'danger' : 'neutral'}>{situacoes[p.situacao] ?? p.situacao}</Badge>
             {p.conta && <Badge variant="neutral">Mercadoria: {(CONTA[p.conta] ?? p.conta).toLowerCase()}</Badge>}

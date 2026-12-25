@@ -128,6 +128,7 @@ on:
       - 'Modules/Crm/Database/Migrations/*_crm_vendas_*'
       - 'Modules/Crm/Tests/Feature/Vendas/**'
       - 'tests/Feature/EmpresaDeSoftwareDesligadaTest.php'
+      - 'tests/Feature/MensalidadeDesligadaTest.php'
       - 'Modules/Whatsapp/Services/Atendimento/**'
       - 'app/Services/Gestao/**'
       - 'app/Support/Desenvolvimento/**'
@@ -402,6 +403,7 @@ jobs:
               - 'Modules/Crm/Database/Migrations/*_crm_vendas_*'
               - 'Modules/Crm/Tests/Feature/Vendas/**'
               - 'tests/Feature/EmpresaDeSoftwareDesligadaTest.php'
+              - 'tests/Feature/MensalidadeDesligadaTest.php'
               - 'Modules/Whatsapp/Services/Atendimento/**'
               - 'app/Services/Gestao/**'
               - 'app/Support/Desenvolvimento/**'
@@ -1330,6 +1332,7 @@ jobs:
             Modules/Crm/Tests/Feature/LgpdComplianceTest.php \
             Modules/Crm/Tests/Feature/SecurityHardeningTest.php \
             tests/Feature/EmpresaDeSoftwareDesligadaTest.php \
+            tests/Feature/MensalidadeDesligadaTest.php \
             Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php \
             Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php \
             Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php \

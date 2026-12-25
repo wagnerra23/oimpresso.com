@@ -20,7 +20,7 @@ export interface Par { id: string; deve: string; recebe: string; valor: number; 
 export interface Acerto { id: number; de: string; ate: string; quem: string | null; quando: string; operacoes: number; desfaz: boolean }
 export interface AcertoProps {
   filtros: { de: string; ate: string; ver: number | null; mesmo_cnpj: boolean }; inicioFixo: boolean; hoje: string; aberto: boolean; acertos: Acerto[]; podeAcertar: boolean;
-  resumo: { pares: Par[]; lojas: { nome: string; cnpj: string; saldo: number }[]; soma: number; escondidas: number; umCnpjSo: boolean; tipos: Record<string, string> };
+  resumo: { pares: Par[]; lojas: { nome: string; cnpj: string; saldo: number }[]; soma: number; escondidas: number; umCnpjSo: boolean; semCnpj?: boolean; tipos: Record<string, string> };
   fechar: { operacoes: number; movimentado: number } | null;
 }
 
@@ -86,7 +86,7 @@ export default function AcertoEntreLojas({ filtros, inicioFixo, hoje, aberto, ac
           : <Inline gap={3} align="center" wrap><p className="text-sm">Acerto de {dia(filtros.de)} a {dia(filtros.ate)}, já fechado.</p><Button size="sm" variant="outline" onClick={() => ir({ ver: null, ate: null })}>Voltar ao que está aberto</Button></Inline>}
 
         {resumo.pares.length === 0
-          ? <EmptyState icon="scale" title="Nenhuma loja deve a outra" description={resumo.umCnpjSo ? 'Todas as lojas têm o mesmo CNPJ. Marque "Mostrar cada loja" para ver entre elas.' : 'Aparece aqui a parcela, a troca ou o vale que uma loja fez por outra.'} />
+          ? <EmptyState icon="scale" title="Nenhuma loja deve a outra" description={resumo.semCnpj ? 'Nenhuma loja tem CNPJ no cadastro. Marque "Mostrar cada loja" para ver entre elas, ou preencha o CNPJ de cada uma.' : resumo.umCnpjSo ? 'Todas as lojas têm o mesmo CNPJ. Marque "Mostrar cada loja" para ver entre elas.' : 'Aparece aqui a parcela, a troca ou o vale que uma loja fez por outra.'} />
           : <Stack gap={2} align="stretch">{resumo.pares.map((p) => <ParDeLojas key={p.id} par={p} tipos={resumo.tipos} />)}</Stack>}
 
         {resumo.escondidas > 0 && <p className="text-xs text-muted-foreground">{operacoes(resumo.escondidas)} entre lojas do mesmo CNPJ {resumo.escondidas === 1 ? 'não aparece' : 'não aparecem'}. Marque &quot;Mostrar cada loja&quot; para ver.</p>}

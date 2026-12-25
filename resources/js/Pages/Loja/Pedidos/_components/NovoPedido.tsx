@@ -101,7 +101,7 @@ export default function NovoPedido(p: Props) {
           <SheetTitle>{doBalcao ? 'Nova reserva' : 'Novo pedido'}</SheetTitle>
           <SheetDescription>As peças saem do saldo de venda até o cliente buscar, receber ou desistir.</SheetDescription>
         </SheetHeader>
-        <Stack gap={4} align="stretch" className="mt-4">
+        <Stack gap={4} align="stretch" className="px-4 pb-6">
           <Grid fit="sm" gap={3}>
             {escolha('ped-origem', 'De onde veio', f.origem, (v) => mudar({ origem: v }), Object.entries(p.origens))}
             {p.locais.length > 1 && escolha('ped-loja', 'Loja', f.location_id, (v) => { mudar({ location_id: v }); setPecas([]); }, p.locais.map((l) => [String(l.id), l.nome]))}
