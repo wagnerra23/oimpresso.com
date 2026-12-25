@@ -104,6 +104,14 @@ class IntercorrenciaService
 
     public function rejeitar(Intercorrencia $intercorrencia, int $aprovadorId, string $motivo): void
     {
+        // Mesma trava do `aprovar`: sem ela, um POST direto rejeitava intercorrência já
+        // aprovada ou aplicada e trocava o estado por baixo da apuração (auditoria 2026-12-22).
+        abort_unless(
+            $intercorrencia->estado === Intercorrencia::ESTADO_PENDENTE,
+            422,
+            'Só é possível rejeitar intercorrências pendentes.'
+        );
+
         $intercorrencia->update([
             'estado'          => Intercorrencia::ESTADO_REJEITADA,
             'aprovador_id'    => $aprovadorId,

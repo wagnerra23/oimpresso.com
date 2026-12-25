@@ -34,6 +34,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-PAPR-07 | Validar registra na trilha e não toca a marcação | must | thread 30 PR 3 + [W] 2026-09-29 | `RepPFilaGestorContratoTest` | 🧪 teste cita o UC, sem veredito |
 | UC-PAPR-08 | Recusar grava anulação nova; a original fica, e não se decide duas vezes | must | D3 da ata 2026-09-14 + Portaria 671/2021 | `RepPFilaGestorContratoTest` | 🧪 teste cita o UC, sem veredito |
 | UC-PAPR-09 | Recusar exige `ponto.aprovacoes.manage`; validar não | must | [W] 2026-09-29 | `RepPFilaGestorContratoTest` | 🧪 teste cita o UC, sem veredito |
+| UC-PAPR-10 | Rejeitar recusa motivo curto e intercorrência que não está pendente | must | `CU-PONTO-06` + auditoria 2026-12-22 | `JornadaWorkflowContratoTest` | 🧪 teste cita o UC, sem veredito |
 
 **[BACKLOG]:**
 
@@ -163,6 +164,16 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Aceite:** Dado gestor só com `ponto.access` · Quando abro Aprovações · Então `pode_recusar_mobile` é falso
   (a tela não mostra Recusar) e `POST …/recusar` → **403**, sem anulação gravada; validar segue funcionando.
 - **Teste:** `RepPFilaGestorContratoTest` — `UC-PAPR-09`.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+## UC-PAPR-10 · Rejeitar recusa motivo curto e intercorrência que não está pendente · `must`
+
+- **Contrato:** `CU-PONTO-06` + auditoria do Ponto 2026-12-22 (lote 1.3). O front já exigia 5 caracteres
+  no motivo (`Index.tsx`), mas o servidor aceitava qualquer texto e rejeitava intercorrência em qualquer estado.
+- **Aceite:** Dado uma intercorrência pendente · Quando rejeito com motivo de menos de 5 caracteres · Então
+  o servidor recusa e o estado fica pendente. Dado uma intercorrência já aprovada · Quando rejeito · Então
+  **422**, e ela segue aprovada. Controle: pendente com motivo válido vira rejeitada.
+- **Teste:** `JornadaWorkflowContratoTest` — `UC-PAPR-10`.
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
 
 - 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — erro de carga da fila com "Tentar de novo". Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.

@@ -105,7 +105,12 @@ Route::group(
         Route::get('/importacoes/novo', 'ImportacaoController@create')->name('ponto.importacoes.create');
         Route::post('/importacoes', 'ImportacaoController@store')->name('ponto.importacoes.store');
         Route::get('/importacoes/{id}', 'ImportacaoController@show')->whereNumber('id')->name('ponto.importacoes.show');
-        Route::get('/importacoes/{id}/original', 'ImportacaoController@baixarOriginal')->whereNumber('id')->name('ponto.importacoes.original');
+        // O AFD original traz PIS e marcações de todos os colaboradores: baixar exige a mesma
+        // permissão de importar (auditoria 2026-12-22). Quem tem só `ponto.access` vê a tela.
+        Route::get('/importacoes/{id}/original', 'ImportacaoController@baixarOriginal')
+            ->whereNumber('id')
+            ->middleware('can:ponto.importacoes.manage')
+            ->name('ponto.importacoes.original');
 
         // Fechamento da competência (ADR 0413): permissão própria `ponto.fechar` (D1).
         Route::get('/fechamento', [\Modules\Ponto\Http\Controllers\FechamentoController::class, 'index'])
