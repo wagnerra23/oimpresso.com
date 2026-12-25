@@ -808,7 +808,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Opção: Exportar para o contador — O oimpresso registra as entradas com os dados fiscais e as exporta; o SPED de entrada fica com o contador.
   - Destrava: P-070, P-071, P-072, P-073, P-074, P-096
 
-## UC-PURCRE-23 · O item entra pelo cadastro, numa busca só `[must]`
+## UC-PURCRE-24 · O item entra pelo cadastro, numa busca só `[must]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
 - **Aceite:** Dado a compra nova · Quando busco o produto pelo nome ou código · Então o simples entra direto e o que tem tamanho e cor abre a grade. Não existe linha digitada à mão, que a tela aceitava e o Salvar recusava.
 - **Teste:** `Wave2CreateInertiaTest` e `PurchaseGradeMatrixTest`; caminho inteiro em `JornadaLojaDeRoupaTest`.

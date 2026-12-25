@@ -102,7 +102,7 @@ it('UC-PURCRE-05 · Page submete POST /purchases via useForm.post (ENG fix)', fu
 it('Page tem repeater de itens (state linhas + adicionar/remover)', function () {
     $source = readCreateInertia();
     expect($source)->toContain('linhas');
-    // UC-PURCRE-23: item só entra pelo cadastro. A linha digitada à mão era recusada ao salvar.
+    // UC-PURCRE-24: item só entra pelo cadastro. A linha digitada à mão era recusada ao salvar.
     expect($source)->toContain('GradeProductCombobox')->not->toContain('adicionarLinhaVazia');
     expect($source)->toContain('removerLinha');
 });

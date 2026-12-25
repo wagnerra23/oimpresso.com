@@ -55,7 +55,10 @@ class RecurringInvoice extends Command
 
         try {
             ini_set('max_execution_time', 0);
-            ini_set('memory_limit', '512M');
+            // Só quando o processo cabe no limite: abaixo do que já está em uso o PHP recusa, e o catch lá embaixo encerra tudo.
+            if (memory_get_usage(true) < 512 * 1024 * 1024) {
+                ini_set('memory_limit', '512M');
+            }
             $transactions = Transaction::where('is_recurring', 1)
                                 ->where('type', 'sell')
                                 ->where('status', 'final')
