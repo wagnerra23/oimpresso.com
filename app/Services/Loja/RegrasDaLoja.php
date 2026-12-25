@@ -31,6 +31,7 @@ final class RegrasDaLoja
         'conferir_loja_ao_gravar' => 'Venda, compra, transferência e pagamento só gravam em loja que o usuário tem permissão de usar, e a tela Caixa soma só essas lojas.',
         'tabela_por_loja' => 'Trocar a loja no caixa troca a tabela de preço para a daquela loja.',
         'alerta_por_tamanho' => 'O aviso de estoque baixo olha cada tamanho e cor, e não a soma do produto.',
+        'credito_vence_na_hora' => 'O crédito de troca com validade deixa de pagar assim que vence, sem esperar a rotina da madrugada.',
         'troca_pelo_valor_pago' => 'A troca e a devolução creditam o que a cliente pagou na peça que teve desconto na linha.',
         'aniversario_da_ficha_na_regua' => 'A régua de relacionamento usa o aniversário preenchido na ficha do cliente.',
         'condicional' => 'Peças que o cliente leva para provar em casa, com prazo e comprovante; o que não volta vira venda (número: dias de prazo sugeridos).',

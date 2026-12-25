@@ -171,11 +171,11 @@ final class CreditoDoCliente
 
     /**
      * O cliente vai pagar com o saldo: o crédito que venceu ontem sai agora, sem esperar a rotina da madrugada (UC-VLOJ-644).
-     * Chamar antes de ler o saldo.
+     * Só com a chave `credito_vence_na_hora`; desligada, vale até a rotina passar, como sempre. Chamar antes de ler o saldo.
      */
     public function vencerDoCliente(int $businessId, int $contactId): void
     {
-        if ($contactId > 0) {
+        if ($contactId > 0 && app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'credito_vence_na_hora')) {
             $this->vencer($businessId, null, false, $contactId);
         }
     }

@@ -3135,7 +3135,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-644 · crédito vencido ontem não paga hoje
 - **Persona:** caixa da loja
-- **Aceite:** Dado 60,00 de crédito vencido ontem e 40,00 de sinal que não vence · Quando paga com o saldo antes da rotina da madrugada, em quatro telas · Então 41,00 é recusado, 40,00 passa, a rotina não tira de novo, e o crédito de outra cliente e da empresa vizinha não muda
+- **Aceite:** Dado a chave `credito_vence_na_hora` ligada, 60,00 de crédito vencido ontem e 40,00 de sinal que não vence · Quando paga com o saldo antes da rotina da madrugada, em quatro telas · Então 41,00 é recusado, 40,00 passa, a rotina não tira de novo, e o crédito de outra cliente e da empresa vizinha não muda; com a chave desligada, o crédito vale até a rotina passar, como antes
 - **Teste:** `tests/Feature/Domain/Loja/CarneRascunhoECreditoVencidoTest.php`
 - **Regressão que defende:** crédito vencido usado entre a meia-noite e a rotina
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

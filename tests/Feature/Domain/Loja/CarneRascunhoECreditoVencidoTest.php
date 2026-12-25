@@ -113,7 +113,10 @@ it('UC-VLOJ-644 · crédito que venceu ontem não paga hoje, mesmo antes da roti
     $vence(now()->toDateString()); // vence hoje: hoje ainda vale
     expect($pagar(10))->toBe(10.0)->and($saldo())->toBe(90.0);
     $vence(now()->subDay()->toDateString()); // sobraram 50,00 do crédito e 40,00 do sinal
-    expect($pagar(41))->toBe(0.0)->and($pagar(40))->toBe(40.0)->and($saldo())->toBe(0.0);
+    // Com a chave desligada, como sempre foi: o crédito vale até a rotina passar.
+    expect($pagar(1))->toBe(1.0)->and($saldo())->toBe(89.0);
+    app(RegrasDaLoja::class)->definir($this->loja->biz, 'credito_vence_na_hora', true);
+    expect($pagar(40))->toBe(0.0)->and($pagar(39))->toBe(39.0)->and($saldo())->toBe(0.0); // 89 − 50 vencidos = 39
     $r = DB::table('cliente_creditos')->where('id', $credito)->first();
     expect([(float) $r->usado, (float) $r->vencido, $r->vencido_em !== null])->toBe([10.0, 50.0, true]);
     // A rotina da madrugada não tira de novo.
@@ -130,6 +133,7 @@ it('UC-VLOJ-644 · pagar com o saldo aqui não vence o crédito da empresa vizin
         $ids[] = $id = app(CreditoDoCliente::class)->registrar($biz, $c, 0, null, 0, '50', null);
         DB::table('cliente_creditos')->where('id', $id)->update(['vence_em' => now()->subDay()->toDateString()]);
     }
+    app(RegrasDaLoja::class)->definir($this->loja->biz, 'credito_vence_na_hora', true);
     expect($this->loja->vender($this->cliente, 50, ['advance' => 50]))->toBeGreaterThan(0);
     expect(DB::table('cliente_creditos')->whereIn('id', $ids)->whereNull('vencido_em')->count())->toBe(2)->and((float) DB::table('contacts')->where('id', $dela)->value('balance'))->toBe(50.0);
 });
