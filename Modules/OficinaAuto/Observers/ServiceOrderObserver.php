@@ -6,6 +6,7 @@ namespace Modules\OficinaAuto\Observers;
 
 use App\Transaction;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 
@@ -93,12 +94,20 @@ class ServiceOrderObserver
             $this->ganchos->aoAprovar($so);
         }
 
-        if ($so->status !== 'concluida') {
-            return;
+        if ($so->status === 'concluida') {
+            DB::transaction(fn () => $this->gerarVenda($so));
         }
+    }
 
-        // Idempotência (a): skip se já tem transaction_id linkado.
-        if ($so->transaction_id !== null) {
+    /** Uma venda por OS, também quando várias telas concluem no mesmo instante. */
+    private function gerarVenda(ServiceOrder $so): void
+    {
+        // Idempotência (a): a venda já ligada, lida com a OS travada até a venda desta tela ficar gravada.
+        $jaLigada = ServiceOrder::query()->where('business_id', $so->business_id)->whereKey($so->id)->lockForUpdate()->value('transaction_id');
+        if ($so->transaction_id !== null || $jaLigada !== null) {
+            $so->transaction_id ??= $jaLigada;
+            $so->syncOriginalAttribute('transaction_id');
+
             return;
         }
 
