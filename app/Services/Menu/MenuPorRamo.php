@@ -8,7 +8,6 @@ use App\Services\Espaco\EspacoDaEmpresa;
 use App\Services\FeatureFlagService;
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\User;
-use App\Utils\ModuleUtil;
 
 /**
  * Menu por ramo (ADR 0511): arruma o menu de hoje em lugares com abas, conforme `config/menu_novo.php`.
@@ -39,7 +38,6 @@ final class MenuPorRamo
         private readonly FuncoesDaEmpresa $funcoes,
         private readonly FeatureFlagService $flags,
         private readonly EspacoDaEmpresa $espacos,
-        private readonly ModuleUtil $util,
     ) {}
 
     public function ligado(int $empresa): bool
@@ -145,9 +143,7 @@ final class MenuPorRamo
             return;
         }
         $nome = trim($nome);
-        if (! isset($this->publicadas[$href])) {
-            $this->publicadas[$href] = ['href' => $href, 'inertia' => $inertia, 'nomes' => [], 'item' => $item, 'acao' => $acao, 'usada' => false];
-        }
+        $this->publicadas[$href] ??= ['href' => $href, 'inertia' => $inertia, 'nomes' => [], 'item' => $item, 'acao' => $acao, 'usada' => false];
         $this->publicadas[$href]['acao'] = $this->publicadas[$href]['acao'] && $acao;
         if ($nome !== '' && ! in_array($nome, $this->publicadas[$href]['nomes'], true)) {
             $this->publicadas[$href]['nomes'][] = $nome;
@@ -186,7 +182,7 @@ final class MenuPorRamo
     {
         foreach ($pede as $p) {
             $ok = match (true) {
-                $p === 'administrador' => $this->util->is_admin($this->pessoa, $this->empresa),
+                $p === 'administrador' => $this->pessoa->hasRole('Admin#'.$this->empresa),
                 str_starts_with($p, 'funcao:') => $this->funcaoLigada(substr($p, 7)),
                 str_starts_with($p, 'chave:') => $this->flags->isOn(substr($p, 6), ['business_id' => $this->empresa]),
                 default => $this->pessoa->canAny(explode('|', $p)),
