@@ -209,11 +209,12 @@ e marcar ✅ sem ela é `status:unverified` (G-7).
 ## UC-CV-01 · O total oficial é o do servidor, não o da tela · `must` `[V0]`
 
 - **Persona:** Larissa-equivalente, no balcão — ela vê um número na tela e promete esse preço ao cliente.
-- **Aceite:** Dado um orçamento montado na calculadora · Quando ela clica "Conferir" ·
+- **Aceite:** Dado um orçamento montado na calculadora · Quando ela clica "Conferir no servidor" ·
   Então o total exibido como oficial é o **recalculado no backend**
   (`area = round(l × a × qtd, 3)` · `subtotal = round(area × preço, 2)` ·
   `total = round(subtotal − desconto + extras + instalação + entrega, 2)`, tudo `HALF_UP`),
   e qualquer `area_m2`/`subtotal`/`total` vindo do cliente é **descartado**.
+- **Na tela:** desde 2026-12-25 o botão se chama "Conferir". A regra é a mesma; a palavra no Aceite espera a autorização do [W].
 - **Dupla-confirmação `[V0]`:** o cenário canônico (banner 3 m × 1,5 m, 1 peça) fecha em `area = 4,5`
   e o total confere por **dois caminhos independentes** — recomputo à mão da fórmula **e** soma das
   linhas devolvida pelo Service.
