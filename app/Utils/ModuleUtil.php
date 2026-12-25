@@ -171,7 +171,7 @@ class ModuleUtil extends Util
     public function isSubscribed($business_id)
     {
         if ($this->isSuperadminInstalled()) {
-            $package = \Modules\Superadmin\Entities\Subscription::active_subscription($business_id);
+            $package = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($business_id);
 
             if (empty($package)) {
                 return false;
@@ -198,7 +198,7 @@ class ModuleUtil extends Util
                 return true;
             }
 
-            $package = \Modules\Superadmin\Entities\Subscription::active_subscription($business_id);
+            $package = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($business_id);
 
             if (empty($package)) {
                 return false;
@@ -342,7 +342,7 @@ class ModuleUtil extends Util
         $is_available = $this->isSuperadminInstalled();
 
         if ($is_available) {
-            $package = \Modules\Superadmin\Entities\Subscription::active_subscription($business_id);
+            $package = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($business_id);
 
             if (empty($package)) {
                 return false;

@@ -57,7 +57,7 @@ class ProcessarWebhookBcbPixJob implements ShouldQueue
 
     public function handle(ReconciliarCobrancaService $reconciliador): void
     {
-        if (! config('recurringbilling.cobrar_pix_automatico', false)) {
+        if (! \Modules\RecurringBilling\Services\CobradorPixAutomatico::ligado($this->businessId)) {
             return;
         }
 

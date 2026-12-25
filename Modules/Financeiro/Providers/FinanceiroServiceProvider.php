@@ -80,6 +80,11 @@ class FinanceiroServiceProvider extends ServiceProvider
             $events->listen(\Modules\RecurringBilling\Events\FaturaCancelada::class, [\Modules\Financeiro\Listeners\CancelarTituloDaFaturaRecorrente::class, 'handle']);
         }
 
+        // US-RB-072: o vencimento de uma fatura em aberto mudou → o título acompanha.
+        if (class_exists(\Modules\RecurringBilling\Events\FaturaVencimentoMudou::class)) {
+            $events->listen(\Modules\RecurringBilling\Events\FaturaVencimentoMudou::class, [\Modules\Financeiro\Listeners\MudarVencimentoDoTituloRecorrente::class, 'handle']);
+        }
+
         // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
         // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
         $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);

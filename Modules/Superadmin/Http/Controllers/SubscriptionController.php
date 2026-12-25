@@ -88,7 +88,7 @@ class SubscriptionController extends BaseController
 
         // Os helpers da Entity declaram `@return Response`; o tipo real vai aqui.
         /** @var Subscription|null $ativa */
-        $ativa = Subscription::active_subscription($business_id);
+        $ativa = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($business_id);
         /** @var \Illuminate\Support\Collection<int, Subscription> $proximas */
         $proximas = Subscription::upcoming_subscriptions($business_id);
         /** @var \Illuminate\Support\Collection<int, Subscription> $aguardando */

@@ -6,6 +6,7 @@ namespace Modules\RecurringBilling\Support;
 
 use Illuminate\Support\Carbon;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 
 /**
  * O ciclo da assinatura num nome só. O plano guarda em inglês (`rb_plans.ciclo`), a assinatura e a tela
@@ -46,6 +47,36 @@ final class CicloDaAssinatura
 
         return self::daTela(is_string($meta['ciclo'] ?? null) ? $meta['ciclo'] : null)
             ?? self::daTela($sub->plan?->getAttribute('ciclo'));
+    }
+
+    /**
+     * "A cada N dias" do plano (`ciclo = custom`), quando é ele que vale; null nos ciclos por mês. Contrato de antes segue
+     * cobrado por mês, como sempre foi, até a empresa ligar `ciclo_em_dias`.
+     */
+    public static function dias(Subscription $sub): ?int
+    {
+        $dias = self::diasDoPlano($sub);
+
+        return $dias !== null && ($sub->getAttribute('preco_proprio') || app(FuncoesDaMensalidade::class)->ligada((int) $sub->getAttribute('business_id'), 'ciclo_em_dias')) ? $dias : null;
+    }
+
+    /** O que está escrito no plano, valha ou não para este contrato. */
+    public static function diasDoPlano(Subscription $sub): ?int
+    {
+        if ($sub->plan?->getAttribute('ciclo') !== 'custom') {
+            return null;
+        }
+        $dias = (int) $sub->plan->getAttribute('ciclo_dias');
+
+        return $dias > 0 ? $dias : null;
+    }
+
+    /** O valor de um ciclo dividido por mês: a anual por 12, a de 45 dias por 1,5. */
+    public static function porMes(Subscription $sub, float $valor): float
+    {
+        $dias = self::dias($sub);
+
+        return $dias !== null ? $valor * 30 / $dias : $valor / self::meses(self::de($sub));
     }
 
     public static function meses(?string $ciclo): int

@@ -20,6 +20,8 @@ tests/js/atendimento-macros-confirmar-e-busca.test.tsx
 tests/js/caixa-unificada-troca-conversa.test.ts
 # Comportamento React — Superadmin, lista de pacotes e contratos (UC-SAPAC-13 a 16)
 tests/js/superadmin-pacotes-lista.test.tsx
+# Contratos, faturas e cancelamento da mensalidade (US-RB-072 · US-RB-079)
+tests/js/recurring-*.test.tsx
 # Comportamento React — Superadmin, Visão geral com tendência em português e cor só no alerta (UC-SADASH-09/10)
 tests/js/superadmin-visao-geral.test.tsx
 # Comportamento React — KB, a tela /kb não diz sucesso sem gravar (UC-KBV2-10 a 12)

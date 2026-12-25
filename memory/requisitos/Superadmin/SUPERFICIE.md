@@ -45,6 +45,7 @@ module: Superadmin
 ## Services
 
 - [BusinessAuditService.php](../../../Modules/Superadmin/Services/BusinessAuditService.php)
+- [LicencaDaEmpresa.php](../../../Modules/Superadmin/Services/LicencaDaEmpresa.php)
 - [PackageManagerService.php](../../../Modules/Superadmin/Services/PackageManagerService.php)
 - [PlanoDaEmpresa.php](../../../Modules/Superadmin/Services/PlanoDaEmpresa.php)
 - [SubscriptionLifecycleService.php](../../../Modules/Superadmin/Services/SubscriptionLifecycleService.php)
@@ -98,6 +99,7 @@ module: Superadmin
 - [2019_08_16_115300_create_superadmin_frontend_pages_table.php](../../../Modules/Superadmin/Database/Migrations/2019_08_16_115300_create_superadmin_frontend_pages_table.php)
 - [2026_08_19_000001_widen_subscriptions_status_enum.php](../../../Modules/Superadmin/Database/Migrations/2026_08_19_000001_widen_subscriptions_status_enum.php)
 - [2026_08_19_000002_add_cancel_reason_to_subscriptions.php](../../../Modules/Superadmin/Database/Migrations/2026_08_19_000002_add_cancel_reason_to_subscriptions.php)
+- [2026_12_24_190000_regras_novas_da_licenca.php](../../../Modules/Superadmin/Database/Migrations/2026_12_24_190000_regras_novas_da_licenca.php)
 
 ## Seeders
 

@@ -47,6 +47,13 @@ class ConnectorServiceProvider extends ServiceProvider
             [\Modules\Connector\Listeners\VendaFinalizadaParaWebhookSaida::class, 'handle'],
         );
 
+        // US-RB-076: contrato e fatura da mensalidade avisam os mesmos destinos, só para quem assinou o evento.
+        \Illuminate\Support\Facades\Event::listen(
+            ['eloquent.created: '.\Modules\RecurringBilling\Models\Subscription::class, 'eloquent.updated: '.\Modules\RecurringBilling\Models\Subscription::class,
+                'eloquent.created: '.\Modules\RecurringBilling\Models\Invoice::class, 'eloquent.updated: '.\Modules\RecurringBilling\Models\Invoice::class, \Modules\RecurringBilling\Events\InvoicePaid::class],
+            [\Modules\Connector\Listeners\MensalidadeParaWebhookSaida::class, 'handle'],
+        );
+
         $this->registerMiddleware($this->app['router']);
         $this->registrarLimiteDeRequisicoes();
 
