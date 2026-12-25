@@ -23,7 +23,7 @@ Tudo nasce desligado por empresa, na Configuração do Fiscal. A trava do SPED n
   (`mudancas_de_regra`), **notas pela API** (`api_notas`) e **aviso a outro sistema** (`aviso_nota`).
 - **MDF-e e CT-e transmitem** (`mdfe`, `cte`): numerados, assinados e conferidos no leiaute oficial, com encerramento, cancelamento, troca de
   motorista, DAMDFE e DACTE. Só na homologação, na série 800, até `fiscal.transporte_producao` ser ligada. Entram `nfephp-org/sped-mdfe` e
-  `nfephp-org/sped-cte`, com o commit fixado no `composer.lock` (emenda da ADR 0444).
+  `nfephp-org/sped-cte`, com o commit fixado no `composer.lock` (ADR 0510, emenda da 0444).
 - **CT-e do frete contratado** (`cte_do_frete`): chega da SEFAZ com as notas recebidas, dizendo se quem paga é a empresa.
 - **Diferença de ICMS na compra de outro estado** (`difal_compra`): a conta da LC 87/1996 para uso próprio e a antecipação do Simples. Só mostra.
 - **NFS-e com INSS e imposto de renda retidos** (`nfse_inss_irrf`) e **de obra** (`nfse_obra`): o número no CNO ou o endereço, e o material

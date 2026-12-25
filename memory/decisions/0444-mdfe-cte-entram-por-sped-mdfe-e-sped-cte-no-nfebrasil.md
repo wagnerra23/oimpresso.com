@@ -101,17 +101,3 @@ desligada.
 
 - US-FISCAL-029 em `memory/requisitos/Fiscal/SPEC.md` · US-COMVIS-016 em `memory/requisitos/ComunicacaoVisual/SPEC.md`
 - Protótipo: `prototipo-ui/cowork/Wagner/fiscal-transporte.html`
-
-## Emenda 2026-12-24 · itens 1, 4 e 6
-
-[W] autorizou as duas bibliotecas em 2026-12-24. Conferidas no Packagist no mesmo dia, as versões marcadas não cobrem mais
-o leiaute vigente (o gatilho de revisão desta ADR):
-
-- `sped-cte` v5.0.1 (2025-06) não monta o IBS e a CBS do CT-e (NT 2025.001), nem o total com os dois, que a SEFAZ exige
-  quando o grupo existe.
-- `sped-mdfe` V4.2.0 (2025-05) não traz os esquemas 3.00b.
-
-Por isso as duas entram como `dev-master`, com o commit fixado no `composer.lock`, igual à `sped-nfe` na
-[ADR 0321](0321-pin-sped-nfe-dev-master-ibs-cbs.md). Quando sair versão marcada que cubra, volta para ela. O item 4 fica com
-outros nomes: a trava de produção é `fiscal.transporte_producao` (padrão `false`) e quem liga por empresa são as funções
-`mdfe`, `cte` e `cte_do_frete`, desligadas de fábrica. O item 6 passa a citar MOC MDF-e 3.00b e a NT 2025.001 do CT-e.
