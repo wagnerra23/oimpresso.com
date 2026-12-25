@@ -801,6 +801,7 @@ class TransactionPaymentController extends Controller
         if (! $request->attributes->getBoolean('envio_unico')) {
             // Sem a permissão, 403. Antes da transação do envio único: ler a chave dentro dela fixaria a foto do banco antes da fila.
             CobrancaDoAtraso::dispensa($request, $empresa);
+            PagamentoDaVendaPeloFinanceiro::temTitulos(); // idem: a resposta fica guardada para a pergunta lá embaixo
         }
 
         // A janela da ficha manda uma chave por tentativa: clique duplo ou reenvio recebe uma vez só (UC-VLOJ-605).
