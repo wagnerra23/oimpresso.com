@@ -7,6 +7,7 @@ page_id: suporte-visao
 owner: wagner
 status: draft
 parent_module: Suporte
+related_us: [US-USER-006]
 related_adrs:
   - 0308-modo-suporte-fase-a-acessar-como-login-as-guardado
   - 0305-modo-suporte-cross-tenant-exceto-operador
@@ -42,7 +43,7 @@ Destino do "Entrar (suporte)" da [Empresas](Empresas.charter.md). Mostra, de uma
 - AppShellV2 + sidebar light (UI-0009). PT-BR. `tabular-nums` em ID/contagens.
 - Tokens semânticos (sem cor crua) + primitivos `Inline`/`Stack`/`Grid` (ADR 0253). `rounded-lg` máx. Dark mode ok (contraste ≥ 4.5:1) — mesmos tokens da Empresas.
 - Banner de Modo Suporte no topo; ícone em `--warn`.
-- "Acessar como" = `Button` primário por linha; confirma antes (a ação troca a identidade); estado "Entrando…" enquanto posta.
+- "Acessar como" = `Button` primário por linha; pede o motivo antes (a ação troca a identidade; o cliente vê o motivo); estado "Entrando…" enquanto posta.
 - Estados: cheia · busca-sem-resultado · sem usuários.
 
 ## Anti-hooks

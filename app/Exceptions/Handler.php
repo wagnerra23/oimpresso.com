@@ -5,10 +5,13 @@ namespace App\Exceptions;
 use App\Support\Errors\ErrorClassifier;
 use App\Support\Errors\ErrorReporter;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class Handler extends ExceptionHandler
 {
+    public const MSG_ATUALIZANDO = 'O sistema está sendo atualizado. Espere um minuto e tente de novo: o que você digitou continua na tela.';
+
     /**
      * A list of exception types with their corresponding custom log levels.
      *
@@ -57,6 +60,16 @@ class Handler extends ExceptionHandler
             } catch (Throwable) {
                 // Reporter nunca pode derrubar o tratamento de erro — engole e segue.
             }
+        });
+
+        // Publicação do sistema (`artisan down`): a chamada das telas recebia "Service Unavailable" em inglês.
+        // Só troca o texto padrão: quem lança 503 com mensagem própria continua com a dela.
+        $this->renderable(function (HttpExceptionInterface $e, $request) {
+            if ($e->getStatusCode() !== 503 || ! $request->expectsJson() || ! in_array($e->getMessage(), ['', 'Service Unavailable'], true)) {
+                return null;
+            }
+
+            return response()->json(['message' => self::MSG_ATUALIZANDO], 503, $e->getHeaders());
         });
 
         // render() pro operador: mensagem de recuperação, NUNCA o trace.

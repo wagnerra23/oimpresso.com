@@ -283,8 +283,8 @@ test('T4 · Gráfica · orçamento de banner 3×1 m em lona com ilhós e link de
     // de salvar ainda vier desligado (o atrito antigo, que fica registrado como achado).
     const salvar = page.getByRole('button', { name: /Salvar orçamento/i });
     if ((await salvar.count()) > 0 && (await salvar.isDisabled())) {
-      m.achado('T4: "Salvar orçamento" está desabilitado antes de "Conferir no servidor" — clique a mais obrigatório.');
-      await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
+      m.achado('T4: "Salvar orçamento" está desabilitado antes de "Conferir" — clique a mais obrigatório.');
+      await m.clicar(page.getByRole('button', { name: /^Conferir$/i }));
       await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
     }
   });
@@ -457,7 +457,7 @@ test('T6 · consultar uma venda e reimprimir (Sells/Index)', async ({ page }) =>
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 // T7 — prova a promessa de venda "aprovado, vira OS sem redigitar" (memory/requisitos/Cms/
 // TEXTOS-DE-VENDA.md, comunicação visual Micro). Fonte: AceitePublico.casos.md UC-CVACEP-03.
-// O cliente abre o link da T4 SEM login e aceita; a medição é do lado do cliente (meta 1 clique).
+// O cliente abre o link da T4 SEM login e aceita; a medição é do lado do cliente (aceitar, nome e confirmar: UC-CVACEP-12).
 // Depois, fora da medição, confere que a OS nasceu na lista de Ordens do vendedor.
 test('T7 · Gráfica · cliente aceita o orçamento pelo link e vira OS (ComunicacaoVisual)', async ({ page, browser }) => {
   // Lista de OS do vendedor ANTES do aceite (fora da medição: só conta quantas há).
@@ -479,6 +479,8 @@ test('T7 · Gráfica · cliente aceita o orçamento pelo link e vira OS (Comunic
 
     await m.passo('aceitar o orçamento', async () => {
       await m.clicar(pc.getByRole('button', { name: /Aceitar orçamento/i }));
+      await m.digitar(pc.getByLabel('Seu nome completo'), 'nome de quem aceita', 'Cliente da Padaria');
+      await m.clicar(pc.getByRole('button', { name: 'Confirmar o aceite' }));
       await expect(pc.locator('[data-contract="feito"]')).toBeVisible({ timeout: 20_000 });
     });
 
@@ -530,6 +532,13 @@ test('T8 · Gráfica · vendedor · adesivo de vitrine com laminação, aprovado
   await expect(page.getByLabel('Material').first()).toBeVisible({ timeout: 20_000 });
   m.iniciar();
 
+  await m.passo('escolher o cliente', async () => {
+    // UC-CVOS-12: sem cliente, "Aprovar e criar OS" fica travado.
+    await m.digitar(page.getByLabel('Buscar cliente'), 'cliente', 'Walk');
+    // Pela lista da busca: a tela tem <select>, e a primeira opção dele fica escondida.
+    await m.clicar(page.getByRole('listbox').getByRole('option').first());
+  });
+
   await m.passo('escolher o vinil e as medidas', async () => {
     const material = page.getByLabel('Material').first();
     const opcao = await material.locator('option', { hasText: /Vinil Adesivo/i }).first().getAttribute('value');
@@ -558,7 +567,7 @@ test('T8 · Gráfica · vendedor · adesivo de vitrine com laminação, aprovado
   });
 
   await m.passo('conferir no servidor', async () => {
-    await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
+    await m.clicar(page.getByRole('button', { name: /^Conferir$/i }));
     await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
 

@@ -192,7 +192,7 @@ final class ListaDaVez
             $fila = DB::table('loja_lista_da_vez')->where('business_id', $businessId)->where('location_id', $lojaId)->where('dia', Carbon::today()->toDateString())
                 ->orderBy('ordem')->orderBy('id')->lockForUpdate()->get()->keyBy('user_id')->all();
             $acao($fila);
-        });
+        }, 10); // A fila vazia não tem linha para travar: várias entrando juntas se cruzam, o banco derruba uma e ela tenta de novo.
     }
 
     /** @return array{business_id: int, location_id: int, dia: string, user_id: int} */

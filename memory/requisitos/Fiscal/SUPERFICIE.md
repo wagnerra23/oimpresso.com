@@ -31,6 +31,7 @@ module: Fiscal
 - [NotasDeTesteController.php](../../../Modules/Fiscal/Http/Controllers/NotasDeTesteController.php)
 - [OperacoesController.php](../../../Modules/Fiscal/Http/Controllers/OperacoesController.php)
 - [PaletteSearchController.php](../../../Modules/Fiscal/Http/Controllers/PaletteSearchController.php)
+- [RascunhosController.php](../../../Modules/Fiscal/Http/Controllers/RascunhosController.php)
 - [SpedController.php](../../../Modules/Fiscal/Http/Controllers/SpedController.php)
 - [TransporteController.php](../../../Modules/Fiscal/Http/Controllers/TransporteController.php)
 
@@ -80,6 +81,7 @@ module: Fiscal
 - [Eventos.tsx](../../../resources/js/Pages/Fiscal/Eventos.tsx)
 - [Nfe.tsx](../../../resources/js/Pages/Fiscal/Nfe.tsx)
 - [Nfse.tsx](../../../resources/js/Pages/Fiscal/Nfse.tsx)
+- [Rascunhos.tsx](../../../resources/js/Pages/Fiscal/Rascunhos.tsx)
 - [Sped.tsx](../../../resources/js/Pages/Fiscal/Sped.tsx)
 - [Transporte.tsx](../../../resources/js/Pages/Fiscal/Transporte.tsx)
 
@@ -123,6 +125,7 @@ module: Fiscal
 - [Eventos.charter.md](../../../resources/js/Pages/Fiscal/Eventos.charter.md)
 - [Nfe.charter.md](../../../resources/js/Pages/Fiscal/Nfe.charter.md)
 - [Nfse.charter.md](../../../resources/js/Pages/Fiscal/Nfse.charter.md)
+- [Rascunhos.charter.md](../../../resources/js/Pages/Fiscal/Rascunhos.charter.md)
 - [Sped.charter.md](../../../resources/js/Pages/Fiscal/Sped.charter.md)
 - [Transporte.charter.md](../../../resources/js/Pages/Fiscal/Transporte.charter.md)
 
@@ -135,6 +138,7 @@ module: Fiscal
 - [Eventos.casos.md](../../../resources/js/Pages/Fiscal/Eventos.casos.md)
 - [Nfe.casos.md](../../../resources/js/Pages/Fiscal/Nfe.casos.md)
 - [Nfse.casos.md](../../../resources/js/Pages/Fiscal/Nfse.casos.md)
+- [Rascunhos.casos.md](../../../resources/js/Pages/Fiscal/Rascunhos.casos.md)
 - [Sped.casos.md](../../../resources/js/Pages/Fiscal/Sped.casos.md)
 - [Transporte.casos.md](../../../resources/js/Pages/Fiscal/Transporte.casos.md)
 

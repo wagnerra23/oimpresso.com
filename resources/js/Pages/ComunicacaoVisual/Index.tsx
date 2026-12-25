@@ -4,7 +4,7 @@
  * VALOR REAL na v1 (board SCREEN-GRADE 2026-05-30 elevou de stub nota 54):
  *  - Calculadora de orçamento por m² (US-COMVIS-001) — largura × altura × qtd × preço/m².
  *    Cálculo instantâneo no cliente pra feedback imediato da Larissa no balcão +
- *    botão "Conferir no servidor" que bate no endpoint authoritative
+ *    botão "Conferir" que bate no endpoint authoritative
  *    POST /comunicacao-visual/api/calcular (server-side é a fonte de verdade,
  *    respeita business_id Tier 0 — ADR 0093).
  *  - Seletor de material puxa o catálogo do business (preço/m² preenche sozinho).
@@ -44,12 +44,17 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
-import { AcoesDoOrcamento, type CombinadoDoOrcamento, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
+import type { FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
+import { ListaDeOrcamentos } from './_components/ListaDeOrcamentos';
+import { EDITAVEIS, STATUS_LABEL, faltaAprovar, quemAprovou, type Aprovacao, type OrcamentoResumo } from './_components/orcamentoSalvo';
 import { comPrefixo } from './_components/rotulos';
 import { LerPedido, PrecoParecido, type PecaLida } from './_components/Automacao';
+import { QuemPediuPelaInternet, type QuemPediu } from './_components/QuemPediuPelaInternet';
 import { MedirPelaFoto } from './_components/LeiturasComIa';
 import { SimularNaFoto } from './_components/SimularNaFoto';
 import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type Regra, type RegrasDePreco } from './_components/RegrasNaCalculadora';
+import { CampoNumerico } from './_components/CampoNumerico';
+import { aoReabrir, baseDoAcabamento, comNumero, ehIlhos, naoBateMais, acabamentoParaEnvio, type AcabamentoEscolhido } from './_components/acabamentoDaPeca';
 import { subtotalPorPeca } from './_components/subtotalPorPeca';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
@@ -83,14 +88,6 @@ interface AcabamentoCatalogo {
   preco: number;
 }
 
-/** Acabamento escolhido numa peça (contrato `itens.*.acabamentos.*` do OrcamentoController).
- *  metros (m_linear) e quantidade (unitario) são opcionais: sem eles vale o perímetro / a qtd de peças. */
-interface AcabamentoEscolhido {
-  acabamento_id: number;
-  metros?: number;
-  quantidade?: number;
-}
-
 /** Orçamento gravado, no formato que a calculadora reabre (OrcamentoController::paraTela). */
 interface OrcamentoTela {
   id: number;
@@ -108,8 +105,15 @@ interface OrcamentoTela {
   data_prazo?: string | null;
   /** OS que o orçamento gerou ao ser aprovado (UC-FLX-01). */
   os: { id: number; numero: string } | null;
+  versao?: number;
+  /** US-COMVIS-044: aprovações internas que faltam e as que já saíram. */
+  aprovacoes?: { faltam: string[]; feitas: Aprovacao[] } | null;
+  /** Quem aceitou pelo link, e quando (UC-CVACEP-12). */
+  aceite?: { por: string | null; em: string } | null;
   /** Cliente do orçamento (UC-CVCLI-01). Null = orçamento sem cliente. */
   cliente?: ClienteTela | null;
+  /** US-COMVIS-053: quem pediu pela internet, e o cliente que já tem esse telefone. */
+  quem_pediu?: QuemPediu | null;
   /** US-COMVIS-030: versão nova do pedido desta OS; a OS só muda quando esta versão for aprovada. */
   altera_os?: { numero: string; versao: number } | null;
   /** US-COMVIS-032: urgência e componentes da instalação escolhidos. */
@@ -149,26 +153,10 @@ interface ArquivoTela {
   url: string;
 }
 
+/** O mesmo teto de `comunicacao-visual.arte_max_mb`. */
+const MAIOR_ARQUIVO = 50 * 1024 * 1024;
 /** Extensões aceitas (espelha OrcamentoArquivoController::EXTENSOES). */
 const EXTENSOES_ARQUIVO = '.pdf,.jpg,.jpeg,.png,.ai,.eps,.cdr,.tif,.tiff,.psd';
-
-/** Linha da lista "Orçamentos salvos" (OrcamentoController::recentes). */
-interface OrcamentoResumo {
-  id: number;
-  numero: string;
-  status: string;
-  total: number;
-  data_emissao: string | null;
-  itens: number;
-  os: string | null;
-  /** US-COMVIS-043 e 044: só com a função ligada. */
-  faltam_aprovar?: string[];
-  combinado?: CombinadoDoOrcamento | null;
-  pela_internet?: boolean;
-  motivo_perda?: string | null;
-  empenho_id?: number | null;
-  contato_id?: number | null;
-}
 
 interface Props {
   bizName?: string;
@@ -229,19 +217,8 @@ export interface RascunhoJana {
   itens: OrcamentoTela['itens'];
 }
 
-/** Status em que o orçamento reaberto ainda grava (espelha OrcamentoController::EDITAVEIS). */
-const EDITAVEIS = ['rascunho', 'enviado'];
 /** Status que viram OS (espelha OrcamentoViraOs::APROVAVEIS). */
 const APROVAVEIS = ['rascunho', 'enviado', 'aprovado'];
-const STATUS_LABEL: Record<string, string> = {
-  rascunho: 'Rascunho',
-  enviado: 'Enviado',
-  aprovado: 'Aprovado',
-  recusado: 'Recusado',
-  expirado: 'Expirado',
-  substituido: 'Trocado por versão nova',
-};
-
 /** Linha de item da calculadora (estado local de UI). */
 interface ItemUI {
   id: string; // id local React
@@ -273,6 +250,7 @@ interface ServerItem {
   acabamentos?: Array<{ nome: string; valor: number }>;
   valor_acabamentos?: number;
   /** UC-FLX-03 — só vêm para quem vê custo (MargemDoOrcamento). Nulo = material sem custo. */
+  regra_peca_id?: number | null;
   custo?: number | null;
   margem?: number | null;
   margem_pct?: number | null;
@@ -308,9 +286,9 @@ const NUM = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFr
 // Sem crypto.randomUUID: fora de secure context (http:// no IP da rede do balcão)
 // ele é undefined e derrubava o render inicial — tela branca, sem mensagem.
 let seqItem = 0;
-function itemDoOrcamento(i: OrcamentoTela['itens'][number]): ItemUI {
+function itemDoOrcamento(i: OrcamentoTela['itens'][number], catalogo: AcabamentoCatalogo[]): ItemUI {
   // UC-CVACB-03: os acabamentos voltam com a peça; sem isso, reabrir e salvar os apagava.
-  return { ...novoItem(), ...i, descricao: i.descricao ?? '', acabamentos: i.acabamentos ?? [] };
+  return { ...novoItem(), ...i, descricao: i.descricao ?? '', acabamentos: aoReabrir(i, i.acabamentos ?? [], catalogo) };
 }
 
 /** Chamada às APIs do módulo; erro vira Error com a mensagem do servidor em PT-BR.
@@ -367,6 +345,8 @@ function itemOk(i: ItemUI): boolean {
   // A peça cobrada por letra ou por parte de veículo não tem preço por m²: exigir um travava o orçamento da letra caixa.
   return i.largura_m > 0 && i.altura_m > 0 && i.quantidade >= 1 && (i.preco_unitario_m2 > 0 || !!i.regra_peca_id);
 }
+/** Medida que parece centímetro ou milhar digitado, o mesmo limite de RegrasDePreco::aviso. */
+const medidaEstranha = (i: ItemUI) => (i.largura_m >= 10 && i.altura_m >= 10) || Math.max(i.largura_m, i.altura_m) >= 50;
 function areaDe(item: ItemUI): number {
   // Área arredondada a 3 casas e subtotal a 2, POR ITEM — é o que o servidor faz. Somar o
   // float bruto dava diferença de centavo em quantidade alta e jogava a conferência no
@@ -392,25 +372,12 @@ function subtotalDe(item: ItemUI, regras: Regra[] = [], mat?: Material): number 
   return subtotalPorPeca(item, regras) ?? arred(areaCobradaDe(item, mat) * arred(Math.max(0, item.preco_unitario_m2), 2), 2);
 }
 
-/** Prévia do acabamento, espelho do OrcamentoCalculator::acabamentosDoItem (a base depende do tipo):
- *  m_linear = metros ou 2 × (L + A) × qtd · m2 = área da peça · unitario = quantidade ou qtd de peças · fixo = 1.
- *  Chapa inteira, faixa, contrato e urgência só o servidor aplica: aparecem ao conferir. */
-function baseDoAcabamento(item: ItemUI, a: AcabamentoEscolhido, tipo: AcabamentoCatalogo['tipo']): number {
-  const l = Math.max(0, item.largura_m);
-  const h = Math.max(0, item.altura_m);
-  const q = Math.max(0, item.quantidade);
-  const base =
-    tipo === 'm_linear' ? a.metros ?? 2 * (l + h) * q
-    : tipo === 'm2' ? areaDe(item)
-    : tipo === 'unitario' ? a.quantidade ?? q
-    : 1;
-  return arred(base, 3);
-}
+/** Prévia do acabamento (acabamentoDaPeca.ts). Faixa, contrato e urgência só o servidor aplica: aparecem ao conferir. */
 function valorAcabamentosDe(item: ItemUI, catalogo: AcabamentoCatalogo[]): number {
   return arred(
     item.acabamentos.reduce((acc, a) => {
       const acab = catalogo.find((c) => c.id === a.acabamento_id);
-      return acab ? acc + arred(baseDoAcabamento(item, a, acab.tipo) * arred(acab.preco, 2), 2) : acc;
+      return acab ? acc + arred(baseDoAcabamento(item, a, acab) * arred(acab.preco, 2), 2) : acc;
     }, 0),
     2,
   );
@@ -456,11 +423,11 @@ export default function Index({
   const pecasDaJana = orcamento && rascunhoPrazo && !rascunhoPrazo.vencido ? (rascunhoPrazo.itens ?? []) : [];
   const [itens, setItens] = useState<ItemUI[]>(() =>
     orcamento && orcamento.itens.length > 0
-      ? orcamento.itens.map(itemDoOrcamento).map((item, idx) =>
+      ? orcamento.itens.map((i) => itemDoOrcamento(i, acabamentos)).map((item, idx) =>
           pecasDaJana.filter((p) => p.posicao === idx + 1).reduce((i, p) => ({ ...i, [p.campo]: p.para }), item),
         )
       : daJana && daJana.itens.length > 0
-        ? daJana.itens.map(itemDoOrcamento)
+        ? daJana.itens.map((i) => itemDoOrcamento(i, acabamentos))
         : [novoItem()],
   );
   const [extras, setExtras] = useState(orcamento?.extras ?? 0); // outros acréscimos (o que não é peça, acabamento, instalação ou entrega)
@@ -497,7 +464,9 @@ export default function Index({
   }, [desfazerPrazo]);
   const [salvando, setSalvando] = useState(false);
   // UC-FLX-01: aprovar cria a OS. Dois passos na mesma linha (sem diálogo): aprovar não volta atrás.
-  const [osCriada, setOsCriada] = useState<string | null>(orcamento?.os?.numero ?? null);
+  const [osCriada, setOsCriada] = useState<{ id: number; numero: string } | null>(orcamento?.os ?? null);
+  // UC-CVOS-13: versão nova muda a OS que já existe, não cria outra.
+  const daVersao = orcamento?.altera_os?.versao ?? ((orcamento?.versao ?? 1) > 1 ? orcamento!.versao! : null);
   const [confirmandoAprovar, setConfirmandoAprovar] = useState(false);
   const [aprovando, setAprovando] = useState(false);
   const [arquivos, setArquivos] = useState<ArquivoTela[]>(orcamento?.arquivos ?? []);
@@ -508,12 +477,15 @@ export default function Index({
   const [linkCopiado, setLinkCopiado] = useState(false);
   // UC-CVCLI-02: cliente do orçamento — vai como contato_id e dá o número ao "Abrir no WhatsApp".
   const [cliente, setCliente] = useState<ClienteTela | null>(orcamento?.cliente ?? daJana?.cliente ?? null);
+  // UC-CVPED-04: cliente cadastrado ou achado fora do campo de busca; o campo passa a mostrar esse nome.
+  const [clienteDeFora, setClienteDeFora] = useState<CustomerSearchResult | null>(null);
   // UC-CVPRZ-01: prazo de entrega prometido ao cliente; vai como data_prazo e vira o prazo da OS.
   const [prazo, setPrazo] = useState<string>(prazoDaJana?.para ?? orcamento?.data_prazo ?? '');
 
   function escolherCliente(c: CustomerSearchResult | null) {
     setCliente(c ? { id: c.id, nome: c.text, celular: c.mobile ?? null } : null);
-    setAlterado(true);
+    if (regrasDePreco) mexeu(); // o cliente pode ter preço de contrato: a conta de antes não vale mais
+    else setAlterado(true);
   }
 
   function mexeu() {
@@ -562,12 +534,10 @@ export default function Index({
     mexeu();
   }
 
-  function patchAcabamento(itemId: string, acabamentoId: number, patch: Partial<AcabamentoEscolhido>) {
+  function numeroDoAcabamento(itemId: string, acab: AcabamentoCatalogo, n: number) {
     setItens((prev) =>
       prev.map((i) =>
-        i.id === itemId
-          ? { ...i, acabamentos: i.acabamentos.map((a) => (a.acabamento_id === acabamentoId ? { ...a, ...patch } : a)) }
-          : i,
+        i.id === itemId ? { ...i, acabamentos: i.acabamentos.map((a) => (a.acabamento_id === acab.id ? comNumero(i, a, acab, n) : a)) } : i,
       ),
     );
     mexeu();
@@ -650,11 +620,7 @@ export default function Index({
           ? { preco_automatico: !!i.preco_automatico, material_do_cliente: !!i.material_do_cliente, regras: i.regras ?? [], regra_peca_id: i.regra_peca_id ?? null, ...(i.preco_automatico ? { preco_unitario_m2: undefined } : {}) }
           : {}),
         // UC-CVACB-01: só o id e a base digitada; o preço do acabamento vem do catálogo no servidor.
-        acabamentos: i.acabamentos.map((a) => ({
-          acabamento_id: a.acabamento_id,
-          ...(a.metros != null && a.metros > 0 ? { metros: a.metros } : {}),
-          ...(a.quantidade != null && a.quantidade > 0 ? { quantidade: a.quantidade } : {}),
-        })),
+        acabamentos: i.acabamentos.map((a) => acabamentoParaEnvio(i, a, acabamentos.find((c) => c.id === a.acabamento_id))),
       })),
     };
   }
@@ -675,7 +641,7 @@ export default function Index({
       if (resultado.instalacao) setInstalacao(resultado.instalacao.total);
       return resultado;
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Falha inesperada ao conferir no servidor.');
+      setErro(e instanceof Error ? e.message : 'Não consegui conferir agora. Tente de novo.');
       return null;
     } finally {
       setConferindo(false);
@@ -722,10 +688,8 @@ export default function Index({
     setAprovando(true);
     setErro(null);
     try {
-      const os = (await chamarApi('POST', `/comunicacao-visual/api/orcamentos/${salvo.id}/aprovar`, {})) as {
-        numero: string;
-      };
-      setOsCriada(os.numero);
+      const os = (await chamarApi('POST', `/comunicacao-visual/api/orcamentos/${salvo.id}/aprovar`, {})) as { id: number; numero: string };
+      setOsCriada({ id: os.id, numero: os.numero });
       setSalvo({ ...salvo, status: 'aprovado' });
       router.reload({ only: ['recentes'] });
     } catch (e) {
@@ -772,9 +736,13 @@ export default function Index({
     setEnviandoArquivo(true);
     setErro(null);
     try {
-      const fd = new FormData();
-      Array.from(files).forEach((f) => fd.append('arquivos[]', f));
-      setArquivos((await chamarApi('POST', `/comunicacao-visual/api/orcamentos/${salvo.id}/arquivos`, fd)) as ArquivoTela[]);
+      // Um por vez: juntos, dois arquivos de arte passariam do que o servidor recebe num envio só.
+      for (const f of Array.from(files)) {
+        if (f.size > MAIOR_ARQUIVO) throw new Error(`${f.name} tem mais de 50 MB. Exporte em PDF ou diminua a arte.`);
+        const fd = new FormData();
+        fd.append('arquivos[]', f);
+        setArquivos((await chamarApi('POST', `/comunicacao-visual/api/orcamentos/${salvo.id}/arquivos`, fd)) as ArquivoTela[]);
+      }
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha inesperada ao enviar o arquivo.');
     } finally {
@@ -855,7 +823,7 @@ export default function Index({
   async function salvarOrcamento() {
     // UC-CVSAL-07: sem conferência na tela, "Salvar" confere primeiro (mesmo payload, mesmo
     // cálculo do servidor) e só grava se ela passou. A pessoa vê o total oficial e não precisa do
-    // clique a mais em "Conferir no servidor" (atrito T4 da medição por tarefa, 2026-12-14).
+    // clique a mais em "Conferir" (atrito T4 da medição por tarefa, 2026-12-14).
     const visto = conferido ?? (await conferirNoServidor());
     if (!visto) return;
     const comRascunhoDaJana = !!salvo && !!rascunhoDoPrazo && !rascunhoDoPrazo.vencido;
@@ -909,6 +877,12 @@ export default function Index({
   // `aprovado` sem OS (gravado antes desta tela) também aprova: o servidor cria a OS que falta.
   const podeAprovar =
     podeCriar && !!salvo && APROVAVEIS.includes(salvo.status) && !alterado && !osCriada;
+
+  // UC-CVOS-12: o que segura a aprovação aparece antes do clique. A lista traz o estado de agora; o reaberto, o de quando abriu.
+  const naLista = recentes?.find((o) => o.id === salvo?.id);
+  const aprovacoes = naLista ? { faltam: naLista.faltam_aprovar ?? [], feitas: naLista.aprovaram ?? [] } : (salvo?.id === orcamento?.id && orcamento?.aprovacoes) || { faltam: [], feitas: [] };
+  const seguraEnvio = faltaAprovar(aprovacoes.faltam, aprovacoes.feitas);
+  const seguraAprovar = seguraEnvio ?? (cliente ? null : 'Escolha o cliente e salve antes de criar a OS');
 
   return (
     <>
@@ -1068,12 +1042,18 @@ export default function Index({
               </div>
             )}
 
+            {orcamento?.quem_pediu && salvo?.id === orcamento.id && (
+              <QuemPediuPelaInternet quem={orcamento.quem_pediu} numero={salvo.numero} empresa={bizName} semCliente={editavel && podeCriar && cliente === null}
+                usar={(c) => setClienteDeFora({ id: c.id, text: c.nome, mobile: c.celular })} />
+            )}
+
             <div className="max-w-md space-y-1">
               <Label className="text-xs">Cliente</Label>
               {editavel ? (
                 <CustomerSearchAutocomplete
                   defaultName={cliente?.nome ?? ''}
                   placeholder="Buscar cliente por nome, CPF/CNPJ ou telefone…"
+                  forcedValue={clienteDeFora}
                   onSelect={(c) => escolherCliente(c)}
                   onClear={() => escolherCliente(null)}
                 />
@@ -1194,67 +1174,55 @@ export default function Index({
                   {/* Largura */}
                   <div className="md:col-span-1">
                     <Label htmlFor={`larg-${item.id}`} className="text-xs md:hidden!">Largura (m)</Label>
-                    <Input
+                    <CampoNumerico
                       id={`larg-${item.id}`}
                       aria-label="Largura em metros"
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.01"
+                      formato="medida"
                       value={item.largura_m}
-                      onChange={(e) => patchItem(item.id, { largura_m: Number(e.target.value) || 0, medida_estimada: false })}
+                      onChange={(n) => patchItem(item.id, { largura_m: Math.max(0, n), medida_estimada: false })}
                     />
                   </div>
 
                   {/* Altura */}
                   <div className="md:col-span-1">
                     <Label htmlFor={`alt-${item.id}`} className="text-xs md:hidden!">Altura (m)</Label>
-                    <Input
+                    <CampoNumerico
                       id={`alt-${item.id}`}
                       aria-label="Altura em metros"
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.01"
+                      formato="medida"
                       value={item.altura_m}
-                      onChange={(e) => patchItem(item.id, { altura_m: Number(e.target.value) || 0, medida_estimada: false })}
+                      onChange={(n) => patchItem(item.id, { altura_m: Math.max(0, n), medida_estimada: false })}
                     />
                   </div>
 
                   {/* Quantidade */}
                   <div className="md:col-span-1">
                     <Label htmlFor={`qtd-${item.id}`} className="text-xs md:hidden!">Qtd</Label>
-                    <Input
+                    <CampoNumerico
                       id={`qtd-${item.id}`}
                       aria-label="Quantidade de peças"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      step="1"
+                      formato="inteiro"
                       value={item.quantidade}
-                      onChange={(e) =>
-                        patchItem(item.id, { quantidade: Math.max(1, Math.floor(Number(e.target.value) || 1)) })
-                      }
+                      onChange={(n) => patchItem(item.id, { quantidade: Math.max(1, Math.round(n)) })}
                     />
                   </div>
 
                   {/* Preço/m² */}
                   <div className="md:col-span-1">
                     <Label htmlFor={`preco-${item.id}`} className="text-xs md:hidden!">Preço por m²</Label>
-                    <Input
-                      id={`preco-${item.id}`}
-                      aria-label="Preço por metro quadrado"
-                      aria-invalid={algumOk && !itemOk(item) ? true : undefined}
-                      disabled={!!item.regra_peca_id}
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.01"
-                      value={item.regra_peca_id ? '' : item.preco_unitario_m2}
-                      onChange={(e) =>
-                        patchItem(item.id, { preco_unitario_m2: Number(e.target.value) || 0, ...(regrasDePreco ? { preco_automatico: false } : {}) })
-                      }
-                    />
+                    {item.regra_peca_id ? (
+                      <Input id={`preco-${item.id}`} aria-label="Preço por metro quadrado" disabled value="" placeholder="por peça" readOnly />
+                    ) : (
+                      <CampoNumerico
+                        id={`preco-${item.id}`}
+                        aria-label="Preço por metro quadrado"
+                        aria-invalid={algumOk && !itemOk(item) ? true : undefined}
+                        value={item.preco_unitario_m2}
+                        onChange={(n) =>
+                          patchItem(item.id, { preco_unitario_m2: Math.max(0, n), ...(regrasDePreco ? { preco_automatico: false } : {}) })
+                        }
+                      />
+                    )}
                   </div>
 
                   {/* m² calculado */}
@@ -1286,6 +1254,11 @@ export default function Index({
                     </Button>
                   </div>
 
+                  {editavel && !conferido?.avisos?.length && medidaEstranha(item) && (
+                    <p role="status" data-contract="medida-estranha" className="col-span-2 text-xs text-warning-fg md:col-span-12">
+                      {NUM.format(item.largura_m)} × {NUM.format(item.altura_m)} metros: confira a medida. Um metro e vinte se escreve 1,20.
+                    </p>
+                  )}
                   {item.medida_estimada && <p className="col-span-2 text-xs text-warning-fg md:col-span-12" data-contract="medida-estimada">Medida estimada pela foto: falta medir no local.</p>}
                   {funcoes?.preco_parecido && editavel && (
                     <div className="col-span-2 md:col-span-12"><PrecoParecido materialId={item.material_id} area={item.largura_m * item.altura_m} /></div>
@@ -1298,7 +1271,7 @@ export default function Index({
                   {doServidor && (
                     <p data-contract="margem-item" className="col-span-2 text-xs text-muted-foreground md:col-span-12 md:text-right">
                       {doServidor.custo == null ? (
-                        'Sem custo cadastrado para este material — a margem desta peça não aparece.'
+                        `Sem custo cadastrado para ${doServidor.regra_peca_id ? 'esta peça, em Regras de preço' : 'este material'}: a margem desta peça não aparece.`
                       ) : (
                         <>
                           Custo <span className="tabular-nums text-foreground">{BRL.format(doServidor.custo)}</span>
@@ -1340,47 +1313,22 @@ export default function Index({
                               </Inline>
                             );
                           }
-                          const base = baseDoAcabamento(item, a, acab.tipo);
+                          const base = baseDoAcabamento(item, a, acab);
+                          const agora = editavel ? naoBateMais(item, a, acab) : null;
+                          const medeVolta = acab.tipo === 'm_linear';
                           return (
-                            <Inline asChild key={a.acabamento_id} gap={1}>
+                            <Inline asChild wrap key={a.acabamento_id} gap={1}>
                               <span className="rounded-md border border-border bg-background px-2 py-1 text-xs">
                                 <span className="font-medium text-foreground">{acab.nome}</span>
-                                {acab.tipo === 'm_linear' && (
-                                  <Input
-                                    aria-label={`Metros de ${acab.nome}`}
-                                    type="number"
-                                    inputMode="decimal"
-                                    min={0}
-                                    step="0.01"
+                                {(medeVolta || acab.tipo === 'unitario') && (
+                                  <CampoNumerico
+                                    aria-label={`${medeVolta ? 'Metros' : 'Quantidade'} de ${acab.nome}`}
+                                    formato={medeVolta ? 'medida' : 'inteiro'}
                                     className="h-7 w-20! text-xs"
                                     disabled={!editavel}
-                                    value={a.metros ?? ''}
-                                    placeholder={NUM.format(base)}
-                                    title="Vazio = perímetro da peça × quantidade"
-                                    onChange={(e) =>
-                                      patchAcabamento(item.id, a.acabamento_id, {
-                                        metros: Number(e.target.value) > 0 ? Number(e.target.value) : undefined,
-                                      })
-                                    }
-                                  />
-                                )}
-                                {acab.tipo === 'unitario' && (
-                                  <Input
-                                    aria-label={`Quantidade de ${acab.nome}`}
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={0}
-                                    step="1"
-                                    className="h-7 w-16! text-xs"
-                                    disabled={!editavel}
-                                    value={a.quantidade ?? ''}
-                                    placeholder={NUM.format(base)}
-                                    title="Vazio = uma por peça"
-                                    onChange={(e) =>
-                                      patchAcabamento(item.id, a.acabamento_id, {
-                                        quantidade: Number(e.target.value) > 0 ? Number(e.target.value) : undefined,
-                                      })
-                                    }
+                                    value={base}
+                                    title={medeVolta ? 'Vazio = a volta da peça × quantidade' : ehIlhos(acab) ? 'Vazio = 1 a cada 50 cm na volta da peça' : 'Vazio = uma por peça'}
+                                    onChange={(n) => numeroDoAcabamento(item.id, acab, medeVolta ? n : Math.round(n))}
                                   />
                                 )}
                                 <span className="whitespace-nowrap tabular-nums text-muted-foreground">
@@ -1403,6 +1351,16 @@ export default function Index({
                                   >
                                     <X className="h-3 w-3" />
                                   </Button>
+                                )}
+                                {ehIlhos(acab) && a.quantidade === undefined && <span className="text-muted-foreground">1 a cada 50 cm</span>}
+                                {agora !== null && (
+                                  <Inline asChild wrap gap={1}>
+                                    <span role="status" data-contract="acabamento-nao-bate" className="basis-full text-warning-fg">
+                                      A peça mudou e {NUM.format(base)} {medeVolta ? 'm' : 'un.'} ficou da medida antiga.
+                                      <Button type="button" variant="outline" size="sm" onClick={() => numeroDoAcabamento(item.id, acab, agora)}>Usar {NUM.format(agora)}</Button>
+                                      <Button type="button" variant="ghost" size="sm" onClick={() => numeroDoAcabamento(item.id, acab, base)}>Manter {NUM.format(base)}</Button>
+                                    </span>
+                                  </Inline>
                                 )}
                               </span>
                             </Inline>
@@ -1490,19 +1448,14 @@ export default function Index({
                   <Label htmlFor={id} className="text-xs">
                     {rotulo}
                   </Label>
-                  <Input
+                  <CampoNumerico
                     id={id}
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="0.01"
                     value={valor}
                     disabled={!editavel || (id === 'cv-instalacao' && porComponente)}
-                    onChange={(e) => {
-                      definir(Number(e.target.value) || 0);
+                    onChange={(n) => {
+                      definir(Math.max(0, n));
                       mexeu();
                     }}
-                    placeholder="0,00"
                   />
                 </div>
               ))}
@@ -1541,7 +1494,7 @@ export default function Index({
                 </p>
               ) : arquivos.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Nenhum arquivo. PDF, imagem, AI, EPS, CDR, TIF ou PSD, até 5 MB cada.
+                  Nenhum arquivo. PDF, imagem, AI, EPS, CDR, TIF ou PSD, até 50 MB cada.
                 </p>
               ) : (
                 <ul className="space-y-1">
@@ -1569,7 +1522,7 @@ export default function Index({
                 </ul>
               )}
               {osCriada && arquivos.length > 0 && (
-                <p className="text-xs text-muted-foreground">Estes arquivos foram para a {comPrefixo(osCriada)}.</p>
+                <p className="text-xs text-muted-foreground">Estes arquivos foram para a {comPrefixo(osCriada.numero)}.</p>
               )}
             </div>
 
@@ -1630,14 +1583,19 @@ export default function Index({
                   </p>
                 )}
                 {osCriada && (
-                  <Inline asChild gap={1}>
-                    <p data-contract="os-criada" className="text-xs">
+                  <Inline asChild wrap gap={2}>
+                    <p data-contract="os-criada" className="text-sm">
                       <Badge className="bg-success-soft text-success-fg border-success/20">
-                        Aprovado · {comPrefixo(osCriada)} criada
+                        Aprovado · {comPrefixo(osCriada.numero)} {daVersao ? `atualizada com a versão ${daVersao}` : 'criada'}
                       </Badge>
-                      <span className="text-muted-foreground">vai para a arte com as peças, medidas e arquivos.</span>
+                      <span className="text-muted-foreground">{daVersao ? 'A OS está com as peças, o prazo e o valor desta versão.' : 'Vai para a arte com as peças, medidas e arquivos.'}</span>
                     </p>
                   </Inline>
+                )}
+                {orcamento?.aceite && salvo?.id === orcamento.id && (
+                  <p data-contract="aceite" className="text-xs text-muted-foreground">
+                    Aceito pelo link{orcamento.aceite.por ? ` por ${orcamento.aceite.por}` : ''} em {orcamento.aceite.em.split('-').reverse().join('/')}.
+                  </p>
                 )}
                 {conferido && (
                   <p className="flex items-center gap-1.5 text-xs">
@@ -1661,7 +1619,7 @@ export default function Index({
                     ) : (
                       <>
                         <ServerCog className="mr-2 h-4 w-4" />
-                        Conferir no servidor
+                        Conferir
                       </>
                     )}
                   </Button>
@@ -1687,17 +1645,27 @@ export default function Index({
                     variant="outline"
                     data-contract="enviar-cliente"
                     onClick={gerarLinkCliente}
-                    disabled={gerandoLink}
+                    disabled={gerandoLink || seguraEnvio !== null}
                   >
                     <Send className="mr-2 h-4 w-4" />
                     {gerandoLink ? 'Gerando link…' : 'Link para o cliente'}
                   </Button>
                 )}
                 {podeAprovar && !confirmandoAprovar && (
-                  <Button type="button" data-contract="aprovar" onClick={() => setConfirmandoAprovar(true)}>
+                  <Button type="button" data-contract="aprovar" disabled={seguraAprovar !== null} aria-describedby={seguraAprovar ? 'cv-segura' : undefined} onClick={() => setConfirmandoAprovar(true)}>
                     <CheckCircle2 className="mr-2 h-4 w-4" />
-                    Aprovar e criar OS
+                    {daVersao ? 'Aprovar e mudar a OS' : 'Aprovar e criar OS'}
                   </Button>
+                )}
+                {osCriada && (
+                  <Button type="button" asChild>
+                    <Link href={`/comunicacao-visual/ordens/${osCriada.id}`}>Abrir a {comPrefixo(osCriada.numero)}</Link>
+                  </Button>
+                )}
+                {podeAprovar && seguraAprovar && (
+                  <p id="cv-segura" data-contract="segura-aprovar" className="basis-full text-xs text-warning-fg sm:text-right">
+                    {aprovacoes.feitas.length > 0 && `${quemAprovou(aprovacoes.feitas)} `}{seguraAprovar}.
+                  </p>
                 )}
                 {podeAprovar && confirmandoAprovar && (
                   <>
@@ -1742,12 +1710,12 @@ export default function Index({
             )}
 
             <p className="text-xs text-muted-foreground">
-              O cálculo na tela é só uma prévia. Ao conferir no servidor, o valor oficial é
-              recalculado com as regras da sua loja.
-              {podeVerCusto && !conferido && ' Ao conferir, aparecem o custo e a margem de cada peça.'}
-              {podeCriar && editavel && !conferido && ' Salvar só libera depois de conferir: orçamento salvo com número errado vira retrabalho no balcão.'}
-              {salvo && !alterado && !osCriada && ` Salvo como ${salvo.numero} — reabra quando quiser pela lista de orçamentos salvos.`}
-              {podeAprovar && ' Aprovar cria a OS com o total gravado e não volta atrás.'}
+              {editavel && podeCriar && !conferido && 'Salvar confere o valor com as regras da sua gráfica antes de gravar.'}
+              {podeVerCusto && editavel && !conferido && ' Conferir mostra também o custo e a margem de cada peça.'}
+              {salvo && !alterado && !osCriada && ` Salvo como ${salvo.numero}: reabra quando quiser pela lista de orçamentos salvos.`}
+              {podeAprovar && !seguraAprovar && (orcamento?.altera_os
+                ? ` Aprovar muda a ${comPrefixo(orcamento.altera_os.numero)}, que já existe, para as peças e o valor desta versão, e não volta atrás.`
+                : ' Aprovar cria a OS com o total gravado e não volta atrás.')}
               {salvo && alterado && editavel && ` Há mudanças que ainda não estão no ${salvo.numero}.`}
             </p>
           </CardContent>
@@ -1771,7 +1739,7 @@ export default function Index({
           </CardHeader>
           <CardContent>
             <Deferred data="recentes" fallback={<p className="text-sm text-muted-foreground">Carregando orçamentos…</p>}>
-              <ListaOrcamentos itens={recentes ?? []} abertoId={salvo?.id ?? null} funcoes={funcoes} />
+              <ListaDeOrcamentos itens={recentes ?? []} abertoId={salvo?.id ?? null} funcoes={funcoes} />
             </Deferred>
           </CardContent>
         </Card>
@@ -1811,44 +1779,6 @@ export default function Index({
         </Card>
       </div>
     </>
-  );
-}
-
-function ListaOrcamentos({ itens, abertoId, funcoes = null }: { itens: OrcamentoResumo[]; abertoId: number | null; funcoes?: FuncoesDoOrcamento | null }) {
-  if (itens.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Nenhum orçamento salvo ainda. Monte as peças acima, confira no servidor e salve.
-      </p>
-    );
-  }
-  return (
-    <ul className="divide-y divide-border">
-      {itens.map((o) => (
-        <Inline asChild wrap gap={4} key={o.id}>
-        <li className="gap-y-1 py-2 text-sm">
-          <span className="font-mono text-foreground">{o.numero}</span>
-          <Badge variant="outline">{STATUS_LABEL[o.status] ?? o.status}</Badge>
-          {o.motivo_perda && <span className="text-muted-foreground">Perdido: {o.motivo_perda.toLowerCase()}</span>}
-          {o.pela_internet && <Badge variant="info">Pela internet</Badge>}
-          {o.os && <span className="font-mono text-xs text-muted-foreground">{o.os}</span>}
-          <span className="text-muted-foreground">
-            {o.data_emissao ? o.data_emissao.split('-').reverse().join('/') : '—'} · {o.itens}{' '}
-            {o.itens === 1 ? 'peça' : 'peças'}
-          </span>
-          <span className="ml-auto tabular-nums font-medium text-foreground">{BRL.format(o.total)}</span>
-          {o.id === abertoId ? (
-            <span className="text-xs text-muted-foreground">aberto</span>
-          ) : (
-            <Button type="button" variant="ghost" size="sm" asChild>
-              <Link href={`/comunicacao-visual?orcamento=${o.id}`}>Abrir</Link>
-            </Button>
-          )}
-          {funcoes && <AcoesDoOrcamento id={o.id} numero={o.numero} aberto={EDITAVEIS.includes(o.status)} funcoes={funcoes} combinado={o.combinado} faltam={o.faltam_aprovar} clienteId={o.contato_id} empenho={o.empenho_id} naTela={o.id === abertoId} />}
-        </li>
-        </Inline>
-      ))}
-    </ul>
   );
 }
 

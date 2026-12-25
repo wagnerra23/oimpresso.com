@@ -52,7 +52,10 @@ final class TreinamentosDaEquipe
                     continue;
                 }
                 $u = DB::table('users')->where('business_id', $businessId)->where('id', $pessoa)->first(['first_name', 'last_name']);
-                throw new \DomainException(trim($u?->first_name.' '.$u?->last_name).($validade === null ? ' não tem treinamento de ' : ' está com vencimento em '.Carbon::parse($validade)->format('d/m/Y').' no treinamento de ').self::TIPOS[$tipo].'.');
+                $quem = trim($u?->first_name.' '.$u?->last_name);
+                $em = $validade === null ? null : Carbon::parse($validade);
+                throw new \DomainException(($em === null ? "{$quem} não tem treinamento de ".self::TIPOS[$tipo] : 'O treinamento de '.self::TIPOS[$tipo]." de {$quem} ".($em->lt(Carbon::today()) ? 'venceu' : 'vence').' em '.$em->format('d/m/Y')
+                    .($em->lt(Carbon::today()) ? '' : ', antes do fim do serviço')).'. Cadastre em Dia da equipe, no cartão Treinamentos.');
             }
         }
     }

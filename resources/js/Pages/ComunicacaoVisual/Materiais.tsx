@@ -5,7 +5,7 @@
 // A tela grava o PREÇO DE CATÁLOGO que a empresa digita. A conta do orçamento por m² continua no
 // servidor (OrcamentoCalculator): a calculadora só lê o preço/m² daqui, como sempre leu.
 // Nada se apaga — material ou acabamento que saiu de uso é desativado e some do seletor.
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Deferred, router } from '@inertiajs/react';
 import { Layers, Plus, Pencil, PackageOpen } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -27,6 +27,8 @@ import { FuncoesDaGraficaCard, type Funcao } from './_components/FuncoesDaGrafic
 import { rotuloDaCategoria } from './_components/rotulos';
 import { RegrasDePrecoCard } from './_components/RegrasDePrecoCard';
 import type { RegrasDePreco } from './_components/RegrasNaCalculadora';
+import EstoqueInicialProduto from '@/Pages/Produto/_components/lista/EstoqueInicial';
+import { useTelaEstreita } from '@/Hooks/useTelaEstreita';
 import { CatalogoPronto, type Confirmado, type Sugestao } from './_components/CatalogoPronto';
 
 export interface MaterialRow {
@@ -49,6 +51,8 @@ export interface MaterialRow {
   /** Produto da venda que usa este preço (UC-CVMAT-06). Opcional: servidor antigo não manda. */
   product_id?: number | null;
   produto?: string | null;
+  /** Saldo do produto (UC-CVMAT-07): null = não controla estoque. Opcional: servidor antigo não manda. */
+  estoque_m2?: number | null;
   ativo: boolean;
 }
 
@@ -70,6 +74,8 @@ interface Props {
   funcoes?: Funcao[];
   /** US-COMVIS-032: regras e modelos; null com a função desligada. */
   regrasDePreco?: RegrasDePreco | null;
+  /** UC-CVMAT-07: ligar o controle exige alterar produto; lançar o saldo, a permissão de estoque inicial. */
+  podeEstoque?: { controlar: boolean; lancar: boolean };
 }
 
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -83,6 +89,8 @@ const TIPOS: Record<string, string> = {
   m2: 'Por m²',
   fixo: 'Valor fixo',
 };
+
+const SEM_ACABAMENTO = 'Nenhum acabamento cadastrado. Ilhós, bainha, laminação: cadastre o que você cobra.';
 
 type Edicao =
   | { tipo: 'material'; item: MaterialRow | null }
@@ -122,12 +130,56 @@ function numero(v: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function recarregar() {
-  router.reload({ only: ['materiais', 'acabamentos', 'sugestao'] });
+function recarregar(mais: string[] = []) {
+  router.reload({ only: ['materiais', 'acabamentos', 'sugestao', ...mais] });
 }
 
 function Situacao({ ativo }: { ativo: boolean }) {
   return ativo ? <Badge variant="outline">Ativo</Badge> : <Badge variant="secondary">Desativado</Badge>;
+}
+
+/** O produto da venda e o estoque dele, com o próximo passo à mão: ligar o controle e depois informar quanto tem. */
+function ProdutoEEstoque({ m, pode, ocupado, aoControlar, aoLancar }: { m: MaterialRow; pode: { controlar: boolean; lancar: boolean }; ocupado: boolean; aoControlar: () => void; aoLancar: () => void }) {
+  if (!m.product_id) return <span className="text-muted-foreground">Não ligado</span>;
+  const semControle = m.estoque_m2 === null;
+  return (
+    <Stack gap={1}>
+      <span>{m.produto}</span>
+      {m.ativo && m.estoque_m2 !== undefined && (
+        <Inline wrap gap={2} className="text-xs">
+          {semControle ? <Badge variant="warning">Não controla estoque</Badge> : <span className="text-muted-foreground">Estoque: {TRES_CASAS.format(m.estoque_m2!)} m²</span>}
+          {semControle && pode.controlar && <Button type="button" size="sm" variant="outline" disabled={ocupado} aria-label={`Controlar o estoque de ${m.nome}`} onClick={aoControlar}>Controlar estoque</Button>}
+          {m.estoque_m2 === 0 && pode.lancar && <Button type="button" size="sm" variant="outline" aria-label={`Informar o estoque de ${m.nome}`} onClick={aoLancar}>Informar quanto tem</Button>}
+        </Inline>
+      )}
+    </Stack>
+  );
+}
+
+/** No celular a tabela cortava as colunas e escondia o Editar: cada linha vira um cartão com o que importa e o botão à vista. */
+function Cartoes({ rotulo, vazio, linhas }: { rotulo: string; vazio: string; linhas: { id: number; nome: string; preco: string; detalhe: ReactNode; ativo: boolean; aoEditar: () => void }[] }) {
+  if (linhas.length === 0) return <p className="text-sm text-muted-foreground">{vazio}</p>;
+  return (
+    <Stack asChild gap={2}>
+      <ul aria-label={rotulo}>
+        {linhas.map((l) => (
+          <li key={l.id} className="rounded-lg border border-border bg-card p-3 text-sm">
+            <Inline gap={2} align="start">
+              <Stack gap={1} className="min-w-0 flex-1">
+                <span className="font-medium">{l.nome}</span>
+                {l.detalhe}
+              </Stack>
+              <Stack gap={1} className="shrink-0 items-end">
+                <span className="tabular-nums">{l.preco}</span>
+                {!l.ativo && <Situacao ativo={false} />}
+                <Button type="button" variant="outline" aria-label={`Editar ${l.nome}`} onClick={l.aoEditar}><Pencil className="mr-1 h-3.5 w-3.5" aria-hidden /> Editar</Button>
+              </Stack>
+            </Inline>
+          </li>
+        ))}
+      </ul>
+    </Stack>
+  );
 }
 
 /** O que o servidor criou, em uma frase. */
@@ -137,7 +189,13 @@ function resumo(r: Resultado): string {
   return r.sem_produto.length ? `${feito} Sem produto: ${r.sem_produto.join(', ')}. ${r.motivo ?? ''}`.trim() : feito;
 }
 
-export default function Materiais({ bizName = 'oimpresso', materiais, acabamentos, sugestao, funcoes, regrasDePreco = null }: Props) {
+export default function Materiais({ bizName = 'oimpresso', materiais, acabamentos, sugestao, funcoes, regrasDePreco = null, podeEstoque = { controlar: false, lancar: false } }: Props) {
+  const estreita = useTelaEstreita();
+  const [cockpit, setCockpit] = useState<HTMLElement | null>(null); // onde a janela de estoque abre: entrega a fonte e as cores
+  useLayoutEffect(() => setCockpit(document.querySelector<HTMLElement>('.cockpit')), []);
+  const [ligando, setLigando] = useState(false);
+  const [falhou, setFalhou] = useState<string | null>(null);
+  const [lancar, setLancar] = useState<{ id: number; nome: string } | null>(null);
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [catalogoAberto, setCatalogoAberto] = useState(false);
   const [feito, setFeito] = useState<string | null>(null);
@@ -150,6 +208,24 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
     setFeito(resumo(r));
     recarregar();
   }
+
+  async function controlarEstoque(m: MaterialRow) {
+    setLigando(true);
+    setFalhou(null);
+    try {
+      const { product_id } = (await enviar('POST', `/comunicacao-visual/api/materiais/${m.id}/controlar-estoque`, {})) as { product_id: number };
+      setFeito(`${m.nome} agora controla estoque.${podeEstoque.lancar ? '' : ' Peça a quem cuida do estoque para informar quanto tem.'}`);
+      if (podeEstoque.lancar) setLancar({ id: product_id, nome: m.produto ?? m.nome });
+      recarregar(['funcoes']); // o aviso da baixa de estoque muda junto
+    } catch (e) {
+      setFalhou(e instanceof Error ? e.message : 'Não consegui ligar o estoque agora.');
+    } finally {
+      setLigando(false);
+    }
+  }
+  const estoqueDo = (m: MaterialRow) => (
+    <ProdutoEEstoque m={m} pode={podeEstoque} ocupado={ligando} aoControlar={() => void controlarEstoque(m)} aoLancar={() => setLancar({ id: m.product_id!, nome: m.produto ?? m.nome })} />
+  );
 
   const colunasMaterial: ColumnDef<MaterialRow>[] = [
     { accessorKey: 'nome', header: 'Material' },
@@ -176,7 +252,7 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
     {
       id: 'produto',
       header: 'Produto da venda',
-      cell: ({ row }) => row.original.produto ?? <span className="text-muted-foreground">Não ligado</span>,
+      cell: ({ row }) => estoqueDo(row.original),
     },
     { id: 'situacao', header: 'Situação', cell: ({ row }) => <Situacao ativo={row.original.ativo} /> },
     {
@@ -223,7 +299,7 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
           subtitle={`Catálogo de ${bizName}: o preço por m² e os acabamentos que a calculadora e a nova venda cobram.`}
           below={<ModuleTabs modulo="Comunicação Visual" />}
           actions={
-            <Inline gap={2}>
+            <Inline wrap gap={2}>
               {falta && sugestao.temProdutoLigado && (
                 <Button type="button" variant="ghost" size="sm" onClick={() => setCatalogoAberto(true)}>
                   <PackageOpen className="mr-1 h-4 w-4" aria-hidden /> Catálogo pronto
@@ -240,7 +316,7 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
         />
       </div>
 
-      <div className="space-y-6 p-6">
+      <div className="space-y-6 p-4 sm:p-6">
         <div data-contract="filtros">
           {falta && !sugestao.temProdutoLigado && (
             <Alert>
@@ -258,34 +334,56 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
             </Alert>
           )}
           {feito && <p role="status" className="mt-2 text-sm text-foreground">{feito}</p>}
+          {falhou && <p role="alert" className="mt-2 text-sm text-destructive">{falhou}</p>}
         </div>
 
         <div data-contract="lista" className="space-y-6">
           <Stack gap={2}>
             <h2 className="text-sm font-semibold">Materiais</h2>
             <Deferred data="materiais" fallback={<Skeleton className="h-40 w-full" />}>
-              <DataTable
-                caption="Materiais da empresa"
-                columns={colunasMaterial}
-                data={materiais ?? []}
-                showSearch={false}
-                emptyMessage="Nenhum material cadastrado."
-                rowState={(r) => (r.ativo ? undefined : 'archived')}
-              />
+              {estreita ? (
+                <Cartoes rotulo="Materiais da empresa" vazio="Nenhum material cadastrado." linhas={(materiais ?? []).map((m) => ({
+                  id: m.id, nome: m.nome, ativo: m.ativo, preco: BRL.format(m.preco_venda_m2), aoEditar: () => setEdicao({ tipo: 'material', item: m }),
+                  detalhe: (
+                    <>
+                      <span className="text-muted-foreground">
+                        {[rotuloDaCategoria(m.categoria), UNIDADES[m.unidade] ?? m.unidade, m.minimo_m2 != null && `mínimo ${TRES_CASAS.format(m.minimo_m2)} m²`, m.perda_pct != null && `perda ${m.perda_pct}%`].filter(Boolean).join(' · ')}
+                      </span>
+                      {estoqueDo(m)}
+                    </>
+                  ),
+                }))} />
+              ) : (
+                <DataTable
+                  caption="Materiais da empresa"
+                  columns={colunasMaterial}
+                  data={materiais ?? []}
+                  showSearch={false}
+                  emptyMessage="Nenhum material cadastrado."
+                  rowState={(r) => (r.ativo ? undefined : 'archived')}
+                />
+              )}
             </Deferred>
           </Stack>
 
           <Stack gap={2}>
             <h2 className="text-sm font-semibold">Acabamentos</h2>
             <Deferred data="acabamentos" fallback={<Skeleton className="h-32 w-full" />}>
-              <DataTable
-                caption="Acabamentos da empresa"
-                columns={colunasAcabamento}
-                data={acabamentos ?? []}
-                showSearch={false}
-                emptyMessage="Nenhum acabamento cadastrado. Ilhós, bainha, laminação: cadastre o que você cobra."
-                rowState={(r) => (r.ativo ? undefined : 'archived')}
-              />
+              {estreita ? (
+                <Cartoes rotulo="Acabamentos da empresa" vazio={SEM_ACABAMENTO} linhas={(acabamentos ?? []).map((a) => ({
+                  id: a.id, nome: a.nome, ativo: a.ativo, preco: BRL.format(a.preco), aoEditar: () => setEdicao({ tipo: 'acabamento', item: a }),
+                  detalhe: <span className="text-muted-foreground">{TIPOS[a.tipo] ?? a.tipo}</span>,
+                }))} />
+              ) : (
+                <DataTable
+                  caption="Acabamentos da empresa"
+                  columns={colunasAcabamento}
+                  data={acabamentos ?? []}
+                  showSearch={false}
+                  emptyMessage={SEM_ACABAMENTO}
+                  rowState={(r) => (r.ativo ? undefined : 'archived')}
+                />
+              )}
             </Deferred>
           </Stack>
         </div>
@@ -295,6 +393,8 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
           <FuncoesDaGraficaCard iniciais={funcoes} aoMudar={() => router.reload({ only: ['funcoes', 'regrasDePreco'] })} />
         )}
       </div>
+
+      <EstoqueInicialProduto container={cockpit} produto={lancar} aoFechar={() => setLancar(null)} aoSalvar={(msg) => { setFeito(msg); recarregar(); }} />
 
       <Sheet open={catalogoAberto} onOpenChange={setCatalogoAberto}>
         <SheetContent className="w-full sm:max-w-2xl">

@@ -57,6 +57,12 @@ last_run_ci: "2026-10-13 (PR contratos de tela, telas-soltas thread 01) — REVA
 - **Teste:** `PerfilContratoTest` ("UC-P06 · a lista de idiomas mostra o nome em portugues").
 - **Status: ⬜**
 
+## UC-P07 · Ligar e desligar o segundo fator
+- **Persona:** usuário autenticado — protege a própria conta.
+- **Aceite:** Dado senha errada · Quando peço para ligar · Então nada muda · E com a senha certa e o código do aplicativo, liga e mostra 10 códigos de reserva uma vez · E desligar pede a senha e é recusado quando a empresa exige.
+- **Teste:** `tests/Feature/Users/SegurancaDaEmpresaTest.php` ("UC-P07").
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

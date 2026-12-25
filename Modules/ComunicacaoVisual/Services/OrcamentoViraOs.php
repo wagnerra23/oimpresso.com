@@ -119,11 +119,12 @@ final class OrcamentoViraOs
         }, 3); // dois clientes aceitando na mesma hora: o banco escolhe um, e o outro tenta de novo sozinho
     }
 
-    /** Os anexos do orçamento passam a aparecer na OS — mesma `file_name`, mesmo arquivo em disco. */
+    /** Os anexos do orçamento passam a aparecer na OS — mesma `file_name`, mesmo arquivo em disco. O que ela já tem não repete. */
     private function copiarArquivos(int $businessId, Orcamento $orc, Os $os, ?int $userId): void
     {
+        $naOs = Media::where('business_id', $businessId)->where('model_type', Os::class)->where('model_id', $os->id)->pluck('file_name')->all();
         $anexos = Media::where('business_id', $businessId)
-            ->where('model_type', Orcamento::class)->where('model_id', $orc->id)->orderBy('id')->get();
+            ->where('model_type', Orcamento::class)->where('model_id', $orc->id)->whereNotIn('file_name', $naOs)->orderBy('id')->get();
         foreach ($anexos as $m) {
             Media::create([
                 'business_id'      => $businessId,
