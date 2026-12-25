@@ -277,6 +277,7 @@ def main() -> int:
 
     print("\n[Firebird] Conectando...")
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+        lido_ate = sc.hora_do_delphi(fb_con) if args.delta_since_last_sync else None
         cols_existentes = get_existing_cols(fb_con, "PRODUTO_ESTOQUE")
         cols_ausentes = [c for c in PRODUTO_ESTOQUE_COLS if c not in cols_existentes]
         print(f"[Adapter] PRODUTO_ESTOQUE cols presentes: {len(cols_existentes)} · ausentes: {len(cols_ausentes)}")
@@ -302,7 +303,7 @@ def main() -> int:
             # O saldo é a soma das linhas do produto: mudou uma, vêm todas dele. Só a que mudou
             # gravaria o saldo dela no lugar do total.
             where_parts.append("P.CODPRODUTO IN (SELECT M.CODPRODUTO FROM PRODUTO_ESTOQUE M WHERE M.DT_ALTERACAO > ?)")
-            params.append(sc.format_firebird_timestamp(delta_since))
+            params.append(sc.ler_mudancas_desde(delta_since))
         where_clause = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
 
         select_clause = build_adapted_select(cols_existentes, PRODUTO_ESTOQUE_COLS)
@@ -486,6 +487,8 @@ def main() -> int:
                         args.target_business,
                         args.sync_type,
                         rows_processed=stats["produtos_atualizados"],
+                        lido_ate=lido_ate,
+                        completa=not args.limit and not stats["skipped_produto_nao_encontrado"],
                     )
                     con.commit()
                 except Exception as e:

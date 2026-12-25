@@ -325,6 +325,30 @@ def map_nota_to_emissao(
     return data, audit
 
 
+def ligar_a_venda(cur, business_id: int, data: dict, existente: dict | None) -> tuple[int | None, int | None]:
+    """(venda a que esta nota se liga, número da nota que ficou sem ligação).
+
+    O banco aceita uma nota ligada por venda (nfe_emissoes_biz_tx_unique). Cancelada e reemitida entram as duas;
+    fica ligada a autorizada. A nota emitida no oimpresso nunca perde a ligação.
+    """
+    venda = data["transaction_id"]
+    cur.execute(
+        "SELECT id, numero, status, metadata FROM nfe_emissoes WHERE business_id=%s AND transaction_id=%s LIMIT 1",
+        (business_id, venda),
+    )
+    dona = cur.fetchone()
+    if dona is None or (existente and dona["id"] == existente["id"]):
+        return venda, None
+    veio_da_carga = json.loads(dona["metadata"] or "{}").get("legacy_source") == LEGACY_SOURCE
+    if veio_da_carga and data["status"] == "autorizada" and dona["status"] != "autorizada":
+        cur.execute(
+            "UPDATE nfe_emissoes SET transaction_id=NULL, updated_at=NOW() WHERE id=%s AND business_id=%s",
+            (dona["id"], business_id),
+        )
+        return venda, dona["numero"]
+    return None, data["numero"]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--alias", required=True)
@@ -370,6 +394,7 @@ def main() -> int:
     }
 
     audit_records = []
+    notas_sem_ligacao: list[int] = []  # a venda já tem outra nota; o número da venda fica em metadata.legacy_codvenda
     sample_emissoes = []
 
     print("\n[Firebird] Conectando...")
@@ -500,6 +525,15 @@ def main() -> int:
                         (args.target_business, data["modelo"], data["serie"], data["numero"]),
                     )
                     existing = wcur.fetchone()
+                    # Nota carregada antes da venda, ou presa a uma compra por carga antiga, é ligada agora.
+                    # A ligação feita no oimpresso não é trocada.
+                    atual = existing["transaction_id"] if existing else None
+                    religar = existing is None or atual is None or int(atual) in compras
+                    if religar and data["transaction_id"] is not None:
+                        ligada, solta = ligar_a_venda(wcur, args.target_business, data, existing)
+                        data["transaction_id"] = ligada
+                        if solta is not None:
+                            notas_sem_ligacao.append(solta)
                     if existing:
                         # Re-rodar: UPDATE só status/cstat/motivo/metadata (numero não muda)
                         update_fields = {
@@ -511,21 +545,8 @@ def main() -> int:
                             "emitido_em": data["emitido_em"],
                             "metadata": data["metadata"],
                         }
-                        # Nota carregada antes da venda, ou ligada a uma compra por carga antiga: liga agora.
-                        # Ligação certa não muda, e o banco aceita uma nota por venda.
-                        atual, venda = existing["transaction_id"], data["transaction_id"]
-                        if (atual is None or int(atual) in compras) and atual != venda:
-                            ocupada = None
-                            if venda is not None:
-                                wcur.execute(
-                                    "SELECT id FROM nfe_emissoes WHERE business_id=%s AND transaction_id=%s LIMIT 1",
-                                    (args.target_business, venda),
-                                )
-                                ocupada = wcur.fetchone()
-                            if ocupada:
-                                stats["skip_by_kind"]["venda_ja_tem_nota"] = stats["skip_by_kind"].get("venda_ja_tem_nota", 0) + 1
-                            else:
-                                update_fields["transaction_id"] = venda
+                        if religar:
+                            update_fields["transaction_id"] = data["transaction_id"]
                         # Promoção de status: autorizada > cancelada > denegada > pendente > rejeitada
                         # Não rebaixar status (race conditions entre re-runs)
                         set_clause = ", ".join(f"{k}=%s" for k in update_fields)
@@ -545,9 +566,8 @@ def main() -> int:
                             )
                             stats["inserts"] += 1
                         except pymysql.err.IntegrityError as e:
-                            # UK collisions esperadas:
-                            #   biz_tx_unique (business_id + transaction_id): mesma venda já tem NFe
-                            #     (re-emissão, autorizada→cancelada→reemitida) — skip silencioso.
+                            # UK collisions possíveis (outra carga ao mesmo tempo):
+                            #   biz_tx_unique (business_id + transaction_id): tratada antes, em ligar_a_venda.
                             #   biz_seq_unique (business_id + modelo + serie + numero): bloqueado pelo
                             #     SELECT prévio, mas pode race em batch concorrente — skip também.
                             # 1062 = MySQL ER_DUP_ENTRY.
@@ -602,6 +622,7 @@ def main() -> int:
             "include_rejeitadas": args.include_rejeitadas,
             "filter": {"start_date": args.start_date, "end_date": args.end_date, "limit": args.limit},
             "stats": stats,
+            "notas_sem_ligacao": notas_sem_ligacao,
             "sample_emissoes": sample_emissoes,
             "records_total": len(audit_records),
             "records_sample_first_500": audit_records[:500],
@@ -618,6 +639,8 @@ def main() -> int:
     print(f"  INSERT             : {stats['inserts']}")
     print(f"  UPDATE             : {stats['updates']}")
     print(f"  UK collisions ignoradas: {stats['skip_uk_collision_handled']}")
+    print(f"  Entraram sem ligação, a venda já tem nota: {len(notas_sem_ligacao)}"
+          + (f" ({', '.join(map(str, notas_sem_ligacao[:20]))}{'...' if len(notas_sem_ligacao) > 20 else ''})" if notas_sem_ligacao else ""))
     print(f"  By status:")
     for k, v in sorted(stats["by_status"].items(), key=lambda x: -x[1]):
         print(f"    {k:15s} : {v}")

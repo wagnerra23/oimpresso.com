@@ -357,6 +357,9 @@ def main() -> int:
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
     parser.add_argument("--created-by", type=int, default=created_by_do_ambiente(),
                         help="usuário que assina a carga; tem de ser da empresa alvo (padrão: o mais antigo dela)")
+    parser.add_argument("--preservar-recebidas", action="store_true",
+                        help="venda paga (toda ou em parte) no oimpresso continua assim, mesmo em aberto no Delphi; "
+                             "para depois da virada do cliente (padrão: vale o Delphi)")
     parser.add_argument("--confirm", action="store_true", help="Obrigatório pra --target prod")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     parser.add_argument(
@@ -445,6 +448,7 @@ def main() -> int:
 
     print("\n[Firebird] Conectando...")
     with firebird_connect(args.alias, password_override=args.firebird_password, path_override=args.path_override) as fb_con:
+        lido_ate = sc.hora_do_delphi(fb_con) if args.delta_since_last_sync else None
         # Adapter: cols presentes nesta versão
         cols_existentes_venda = get_existing_cols(fb_con, "VENDA")
         cols_ausentes = [c for c in COLS_CANONICAS if c not in cols_existentes_venda]
@@ -542,7 +546,7 @@ def main() -> int:
             params.append(args.codempresa)
         if delta_active and delta_since is not None:
             where_parts.append("P.DT_ALTERACAO > ?")
-            params.append(sc.format_firebird_timestamp(delta_since))
+            params.append(sc.ler_mudancas_desde(delta_since))
         where_clause = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
 
         select_clause = build_adapted_select(cols_existentes_venda, COLS_CANONICAS)
@@ -570,7 +574,26 @@ def main() -> int:
 
         try:
             batch_count = 0
-            for row in cur:
+            linhas = cur.fetchall()
+            reabririam: set[str] = set()  # pagas no oimpresso e em aberto no Delphi
+            if con:
+                with con.cursor() as rcur:
+                    rcur.execute(
+                        "SELECT ref_no FROM transactions WHERE business_id=%s AND type='sell' "
+                        "AND payment_status IN ('paid', 'partial') AND ref_no IS NOT NULL",
+                        (args.target_business,),
+                    )
+                    recebidas = {str(r["ref_no"]) for r in rcur.fetchall()}
+                for row in linhas:
+                    v = dict(zip(col_names, row))
+                    ref = str(v["CODIGO"]).strip()
+                    if ref in recebidas and derive_payment_status(v) == "due":
+                        reabririam.add(ref)
+                if reabririam:
+                    destino = "continuam recebidas" if args.preservar_recebidas else "voltam a em aberto (--preservar-recebidas evita)"
+                    print(f"[ATENÇÃO] {len(reabririam)} vendas recebidas no oimpresso e em aberto no Delphi {destino}: "
+                          f"{', '.join(sorted(reabririam)[:20])}{'...' if len(reabririam) > 20 else ''}")
+            for row in linhas:
                 stats["lidos"] += 1
                 venda = dict(zip(col_names, row))
                 data, audit = map_venda_to_transaction(
@@ -625,6 +648,8 @@ def main() -> int:
                                 k: v for k, v in data_filtered.items()
                                 if k not in ("business_id", "type", "ref_no", "created_by")
                                 and not (k == "transaction_date" and audit["sem_data"])
+                                and not (k == "payment_status" and args.preservar_recebidas
+                                         and data["ref_no"] in reabririam)
                             }
                             set_clause = ", ".join(f"{k}=%s" for k in update_fields)
                             wcur.execute(
@@ -661,6 +686,8 @@ def main() -> int:
                         args.target_business,
                         args.sync_type,
                         rows_processed=stats["inserts"] + stats["updates"],
+                        lido_ate=lido_ate,
+                        completa=not args.limit and not stats["skipped_no_contact"],
                     )
                     con.commit()
                 except Exception as e:

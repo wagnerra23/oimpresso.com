@@ -23,7 +23,7 @@ Refs:
 from __future__ import annotations
 
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 
@@ -83,7 +83,7 @@ def _upsert_row(
     rows_processed: int | None = None,
     last_codigo: str | None = None,
     error_msg: str | None = None,
-    update_last_sync_at: bool = False,
+    lido_ate: datetime | None = None,
 ) -> bool:
     """UPSERT linha (business_id, sync_type). Idempotente."""
     if not _table_exists(con):
@@ -99,8 +99,9 @@ def _upsert_row(
 
         fields = ["last_status = %s"]
         values: list[Any] = [last_status]
-        if update_last_sync_at:
-            fields.append("last_sync_at = NOW()")
+        if lido_ate is not None:
+            fields.append("last_sync_at = %s")
+            values.append(lido_ate)
         if rows_processed is not None:
             fields.append("rows_processed = %s")
             values.append(rows_processed)
@@ -125,10 +126,10 @@ def _upsert_row(
                 "INSERT INTO sync_checkpoint "
                 "(business_id, sync_type, last_status, rows_processed, "
                 "last_codigo_processed, error_msg, "
-                + ("last_sync_at, " if update_last_sync_at else "")
+                + ("last_sync_at, " if lido_ate is not None else "")
                 + "created_at, updated_at) VALUES "
                 "(%s, %s, %s, %s, %s, %s, "
-                + ("NOW(), " if update_last_sync_at else "")
+                + ("%s, " if lido_ate is not None else "")
                 + "NOW(), NOW())",
                 (
                     business_id,
@@ -137,6 +138,7 @@ def _upsert_row(
                     rows_processed or 0,
                     last_codigo,
                     error_msg,
+                    *([lido_ate] if lido_ate is not None else []),
                 ),
             )
     return True
@@ -152,9 +154,16 @@ def mark_success(
     business_id: int,
     sync_type: str,
     rows_processed: int,
+    lido_ate: datetime,
+    completa: bool = True,
     last_codigo: str | None = None,
 ) -> bool:
-    """Marca sucesso — atualiza last_sync_at=NOW() (filtro próxima rodada)."""
+    """Marca sucesso e guarda até que hora do Delphi (hora_do_delphi) as mudanças foram lidas.
+
+    Carga cortada, ou que deixou linha de fora, não avança a hora: a próxima lê tudo de novo.
+    """
+    if not completa:
+        return mark_partial(con, business_id, sync_type, rows_processed, last_codigo, "carga incompleta: a hora não avançou")
     return _upsert_row(
         con,
         business_id,
@@ -163,7 +172,7 @@ def mark_success(
         rows_processed=rows_processed,
         last_codigo=last_codigo,
         error_msg=None,
-        update_last_sync_at=True,
+        lido_ate=lido_ate,
     )
 
 
@@ -222,9 +231,21 @@ def mark_chunk_progress(
     return True
 
 
-def format_firebird_timestamp(dt: datetime) -> str:
-    """Formata datetime pra Firebird timestamp WHERE clause.
+# A leitura volta um dia: cobre o relógio errado de um computador do cliente e a gravação que ainda não tinha
+# terminado na carga anterior. Ler de novo não duplica nada; deixar de ler perde a mudança.
+SOBREPOSICAO = timedelta(days=1)
 
-    Firebird aceita 'YYYY-MM-DD HH:MM:SS'.
-    """
-    return dt.strftime("%Y-%m-%d %H:%M:%S")
+
+def hora_do_delphi(fb_con) -> datetime:
+    """A hora do servidor do Delphi, o mesmo relógio do DT_ALTERACAO. Pedir ANTES de ler as linhas."""
+    cur = fb_con.cursor()
+    try:
+        cur.execute("SELECT CAST('NOW' AS TIMESTAMP) FROM RDB$DATABASE")
+        return cur.fetchone()[0]
+    finally:
+        cur.close()
+
+
+def ler_mudancas_desde(ultima: datetime) -> str:
+    """O valor do filtro DT_ALTERACAO > ? no formato do Firebird, já com a sobreposição."""
+    return (ultima - SOBREPOSICAO).strftime("%Y-%m-%d %H:%M:%S")

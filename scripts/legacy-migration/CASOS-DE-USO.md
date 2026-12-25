@@ -109,6 +109,7 @@ O `migrar-tudo.py` roda, nesta ordem:
 | UC-MIG-VND-11 | Venda e nota de entrada têm numeração própria no Delphi: o mesmo número existe nas duas. O item de venda só vai para **venda** (`type='sell'`), e o cabeçalho da venda nunca atualiza uma compra | `test_import_venda_itens.py::test_compra_com_o_mesmo_numero_nao_recebe_item_de_venda` (#12530); o lado do `import-vendas`: `test_repetir_a_carga.py::test_venda_repetida_nao_duplica_e_o_que_mudou_atualiza` | 🟡 |
 | UC-MIG-VND-12 | Preencher **só as vendas sem nenhum item** (`--so-vendas-sem-itens`): as que já têm item nem são visitadas, e o dry-run lê o banco para contar o que de fato entraria | `test_import_venda_itens.py::test_so_vendas_sem_itens_nao_toca_venda_que_ja_tem_item` · `test_so_vendas_sem_itens_no_dry_run_le_o_banco_e_nao_grava` (#12535) | 🟡 |
 | UC-MIG-VND-13 | Venda sem data de emissão usa a de faturamento. Sem as duas, entra com o dia da carga, é contada no relatório, e carregar de novo não muda o dia dela | `test_repetir_a_carga.py::test_venda_sem_data_nao_muda_de_dia_a_cada_carga` | ✅ |
+| UC-MIG-VND-14 | Na recarga vale a situação do Delphi. Antes de gravar, a carga avisa quantas vendas recebidas no oimpresso voltariam a "em aberto"; `--preservar-recebidas` (desligada) mantém essas vendas recebidas. A escolha é da virada de cada cliente | `test_repetir_a_carga.py::test_venda_recebida_aqui_e_avisada_antes_de_gravar_e_so_fica_com_a_opcao` | ✅ |
 
 ## Financeiro e notas fiscais
 
@@ -116,6 +117,7 @@ O `migrar-tudo.py` roda, nesta ordem:
 |---|---|---|---|
 | UC-MIG-FIN-01 | O título do Financeiro se liga à transação pelo número exato **e pelo tipo certo** (a receber → venda; a pagar → compra), sem cortar o "-N". Hoje `import-financeiro.py` busca só pelo número e ainda tenta sem o sufixo. Antes de filtrar, confirmar de onde vem o `CODPEDIDO` do título a pagar | — | ❌ |
 | UC-MIG-NFE-01 | A NF-e se liga à venda pelo número exato e por `type='sell'`. Nota carregada antes da venda, ou presa a uma compra por carga antiga, é ligada na carga seguinte; a ligação feita no oimpresso não é trocada | `test_repetir_a_carga.py::test_nota_liga_so_na_venda_de_numero_exato_e_se_liga_quando_a_venda_chega` | ✅ |
+| UC-MIG-NFE-02 | Venda com mais de uma nota traz todas. O banco aceita uma ligada por venda: fica a autorizada, e o resumo lista as que entraram sem ligação | `test_repetir_a_carga.py::test_venda_com_mais_de_uma_nota_traz_todas_e_liga_a_autorizada` | ✅ |
 
 ## Conferência e correção depois da carga
 
@@ -129,6 +131,7 @@ A carga de junho do 164 pendurou itens de venda em compras de mesmo número, por
 | UC-MIG-POS-04 | Item de venda cuja venda nunca foi importada só sai da compra quando pedido (`--remover-sem-venda`): ele continua no Delphi e volta quando a venda for importada | `test_corrigir_itens_venda_em_compra.py::test_sem_venda_so_sai_quando_pedido` (#12533) | 🟡 |
 | UC-MIG-POS-05 | **Conferência automática no fim do `migrar-tudo`.** Falha a carga e lista os casos: item de venda em transação que não é venda, venda sem item que tem item no Delphi, soma dos itens × total da venda diferente do que o Delphi tem, compra e venda com o mesmo número | — | ❌ |
 | UC-MIG-POS-06 | O dry-run de **todo** importador lê o oimpresso (só leitura) e diz o que entraria, o que seria atualizado e o que seria pulado. Hoje só o `import-venda-itens` com `--so-vendas-sem-itens` faz isso; os outros contam sem conectar | parcial: UC-MIG-VND-12 | ❌ |
+| UC-MIG-POS-07 | A carga só das mudanças guarda a hora **do Delphi** (o relógio do `DT_ALTERACAO`) e relê um dia. Carga cortada, ou que pulou linha, não avança a hora. Hoje a tabela `sync_checkpoint` não existe no oimpresso: sem ela a carga é sempre completa | `test_repetir_a_carga.py::test_cinco_importadores_usam_o_relogio_do_delphi_e_leem_um_dia_a_mais` · `test_carga_que_deixou_linha_de_fora_nao_avanca_a_hora` | ✅ |
 
 ## O que falta provar
 
