@@ -43,7 +43,9 @@ export default function DadosDaEmpresa({ emitente }: { emitente: Emitente }) {
     cnpj: maskCNPJ(emitente.cnpj), ie: emitente.ie, razao_social: emitente.razao_social, cep: maskCEP(emitente.cep),
     bairro: emitente.bairro, rua: emitente.rua, numero: emitente.numero,
   });
-  const [cidade, setCidade] = useState(emitente.cidade ? `${emitente.cidade} / ${emitente.uf}` : '');
+  // A cidade buscada agora; sem busca, a que está gravada (que chega nova do servidor depois de salvar).
+  const [achada, setAchada] = useState('');
+  const cidade = achada || (emitente.cidade ? `${emitente.cidade} / ${emitente.uf}` : '');
   const [buscando, setBuscando] = useState(false);
 
   const buscar = async (por: 'cnpj' | 'cep') => {
@@ -54,7 +56,7 @@ export default function DadosDaEmpresa({ emitente }: { emitente: Emitente }) {
       if (!r.ok) return void toast.error(achado.mensagem ?? 'Não foi possível buscar. Preencha à mão.');
       const novos = Object.fromEntries(CAMPOS.filter((c) => achado[c.nome]).map((c) => [c.nome, mascara(c.nome, achado[c.nome])]));
       form.setData({ ...form.data, ...novos });
-      if (achado.cidade) setCidade(`${achado.cidade} / ${achado.uf}`);
+      if (achado.cidade) setAchada(`${achado.cidade} / ${achado.uf}`);
     } catch {
       toast.error('Sem resposta. Confira a internet e tente de novo.');
     } finally {

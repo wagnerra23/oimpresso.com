@@ -516,7 +516,7 @@ export function Historico({ m }: { m: Mudancas }) {
                 {h.valor_cobrar != null && <Badge variant="warning">A cobrar {brl(h.valor_cobrar)}</Badge>}
                 <span className="ml-auto tabular-nums text-muted-foreground">{dia(h.quando)} {h.quando.slice(11, 16)}</span>
               </Inline>
-              <p className="text-muted-foreground">{[h.motivo, h.detalhe, h.responsavel && `causa: ${RESPONSAVEL[h.responsavel]?.toLowerCase() ?? h.responsavel}`, h.quem].filter(Boolean).join(' · ')}</p>
+              <p className="text-muted-foreground">{[h.motivo, h.detalhe, h.responsavel && `causa: ${RESPONSAVEL[h.responsavel]?.toLowerCase() ?? h.responsavel}`, h.quem].filter(Boolean).map((t, i, l) => (i < l.length - 1 ? String(t).replace(/\.$/, '') : t)).join(' · ')}</p>
             </li>
           ))}
         </ul>

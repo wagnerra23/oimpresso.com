@@ -140,7 +140,7 @@ export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osIn
           </Card>
 
           {podeAgendar ? (
-            <FormAgendar equipe={equipe} os={os} diaPadrao={semana < hoje ? hoje : semana} diaMinimo={hoje} osInicial={osInicial} comExigencias={comExigencias} />
+            <FormAgendar equipe={equipe} os={os} diaPadrao={semana < hoje ? hoje : semana} diaMinimo={hoje} osInicial={osInicial} comExigencias={comExigencias} semana={semana} />
           ) : (
             <Card data-contract="agendar">
               <CardContent className="pt-6 text-sm text-muted-foreground">
@@ -253,7 +253,7 @@ const agoraAqui = () => new Date().toTimeString().slice(0, 5);
 /** Hoje, o formulário começa na próxima hora cheia, não às 8h que já passaram. Perto da meia-noite fica no fim do dia. */
 const daquiAPouco = (horas: number) => { const h = new Date().getHours() + 1 + horas; return h > 23 ? (horas > 0 ? '23:59' : '23:00') : `${String(h).padStart(2, '0')}:00`; };
 
-export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', comExigencias = false }: {
+export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', comExigencias = false, semana }: {
   equipe: Pessoa[];
   os: OsOpcao[];
   diaPadrao: string;
@@ -261,6 +261,8 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
   diaMinimo?: string;
   osInicial?: string;
   comExigencias?: boolean;
+  /** Segunda-feira da semana que a grade mostra. */
+  semana?: string;
 }) {
   const [osId, setOsId] = useState(osInicial);
   const [dia, setDia] = useState(diaPadrao);
@@ -315,10 +317,15 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
       });
       const data = await res.json().catch(() => null);
       if (res.status === 201) {
-        setOk('Instalação agendada.');
+        setOk(`Instalação agendada para ${ddmm(dia)}, das ${inicio} às ${fim}${ateODia && ateODia !== dia ? ` de ${ddmm(ateODia)}` : ''}.`);
         setEscolhidos([]);
         setEndereco('');
-        router.reload({ only: ['instalacoes', 'visitas'] });
+        // A ida marcada para outra semana leva a grade até ela; o formulário e o aviso ficam como estão.
+        if (semana !== undefined && (dia < semana || dia > somaDias(semana, 6))) {
+          router.get('/comunicacao-visual/agenda', { semana: dia }, { preserveScroll: true, preserveState: true, only: ['semana', 'instalacoes', 'visitas'] });
+        } else {
+          router.reload({ only: ['instalacoes', 'visitas'] });
+        }
         return;
       }
       const msg = (data && typeof data.message === 'string' && data.message) || `Não consegui agendar (erro ${res.status}).`;

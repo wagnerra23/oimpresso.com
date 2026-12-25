@@ -854,7 +854,8 @@ export function Producao({
                 </p>
                 {semVistoria && <p role="status" className="text-sm text-warning-fg" data-contract="sem-vistoria">Falta a vistoria assinada do veículo {semVistoria}. Imprimir pode; mexer no veículo, só depois de o cliente assinar.</p>}
                 <div>
-                  <Button type="submit" size="sm" disabled={ocupado}>
+                  {/* Depois da oficina o passo é entregar ou instalar: aqui sobra só o retrabalho (UC-CVFIC-17). */}
+                  <Button type="submit" size="sm" variant={['entrega', 'instalacao'].includes(os.etapa) ? 'outline' : 'default'} disabled={ocupado}>
                     <Play className="mr-1 h-4 w-4" aria-hidden="true" /> Começar o trabalho
                   </Button>
                 </div>

@@ -24,7 +24,8 @@ export function showFlashToast(page?: PaginaComFlash): void {
   if (key === ultima) return;
   ultima = key;
   if (error) toast.error(error, { duration: 8000 });
-  else if (success) toast.success(success);
+  // id = o próprio texto: a tela que também avisa com esse id não mostra o aviso duas vezes.
+  else if (success) toast.success(success, { id: success });
   else if (info) toast.info(info);
   // O aviso acompanha a mensagem: "gerada para 4" e "1 ficou de fora".
   if (warning) toast.warning(warning, { duration: 12000 });

@@ -9,8 +9,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const reload = vi.fn();
+const ir = vi.fn();
 vi.mock('@inertiajs/react', () => ({
-  router: { reload: (...a: unknown[]) => reload(...a), get: vi.fn() },
+  router: { reload: (...a: unknown[]) => reload(...a), get: (...a: unknown[]) => ir(...a) },
   Deferred: ({ children }: { children: unknown }) => children,
   Head: () => null,
   usePage: () => ({ props: { shell: { menu: [] } }, url: '/comunicacao-visual/agenda' }),
@@ -37,6 +38,7 @@ function preencherEEnviar() {
 afterEach(() => {
   vi.restoreAllMocks();
   reload.mockReset();
+  ir.mockReset();
 });
 
 describe('Agenda CV · bloqueio sem janela', () => {
@@ -68,7 +70,7 @@ describe('Agenda CV · bloqueio sem janela', () => {
     responde(201, { id: 99 });
     preencherEEnviar();
 
-    await screen.findByText('Instalação agendada.');
+    await screen.findByText('Instalação agendada para 21/10, das 08:00 às 10:00.');
     expect(document.querySelector('[data-contract="bloqueio"]')).toBeNull();
     await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['instalacoes', 'visitas'] }));
   });
@@ -105,13 +107,30 @@ describe('Agenda CV · bloqueio sem janela', () => {
     expect([ocupaNoDia({ inicio: '2026-10-19T08:00', fim: '2026-10-19T09:00' }, '2026-10-20'), folga(600)[0]]).toEqual([0, 'Cheio']);
   });
 
+  it('UC-CVAG-13 · marcar para outra semana leva a grade até ela e mantém o formulário; na mesma, só recarrega', async () => {
+    responde(201, { id: 99 });
+    const { unmount } = render(<FormAgendar equipe={EQUIPE} os={OS} diaPadrao="2026-10-21" osInicial="41" semana="2026-10-12" />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Agendar' }));
+    await screen.findByText('Instalação agendada para 21/10, das 08:00 às 10:00.');
+    expect(ir).toHaveBeenCalledWith('/comunicacao-visual/agenda', { semana: '2026-10-21' }, { preserveScroll: true, preserveState: true, only: ['semana', 'instalacoes', 'visitas'] });
+    expect(reload).not.toHaveBeenCalled();
+    unmount();
+    ir.mockReset();
+    render(<FormAgendar equipe={EQUIPE} os={OS} diaPadrao="2026-10-25" osInicial="41" semana="2026-10-19" />); // domingo ainda é da semana
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Agendar' }));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(ir).not.toHaveBeenCalled();
+  });
+
   it('UC-CVAG-08 · o endereço da obra vai no agendamento só quando é outro', async () => {
     responde(201, { id: 99 });
     render(<FormAgendar equipe={EQUIPE} os={OS} diaPadrao="2026-10-21" osInicial="41" />);
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.change(screen.getByLabelText('Endereço da obra'), { target: { value: ' Shopping T, loja 22 ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Agendar' }));
-    await screen.findByText('Instalação agendada.');
+    await screen.findByText('Instalação agendada para 21/10, das 08:00 às 10:00.');
     const corpo = JSON.parse((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![1].body);
     expect(corpo.endereco).toBe('Shopping T, loja 22');
   });

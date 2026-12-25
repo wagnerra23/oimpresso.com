@@ -19,7 +19,7 @@ describe('showFlashToast', () => {
 
   it('a mensagem de certo e o aviso aparecem juntos', () => {
     mostrar({ success: 'Gerada para 4', warning: '1 ficou de fora' });
-    expect(toast.success).toHaveBeenCalledWith('Gerada para 4');
+    expect(toast.success).toHaveBeenCalledWith('Gerada para 4', { id: 'Gerada para 4' });
     expect(toast.warning.mock.calls[0]?.[0]).toBe('1 ficou de fora');
   });
 
@@ -29,6 +29,17 @@ describe('showFlashToast', () => {
     expect(toast.warning).toHaveBeenCalledTimes(1);
     mostrar({ warning: 'Igual', id: '2' });
     expect(toast.warning).toHaveBeenCalledTimes(2);
+  });
+
+  it('o certo leva o próprio texto como id, para a tela que também avisa não mostrar duas vezes', () => {
+    mostrar({ success: 'Pedido salvo' });
+    expect(toast.success).toHaveBeenCalledWith('Pedido salvo', { id: 'Pedido salvo' });
+  });
+
+  it('informação aparece como informação', () => {
+    mostrar({ info: 'Nada mudou' });
+    expect(toast.info).toHaveBeenCalledWith('Nada mudou');
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('erro continua sendo erro', () => {

@@ -308,6 +308,18 @@ describe('lista de OS', () => {
     expect(screen.getByText('Parada pelo cliente desde hoje')).toBeTruthy();
   });
 
+  it('UC-CVFIC-19 na Instalação, sem ida o destaque é agendar; com ida por concluir, é vê-la; concluída, entregar', () => {
+    const naRua = { ...linha, etapa: 'instalacao', proximas: ['concluida'], vai_instalar: true };
+    const { rerender } = render(<Ordens podeAvancar ordens={[{ ...naRua, instalacao: 'agendar' }]} />);
+    expect(screen.getByRole('link', { name: 'Agendar instalação' }).getAttribute('href')).toBe('/comunicacao-visual/agenda?os=7');
+    expect(screen.getByRole('button', { name: 'Marcar entregue' }).dataset.variant).toBe('outline');
+    rerender(<Ordens podeAvancar ordens={[{ ...naRua, instalacao: 'aberta' }]} />);
+    expect(screen.getByRole('link', { name: 'Ver a instalação' }).getAttribute('href')).toBe('/comunicacao-visual/ordens/7');
+    expect(screen.queryByRole('button', { name: 'Marcar entregue' })).toBeNull();
+    rerender(<Ordens podeAvancar ordens={[{ ...naRua, instalacao: null }]} />);
+    expect(screen.getByRole('button', { name: 'Marcar entregue' }).dataset.variant).toBe('default');
+  });
+
   it('UC-CVFIC-16 no celular cada OS é um cartão com prazo e botão, sem tabela', () => {
     vi.spyOn(window, 'matchMedia').mockImplementation((q: string) => ({ matches: q.includes('767'), media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList);
     render(<Ordens podeAvancar hoje="2026-10-20" ordens={[linha]} />);

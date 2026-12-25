@@ -125,6 +125,8 @@ interface SubRow {
   cobra: number;
   /** Quanto a próxima fatura deve cobrar, com o que está lançado para ela. Nulo: não sai fatura. */
   proxima_fatura: number | null;
+  /** Fatura única: no principal, quantos contratos vão nela e o total; na filial, em qual contrato ela sai. */
+  fatura_junta?: { contratos: number; total: number } | { principal: number } | null;
   /** Fim do teste grátis, só de quem está nele. */
   teste_ate: string | null;
   /** Quanto entra na receita do mês, com itens e descontos: anual vale 1/12; pausado, cancelado e teste, zero. */
@@ -1066,14 +1068,22 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
           </div>
           <div className="mt-1 flex items-end justify-between">
             <div>
-              <div className="text-lg font-bold text-foreground">{sub.proxima_fatura === null ? 'Nenhuma fatura prevista' : nextLabel(sub.next_at)}</div>
+              <div className="text-lg font-bold text-foreground">{sub.proxima_fatura === null ? 'Nenhuma fatura prevista' : sub.proxima_fatura === 0 ? 'Nada a cobrar' : nextLabel(sub.next_at)}</div>
               <div className="text-xs text-foreground">
                 {sub.proxima_fatura !== null ? `${nextDateBR(sub.next_at)} · ciclo ${sub.plan_cycle}` : sub.status === 'pausada' ? 'A assinatura está pausada.' : 'O contrato acaba antes da próxima data.'}
               </div>
+              {sub.proxima_fatura === 0 && !sub.fatura_junta && <div className="text-xs text-foreground">O desconto cobre a próxima fatura inteira.</div>}
+              {sub.fatura_junta && (
+                <div className="text-xs text-foreground">
+                  {'total' in sub.fatura_junta
+                    ? `Fatura única: ${sub.fatura_junta.contratos} contratos. Deste, ${BRL(sub.proxima_fatura ?? 0)}.`
+                    : `Sai na fatura do contrato #${sub.fatura_junta.principal}.`}
+                </div>
+              )}
             </div>
             <div className="text-right">
               <div className="font-mono text-base font-semibold tabular-nums text-foreground">
-                {sub.proxima_fatura === null ? '' : BRL(sub.proxima_fatura)}
+                {sub.proxima_fatura === null ? '' : BRL(sub.fatura_junta && 'total' in sub.fatura_junta ? sub.fatura_junta.total : sub.proxima_fatura)}
               </div>
               <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-foreground">
                 <MethodIcon method={sub.method} size={10} />

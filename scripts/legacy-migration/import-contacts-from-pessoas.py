@@ -227,7 +227,11 @@ def chave_legada(row: dict) -> tuple[str, str | None]:
     codigo = norm(row.get("CODIGO"))
     if not codigo:
         raise ValueError("PESSOAS sem CODIGO")
-    return f"{LEGACY_PREFIX_SEM_DOC}{codigo}"[:32], None
+    return chave_sem_documento(codigo), None
+
+
+def chave_sem_documento(codigo) -> str:
+    return f"{LEGACY_PREFIX_SEM_DOC}{norm(codigo)}"[:32]
 
 
 def tipo_tela(doc: str | None, tipo_delphi) -> str:
@@ -617,7 +621,7 @@ def main() -> int:
         stats[f"tipo:{data['type']}"] += 1
         stats["sem_documento" if data["tax_number"] is None else "com_documento"] += 1
         stats[f"status:{data['contact_status']}"] += 1
-        registros.append(data)
+        registros.append((row.get("CODIGO"), data))
 
     con = None
     if args.target in ("local", "prod"):
@@ -639,7 +643,7 @@ def main() -> int:
 
     audit = []
     try:
-        for data in registros:
+        for codigo, data in registros:
             chave = redigir_chave(data["legacy_id"])
             if con is None:
                 cols = [c for c, v in data.items() if v is not None]
@@ -660,12 +664,37 @@ def main() -> int:
                         "ORDER BY legacy_id=%s DESC LIMIT 1",
                         (args.target_business, data["legacy_id"], data["tax_number"], data["legacy_id"]),
                     )
+                    existente = w.fetchone()
+                    # Entrou sem documento (PES:<CODIGO>) e ganhou um no Delphi: é a mesma pessoa, não um
+                    # cadastro novo. Se os dois já existem (carga antiga), a carga só avisa: juntar é da equipe.
+                    w.execute(
+                        "SELECT id, type, tax_number FROM contacts WHERE business_id=%s AND legacy_id=%s LIMIT 1",
+                        (args.target_business, chave_sem_documento(codigo)),
+                    )
+                    sem_doc = w.fetchone()
+                    if sem_doc and existente:
+                        stats["conferir:cadastro_em_dobro"] += 1
+                        audit.append({"chave": chave, "acao": "conferir_em_dobro", "ids": [existente["id"], sem_doc["id"]]})
+                    elif sem_doc:
+                        existente = sem_doc
+                        digitado = documento_valido(sem_doc["tax_number"])
+                        if digitado and digitado != data["tax_number"]:  # alguém digitou outro documento no oimpresso
+                            stats["conferir:documento_diferente"] += 1
+                            audit.append({"chave": chave, "acao": "conferir_documento", "id": sem_doc["id"]})
+                        else:
+                            w.execute(
+                                "UPDATE contacts SET legacy_id=%s, tax_number=%s, cpf_cnpj=COALESCE(NULLIF(cpf_cnpj, ''), %s), "
+                                "updated_at=NOW() WHERE id=%s AND business_id=%s",
+                                (data["legacy_id"], data["tax_number"], data["cpf_cnpj"], sem_doc["id"], args.target_business),
+                            )
+                            stats["ganhou_documento"] += 1
+                            audit.append({"chave": chave, "acao": "ganhou_documento", "id": sem_doc["id"]})
                 else:
                     w.execute(
                         "SELECT id, type FROM contacts WHERE business_id=%s AND legacy_id=%s LIMIT 1",
                         (args.target_business, data["legacy_id"]),
                     )
-                existente = w.fetchone()
+                    existente = w.fetchone()
                 if existente:
                     novo = tipo_combinado(existente["type"], data["type"])
                     if novo != existente["type"]:

@@ -156,6 +156,7 @@ tests/js/ponto-colaboradores-link-config.test.tsx
 tests/js/ponto-hoje-no-fuso-do-brasil.test.tsx
 # Comportamento React — abas e sub-abas da gaveta do cliente no desenho do protótipo, pendências e endereço da nota (UC-CIDX-25 · 26 · 29..35)
 tests/js/cliente-abre-pelo-link.test.tsx
+tests/js/cliente-lista-apos-salvar.test.tsx
 tests/js/cliente-gaveta-pendencias.test.tsx
 tests/js/cliente-endereco-principal-cartao.test.tsx
 tests/js/cliente-identificacao-prototipo.test.tsx

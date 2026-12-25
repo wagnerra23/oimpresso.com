@@ -154,7 +154,10 @@ it('UC-CVROB-12 do recebimento à resposta: a conversa de WhatsApp recebe o pre�
     $escreve = fn (string $t) => \Modules\Whatsapp\Entities\Message::query()->withoutGlobalScopes()->create(['business_id' => $this->biz->id, 'conversation_id' => $conv, 'direction' => 'inbound', 'provider' => 'whatsapp_baileys', 'type' => 'text', 'body' => $t, 'payload' => [], 'status' => 'received']);
     $escreve('lona 3x1, quanto?');
     $escreve('e com 5 metros?');
-    $r = DB::table('messages')->where('conversation_id', $conv)->where('direction', 'outbound')->orderBy('id')->pluck('body')->all();
+    $r = DB::table('messages')->where('conversation_id', $conv)->where('direction', 'outbound')->where('is_internal_note', false)->orderBy('id')->pluck('body')->all();
+    // Quem recebe a conversa vê uma nota interna com o motivo; o cliente não recebe essa nota.
+    expect(DB::table('messages')->where('conversation_id', $conv)->where('is_internal_note', true)->pluck('body')->all())->toHaveCount(1)
+        ->and(Http::recorded(fn ($req) => str_contains($req->body(), 'passou a conversa')))->toBeEmpty();
     expect($r)->toHaveCount(2)->and($r[0])->toContain('Sou o assistente virtual da ')->toContain('R$ '.'150,00')->and($r[1])->toContain('Vou chamar uma pessoa')
         ->and(DB::table('ai_usage_log')->where('business_id', $this->biz->id)->where('feature', 'comvis.robo')->count())->toBe(1)
         ->and(DB::table('whatsapp_robo_registros')->where('conversation_id', $conv)->orderBy('id')->pluck('motivo')->all())->toBe([null, 'limite_de_ia']);
