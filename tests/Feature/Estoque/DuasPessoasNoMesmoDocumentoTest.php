@@ -108,7 +108,9 @@ afterEach(function () {
         DB::table($tabela)->whereIn('transaction_id', $feitas)->delete();
     }
     $ocorrencias = DB::table('devolucao_ocorrencias')->whereIn('origem_transaction_id', $feitas)->pluck('id');
-    DB::table('devolucao_ocorrencia_itens')->whereIn('ocorrencia_id', $ocorrencias)->delete();
+    foreach (['devolucao_ocorrencia_itens', 'devolucao_lancamentos'] as $tabela) {
+        DB::table($tabela)->whereIn('ocorrencia_id', $ocorrencias)->delete();
+    }
     DB::table('devolucao_ocorrencias')->whereIn('id', $ocorrencias)->delete();
     DB::table('activity_log')->where('causer_id', $this->pessoa->id)->where('causer_type', 'App\\User')->delete();
     DB::table('transactions')->whereIn('id', $feitas)->whereNotNull('transfer_parent_id')->delete();
