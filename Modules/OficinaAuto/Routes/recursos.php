@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\OficinaAuto\Http\Controllers\Automacao\AssistenteController;
 use Modules\OficinaAuto\Http\Controllers\Automacao\AutomacaoController;
 use Modules\OficinaAuto\Http\Controllers\Public\AcompanhamentoController;
+use Modules\OficinaAuto\Http\Controllers\Recursos\FuncoesPorEmpresaController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\GestaoOficinaController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\ItemRecursosController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\OsRecursosController;
@@ -137,6 +138,13 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::post('ordens-servico/{order}/assistente/vistoria', [AssistenteController::class, 'vistoria'])->name('ia.vistoria');
             Route::post('ordens-servico/{order}/assistente/foto', [AssistenteController::class, 'foto'])->name('ia.foto');
         }));
+    });
+
+// Quem cuida da plataforma liga por empresa: a empresa vem no endereço, não da sessão.
+Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'superadmin', 'throttle:60,1'])
+    ->prefix('oficina-auto/funcoes')->name('oficinaauto.funcoes.')->whereNumber('empresa')->group(function () {
+        Route::get('/', [FuncoesPorEmpresaController::class, 'pagina'])->name('pagina');
+        Route::put('{empresa}', [FuncoesPorEmpresaController::class, 'mudar'])->name('mudar');
     });
 
 Route::middleware('throttle:30,1')->group(function () {

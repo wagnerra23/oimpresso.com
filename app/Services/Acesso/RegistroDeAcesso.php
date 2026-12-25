@@ -17,6 +17,9 @@ final class RegistroDeAcesso
     /** Chaves que a auditoria nunca guarda; vira "alterado". */
     private const SEGREDO = '/senha|password|secret|segredo|token|api_?key|pin|auth|certificad/i';
 
+    /** Marca no pedido que a exportação já foi registrada, para não sair duas vezes. */
+    public const EXPORTACAO = 'acesso.exportacao_registrada';
+
     public function __construct(private readonly Util $util) {}
 
     /** @return array<string, mixed> */
@@ -65,6 +68,9 @@ final class RegistroDeAcesso
      */
     public function aconteceu(Model $sobre, string $acao, int $businessId, array $detalhe = []): void
     {
+        if ($acao === 'dados_exportados') {
+            request()->attributes->set(self::EXPORTACAO, true);
+        }
         $this->util->activityLog($sobre, $acao, null, $detalhe === [] ? [] : ['attributes' => $detalhe], false, $businessId);
     }
 

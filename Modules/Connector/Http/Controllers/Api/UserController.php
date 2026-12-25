@@ -410,6 +410,10 @@ class UserController extends ApiController
 
         try {
             $user = $this->commonUtil->createUser($request);
+            if (! $user instanceof User) {
+                // Sem vaga no plano (ou assinatura vencida) o cadastro devolve o aviso, não a pessoa.
+                return $this->otherExceptions('O plano da empresa não permite mais usuários.');
+            }
 
             $output = [
                 'success' => 1,

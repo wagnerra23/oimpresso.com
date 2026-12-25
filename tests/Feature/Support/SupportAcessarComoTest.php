@@ -163,7 +163,7 @@ it('UC-SUP-04 · agente acessa-como usuário do cliente → loga como ele + audi
     $alvo = makeAcoUser('aco_http_alvo', BIZ_CLIENTE_ACO);
 
     $this->actingAs($agent)
-        ->post("/suporte/empresas/".BIZ_CLIENTE_ACO."/acessar-como/{$alvo->id}")
+        ->post("/suporte/empresas/".BIZ_CLIENTE_ACO."/acessar-como/{$alvo->id}", ['motivo' => 'Chamado de teste'])
         ->assertRedirect(route('home'));
 
     // virou o usuário do cliente (login-as completo)

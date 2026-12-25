@@ -32,7 +32,7 @@ final class ModelosDeFuncao
     /** "Só as próprias" e "todas" são escolhas da mesma pergunta: gerente fica só com a segunda. */
     private const SO_O_PROPRIO = ['view_own_sell_only', 'quotation.view_own', 'draft.view_own', 'so.view_own'];
 
-    private const CONTADOR = ['direct_sell.view', 'purchase.view', 'customer.view', 'supplier.view', 'product.view', 'all_expense.access', 'tax_rate.view',
+    private const CONTADOR = ['direct_sell.view', 'purchase.view', 'customer.view', 'supplier.view', 'product.view', 'tax_rate.view',
         'tax_report.view', 'profit_loss_report.view', 'expense_report.view', 'purchase_n_sell_report.view', 'stock_report.view', 'view_export_buttons'];
 
     /** @return array<int, array{chave: string, nome: string, para: string, permissoes: array<int, string>}> */
@@ -49,7 +49,7 @@ final class ModelosDeFuncao
             ['chave' => 'financeiro', 'nome' => 'Financeiro', 'para' => 'Contas, pagamentos, despesas e relatórios de resultado.', 'permissoes' => self::FINANCEIRO],
             ['chave' => 'estoque', 'nome' => 'Compras e estoque', 'para' => 'Produtos, compras, fornecedores e posição de estoque.', 'permissoes' => self::ESTOQUE],
             ['chave' => 'gerente', 'nome' => 'Gerente', 'para' => 'Opera e acompanha tudo. Não exclui, não mexe em usuários nem na configuração.', 'permissoes' => $gerente],
-            ['chave' => 'contador', 'nome' => 'Contador (só consulta)', 'para' => 'Vê vendas, compras, despesas e impostos. Não altera nada.', 'permissoes' => self::CONTADOR],
+            ['chave' => 'contador', 'nome' => 'Contador (só consulta)', 'para' => 'Vê vendas, compras, impostos e os relatórios de despesas e resultado. Não altera nada.', 'permissoes' => self::CONTADOR],
         ];
     }
 }

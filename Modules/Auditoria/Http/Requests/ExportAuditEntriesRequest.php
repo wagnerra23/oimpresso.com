@@ -56,6 +56,7 @@ class ExportAuditEntriesRequest extends FormRequest
             // Filtros base (mesmos do FilterAuditEntriesRequest pra UX consistente)
             'causer_kind'   => ['nullable', 'string', 'in:user,ia,system'],
             'subject_type'  => ['nullable', 'string', 'max:255'],
+            'subject_id'    => ['nullable', 'integer', 'min:1'],
             'event'         => ['nullable', 'string', 'in:created,updated,deleted,reverted,restored'],
             'causer_id'     => ['nullable', 'integer'],
             'period_start'  => ['nullable', 'date'],

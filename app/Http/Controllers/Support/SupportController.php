@@ -144,7 +144,6 @@ class SupportController extends Controller
         /** @var \App\User $agent */
         $agent = Auth::user();
         $target = User::findOrFail($user);
-        $motivo = $request->validate(['motivo' => 'nullable|string|max:200'])['motivo'] ?? null;
 
         $route = $request->path();
         $ip = $request->ip();
@@ -155,6 +154,8 @@ class SupportController extends Controller
             $this->audit->record($agent, $business, SupportAuditService::ACTION_NEGADO, $route, $ip, $userAgent, $user);
             abort(403, 'Usuário fora do alcance do Modo Suporte (ADR 0308).');
         }
+
+        $motivo = $request->validate(['motivo' => 'required|string|min:3|max:200'], ['motivo.*' => 'Escreva o motivo do acesso.'])['motivo'];
 
         // RF3: grava a impersonação ANTES de trocar a identidade (append-only).
         $this->audit->recordImpersonation($agent, $business, $user, $route, $ip, $userAgent, $motivo);

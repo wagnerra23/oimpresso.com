@@ -20,9 +20,10 @@ final class SituacaoDoAcesso
 {
     /**
      * Mensagem para a pessoa, ou null quando o acesso está em dia. Com `$request`, confere também o
-     * horário e a rede que a empresa definiu.
+     * horário e a rede que a empresa definiu. `$precisaDeLogin` falso serve à conta de serviço, que
+     * nunca entra pela tela.
      */
-    public function motivoDoBloqueio(User $pessoa, ?Request $request = null): ?string
+    public function motivoDoBloqueio(User $pessoa, ?Request $request = null, bool $precisaDeLogin = true): ?string
     {
         // Conta recém-criada ou lida em parte não traz a situação: busca antes de decidir.
         if ($pessoa->getAttribute('status') === null || $pessoa->getAttribute('allow_login') === null) {
@@ -40,7 +41,7 @@ final class SituacaoDoAcesso
         if ($pessoa->status !== 'active') {
             return (string) __('lang_v1.user_inactive');
         }
-        if (! $pessoa->allow_login) {
+        if ($precisaDeLogin && ! $pessoa->allow_login) {
             return (string) __('lang_v1.login_not_allowed');
         }
         // SUPERADMIN: Business não tem escopo por empresa; a consulta é pela empresa da própria pessoa.

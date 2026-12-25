@@ -14,7 +14,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,7 +21,7 @@ use Inertia\Response;
 /** Tela entre a senha e o sistema: código do aplicativo, primeira configuração ou senha vencida. */
 final class PassoDeAcessoController extends Controller
 {
-    private const TENTATIVAS = 5;
+    private const ERRADO = 'Código incorreto. Confira a hora do celular e tente o próximo.';
 
     public function __construct(
         private readonly PassoPendente $passo,
@@ -55,12 +54,10 @@ final class PassoDeAcessoController extends Controller
     {
         $u = $this->eu();
         $codigo = (string) $request->validate(['codigo' => 'required|string|max:20'])['codigo'];
-        $this->comLimite($u, function () use ($u, $codigo, $request): void {
-            if (! $this->fator->ligado($u) || ! $this->fator->confere($u, $codigo)) {
-                app(HistoricoDeEntradas::class)->anotar($u, 'codigo_errado', $request);
-                throw ValidationException::withMessages(['codigo' => 'Código incorreto. Confira a hora do celular e tente o próximo.']);
-            }
-        });
+        if (! $this->comLimite($u, 'codigo', fn () => $this->fator->ligado($u) && $this->fator->confere($u, $codigo))) {
+            app(HistoricoDeEntradas::class)->anotar($u, 'codigo_errado', $request);
+            throw ValidationException::withMessages(['codigo' => self::ERRADO]);
+        }
         $this->passo->confirmar($request, $u);
 
         return redirect()->intended('/home');
@@ -70,11 +67,8 @@ final class PassoDeAcessoController extends Controller
     {
         $u = $this->eu();
         $codigo = (string) $request->validate(['codigo' => 'required|string|max:20'])['codigo'];
-        $reserva = null;
-        $this->comLimite($u, function () use ($u, $codigo, &$reserva): void {
-            $reserva = $this->fator->ligar($u, $codigo)
-                ?? throw ValidationException::withMessages(['codigo' => 'Código incorreto. Confira a hora do celular e tente o próximo.']);
-        });
+        $reserva = $this->comLimite($u, 'codigo', fn () => $this->fator->ligar($u, $codigo))
+            ?: throw ValidationException::withMessages(['codigo' => self::ERRADO]);
         $request->session()->forget('acesso.segredo');
         $this->passo->confirmar($request, $u);
 
@@ -84,12 +78,14 @@ final class PassoDeAcessoController extends Controller
     public function senha(Request $request): RedirectResponse
     {
         $u = $this->eu();
+        // Um passo por vez: o código vem antes da senha.
+        if ($this->passo->qual($request, $u) !== 'senha') {
+            return redirect()->route('acesso.passo.ver');
+        }
         $dados = $request->validate(['atual' => 'required|string', 'nova' => 'required|string|confirmed']);
-        $this->comLimite($u, function () use ($u, $dados): void {
-            if (! Hash::check($dados['atual'], (string) $u->password)) {
-                throw ValidationException::withMessages(['atual' => 'A senha atual não confere.']);
-            }
-        });
+        if (! $this->comLimite($u, 'atual', fn () => Hash::check($dados['atual'], (string) $u->password))) {
+            throw ValidationException::withMessages(['atual' => 'A senha atual não confere.']);
+        }
         if ($motivo = app(TrocaDeSenha::class)->recusaPara($u, $dados['nova'])) {
             throw ValidationException::withMessages(['nova' => $motivo]);
         }
@@ -108,15 +104,12 @@ final class PassoDeAcessoController extends Controller
         return $u;
     }
 
-    private function comLimite(User $u, \Closure $tentar): void
+    private function comLimite(User $u, string $campo, \Closure $conferir): mixed
     {
-        $chave = 'acesso.passo.'.$u->id;
-        if (RateLimiter::tooManyAttempts($chave, self::TENTATIVAS)) {
-            $s = RateLimiter::availableIn($chave);
-            throw ValidationException::withMessages(['codigo' => "Muitas tentativas. Tente de novo em {$s} segundos."]);
+        if ($s = $this->fator->espera($u)) {
+            throw ValidationException::withMessages([$campo => "Muitas tentativas. Tente de novo em {$s} segundos."]);
         }
-        RateLimiter::hit($chave, 300);
-        $tentar();
-        RateLimiter::clear($chave);
+
+        return $this->fator->conferirComLimite($u, $conferir);
     }
 }

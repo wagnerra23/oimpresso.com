@@ -39,6 +39,9 @@ final class TrocaDeSenha
         if (! is_string($senha) || Str::length($senha) < $minimo) {
             return "A senha precisa de pelo menos {$minimo} caracteres.";
         }
+        if ($fraca = SenhaFraca::motivo($senha, $pessoa)) {
+            return $fraca;
+        }
         $n = (int) app(RegrasDaEmpresa::class)->de((int) $pessoa->business_id)['senha_sem_repetir'];
         if ($n > 0) {
             $antigas = array_slice((array) json_decode((string) DB::table('acesso_contas')->where('user_id', $pessoa->id)->value('senhas_antigas'), true), 0, $n);
@@ -88,10 +91,7 @@ final class TrocaDeSenha
         }
 
         $atual = $eu instanceof User && (int) $eu->id === (int) $pessoa->id ? TokenEmUso::de($eu)['id'] : null;
-        \Laravel\Passport\Passport::token()->newQuery()
-            ->where('user_id', $pessoa->id)
-            ->where('revoked', false)
-            ->when($atual, fn ($q) => $q->whereKeyNot($atual))
-            ->update(['revoked' => true]);
+        AcessoDoAplicativo::encerrarDe((int) $pessoa->id, $atual);
+        app(Aparelhos::class)->esquecerLembrados((int) $pessoa->id);
     }
 }

@@ -31,12 +31,12 @@ final class PessoasPorPlanilhaController extends Controller
         $autor = $request->user();
         abort_unless($autor->can('user.create') || $autor->can('user.update'), 403);
         $dados = $request->validate([
-            'linhas' => 'required|array|min:1|max:'.self::MAXIMO,
+            'linhas' => 'required|array|list|min:1|max:'.self::MAXIMO, 'linhas.*' => 'array',
             'linhas.*.nome' => 'nullable|string|max:255', 'linhas.*.sobrenome' => 'nullable|string|max:255',
             'linhas.*.email' => 'nullable|string|max:255', 'linhas.*.usuario' => 'nullable|string|max:100',
             'linhas.*.funcao' => 'nullable|string|max:191', 'linhas.*.acao' => 'nullable|string|max:20',
             'gravar' => 'sometimes|boolean',
-        ], ['linhas.max' => 'São no máximo '.self::MAXIMO.' linhas por vez.', 'linhas.required' => 'A planilha está vazia.']);
+        ], ['linhas.max' => 'São no máximo '.self::MAXIMO.' linhas por vez.', 'linhas.required' => 'A planilha está vazia.', 'linhas.*.array' => 'Cada linha da planilha precisa das colunas.']);
 
         $biz = (int) $request->session()->get('user.business_id');
         $gravar = (bool) ($dados['gravar'] ?? false);

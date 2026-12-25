@@ -39,7 +39,8 @@ final class MeuSegundoFatorController extends Controller
         if (! RateLimiter::attempt('acesso.fator.'.$u->id, 5, fn () => true, 300)) {
             return $this->nao('Muitas tentativas. Tente de novo em alguns minutos.');
         }
-        $codigos = $this->fator->ligar($u, (string) $request->input('codigo'));
+        $codigo = $request->input('codigo');
+        $codigos = is_string($codigo) ? $this->fator->ligar($u, $codigo) : null;
         if ($codigos === null) {
             return $this->nao('Código incorreto. Confira a hora do celular e tente o próximo.');
         }
@@ -84,7 +85,9 @@ final class MeuSegundoFatorController extends Controller
             return $this->nao('Muitas tentativas. Tente de novo em alguns minutos.');
         }
 
-        return Hash::check((string) $request->input('senha'), (string) $u->password) ? $u : $this->nao('A senha não confere.');
+        $senha = $request->input('senha');
+
+        return is_string($senha) && Hash::check($senha, (string) $u->password) ? $u : $this->nao('A senha não confere.');
     }
 
     private function anotar(User $u, bool $antes, bool $depois): void

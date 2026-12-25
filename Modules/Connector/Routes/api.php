@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Connector\Http\Middleware\ConfereCredencial;
 use Modules\Connector\Http\Middleware\LimitaChamadaSemLogin;
 
 // log.delphi aplica a TODO /connector/api/* pra capturar payload + formato
@@ -14,9 +13,9 @@ use Modules\Connector\Http\Middleware\LimitaChamadaSemLogin;
 //  - LimitaChamadaSemLogin conta por IP as chamadas recusadas sem login;
 //  - o `throttle:api` do grupo (60/min por usuário) sai: o desktop usa UM usuário para todas
 //    as empresas, e elas dividiriam os 60;
-//  - ConfereCredencial aplica as regras da credencial (leitura, área, rede, ritmo, validade); credencial
+//  - `auth:api` aplica também as regras da credencial (leitura, área, rede, ritmo, validade); credencial
 //    sem regra, como a do desktop, segue igual.
-$pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', ConfereCredencial::class, 'timezone'];
+$pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone'];
 
 Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/api')->name('connector.')->group(function () {
     // === DELPHI OImpresso endpoints (restaurado do 3.7 — ADR 0021) ===

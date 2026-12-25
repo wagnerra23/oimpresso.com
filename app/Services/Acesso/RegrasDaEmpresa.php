@@ -68,7 +68,7 @@ final class RegrasDaEmpresa
             return null;
         }
 
-        if ($regras['redes'] !== [] && $request !== null && ! IpUtils::checkIp((string) $request->ip(), $regras['redes'])) {
+        if ($regras['redes'] !== [] && $request !== null && ! IpUtils::checkIp(EnderecoDeRede::de($request), $regras['redes'])) {
             return 'Seu acesso só é liberado na rede da empresa.';
         }
 

@@ -5,10 +5,12 @@ namespace App\Http\Middleware;
 use App\Services\Acesso\Aparelhos;
 use App\Services\Acesso\LiberacaoDoSuporte;
 use App\Services\Acesso\PassoPendente;
+use App\Services\Acesso\RegrasDaCredencial;
 use App\Services\Acesso\SituacaoDoAcesso;
 use App\User;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Middleware\Authenticate as Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Auth;
 
 class Authenticate extends Middleware
@@ -35,6 +37,9 @@ class Authenticate extends Middleware
                 $this->encerrarSessao($request, $sair, $guards);
             }
         }
+        if ($sair = $this->agenteSemAcesso($request)) {
+            $this->encerrarSessao($request, $sair, $guards);
+        }
         if ($this->foraDaConferencia($request, $pessoa)) {
             return;
         }
@@ -43,6 +48,9 @@ class Authenticate extends Middleware
             ?? ($this->pelaSessao($request) && app(Aparelhos::class)->encerrada($request, $pessoa) ? 'Esta conexão foi encerrada. Entre de novo.' : null);
         if ($motivo === null) {
             $this->exigirPassoPendente($request, $pessoa);
+            if (! $this->pelaSessao($request) && $recusa = app(RegrasDaCredencial::class)->resposta($request, $pessoa)) {
+                throw new HttpResponseException($recusa);
+            }
 
             return;
         }
@@ -61,6 +69,20 @@ class Authenticate extends Middleware
         }
 
         throw new AuthenticationException($motivo, $guards, $request->expectsJson() ? null : $this->redirectTo($request));
+    }
+
+    /** Situação da conta que abriu a sessão de suporte. */
+    private function agenteSemAcesso($request): ?string
+    {
+        $agente = $request->hasSession()
+            ? (int) ($request->session()->get('acesso_plataforma_por') ?? $request->session()->get('previous_user_id'))
+            : 0;
+        if ($agente === 0) {
+            return null;
+        }
+        $agente = User::query()->find($agente);
+
+        return $agente === null ? 'Este acesso terminou.' : app(SituacaoDoAcesso::class)->motivoDoBloqueio($agente, $request);
     }
 
     private function pelaSessao($request): bool

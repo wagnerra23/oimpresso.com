@@ -59,7 +59,7 @@ last_run: "2026-11-10"
 
 ## UC-AUDI-12 · Filtro por pessoa, período, entidade e ação da IA
 - **Persona:** administrador: "o que esta pessoa mexeu na semana passada?".
-- **Aceite:** Dado alterações de pessoas e dias diferentes · Quando filtro por pessoa, por período ou por "Transaction" · Então vejo só essas linhas · E o filtro "IA" traz o que a IA fez · E data inválida é ignorada.
+- **Aceite:** Dado alterações de pessoas e dias diferentes · Quando filtro por pessoa, por período, por "Transaction" ou pelo número do registro · Então vejo só essas linhas · E o filtro "IA" traz o que a IA fez · E data inválida é ignorada.
 - **Teste:** `AuditoriaTelasContratoTest` ("UC-AUDI-12").
 - **Status: 🧪**
 

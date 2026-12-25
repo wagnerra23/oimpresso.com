@@ -36,6 +36,13 @@ class Product extends Model
                 'name',
                 'sell_price_inc_tax',
                 'enable_stock',
+                'type',
+                'category_id',
+                'brand_id',
+                'tax',
+                'alert_quantity',
+                'is_inactive',
+                'not_for_selling',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()

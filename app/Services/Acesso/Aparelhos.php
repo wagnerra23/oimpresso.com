@@ -8,6 +8,7 @@ use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
 
 /**
@@ -41,7 +42,7 @@ final class Aparelhos
     private function anotar(Request $request, User $u, string $sessao): void
     {
         try {
-            $linha = ['business_id' => $u->business_id, 'user_id' => $u->id, 'visto_em' => now(), 'ip' => $request->ip(),
+            $linha = ['business_id' => $u->business_id, 'user_id' => $u->id, 'visto_em' => now(), 'ip' => EnderecoDeRede::de($request),
                 'nome' => self::nome($request->userAgent()), 'aparelho' => hash('sha256', (string) $request->userAgent())];
             if (! DB::table('acesso_aparelhos')->where('sessao', $sessao)->update($linha)) {
                 DB::table('acesso_aparelhos')->insertOrIgnore($linha + ['sessao' => $sessao, 'entrou_em' => now()]);
@@ -83,9 +84,8 @@ final class Aparelhos
     {
         [$canal, $chave] = explode('-', $id, 2) + [1 => ''];
         if ($canal === 'app') {
-            return Passport::token()->newQuery()->whereKey($chave)
-                ->whereIn('user_id', DB::table('users')->where('business_id', $businessId)->whereNotIn('id', $this->centrais())->select('id'))
-                ->update(['revoked' => true]) > 0;
+            return AcessoDoAplicativo::encerrar(Passport::token()->newQuery()->whereKey($chave)
+                ->whereIn('user_id', DB::table('users')->where('business_id', $businessId)->whereNotIn('id', $this->centrais())->select('id'))) > 0;
         }
 
         $linha = DB::table('acesso_aparelhos')->where('business_id', $businessId)->where('id', (int) $chave)->whereNull('encerrado_em')->first();
@@ -94,6 +94,7 @@ final class Aparelhos
         }
         Cache::put('acesso.encerrada.'.$linha->sessao, 1, now()->addMinutes((int) config('session.lifetime') + 5));
         DB::table('acesso_aparelhos')->where('id', $linha->id)->update(['encerrado_em' => now(), 'encerrado_por' => $por]);
+        $this->esquecerLembrados((int) $linha->user_id);
 
         return true;
     }
@@ -105,8 +106,19 @@ final class Aparelhos
         foreach ($this->de($businessId, $userId, $menosSessao) as $a) {
             $n += ! $a['atual'] && $this->encerrar($businessId, $a['id'], $por) ? 1 : 0;
         }
+        // Inclui o aparelho parado, que não está na lista.
+        if (! in_array($userId, $this->centrais(), true)) {
+            AcessoDoAplicativo::encerrarDe($userId);
+        }
+        $this->esquecerLembrados($userId);
 
         return $n;
+    }
+
+    /** O "lembrar de mim" é um só por pessoa: trocar o código faz todos os aparelhos pedirem a senha de novo. */
+    public function esquecerLembrados(int $userId): void
+    {
+        User::query()->whereKey($userId)->toBase()->update(['remember_token' => Str::random(60)]);
     }
 
     public static function nome(?string $ua): string

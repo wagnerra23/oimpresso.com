@@ -8,6 +8,7 @@ use App\User;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
@@ -93,6 +94,31 @@ final class SegundoFator
     public function codigosRestantes(User $u): int
     {
         return count((array) json_decode((string) ($this->conta($u)->codigos_reserva ?? '[]'), true));
+    }
+
+    public const TENTATIVAS = 5;
+
+    /** Segundos de espera depois de muitos códigos errados, na tela ou no aplicativo; null quando pode tentar. */
+    public function espera(User $u): ?int
+    {
+        $chave = 'acesso.passo.'.$u->id;
+
+        return RateLimiter::tooManyAttempts($chave, self::TENTATIVAS) ? RateLimiter::availableIn($chave) : null;
+    }
+
+    /** Conta a tentativa antes de conferir, para pedidos ao mesmo tempo não passarem do limite. */
+    public function conferirComLimite(User $u, \Closure $conferir): mixed
+    {
+        $chave = 'acesso.passo.'.$u->id;
+        if (RateLimiter::hit($chave, 300) > self::TENTATIVAS) {
+            return false;
+        }
+        $certo = $conferir();
+        if ($certo) {
+            RateLimiter::clear($chave);
+        }
+
+        return $certo;
     }
 
     /** Código do aplicativo ou de reserva. */

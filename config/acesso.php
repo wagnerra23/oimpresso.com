@@ -20,6 +20,10 @@ return [
     // Minutos que uma conta aberta pelo suporte fica aberta. 0 = sem prazo.
     'suporte_prazo_minutos' => (int) env('ACESSO_SUPORTE_PRAZO_MINUTOS', 0),
 
+    // Endereços (ou faixas) dos intermediários da hospedagem, separados por vírgula. Vazio: vale o
+    // endereço da conexão.
+    'proxies' => array_values(array_filter(array_map('trim', explode(',', (string) env('ACESSO_PROXIES', ''))))),
+
     // Por quantos dias o histórico de entradas fica guardado.
     'guardar_entradas_dias' => (int) env('ACESSO_GUARDAR_ENTRADAS_DIAS', 365),
 ];

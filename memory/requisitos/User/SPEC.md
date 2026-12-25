@@ -22,6 +22,9 @@ Histórias das telas de pessoas, funções, perfil e segurança da empresa. O co
 
 ### US-USER-001 · Cadastrar as pessoas da empresa, uma a uma ou por planilha — **P1**
 
+> owner: — · priority: p1 · status: done · type: story · origin: casos de acesso por porte (2026-12-24)
+> blocked_by: —
+
 Quem administra cria e edita pessoas, importa uma planilha com prévia antes de gravar e manda um link para cada uma criar a própria senha. O limite de usuários do plano vale nos dois caminhos.
 
 **Implementado em:** `app/Http/Controllers/ManageUserController.php` · `app/Http/Controllers/PessoasPorPlanilhaController.php` · `resources/js/Pages/Usuarios/Index.tsx`
@@ -31,6 +34,9 @@ Quem administra cria e edita pessoas, importa uma planilha com prévia antes de 
 **Aceite:** A planilha mostra a prévia sem gravar nada, recusa a linha com erro e respeita o limite do plano; o convite serve uma vez só e vence.
 
 ### US-USER-002 · Montar as funções a partir de um modelo ou de outra função — **P1**
+
+> owner: — · priority: p1 · status: done · type: story · origin: casos de acesso por porte (2026-12-24)
+> blocked_by: —
 
 Quem administra parte de um modelo (vendedor, caixa, financeiro, estoque, gerente, contador) ou copia uma função da empresa, e confere o que cada uma pode.
 
@@ -42,6 +48,9 @@ Quem administra parte de um modelo (vendedor, caixa, financeiro, estoque, gerent
 
 ### US-USER-003 · Cuidar da própria conta — **P2**
 
+> owner: — · priority: p2 · status: done · type: story · origin: casos de acesso por porte (2026-12-24)
+> blocked_by: —
+
 A pessoa muda os próprios dados, troca a senha, liga o segundo fator e vê onde está conectada.
 
 **Implementado em:** `app/Http/Controllers/MeuSegundoFatorController.php` · `resources/js/Pages/User/Perfil.tsx`
@@ -51,6 +60,9 @@ A pessoa muda os próprios dados, troca a senha, liga o segundo fator e vê onde
 **Aceite:** Senha nova pede 8 caracteres; quem já tem senha menor continua entrando com ela.
 
 ### US-USER-004 · Definir as regras de segurança da empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story · origin: casos de acesso por porte (2026-12-24)
+> blocked_by: —
 
 Quem administra define senha, segundo fator, horário, rede e conta sem uso; vê entradas, aparelhos conectados e quem pode o quê. Toda regra nasce desligada e a empresa sem regra segue como antes.
 
@@ -62,6 +74,9 @@ Quem administra define senha, segundo fator, horário, rede e conta sem uso; vê
 
 ### US-USER-005 · Passar pelo que falta antes de entrar — **P1**
 
+> owner: — · priority: p1 · status: done · type: story · origin: casos de acesso por porte (2026-12-24)
+> blocked_by: —
+
 Depois da senha certa, a pessoa digita o código do segundo fator, configura-o pela primeira vez, troca a senha vencida ou cria a senha pelo convite.
 
 **Implementado em:** `app/Services/Acesso/PassoPendente.php` · `app/Http/Controllers/Auth/ConviteController.php` · `resources/js/Pages/Site/PassoDeAcesso.tsx`
@@ -71,6 +86,9 @@ Depois da senha certa, a pessoa digita o código do segundo fator, configura-o p
 **Aceite:** Nenhuma tela protegida abre antes de o passo ser concluído; sem regra ligada, a senha certa basta.
 
 ### US-USER-006 · Atender uma empresa pelo suporte com motivo e autorização — **P1**
+
+> owner: — · priority: p1 · status: done · type: story · origin: casos de acesso por porte (2026-12-24)
+> blocked_by: —
 
 O agente informa o motivo para acessar. A empresa que ligar a regra só recebe o suporte depois de autorizar, pelo prazo que ela escolher. O desenho do Modo Suporte está em [Suporte/SPEC](../Suporte/SPEC.md).
 

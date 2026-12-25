@@ -216,8 +216,12 @@ it('UC-CONN-28 · credencial sem regra segue igual; com regra, só o permitido',
 });
 
 it('UC-CONN-28 · toda área aponta para rota que existe', function () {
-    $rotas = collect(app('router')->getRoutes())->map(fn ($r) => $r->uri())->filter(fn ($u) => str_starts_with($u, 'connector/api/'))
-        ->map(fn ($u) => explode('/', substr($u, strlen('connector/api/')))[0])->unique()->all();
+    $rotas = collect(app('router')->getRoutes())->map(fn ($r) => $r->uri())->map(fn ($u) => match (true) {
+        str_starts_with($u, 'connector/api/') => explode('/', $u)[2],
+        str_starts_with($u, 'api/app/') => 'app:'.explode('/', $u)[2],
+        str_starts_with($u, 'ponto/api/') => 'ponto:',
+        default => null,
+    })->filter()->unique()->all();
     foreach (RegrasDaCredencial::AREAS as $area) {
         expect(array_diff($area['rotas'], $rotas))->toBe([]);
     }

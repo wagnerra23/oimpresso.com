@@ -223,6 +223,8 @@ it('UC-AUDI-12 · filtra por pessoa, período, entidade pelo nome curto e ação
         ->and($ids(['period_end' => '2020-05-09']))->toBeEmpty()
         ->and($ids(['subject_type' => 'Transaction', 'period_end' => '2020-12-31'])->all())->toBe([$antiga->id])
         ->and($ids(['subject_type' => 'ransaction', 'period_end' => '2020-12-31']))->toBeEmpty()
+        ->and($ids(['subject_id' => $daAna->subject_id])->all())->toContain($daAna->id)
+        ->and($ids(['subject_id' => 999999999]))->toBeEmpty()
         ->and($ids(['causer_kind' => 'ia', 'period_end' => '2020-12-31'])->all())->toBe([$antiga->id])
         ->and($ids(['period_start' => 'ontem']))->not->toBeEmpty();
 });

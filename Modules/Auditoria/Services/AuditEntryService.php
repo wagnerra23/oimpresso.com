@@ -28,7 +28,7 @@ class AuditEntryService
     /**
      * Filtros aceitos (subset whitelist — colunas indexadas).
      */
-    private const ALLOWED_FILTERS = ['causer_kind', 'subject_type', 'event', 'causer_id', 'period_start', 'period_end'];
+    private const ALLOWED_FILTERS = ['causer_kind', 'subject_type', 'subject_id', 'event', 'causer_id', 'period_start', 'period_end'];
 
     /**
      * Lista paginada multi-tenant scoped.
@@ -99,6 +99,7 @@ class AuditEntryService
                 // A tela diz "IA"; o banco grava `agent`.
                 'causer_kind' => $query->where('causer_kind', $valor === 'ia' ? 'agent' : $valor),
                 'causer_id' => $query->where('causer_type', User::class)->where('causer_id', (int) $valor),
+                'subject_id' => $query->where('subject_id', (int) $valor),
                 'period_start' => $this->dia($valor) && $query->where('created_at', '>=', $this->dia($valor).' 00:00:00'),
                 'period_end' => $this->dia($valor) && $query->where('created_at', '<=', $this->dia($valor).' 23:59:59'),
                 // "Transaction" acha App\Transaction; o nome completo segue pela coluna indexada.

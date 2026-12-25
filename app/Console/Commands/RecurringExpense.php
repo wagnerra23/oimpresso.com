@@ -16,7 +16,7 @@ class RecurringExpense extends Command
      *
      * @var string
      */
-    protected $signature = 'pos:generateRecurringExpense';
+    protected $signature = 'pos:generateRecurringExpense {--ligadas : só as empresas de config(despesa_fixa.business_ids); é como o agendador chama}';
 
     /**
      * The console command description.
@@ -58,6 +58,7 @@ class RecurringExpense extends Command
                                 ->whereNull('recur_stopped_on')
                                 ->whereNotNull('recur_interval')
                                 ->whereNotNull('recur_interval_type')
+                                ->when($this->option('ligadas'), fn ($q) => $q->whereIn('business_id', config('despesa_fixa.business_ids', [])))
                                 ->with(['recurring_invoices', 'business'])
                                 ->get();
 

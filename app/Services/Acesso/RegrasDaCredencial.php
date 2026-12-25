@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Acesso;
 
+use App\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -16,17 +18,27 @@ use Symfony\Component\HttpFoundation\IpUtils;
  */
 final class RegrasDaCredencial
 {
-    /** Área => primeiros trechos da rota depois de `connector/api/`. O que não está aqui só abre sem limite de área. */
+    /** Área => primeiros trechos da rota depois de `connector/api/` ou `api/app/`. O que não está aqui só abre sem limite de área. */
     public const AREAS = [
-        'vendas' => ['titulo' => 'Vendas', 'rotas' => ['sell', 'sell-return', 'list-sell-return', 'update-shipping-status', 'new_sell', 'cash-register', 'types-of-service', 'table']],
-        'contatos' => ['titulo' => 'Clientes e fornecedores', 'rotas' => ['contactapi', 'contactapi-payment', 'new_contactapi', 'crm']],
-        'produtos' => ['titulo' => 'Produtos e estoque', 'rotas' => ['product', 'variation', 'brand', 'unit', 'taxonomy', 'selling-price-group', 'new_product', 'product-stock-report']],
-        'financeiro' => ['titulo' => 'Despesas, contas e resultado', 'rotas' => ['expense', 'expense-refund', 'expense-categories', 'payment-accounts', 'profit-loss-report']],
-        'equipe' => ['titulo' => 'Equipe e ponto', 'rotas' => ['user', 'get-attendance', 'clock-in', 'clock-out', 'holidays', 'field-force']],
+        'vendas' => ['titulo' => 'Vendas', 'rotas' => ['sell', 'sell-return', 'list-sell-return', 'update-shipping-status', 'new_sell', 'cash-register', 'types-of-service', 'table', 'app:venda', 'app:vendas', 'app:pedidos', 'app:orcamentos', 'app:os']],
+        'contatos' => ['titulo' => 'Clientes e fornecedores', 'rotas' => ['contactapi', 'contactapi-payment', 'new_contactapi', 'crm', 'app:pessoas']],
+        'produtos' => ['titulo' => 'Produtos e estoque', 'rotas' => ['product', 'variation', 'brand', 'unit', 'taxonomy', 'selling-price-group', 'new_product', 'product-stock-report', 'app:produtos', 'app:estoque']],
+        'financeiro' => ['titulo' => 'Despesas, contas e resultado', 'rotas' => ['expense', 'expense-refund', 'expense-categories', 'payment-accounts', 'profit-loss-report', 'app:financeiro', 'app:pagamentos', 'app:fiscal', 'app:relatorios']],
+        'equipe' => ['titulo' => 'Equipe e ponto', 'rotas' => ['user', 'get-attendance', 'clock-in', 'clock-out', 'holidays', 'field-force', 'app:equipe', 'app:ponto', 'ponto:']],
     ];
 
     /** Toda credencial precisa saber de que empresa é, as lojas, os impostos e as formas de pagamento. */
     private const SEMPRE = ['business-details', 'business-location', 'get-location', 'tax', 'payment-methods', 'active-subscription', 'user/loggedin'];
+
+    /** A resposta pronta quando a credencial do acesso em uso não permite esta chamada. */
+    public function resposta(Request $request, User $pessoa): ?JsonResponse
+    {
+        $client = TokenEmUso::de($pessoa)['client'];
+        $recusa = $client > 0 ? $this->recusa($request, $client) : null;
+
+        return $recusa === null ? null : response()->json(['success' => false, 'message' => $recusa['msg']], $recusa['codigo'],
+            isset($recusa['espera']) ? ['Retry-After' => (string) $recusa['espera']] : []);
+    }
 
     /** @return array{codigo: int, msg: string, espera?: int}|null null quando pode seguir */
     public function recusa(Request $request, int $clientId): ?array
@@ -38,7 +50,7 @@ final class RegrasDaCredencial
         if ($r['vale_ate'] !== null && $r['vale_ate'] <= now()->toDateTimeString()) {
             return ['codigo' => 401, 'msg' => 'Esta credencial venceu. Use a nova.'];
         }
-        if ($r['redes'] !== [] && ! IpUtils::checkIp((string) $request->ip(), $r['redes'])) {
+        if ($r['redes'] !== [] && ! IpUtils::checkIp(EnderecoDeRede::de($request), $r['redes'])) {
             return ['codigo' => 403, 'msg' => 'Esta credencial não vale nesta rede.'];
         }
         if ($r['so_leitura'] && ! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
@@ -102,8 +114,13 @@ final class RegrasDaCredencial
     /** @param  array<int, string>  $areas */
     private function naArea(Request $request, array $areas): bool
     {
-        $caminho = (string) preg_replace('#^connector/api/#', '', $request->path());
-        $inicio = explode('/', $caminho)[0];
+        $caminho = $request->path();
+        $inicio = match (true) {
+            str_starts_with($caminho, 'connector/api/') => explode('/', $caminho = substr($caminho, 14))[0],
+            str_starts_with($caminho, 'api/app/') => 'app:'.explode('/', $caminho)[2],
+            str_starts_with($caminho, 'ponto/api/') => 'ponto:',
+            default => $caminho,
+        };
         if (in_array($caminho, self::SEMPRE, true) || in_array($inicio, self::SEMPRE, true)) {
             return true;
         }

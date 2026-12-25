@@ -58,7 +58,7 @@ class User extends Authenticatable
             $fator = app(\App\Services\Acesso\SegundoFator::class);
             $acesso = app(\App\Services\Acesso\SituacaoDoAcesso::class)->motivoDoBloqueio($this, request()) !== null
                 || app(\App\Services\Acesso\RegrasDaEmpresa::class)->contaParada($this) !== null ? 'recusado'
-                : (($fator->ligado($this) || $fator->exigido($this)) && ! $fator->confere($this, (string) request()->input('codigo')) ? 'codigo_errado' : null);
+                : (($fator->ligado($this) || $fator->exigido($this)) && ! (is_string(request()->input('codigo')) && $fator->conferirComLimite($this, fn () => $fator->confere($this, request()->input('codigo')))) ? 'codigo_errado' : null);
             app(\App\Services\Acesso\HistoricoDeEntradas::class)->anotar($this, $acesso ?? 'entrou', canal: 'app');
             if ($acesso !== null) {
                 \Log::info('oauth.password_grant.recusado', ['motivo' => $acesso, 'user_id' => $this->id]);

@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Services\Acesso\Aparelhos;
 use App\Services\Acesso\ConferenciaDeSeguranca;
 use App\Services\Acesso\CopiaDosDados;
+use App\Services\Acesso\EnderecoDeRede;
 use App\Services\Acesso\HistoricoDeEntradas;
 use App\Services\Acesso\LiberacaoDoSuporte;
 use App\Services\Acesso\Planilha;
@@ -46,7 +47,7 @@ final class SegurancaController extends Controller
             'funcoes' => Role::query()->where('business_id', $biz)->orderBy('name')->get(['id', 'name'])
                 ->map(fn ($r) => ['id' => (int) $r->id, 'nome' => (string) preg_replace('/#\d+$/', '', $r->name)])->values(),
             'pessoas' => $this->pessoas($biz),
-            'meu_ip' => $request->ip(),
+            'meu_ip' => EnderecoDeRede::de($request),
             'filtros' => $this->filtros($request),
             'resultados' => HistoricoDeEntradas::RESULTADOS,
             'aparelhos' => Inertia::defer(fn () => $this->aparelhos->de($biz, null, $request->session()->getId()), 'uso'),
@@ -70,19 +71,7 @@ final class SegurancaController extends Controller
             'segundo_fator' => ['sometimes', Rule::in(['livre', 'todos', 'funcoes'])],
             'segundo_fator_funcoes' => 'sometimes|array',
             'segundo_fator_funcoes.*' => ['integer', Rule::exists('roles', 'id')->where('business_id', $biz)],
-            'horario' => 'sometimes|nullable|array',
-            'horario.dias' => 'required_with:horario|array|min:1',
-            'horario.dias.*' => 'integer|between:1,7',
-            'horario.de' => 'required_with:horario|date_format:H:i',
-            'horario.ate' => 'required_with:horario|date_format:H:i|different:horario.de',
-            'redes' => 'sometimes|array|max:50',
-            'redes.*' => ['string', function ($campo, $valor, $recusar) {
-                [$ip, $faixa] = explode('/', $valor, 2) + [1 => null];
-                $max = str_contains($ip, ':') ? 128 : 32;
-                if (! filter_var($ip, FILTER_VALIDATE_IP) || ($faixa !== null && (! ctype_digit($faixa) || (int) $faixa < 8 || (int) $faixa > $max))) {
-                    $recusar("“{$valor}” não é um endereço de rede válido.");
-                }
-            }],
+            ...$this->formatoDeHorarioERedes(),
             'senha_minimo' => 'sometimes|integer|between:'.TrocaDeSenha::MINIMO.',64',
             'senha_validade_dias' => 'sometimes|integer|between:0,730',
             'senha_sem_repetir' => 'sometimes|integer|between:0,12',
@@ -112,11 +101,34 @@ final class SegurancaController extends Controller
         return response()->json(['success' => true, 'msg' => $ate === null ? 'Autorização encerrada.' : 'Suporte liberado.']);
     }
 
+    /** @return array<string, mixed> */
+    private function formatoDeHorarioERedes(): array
+    {
+        return [
+            'horario' => 'sometimes|nullable|array',
+            'horario.dias' => 'required_with:horario|array|min:1',
+            'horario.dias.*' => 'integer|between:1,7',
+            'horario.de' => 'required_with:horario|date_format:H:i',
+            'horario.ate' => 'required_with:horario|date_format:H:i|different:horario.de',
+            'redes' => 'sometimes|nullable|array|max:50',
+            'redes.*' => ['bail', 'string', function ($campo, $valor, $recusar) {
+                if (! is_string($valor)) {
+                    return; // a regra anterior já recusou
+                }
+                [$ip, $faixa] = explode('/', $valor, 2) + [1 => null];
+                $max = str_contains($ip, ':') ? 128 : 32;
+                if (! filter_var($ip, FILTER_VALIDATE_IP) || ($faixa !== null && (! ctype_digit($faixa) || (int) $faixa < 8 || (int) $faixa > $max))) {
+                    $recusar("“{$valor}” não é um endereço de rede válido.");
+                }
+            }],
+        ];
+    }
+
     /** Antes de ligar horário ou rede: quem entrou nos últimos 30 dias fora do que a regra permite. */
     public function previa(Request $request): JsonResponse
     {
         $biz = $this->empresa($request);
-        $dados = $request->validate(['horario' => 'nullable|array', 'redes' => 'nullable|array']);
+        $dados = $request->validate($this->formatoDeHorarioERedes());
 
         return response()->json(['pessoas' => $this->regras->quemFicariaDeFora($biz, $dados['horario'] ?? null, $dados['redes'] ?? [])]);
     }
@@ -154,8 +166,8 @@ final class SegurancaController extends Controller
                 && ($motivo = app(ProtecaoDeConta::class)->ultimoAdministrador($alvo, $biz))) {
                 return response()->json(['success' => false, 'msg' => $motivo], 422);
             }
-            if ($dados['valido_ate'] !== null && $alvo->hasRole('Admin#'.$biz) && count(app(ProtecaoDeConta::class)->administradoresAtivos($biz)) < 2) {
-                return response()->json(['success' => false, 'msg' => 'A única conta de administrador não pode ter data para acabar.'], 422);
+            if ($dados['valido_ate'] !== null && $alvo->hasRole('Admin#'.$biz) && array_diff(app(ProtecaoDeConta::class)->administradoresAtivos($biz, semPrazo: true), [(int) $alvo->id]) === []) {
+                return response()->json(['success' => false, 'msg' => 'Antes, deixe outro administrador sem data para acabar: a empresa não pode ficar sem nenhum.'], 422);
             }
             $antes = DB::table('acesso_contas')->where('user_id', $alvo->id)->value('valido_ate');
             DB::table('acesso_contas')->updateOrInsert(['user_id' => $alvo->id], ['business_id' => $biz, 'valido_ate' => $dados['valido_ate'], 'updated_at' => now()]);

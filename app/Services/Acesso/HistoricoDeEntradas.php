@@ -26,7 +26,7 @@ final class HistoricoDeEntradas
             DB::table('acesso_entradas')->insert([
                 'business_id' => $u?->business_id, 'user_id' => $u?->id,
                 'usuario' => mb_substr((string) ($u->username ?? $digitado), 0, 100),
-                'resultado' => $resultado, 'canal' => $canal, 'ip' => $request->ip(),
+                'resultado' => $resultado, 'canal' => $canal, 'ip' => EnderecoDeRede::de($request),
                 'aparelho' => Aparelhos::nome($request->userAgent()), 'created_at' => now(),
             ]);
         } catch (\Throwable $e) {

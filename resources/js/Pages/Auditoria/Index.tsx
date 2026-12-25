@@ -42,6 +42,7 @@ interface Filters {
   causer_kind?: string | null
   event?: string | null
   subject_type?: string | null
+  subject_id?: string | number | null
   causer_id?: string | number | null
   period_start?: string | null
   period_end?: string | null
@@ -65,7 +66,7 @@ interface Props {
 const ALL = '__all__'
 
 // Filtros REAIS aceitos pelo backend (AuditEntryService::ALLOWED_FILTERS +
-// FilterAuditEntriesRequest): causer_kind, event, subject_type, causer_id, period_start, period_end. NÃO inventar
+// FilterAuditEntriesRequest): causer_kind, event, subject_type, subject_id, causer_id, period_start, period_end. NÃO inventar
 // chaves — normalizeFilters() faz array_intersect_key e descarta o resto.
 const CAUSER_KIND_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'user', label: 'Usuário' },
@@ -226,11 +227,12 @@ function AuditoriaIndex({ activities, filters = {}, autores }: Props): React.Rea
   const [event, setEvent] = useState<string>(filters.event ?? ALL)
   const [subjectType, setSubjectType] = useState<string>(filters.subject_type ?? '')
 
+  const [registro, setRegistro] = useState<string>(filters.subject_id ? String(filters.subject_id) : '')
   const [autor, setAutor] = useState<string>(filters.causer_id ? String(filters.causer_id) : ALL)
   const [de, setDe] = useState<string>(filters.period_start ?? '')
   const [ate, setAte] = useState<string>(filters.period_end ?? '')
 
-  type Mudanca = { causer_kind?: string; event?: string; subject_type?: string; causer_id?: string; period_start?: string; period_end?: string }
+  type Mudanca = { causer_kind?: string; event?: string; subject_type?: string; subject_id?: string; causer_id?: string; period_start?: string; period_end?: string }
   const parametros = (next: Mudanca = {}): Record<string, string> => {
     const params: Record<string, string> = {}
     const ck = next.causer_kind ?? causerKind
@@ -240,6 +242,8 @@ function AuditoriaIndex({ activities, filters = {}, autores }: Props): React.Rea
     if (ck && ck !== ALL) params.causer_kind = ck
     if (ev && ev !== ALL) params.event = ev
     if (st.trim()) params.subject_type = st.trim()
+    const numero = next.subject_id ?? registro
+    if (numero) params.subject_id = numero
     const quem = next.causer_id ?? autor
     const inicio = next.period_start ?? de
     const fim = next.period_end ?? ate
@@ -267,12 +271,20 @@ function AuditoriaIndex({ activities, filters = {}, autores }: Props): React.Rea
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subjectType])
 
-  const hasActiveFilter = causerKind !== ALL || event !== ALL || subjectType.trim() !== '' || autor !== ALL || de !== '' || ate !== ''
+  useEffect(() => {
+    if (registro === String(filters.subject_id ?? '')) return
+    const t = setTimeout(() => applyFilters({ subject_id: registro }), 400)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registro])
+
+  const hasActiveFilter = causerKind !== ALL || event !== ALL || subjectType.trim() !== '' || registro !== '' || autor !== ALL || de !== '' || ate !== ''
 
   const clearAll = () => {
     setCauserKind(ALL)
     setEvent(ALL)
     setSubjectType('')
+    setRegistro('')
     setAutor(ALL)
     setDe('')
     setAte('')
@@ -356,6 +368,12 @@ function AuditoriaIndex({ activities, filters = {}, autores }: Props): React.Rea
                 aria-label="Filtrar por tipo de entidade"
               />
             </div>
+
+            <Stack gap={1}>
+              <span className="text-xs font-medium text-muted-foreground">Nº do registro</span>
+              <Input inputMode="numeric" value={registro} aria-label="Filtrar por número do registro" className="w-32" placeholder="ex: 1234"
+                onChange={(e) => setRegistro(e.target.value.replace(/\D/g, ''))} />
+            </Stack>
 
             <Stack gap={1}>
               <span className="text-xs font-medium text-muted-foreground">Por</span>

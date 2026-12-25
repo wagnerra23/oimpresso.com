@@ -133,6 +133,9 @@ class ManageUserController extends Controller
         if ($json && ($erro = $this->erroDeValidacao($request, null))) {
             return response()->json(['success' => false, 'msg' => $erro], 422);
         }
+        if ($motivo = $this->recusaDaSenha($request, null, $business_id)) {
+            return $this->recusar($json, $motivo);
+        }
         $this->recusarFuncaoDeFora($business_id, $request->input('role'));
         if ($motivo = $this->protecao()->darFuncao(auth()->user(), null, (int) $request->input('role'), $business_id)) {
             return $this->recusar($json, $motivo);
@@ -288,6 +291,9 @@ class ManageUserController extends Controller
         $json = $request->wantsJson();
         if ($json && ($erro = $this->erroDeValidacao($request, $editado))) {
             return response()->json(['success' => false, 'msg' => $erro], 422);
+        }
+        if ($motivo = $this->recusaDaSenha($request, $editado, $negocio)) {
+            return $this->recusar($json, $motivo);
         }
         if ($request->exists('role')) {
             $this->recusarFuncaoDeFora($negocio, $request->input('role'), $editado);
@@ -553,6 +559,18 @@ class ManageUserController extends Controller
     private function paraData(string $valor): string
     {
         return preg_match('/^\d{4}-\d{2}-\d{2}$/', $valor) ? $valor : $this->moduleUtil->uf_date($valor);
+    }
+
+    /** Senha escolhida por quem cuida dos usuários segue a mesma regra da que a pessoa escolhe. */
+    private function recusaDaSenha(Request $request, ?User $editado, int $negocio): ?string
+    {
+        $login = $request->exists('allow_login') ? $this->ligado($request->input('allow_login')) : (bool) $editado?->allow_login;
+        if (! $login || ! $request->filled('password')) {
+            return null;
+        }
+        $pessoa = $editado ?? (new User)->forceFill(['business_id' => $negocio, 'username' => $request->input('username'), 'email' => $request->input('email')]);
+
+        return app(TrocaDeSenha::class)->recusaPara($pessoa, $request->input('password'));
     }
 
     /**
@@ -926,9 +944,10 @@ class ManageUserController extends Controller
             if (app(\App\Services\Acesso\LiberacaoDoSuporte::class)->fechada((int) $alvo->business_id)) {
                 abort(403, 'Esta empresa autoriza cada entrada do suporte. Peça ao administrador dela que libere em Segurança, na aba Suporte.');
             }
+            $motivo = request()->validate(['motivo' => 'required|string|min:3|max:200'], ['motivo.*' => 'Escreva o motivo do acesso.'])['motivo'];
             app(\App\Services\Support\SupportAuditService::class)->recordImpersonation(
                 auth()->user(), (int) $alvo->business_id, (int) $alvo->id,
-                request()->path(), request()->ip(), substr((string) request()->userAgent(), 0, 255),
+                request()->path(), request()->ip(), substr((string) request()->userAgent(), 0, 255), $motivo,
             );
         }
 

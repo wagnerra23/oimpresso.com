@@ -15,7 +15,6 @@ export interface Funcao { id: number; nome: string }
 export interface Pessoa { id: number; nome: string; usuario: string | null; ativo: boolean; valido_ate: string | null; segundo_fator: boolean; parada: boolean }
 export interface Conexao { id: string; user_id: number; pessoa: string; canal: string; nome: string | null; ip: string | null; entrou_em: string | null; visto_em: string | null; atual: boolean }
 export interface Entrada { id: number; created_at: string; usuario: string | null; resultado: string; canal: string; ip: string | null; aparelho: string | null; first_name: string | null; last_name: string | null }
-export interface Pagina<T> { data: T[]; current_page: number; last_page: number; total: number; prev_page_url: string | null; next_page_url: string | null }
 export interface Alerta { tipo: string; texto: string; quando: string }
 export interface Conferencia { nota: number; itens: { chave: string; titulo: string; ok: boolean; detalhe: string }[] }
 export interface Resposta { success?: boolean; msg?: string; message?: string }
