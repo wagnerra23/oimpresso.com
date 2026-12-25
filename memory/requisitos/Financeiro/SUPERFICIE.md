@@ -66,6 +66,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 - [ChaveDaEmpresa.php](../../../Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php)
+- [SomaTodasAsLojas.php](../../../Modules/Financeiro/Http/Middleware/SomaTodasAsLojas.php)
 
 ## Services
 
@@ -80,6 +81,7 @@ module: Financeiro
 - [CobrancaAbertaDoTitulo.php](../../../Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php)
 - [CobrancaDasVendas.php](../../../Modules/Financeiro/Services/CobrancaDasVendas.php)
 - [CobrancaNoFinanceiro.php](../../../Modules/Financeiro/Services/CobrancaNoFinanceiro.php)
+- [CartaoNoExtrato.php](../../../Modules/Financeiro/Services/Conciliacao/CartaoNoExtrato.php)
 - [ConciliacaoComBaixa.php](../../../Modules/Financeiro/Services/Conciliacao/ConciliacaoComBaixa.php)
 - [RegrasConciliacaoService.php](../../../Modules/Financeiro/Services/Conciliacao/RegrasConciliacaoService.php)
 - [ConferenciaDoDinheiro.php](../../../Modules/Financeiro/Services/ConferenciaDoDinheiro.php)
@@ -159,7 +161,6 @@ module: Financeiro
 - [AtualizarCambio.php](../../../Modules/Financeiro/Services/Rotinas/AtualizarCambio.php)
 - [AvisoDoDia.php](../../../Modules/Financeiro/Services/Rotinas/AvisoDoDia.php)
 - [BancoDeReserva.php](../../../Modules/Financeiro/Services/Rotinas/BancoDeReserva.php)
-- [BloqueioPorAtraso.php](../../../Modules/Financeiro/Services/Rotinas/BloqueioPorAtraso.php)
 - [BoletosEmLote.php](../../../Modules/Financeiro/Services/Rotinas/BoletosEmLote.php)
 - [BoletosRecebidos.php](../../../Modules/Financeiro/Services/Rotinas/BoletosRecebidos.php)
 - [CenarioDeCaixa.php](../../../Modules/Financeiro/Services/Rotinas/CenarioDeCaixa.php)
@@ -168,6 +169,7 @@ module: Financeiro
 - [ChequeRecebido.php](../../../Modules/Financeiro/Services/Rotinas/ChequeRecebido.php)
 - [ComissaoDoMes.php](../../../Modules/Financeiro/Services/Rotinas/ComissaoDoMes.php)
 - [ComissaoPorFaixa.php](../../../Modules/Financeiro/Services/Rotinas/ComissaoPorFaixa.php)
+- [ConciliarCartao.php](../../../Modules/Financeiro/Services/Rotinas/ConciliarCartao.php)
 - [ConferirCartao.php](../../../Modules/Financeiro/Services/Rotinas/ConferirCartao.php)
 - [ConferirComContador.php](../../../Modules/Financeiro/Services/Rotinas/ConferirComContador.php)
 - [ConfirmarDadosBancarios.php](../../../Modules/Financeiro/Services/Rotinas/ConfirmarDadosBancarios.php)

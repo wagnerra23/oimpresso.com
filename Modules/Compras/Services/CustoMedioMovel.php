@@ -245,6 +245,25 @@ final class CustoMedioMovel implements \App\Contracts\Compras\CustoMedio
         });
     }
 
+    /**
+     * Soma (ou tira) valor do estoque que ainda existe, sem entrar mercadoria: a despesa que chegou depois da compra
+     * (US-ESTOQUE-012). Fica no histórico como movimento de quantidade zero. Sem estoque ou sem custo guardado, nada muda.
+     */
+    public function acrescentarValor(int $biz, int $variationId, float $valor): void
+    {
+        $atual = DB::table('compras_custo_medio')->where('business_id', $biz)->where('variation_id', $variationId)->lockForUpdate()->first(['id', 'custo_medio']);
+        $estoque = $this->estoque($biz, $variationId);
+        if ($atual === null || $estoque <= 0 || abs($valor) < 0.00005) {
+            return;
+        }
+        $depois = max(0.0, round((float) $atual->custo_medio + $valor / $estoque, 4));
+        $this->gravar($biz, $variationId, $depois, (int) $atual->id);
+        DB::table('compras_custo_medio_movimentos')->insert([
+            'business_id' => $biz, 'variation_id' => $variationId, 'transaction_id' => null, 'origem' => 'despesa', 'qtd_antes' => $estoque, 'custo_antes' => $atual->custo_medio,
+            'qtd_entrada' => 0, 'custo_entrada' => null, 'custo_depois' => $depois, 'registrado_em' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
     private function gravar(int $biz, int $variationId, float $custo, ?int $id): void
     {
         if ($id !== null) {

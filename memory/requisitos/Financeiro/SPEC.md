@@ -2674,7 +2674,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p1 · status: done · type: story
 
-**Implementado em:** `Modules/Financeiro/Services/Rotinas/Consulta.php` · `Modules/Financeiro/Services/Rotinas/Regra.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Jobs/PagarTituloNoBancoJob.php` · `app/Services/Sells/ClienteEmAtraso.php` · `app/Services/Sells/AlcadaDaVenda.php`
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/Consulta.php` · `Modules/Financeiro/Services/Rotinas/Regra.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Jobs/PagarTituloNoBancoJob.php` · `app/Services/Loja/BloqueioPorAtraso.php` · `app/Services/Sells/AlcadaDaVenda.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/RotinasDaEmpresaGrandeContratoTest.php` · `tests/js/financeiro-rotinas.test.tsx`
 
@@ -2691,7 +2691,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | `moeda` | só em reais | USD 100 a 5,00 e depois 5,50: a conta de 500,00 fica e nasce outra de 50,00 |
 | `contratos` | não há | medição de 600,00 com 5% de garantia: 570,00 agora e 30,00 no fim |
 | `protesto` | não há | separa e outra pessoa aprova; nada é enviado ao cartório |
-| `bloqueio_atraso` | vende a prazo para quem deve | recusa a venda a prazo; a paga na hora passa |
+| `bloqueio_por_atraso` (é a das Regras da loja, uma só) | vende a prazo para quem deve | recusa a venda a prazo; a paga na hora passa |
 | `cobradores` · `devedores` | lista sem soma por pessoa | carteira, meta, dias de atraso e índice por pessoa, loja, vendedor ou cobrador |
 | `grupo` | uma empresa por vez | soma só quem aceitou por código e tira o que uma cobra da outra |
 | `saldo_diario` · `resultado_recebido` · `resultado_por_centro` · `provisao` · `cenarios` · `gasto_fora` · `indicios` · `dados_da_pessoa` · `trilha` | não há | só leitura, com planilha |
@@ -2800,6 +2800,51 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Resolvida a pendência, a conta que continua devendo volta a ser lembrada.
 - [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.
 
+
+### US-FIN-106 · O que a avaliação de 24/12/2026 reprovou — **P0**
+
+> owner: — · priority: p0 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Http/Middleware/SomaTodasAsLojas.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `app/Contracts/Financeiro/TitulosDaPessoa.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php` · `Modules/Financeiro/Services/BaixaManual.php` · `Modules/Financeiro/Services/RateioService.php` · `Modules/Financeiro/Listeners/LancarParteDoParceiro.php` · `Modules/Financeiro/Services/Rotinas/Medicao.php` · `Modules/Financeiro/Services/Rotinas/ResultadoRecebido.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Conciliacao/CartaoNoExtrato.php` · `Modules/Financeiro/Services/Rotinas/ConciliarCartao.php` · `Modules/Financeiro/Services/Rotinas/ComissaoPorFaixa.php` · `app/Services/Loja/BloqueioPorAtraso.php` · `Modules/PaymentGateway/Services/ReconciliarCobrancaService.php` · `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ReprovadosDoAvaliadorContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nada já gravado muda.
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Venda de 100,00, recebidos 40,00 no Financeiro, desfeito, 100,00 recebidos na venda | venda paga e 40,00 ainda a cobrar | nada em aberto: o pedaço desfeito volta para a conta de onde saiu |
+| Conta de 90,00 dividida entre centros e editada para 120,00 | os centros somam 90,00 | somam 120,00, na mesma proporção |
+| Mês com venda 1.000,00, compra 200,00 e despesa 300,00, tudo pago | resultado pelo recebido 800,00 | 500,00 |
+| Boleto de 200,00 emitido antes de ligar a divisão com parceiro | despesa de 25,00 que não houve | nenhuma; o dividido usa o percentual da emissão |
+| Medição de 600,00 cancelada num contrato de 1.000,00 | falta medir 400,00 | 1.000,00, e a garantia dela é cancelada junto |
+| Compra de 1.000,00 com 50,00 de imposto retido e 950,00 pagos | parcial para sempre | paga |
+| Oito pessoas recebem no mesmo instante com a trilha ligada | 7 erros, e as 8 vendas pagas com 7 contas abertas | 8 recebidas, trilha inteira |
+| Desfazer 40,00 no instante em que o caixa recebe os outros 60,00 | erro por trava, ou venda "a receber" com 60,00 pagos | venda parcial, 60,00 pagos e 40,00 em aberto |
+| Medição de 600,00 cancelada, outra de 1.000,00 feita e a primeira reativada, num contrato de 1.000,00 | 1.600,00 medidos | recusado |
+| Medição de 600,00 com garantia de 30,00, cancelada e reativada | a garantia some | a garantia volta junto |
+| Conta de mês fechado cancelada e reativada pelo app | o resultado do mês muda | recusado |
+| Cartão de 140,00 no débito a 1,5%, depósito de 137,90 | a linha do extrato ficava esperando | conciliada, com 2,10 de taxa como despesa paga |
+
+**Para todos, sem função a ligar:**
+- Boleto da venda pago no mesmo instante em que alguém a recebe em dinheiro: a venda de 100,00 ficava com 200,00 e sem aviso. Agora fica com 100,00, e o segundo pagamento vai para "Pagamentos sem destino".
+- Baixa com data antes de 2000 ou mais de um ano à frente é recusada com aviso.
+- O pedaço de um recebimento em partes, desfeito na tela ou no app, volta para a conta de onde saiu.
+- Desfazer e receber a mesma venda ao mesmo tempo: um espera o outro.
+- Conta editada: a divisão entre centros acompanha o valor novo.
+- No app, a recusa diz o motivo em vez de "algo deu errado".
+
+**Aceite:**
+- [x] Mês fechado: cancelar em lote, trocar plano em lote e mexer direto na conta bancária são recusados.
+- [x] Alçada: subir um pagamento antigo, adiantar ao fornecedor sem conta e trocar o favorecido depois de aprovada pedem aprovação; quem pediu não aprova.
+- [x] Com contas por loja, a pessoa de uma loja só vê e mexe nas dela também pelas rotinas; as que somam a empresa toda somem para ela.
+- [x] Quem mudou o valor ou o favorecido de uma conta pendente não aprova a mesma conta; adiantamentos seguidos ao mesmo fornecedor somam.
+- [x] Com contas por loja, o app, a Conciliação e as telas que somam a empresa seguem a loja da pessoa.
+- [x] Trilha: apagar as últimas linhas, ou todas, é acusado, também depois de lançamentos novos.
+- [x] Orçamento de cliente atrasado não vira venda a prazo.
+- [x] Boletos em lote: a conta com cobrança sai da lista, e a próxima aparece.
+- [x] Cobradores, vendedores e lojas de mesmo nome são linhas separadas.
+- [x] Multi-tenant Tier 0: toda leitura nova filtra a empresa.
 
 ### US-FIN-105 · Resultado do mês para quem decide, desligado por empresa — **P1**
 

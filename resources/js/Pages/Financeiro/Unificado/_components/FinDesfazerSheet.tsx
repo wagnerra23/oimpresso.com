@@ -8,7 +8,7 @@ import { Input } from '@/Components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Inline, Stack } from '@/Components/layout';
 import { FinCampo } from './FinCampo';
-import { emReais } from '../_lib/moeda';
+import { brl } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
 
 export function FinDesfazerSheet({ id, contraparte, valor, recebimento, onClose }: { id: number; contraparte: string; valor: number; recebimento: boolean; onClose: () => void }) {
   const nome = recebimento ? 'recebimento' : 'pagamento';
@@ -23,7 +23,7 @@ export function FinDesfazerSheet({ id, contraparte, valor, recebimento, onClose 
       <SheetContent side="right" className="w-[440px] sm:max-w-[440px]">
         <SheetHeader>
           <SheetTitle>Desfazer {nome}</SheetTitle>
-          <SheetDescription>{contraparte} · {emReais(valor)}</SheetDescription>
+          <SheetDescription>{contraparte} · {brl(valor)}</SheetDescription>
         </SheetHeader>
         <Stack asChild gap={4} className="px-4">
           <form onSubmit={enviar}>

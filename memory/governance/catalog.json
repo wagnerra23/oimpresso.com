@@ -2547,6 +2547,13 @@
       "desc": ""
     },
     {
+      "id": "component:AssetManagement/VidaDoBemController + VidaDoBem",
+      "type": "component",
+      "module": "AssetManagement",
+      "name": "VidaDoBemController + VidaDoBem",
+      "desc": "baixa, mudança de filial, plano e custo de manutenção e conferência pela etiqueta; só na empresa que ligou `vida_do_bem` (US-ASSET-010 e US-ASSET-012)"
+    },
+    {
       "id": "component:Associacoes/AgregadoDaPlataforma",
       "type": "component",
       "module": "Associacoes",
@@ -3282,6 +3289,13 @@
       "desc": ""
     },
     {
+      "id": "component:Compras/AlcadaDaCompraController",
+      "type": "component",
+      "module": "Compras",
+      "name": "AlcadaDaCompraController",
+      "desc": "limites da alçada do pedido e fila de quem aprova; só na empresa que ligou `alcada_na_compra`"
+    },
+    {
       "id": "component:Compras/AlcadaDoPedido",
       "type": "component",
       "module": "Compras",
@@ -3303,6 +3317,13 @@
       "desc": "falha da agenda ou do job de Compras vira task bloqueada no mcp_tasks, pelo HitlEscalationService do Jana"
     },
     {
+      "id": "component:Compras/CompraPelaNotaController + PreencherCompraPelaNota",
+      "type": "component",
+      "module": "Compras",
+      "name": "CompraPelaNotaController + PreencherCompraPelaNota",
+      "desc": "a nota do fornecedor preenche a tela Nova compra; quem grava é o Salvar da tela; só na empresa que ligou `compra_pela_nota` (US-COM-003)"
+    },
+    {
       "id": "component:Compras/ComprasController + ComprasService",
       "type": "component",
       "module": "Compras",
@@ -3317,11 +3338,32 @@
       "desc": "middleware das rotas operacionais de /compras: pacote compras_module da empresa e, onde pedido, a permissão (compras.view)"
     },
     {
+      "id": "component:Compras/ConferenciaController",
+      "type": "component",
+      "module": "Compras",
+      "name": "ConferenciaController",
+      "desc": "conferência da mercadoria que chegou, com contagem cega opcional; o que falta ou tem defeito sai como devolução ao fornecedor (US-COM-034)"
+    },
+    {
       "id": "component:Compras/CotacaoDeCompra",
       "type": "component",
       "module": "Compras",
       "name": "CotacaoDeCompra",
       "desc": "cotação entre fornecedores: convida, registra respostas, compara e fecha em pedido de compra; sem tela ainda (US-COM-031)"
+    },
+    {
+      "id": "component:Compras/CotacaoPublicaController",
+      "type": "component",
+      "module": "Compras",
+      "name": "CotacaoPublicaController",
+      "desc": "página aberta, sem login, em que o fornecedor responde a cotação pela senha do endereço (US-COM-036)"
+    },
+    {
+      "id": "component:Compras/CotacoesController",
+      "type": "component",
+      "module": "Compras",
+      "name": "CotacoesController",
+      "desc": "tela da cotação entre fornecedores; só na empresa que ligou `cotacao_de_compra` (US-COM-036)"
     },
     {
       "id": "component:Compras/CurvaAbcReposicao",
@@ -3366,6 +3408,13 @@
       "desc": ""
     },
     {
+      "id": "component:Compras/EntradaXmlController",
+      "type": "component",
+      "module": "Compras",
+      "name": "EntradaXmlController",
+      "desc": "entrada pelo XML da nota, conferida linha por linha; só na empresa que ligou `entrada_xml`"
+    },
+    {
       "id": "component:Compras/InspecaoDoRecebimento",
       "type": "component",
       "module": "Compras",
@@ -3408,11 +3457,25 @@
       "desc": "MRP: necessidade por insumo e local somando as reservas das OS e das vendas e o estoque mínimo, com data para pedir pelo prazo do fornecedor; só lê estoque (US-COM-030)"
     },
     {
+      "id": "component:Compras/PrecoDaCompraController",
+      "type": "component",
+      "module": "Compras",
+      "name": "PrecoDaCompraController",
+      "desc": "preço de venda sugerido pelo markup no detalhe da compra; só na empresa que ligou `markup_na_compra`"
+    },
+    {
       "id": "component:Compras/PropostasPrecoController + PropostasDePreco",
       "type": "component",
       "module": "Compras",
       "name": "PropostasPrecoController + PropostasDePreco",
       "desc": "fila de preços propostos no detalhe da compra: lista, aprova (troca o preço de venda da variação) e recusa (US-COM-028 · UC-FLX-17); núcleo lê pela interface PropostasDePreco (app/Contracts/Compras)"
+    },
+    {
+      "id": "component:Compras/QualidadeController",
+      "type": "component",
+      "module": "Compras",
+      "name": "QualidadeController",
+      "desc": "conferência por amostra no recebimento e devolução do reprovado; só na empresa que ligou `qualidade_no_recebimento`"
     },
     {
       "id": "component:Compras/ReconciliacaoCustoMedio + comando compras:custo-medio-reconciliar",
@@ -6549,6 +6612,13 @@
       "module": "LinhaCuidado",
       "name": "TrilhaController",
       "desc": "trilha educativa de neurociência da dor: lições concluídas pelo paciente (US-LC-009)"
+    },
+    {
+      "id": "component:Manufacturing/AndamentoDaOrdemController",
+      "type": "component",
+      "module": "Manufacturing",
+      "name": "AndamentoDaOrdemController",
+      "desc": "terminar uma parte da ordem e trocar um insumo no rascunho; só na empresa que ligou `andamento_da_ordem` (US-ESTOQUE-010)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -13212,6 +13282,12 @@
     },
     {
       "from": "module:AssetManagement",
+      "to": "component:AssetManagement/VidaDoBemController + VidaDoBem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:AssetManagement",
       "to": "api:/asset/*",
       "type": "providesApi",
       "source": "url_prefixes"
@@ -14646,6 +14722,12 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/AlcadaDaCompraController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/AlcadaDoPedido",
       "type": "hasComponent",
       "source": "contains"
@@ -14664,6 +14746,12 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/CompraPelaNotaController + PreencherCompraPelaNota",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/ComprasController + ComprasService",
       "type": "hasComponent",
       "source": "contains"
@@ -14676,7 +14764,25 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/ConferenciaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/CotacaoDeCompra",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
+      "to": "component:Compras/CotacaoPublicaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
+      "to": "component:Compras/CotacoesController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14718,6 +14824,12 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/EntradaXmlController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/InspecaoDoRecebimento",
       "type": "hasComponent",
       "source": "contains"
@@ -14754,7 +14866,19 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/PrecoDaCompraController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/PropostasPrecoController + PropostasDePreco",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
+      "to": "component:Compras/QualidadeController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20338,6 +20462,12 @@
       "to": "adr:0448",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:Manufacturing",
+      "to": "component:Manufacturing/AndamentoDaOrdemController",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Manufacturing",

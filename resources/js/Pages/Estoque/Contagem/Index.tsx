@@ -216,7 +216,7 @@ export default function ContagemIndex({ contagens, lojas, categorias, marcas, co
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
                     <th scope="col" className="p-3 font-medium">Contagem</th>
-                    <th scope="col" className="p-3 font-medium">Loja</th>
+                    <th scope="col" className="hidden p-3 font-medium sm:table-cell">Loja</th>
                     <th scope="col" className="hidden p-3 font-medium sm:table-cell">Aberta em</th>
                     <th scope="col" className="p-3 text-right font-medium">Itens</th>
                     <th scope="col" className="p-3 font-medium">Situação</th>
@@ -230,8 +230,9 @@ export default function ContagemIndex({ contagens, lojas, categorias, marcas, co
                           #{c.id} · {c.setor}
                         </Link>
                         {c.descricao && <span className="block text-xs text-muted-foreground">{c.descricao}</span>}
+                        <span className="block text-xs text-muted-foreground sm:hidden">{c.loja}</span>
                       </td>
-                      <td className="p-3">{c.loja}</td>
+                      <td className="hidden p-3 sm:table-cell">{c.loja}</td>
                       <td className="hidden p-3 sm:table-cell">
                         {c.aberta_em ? fmtDataBr(c.aberta_em) : '—'}
                         <span className="block text-xs text-muted-foreground">{c.quem_abriu}</span>

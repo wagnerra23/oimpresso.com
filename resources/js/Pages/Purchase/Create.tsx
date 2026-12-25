@@ -14,6 +14,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import { Icon } from '@/Components/Icon';
+import { Inline } from '@/Components/layout';
 import { router, useForm } from '@inertiajs/react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
@@ -36,6 +37,9 @@ import { linhasDoPedido, type PedidoAberto } from '@/Pages/Purchase/_components/
 import { filialInicial } from '@/Pages/Purchase/_components/filialInicial';
 import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
 import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
+import { pedir } from '@/Lib/pedir';
+import NotaDoFornecedor from '@/Pages/Purchase/_components/NotaDoFornecedor';
+import { juntarLinhas, numero, prazoDaNota, dinheiroDaNota, type NotaDaCompra } from '@/Pages/Purchase/_components/contasDaNota';
 import { linhaDaCompraParaServidor, valoresDaCompraParaServidor } from '@/Pages/Purchase/_components/numerosDaCompra';
 
 // ---------- Tipos ----------
@@ -86,6 +90,17 @@ interface PurchaseLineDraft {
   /** Só para mostrar na tela: quanto o pedido pediu e quanto já tinha chegado. */
   po_pedido?: number;
   po_recebido?: number;
+  /** US-COM-003: o que veio da nota do fornecedor. Lote e datas são gravados; o resto é para conferir na tela. */
+  item_da_nota?: number;
+  lot_number?: string | null;
+  exp_date?: string | null;
+  mfg_date?: string | null;
+  nota_quantidade?: number;
+  nota_unidade?: string;
+  nota_fator?: number;
+  bonificacao?: boolean;
+  acima_do_ultimo?: number;
+  pedido_custo?: number;
 }
 
 export interface PurchaseCreatePageProps {
@@ -118,6 +133,8 @@ export interface PurchaseCreatePageProps {
   parcelas_compra?: ParcelasDaCompraProps | null;
   /** Packs de fábrica (chave `pack_na_compra`); vazio = desligada ou nenhum cadastrado. */
   packs?: Pack[];
+  /** US-COM-003: a empresa ligou a compra pela nota do fornecedor. Nulo = desligada. */
+  compra_pela_nota?: { criar_produto: boolean } | null;
 }
 
 export interface RascunhoCompraJana {
@@ -161,6 +178,7 @@ function PurchaseCreate({
   rascunho_jana = null,
   parcelas_compra = null,
   packs = [],
+  compra_pela_nota = null,
 }: PurchaseCreatePageProps) {
   // UC-PURCRE-22: só sem pedido a receber; o fornecedor da Jana entra como se a pessoa o tivesse escolhido.
   const jana = pedido_inicial ? null : rascunho_jana;
@@ -169,6 +187,10 @@ function PurchaseCreate({
   const usaPedidoDeCompra = !!common_settings?.enable_purchase_order;
   const [busca, setBusca] = useState('');
   const [linhas, setLinhas] = useState<PurchaseLineDraft[]>([]);
+  const [nota, setNota] = useState<NotaDaCompra | null>(null);
+  // Nota de compra já gravada, aberta só para ligar o que ficou sem produto: não preenche a compra nova.
+  const notaNova = nota && !nota.compra_id ? nota : null;
+  const foraDosItens = notaNova?.fora_dos_itens ?? 0;
 
   // Modo grade tam×cor (US-COM-005) — alimenta o MESMO `linhas` que o POST já envia.
   const [grade, setGrade] = useState<GradeLayout | null>(null);
@@ -216,7 +238,7 @@ function PurchaseCreate({
         : form.data.discount_amount || 0;
     const totalImpostos = form.data.tax_amount || 0;
     const frete = form.data.shipping_charges || 0;
-    const final = subtotal - descontoValor + totalImpostos + frete;
+    const final = subtotal - descontoValor + totalImpostos + frete + foraDosItens;
     return { subtotal, descontoValor, totalImpostos, frete, final };
   }, [
     linhas,
@@ -224,6 +246,7 @@ function PurchaseCreate({
     form.data.discount_amount,
     form.data.tax_amount,
     form.data.shipping_charges,
+    foraDosItens,
   ]);
 
   // Compra em parcelas (chave `parcelas_na_compra`); sem a prop, a tela é a de sempre.
@@ -274,6 +297,32 @@ function PurchaseCreate({
         return next;
       })
     );
+  };
+
+  // ---------- Pela nota do fornecedor (US-COM-003) ----------
+  const receberNota = (n: NotaDaCompra) => {
+    const primeira = !nota;
+    setNota(n);
+    if (n.compra_id) return;
+    setLinhas((prev) => juntarLinhas(prev, n));
+    setErroItens(null);
+    form.setData({
+      ...form.data,
+      contact_id: n.fornecedor ? String(n.fornecedor.id) : form.data.contact_id,
+      contact_name: n.fornecedor?.nome ?? form.data.contact_name,
+      ref_no: form.data.ref_no || n.numero,
+      ...(primeira && n.vencimentos.length > 1
+        ? { additional_notes: `Parcelas da nota ${n.numero}: ${n.vencimentos.map((v) => `${v.data.split('-').reverse().join('/')} ${dinheiroDaNota(v.valor)}`).join('; ')}.` }
+        : {}),
+    });
+  };
+
+  // Desfaz a ligação lembrada: o item volta para a lista de itens sem produto.
+  const trocarProduto = (item: number) => {
+    if (!notaNova) return;
+    pedir<{ nota: NotaDaCompra }>(`/compras/notas/${notaNova.id}/ligar`, { item })
+      .then((j) => receberNota(j.nota))
+      .catch((e: Error) => setErroItens(e.message));
   };
 
   // ---------- Receber de um pedido de compra (US-COM-013) ----------
@@ -428,6 +477,16 @@ function PurchaseCreate({
     fecharGrade();
   };
 
+  // O prazo é o do primeiro vencimento; os pedidos são os que as linhas ainda na tela atendem.
+  const dadosDaNota = (n: NotaDaCompra, dados: { transaction_date: string; purchase_order_ids: number[] }) => {
+    const prazo = prazoDaNota(n, dados.transaction_date);
+    return {
+      nota_id: n.id,
+      purchase_order_ids: [...new Set([...dados.purchase_order_ids, ...n.pedidos])],
+      ...(prazo === null ? {} : { pay_term_number: prazo, pay_term_type: 'days' }),
+    };
+  };
+
   const enviar = (e: React.FormEvent) => {
     e.preventDefault();
     // Item sem produto do cadastro (linha digitada à mão) não tem como entrar no estoque:
@@ -436,7 +495,7 @@ function PurchaseCreate({
       form.setError('contact_id', 'Escolha o fornecedor.');
       return;
     }
-    if (linhas.length === 0) {
+    if (linhas.length === 0 && !notaNova) {
       setErroItens('Adicione ao menos um item à compra.');
       return;
     }
@@ -457,6 +516,7 @@ function PurchaseCreate({
       ...valoresDaCompraParaServidor(dados, totais),
       // UC-PURCRE-22: salvar a compra que a Jana preencheu fecha o rascunho dela.
       ...(jana ? { rascunho: jana.id } : {}),
+      ...(notaNova ? dadosDaNota(notaNova, dados) : {}),
     }));
     form.post('/purchases', {
       forceFormData: true,
@@ -486,6 +546,7 @@ function PurchaseCreate({
         }
       />
 
+      <div className="px-6 pb-8">
       {pedido_inicial && recebendo && (
         <p
           role={recebendo === 'erro' ? 'alert' : 'status'}
@@ -511,6 +572,15 @@ function PurchaseCreate({
           {janaGrade && ' Divida a quantidade na grade; os itens seguintes, escolha na busca.'}
           {jana.itens.length === 0 && ' Os itens que ela tinha escolhido saíram do cadastro: escolha na busca.'}
         </p>
+      )}
+
+      {compra_pela_nota && !pedido_inicial && !jana && (
+        <NotaDoFornecedor
+          nota={nota}
+          podeCriarFornecedor={permissions.create_supplier}
+          podeCriarProduto={compra_pela_nota.criar_produto}
+          onNota={receberNota}
+        />
       )}
 
       {/* Card 1: dados gerais */}
@@ -746,6 +816,23 @@ function PurchaseCreate({
                           )}
                         </p>
                       )}
+                      {linha.item_da_nota != null && (
+                        <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
+                          Nota: {numero(linha.nota_quantidade ?? 0)} {linha.nota_unidade}
+                          {linha.nota_fator !== 1 && <> × {numero(linha.nota_fator ?? 1)}</>}
+                          {linha.lot_number && <> · lote {linha.lot_number}</>}
+                          {linha.exp_date && <> · validade {linha.exp_date}</>}
+                          {linha.item_tax > 0 && <> · com {dinheiroDaNota(linha.item_tax, 4)} de IPI e ST por unidade</>}
+                          {linha.bonificacao && <> · bonificação, sem custo</>}
+                          {linha.pedido_custo != null && Math.abs(linha.pedido_custo - linha.purchase_price_inc_tax) > 0.005 && (
+                            <span className="text-destructive"> · no pedido era {dinheiroDaNota(linha.pedido_custo, 4)}</span>
+                          )}
+                          {(linha.acima_do_ultimo ?? 0) > 0 && <span className="text-destructive"> · {linha.acima_do_ultimo}% acima do último custo</span>}{' '}
+                          <button type="button" className="underline" onClick={() => trocarProduto(linha.item_da_nota!)}>
+                            trocar produto
+                          </button>
+                        </p>
+                      )}
                     </td>
                     <td className="px-2 text-right">
                       <Input
@@ -759,7 +846,7 @@ function PurchaseCreate({
                     <td className="px-2 text-right">
                       <Input
                         type="number"
-                        step="0.01"
+                        step="any"
                         className="h-8 text-[12.5px] text-right tabular-nums"
                         value={linha.pp_without_discount}
                         onChange={(e) => atualizarLinha(idx, 'pp_without_discount', Number(e.target.value))}
@@ -876,6 +963,12 @@ function PurchaseCreate({
             {totais.frete > 0 && (
               <div className="flex justify-between"><span>Frete</span><span className="tabular-nums">+ {brl(totais.frete)}</span></div>
             )}
+            {Math.abs(foraDosItens) >= 0.01 && (
+              <Inline justify="between">
+                <span>{notaNova && notaNova.itens_a_ligar.length > 0 ? 'Itens da nota ainda sem produto' : 'Arredondamento da nota'}</span>
+                <span className="tabular-nums">{brl(foraDosItens)}</span>
+              </Inline>
+            )}
             <div className="flex justify-between border-t border-border pt-2 mt-2">
               <span className="font-semibold">Total final</span>
               <span className="tabular-nums font-semibold text-[15px]">{brl(totais.final)}</span>
@@ -913,6 +1006,7 @@ function PurchaseCreate({
           />
         </CardContent>
       </Card>
+      </div>
     </form>
   );
 }

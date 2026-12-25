@@ -3608,7 +3608,10 @@ class SellPosController extends Controller
                     ->with('status', $output);
             }
 
-            $atraso = app(\App\Services\Loja\BloqueioPorAtraso::class)->recusa((int) $business_id, $data);
+            // O orçamento já pago não é venda a prazo: o que entrou está gravado nele.
+            $pago = (float) DB::table('transaction_payments')->where('transaction_id', $transaction->id)->selectRaw('SUM(IF(is_return = 1, -amount, amount)) AS v')->value('v');
+            $atraso = (float) $transaction->final_total <= $pago + 0.004 ? null
+                : app(\App\Services\Loja\BloqueioPorAtraso::class)->recusa((int) $business_id, $data);
             if ($atraso !== null) {
                 return redirect()->back()->with('status', ['success' => 0, 'msg' => $atraso]);
             }

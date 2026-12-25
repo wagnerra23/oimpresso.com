@@ -220,7 +220,7 @@ class InicioController extends Controller
             return null;
         }
 
-        $k = app(\Modules\Financeiro\Services\UnificadoService::class)->kpis($bizId);
+        $k = app(FinanceiroController::class)->emAbertoNoTotal($bizId);
 
         return [
             'a_receber' => round((float) $k['total_receber'], 2),
