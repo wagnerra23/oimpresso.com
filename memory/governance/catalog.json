@@ -14471,6 +14471,13 @@
     },
     {
       "from": "module:Clinica",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Título da consulta, da guia e do repasse"
+    },
+    {
+      "from": "module:Clinica",
       "to": "module:LinhaCuidado",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14489,6 +14496,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Tela \\\"Meus profissionais\\\" do paciente"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Título da consulta, da guia e do repasse"
     },
     {
       "from": "module:Clinica",
@@ -19827,6 +19841,13 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Título dos honorários do caso"
+    },
+    {
+      "from": "module:Juridico",
       "to": "module:Jana",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -19851,6 +19872,13 @@
       "to": "module:Direitos",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Título dos honorários do caso"
     },
     {
       "from": "module:Juridico",

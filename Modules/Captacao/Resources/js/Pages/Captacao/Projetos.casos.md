@@ -5,7 +5,7 @@ irmaos: Projetos.charter.md (lei) · Projetos.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: o grupo de fibromialgia ainda sem CNPJ precisa começar o projeto mesmo assim; líder de outra empresa ou projeto vazando entre empresas é dano Tier 0; valor errado em projeto é prestação de contas errada.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 2. O veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoFontesProjetosContratoTest."
 related_us: [US-CAPT-002, US-CAPT-008, US-CAPT-009]
 ---

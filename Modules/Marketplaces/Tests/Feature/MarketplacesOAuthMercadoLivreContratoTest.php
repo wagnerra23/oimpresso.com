@@ -58,7 +58,7 @@ function mktLogar($t, $user): void
 }
 
 it('US-MKT-002 · catálogo traz o Mercado Livre ativo e Shopee e Amazon cadastrados inativos', function () {
-    $porSlug = Marketplace::query()->whereIn('slug', ['mercado_livre', 'shopee', 'amazon_br'])->pluck('ativo', 'slug')->map(fn ($v) => (bool) $v)->all();
+    $porSlug = Marketplace::query()->whereIn('slug', ['mercado_livre', 'shopee', 'amazon_br'])->orderBy('slug')->pluck('ativo', 'slug')->map(fn ($v) => (bool) $v)->all();
 
     expect($porSlug)->toBe(['amazon_br' => false, 'mercado_livre' => true, 'shopee' => false]);
 });

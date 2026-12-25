@@ -5,7 +5,7 @@ irmaos: Editais.charter.md (lei) · Editais.tsx (tela)
 tecnica: Caso de uso = narrativa de quem confere + critério de aceite verificável (Dado/Quando/Então)
 por_que: o robô lê páginas oficiais com IA; sem conferência humana, notícia ou compra pública viraria "edital" para todas as entidades. E a tela mexe em tabela sem business_id, então só a plataforma entra.
 owner: wagner
-last_run: "2026-12-18"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoCatalogoEditaisContratoTest."
 related_us: [US-CAPT-013]
 ---
