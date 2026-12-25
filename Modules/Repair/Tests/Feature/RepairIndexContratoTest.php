@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Transaction;
 use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
@@ -32,7 +33,7 @@ use Tests\Support\WithSeededTenant;
  * @see memory/requisitos/Repair/RUNBOOK-repair-index.md
  * @see memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md
  */
-uses(Tests\TestCase::class, WithSeededTenant::class);
+uses(Tests\TestCase::class, WithSeededTenant::class, DatabaseTransactions::class);
 
 const RIDX_MARCA = 'TEST-CONTRATO-RIDX-';
 

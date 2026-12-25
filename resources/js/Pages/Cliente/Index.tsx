@@ -540,6 +540,21 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   // criado fora da página paginada da listagem → tabs vazias.
   const [draftContact, setDraftContact] = useState<ClienteRow | null>(null);
 
+  // UC-CIDX-56 — a ficha grava campo a campo; a lista recarrega ao fechar a gaveta, se algo foi gravado.
+  // O campo que perdeu o foco no clique em "Salvar" termina de gravar com a gaveta já fechada: aí
+  // recarrega na hora. Antes a linha ficava "Sem nome" até a pessoa recarregar a página.
+  const gavetaAberta = useRef(false);
+  gavetaAberta.current = openContactId !== null;
+  const gravouNaFicha = useRef(false);
+  const recarregarLista = useCallback(() => {
+    gravouNaFicha.current = false;
+    router.reload({ only: ['customers', 'kpis', 'tab_counts'] });
+  }, []);
+  const aoGravarNaFicha = useCallback(() => {
+    if (gavetaAberta.current) gravouNaFicha.current = true;
+    else recarregarLista();
+  }, [recarregarLista]);
+
   // UC-CIDX-54 — `/cliente/{id}` cai em `?contact_id={id}&tab=…`: abre a gaveta quando a ficha chega.
   // Ela entra pelo mesmo `draftContact` do cadastro novo, porque pode não estar na página atual.
   // Uma vez por id: recarregar a lista não reabre a gaveta que a pessoa fechou.
@@ -734,7 +749,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         // Hotfix 2026-05-25 v2 — bug Wagner reportou "endereço não traz, tab vazia".
         // Solução: passar contact SINTÉTICO direto pro ClienteSheet via state
         // `draftContact`. Drawer renderiza tabs IMEDIATAMENTE sem esperar reload.
-        // Quando user digitar e autosave persistir, router.reload({only:['rows']})
+        // Quando user digitar e autosave persistir, a lista recarrega ao fechar (UC-CIDX-56)
         // (já dentro do IdentificacaoTab/EnderecoTab) substitui o sintético pelo real.
         const placeholderContact: ClienteRow = {
           id: newId,
@@ -1592,7 +1607,9 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         onOpenChange={(open) => {
           if (!open) setDraftContact(null);
           if (!open) setOpenContactId(null);
+          if (!open && gravouNaFicha.current) recarregarLista();
         }}
+        onGravado={aoGravarNaFicha}
         onContactUpdated={(patched) => {
           // Fix 2026-05-25 — atualiza draftContact com campos PATCHados (endereço,
           // contato, name, fantasia). EnderecoTab re-renderiza no próximo ciclo.
@@ -2111,6 +2128,7 @@ function ClienteSheet({
   oficinaAutoEnabled = false,
   onOpenChange,
   onContactUpdated,
+  onGravado,
 }: {
   contactId: number | null;
   open: boolean;
@@ -2133,6 +2151,8 @@ function ClienteSheet({
    * sucesso pra atualizar draftContact no Index.tsx DIRETO (sem router.reload
    * que pode não popular paginação). EnderecoTab re-renderiza com campos novos. */
   onContactUpdated?: (patched: Record<string, unknown>) => void;
+  /** Um campo da ficha foi gravado no servidor (UC-CIDX-56). Chega também depois de fechar a gaveta. */
+  onGravado?: () => void;
 }) {
   // A gaveta é um portal do Radix e, sem `container`, monta no <body>, fora do `.cockpit` — onde
   // moram os tokens e a fonte do Design System. Medido em produção em 2026-11-21 (empresa 1, tema
@@ -2450,7 +2470,8 @@ function ClienteSheet({
                 <IdentificacaoTab
                   contact={contact}
                   onCnpjEnderecoPersisted={() => {
-                    router.reload({ only: ['rows'], preserveScroll: true, preserveState: true });
+                    router.reload({ only: ['customers'], preserveScroll: true, preserveState: true });
+                    onGravado?.();
                     // Força remount do EnderecoTab pra sincronizar com novos campos
                     // da BrasilAPI (CEP/logradouro/bairro/cidade/UF). Sobrescrita
                     // autorizada (user clicou "Buscar CNPJ").
@@ -2458,25 +2479,27 @@ function ClienteSheet({
                   }}
                   onContactUpdated={onContactUpdated}
                   onSaved={(field, value) => {
+                    onGravado?.();
                     if (field === 'tipo' && (value === 'PF' || value === 'PJ')) setTipo(value);
                   }}
                 />
               </div>
               <div hidden={activeTab !== 'contato'}>
-                <ContatoTab contact={contact} />
+                <ContatoTab contact={contact} onSaved={onGravado} />
               </div>
               <div hidden={activeTab !== 'endereco'}>
                 <EnderecoTab
                   key={enderecoVersion}
                   contact={contact}
                   onContactUpdated={onContactUpdated}
+                  onSaved={onGravado}
                 />
               </div>
               <div hidden={activeTab !== 'comercial'}>
-                <ComercialTab contact={contact} priceGroups={priceGroups} sellingPriceGroups={sellingPriceGroups} />
+                <ComercialTab contact={contact} priceGroups={priceGroups} sellingPriceGroups={sellingPriceGroups} onSaved={onGravado} />
               </div>
               <div hidden={activeTab !== 'classificacao'}>
-                <ClassificacaoTab contact={contact} />
+                <ClassificacaoTab contact={contact} onSaved={onGravado} />
               </div>
               {activeTab === 'operacoes' && (
                 <OssTab

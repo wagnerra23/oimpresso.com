@@ -105,7 +105,8 @@ export default function AcaoDoContratoDialog({ acao, url, iniciais, onClose, onF
 
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent data-contract={`acao-${acao.chave}`}>
+      {/* Formulário comprido em tela baixa: a janela rola por dentro, e Salvar nunca fica fora da tela. */}
+      <DialogContent data-contract={`acao-${acao.chave}`} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{acao.titulo}</DialogTitle>
           <DialogDescription>{acao.texto ?? 'Vale da próxima fatura em diante. As faturas que já saíram não mudam.'}</DialogDescription>

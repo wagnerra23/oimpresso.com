@@ -32,4 +32,10 @@ class Cupom extends Model
 
     protected $casts = ['percentual' => 'decimal:2', 'valor_centavos' => 'integer', 'vezes' => 'integer', 'valido_ate' => 'date',
         'limite' => 'integer', 'usados' => 'integer'];
+
+    /** Ainda dá para aplicar? */
+    public function vale(): bool
+    {
+        return ($this->valido_ate === null || $this->valido_ate->gte(\Illuminate\Support\Carbon::today())) && ($this->limite === null || $this->usados < $this->limite);
+    }
 }

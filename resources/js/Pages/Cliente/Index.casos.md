@@ -651,6 +651,13 @@ last_run: "2026-12-25"
 - **Teste:** `tests/js/cliente-abre-pelo-link.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteAbrePeloLinkTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-54 …`.
 - **Status: 🧪** — roda na CI.
 
+## UC-CIDX-56 · Depois de salvar na gaveta, a lista mostra o que foi gravado `[must]`
+- **Persona:** quem cadastra no balcão e procura o cliente na lista logo depois.
+- **Aceite:** Dado um cadastro novo ou uma ficha aberta · Quando gravo um campo e fecho a gaveta · Então a lista e as contagens recarregam uma vez, sem recarregar a página · E o campo que ainda estava gravando no clique em "Salvar" também aparece · E sem nada gravado, fechar não recarrega.
+- **Teste:** `tests/js/cliente-lista-apos-salvar.test.tsx` (Vitest, job Frontend) — `UC-CIDX-56 …`.
+- **Regressão que defende:** a linha do cliente novo ficava "Sem nome" até recarregar a página.
+- **Status: 🧪** — roda na CI.
+
 ## UC-CIDX-55 · Tamanhos que a cliente veste
 - **Persona:** vendedora de loja de roupa
 - **Aceite:** Dado a ficha de uma pessoa física · Quando preenche blusa, calça ou calçado · Então grava só o campo que mudou, ao sair dele; vazio, o bloco fica fechado; empresa não tem o bloco
@@ -698,6 +705,7 @@ Status: 🧪 — verde em 2026-12-24.
 - 2026-12-25 · [W+C] Revalidado (G-6): junção com a loja de roupa; **UC-CIDX-56** fica com o que o cliente aceita receber. `Index.tsx` igual ao do main. Testes de tela da lista do CI verdes (1.353). `last_run` 2026-12-24 → 2026-12-25.
 - 2026-12-24 · [CC] +UC-JUROF-01 e 02: receber a dívida numa janela da ficha, com multa e juros quando a chave está ligada.
 - 2026-12-24 · [W+C] **UC-DPESL-02**: a ficha avisa o que o pedido de apagar não alcança quando falta o CPF.
+- 2026-12-25 · [W+C] **UC-CIDX-56**: a lista recarrega ao fechar a gaveta quando algo foi gravado; achado na volta da demonstração. `Index.tsx` só ganhou o aviso de gravação; filtros, abas e gravação não mudam.
 - 2026-12-24 · [W+C] **UC-DPESL-01**: consentimento e pedido de apagar os dados na aba Auditoria da gaveta (`_show/DadosPessoaisDoCliente`), só com a chave `dados_do_cliente`. `Index.tsx` não muda.
 - 2026-12-24 · [W+C] **UC-CIDX-55**: tamanhos de blusa, calça e calçado na aba Identificação (`_drawer/TamanhosDaCliente.tsx`), só pessoa física e opcionais. `Index.tsx` só ganhou os três campos no tipo; lista, filtros e gravação dos outros campos não mudam. `last_run` 2026-12-23 → 2026-12-24.
 - 2026-12-23 · [W+C] **UC-CIDX-54**: o link do cliente abre a gaveta. O redirecionamento já existia, mas a tela não lia o `contact_id`; achado no diagnóstico do teste "cliente ao lado" (UC-CIDX-52).

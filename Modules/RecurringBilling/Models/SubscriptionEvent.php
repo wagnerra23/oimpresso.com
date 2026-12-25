@@ -6,6 +6,7 @@ use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Timeline append-only de eventos por assinatura.
@@ -55,6 +56,13 @@ class SubscriptionEvent extends Model
         static::deleting(function () {
             throw new \LogicException('rb_subscription_events é append-only: evento não se apaga.');
         });
+    }
+
+    /** Uma linha no histórico do contrato, com o primeiro nome de quem fez. */
+    public static function anotar(Subscription $sub, string $texto, string $tipo = self::KIND_STATUS, ?int $usuario = null): self
+    {
+        return self::create(['business_id' => $sub->business_id, 'subscription_id' => $sub->getKey(), 'kind' => $tipo,
+            'by_actor' => (string) ((int) $usuario > 0 ? DB::table('users')->where('id', $usuario)->value('first_name') ?? 'sistema' : 'sistema'), 'body' => $texto, 'occurred_at' => now()]);
     }
 
     public function subscription(): BelongsTo
