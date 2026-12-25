@@ -32,6 +32,9 @@
 # codigo viva, que invalidam a cada toque (foi o que quebrou as tentativas 1-4).
 719430d3936db003dd78e27eeea5c7ec5d492bb7:.gitleaksignore:generic-api-key:3
 719430d3936db003dd78e27eeea5c7ec5d492bb7:.gitleaksignore:generic-api-key:4
+# PR #13446 (Editar venda): a lista tem os quatro nomes de coluna da despesa extra em transactions, em sequência; o nome
+# seguinte foi lido como valor do anterior. Conferido no log do scan (2 achados, a mesma linha): são colunas da tabela. Nada a rotacionar.
+a476929d4e8b54c5e285ac11a32833163094f71a:app/Services/Sells/CamposNaoEnviados.php:generic-api-key:37
 #
 # Abaixo: entradas do .tsx anteriores ao rename. Provavelmente ja obsoletas (o
 # rename matou o achado), mas os commits seguem alcancaveis na branch e remove-las

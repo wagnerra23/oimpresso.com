@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-20, kit e adicional). A linha passa a guardar as peças do kit e os
@@ -342,6 +342,28 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** acertar venda no escuro, ou misturar exclusão feita de propósito.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
 
+## UC-SEDIT-24 · Salvar a edição sem mexer não apaga o que a tela não mostra `[V0]` `[must]`
+- **Persona:** quem corrige uma observação numa venda que tem entrega, atendente, despesa extra ou garantia no item.
+- **Aceite:** Dado uma venda com todos os campos preenchidos, inclusive os que a tela não mostra · Quando abre e salva sem mexer · Então nenhuma coluna da venda nem do item muda, nem a garantia, o total e o estoque · E o campo mandado vazio de propósito é apagado · E vale para a tela aberta antes desta publicação.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-24` (compara a linha inteira do banco).
+- **Regressão que defende:** campo ausente no envio virava nulo ou zero: entrega, mesa, atendente, embalagem, pontos, despesa extra (com o total cobrando a despesa que sumiu), observação e atendente do item, segunda unidade e garantia.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-25 · O orçamento salvo pela edição continua orçamento `[V0]` `[must]`
+- **Persona:** vendedora que corrige um orçamento antes de o cliente aprovar.
+- **Aceite:** Dado um orçamento ou uma proforma · Quando abre e salva sem mexer · Então continua orçamento ou proforma e na lista certa · E só vira rascunho quando a pessoa escolhe Rascunho.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` + `tests/js/edicao-nao-inventa-valor.test.tsx` — `UC-SEDIT-25`.
+- **Regressão que defende:** a tela lia o orçamento como rascunho e o devolvia assim, e ele sumia da lista de orçamentos.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-26 · Saber quais empresas usam os campos que a edição apagava `[V0]`
+- **Persona:** quem cuida do sistema, antes de decidir o que recuperar.
+- **Aceite:** Quando roda `sells:campos-da-edicao` · Então vê, por empresa, quantas vendas usam cada campo e quantas foram editadas desde 02/10/2026, sem venda, cliente nem valor, e nada é gravado.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-26`.
+- **Regressão que defende:** procurar no escuro o que se perdeu.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
 ## Trilha do tempo
+- 2026-12-25 · [CC] +UC-SEDIT-24, 25 e 26: o servidor mantém o que o envio não traz, o orçamento continua orçamento, e a medida por empresa. `last_run` → 2026-12-25 (G-6).
 - 2026-12-24 · [CC] +UC-CARNED-01 e 02: venda com carnê pede para refazer as parcelas quando o total muda, e a recusa mostra o motivo. Servidor em UC-VLOJ-597 a 603. `last_run` 2026-12-17 → 2026-12-24 (G-6).
 - 2026-12-06 · [CL] revalidação G-6 (lote ux-vendas): o aviso de anexo acima de 5 MB saiu do `window.alert` para mensagem no próprio campo (`role="alert"` + `aria-describedby`). O limite de 5 MB e o envio não mudam — nenhum UC desta tela muda. Não toca cálculo de valor nem estoque. A pergunta "recuperar rascunho" segue no `window.confirm` de propósito: tela Tier 0, fora deste lote de baixo risco.
