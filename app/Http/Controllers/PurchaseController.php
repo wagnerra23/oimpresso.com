@@ -10,6 +10,7 @@ use App\CustomerGroup;
 use App\Product;
 use App\PurchaseLine;
 use App\Services\Estoque\PortaDoMovimento;
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\TaxRate;
 use App\Transaction;
 use App\User;
@@ -485,6 +486,9 @@ class PurchaseController extends Controller
             'produto_inicial' => $this->produtoInicialDaCompra($business_id),
             // Onda E parte 3: "Receber" da lista de pedidos de compra abre esta tela com o pedido (`?pedido={id}`).
             'pedido_inicial' => $this->pedidoInicialDaCompra((int) $business_id),
+            // US-COM-003: preencher pela nota do fornecedor, na empresa que ligou `compra_pela_nota`.
+            'compra_pela_nota' => app(\Modules\NfeBrasil\Services\Entrada\ImportarXmlEntradaService::class)->ligada((int) $business_id)
+                ? ['criar_produto' => auth()->user()->can('product.create')] : null,
             // UC-JUNICA-36 (estoque): a compra nova que a Jana preencheu (`?rascunho={id}`), só o rascunho aberto desta
             // pessoa. Sem valor: o custo entra pela busca da tela, como no "Comprar" da lista.
             'rascunho_jana' => request()->integer('rascunho') > 0
@@ -601,6 +605,7 @@ class PurchaseController extends Controller
         $this->assertPurchaseOrderRefsBelongTo($request); // US-COM-029
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
         $negocio = (int) $request->session()->get('user.business_id');
+        $notaId = $request->integer('nota_id'); // US-COM-003: a compra que nasce da nota do fornecedor
 
         // Validação FORA do try: dentro dele a ValidationException era engolida pelo catch
         // genérico e virava "algo deu errado" — a tela React nunca recebia o erro do campo.
@@ -612,7 +617,8 @@ class PurchaseController extends Controller
             'total_before_tax' => 'required',
             'location_id' => 'required',
             'final_total' => 'required',
-            'purchases' => 'required|array|min:1',
+            // A nota do fornecedor entra mesmo sem nenhum item ligado: eles ficam para a conferência (D-20).
+            'purchases' => $notaId > 0 ? 'nullable|array' : 'required|array|min:1',
             'purchases.*.product_id' => 'required',
             'purchases.*.variation_id' => 'required',
             'document' => 'file|max:'.(config('constants.document_size_limit') / 1000),
@@ -627,8 +633,11 @@ class PurchaseController extends Controller
         $porta = app(PortaDoMovimento::class);
         $porta->filial($negocio, $request->input('location_id'));
         $porta->situacao($request->input('status'), $this->productUtil->orderStatuses());
-        $porta->itens($negocio, $request->input('purchases'), 'purchases', self::CUSTOS_DO_ITEM);
-        $porta->totalDaCompra($request->all());
+        if ($notaId <= 0 || ! empty($request->input('purchases'))) {
+            $porta->itens($negocio, $request->input('purchases'), 'purchases', self::CUSTOS_DO_ITEM);
+        }
+        $porta->totalDaCompra($request->all(), 'final_total', $notaId > 0 ? $this->foraDosItensDaNota($negocio, $notaId) : 0.0);
+        $this->assertNaoPassaDoPedido($negocio, $request);
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -724,7 +733,7 @@ class PurchaseController extends Controller
             $transaction = Transaction::create($transaction_data);
 
             $purchase_lines = [];
-            $purchases = $request->input('purchases');
+            $purchases = $request->input('purchases') ?? [];
 
             $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing);
             $custoDaRegra?->aoReceber($transaction);
@@ -749,6 +758,11 @@ class PurchaseController extends Controller
 
             $this->transactionUtil->activityLog($transaction, 'added');
 
+            if ($notaId > 0) {
+                app(\Modules\Compras\Services\PreencherCompraPelaNota::class)->vincular((int) $business_id, $notaId, $transaction); // US-COM-003
+                app(\Modules\Compras\Services\PreencherCompraPelaNota::class)->parcelar((int) $business_id, $notaId, $transaction);
+            }
+
             PurchaseCreatedOrModified::dispatch($transaction);
 
             DB::commit();
@@ -769,7 +783,8 @@ class PurchaseController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                // A recusa da nota (já deu entrada) é para a pessoa ler.
+                'msg' => $e instanceof \InvalidArgumentException && $notaId > 0 ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
             // Parcelas que não fecham: a pessoa volta para a compra que digitou, com o motivo.
             if ($e instanceof \App\Services\Sells\PlanoDeParcelasInvalido) {
@@ -972,6 +987,9 @@ class PurchaseController extends Controller
             'markup_na_compra' => $purchase->status === 'received' ? app(\App\Services\Loja\RegrasDaLoja::class)->valor((int) $purchase->business_id, \App\Services\Loja\MarkupNaCompra::REGRA) : null,
             'permissions' => [
                 'update' => $user->can('purchase.update'),
+                // US-COM-034: conferir a mercadoria, na empresa que ligou a inspeção.
+                'conferir' => $purchase->status === 'received' && $user->can('purchase.update')
+                    && app(\Modules\Compras\Services\InspecaoDoRecebimento::class)->ativa((int) $purchase->business_id),
                 'delete' => $user->can('purchase.delete'),
                 'payments' => $user->can('purchase.payments') || $user->can('edit_purchase_payment') || $user->can('delete_purchase_payment'),
                 'aprovar_preco' => $user->can('product.update'),
@@ -1315,7 +1333,12 @@ class PurchaseController extends Controller
         // US-COM-037: o que a tela não mandou fica como está gravado (unidade, câmbio, lote, validade, pedido, campos próprios).
         $request->merge(app(\App\Services\Compras\EdicaoDaCompra::class)->completar($atual, $request->all()));
         $porta = app(PortaDoMovimento::class);
+        // US-COM-003: o total desta compra é o da nota; editar com item sem produto tiraria o valor dele da conta.
+        if ($atual->getAttribute('chave_entrada') && app(\Modules\Compras\Services\PreencherCompraPelaNota::class)->itensPendentesDaCompra($business_id, (int) $atual->id) > 0) {
+            $porta->recusar('purchases', 'Há item da nota sem produto nesta compra. Ligue o item em Nova compra, Pela nota do fornecedor, e edite depois.');
+        }
         $porta->filial($business_id, $atual->location_id);
+        $this->semDespesaNoCusto($business_id, (int) $atual->id);
         if ($request->has('contact_id')) { // sem o campo, a edição mantém o fornecedor gravado
             $porta->contato($business_id, $request->input('contact_id'));
         }
@@ -1323,6 +1346,7 @@ class PurchaseController extends Controller
         $porta->itens($business_id, $request->input('purchases'), 'purchases', self::CUSTOS_DO_ITEM);
         $porta->totalDaCompra($request->all());
         $this->assertNaoFicaAbaixoDoDevolvido($atual, $request);
+        $this->assertNaoPassaDoPedido($business_id, $request);
 
         try {
             //Validate document size
@@ -1474,6 +1498,11 @@ class PurchaseController extends Controller
         $business_id = (int) request()->session()->get('user.business_id');
         $compra = Transaction::where('business_id', $business_id)->where('type', 'purchase')->findOrFail($id);
         app(PortaDoMovimento::class)->filial($business_id, $compra->location_id);
+        $this->semDespesaNoCusto($business_id, (int) $compra->id);
+        if (app(RegrasDeSuprimentos::class)->ligada($business_id, 'compra_paga_nao_exclui')
+            && \App\TransactionPayment::where('transaction_id', $compra->id)->whereNull('parent_id')->exists()) {
+            return ['success' => false, 'msg' => 'Esta compra tem pagamento lançado. Exclua o pagamento antes de excluir a compra.']; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+        }
 
         try {
             if (request()->ajax()) {
@@ -1809,6 +1838,47 @@ class PurchaseController extends Controller
         $bloqueados = app(\Modules\Compras\Services\AlcadaDoPedido::class)
             ->bloqueiaRecebimento((int) $request->session()->get('user.business_id'), $ids);
         abort_if($bloqueados !== [], 422, 'Há pedido de compra aguardando aprovação da alçada (ou recusado).');
+    }
+
+    /** US-ESTOQUE-012: compra com frete ou despesa somada no custo não muda nem sai sem desfazer a despesa antes. */
+    private function semDespesaNoCusto(int $businessId, int $compraId): void
+    {
+        try {
+            app(\App\Services\Suprimentos\DespesaNoCusto::class)->exigirSemDespesa($businessId, $compraId);
+        } catch (\DomainException $e) {
+            app(PortaDoMovimento::class)->recusar('purchases', $e->getMessage());
+        }
+    }
+
+    /**
+     * Regra `receber_ate_o_pedido` (desligada por padrão): o recebido de cada linha do pedido, somando esta compra e
+     * tirando o que ela mesma já tinha, não passa do pedido mais a tolerância em % (UC-EST-41).
+     */
+    private function assertNaoPassaDoPedido(int $businessId, Request $request): void
+    {
+        $tolerancia = app(RegrasDeSuprimentos::class)->valor($businessId, 'receber_ate_o_pedido');
+        if ($tolerancia === null) {
+            return;
+        }
+        $porta = app(PortaDoMovimento::class);
+        $unidades = \App\Unit::where('business_id', $businessId)->pluck('base_unit_multiplier', 'id');
+        $chegando = [];
+        foreach ((array) $request->input('purchases', []) as $item) {
+            $doPedido = (int) ($item['purchase_order_line_id'] ?? 0);
+            if ($doPedido > 0) {
+                $fator = (float) ($unidades[(int) ($item['sub_unit_id'] ?? 0)] ?? 1) ?: 1.0;
+                $jaTinha = (float) PurchaseLine::whereKey((int) ($item['purchase_line_id'] ?? 0))->where('purchase_order_line_id', $doPedido)->value('quantity');
+                $chegando[$doPedido] = ($chegando[$doPedido] ?? 0.0) + $porta->numero($item['quantity'] ?? null) * $fator - $jaTinha;
+            }
+        }
+        $legivel = fn (float $n): string => rtrim(rtrim(number_format($n, 4, ',', '.'), '0'), ',');
+        foreach (PurchaseLine::whereIn('id', array_keys($chegando))->get() as $linha) {
+            $limite = (float) $linha->quantity * (1 + (is_int($tolerancia) ? $tolerancia : 0) / 100);
+            $falta = $limite - (float) $linha->po_quantity_purchased;
+            if ($chegando[(int) $linha->id] > $falta + 0.00005) {
+                $porta->recusar('purchases', 'A quantidade passa do pedido: ainda cabem '.$legivel(max(0.0, $falta)).' de um dos itens.');
+            }
+        }
     }
 
     /** A linha que já teve devolução ao fornecedor não pode ficar menor que o devolvido, nem sair da compra. */
@@ -2312,6 +2382,18 @@ class PurchaseController extends Controller
      * Regra de custo e preço do recebimento (US-COM-026 · UC-FLX-17): devolve quem aplica só se o
      * módulo Compras está ligado e a empresa gravou a regra. Null = comportamento de antes.
      */
+    /** Parte do valor da nota que não está nas linhas da compra (US-COM-003); recusa a nota que não serve. */
+    private function foraDosItensDaNota(int $businessId, int $notaId): float
+    {
+        abort_unless(app(\Modules\NfeBrasil\Services\Entrada\ImportarXmlEntradaService::class)->ligada($businessId), 404);
+        $notas = app(\Modules\Compras\Services\PreencherCompraPelaNota::class);
+        try {
+            return $notas->preparar($businessId, $notas->nota($businessId, $notaId))['fora_dos_itens'];
+        } catch (\InvalidArgumentException $e) {
+            app(PortaDoMovimento::class)->recusar('nota_id', $e->getMessage());
+        }
+    }
+
     private function custoDoRecebimento(int $business_id): ?\App\Contracts\Compras\CustoDoRecebimento
     {
         if (! app()->bound(\App\Contracts\Compras\CustoDoRecebimento::class)) {

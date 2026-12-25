@@ -21,28 +21,47 @@ module: Clinica
 - [ConsultasController.php](../../../Modules/Clinica/Http/Controllers/ConsultasController.php)
 - [DataController.php](../../../Modules/Clinica/Http/Controllers/DataController.php)
 - [EquipeController.php](../../../Modules/Clinica/Http/Controllers/EquipeController.php)
+- [GestaoAcoesController.php](../../../Modules/Clinica/Http/Controllers/GestaoAcoesController.php)
+- [GestaoController.php](../../../Modules/Clinica/Http/Controllers/GestaoController.php)
 - [InstallController.php](../../../Modules/Clinica/Http/Controllers/InstallController.php)
 - [PacientesController.php](../../../Modules/Clinica/Http/Controllers/PacientesController.php)
 - [PlanosController.php](../../../Modules/Clinica/Http/Controllers/PlanosController.php)
 - [PlataformaController.php](../../../Modules/Clinica/Http/Controllers/PlataformaController.php)
+- [PortasDoPacienteController.php](../../../Modules/Clinica/Http/Controllers/PortasDoPacienteController.php)
 
 ## Middleware
 
 - [ClinicaLiberada.php](../../../Modules/Clinica/Http/Middleware/ClinicaLiberada.php)
+- [RegistraAcessoAoProntuario.php](../../../Modules/Clinica/Http/Middleware/RegistraAcessoAoProntuario.php)
 
 ## Services
 
 - [AgendaDaClinica.php](../../../Modules/Clinica/Services/AgendaDaClinica.php)
 - [AgendaDaClinicaNoApp.php](../../../Modules/Clinica/Services/AgendaDaClinicaNoApp.php)
 - [Atendimentos.php](../../../Modules/Clinica/Services/Atendimentos.php)
+- [CentralDeMarcacao.php](../../../Modules/Clinica/Services/CentralDeMarcacao.php)
 - [ClinicaAcesso.php](../../../Modules/Clinica/Services/ClinicaAcesso.php)
+- [ConveniosDaClinica.php](../../../Modules/Clinica/Services/ConveniosDaClinica.php)
 - [CriarClinica.php](../../../Modules/Clinica/Services/CriarClinica.php)
+- [DesfechoDaConsulta.php](../../../Modules/Clinica/Services/DesfechoDaConsulta.php)
+- [EsperaDaClinica.php](../../../Modules/Clinica/Services/EsperaDaClinica.php)
+- [HorariosDaClinica.php](../../../Modules/Clinica/Services/HorariosDaClinica.php)
+- [ImportacaoDePacientes.php](../../../Modules/Clinica/Services/ImportacaoDePacientes.php)
 - [IndicacoesDaPlataforma.php](../../../Modules/Clinica/Services/IndicacoesDaPlataforma.php)
+- [LoteTiss.php](../../../Modules/Clinica/Services/LoteTiss.php)
+- [MateriaisDaClinica.php](../../../Modules/Clinica/Services/MateriaisDaClinica.php)
 - [NiveisDaClinica.php](../../../Modules/Clinica/Services/NiveisDaClinica.php)
 - [PacientesDaClinica.php](../../../Modules/Clinica/Services/PacientesDaClinica.php)
 - [PacientesNaBusca.php](../../../Modules/Clinica/Services/PacientesNaBusca.php)
+- [PainelDaClinica.php](../../../Modules/Clinica/Services/PainelDaClinica.php)
+- [PedidosDoTitular.php](../../../Modules/Clinica/Services/PedidosDoTitular.php)
+- [RascunhoPorIa.php](../../../Modules/Clinica/Services/RascunhoPorIa.php)
 - [RascunhosDeAtendimento.php](../../../Modules/Clinica/Services/RascunhosDeAtendimento.php)
 - [RegistroPeloConselho.php](../../../Modules/Clinica/Services/RegistroPeloConselho.php)
+- [RepassesDaClinica.php](../../../Modules/Clinica/Services/RepassesDaClinica.php)
+- [SatisfacaoDaClinica.php](../../../Modules/Clinica/Services/SatisfacaoDaClinica.php)
+- [SeriesDaClinica.php](../../../Modules/Clinica/Services/SeriesDaClinica.php)
+- [TeleconsultaDaClinica.php](../../../Modules/Clinica/Services/TeleconsultaDaClinica.php)
 
 ## Models / Entities
 
@@ -66,10 +85,15 @@ module: Clinica
 
 - [2026_12_03_600001_create_clinica_tables.php](../../../Modules/Clinica/Database/Migrations/2026_12_03_600001_create_clinica_tables.php)
 - [2026_12_04_100001_create_clinica_consultas_e_rascunhos.php](../../../Modules/Clinica/Database/Migrations/2026_12_04_100001_create_clinica_consultas_e_rascunhos.php)
+- [2026_12_24_300001_create_clinica_gestao_tables.php](../../../Modules/Clinica/Database/Migrations/2026_12_24_300001_create_clinica_gestao_tables.php)
 
 ## Config
 
 - [config.php](../../../Modules/Clinica/Config/config.php)
+
+## Views (Blade)
+
+- [porta.blade.php](../../../Modules/Clinica/Resources/views/porta.blade.php)
 
 ## Telas (Inertia/React)
 
@@ -116,6 +140,7 @@ module: Clinica
 
 ## Demais arquivos (manifestos, docs, assets e misc)
 
+- [RascunhoDaEvolucaoAgent.php](../../../Modules/Clinica/Ai/Agents/RascunhoDaEvolucaoAgent.php)
 - [RegistroProfissional.php](../../../Modules/Clinica/Contracts/RegistroProfissional.php)
 - [api.ts](../../../Modules/Clinica/Resources/js/Pages/Clinica/_components/api.ts)
 - [celular.ts](../../../Modules/Clinica/Resources/js/Pages/Clinica/_components/celular.ts)

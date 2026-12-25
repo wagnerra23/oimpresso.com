@@ -19,6 +19,7 @@ import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Stack } from '@/Components/layout/stack';
 import { fmt, num } from '../_lib/formato';
+import { PrevistoRealizado, ReabrirOrdem, TerminarParte, TrocarInsumo, type AcoesDaOrdem, type PrevistoDaOrdem } from './AndamentoDaOrdem';
 import Gaveta, { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, SecaoGaveta } from './Gaveta';
 
 export interface OrdemDetalhe {
@@ -28,6 +29,7 @@ export interface OrdemDetalhe {
   quantidade: number;
   unidade: string;
   linhas: Array<{
+    id?: number;
     nome: string;
     sku: string;
     grupo: string | null;
@@ -36,6 +38,8 @@ export interface OrdemDetalhe {
     custo_unitario: number;
     subtotal: number;
   }>;
+  /** US-ESTOQUE-010: nulo em ordem de antes de as versões da receita serem guardadas. */
+  previsto?: PrevistoDaOrdem | null;
   custo: {
     ingredientes: number;
     extra: number;
@@ -66,9 +70,14 @@ interface Props {
   /** undefined = carregando · null = ordem não encontrada nesta empresa. */
   detalhe: OrdemDetalhe | null | undefined;
   onClose: () => void;
+  /** O que a empresa ligou para a ordem em andamento. */
+  acoes?: AcoesDaOrdem;
+  /** Depois de uma ação aceita: a lista e o painel precisam dos números novos. */
+  onMudou?: () => void;
 }
 
-export default function OrdemDrawer({ ordem, detalhe, onClose }: Props) {
+export default function OrdemDrawer({ ordem, detalhe, onClose, acoes, onMudou = onClose }: Props) {
+  const podeTrocar = !!acoes?.andamento && !!detalhe && !detalhe.finalizada;
   const subtitulo = ordem
     ? [
         ordem.transaction_date,
@@ -102,6 +111,10 @@ export default function OrdemDrawer({ ordem, detalhe, onClose }: Props) {
           <Button variant="outline" className={BOTAO_SECUNDARIO} onClick={onClose}>
             Fechar
           </Button>
+          {acoes?.andamento && detalhe && !detalhe.finalizada ? (
+            <TerminarParte ordemId={detalhe.id} quantidade={detalhe.quantidade} unidade={detalhe.unidade} onFeito={onMudou} />
+          ) : null}
+          {acoes?.reabrir && detalhe?.finalizada ? <ReabrirOrdem ordemId={detalhe.id} onFeito={onMudou} /> : null}
           {ordem && !ordem.mfg_is_final ? (
             <Button asChild className={BOTAO_PRIMARIO}>
               <a href={`/manufacturing/production/${ordem.id}/edit`}>
@@ -124,7 +137,10 @@ export default function OrdemDrawer({ ordem, detalhe, onClose }: Props) {
                   <div className="mfg-ing" key={`${l.sku}-${i}`}>
                     <span className="n">
                       {l.nome}
-                      <small>{[l.sku, l.grupo].filter(Boolean).join(' · ')}</small>
+                      <small>
+                        {[l.sku, l.grupo].filter(Boolean).join(' · ')}
+                        {podeTrocar && l.id ? <TrocarInsumo ordemId={detalhe.id} linha={{ id: l.id, nome: l.nome }} onFeito={onMudou} /> : null}
+                      </small>
                     </span>
                     <span className="m">
                       {num(l.quantidade, 3)} {l.unidade}
@@ -136,6 +152,8 @@ export default function OrdemDrawer({ ordem, detalhe, onClose }: Props) {
               </div>
             )}
           </SecaoGaveta>
+
+          {detalhe.previsto && detalhe.previsto.insumos.length > 0 ? <PrevistoRealizado previsto={detalhe.previsto} /> : null}
 
           <SecaoGaveta titulo="Custo">
             <dl className="mfg-tot">

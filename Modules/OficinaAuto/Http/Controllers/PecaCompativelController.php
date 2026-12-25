@@ -11,6 +11,7 @@ use InvalidArgumentException;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\Vehicle;
 use Modules\OficinaAuto\Services\CatalogoDePecas;
+use Modules\OficinaAuto\Services\Recursos\ValoresDaOs;
 
 /**
  * US-AUTO-008 — peças compatíveis com o veículo da OS (catálogo por marca e modelo em texto).
@@ -18,7 +19,9 @@ use Modules\OficinaAuto\Services\CatalogoDePecas;
  *   GET  /oficina-auto/ordens-servico/{order}/pecas-compativeis → lista as peças que servem no veículo
  *   POST /oficina-auto/ordens-servico/{order}/pecas-compativeis → marca uma peça como compatível
  *
- * Atrás de `oficina-auto.catalogo_pecas.enabled` (desligado = 404). Tier 0 (ADR 0093): a empresa vem
+ *   GET  /oficina-auto/ordens-servico/{order}/pecas-do-estoque  → busca da peça ao lançar o item (sempre ligada)
+ *
+ * As duas primeiras ficam atrás de `oficina-auto.catalogo_pecas.enabled` (desligado = 404). Tier 0 (ADR 0093): a empresa vem
  * do usuário logado; a OS chega pelo route-model binding com escopo global da empresa.
  */
 class PecaCompativelController extends Controller
@@ -40,6 +43,15 @@ class PecaCompativelController extends Controller
             'veiculo' => ['marca' => $veiculo->getAttribute('brand'), 'modelo' => $veiculo->getAttribute('model'), 'ano' => $veiculo->model_year ?: $veiculo->manufacture_year],
             'pecas'   => $this->catalogo->compativeisCom($businessId, $veiculo),
         ]);
+    }
+
+    /** Peças da empresa para o item da OS: com a peça ligada, concluir a OS baixa o saldo dela. */
+    public function doEstoque(Request $request, ServiceOrder $order, ValoresDaOs $valores): JsonResponse
+    {
+        $this->authorize('update', $order);
+        $dados = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+
+        return response()->json(['opcoes' => $this->catalogo->doEstoque((int) $request->user()->business_id, trim((string) ($dados['q'] ?? '')), $valores->podeVer())]);
     }
 
     public function store(Request $request, ServiceOrder $order): JsonResponse

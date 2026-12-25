@@ -10,7 +10,6 @@ use Modules\Financeiro\Services\BaixaManual;
 use Modules\Financeiro\Services\ContaAClassificar;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
 use Modules\Financeiro\Services\Recursos\AlcadaDePagamento;
-use Modules\Financeiro\Services\Recursos\DivisaoDoRecebimento;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Models\Cobranca;
@@ -23,14 +22,14 @@ final class LancarParteDoParceiro
 {
     public function handle(CobrancaPaga $e): void
     {
-        $divisao = DivisaoDoRecebimento::meta($e->businessId)['split'][0] ?? null;
         // SUPERADMIN: aviso do banco, sem sessão; a empresa do aviso filtra.
-        $cobranca = $divisao === null ? null : Cobranca::withoutGlobalScopes()->with('credential')->where('business_id', $e->businessId)->find($e->cobrancaId);
+        $cobranca = Cobranca::withoutGlobalScopes()->with('credential')->where('business_id', $e->businessId)->find($e->cobrancaId);
+        $divisao = $cobranca?->payload_gateway['split'][0] ?? null; // só a cobrança que foi ao banco dividida; mudar a regra depois não a alcança
         $chave = "divisao:{$e->cobrancaId}";
-        if ($cobranca === null || $cobranca->credential?->gateway_key !== 'asaas' || DB::table('fin_titulos')->where('business_id', $e->businessId)->where('origem_chave', $chave)->exists()) {
+        if (empty($divisao['percentualValue']) || $cobranca->credential?->gateway_key !== 'asaas' || DB::table('fin_titulos')->where('business_id', $e->businessId)->where('origem_chave', $chave)->exists()) {
             return;
         }
-        $parte = (int) round($e->valorPagoCentavos * $divisao['percentualValue'] / 100);
+        $parte = (int) round($e->valorPagoCentavos * (float) $divisao['percentualValue'] / 100);
         $dono = (int) DB::table('business')->where('id', $e->businessId)->value('owner_id');
         $conta = ContaBancaria::withoutGlobalScopes()->where('business_id', $e->businessId)->whereNull('deleted_at')->where('account_id', $cobranca->credential->conta_bancaria_id)->value('id'); // SUPERADMIN: idem
         if ($parte < 1) {

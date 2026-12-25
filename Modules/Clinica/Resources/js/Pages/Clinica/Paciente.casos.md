@@ -5,7 +5,7 @@ irmaos: Paciente.charter.md (lei) · Paciente.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: o paciente só indica o profissional se tiver certeza de que ele vê só o que foi liberado.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest publicar o manifesto."
 related_us: [US-CLIN-003, US-CLIN-007]
 ---
@@ -58,3 +58,5 @@ related_us: [US-CLIN-003, US-CLIN-007]
 ## UC-CLIPAC-08 · Registrar em até 3 telas · `must`
 - **Aceite:** Dado o profissional no Hoje · Quando abre o paciente e registra · Então são no máximo 3 telas (Hoje → ficha → registrar na própria ficha) e o rascunho some.
 - **Status: 🧪**
+- 2026-12-24 · [CC] modelos, rascunho por IA e aviso de outra janela com o mesmo paciente (UC-CLIGES-19, 20 e 24). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.
+- 2026-12-25 · [CC] a ficha mostra o histórico importado de outro sistema, só leitura, e o atendimento por vídeo com o termo aceito (UC-CLIGES-33 e 34, em `resources/js/Pages/Gestao/Painel.casos.md`).

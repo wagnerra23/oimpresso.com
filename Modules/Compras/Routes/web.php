@@ -2,7 +2,11 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Compras\Http\Controllers\AlcadaDaCompraController;
+use Modules\Compras\Http\Controllers\CompraPelaNotaController;
 use Modules\Compras\Http\Controllers\ComprasController;
+use Modules\Compras\Http\Controllers\ConferenciaController;
+use Modules\Compras\Http\Controllers\CotacaoPublicaController;
+use Modules\Compras\Http\Controllers\CotacoesController;
 use Modules\Compras\Http\Controllers\EntradaXmlController;
 use Modules\Compras\Http\Controllers\InstallController;
 use Modules\Compras\Http\Controllers\PrecoDaCompraController;
@@ -63,6 +67,25 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->where('id', '[0-9]+')->name('propostas-preco.aprovar');
         Route::post('/propostas-preco/{id}/recusar', [PropostasPrecoController::class, 'recusar'])
             ->where('id', '[0-9]+')->name('propostas-preco.recusar');
+        // US-COM-036: cotação entre fornecedores. Permissão, filial e chave da empresa no controller.
+        Route::prefix('cotacoes')->name('cotacoes.')->controller(CotacoesController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::post('/{cotacao}/responder', 'responder')->whereNumber('cotacao')->name('responder');
+            Route::post('/{cotacao}/link', 'link')->whereNumber('cotacao')->name('link');
+            Route::post('/{cotacao}/fechar', 'fechar')->whereNumber('cotacao')->name('fechar');
+            Route::post('/{cotacao}/cancelar', 'cancelar')->whereNumber('cotacao')->name('cancelar');
+        });
+        // Tela da US-COM-034: conferência da mercadoria. Permissão, filial e chave da empresa no controller.
+        Route::get('/{compra}/conferencia', [ConferenciaController::class, 'show'])->whereNumber('compra')->name('conferencia.show');
+        Route::post('/{compra}/conferencia', [ConferenciaController::class, 'store'])->whereNumber('compra')->middleware('envio.unico')->name('conferencia.store');
+        // US-COM-003: a nota do fornecedor preenche a Nova compra. Permissão e chave da empresa no controller.
+        Route::get('/notas', [CompraPelaNotaController::class, 'index'])->name('notas.index');
+        Route::post('/notas', [CompraPelaNotaController::class, 'store'])->name('notas.store');
+        Route::get('/notas/{nota}', [CompraPelaNotaController::class, 'show'])->whereNumber('nota')->name('notas.show');
+        Route::post('/notas/{nota}/ligar', [CompraPelaNotaController::class, 'ligar'])->whereNumber('nota')->name('notas.ligar');
+        Route::post('/notas/{nota}/fornecedor', [CompraPelaNotaController::class, 'fornecedor'])->whereNumber('nota')->name('notas.fornecedor');
+        Route::post('/notas/{nota}/produto', [CompraPelaNotaController::class, 'produto'])->whereNumber('nota')->name('notas.produto');
         // US-COM-024 · UC-FLX-38: método de custo do insumo, gravado da gaveta de
         // /manufacturing/insumos. Vale quando a empresa escolheu `por_insumo` em Fluxos → Compra.
         Route::put('/insumos/{variation}/metodo-custo', [InsumoMetodoCustoController::class, 'update'])
@@ -92,3 +115,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::get('/qualidade', [QualidadeController::class, 'index'])->name('qualidade');
         Route::post('/qualidade/{compra}', [QualidadeController::class, 'registrar'])->whereNumber('compra');
     });
+// US-ESTOQUE-012: o fornecedor responde a cotação sem login. Quem abre é a senha do endereço (sha256 no banco, prazo e
+// cotação aberta conferidos no serviço); limite por IP contra tentativa em massa.
+Route::middleware(['web', 'throttle:30,1'])->controller(CotacaoPublicaController::class)->group(function () {
+    Route::get('/cotacao/{senha}', 'abrir')->where('senha', '[a-f0-9]{64}')->name('cotacao.responder');
+    Route::post('/cotacao/{senha}', 'responder')->where('senha', '[a-f0-9]{64}');
+});

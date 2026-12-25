@@ -73,6 +73,8 @@ export interface ApontamentoOs {
   duracao_segundos: number | null;
   m2_produzido: number | null;
   m2_orcado: number | null;
+  m2_refugo?: number;
+  peca?: string | null;
   situacao: 'em_andamento' | 'finalizado' | 'cancelado';
   observacoes: string | null;
 }
@@ -248,7 +250,7 @@ export default function Ordem({
         )}
 
         <Card data-contract="resumo">
-          <CardContent className="pt-6">
+          <CardContent>
             <Stack gap={4}>
               <Inline wrap gap={2}>
                 <Badge variant={os.etapa === 'concluida' ? 'success' : os.etapa === 'cancelada' ? 'neutral' : 'info'}>
@@ -610,6 +612,10 @@ export function Producao({
 
   function iniciar(e: FormEvent) {
     e.preventDefault();
+    // Cada impressão começa em branco: a perda da peça anterior não pode sair do estoque de novo.
+    setM2('');
+    setObs('');
+    setPerda({ m2: '', motivo: '', lote: '' });
     agir(() =>
       enviar('/comunicacao-visual/api/apontamentos/iniciar', {
         os_id: os.id,
@@ -778,6 +784,7 @@ export function Producao({
                   <li className="py-2 text-sm">
                     <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     <span className="tabular-nums">{quando(a.iniciado_em)}</span>
+                    {a.peca && <span>{a.peca}</span>}
                     <span className="text-muted-foreground">
                       {a.operador ?? 'Operador'}
                       {a.maquina ? ` · ${a.maquina}` : ''}
@@ -788,6 +795,7 @@ export function Producao({
                       <span className="ml-auto tabular-nums">
                         {duracao(a.duracao_segundos)} · {metros(a.m2_produzido)} m²
                         {a.m2_orcado != null ? ` de ${metros(a.m2_orcado)} m² orçados` : ''}
+                        {a.m2_refugo ? `, mais ${metros(a.m2_refugo)} m² perdidos` : ''}
                       </span>
                     )}
                   </li>

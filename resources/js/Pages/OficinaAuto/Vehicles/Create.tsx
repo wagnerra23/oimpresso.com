@@ -25,16 +25,22 @@ import { Inline } from '@/Components/layout';
 import { useConsultaPlaca } from './_components/useConsultaPlaca';
 import { RetornoConsultaPlaca } from './_components/RetornoConsultaPlaca';
 import { ROTULOS_VEICULO } from './_components/rotulosVeiculo';
+import DonoEModelo from './_components/DonoEModelo';
+import type { ClienteOpcao } from '../ServiceOrders/_components/CampoCliente';
 import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
 
 interface Props {
   vehicleTypes: Record<string, string>;
+  clientes: ClienteOpcao[];
 }
 
 // Ordem de foco/scroll quando o servidor retorna erros de validação.
 const FIELD_ORDER = [
   'plate',
   'secondary_plate',
+  'contact_id',
+  'brand',
+  'model',
   'chassis',
   'secondary_chassis',
   'vehicle_type',
@@ -50,10 +56,13 @@ const FIELD_ORDER = [
   'notes',
 ] as const;
 
-export default function VehiclesCreate({ vehicleTypes }: Props) {
+export default function VehiclesCreate({ vehicleTypes, clientes = [] }: Props) {
   const { data, setData, post, processing, errors } = useForm({
     plate: '',
     secondary_plate: '',
+    contact_id: '',
+    brand: '',
+    model: '',
     chassis: '',
     secondary_chassis: '',
     vehicle_type: 'automovel',
@@ -95,6 +104,7 @@ export default function VehiclesCreate({ vehicleTypes }: Props) {
     <>
       <Head title="Novo veículo · Oficina Auto" />
       <div className="px-4 py-6 max-w-3xl mx-auto">
+        <div className="-mx-6">
         <PageHeader
           title="Novo veículo"
           subtitle="Digite a placa e use Buscar para preencher os dados técnicos"
@@ -107,6 +117,7 @@ export default function VehiclesCreate({ vehicleTypes }: Props) {
             </Link>
           }
         />
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
           <ResumoDeErros erros={errors} rotulos={ROTULOS_VEICULO} />
@@ -167,6 +178,8 @@ export default function VehiclesCreate({ vehicleTypes }: Props) {
               )}
             </div>
           </div>
+
+          <DonoEModelo clientes={clientes} valores={data} erros={errors} onMudar={(campo, valor) => setData(campo, valor)} />
 
           <div className="grid grid-cols-2 gap-4">
             <div>

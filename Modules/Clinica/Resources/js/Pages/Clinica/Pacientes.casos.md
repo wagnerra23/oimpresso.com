@@ -5,7 +5,7 @@ irmaos: Pacientes.charter.md (lei) · Pacientes.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: a recepção e o profissional acham o paciente em segundos, no celular.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest e o e2e-gate publicarem o manifesto."
 related_us: [US-CLIN-007]
 ---
@@ -28,3 +28,4 @@ related_us: [US-CLIN-007]
 ## UC-CLILIS-02 · busca sem resultado tem próximo passo e botão · `must`
 - **Aceite:** Dado uma busca que não acha ninguém · Quando a tela abre · Então diz o que tentar e mostra "Limpar a busca" e "Marcar para um paciente novo".
 - **Status: 🧪**
+- 2026-12-24 · [CC] a lista tem página e diz o total (UC-CLIGES-25). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.

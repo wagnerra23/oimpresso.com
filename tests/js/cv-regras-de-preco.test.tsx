@@ -2,6 +2,7 @@
  * Regras de preço na calculadora e o dia a dia da OS, nas telas da gráfica pequena.
  *   UC-CVREG-01 · função desligada: nada novo na tela e o pedido ao servidor é o de sempre;
  *   UC-CVREG-14 · ligada: a tela confere sozinha e mostra a conta do servidor, sem refazer a regra aqui;
+ *   UC-CVFAC-13 · letra caixa sem preço por m²: calcula pela altura e deixa conferir;
  *   UC-CVDIA-01, 05, 07 · os blocos da ficha aparecem só com a função ligada.
  * O que NÃO prova: a conta (Pest RegrasDePrecoContratoTest) e a regra da OS (DiaADiaDaOsContratoTest).
  */
@@ -71,6 +72,25 @@ describe('calculadora', () => {
     fireEvent.change(screen.getByLabelText('Preço por metro quadrado'), { target: { value: '60' } });
     await waitFor(() => expect(f).toHaveBeenCalledTimes(2), { timeout: 2000 });
     expect(JSON.parse(f.mock.calls[1]![1].body).itens[0]).toMatchObject({ preco_automatico: false, preco_unitario_m2: 60 });
+  });
+
+  it('UC-CVFAC-13 · letra caixa: sem preço por m², a tela calcula pela altura e deixa conferir', async () => {
+    const f = servidor();
+    const letra = (id: number, de: number, valor: number): Regra => ({ ...regra(id, 'letra', 'Letra caixa', 'unidade', valor), a_partir_de: de });
+    const orcamento = { id: 5, numero: 'ORC-5', status: 'rascunho', data_validade: null, desconto: 0, extras: 0, custo_instalacao: 0, custo_entrega: 0, observacoes: null, total: 0,
+      itens: [{ material_id: null, descricao: 'Letras', largura_m: 0.3, altura_m: 0.3, quantidade: 9, preco_unitario_m2: 0, regra_peca_id: 11, acabamentos: [] }] };
+    render(<Index podeCriar materiais={MATERIAIS} recentes={[]} regrasDePreco={{ ...REGRAS, regras: [letra(11, 10, 50), letra(12, 40, 90)] }} orcamento={orcamento as never} />);
+    expect(screen.getByRole('button', { name: /Conferir no servidor/ }).hasAttribute('disabled')).toBe(false); // antes ficava preso
+    expect(contrato('total')?.textContent).toMatch(/R\$\s450,00/); // 9 letras de 30 cm × 50
+    expect(screen.getByText('por peça')).toBeTruthy();
+    expect(screen.getByLabelText('Preço por metro quadrado').hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByLabelText('Altura em metros'), { target: { value: '0.45' } }); // passa de 40 cm: vale a outra faixa
+    expect(contrato('total')?.textContent).toMatch(/R\$\s810,00/);
+    const conta = () => f.mock.calls.find(([url]) => String(url).endsWith('/calcular'));
+    await waitFor(() => expect(conta()).toBeTruthy(), { timeout: 2000 });
+    const peca = JSON.parse(conta()![1].body).itens[0];
+    expect(peca).toMatchObject({ regra_peca_id: 11, quantidade: 9 });
+    expect(peca.preco_unitario_m2).toBeUndefined();
   });
 });
 

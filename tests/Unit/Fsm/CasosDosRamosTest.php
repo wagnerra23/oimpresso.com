@@ -65,10 +65,12 @@ it('UC-FLXT-26 · número e título não se repetem, nem com os 38 do protótipo
 
 it('UC-FLXT-26 · o caso de ramo aponta processo, porte e atividade que existem e entra nos modelos do ramo', function () {
     foreach (CasosDosRamos::CASOS as $id => $c) {
-        expect(CatalogoModelos::DOMINIOS)->toHaveKey($c[1])
+        expect(CatalogoModelos::DOMINIOS + CatalogoModelos::PROCESSOS_SEM_MODELO)->toHaveKey($c[1])
             ->and(CatalogoModelos::PORTES)->toHaveKey($c[4])
             ->and($c[5])->not->toBe([])
-            ->and(array_diff($c[5], array_keys(CatalogoModelos::ATIVIDADES)))->toBe([], $id);
+            ->and(array_diff($c[5], array_keys(CatalogoModelos::ATIVIDADES + CatalogoModelos::RAMOS_SEM_MODELO)))->toBe([], $id)
+            // Ramo sem modelo só usa o processo que nenhum modelo cria, e vice-versa.
+            ->and(isset(CatalogoModelos::PROCESSOS_SEM_MODELO[$c[1]]))->toBe(array_intersect($c[5], array_keys(CatalogoModelos::ATIVIDADES)) === [], $id);
     }
     $casos = fn (string $m) => CatalogoModelos::modelo($m)['casos'];
     // Troca com vale é da roupa; vistoria é da oficina; preço por m² é da gráfica.

@@ -29,8 +29,8 @@ const VOS_TABELAS = [
     'comvis_orcamentos' => ['business_id', 'numero', 'contato_id'],
     'comvis_os_itens' => ['business_id', 'os_id', 'orcamento_item_id', 'material_id', 'descricao', 'largura_m', 'altura_m', 'quantidade', 'area_m2', 'observacoes', 'ordem'],
     'comvis_materiais' => ['business_id', 'nome'],
-    'comvis_orcamento_itens' => ['business_id', 'acabamentos_json'],
-    'comvis_apontamentos' => ['business_id', 'os_id', 'operador_id', 'maquina', 'iniciado_em', 'finalizado_em', 'duracao_segundos', 'm2_produzido', 'm2_orcado', 'observacoes'],
+    'comvis_orcamento_itens' => ['business_id', 'descricao', 'acabamentos_json'],
+    'comvis_apontamentos' => ['business_id', 'os_id', 'operador_id', 'maquina', 'iniciado_em', 'finalizado_em', 'duracao_segundos', 'm2_produzido', 'm2_orcado', 'm2_refugo', 'orcamento_item_id', 'observacoes'],
     'cv_instalacoes' => ['business_id', 'os_id', 'data_agendada', 'data_fim', 'veiculo', 'status', 'deleted_at'],
     'media' => ['business_id', 'model_type', 'model_id', 'file_name'],
 ];

@@ -16,7 +16,7 @@ import { Deferred, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
-import { Edit, Trash2, Printer, ArrowLeft, FileText, Download, Undo2 } from 'lucide-react';
+import { Edit, Trash2, Printer, ArrowLeft, FileText, Download, PackageCheck, Undo2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -125,6 +125,8 @@ interface Permissions {
   delete: boolean;
   payments: boolean;
   aprovar_preco: boolean;
+  /** US-COM-034: a empresa ligou a conferência da mercadoria. */
+  conferir?: boolean;
   /** Onda 5 (Devolução V3.2): purchase.update, compra recebida e algum item com saldo para devolver. */
   devolver?: boolean;
 }
@@ -211,6 +213,11 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
             <Button variant="outline" size="sm" onClick={() => window.open(`/purchases/print/${purchase.id}`, '_blank')}>
               <Printer className="h-4 w-4 mr-1" /> Imprimir
             </Button>
+            {permissions.conferir && (
+              <Button variant="outline" size="sm" onClick={() => router.visit(`/compras/${purchase.id}/conferencia`)}>
+                <PackageCheck className="h-4 w-4 mr-1" /> Conferir mercadoria
+              </Button>
+            )}
             {permissions.update && (
               <Button variant="outline" size="sm" onClick={() => router.visit(`/purchases/${purchase.id}/edit`)}>
                 <Edit className="h-4 w-4 mr-1" /> Editar
@@ -251,6 +258,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
         </AlertDialogContent>
       </AlertDialog>
 
+      <div className="px-6 pb-8">
       {/* 3 cards: Fornecedor / Empresa / Resumo */}
       <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
         <Card>
@@ -450,6 +458,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
           </CardContent>
         </Card>
       )}
+      </div>
     </>
   );
 }

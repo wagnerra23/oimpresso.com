@@ -80,8 +80,10 @@ class PacotesController extends Controller
     {
         abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
         $p = Pacote::query()->where('business_id', $this->businessId($request))->findOrFail($pacote);
+        // A tela manda uma chave por pedido: clique duplo ou reenvio da mesma tela debita uma vez só.
+        $chave = $request->validate(['chave' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9\-]+$/']])['chave'] ?? null;
         try {
-            $this->saldo->consumir($p, (int) $request->user()->id, null, $request->string('note')->limit(200)->toString() ?: null);
+            $this->saldo->consumir($p, (int) $request->user()->id, $chave !== null ? 'tela:'.md5($chave) : null, $request->string('note')->limit(200)->toString() ?: null);
         } catch (PacoteIndisponivelException $e) {
             throw ValidationException::withMessages(['pacote' => $e->getMessage()]);
         }

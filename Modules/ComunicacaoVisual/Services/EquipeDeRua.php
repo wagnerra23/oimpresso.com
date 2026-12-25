@@ -107,7 +107,7 @@ final class EquipeDeRua
         }
         $os = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->first(['numero', 'status_etapa']);
         if ($os !== null && ! in_array($os->status_etapa, self::ETAPAS_PRONTAS, true)) {
-            throw new \DomainException("A OS {$os->numero} ainda não está pronta para instalar.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." ainda não está pronta para instalar.");
         }
     }
 
@@ -165,7 +165,7 @@ final class EquipeDeRua
     public function dia(int $businessId, ?int $userId, Carbon $dia): array
     {
         [$de, $ate] = [$dia->copy()->startOfDay(), $dia->copy()->addDay()->startOfDay()];
-        $doContato = ['c.name as cliente', 'c.mobile', 'c.address_line_1', 'c.numero as porta', 'c.address_line_2', 'c.neighborhood', 'c.city', 'c.state'];
+        $doContato = ['c.name as cliente', 'c.mobile', ...EnderecoDoCliente::colunas('c')];
         $instalacoes = DB::table('cv_instalacoes as i')
             ->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
             ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
@@ -174,8 +174,8 @@ final class EquipeDeRua
             ->where('i.data_agendada', '<', $ate)->where('i.data_fim', '>', $de)
             ->get(['i.id', 'i.data_agendada', 'i.data_fim', 'i.equipe_user_ids_json', 'i.veiculo', 'i.status', 'i.ida', 'i.chegada_em', 'i.saida_em', 'i.endereco_json', 'o.numero', ...$doContato])
             ->filter(fn ($i) => $userId === null || in_array($userId, self::ids($i->equipe_user_ids_json), true))
-            ->map(fn ($i) => ['tipo' => $i->ida, 'id' => (int) $i->id, 'titulo' => "OS {$i->numero}", 'inicio' => $i->data_agendada, 'fim' => $i->data_fim, 'cliente' => $i->cliente, 'telefone' => $i->mobile,
-                'endereco' => (json_decode((string) $i->endereco_json, true)['texto'] ?? null) ?: self::endereco($i), 'pessoas' => self::ids($i->equipe_user_ids_json), 'veiculo' => $i->veiculo, 'situacao' => $i->status,
+            ->map(fn ($i) => ['tipo' => $i->ida, 'id' => (int) $i->id, 'titulo' => NumeroDaOs::com($i->numero), 'inicio' => $i->data_agendada, 'fim' => $i->data_fim, 'cliente' => $i->cliente, 'telefone' => $i->mobile,
+                'endereco' => (json_decode((string) $i->endereco_json, true)['texto'] ?? null) ?: EnderecoDoCliente::linha($i), 'pessoas' => self::ids($i->equipe_user_ids_json), 'veiculo' => $i->veiculo, 'situacao' => $i->status,
                 'chegada' => $i->chegada_em, 'saida' => $i->saida_em, 'href' => "/comunicacao-visual/instalacoes/{$i->id}"]);
         $visitas = DB::table('comvis_visitas as v')->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))
             ->where('v.business_id', $businessId)->whereIn('v.status', ['agendada', 'feita'])->where('v.inicio', '<', $ate)->where('v.fim', '>', $de)
@@ -233,10 +233,5 @@ final class EquipeDeRua
     private static function ids(mixed $json): array
     {
         return array_map('intval', json_decode((string) $json, true) ?: []);
-    }
-
-    private static function endereco(object $c): ?string
-    {
-        return implode(', ', array_filter([$c->address_line_1, $c->porta, $c->address_line_2, $c->neighborhood, $c->city, $c->state])) ?: null;
     }
 }

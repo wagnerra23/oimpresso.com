@@ -65,6 +65,7 @@ class ConsumirEstoque implements SideEffectInterface
             if ($hasActivityLog) {
                 $vld = VariationLocationDetails::where('variation_id', $r->variation_id)
                     ->where('location_id', $r->location_id)
+                    ->lockForUpdate()
                     ->first();
 
                 if (! $vld) {

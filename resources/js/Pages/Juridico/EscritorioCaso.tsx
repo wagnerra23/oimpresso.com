@@ -157,6 +157,9 @@ export default function JuridicoEscritorioCaso(props: Props) {
           actions={
             <Inline gap={2} align="center">
               <Badge variant="secondary">{caso.situacao}</Badge>
+              <Button variant="outline" asChild>
+                <Link href={`/juridico/escritorio/casos/${caso.id}/gestao`}>Processo, prazos e honorários</Link>
+              </Button>
               <ExportarCaso casoId={caso.id} />
             </Inline>
           }
