@@ -1,6 +1,7 @@
 // Abas do lugar aberto, no alto da tela. A forma é a do PageHeaderTabs, a mesma de toda barra de abas do sistema.
 import { cn } from '@/Lib/utils';
 import { aoClicarNoShell } from '@/Lib/navegar-no-shell';
+import { Inline } from '@/Components/layout';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { AbasDoShell, SEM_ABAS_NO_SHELL, repartir, type OndeEstou } from './menu';
 
@@ -30,25 +31,27 @@ export default function BarraDoLugar({ onde, numeros = {} }: { onde: OndeEstou; 
           </AbasDoShell.Provider>
         )}
         {linha2.length > 0 && (
-          <ul aria-label={`Telas de ${aba?.nome}`} className="flex gap-1.5 overflow-x-auto py-2 [scrollbar-width:none]">
-            {linha2.map((t) => (
-              <li key={t.href} className="shrink-0">
-                <a
-                  href={t.href}
-                  aria-current={t.href === atual ? 'page' : undefined}
-                  className={cn(
-                    'inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3 text-[13px] md:h-[30px]',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    t.href === atual
-                      ? 'border-transparent bg-accent font-semibold text-accent-foreground'
-                      : 'border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                  )}
-                >
-                  {t.nome}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <Inline asChild gap={2} className="gap-1.5 overflow-x-auto py-2 [scrollbar-width:none]">
+            <ul aria-label={`Telas de ${aba?.nome}`}>
+              {linha2.map((t) => (
+                <li key={t.href} className="shrink-0">
+                  <a
+                    href={t.href}
+                    aria-current={t.href === atual ? 'page' : undefined}
+                    className={cn(
+                      'inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3 text-[13px] md:h-[30px]',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      t.href === atual
+                        ? 'border-transparent bg-accent font-semibold text-accent-foreground'
+                        : 'border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                    )}
+                  >
+                    {t.nome}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Inline>
         )}
       </nav>
     </div>
