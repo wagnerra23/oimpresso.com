@@ -20,7 +20,7 @@ final class CopiaSemDadoPessoalCommand extends Command
     protected $description = 'Tira os dados pessoais de uma cópia do banco usada para teste';
 
     /** Tabelas de registro, credencial e conversa: numa cópia de teste não fazem falta. */
-    private const ESVAZIAR = '/^(activity_log|sessions|jobs|failed_jobs|notifications|password_reset|oauth_|acesso_(entradas|aparelhos|leituras|credenciais|exportacoes)|support_access|.*_(webhook|entregas|logs?|mensagens|messages|conversas?|conversations?)$|.*(credenc|credential|certificado|token|segredo).*|whatsapp_|jana_|mcp_|media$)/';
+    private const ESVAZIAR = '/^(activity_log|sessions|jobs|failed_jobs|notifications|password_reset|oauth_|acesso_(apagados|entradas|aparelhos|leituras|credenciais|exportacoes)|support_access|.*_(webhook|entregas|logs?|mensagens|messages|conversas?|conversations?)$|.*(credenc|credential|certificado|token|segredo).*|whatsapp_|jana_|mcp_|media$)/';
 
     /** Prontuário, laudo, exame e perfil social: dado de saúde não sai nem trocado. O cadastro do paciente fica, com nome inventado. */
     private const SAUDE = '/^(fisio_(records|laudos|patient_(social|documents|medications)|pre_anamneses|questionnaire|document_transcriptions|issued_documents|health_receipts|consents|study_|progression|jornada|escalas)|med_(registros|alergias|medicamentos|escores|documentos)|(psi|nut|ss|to|dfib|np)_(?!alimentos)|lc_(evolucoes|respostas|metas|assinaturas|consentimentos)|assoc_(aposentadoria|laudo|consentimentos|cadastros_pendentes)|ef_(ajustes|passagens|planos)|clinica_(historicos|rascunhos))/';

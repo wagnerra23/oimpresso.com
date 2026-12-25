@@ -145,6 +145,15 @@ last_run: "2026-12-25"
 - **Aceite:** Dado a regra ligada · Quando alguém cria ou altera uma função que passaria a cadastrar fornecedor e pagar, vender e apagar a venda ou outro par da lista · Então a função não é gravada e a mensagem diz qual par · E a função que já juntava antes continua podendo ser salva · E o mesmo vale para a função trazida em arquivo e para o substituto, que somaria o que o titular pode · E desligada, só avisa, como antes.
 - **Status: 🧪**
 
+## UC-SEGU-37 · Venda, compra e despesa apagadas voltam sem estragar nada · `must` `[T0]`
+
+**Dado** uma venda, um pedido, uma compra ou uma despesa apagada há até 90 dias **Quando** o administrador toca em "Trazer de volta"
+**Então** a venda volta como rascunho, a compra como pendente e a despesa a pagar, com os mesmos itens e valores, e nada muda em estoque, caixa
+ou nota; a observação diz qual era e quanto tinha de pagamento. Volta uma vez só. Pessoa, loja ou produto que não existe mais impede, com o motivo.
+Outra empresa não alcança. O que foi importado por planilha não entra, e o cliente que pediu para apagar os dados sai daqui também.
+
+Status: 🧪
+
 ## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`
 - **Aceite:** Dado a regra ligada · Quando quem edita usuários aumenta o próprio limite de desconto ou a própria comissão · Então é recusado e pede um administrador · E diminuir segue livre · E desligada, nada muda.
 - **Status: 🧪**

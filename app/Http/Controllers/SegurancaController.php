@@ -81,7 +81,7 @@ final class SegurancaController extends Controller
             'substitutos' => Inertia::defer(fn () => app(Substituicao::class)->daEmpresa($biz), 'uso'),
             'dono' => app(TrocaDeDono::class)->atual($biz),
             'sou_dono' => (int) ($request->user()->id) === (int) (app(TrocaDeDono::class)->atual($biz)['id'] ?? 0),
-            'excluidos' => Inertia::defer(fn () => app(Excluidos::class)->daEmpresa($biz), 'uso'),
+            'excluidos' => Inertia::defer(fn () => collect([...app(Excluidos::class)->daEmpresa($biz), ...app(\App\Services\Acesso\LancamentosApagados::class)->daEmpresa($biz)])->sortByDesc('quando')->values()->all(), 'uso'),
             'leituras' => Inertia::defer(fn () => LeituraSensivel::de($biz), 'uso'),
             'conferencia' => Inertia::defer(fn () => app(ConferenciaDeSeguranca::class)->da($biz), 'uso'),
         ]);

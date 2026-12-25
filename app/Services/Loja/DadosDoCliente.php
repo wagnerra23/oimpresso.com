@@ -112,6 +112,8 @@ final class DadosDoCliente
             if (Schema::hasTable('loja_pedidos')) {
                 $this->limpar('loja_pedidos', ['endereco'], fn ($q) => $q->where('business_id', $biz)->whereIn('remessa_id', DB::table('consignacao_remessas')->where('business_id', $biz)->where('contact_id', $id)->pluck('id')));
             }
+            // A venda apagada guarda nome e endereço de entrega para poder voltar: sai junto.
+            DB::table('acesso_apagados')->where('business_id', $biz)->where('contact_id', $id)->delete();
             $resumo['Ligações do CRM'] = $this->ligacoes($c);
             $this->pessoasDela($biz, $id, $vendas->all(), $resumo);
             $arquivos = $this->anexos($biz, $id, $resumo);

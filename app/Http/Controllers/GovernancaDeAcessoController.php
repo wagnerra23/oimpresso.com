@@ -9,6 +9,7 @@ use App\Services\Acesso\Excluidos;
 use App\Services\Acesso\FuncoesEmArquivo;
 use App\Services\Acesso\Planilha;
 use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\LancamentosApagados;
 use App\Services\Acesso\RegistroDeAcesso;
 use App\Services\Acesso\RevisaoDeAcessos;
 use App\Services\Acesso\Substituicao;
@@ -118,7 +119,14 @@ final class GovernancaDeAcessoController extends Controller
     public function trazerDeVolta(Request $request, Excluidos $excluidos): JsonResponse
     {
         $biz = $this->empresa($request);
-        $dados = $request->validate(['tipo' => ['required', Rule::in(array_keys(Excluidos::TIPOS))], 'id' => 'required|integer']);
+        $dados = $request->validate(['tipo' => ['required', Rule::in([...array_keys(Excluidos::TIPOS), ...array_column(LancamentosApagados::TIPOS, 0)])], 'id' => 'required|integer']);
+        if (! isset(Excluidos::TIPOS[$dados['tipo']])) {
+            return $this->resposta(app(LancamentosApagados::class)->trazerDeVolta($biz, (int) $dados['id'], (int) $request->user()->id), match ($dados['tipo']) {
+                'venda' => 'De volta como rascunho, em Vendas. Confira e finalize: estoque e recebimento só mudam aí.',
+                'compra' => 'De volta como pendente, em Compras. O estoque entra quando você marcar como recebida.',
+                default => 'De volta. Confira e lance o pagamento de novo, se houver.',
+            });
+        }
 
         return $this->resposta($excluidos->trazerDeVolta($biz, $dados['tipo'], (int) $dados['id']),
             $dados['tipo'] === 'usuario' ? 'De volta, sem entrar no sistema. Confira a função e libere em Usuários.' : 'De volta.');

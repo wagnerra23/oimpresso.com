@@ -5372,6 +5372,7 @@ class TransactionUtil extends Util
             ];
             $log_type = $transaction->type == 'sales_order' ? 'so_deleted' : 'sell_deleted';
             $this->activityLog($transaction, $log_type, null, $log_properities);
+            \App\Services\Acesso\LancamentosApagados::guardar($transaction); // UC-SEGU-37
 
             //If status is draft direct delete transaction
             if ($transaction->status == 'draft') {
