@@ -16,7 +16,7 @@ import { FileText, Plus, Printer, RefreshCw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { PageHeader } from '@/Components/PageHeader';
-import { useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
+import { useAbasNoShell, useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 import AbasVendas from './_components/AbasVendas';
 import { Inline } from '@/Components/layout';
 import {
@@ -97,7 +97,12 @@ function formatDateTime(input: string): string {
   }).format(d);
 }
 
+/** Com o menu por ramo a aba se chama Orçamentos, e a tela fala do mesmo jeito. */
+const COTACAO = { uma: 'cotação', varias: 'cotações', nova: 'Nova cotação', nenhuma: 'Nenhuma cotação', crie: 'Crie uma cotação pra enviar formalmente pro cliente.' };
+const ORCAMENTO: typeof COTACAO = { uma: 'orçamento', varias: 'orçamentos', nova: 'Novo orçamento', nenhuma: 'Nenhum orçamento', crie: 'Crie um orçamento pra enviar formalmente pro cliente.' };
+
 export default function SellsQuotations(props: SellsQuotationsPageProps) {
+  const fala = useAbasNoShell() ? ORCAMENTO : COTACAO;
   const { kpis, urls, permissions } = props;
   // Q3: cotação escolhida para converter (abre a confirmação) e trava contra clique duplo.
   const [converter, setConverter] = useState<QuoteRow | null>(null);
@@ -245,7 +250,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
               <Button asChild>
                 <Link href="/sells/create?sub_status=quotation">
                   <Plus className="h-4 w-4 mr-2" />
-                  Nova cotação
+                  {fala.nova}
                 </Link>
               </Button>
             }
@@ -257,7 +262,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
 
         {/* KPI */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <KpiCard label="Total cotações" value={kpis.total} icon="file-text" tone="default" />
+          <KpiCard label={`Total ${fala.varias}`} value={kpis.total} icon="file-text" tone="default" />
         </div>
 
         {/* Search */}
@@ -285,7 +290,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
           />
         </div>
         {!loading && !erro && (
-          <ContagemLista mostrando={filteredRows.length} total={rows.length} singular="cotação" plural="cotações" />
+          <ContagemLista mostrando={filteredRows.length} total={rows.length} singular={fala.uma} plural={fala.varias} />
         )}
         <DicaAtalhos />
         </Inline>
@@ -299,11 +304,11 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
           ) : filteredRows.length === 0 ? (
             <EmptyState
               icon="file-text"
-              title={search ? 'Nenhuma cotação encontrada' : 'Nenhuma cotação'}
+              title={search ? `${fala.nenhuma} encontrad${fala.uma === 'cotação' ? 'a' : 'o'}` : fala.nenhuma}
               description={
                 search
-                  ? `Nada para "${search}". Busque pelo número da cotação ou pelo nome do cliente.`
-                  : 'Crie uma cotação pra enviar formalmente pro cliente.'
+                  ? `Nada para "${search}". Busque pelo número ou pelo nome do cliente.`
+                  : fala.crie
               }
               action={
                 search ? (
@@ -314,7 +319,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
                   <Button asChild>
                     <Link href="/sells/create?sub_status=quotation">
                       <Plus className="h-4 w-4 mr-2" />
-                      Nova cotação
+                      {fala.nova}
                     </Link>
                   </Button>
                 )

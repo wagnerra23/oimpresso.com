@@ -35,7 +35,8 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { PageHeader } from '@/Components/PageHeader';
-import FinanceiroAbas, { AcoesDaTela } from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import AcoesDaTela from '@/Pages/Financeiro/_shared/AcoesDaTela';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { useAbasNoShell, useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 import type { PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import LembretesPainel, { type Lembretes } from '@/Pages/Financeiro/_shared/LembretesPainel';
@@ -1609,7 +1610,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
         suffix={` · ${useNomeNoMenu('Visão unificada')}`}
         subtitle={<>{periodLabel}{businessName ? ` · ${businessName}` : ''} · caixa unificado</>}
       >
-        <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto" data-contract="header-acoes">
+        <div className={`flex-shrink-0 flex items-center gap-1.5 ml-auto${noMenuPorRamo ? ' max-md:shrink max-md:flex-wrap max-md:ml-0' : ''}`} data-contract="header-acoes">
           {/* US-FIN-029 (2026-06-10) — segmented 3 lentes (Caixa · A receber · A pagar),
               direção [W] 2026-05-31 (charter v14 + MWART unificado-3-lentes). Camada 1
               do filtro grosso; chips lifecycle refinam DENTRO da lente. Pattern visual =

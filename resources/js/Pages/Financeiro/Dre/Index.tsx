@@ -31,7 +31,8 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { BalancoView, type BalancoData } from './_components/BalancoView';
 import { BalanceteView, type BalanceteData } from './_components/BalanceteView';
 import { CusteioView, type CusteioData } from './_components/CusteioView';
-import FinanceiroAbas, { AcoesDaTela } from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import AcoesDaTela from '@/Pages/Financeiro/_shared/AcoesDaTela';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import type { PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 

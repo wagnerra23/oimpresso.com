@@ -26,7 +26,8 @@ import {
 import { ConfigurarBoletoSheet } from './components/ConfigurarBoletoSheet';
 import { ContaSheet, type ContaCadastro, type TipoConta } from './components/ContaSheet';
 import { focoAoFechar, nomeBanco } from './_lib/bancos';
-import FinanceiroAbas, { AcoesDaTela } from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import AcoesDaTela from '@/Pages/Financeiro/_shared/AcoesDaTela';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import type { PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Inline } from '@/Components/layout';

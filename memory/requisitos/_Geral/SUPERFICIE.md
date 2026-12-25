@@ -176,6 +176,7 @@ module: _Geral
 - [javascripts.blade.php](../../../resources/views/layouts/partials/javascripts.blade.php)
 - [language_btn.blade.php](../../../resources/views/layouts/partials/language_btn.blade.php)
 - [logo.blade.php](../../../resources/views/layouts/partials/logo.blade.php)
+- [menu_por_ramo.blade.php](../../../resources/views/layouts/partials/menu_por_ramo.blade.php)
 - [module_form_part.blade.php](../../../resources/views/layouts/partials/module_form_part.blade.php)
 - [notification_list.blade.php](../../../resources/views/layouts/partials/notification_list.blade.php)
 - [search_settings.blade.php](../../../resources/views/layouts/partials/search_settings.blade.php)
