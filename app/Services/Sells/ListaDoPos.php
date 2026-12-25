@@ -110,7 +110,7 @@ final class ListaDoPos
      * As colunas que só a Lista do POS mostra, por venda da página.
      *
      * @param  list<int>  $ids
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<array-key, covariant array<string, mixed>>
      */
     public function detalhes(int $empresa, array $ids): Collection
     {

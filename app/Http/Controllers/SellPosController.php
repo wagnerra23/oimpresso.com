@@ -2649,7 +2649,7 @@ class SellPosController extends Controller
      * Shows invoice url.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Illuminate\Http\JsonResponse|void
      */
     public function showInvoiceUrl($id)
     {

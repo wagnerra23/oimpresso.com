@@ -4129,7 +4129,7 @@ class SellController extends Controller
                 'shipping_custom_field_5' => $transaction->shipping_custom_field_5,
                 'shipping_statuses' => $shipping_statuses,
                 'users' => $users,
-                'documentos' => $transaction->media->where('model_media_type', 'shipping_document')->map(fn ($m) => [
+                'documentos' => $transaction->media()->with('uploaded_by_user')->where('model_media_type', 'shipping_document')->get()->map(fn ($m) => [
                     'id' => (int) $m->id,
                     'nome' => (string) $m->display_name,
                     'url' => (string) $m->display_url,

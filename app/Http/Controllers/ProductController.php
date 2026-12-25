@@ -5398,7 +5398,7 @@ class ProductController extends Controller
      * Shows form to edit multiple products at once.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function bulkEdit(Request $request, ?string $recusa = null)
     {
@@ -5407,70 +5407,69 @@ class ProductController extends Controller
         }
 
         $selected_products_string = $request->input('selected_products');
-        if (empty($selected_products_string) && $request->isMethod('get')) {
+        if (empty($selected_products_string)) {
             return redirect('products'); // recarregar a página perde a seleção: volta para a lista, e não para um 404
         }
-        if (! empty($selected_products_string)) {
-            $selected_products = explode(',', $selected_products_string);
-            $business_id = (int) $request->session()->get('user.business_id');
 
-            $products = Product::where('business_id', $business_id)
-                                ->whereIn('id', $selected_products)
-                                ->whereNull('deleted_at') // UC-PIDX-45: excluído fica fora do lote até ser restaurado
-                                ->with(['variations', 'variations.product_variation', 'variations.group_prices', 'product_locations'])
-                                ->get();
+        $selected_products = explode(',', $selected_products_string);
+        $business_id = (int) $request->session()->get('user.business_id');
 
-            $all_categories = Category::catAndSubCategories($business_id);
+        $products = Product::where('business_id', $business_id)
+                            ->whereIn('id', $selected_products)
+                            ->whereNull('deleted_at') // UC-PIDX-45: excluído fica fora do lote até ser restaurado
+                            ->with(['variations', 'variations.product_variation', 'variations.group_prices', 'product_locations'])
+                            ->get();
 
-            $categories = [];
-            $sub_categories = [];
-            foreach ($all_categories as $category) {
-                $categories[$category['id']] = $category['name'];
+        $all_categories = Category::catAndSubCategories($business_id);
 
-                if (! empty($category['sub_categories'])) {
-                    foreach ($category['sub_categories'] as $sub_category) {
-                        $sub_categories[$category['id']][$sub_category['id']] = $sub_category['name'];
-                    }
+        $categories = [];
+        $sub_categories = [];
+        foreach ($all_categories as $category) {
+            $categories[$category['id']] = $category['name'];
+
+            if (! empty($category['sub_categories'])) {
+                foreach ($category['sub_categories'] as $sub_category) {
+                    $sub_categories[$category['id']][$sub_category['id']] = $sub_category['name'];
                 }
             }
-
-            $brands = Brands::forDropdown($business_id);
-
-            $tax_dropdown = TaxRate::forBusinessDropdown($business_id, true, true);
-            $taxes = $tax_dropdown['tax_rates'];
-            $tax_attributes = $tax_dropdown['attributes'];
-
-            $price_groups = SellingPriceGroup::where('business_id', $business_id)->active()->pluck('name', 'id');
-            $business_locations = BusinessLocation::forDropdown($business_id);
-
-            // Wave 2 B4 Produto (Agent W2-C 2026-05-15) — branch dual Inertia MWART (ADR 0104). Com a chave do cadastro
-            // ligada na empresa, a página inteira também abre o React; `?classico=1` volta à antiga (UC-PBULK-14).
-            if ($this->abreCadastroReact($business_id)) {
-                return Inertia::render('Produto/BulkEdit', [
-                    'products' => $products->map(fn ($p) => $this->produtoDoLote($p))->values()->all(),
-                    'categories' => $categories,
-                    'subCategories' => $sub_categories,
-                    'brands' => $brands,
-                    'taxes' => $taxes,
-                    'taxAttributes' => $tax_attributes,
-                    'priceGroups' => $price_groups,
-                    'businessLocations' => $business_locations,
-                    // A recusa do lote volta para a própria tela, com o que a pessoa digitou (UC-PBULK-15).
-                    'recusa' => $recusa,
-                ]);
-            }
-
-            return view('product.bulk-edit')->with(compact(
-                'products',
-                'categories',
-                'brands',
-                'taxes',
-                'tax_attributes',
-                'sub_categories',
-                'price_groups',
-                'business_locations'
-            ));
         }
+
+        $brands = Brands::forDropdown($business_id);
+
+        $tax_dropdown = TaxRate::forBusinessDropdown($business_id, true, true);
+        $taxes = $tax_dropdown['tax_rates'];
+        $tax_attributes = $tax_dropdown['attributes'];
+
+        $price_groups = SellingPriceGroup::where('business_id', $business_id)->active()->pluck('name', 'id');
+        $business_locations = BusinessLocation::forDropdown($business_id);
+
+        // Wave 2 B4 Produto (Agent W2-C 2026-05-15) — branch dual Inertia MWART (ADR 0104). Com a chave do cadastro
+        // ligada na empresa, a página inteira também abre o React; `?classico=1` volta à antiga (UC-PBULK-14).
+        if ($this->abreCadastroReact($business_id)) {
+            return Inertia::render('Produto/BulkEdit', [
+                'products' => $products->map(fn ($p) => $this->produtoDoLote($p))->values()->all(),
+                'categories' => $categories,
+                'subCategories' => $sub_categories,
+                'brands' => $brands,
+                'taxes' => $taxes,
+                'taxAttributes' => $tax_attributes,
+                'priceGroups' => $price_groups,
+                'businessLocations' => $business_locations,
+                // A recusa do lote volta para a própria tela, com o que a pessoa digitou (UC-PBULK-15).
+                'recusa' => $recusa,
+            ]);
+        }
+
+        return view('product.bulk-edit')->with(compact(
+            'products',
+            'categories',
+            'brands',
+            'taxes',
+            'tax_attributes',
+            'sub_categories',
+            'price_groups',
+            'business_locations'
+        ));
     }
 
     /**
@@ -5505,7 +5504,7 @@ class ProductController extends Controller
                 ->pluck('id')
                 ->all();
 
-            $locais_da_tela = BusinessLocation::forDropdown($business_id)->keys();
+            $locais_da_tela = collect(BusinessLocation::forDropdown($business_id))->keys();
             $so_mexidos = $request->boolean('so_mexidos'); // a tela React de hoje; a Blade manda sempre os cinco preços
 
             DB::beginTransaction();
@@ -5643,7 +5642,7 @@ class ProductController extends Controller
      * Adds product row to edit in bulk edit product form
      *
      * @param  int  $product_id
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Illuminate\Http\JsonResponse
      */
     public function getProductToEdit($product_id)
     {
