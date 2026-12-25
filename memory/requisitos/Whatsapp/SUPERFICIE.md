@@ -14,9 +14,9 @@ module: Whatsapp
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Whatsapp/**` + `resources/js/Pages/Whatsapp/**` + `resources/js/Pages/Atendimento/**` (namespaces Inertia `Whatsapp`, `Atendimento`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Whatsapp` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 551 arquivos em 20 papéis.
+**Total mapeado:** 553 arquivos em 20 papéis.
 
-## Controllers — 30
+## Controllers — 31
 
 - [BotMenuController.php](../../../Modules/Whatsapp/Http/Controllers/Admin/BotMenuController.php)
 - [BroadcastController.php](../../../Modules/Whatsapp/Http/Controllers/Admin/BroadcastController.php)
@@ -37,6 +37,7 @@ module: Whatsapp
 - [TemplatesController.php](../../../Modules/Whatsapp/Http/Controllers/Admin/TemplatesController.php)
 - [AppAtendimentoController.php](../../../Modules/Whatsapp/Http/Controllers/Api/AppAtendimentoController.php)
 - [BaileysWebhookController.php](../../../Modules/Whatsapp/Http/Controllers/Api/BaileysWebhookController.php)
+- [CanalEmailWebhookController.php](../../../Modules/Whatsapp/Http/Controllers/Api/CanalEmailWebhookController.php)
 - [CanalSocialWebhookController.php](../../../Modules/Whatsapp/Http/Controllers/Api/CanalSocialWebhookController.php)
 - [ChannelBaileysWebhookController.php](../../../Modules/Whatsapp/Http/Controllers/Api/ChannelBaileysWebhookController.php)
 - [CustomerProfileController.php](../../../Modules/Whatsapp/Http/Controllers/Api/CustomerProfileController.php)
@@ -376,7 +377,7 @@ module: Whatsapp
 - [Settings.tsx](../../../resources/js/Pages/Whatsapp/Settings.tsx)
 - [Index.tsx](../../../resources/js/Pages/Whatsapp/Templates/Index.tsx)
 
-## Componentes / apoio de tela — 42
+## Componentes / apoio de tela — 43
 
 - [AvisosEPresenca.tsx](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/AvisosEPresenca.tsx)
 - [BroadcastSheet.tsx](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/BroadcastSheet.tsx)
@@ -402,6 +403,7 @@ module: Whatsapp
 - [ReconnectModal.tsx](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/ReconnectModal.tsx)
 - [BotMenuTab.tsx](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/_components/BotMenuTab.tsx)
 - [ChannelUsersTab.tsx](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/_components/ChannelUsersTab.tsx)
+- [EntradaDeEmailCard.tsx](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/_components/EntradaDeEmailCard.tsx)
 - [SaidaPadraoCard.tsx](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/_components/SaidaPadraoCard.tsx)
 - [TranscricaoAudioCard.tsx](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/_components/TranscricaoAudioCard.tsx)
 - [Ajustes.tsx](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/Painel/_components/Ajustes.tsx)
