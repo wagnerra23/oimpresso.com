@@ -455,7 +455,7 @@ it('UC-CMED-23 · entrada perdida é apontada e nunca gravada', function () {
         ->and(DB::table('compras_custo_medio_movimentos')->where('transaction_id', $perdida)->count())->toBe(0);
 });
 
-it('UC-CMED-07 · devolver ao fornecedor tira o lote devolvido pelo custo dele: 10 a 10,00 e 10 a 20,00, sobra 10,0000', function () {
+it('UC-CMED-24 · devolver ao fornecedor tira o lote devolvido pelo custo dele: 10 a 10,00 e 10 a 20,00, sobra 10,0000', function () {
     ($this->lote)($this->biz->id, 'opening_stock', 'received', 10, 10.00);
     $compra = ($this->lote)($this->biz->id, 'purchase', 'received', 10, 20.00);
     ($this->estoque)(20);
@@ -483,7 +483,7 @@ it('UC-CMED-07 · devolver ao fornecedor tira o lote devolvido pelo custo dele: 
     expect(($this->guardado)())->toBe('15.0000');
 });
 
-it('UC-CMED-08 · corrigir preço ou quantidade da compra refaz a conta dali em diante, e compra de antes do histórico não entra', function () {
+it('UC-CMED-25 · corrigir preço ou quantidade da compra refaz a conta dali em diante, e compra de antes do histórico não entra', function () {
     ($this->lote)($this->biz->id, 'opening_stock', 'received', 10, 10.00);
     $c1 = ($this->lote)($this->biz->id, 'purchase', 'received', 10, 20.00);
     ($this->estoque)(20);
