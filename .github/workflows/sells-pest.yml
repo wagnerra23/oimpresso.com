@@ -40,6 +40,8 @@ on:
       - 'app/Console/Commands/SellsFinalTotalAuditCommand.php'  # UC-V423 --mode=tres-casas
       - 'tests/Unit/Console/VendaDataTrocadaTest.php'  # UC-SDT-01 vendas com dia e mês trocados
       - 'app/Console/Commands/SellsDatasTrocadasCommand.php'  # UC-SDT-01
+      - 'app/Console/Commands/SellsCamposDaEdicaoCommand.php'  # UC-SEDIT-26
+      - 'app/Services/Sells/CamposNaoEnviados.php'  # UC-SEDIT-24 e UC-VAPI-03
       - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
       - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
       - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'  # cutover-menu thread 02
@@ -681,6 +683,7 @@ jobs:
             tests/Feature/Sells/SellsEmitirCobrancaSaldoContratoTest.php \
             tests/Feature/Sells/SellsEditV3BaseTest.php \
             tests/Feature/Sells/SellsEditContratoTest.php \
+            tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php \
             tests/Feature/Sells/SellsTravaAposNotaContratoTest.php \
             tests/Feature/Sells/SellsItemDaJanaContratoTest.php \
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \

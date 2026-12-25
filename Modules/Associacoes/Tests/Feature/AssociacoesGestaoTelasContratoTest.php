@@ -54,6 +54,15 @@ beforeEach(function () {
     $this->editor99 = $this->usuarioComPermissoes($perms, $this->t99);
 });
 
+/** A mensalidade gerada pode vencer no mês que vem, conforme o dia em que o teste roda. @return list<int> */
+function assoctAdiantar(Associada $a): array
+{
+    $s = app(MensalidadesDaAssociada::class);
+    $t = $s->adiantavel($s->titulosDeMensalidade((int) $a->business_id, [(int) $a->contact_id]));
+
+    return $t === null ? [] : [$t['id']];
+}
+
 function assoctComo($t, $user): void
 {
     $t->actingAs($user);
@@ -136,7 +145,7 @@ it('UC-ASSOCM-02 · marcar como pago registra a baixa no Financeiro e quita o t�
         return;
     }
 
-    $this->post('/associacoes/mensalidades/lote', ['acao' => 'pagar', 'associadas' => [$a->id]])->assertSessionHasNoErrors();
+    $this->post('/associacoes/mensalidades/lote', ['acao' => 'pagar', 'associadas' => [$a->id], 'adiantar' => assoctAdiantar($a)])->assertSessionHasNoErrors();
     $titulo = DB::table('fin_titulos')->where('business_id', $this->b98)->where('cliente_id', $a->contact_id)->where('origem_chave', 'like', 'recurring:%')->first();
     expect($titulo->status)->toBe('quitado')->and((float) $titulo->valor_aberto)->toBe(0.0)
         ->and(DB::table('fin_titulo_baixas')->where('business_id', $this->b98)->where('titulo_id', $titulo->id)->count())->toBe(1);

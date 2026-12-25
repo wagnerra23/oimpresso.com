@@ -21,7 +21,11 @@ final class BoletosEmLote extends Rotina
     {
         $prontas = DB::table('fin_contas_bancarias')->where('business_id', $biz)->where('ativo_para_boleto', true)->whereNull('deleted_at')->pluck('id')->flip();
 
-        return [['nome' => 'titulos', 'rotulo' => 'Contas a receber', 'tipo' => 'varios', 'obrigatorio' => true, 'opcoes' => $this->opcoesDeTitulos($biz, 'receber')],
+        // Quem já tem boleto ou Pix que o cliente pode pagar sai da lista: as próximas aparecem no lugar.
+        $semCobranca = fn ($q) => app(CobrancaAbertaDoTitulo::class)->semCobranca($q, $biz);
+
+        return [['nome' => 'titulos', 'rotulo' => 'Contas a receber', 'tipo' => 'varios', 'obrigatorio' => true, 'opcoes' => $this->opcoesDeTitulos($biz, 'receber', $semCobranca),
+            'dica' => 'Mostra até '.self::LISTA.' contas sem cobrança, da mais antiga. Emitidas estas, abra de novo para ver as próximas.'],
             ['nome' => 'conta', 'rotulo' => 'Emitir pela conta', 'tipo' => 'escolha', 'obrigatorio' => true, 'opcoes' => array_values(array_filter($this->opcoesDeContas($biz), fn (array $c) => $prontas->has($c['id'])))]];
     }
 

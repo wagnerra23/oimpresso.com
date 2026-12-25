@@ -87,6 +87,7 @@ export default function FisioAgenda(p: Props) {
         subtitle={`Semana de ${ddmm(p.semana)} a ${ddmm(somaDias(p.semana, 5))}${nomeProf ? ` · ${nomeProf}` : ''}`}
         actions={p.pode_editar ? (
           <>
+            <Button variant="ghost" asChild><Link href="/fisio/gestao">Pacotes e trocas</Link></Button>
             <Button variant="ghost" asChild><Link href="/fisio/configuracoes/agendamento">Agendamento pelo app</Link></Button>
             <Button variant="outline" onClick={() => setBloquear(true)}>Bloquear horário</Button>
             <Button onClick={() => setNova(true)}>Nova sessão</Button>

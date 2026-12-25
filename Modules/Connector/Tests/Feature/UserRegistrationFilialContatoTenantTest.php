@@ -39,7 +39,7 @@ beforeEach(function () {
         'first_name' => 'Teste', 'email' => $this->email, 'user_type' => 'user', 'is_active' => 'active',
         'allow_login' => 0, 'role' => $this->papel->id,
     ];
-    $this->token = TokenPassport::emitir($this->usuarioComPermissoes([]));
+    $this->token = TokenPassport::emitir($this->usuarioComPermissoes(['user.create']));
     $this->registrar = fn (array $extra) => TokenPassport::json($this, $this->token, 'POST', '/connector/api/user-registration', $extra + $this->corpo);
 });
 
@@ -100,3 +100,11 @@ it('filial e contato da própria empresa são gravados (controle positivo)', fun
     expect($novo->getDirectPermissions()->pluck('name')->all())->toBe(['location.'.$filial]);
     expect($novo->contactAccess()->pluck('contacts.id')->all())->toBe([$this->contato[98]]);
 })->with(['nome da permissão' => [false], 'só o id' => [true]]);
+
+it('sem a permissão de criar usuário a API responde 403 e nada fica gravado', function () {
+    $semPermissao = TokenPassport::emitir($this->usuarioComPermissoes([]));
+
+    TokenPassport::json($this, $semPermissao, 'POST', '/connector/api/user-registration', $this->corpo)->assertForbidden();
+
+    expect(User::where('email', $this->email)->count())->toBe(0);
+});

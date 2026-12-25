@@ -3,7 +3,7 @@
 // coleta e recarrega. Usada pelo app do núcleo e pelo portal do Fisio: `base` diz para onde vão os
 // POSTs, e os textos que citam a profissão vêm por prop (o padrão é o do Fisio, sem mudança de copy).
 import { router } from '@inertiajs/react';
-import { Check, Delete } from 'lucide-react';
+import { Check, Delete, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -143,12 +143,38 @@ function LinhaAutorizacao({ id, titulo, detalhe, ligado, onChange }: { id: strin
   );
 }
 
+/** Quem não autoriza fica com o que não usa dado de saúde: o contato da clínica e o que cada escolha muda. */
+function SemAutorizacao({ clinica, telefone, voltar }: { clinica: string | null; telefone: string | null; voltar: () => void }) {
+  return (
+    <Stack gap={4} className="flex-1" data-contract="app-sem-autorizacao">
+      <Stack gap={2}>
+        <h1 className="text-2xl font-semibold leading-tight">Tudo bem, nada foi autorizado</h1>
+        <p className="text-base text-muted-foreground">O seu atendimento com {clinica ?? 'a clínica'} continua igual. Só o acompanhamento por aqui fica desligado.</p>
+      </Stack>
+      <Stack gap={2} className="rounded-lg border border-border bg-card p-3 text-base">
+        <p><span className="font-semibold">Fica desligado: </span>exercícios, consultas, registro de dor e recados neste aplicativo, porque são dados de saúde.</p>
+        <p><span className="font-semibold">Continua valendo: </span>falar com {clinica ?? 'a clínica'} e pedir para ver ou corrigir os seus dados.</p>
+      </Stack>
+      {telefone && (
+        <Button asChild variant="outline" size="lg" className="h-14 rounded-lg text-base">
+          <a href={`tel:${telefone.replace(/[^\d+]/g, '')}`}><Phone aria-hidden="true" />Ligar para {telefone}</a>
+        </Button>
+      )}
+      <Button type="button" size="lg" className="mt-auto h-14 rounded-lg text-base" onClick={voltar}>Ver as autorizações</Button>
+      <p className="text-center text-base text-muted-foreground">Você pode autorizar quando quiser, por este mesmo link.</p>
+    </Stack>
+  );
+}
+
 export function EtapaConsentimento({
   base, clinica, versao, opcionais,
   notaOpcionais = 'Lembretes e câmera são opcionais.',
-  semAutorizacao = 'Sem a primeira autorização a sua fisio não consegue acompanhar o tratamento por aqui.',
-}: { base: string; clinica: string | null; versao: string | null; opcionais: Termo[]; notaOpcionais?: string; semAutorizacao?: string }) {
-  const [aceito, setAceito] = useState(true);
+  quemAcompanha = 'a sua fisio',
+  telefone = null,
+}: { base: string; clinica: string | null; versao: string | null; opcionais: Termo[]; notaOpcionais?: string; quemAcompanha?: string; telefone?: string | null }) {
+  // Dado de saúde pede consentimento específico e destacado (LGPD, art. 11, I): quem marca é a pessoa.
+  const [aceito, setAceito] = useState(false);
+  const [semAutorizar, setSemAutorizar] = useState(false);
   const [extras, setExtras] = useState<Record<string, boolean>>({});
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -169,6 +195,10 @@ export function EtapaConsentimento({
     router.reload();
   };
 
+  if (semAutorizar) {
+    return <SemAutorizacao clinica={clinica} telefone={telefone} voltar={() => setSemAutorizar(false)} />;
+  }
+
   return (
     <Stack gap={4} className="flex-1" asChild>
     <form data-contract="fisio-portal-consentimento" onSubmit={(e) => { e.preventDefault(); void confirmar(); }}>
@@ -179,7 +209,7 @@ export function EtapaConsentimento({
       <LinhaAutorizacao
         id="consent-teleatendimento"
         titulo="Meu tratamento"
-        detalhe={`Usar meus dados de saúde (dor, exercícios, recados) para ${clinica ?? 'a clínica'} acompanhar meu tratamento à distância. Necessário para usar.`}
+        detalhe={`Usar meus dados de saúde (dor, exercícios, recados) para ${clinica ?? 'a clínica'} acompanhar meu tratamento à distância.`}
         ligado={aceito}
         onChange={setAceito}
       />
@@ -201,8 +231,9 @@ export function EtapaConsentimento({
         <Check aria-hidden="true" />Concordo e começar
       </Button>
       <p className="text-center text-base text-muted-foreground">
-        {aceito ? notaOpcionais : semAutorizacao}
+        {aceito ? notaOpcionais : `Ligue "Meu tratamento" para ${quemAcompanha} ver a sua dor, os seus exercícios e os seus recados. É você quem decide.`}
       </p>
+      {!aceito && <Button type="button" variant="ghost" size="lg" className="h-14 rounded-lg text-base" onClick={() => setSemAutorizar(true)}>Continuar sem autorizar</Button>}
     </form>
     </Stack>
   );

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: paciente é um contact — duplicar cadastro parte o histórico em dois; meta semanal inválida quebra a adesão; paciente de outra clínica na lista é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioPacienteCrudTest, FisioMultiTenantTest e FisioModuloVisibilidadeTest."
 related_us: []
 ---
@@ -37,6 +37,7 @@ related_us: []
 | UC-FPI-20 | coluna e filtro por fisioterapeuta responsável ("meus pacientes") | should | `FisioPacienteResponsavelTest` |
 | UC-FPI-21 | o cadastro diz o que falta (contato, nome, celular) em vez de só desabilitar o botão | should | `tests/js/fisio-novo-paciente-falta.test.ts` |
 | UC-FPI-22 | plano grátis: até 5 pacientes ativos, uso visível, o 6º recusado com o motivo | must | `FisioPlanosTest` |
+| UC-FPI-23 | a lista tem página: o paciente mais antigo não some depois do limite | must | `FisioPacienteCrudTest` |
 
 ---
 
@@ -112,6 +113,11 @@ related_us: []
 - **Teste:** `tests/js/fisio-novo-paciente-falta.test.ts`
 - **Status: 🧪**
 
+## UC-FPI-23 · A lista tem página · `must`
+- **Aceite:** Dado mais de cem pacientes · Quando a pessoa anda pelas páginas · Então cada paciente aparece uma vez, o total é o de verdade, e a busca por `%` não traz todos.
+- **Teste:** `FisioPacienteCrudTest`: `UC-FPI-23`.
+- **Status: 🧪**
+
 ## Trilha do tempo
 - 2026-11-30 · US-FISIO-071 / US-FISIO-025 — Painel no padrão do protótipo com "Prescrever" (UC-FPN-10/11), plano grátis (UC-FPI-22) e NFS-e de fisioterapia (UC-FFI-07). UCs antigos inalterados.
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
@@ -122,3 +128,4 @@ related_us: []
 - 2026-10-18 · US-FISIO-005 — a tela `.tsx` nasce (#9546) para os casos UC-FPI-01/03; os UCs não mudaram e seguem derivados do HANDOFF F1, não do `.tsx`. Veredito: lane Verticais.
 - 2026-11-04 · Lote 1 (canvas Prescreve Pro, ADR 0438) — ajuste só de forma: cadastro agrupado em blocos numerados. Campos e validação iguais; UCs inalterados.
 - 2026-12-02 · Lote N3 da ADR 0466 — link "Dossiê" para /linha-cuidado/pacientes/{id}, só quando o LinhaCuidado está liberado (prop `dossie`). Só navegação: UCs revalidados sem mudança de regra.
+- 2026-12-24 · [CC] UC-FPI-23: a lista tem página e diz o total.

@@ -7,14 +7,16 @@
 // Caixa de casos do escritório (PT-01 · AdvPerícia, ADR 0468). O servidor entrega só `origem = escritorio`; o caso
 // da associação (J1) nunca aparece aqui. Sem vitrine, nota ou indicação (OAB). Layout só por primitivos (ADR 0253).
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
+import Paginas, { type PaginaAtual } from '@/Components/shared/Paginas';
 import { PageHeader } from '@/Components/PageHeader';
 import { Inline, Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Badge } from '@/Components/ui/badge';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
@@ -44,6 +46,9 @@ interface Cliente {
 
 interface Props {
   aviso: string;
+  /** Busca feita no servidor: nome do cliente, nome do caso ou número do processo. */
+  q: string;
+  paginacao: PaginaAtual;
   casos: CasoDoEscritorio[];
   beneficios: Opcao[];
   tem_perfil_oab: boolean;
@@ -90,11 +95,17 @@ const COLUNAS: ColumnDef<CasoDoEscritorio, unknown>[] = [
 /** Abre o caso de um cliente do escritório. A lista de clientes só vem quando o diálogo abre. */
 function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[]; clientes?: Cliente[]; temPerfilOab: boolean }) {
   const [aberto, setAberto] = useState(false);
-  const form = useForm({ contact_id: '', beneficio_alvo: '' });
+  const [busca, setBusca] = useState('');
+  const form = useForm({ contact_id: '', beneficio_alvo: '', ciente: false });
 
   const abrir = (v: boolean) => {
     setAberto(v);
     if (v && clientes === undefined) router.reload({ only: ['clientes'] });
+  };
+
+  const procurar = () => {
+    form.setData((d) => ({ ...d, contact_id: '', ciente: false }));
+    router.reload({ only: ['clientes'], data: { cliente: busca } });
   };
 
   const enviar = (e: FormEvent) => {
@@ -115,10 +126,28 @@ function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[];
             <Stack gap={3} className="py-4">
               {!temPerfilOab && <p className="text-sm text-destructive">Cadastre o seu registro na OAB antes de abrir um caso.</p>}
               <div>
+                <Label htmlFor="novo-caso-busca">Buscar cliente</Label>
+                <Inline gap={2} className="mb-2">
+                  <Input
+                    id="novo-caso-busca"
+                    type="search"
+                    placeholder="Parte do nome"
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return;
+                      e.preventDefault();
+                      procurar();
+                    }}
+                  />
+                  <Button type="button" variant="outline" onClick={procurar}>
+                    Buscar
+                  </Button>
+                </Inline>
                 <Label htmlFor="novo-caso-cliente">Cliente</Label>
-                <Select value={form.data.contact_id} onValueChange={(v) => form.setData('contact_id', v)}>
+                <Select value={form.data.contact_id} onValueChange={(v) => form.setData((d) => ({ ...d, contact_id: v, ciente: false }))}>
                   <SelectTrigger id="novo-caso-cliente" aria-label="Cliente">
-                    <SelectValue placeholder={clientes === undefined ? 'Carregando clientes…' : 'Escolha o cliente'} />
+                    <SelectValue placeholder={clientes === undefined ? 'Carregando clientes…' : clientes.length === 0 ? 'Nenhum cliente com este nome' : 'Escolha o cliente'} />
                   </SelectTrigger>
                   <SelectContent>
                     {(clientes ?? []).map((c) => (
@@ -146,6 +175,15 @@ function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[];
                 </Select>
                 {form.errors.beneficio_alvo && <p className="mt-1 text-xs text-destructive">{form.errors.beneficio_alvo}</p>}
               </div>
+              {(form.errors.ciente || form.data.ciente) && (
+                <div role="alert">
+                  {form.errors.ciente && <p className="mb-2 text-sm text-destructive">{form.errors.ciente}</p>}
+                  <Inline gap={2} align="center" className="min-h-11">
+                    <Checkbox id="novo-caso-ciente" checked={form.data.ciente} onCheckedChange={(v) => form.setData('ciente', v === true)} />
+                    <Label htmlFor="novo-caso-ciente">Conferi e posso atender este cliente</Label>
+                  </Inline>
+                </div>
+              )}
             </Stack>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => abrir(false)}>
@@ -162,10 +200,12 @@ function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[];
   );
 }
 
-export default function JuridicoEscritorio({ aviso, casos, beneficios, tem_perfil_oab, clientes }: Props) {
-  const [q, setQ] = useState('');
-  const termo = q.trim().toLocaleLowerCase('pt-BR');
-  const lista = termo === '' ? casos : casos.filter((c) => c.cliente.toLocaleLowerCase('pt-BR').includes(termo));
+export default function JuridicoEscritorio({ aviso, q: buscado, paginacao, casos, beneficios, tem_perfil_oab, clientes }: Props) {
+  const [q, setQ] = useState(buscado);
+  const buscar = (e: FormEvent) => {
+    e.preventDefault();
+    router.get('/juridico/escritorio', q.trim() ? { q: q.trim() } : {}, { preserveState: true });
+  };
 
   return (
     <div data-screen-label="Casos do escritório">
@@ -173,25 +213,38 @@ export default function JuridicoEscritorio({ aviso, casos, beneficios, tem_perfi
         <PageHeader
           title="Casos"
           subtitle="Casos do escritório · AdvPerícia"
-          actions={<NovoCaso beneficios={beneficios} clientes={clientes} temPerfilOab={tem_perfil_oab} />}
+          actions={
+            <Inline gap={2} wrap>
+              <Button variant="outline" asChild>
+                <Link href="/juridico/escritorio/gestao">Gestão</Link>
+              </Button>
+              <NovoCaso beneficios={beneficios} clientes={clientes} temPerfilOab={tem_perfil_oab} />
+            </Inline>
+          }
         />
       </div>
       <Stack gap={4} className="p-4">
         <p className="text-xs text-muted-foreground">{aviso}</p>
         <div data-contract="filtros">
-          <Inline gap={2} className="max-w-md">
-            <Input type="search" aria-label="Buscar cliente" placeholder="Nome do cliente" value={q} onChange={(e) => setQ(e.target.value)} />
-          </Inline>
+          <form onSubmit={buscar} role="search" className="max-w-md">
+            <Inline gap={2}>
+              <Input type="search" aria-label="Buscar caso" placeholder="Cliente, caso ou número do processo" value={q} onChange={(e) => setQ(e.target.value)} />
+              <Button type="submit" variant="outline">
+                Buscar
+              </Button>
+            </Inline>
+          </form>
         </div>
         <div data-contract="lista">
           <DataTable<CasoDoEscritorio>
             columns={COLUNAS}
-            data={lista}
+            data={casos}
             caption="Casos do escritório"
             rowKey={(c) => c.id}
             onRowClick={(c) => router.visit(`/juridico/escritorio/casos/${c.id}`)}
-            emptyMessage={termo ? `Nenhum caso de "${q}".` : 'Nenhum caso ainda. O caso aparece aqui quando o escritório abre o caso do cliente.'}
+            emptyMessage={buscado ? `Nenhum caso com "${buscado}".` : 'Nenhum caso ainda. O caso aparece aqui quando o escritório abre o caso do cliente.'}
           />
+          <Paginas de={paginacao} rotulo="casos" />
         </div>
       </Stack>
     </div>
