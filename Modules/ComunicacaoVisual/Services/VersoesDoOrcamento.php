@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 use App\Contracts\Producao\CustoRealDaOs;
+use App\Media;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -35,12 +36,18 @@ final class VersoesDoOrcamento
         'sem_resposta' => 'Parou de responder', 'outro' => 'Outro motivo',
     ];
 
+    /** O motivo como a pessoa lê; o da opção não escolhida é o sistema que põe, por isso não está na lista para marcar. */
+    public static function motivoDaPerda(?string $motivo): ?string
+    {
+        return $motivo === null ? null : (self::MOTIVOS_DE_PERDA + ['outra_opcao' => 'O cliente ficou com outra opção'])[$motivo] ?? ucfirst(str_replace('_', ' ', $motivo));
+    }
+
     public function __construct(
         private readonly OrcamentoCalculator $calculadora,
         private readonly OrcamentoGravador $gravador,
     ) {}
 
-    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null, combinado: bool, aprovar: list<string>, empenhos: list<array{id: int, numero: string, contato_id: int}>, preco_parecido: bool, ler_pedido: bool} */
+    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null, combinado: bool, aprovar: list<string>, empenhos: list<array{id: int, numero: string, contato_id: int, vale_ate: string, saldo: float}>, preco_parecido: bool, ler_pedido: bool} */
     public static function funcoesDaLista(int $businessId): array
     {
         $ligado = app(RecursosDaGrafica::class)->daEmpresa($businessId);
@@ -52,7 +59,7 @@ final class VersoesDoOrcamento
             // US-COMVIS-059 e 061: ajudas da calculadora.
             'preco_parecido' => $ligado['automacao'],
             'ler_pedido' => $ligado['ia_pedido'],
-            'empenhos' => ! $ligado['empenho'] ? [] : array_map(fn (array $e) => ['id' => $e['id'], 'numero' => $e['numero'], 'contato_id' => $e['contato_id']],
+            'empenhos' => ! $ligado['empenho'] ? [] : array_map(fn (array $e) => ['id' => $e['id'], 'numero' => $e['numero'], 'contato_id' => $e['contato_id'], 'vale_ate' => $e['vale_ate'], 'saldo' => round((float) array_sum(array_column($e['itens'], 'saldo')), 3)],
                 array_values(array_filter(app(EmpenhoDoGoverno::class)->listar($businessId), fn (array $e) => ! $e['vencido'])))];
     }
 
@@ -124,6 +131,11 @@ final class VersoesDoOrcamento
             ]);
             if (self::cent($novo->total) !== self::cent($atual->total)) {
                 throw new \DomainException('Os valores gravados neste orçamento não fecham com o total: refaça o orçamento.');
+            }
+            // UC-CVVER-06: a versão nova já nasce com a arte da OS (mesma linha de `media`, mesmo arquivo em disco).
+            foreach (Media::query()->where('business_id', $businessId)->where('model_type', Os::class)->where('model_id', $osId)->orderBy('id')->get() as $m) {
+                $copia = $m->replicate();
+                $copia->forceFill(['model_type' => Orcamento::class, 'model_id' => $novo->id])->save();
             }
 
             return $novo;
