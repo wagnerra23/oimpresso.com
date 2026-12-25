@@ -235,6 +235,59 @@ it('UC-DEV-160 — quem pediu para sair some também da nota, do apoio e do que 
         ->and(DB::table('forja_dev_apoios')->where('user_id', $quem->id)->exists())->toBeFalse();
 });
 
+it('UC-DEV-160 — quem pediu para sair some do histórico e de todo campo que a equipe escreveu pela tela', function () {
+    foreach (['apagar_relator', 'defeitos', 'horas'] as $r) {
+        Recursos::gravar($r, true);
+    }
+    $dono = dvDono();
+    $c = dvChamadoAceito($dono, dvUser([], $this->cliente, ['first_name' => 'Conceição']));
+    $id = "CHAM-{$c}";
+    DB::table('voz_sinais')->where('id', $c)->update(['autor_nome' => 'Conceição']);
+    $dela = 'da Conceição, (48) 99999-1234';
+    $comeco = str_repeat('Passo a passo. ', 16); // o nome cai no corte do histórico, aos 250
+    foreach (['title' => "Nota {$dela}", 'description' => "{$comeco}Conceição ligou", 'como_testado' => "Venda {$dela}", 'resultado_esperado' => "Nota {$dela}", 'resultado_obtido' => "Saiu {$dela}",
+        'titulo_publico' => "Nota {$dela}", 'motivo_recusa' => "Pedido {$dela}", 'prazo_cliente' => '2027-04-20'] as $campo => $v) {
+        $era = in_array($campo, ['title', 'description'], true) ? ['vistos' => [$campo => McpTask::where('task_id', $id)->value($campo)]] : [];
+        dvLado($dono, "/tarefas/{$id}", [$campo => $v] + $era)->assertOk();
+        if ($era !== []) {
+            dvLado($dono, "/tarefas/{$id}", [$campo => 'Texto sem a pessoa', 'vistos' => [$campo => $v]])->assertOk();
+        }
+    }
+    dvLado($dono, "/tarefas/{$id}/comentar", ['texto' => str_repeat('Falei ', 19) . $dela])->assertOk();
+    dvLado($dono, "/tarefas/{$id}", ['status' => 'doing'])->assertOk();
+    dvLado($dono, "/tarefas/{$id}/devolver", ['motivo' => "Falta ligar {$dela}"])->assertOk();
+    dvPr("fix: nota {$dela} (CHAM-{$c})");
+    DB::table('forja_dev_horas')->insert(['business_id' => $this->cliente->id, 'task_id' => $id, 'user_id' => $dono->id, 'dia' => '2027-03-16', 'minutos' => 30, 'nota' => "Ligação {$dela}"]);
+    expect(DB::table('voz_sinais')->where('id', $c)->value('status'))->toBe('closed');
+
+    dvSess($dono)->post("/voz-do-cliente/{$c}/esquecer")->assertSessionHasNoErrors();
+    $tudo = '';
+    foreach (['mcp_tasks', 'mcp_task_extras', 'mcp_task_comments', 'mcp_git_links', 'forja_dev_horas'] as $tabela) {
+        $tudo .= json_encode(DB::table($tabela)->where('task_id', $id)->get(), JSON_UNESCAPED_UNICODE);
+    }
+    // O histórico é auditoria e o banco não deixa mudar: nenhuma tela, nem o Claude, mostra os textos dele.
+    $gaveta = dvLado($dono, "/tarefas/{$id}", [], 'getJson')->assertOk();
+    $tudo .= json_encode([$gaveta->json(), dvLado($dono, "/{$id}/dossier", [], 'getJson')->assertOk()->json(), dvSess($dono)->getJson("/team-mcp/tasks/{$id}/detail")->assertOk()->json()], JSON_UNESCAPED_UNICODE);
+    $tudo .= app(Modules\Jana\Mcp\Tools\TasksDetailTool::class)->handle(new Laravel\Mcp\Request(['task_id' => $id]))->content();
+    expect($tudo)->not->toContain('Conce')->not->toContain('99999')->not->toContain('u00e7')->toContain('Falta ligar da [nome]')->toContain('2027-04-20')
+        ->and(collect($gaveta->json('tarefa.historico'))->where('author', $dono->username)->count())->toBeGreaterThan(10)
+        ->and(McpTask::where('task_id', $id)->first()->custom_fields)->toBe([McpTask::REFUSAL_REASON_KEY => 'Pedido da [nome], [telefone]']);
+});
+
+it('UC-DEV-172 — a senha no motivo de cancelar é recusada nas duas telas, e o texto antigo não trava outra mudança', function () {
+    $dono = dvDono();
+    dvT('172');
+    dvT('173', ['status' => 'pending_approval', 'custom_fields' => ['nota' => 'DB_PASSWORD=Kiwi2024x']]);
+    Recursos::gravar('senha_recusada', true);
+    $corpo = ['status' => 'cancelled', 'motivo_recusa' => 'Era só DB_PASSWORD=Kiwi2024x'];
+    dvLado($dono, '/tarefas/DV-172', $corpo)->assertUnprocessable();
+    dvLado($dono, '/aprovacoes/DV-173/decidir', ['destino' => 'cancelled', 'motivo' => $corpo['motivo_recusa']])->assertUnprocessable();
+    expect(McpTask::whereIn('task_id', ['DV-172', 'DV-173'])->where('status', 'cancelled')->count())->toBe(0)
+        ->and(DB::table('mcp_task_events')->whereIn('task_id', ['DV-172', 'DV-173'])->where('to_value', 'like', '%Kiwi%')->exists())->toBeFalse();
+    dvLado($dono, '/aprovacoes/DV-173/decidir', ['destino' => 'cancelled', 'motivo' => 'Já existe outra'])->assertOk();
+    dvLado($dono, '/tarefas/DV-172', ['title' => 'Outro nome', 'vistos' => ['title' => ['x']]])->assertUnprocessable();
+});
+
 it('UC-DEV-161 — o custo do mês fechado não muda quando a ficha da pessoa muda; reabrir volta a contar', function () {
     Recursos::gravar('horas', true);
     [$dono, $eu, $sem] = [dvDono(), dvEquipe(), dvEquipe()];
@@ -364,4 +417,14 @@ it('UC-DEV-169 — a planilha sai com as palavras da tela, e as mesmas palavras 
     expect([$r['criadas'], $r['recusadas'], $r['msg']])->toBe([8, [], '8 tarefas criadas.'])
         ->and(McpTask::where('title', 'Linha REVIEW')->first(['status', 'type', 'priority'])->toArray())->toMatchArray(['status' => 'review', 'type' => 'chore', 'priority' => 'p1'])
         ->and(McpTask::where('title', 'Linha PENDING_APPROVAL')->value('status'))->toBe('pending_approval');
+});
+
+it('UC-DEV-173 — a planilha baixada antes de renomear a tarefa não cria outra na volta', function () {
+    $dono = dvDono();
+    dvT('RN', ['title' => 'Nome de antes']);
+    $csv = dvSess($dono)->get('/forja/tarefas/planilha')->assertOk()->streamedContent();
+    dvLado($dono, '/tarefas/DV-RN', ['title' => 'Nome de agora', 'vistos' => ['title' => 'Nome de antes']])->assertOk();
+    $n = McpTask::count();
+    $r = dvSess($dono)->post('/forja/tarefas/planilha', ['arquivo' => Illuminate\Http\UploadedFile::fake()->createWithContent('a.csv', $csv)], ['Accept' => 'application/json'])->assertOk()->json();
+    expect([$r['criadas'], McpTask::count()])->toBe([0, $n]);
 });

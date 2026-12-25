@@ -31,6 +31,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 beforeEach(fn () => dvPreparar());
 
 it('UC-DEV-01 — código juntado não responde "Ficou pronto" ao cliente: o chamado espera a publicação', function () {
+    Recursos::gravar('versoes', true);
     $dono = dvUser(['superadmin']);
     $relator = dvUser([], $this->cliente);
     $id = dvChamadoAceito($dono, $relator);
@@ -51,6 +52,18 @@ it('UC-DEV-01 — código juntado não responde "Ficou pronto" ao cliente: o cha
     app(GitTaskLinkerService::class)->handlePushEvent(['ref' => 'refs/heads/main', 'commits' => [['id' => str_repeat('a', 40), 'message' => "fix (CHAM-{$id})", 'author' => ['name' => 'x']]]]);
     expect(DB::table('voz_sinais')->where('id', $id)->value('status'))->toBe('triaged');
 });
+
+it('UC-DEV-171 — com Versões desligada, o código juntado termina o chamado e responde quem relatou', function (string $por) {
+    [$dono, $relator] = [dvUser(['superadmin']), dvUser([], $this->cliente)];
+    $id = dvChamadoAceito($dono, $relator);
+    app('auth')->forgetGuards();
+    $por === 'pr'
+        ? dvPr("fix: acerta o estoque (CHAM-{$id})")
+        : app(GitTaskLinkerService::class)->handlePushEvent(['ref' => 'refs/heads/main', 'commits' => [['id' => str_repeat('b', 40), 'message' => "fix (CHAM-{$id})", 'author' => ['name' => 'x']]]]);
+    $c = DB::table('voz_sinais')->where('id', $id)->first(['status', 'resposta', 'tem_novidade']);
+    expect(McpTask::where('task_id', "CHAM-{$id}")->value('status'))->toBe('done')
+        ->and([$c->status, $c->tem_novidade])->toBe(['closed', 1])->and($c->resposta)->toContain('Ficou pronto');
+})->with(['pr', 'commit no main']);
 
 it('UC-DEV-01 — tarefa interna segue terminando pelo merge, e a que espera o dono não anda pelo git', function () {
     $p = McpProject::firstOrCreate(['key' => 'DVGIT'], ['name' => 'Dv', 'status' => 'active']);

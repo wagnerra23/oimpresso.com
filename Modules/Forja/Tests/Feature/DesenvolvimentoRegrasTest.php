@@ -143,6 +143,9 @@ it('UC-DEV-144 — reconhece senha e chave nos formatos comuns, e deixa passar o
     ['DB_PASSWORD=minhasenhasecreta', true], ['A senha: Florianopolis!', true], ['senha do servidor: Abc123xyz', true], ['senha Abc12345', true], ['A Senha do wi-fi: Casa2024', true],
     ['AIza' . str_repeat('aB3', 12), true], ['AKIA' . 'IOSFODNN7ABCDEFG', true], ['aws_secret_access_key = ' . 'wJalrXUtnFEMI/K7MDENG/' . 'bPxRfiCYzzzzzzKEYa', true],
     ['xoxb-' . '123456789012-abcdefghij', true], ['Authorization: Bearer ' . str_repeat('ab12', 6), true], ['mysql://root:' . 'segredo@10.0.0.1/db', true], ['senha é 123456', true],
+    ['senha do banco Kiwi2024', true], ['a senha nova do servidor de teste Kiwi2024 já vale', true], ['pass=Kiwi2024', true], ['pwd: Kiwi2024', true], ['client_' . 'secret=abcDEF123456', true],
+    ['{"pass' . 'word": "Kiwi2024"}', true], ["'tok" . "en' = 'a1b2c3d4'", true],
+    ['A senha do Office365 não abre', false], ['A senha do cliente não entra no Windows2019', false], ['O limite max_tokens: 100000 não basta', false], ['bypass: 12 de 12 testes', false],
     ['senha: incorreta', false], ['DB_PASSWORD=', false], ['DB_PASSWORD=${SENHA}', false], ['senha errada 3 vezes', false], ['A tela de senha mostra erro: "Senha inválida."', false],
     ['http://localhost:8000/a@b', false], ['ver Modules/Forja/Services/Desenvolvimento/Horas.php linha 40', false], ['commit 6a4737ffd0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5', false], ['O campo senha: precisa de 8 letras', false],
 ]);

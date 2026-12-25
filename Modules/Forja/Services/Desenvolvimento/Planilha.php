@@ -11,6 +11,7 @@ use Generator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Entities\Mcp\McpTaskEvent;
 use Modules\Jana\Services\TaskRegistry\ExtrasDaTarefa;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -99,8 +100,9 @@ final class Planilha
             $titulo = mb_substr(trim($l['titulo']), 0, 250);
             // Sem número de origem, o que identifica a linha é o texto dela.
             $origem = $numero !== '' ? $numero : 'texto:' . sha1(self::chave($titulo) . '|' . self::chave($l['detalhes'] ?? '') . '|' . self::chave($l['tipo'] ?? ''));
-            // A planilha baixada daqui traz o número daqui: a tarefa já existe.
-            $daqui = $numero !== '' && McpTask::where(fn ($q) => $q->where('identifier', $numero)->orWhere('task_id', $numero))->where('title', $titulo)->exists();
+            // A planilha baixada daqui traz o número daqui: a tarefa já existe, com este nome ou renomeada depois.
+            $daqui = $numero !== '' && McpTask::where(fn ($q) => $q->where('identifier', $numero)->orWhere('task_id', $numero))
+                ->where(fn ($q) => $q->where('title', $titulo)->orWhereIn('task_id', McpTaskEvent::where('event_type', 'field_updated')->where('from_value', $titulo)->select('task_id')))->exists();
             if ($daqui || DB::table('mcp_task_extras')->where('externo_id', $origem)->exists()) {
                 $r['repetidas']++;
 

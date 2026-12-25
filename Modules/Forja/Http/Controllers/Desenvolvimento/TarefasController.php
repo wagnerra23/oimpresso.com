@@ -65,7 +65,7 @@ class TarefasController extends Controller
     {
         return $this->fazer('tarefa_na_tela', function (User $eu) use ($request, $id): string {
             $campos = $this->campos($request);
-            $vistos = $request->validate(['vistos' => ['sometimes', 'array'], 'vistos.*' => ['nullable']])['vistos'] ?? [];
+            $vistos = $request->validate(['vistos' => ['sometimes', 'array'], 'vistos.*' => ['nullable', static fn (string $c, mixed $v, \Closure $nao) => is_array($v) ? $nao('Abra a tarefa de novo antes de gravar.') : null]])['vistos'] ?? [];
             // Texto que chega sem dizer o que a pessoa leu só entra onde estava vazio.
             $vistos += array_fill_keys(array_intersect(TarefasDaEquipe::TEXTOS, array_keys($campos)), null);
             $this->tarefas->mudar($id, $campos, $eu, $vistos);

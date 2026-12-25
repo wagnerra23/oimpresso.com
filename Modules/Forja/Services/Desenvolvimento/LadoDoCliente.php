@@ -11,7 +11,7 @@ use Closure;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpTask;
-use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
+use Modules\Jana\Services\TaskRegistry\HistoricoSemDados;
 
 /**
  * O que quem usa o sistema vê do trabalho: o plano que o dono escolheu mostrar, o próprio apoio e a
@@ -75,9 +75,20 @@ final class LadoDoCliente implements EsqueceQuemPediu
         ]);
     }
 
+    /** Onde a equipe pode ter escrito de quem relatou, com o que cabe em cada coluna. */
+    private const TEXTOS_DA_TAREFA = [
+        'mcp_tasks' => ['title' => 250, 'description' => null, 'acceptance_ref' => 500, 'custom_fields' => null],
+        'mcp_task_extras' => ['como_testado' => null, 'devolvida_motivo' => 500, 'titulo_publico' => 160, 'resultado_esperado' => 500, 'resultado_obtido' => 500],
+        'mcp_task_comments' => ['body' => null],
+        'mcp_git_links' => ['message' => null],
+        'forja_dev_defeitos' => ['o_que_houve' => null, 'o_que_evita' => null],
+        'forja_dev_horas' => ['nota' => 200],
+    ];
+
     /**
-     * A nota fica, sem dono e sem dado da pessoa. No título, nos detalhes e nos comentários da tarefa sai o
-     * que a equipe tenha escrito dela; o histórico diz só que os dados foram apagados.
+     * A nota fica, sem dono e sem dado da pessoa. Em tudo o que a equipe escreveu na tarefa sai o que diz
+     * quem é a pessoa. O histórico é auditoria e não muda; dali em diante ele é mostrado sem os textos
+     * ({@see HistoricoSemDados}).
      */
     public function daTarefa(string $tarefa, ?int $pessoa, Closure $limpar): void
     {
@@ -91,16 +102,40 @@ final class LadoDoCliente implements EsqueceQuemPediu
         if ($t === null) {
             return;
         }
-        $novo = ['title' => $limpar($t->title), 'description' => $limpar($t->description)];
-        if ($novo !== ['title' => $t->title, 'description' => $t->description]) {
-            DB::table('mcp_tasks')->where('id', $t->id)->update($novo);
-            EventoDaTarefa::log(taskId: $tarefa, eventType: 'field_updated', author: 'sistema', note: 'Dados de quem relatou apagados a pedido da pessoa');
-        }
-        foreach (DB::table('mcp_task_comments')->where('task_id', $tarefa)->get(['id', 'body']) as $c) {
-            if (($limpo = $limpar($c->body)) !== $c->body) {
-                DB::table('mcp_task_comments')->where('id', $c->id)->update(['body' => $limpo]);
+        foreach (self::TEXTOS_DA_TAREFA as $tabela => $colunas) {
+            foreach (DB::table($tabela)->where('task_id', $tarefa)->get(['id', ...array_keys($colunas)]) as $linha) {
+                $novo = [];
+                foreach ($colunas as $coluna => $cabe) {
+                    $era = $linha->{$coluna};
+                    if ($era === null || $era === '') {
+                        continue;
+                    }
+                    $limpo = $coluna === 'custom_fields' ? self::nosTextos($era, $limpar) : (string) $limpar($era);
+                    if ($limpo !== $era) {
+                        $novo[$coluna] = $cabe === null ? $limpo : mb_substr($limpo, 0, $cabe);
+                    }
+                }
+                if ($novo !== []) {
+                    DB::table($tabela)->where('id', $linha->id)->update($novo);
+                }
             }
         }
+        HistoricoSemDados::marcar($tarefa);
+    }
+
+    /** Dentro do JSON só os textos mudam: um número trocado por palavra quebraria o campo. */
+    private static function nosTextos(string $json, Closure $limpar): string
+    {
+        $campos = json_decode($json, true);
+        if (! is_array($campos)) {
+            return $json;
+        }
+        $limpos = $campos;
+        array_walk_recursive($limpos, static function (mixed &$v) use ($limpar): void {
+            $v = is_string($v) ? $limpar($v) : $v;
+        });
+
+        return $limpos === $campos ? $json : (string) json_encode($limpos, JSON_UNESCAPED_UNICODE);
     }
 
     /**

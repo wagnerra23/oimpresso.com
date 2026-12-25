@@ -122,7 +122,7 @@ final class Defeitos
             ]);
 
             return $id;
-        });
+        }, attempts: 3); // cliques juntos travam um ao outro: o segundo tenta de novo e acha a tarefa do primeiro
     }
 
     /** @param  array{gravidade?: int, versao_id?: ?int, o_que_houve?: ?string, o_que_evita?: ?string}  $campos */

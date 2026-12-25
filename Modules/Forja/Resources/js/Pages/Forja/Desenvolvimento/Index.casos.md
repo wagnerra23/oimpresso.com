@@ -15,7 +15,7 @@ last_run: "2026-12-24"
 
 # Defeitos consertados
 
-## UC-DEV-01 — Código juntado não responde "Ficou pronto" ao cliente: o chamado espera a publicação
+## UC-DEV-01 — Com Versões ligada, código juntado não responde "Ficou pronto" ao cliente: o chamado espera a publicação
 Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
 **Pronto quando:** o teste que cita este caso passa, com a função ligada e com ela desligada quando a tela muda.
 
@@ -511,4 +511,16 @@ Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Mod
 
 ## UC-DEV-170 — As telas da equipe e as do cliente abrem e cabem no celular e no computador
 Status: 🧪 (teste em [`desenvolvimento-telas.spec.ts`](../../../../../../../e2e/desenvolvimento-telas.spec.ts), com a grade de fotos.)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-171 — Com Versões desligada, o código juntado termina o chamado e responde quem relatou
+Status: 🧪 (teste em [`DesenvolvimentoDefeitosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-172 — A senha no motivo de cancelar é recusada nas duas telas, e o texto antigo não trava outra mudança
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-173 — A planilha baixada antes de renomear a tarefa não cria outra na volta
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
 **Pronto quando:** o teste que cita este caso passa.

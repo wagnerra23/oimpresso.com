@@ -365,10 +365,10 @@ class ForjaController extends Controller
                 ])->values()->all()
             : [];
 
-        $atividade = McpTaskEvent::where('task_id', $task->task_id)
+        $atividade = \Modules\Jana\Services\TaskRegistry\HistoricoSemDados::ler($task->task_id, McpTaskEvent::where('task_id', $task->task_id)
             ->orderByDesc('occurred_at')
             ->limit(30)
-            ->get()
+            ->get())
             ->map(fn ($e) => [
                 'event_type'  => $e->event_type,
                 'from_value'  => $e->from_value,

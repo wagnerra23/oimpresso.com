@@ -39,7 +39,7 @@ final class RecursosDoDesenvolvimento
         'tarefa_na_tela' => ['grupo' => 'equipe', 'nome' => 'Criar e mudar tarefa na tela', 'efeito' => 'Nova tarefa, gaveta com situação, prazo, quem faz, comentário e histórico.'],
         'fila_por_resultado' => ['grupo' => 'equipe', 'nome' => 'Fila por resultado', 'efeito' => 'Ordena pelo que ajuda mais clientes com menos trabalho, com a conta à vista.'],
         'defeitos' => ['grupo' => 'equipe', 'nome' => 'Defeitos no ar', 'efeito' => 'Os erros do sistema viram tarefa num clique, com prazo pela gravidade e aviso se voltarem.'],
-        'versoes' => ['grupo' => 'equipe', 'nome' => 'Versões', 'efeito' => 'O que saiu em cada versão, o que falta para a próxima e quem está em qual.'],
+        'versoes' => ['grupo' => 'equipe', 'nome' => 'Versões', 'efeito' => 'O que saiu em cada versão, o que falta para a próxima e quem está em qual. O chamado passa a terminar, e a responder o cliente, quando a versão sai, e não quando o código é juntado.'],
         'novidades' => ['grupo' => 'equipe', 'nome' => 'Novidades', 'efeito' => 'Escrever o que mudou. O cliente só vê depois do seu sim e com a chave dele ligada.'],
         'horas' => ['grupo' => 'equipe', 'nome' => 'Horas', 'efeito' => 'Horas por tarefa e por cliente, com fechamento do mês.'],
         'ciclos' => ['grupo' => 'equipe', 'nome' => 'Ciclos', 'efeito' => 'Ciclo de trabalho com meta, o que cabe na equipe e o que falta.'],

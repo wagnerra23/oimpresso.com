@@ -16,6 +16,7 @@ use Modules\Jana\Entities\Mcp\McpTaskEvent;
 use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
 use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\ExtrasDaTarefa;
+use Modules\Jana\Services\TaskRegistry\HistoricoSemDados;
 use Modules\Jana\Services\TaskRegistry\PessoaDaTarefa;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 
@@ -236,8 +237,8 @@ final class TarefasDaEquipe
             'comentarios' => McpTaskComment::where('task_id', $t->task_id)->orderBy('id')->get(['author', 'body', 'created_at'])
                 // A hora daqui: o formato padrão do modelo sairia na hora de Londres.
                 ->map(fn (McpTaskComment $c): array => ['author' => $c->author, 'body' => $c->body, 'created_at' => $c->created_at?->toDateTimeString()])->all(),
-            'historico'   => McpTaskEvent::where('task_id', $t->task_id)->where('event_type', '!=', 'commented')->orderByDesc('id')->limit(60)
-                ->get()->map(fn (McpTaskEvent $e): array => $this->noHistorico($e))->all(),
+            'historico'   => HistoricoSemDados::ler($t->task_id, McpTaskEvent::where('task_id', $t->task_id)->where('event_type', '!=', 'commented')->orderByDesc('id')->limit(60)
+                ->get())->map(fn (McpTaskEvent $e): array => $this->noHistorico($e))->all(),
         ];
     }
 

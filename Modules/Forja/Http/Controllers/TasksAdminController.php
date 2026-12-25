@@ -248,10 +248,10 @@ class TasksAdminController extends Controller
             return response()->json(['error' => 'Task não encontrada.'], 404);
         }
 
-        $events = McpTaskEvent::where('task_id', $task->task_id)
+        $events = \Modules\Jana\Services\TaskRegistry\HistoricoSemDados::ler($task->task_id, McpTaskEvent::where('task_id', $task->task_id)
             ->orderByDesc('occurred_at')
             ->limit(100)
-            ->get()
+            ->get())
             ->map(fn ($e) => [
                 'id'          => $e->id,
                 'event_type'  => $e->event_type,

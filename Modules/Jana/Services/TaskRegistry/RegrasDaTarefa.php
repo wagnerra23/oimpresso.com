@@ -44,6 +44,10 @@ final class RegrasDaTarefa
         '/\b\w*(?:PASSWORD|PASSWD|SENHA|SECRET|TOKEN|API_?KEY|ACCESS_KEY|PRIVATE_KEY)\w*=' . self::NAO_E_VALOR . '["\']?[^\s"\']{4,}/',
         '/\b(?i:senha|password|passwd)\b(?:[ \t]+[^\s:=]+){0,4}?[ \t]*(?:[:=]|\b(?:é|eh)\b)\s*' . self::NAO_E_VALOR . '["\']?(?=[^\s"\',;]*(?:\d|[!@#$%&*]|[a-z][A-Z]))[^\s"\',;]{6,}/u',
         '/\b(?i:senha|password|passwd)[ \t]+["\']?(?=[\w!@#$%&*]*\d)(?=[\w!@#$%&*]*[A-Za-z])[\w!@#$%&*]{7,}/u',
+        // Com outras palavras no meio e nenhum sinal: "senha do banco Xx00". Depois de "do", "no", "em" vem nome de programa.
+        '/\b(?i:senha|password|passwd)(?:[ \t]+[^\s:=,;.]+){0,5}[ \t]+(?!(?i:d[eoa]s?|n[oa]s?|em|para|pr[oa]|com|pel[oa]|[oa]s?)[ \t])[^\s:=,;.]+[ \t]+["\']?(?=[\w!@#$%&*]*\d)(?=[\w!@#$%&*]*[A-Z])(?=[\w!@#$%&*]*[a-z])[\w!@#$%&*]{8,}/u',
+        // Campo de configuração em qualquer caixa, com o nome entre aspas ou não.
+        '/(?<![A-Za-z])(?:[\w-]*[_-])?(?:pass(?:word|wd)?|pwd|senha|secret|api_?key|access_?key|private_?key|token)["\']?[ \t]*[:=][ \t]*' . self::NAO_E_VALOR . '["\']?(?=[^\s"\',;&]*\d)(?=[^\s"\',;&]*[A-Za-z])[^\s"\',;&]{6,}/i',
         '/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/',
         '/\b(?:senha|password|passwd|secret|api[_ -]?key|token)\s*(?:é|eh|:|=)\s*["\']?(?=\S*\d)[^\s"\',;]{6,}/iu',
     ];

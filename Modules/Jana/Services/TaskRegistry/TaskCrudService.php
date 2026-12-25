@@ -82,7 +82,7 @@ class TaskCrudService
         ];
         $events = [];
         $regras = app(RegrasDaTarefa::class);
-        $regras->conferirTexto($fields['title'] ?? null, $fields['description'] ?? null);
+        $regras->conferirTexto($fields['title'] ?? null, $fields['description'] ?? null, $fields['acceptance_ref'] ?? null, ...self::textosNovos($fields['custom_fields'] ?? null, $task->custom_fields));
         $regras->conferirPapel(array_keys(array_filter(
             array_intersect_key($fields, array_flip($allowed)),
             fn (mixed $v, string $c): bool => $this->stringValue($task->$c ?? null) !== $this->stringValue($v),
@@ -689,6 +689,18 @@ class TaskCrudService
             return max(array_map('intval', $matches[1]));
         }
         return 0;
+    }
+
+    /**
+     * O motivo de cancelar e os outros textos livres guardados na tarefa: só os que esta mudança traz.
+     *
+     * @return list<string>
+     */
+    private static function textosNovos(mixed $novos, mixed $antes): array
+    {
+        $textos = static fn (mixed $v): array => is_array($v) ? array_values(array_filter(\Illuminate\Support\Arr::flatten($v), is_string(...))) : [];
+
+        return array_values(array_diff($textos($novos), $textos($antes)));
     }
 
     protected function stringValue(mixed $v): string

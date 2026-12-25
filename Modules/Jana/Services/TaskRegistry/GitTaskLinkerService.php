@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services\TaskRegistry;
 
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use App\Util\OtelHelper;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -271,7 +272,7 @@ class GitTaskLinkerService
                     from: 'todo|doing',
                     to: 'review',
                     author: $author ?: 'github-bot',
-                    note: "Auto via PR #{$prNumber} " . ($merged ? 'merged, falta publicar' : $action) . $falta,
+                    note: "Auto via PR #{$prNumber} " . ($merged ? (Recursos::ligado('versoes') ? 'merged, falta publicar' : 'merged') : $action) . $falta,
                 );
                 $tasksUpdated++;
             } elseif ($destino === 'done' && ! $task->isClosed()) {
@@ -327,8 +328,9 @@ class GitTaskLinkerService
      * Até onde o git leva a tarefa; `null` = não mexe na situação.
      *
      * - A que espera a decisão do dono não começa nem termina por um merge (ADR 0368).
-     * - A de chamado para em Revisão: código juntado não é versão no ar, e terminar a tarefa responde
-     *   "Ficou pronto" a quem relatou (ADR 0509). Termina na publicação ou pela mão do dono.
+     * - Com Versões ligada, a de chamado para em Revisão: código juntado não é versão no ar, e terminar a
+     *   tarefa responde "Ficou pronto" a quem relatou (ADR 0509). Termina na publicação ou pela mão do dono.
+     *   Desligada, ninguém publicaria pela tela e quem relatou ficaria sem resposta: termina no merge.
      */
     protected function situacaoPeloGit(McpTask $task, string $destino): ?string
     {
@@ -337,7 +339,7 @@ class GitTaskLinkerService
         }
 
         if ($destino === 'done') {
-            return EsperaDoDono::ehDeChamado($task) ? 'review' : RegrasDaTarefa::situacaoDoCodigoPronto();
+            return Recursos::ligado('versoes') && EsperaDoDono::ehDeChamado($task) ? 'review' : RegrasDaTarefa::situacaoDoCodigoPronto();
         }
 
         return $destino;
