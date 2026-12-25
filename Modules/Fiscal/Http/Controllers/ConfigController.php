@@ -212,8 +212,8 @@ class ConfigController extends Controller
         return [
             'lista' => array_map(
                 fn (string $chave, string $texto) => ['chave' => $chave, 'texto' => $texto, 'ligada' => in_array($chave, $ligadas, true)],
-                array_keys(FuncoesDoFiscal::FUNCOES),
-                FuncoesDoFiscal::FUNCOES,
+                array_keys(FuncoesDoFiscal::disponiveis()),
+                FuncoesDoFiscal::disponiveis(),
             ),
             'tributosPct' => (float) $ajustes['tributos_pct'],
             'pedidoCampo' => (string) $ajustes['pedido_campo'],
@@ -236,7 +236,7 @@ class ConfigController extends Controller
         }
         $dados = $request->validate([
             'ligadas'      => ['present', 'array'],
-            'ligadas.*'    => ['string', 'in:' . implode(',', array_keys(FuncoesDoFiscal::FUNCOES))],
+            'ligadas.*'    => ['string', 'in:' . implode(',', array_keys(FuncoesDoFiscal::disponiveis()))],
             'tributos_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'pedido_campo' => ['nullable', 'string', 'in:' . implode(',', FuncoesDoFiscal::CAMPOS_DO_PEDIDO)],
             'autorizados'  => ['nullable', 'string', 'max:300'],

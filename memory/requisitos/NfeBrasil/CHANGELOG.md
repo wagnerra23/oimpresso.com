@@ -17,7 +17,7 @@ Tudo nasce desligado por empresa, na Configuração do Fiscal. A trava do SPED n
   (desligada) libera o mês em que todas as notas batem com o arquivo.
 - **SPED Contribuições do Lucro Presumido** (`sped_contribuicoes`): produto, balcão e serviço, com o PIS e a Cofins do mês. O Lucro Real
   fica de fora, porque o crédito é decisão do contador.
-- **Simples em 2027** (`simples_2027` e `simples_por_fora`): os campos novos da nota, dentro do DAS ou por fora, a partir de 01/03/2027.
+- **Simples em 2027** (`simples_2027` e `simples_por_fora`): a conta está pronta, e as funções esperam a versão nova da biblioteca da NF-e.
 - **Exportação, importação, Zona Franca e produtor rural** na nota sem venda (`operacoes`).
 - **Guia do ICMS de outro estado** (`gnre`), **nota do fornecedor contra o pedido** (`nota_com_pedido`), **aviso de mudança de regra**
   (`mudancas_de_regra`), **notas pela API** (`api_notas`) e **aviso a outro sistema** (`aviso_nota`).

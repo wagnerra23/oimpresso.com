@@ -64,10 +64,21 @@ final class FuncoesDoFiscal
         return in_array($funcao, self::ligadas($businessId), true);
     }
 
+    /** O leiaute da NT 2026.005 veio na versão de dezembro de 2026 da biblioteca da NF-e; sem ele, as duas funções esperam. */
+    private const ESPERAM_O_LEIAUTE = ['simples_2027', 'simples_por_fora'];
+
+    /** @return array<string,string> as funções que podem ser ligadas com a biblioteca instalada */
+    public static function disponiveis(): array
+    {
+        return is_dir(base_path('vendor/nfephp-org/sped-nfe/schemes/PL_010h'))
+            ? self::FUNCOES
+            : array_diff_key(self::FUNCOES, array_flip(self::ESPERAM_O_LEIAUTE));
+    }
+
     /** @return list<string> */
     public static function ligadas(int $businessId): array
     {
-        return array_values(array_intersect(array_keys(self::FUNCOES), (array) (self::ler($businessId)['ligadas'] ?? [])));
+        return array_values(array_intersect(array_keys(self::disponiveis()), (array) (self::ler($businessId)['ligadas'] ?? [])));
     }
 
     /** @return array{tributos_pct:float,pedido_campo:string,autorizados:list<string>,simples_anexo:string,simples_rbt12:float,difal_compra_base:string,sped_atividade:string,sped_cod_receita:string,sped_saldo_credor:float} */
@@ -84,6 +95,9 @@ final class FuncoesDoFiscal
     {
         if (($estranhas = array_diff($ligadas, array_keys(self::FUNCOES))) !== []) {
             throw new InvalidArgumentException('Função desconhecida: ' . implode(', ', $estranhas));
+        }
+        if (($esperam = array_diff_key(array_intersect_key(self::FUNCOES, array_flip($ligadas)), self::disponiveis())) !== []) {
+            throw new InvalidArgumentException('Espera a versão nova da biblioteca da NF-e: ' . implode('; ', $esperam));
         }
         if (isset($ajustes['autorizados'])) {
             $ajustes['autorizados'] = self::documentos((array) $ajustes['autorizados']);

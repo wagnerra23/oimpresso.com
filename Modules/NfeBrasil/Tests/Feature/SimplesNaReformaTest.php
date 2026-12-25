@@ -16,8 +16,8 @@ use Modules\NfeBrasil\Services\Tributacao\SimplesNaReforma;
 uses(Tests\TestCase::class);
 
 /**
- * REGRA MESTRE DE VALOR: cada valor sai do XML e da conta à mão escrita ao lado. O XML é conferido no esquema oficial
- * PL_010h. Empresa fictícia 98, Simples, nada vai à SEFAZ.
+ * REGRA MESTRE DE VALOR: cada valor sai do XML e da conta à mão escrita ao lado. O XML é conferido no esquema
+ * oficial. Empresa fictícia 98, Simples, nada vai à SEFAZ.
  */
 function snrBiz(): int
 {
@@ -78,60 +78,26 @@ afterEach(function () {
     Mockery::close();
 });
 
-it('UC-NFTR-101 · Simples em 01/03/2027: a nota mostra a parte do IBS e da CBS do DAS, e o total não muda', function () {
-    // Receita de 500.000 no Anexo I: (500.000 × 9,50% − 13.860) ÷ 500.000 = 6,728%. CBS 15,33% e IBS 0,17% do DAS:
-    // 6,728 × 0,1533 = 1,0314% e 6,728 × 0,0017 = 0,0114%. Item 1: 1.000,00 → 10,31 e 0,11. Item 2: 200,00 − 50,00 → 1,55 e 0,02.
-    FuncoesDoFiscal::definir(snrBiz(), ['simples_2027'], ['simples_rbt12' => 500000.0]);
-    $n = snrNota(snrXml('2027-03-01', [[], ['cprod' => 'T2', 'vuncom' => 200.0, 'vuntrib' => 200.0, 'vprod' => 200.0, 'vdesc' => 50.0]]));
+it('UC-NFTR-101 · sem o leiaute novo na biblioteca, a função não aparece nem liga, e a nota do Simples sai como sempre', function (string $funcao) {
+    expect(FuncoesDoFiscal::disponiveis())->not->toHaveKey($funcao)
+        ->and(fn () => FuncoesDoFiscal::definir(snrBiz(), [$funcao]))->toThrow(InvalidArgumentException::class, 'Espera a versão nova da biblioteca');
 
-    $g = $n->det[0]->imposto->IBSCBS;
-    expect((string) $n->det[0]->prod->cAtivSN)->toBe('01')
-        ->and([(string) $g->CST, (string) $g->cClassTrib])->toBe(['000', '000001'])
-        ->and(isset($g->gIBSCBS))->toBeFalse()->and(isset($n->emit->tpRegimeIBSCBS))->toBeFalse()
-        ->and([(string) $g->gTribSN->gIBSSN->pIBSSN, (string) $g->gTribSN->gIBSSN->vIBSSN])->toBe(['0.0114', '0.11'])
-        ->and([(string) $g->gTribSN->gCBSSN->pCBSSN, (string) $g->gTribSN->gCBSSN->vCBSSN])->toBe(['1.0314', '10.31'])
-        ->and((string) $n->det[1]->imposto->IBSCBS->gTribSN->gCBSSN->vCBSSN)->toBe('1.55')
-        ->and([(string) $n->total->IBSCBSTot->gTribSN->vIBSSN, (string) $n->total->IBSCBSTot->gTribSN->vCBSSN])->toBe(['0.13', '11.86'])
-        ->and((string) $n->total->ICMSTot->vNF)->toBe('1150.00')->and((string) $n->pag->detPag->vPag)->toBe('1150.00');
-});
+    // Nem com a função já gravada na empresa: nada de campo que o leiaute instalado não conhece.
+    DB::table('business')->where('id', snrBiz())->update(['common_settings' => json_encode([FuncoesDoFiscal::CHAVE => ['ligadas' => [$funcao], 'ajustes' => ['simples_rbt12' => 500000.0]]])]);
+    foreach (['2026-12-28', '2027-03-01'] as $dia) {
+        $n = snrNota($xml = snrXml($dia));
+        expect($xml)->not->toContain('IBSCBS')->not->toContain('cAtivSN')
+            ->and((string) $n->emit->CRT)->toBe('1')->and((string) $n->total->ICMSTot->vNF)->toBe('1000.00');
+    }
+})->with(['simples_2027', 'simples_por_fora']);
 
-it('UC-NFTR-101 · desligada, antes da data ou fora da venda, a nota do Simples sai como sempre', function () {
-    $sem = fn (string $xml) => ! str_contains($xml, 'IBSCBS') && ! str_contains($xml, 'cAtivSN');
-    expect($sem(snrXml('2027-03-01')))->toBeTrue();
-    FuncoesDoFiscal::definir(snrBiz(), ['simples_2027'], ['simples_rbt12' => 500000.0]);
-    expect($sem(snrXml('2027-02-28')))->toBeTrue()
-        ->and($sem(snrXml('2027-03-01', [['cfop' => '5915']], ['nat_op' => 'REMESSA PARA CONSERTO'])))->toBeTrue()
-        ->and($sem(snrXml('2027-03-01', [['cfop' => '5152']], ['nat_op' => 'TRANSFERENCIA'])))->toBeTrue()
-        ->and($sem(snrXml('2027-03-01', [[]], [], 2)))->toBeTrue(); // excesso de sublimite: a conta é outra
-});
-
-it('UC-NFTR-101 · sem a receita ou acima do sublimite não inventa percentual: a nota sai sem os campos e a venda avisa', function () {
+it('UC-NFTR-102 · a conta da parte do IBS e da CBS no DAS sai pela faixa, e sem a receita não inventa percentual', function () {
     $dia = CarbonImmutable::parse('2027-03-01');
-    FuncoesDoFiscal::definir(snrBiz(), ['simples_2027'], ['simples_rbt12' => 3600000.01]);
-    expect(SimplesNaReforma::aliquotas(snrBiz(), $dia))->toBeNull()
-        ->and(SimplesNaReforma::aviso(snrBiz(), $dia))->toContain('Peça ao contador')
-        ->and(snrXml('2027-03-01'))->not->toContain('IBSCBS');
-    FuncoesDoFiscal::definir(snrBiz(), ['simples_2027'], ['simples_rbt12' => 180000.0, 'simples_anexo' => 'II']);
+    FuncoesDoFiscal::definir(snrBiz(), [], ['simples_rbt12' => 3600000.01]);
+    expect(SimplesNaReforma::aliquotas(snrBiz(), $dia))->toBeNull();
+    FuncoesDoFiscal::definir(snrBiz(), [], ['simples_rbt12' => 180000.0, 'simples_anexo' => 'II']);
     // Anexo II, 1ª faixa: 4,50% × 13,85% = 0,6233% (0,62325) e 4,50% × 0,15% = 0,0068% (0,00675).
-    expect(SimplesNaReforma::aliquotas(snrBiz(), $dia))->toMatchArray(['cbs' => 0.6233, 'ibs' => 0.0068, 'anexo' => 'II'])
-        ->and(SimplesNaReforma::aviso(snrBiz(), $dia))->toBeNull();
-});
-
-it('UC-NFTR-102 · Simples que optou por pagar por fora: a nota destaca o imposto cheio e diz o regime', function () {
-    FuncoesDoFiscal::definir(snrBiz(), ['simples_por_fora']);
-    $n = snrNota(snrXml('2027-03-01'));
-    $g = $n->det[0]->imposto->IBSCBS;
-
-    // Padrão de 2027: CBS 10,4% e IBS 0,05% + 0,05% sobre 1.000,00.
-    expect((string) $n->emit->CRT)->toBe('1')->and((string) $n->emit->tpRegimeIBSCBS)->toBe('1')
-        ->and((string) $n->det[0]->prod->cAtivSN)->toBe('01')->and(isset($g->gTribSN))->toBeFalse()
-        ->and([(string) $g->gIBSCBS->vBC, (string) $g->gIBSCBS->gCBS->vCBS, (string) $g->gIBSCBS->vIBS])->toBe(['1000.00', '104.00', '1.00'])
-        ->and((string) $n->total->IBSCBSTot->gCBS->vCBS)->toBe('104.00')
-        ->and((string) $n->total->ICMSTot->vNF)->toBe('1000.00');
-});
-
-it('UC-NFTR-102 · dentro e por fora ao mesmo tempo é recusado', function () {
-    expect(fn () => FuncoesDoFiscal::definir(snrBiz(), ['simples_2027', 'simples_por_fora']))->toThrow(InvalidArgumentException::class, 'Escolha uma das duas');
+    expect(SimplesNaReforma::aliquotas(snrBiz(), $dia))->toMatchArray(['cbs' => 0.6233, 'ibs' => 0.0068, 'anexo' => 'II']);
 });
 
 it('UC-DAS-06 · em 2027 a receita dos 12 meses para um mês antes, e a 6ª faixa é a da lei nova', function () {
