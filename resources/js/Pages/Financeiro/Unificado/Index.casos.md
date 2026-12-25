@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -1262,6 +1262,13 @@ o aviso de pagamento, que emite a nota, não sai. Na agrupada, ele sai quando a 
 valor da mensalidade e a data do recebimento. Se o crédito do cliente cobriu tudo e nada ficou a receber, sai na hora.
 Segue como estava: a fatura aparece como paga desde o agrupamento.
 Prova: `Modules/Financeiro/Tests/Feature/QaBoletosCasosTest.php`.
+
+Status: 🧪
+
+## UC-FBT-23 · O recibo leva o nome da empresa e o dia do pagamento `[must]`
+**Dado** um título com pagamento **Quando** a pessoa imprime o recibo **Então** ele sai com o nome da empresa que recebeu, seja
+qual for o ramo, com quem pagou, o valor e o dia do pagamento por extenso. Antes saía "Comunicação Visual" para todas e a data
+vinha trocada. Prova: `tests/js/financeiro-recibo.test.ts`.
 
 Status: 🧪
 

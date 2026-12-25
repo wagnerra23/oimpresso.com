@@ -87,6 +87,7 @@ import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 // 2026-06-03 — forma de pagamento (rótulo + ícone) compartilhada.
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
 import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
+import { imprimirRecibo } from './_lib/recibo';
 
 // ---------- Tipos ----------
 
@@ -774,59 +775,6 @@ function CopyVal({ text, children, mono = false }: { text: string; children?: Re
       </span>
     </button>
   );
-}
-
-// FA-5 P5/S3 — saída no mundo real: recibo imprimível com identidade Oimpresso
-// (iframe oculto · Georgia 12pt · valor 24pt mono · "documento sem valor fiscal").
-// Client-side: o módulo Financeiro não tem rota server-side de recibo (verificado FA-5).
-function printReciboTitulo(t: Lancamento) {
-  const isIn = t.kind === 'receivable';
-  const settled = t.status === 'recebido' || t.status === 'pago';
-  const fmtLong = (iso: string | null | undefined) => {
-    if (!iso) return '—';
-    const [y, m, d] = iso.split('-');
-    const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-    return `${parseInt(d ?? '1', 10)} de ${MES[parseInt(m ?? '1', 10) - 1] ?? ''} de ${y}`;
-  };
-  const esc = (s: string | null | undefined) =>
-    String(s ?? '—').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c] as string));
-  const f = document.createElement('iframe');
-  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-  document.body.appendChild(f);
-  const d = f.contentDocument;
-  if (!d) { f.remove(); return; }
-  const ident = esc(t.numero || String(t.id));
-  const titulo = settled ? 'Recibo' : isIn ? 'Cobrança' : 'Aviso de pagamento';
-  const sinal = (t.valor ?? 0) === 0 ? '' : isIn ? '+ ' : '− ';
-  d.open();
-  d.write(
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${ident}</title>` +
-    `<style>body{font:12pt/1.5 Georgia,serif;color:#111;margin:48px}` +
-    `.brand{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111;padding-bottom:12px}` +
-    `.brand b{font-size:16pt;letter-spacing:.04em}.brand span{font-size:10pt;color:#555}` +
-    `h1{font-size:13pt;margin:24px 0 4px;text-transform:uppercase;letter-spacing:.08em}` +
-    `.valor{font-size:24pt;font-family:ui-monospace,monospace;margin:8px 0 20px}` +
-    `table{width:100%;border-collapse:collapse;font-size:11pt}` +
-    `td{padding:6px 0;border-bottom:1px solid #ddd;vertical-align:top}td:first-child{color:#555;width:170px}` +
-    `.foot{margin-top:36px;font-size:9pt;color:#777}</style></head><body>` +
-    `<div class="brand"><b>OIMPRESSO</b><span>Comunicação Visual</span></div>` +
-    `<h1>${titulo} · ${ident}</h1>` +
-    `<div class="valor">${sinal}${esc(brl(t.valor ?? 0))}</div>` +
-    `<table>` +
-    `<tr><td>Descrição</td><td>${esc(t.descricao)}</td></tr>` +
-    `<tr><td>Contraparte</td><td>${esc(t.contraparte)}</td></tr>` +
-    `<tr><td>Categoria</td><td>${esc(t.categoria)}${t.canal ? ' · ' + esc(t.canal) : ''}</td></tr>` +
-    `<tr><td>${settled ? 'Liquidado em' : 'Vencimento'}</td><td>${fmtLong(settled ? t.liquidacao : t.vencimento)}</td></tr>` +
-    (t.nfe_numero ? `<tr><td>Nota fiscal</td><td>${esc(t.nfe_numero)}</td></tr>` : '') +
-    `</table>` +
-    `<div class="foot">Emitido pelo Oimpresso ERP · documento sem valor fiscal.</div>` +
-    `</body></html>`,
-  );
-  d.close();
-  window.setTimeout(() => {
-    try { f.contentWindow?.focus(); f.contentWindow?.print(); } catch { /* print bloqueado */ }
-    window.setTimeout(() => f.remove(), 800);
-  }, 60);
 }
 
 // FA-5 — Vínculos: chips estruturados derivados dos MESMOS tokens do FinCrossLinkify
@@ -2676,12 +2624,12 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       <span className="ml-1">Ver NFe</span>
                     </Button>
                   )}
-                  {/* FA-5 P5/S3 — recibo imprimível com identidade Oimpresso (client-side iframe;
+                  {/* FA-5 P5/S3 — recibo imprimível com o nome da empresa (client-side iframe;
                       o módulo não tem rota server-side de recibo — verificado FA-5).
                       UC-FBT-17 (2026-12-11): só com pagamento, e ícone de recibo (não impressora),
                       para não ser confundido com imprimir boleto. */}
                   {mostraRecibo(selected) && (
-                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => printReciboTitulo(selected)} data-contract="fin-recibo">
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => imprimirRecibo(selected, pageProps.business?.name)} data-contract="fin-recibo">
                       <Receipt className="h-4 w-4" aria-hidden />
                       <span className="ml-1">Recibo</span>
                     </Button>
