@@ -1024,8 +1024,8 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                   </td>
                 </tr>
               ))}
-              {aParte.map((v) => (
-                <tr key={`a-parte-${v.nome}`} className="border-t border-border" data-valor-a-parte>
+              {aParte.map((v, i) => (
+                <tr key={`a-parte-${i}`} className="border-t border-border" data-valor-a-parte>
                   <td className="px-5 py-3 font-medium" colSpan={4}>{v.nome}</td>
                   <td className="px-5 py-3 text-right tabular-nums font-semibold">{formatBRL(v.valor)}</td>
                 </tr>

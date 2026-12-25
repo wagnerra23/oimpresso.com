@@ -80,7 +80,7 @@ export default function SaleJourneyStepper({ journey }: Props) {
         {journey.os_ref && (
           <span className="text-xs text-muted-foreground">
             Origem:{' '}
-            <Link href={enderecoDaOs(journey.os_ref)} className="font-medium text-foreground underline underline-offset-2">OS {journey.os_ref}</Link>
+            <Link href={enderecoDaOs(journey.os_ref)} className="font-medium text-foreground underline underline-offset-2">OS #{journey.os_ref.replace(/^[A-Z]+-/, '')}</Link>
           </span>
         )}
       </div>

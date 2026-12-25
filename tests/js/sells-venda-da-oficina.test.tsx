@@ -46,7 +46,7 @@ describe('UC-VSHOW-32 · a venda da oficina mostra tudo o que soma no total', ()
 
   it('a origem abre a OS certa', () => {
     render(<Show {...(venda([]) as any)} />);
-    expect(screen.getByRole('link', { name: 'OS SO-117' }).getAttribute('href')).toBe('/oficina-auto/ordens-servico/117');
+    expect(screen.getByRole('link', { name: 'OS #117' }).getAttribute('href')).toBe('/oficina-auto/ordens-servico/117');
     expect(enderecoDaOs('OS-9')).toBe('/repair/producao-oficina?os=OS-9');
   });
 });
