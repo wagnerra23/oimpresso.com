@@ -27,7 +27,7 @@ related_cu: [CU-OFI-05, CU-OFI-14, CU-OFI-15]
 - **Status: 🧪**
 
 ## UC-OOS-03 · Saber quanto somam
-- **Aceite:** Dado um filtro com mais de uma página · Então o rodapé traz a quantidade e a soma de todas as OS do filtro, igual à soma do total de cada OS · E item excluído não conta · E OS aberta sem item mostra "a orçar".
+- **Aceite:** Dado um filtro com mais de uma página · Então o rodapé traz a quantidade e a soma de todas as OS do filtro, igual à soma do total de cada OS · E item excluído não conta · E OS aberta sem item mostra "a orçar", e retorno em garantia, que tem item e soma zero, mostra o zero.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/ListaDeOrdensTest.php` + `tests/js/oficina-ordens.test.tsx`
 - **Status: 🧪**
 
