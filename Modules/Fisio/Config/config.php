@@ -280,6 +280,20 @@ return [
         'medicamentos' => true,
     ],
 
+    /*
+     * Funções que cada clínica liga em Gestão ({@see \App\Services\Funcoes\FuncoesDaEmpresa}). Nascem desligadas.
+     */
+    'funcoes' => [
+        'pacote_automatico' => ['grupo' => 'Pacote', 'rotulo' => 'Agenda gasta a sessão do pacote', 'ajuda' => 'Atendimento realizado gasta uma sessão do pacote do paciente. Cancelar com aviso nunca gasta.',
+            'ajustes' => [
+                'falta_gasta' => ['rotulo' => 'Falta sem aviso gasta a sessão', 'tipo' => 'sim_nao', 'padrao' => false],
+                'tardio_gasta' => ['rotulo' => 'Cancelar em cima da hora gasta a sessão', 'tipo' => 'sim_nao', 'padrao' => false],
+            ]],
+        'aviso_pacote' => ['grupo' => 'Pacote', 'rotulo' => 'Aviso de pacote vencendo ou acabando', 'ajuda' => 'Lista os pacotes que pedem renovação.',
+            'ajustes' => ['dias' => ['rotulo' => 'Dias antes de vencer', 'tipo' => 'inteiro', 'padrao' => 15, 'min' => 1, 'max' => 90], 'sessoes' => ['rotulo' => 'Avisar com quantas sessões restando', 'tipo' => 'inteiro', 'padrao' => 2, 'min' => 0, 'max' => 20]]],
+        'cifrar' => ['grupo' => 'Segurança', 'rotulo' => 'Guardar o prontuário cifrado', 'ajuda' => 'Os registros novos ficam ilegíveis fora do sistema. Os antigos continuam como estão e seguem legíveis aqui.'],
+    ],
+
     // Cartões de outros módulos no app do paciente: a lista é do NucleoPaciente
     // (`nucleopaciente.portal_extensoes` · ADR 0485 D4).
 ];

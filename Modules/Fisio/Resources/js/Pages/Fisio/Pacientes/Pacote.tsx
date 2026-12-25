@@ -105,13 +105,16 @@ function Sessoes({ pacote, podeEditar }: { pacote: PacoteAtual; podeEditar: bool
         if (motivo) router.post(`/fisio/pacotes/lancamentos/${s.id}/estornar`, { motivo }, { preserveScroll: true });
       },
     });
-  const registrar = () =>
+  const registrar = () => {
+    // Uma chave por pedido: clicar duas vezes em "Registrar sessão" baixa uma sessão só.
+    const chave = crypto.randomUUID?.() ?? `${Date.now()}`;
     pedir({
       titulo: 'Registrar uma sessão hoje?',
       descricao: `Baixa 1 sessão do pacote "${pacote.title}". Saldo atual: ${pacote.saldo}. Se registrar por engano, use "Devolver" na sessão.`,
       rotuloConfirmar: 'Registrar sessão',
-      onConfirmar: () => router.post(`/fisio/pacotes/${pacote.id}/consumir`, {}, { preserveScroll: true }),
+      onConfirmar: () => router.post(`/fisio/pacotes/${pacote.id}/consumir`, { chave }, { preserveScroll: true }),
     });
+  };
   return (
     <section className="grid gap-3">
       {dialogo}

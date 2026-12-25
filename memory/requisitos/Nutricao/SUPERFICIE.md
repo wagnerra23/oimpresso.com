@@ -16,6 +16,7 @@ module: Nutricao
 
 ## Controllers
 
+- [AlimentosController.php](../../../Modules/Nutricao/Http/Controllers/AlimentosController.php)
 - [DataController.php](../../../Modules/Nutricao/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/Nutricao/Http/Controllers/InstallController.php)
 - [PlanoAlimentarController.php](../../../Modules/Nutricao/Http/Controllers/PlanoAlimentarController.php)
@@ -28,6 +29,7 @@ module: Nutricao
 
 ## Services
 
+- [CalculoDoPlano.php](../../../Modules/Nutricao/Services/CalculoDoPlano.php)
 - [NutricaoAcesso.php](../../../Modules/Nutricao/Services/NutricaoAcesso.php)
 - [PrescricaoAssinavel.php](../../../Modules/Nutricao/Services/PrescricaoAssinavel.php)
 - [RegistroAssinavel.php](../../../Modules/Nutricao/Services/RegistroAssinavel.php)
@@ -55,6 +57,7 @@ module: Nutricao
 - [2026_12_01_000001_create_nutricao_tables.php](../../../Modules/Nutricao/Database/Migrations/2026_12_01_000001_create_nutricao_tables.php)
 - [2026_12_08_000001_create_nut_planos_recordatorios.php](../../../Modules/Nutricao/Database/Migrations/2026_12_08_000001_create_nut_planos_recordatorios.php)
 - [2026_12_08_000002_create_nut_telenutricao_suplementos.php](../../../Modules/Nutricao/Database/Migrations/2026_12_08_000002_create_nut_telenutricao_suplementos.php)
+- [2026_12_24_300020_create_nut_alimentos_table.php](../../../Modules/Nutricao/Database/Migrations/2026_12_24_300020_create_nut_alimentos_table.php)
 
 ## Config
 
