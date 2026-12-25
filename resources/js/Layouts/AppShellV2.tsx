@@ -111,7 +111,7 @@ import {
 import MenuLateral, { TrocarDeMenu } from '@/Components/cockpit/menu-por-ramo/MenuLateral';
 import BarraDoLugar from '@/Components/cockpit/menu-por-ramo/BarraDoLugar';
 import BarraDoCelular from '@/Components/cockpit/menu-por-ramo/BarraDoCelular';
-import Busca from '@/Components/cockpit/menu-por-ramo/Busca';
+import BuscaDeTelas from '@/Components/cockpit/menu-por-ramo/BuscaDeTelas';
 import { useSidebarShortcut } from '@/Components/cockpit/useSidebarShortcut';
 import { LinkedAppsPanel } from '@/Components/cockpit/LinkedApps';
 import { AvisoDoPlano } from '@/Components/cockpit/AvisoDoPlano';
@@ -906,7 +906,7 @@ export default function AppShellV2({
         {/* COMMAND PALETTE (Cmd+K global — PMG-002, ADR 0100) */}
         {!aoLado && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />}
         {menuNovo && (
-          <Busca menu={menuNovo} open={telasOpen} onOpenChange={setTelasOpen} onEquipe={temEquipe ? () => setPaletteOpen(true) : undefined} />
+          <BuscaDeTelas menu={menuNovo} open={telasOpen} onOpenChange={setTelasOpen} onEquipe={temEquipe ? () => setPaletteOpen(true) : undefined} />
         )}
         {espaco && <BuscaPessoas open={buscaOpen} onOpenChange={setBuscaOpen} />}
         {/* PAINEL DO ASSISTENTE (Ctrl/Cmd+J — onda A): Jana em toda tela, só lê e explica. */}

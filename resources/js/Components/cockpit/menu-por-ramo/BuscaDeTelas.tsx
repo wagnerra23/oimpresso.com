@@ -8,7 +8,7 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { LETRA_DO_SISTEMA, enderecoDo, procurar, type MenuNovo } from './menu';
 
-export default function Busca({ menu, open, onOpenChange, onEquipe }: {
+export default function BuscaDeTelas({ menu, open, onOpenChange, onEquipe }: {
   menu: MenuNovo;
   open: boolean;
   onOpenChange: (aberta: boolean) => void;
