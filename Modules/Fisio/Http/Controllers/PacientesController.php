@@ -218,6 +218,12 @@ class PacientesController extends Controller
             ],
             default => [
                 'prontuario' => Inertia::defer(fn () => $this->linhaDoTempo($paciente)),
+                // A sessão que se conclui junto com a assinatura da evolução (UC-FAG-06); nula com duas ou nenhuma.
+                'sessao_aberta' => Inertia::defer(function () use ($paciente, $request) {
+                    $s = app(\Modules\Fisio\Services\Agenda\AgendaService::class)->sessoesAbertas($this->businessId($request), (int) $paciente->id, (int) $request->user()->id, now());
+
+                    return $s->count() === 1 ? $s->first()->starts_at->format('H:i') : null;
+                }),
                 // Qualificadores CIF da avaliação (US-FISIO-081): lista fechada e estática, vai junto.
                 'cif_catalogo' => CifDorGeneralizada::catalogo(),
                 // Aba Evolução (US-FISIO-010): série de dor e adesão, só na visão do profissional

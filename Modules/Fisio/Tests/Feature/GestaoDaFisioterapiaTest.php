@@ -161,3 +161,51 @@ it('UC-FGES-11 · a sessão se conclui pela agenda quando a evolução do dia es
     $ir($b, 'realizado')->assertSessionHasErrors('record_id');
     expect($b->fresh()->status)->toBe('agendado');
 });
+
+it('UC-FAG-06 · assinar a evolução conclui a única sessão aberta do dia; com duas, nenhuma, avaliação ou outro profissional, só assina', function () {
+    Illuminate\Support\Facades\Http::fake();
+    Illuminate\Support\Facades\Queue::fake();
+    $titulos = DB::table('fin_titulos')->where('business_id', $this->b)->count();
+    $assinar = fn (string $kind = 'evolucao', array $body = ['conduta' => 'Texto Fixture', 'resposta_paciente' => 'Texto Fixture']) => $this->post("/fisio/pacientes/{$this->p->id}/registros", ['kind' => $kind, 'body' => $body]);
+    $chegou = fn (Appointment $x): Appointment => $this->agenda->mudarStatus($x, 'chegou');
+
+    // Nenhuma começou: só assina.
+    $a = ($this->marcar)(0, 9);
+    $assinar()->assertSessionHasNoErrors()->assertSessionHas('success', 'Registro assinado.');
+    expect($a->fresh()->status)->toBe('agendado');
+
+    // Uma aberta: conclui, com o registro ligado.
+    $chegou($a);
+    $assinar()->assertSessionHasNoErrors()->assertSessionHas('success', 'Registro assinado e sessão das 09:00 concluída.');
+    $ultimo = (int) Record::query()->where('patient_id', $this->p->id)->max('id');
+    expect($a->fresh()->status)->toBe('realizado')->and((int) $a->fresh()->record_id)->toBe($ultimo);
+
+    // Avaliação e sessão de outro profissional não concluem.
+    $outro = $this->usuarioComPermissoes([F::PERM_ACESSO, F::PERM_EDITAR], $this->seededTenant());
+    $do = $chegou(($this->marcar)(0, 11, $outro->id));
+    $assinar()->assertSessionHasNoErrors();
+    $b = $chegou(($this->marcar)(0, 14));
+    $assinar('avaliacao', array_fill_keys(['queixa_principal', 'historia_doenca', 'exame_fisico', 'diagnostico_cinesiologico', 'objetivos', 'plano_tratamento'], 'Texto Fixture'))->assertSessionHasNoErrors();
+    expect($do->fresh()->status)->toBe('chegou')->and($b->fresh()->status)->toBe('chegou');
+
+    // Duas abertas: não adivinha; o botão da agenda resolve depois.
+    $c = $chegou(($this->marcar)(0, 16));
+    $assinar()->assertSessionHas('success', 'Registro assinado. Há mais de uma sessão aberta hoje: conclua a certa na agenda.');
+    expect($b->fresh()->status)->toBe('chegou')->and($c->fresh()->status)->toBe('chegou');
+    $this->post("/fisio/agenda/atendimentos/{$c->id}/status", ['status' => 'realizado'])->assertSessionHasNoErrors();
+    expect($c->fresh()->status)->toBe('realizado');
+
+    // Concluir não envia mensagem nem cria cobrança.
+    Illuminate\Support\Facades\Http::assertNothingSent();
+    Illuminate\Support\Facades\Queue::assertNothingPushed();
+    expect(DB::table('fin_titulos')->where('business_id', $this->b)->count())->toBe($titulos);
+});
+
+it('UC-FAG-06 · se a conclusão falhar, a assinatura também não vale', function () {
+    $a = $this->agenda->mudarStatus(($this->marcar)(0, 9), 'chegou');
+    Illuminate\Support\Facades\Event::listen(\Modules\Fisio\Events\ConsultaRealizada::class, fn () => throw new RuntimeException('falha fixture'));
+    $antes = Record::query()->where('patient_id', $this->p->id)->count();
+    $this->withoutExceptionHandling();
+    expect(fn () => $this->post("/fisio/pacientes/{$this->p->id}/registros", ['kind' => 'evolucao', 'body' => ['conduta' => 'x', 'resposta_paciente' => 'x']]))->toThrow(RuntimeException::class);
+    expect(Record::query()->where('patient_id', $this->p->id)->count())->toBe($antes)->and($a->fresh()->status)->toBe('chegou');
+});

@@ -135,6 +135,36 @@ class AgendaService
         return $a;
     }
 
+    /**
+     * Assinar a evolução conclui a sessão, sem segundo passo (UC-FAG-06): só quando há UMA sessão
+     * daquele paciente com quem assinou, no dia, já em "chegou" ou "em atendimento". Com duas ou
+     * nenhuma não adivinha: a evolução fica assinada e a agenda oferece "Concluir sessão".
+     * Quem chama abre a transação: a assinatura e a conclusão valem juntas.
+     */
+    public function concluirAoAssinar(Record $r): ?Appointment
+    {
+        if ($r->kind !== Record::KIND_EVOLUCAO || $r->signed_by === null || $r->signed_at === null) {
+            return null;
+        }
+        $abertas = $this->sessoesAbertas((int) $r->business_id, (int) $r->patient_id, (int) $r->signed_by, $r->signed_at, true);
+
+        return $abertas->count() === 1 ? $this->mudarStatus($abertas->first(), 'realizado', (int) $r->id) : null;
+    }
+
+    /**
+     * Sessões do paciente com aquele profissional, no dia, que já começaram e não terminaram.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Appointment>
+     */
+    public function sessoesAbertas(int $biz, int $pacienteId, int $profissionalId, CarbonInterface $dia, bool $travar = false): \Illuminate\Database\Eloquent\Collection
+    {
+        // SUPERADMIN: empresa explícita, como no resto do serviço.
+        return Appointment::withoutGlobalScopes()->where('business_id', $biz)->where('patient_id', $pacienteId)
+            ->where('professional_id', $profissionalId)->whereIn('status', ['chegou', 'em_atendimento'])
+            ->whereBetween('starts_at', [$dia->copy()->startOfDay(), $dia->copy()->endOfDay()])
+            ->when($travar, fn ($q) => $q->lockForUpdate())->orderBy('starts_at')->get();
+    }
+
     /** A evolução (ou avaliação) assinada no dia da sessão e que ainda não fechou outra sessão. */
     private function evolucaoDoDia(Appointment $a): ?int
     {

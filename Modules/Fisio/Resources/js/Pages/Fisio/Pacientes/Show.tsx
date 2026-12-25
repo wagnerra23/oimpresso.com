@@ -75,6 +75,8 @@ interface Props {
   /** Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3) liberado para este usuário. */
   dossie?: boolean;
   prontuario?: Registro[];
+  /** Hora da sessão de hoje que se conclui ao assinar a evolução (UC-FAG-06). */
+  sessao_aberta?: string | null;
   instrumentos?: Instrumento[];
   questionarios?: RespostaQuestionario[];
   programa?: Programa | null;
@@ -253,7 +255,7 @@ function Perfil({ paciente, condicoes, podeEditar, variante }: { paciente: Pacie
   );
 }
 
-function NovoRegistro({ pacienteId, corrigindo, onPronto, cif }: { pacienteId: number; corrigindo: Registro | null; onPronto: () => void; cif: CategoriaCif[] }) {
+export function NovoRegistro({ pacienteId, corrigindo, onPronto, cif, sessaoAberta }: { pacienteId: number; corrigindo: Registro | null; onPronto: () => void; cif: CategoriaCif[]; sessaoAberta?: string | null }) {
   const [tipo, setTipo] = useState<'avaliacao' | 'evolucao'>('evolucao');
   const kind = corrigindo ? 'adendo' : tipo;
   const campos = corrigindo ? [['texto', 'Correção'] as [string, string]] : tipo === 'avaliacao' ? CAMPOS_AVALIACAO : CAMPOS_EVOLUCAO;
@@ -293,7 +295,7 @@ function NovoRegistro({ pacienteId, corrigindo, onPronto, cif }: { pacienteId: n
         <FieldError>{erros.crefito}</FieldError>
         {erros.amends_id && <p className="text-xs text-destructive">{erros.amends_id}</p>}
       </div>
-      <p className="text-xs text-muted-foreground">Ao assinar, data, hora e seu usuário são gravados pelo sistema. Registro assinado não se edita.</p>
+      <p className="text-xs text-muted-foreground">Ao assinar, data, hora e seu usuário são gravados pelo sistema. Registro assinado não se edita.{!corrigindo && sessaoAberta ? ` A sessão das ${sessaoAberta} é concluída junto.` : ''}</p>
       <div className="flex gap-2">
         <Button type="submit" disabled={form.processing}>Assinar registro</Button>
         <Button type="button" variant="ghost" onClick={onPronto}>Cancelar</Button>
@@ -330,7 +332,7 @@ function LinhaDoTempo({ registros, podeEditar, onCorrigir }: { registros: Regist
 const iniciais = (nome: string | null) =>
   (nome ?? 'P').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
 
-export default function PacienteShow({ aba, paciente, condicoes, pode_editar, prontuario, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia, coluna, kit_fibromialgia, progressao, cif_catalogo, documento_clinica_opcoes, documentos_clinica, modelos_documento, sessoes_realizadas, sugestoes_documento, dossie }: Props) {
+export default function PacienteShow({ aba, paciente, condicoes, pode_editar, prontuario, sessao_aberta, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia, coluna, kit_fibromialgia, progressao, cif_catalogo, documento_clinica_opcoes, documentos_clinica, modelos_documento, sessoes_realizadas, sugestoes_documento, dossie }: Props) {
   const [corrigindo, setCorrigindo] = useState<Registro | null>(null);
   // O formulário do prontuário abre no botão (como "Ditar evolução" no protótipo) ou ao corrigir.
   const [registrando, setRegistrando] = useState(false);
@@ -378,7 +380,7 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
                   )}
                 </div>
                 {editavel && (registrando || corrigindo) && (
-                  <NovoRegistro key={corrigindo?.id ?? 'novo'} pacienteId={paciente.id} corrigindo={corrigindo} cif={cif_catalogo ?? []} onPronto={() => { setCorrigindo(null); setRegistrando(false); }} />
+                  <NovoRegistro key={corrigindo?.id ?? 'novo'} pacienteId={paciente.id} corrigindo={corrigindo} cif={cif_catalogo ?? []} sessaoAberta={sessao_aberta} onPronto={() => { setCorrigindo(null); setRegistrando(false); }} />
                 )}
                 <Deferred data="prontuario" fallback={<Skeleton className="h-40 w-full" />}>
                   <LinhaDoTempo registros={prontuario ?? []} podeEditar={editavel} onCorrigir={setCorrigindo} />
