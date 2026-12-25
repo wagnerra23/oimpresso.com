@@ -23,7 +23,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CrmCartao, CrmGaveta, CrmMini, CrmPilula, CrmSecao, type TomPilula } from '../_components/CrmBlocos';
 import { crmJson } from '../_components/crmJson';
-import { Campo, Escolha } from '../_components/vendas';
+import { Campo, CrmCorpo, Escolha } from '../_components/vendas';
 import { dataHora, inteiro, opcoesDe, useEnviar, type Opcao } from '../_components/vendasUtil';
 
 interface Total { antigo: number; novo: number }
@@ -50,13 +50,14 @@ export default function MigracaoIndex({ painel, fila, situacoes, equipe }: Props
   const andando = ['preparando', 'simulada', 'marcada'].reduce((s, k) => s + (painel.por_situacao[k] ?? 0), 0);
 
   return (
-    <Stack gap={4}>
+    <Stack gap={0}>
       <CrmCabecalho aba="Migração" acoes={<Button variant="outline" size="sm" disabled={ocupado} onClick={() => enviar('post', '/crm/migracao/preencher')}>Trazer quem falta</Button>} />
+      <CrmCorpo>
       {painel.parada && (
         <Alert variant="destructive" data-contract="migracao-parada"><AlertTriangle /><AlertTitle>Viradas paradas</AlertTitle>
           <AlertDescription><p className="m-0">{painel.motivo ?? 'Uma virada voltou atrás.'} Ninguém vira até a causa ser conferida.</p><Button size="sm" variant="outline" className="mt-2" disabled={ocupado} onClick={() => enviar('post', '/crm/migracao/liberar')}>Já conferi, liberar</Button></AlertDescription></Alert>
       )}
-      <Grid fit="sm" gap={3} data-contract="migracao-numeros">
+      <Grid cols={2} gap={3} className="lg:grid-cols-4" data-contract="migracao-numeros">
         <KpiCard label="Faltam" value={inteiro(painel.faltam)} description={`de ${inteiro(painel.total)} na lista`} onClick={() => setSituacao('')} selected={situacao === ''} />
         <KpiCard label="Preparando" value={inteiro(andando)} description="antes da virada" />
         <KpiCard label="Viraram" value={inteiro(painel.por_situacao.virada ?? 0)} description="esperando 30 dias para confirmar" onClick={() => setSituacao('virada')} selected={situacao === 'virada'} />
@@ -65,7 +66,7 @@ export default function MigracaoIndex({ painel, fila, situacoes, equipe }: Props
       <DeferredComErro data="fila" titulo="Não foi possível carregar a fila." fallback={<Skeleton className="h-96 w-full" />}>
         <Stack gap={3}>
           <Inline gap={2} wrap data-contract="migracao-filtros">
-            <Input type="search" aria-label="Buscar cliente" placeholder="Buscar cliente, número ou onda" className="h-8 w-[260px] max-w-full" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            <div className="w-full sm:w-[260px]"><Input type="search" aria-label="Buscar cliente" placeholder="Buscar cliente, número ou onda" className="h-8" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
             <Escolha rotulo="Situação" className="h-8 w-[190px]" valor={situacao} vazio="Todas as situações" opcoes={opcoesDe(situacoes)} aoMudar={setSituacao} />
           </Inline>
           <CrmCartao data-contract="migracao-fila" semPadding>
@@ -91,6 +92,7 @@ export default function MigracaoIndex({ painel, fila, situacoes, equipe }: Props
         </Stack>
       </DeferredComErro>
       {cliente && <Detalhe key={`${cliente.id}-${cliente.situacao}`} c={cliente} situacoes={situacoes} equipe={equipe} onFechar={() => setAberto(null)} />}
+      </CrmCorpo>
     </Stack>
   );
 }

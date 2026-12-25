@@ -23,7 +23,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import CustomerSearchAutocomplete from '@/Pages/Sells/_components/CustomerSearchAutocomplete';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CrmCartao, CrmGaveta, CrmPilula } from '../_components/CrmBlocos';
-import { Campo, Escolha } from '../_components/vendas';
+import { Campo, CrmCorpo, Escolha } from '../_components/vendas';
 import { inteiro, opcoesDe, useEnviar, type Opcao } from '../_components/vendasUtil';
 
 import { SITUACAO_DA_IMPLANTACAO } from './_components/situacao';
@@ -59,11 +59,12 @@ export default function ImplantacoesIndex({ implantacoes, capacidade, contatos_d
   const conta = (f: string) => lista.filter((i) => passa(i, f)).length;
 
   return (
-    <Stack gap={4}>
+    <Stack gap={0}>
       <CrmCabecalho aba="Implantações" acoes={pode_editar ? <PageHeaderPrimary label="Nova implantação" onClick={() => setNova(true)} /> : undefined} />
+      <CrmCorpo>
       <DeferredComErro data="implantacoes" titulo="Não foi possível carregar as implantações." fallback={<Skeleton className="h-96 w-full" />}>
         <Stack gap={4}>
-          <Grid fit="sm" gap={3} data-contract="implantacoes-numeros">
+          <Grid cols={2} gap={3} className="lg:grid-cols-4" data-contract="implantacoes-numeros">
             <KpiCard label="Abertas" value={inteiro(conta('abertas'))} description={capacidade.limite > 0 ? `${capacidade.no_mes} de ${capacidade.limite} começam este mês` : `${capacidade.no_mes} começam este mês`} onClick={() => setFiltro('abertas')} selected={filtro === 'abertas'} />
             <KpiCard label="Esperando a equipe" value={inteiro(conta('equipe'))} description="a próxima tarefa é nossa" onClick={() => setFiltro('equipe')} selected={filtro === 'equipe'} />
             <KpiCard label="Esperando o cliente" value={inteiro(conta('cliente'))} description="a próxima tarefa é dele" onClick={() => setFiltro('cliente')} selected={filtro === 'cliente'} />
@@ -88,7 +89,7 @@ export default function ImplantacoesIndex({ implantacoes, capacidade, contatos_d
           </DeferredComErro>
 
           <Inline gap={2} wrap data-contract="implantacoes-filtros">
-            <Input type="search" aria-label="Buscar implantação" placeholder="Buscar cliente, título ou responsável" className="h-8 w-[280px] max-w-full" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            <div className="w-full sm:w-[280px]"><Input type="search" aria-label="Buscar implantação" placeholder="Buscar cliente, título ou responsável" className="h-8" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
             <Escolha rotulo="Situação" className="h-8 w-[200px]" valor={filtro} opcoes={FILTROS} aoMudar={setFiltro} />
           </Inline>
 
@@ -96,12 +97,13 @@ export default function ImplantacoesIndex({ implantacoes, capacidade, contatos_d
             {vistas.length === 0 ? (
               <div className="rounded-lg border bg-card"><EmptyState icon="inbox" title={lista.length === 0 ? 'Nenhuma implantação ainda' : 'Nada neste filtro'} description={lista.length === 0 ? 'Quando um negócio é ganho com contrato, a implantação nasce sozinha. Você também pode criar uma aqui.' : 'Troque o filtro ou a busca.'} /></div>
             ) : (
-              <Grid min="lg" gap={3}>{vistas.map((i) => <Cartao key={i.id} i={i} />)}</Grid>
+              <Grid cols={1} gap={3} className="sm:grid-cols-2 xl:grid-cols-3">{vistas.map((i) => <Cartao key={i.id} i={i} />)}</Grid>
             )}
           </section>
         </Stack>
       </DeferredComErro>
       {nova && <NovaImplantacao modelos={modelos} ramos={ramos} equipe={equipe} eu={eu} redes={lista.filter((i) => i.rede_de_id === null && i.situacao !== 'cancelada')} onFechar={() => setNova(false)} />}
+      </CrmCorpo>
     </Stack>
   );
 }

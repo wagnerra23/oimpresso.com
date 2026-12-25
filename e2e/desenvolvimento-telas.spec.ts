@@ -1,5 +1,5 @@
-import { mkdirSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
+import { foto } from './foto';
 
 // @covers-us US-FORJA-030
 // As telas da equipe de desenvolvimento e o que o cliente vê, no celular e no computador, com a grade de
@@ -34,9 +34,8 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const entrar = (page: Page, quem: number, rota: string) => page.goto(`/_visreg-login/${quem}?to=${encodeURIComponent(rota)}`);
 
 async function confere(page: Page, nome: string, tamanho: string, dado: string) {
-  mkdirSync(PASTA, { recursive: true });
   await expect(page.getByText(dado).filter({ visible: true }).first()).toBeVisible();
-  await page.screenshot({ path: `${PASTA}/${nome}-${tamanho}.png`, fullPage: true });
+  await foto(page, `${PASTA}/${nome}-${tamanho}.png`);
   const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(sobra, 'a página rola para o lado').toBeLessThanOrEqual(0);
 }

@@ -45,11 +45,12 @@ import CustomerSearchAutocomplete from '@/Pages/Sells/_components/CustomerSearch
 import { BRL, FunilColuna, NegocioCard, type Coluna, type Etapa, type Negocio } from './_components/FunilQuadro';
 import { FecharNegocio, type DadosDoFechamento } from './_components/FecharNegocio';
 import { BarraDeVarios, ConversasSemNegocio } from './_components/FunilAcoes';
-import { Escolha } from '../_components/vendas';
+import { CrmCorpo, Escolha } from '../_components/vendas';
+import { negocios as emNegocios } from '../_components/vendasUtil';
 import { useCockpit } from '@/Hooks/useCockpit';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
-import { Inline } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 
 const ROTA = '/crm/funil';
 const TODOS = '__todos';
@@ -139,7 +140,7 @@ export default function FunilIndex({
     .reduce((acc, [, v]) => ({ n: acc.n + v.count, valor: acc.valor + v.valor_total }), { n: 0, valor: 0 });
 
   return (
-    <div className="flex flex-col gap-4">
+    <Stack gap={0}>
       <CrmCabecalho
         aba="Funil"
         acoes={
@@ -152,10 +153,11 @@ export default function FunilIndex({
         }
       />
 
+      <CrmCorpo>
       <DeferredComErro data="resumo" titulo="Não foi possível carregar os indicadores do funil." fallback={<Skeleton className="h-24 w-full" />}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-contract="funil-indicadores">
-          <KpiCard label="Em aberto" value={BRL.format(abertos.valor)} description={`${abertos.n} negócios`} />
-          <KpiCard label="Ganhos" value={BRL.format(r?.ganho?.valor_total ?? 0)} description={`${ganhos} negócios`} tone="success" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-contract="funil-indicadores">
+          <KpiCard label="Em aberto" value={BRL.format(abertos.valor)} description={emNegocios(abertos.n)} />
+          <KpiCard label="Ganhos" value={BRL.format(r?.ganho?.valor_total ?? 0)} description={emNegocios(ganhos)} tone="success" />
           <KpiCard label="Taxa de conversão" value={fechados > 0 ? `${Math.round((ganhos / fechados) * 100)}%` : '—'} description="ganhos entre os fechados" />
           <KpiCard label="Previsão do mês" value={BRL.format(resumo?.previsao_mes ?? 0)} description="valor × chance da etapa" />
         </div>
@@ -166,18 +168,20 @@ export default function FunilIndex({
           <Escolha rotulo="Funil" valor={filtros.funil ?? ''} vazio={funis[0]?.label ?? 'Vendas'} className="h-8 w-[180px]" opcoes={funis.slice(1)}
             aoMudar={(v) => router.get(ROTA, v ? { funil: v } : {}, { preserveScroll: true })} />
         )}
-        <form onSubmit={(e) => { e.preventDefault(); filtrar({ q: busca.trim() || undefined }); }}>
+        <form className="w-full sm:w-[240px]" onSubmit={(e) => { e.preventDefault(); filtrar({ q: busca.trim() || undefined }); }}>
           <Input type="search" aria-label="Buscar negócio por título ou cliente" placeholder="Buscar por título ou cliente"
-            className="h-8 w-[240px]" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            className="h-8" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </form>
         <DeferredComErro data="responsaveis" titulo="Não foi possível carregar os responsáveis." fallback={<Skeleton className="h-8 w-[200px]" />}>
+          <div className="w-[200px]">
           <Select value={filtros.responsavel || TODOS} onValueChange={(v) => filtrar({ responsavel: v === TODOS ? undefined : v })}>
-            <SelectTrigger aria-label="Responsável" className="h-8 w-[200px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Responsável" className="h-8 w-full"><SelectValue /></SelectTrigger>
             <SelectContent container={cockpit}>
               <SelectItem value={TODOS}>Todos os responsáveis</SelectItem>
               {(responsaveis ?? []).map((o) => <SafeSelectItem key={o.value} value={o.value}>{o.label}</SafeSelectItem>)}
             </SelectContent>
           </Select>
+          </div>
         </DeferredComErro>
         {filtrado ? (
           <>
@@ -279,7 +283,8 @@ export default function FunilIndex({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+      </CrmCorpo>
+    </Stack>
   );
 }
 

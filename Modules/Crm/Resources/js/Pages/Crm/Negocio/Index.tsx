@@ -18,7 +18,7 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CrmGaveta, CrmPilula } from '../_components/CrmBlocos';
-import { Campo, Escolha } from '../_components/vendas';
+import { Campo, CrmCorpo, Escolha } from '../_components/vendas';
 import { brl, dataHora, useEnviar, type Opcao } from '../_components/vendasUtil';
 import { FecharNegocio } from '../Funil/_components/FecharNegocio';
 import { TarefasDoNegocio } from './_components/TarefasDoNegocio';
@@ -42,17 +42,17 @@ export default function NegocioIndex(p: Props) {
   const mover = (e: EtapaDoNegocio, extra: Record<string, unknown> = {}) => enviar('post', `/crm/negocios/${n.id}/etapa`, { etapa: e.id, ...extra }, () => setFechar(null));
 
   return (
-    <Stack gap={4}>
+    <Stack gap={0}>
       <CrmCabecalho aba="Negócio" acoes={<Button asChild variant="outline" size="sm"><Link href={n.funil_id ? `/crm/funil?funil=${n.funil_id}` : '/crm/funil'}><ArrowLeft aria-hidden /> Voltar ao funil</Link></Button>} />
-
+      <CrmCorpo>
       <section className="rounded-lg border bg-card p-4 shadow-sm" data-contract="negocio-topo">
         <Inline justify="between" align="start" gap={4} wrap>
           <div className="min-w-0">
             <h2 className="m-0 text-xl font-semibold leading-tight [text-wrap:balance]">{n.titulo}</h2>
             <p className="m-0 mt-1 text-sm text-muted-foreground">{n.contato?.nome ?? 'Sem cliente'}</p>
           </div>
-          <dl className="m-0 grid grid-cols-[auto_auto] gap-x-6 text-right">
-            <div><dt className="text-xs text-muted-foreground">Fecha em</dt><dd className="m-0 text-base tabular-nums">{n.fechamento_previsto ? dataHora(n.fechamento_previsto).slice(0, 10) : 'Sem data'}</dd></div>
+          <dl className="m-0 grid grid-cols-[auto_auto] gap-x-6 sm:text-right">
+            <div><dt className="text-xs text-muted-foreground">Fecha em</dt><dd className="m-0 text-base leading-8 tabular-nums">{n.fechamento_previsto ? dataHora(n.fechamento_previsto).slice(0, 10) : 'Sem data'}</dd></div>
             <div><dt className="text-xs text-muted-foreground">{n.valor_confirmado ? 'Valor confirmado' : 'Valor estimado'}</dt><dd className="m-0 font-mono text-2xl leading-tight tabular-nums">{brl(n.valor)}</dd></div>
           </dl>
         </Inline>
@@ -97,6 +97,7 @@ export default function NegocioIndex(p: Props) {
           onFechar={() => setFechar(null)} onConfirmar={(d) => mover(fechar, { motivo: d.motivo, texto: d.razao, prometido: d.prometido })} />
       )}
       {reabrir && <Reabrir negocioId={n.id} etapas={etapas.filter((e) => !e.terminal)} onFechar={() => setReabrir(false)} />}
+      </CrmCorpo>
     </Stack>
   );
 }

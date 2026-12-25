@@ -1,5 +1,5 @@
-import { mkdirSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
+import { foto } from './foto';
 
 // @covers-us US-CRM-099
 // As telas de venda e implantação no celular e no computador, com a grade de fotos para conferir
@@ -27,9 +27,8 @@ const PUBLICAS = [
 test.use({ storageState: { cookies: [], origins: [] } });
 
 async function confere(page: Page, nome: string, tamanho: string, dado: string) {
-  mkdirSync(PASTA, { recursive: true });
   await expect(page.getByText(dado).first()).toBeVisible();
-  await page.screenshot({ path: `${PASTA}/${nome}-${tamanho}.png`, fullPage: true });
+  await foto(page, `${PASTA}/${nome}-${tamanho}.png`);
   const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(sobra, 'a página rola para o lado').toBeLessThanOrEqual(0);
 }

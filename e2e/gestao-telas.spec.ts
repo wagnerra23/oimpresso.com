@@ -1,5 +1,5 @@
-import { mkdirSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
+import { foto } from './foto';
 
 // As telas de Gestão no celular e no computador, com a grade de fotos para conferir
 // (test-results/gestao-grade). Contratos: resources/js/Pages/Gestao/*.casos.md.
@@ -28,7 +28,6 @@ async function semRolarParaOLado(page: Page) {
 for (const t of TAMANHOS) {
   for (const tela of TELAS) {
     test(`${tela.uc} · ${tela.nome} abre e cabe no ${t.nome}`, async ({ page }) => {
-      mkdirSync(PASTA, { recursive: true });
       const erros: string[] = [];
       page.on('pageerror', (e) => erros.push(e.message));
       await page.setViewportSize({ width: t.width, height: t.height });
@@ -36,7 +35,7 @@ for (const t of TAMANHOS) {
 
       await expect(page.getByRole('heading', { level: 1, name: tela.titulo })).toBeVisible();
       await expect(page.getByText(tela.dado).first()).toBeVisible();
-      await page.screenshot({ path: `${PASTA}/${tela.nome}-${t.nome}.png`, fullPage: true });
+      await foto(page, `${PASTA}/${tela.nome}-${t.nome}.png`);
       await semRolarParaOLado(page);
       expect(erros, 'erro de JavaScript na tela').toEqual([]);
     });

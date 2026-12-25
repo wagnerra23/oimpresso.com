@@ -21,7 +21,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CRM_BOTAO, CrmCartao } from '../_components/CrmBlocos';
 import { crmJson } from '../_components/crmJson';
-import { Campo, Escolha } from '../_components/vendas';
+import { Campo, CrmCorpo, Escolha } from '../_components/vendas';
 import { brl, useEnviar, type Opcao } from '../_components/vendasUtil';
 import { contaDaOpcao, totalDaLinha, type Item, type OpcaoEditada } from './_components/conta';
 
@@ -68,10 +68,10 @@ export default function PropostaIndex({ negocio, proposta, modelo = null, anteri
   const salvar = () => enviar('post', `/crm/negocios/${negocio.id}/proposta${proposta ? `/${proposta.id}` : ''}`, { ...f, ...(proposta ? { edicao: proposta.edicao } : {}), texto: f.texto.trim() || null, opcoes, comparativo: comparativo.filter((c) => c.item.trim()) });
 
   return (
-    <Stack asChild gap={4}>
       <form noValidate onSubmit={(e) => e.preventDefault() /* Enter num campo não salva pela metade; só o botão salva */}>
       <CrmCabecalho aba={proposta ? `Proposta nº ${proposta.numero}` : 'Nova proposta'}
         acoes={<Button asChild variant="outline" size="sm"><Link href={`/crm/negocios/${negocio.id}`}><ArrowLeft aria-hidden /> Voltar ao negócio</Link></Button>} />
+      <CrmCorpo>
       {proposta && !['rascunho', 'aprovacao', 'liberada'].includes(proposta.situacao) && <Alert><AlertDescription>Esta proposta já foi ao cliente. Ao salvar, nasce a versão {proposta.versao + 1} e o link antigo deixa de valer.</AlertDescription></Alert>}
 
       <CrmCartao data-contract="proposta-dados" titulo="Proposta" nota={negocio.contato ?? undefined}>
@@ -145,8 +145,8 @@ export default function PropostaIndex({ negocio, proposta, modelo = null, anteri
         <Button asChild variant="outline"><Link href={`/crm/negocios/${negocio.id}`}>Cancelar</Link></Button>
         <Button disabled={ocupado || falta !== null} aria-describedby={falta ? 'proposta-aviso' : undefined} type="button" onClick={salvar}>{ocupado ? 'Salvando…' : 'Salvar proposta'}</Button>
       </Inline>
+      </CrmCorpo>
       </form>
-    </Stack>
   );
 }
 

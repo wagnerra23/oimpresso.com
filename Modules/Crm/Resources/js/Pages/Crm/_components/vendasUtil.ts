@@ -50,3 +50,5 @@ export async function copiar(texto: string, feito: string) {
     toast.error('O navegador não deixou copiar. Selecione o texto e copie.');
   }
 }
+
+export const negocios = (n: number): string => (n === 1 ? '1 negócio' : `${n.toLocaleString('pt-BR')} negócios`);

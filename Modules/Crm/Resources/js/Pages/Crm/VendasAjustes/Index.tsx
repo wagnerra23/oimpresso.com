@@ -13,6 +13,7 @@ import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
+import { CrmCorpo } from '../_components/vendas';
 import { CrmCartao } from '../_components/CrmBlocos';
 import { useEnviar } from '../_components/vendasUtil';
 import { FormulariosDoSite } from './_components/FormulariosDoSite';
@@ -30,7 +31,7 @@ function Funcoes({ funcoes }: { funcoes: PropsDosAjustes['funcoes'] }) {
       <ul className="m-0 list-none divide-y divide-border p-0">
         {funcoes.map((f) => (
           <Inline asChild key={f.recurso} align="start" justify="between" gap={4} className="py-3"><li>
-            <Stack gap={1} className="min-w-0 flex-1"><Label htmlFor={`f-${f.recurso}`} className="text-sm font-medium">{f.nome}</Label><span id={`d-${f.recurso}`} className="text-sm text-muted-foreground">{f.efeito}</span></Stack>
+            <Stack gap={1} className="min-w-0 flex-1"><Label variant="shadcn" htmlFor={`f-${f.recurso}`}>{f.nome}</Label><span id={`d-${f.recurso}`} className="text-sm text-muted-foreground">{f.efeito}</span></Stack>
             <Switch id={`f-${f.recurso}`} aria-describedby={`d-${f.recurso}`} checked={f.ligado} disabled={ocupado} aria-busy={ocupado && mudando === f.recurso}
               onCheckedChange={(v) => { setMudando(f.recurso); enviar('post', '/crm/vendas/ajustes/funcao', { recurso: f.recurso, ligado: v }); }} />
           </li></Inline>
@@ -60,8 +61,9 @@ export default function VendasAjustesIndex(p: PropsDosAjustes) {
   const vistos = assuntos.filter((a) => a.tem);
   const atual = vistos.find((a) => a.id === aba) ?? vistos[0]!;
   return (
-    <Stack gap={4}>
+    <Stack gap={0}>
       <CrmCabecalho aba="Ajustes de venda" acoes={<span />} />
+      <CrmCorpo>
       <div className="grid items-start gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
         <nav aria-label="Assuntos" data-contract="ajustes-assuntos" className="flex gap-1 overflow-x-auto md:sticky md:top-4 md:flex-col">
           {vistos.map((a) => (
@@ -71,6 +73,7 @@ export default function VendasAjustesIndex(p: PropsDosAjustes) {
         </nav>
         <div className="min-w-0">{atual.tela()}</div>
       </div>
+      </CrmCorpo>
     </Stack>
   );
 }

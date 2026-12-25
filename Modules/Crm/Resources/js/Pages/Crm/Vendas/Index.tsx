@@ -18,8 +18,8 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CrmCartao, CrmMini, CrmPilula } from '../_components/CrmBlocos';
-import { Campo } from '../_components/vendas';
-import { brl, dataHora, inteiro } from '../_components/vendasUtil';
+import { Campo, CrmCorpo } from '../_components/vendas';
+import { brl, dataHora, inteiro, negocios } from '../_components/vendasUtil';
 
 interface Hoje {
   tarefas: Array<{ id: number; negocio_id: number; negocio: string; titulo: string; vence_em: string; atrasada: boolean; responsavel: string }>;
@@ -63,9 +63,9 @@ export default function VendasIndex({ periodo, tem_relatorios, so_os_meus, hoje,
   const [p, setP] = useState(periodo);
   const r = relatorio;
   return (
-    <Stack gap={4}>
+    <Stack gap={0}>
       <CrmCabecalho aba={so_os_meus ? 'Meu dia' : 'Vendas de hoje'} acoes={<Button asChild variant="outline" size="sm"><Link href="/crm/funil">Abrir o funil</Link></Button>} />
-
+      <CrmCorpo>
       <DeferredComErro data="hoje" titulo="Não foi possível carregar o que pede atenção." fallback={<Skeleton className="h-56 w-full" />}>
         <Grid fit="md" gap={4} className="items-start">
           <Lista data-contract="vendas-tarefas" titulo="Fazer hoje" vazio="Nada para hoje. Que tal marcar o próximo passo dos negócios abertos?" itens={(hoje?.tarefas ?? []).map((t) => ({
@@ -90,18 +90,18 @@ export default function VendasIndex({ periodo, tem_relatorios, so_os_meus, hoje,
           <DeferredComErro data={renovacoes === null ? ['metas', 'relatorio'] : ['metas', 'relatorio', 'renovacoes']} titulo="Não foi possível carregar os números." fallback={<Skeleton className="h-96 w-full" />}>
             {r && metas && (
               <Stack gap={4}>
-                <Grid fit="sm" gap={3} data-contract="vendas-numeros">
-                  <KpiCard label="Vendido" value={brl(r.ganhos.valor)} description={`${inteiro(r.ganhos.quantos)} negócios ganhos`} tone="success" />
+                <Grid cols={2} gap={3} className="lg:grid-cols-4" data-contract="vendas-numeros">
+                  <KpiCard label="Vendido" value={brl(r.ganhos.valor)} description={r.ganhos.quantos === 1 ? '1 negócio ganho' : `${inteiro(r.ganhos.quantos)} negócios ganhos`} tone="success" />
                   <KpiCard label="Negócios novos" value={inteiro(r.criados)} description="criados no período" />
                   <KpiCard label="Fecham" value={pct(r.conversao_pct)} description="ganhos entre os que terminaram" />
-                  <KpiCard label="Perdido" value={brl(r.perdidos.valor)} description={`${inteiro(r.perdidos.quantos)} negócios`} />
+                  <KpiCard label="Perdido" value={brl(r.perdidos.valor)} description={negocios(r.perdidos.quantos)} />
                 </Grid>
                 <CrmCartao data-contract="vendas-metas" titulo={`Metas de ${metas.mes.slice(5)}/${metas.mes.slice(0, 4)}`}>
                   <CrmMini cabecalho={['Vendedor', 'Meta', 'Vendido', 'Falta', 'Previsão', '%', 'Comissão']} vazio="Sem meta e sem venda no mês. A meta fica em Ajustes de venda."
                     linhas={metas.pessoas.map((x) => [x.nome, x.meta ? brl(x.meta) : '—', brl(x.ganho), brl(x.falta), brl(x.previsto), pct(x.pct), brl(x.comissao)])} />
                   {metas.equipes.length > 0 && <div className="mt-4"><CrmMini cabecalho={['Equipe', 'Meta', 'Vendido', 'Previsão']} linhas={metas.equipes.map((x) => [x.nome, brl(x.meta), brl(x.ganho), brl(x.previsto)])} /></div>}
                 </CrmCartao>
-                <Grid fit="lg" gap={4} className="items-start">
+                <Grid cols={1} gap={4} className="items-start lg:grid-cols-2">
                   <CrmCartao data-contract="vendas-origens" titulo="De onde vieram"><CrmMini cabecalho={['Origem', 'Novos', 'Ganhos', 'Vendido']} linhas={r.origens.map((x) => [x.campanha ? `${x.origem} · ${x.campanha}` : x.origem, inteiro(x.quantos), inteiro(x.ganhos), brl(x.valor)])} /></CrmCartao>
                   <CrmCartao data-contract="vendas-motivos" titulo="Por que perdemos"><CrmMini cabecalho={['Motivo', 'Negócios', 'Valor']} vazio="Nenhum negócio perdido no período." linhas={r.motivos.map((x) => [x.motivo, inteiro(x.quantos), brl(x.valor)])} />
                     {!so_os_meus && r.motivos_por_vendedor.length > 0 && <div className="mt-4"><CrmMini cabecalho={['Vendedor', 'Motivo', 'Negócios']} linhas={r.motivos_por_vendedor.map((x) => [x.quem, x.motivo, inteiro(x.quantos)])} /></div>}
@@ -117,6 +117,7 @@ export default function VendasIndex({ periodo, tem_relatorios, so_os_meus, hoje,
           </DeferredComErro>
         </>
       )}
+      </CrmCorpo>
     </Stack>
   );
 }

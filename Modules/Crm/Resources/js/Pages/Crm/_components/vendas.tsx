@@ -9,6 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCockpit } from '@/Hooks/useCockpit';
 import type { Opcao } from './vendasUtil';
 
+/** Corpo da tela: a mesma margem das outras do CRM. O cabeçalho já tem a dele; sem este corpo os blocos encostam na borda. */
+export function CrmCorpo({ children }: { children: ReactNode }) {
+  return <Stack gap={4} className="px-6 pt-4 pb-7" data-contract="crm-corpo">{children}</Stack>;
+}
+
 export function Campo({ id, rotulo, erro, ajuda, children }: { id: string; rotulo: string; erro?: string; ajuda?: ReactNode; children: ReactNode }) {
   return (
     <Stack gap={1}>
@@ -31,13 +36,15 @@ export function Escolha({ id, valor, aoMudar, opcoes, vazio, rotulo, className, 
   rotulo?: string; className?: string; disabled?: boolean;
 }) {
   const cockpit = useCockpit();
-  return (
+  const lista = (
     <Select value={valor || (vazio ? NADA : undefined)} onValueChange={(v) => aoMudar(v === NADA ? '' : v)} disabled={disabled}>
-      <SelectTrigger id={id} aria-label={rotulo} className={className ?? 'w-full'}><SelectValue placeholder="Escolha" /></SelectTrigger>
+      <SelectTrigger id={id} aria-label={rotulo} className="w-full"><SelectValue placeholder="Escolha" /></SelectTrigger>
       <SelectContent container={cockpit}>
         {vazio && <SelectItem value={NADA}>{vazio}</SelectItem>}
         {opcoes.map((o) => <SafeSelectItem key={o.value} value={o.value}>{o.label}</SafeSelectItem>)}
       </SelectContent>
     </Select>
   );
+  // A largura pedida fica em volta: o campo do Design System ocupa sempre a largura toda.
+  return className ? <div className={className}>{lista}</div> : lista;
 }

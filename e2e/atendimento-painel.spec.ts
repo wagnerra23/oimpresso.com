@@ -1,5 +1,5 @@
-import { mkdirSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
+import { foto } from './foto';
 
 // @covers-us US-WA-335
 // As telas do atendimento no celular e no computador, com a grade de fotos para conferir
@@ -16,7 +16,6 @@ async function semRolarParaOLado(page: Page) {
 
 for (const t of TAMANHOS) {
   test(`UC-CXU-67 · painel do atendimento cabe no ${t.nome}`, async ({ page }) => {
-    mkdirSync(PASTA, { recursive: true });
     await page.setViewportSize({ width: t.width, height: t.height });
     await page.goto('/atendimento/painel');
 
@@ -24,20 +23,19 @@ for (const t of TAMANHOS) {
     await expect(page.getByTestId('painel-filas')).toContainText('Suporte técnico e implantação');
     await expect(page.getByTestId('painel-contratos')).toContainText('Gráfica Modelo');
     await expect(page.getByTestId('painel-tabela')).toBeVisible();
-    await page.screenshot({ path: `${PASTA}/painel-${t.nome}.png`, fullPage: true });
+    await foto(page, `${PASTA}/painel-${t.nome}.png`);
     await semRolarParaOLado(page);
   });
 
   test(`UC-CXU-56 · conversa e encerramento cabem no ${t.nome}`, async ({ page }) => {
-    mkdirSync(PASTA, { recursive: true });
     await page.setViewportSize({ width: t.width, height: t.height });
     await page.goto('/atendimento/caixa-unificada');
     await expect(page.getByRole('heading', { level: 1, name: 'Atendimento' })).toBeVisible();
-    await page.screenshot({ path: `${PASTA}/caixa-lista-${t.nome}.png` });
+    await foto(page, `${PASTA}/caixa-lista-${t.nome}.png`);
 
     await page.getByText('Loja Exemplo').first().click();
     await expect(page.getByText('Mandar de novo').first()).toBeVisible();
-    await page.screenshot({ path: `${PASTA}/caixa-conversa-${t.nome}.png` });
+    await foto(page, `${PASTA}/caixa-conversa-${t.nome}.png`);
     await semRolarParaOLado(page);
   });
 }

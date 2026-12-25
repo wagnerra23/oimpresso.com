@@ -22,7 +22,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CRM_BOTAO, CrmCartao, CrmGaveta, CrmMini, CrmPilula, type TomPilula } from '../_components/CrmBlocos';
 import { crmJson } from '../_components/crmJson';
-import { Campo, Escolha } from '../_components/vendas';
+import { Campo, CrmCorpo, Escolha } from '../_components/vendas';
 import { brl, copiar, dataHora, inteiro, useEnviar, type Opcao } from '../_components/vendasUtil';
 import { SITUACAO_DA_IMPLANTACAO as SITUACAO } from './_components/situacao';
 import { Registros, type Registro } from './_components/Registros';
@@ -61,9 +61,9 @@ export default function ImplantacaoFicha({ implantacao: i, tarefas, registros, h
   };
 
   return (
-    <Stack gap={4}>
+    <Stack gap={0}>
       <CrmCabecalho aba="Implantação" acoes={<Button asChild variant="outline" size="sm"><Link href="/crm/implantacoes"><ArrowLeft aria-hidden /> Todas</Link></Button>} />
-
+      <CrmCorpo>
       <section className="rounded-lg border bg-card p-4 shadow-sm" data-contract="ficha-topo">
         <Inline justify="between" align="start" gap={4} wrap>
           <div className="min-w-0">
@@ -162,6 +162,7 @@ export default function ImplantacaoFicha({ implantacao: i, tarefas, registros, h
           <Stack gap={2} className="px-[18px] pb-4"><Input aria-label="Link do cliente" readOnly value={link} onFocus={(e) => e.target.select()} /><p className="m-0 text-xs text-muted-foreground">Quem manda é você. O link anterior deixou de valer.</p></Stack>
         </CrmGaveta>
       )}
+      </CrmCorpo>
     </Stack>
   );
 }
