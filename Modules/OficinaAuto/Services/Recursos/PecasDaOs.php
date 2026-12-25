@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
 use Modules\OficinaAuto\Exceptions\RegraDaOficina;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /** Função `pecas`: origem, custo e prazo de cada peça ou serviço de terceiro, e o lucro da OS. */
 final class PecasDaOs
@@ -29,6 +30,7 @@ final class PecasDaOs
     public function marcarDoCliente(ServiceOrderItem $item): void
     {
         DB::transaction(function () use ($item): void {
+            UmaPorVez::aberta((int) $item->business_id, (int) $item->service_order_id);
             if ($item->tipo !== ServiceOrderItem::TIPO_PECA) {
                 throw new RegraDaOficina('Só peça pode ser do cliente.');
             }

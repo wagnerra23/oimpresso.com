@@ -26,6 +26,7 @@ use Modules\OficinaAuto\Services\Recursos\RecursosDaOficina;
 use Modules\OficinaAuto\Services\Recursos\TemposDaOs;
 use Modules\OficinaAuto\Services\Recursos\UnidadesDaOficina;
 use Modules\OficinaAuto\Services\Recursos\ValoresDaOs;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /** Ações das funções por empresa sobre uma OS. */
 class OsRecursosController extends RecursoController
@@ -335,10 +336,12 @@ class OsRecursosController extends RecursoController
     private function mudando(ServiceOrder $order, string $msg, callable $mudanca): JsonResponse
     {
         $aprovacao = app(\Modules\OficinaAuto\Services\AprovacaoDosItens::class);
-        $aprovacao->antesDeMudar($order);
-        $extra = $mudanca();
 
-        return $this->ok($msg, $extra + ['precisa_nova_aprovacao' => $aprovacao->depoisDeMudar($order)]);
+        return $this->ok($msg, UmaPorVez::comAbertaTravada($order, function () use ($aprovacao, $order, $mudanca): array {
+            $aprovacao->antesDeMudar($order);
+
+            return $mudanca() + ['precisa_nova_aprovacao' => $aprovacao->depoisDeMudar($order)];
+        }));
     }
 
     private function abertaParaMexer(ServiceOrder $order): void

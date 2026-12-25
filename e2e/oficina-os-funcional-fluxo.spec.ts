@@ -149,6 +149,10 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
       await iniciar.click();
       await expect(avancar, 'depois de iniciar, o próximo passo oferece a ação da etapa').toBeVisible({ timeout: 30_000 });
     }
+    // Enquanto a tela relê, o botão fica à mostra e desabilitado: só dá para escolher depois que ela termina.
+    await expect(async () => {
+      expect((await avancar.isEnabled()) || (await override.isVisible())).toBe(true);
+    }, 'o próximo passo termina de carregar').toPass({ timeout: 30_000 });
     await (await avancar.isEnabled() ? avancar : override).click();
     await expect(page.getByText(/Etapa avançada/i).first()).toBeVisible({ timeout: 15_000 });
 
