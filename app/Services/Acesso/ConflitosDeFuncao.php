@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Acesso;
+
+use App\User;
+use Illuminate\Support\Facades\DB;
+
+/** Permissões que, juntas na mesma pessoa, deixam uma só fazer e encobrir. Só avisa; a decisão é da empresa. */
+final class ConflitosDeFuncao
+{
+    /** @var array<int, array{0: string, 1: array<int, string>, 2: array<int, string>}> o risco e os dois lados */
+    public const PARES = [
+        ['Cadastra fornecedor e paga conta', ['supplier.create', 'supplier.update'], ['purchase.payments', 'financeiro.contas_pagar.pagar']],
+        ['Lança compra e paga conta', ['purchase.create'], ['financeiro.contas_pagar.pagar']],
+        ['Vende e apaga venda', ['sell.create', 'direct_sell.access'], ['sell.delete', 'direct_sell.delete']],
+        ['Recebe no caixa e apaga recebimento', ['sell.payments', 'view_cash_register'], ['delete_sell_payment']],
+        ['Vende e aprova a própria margem baixa', ['sell.create', 'direct_sell.access'], ['sell.aprovar_margem_baixa']],
+        ['Vende e aprova a própria devolução', ['sell.create', 'direct_sell.access'], ['sell_return.aprovar']],
+        ['Lança pagamento e concilia o banco', ['financeiro.contas_pagar.pagar', 'financeiro.lancamentos.create'], ['financeiro.conciliacao.manage']],
+        ['Cadastra usuário e monta função', ['user.create', 'user.update'], ['roles.create', 'roles.update']],
+        ['Lança compra e apaga compra', ['purchase.create'], ['purchase.delete']],
+        ['Conta o estoque e aprova a própria contagem', ['estoque.contar'], ['estoque.aprovar_contagem']],
+    ];
+
+    /**
+     * @param  array<int, string>  $permissoes
+     * @return array<int, string> os riscos
+     */
+    public function em(array $permissoes): array
+    {
+        $riscos = [];
+        foreach (self::PARES as [$risco, $a, $b]) {
+            if (array_intersect($a, $permissoes) !== [] && array_intersect($b, $permissoes) !== []) {
+                $riscos[] = $risco;
+            }
+        }
+
+        return $riscos;
+    }
+
+    /** Aviso para juntar à mensagem de quem acabou de salvar a função; vazio quando não há conflito. */
+    public function aviso(\Spatie\Permission\Contracts\Role $funcao): string
+    {
+        $riscos = $this->em($this->permissoesDe((int) $funcao->id));
+
+        return $riscos === [] ? '' : ' Atenção: esta função junta tarefas que o ideal é separar ('.mb_strtolower(implode('; ', $riscos)).').';
+    }
+
+    /** @return array<int, string> o que está gravado agora, não a cópia em memória */
+    private function permissoesDe(int $funcao): array
+    {
+        return DB::table('role_has_permissions as rp')->join('permissions as p', 'p.id', '=', 'rp.permission_id')->where('rp.role_id', $funcao)->pluck('p.name')->all();
+    }
+
+    /**
+     * Pessoas que acumulam os dois lados, por qualquer função ou permissão direta. Administrador fica de fora: pode tudo.
+     *
+     * @return array<int, array{id: int, pessoa: string, funcoes: string, riscos: array<int, string>}>
+     */
+    public function daEmpresa(int $businessId): array
+    {
+        return User::query()->where('business_id', $businessId)->where('user_type', 'user')->where('status', 'active')->where('allow_login', 1)
+            ->with(['roles.permissions', 'permissions'])->orderBy('first_name')->get()
+            ->reject(fn (User $u) => $u->hasRole('Admin#'.$businessId))
+            ->map(fn (User $u) => ['id' => (int) $u->id, 'pessoa' => trim($u->first_name.' '.$u->last_name) ?: (string) $u->username,
+                'funcoes' => $u->getRoleNames()->map(fn ($n) => (string) preg_replace('/#\d+$/', '', (string) $n))->implode(', '),
+                'riscos' => $this->em($u->getAllPermissions()->pluck('name')->all())])
+            ->filter(fn (array $l) => $l['riscos'] !== [])->values()->all();
+    }
+}

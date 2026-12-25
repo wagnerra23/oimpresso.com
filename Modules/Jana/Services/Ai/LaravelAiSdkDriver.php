@@ -776,7 +776,7 @@ class LaravelAiSdkDriver implements AiAdapter
             $ctx = $service->paraBusiness((int) $conv->business_id);
 
             // Sanitiza CPF/CNPJ no nome/observações antes de mandar pra LLM.
-            return $this->sanitizarContexto($ctx);
+            return \Modules\Jana\Support\DoQuePode::contexto($this->sanitizarContexto($ctx), (int) $conv->user_id);
         } catch (\Throwable $e) {
             Log::channel('copiloto-ai')->warning('snapshotContexto falhou (degradação silenciosa)', [
                 'conversa_id' => $conv->id,

@@ -69,7 +69,7 @@ final class PedidoPorGrade
      */
     public function grade(int $biz, int $produto, int $loja, int $tabela, int $cliente): array
     {
-        $p = DB::table('products')->where('business_id', $biz)->where('id', $produto)->whereNull('deleted_at')->first(['id', 'name', 'type', 'sku']);
+        $p = DB::table('products')->where('business_id', $biz)->where('id', $produto)->whereNull('deleted_at')->first(['id', 'name', 'type', 'sku', 'enable_stock']);
         abort_if($p === null, 404);
         $variacoes = DB::table('variations')->where('product_id', $produto)->whereNull('deleted_at')->orderBy('id')->get(['id', 'name', 'sub_sku']);
         $ids = $variacoes->pluck('id')->map(fn ($v) => (int) $v)->all();
@@ -80,8 +80,18 @@ final class PedidoPorGrade
             $pecas[(int) $v->id] = ['nome' => $v->name === 'DUMMY' ? null : (string) $v->name, 'sku' => (string) $v->sub_sku, 'saldo' => (float) ($saldos[$v->id] ?? 0)] + $precos[(int) $v->id];
         }
 
-        return ['product_id' => (int) $p->id, 'nome' => (string) $p->name, 'pecas' => $pecas]
+        return ['product_id' => (int) $p->id, 'nome' => (string) $p->name, 'pecas' => $pecas,
+            'controla_estoque' => (int) $p->enable_stock === 1,
+            'trava_no_saldo' => (int) $p->enable_stock === 1 && ! $this->vendeSemSaldo($biz)]
             + $this->layout->build((string) $p->type, $variacoes->map(fn ($v) => ['id' => (int) $v->id, 'name' => (string) $v->name])->all());
+    }
+
+    /** UC-VLOJ-723: a empresa vende sem estoque, ou a peça pode sair de outra loja. Aí a falta aqui só avisa. */
+    private function vendeSemSaldo(int $biz): bool
+    {
+        $pos = json_decode((string) DB::table('business')->where('id', $biz)->value('pos_settings'), true);
+
+        return ! empty($pos['allow_overselling']) || $this->regras->ligada($biz, SeparacaoDaLoja::CHAVE_LOJA);
     }
 
     /**

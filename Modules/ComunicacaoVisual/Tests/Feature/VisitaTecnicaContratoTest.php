@@ -357,6 +357,9 @@ it('UC-CVVIS-22 a faixa da rua do CEP não vira complemento: nem na busca, nem n
     ($this->ligar)($this->biz->id, 'visitas');
     DB::table('contacts')->where('id', $this->cli)->update(['address_line_2' => 'até 477/478']);
     expect(DB::table('comvis_visitas')->where('id', ($this->marcar)()->json('id'))->value('endereco'))->toBe('Rua A, 10, Cidade B, SC');
+    // Endereço gravado antes do conserto: sai limpo na tela, na instalação e no mapa.
+    expect(\Modules\ComunicacaoVisual\Services\EnderecoDoCliente::semFaixa('Avenida X, 1500, até 477/478, Centro, Cidade Y, SC'))->toBe('Avenida X, 1500, Centro, Cidade Y, SC')
+        ->and(\Modules\ComunicacaoVisual\Services\EnderecoDoCliente::semFaixa('Rua X, 10, Bloco B'))->toBe('Rua X, 10, Bloco B')->and(\Modules\ComunicacaoVisual\Services\EnderecoDoCliente::semFaixa(null))->toBe('');
 });
 
 it('UC-CVVIS-23 [V0] a taxa recebida guarda como veio e quem marcou, uma vez, e segue abatendo o mesmo valor', function () {
@@ -383,7 +386,8 @@ it('UC-CVVIS-26 [V0] [T0] a taxa recebida aparece no Financeiro do dia, uma vez,
     ($this->api)('POST', "visitas/{$id}/taxa-desfazer")->assertStatus(422);
     ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'dinheiro'])->assertOk();
     ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'pix'])->assertOk(); // de novo: nada muda
-    expect($vivas())->toBe([[80.0, 'dinheiro', 'receber']]);
+    expect($vivas())->toBe([[80.0, 'dinheiro', 'receber']])
+        ->and(json_decode((string) DB::table('fin_titulos')->where('business_id', $this->biz->id)->where('origem_chave', "comvis_visita:{$id}")->value('metadata'), true)['descricao'])->toStartWith('Taxa da visita técnica de '); // é o que a lista do Financeiro mostra
     ($this->api)('POST', "visitas/{$id}/taxa-desfazer")->assertOk();
     expect($vivas())->toBe([])->and(DB::table('comvis_visitas')->where('id', $id)->value('taxa_paga_em'))->toBeNull();
     ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'pix'])->assertOk();

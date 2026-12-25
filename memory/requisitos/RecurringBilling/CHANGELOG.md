@@ -20,6 +20,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - Contrato de antes que parou por fatura cancelada segue parado, com lista em Conferência e em `rb:regras-novas`, e só volta quando alguém manda (US-RB-079).
 - Reajuste do Financeiro e reajuste do contrato não se somam no mesmo ano, e a prévia do Financeiro diz quando a fatura de hoje sai pelo preço do plano (US-RB-079).
 - Associação que muda o valor da mensalidade alcança também os contratos novos, que guardam o próprio preço (US-RB-079).
+- Receita do mês numa conta só, para a tela Assinaturas e o painel da plataforma: licença, itens, descontos e cortesia. Teste grátis abandonado não é cliente nem cancelamento, quem volta não muda o passado, e a previsão usa o valor já combinado (US-RB-077).
 - Limite de tentativas no Pix Automático (US-RB-073) e página do cliente por link assinado (US-RB-074).
 - Defeitos: fatura vencida contava como em dia; clique duplo criava dois contratos; valor combinado grudava em plano desativado; receita mensal somava teste; cancelamento do mês dividia pela história toda; criado no dia 31 pulava fevereiro; acerto da troca ignorava o desconto; cancelar pelo aplicativo não perguntava da multa; filtro Atrasada vinha vazio; semestral e customizado saíam todo mês; fatura cancelada travava o mês.
 

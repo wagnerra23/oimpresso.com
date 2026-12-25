@@ -162,7 +162,6 @@ class TransactionPaymentController extends Controller
             if ($acrescimo !== null) {
                 CobrancaDoAtraso::marcar($tp);
             }
-            app(\App\Services\Sells\TurnoDoCaixa::class)->registrarRecebimento($tp, $transaction); // UC-VLOJ-596
 
             if (! empty($request->input('denominations'))) {
                 $this->transactionUtil->addCashDenominations($tp, $request->input('denominations'));
@@ -176,7 +175,7 @@ class TransactionPaymentController extends Controller
             $transaction->payment_status = $payment_status;
 
             $this->transactionUtil->activityLog($transaction, 'payment_edited', $transaction_before);
-            app(\App\Services\Sells\TurnoDoCaixa::class)->registrarPagamento($tp, (int) auth()->id()); // US-FIN-104
+            app(\App\Services\Sells\DinheiroNaGaveta::class)->daConta($tp, $transaction, (int) auth()->id()); // UC-VLOJ-596 e US-FIN-104: uma vez só
 
             DB::commit();
 
@@ -431,12 +430,13 @@ class TransactionPaymentController extends Controller
 
             $turno = app(\App\Services\Sells\TurnoDoCaixa::class);
             $pago_antes = $turno->pagoPorForma($transaction);
+            $como_era = clone $payment;
 
             $payment->update($inputs);
 
             // UC-SCAIXA-20: a venda que está no turno do caixa acerta o turno.
             if ($transaction->type === 'sell') {
-                $turno->acertar($transaction, $pago_antes, (int) auth()->id());
+                $turno->acertar($transaction, $pago_antes, (int) auth()->id(), [$como_era]);
             }
 
             //update payment status
@@ -834,7 +834,9 @@ class TransactionPaymentController extends Controller
 
                 $business_id = request()->session()->get('business.id');
                 $tp = $this->transactionUtil->payContact($request);
-                app(\App\Services\Sells\TurnoDoCaixa::class)->registrarPagamento($tp, (int) auth()->id()); // US-FIN-104
+                // UC-VLOJ-761: a dívida do cliente pode já ter sido lançada no turno, conta por conta; não lança de novo.
+                $tipo = $request->input('due_payment_type') ?: (\App\Contact::where('business_id', $empresa)->whereKey($request->input('contact_id'))->value('type') === 'supplier' ? 'purchase' : 'sell');
+                app(\App\Services\Sells\DinheiroNaGaveta::class)->daFicha($tp, $tipo === 'sell' && $request->input('is_reverse') != 1, (int) auth()->id()); // US-FIN-104
 
                 $pos_settings = ! empty(session()->get('business.pos_settings')) ? json_decode(session()->get('business.pos_settings'), true) : [];
                 $enable_cash_denomination_for_payment_methods = ! empty($pos_settings['enable_cash_denomination_for_payment_methods']) ? $pos_settings['enable_cash_denomination_for_payment_methods'] : [];
@@ -870,7 +872,7 @@ class TransactionPaymentController extends Controller
                 }
 
                 $output = ['success' => false,
-                    'msg' => $recusado ? $e->getMessage() : 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+                    'msg' => $recusado ? $e->getMessage() : __('messages.something_went_wrong'),
                 ];
             }
         }

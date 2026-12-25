@@ -287,6 +287,19 @@ Status: 🧪
 
 ---
 
+## UC-SANEG-21 · Empresa nova nasce em português e com a data no formato do Brasil · `must`
+
+**Dado** o drawer "Novo cliente"
+**Quando** crio a empresa
+**Então** o dono entra com o sistema em português e a empresa grava as datas como dia/mês/ano. Empresa que já existe não muda.
+**Fonte:** ensaio nas telas em 2026-12-25: a empresa nova abria em inglês e com mês/dia/ano.
+
+Prova: `SuperadminNegociosContratoTest`.
+
+Status: 🧪
+
+---
+
 ## Testes mínimos
 
 - DQE: 1 negócio com 2 locais, 1 com 2 assinaturas, 1 sem assinatura, 1 inativo.
@@ -307,11 +320,11 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 ---
 
-## UC-SANEG-21 · O comando que conta assinaturas em dobro acha a empresa e não muda nada · `must`
+## UC-SANEG-26 · O comando que conta assinaturas em dobro acha a empresa e não muda nada · `must`
 
 O comando que conta assinaturas em dobro acha a empresa e não muda nada.
 
-- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-21 · o comando que conta assinaturas em dobro acha a empresa e não muda nada`.
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-26 · o comando que conta assinaturas em dobro acha a empresa e não muda nada`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
 
@@ -334,3 +347,16 @@ O documento de quem veio do programa instalado também avisa da segunda empresa,
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-SANEG-24 · o documento de quem veio do programa instalado também avisa da segunda empresa, e barra com a recusa ligada`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-21 · Regra de acesso ligada por cliente, com o efeito à vista · `must` `[T0]`
+
+**Dado** o drawer de um cliente
+**Quando** ligo "Empresa desativada sai na hora", "Módulo fora do plano não abre pelo endereço" ou "Plano vencido fica em somente leitura"
+**Então** a regra vale só para esse cliente, o que muda para ele aparece ao lado antes de ligar, e a mudança fica registrada. Quem não é
+superadmin recebe 403.
+
+Prova: `RegrasPorEmpresaTest` e `tests/js/regras-de-acesso.test.tsx`.
+
+Status: 🧪

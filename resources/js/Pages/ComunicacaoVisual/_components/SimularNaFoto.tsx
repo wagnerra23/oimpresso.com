@@ -10,7 +10,8 @@ import { projetar, type Canto } from '../_lib/perspectiva';
 
 const INICIO: Canto[] = [[0.25, 0.3], [0.75, 0.3], [0.75, 0.55], [0.25, 0.55]];
 
-const abrir = (f: File) => new Promise<HTMLImageElement>((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error('Imagem não abriu.')); i.src = URL.createObjectURL(f); });
+const carregar = (src: string) => new Promise<HTMLImageElement>((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error('Imagem não abriu.')); i.src = src; });
+const abrir = (f: File) => carregar(URL.createObjectURL(f));
 
 /** Pinta a arte em triângulos pequenos: o canvas só sabe deformar sem perspectiva, e de perto cada pedaço é plano. */
 function pintar(ctx: CanvasRenderingContext2D, arte: HTMLImageElement, cantos: Canto[], L: number, A: number) {
@@ -34,7 +35,7 @@ function pintar(ctx: CanvasRenderingContext2D, arte: HTMLImageElement, cantos: C
   }
 }
 
-export function SimularNaFoto() {
+export function SimularNaFoto({ fotos = [] }: { /** As que a visita já tem: não precisa enviar de novo. */ fotos?: { id: number; url: string }[] }) {
   const tela = useRef<HTMLCanvasElement>(null);
   const [foto, setFoto] = useState<HTMLImageElement | null>(null);
   const [arte, setArte] = useState<HTMLImageElement | null>(null);
@@ -60,16 +61,23 @@ export function SimularNaFoto() {
     setCantos((l) => l.map((c, i) => (i === puxando ? [x, y] : c)));
   };
   const empurrar = (i: number, tecla: string) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[tecla]; if (d) setCantos((l) => l.map((c, n) => (n === i ? [Math.min(1, Math.max(0, c[0] + d[0]! / 100)), Math.min(1, Math.max(0, c[1] + d[1]! / 100))] : c))); return !!d; };
+  const comecar = (i: HTMLImageElement) => { setFoto(i); setCantos(INICIO); };
   const escolher = (guardar: (i: HTMLImageElement) => void) => (f: File) => { setErro(null); abrir(f).then(guardar).catch(() => setErro('Esta imagem não abriu. Use PNG ou JPG.')); };
   const baixar = () => tela.current?.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'simulacao.jpg'; a.click(); URL.revokeObjectURL(a.href); }, 'image/jpeg', 0.9);
   return (
     <Stack gap={3} data-contract="simular">
       <Inline wrap gap={2}>
-        {([['Foto da fachada', escolher((i) => { setFoto(i); setCantos(INICIO); })], ['Imagem da arte', escolher(setArte)]] as const).map(([nome, f]) => (
+        {([['Foto da fachada', escolher(comecar)], ['Imagem da arte', escolher(setArte)]] as const).map(([nome, f]) => (
           <label key={nome} className="inline-flex h-9 w-fit cursor-pointer items-center rounded-md border border-border px-3 text-sm">{nome}<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label={nome} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x) f(x); }} /></label>
         ))}
         {foto && arte && <Button type="button" size="sm" onClick={baixar}>Baixar a simulação</Button>}
       </Inline>
+      {fotos.length > 0 && !foto && (
+        <Stack gap={1} data-contract="fotos-da-visita">
+          <p className="text-sm">Use uma foto desta visita:</p>
+          <Inline wrap gap={2}>{fotos.map((f, i) => <button key={f.id} type="button" aria-label={`Usar a foto ${i + 1} da visita`} className="rounded border border-border hover:border-primary" onClick={() => { setErro(null); carregar(f.url).then(comecar).catch(() => setErro('Esta foto não abriu. Escolha outra ou envie do aparelho.')); }}><img src={f.url} alt="" className="h-16 w-16 rounded object-cover" loading="lazy" /></button>)}</Inline>
+        </Stack>
+      )}
       {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       {foto && (
         <>

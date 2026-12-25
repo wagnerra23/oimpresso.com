@@ -110,6 +110,12 @@ final class RecursosDoFinanceiro
             ->where('business_id', $businessId)->where('recurso', $recurso)->where('ligado', true)->exists();
     }
 
+    /** Está ligada ou já esteve: o que a função começou precisa terminar, mesmo depois de desligada. */
+    public function jaLigou(int $businessId, string $recurso): bool
+    {
+        return self::instalado() && DB::table('fin_recursos')->where('business_id', $businessId)->where('recurso', $recurso)->exists();
+    }
+
     public function exigir(int $businessId, string $recurso): void
     {
         abort_unless($this->ligado($businessId, $recurso), 404);

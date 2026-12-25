@@ -169,6 +169,7 @@ class RequisicaoEstoqueMinimoService implements RequisicaoEstoqueMinimo
                     'created_by' => $donoId, 'essentials_duration' => 0,
                     'created_at' => $agora, 'updated_at' => $agora,
                 ]);
+                app(\App\Services\Suprimentos\TrilhaDeCompras::class)->anotar($businessId, (int) $requisicaoId, 'criou', ['motivo' => 'estoque abaixo do mínimo'], (int) $donoId);
                 $resumo['requisicoes_criadas']++;
             }
 

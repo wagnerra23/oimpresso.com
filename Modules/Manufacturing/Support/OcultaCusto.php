@@ -129,6 +129,9 @@ final class OcultaCusto
             $d['linhas'][$i]['custo_unitario'] = null;
             $d['linhas'][$i]['subtotal'] = null;
         }
+        foreach ($d['previsto']['insumos'] ?? [] as $i => $_) {
+            $d['previsto']['insumos'][$i]['diferenca_custo'] = null;
+        }
 
         return $d;
     }

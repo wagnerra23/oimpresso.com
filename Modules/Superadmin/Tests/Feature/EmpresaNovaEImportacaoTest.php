@@ -62,7 +62,7 @@ it('UC-SANEG-25 · empresa criada com plano escolhido tem uma assinatura só, e 
     expect(DB::table('cobrancas')->where('origem_type', 'subscription_license')->whereIn('origem_id', DB::table('subscriptions')->where('business_id', $b)->pluck('id'))->count())->toBe(0);
 });
 
-it('UC-SANEG-21 · o comando que conta assinaturas em dobro acha a empresa e não muda nada', function () {
+it('UC-SANEG-26 · o comando que conta assinaturas em dobro acha a empresa e não muda nada', function () {
     $p = enPacote();
     $b = enEmpresa('vdemdobro', ['package_id' => $p, 'paid_via' => 'offline', 'payment_transaction_id' => null]);
     $so = enEmpresa('vdsouma');

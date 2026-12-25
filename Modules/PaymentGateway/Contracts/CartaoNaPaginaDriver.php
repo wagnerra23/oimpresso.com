@@ -13,6 +13,12 @@ use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
  */
 interface CartaoNaPaginaDriver
 {
-    /** Pedir de novo com a mesma `idempotencyKey` devolve a cobrança que já existe no provedor. */
+    /**
+     * Pedir de novo com a mesma `idempotencyKey` devolve a cobrança que já existe no provedor. Se ela tem outro valor ou outras
+     * vezes e o cliente ainda não pagou, é trocada: nunca ficam duas. `payloadGateway` traz `parcelas` e `total_centavos` reais.
+     */
     public function cobrarCartaoNaPagina(EmitirCobrancaInput $input, object $cred, int $parcelas): CobrancaEmitidaResult;
+
+    /** A cobrança que o provedor tem com esta referência, ou null. Só lê. */
+    public function cobrancaNaPagina(string $referencia, object $cred): ?CobrancaEmitidaResult;
 }

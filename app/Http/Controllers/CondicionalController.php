@@ -49,7 +49,9 @@ class CondicionalController extends ConsignacaoController
 
     protected function formas(): array
     {
-        return array_merge(self::FORMAS, ['credito' => 'Crédito do cliente']);
+        // UC-VLOJ-721: a peça que ficou é paga no balcão, onde o cartão é a forma mais comum.
+        return ['dinheiro' => 'Dinheiro', 'pix' => 'PIX', 'cartao_credito' => 'Cartão de crédito', 'cartao_debito' => 'Cartão de débito',
+            'prazo' => 'A prazo', 'credito' => 'Crédito do cliente'];
     }
 
     // UC-VLOJ-650 a 657 (chave `nota_da_condicional`): a nota acompanha a peça, sempre em rascunho. Só depois de a operação gravar, e

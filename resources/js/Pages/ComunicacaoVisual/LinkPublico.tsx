@@ -30,7 +30,7 @@ export type PropsLink = { token: string; empresa: string; respondido: boolean } 
 
 // O cliente da rede vê em palavras dele; "sem medida" e "visita marcada" são a mesma coisa para ele.
 const ETAPA: Record<string, [string, 'neutral' | 'info' | 'warning' | 'success' | 'destructive']> = {
-  aberta: ['Em preparação', 'neutral'], a_medir: ['Em preparação', 'neutral'], medida: ['Em preparação', 'neutral'], liberada: ['Na fila', 'info'], em_producao: ['Em produção', 'warning'], pronta: ['Pronta', 'info'], instalada: ['Instalada', 'success'], problema: ['Com problema', 'destructive'], cancelada: ['Cancelada', 'neutral'],
+  aberta: ['Em preparação', 'neutral'], a_liberar: ['Em preparação', 'neutral'], a_medir: ['Em preparação', 'neutral'], medida: ['Em preparação', 'neutral'], liberada: ['Na fila', 'info'], em_producao: ['Em produção', 'warning'], pronta: ['Pronta', 'info'], instalada: ['Instalada', 'success'], problema: ['Com problema', 'destructive'], cancelada: ['Cancelada', 'neutral'],
 };
 
 export default function LinkPublico(p: PropsLink) {

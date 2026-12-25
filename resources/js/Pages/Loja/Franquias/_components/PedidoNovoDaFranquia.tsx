@@ -75,7 +75,7 @@ export default function PedidoNovoDaFranquia({ franqueados, onFechar, onFeito }:
             <ul className="divide-y divide-border rounded-md border border-border px-3">
               {pecas.map((p) => (
                 <li key={p.variation_id} className="py-2"><Inline gap={2} justify="between" wrap><span className="text-sm">{p.nome}, {brl(p.custo)}</span><Inline gap={2}>
-                  <NumericInputPtBR aria-label={`Quantidade de ${p.nome}`} className="w-20" precision={0} value={p.quantidade} onChange={(q) => setPecas(pecas.map((x) => (x.variation_id === p.variation_id ? { ...x, quantidade: q } : x)))} />
+                  <NumericInputPtBR aria-label={`Quantidade de ${p.nome}`} className="w-20!" precision={0} value={p.quantidade} onChange={(q) => setPecas(pecas.map((x) => (x.variation_id === p.variation_id ? { ...x, quantidade: q } : x)))} />
                   <Button size="sm" variant="ghost" aria-label={`Tirar ${p.nome}`} onClick={() => setPecas(pecas.filter((x) => x.variation_id !== p.variation_id))}>Tirar</Button>
                 </Inline></Inline></li>
               ))}

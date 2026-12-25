@@ -22,11 +22,19 @@ final class ControleDoPedido
         private readonly ContratosDeFornecimento $contratos,
     ) {}
 
+    /** O que o aprovador viu: fornecedor, filial, itens, preços e total. Mudou qualquer um, a aprovação já dada não serve. */
+    public static function retrato(int $pedidoId): string
+    {
+        $p = DB::table('transactions')->where('id', $pedidoId)->first(['contact_id', 'location_id', 'final_total']);
+
+        return implode('|', [$p?->contact_id, $p?->location_id, $p?->final_total, ...TrilhaDeCompras::itens($pedidoId)]);
+    }
+
     /**
-     * @param  bool  $valorMudou  na edição que não mexeu no total, a aprovação já dada continua valendo
+     * @param  bool  $mudou  na edição que não mexeu no que foi aprovado (`retrato`), a aprovação já dada continua valendo
      * @return string|null a situação da alçada: `pendente`, `aprovado` ou nulo quando não precisou
      */
-    public function conferir(int $empresa, int $pedidoId, int $usuario, bool $valorMudou = true): ?string
+    public function conferir(int $empresa, int $pedidoId, int $usuario, bool $mudou = true): ?string
     {
         $ligadas = $this->regras->todas($empresa);
         $pedido = DB::table('transactions')->where('business_id', $empresa)->where('type', 'purchase_order')->where('id', $pedidoId)
@@ -48,7 +56,7 @@ final class ControleDoPedido
             $this->orcamento->conferirPedido($empresa, $pedido);
         }
 
-        return $valorMudou && class_exists(\Modules\Compras\Services\AlcadaDoPedido::class)
+        return $mudou && class_exists(\Modules\Compras\Services\AlcadaDoPedido::class)
             ? app(\Modules\Compras\Services\AlcadaDoPedido::class)->registrar($empresa, $pedidoId, $usuario) : null;
     }
 }

@@ -64,7 +64,7 @@ export default function ImportarExtrato({ canal, nomeDoCanal, campos, obrigatori
             <>
               <Stack gap={1} align="stretch">
                 <Label htmlFor="rep-linha">Os títulos das colunas estão na linha</Label>
-                <Input id="rep-linha" inputMode="numeric" className="w-24" value={linha} onChange={(e) => setLinha(e.target.value.replace(/\D/g, ''))} onBlur={() => { if (arquivo && linha && linha !== String(lido.linha)) void ler(arquivo, linha); }} />
+                <Input id="rep-linha" inputMode="numeric" className="w-24!" value={linha} onChange={(e) => setLinha(e.target.value.replace(/\D/g, ''))} onBlur={() => { if (arquivo && linha && linha !== String(lido.linha)) void ler(arquivo, linha); }} />
               </Stack>
               <Grid fit="sm" gap={3}>
                 {Object.entries(campos).map(([campo, nome]) => (

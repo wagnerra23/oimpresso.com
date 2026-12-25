@@ -19,7 +19,7 @@ import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Input } from '@/Components/ui/input';
-import { Escolha } from './_components/Escolha';
+import { EscolhaDaGestao as Escolha } from './_components/Escolha';
 import { Formulario } from './_components/Formulario';
 import { montarUrl, mostrar, texto } from './_components/formato';
 import type { Acao, Bloco, Celula, Coluna, LinhaComAcoes, Tela } from './_components/tipos';

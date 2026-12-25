@@ -235,7 +235,7 @@ class ExpenseCategoryController extends Controller
                 $expense_category->delete();
 
                 //delete sub categories also
-                ExpenseCategory::where('business_id', $business_id)->where('parent_id', $id)->delete();
+                ExpenseCategory::where('business_id', $business_id)->where('parent_id', $id)->get()->each->delete();
 
                 $output = ['success' => true,
                     'msg' => __('expense.deleted_success'),

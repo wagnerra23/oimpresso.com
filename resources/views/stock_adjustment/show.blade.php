@@ -69,10 +69,10 @@
 										{{@format_quantity($stock_adjustment_line->quantity)}}
 									</td>
 									<td class="@cannot('view_purchase_price') show_price_with_permission no-print @endcan">
-										{{@num_format($stock_adjustment_line->unit_price)}}
+										@if($ve_custo){{@num_format($stock_adjustment_line->unit_price)}}@endif
 									</td>
 									<td class="@cannot('view_purchase_price') show_price_with_permission no-print @endcan">
-										{{@num_format($stock_adjustment_line->unit_price * $stock_adjustment_line->quantity)}}
+										@if($ve_custo){{@num_format($stock_adjustment_line->unit_price * $stock_adjustment_line->quantity)}}@endif
 									</td>
 								</tr>
 							@endforeach
@@ -84,7 +84,7 @@
 				        <table class="table no-border @cannot('view_purchase_price') show_price_with_permission no-print @endcan">
 				          	<tr>
 				            	<th>@lang('stock_adjustment.total_amount'): </th>
-				            	<td><span class="display_currency pull-right" data-currency_symbol="true">{{ $stock_adjustment->final_total }}</span></td>
+				            	<td><span class="display_currency pull-right" data-currency_symbol="true">{{ $ve_custo ? $stock_adjustment->final_total : '' }}</span></td>
 				          	</tr>
 				          	<tr>
 				            	<th>@lang('stock_adjustment.total_amount_recovered'): </th>

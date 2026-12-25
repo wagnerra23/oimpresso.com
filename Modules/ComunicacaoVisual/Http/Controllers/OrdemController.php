@@ -351,9 +351,15 @@ class OrdemController extends Controller
             $q->orderByRaw('os.pronta_em IS NULL')->orderBy('os.pronta_em');
         }
 
+        // US-COMVIS-073: a OS da rede diz de qual loja é.
+        if ($ligado['rede_de_lojas']) {
+            $q->leftJoin('comvis_campanha_lojas as cl', fn ($j) => $j->on('cl.os_id', '=', 'os.id')->where('cl.business_id', $biz))
+                ->leftJoin('comvis_locais as lj', fn ($j) => $j->on('lj.id', '=', 'cl.local_id')->where('lj.business_id', $biz));
+        }
+
         return $q->orderByDesc('os.id')
             ->limit(300)
-            ->get(['os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao', 'os.pronta_em', 'os.prateleira', 'os.parada_desde',
+            ->get([...($ligado['rede_de_lojas'] ? ['lj.nome as loja'] : []), 'os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao', 'os.pronta_em', 'os.prateleira', 'os.parada_desde',
                 'os.parada_motivo', 'orc.numero as orcamento', 'c.name as cliente', 'orc.custo_instalacao'])
             ->map(fn ($o) => [
                 'id' => (int) $o->id,
@@ -363,7 +369,7 @@ class OrdemController extends Controller
                 'prazo' => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
                 'concluida_em' => $o->data_conclusao ? Carbon::parse($o->data_conclusao)->toDateString() : null,
                 'orcamento' => $o->orcamento,
-                'cliente' => $o->cliente,
+                'cliente' => implode(' · ', array_filter([$o->cliente, $o->loja ?? null])) ?: null,
                 'pronta_ha_dias' => $mostraEspera && $o->status_etapa === 'entrega' && $o->pronta_em !== null
                     ? (int) Carbon::parse($o->pronta_em)->startOfDay()->diffInDays(Carbon::today()) : null,
                 'prateleira' => $mostraEspera ? $o->prateleira : null,

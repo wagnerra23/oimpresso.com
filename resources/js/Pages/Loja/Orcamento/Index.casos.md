@@ -9,6 +9,8 @@ last_run: "2026-12-25"
 last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): só a largura dos campos estreitos (`w-NN!`), que o campo padrão alargava por cima do nome. Nenhum UC muda (UC-VLOJ-759). -->
+
 # Casos de Uso & Aceite — Orçamento de compra
 
 > A conta, a gravação e a separação entre empresas ficam em UC-VLOJ-474 (`tests/Feature/Domain/Loja/OrcamentoEPrevisaoTest.php`). Aqui, o que é da tela.

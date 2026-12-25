@@ -73,9 +73,35 @@ final class AcessoConferirCommand extends Command
         if ($this->option('quem')) {
             $this->table(['regra', 'empresa', 'pessoa', 'função', 'usou'], $this->quem);
         }
+        $this->rede((int) $this->option('dias'));
         $this->line('Nada foi alterado.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * O endereço que chega ao sistema é o de cada pessoa? Muitas contas de empresas diferentes vindo de um
+     * endereço só é sinal do intermediário da hospedagem: horário e rede permitida não podem ser ligados.
+     */
+    private function rede(int $dias): void
+    {
+        if (! Schema::hasTable('acesso_entradas')) {
+            return;
+        }
+        $janela = DB::table('acesso_entradas')->where('created_at', '>=', now()->subDays($dias))->whereNotNull('ip');
+        $entradas = (clone $janela)->count();
+        if ($entradas === 0) {
+            $this->line('Rede: ainda não há entrada registrada para conferir.');
+
+            return;
+        }
+        $enderecos = (clone $janela)->distinct()->count('ip');
+        $maior = (clone $janela)->selectRaw('ip, COUNT(DISTINCT business_id) AS empresas')->groupBy('ip')->orderByDesc('empresas')->first();
+        $interno = filter_var($maior->ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+        $this->line("Rede: {$entradas} entradas, {$enderecos} endereços diferentes; o mais repetido serve {$maior->empresas} empresa(s).");
+        $this->line($interno || (int) $maior->empresas >= 3
+            ? "Parece o intermediário da hospedagem ({$maior->ip}). Confira e ponha em ACESSO_PROXIES antes de ligar rede permitida."
+            : 'Parece o endereço de cada pessoa.');
     }
 
     /** @param  array<int, string>  $uso */

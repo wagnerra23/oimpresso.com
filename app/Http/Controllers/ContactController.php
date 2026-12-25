@@ -26,6 +26,7 @@ use Yajra\DataTables\Facades\DataTables;
 use App\Events\ContactCreatedOrModified;
 use App\Http\Requests\Cliente\StoreContactRequest;
 use App\Http\Requests\Cliente\UpdateContactRequest;
+use App\Support\MesmaVersao;
 use Inertia\Inertia;
 
 class ContactController extends Controller
@@ -1197,12 +1198,17 @@ class ContactController extends Controller
                 ->keyBy('contact_id');
         }
 
-        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
+        // Venda recebida em parte na tela do Financeiro: o que entrou lá sai do "em aberto" (UC-SH-21).
+        $jaRecebido = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorContato((int) $business_id,
+            Transaction::query()->where('transactions.business_id', $business_id)->whereIn('transactions.contact_id', $contactIds)
+                ->where('transactions.type', 'sell')->where('transactions.payment_status', 'partial')->whereRaw(Transaction::sqlSemBonificacao()), true);
+
+        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $jaRecebido, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
             $row = $stats->get($contact->id);
             $totalOs = $row ? (int) $row->total_os : 0;
             $abertas = $row ? (int) $row->os_abertas : 0;
             $atrasadas = $row ? (int) $row->os_atrasadas : 0;
-            $valorAberto = $row ? (float) $row->valor_aberto : 0.0;
+            $valorAberto = $row ? round((float) $row->valor_aberto - ($jaRecebido[(int) $contact->id] ?? 0.0), 2) : 0.0;
             // Coluna calculada na consulta (SUM … AS valor_total), lida pelo getAttribute.
             $valorTotal = $row ? (float) $row->getAttribute('valor_total') : 0.0;
             $lastOsAt = $row ? $row->last_os_at : null;
@@ -1534,11 +1540,15 @@ class ContactController extends Controller
                 ->where('uc.user_id', request()->input('assigned_to'));
         }
 
-        return Datatables::of($contact)
+        return Datatables::of($contact->afterQuery(fn ($linhas) => $this->contactUtil->completarComOFinanceiro((int) $business_id, $linhas)))
             ->addColumn('address', '{{implode(", ", array_filter([$address_line_1, $address_line_2, $city, $state, $country, $zip_code]))}}')
             ->addColumn(
                 'due',
-                '<span class="contact_due" data-orig-value="{{$total_purchase - $purchase_paid - $total_ledger_discount}}" data-highlight=false>@format_currency($total_purchase - $purchase_paid - $total_ledger_discount)</span>'
+                function ($row) {
+                    $due = $row->total_purchase - $row->purchase_paid - $row->total_ledger_discount;
+
+                    return '<span class="contact_due" data-orig-value="'.$due.'" data-highlight=false>'.$this->transactionUtil->num_f($due, true).'</span>';
+                }
             )
             ->addColumn(
                 'return_due',
@@ -1760,11 +1770,15 @@ class ContactController extends Controller
             $query->where('contacts.contact_status', request()->input('contact_status'));
         }
 
-        $contacts = Datatables::of($query)
+        $contacts = Datatables::of($query->afterQuery(fn ($linhas) => $this->contactUtil->completarComOFinanceiro((int) $business_id, $linhas)))
             ->addColumn('address', '{{implode(", ", array_filter([$address_line_1, $address_line_2, $city, $state, $country, $zip_code]))}}')
             ->addColumn(
                 'due',
-                '<span class="contact_due" data-orig-value="{{$total_invoice - $invoice_received - $total_ledger_discount}}" data-highlight=true>@format_currency($total_invoice - $invoice_received - $total_ledger_discount)</span>'
+                function ($row) {
+                    $due = $row->total_invoice - $row->invoice_received - $row->total_ledger_discount;
+
+                    return '<span class="contact_due" data-orig-value="'.$due.'" data-highlight=true>'.$this->transactionUtil->num_f($due, true).'</span>';
+                }
             )
             ->addColumn(
                 'return_due',
@@ -2444,7 +2458,7 @@ class ContactController extends Controller
                     : null,
                 'stats' => Inertia::defer(fn () => [
                     'total_invoice' => (float) ($contact->total_invoice ?? 0),
-                    'invoice_due' => (float) (($contact->total_invoice ?? 0) - ($contact->invoice_paid ?? 0)),
+                    'invoice_due' => (float) (($contact->total_invoice ?? 0) - ($contact->invoice_received ?? 0)),
                     'total_purchase' => (float) ($contact->total_purchase ?? 0),
                     'purchase_due' => (float) (($contact->total_purchase ?? 0) - ($contact->purchase_paid ?? 0)),
                     'opening_balance' => (float) ($contact->opening_balance ?? 0),
@@ -2630,6 +2644,7 @@ class ContactController extends Controller
         }
 
         return Inertia::render('Cliente/Edit', [
+            'versao' => MesmaVersao::de($contact),
             'contact' => [
                 'id' => (int) $contact->id,
                 'type' => (string) ($contact->type ?? 'customer'),
@@ -2702,6 +2717,10 @@ class ContactController extends Controller
         // Solução: extrair processamento pra helper `processContactUpdate()` + 2 branches
         // explícitos (legacy AJAX retorna JSON UPOS; Inertia redireciona com flash,
         // espelhando o pattern de store() linhas 1291-1301).
+        if ($request->filled('_versao')) {
+            // UC-CEDI-07: outra pessoa pode ter mudado o cadastro com esta tela aberta.
+            MesmaVersao::conferir($request, Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id));
+        }
         if ($this->isLegacyAjax()) {
             return $this->processContactUpdate($request, $id);
         }

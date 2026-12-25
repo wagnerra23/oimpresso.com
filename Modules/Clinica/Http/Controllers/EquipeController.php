@@ -61,6 +61,9 @@ class EquipeController extends Controller
             abort_if($supervisor === null, 422, 'Escolha um supervisor da equipe.');
         }
 
+        $modulos = app(\App\Utils\ModuleUtil::class);
+        abort_if(app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('cota_na_equipe', $biz) && $modulos->isSubscribed($biz) && ! $modulos->isQuotaAvailable('users', $biz), 422, 'O plano da clínica não permite mais usuários.');
+
         $user = DB::transaction(function () use ($d, $biz, $supervisor, $registro) {
             $u = User::create_user(['surname' => '', 'first_name' => $d['nome'], 'last_name' => '', 'username' => $d['usuario'],
                 'email' => mb_strtolower($d['email']), 'password' => $d['senha'], 'language' => 'pt']);

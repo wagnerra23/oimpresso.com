@@ -60,3 +60,5 @@ Testes: `tests/Feature/Domain/Loja/CondicionalTest.php` e `tests/js/condicional-
 - **Aceite:** Dado uma peça fora a 10 dias ou menos do fim da suspensão do ICMS · Quando abre a lista · Então ela aparece no aviso, e o botão abre a condicional.
 - **Teste:** `tests/js/loja-notas-e-acerto.test.tsx` — `UC-CONS-06`.
 - **Status: ⬜** (contrato nasce neste PR)
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-720**: a busca de cliente diz "Procurando..." até o servidor responder.

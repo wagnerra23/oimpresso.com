@@ -75,6 +75,7 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 | UC-PBULK-15 | O lote recusado volta para a tela com o que foi digitado | must | `CU-PROD-06`.4 | `EdicaoEmMassaNadaMudaTest` · `produto-edicao-em-massa-preco.test.tsx` | 🧪 |
 | UC-PBULK-16 | O local que a tela não lista fica no produto | must | Editar (`ProductController@update`) | `EdicaoEmMassaNadaMudaTest` | 🧪 |
 | UC-PBULK-17 | Acrescentar produto à lista aberta | should `[T0]` | Blade `#search_product` | `EdicaoEmMassaNadaMudaTest` | 🧪 |
+| UC-PBULK-18 | O que outra pessoa mudou com a tela aberta fica | must `[V0]` | conferência de 2026-12-25 | `EdicaoEmMassaNadaMudaTest` | 🧪 |
 | UC-PBULK-08 | O lote recusa preço negativo e nada grava | must `[V0]` | REGRA MESTRE de valor · `CU-PROD-06`.3 | `ProdutoBulkEditRecusaTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 
 > 🧪 **e não ✅/❌**: eu não rodo teste (CT 100 · [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
@@ -381,6 +382,20 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 - **Aceite:** *Dado* a edição em massa aberta · *Quando* busco um produto por nome ou SKU e escolho · *Então* ele entra no fim da lista com os mesmos dados,
   sem perder o que já digitei. Produto de outra empresa não entra.
 - **Teste:** [`EdicaoEmMassaNadaMudaTest`](../../../../tests/Feature/Produto/EdicaoEmMassaNadaMudaTest.php).
+- **Status: 🧪**
+
+---
+
+## UC-PBULK-18 · O que outra pessoa mudou com a tela aberta fica · `must` `[V0]`
+
+- **Aceite:** *Dado* que Ana abriu dois produtos e Bia, depois disso, mudou a categoria, a marca, o imposto e os locais deles · *Quando* Ana muda um preço
+  num só e salva · *Então* tudo o que Bia mudou continua nos dois, o preço de Ana é calculado com o imposto de agora e o outro produto não muda nada.
+- **Envio:** vai só o produto mexido, e dele só o campo mexido. Local vai como marcado ou desmarcado, e não a lista inteira. Categoria e subcategoria vão
+  juntas. Trocar só o imposto refaz o preço com imposto de todas as variações. A tela aberta antes desta mudança, que manda o produto inteiro, continua aceita.
+- **As duas mexeram no mesmo campo:** vale quem salvou por último.
+- **Medido antes da correção (2026-12-25):** os dois produtos voltavam à categoria e ao imposto antigos e perdiam o local novo, inclusive o que Ana não tocou.
+- **Teste:** [`EdicaoEmMassaNadaMudaTest`](../../../../tests/Feature/Produto/EdicaoEmMassaNadaMudaTest.php), com a conta à mão no comentário, e
+  [`produto-edicao-em-massa-preco.test.tsx`](../../../../tests/js/produto-edicao-em-massa-preco.test.tsx).
 - **Status: 🧪**
 
 ---

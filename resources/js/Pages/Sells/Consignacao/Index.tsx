@@ -387,6 +387,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
   const [buscaRev, setBuscaRev] = useState('');
   const [revendedores, setRevendedores] = useState<Revendedor[]>([]);
   const [revendedor, setRevendedor] = useState<Revendedor | null>(null);
+  const [buscaVista, setBuscaVista] = useState<string | null>(null); // a última busca de pessoa que respondeu
   const [rota, setRota] = useState('');
   const [comNota, setComNota] = useState(false);
   const [observacao, setObservacao] = useState('');
@@ -403,6 +404,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
     const t = setTimeout(async () => {
       const r = await buscar<{ revendedores: Revendedor[] }>(`${tx.base}/${tx.buscaDePessoas}?q=${encodeURIComponent(buscaRev)}`);
       setRevendedores(r.dados?.revendedores ?? []);
+      setBuscaVista(buscaRev);
     }, 250);
     return () => clearTimeout(t);
   }, [buscaRev, aberta, tx]);
@@ -507,7 +509,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
                         {c.cidade ? <span className="text-muted-foreground"> · {c.cidade}</span> : null}
                       </button>
                     ))}
-                    {revendedores.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">Nenhum cliente com esse nome.</p>}
+                    {revendedores.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">{buscaVista === buscaRev ? 'Nenhum cliente com esse nome.' : 'Procurando...'}</p>}
                   </div>
                 </>
               )}
@@ -554,7 +556,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
               ) : (
                 <Stack gap={1}>
                   <Label htmlFor="rota">Rota</Label>
-                  <Input id="rota" value={rota} onChange={(e) => setRota(e.target.value)} placeholder="Ex.: Rota Livre · Sul catarinense" maxLength={120} />
+                  <Input id="rota" value={rota} onChange={(e) => setRota(e.target.value)} placeholder="Ex.: Rota do litoral" maxLength={120} />
                 </Stack>
               )}
             </Stack>

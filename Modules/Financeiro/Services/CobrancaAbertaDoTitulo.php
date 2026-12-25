@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
 use Modules\PaymentGateway\Models\Cobranca;
+use Modules\PaymentGateway\Services\CobrancaVivaDaDivida;
 
 /**
  * A cobrança que o cliente ainda pode pagar por um título, e se ela cobra o valor certo.
@@ -53,6 +54,12 @@ final class CobrancaAbertaDoTitulo
         return $this->daDivida($businessId, $tituloId, ['paga']);
     }
 
+    /** @return Collection<int, Cobranca> os pedidos de cartão da mesma dívida que podem ter saído sem a resposta voltar (US-FIN-107) */
+    public function cartoesSemResposta(int $businessId, int $tituloId): Collection
+    {
+        return $this->daDivida($businessId, $tituloId, ['pending', 'erro'])->filter(fn (Cobranca $c) => CobrancaVivaDaDivida::podeEstarViva($c))->values();
+    }
+
     /**
      * Tira da lista a conta que já tem cobrança pagável dela ou da venda ou fatura que a gerou. A dívida dividida em
      * partes, `abertas()` confere na hora de emitir.
@@ -65,7 +72,10 @@ final class CobrancaAbertaDoTitulo
     public function semCobranca($q, int $businessId)
     {
         // SUPERADMIN: a empresa de quem chama filtra.
-        $de = fn (string $tipo) => Cobranca::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('status', [...self::PAGAVEL, 'pending'])->where('origem_type', $tipo)->select('origem_id')->whereNotNull('origem_id');
+        $de = fn (string $tipo) => Cobranca::withoutGlobalScopes()->where('business_id', $businessId)->where('origem_type', $tipo)
+            // O pedido de cartão que morreu no meio não prende a conta: pedir de novo confere no Asaas antes.
+            ->where(fn ($s) => $s->whereIn('status', self::PAGAVEL)->orWhere(fn ($p) => $p->where('status', 'pending')
+                ->where(fn ($x) => $x->where('tipo', '!=', 'card')->orWhereNotNull('gateway_external_id')->orWhere('updated_at', '>', now()->subMinutes(CobrancaVivaDaDivida::MINUTOS_DO_PEDIDO)))))->select('origem_id')->whereNotNull('origem_id');
         $q->whereNotIn('fin_titulos.id', $de('fin_titulo'));
         foreach (self::DA_ORIGEM as $origem => $tipo) {
             $q->where(fn ($w) => $w->where('fin_titulos.origem', '!=', $origem)->orWhereNull('fin_titulos.origem_id')->orWhereNotIn('fin_titulos.origem_id', $de($tipo)));

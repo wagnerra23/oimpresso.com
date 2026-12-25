@@ -3,6 +3,7 @@
 namespace Modules\Associacoes\Http\Controllers;
 
 use App\Contracts\Rede\ProjetosDaCaptacao;
+use App\Rules\SenhaNova;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -207,7 +208,7 @@ class DossieController extends Controller
             'nome' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'usuario' => ['required', 'string', 'min:4', 'max:60', 'alpha_dash', 'unique:users,username'],
-            'senha' => ['required', 'string', 'min:8', 'max:120'],
+            'senha' => ['bail', 'required', 'string', 'min:8', 'max:120', ...(config('acesso.senha_em_todo_cadastro') ? [new SenhaNova($request->input('usuario'), $request->input('email'))] : [])],
         ], [
             'email.unique' => 'Este e-mail já tem usuário no sistema.',
             'usuario.unique' => 'Este usuário já existe. Escolha outro.',

@@ -19,7 +19,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import ReceberPix from './_components/ReceberPix';
 import FilaSemInternet from './_components/FilaSemInternet';
-import { chaveDaFila, guardarPecas, guardarVenda, impedimento, novoUuid, temInternet } from './_components/semInternet';
+import { chaveDaFila, chaveDoEnvio, guardarPecas, guardarVenda, impedimento, novoUuid, temInternet, type Envio } from './_components/semInternet';
 import { useAuth, useBusiness } from '@/Hooks/usePageProps';
 import { AlertTriangle, CreditCard, FileText, Loader2, Package, Plus, Printer, Receipt, Search, Settings2, Trash2, Truck, Wrench } from 'lucide-react';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -848,6 +848,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const [saidaModo, setSaidaModo] = useState<ModoDaSaida>('retirada'); // peça que sai de outra loja
   const comImpressao = useRef(false); // liberada pela gerente, salva do mesmo jeito que foi pedida
   const conferindoRede = useRef(false);
+  const ultimoEnvio = useRef<Envio | null>(null);
   useEffect(() => {
     if (props.vendaSemInternet && business?.id && data.location_id) void guardarPecas(business.id, data.location_id, data.price_group_id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -998,7 +999,9 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     transform(montar);
     // UC-VLOJ-368 — com a chave ligada, cada venda leva uma chave própria: se a rede cair no meio, a fila reenvia a
     // mesma e o servidor não grava duas. Desligada, o caminho é o de sempre.
-    const uuid = props.vendaSemInternet ? novoUuid() : null;
+    // UC-VLOJ-714: salvar de novo a mesma venda, depois de o servidor demorar, leva a mesma chave.
+    ultimoEnvio.current = props.vendaSemInternet ? chaveDoEnvio(ultimoEnvio.current, JSON.stringify(montar(data))) : null;
+    const uuid = ultimoEnvio.current?.uuid ?? null;
     const guardar = () => {
       const agora = fromDatetimeLocal(nowLocalIso());
       const payload = JSON.parse(JSON.stringify({ ...montar(data), transaction_date: data.transaction_date === props.defaultDatetime ? agora : data.transaction_date })) as Record<string, unknown>;
@@ -1007,6 +1010,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       const guardou = guardarVenda(chaveDaFila(business?.id ?? 0, auth?.user?.id ?? 0), {
         uuid: uuid ?? novoUuid(), vendidaEm: new Date().toISOString(), payload, cliente: data.contact_id === props.walkInCustomer.id ? props.walkInCustomer.name : 'Cliente cadastrado',
         total: Math.round(totalGeral * 100) / 100, pecas: data.products.reduce((n, x) => n + x.quantity, 0),
+        horaAutomatica: data.transaction_date === props.defaultDatetime,
       });
       if (!guardou) { toast.error('Este navegador está sem espaço para guardar a venda. Anote e lance quando a internet voltar.', { duration: 10000 }); return; }
       if (draftKey) { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } }
@@ -1064,7 +1068,12 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     if (conferindoRede.current) return;
     conferindoRede.current = true;
     transform((d) => ({ ...montar(d), envio_uuid: uuid }));
-    void temInternet().then(({ ok }) => { conferindoRede.current = false; if (ok) enviar(); else guardar(); });
+    void temInternet().then(({ ok, lento }) => {
+      conferindoRede.current = false;
+      if (!ok) { guardar(); return; }
+      if (lento) toast.info('O servidor está demorando. A venda está sendo salva: espere a confirmação.', { duration: 8000 });
+      enviar();
+    });
   };
 
   // Cmd+Enter / Ctrl+Enter atalho pra submit (UX canon Cockpit).
@@ -1608,6 +1617,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               tabela={data.price_group_id}
               cliente={data.contact_id}
               linhas={data.products}
+              finalizada={data.status === 'final'}
               onConfirmar={(produto, novas) => setData('products', [
                 ...data.products.filter((l) => l.product_id !== produto),
                 ...novas.map((n) => ({ ...n, discount: 0, discount_type: 'fixed' as const, imei_number: '' })),

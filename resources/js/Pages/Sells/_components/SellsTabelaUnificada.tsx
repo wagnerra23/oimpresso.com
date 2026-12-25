@@ -80,6 +80,8 @@ export interface SaleRow {
   items_count: number;
   payment_method_label: string | null;
   installments: number;
+  /** UC-VLOJ-725 — o rótulo já diz todas as formas ("Dinheiro + Vale-presente"): não leva o "2×". */
+  formas_diferentes?: boolean;
   payment_methods_count?: number;
   commission_agent_id?: number | null;
   commission_agent_name?: string | null;
@@ -438,7 +440,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
               <span className="vd-pay-none">Sem pagamento</span>
             )}
             {/* São pagamentos gravados, não parcelas: "2×" lia-se como compra em duas vezes. */}
-            {v.installments > 1 && <span className="vd-inst">{v.installments} pagamentos</span>}
+            {v.installments > 1 && !v.formas_diferentes && <span className="vd-inst">{v.installments} pagamentos</span>}
           </div>
           {temPrazoAMostrar(v) && (
             <div className="vd-pay-sla"><SaleSlaPill row={v as never} compact /></div>

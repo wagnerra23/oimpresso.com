@@ -25,7 +25,7 @@ Acompanhar a peça própria da ordem de corte até voltar da facção, com o tec
 - R1 Em rascunho nada muda no estoque; mandar para a facção tira o tecido do saldo, pelo lote.
 - R2 Cada retorno dá entrada só nas peças boas; o tecido da perdida pesa no custo delas.
 - R3 A mão de obra vira uma conta a pagar por retorno, só das peças boas, e o reenvio não repete.
-- R4 A ficha técnica é a da Fabricação, uma por tamanho.
+- R4 A ficha técnica é a da Fabricação, uma por tamanho. Sem ela, só quando a pessoa marca: o tecido não sai do estoque, e o custo da peça é a mão de obra, que não pode ser zero (UC-VLOJ-755 e 756).
 - R5 Com tecido na facção, a chave não desliga.
 - R6 As contas gravadas são do servidor (`App\Services\Loja\FaccaoDaLoja`).
 
