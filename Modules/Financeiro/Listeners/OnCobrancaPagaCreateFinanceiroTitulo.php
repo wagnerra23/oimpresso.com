@@ -319,7 +319,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
         }
         $quitadoCentavos = $pagoCentavos - $multaDaLoja - $jurosDaLoja + $descontoCentavos;
         $principalCentavos = min($abertoCentavos, $quitadoCentavos);
-        $jurosCentavos = min($quitadoCentavos - $principalCentavos, max(0, $quitadoCentavos - ((int) $cobranca->valor_centavos - $multaDaLoja - $jurosDaLoja)));
+        $jurosCentavos = min($quitadoCentavos - $principalCentavos, max(0, $quitadoCentavos - $cobranca->principalCentavos()));
         $sobraCentavos = $quitadoCentavos - $principalCentavos - $jurosCentavos;
 
         TituloBaixa::create([

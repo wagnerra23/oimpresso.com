@@ -82,6 +82,7 @@ export interface NotaDrawerData {
   venda?: string | null;
   when: string;
   emittedAtIso?: string | null;
+  prazoMinutos?: number | null;
   value: number;
   itens?: NotaDrawerItem[];
   boleto?: NotaDrawerBoleto | null;
@@ -179,6 +180,7 @@ export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente, down
     };
     const cancelW = prazoCancel({
       emittedAtIso: nota.emittedAtIso ?? undefined,
+      prazoMinutos: nota.prazoMinutos,
       modelo: nota.modelo,
       status: nota.status === 100 ? 'autorizada' : '',
     });
@@ -227,6 +229,7 @@ export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente, down
   const fakeStatus = nota.status === 100 ? 'autorizada' : '';
   const cancelW = prazoCancel({
     emittedAtIso: nota.emittedAtIso ?? undefined,
+    prazoMinutos: nota.prazoMinutos,
     modelo: nota.modelo,
     status: fakeStatus,
   });

@@ -84,7 +84,8 @@ class TransactionPaymentController extends Controller
     /** @return array{success: bool, msg: string} */
     private function gravarPagamento(Request $request, int $business_id, mixed $transaction_id, ?Transaction $conta, bool $dispensar = false): array
     {
-        // Lida antes de abrir a transação: a primeira leitura dentro dela fixa a foto do banco (UC-VLOJ-623).
+        // Lidas antes de abrir a transação: a primeira leitura dentro dela fixa a foto do banco (UC-VLOJ-623).
+        PagamentoDaVendaPeloFinanceiro::temTitulos();
         $travaCliente = $request->input('method') == 'advance' || app(CobrancaDoAtraso::class)->ligada($business_id);
         if ($request->input('method') == 'advance' && $conta !== null) {
             app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->vencerDoCliente($business_id, (int) $conta->contact_id);
@@ -174,6 +175,7 @@ class TransactionPaymentController extends Controller
             $transaction->payment_status = $payment_status;
 
             $this->transactionUtil->activityLog($transaction, 'payment_edited', $transaction_before);
+            app(\App\Services\Sells\TurnoDoCaixa::class)->registrarPagamento($tp, (int) auth()->id()); // US-FIN-104
 
             DB::commit();
 
@@ -385,6 +387,7 @@ class TransactionPaymentController extends Controller
                 $inputs['document'] = $document_name;
             }
 
+            PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
             DB::beginTransaction();
 
             // US-FIN-096: mesma fila e mesmo limite de receber. O valor antigo deste pagamento volta para a conta antes
@@ -820,11 +823,13 @@ class TransactionPaymentController extends Controller
         } elseif (! EnvioUnico::ocupar('pagamento_do_contato', $empresa, $chave)) {
             $output = ['success' => true, 'msg' => 'Este pagamento já foi enviado. Confira a lista de pagamentos.'];
         } else {
+            PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
             try {
                 DB::beginTransaction();
 
                 $business_id = request()->session()->get('business.id');
                 $tp = $this->transactionUtil->payContact($request);
+                app(\App\Services\Sells\TurnoDoCaixa::class)->registrarPagamento($tp, (int) auth()->id()); // US-FIN-104
 
                 $pos_settings = ! empty(session()->get('business.pos_settings')) ? json_decode(session()->get('business.pos_settings'), true) : [];
                 $enable_cash_denomination_for_payment_methods = ! empty($pos_settings['enable_cash_denomination_for_payment_methods']) ? $pos_settings['enable_cash_denomination_for_payment_methods'] : [];

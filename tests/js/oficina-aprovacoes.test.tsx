@@ -27,7 +27,7 @@ type Os = Lista['esperando'][number];
 const haDias = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); };
 const os = (x: Partial<Os> = {}): Os => ({
   id: 201, placa: 'TST1A23', veiculo: 'Volvo FMX 460', servico: 'Freio traseiro', cliente: 'Cliente Teste', etapa: 'aguardando_aprovacao',
-  resposta: 'pending', enviado_em: haDias(0), link_vencido: false, sem_telefone: false, falta: [], total: 100, ...x,
+  resposta: 'pending', pedido_em: haDias(0), enviado_em: haDias(0), link_vencido: false, sem_telefone: false, falta: [], total: 100, ...x,
 });
 const tela = (l: Partial<Lista> = {}, pode_agir = true) => render(<Aprovacoes pode_agir={pode_agir} aprovacoes={{ esperando: [], a_enviar: [], parado: 0, ...l }} />);
 const linha = (id: number) => within(screen.getByTestId(`aprovacao-${id}`));
@@ -45,6 +45,13 @@ describe('Aprovações', () => {
     ] });
     const textos = ['Enviado hoje', 'Esperando há 1 dia', 'Esperando há 5 dias', 'Aprovado', 'Recusado', 'Link ainda não enviado'];
     textos.forEach((t, i) => expect(linha(i + 1).getByText(t)).toBeTruthy());
+  });
+
+  it('UC-OAS-01 · pedido feito não é link enviado', () => {
+    tela({ esperando: [os({ id: 1, enviado_em: null }), os({ id: 2, enviado_em: null, sem_telefone: true })] });
+    expect(linha(1).getByText('Envio do link não confirmado')).toBeTruthy();
+    expect(linha(2).getByText('Link ainda não enviado')).toBeTruthy();
+    expect(linha(2).getByText('Cliente sem telefone')).toBeTruthy();
   });
 
   it('UC-OAS-01 · carro com placa e sem modelo não aparece como "Sem veículo"', () => {

@@ -5,8 +5,8 @@ irmaos: Nfse.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v1.
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-22"
-last_run_ci: "revalidado em 2026-12-18: a única mudança da tela depois de 2026-12-14 é o #12418 (gaveta da NFS-e), o mesmo PR que revalidou o UC-FNFSE-19; o squash pôs o .tsx em 2026-12-15. UC-FNFSE-20 (envio ao tomador) é backend e não toca a tela. Anterior: revalidado em 2026-12-11: a linha abre a gaveta da NFS-e (UC-FNFSE-19, teste vitest próprio, 4 casos verdes local; sem a gaveta os 4 falham). UC-FNFSE-16 segue: XML e PDF continuam na linha, e clicar neles não abre a gaveta. UC-FNFSE-01..15 e 17 não citam a linha clicável. Anterior: revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
+last_run: "2026-12-24"
+last_run_ci: "revalidado em 2026-12-24: a tela mudou no #13387 e as lanes do fiscal e da NFS-e passaram inteiras na máquina, com os UC desta página. Anterior: revalidado em 2026-12-18: a única mudança da tela depois de 2026-12-14 é o #12418 (gaveta da NFS-e), o mesmo PR que revalidou o UC-FNFSE-19; o squash pôs o .tsx em 2026-12-15. UC-FNFSE-20 (envio ao tomador) é backend e não toca a tela. Anterior: revalidado em 2026-12-11: a linha abre a gaveta da NFS-e (UC-FNFSE-19, teste vitest próprio, 4 casos verdes local; sem a gaveta os 4 falham). UC-FNFSE-16 segue: XML e PDF continuam na linha, e clicar neles não abre a gaveta. UC-FNFSE-01..15 e 17 não citam a linha clicável. Anterior: revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
 related_us: [US-FISCAL-005, US-NFE-069]
 ---
 
@@ -360,6 +360,15 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   quem não tem, não vê. (Até 2026-12-21 era o item solto "Notas de serviço"; [W] juntou o Fiscal numa
   entrada só, com as sub-telas como abas.)
 - **Teste:** `MenuPermissaoTest` — dataset `'NFS-e' => ['fiscal.nfse.view', ['/fiscal/nfse']]` (UC-FNFSE-18).
+- **Status:** 🧪
+
+## UC-FNFSE-21 · A mão de obra da OS vai para a NFS-e `[V0]` `[must]`
+
+A venda da OS guarda mão de obra e serviço de terceiro como valor à parte, sem produto. **Quando** a venda é emitida em NF-e + NFS-e,
+**então** esse valor sai na NFS-e e a peça sem cadastro fica na mercadoria, com desconto rateado e a soma igual ao total da venda.
+Numa OS de 480,00 com 180,00 de mão de obra: antes 480,00 em mercadoria e 0 em serviço; agora 300,00 e 180,00. Emitir só a NF-e avisa antes.
+
+- **Teste:** `EmissaoSeparadaContratoTest` — `UC-FNFSE-21 · …` (2).
 - **Status:** 🧪
 
 ## Como rodar a suíte

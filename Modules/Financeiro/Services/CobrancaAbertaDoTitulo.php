@@ -90,7 +90,7 @@ final class CobrancaAbertaDoTitulo
             default => $this->emAberto($businessId, $tituloId),
         };
 
-        return $aberto === null || $aberto === (int) $cobranca->getAttribute('valor_centavos') - array_sum(self::acrescimo($cobranca));
+        return $aberto === null || $aberto === $cobranca->principalCentavos();
     }
 
     /** @return array{multa: int, juros: int} centavos cobrados a mais que o principal, na emissão pelo link */

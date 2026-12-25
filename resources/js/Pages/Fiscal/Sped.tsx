@@ -14,6 +14,7 @@ import { Head, router } from '@inertiajs/react';
 import { Archive, CheckCircle2, Download, Eye, FileSearch, X, XCircle } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 
+import ConferirSped from './_components/ConferirSped';
 import FxShell from './_components/FxShell';
 import { chipCount, chipProps } from './_lib/chip-filtro';
 import { brl } from './_lib/fiscal-helpers';
@@ -246,6 +247,7 @@ export default function Sped({
           // geração ficam no topo e valem para a competência SELECIONADA na tabela.
           selecionada ? (
             <Inline gap={2} align="center">
+              {selecionada.notasAutorizadas > 0 && <ConferirSped mesIso={selecionada.mesIso} rotulo={mesRotulo(selecionada.mesIso)} />}
               <Button type="button" variant="cowork-ghost" onClick={() => setPreview(preview ? null : selecionada)}>
                 <Eye size={13} /> {preview ? 'Fechar prévia' : 'Ver prévia do TXT'}
               </Button>

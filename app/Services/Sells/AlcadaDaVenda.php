@@ -64,6 +64,10 @@ final class AlcadaDaVenda
      */
     public function recusa(User $usuario, int $businessId, array $input, ?Transaction $antes = null): ?string
     {
+        $atraso = app(ClienteEmAtraso::class)->recusa($businessId, $input, $antes);
+        if ($atraso !== null) {
+            return $atraso;
+        }
         $itens = array_values(array_filter((array) ($input['products'] ?? []), 'is_array'));
         $subtotal = 0.0;
         $folga = 1.0; // arredondamento do total da empresa (0,05 a 1,00)

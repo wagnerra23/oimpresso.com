@@ -70,6 +70,8 @@ module: NfeBrasil
 - [ImportarXmlEntradaService.php](../../../Modules/NfeBrasil/Services/Entrada/ImportarXmlEntradaService.php)
 - [LeitorNfeEntrada.php](../../../Modules/NfeBrasil/Services/Entrada/LeitorNfeEntrada.php)
 - [FatorRService.php](../../../Modules/NfeBrasil/Services/FatorRService.php)
+- [AvisosDaCarta.php](../../../Modules/NfeBrasil/Services/Funcoes/AvisosDaCarta.php)
+- [FuncoesDoFiscal.php](../../../Modules/NfeBrasil/Services/Funcoes/FuncoesDoFiscal.php)
 - [DistribuicaoDfeService.php](../../../Modules/NfeBrasil/Services/Manifestacao/DistribuicaoDfeService.php)
 - [ManifestacaoService.php](../../../Modules/NfeBrasil/Services/Manifestacao/ManifestacaoService.php)
 - [ModoContingencia.php](../../../Modules/NfeBrasil/Services/ModoContingencia.php)
@@ -83,7 +85,13 @@ module: NfeBrasil
 - [NfseCancelService.php](../../../Modules/NfeBrasil/Services/NfseCancelService.php)
 - [AbrasfV204CancelDriver.php](../../../Modules/NfeBrasil/Services/NfseDrivers/AbrasfV204CancelDriver.php)
 - [NotaDaVendaNfeBrasil.php](../../../Modules/NfeBrasil/Services/NotaDaVendaNfeBrasil.php)
+- [CatalogoDeOperacoes.php](../../../Modules/NfeBrasil/Services/Operacoes/CatalogoDeOperacoes.php)
+- [CorrecaoDaRecusa.php](../../../Modules/NfeBrasil/Services/Operacoes/CorrecaoDaRecusa.php)
+- [NotaDeOperacao.php](../../../Modules/NfeBrasil/Services/Operacoes/NotaDeOperacao.php)
 - [PacoteXmlContadorService.php](../../../Modules/NfeBrasil/Services/PacoteXmlContadorService.php)
+- [MontadorDeRascunho.php](../../../Modules/NfeBrasil/Services/Rascunho/MontadorDeRascunho.php)
+- [RascunhosNfeBrasil.php](../../../Modules/NfeBrasil/Services/Rascunho/RascunhosNfeBrasil.php)
+- [TransmissaoDoRascunho.php](../../../Modules/NfeBrasil/Services/Rascunho/TransmissaoDoRascunho.php)
 - [RetencoesNfseService.php](../../../Modules/NfeBrasil/Services/RetencoesNfseService.php)
 - [RetransmissaoNfeBrasil.php](../../../Modules/NfeBrasil/Services/RetransmissaoNfeBrasil.php)
 - [SefazConsultaCadastroService.php](../../../Modules/NfeBrasil/Services/SefazConsultaCadastroService.php)
@@ -101,6 +109,8 @@ module: NfeBrasil
 - [ImportRegrasCsvService.php](../../../Modules/NfeBrasil/Services/Tributacao/ImportRegrasCsvService.php)
 - [NaturezaDoProdutoConsulta.php](../../../Modules/NfeBrasil/Services/Tributacao/NaturezaDoProdutoConsulta.php)
 - [NaturezaFiscalService.php](../../../Modules/NfeBrasil/Services/Tributacao/NaturezaFiscalService.php)
+- [NcmOficial.php](../../../Modules/NfeBrasil/Services/Tributacao/NcmOficial.php)
+- [PrecoNaReforma.php](../../../Modules/NfeBrasil/Services/Tributacao/PrecoNaReforma.php)
 - [PreviaTributariaDoItem.php](../../../Modules/NfeBrasil/Services/Tributacao/PreviaTributariaDoItem.php)
 - [ProdutoFiscalContext.php](../../../Modules/NfeBrasil/Services/Tributacao/ProdutoFiscalContext.php)
 - [RevisaoContadorService.php](../../../Modules/NfeBrasil/Services/Tributacao/RevisaoContadorService.php)
@@ -108,6 +118,8 @@ module: NfeBrasil
 - [SugestaoFiscalService.php](../../../Modules/NfeBrasil/Services/Tributacao/SugestaoFiscalService.php)
 - [TributacaoTemplateService.php](../../../Modules/NfeBrasil/Services/Tributacao/TributacaoTemplateService.php)
 - [TributoCalculado.php](../../../Modules/NfeBrasil/Services/Tributacao/TributoCalculado.php)
+- [AvisosAntesDeEmitir.php](../../../Modules/NfeBrasil/Services/Venda/AvisosAntesDeEmitir.php)
+- [ComplementosDaNota.php](../../../Modules/NfeBrasil/Services/Venda/ComplementosDaNota.php)
 - [DadosDaVendaNaNota.php](../../../Modules/NfeBrasil/Services/Venda/DadosDaVendaNaNota.php)
 
 ## Models / Entities
@@ -130,6 +142,7 @@ module: NfeBrasil
 - [NfeMdfe.php](../../../Modules/NfeBrasil/Models/NfeMdfe.php)
 - [NfeNaturezaProduto.php](../../../Modules/NfeBrasil/Models/NfeNaturezaProduto.php)
 - [NfeOperacaoFiscal.php](../../../Modules/NfeBrasil/Models/NfeOperacaoFiscal.php)
+- [NfeRascunho.php](../../../Modules/NfeBrasil/Models/NfeRascunho.php)
 - [NfeRevisaoContador.php](../../../Modules/NfeBrasil/Models/NfeRevisaoContador.php)
 - [NfeSefazStatus.php](../../../Modules/NfeBrasil/Models/NfeSefazStatus.php)
 - [NfeSugestaoFiscal.php](../../../Modules/NfeBrasil/Models/NfeSugestaoFiscal.php)
@@ -161,7 +174,9 @@ module: NfeBrasil
 ## Console / Commands
 
 - [AcertarContadorNfceCommand.php](../../../Modules/NfeBrasil/Console/Commands/AcertarContadorNfceCommand.php)
+- [AtualizarNcmCommand.php](../../../Modules/NfeBrasil/Console/Commands/AtualizarNcmCommand.php)
 - [EnviarXmlContadorCommand.php](../../../Modules/NfeBrasil/Console/Commands/EnviarXmlContadorCommand.php)
+- [FuncoesDoFiscalCommand.php](../../../Modules/NfeBrasil/Console/Commands/FuncoesDoFiscalCommand.php)
 - [ImportarRegrasCsvCommand.php](../../../Modules/NfeBrasil/Console/Commands/ImportarRegrasCsvCommand.php)
 - [MigrateCertFromBusiness.php](../../../Modules/NfeBrasil/Console/Commands/MigrateCertFromBusiness.php)
 - [MoverArquivosFiscaisCommand.php](../../../Modules/NfeBrasil/Console/Commands/MoverArquivosFiscaisCommand.php)
@@ -229,6 +244,8 @@ module: NfeBrasil
 - [2026_12_17_000000_liga_reforma_tributaria_para_todas_as_empresas.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_17_000000_liga_reforma_tributaria_para_todas_as_empresas.php)
 - [2026_12_21_000001_create_nfe_transporte_tables.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_21_000001_create_nfe_transporte_tables.php)
 - [2026_12_22_000000_segura_reforma_tributaria_ate_marco.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_22_000000_segura_reforma_tributaria_ate_marco.php)
+- [2026_12_24_180000_create_nfe_ncm_oficial_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_24_180000_create_nfe_ncm_oficial_table.php)
+- [2026_12_25_110101_create_nfe_rascunhos_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_25_110101_create_nfe_rascunhos_table.php)
 
 ## Seeders
 
@@ -352,6 +369,7 @@ module: NfeBrasil
 - [AmbienteDoEmitente.php](../../../Modules/NfeBrasil/Support/AmbienteDoEmitente.php)
 - [ArquivoFiscal.php](../../../Modules/NfeBrasil/Support/ArquivoFiscal.php)
 - [CnpjDoEmitente.php](../../../Modules/NfeBrasil/Support/CnpjDoEmitente.php)
+- [NotaDeTeste.php](../../../Modules/NfeBrasil/Support/NotaDeTeste.php)
 - [.gitkeep](../../../Modules/NfeBrasil/Tests/Feature/.gitkeep)
 - [.gitkeep](../../../Modules/NfeBrasil/Tests/Unit/.gitkeep)
 - [composer.json](../../../Modules/NfeBrasil/composer.json)

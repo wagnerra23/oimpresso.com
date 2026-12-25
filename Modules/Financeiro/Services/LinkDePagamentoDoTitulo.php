@@ -231,7 +231,7 @@ final class LinkDePagamentoDoTitulo
         if ($devido !== null) {
             // SUPERADMIN: página pública, sem sessão; a cobrança acabou de sair e é lida pela empresa do link.
             $nova = Cobranca::withoutGlobalScopes()->where('business_id', $biz)->find($res->cobrancaId);
-            $nova?->update(['payload_gateway' => [CobrancaAbertaDoTitulo::ACRESCIMO => ['multa' => (int) round($devido['multa'] * 100),
+            $nova?->update(['acrescimo_centavos' => $valorCentavos - (int) round(((float) $titulo->valor_aberto) * 100), 'payload_gateway' => [CobrancaAbertaDoTitulo::ACRESCIMO => ['multa' => (int) round($devido['multa'] * 100),
                 'juros' => (int) round($devido['juros'] * 100), 'em' => now()->toDateString()]] + (array) $nova->getAttribute('payload_gateway')]);
         }
 

@@ -25,6 +25,10 @@ contains:
   - "CurvaAbcReposicao — curva ABC e sugestão de reposição pelo giro; só leitura (US-ESTOQUE-003)"
   - "AvisoDeFalhaDaAgenda — falha da agenda ou do job de Compras vira task bloqueada no mcp_tasks, pelo HitlEscalationService do Jana"
   - "Database/Migrations/2026_10_27_* — tabelas compras_produto_fornecedor (de-para do item da nota com a variação), compras_prazo_fornecedor, compras_cotacoes + compras_cotacao_itens/fornecedores/respostas, compras_aprovacoes_pedido, compras_custo_medio + compras_custo_medio_movimentos e compras_inspecoes"
+  - "AlcadaDaCompraController — tela da alçada da compra por nível (chave de loja alcada_na_compra)"
+  - "EntradaXmlController — nota do fornecedor em XML vira compra depois de conferida (chave de loja entrada_xml)"
+  - "PrecoDaCompraController — preço de venda sugerido pelo custo da compra recebida; a pessoa aceita ou recusa (chave de loja markup_na_compra)"
+  - "QualidadeController — inspeção da compra recebida por amostra; o reprovado sai do estoque (chave de loja qualidade_no_recebimento)"
 not_contains:
   - "Estoque/inventário operacional → Modules/AssetManagement + core UltimatePOS stock"
   - "Vendas/saídas → core UltimatePOS Sells (NÃO é módulo: telas legacy em app/ + resources/views — ghost-rename-map excluded classe C)"
