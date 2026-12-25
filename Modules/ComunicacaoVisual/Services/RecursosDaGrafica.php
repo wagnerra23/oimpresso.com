@@ -116,7 +116,7 @@ final class RecursosDaGrafica
         return array_map(fn ($chave) => in_array($chave, $ligados, true), array_combine(array_keys(self::CATALOGO), array_keys(self::CATALOGO)));
     }
 
-    /** @return list<array{recurso: string, nome: string, efeito: string, ligado: bool, so_administrador: bool, ajuste: array{campo: string, rotulo: string, valor: float|null}|null}> */
+    /** @return list<array{recurso: string, nome: string, efeito: string, ligado: bool, so_administrador: bool, aviso: string|null, ajuste: array{campo: string, rotulo: string, valor: float|null}|null}> */
     public function paraTela(int $businessId): array
     {
         $ligados = $this->daEmpresa($businessId);
@@ -129,8 +129,21 @@ final class RecursosDaGrafica
 
         return array_map(fn (string $chave) => [
             'recurso' => $chave, 'nome' => self::CATALOGO[$chave][0], 'efeito' => self::CATALOGO[$chave][1], 'ligado' => $ligados[$chave],
-            'so_administrador' => in_array($chave, self::SO_ADMINISTRADOR, true), 'ajuste' => $ajuste($chave),
+            'so_administrador' => in_array($chave, self::SO_ADMINISTRADOR, true), 'aviso' => $this->aviso($businessId, $chave), 'ajuste' => $ajuste($chave),
         ], array_keys(self::CATALOGO));
+    }
+
+    /** O que falta na empresa para a função servir, dito antes e depois de ligar. */
+    private function aviso(int $businessId, string $recurso): ?string
+    {
+        if ($recurso === 'aprovacao_dupla' && ! app(DuasAprovacoes::class)->temDuasPessoas($businessId)) {
+            return 'Hoje só uma pessoa da empresa pode aprovar, ou nenhuma. As duas aprovações são de pessoas diferentes: sem uma segunda com acesso ao comercial ou ao financeiro, todo orçamento acima do valor fica parado.';
+        }
+        if ($recurso === 'baixa_estoque' && ($sem = app(MaterialComEstoque::class)->faltam($businessId)) !== []) {
+            return (count($sem) === 1 ? "{$sem[0]} não controla estoque e não vai sair dele." : count($sem).' materiais não controlam estoque e não vão sair dele: '.implode(', ', array_slice($sem, 0, 4)).(count($sem) > 4 ? ' e outros.' : '.')).' Ligue em cada um na lista de materiais, no alto desta tela.';
+        }
+
+        return null;
     }
 
     public function definir(int $businessId, string $recurso, bool $ligado, ?int $userId): void

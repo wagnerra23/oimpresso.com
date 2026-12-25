@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\User;
 use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\Orcamento;
 
@@ -28,6 +29,21 @@ final class DuasAprovacoes
             ->orderBy('id')->pluck('user_id', 'papel')->map(fn ($u) => (int) $u)->all();
 
         return ['precisa' => $precisa, 'limite' => $limite === null ? null : (float) $limite, 'feitas' => $feitas, 'faltam' => $precisa ? array_values(array_diff(array_keys(self::PAPEIS), array_keys($feitas))) : []];
+    }
+
+    /** Duas pessoas ativas, uma que aprova pelo comercial e outra pelo financeiro. Com uma só, nenhum orçamento acima do valor anda. */
+    public function temDuasPessoas(int $businessId): bool
+    {
+        [$comercial, $financeiro] = [[], []];
+        foreach (User::query()->where('business_id', $businessId)->where('user_type', 'user')->where('status', 'active')->where('allow_login', 1)->orderBy('id')->lazy(100) as $u) {
+            $u->can(self::PAPEIS['comercial']) && $comercial[] = $u->id;
+            $u->can(self::PAPEIS['financeiro']) && $financeiro[] = $u->id;
+            if ($comercial !== [] && $financeiro !== [] && count(array_unique([...$comercial, ...$financeiro])) > 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function conferir(int $businessId, Orcamento $orc): void

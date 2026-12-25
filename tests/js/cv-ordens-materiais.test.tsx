@@ -127,6 +127,43 @@ describe('CV · Materiais e acabamentos', () => {
     expect(JSON.parse(String(init.body))).toMatchObject({ product_id: 6 });
   });
 
+  const material = (id: number, x: object = {}) => ({ id, nome: `Lona ${id}`, categoria: 'lona', unidade: 'm2', preco_venda_m2: 42.9, preco_custo_m2: 12, minimo_m2: 0.5, perda_pct: 5, largura_bobina_m: null, preco_solda_m: null, ativo: true, ...x });
+
+  it('UC-CVMAT-07 · material sem controle de estoque avisa, liga ali mesmo e abre a janela para informar quanto tem', async () => {
+    const f = vi.fn().mockResolvedValue(resposta(true, 200, { product_id: 60 }));
+    globalThis.fetch = f as unknown as typeof fetch;
+    const materiais = [material(1, { product_id: 60, produto: 'Lona da venda', estoque_m2: null }), material(2, { product_id: 61, produto: 'Vinil', estoque_m2: 0 }), material(3, { product_id: 62, produto: 'ACM', estoque_m2: 12.5 })];
+    const { rerender } = render(<Materiais materiais={materiais} acabamentos={[]} podeEstoque={{ controlar: false, lancar: false }} />);
+    expect(screen.getAllByText('Não controla estoque')).toHaveLength(1);
+    expect(screen.getByText('Estoque: 12,500 m²')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Controlar o estoque|Informar o estoque/ })).toBeNull(); // sem permissão, só o aviso
+
+    rerender(<Materiais materiais={materiais} acabamentos={[]} podeEstoque={{ controlar: true, lancar: true }} />);
+    expect(screen.getByRole('button', { name: 'Informar o estoque de Lona 2' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Controlar o estoque de Lona 1' }));
+    expect(await screen.findByText('Estoque inicial · Lona da venda')).toBeTruthy();
+    expect([f.mock.calls[0]![0], f.mock.calls[0]![1].method]).toEqual(['/comunicacao-visual/api/materiais/1/controlar-estoque', 'POST']);
+    expect(reload).toHaveBeenCalledWith({ only: ['materiais', 'acabamentos', 'sugestao', 'funcoes'] });
+  });
+
+  it('UC-CVMAT-09 · na tela estreita cada material é um cartão, com preço, estoque e Editar à vista', async () => {
+    const mm = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q === '(max-width: 767px)', media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList);
+    render(<Materiais materiais={[material(1, { product_id: 60, produto: 'Lona da venda', estoque_m2: null })]} acabamentos={[{ id: 4, nome: 'Ilhós', tipo: 'unitario', preco: 1.5, ativo: false }]} />);
+    expect(mm).toHaveBeenCalled();
+    expect(document.querySelector('table')).toBeNull();
+    const cartao = screen.getByRole('list', { name: 'Materiais da empresa' }).textContent;
+    expect(cartao).toMatch(/Lona 1.*mínimo 0,500 m² · perda 5%.*Não controla estoque.*42,90/);
+    expect(screen.getByRole('list', { name: 'Acabamentos da empresa' }).textContent).toMatch(/Ilhós.*Por unidade.*1,50.*Desativado/);
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Lona 1' }));
+    expect(((await screen.findByLabelText('Nome')) as HTMLInputElement).value).toBe('Lona 1');
+  });
+
+  it('UC-CVMAT-08 · o que falta para a função servir aparece junto da chave dela', () => {
+    const f = { efeito: 'x', ligado: false };
+    render(<Materiais materiais={[]} acabamentos={[]} funcoes={[{ ...f, recurso: 'aprovacao_dupla', nome: 'Duas aprovações', aviso: 'Hoje só uma pessoa da empresa pode aprovar.' }, { ...f, recurso: 'empenho', nome: 'Empenho', aviso: null }]} />);
+    expect([...document.querySelectorAll('[data-contract="aviso-da-funcao"]')].map((e) => e.textContent)).toEqual(['Hoje só uma pessoa da empresa pode aprovar.']);
+  });
+
   const sugestao = {
     temProdutoLigado: false,
     podeCriarProduto: true,
