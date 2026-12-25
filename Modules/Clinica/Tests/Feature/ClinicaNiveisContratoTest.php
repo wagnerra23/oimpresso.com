@@ -5,11 +5,14 @@ declare(strict_types=1);
 // @covers-us US-CLIN-003
 // @covers-us US-CLIN-004
 
+use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Clinica\Entities\Atendimento;
+use Modules\Clinica\Services\AgendaDaClinica;
 use Modules\Clinica\Tests\Support\ClinicaFixtures as F;
+use Spatie\Permission\Models\Role;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -141,4 +144,72 @@ it('C4-10 · UC-CLIPAC-05 · UC-CLIHOJ-03 · o registro do supervisionado fica p
     expect((int) $linha['aceito_por'])->toBe((int) $this->rt->id)->and($linha['aceito_em'])->not->toBeNull()
         ->and(DB::table('np_contribuicoes')->where('compartilhamento_id', $this->c['compartilhamento'])->count())->toBe(1);
     $this->postJson("/clinica/atendimentos/{$id}/aceitar")->assertStatus(422);
+});
+
+/** Props da tela da equipe, pela rota, como o navegador pediria. */
+function c4nEquipe(Tests\TestCase $t): array
+{
+    return $t->get('/clinica/equipe', ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])->assertOk()->json('props');
+}
+
+it('UC-CLINEQ-03 · quem já tem login na empresa entra na equipe com o mesmo usuário, senha e papéis', function () {
+    $biz = $this->c['biz'];
+    $u = User::factory()->create(['business_id' => $biz, 'first_name' => 'Nina', 'last_name' => 'Fixture']);
+    $papel = Role::query()->create(['name' => 'Vendas#'.$biz, 'guard_name' => 'web', 'business_id' => $biz, 'is_default' => 0]);
+    $u->assignRole($papel);
+    $antes = (array) DB::table('users')->where('id', $u->id)->first(['username', 'email', 'password', 'first_name', 'business_id']);
+    $logins = DB::table('users')->count();
+    F::como($this, $this->rt, $biz);
+    expect(c4nEquipe($this)['pessoas'])->toContain(['chave' => (string) $u->id, 'rotulo' => 'Nina Fixture'])
+        ->and(collect(c4nEquipe($this)['pessoas'])->pluck('chave')->all())->not->toContain((string) $this->rt->id);
+
+    // Nome, usuário e senha que venham junto não são lidos.
+    $r = $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'profissional', 'profissao' => 'medicina', 'nome' => 'Outro Nome', 'usuario' => 'outro.login', 'senha' => 'x'])->assertCreated();
+    expect($r->json('id'))->toBe((int) $u->id)->and(collect($r->json('pessoas'))->pluck('chave')->all())->not->toContain((string) $u->id)
+        ->and(collect($r->json('membros'))->firstWhere('id', $u->id))->toMatchArray(['nome' => 'Nina Fixture', 'nivel' => 'profissional', 'profissao' => 'medicina'])
+        ->and((array) DB::table('users')->where('id', $u->id)->first(['username', 'email', 'password', 'first_name', 'business_id']))->toBe($antes)
+        ->and(DB::table('users')->count())->toBe($logins)
+        ->and(User::query()->findOrFail($u->id)->hasRole('Vendas#'.$biz))->toBeTrue()
+        ->and(collect(app(AgendaDaClinica::class)->profissionais($biz))->pluck('id')->all())->toContain((int) $u->id);
+
+    // De novo: recusa, e continua uma vez só, no mesmo nível.
+    $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'leitura', 'profissao' => 'medicina'])->assertStatus(422)->assertJsonPath('errors.user_id.0', 'Esta pessoa já está na equipe.');
+    expect(DB::table('clinica_membros')->where('business_id', $biz)->where('user_id', $u->id)->count())->toBe(1)
+        ->and(User::query()->findOrFail($u->id)->hasRole('clinica.profissional#'.$biz))->toBeTrue();
+});
+
+it('UC-CLINEQ-03 · não entra na equipe quem é de outra empresa, está inativo, sem login ou não é usuário do sistema', function (array $o) {
+    $biz = $this->c['biz'];
+    $fora = ($o['fora'] ?? false) === true;
+    unset($o['fora']);
+    $u = User::factory()->create($o + ['business_id' => $fora ? $this->b98 : $biz]);
+    F::como($this, $this->rt, $biz);
+    expect(collect(c4nEquipe($this)['pessoas'])->pluck('chave')->all())->not->toContain((string) $u->id);
+    $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'profissional', 'profissao' => 'medicina'])->assertStatus(422);
+    expect(DB::table('clinica_membros')->where('user_id', $u->id)->count())->toBe(0)
+        ->and(DB::table('model_has_roles')->where('model_id', $u->id)->where('model_type', User::class)->count())->toBe(0);
+})->with([
+    'outra empresa' => [['fora' => true]],
+    'inativo' => [['status' => 'inactive']],
+    'sem login' => [['allow_login' => 0]],
+    'cliente com acesso ao portal' => [['user_type' => 'user_customer']],
+]);
+
+it('UC-CLINEQ-03 · só o responsável põe pessoas; ele não troca o próprio nível por aqui e ninguém supervisiona a si mesmo', function () {
+    $biz = $this->c['biz'];
+    $u = User::factory()->create(['business_id' => $biz]);
+    F::como($this, F::membro($biz, 'profissional'), $biz);
+    $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'leitura', 'profissao' => 'medicina'])->assertForbidden();
+
+    // Responsável que tem o papel mas ainda não está na lista da equipe.
+    DB::table('clinica_membros')->where('business_id', $biz)->where('user_id', $this->rt->id)->delete();
+    F::como($this, $this->rt, $biz);
+    $this->postJson('/clinica/equipe', ['user_id' => $this->rt->id, 'nivel' => 'leitura', 'profissao' => 'medicina'])->assertStatus(422)->assertJsonValidationErrors('nivel');
+    expect(User::query()->findOrFail($this->rt->id)->hasRole('clinica.responsavel_tecnico#'.$biz))->toBeTrue();
+    $this->postJson('/clinica/equipe', ['user_id' => $this->rt->id, 'nivel' => 'responsavel_tecnico', 'profissao' => 'medicina'])->assertCreated();
+
+    $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'supervisionado', 'profissao' => 'medicina', 'supervisor_user_id' => $u->id])->assertStatus(422)->assertJsonValidationErrors('supervisor_user_id');
+    $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'recepcao'])->assertCreated();
+    expect(DB::table('clinica_membros')->where('business_id', $biz)->where('user_id', $u->id)->value('profissao'))->toBeNull();
 });

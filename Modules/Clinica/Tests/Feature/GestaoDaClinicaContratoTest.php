@@ -240,6 +240,8 @@ it('UC-CLIGES-11 · vaga cancelada vai para o primeiro que aceitar; o segundo é
     }
     ($this->acao)('espera', ['paciente_id' => ($this->paciente)('Só à Tarde Fixture'), 'turno' => 'tarde']);
     ($this->acao)("consultas/{$c->id}/cancelar");
+    $acoes = fn () => collect(collect(($this->props)('/clinica/gestao/dia?dia=2027-03-09')['blocos'])->firstWhere('id', 'dia')['linhas'])->firstWhere('id', (int) $c->id)['_acoes'];
+    expect($acoes())->toContain('oferecer');
     $o = app(EsperaDaClinica::class)->oferecer($this->biz, (int) $c->id, 5);
     expect(array_column($o, 'paciente'))->toBe(['Ana Fixture', 'Bia Fixture']);
     F::sair($this);
@@ -249,6 +251,21 @@ it('UC-CLIGES-11 · vaga cancelada vai para o primeiro que aceitar; o segundo é
     expect(Consulta::withoutGlobalScopes()->where('business_id', $this->biz)->where('situacao', 'marcada')->count())->toBe(1)
         ->and(DB::table('clinica_espera')->where('business_id', $this->biz)->where('situacao', 'ativa')->count())->toBe(2);
     $this->get('/c/vaga/'.str_repeat('x', 40))->assertOk()->assertSee('não vale mais');
+    F::como($this, $this->rt, $this->biz);
+    expect($acoes())->not->toContain('oferecer');
+});
+
+it('UC-CLIGES-11 · sem ninguém na equipe, a lista vazia de quem atende diz onde pôr a pessoa', function () {
+    ($this->ligar)('horarios');
+    $campo = function (string $aba, string $bloco, string $nome): array {
+        $novo = collect(($this->props)($aba)['blocos'])->firstWhere('id', $bloco)['novo'];
+
+        return collect($novo['campos'])->firstWhere('nome', $nome);
+    };
+    expect($campo('/clinica/gestao/cadastros', 'horarios', 'user_id'))->not->toHaveKey('ajuda');
+    DB::table('clinica_membros')->where('business_id', $this->biz)->delete();
+    expect($campo('/clinica/gestao/cadastros', 'horarios', 'user_id')['ajuda'])->toContain('Clínica › Equipe')
+        ->and($campo('/clinica/gestao/dia', 'dia', 'profissional_user_id')['ajuda'])->toContain('Clínica › Equipe');
 });
 
 it('UC-CLIGES-12 · pesquisa: uma resposta por consulta, comentário cifrado e NPS certo', function () {

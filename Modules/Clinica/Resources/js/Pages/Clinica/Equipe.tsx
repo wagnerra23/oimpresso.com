@@ -4,7 +4,8 @@
 //   stories: US-CLIN-004 (UC-CLINEQ-01..03) · PR C4 (C4-09, C4-10)
 //   permissao: clinica.equipe (só o Responsável técnico)
 //
-// Equipe da clínica: quem está, com que nível, e o convite de uma pessoa nova já com o nível. O
+// Equipe da clínica: quem está, com que nível, e a entrada de mais uma pessoa já com o nível: nova, ou
+// alguém que já entra no sistema por esta empresa (aí o login, a senha e os acessos não mudam). O
 // supervisionado escolhe o supervisor; a Recepção não tem profissão (nunca dado clínico).
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -19,13 +20,15 @@ import { Escolha } from './_components/Escolha';
 
 interface Opcao { chave: string; rotulo: string }
 interface Membro { id: number; nome: string; nivel: string | null; profissao: string | null; supervisor_user_id: number | null }
-interface Props { membros: Membro[]; niveis: Opcao[]; profissoes: Opcao[] }
+interface Props { membros: Membro[]; niveis: Opcao[]; profissoes: Opcao[]; pessoas: Opcao[] }
 
-const VAZIO = { nome: '', email: '', usuario: '', senha: '', nivel: 'profissional', profissao: '', numero: '', uf_conselho: 'SC', supervisor_user_id: '' };
+const NOVA = 'nova';
+const VAZIO = { user_id: '', nome: '', email: '', usuario: '', senha: '', nivel: 'profissional', profissao: '', numero: '', uf_conselho: 'SC', supervisor_user_id: '' };
 const ROTULOS = { nome: 'Nome', email: 'E-mail', usuario: 'Usuário', senha: 'Senha inicial' } as const;
 
-export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes }: Props) {
+export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes, pessoas: disponiveis }: Props) {
   const [membros, setMembros] = useState(iniciais);
+  const [pessoas, setPessoas] = useState(disponiveis);
   const [f, setF] = useState({ ...VAZIO, profissao: profissoes[0]?.chave ?? '' });
   const [msg, setMsg] = useState<string | null>(null);
   const rotulo = (lista: Opcao[], k: string | null) => lista.find((o) => o.chave === k)?.rotulo ?? '—';
@@ -33,11 +36,14 @@ export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes }:
 
   const convidar = async (e: FormEvent) => {
     e.preventDefault();
-    const r = await chamar<{ membros: Membro[] }>('POST', '/clinica/equipe', { ...f, supervisor_user_id: f.supervisor_user_id ? Number(f.supervisor_user_id) : null, profissao: f.nivel === 'recepcao' ? null : f.profissao });
+    const { user_id, nome, email, usuario, senha, ...resto } = f;
+    const quem = user_id ? { user_id: Number(user_id) } : { nome, email, usuario, senha };
+    const r = await chamar<{ membros: Membro[]; pessoas: Opcao[] }>('POST', '/clinica/equipe', { ...resto, ...quem, supervisor_user_id: f.supervisor_user_id ? Number(f.supervisor_user_id) : null, profissao: f.nivel === 'recepcao' ? null : f.profissao });
     if (!r.ok) return setMsg(mensagemDeErro(r.json));
     setMembros(r.json.membros);
+    setPessoas(r.json.pessoas);
     setF({ ...VAZIO, profissao: profissoes[0]?.chave ?? '' });
-    setMsg('Pessoa adicionada. Passe a ela o usuário e a senha.');
+    setMsg(user_id ? 'Pessoa adicionada. Ela entra com o usuário e a senha que já usa.' : 'Pessoa adicionada. Passe a ela o usuário e a senha.');
   };
   const mudarNivel = async (id: number, nivel: string) => {
     const r = await chamar<{ membros: Membro[] }>('PATCH', `/clinica/equipe/${id}/nivel`, { nivel });
@@ -60,7 +66,14 @@ export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes }:
         </ul>
         <form onSubmit={convidar} className="flex flex-col gap-3 rounded-lg border border-border p-4" data-contract="convidar">
           <h2 className="text-base font-semibold">Adicionar pessoa</h2>
-          {(['nome', 'email', 'usuario', 'senha'] as const).map((k) => (
+          {pessoas.length > 0 && (
+            <div>
+              <Label variant="shadcn" className="text-base" htmlFor="eq-quem">Quem</Label>
+              <Escolha id="eq-quem" valor={f.user_id || NOVA} opcoes={[{ chave: NOVA, rotulo: 'Pessoa nova' }, ...pessoas]} aoMudar={(v) => set('user_id', v === NOVA ? '' : v)} />
+              {f.user_id && <p className="mt-1 text-base text-muted-foreground">Já entra no sistema por esta empresa. O usuário, a senha e os acessos que tem continuam iguais.</p>}
+            </div>
+          )}
+          {!f.user_id && (['nome', 'email', 'usuario', 'senha'] as const).map((k) => (
             <div key={k}>
               <Label variant="shadcn" className="text-base" htmlFor={`eq-${k}`}>{ROTULOS[k]}</Label>
               <Input variant="shadcn" id={`eq-${k}`} type={k === 'senha' ? 'password' : k === 'email' ? 'email' : 'text'} className="h-11 min-h-11 text-base md:text-base" value={f[k]} onChange={(e) => set(k, e.target.value)} />

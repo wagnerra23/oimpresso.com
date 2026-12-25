@@ -18,6 +18,7 @@ related_us: [US-CLIN-004]
 |---|---|---|---|
 | UC-CLINEQ-01 | matriz nível × ação (5 níveis × 6 ações) | must | `ClinicaNiveisContratoTest` (C4-09, dataset) |
 | UC-CLINEQ-02 | só o Responsável técnico mexe na equipe | must | `ClinicaNiveisContratoTest` (C4-09, dataset) |
+| UC-CLINEQ-03 | quem já tem login na empresa entra na equipe sem login novo | must | `ClinicaNiveisContratoTest` |
 
 ---
 
@@ -27,4 +28,9 @@ related_us: [US-CLIN-004]
 
 ## UC-CLINEQ-02 · Equipe só do responsável · `must`
 - **Aceite:** Dado um Profissional, Supervisionado, Recepção ou Leitura · Quando abre a Equipe · Então 403.
+- **Status: 🧪**
+
+## UC-CLINEQ-03 · Quem já entra no sistema vai para a equipe com o mesmo login · `must`
+- **Aceite:** Dado uma pessoa ativa desta empresa que ainda não está na equipe · Quando o responsável a escolhe em "Quem" e dá o nível · Então ela entra na equipe e em "Quem atende", com o mesmo usuário, senha, e-mail e papéis que já tinha.
+- **E:** pessoa de outra empresa, inativa, sem login ou já na equipe → 422 e nada muda; duas vezes ao mesmo tempo → entra uma vez só; o responsável não troca o próprio nível por aqui.
 - **Status: 🧪**
