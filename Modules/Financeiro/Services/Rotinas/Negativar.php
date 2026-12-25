@@ -12,6 +12,7 @@ use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 use Modules\PaymentGateway\Models\Cobranca;
+use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 
 /**
  * Pede ao Asaas a negativação da cobrança vencida (US-FIN-107), só da conta que outra pessoa aprovou em Protesto e que passou do
@@ -67,8 +68,8 @@ final class Negativar extends Rotina
     {
         [$linhas, $acao] = $this->conta($biz, $d);
 
-        return $this->quadro(['Cliente', 'Conta', 'Venceu em', 'Valor', 'Fica'], $linhas->map(fn (array $l) => [(string) $l['titulo']->cliente_descricao, (string) $l['titulo']->numero, self::dia($l['titulo']->vencimento),
-            self::reais(self::centavos($l['titulo']->valor_aberto)), self::NOMES[$acao === 'pedir' ? 'pedindo' : 'retirando']])->values()->all(), [['Contas', (string) $linhas->count()]],
+        return $this->quadro(['Cliente', 'Conta', 'Venceu em', 'Valor', 'Fica'], array_map(fn (array $l) => [(string) $l['titulo']->cliente_descricao, (string) $l['titulo']->numero, self::dia($l['titulo']->vencimento),
+            self::reais(self::centavos($l['titulo']->valor_aberto)), self::NOMES[$acao === 'pedir' ? 'pedindo' : 'retirando']], $linhas), [['Contas', (string) count($linhas)]],
             $acao === 'pedir' ? ['O nome do cliente vai para o cadastro de devedores. Confira antes se ele já pagou por outro caminho.', 'O Asaas confere os dados, avisa o cliente e cobra por pedido.', 'Paga a conta, o sistema pede a retirada sozinho.']
                 : ['O pedido vai ao Asaas, que confirma a retirada.']);
     }
@@ -80,7 +81,7 @@ final class Negativar extends Rotina
             self::pedir($biz, (int) $l['titulo']->id, $acao, (int) $quem->id, $l['cobranca']);
         }
 
-        return $linhas->count().' conta(s): '.mb_strtolower(self::ACOES[$acao]).'. A resposta do Asaas fica escrita em cada uma.';
+        return count($linhas).' conta(s): '.mb_strtolower(self::ACOES[$acao]).'. A resposta do Asaas fica escrita em cada uma.';
     }
 
     private static function pedir(int $biz, int $titulo, string $acao, int $userId, ?int $cobranca): void
@@ -107,11 +108,11 @@ final class Negativar extends Rotina
         });
     }
 
-    /** @return array{0: Collection<int, array{titulo: Titulo, cobranca: ?int}>, 1: string} */
+    /** @return array{0: list<array{titulo: Titulo, cobranca: ?int}>, 1: 'pedir'|'retirar'} */
     private function conta(int $biz, array $d): array
     {
         $acao = (string) ($d['acao'] ?? '');
-        isset(self::ACOES[$acao]) || throw new \DomainException('Escolha o que fazer.');
+        array_key_exists($acao, self::ACOES) || throw new \DomainException('Escolha o que fazer.');
         $ids = array_values(array_unique(array_map('intval', (array) ($d['titulos'] ?? []))));
         $ids !== [] || throw new \DomainException('Escolha ao menos uma conta.');
         DB::table('fin_protestos')->where('business_id', $biz)->whereIn('titulo_id', $ids)->orderBy('titulo_id')->lockForUpdate()->pluck('id');
@@ -120,7 +121,7 @@ final class Negativar extends Rotina
             throw new \DomainException('Uma das contas escolhidas não está mais na lista. Abra a rotina de novo.');
         }
 
-        return [$titulos->map(fn (Titulo $t) => ['titulo' => $t, 'cobranca' => $acao === 'pedir' ? $this->cobrancaPara($biz, $t) : $this->paraRetirar($t)]), $acao];
+        return [array_map(fn (Titulo $t) => ['titulo' => $t, 'cobranca' => $acao === 'pedir' ? $this->cobrancaPara($biz, $t) : $this->paraRetirar($t)], $titulos->values()->all()), $acao];
     }
 
     private function paraRetirar(Titulo $t): null
@@ -143,7 +144,7 @@ final class Negativar extends Rotina
         $recusa === null || throw new \DomainException("A conta {$t->numero} {$recusa}");
 
         $abertas = app(CobrancaAbertaDoTitulo::class);
-        $noAsaas = DB::table('payment_gateway_credentials')->where('business_id', $biz)->where('gateway_key', 'asaas')->where('ativo', true)->pluck('id')->all();
+        $noAsaas = PaymentGatewayCredential::query()->where('business_id', $biz)->where('gateway_key', 'asaas')->where('ativo', true)->pluck('id')->all();
         $c = $abertas->abertas($biz, (int) $t->id)->first(fn (Cobranca $c) => $c->tipo !== 'card' && $c->vencimento->lt(now()->startOfDay()) && in_array($c->payment_gateway_credential_id, $noAsaas, false)
             && $abertas->cobraOValorDe($c, $biz, (int) $t->id));
         if ($c === null) {

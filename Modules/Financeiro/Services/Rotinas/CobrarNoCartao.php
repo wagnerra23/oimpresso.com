@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services\Rotinas;
 
 use App\User;
-use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Jobs\CobrarNoCartaoJob;
+use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Services\CartaoParceladoDoTitulo;
 use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
+use Modules\PaymentGateway\Models\Cobranca;
 
 /** Uma conta a receber no cartão, em até 12 vezes, pela página do Asaas (US-FIN-107). Nada vai ao cliente por aqui. */
 final class CobrarNoCartao extends Rotina
@@ -24,9 +25,7 @@ final class CobrarNoCartao extends Rotina
 
     public function campos(int $biz): array
     {
-        $noAsaas = DB::table('fin_contas_bancarias as c')->join('payment_gateway_credentials as g', fn ($j) => $j->on('g.business_id', '=', 'c.business_id')
-            ->where(fn ($w) => $w->whereColumn('g.conta_bancaria_id', 'c.account_id')->orWhereColumn('g.id', 'c.payment_gateway_credential_id')))
-            ->where('c.business_id', $biz)->where('g.gateway_key', 'asaas')->where('g.ativo', true)->pluck('c.id')->flip();
+        $noAsaas = ContaBancaria::query()->where('business_id', $biz)->comCredencialGateway(['asaas'])->pluck('id')->flip();
 
         return [['nome' => 'titulo', 'rotulo' => 'Conta a receber', 'tipo' => 'escolha', 'obrigatorio' => true, 'opcoes' => $this->opcoesDeTitulos($biz, 'receber', fn ($q) => app(CobrancaAbertaDoTitulo::class)->semCobranca($q, $biz)),
             'dica' => 'Só as que ainda não têm boleto, Pix ou cartão para pagar.'],
@@ -58,9 +57,9 @@ final class CobrarNoCartao extends Rotina
     {
         $minhas = $this->daPessoa($biz)->select('fin_titulos.id');
 
-        return DB::table('cobrancas')->where('business_id', $biz)->where('tipo', 'card')->where('origem_type', 'fin_titulo')->whereIn('origem_id', $minhas)->whereIn('status', ['pending', 'emitida', 'vencida', 'erro'])
+        return Cobranca::query()->where('business_id', $biz)->where('tipo', 'card')->where('origem_type', 'fin_titulo')->whereIn('origem_id', $minhas)->whereIn('status', ['pending', 'emitida', 'vencida', 'erro'])
             ->orderByDesc('id')->limit(20)->get(['payer_name', 'descricao', 'status', 'valor_centavos', 'boleto_pdf_url'])
-            ->map(fn ($c) => ['nome' => ($c->payer_name ?: 'Sem nome').' · '.$c->descricao.' · '.self::reais((int) $c->valor_centavos), 'situacao' => $c->status === 'erro' ? 'falhou' : 'pagina',
+            ->map(fn (Cobranca $c) => ['nome' => ($c->payer_name ?: 'Sem nome').' · '.$c->descricao.' · '.self::reais((int) $c->valor_centavos), 'situacao' => $c->status === 'erro' ? 'falhou' : 'pagina',
                 'url' => $c->status !== 'erro' && str_starts_with((string) $c->boleto_pdf_url, 'https://') ? (string) $c->boleto_pdf_url : null])->all();
     }
 

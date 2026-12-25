@@ -31,7 +31,7 @@ final class ContasDaLoja implements TitulosDaPessoa
             return null;
         }
 
-        return [0, ...array_values(array_map('intval', (array) $quem->permitted_locations($businessId)))];
+        return [0, ...array_map('intval', (array) $quem->permitted_locations($businessId))];
     }
 
     /**

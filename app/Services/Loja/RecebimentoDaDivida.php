@@ -75,7 +75,11 @@ final class RecebimentoDaDivida
             : $this->semParcelas($businessId, $contactId, ['opening_balance', 'sell']));
     }
 
-    /** As parcelas que a pessoa pode receber: com "contas só da própria loja", as das lojas dela (US-FIN-107). @return list<array<string, mixed>> */
+    /**
+     * As parcelas que a pessoa pode receber: com "contas só da própria loja", as das lojas dela (US-FIN-107).
+     *
+     * @return list<array{venda: Transaction, valor: int, vencimento: string, titulo: int|null, dias: int, multa: int, juros: int}>
+     */
     private function parcelas(int $businessId, int $contactId, string $em): array
     {
         return array_values(array_filter($this->atraso->parcelas($businessId, $contactId, $em), fn (array $p) => ! LojasDaPessoa::deOutra($p['venda'])));
