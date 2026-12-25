@@ -235,6 +235,6 @@ it('UC-EST-71 · o comando conta, só lendo, onde o estoque pode ter andado em d
     expect(Artisan::call('estoque:conferir-dobro', ['--business' => S::BIZ, '--desde' => $agora->copy()->subMinute()->toDateTimeString()]))->toBe(1);
     expect($saida = Artisan::output())->toMatch('/Devolução gravada duas vezes\s+\|\s+1 .*\| '.$compra->id.' /u')->toMatch('/Excluído duas vezes\s+\|\s+1 .*\| '.$excluida->id.' /u')
         ->toMatch('/insumo em dobro\s+\|\s+1 .*\| '.$consumo.' /u')->toMatch('/recebido diferente das entradas\s+\|\s+1 .*\| '.$pedido.' /u')
-        ->not->toContain((string) $outra->id)->toContain('Nada foi alterado');
+        ->not->toMatch('/[ ,]'.$outra->id.'(,| +\|)/')->toContain('Nada foi alterado');
     expect(DB::table('transactions')->where('business_id', S::BIZ)->count())->toBe($antes);
 });
