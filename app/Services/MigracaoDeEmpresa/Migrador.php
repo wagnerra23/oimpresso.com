@@ -167,7 +167,7 @@ final class Migrador
     private function resolveColisao(string $tabela): bool
     {
         return in_array($tabela, $this->regras['colisao_fica'], true) || in_array($tabela, $this->regras['colisao_funde'], true)
-            || isset($this->regras['colisao_sufixo'][$tabela]);
+            || isset($this->regras['colisao_sufixo'][$tabela]) || isset($this->regras['colisao_herda'][$tabela]);
     }
 
     /** Linhas da origem (o) que repetem, no destino (d), a chave única dada. @param list<string> $colunas */
@@ -199,6 +199,10 @@ final class Migrador
                 }
                 if (in_array($t, $this->regras['colisao_funde'], true)) {
                     $this->reapontar($t, (int) $par->o, (int) $par->d, $this->origem);
+                }
+                if (($herda = $this->regras['colisao_herda'][$t] ?? []) !== []) {
+                    $daOrigem = (array) DB::table($t)->where($pk, $par->o)->first($herda);
+                    $this->valor($t, $par->d, array_filter($daOrigem, static fn (mixed $v): bool => $v !== null));
                 }
                 $ficam[] = $par->o;
             }

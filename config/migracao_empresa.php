@@ -36,6 +36,10 @@ return [
         'jana_assuntos', 'jana_metas', 'consulta_os_empresas', 'vestuario_settings', 'fin_contabil_contas',
     ],
 
+    // Só cabe uma linha por empresa: a do destino continua e recebe estes campos da origem. O resto (emissão automática,
+    // contingência, e-mail da nota) segue o destino, para a mudança não ligar nada sozinha.
+    'colisao_herda' => ['nfe_business_configs' => ['regime', 'reforma_tributaria_modo', 'tributacao_default']],
+
     // Chave única repetida: quem apontava para a linha da origem passa a apontar para a do destino.
     'colisao_funde' => ['rb_plans', 'fin_planos_conta', 'kb_categories'],
 

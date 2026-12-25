@@ -233,6 +233,22 @@ it('voltar devolve tudo como era, e leva junto a baixa que nasceu depois', funct
     emRodar(['--voltar' => $m, '--gravar' => "{$this->o}:{$this->d}"])->assertExitCode(1);
 });
 
+it('a NF-e do destino recebe o regime e a tributação da origem, sem ligar a emissão automática', function () {
+    $criar = fn (int $biz, string $regime, int $auto, ?string $trib) => (int) DB::table('nfe_business_configs')->insertGetId(['business_id' => $biz, 'regime' => $regime,
+        'auto_emission_enabled' => $auto, 'tributacao_default' => $trib, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('nfe_business_configs')->whereIn('business_id', [$this->o, $this->d])->delete();
+    $daO = $criar($this->o, 'lucro_presumido', 1, '{"cfop":"5102"}');
+    $doD = $criar($this->d, 'simples', 0, '{}');
+
+    emRodar(['--gravar' => "{$this->o}:{$this->d}"])->assertExitCode(0);
+    $c = DB::table('nfe_business_configs')->where('id', $doD)->first();
+    expect($c->regime)->toBe('lucro_presumido')->and(json_decode((string) $c->tributacao_default, true))->toBe(['cfop' => '5102'])
+        ->and((int) $c->auto_emission_enabled)->toBe(0)->and(emEmpresaDe('nfe_business_configs', $daO))->toBe($this->o);
+
+    emRodar(['--voltar' => (int) DB::table('empresa_migracoes')->max('id'), '--gravar' => "{$this->o}:{$this->d}"])->assertExitCode(0);
+    expect(DB::table('nfe_business_configs')->where('id', $doD)->value('regime'))->toBe('simples');
+});
+
 it('na volta, o valor que alguém mudou depois da migração é mantido e contado', function () {
     $daO = emContato($this->o, '11144477735', ['email' => 'antigo@exemplo.test', 'mobile' => '1']);
     emContato($this->d, '11144477735', ['email' => 'cobranca@exemplo.test', 'mobile' => '2']);
