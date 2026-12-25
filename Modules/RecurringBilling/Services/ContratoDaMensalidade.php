@@ -254,8 +254,10 @@ final class ContratoDaMensalidade
         }
         $atual = Carbon::parse($sub->next_due_date)->startOfDay();
         $hoje = ($hoje ?? Carbon::today())->copy()->startOfDay();
+        // Em teste grátis, a primeira cobrança não vem antes do fim dele: o dia pedido vale no mês seguinte.
+        $piso = $sub->status === 'trialing' && $sub->trial_ends_at?->gt($hoje) ? $sub->trial_ends_at->copy()->startOfDay() : $hoje;
         $novo = $atual->copy()->day(min($dia, $atual->daysInMonth));
-        if ($novo->lt($hoje)) {
+        if ($novo->lt($piso)) {
             $novo = CicloDaAssinatura::avancar($novo, 1, $dia);
         }
         $dias = (int) $atual->diffInDays($novo, false);
@@ -266,8 +268,11 @@ final class ContratoDaMensalidade
         $porDia = ($faturada === null ? $cheia : $this->soComPercentual($cheia, $faturada)) / (30 * $meses);
 
         // Contrato novo que ainda não teve a primeira fatura: só muda a data. Nada foi pago, então não há dia a mais nem a menos.
-        $antesDaPrimeira = $faturada === null && CicloDaAssinatura::avancar(Carbon::parse($sub->start_date), $meses, $sub->start_date->day)->gte($atual)
-            && ! Invoice::query()->where('business_id', $businessId)->where('subscription_id', $sub->id)->exists();
+        // Vale até um mês depois da primeira data combinada: empurrar todo mês não vira tempo de graça. O importado, que já pagava antes, acerta os dias.
+        $comecouAqui = $sub->start_date->toDateString() >= (string) $sub->created_at?->toDateString()
+            || CicloDaAssinatura::avancar(Carbon::parse($sub->start_date), $meses, $sub->start_date->day)->gte($atual);
+        $antesDaPrimeira = $comecouAqui && $novo->lte(Carbon::parse($sub->metadata['primeira_combinada'] ?? $atual)->startOfDay()->addMonthNoOverflow())
+            && ! Invoice::withTrashed()->where('business_id', $businessId)->where('subscription_id', $sub->id)->exists();
 
         return ['de' => $atual->toDateString(), 'para' => $novo->toDateString(), 'dias' => $dias,
             'acerto' => ! $antesDaPrimeira && $this->funcoes->ligada($businessId, 'proporcional') ? (int) round($porDia * $dias) : 0];
@@ -295,7 +300,7 @@ final class ContratoDaMensalidade
             while ($ancora->daysInMonth < $dia) {
                 $ancora->subMonthNoOverflow();
             }
-            $sub->update(['next_due_date' => $r['para'], 'billing_anchor_date' => $ancora->day($dia)->toDateString(), 'metadata' => ['dia_do_vencimento' => $dia] + ContratosParados::liberar((array) $sub->metadata)]);
+            $sub->update(['next_due_date' => $r['para'], 'billing_anchor_date' => $ancora->day($dia)->toDateString(), 'metadata' => ['dia_do_vencimento' => $dia, 'primeira_combinada' => $sub->metadata['primeira_combinada'] ?? $r['de']] + ContratosParados::liberar((array) $sub->metadata)]);
             if ($r['acerto'] !== 0) {
                 Lancamento::create(['business_id' => $businessId, 'subscription_id' => $subId, 'tipo' => $r['acerto'] > 0 ? 'unico' : 'credito',
                     'descricao' => sprintf('Mudança do vencimento para o dia %d: %d dias a %s', $dia, abs($r['dias']), $r['dias'] > 0 ? 'mais' : 'menos'),
@@ -628,7 +633,8 @@ final class ContratoDaMensalidade
         }
         $cheia = max($antes, (int) ($sub->metadata['valor_cheio'] ?? 0));
         if (($cheia - $depois) * 100 > $cheia * $this->funcoes->parametro((int) $sub->business_id, 'desconto_sem_aprovacao') + 0.001) {
-            throw new DomainException('Baixar de '.self::reais($cheia).' para '.self::reais($depois).' passa do limite sem aprovação. Lance como desconto: ele vale depois que outra pessoa aprovar.');
+            throw new DomainException('Baixar de '.self::reais($cheia).' para '.self::reais($depois).' passa do limite sem aprovação. '.($this->funcoes->ligada((int) $sub->business_id, 'itens')
+                ? 'Lance como desconto: ele vale depois que outra pessoa aprovar.' : 'Ligue "Itens e descontos" em Contratos, aba Funções, e lance como desconto: ele vale depois que outra pessoa aprovar.'));
         }
         $sub->metadata = ['valor_cheio' => $cheia] + (array) $sub->metadata;
     }

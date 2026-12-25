@@ -1546,7 +1546,7 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 
 > owner: — · priority: p2 · estimate: 6h · type: story
 
-**Implementado em:** `Modules/RecurringBilling/Services/CrescimentoDaCarteira.php`, `NumerosDosContratos.php`, `ClientesDaCarteira.php`, `ReceitaMensal.php`, `IaDaCarteira.php` (UC-RBCTR-42 a 48 e 83 a 89, UC-RBSUB-32 a 39, UC-RBPLN-04)
+**Implementado em:** `Modules/RecurringBilling/Services/CrescimentoDaCarteira.php`, `NumerosDosContratos.php`, `ClientesDaCarteira.php`, `ReceitaMensal.php`, `IaDaCarteira.php` (UC-RBCTR-42 a 48 e 83 a 90, UC-RBSUB-32 a 44, UC-RBPLN-04)
 
 **Testado em:** `Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php`, `Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php`
 
@@ -1558,6 +1558,7 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 - [x] Conta por cliente; sem dado para a conta, não mostra número.
 - [x] Uma conta só de receita por mês para a tela Assinaturas e o painel da plataforma. Teste grátis abandonado não é cliente nem cancelamento; quem volta não muda o passado.
 - [x] A tela mostra a próxima fatura como ela vai sair, em teste aparece à parte, voltar durante o teste continua o teste, criar abaixo do plano segue o limite de desconto, e o cupom pode ser visto e encerrado.
+- [x] Contrato de antes mostra o preço que a fatura cobra; trocar o dia, pausar ou reativar no teste grátis respeita o fim dele; criar noutro prazo compara com o plano trazido para o prazo.
 - [x] A IA nasce desligada (`ia`), passa pelo limite da empresa e não recebe nome, documento nem telefone.
 - [x] Nenhuma mensagem é enviada.
 

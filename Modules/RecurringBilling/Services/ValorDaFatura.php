@@ -21,12 +21,15 @@ final class ValorDaFatura
 {
     public function __construct(private readonly FuncoesDaMensalidade $funcoes) {}
 
-    /** Mensalidade por licença: quantidade × preço da faixa. null = a empresa não usa, ou falta número ou preço. */
-    public function porLicenca(Subscription $sub): ?int
+    /**
+     * Mensalidade por licença: quantidade × preço da faixa. null = a empresa não usa, ou falta número ou preço.
+     * `$ligada`: quem confere muitos contratos lê a função uma vez só.
+     */
+    public function porLicenca(Subscription $sub, ?bool $ligada = null): ?int
     {
         $biz = (int) $sub->getAttribute('business_id');
         $qtd = (int) $sub->getAttribute('licencas_contratadas');
-        if ($qtd <= 0 || ! $this->funcoes->ligada($biz, 'licencas')) {
+        if ($qtd <= 0 || ! ($ligada ?? $this->funcoes->ligada($biz, 'licencas'))) {
             return null;
         }
         $preco = $sub->getAttribute('preco_por_licenca_centavos') ?? self::precoDaFaixa((array) ($sub->plan?->getAttribute('metadata')['faixas'] ?? []), $qtd);

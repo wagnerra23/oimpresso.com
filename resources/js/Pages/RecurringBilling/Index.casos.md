@@ -715,6 +715,41 @@ Status: 🧪
 - **Regressão que defende:** "Próxima cobrança em 26 dias" num contrato que não cobra mais.
 - **Status: 🧪**
 
+## UC-RBSUB-40 · Desconto escondido no prazo · `must` `[V0]`
+- **Aceite:** Dado a segunda aprovação ligada, Quando crio um contrato em prazo diferente do plano, Então a tela compara com o preço do plano trazido para aquele prazo e recusa o que passa do limite, apontando um caminho que a empresa tem.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-40`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** trimestral pelo preço de um mês, sem ninguém aprovar.
+- **Status: 🧪**
+
+## UC-RBSUB-41 · Pausar no teste grátis não encurta o teste · `must` `[V0]`
+- **Aceite:** Dado um contrato em teste, Quando pauso e reativo antes do fim, Então ele continua em teste até o mesmo dia. Depois do fim, volta pagando.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-41`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** receita de quem ainda não paga.
+- **Status: 🧪**
+
+## UC-RBSUB-42 · Contrato de antes mostra o que a fatura cobra · `must` `[V0]`
+- **Aceite:** Dado um contrato antigo cujo plano mudou de preço, numa empresa que não ligou o valor do contrato, Quando abro a carteira ou Planos, Então o valor é o do plano, no prazo do plano, igual à fatura.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-42`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** tela com 100 e fatura com 120.
+- **Status: 🧪**
+
+## UC-RBSUB-43 · Fatura única e fatura coberta por desconto · `must` `[V0]`
+- **Aceite:** Dado contratos que saem numa fatura só, Quando olho o cartão e a lateral, Então conta uma cobrança com o total, e a filial diz em qual contrato sai. Fatura toda coberta por desconto não ocupa o cartão.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) e [`recurring-billing-index-a11y.test.tsx`](../../../../tests/js/recurring-billing-index-a11y.test.tsx) — `UC-RBSUB-43`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** duas cobranças anunciadas e uma feita.
+- **Status: 🧪**
+
+## UC-RBSUB-44 · Carteira grande por licença · `must`
+- **Aceite:** Dado muitos contratos por licença, Quando a receita é calculada, Então o número de consultas não cresce com a carteira.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-44`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** tela lenta com mil contratos.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

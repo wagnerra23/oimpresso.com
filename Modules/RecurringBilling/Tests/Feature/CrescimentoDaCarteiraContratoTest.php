@@ -150,6 +150,37 @@ it('UC-RBCTR-87 · mudar o dia de um contrato novo, antes da primeira fatura, s�
     expect($this->contratos()->simularDia($this->biz, $novo->id, 25)['acerto'])->toBe(1667);
 });
 
+it('UC-RBCTR-90 · trocar o dia de quem está em teste grátis vale depois do fim dele, e a fatura sai na data prometida', function () {
+    $this->ligar(['proporcional', 'teste_gratis']);
+    $s = $this->contrato(['status' => 'trialing', 'start_date' => '2031-01-10', 'trial_ends_at' => '2031-01-25', 'next_due_date' => '2031-01-25', 'billing_anchor_date' => '2031-01-25']);
+    expect($this->contratos()->mudarDia($this->biz, $s->id, 15))->toBe(['de' => '2031-01-25', 'para' => '2031-02-15', 'dias' => 21, 'acerto' => 0]);
+    foreach (['2031-01-25', '2031-02-15', '2031-03-15'] as $d) {
+        Carbon::setTestNow("{$d} 03:00:00");
+        app(RotinaDosContratos::class)->rodar($this->biz, Carbon::today());
+        $this->gerar($d);
+    }
+    expect($this->faturas($s))->toBe([['2031-02-15', '100.00'], ['2031-03-15', '100.00']]);
+    Carbon::setTestNow('2031-01-10 09:00:00');
+    $depois = $this->contrato(['status' => 'trialing', 'start_date' => '2031-01-10', 'trial_ends_at' => '2031-01-12', 'next_due_date' => '2031-01-25']);
+    expect($this->contratos()->simularDia($this->biz, $depois->id, 15)['para'])->toBe('2031-01-15');
+});
+
+it('UC-RBCTR-87 · a primeira cobrança combinada para longe também só muda de data, mas empurrar além de um mês cobra os dias', function () {
+    $this->ligar(['proporcional']);
+    $longe = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-02-25']);
+    expect($this->contratos()->simularDia($this->biz, $longe->id, 28))->toBe(['de' => '2031-02-25', 'para' => '2031-02-28', 'dias' => 3, 'acerto' => 0]);
+    $anual = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-01-11', 'plan_id' => $this->plano(['valor' => '1200.00', 'ciclo' => 'yearly'])]);
+    $muda = function (string $hoje, int $dia) use ($anual) { Carbon::setTestNow("{$hoje} 09:00:00"); return $this->contratos()->mudarDia($this->biz, $anual->id, $dia); };
+    expect($muda('2031-01-10', 9))->toMatchArray(['para' => '2031-02-09', 'acerto' => 0])
+        ->and($muda('2031-02-09', 8)['para'])->toBe('2031-03-08')
+        ->and((int) DB::table('rb_lancamentos')->where('subscription_id', $anual->id)->sum('valor_centavos'))->toBe(9000);
+    // Fatura apagada também conta: o contrato já foi cobrado uma vez.
+    Carbon::setTestNow('2031-01-10 09:00:00');
+    $apagada = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-01-20']);
+    $this->fatura($apagada, '2031-01-15', ['deleted_at' => now()]);
+    expect($this->contratos()->simularDia($this->biz, $apagada->id, 25)['acerto'])->toBe(1667);
+});
+
 it('UC-RBCTR-45 · custo de trazer um cliente e em quantos meses ele se paga; sem gasto, não há número', function () {
     foreach (['2030-12-03', '2030-12-20'] as $d) { $this->contrato(['start_date' => $d]); }
     $this->contrato(['start_date' => '2030-12-21', 'status' => 'trialing']);
