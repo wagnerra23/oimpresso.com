@@ -471,6 +471,22 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
+     * Para quem vai mexer em títulos (agrupar, renegociar, dar destino a um pagamento): as contas de onde eles vieram,
+     * sem repetir e em ordem. Perguntar ANTES de abrir a transação e passar cada uma por `travarConta()` dentro dela.
+     *
+     * @param  list<int>  $tituloIds
+     * @return list<int>
+     */
+    public function origensDosTitulos(int $businessId, array $tituloIds): array
+    {
+        self::temTitulos();
+        $origens = array_unique(array_merge(...array_map(fn (int $id) => $this->origensDoTitulo($businessId, $id), $tituloIds)));
+        sort($origens);
+
+        return $origens;
+    }
+
+    /**
      * Só a linha da conta, sem os títulos: para quem vai esperar uma resposta de fora com ela travada. Título travado
      * segura a numeração do próximo, e com ela toda venda, compra e despesa nova da empresa. Por isso quem recebe no
      * Financeiro passa por aqui ANTES de travar o título: espera a cobrança do cartão acabar e lê o que sobrou.

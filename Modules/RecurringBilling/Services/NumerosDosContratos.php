@@ -185,7 +185,7 @@ final class NumerosDosContratos
                     $dele = $lancados[$s->id] ?? collect();
                     $dia = DiaDoVencimento::de($s) ?? $s->next_due_date->day;
                     $emDias = CicloDaAssinatura::dias($s);
-                    $passo = CicloDaAssinatura::meses(CicloDaAssinatura::de($s));
+                    $passo = CicloDaAssinatura::meses(CicloDaAssinatura::cobrado($s));
                     for ($n = 0, $usos = [], $v = $s->next_due_date->copy(); $v->lt($limite) && ($fim === null || $v->lt($fim)); $n++) {
                         $valor = self::comLancamentos(ReceitaMensal::valorEm($s, $mensalidade, $futuros, $v), $dele, $v, $usos);
                         if (isset($meses[$v->format('Y-m')])) {

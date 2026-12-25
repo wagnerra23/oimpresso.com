@@ -179,6 +179,16 @@ describe('UC-RBSUB-39 · a lateral e a lista dizem o que vai acontecer com o con
     expect((container.querySelector('[data-contract="kpi-mrr"]') as HTMLElement).textContent).toContain('3 assinaturas ativas, 1 em teste');
   });
 
+  it('UC-RBSUB-43 · fatura única mostra o total e de quantos contratos; na filial, em qual ela sai; coberta por desconto, nada a cobrar', () => {
+    const { container } = pagina([sub(1, 'Cliente Alfa', { fatura_junta: { contratos: 2, total: 200 } })]);
+    expect(cartao(container).textContent).toMatch(/200,00/);
+    expect(cartao(container).textContent).toContain('Fatura única: 2 contratos.');
+    cleanup();
+    expect(cartao(pagina([sub(2, 'Cliente Beta', { fatura_junta: { principal: 1 } })]).container).textContent).toContain('Sai na fatura do contrato #1.');
+    cleanup();
+    expect(cartao(pagina([sub(3, 'Cliente Gama', { proxima_fatura: 0 })]).container).textContent).toContain('Nada a cobrar');
+  });
+
   it('UC-RBSUB-39 · contato sem telefone não deixa um ponto sobrando', () => {
     const { container } = pagina([sub(1, 'Cliente Alfa', { contact: { name: 'Cliente Alfa', phone: '—', email: null } })]);
     expect(container.textContent).not.toContain('Cliente Alfa ·');

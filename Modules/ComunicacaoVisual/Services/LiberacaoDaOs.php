@@ -94,7 +94,7 @@ final class LiberacaoDaOs
     public function aprovarArte(int $businessId, int $osId, string $quem, ?int $userId, ?string $fora = null, bool $ciente = false): Os
     {
         $quem = trim($quem);
-        $fora = trim((string) $fora);
+        $fora = rtrim(trim((string) $fora), '. ');
         if ($quem === '') {
             throw new \DomainException('Diga quem do cliente aprovou a arte.');
         }

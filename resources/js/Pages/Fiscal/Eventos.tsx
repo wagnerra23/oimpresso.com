@@ -185,7 +185,7 @@ export default function Eventos({ filters: initialFilters, counts, rows }: Event
         <Deferred data="rows" fallback={
           <div className="fx-empty">
             <b>Carregando eventos…</b>
-            <small>Buscando últimos {filters.dias} dias · multi-tenant scope ativo</small>
+            <small>Buscando os últimos {filters.dias} dias</small>
           </div>
         }>
           {dataRows.length === 0 ? (

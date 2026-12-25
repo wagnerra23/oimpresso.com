@@ -53,11 +53,35 @@ final class CicloDaAssinatura
      * "A cada N dias" do plano (`ciclo = custom`), quando é ele que vale; null nos ciclos por mês. Contrato de antes segue
      * cobrado por mês, como sempre foi, até a empresa ligar `ciclo_em_dias`.
      */
-    public static function dias(Subscription $sub): ?int
+    public static function dias(Subscription $sub, ?bool $ligada = null): ?int
     {
         $dias = self::diasDoPlano($sub);
 
-        return $dias !== null && ($sub->getAttribute('preco_proprio') || app(FuncoesDaMensalidade::class)->ligada((int) $sub->getAttribute('business_id'), 'ciclo_em_dias')) ? $dias : null;
+        return $dias !== null && ($sub->getAttribute('preco_proprio') || ($ligada ?? app(FuncoesDaMensalidade::class)->ligada((int) $sub->getAttribute('business_id'), 'ciclo_em_dias'))) ? $dias : null;
+    }
+
+    /**
+     * O prazo em que a fatura sai, no nome do plano. Contrato de antes que sai pelo preço do plano sai também no prazo do
+     * plano, mesmo com outro gravado nele. `$peloContrato`: quem confere muitos contratos já sabe, e não lê a função de novo.
+     */
+    public static function cobrado(Subscription $sub, ?bool $peloContrato = null, ?bool $emDias = null): string
+    {
+        $gravado = self::doPlano(self::de($sub));
+        $plano = $sub->plan?->getAttribute('ciclo');
+        if ($plano === null || $plano === '') {
+            return $gravado ?? 'monthly';
+        }
+        if ($plano === $gravado || ! ($peloContrato ?? app(FuncoesDaMensalidade::class)->cobraPeloContrato($sub))) {
+            return (string) $plano;
+        }
+
+        return self::dias($sub, $emDias) !== null ? 'custom' : ($gravado ?? (string) $plano);
+    }
+
+    /** Os dois saem no mesmo prazo, e podem ir na mesma fatura? "A cada tantos dias" fatura sempre sozinho. */
+    public static function mesmoPrazo(Subscription $a, Subscription $b): bool
+    {
+        return ($prazo = self::cobrado($a)) !== 'custom' && $prazo === self::cobrado($b);
     }
 
     /** O que está escrito no plano, valha ou não para este contrato. */
@@ -72,11 +96,11 @@ final class CicloDaAssinatura
     }
 
     /** O valor de um ciclo dividido por mês: a anual por 12, a de 45 dias por 1,5. */
-    public static function porMes(Subscription $sub, float $valor): float
+    public static function porMes(Subscription $sub, float $valor, ?bool $peloContrato = null, ?bool $emDias = null): float
     {
-        $dias = self::dias($sub);
+        $dias = self::dias($sub, $emDias);
 
-        return $dias !== null ? $valor * 30 / $dias : $valor / self::meses(self::de($sub));
+        return $dias !== null ? $valor * 30 / $dias : $valor / self::meses(self::cobrado($sub, $peloContrato, $emDias));
     }
 
     public static function meses(?string $ciclo): int

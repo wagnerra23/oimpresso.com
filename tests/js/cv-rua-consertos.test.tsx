@@ -190,6 +190,15 @@ describe('Material gasto no local', () => {
     await waitFor(() => expect(chamadas().at(-1)).toEqual(['POST', `${API}/instalacoes/5/material`, { variation_id: 30, quantidade: 0.5, location_id: 2 }]));
   });
 
+  it('UC-CVRUA-34 · a baixa gravada diz a quantidade com vírgula, a medida e a unidade de onde saiu', () => {
+    const baixa = (dados: object) => ({ id: 4, tipo: 'material', descricao: 'Lona Front', responsavel: null, acerto: null, custo: 5, resolvida: true, quando: '2026-12-25T12:34:00-03:00', dados, fotos: [] });
+    const { rerender, container } = render(<NoLocal id={5} campo={{ ...campo, ocorrencias: [baixa({ quantidade: 0.5, unidade: 'm²', local: 'Matriz T' })] } as CampoProps} pode />);
+    expect(container.textContent).toContain('0,5 m² · saiu de Matriz T');
+    rerender(<NoLocal id={5} campo={{ ...campo, ocorrencias: [baixa({ quantidade: 0.5 })] } as CampoProps} pode />); // baixa de antes, sem a unidade guardada
+    expect(container.textContent).toContain('· 0,5');
+    expect(container.textContent).not.toContain('saiu de');
+  });
+
   it('UC-CVRUA-31 · com uma unidade só, não pergunta', async () => {
     responde(achado({ local: 1, locais: [{ id: 1, nome: 'Loja', saldo: 4 }] }));
     render(<NoLocal id={5} campo={campo} pode />);
@@ -254,7 +263,7 @@ describe('Agenda', () => {
     await waitFor(() => expect(antesDoBotao()).toContain('Alfa já está na instalação #2.'));
     responde({ id: 9 }, 201);
     clicar('Agendar');
-    await waitFor(() => expect(antesDoBotao()).toBe('Instalação agendada.'));
+    await waitFor(() => expect(antesDoBotao()).toBe('Instalação agendada para 04/01, das 08:00 às 10:00.'));
   });
 
   it('UC-CVRUA-33 · marcar altura marca a análise de risco, e ela não se desmarca', async () => {
