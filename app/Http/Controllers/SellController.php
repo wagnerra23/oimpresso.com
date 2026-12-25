@@ -812,6 +812,26 @@ class SellController extends Controller
     }
 
     /** Os dois produtos que só servem para faturar a OS da comunicação visual têm código interno: some da venda. */
+    /** O tamanho e a cor da peça vendida ("P/Preto"); nulo no produto sem grade (UC-VLOJ-791). */
+    private function variacaoDaLinha(\App\TransactionSellLine $linha): ?string
+    {
+        $nome = trim((string) $linha->getRelationValue('variations')?->getAttribute('name'));
+
+        return $nome === '' || $nome === 'DUMMY' ? null : $nome;
+    }
+
+    /**
+     * UC-VLOJ-790 e 797: os recebimentos que a pessoa pode excluir. O do banco, o do extrato, o da folha e o troco ficam de fora. A
+     * rota confere de novo.
+     *
+     * @return list<int>
+     */
+    private function pagamentosQuePodeExcluir(Transaction $venda): array
+    {
+        return (string) $venda->getRawOriginal('status') === 'cancelled' || ! auth()->user()?->can('delete_sell_payment') ? []
+            : app(\App\Services\Sells\ExclusaoDoRecebimento::class)->liberados((int) $venda->business_id, $venda);
+    }
+
     private function skuParaMostrar(?string $sku): string
     {
         return in_array($sku, array_filter((array) config('comunicacao-visual.faturamento'), 'is_string'), true) ? '' : (string) $sku;
@@ -840,7 +860,10 @@ class SellController extends Controller
         $aReceberDia = (float) (clone $base)->selectRaw('COALESCE(SUM(GREATEST(transactions.final_total - COALESCE((SELECT SUM(p.amount)'
             . ' FROM transaction_payments p WHERE p.transaction_id = transactions.id AND p.is_return = 0), 0), 0)), 0) as falta')->value('falta');
         // O que já entrou pelo Financeiro deixou de ser a receber (UC-SH-19).
-        $aReceberDia = $aReceberDia > 0 ? max(0.0, $aReceberDia - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro($business_id, $base, true)) : $aReceberDia;
+        $peloFinanceiro = $aReceberDia > 0 ? app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoEDevolvido($business_id, $base) : null;
+        if ($peloFinanceiro !== null) {
+            $aReceberDia = max(0.0, round($aReceberDia - $peloFinanceiro['recebido']['valor'] - $peloFinanceiro['devolvido']['valor'], 2));
+        }
 
         // ── Por forma de pagamento ─────────────────────────────────────────────
         // Agrega via transaction_payments (canonical UPOS — pay_method por linha).
@@ -873,6 +896,14 @@ class SellController extends Controller
                 'total' => (float) $r->tot,
             ];
         })->values()->all();
+
+        // O que não passou pelo pagamento da venda, para as formas mais o a receber darem o faturado (UC-SCAIXA-24).
+        foreach (['recebido' => 'Recebido no Financeiro', 'devolvido' => 'Abatido por devolução'] as $parte => $rotulo) {
+            if (($peloFinanceiro[$parte]['valor'] ?? 0) > 0) {
+                $porFormaPagamento[] = ['key' => 'financeiro_' . $parte, 'label' => $rotulo, 'icon' => 'other', 'clearing' => '—',
+                    'count' => $peloFinanceiro[$parte]['contas'], 'total' => $peloFinanceiro[$parte]['valor']];
+            }
+        }
 
         // ── Por origem (A1 KB-9.75 · ADR 0192) ─────────────────────────────────
         // Agrupa por transactions.source (default 'balcao' retroativo · migration default).
@@ -2077,8 +2108,9 @@ class SellController extends Controller
 
         $sale = \App\Transaction::with([
             'contact:id,name,supplier_business_name,mobile,email',
-            'sell_lines:id,transaction_id,product_id,quantity,unit_price_inc_tax,line_discount_amount',
+            'sell_lines:id,transaction_id,product_id,variation_id,quantity,unit_price_inc_tax,line_discount_amount',
             'sell_lines.product:id,name,sku',
+            'sell_lines.variations:id,name,sub_sku',
             'payment_lines:id,transaction_id,amount,method,paid_on,note,is_return',
             'location:id,name',
         ])
@@ -2126,7 +2158,8 @@ class SellController extends Controller
             'lines' => $sale->sell_lines->map(fn($l) => [
                 'id' => $l->id,
                 'product_name' => $l->product?->name,
-                'product_sku' => $this->skuParaMostrar($l->product?->sku),
+                'variacao' => $this->variacaoDaLinha($l), // UC-VLOJ-791
+                'product_sku' => $this->skuParaMostrar($this->variacaoDaLinha($l) === null ? $l->product?->sku : (string) $l->getRelationValue('variations')?->getAttribute('sub_sku')),
                 'quantity' => (float) $l->quantity,
                 'unit_price' => (float) $l->unit_price_inc_tax,
                 'discount' => (float) $l->line_discount_amount,
@@ -2138,7 +2171,9 @@ class SellController extends Controller
                 'method' => $p->method,
                 'paid_on' => $p->paid_on,
                 'note' => $p->note,
+                'troco' => (bool) $p->is_return,
             ])->values(),
+            'excluir_pagamentos' => $this->pagamentosQuePodeExcluir($sale),
             'urls' => [
                 'edit' => '/sells/' . $sale->id . '/edit',
                 'print' => '/sells/' . $sale->id . '/print',
@@ -3042,6 +3077,7 @@ class SellController extends Controller
                         return [
                             'id' => (int) $line->id,
                             'product_name' => optional($line->product)->name ?? '',
+                            'variacao' => $this->variacaoDaLinha($line),
                             'product_sku' => $this->skuParaMostrar(optional($line->variations)->sub_sku),
                             'quantity' => (float) $line->quantity,
                             'unit_price' => (float) $line->unit_price,
@@ -3074,8 +3110,10 @@ class SellController extends Controller
                             'method' => (string) $p->method,
                             'paid_on' => $p->paid_on ? (string) $p->paid_on : null,
                             'note' => $p->note ? (string) $p->note : null,
+                            'troco' => (bool) $p->is_return,
                         ];
                     })->values()->toArray(),
+                    'excluir_pagamentos' => $this->pagamentosQuePodeExcluir($sell),
                     'taxes' => [
                         'order_taxes' => $order_taxes,
                         'line_taxes' => $line_taxes,

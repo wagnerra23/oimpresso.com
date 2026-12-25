@@ -154,6 +154,7 @@ interface DevolucaoVenda {
   numero: string;
   total: number;
   pago: number;
+  acertado_sem_pagar?: number;
   a_pagar: number;
   situacao: string;
   cliente_aceita_vale: boolean;
@@ -336,6 +337,12 @@ function SecaoDevolucaoDaVenda({ dv }: { dv: DevolucaoVenda }) {
           <dd className="text-right font-mono">{fmtBRL(dv.total)}</dd>
           <dt>Já pago ao cliente</dt>
           <dd className="text-right font-mono">{fmtBRL(dv.pago)}</dd>
+          {(dv.acertado_sem_pagar ?? 0) > 0 && (
+            <>
+              <dt>Acertado sem pagar agora</dt>
+              <dd className="text-right font-mono">{fmtBRL(dv.acertado_sem_pagar ?? 0)}</dd>
+            </>
+          )}
           <dt className="font-semibold">A pagar ao cliente</dt>
           <dd className="text-right font-mono font-semibold">{fmtBRL(dv.a_pagar)}</dd>
         </dl>

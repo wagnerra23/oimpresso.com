@@ -59,6 +59,14 @@ final class AvisosAntesDeEmitir
             $avisos[] = $simples;
         }
 
+        $cliente = DB::table('contacts')->where('business_id', $biz)->where('id', $venda->contact_id)->first(['city', 'state', 'city_code', 'tax_number', 'cpf_cnpj']);
+        if ($cliente !== null && ($cliente->tax_number || $cliente->cpf_cnpj)) {
+            $uf = (string) DB::table('business_locations')->where('business_id', $biz)->where('id', $venda->location_id)->value('state');
+            if (($cidade = CidadesDaNota::aviso($cliente, strtoupper(trim($uf)))) !== null) {
+                $avisos[] = $cidade;
+            }
+        }
+
         $servico = SeparacaoNotasDaVenda::servicoDaOs($venda);
         if ($servico > 0) {
             $avisos[] = 'Esta venda tem ' . number_format($servico, 2, ',', '.') . ' de serviço da OS. Para o serviço não sair como mercadoria, use Emitir NF-e + NFS-e.';

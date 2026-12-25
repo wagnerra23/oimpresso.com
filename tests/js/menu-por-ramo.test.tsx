@@ -276,9 +276,6 @@ describe('barra do lugar', () => {
     montar('/sells/quotations/12', { filho: <PageHeader title="Cotação 12" /> });
     expect(titulo()).toBe('Cotação 12');
     cleanup();
-    montar('/sells/quotations', { filho: <PageHeader title="Orçamentos" suffix=" · Loja Centro" /> });
-    expect(titulo()).toBe('Orçamentos · Loja Centro');
-    cleanup();
     montar('/sells/quotations', { novo: null, filho: <PageHeader title="Cotações" /> });
     expect(titulo()).toBe('Cotações');
   });

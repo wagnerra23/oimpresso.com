@@ -1135,7 +1135,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             protótipo cadastro (`.cli-moduletopnav`): faixa própria (não inline), label
             completo + ícone roxo + badge de contagem. Vale desktop e mobile (scroll-x
             embutido). [W] 2026-07-14: "mesma posição do Clientes/protótipo em todas". */}
-        <div className="px-6" data-contract="perspectivas-fornecedor-funcionario-representante">
+        <div className={recuo ? undefined : 'px-6'} data-contract="perspectivas-fornecedor-funcionario-representante">
           <PageHeaderTabs
             ghosts={contactGhosts}
             activeGhostKey={activeType}

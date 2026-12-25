@@ -6,7 +6,8 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-const enviado: { payload: Record<string, unknown> | null; opcoes: { onSuccess?: () => void; onError?: () => void } | null } = {
+type Opcoes = { onSuccess?: (pagina?: { component: string }) => void; onError?: () => void; onNetworkError?: () => void; onHttpException?: () => void; onCancel?: () => void }
+const enviado: { payload: Record<string, unknown> | null; opcoes: Opcoes | null } = {
   payload: null,
   opcoes: null,
 }
@@ -21,7 +22,7 @@ vi.mock('@inertiajs/react', async () => {
     useForm: (inicial: Record<string, unknown>) => {
       const [data, setData] = React.useState(inicial)
       const transformar = React.useRef((d: Record<string, unknown>) => d)
-      const enviar = (_url: string, opcoes?: { onSuccess?: () => void; onError?: () => void }) => {
+      const enviar = (_url: string, opcoes?: Opcoes) => {
         enviado.payload = transformar.current(data)
         enviado.opcoes = opcoes ?? null
       }
@@ -142,6 +143,22 @@ describe('UC-PCAD-30 · rascunho automático do Novo produto', () => {
     expect(enviado.payload).not.toBeNull()
     act(() => enviado.opcoes?.onSuccess?.())
     expect(window.localStorage.getItem(CHAVE)).toBeNull()
+  })
+
+  it.each([
+    ['sem internet', (o: Opcoes) => o.onNetworkError?.()],
+    ['erro do servidor', (o: Opcoes) => o.onHttpException?.()],
+    ['envio cancelado', (o: Opcoes) => o.onCancel?.()],
+    ['campo recusado', (o: Opcoes) => o.onError?.()],
+    ['sessão expirada, que abre a tela de entrada', (o: Opcoes) => o.onSuccess?.({ component: 'Site/Login' })],
+  ])('não gravou (%s): o digitado volta a ficar guardado', (_motivo, caiu) => {
+    window.localStorage.setItem(CHAVE, JSON.stringify({ form: { name: 'Banner 2x1' } }))
+    render(<ProdutoCreate {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(window.localStorage.getItem(CHAVE)).toBeNull()
+
+    act(() => caiu(enviado.opcoes as Opcoes))
+    expect(JSON.parse(window.localStorage.getItem(CHAVE) ?? '{}').form.name).toBe('Banner 2x1')
   })
 })
 

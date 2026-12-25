@@ -6,6 +6,7 @@ namespace Modules\NfeBrasil\Services\Emitente;
 
 use App\Contracts\Enderecos\BuscaCep;
 use App\Support\BR\Cnpj;
+use App\Support\BR\Uf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
@@ -40,6 +41,7 @@ final class CadastroDoEmitente
             'uf' => $cidade->uf ?? '',
             'soLeitura' => self::doPrograma($businessId),
             'completo' => $cidade !== null && ! in_array('', $dados, true),
+            'cnpjRepetido' => self::emOutraEmpresa($businessId, $dados['cnpj']),
         ];
     }
 
@@ -94,23 +96,28 @@ final class CadastroDoEmitente
     /**
      * O código do regime na nota (CRT) acompanha o regime escolhido na Tributação. Sem isto a empresa do Lucro
      * Presumido ou Real criada no online sairia como Simples. O 2 (Simples acima do limite do estado) é mantido.
+     * Presumido e Real só existem por escolha. "Simples" também é o valor de nascença do campo: só rebaixa o
+     * regime normal (3) quando a pessoa troca o regime ($trocou).
      */
-    public static function alinharRegime(int $businessId): void
+    public static function alinharRegime(int $businessId, bool $trocou = false): void
     {
         if (! FuncoesDoFiscal::ligada($businessId, self::FUNCAO) || self::doPrograma($businessId)) {
             return;
         }
         $regime = NfeBusinessConfig::withoutGlobalScopes()->where('business_id', $businessId)->value('regime'); // SUPERADMIN: empresa explícita
-        $crt = ['simples' => 1, 'mei' => 1, 'lucro_presumido' => 3, 'lucro_real' => 3][$regime] ?? null;
-        if ($crt !== null) {
-            DB::table('business')->where('id', $businessId)->whereNot(fn ($q) => $q->where('regime', 2)->whereRaw('? = 1', [$crt]))->update(['regime' => $crt]);
+        [$de, $para] = match ($regime) {
+            'lucro_presumido', 'lucro_real' => [$trocou ? [1, 2] : [1], 3],
+            'simples', 'mei' => [$trocou ? [3] : [], 1],
+            default => [[], 0],
+        };
+        if ($de !== []) {
+            DB::table('business')->where('id', $businessId)->whereIn('regime', $de)->update(['regime' => $para]);
         }
     }
 
     private function conferirCnpj(int $businessId, string $atual, string $novo): void
     {
-        if ($atual !== $novo && trim($atual, '0') !== ''
-            && NfeEmissao::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('status', ['autorizada', 'cancelada'])->exists()) { // SUPERADMIN: empresa explícita
+        if ($atual !== $novo && trim($atual, '0') !== '' && self::temNota($businessId)) {
             self::recusar('cnpj', 'Esta empresa já tem nota com o CNPJ atual. Outro CNPJ é outra empresa.');
         }
         $titular = (string) preg_replace('/\D/', '', (string) NfeCertificado::withoutGlobalScopes() // SUPERADMIN: empresa explícita
@@ -120,12 +127,27 @@ final class CadastroDoEmitente
         }
     }
 
-    /** A nota lê o estado da primeira loja. Estado vazio ou escrito por extenso é preenchido; outro estado é recusado. */
+    /** Só a recusada e o rascunho ficam de fora: a em contingência, no meio do envio, denegada ou inutilizada já usou o CNPJ na SEFAZ. */
+    private static function temNota(int $businessId): bool
+    {
+        return NfeEmissao::withoutGlobalScopes()->where('business_id', $businessId)->where('status', '!=', 'rejeitada')->exists() // SUPERADMIN: empresa explícita
+            || DB::table('nfse_emissoes')->where('business_id', $businessId)->whereNotIn('status', ['rascunho', 'erro', 'rejected'])->exists();
+    }
+
+    private static function emOutraEmpresa(int $businessId, string $cnpj): bool
+    {
+        $numeros = (string) preg_replace('/\D/', '', $cnpj);
+
+        return strlen($numeros) === 14 && DB::table('business')->where('id', '!=', $businessId) // SUPERADMIN: só diz se existe, sem dizer qual
+            ->whereRaw("REPLACE(REPLACE(REPLACE(cnpj, '.', ''), '/', ''), '-', '') = ?", [$numeros])->exists();
+    }
+
+    /** A nota lê o estado da primeira loja, em sigla. Vazio é preenchido, nome por extenso vira a sigla, outro estado é recusado. */
     private function conferirUf(int $businessId, string $uf): void
     {
         $loja = DB::table('business_locations')->where('business_id', $businessId)->orderBy('id')->first(['id', 'state']);
         $daLoja = trim((string) ($loja->state ?? ''));
-        if (preg_match('/^[A-Z]{2}$/', $daLoja) && $daLoja !== $uf) {
+        if ($daLoja !== '' && Uf::sigla($daLoja) !== $uf) {
             self::recusar('cep', "A loja principal está em {$daLoja} e este CEP é de {$uf}. Acerte o estado em Locais ou confira o CEP.");
         }
         if ($loja !== null && $daLoja !== $uf) {

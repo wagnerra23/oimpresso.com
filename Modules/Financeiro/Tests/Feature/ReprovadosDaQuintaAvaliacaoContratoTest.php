@@ -22,6 +22,7 @@ use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\CenarioDoDinheiro;
 use Tests\Support\EstoqueFixture;
+use Tests\Support\TokenPassport;
 
 /**
  * US-FIN-107 — o que a quinta avaliação reprovou, de 25/12/2026. Empresa 98, fictícia; a vizinha é a 99. Banco simulado.
@@ -49,6 +50,7 @@ function rqApp(object $t, string $metodo, string $rota, array $corpo = [], ?User
     $mu = Mockery::mock(App\Utils\ModuleUtil::class)->makePartial();
     $mu->shouldReceive('hasThePermissionInSubscription')->andReturnUsing(fn ($biz, $perm) => $perm === 'financeiro_module');
     app()->instance(App\Utils\ModuleUtil::class, $mu);
+    TokenPassport::chaves(); // sem as chaves, o resultado dependia de outro teste ter rodado antes
     Passport::actingAs($quem ?? $t->usuarioComPermissoes(['financeiro.access', 'financeiro.dashboard.view', 'access_all_locations', 'financeiro.lancamentos.create', 'financeiro.contas_receber.baixar', 'financeiro.contas_pagar.pagar'], $t->seededTenant()), [], 'api');
 
     return $t->json($metodo, '/api/app'.$rota, $corpo, ['Idempotency-Key' => (string) Str::uuid()]);

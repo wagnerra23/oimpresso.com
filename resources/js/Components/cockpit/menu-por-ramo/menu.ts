@@ -115,7 +115,7 @@ export function tituloDaTela(onde: OndeEstou | null, endereco: string): TituloDa
   const mae = onde.filha && onde.aba && onde.aba.href !== onde.aba.dentro?.[0]?.href ? onde.aba.nome : onde.lugar.nome;
   const [a, b] = [uteis(mae), uteis(alvo.nome)];
   if (contem(a, b)) return { title: alvo.nome };
-  return contem(b, a) ? { title: mae } : { title: mae, suffix: ` · ${alvo.nome}` };
+  return semAcento(mae).startsWith(semAcento(alvo.nome)) ? { title: mae } : { title: mae, suffix: ` · ${alvo.nome}` };
 }
 
 /** Lista e janela abrem fora do `.cockpit`, onde a letra do sistema não chega sozinha. */
@@ -314,16 +314,8 @@ export function enderecosDoMenu(menu: MenuNovo): Set<string> {
 /** O menu por ramo está em uso: a barra do lugar é quem mostra as abas do módulo. */
 export const useAbasNoShell = (): boolean => useContext(AbasDoShell).enderecos.size > 0;
 
-/**
- * Título da tela: com o menu por ramo, os nomes em que a pessoa clicou; sem ele, o de sempre. O título que começa pelo nome
- * da aba e diz mais ("Extrato · Banco do Brasil") fica como está.
- */
-export function useTituloDaTela(title: string, suffix?: string): TituloDaTela {
-  const { titulo } = useContext(AbasDoShell);
-  const inteiro = semAcento(title + (suffix ?? ''));
-  const aba = semAcento(titulo?.suffix?.slice(3) ?? titulo?.title ?? '');
-  return !titulo || (inteiro.startsWith(aba) && inteiro !== aba) ? { title, suffix } : titulo;
-}
+/** Título da tela: com o menu por ramo, os nomes em que a pessoa clicou; sem ele, o de sempre. */
+export const useTituloDaTela = (title: string, suffix?: string): TituloDaTela => useContext(AbasDoShell).titulo ?? { title, suffix };
 
 /** Distância do título até a barra do lugar e até a borda da tela, em px. */
 const RECUO = 24;
@@ -343,19 +335,28 @@ export function useRecuoDoTitulo<T extends HTMLElement>(): { cabecalho: RefObjec
       setRecuo(undefined);
       return undefined;
     }
+    // Caixa centralizada na tela larga: vai para a esquerda, senão cada tela começa num ponto.
+    const centradas: HTMLElement[] = [];
+    if (el.getBoundingClientRect().top - corpo.getBoundingClientRect().top + corpo.scrollTop <= 6 * RECUO) {
+      for (let pai = el.parentElement; pai && pai !== corpo; pai = pai.parentElement) if (pai.classList.contains('mx-auto')) centradas.push(pai);
+    }
+    centradas.forEach((c) => { c.style.marginLeft = '0'; });
     const medir = () => {
       const e = el.getBoundingClientRect();
       const c = corpo.getBoundingClientRect();
       const topo = e.top - c.top + corpo.scrollTop;
       if (e.width < c.width / 2 || topo > 6 * RECUO) return;
       const falta = (n: number) => Math.max(0, Math.round(RECUO - n));
-      const novo = { paddingLeft: falta(e.left - c.left), paddingRight: falta(c.right - e.right), paddingTop: topo > 2 * RECUO ? 16 : falta(topo), minHeight: 0 };
+      const novo = { paddingLeft: falta(e.left - c.left), paddingRight: falta(c.right - e.right), paddingTop: topo > 2 * RECUO ? 16 : falta(topo), minHeight: 0, alignItems: 'flex-start' };
       setRecuo((r) => (JSON.stringify(r) === JSON.stringify(novo) ? r : novo));
     };
     medir();
     const vigia = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir);
     vigia?.observe(corpo);
-    return () => vigia?.disconnect();
+    return () => {
+      vigia?.disconnect();
+      centradas.forEach((c) => { c.style.marginLeft = ''; });
+    };
   }, [noShell]);
   return { cabecalho, recuo };
 }

@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "generated_at": "2026-12-25T18:09:02.801Z",
-    "total_lines": 25952,
+    "generated_at": "2026-12-25T20:23:14.951Z",
+    "total_lines": 25954,
     "file_count": 47,
     "note": "Ratchet de tamanho — passo 1 MANUAL-CSS-JS. Cada .css só pode encolher; arquivo novo exige --write (decisão consciente / ADR).",
     "refs": [
@@ -10,7 +10,7 @@
     ]
   },
   "files": {
-    "resources/css/cockpit.css": 2644,
+    "resources/css/cockpit.css": 2646,
     "resources/css/cowork-arquivos-bundle.css": 139,
     "resources/css/cowork-canon-financeiro-bundle.css": 4915,
     "resources/css/cowork-compras-bundle.css": 185,
