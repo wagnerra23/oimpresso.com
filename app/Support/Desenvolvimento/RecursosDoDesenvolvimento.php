@@ -46,7 +46,7 @@ final class RecursosDoDesenvolvimento
         'medidas' => ['grupo' => 'equipe', 'nome' => 'Medidas e semana', 'efeito' => 'Tempo até a entrega, versões com problema, tarefa parada e o resumo da semana.'],
         'regras_prontas' => ['grupo' => 'equipe', 'nome' => 'Regras prontas', 'efeito' => 'Quando a tarefa muda, avisa alguém ou muda outra coisa.'],
         'ia' => ['grupo' => 'equipe', 'nome' => 'Sugestões da IA', 'efeito' => 'Sugere título, parte do sistema, prioridade e rascunhos. Gasta do limite de IA da sua empresa.'],
-        'apagar_relator' => ['grupo' => 'equipe', 'nome' => 'Apagar os dados de quem relatou', 'efeito' => 'No chamado concluído, a pedido da pessoa: somem nome, telefone, e-mail e documento. Só você vê o botão.'],
+        'apagar_relator' => ['grupo' => 'equipe', 'nome' => 'Apagar os dados de quem relatou', 'efeito' => 'No chamado concluído, a pedido da pessoa: somem nome, telefone, e-mail e documento. O histórico protegido da tarefa guarda o registro antigo, sem acesso pelas telas. Só você vê o botão.'],
         // Aparecem para quem usa o sistema: aceitam lista de empresas.
         'cliente_novidades' => ['grupo' => 'cliente', 'nome' => 'O cliente vê as novidades', 'efeito' => 'Novidades publicadas e avisos de manutenção aparecem dentro do sistema.'],
         'cliente_prazo' => ['grupo' => 'cliente', 'nome' => 'O cliente vê o prazo', 'efeito' => 'Quem pediu vê o prazo prometido em Meus chamados e é avisado se mudar.'],

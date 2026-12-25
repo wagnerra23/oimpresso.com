@@ -166,7 +166,7 @@ class SinalController extends Controller
         return $this->agir($id, function () use ($id, $triagem): string {
             $triagem->esquecerQuemRelatou($id);
 
-            return "O chamado {$id} não diz mais de quem é.";
+            return "O chamado {$id} não diz mais de quem é. O histórico protegido da tarefa guarda o registro antigo, sem acesso pelas telas.";
         });
     }
 

@@ -17,9 +17,9 @@ use Modules\Jana\Entities\Mcp\McpTaskEvent;
  */
 final class HistoricoSemDados
 {
-    public const MARCA = 'Dados de quem relatou apagados a pedido da pessoa';
+    public const MARCA = 'Dados de quem relatou tirados das telas a pedido da pessoa; o registro antigo fica guardado, sem acesso por aqui';
 
-    private const NO_LUGAR = 'mudou um texto, que saiu daqui a pedido de quem relatou';
+    private const NO_LUGAR = 'mudou um texto, que saiu das telas a pedido de quem relatou';
 
     /** Campos de texto livre, com a nota que o histórico grava para cada um. */
     private const TEXTOS = [

@@ -260,7 +260,8 @@ it('UC-DEV-160 — quem pediu para sair some do histórico e de todo campo que a
     DB::table('forja_dev_horas')->insert(['business_id' => $this->cliente->id, 'task_id' => $id, 'user_id' => $dono->id, 'dia' => '2027-03-16', 'minutos' => 30, 'nota' => "Ligação {$dela}"]);
     expect(DB::table('voz_sinais')->where('id', $c)->value('status'))->toBe('closed');
 
-    dvSess($dono)->post("/voz-do-cliente/{$c}/esquecer")->assertSessionHasNoErrors();
+    dvSess($dono)->post("/voz-do-cliente/{$c}/esquecer")->assertSessionHasNoErrors()
+        ->assertSessionHas('status.msg', fn (string $m): bool => str_contains($m, 'guarda o registro antigo, sem acesso pelas telas'));
     $tudo = '';
     foreach (['mcp_tasks', 'mcp_task_extras', 'mcp_task_comments', 'mcp_git_links', 'forja_dev_horas'] as $tabela) {
         $tudo .= json_encode(DB::table($tabela)->where('task_id', $id)->get(), JSON_UNESCAPED_UNICODE);
@@ -271,6 +272,7 @@ it('UC-DEV-160 — quem pediu para sair some do histórico e de todo campo que a
     $tudo .= app(Modules\Jana\Mcp\Tools\TasksDetailTool::class)->handle(new Laravel\Mcp\Request(['task_id' => $id]))->content();
     expect($tudo)->not->toContain('Conce')->not->toContain('99999')->not->toContain('u00e7')->toContain('Falta ligar da [nome]')->toContain('2027-04-20')
         ->and(collect($gaveta->json('tarefa.historico'))->where('author', $dono->username)->count())->toBeGreaterThan(10)
+        ->and($gaveta->json('tarefa.historico.0.note'))->toContain('o registro antigo fica guardado')
         ->and(McpTask::where('task_id', $id)->first()->custom_fields)->toBe([McpTask::REFUSAL_REASON_KEY => 'Pedido da [nome], [telefone]']);
 });
 

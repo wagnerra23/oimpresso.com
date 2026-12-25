@@ -267,7 +267,7 @@ export default function AcoesDoChamado({ c, decideDireto, abertos, ajuda }: {
   const esquecer = () => router.post(`/voz-do-cliente/${c.id}/esquecer`, {}, {
     only: RECARREGA, preserveScroll: true, preserveState: true,
     onStart: () => setIndo(true),
-    onSuccess: () => { toast.success(`O chamado ${c.id} não diz mais de quem é.`); },
+    onSuccess: () => { toast.success(`O chamado ${c.id} não diz mais de quem é. O histórico protegido da tarefa guarda o registro antigo, sem acesso pelas telas.`); },
     onError: (erros) => { toast.error(Object.values(erros)[0] ?? 'Nada mudou.'); },
     onFinish: () => setIndo(false),
   });
@@ -289,7 +289,7 @@ export default function AcoesDoChamado({ c, decideDireto, abertos, ajuda }: {
         {c.status === 'pending' && !elogio && <Button size="sm" variant="outline" onClick={() => setAcao('fechar')}>Fechar sem fazer</Button>}
         {!aberto && <Button size="sm" variant="outline" disabled={indo} onClick={reabrir}>Reabrir</Button>}
         {!aberto && ajuda?.esquecer && c.autor && <Button size="sm" variant="ghost" disabled={indo} onClick={() => pedir({
-          titulo: 'Apagar os dados de quem relatou?', descricao: 'Somem o nome, o telefone, o e-mail e o documento, também do texto. O relato fica. Não tem volta.', rotuloConfirmar: 'Apagar dados', perigo: true, onConfirmar: esquecer,
+          titulo: 'Apagar os dados de quem relatou?', descricao: 'Somem o nome, o telefone, o e-mail e o documento, também do texto e da tarefa. O relato fica. O histórico protegido da tarefa guarda o registro antigo, sem acesso pelas telas. Ao responder à pessoa, não diga que tudo foi apagado. Não tem volta.', rotuloConfirmar: 'Apagar dados', perigo: true, onConfirmar: esquecer,
         })}>Apagar dados de quem relatou</Button>}
       </Inline>
       {dialogo}

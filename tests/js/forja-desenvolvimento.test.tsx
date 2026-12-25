@@ -277,6 +277,13 @@ describe('UC-DEV-134 · ajuda no chamado', () => {
     expect(pedidos.at(-1)).toMatchObject({ url: '/forja/tarefas/parecidos-ia', corpo: { chamado: 7 } });
   });
 
+  it('antes de apagar, a tela diz que o histórico protegido guarda o registro antigo', async () => {
+    const fechado = { ...(c as object), status: 'closed' } as never;
+    render(<AcoesDoChamado c={fechado} decideDireto abertos={[]} ajuda={{ parecidas: false, ia: false, esquecer: true }} />);
+    clicar(/Apagar/);
+    expect((await screen.findByText(/guarda o registro antigo, sem acesso pelas telas/)).textContent).toContain('não diga que tudo foi apagado');
+  });
+
   it('sem limite de IA, a tela diz por quê', async () => {
     respostas['/forja/tarefas/parecidos'] = { corpo: { ok: true, parecidos: [] } };
     respostas['/forja/tarefas/parecidos-ia'] = { status: 429, corpo: { message: 'A IA volta em 01/04; o resto funciona.' } };
