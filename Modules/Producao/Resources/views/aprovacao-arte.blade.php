@@ -26,9 +26,9 @@
         @if($pedido)
             <h1>Aprovação da arte{{ $etapa ? ' — '.$etapa : '' }}</h1>
             @if(preg_match('/\.(png|jpe?g|gif|webp)(\?.*)?$/i', $pedido->arquivo))
-                <img src="{{ $pedido->arquivo }}" alt="Prova da arte">
+                <img src="{{ $arquivo }}" alt="Prova da arte">
             @endif
-            <p><a href="{{ $pedido->arquivo }}" target="_blank" rel="noopener noreferrer">Abrir a prova</a></p>
+            <p><a href="{{ $arquivo }}" target="_blank" rel="noopener noreferrer">Abrir a prova</a></p>
             <p>Válido até {{ $pedido->expira_em->format('d/m/Y H:i') }}.</p>
             @if($errors->any())<p class="erro">{{ $errors->first() }}</p>@endif
             <div class="acoes">
