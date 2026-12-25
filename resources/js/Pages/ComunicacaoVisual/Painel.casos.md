@@ -5,7 +5,7 @@ irmaos: Painel.charter.md (lei) · Painel.tsx (código)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 por_que: com muitas OS abertas, quem coordena precisa saber o que imprimir primeiro, o que comprar e aonde ir sem abrir uma por uma.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na máquina de desenvolvimento, o veredito vem do CI do PR."
 ---
 

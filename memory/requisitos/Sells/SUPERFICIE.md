@@ -15,7 +15,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 >
 > **O que isto é:** o módulo `Sells` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Sells/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`transactions`, `transaction_sell_lines`, `transaction_payments`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 268 arquivos em 9 papéis.
+**Total mapeado:** 269 arquivos em 9 papéis.
 
 ## Controllers — 6
 
@@ -265,7 +265,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.casos.md](../../../resources/js/Pages/Sells/Show.casos.md)
 - [Subscriptions.casos.md](../../../resources/js/Pages/Sells/Subscriptions.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 44
+## Demais arquivos (manifestos, docs, assets e misc) — 45
 
 - [consignacao.ts](../../../resources/js/Pages/Sells/Consignacao/_components/consignacao.ts)
 - [Create.design-spec.json](../../../resources/js/Pages/Sells/Create.design-spec.json)
@@ -279,6 +279,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [colunasRotulos.ts](../../../resources/js/Pages/Sells/_components/colunasRotulos.ts)
 - [dropdownEntries.ts](../../../resources/js/Pages/Sells/_components/dropdownEntries.ts)
 - [edicaoVenda.ts](../../../resources/js/Pages/Sells/_components/edicaoVenda.ts)
+- [emEstoque.ts](../../../resources/js/Pages/Sells/_components/emEstoque.ts)
 - [listaSimplesHooks.ts](../../../resources/js/Pages/Sells/_components/listaSimplesHooks.ts)
 - [metodosRapidos.ts](../../../resources/js/Pages/Sells/_components/metodosRapidos.ts)
 - [naturezaLancamento.ts](../../../resources/js/Pages/Sells/_components/naturezaLancamento.ts)

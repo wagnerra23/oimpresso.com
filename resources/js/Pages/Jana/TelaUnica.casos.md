@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13296](https://github.com/wagnerra23/oimpresso.com/pull/13296): o menu saiu do JSX para `Page.layout`, sem mudar o que a tela mostra. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.

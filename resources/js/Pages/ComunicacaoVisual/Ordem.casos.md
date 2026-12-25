@@ -5,7 +5,7 @@ irmaos: Ordem.charter.md (lei) · Ordem.tsx (código)
 tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o estoque e vira venda (UC-CVLIB, UC-CVBXA, UC-CVFEC); veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
