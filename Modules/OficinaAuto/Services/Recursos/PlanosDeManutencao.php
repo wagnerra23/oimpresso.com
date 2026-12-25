@@ -33,6 +33,29 @@ final class PlanosDeManutencao
             ->get(['id', 'descricao', 'a_cada_km', 'a_cada_dias', 'a_cada_horas', 'ultimo_km', 'ultima_data', 'ultimas_horas'])->all();
     }
 
+    /** @return list<array{plano:int,vehicle_id:int,placa:?string,descricao:string,intervalo:string,vencido:?string}> planos ativos da empresa, os vencidos primeiro */
+    public function todos(int $businessId): array
+    {
+        $vencidos = array_column($this->vencidos($businessId), 'motivo', 'plano');
+
+        return DB::table('oficina_planos_manutencao as p')->join('vehicles as v', 'v.id', '=', 'p.vehicle_id')
+            ->where('p.business_id', $businessId)->where('p.ativo', true)->whereNull('v.deleted_at')->orderBy('v.plate')->orderBy('p.descricao')
+            ->get(['p.id', 'p.vehicle_id', 'v.plate', 'p.descricao', 'p.a_cada_km', 'p.a_cada_dias', 'p.a_cada_horas'])
+            ->map(fn (object $p) => ['plano' => (int) $p->id, 'vehicle_id' => (int) $p->vehicle_id, 'placa' => $p->plate, 'descricao' => (string) $p->descricao,
+                'intervalo' => implode(' ou ', array_filter([$p->a_cada_km ? number_format((int) $p->a_cada_km, 0, ',', '.').' km' : '',
+                    $p->a_cada_dias ? $p->a_cada_dias.' dias' : '', $p->a_cada_horas ? number_format((int) $p->a_cada_horas, 0, ',', '.').' horas' : ''])),
+                'vencido' => $vencidos[$p->id] ?? null])
+            ->sortBy(fn (array $l) => $l['vencido'] === null ? 1 : 0)->values()->all();
+    }
+
+    /** Para de contar. O que já foi feito continua no histórico do veículo. */
+    public function parar(int $businessId, int $planoId): void
+    {
+        if (DB::table('oficina_planos_manutencao')->where('business_id', $businessId)->where('id', $planoId)->where('ativo', true)->update(['ativo' => false, 'updated_at' => now()]) === 0) {
+            throw new RegraDaOficina('Plano não encontrado.');
+        }
+    }
+
     /** Feito nesta OS: a contagem recomeça dela. */
     public function feito(ServiceOrder $os, int $planoId): void
     {

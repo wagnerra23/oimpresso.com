@@ -99,6 +99,8 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::get('frotas/{contato}/custos', [GestaoOficinaController::class, 'custoPorCarro'])->name('frota.custos');
             Route::post('frotas/{contato}/fatura', [GestaoOficinaController::class, 'faturar'])->name('frota.fatura');
             Route::post('veiculos/{veiculo}/planos', [GestaoOficinaController::class, 'salvarPlano'])->name('planos.criar');
+            Route::get('planos', [GestaoOficinaController::class, 'planos'])->name('planos.todos');
+            Route::post('planos/{plano}/parar', [GestaoOficinaController::class, 'pararPlano'])->name('planos.parar');
             Route::get('planos-vencidos', [GestaoOficinaController::class, 'vencidos'])->name('planos.vencidos');
             Route::get('relatos', [GestaoOficinaController::class, 'relatos'])->name('relatos');
             Route::post('relatos/{relato}/os', [GestaoOficinaController::class, 'abrirDoRelato'])->name('relatos.os');

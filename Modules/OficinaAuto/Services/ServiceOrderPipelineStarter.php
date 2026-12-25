@@ -9,6 +9,7 @@ use App\Domain\Fsm\Models\SaleProcessStage;
 use App\Domain\Fsm\Models\SaleStageHistory;
 use App\Domain\Fsm\Support\FsmAuthorizationFlag;
 use App\Scopes\ScopeByBusiness;
+use Modules\OficinaAuto\Database\Seeders\OficinaAutoFsmSeeder;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 
 /**
@@ -54,6 +55,13 @@ class ServiceOrderPipelineStarter
         return self::ORDER_TYPE_TO_PROCESS[$orderType] ?? null;
     }
 
+    /** Cria as etapas da oficina quando a empresa não tem nenhuma. Quem já tem as suas fica como está. */
+    public function garantirEtapas(int $businessId, string $processKey = 'oficina_mecanica_os'): bool
+    {
+        return in_array($processKey, self::ORDER_TYPE_TO_PROCESS, true)
+            && (new OficinaAutoFsmSeeder())->criarSeFaltar($businessId, $processKey);
+    }
+
     /**
      * Inicia o pipeline FSM da OS no stage inicial do processo.
      *
@@ -83,6 +91,9 @@ class ServiceOrderPipelineStarter
 
         $businessId = (int) $order->business_id;
 
+        // Empresa que recebeu o módulo agora ainda não tem as etapas: a primeira OS as cria.
+        $this->garantirEtapas($businessId, $processKey);
+
         $process = SaleProcess::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $businessId)
             ->where('key', $processKey)
@@ -91,8 +102,7 @@ class ServiceOrderPipelineStarter
 
         if (! $process) {
             throw new \InvalidArgumentException(
-                "Processo '{$processKey}' não cadastrado pro business {$businessId}. " .
-                'Rode o seeder OficinaAutoFsmSeeder.'
+                'As etapas da oficina estão desligadas nesta empresa. Fale com o suporte para ligar de novo.'
             );
         }
 
