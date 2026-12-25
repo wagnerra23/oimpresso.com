@@ -127,7 +127,8 @@ final class DevolucaoPeloCorreio
                 $this->ocorrencias->cancelar($biz, $ocorrencia, 'Chegou menos do que o autorizado no '.$d->codigo);
                 $ocorrencia = (int) $this->esperar($biz, $venda, $this->itens($veio, $motivo, (int) $d->loja_recebe), $userId)->id;
             }
-            $o = DevolucaoOcorrencia::withoutGlobalScopes()->where('business_id', $biz)->findOrFail($ocorrencia);
+            // SUPERADMIN: o serviço não depende da sessão; a empresa vem explícita no where.
+        $o = DevolucaoOcorrencia::withoutGlobalScopes()->where('business_id', $biz)->findOrFail($ocorrencia);
             $this->financeiro->guardarEscolha($biz, $o, $acerto === 'vale' ? ['opcao' => DevolucaoOcorrencia::FIN_VALE]
                 : ['opcao' => DevolucaoOcorrencia::FIN_PARCELA, 'forma' => 'pix', 'vencimento' => now()->addDays(7)->toDateString()]);
             app(AprovacaoDaDevolucao::class)->conferir($biz, $o->refresh());
