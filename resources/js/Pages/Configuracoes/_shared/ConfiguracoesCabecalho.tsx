@@ -9,7 +9,8 @@
 // O CSS (`.os-page-h`, `.hrm-tabs`, `.hrm-scope`) está em cowork-configuracoes-bundle.css, sob `.cfg-page`.
 
 import type { ReactNode } from 'react';
-import { useAbasNoShell, useRecuoDoTitulo, useTituloDaTela } from '@/Components/cockpit/menu-por-ramo/menu';
+import { useAbasNoShell, useRecuoDoTitulo } from '@/Components/cockpit/menu-por-ramo/menu';
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import ConfiguracoesSubNav from '@/Pages/Configuracoes/_shared/ConfiguracoesSubNav';
 import '../../../../css/cowork-configuracoes-bundle.css';
 
@@ -26,12 +27,11 @@ interface Props {
 export default function ConfiguracoesCabecalho({ tela, rota, resumo, acoes }: Props) {
   const noMenuPorRamo = useAbasNoShell();
   const { cabecalho, recuo } = useRecuoDoTitulo<HTMLElement>();
-  const { title, suffix } = useTituloDaTela('Configurações');
   return (
     <>
       <header ref={cabecalho} className="os-page-h" data-contract="page-header" style={recuo}>
         <div className="os-page-h-l">
-          <h1>{title}{suffix && <span className="text-muted-foreground">{suffix}</span>}</h1>
+          <h1><TituloDoMenu title="Configurações" /></h1>
           <p>{noMenuPorRamo ? tela : `${tela} — o grupo “Configurações” do menu antigo, tela por tela`}</p>
         </div>
         <div className="os-page-h-r">

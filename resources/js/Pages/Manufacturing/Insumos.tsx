@@ -12,6 +12,7 @@
 // de cada receita, recalculados com a MESMA fórmula de custo do resto do módulo. O cliente só
 // formata. Isso é o §9 do handoff ("a autoridade é o servidor") e evita uma segunda conta na tela.
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { Link, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -191,7 +192,7 @@ export default function Insumos({
     <div className="mfg-root" data-screen-label="Fabricação · Insumos">
       <div className="os-page-h" data-contract="cabecalho">
         <div className="os-page-h-l">
-          <h1>Fabricação</h1>
+          <h1><TituloDoMenu title="Fabricação" /></h1>
           <p>Insumos · quem sobe de custo quando o preço de compra muda</p>
         </div>
       </div>

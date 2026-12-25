@@ -12,6 +12,7 @@
 // conjunto já carregado): De/Até/Só-finalizadas disparam `router.get` — o mesmo idioma que
 // `Manufacturing/Index.tsx` já usa pros filtros de produção.
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -135,7 +136,7 @@ export default function Report({
     <div className="mfg-root" data-screen-label="Fabricação · Relatório">
       <div className="os-page-h" data-contract="cabecalho">
         <div className="os-page-h-l">
-          <h1>Fabricação</h1>
+          <h1><TituloDoMenu title="Fabricação" /></h1>
           <p>Relatório de produção do período · custo agrupado por produto</p>
         </div>
       </div>

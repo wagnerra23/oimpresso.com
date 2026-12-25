@@ -2,6 +2,7 @@
 // Port do design fiscal-page.jsx §6 FxShell (sub-nav horizontal + footer cheats)
 // ⌘K palette habilitada em PR #7 Wave (US-FISCAL-015) — busca cross-fiscal.
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { router, usePage } from '@inertiajs/react';
 import { type MapaProcedencia } from '../_lib/procedencia';
 import { BotaoProcedencia } from './SeloProcedencia';
@@ -97,7 +98,7 @@ export default function FxShell({
           par de teclas — sem rótulo "Buscar". Medido contra o protótipo em 2026-11-26. */}
       <header className="fx-hero">
         <div className="fx-hero-l">
-          <h1>{title}</h1>
+          <h1><TituloDoMenu title={title} /></h1>
           {crumb && <p className="fx-hero-crumb">{crumb}</p>}
         </div>
         <div className="fx-hero-r">

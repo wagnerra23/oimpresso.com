@@ -8,6 +8,7 @@
 // (scoped por business_id — Tier 0 ADR 0093). Filtros (location/data/finalizadas)
 // via Inertia partial reload. CTA aponta pra rota legacy de create existente.
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
@@ -305,7 +306,7 @@ function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, bus
           Copiar a copy literal poria uma afirmação FALSA na tela — o rodapé já diz a verdade. */}
       <div className="os-page-h" data-contract="cabecalho">
         <div className="os-page-h-l">
-          <h1>Produção</h1>
+          <h1><TituloDoMenu title="Produção" /></h1>
           <p>
             {recipes_count === undefined ? (
               'Ordens de produção do módulo de Fabricação.'
