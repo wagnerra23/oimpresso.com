@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Services\Espaco\EspacoDaEmpresa;
+use App\Services\Menu\MenuPorRamo;
 use App\Support\Uniafibro\RecorteDaMarca;
 use Illuminate\Http\Request;
 
@@ -29,6 +30,9 @@ use Illuminate\Http\Request;
  */
 class ShellMenuBuilder
 {
+    /** @var array<int, array<string, mixed>>|null */
+    protected ?array $bruto = null;
+
     public function __construct(protected LegacyMenuAdapter $legacy)
     {
     }
@@ -42,8 +46,7 @@ class ShellMenuBuilder
             return [];
         }
 
-        // Lê o menu que AdminSidebarMenu + módulos já populram via nwidart
-        $menu = $this->legacy->build();
+        $menu = $this->bruto();
 
         // ADR 0475 (U1-01): empresa num espaço (ex.: associação) vê só o menu do espaço.
         $espaco = app(EspacoDaEmpresa::class)->doUsuario($request->user());
@@ -53,6 +56,31 @@ class ShellMenuBuilder
         $recorte = RecorteDaMarca::doHost($request->getHost());
 
         return $recorte === null ? $menu : RecorteDaMarca::filtrarMenu($recorte, $menu);
+    }
+
+    /** O que AdminSidebarMenu + módulos publicaram, uma vez por pedido. @return array<int, array<string, mixed>> */
+    protected function bruto(): array
+    {
+        return $this->bruto ??= $this->legacy->build();
+    }
+
+    /**
+     * Menu por ramo (ADR 0511), ou nulo para seguir o menu de `build()`: chave da empresa desligada, ou acesso
+     * pelo endereço com a marca, que já tem o próprio recorte.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function porRamo(Request $request): ?array
+    {
+        $pessoa = $request->user();
+        if (! $pessoa instanceof \App\User || RecorteDaMarca::doHost($request->getHost()) !== null) {
+            return null;
+        }
+        // No primeiro pedido depois do login a sessão ainda não tem empresa.
+        $empresa = (int) ($request->session()->get('user.business_id') ?: $pessoa->business_id);
+        $novo = app(MenuPorRamo::class);
+
+        return $novo->ligado($empresa) ? $novo->montar($this->bruto(), $this->build($request), $pessoa, $empresa) : null;
     }
 
     /**

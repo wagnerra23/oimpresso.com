@@ -32,6 +32,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
 import { cn } from '@/Lib/utils';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
+import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import FinanceiroSubNav, { type FinanceiroSubNavProps } from './FinanceiroSubNav';
 import {
   FIN_LARGURA_BARRA_1280, LARGURA_CONFIGURAR, abaDaTela, abasDaBarra, configurarDaBarra, ehConfiguracao,
@@ -52,6 +54,7 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
     return () => ro.disconnect();
   }, []);
 
+  const noShell = useAbasNoShell();
   const menu = (usePage().props as { shell?: { menu?: FinMenuEntry[] } }).shell?.menu;
   const abas = abasDaBarra(menu, active);
   const configurar = configurarDaBarra(menu, active);
@@ -61,6 +64,8 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
   const doGrupo = telasDoGrupo(menu, active);
   const grupo = abas.concat(configurar).find((g) => g.key === abaDaTela(active));
 
+  // Menu por ramo: as telas do Financeiro estão na barra do lugar. Aqui ficam só as ações da tela.
+  if (noShell) return extraOverflowItems?.length ? <PageHeaderTabs extraOverflowItems={extraOverflowItems} rotuloDoMais="Mais ações" /> : null;
   if (abas.length === 0 && configurar.length === 0) return null;
 
   return (

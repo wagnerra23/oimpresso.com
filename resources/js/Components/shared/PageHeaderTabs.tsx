@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { Icon } from '@/Components/Icon';
 import { Button } from '@/Components/ui/button';
 import {
@@ -13,6 +13,7 @@ import {
 import { SIDEBAR_GROUP_HUE } from '@/Components/cockpit/shared';
 import { cn } from '@/Lib/utils';
 import { Grid, Inline } from '@/Components/layout';
+import { useAbasNoShell, useAbasQueFaltam } from '@/Components/cockpit/menu-por-ramo/menu';
 
 /**
  * PageHeaderTabs — slot action canônico do PageHeader (ADR 0180, 2026-05-21).
@@ -173,6 +174,8 @@ interface Props {
    * sem fundo (medido em 2026-11-25, pendência CRM-11) — o CRM passa `false`.
    */
   activeFill?: boolean;
+  /** Texto do botão das abas excedentes. Sem ele, só o ícone `⋯`. */
+  rotuloDoMais?: string;
   className?: string;
 }
 
@@ -197,12 +200,19 @@ const TAB_DENSITY: Record<'default' | 'compact', { base: string; inactive: strin
   compact: { base: 'px-[14px] text-[13px]', inactive: 'text-[var(--text-dim)] font-medium' },
 };
 
+/** Destino que ainda responde a tela antiga: abre recarregando, na barra e no Mais. */
+function abrirRecarregando(ghost: PageHeaderGhost, e: { button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean; preventDefault: () => void }) {
+  if (!ghost.recarrega || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  window.location.assign(ghost.href);
+}
+
 /** A seta das abas (`w-9`), em px: a mesma altura da aba, alvo de toque de 36px. */
 const LARGURA_DA_SETA = 36;
 
 export default function PageHeaderTabs({
   primary,
-  ghosts = [],
+  ghosts: todas = [],
   activeGhostKey,
   group,
   onGhostChange,
@@ -212,8 +222,12 @@ export default function PageHeaderTabs({
   scrollable = false,
   tone = 'default',
   activeFill = true,
+  rotuloDoMais,
   className,
 }: Props) {
+  // Menu por ramo (ADR 0511): a aba que a barra do lugar já mostra não se repete aqui.
+  const ghosts = useAbasQueFaltam(todas);
+  const abasNoShell = useAbasNoShell();
   const tomPrototipo = tone === 'prototype';
   const hue = group ? SIDEBAR_GROUP_HUE[group] : undefined;
   const hueStyle = hue !== undefined ? ({ '--gh': hue } as React.CSSProperties) : undefined;
@@ -340,10 +354,10 @@ export default function PageHeaderTabs({
       {/* O ⋯ Mais fica FORA do tablist: dentro dele, um <button> sem role=tab quebra a regra
           aria-required-children (axe CRITICAL medido na sub-nav do Financeiro, 2026-12-09).
           O par tablist + Mais divide a linha; o tablist encolhe e rola, o Mais fica visível. */}
-      {visibleGhosts.length > 0 && (
+      {(visibleGhosts.length > 0 || (abasNoShell && extraOverflowItems.length > 0)) && (
         <Inline gap={0} className="gap-0.5 min-w-0">
           {escondidas && <SetaDasAbas lado="antes" ativa={escondidas.antes} aoClicar={() => correr(-1)} />}
-          <div
+          {visibleGhosts.length > 0 && <div
             ref={tablistRef}
             role="tablist"
             aria-label="Visão da página"
@@ -374,10 +388,7 @@ export default function PageHeaderTabs({
                     // O `<Link>` só deixa de interceptar quando o clique já veio com defaultPrevented
                     // (`shouldIntercept` do @inertiajs/core). Clique com Ctrl/Cmd/Shift ou botão do
                     // meio o Inertia já não intercepta: o navegador abre a aba nova sozinho.
-                    if (ghost.recarrega && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-                      e.preventDefault();
-                      window.location.assign(ghost.href);
-                    }
+                    abrirRecarregando(ghost, e);
                   }}
                   className={cn(
                     // Até 2026-09-23 o `inline-flex` só entrava com `icon`/`badge`, para não mexer
@@ -466,7 +477,7 @@ export default function PageHeaderTabs({
                 </Link>
               );
             })}
-          </div>
+          </div>}
 
           {escondidas && <SetaDasAbas lado="depois" ativa={escondidas.depois} aoClicar={() => correr(1)} />}
 
@@ -483,13 +494,13 @@ export default function PageHeaderTabs({
                   )}
                   aria-label={`Mais ${overflowGhosts.length + extraOverflowItems.length} opções`}
                 >
-                  <MoreHorizontal size={16} />
+                  {rotuloDoMais ? <span className="inline-flex items-center gap-1 text-[13px]">{rotuloDoMais}<ChevronDown size={14} aria-hidden /></span> : <MoreHorizontal size={16} />}
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-44">
                 {overflowGhosts.map((ghost) => (
                   <DropdownMenuItem key={ghost.key} asChild>
-                    <Link href={ghost.href}>
+                    <Link href={ghost.href} onClick={(e) => abrirRecarregando(ghost, e)}>
                       {ghost.icon && <Icon name={ghost.icon} size={13} className="mr-2 shrink-0" aria-hidden />}
                       {ghost.label}
                     </Link>

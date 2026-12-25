@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar
@@ -167,6 +167,48 @@ last_run: "2026-12-23"
 ## UC-SHELL-17 · Conversar e dizer que não resolveu 🧪
 - **Aceite:** Quando a equipe pergunta · Então respondo ali mesmo · Quando não resolveu · Então explico e o chamado volta.
 - **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-17`; servidor em `UC-VOZ-28` e `UC-VOZ-29`.
+
+## UC-SHELL-18 · Menu por ramo só na empresa que ligou, com o anterior a um clique 🧪
+- **Aceite:** Dado uma empresa sem a chave `menu_por_ramo` · Então nada muda: menu, abas e busca são os de sempre. Com a
+  chave · Quando clico em "Usar o menu anterior" · Então o menu de sempre volta, a escolha fica neste navegador e "Usar o
+  menu novo" desfaz.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-18`.
+
+## UC-SHELL-19 · Nenhuma tela se perde na troca de menu 🧪
+- **Aceite:** Todo endereço que o menu de hoje mostra a uma pessoa está no menu por ramo dela, uma vez só. O que a config não
+  lista entra ao lado dos irmãos.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-19`.
+
+## UC-SHELL-20 · O menu só mostra o que a pessoa abre · `[T0]` 🧪
+- **Aceite:** Dado um perfil restrito · Quando o menu e a busca são montados · Então nenhuma tela deles responde 403 ou 404 ·
+  E tela que o menu de hoje não publica só entra com o módulo provado e a permissão da rota.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-20`.
+- **Regressão que defende:** o menu novo virar um segundo lugar que decide acesso. Quem decide é a rota.
+
+## UC-SHELL-21 · Tela antiga abre a atual 🧪
+- **Aceite:** Dado a chave ligada · Quando abro uma tela antiga ou repetida · Então vou para a atual, com a consulta do
+  endereço · E quem não tem a atual no menu, ou pede `?classico=1`, fica na antiga · E sem a chave nada redireciona.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-21`.
+
+## UC-SHELL-22 · Um lugar no lado, as telas dele no alto 🧪
+- **Aceite:** Quando abro uma tela · Então um só lugar fica marcado no lado, e a barra no alto traz até 7 abas dele, com o
+  resto em "Mais" · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-22`.
+
+## UC-SHELL-23 · Buscar tela ou ação 🧪
+- **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento · Então a tela ou a ação aparece com o
+  caminho dela, e Enter abre. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-23`.
+
+## UC-SHELL-24 · Quem liga o menu por ramo 🧪
+- **Aceite:** Só o superadmin vê "Ligar o menu por ramo na empresa" no menu da conta, também dentro da empresa em que entrou ·
+  E a chave vale só para aquela empresa · E outra pessoa que tente recebe 403.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-24`.
+
+## UC-SHELL-25 · Barra fixa no celular 🧪
+- **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome do lugar, a ação principal e a busca,
+  no lugar do botão flutuante · E na gaveta fica aberto um grupo por vez.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-25`.
 
 ---
 

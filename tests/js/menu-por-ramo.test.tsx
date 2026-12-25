@@ -1,0 +1,204 @@
+/**
+ * Menu por ramo (ADR 0511): UC-SHELL-18 e UC-SHELL-22 a UC-SHELL-25 de `Layouts/AppShellV2.casos.md`.
+ * O shell inteiro é montado: o que importa é o que a pessoa vê e abre, não cada peça.
+ */
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const pagina = vi.hoisted(() => ({ url: '/sells', component: 'Sells/Index', props: {} as Record<string, unknown> }));
+const visitar = vi.hoisted(() => vi.fn());
+vi.mock('@inertiajs/react', () => ({
+  Head: () => null,
+  Link: ({ children, href, ...resto }: Record<string, unknown>) => <a href={href as string} {...(resto as object)}>{children as React.ReactNode}</a>,
+  usePage: () => pagina,
+  router: { visit: visitar, post: vi.fn(), get: vi.fn(), reload: vi.fn(), on: () => () => undefined },
+}));
+
+import type React from 'react';
+import AppShellV2 from '@/Layouts/AppShellV2';
+import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
+import { ondeEstou, procurar, repartir, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
+
+const t = (nome: string, href: string, extra: Partial<TelaDoMenu> = {}): TelaDoMenu => ({ nome, href, inertia: true, ...extra });
+const MENU: MenuNovo = {
+  topo: [{ chave: 'visao_geral', nome: 'Visão geral', icone: 'home', telas: [t('Visão geral', '/home')], acoes: [] }],
+  grupos: [
+    { chave: 'cadastro', nome: 'Cadastro', icone: 'book-open', cor: 202, lugares: [
+      { chave: 'clientes', nome: 'Clientes', icone: 'users', telas: [t('Clientes', '/cliente'), t('Grupos', '/customer-group')], acoes: [t('Novo cliente', '/contacts/create')] },
+      { chave: 'produtos', nome: 'Produtos', icone: 'package', acoes: [], telas: [
+        t('Produtos', '/products'),
+        t('Cadastros de apoio', '/units', { dentro: [t('Marcas', '/units?aba=marcas'), t('Garantias', '/units?aba=garantias')] }),
+      ] },
+    ] },
+    { chave: 'comercial', nome: 'Comercial', icone: 'shopping-cart', cor: 55, lugares: [
+      { chave: 'vendas', nome: 'Vendas', icone: 'shopping-cart', acoes: [t('Nova venda', '/sells/create')], telas: [
+        t('Todas as vendas', '/sells'), t('Vendas do PDV', '/pos', { antes: ['Lista de POS'] }), t('Orçamentos', '/sells/quotations'), t('Rascunhos', '/sells/drafts'),
+        t('Pedidos', '/sales-order'), t('Devoluções', '/vendas/devolucoes'), t('Remessas', '/shipments', { mais: true }), t('Descontos', '/discount', { mais: true }), t('Importar vendas', '/import-sales', { mais: true }),
+      ] },
+      { chave: 'pdv', nome: 'PDV', icone: 'monitor', telas: [t('Abrir o PDV', '/pos/create')], acoes: [] },
+    ] },
+    { chave: 'fiscal', nome: 'Fiscal', icone: 'file-text', cor: 175, lugares: [{ chave: 'fiscal', nome: 'Fiscal', icone: 'file-text', acoes: [], telas: [t('Notas fiscais', '/fiscal'), t('NF-e e NFC-e', '/fiscal/nfe')] }] },
+    { chave: 'estoque', nome: 'Estoque', icone: 'package', cor: 315, lugares: [
+      { chave: 'compras', nome: 'Compras', icone: 'shopping-bag', acoes: [], telas: [t('Compras', '/compras'), t('Fornecedores', '/cliente?type=supplier')] },
+      { chave: 'movimentacoes', nome: 'Movimentações', icone: 'arrow-left-right', acoes: [], telas: [t('Transferências', '/stock-transfers')] },
+    ] },
+  ],
+  conta: [t('Assinatura', '/subscription')],
+};
+const HOJE = [{ label: 'Clientes', href: '/cliente', group: 'cadastro' }, { label: 'Vendas', href: '/sells', group: 'comercial' }];
+
+let estreita = false;
+function montar(url: string, { novo = MENU as MenuNovo | null, espaco = null as string | null, filho = <p>Conteúdo</p> as React.ReactNode } = {}) {
+  window.history.pushState({}, '', url);
+  Object.assign(pagina, { url, props: { shell: { menu: HOJE, menu_novo: novo, espaco, shortcuts: { ia: false, atendimento: false } }, auth: { user: { id: 1, business_id: 98 } } } });
+  return render(<AppShellV2>{filho}</AppShellV2>);
+}
+const lado = () => screen.getByRole('navigation', { name: 'Navegação principal' });
+
+beforeEach(() => {
+  estreita = false;
+  localStorage.clear();
+  sessionStorage.clear();
+  visitar.mockClear();
+  window.matchMedia = ((q: string) => ({ matches: q.includes('768') && estreita, media: q, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
+  globalThis.fetch = vi.fn(() => Promise.resolve(new Response('{}'))) as unknown as typeof fetch;
+  Element.prototype.scrollIntoView = () => undefined;
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+});
+afterEach(cleanup);
+
+describe('onde a página fica no menu', () => {
+  const chaves = (url: string) => { const o = ondeEstou(MENU, url); return o && [o.lugar.chave, o.aba?.nome, o.filha?.nome]; };
+  it('UC-SHELL-22 · ganha o endereço mais específico, e a consulta decide entre telas do mesmo caminho', () => {
+    expect(chaves('/sells/123')).toEqual(['vendas', 'Todas as vendas', undefined]);
+    expect(chaves('/sells/quotations?status=1')).toEqual(['vendas', 'Orçamentos', undefined]);
+    expect(chaves('/units?aba=garantias')).toEqual(['produtos', 'Cadastros de apoio', 'Garantias']);
+    expect(chaves('/cliente')).toEqual(['clientes', 'Clientes', undefined]);
+    expect(chaves('/cliente?type=supplier')).toEqual(['compras', 'Fornecedores', undefined]);
+    expect(chaves('/sells/create')).toEqual(['vendas', undefined, undefined]);
+    expect(chaves('/pos/create')).toEqual(['pdv', 'Abrir o PDV', undefined]);
+    expect(chaves('/homenagem')).toBeNull();
+  });
+  it('UC-SHELL-22 · até 7 abas à vista; o que é de Mais só sobe quando cabe tudo', () => {
+    const vendas = MENU.grupos[1]!.lugares[0]!;
+    expect(repartir(vendas)).toMatchObject({ aVista: 6 });
+    expect(repartir({ ...vendas, telas: vendas.telas.slice(3) }).aVista).toBe(6);
+  });
+});
+
+describe('busca', () => {
+  const nomes = (q: string) => procurar(MENU, q).map((a) => a.tela.nome);
+  it('UC-SHELL-23 · acha pelo nome novo, pelo antigo, sem acento e pela ação', () => {
+    expect(nomes('orcamentos')[0]).toBe('Orçamentos');
+    expect(procurar(MENU, 'lista de pos')[0]).toMatchObject({ tela: { href: '/pos' }, antes: 'Lista de POS' });
+    expect(procurar(MENU, 'nova venda')[0]).toMatchObject({ acao: true, caminho: 'Comercial › Vendas' });
+    expect(nomes('garantias')).toEqual(['Garantias']);
+    expect(nomes('xyz')).toEqual([]);
+    expect(nomes('  ')).toEqual([]);
+  });
+  it('UC-SHELL-23 · o Ctrl K abre a busca de telas, e escolher leva à tela', async () => {
+    montar('/sells');
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const campo = await screen.findByPlaceholderText('Buscar tela ou ação');
+    fireEvent.change(campo, { target: { value: 'lista de pos' } });
+    fireEvent.click(await screen.findByText(/antes: Lista de POS/));
+    expect(visitar.mock.calls[0]?.[0]).toContain('/pos');
+  });
+  it('UC-SHELL-23 · no espaço da empresa o Ctrl K segue buscando pessoas, e a busca de telas abre pelo menu', async () => {
+    montar('/sells', { espaco: 'clinica' });
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    expect(await screen.findByPlaceholderText('Nome, CPF ou telefone')).toBeTruthy();
+    cleanup();
+    montar('/sells', { espaco: 'clinica' });
+    fireEvent.click(within(lado()).getByRole('button', { name: 'Buscar tela ou ação' }));
+    expect(await screen.findByPlaceholderText('Buscar tela ou ação')).toBeTruthy();
+  });
+});
+
+describe('menu do lado', () => {
+  it('UC-SHELL-22 · uma linha por lugar, uma só marcada, e o grupo da tela aberta abre sozinho', () => {
+    montar('/compras');
+    const marcados = lado().querySelectorAll('[aria-current="page"]');
+    expect([...marcados].map((a) => a.textContent)).toEqual(['Compras']);
+    // Fiscal tem um lugar só: não vira grupo.
+    expect(within(lado()).queryByRole('button', { name: /Fiscal/ })).toBeNull();
+    expect(within(lado()).getByRole('link', { name: 'Fiscal' }).getAttribute('href')).toBe('/fiscal');
+  });
+  it('UC-SHELL-22 · fechar um grupo fica gravado, inclusive o da tela aberta', () => {
+    const { unmount } = montar('/cliente');
+    fireEvent.click(within(lado()).getByRole('button', { name: /Comercial/ }));
+    expect(within(lado()).queryByRole('link', { name: 'PDV' })).toBeNull();
+    unmount();
+    montar('/cliente');
+    expect(within(lado()).queryByRole('link', { name: 'PDV' })).toBeNull();
+    fireEvent.click(within(lado()).getByRole('button', { name: /Cadastro/ }));
+    expect(within(lado()).queryByRole('link', { name: 'Produtos' })).toBeNull();
+  });
+  it('UC-SHELL-18 · o menu anterior fica a um clique, a escolha é gravada e a volta também', () => {
+    montar('/sells');
+    fireEvent.click(within(lado()).getByRole('button', { name: 'Usar o menu anterior' }));
+    expect(screen.queryByRole('navigation', { name: 'Telas de Vendas' })).toBeNull();
+    expect(localStorage.getItem('oimpresso.menu')).toBe('anterior');
+    fireEvent.click(within(lado()).getByRole('button', { name: 'Usar o menu novo' }));
+    expect(screen.getByRole('navigation', { name: 'Telas de Vendas' })).toBeTruthy();
+  });
+  it('UC-SHELL-18 · sem a chave da empresa, nada do menu novo aparece', () => {
+    montar('/sells', { novo: null });
+    expect(screen.queryByText('Usar o menu novo')).toBeNull();
+    expect(screen.queryByText('Buscar tela ou ação')).toBeNull();
+    expect(document.querySelector('[data-contract="barra-do-lugar"]')).toBeNull();
+  });
+});
+
+describe('barra do lugar', () => {
+  it('UC-SHELL-22 · mostra as abas do lugar, marca a aberta e leva sem recarregar', () => {
+    montar('/sells/quotations');
+    const barra = screen.getByRole('navigation', { name: 'Telas de Vendas' });
+    expect(within(barra).getAllByRole('tab').map((a) => a.textContent)).toEqual(['Todas as vendas', 'Vendas do PDV', 'Orçamentos', 'Rascunhos', 'Pedidos', 'Devoluções']);
+    expect(within(barra).getByRole('tab', { selected: true }).textContent).toBe('Orçamentos');
+    expect(within(barra).getByRole('button', { name: /Mais 3/ })).toBeTruthy();
+    fireEvent.click(within(barra).getByRole('tab', { name: 'Rascunhos' }));
+    expect(visitar.mock.calls[0]?.[0]).toContain('/sells/drafts');
+  });
+  it('UC-SHELL-22 · segunda linha com a tela aberta marcada', () => {
+    montar('/units?aba=marcas');
+    const linha = screen.getByRole('list', { name: 'Telas de Cadastros de apoio' });
+    expect(within(linha).getAllByRole('link').map((a) => a.textContent)).toEqual(['Todas', 'Marcas', 'Garantias']);
+    expect(linha.querySelector('[aria-current="page"]')?.textContent).toBe('Marcas');
+  });
+  it('UC-SHELL-22 · lugar de uma tela só não ganha barra', () => {
+    montar('/stock-transfers');
+    expect(document.querySelector('[data-contract="barra-do-lugar"]')).toBeNull();
+  });
+  it('UC-SHELL-22 · as abas que a tela já tinha não se repetem, e o número delas sobe para a barra', async () => {
+    const filho = <PageHeaderTabs primary={{ label: 'Nova', href: '/sells/create' }} activeGhostKey="a" ghosts={[{ key: 'a', label: 'Antiga A', href: '/sells' }, { key: 'b', label: 'Antiga B', href: '/sells/drafts', badge: 4 }]} />;
+    montar('/sells', { filho });
+    expect(screen.queryByText('Antiga A')).toBeNull();
+    expect(screen.getByRole('link', { name: /Nova$/ })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Rascunhos/ }).textContent).toBe('Rascunhos4'));
+    act(() => localStorage.clear());
+    cleanup();
+    montar('/sells', { filho, novo: null });
+    expect(screen.getByText('Antiga A')).toBeTruthy();
+  });
+});
+
+describe('celular', () => {
+  beforeEach(() => { estreita = true; });
+  it('UC-SHELL-25 · barra fixa com menu, nome do lugar, ação e busca, no lugar do botão flutuante', () => {
+    montar('/sells');
+    const barra = document.querySelector('[data-contract="barra-do-celular"]') as HTMLElement;
+    expect(barra.textContent).toBe('Vendas');
+    expect(within(barra).getByRole('link', { name: 'Nova venda' }).getAttribute('href')).toBe('/sells/create');
+    expect(document.querySelector('.sb-mobile-toggle')).toBeNull();
+    fireEvent.click(within(barra).getByRole('button', { name: 'Abrir menu' }));
+    expect(document.querySelector('.cockpit')?.getAttribute('data-mobile-menu')).toBe('open');
+  });
+  it('UC-SHELL-25 · na gaveta fica aberto um grupo por vez', () => {
+    montar('/sells');
+    expect(within(lado()).getByRole('link', { name: 'PDV' })).toBeTruthy();
+    fireEvent.click(within(lado()).getByRole('button', { name: /Cadastro/ }));
+    expect(within(lado()).getByRole('link', { name: 'Clientes' })).toBeTruthy();
+    expect(within(lado()).queryByRole('link', { name: 'PDV' })).toBeNull();
+  });
+});

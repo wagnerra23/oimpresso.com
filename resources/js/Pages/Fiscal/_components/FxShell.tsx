@@ -7,6 +7,7 @@ import { type MapaProcedencia } from '../_lib/procedencia';
 import { BotaoProcedencia } from './SeloProcedencia';
 import { FX_PAGES, type FxPage } from '../_lib/paginas-fiscais';
 import { useEffect, type ReactNode } from 'react';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 
 import CmdKPalette from './CmdKPalette';
@@ -61,6 +62,12 @@ export default function FxShell({
     (menu.find(m => m.label?.toLowerCase() === 'fiscal')?.ghosts ?? []).map(g => g.href),
   );
   const paginas: FxPage[] = FX_PAGES.filter(p => p.url !== '#' && (!p.soComMenu || rotasDoMenu.has(p.url)));
+
+  const abas = paginas.map(p => {
+    const n = counts[p.id];
+    return { key: p.id, label: p.label, href: p.url, badge: n != null && n > 0 ? n : undefined };
+  });
+  const noShell = useTudoNoShell(abas);
 
   const { props } = usePage<{ auth?: { can?: Record<string, boolean> } }>();
   const verInterno = props?.auth?.can?.superadmin === true;
@@ -126,16 +133,13 @@ export default function FxShell({
 
           `data-contract` ancora a subnav no Contrato de Tela (ADR 0286): os rótulos vêm de
           `FX_PAGES` e são travados por `fiscal-subnav.contract.json`. */}
-      <nav className="fx-subnav" aria-label="Páginas do módulo Fiscal" data-contract="fiscal-subnav">
+      {!noShell && <nav className="fx-subnav" aria-label="Páginas do módulo Fiscal" data-contract="fiscal-subnav">
         <PageHeaderTabs
-          ghosts={paginas.map(p => {
-            const n = counts[p.id];
-            return { key: p.id, label: p.label, href: p.url, badge: n != null && n > 0 ? n : undefined };
-          })}
+          ghosts={abas}
           activeGhostKey={route}
           maxVisible={paginas.length}
         />
-      </nav>
+      </nav>}
 
       <div className="fx-body">
         {children}

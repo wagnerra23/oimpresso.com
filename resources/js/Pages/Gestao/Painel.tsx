@@ -12,6 +12,7 @@ import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Copy, Download } from 'lucide-react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import { PageHeader } from '@/Components/PageHeader';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import { Badge } from '@/Components/ui/badge';
@@ -163,6 +164,8 @@ function Filtros({ b }: { b: Extract<Bloco, { tipo: 'filtros' }> }) {
 
 export default function Painel({ tela }: { tela: Tela }) {
   const [aberta, setAberta] = useState<Aberta>(null);
+  // Menu por ramo: seções que já estão na barra do lugar não se repetem. Faltando alguma, a lista fica inteira.
+  const secoesNoShell = useTudoNoShell(tela.abas ?? []);
   const [copiado, setCopiado] = useState<number | null>(null);
   const copiar = async (t: string, i: number) => { try { await navigator.clipboard.writeText(t); setCopiado(i); } catch { setCopiado(null); } };
   return (
@@ -174,7 +177,7 @@ export default function Painel({ tela }: { tela: Tela }) {
           {tela.voltar && <Button variant="ghost" size="sm" asChild><Link href={tela.voltar.href}><ArrowLeft className="size-4" aria-hidden="true" /> {tela.voltar.rotulo}</Link></Button>}
           {(tela.acoes ?? []).map((a) => <BotaoDaAcao key={a.chave} acao={a} onAbrir={setAberta} />)}
         </Inline>}
-        below={tela.abas && tela.abas.length > 1 ? (
+        below={tela.abas && tela.abas.length > 1 && !secoesNoShell ? (
           <Inline asChild gap={1} className="overflow-x-auto px-4 pb-2"><nav aria-label="Seções">
             {tela.abas.map((a) => <Button key={a.href} size="sm" variant={a.ativa ? 'secondary' : 'ghost'} asChild><Link href={a.href} aria-current={a.ativa ? 'page' : undefined}>{a.rotulo}</Link></Button>)}
           </nav></Inline>

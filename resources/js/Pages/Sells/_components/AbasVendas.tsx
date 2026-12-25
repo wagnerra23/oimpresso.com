@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import { cn } from '@/Lib/utils';
 import { ABAS_VENDAS, abasVisiveis, type AbaVenda, type ItemMenu } from './abasVendasDados';
 
@@ -20,6 +21,7 @@ export default function AbasVendas({ ativa, linhaInferior = false }: { ativa: Ab
     auth?: { can?: Record<string, boolean> };
   };
   const abas = abasVisiveis(ativa, props.shell?.menu, props.auth?.can);
+  if (useTudoNoShell(abas)) return null;
   return (
     <div data-contract="tabs" className={cn('border-t border-[var(--border)] px-6', linhaInferior && 'border-b')}>
       <PageHeaderTabs

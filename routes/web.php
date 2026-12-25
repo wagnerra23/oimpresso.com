@@ -771,6 +771,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // pra link salvo/favorito não quebrar; o name `home.legacy` segue com ele.
     // Os parágrafos acima ficam como estão: eram verdade nas datas deles.
     Route::get('/home', [HomeController::class, 'index'])->name('home');
+    Route::post('/menu-por-ramo', [\App\Http\Controllers\MenuPorRamoController::class, 'definir'])->name('menu-por-ramo.definir'); // ADR 0511
     Route::get('/dashboard-legacy', function (\Illuminate\Http\Request $request) {
         $query = $request->getQueryString();
 
