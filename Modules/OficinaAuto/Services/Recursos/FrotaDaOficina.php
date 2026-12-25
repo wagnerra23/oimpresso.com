@@ -124,22 +124,25 @@ final class FrotaDaOficina
      */
     public function faturarMes(int $businessId, int $contactId, string $mes, int $userId, string $vencimento): array
     {
-        $ids = DB::table('fin_titulos as f')->join('transactions as t', 't.id', '=', 'f.origem_id')->join('service_orders as o', 'o.transaction_id', '=', 't.id')
-            ->where('f.business_id', $businessId)->where('o.business_id', $businessId)->where('f.origem', 'venda')->where('f.cliente_id', $contactId)
-            ->whereIn('f.status', ['aberto', 'parcial'])->whereNull('f.deleted_at')->whereNull('f.titulo_pai_id')
-            ->whereBetween('t.transaction_date', [$mes.'-01 00:00:00', date('Y-m-t 23:59:59', (int) strtotime($mes.'-01'))])
-            ->whereNotIn('o.id', $this->contestadas($businessId))->orderBy('f.id')->pluck('f.id')->map(fn ($id) => (int) $id)->all();
-        if (count($ids) < 2) {
-            throw new RegraDaOficina('São precisas ao menos duas OS em aberto neste mês para juntar numa fatura.');
-        }
+        return DB::transaction(function () use ($businessId, $contactId, $mes, $userId, $vencimento): array {
+            DB::table('contacts')->where('business_id', $businessId)->where('id', $contactId)->lockForUpdate()->first(); // uma fatura por vez para o cliente
+            $ids = DB::table('fin_titulos as f')->join('transactions as t', 't.id', '=', 'f.origem_id')->join('service_orders as o', 'o.transaction_id', '=', 't.id')
+                ->where('f.business_id', $businessId)->where('o.business_id', $businessId)->where('f.origem', 'venda')->where('f.cliente_id', $contactId)
+                ->whereIn('f.status', ['aberto', 'parcial'])->whereNull('f.deleted_at')->whereNull('f.titulo_pai_id')
+                ->whereBetween('t.transaction_date', [$mes.'-01 00:00:00', date('Y-m-t 23:59:59', (int) strtotime($mes.'-01'))])
+                ->whereNotIn('o.id', $this->contestadas($businessId))->orderBy('f.id')->pluck('f.id')->map(fn ($id) => (int) $id)->all();
+            if (count($ids) < 2) {
+                throw new RegraDaOficina('São precisas ao menos duas OS em aberto neste mês para juntar numa fatura.');
+            }
 
-        try {
-            $r = app(AgrupamentoDeTitulos::class)->agrupar($businessId, $ids, $userId, $vencimento);
-        } catch (\DomainException $e) {
-            throw new RegraDaOficina($e->getMessage());
-        }
+            try {
+                $r = app(AgrupamentoDeTitulos::class)->agrupar($businessId, $ids, $userId, $vencimento);
+            } catch (\DomainException $e) {
+                throw new RegraDaOficina($e->getMessage());
+            }
 
-        return ['fatura' => (int) $r['titulo_id'], 'numero' => (string) $r['titulo_numero'], 'titulos' => count($ids)];
+            return ['fatura' => (int) $r['titulo_id'], 'numero' => (string) $r['titulo_numero'], 'titulos' => count($ids)];
+        });
     }
 
     public function contestar(ServiceOrder $os, string $motivo, string $quem): void
