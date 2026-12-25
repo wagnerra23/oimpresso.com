@@ -253,3 +253,67 @@ it('UC-SH-19 · o que foi pago no núcleo não conta duas vezes', function () {
     expect($this->situacao->sincronizar($this->biz, $paga))->toBe('paid')
         ->and(ppfPagamentosDaVenda($this->biz, $paga))->toBe(['linhas' => 1, 'soma' => 60.0]);
 });
+
+/** O que cada tela da venda diz de pago e de falta, pelas rotas reais. */
+function ppfNasTelas($t, User $user, int $vendaId): array
+{
+    $abrir = function (string $url) use ($t, $user) {
+        session()->forget(['user', 'business']);
+
+        return $t->actingAs($user)->get($url)->assertOk();
+    };
+    $linha = collect($abrir('/sells-list-json?per_page=100')->json('data'))->firstWhere('id', $vendaId);
+    $pagina = null;
+    $abrir("/sells/{$vendaId}")->assertInertia(function ($p) use (&$pagina) {
+        $pagina = $p->toArray()['props']['headline']['total_paid'];
+
+        return $p->component('Sells/Show');
+    });
+
+    return ['lista' => (float) $linha['total_paid'], 'gaveta' => (float) $abrir("/sells/{$vendaId}/sheet-data")->json('total_paid'), 'pagina' => (float) $pagina];
+}
+
+it('UC-SH-21 · a venda recebida no Financeiro mostra o valor pago em toda tela e sai do "a receber"', function () {
+    $quem = ppfUsuario($this->biz, ['direct_sell.view', 'direct_sell.access', 'sell.view', 'view_own_sell_only', 'access_all_locations', 'financeiro.contas_receber.view', 'financeiro.contas_receber.baixar']);
+    DB::table('transactions')->where('id', $this->venda)->update(['created_by' => $quem->id]);
+    $aReceber = fn (): float => round((float) app(TransactionUtil::class)->getSellTotals($this->biz, null, null, null, $quem->id)['invoice_due'], 2);
+
+    expect(ppfNasTelas($this, $quem, $this->venda))->toBe(['lista' => 0.0, 'gaveta' => 0.0, 'pagina' => 0.0])
+        ->and($aReceber())->toBe(60.0);
+
+    // 25,00 de 60,00: falta 35,00.
+    ppfBaixar($this, $quem, $this->titulo, '25.00')->assertSessionHasNoErrors()->assertRedirect();
+    expect(ppfNasTelas($this, $quem, $this->venda))->toBe(['lista' => 25.0, 'gaveta' => 25.0, 'pagina' => 25.0])
+        ->and($aReceber())->toBe(35.0);
+
+    // O resto: nada falta, e nenhum pagamento foi inventado na venda.
+    ppfBaixar($this, $quem, $this->titulo, '35.00')->assertSessionHasNoErrors()->assertRedirect();
+    expect(ppfNasTelas($this, $quem, $this->venda))->toBe(['lista' => 60.0, 'gaveta' => 60.0, 'pagina' => 60.0])
+        ->and($aReceber())->toBe(0.0)
+        ->and(ppfPagamentosDaVenda($this->biz, $this->venda)['linhas'])->toBe(0);
+});
+
+it('UC-SH-21 · o pago no caixa não conta duas vezes, e baixa sem dinheiro não vira pago', function () {
+    // 20,00 no caixa, que o observer espelha como baixa do título: pago 20,00, não 40,00.
+    $tp = (int) DB::table('transaction_payments')->insertGetId([
+        'business_id' => $this->biz, 'transaction_id' => $this->venda, 'amount' => 20.0, 'is_return' => 0, 'method' => 'cash',
+        'paid_on' => now(), 'created_by' => $this->dono, 'payment_ref_no' => 'PPF-'.uniqid(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    ppfBaixa($this->biz, $this->titulo, $this->dono, 20.0, ['transaction_payment_id' => $tp, 'idempotency_key' => 'tp_'.$tp]);
+    DB::table('transactions')->where('id', $this->venda)->update(['payment_status' => 'partial']);
+    expect($this->situacao->pago($this->biz, $this->venda, 20.0))->toBe(20.0);
+
+    // Perda de 40,00: quita o título, mas o cliente não pagou.
+    ppfBaixa($this->biz, $this->titulo, $this->dono, 40.0, ['meio_pagamento' => 'perda']);
+    expect($this->situacao->pago($this->biz, $this->venda, 20.0))->toBe(20.0);
+
+    $vendas = fn (int $biz) => \App\Transaction::where('transactions.business_id', $biz)->where('transactions.id', $this->venda);
+    expect($this->situacao->recebidoSoNoFinanceiro($this->biz, $vendas($this->biz)))->toBe(0.0);
+
+    // 15,00 em Pix no Financeiro: esses, sim, entram. E a outra empresa não os vê [T0].
+    ppfBaixa($this->biz, $this->titulo, $this->dono, 15.0);
+    expect($this->situacao->pago($this->biz, $this->venda, 20.0))->toBe(35.0)
+        ->and($this->situacao->recebidoSoNoFinanceiro($this->biz, $vendas($this->biz)))->toBe(15.0)
+        ->and($this->situacao->pago($this->outra, $this->venda, 20.0))->toBe(20.0)
+        ->and($this->situacao->recebidoSoNoFinanceiro($this->outra, $vendas($this->biz)))->toBe(0.0);
+});

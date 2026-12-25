@@ -2763,6 +2763,10 @@ class TransactionUtil extends Util
         //$output['total_sell_exc_tax'] = $sell_details->sum('total_exc_tax');
         $output['total_sell_exc_tax'] = $sell_details->total_before_tax;
         $output['invoice_due'] = $sell_details->total_due;
+        // A venda recebida pelo Financeiro não tem pagamento no núcleo: sem isto ela seguia "a receber" (UC-SH-19).
+        if ((float) $output['invoice_due'] > 0) {
+            $output['invoice_due'] -= app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, $query);
+        }
         $output['total_shipping_charges'] = $sell_details->total_shipping_charges;
         $output['total_additional_expense'] = $sell_details->total_expense;
 

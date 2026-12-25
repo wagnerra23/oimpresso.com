@@ -207,6 +207,58 @@ final class PagamentoDaVendaPeloFinanceiro
         return $saldoNoNucleo;
     }
 
+    /**
+     * Quanto cada venda mostra como pago, em centavos: o maior entre o pago no núcleo e o que entrou no Financeiro. É a
+     * mesma conta da situação; sem ela a venda recebida pelo Financeiro dizia "Pago" e "Falta" o total ao mesmo tempo.
+     *
+     * @param  array<int, int>  $pagoNoNucleo  venda => pagamentos líquidos de troco, em centavos
+     * @return array<int, int>
+     */
+    public function pagos(int $businessId, array $pagoNoNucleo): array
+    {
+        foreach ($this->partesRecebidas($businessId, array_keys($pagoNoNucleo)) as $id => $p) {
+            $pagoNoNucleo[$id] = max($pagoNoNucleo[$id], $p['proprio'] + $p['pelo_grupo']);
+        }
+
+        return $pagoNoNucleo;
+    }
+
+    /** O que a venda mostra como pago, em reais: `pagos()` de uma só. */
+    public function pago(int $businessId, int $transactionId, float $pagoNoNucleo): float
+    {
+        return $this->pagos($businessId, [$transactionId => self::centavos($pagoNoNucleo)])[$transactionId] / 100;
+    }
+
+    /**
+     * Quanto, nas vendas de um filtro, já entrou pelo Financeiro e o núcleo ainda conta como a receber. Em reais, para
+     * abater do "a receber" dos totais. Só olha venda cuja situação está paga (inteira ou em parte) sem o pagamento no
+     * núcleo que a explique; as outras o núcleo já soma certo.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $vendas  já filtrado pela empresa; não é alterado
+     */
+    public function recebidoSoNoFinanceiro(int $businessId, $vendas): float
+    {
+        if (! Schema::hasTable('fin_titulos')) {
+            return 0.0;
+        }
+        $noNucleo = '(SELECT COALESCE(SUM(IF(rf.is_return = 1, -1 * rf.amount, rf.amount)), 0) FROM transaction_payments AS rf WHERE rf.transaction_id = transactions.id)';
+        $extra = 0;
+        (clone $vendas)->reorder()->where('transactions.business_id', $businessId)
+            ->whereIn('transactions.payment_status', ['paid', 'partial'])
+            ->whereRaw("transactions.final_total > {$noNucleo}")
+            ->select(['transactions.id', 'transactions.final_total'])->selectRaw("{$noNucleo} AS no_nucleo")
+            ->toBase()->get()->unique('id')->chunk(500)
+            ->each(function ($lote) use ($businessId, &$extra): void {
+                $nucleo = $lote->mapWithKeys(fn ($v) => [(int) $v->id => self::centavos($v->no_nucleo)])->all();
+                $total = $lote->mapWithKeys(fn ($v) => [(int) $v->id => self::centavos($v->final_total)])->all();
+                foreach ($this->pagos($businessId, $nucleo) as $id => $pago) {
+                    $extra += max(0, min($pago, $total[$id]) - $nucleo[$id]);
+                }
+            });
+
+        return $extra / 100;
+    }
+
     /** O que esta conta ainda aceita receber (ou pagar) na própria tela, em centavos: `saldos()` de uma só. */
     public function falta(int $businessId, int $transactionId, mixed $finalTotal): int
     {

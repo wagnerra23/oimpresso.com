@@ -612,3 +612,24 @@ it('UC-SANEG-20 · a empresa de demonstracao nasce sem senha conhecida, com paco
         DB::rollBack();
     }
 });
+
+it('UC-SANEG-21 · a empresa nova nasce em portugues e com a data no formato do Brasil', function () {
+    negSuperadmin();
+    foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $perm) {
+        Permission::findOrCreate($perm, 'web');
+    }
+    DB::beginTransaction();
+    try {
+        $usuario = 'neg_pt_'.uniqid();
+        $this->actingAs(negSuperadmin())->withSession(['user.id' => negSuperadmin()->id])->post('/superadmin/business', [
+            'sistema' => 'online', 'name' => 'Cliente '.$usuario, 'currency_id' => DB::table('currencies')->value('id'),
+            'time_zone' => 'America/Sao_Paulo', 'first_name' => 'Dono', 'username' => $usuario, 'email' => $usuario.'@test.local',
+            'password' => str_repeat('x', 12), 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
+        ])->assertSessionHasNoErrors();
+        $dono = \App\User::where('username', $usuario)->firstOrFail();
+        expect($dono->language)->toBe('pt')
+            ->and(DB::table('business')->where('id', $dono->business_id)->value('date_format'))->toBe('d/m/Y');
+    } finally {
+        DB::rollBack();
+    }
+});

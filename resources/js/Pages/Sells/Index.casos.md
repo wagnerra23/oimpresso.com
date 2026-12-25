@@ -933,6 +933,14 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os cinco `UC-SH-19 …`; e o passo 8 do `GraficaVirtualJornadaTest.php` (UC-V421).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SH-21 · Venda recebida no Financeiro mostra o valor pago em toda tela, e sai do "a receber" `[V0]` `[T0]` `[must]`
+- **Persona:** quem recebeu pelo Financeiro e abre a venda, a lista ou a Visão geral.
+- **Aceite:** Dado a venda de 60,00 recebida no Financeiro em 25,00 · Então a lista, a gaveta e a página da venda mostram pago 25,00 e falta 35,00, e o "a receber" conta 35,00 · Quando entram os outros 35,00 · Então pago 60,00, falta 0,00, "a receber" 0,00 e a venda segue sem pagamento inventado · Dado 20,00 pagos no caixa · Então contam uma vez só · E perda e compensação não viram pago · E outra empresa não vê nada.
+- **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::pagos()` (o maior entre o núcleo e o Financeiro, a mesma conta da situação do UC-SH-19) e `recebidoSoNoFinanceiro()`, usado pelo rodapé da lista, pela Caixa do dia e por `TransactionUtil::getSellTotals`.
+- **Origem:** ensaio nas telas em 2026-12-25: a venda dizia "Pago" e "Falta" o total ao mesmo tempo.
+- **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os dois `UC-SH-21 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SH-20 · A venda abre ao lado da conversa da Jana, sem o menu e cabendo em 576px `[must]`
 - **Persona:** quem conversa com a Jana na tela única e pede para ver a venda de que ela fala.
 - **Como usa:** no registro aberto ao lado, troca "Resumo" por "Tela"; aparece esta tela, pelo link da ficha (`/sells?open={id}`) com `lado=1`, num quadro de cerca de 576px.
