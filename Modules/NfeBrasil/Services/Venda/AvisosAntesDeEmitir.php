@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services\Venda;
 
+use App\Support\BR\Uf;
 use App\Transaction;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -59,8 +60,16 @@ final class AvisosAntesDeEmitir
             $avisos[] = $simples;
         }
 
-        $cliente = DB::table('contacts')->where('business_id', $biz)->where('id', $venda->contact_id)->first(['city', 'state', 'city_code', 'tax_number', 'cpf_cnpj']);
+        $cliente = DB::table('contacts')->where('business_id', $biz)->where('id', $venda->contact_id)->first(['city', 'state', 'city_code', 'tax_number', 'cpf_cnpj', 'is_default']);
+        if ($cliente !== null && ! $cliente->is_default && ! $cliente->tax_number && ! $cliente->cpf_cnpj) {
+            $avisos[] = 'O cliente está sem CPF ou CNPJ, e a NF-e não sai sem ele. Complete o cadastro ou use a NFC-e.';
+        }
         if ($cliente !== null && ($cliente->tax_number || $cliente->cpf_cnpj)) {
+            $escrito = trim((string) $cliente->state);
+            if ($escrito !== '' && ! preg_match('/^[A-Za-z]{2}$/', $escrito)) {
+                $sigla = Uf::sigla($escrito);
+                $avisos[] = "O estado do cliente está escrito como {$escrito}. A nota só lê a sigla e usaria o estado da sua empresa: troque" . ($sigla === null ? '' : " por {$sigla}") . ' no cadastro.';
+            }
             $uf = (string) DB::table('business_locations')->where('business_id', $biz)->where('id', $venda->location_id)->value('state');
             if (($cidade = CidadesDaNota::aviso($cliente, strtoupper(trim($uf)))) !== null) {
                 $avisos[] = $cidade;

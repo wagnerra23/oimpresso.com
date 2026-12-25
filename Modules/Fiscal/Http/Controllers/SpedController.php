@@ -70,7 +70,7 @@ class SpedController extends Controller
                 'mesIso'        => $start->format('Y-m'),
                 'notasAutorizadas' => $count,
                 'valorAutorizado'  => $valor,
-                'status'        => $i === 0 ? 'aberto' : ($i === 1 ? 'pronto' : 'entregue'),
+                'status'        => $i === 0 ? 'aberto' : ($i === 1 ? 'pronto' : 'fechado'),
                 'prazoEntrega'  => $i === 0 ? null : $start->copy()->addMonth()->day(15)->format('d/m/Y'),
                 'checagens'     => $this->checagens(
                     $start,
@@ -84,7 +84,7 @@ class SpedController extends Controller
         return Inertia::render('Fiscal/Sped', [
             'periodos' => $periodos,
             'contribuicoes' => FuncoesDoFiscal::ligada((int) session('user.business_id'), 'sped_contribuicoes'),
-            'notice'   => 'SPED Fiscal (EFD ICMS-IPI) — gerador MVP saídas v3.1.1 disponível (PR #8). PIS/COFINS + Bloco E apuração + entradas em próximas Waves.',
+            'notice'   => 'Gere o arquivo do mês, confira com o contador e entregue pelo programa da Receita. O sistema não registra a entrega, e o prazo é o do seu estado.',
             // Prévia do conteúdo do TXT: ausência DECLARADA, não amostra fabricada.
             // Ver Sped.charter.md §Contrato destilado (decisão [W] pendente).
             'previaTxt' => null,

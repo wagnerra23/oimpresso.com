@@ -127,6 +127,7 @@ it('UC-FNFE-122 · o relatório do mês traz o imposto de cada nota, só da empr
 
 it('UC-VSHOW-41 · antes de emitir, a prévia é o XML de verdade e avisa nota repetida e preço fora do comum', function () {
     $contato = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'created_by' => EstoqueFixture::userId($this->biz), 'type' => 'customer', 'name' => 'Cliente de Teste',
+        'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', // pii-allowlist (documento fictício)
         'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]);
     $antiga = cdnVenda($this, 100, ['contact_id' => $contato]);
     $nova = cdnVenda($this, 100, ['contact_id' => $contato, 'invoice_no' => 'CDN-2']);

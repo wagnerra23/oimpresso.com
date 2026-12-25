@@ -74,7 +74,8 @@ function showFlashToast(page?: { url?: string; props?: { flash?: FlashBag } }): 
   if (error) {
     toast.error(error, { duration: 8000 });
   } else if (success) {
-    toast.success(success);
+    // id = o próprio texto: a tela que também avisa com esse id não mostra o aviso duas vezes.
+    toast.success(success, { id: success });
   } else if (info) {
     toast.info(info);
   }
