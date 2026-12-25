@@ -314,7 +314,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
         // cliente: parte do título já tinha sido recebida, ou o valor caiu, depois da emissão (UC-FBT-18).
         $quitadoCentavos = $pagoCentavos + $descontoCentavos;
         $principalCentavos = min($abertoCentavos, $quitadoCentavos);
-        $jurosCentavos = min($quitadoCentavos - $principalCentavos, max(0, $quitadoCentavos - (int) $cobranca->valor_centavos));
+        $jurosCentavos = min($quitadoCentavos - $principalCentavos, max(0, $quitadoCentavos - $cobranca->principalCentavos()));
         $sobraCentavos = $quitadoCentavos - $principalCentavos - $jurosCentavos;
 
         TituloBaixa::create([

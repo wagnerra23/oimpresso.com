@@ -89,6 +89,8 @@ export const ABAS_FINANCEIRO: PageHeaderGhost[] = [
   aba('grupo-relatorios', 'Relatórios', '/financeiro/fluxo', 'chart-column-increasing'),
   aba('impostos', 'Impostos e obrigações', '/financeiro/impostos', 'receipt'),
   aba('exportacao-contabil', 'Contabilidade', '/financeiro/exportacao-contabil'),
+  // Só vem do servidor na empresa que ligou alguma rotina (US-FIN-100).
+  aba('rotinas', 'Rotinas', '/financeiro/rotinas'),
 ];
 
 /** Banco: o que o banco diz, o casamento com os títulos e as contas. */
