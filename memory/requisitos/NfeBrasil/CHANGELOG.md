@@ -17,7 +17,6 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - **Item isento** (CST 40 e 41, CSOSN 103, 300 e 400) para pessoa física de outro estado sai sem o grupo do DIFAL (R-NFE-049).
 - **MEI vendendo para fora:** o 5102 sai como 6102 também para pessoa física; o 6108 é recusado (rejeição 337).
 - **Nota da cobrança recorrente** para outro estado: usa o CFOP e o DIFAL da venda; antes saía 5102 e era recusada (R-NFE-050).
-- **Empresa acima do sublimite** (CRT 2) emite com o CST e o DIFAL do regime normal; antes nenhuma nota dela passava.
 
 ### Fiscal: prazo, serviço, Simples e impresso — 2026-12-24
 

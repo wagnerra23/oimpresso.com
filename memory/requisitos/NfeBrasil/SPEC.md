@@ -970,20 +970,16 @@ E no MEI (CRT 4) o 5102 vira sempre 6102, para contribuinte ou não
 **Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`, `cfopDaVendaParaFora`) · `Modules/NfeBrasil/Services/MotorTributarioService.php` (`simplesSemDifal`, `interestadualDoSenado`).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` (lane `nfebrasil-pest`).
 
-### R-NFE-049 · Item isento e empresa acima do sublimite
+### R-NFE-049 · Item isento ou não tributado para outra UF
 
 ```gherkin
 Dado um item isento ou não tributado (CST 40 ou 41, CSOSN 103, 300 ou 400) sem alíquota, para não contribuinte de outra UF
 Quando emito a NF-e
 Então o item sai sem o grupo ICMSUFDest
-Dado uma empresa do Simples acima do sublimite (CRT 2)
-Quando emito a nota
-Então o item leva o CST da tributação cadastrada e o DIFAL do regime normal
-E com só CSOSN a emissão recusa antes de gastar número
 ```
 
-**Contrato:** NT 2025.002, regra NA01-20, exceção 10 · MOC, rejeição 591 (CSOSN só com CRT 1 ou 4) · LC 123/2006, art. 20 (impedida de recolher o ICMS no Simples, a empresa segue as normas das demais).
-**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`) · `Modules/NfeBrasil/Services/Tributacao/CoerenciaFiscalDoItem.php` (`usaCst`).
+**Contrato:** NT 2025.002, regra NA01-20, exceção 10.
+**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` (lane `nfebrasil-pest`).
 
 ### R-NFE-050 · A nota da cobrança recorrente para outra UF
