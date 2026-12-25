@@ -161,6 +161,7 @@ module: Jana
 - [EventoDaTarefa.php](../../../Modules/Jana/Services/TaskRegistry/EventoDaTarefa.php)
 - [ExtrasDaTarefa.php](../../../Modules/Jana/Services/TaskRegistry/ExtrasDaTarefa.php)
 - [GitTaskLinkerService.php](../../../Modules/Jana/Services/TaskRegistry/GitTaskLinkerService.php)
+- [HistoricoSemDados.php](../../../Modules/Jana/Services/TaskRegistry/HistoricoSemDados.php)
 - [HitlEscalationService.php](../../../Modules/Jana/Services/TaskRegistry/HitlEscalationService.php)
 - [PessoaDaTarefa.php](../../../Modules/Jana/Services/TaskRegistry/PessoaDaTarefa.php)
 - [RegrasDaTarefa.php](../../../Modules/Jana/Services/TaskRegistry/RegrasDaTarefa.php)
