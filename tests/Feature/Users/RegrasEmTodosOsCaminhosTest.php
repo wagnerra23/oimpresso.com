@@ -183,6 +183,41 @@ it('UC-SEGU-34 a despesa que se repete, no aplicativo, segue a loja da pessoa', 
     $parar()->assertOk();
 });
 
+it('UC-SEGU-34 a ordem da oficina segue a unidade dela, na tela e no aplicativo', function () {
+    if (! Schema::hasTable('oficina_os_fichas')) {
+        $this->markTestSkipped('Tabela da oficina ausente.');
+    }
+    [$minha, $outra] = [tcLoja(), tcLoja()];
+    $quem = tcPessoa(['oficina_auto.access', 'oficina_auto.service_orders.view', 'oficinaauto.view'], $minha);
+    $carro = (int) DB::table('vehicles')->insertGetId(['business_id' => 98, 'plate' => 'TST'.random_int(1000, 9999), 'created_at' => now(), 'updated_at' => now()]);
+    $ordem = function (int $loja) use ($carro): int {
+        $os = (int) DB::table('service_orders')->insertGetId(['business_id' => 98, 'vehicle_id' => $carro, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('oficina_os_fichas')->insert(['business_id' => 98, 'service_order_id' => $os, 'location_id' => $loja, 'created_at' => now(), 'updated_at' => now()]);
+
+        return $os;
+    };
+    [$aqui, $la] = [$ordem($minha), $ordem($outra)];
+    $this->regras->salvar(98, ['conferir_loja' => true]);
+    $aviso = 'Este lançamento é de uma loja que você não acessa.';
+    $token = TokenPassport::emitir($quem);
+    expect(TokenPassport::json($this, $token, 'GET', "/api/app/os/{$la}")->json('message'))->toBe($aviso)
+        ->and(TokenPassport::json($this, $token, 'GET', "/api/app/os/{$aqui}")->json('message'))->not->toBe($aviso);
+    $abriu = [];
+    foreach (Route::getRoutes()->getRoutes() as $r) {
+        // Item ou foto que não existe responde 404 antes; o começo do endereço, que é o que se confere, é o mesmo.
+        if (preg_match('#^oficina-auto/(ordens-servico|service-orders)/\{order\}[^{]*$#', $r->uri()) === 1) {
+            tcEntrar($this, $quem);
+            $url = '/'.str_replace('{order}', (string) $la, $r->uri());
+            if ($this->json($r->methods()[0], $url)->json('message') !== $aviso) {
+                $abriu[] = $r->methods()[0].' '.$url;
+            }
+        }
+    }
+    expect($abriu)->toBe([]);
+    tcEntrar($this, $quem);
+    expect($this->getJson("/oficina-auto/ordens-servico/{$aqui}")->json('message'))->not->toBe($aviso);
+});
+
 it('UC-SEGU-36 separar tarefas vale também quando a função muda no meio da substituição', function () {
     $quem = tcPessoa(['product.view']);
     $titular = tcPessoa(['sell.view']);

@@ -134,7 +134,7 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-34 · A loja da pessoa nas listas, nas somas e na API · `[T0]`
-- **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos, os totais do início ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E o balanço, o caixa do dia, o saldo dos contatos e todo endereço que leva o número de uma venda, compra ou ordem seguem também · E desligada, ou com acesso a todas as lojas, nada muda.
+- **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos, os totais do início ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E o balanço, o caixa do dia, o saldo dos contatos e todo endereço que leva o número de uma venda, compra ou ordem seguem também, inclusive a ordem da oficina, na tela e no aplicativo · E desligada, ou com acesso a todas as lojas, nada muda.
 - **Status: 🧪**
 
 ## UC-SEGU-35 · Liberar loja para outra pessoa · `[T0]`

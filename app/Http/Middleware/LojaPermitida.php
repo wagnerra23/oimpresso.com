@@ -41,6 +41,7 @@ final class LojaPermitida
         '#^repair/(repair|edit-repair|print-label|print-repair)/\{#' => ['transactions'], '#^repair/update-repair-status$#' => ['transactions', 'repair_id'],
         '#^(api/)?repair/job-sheets?(-update)?/(add-parts/|print/|print-label/|save-parts/)?\{#' => ['repair_job_sheets'],
         '#^repair/producao-oficina/\{#' => ['repair_job_sheets'], '#^modules/(kitchen/mark-as-cooked|orders/mark-as-served)/\{#' => ['transactions'],
+        '#^(oficina-auto/(ordens-servico|service-orders)/\{order\}|api/app/os/\{id\})#' => ['oficina_os_fichas'],
         '#^account/link-account(/\{|$)#' => ['transaction_payments', 'transaction_payment_id'],
         '#^(stock-adjustments/remove-expired-stock|reports/stock-expiry-edit-modal)/\{#' => ['purchase_lines'],
         '#^modules/orders/mark-line-order-as-served/\{#' => ['transaction_sell_lines'], '#^nfe-brasil/emissoes/lote/#' => ['nfe_emissoes', 'ids'],
@@ -50,10 +51,13 @@ final class LojaPermitida
     /** Nomes no endereço que são o número do lançamento; variação, contato e loja não entram. */
     private const NUMERO = ['id', 'transaction_id', 'vendaId', 'sell', 'po', 'expense', 'purchase', 'purchase_order', 'purchase_order_id', 'sales_order', 'purchase_return',
         'sell_return', 'stock_adjustment', 'stock_transfer', 'payment', 'payment_id', 'sale', 'venda', 'tx', 'sellReturn', 'nota', 'production', 'repair', 'job_sheet',
-        'purchase_requisition', 'purchase_requisition_id', 'purchase_line_id'];
+        'purchase_requisition', 'purchase_requisition_id', 'purchase_line_id', 'order'];
 
     /** Linha de venda ou compra: não guarda a empresa, quem confere a empresa é o lançamento dela. */
     private const LINHAS = ['purchase_lines', 'transaction_sell_lines'];
+
+    /** Ordem de serviço: a loja está no registro dela, e não num lançamento. Tabela => coluna que guarda o número da ordem. */
+    private const ORDENS = ['repair_job_sheets' => 'id', 'oficina_os_fichas' => 'service_order_id'];
 
     /** Avisos em que o número não é de lançamento: reserva de mesa e extrato do contato. */
     private const AVISO_DE_OUTRA_COISA = ['new_booking', 'send_ledger'];
@@ -149,8 +153,8 @@ final class LojaPermitida
     /** @param  array<int, int>  $lojas */
     private function umAlcanca(int $id, string $tabela, array $lojas, int $businessId): bool
     {
-        if ($tabela === 'repair_job_sheets') {
-            $loja = DB::table($tabela)->where('business_id', $businessId)->where('id', $id)->value('location_id');
+        if (isset(self::ORDENS[$tabela])) {
+            $loja = DB::table($tabela)->where('business_id', $businessId)->where(self::ORDENS[$tabela], $id)->value('location_id');
 
             return $loja === null || in_array((int) $loja, $lojas, true);
         }
