@@ -67,7 +67,7 @@ describe('UC-VET-24 · busca por nome ou SKU', () => {
 
   it('a etiqueta pedida leva os ids e o sub_sku da variação escolhida', async () => {
     await buscarEEscolher()
-    fireEvent.click(screen.getByRole('button', { name: /Arquivo da impressora/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Baixar ZPL/ }))
 
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/lote/zpl'))).toBe(true))
     const [, init] = fetchMock.mock.calls.find(([u]) => String(u).includes('/lote/zpl'))!
@@ -79,7 +79,7 @@ describe('UC-VET-24 · busca por nome ou SKU', () => {
   it('UC-VET-26 · o preço digitado por cima é o que sai na etiqueta', async () => {
     await buscarEEscolher()
     fireEvent.change(screen.getByLabelText('Preço'), { target: { value: '89.9' } })
-    fireEvent.click(screen.getByRole('button', { name: /Arquivo da impressora/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Baixar ZPL/ }))
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/lote/zpl'))).toBe(true))
     const [, init] = fetchMock.mock.calls.find(([u]) => String(u).includes('/lote/zpl'))!
     expect(JSON.parse(init.body).items[0].preco).toBe(89.9)

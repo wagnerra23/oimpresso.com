@@ -179,8 +179,8 @@ export default function EtiquetasIndex({ config, lojas = [] }: Props) {
           ele passa a renderizar. O canon não repassa atributo ao DOM: a âncora fica no <div>. */}
       <div data-contract="cabecalho">
         <PageHeader
-          title="Etiquetas de roupa"
-          subtitle="Para a impressora de etiquetas ou em folha A4"
+          title="Etiquetas TAG vestuário"
+          subtitle="ZPL Argox/Zebra + PDF: na impressora de etiquetas ou em folha A4"
         />
       </div>
 
@@ -192,15 +192,15 @@ export default function EtiquetasIndex({ config, lojas = [] }: Props) {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3 text-xs">
-            <Badge variant="outline">{mm(config.width_dots, config.dpi)} × {mm(config.height_dots, config.dpi)} mm</Badge>
+            <Badge variant="outline">{mm(config.width_dots, config.dpi)} × {mm(config.height_dots, config.dpi)} mm ({config.width_dots} × {config.height_dots} dots)</Badge>
             <Badge variant="outline">impressora de {config.dpi} pontos por polegada</Badge>
             <Badge variant="outline">margem {mm(config.margin_dots, config.dpi)} mm</Badge>
             {config.qr_enabled ? (
               <Badge className="bg-success-soft text-success-fg">
-                <QrCode className="mr-1 h-3 w-3" /> com QR code
+                <QrCode className="mr-1 h-3 w-3" /> QR ativo
               </Badge>
             ) : (
-              <Badge variant="secondary">sem QR code</Badge>
+              <Badge variant="secondary">sem QR</Badge>
             )}
           </CardContent>
         </Card>
@@ -295,7 +295,7 @@ export default function EtiquetasIndex({ config, lojas = [] }: Props) {
                 ) : (
                   <>
                     <Printer className="mr-2 h-4 w-4" />
-                    Arquivo da impressora de etiquetas ({totalEtiquetas})
+                    Baixar ZPL para a impressora ({totalEtiquetas})
                   </>
                 )}
               </Button>
