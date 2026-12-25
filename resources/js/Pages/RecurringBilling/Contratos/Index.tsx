@@ -64,6 +64,8 @@ interface Conferencia {
 }
 interface Funcoes { lista: Array<{ nome: string; texto: string; ligada: boolean }>; parametros: Record<string, number> }
 
+interface CupomCriado { id: number; codigo: string; percentual: number | null; centavos: number | null; vezes: number | null; usados: number; limite: number | null; valido_ate: string | null; vale: boolean }
+
 interface Props {
   aba: Aba;
   podeLigar: boolean;
@@ -74,6 +76,7 @@ interface Props {
   agenda?: Agenda;
   atrasados?: Atrasados;
   numeros?: Numeros;
+  cupons?: CupomCriado[];
   conferencia?: Conferencia;
 }
 
@@ -321,7 +324,7 @@ function AbaAtrasados({ a, ligadas, podeMexer }: { a: Atrasados; ligadas: Record
           </Inline>
         </div>
       )}
-      <Grid cols={4} gap={3}>
+      <Grid gap={3} className="grid-cols-2 md:grid-cols-4">
         {Object.entries(a.faixas).map(([faixa, f]) => (
           <div key={faixa} className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
             <div className="text-xs text-muted-foreground">{faixa} dias</div>
@@ -396,11 +399,11 @@ function Previsao({ dados }: { dados: Numeros['previsao'] }) {
               <span className="absolute inset-y-0 left-0 bg-primary/40" style={{ width: `${((v.contratado + v.suposto) / max) * 100}%` }} />
               <span className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${(v.contratado / max) * 100}%` }} />
             </span>
-            <span className="w-52 text-right font-mono tabular-nums text-foreground">{centavosEmReais(v.contratado)} + {centavosEmReais(v.suposto)}</span>
+            <span className="w-24 text-right font-mono tabular-nums text-foreground" title={`Assinado ${centavosEmReais(v.contratado)}, suposto ${centavosEmReais(v.suposto)}`}>{centavosEmReais(v.contratado + v.suposto)}</span>
           </li></Inline>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-muted-foreground">Primeiro o que está assinado com prazo; depois o que se supõe: contrato sem prazo, renovação e teste grátis.</p>
+      <p className="mt-2 text-xs text-muted-foreground">A parte cheia da barra está assinada com prazo. A parte clara se supõe: contrato sem prazo, renovação e teste grátis.</p>
     </>
   );
 }
@@ -470,10 +473,10 @@ function Risco({ linhas, ia }: { linhas: Agenda['risco']; ia: boolean }) {
 
 const STATUS: Record<string, string> = { active: 'ativo', trialing: 'em teste', past_due: 'atrasado', paused: 'pausado' };
 
-function AbaNumeros({ n }: { n: Numeros }) {
+function AbaNumeros({ n, fotoLigada }: { n: Numeros; fotoLigada: boolean }) {
   const comissoes = [...n.comissoes.vendedores.map((c) => ({ ...c, papel: 'vendedor' })), ...n.comissoes.revendas.map((c) => ({ ...c, papel: 'revenda' }))];
   return (
-    <Grid cols={2} gap={4}>
+    <Grid gap={4} className="lg:grid-cols-2">
       <Bloco titulo="O que deve faturar nos próximos 12 meses"><Previsao dados={n.previsao} /></Bloco>
       <Bloco titulo="Quanto vale um cliente" vazio={n.medias.clientes === 0 && 'Nenhum cliente pagando ainda.'}>
         <Tabela colunas={['', '']} linhas={[
@@ -487,7 +490,7 @@ function AbaNumeros({ n }: { n: Numeros }) {
           linhas={n.permanencia.map((p) => ({ chave: p.mes, celulas: [mesAno(p.mes), p.entraram, ...p.ficaram.map((f, k) => <Num key={k}>{Math.round((f / p.entraram) * 100)}%</Num>)] }))} />
       </Bloco>
       <Bloco titulo="Recebido separado pelo mês a que pertence"><Barras dados={n.competencia} /></Bloco>
-      <Bloco titulo="Movimento do mês passado" vazio={n.movimento === null && 'Precisa de duas fotos do mês. Ligue "foto do mês" em Funções.'}>
+      <Bloco titulo="Movimento do mês passado" vazio={n.movimento === null && (fotoLigada ? 'Compara dois meses fechados. A foto sai sozinha no começo de cada mês; com duas, os números aparecem aqui.' : 'Precisa de duas fotos do mês. Ligue "Foto do mês" em Funções.')}>
         {n.movimento && (
           <Tabela colunas={['', 'Por mês']} linhas={([['Começou com', n.movimento.inicio], ['Entrou', n.movimento.nova], ['Voltou', n.movimento.volta], ['Aumentou', n.movimento.ampliada], ['Diminuiu', -n.movimento.reduzida], ['Saiu', -n.movimento.perdida], ['Terminou com', n.movimento.fim]] as const)
             .map(([r, v]) => ({ chave: r, celulas: [r, <Num key="v">{centavosEmReais(v)}</Num>] }))} />
@@ -606,7 +609,7 @@ function AbaFuncoes({ f, podeLigar }: { f: Funcoes; podeLigar: boolean }) {
       <Bloco titulo="Prazos e limites">
         <p className="mb-3 text-sm text-muted-foreground">Campo vazio volta ao valor de fábrica.</p>
         <form onSubmit={(e) => { e.preventDefault(); gravarPrazos(); }}>
-          <Grid cols={3} gap={3}>
+          <Grid min="sm" gap={3}>
             {Object.entries(parametros).map(([k, v]) => (
               <div key={k}>
                 <Label htmlFor={`p-${k}`} className="text-xs">{PARAMETROS[k] ?? k}</Label>
@@ -674,6 +677,24 @@ const CUPOM: Acao = {
   ],
 };
 
+/** Os cupons da empresa: quanto dão, quantos já usaram, e o botão para ninguém mais usar. */
+function Cupons({ lista, podeEncerrar }: { lista: CupomCriado[]; podeEncerrar: boolean }) {
+  const [fim, setFim] = useState<CupomCriado | null>(null);
+  const desconto = (c: CupomCriado) => `${c.percentual !== null ? pct(c.percentual) : centavosEmReais(c.centavos ?? 0)} ${c.vezes === null ? 'em toda fatura' : c.vezes === 1 ? 'em 1 fatura' : `em ${c.vezes} faturas`}`;
+  return (
+    <div className="mt-4">
+      <Bloco titulo="Cupons" vazio={lista.length === 0 && 'Nenhum cupom criado ainda.'}>
+        <Tabela colunas={['Código', 'Desconto', 'Usado', 'Até', '']} linhas={lista.map((c) => ({ chave: c.id, celulas: [c.codigo, desconto(c), c.limite === null ? `${c.usados}` : `${c.usados} de ${c.limite}`, dia(c.valido_ate) || 'sem prazo',
+          !c.vale ? 'não vale mais' : podeEncerrar ? <Button key="b" size="sm" variant="outline" onClick={() => setFim(c)}>Encerrar</Button> : ''] }))} />
+      </Bloco>
+      {fim && (
+        <AcaoDoContratoDialog url={`contratos/cupons/${fim.id}/encerrar`} onClose={() => setFim(null)} onFeito={() => router.reload({ only: ['cupons'] })}
+          acao={{ chave: 'encerrar-cupom', titulo: `Encerrar o cupom ${fim.codigo}`, campos: [], confirmar: 'Encerrar', texto: 'Ninguém mais aplica. Quem já aplicou segue com o desconto.' }} />
+      )}
+    </div>
+  );
+}
+
 const Carregando = () => <div className="h-40 animate-pulse rounded-lg bg-card ring-1 ring-border" aria-label="Carregando" />;
 
 export default function ContratosIndex(props: Props) {
@@ -697,7 +718,7 @@ export default function ContratosIndex(props: Props) {
               <p className="mt-1 text-sm text-muted-foreground">O que vem aí, quem deve e o que está combinado com cada cliente.</p>
             </div>
             <Inline gap={2} className="flex-wrap">
-              {props.podeMexer && ligadas.cupom && <Button size="sm" variant="outline" onClick={() => setCupom(true)}>Criar cupom</Button>}
+              {props.podeReajustar && ligadas.cupom && <Button size="sm" variant="outline" onClick={() => setCupom(true)}>Criar cupom</Button>}
               <Button size="sm" variant="outline" asChild><a href="/recurring-billing/contratos/exportar/contratos">Exportar contratos</a></Button>
               <Button size="sm" variant="outline" asChild><a href="/recurring-billing/contratos/exportar/faturas">Exportar faturas</a></Button>
               {props.podeMexer && <Importar />}
@@ -711,11 +732,12 @@ export default function ContratosIndex(props: Props) {
         </div>
         {aba === 'agenda' && <DeferredComErro data="agenda" fallback={<Carregando />}>{props.agenda && <AbaAgenda a={props.agenda} reajustar={props.podeReajustar && !!ligadas.reajuste} eu={props.eu} ia={props.podeMexer && !!ligadas.ia} />}</DeferredComErro>}
         {aba === 'atrasados' && <DeferredComErro data="atrasados" fallback={<Carregando />}>{props.atrasados && <AbaAtrasados a={props.atrasados} ligadas={ligadas} podeMexer={props.podeMexer} />}</DeferredComErro>}
-        {aba === 'numeros' && <DeferredComErro data="numeros" fallback={<Carregando />}>{props.numeros && <AbaNumeros n={props.numeros} />}</DeferredComErro>}
+        {aba === 'numeros' && <DeferredComErro data="numeros" fallback={<Carregando />}>{props.numeros && <AbaNumeros n={props.numeros} fotoLigada={!!ligadas.foto_do_mes} />}</DeferredComErro>}
         {aba === 'conferencia' && <DeferredComErro data="conferencia" fallback={<Carregando />}>{props.conferencia && <AbaConferencia c={props.conferencia} podeMexer={props.podeMexer} />}</DeferredComErro>}
         {aba === 'funcoes' && <AbaFuncoes f={props.funcoes} podeLigar={props.podeLigar} />}
+        {aba === 'funcoes' && ligadas.cupom && <DeferredComErro data="cupons" fallback={<Carregando />}>{props.cupons && <Cupons lista={props.cupons} podeEncerrar={props.podeReajustar} />}</DeferredComErro>}
       </div>
-      {cupom && <AcaoDoContratoDialog acao={CUPOM} url="contratos/cupons" onClose={() => setCupom(false)} onFeito={() => undefined} />}
+      {cupom && <AcaoDoContratoDialog acao={CUPOM} url="contratos/cupons" onClose={() => setCupom(false)} onFeito={() => router.reload({ only: ['cupons'] })} />}
     </>
   );
 }

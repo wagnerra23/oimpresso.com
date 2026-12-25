@@ -118,6 +118,38 @@ it('UC-RBCTR-85 · a previsão usa o valor combinado para uma data a partir da f
     expect($this->faturas($s))->toBe([['2031-03-20', '150.00']]);
 });
 
+it('UC-RBCTR-86 · sem a função de teste grátis, reabrir volta pagando, como antes', function () {
+    $s = $this->contrato(['status' => 'trialing', 'trial_ends_at' => '2031-01-24', 'next_due_date' => '2031-01-24']);
+    $s->update(['status' => 'canceled', 'canceled_at' => now()]);
+    $this->ligar(['vigencia']);
+    app(ContratoDaMensalidade::class)->reabrir($this->biz, $s->id, '2031-01-15', $this->usuario);
+    expect([$s->fresh()->status, $s->fresh()->next_due_date->toDateString()])->toBe(['active', '2031-01-15']);
+});
+
+it('UC-RBCTR-86 · quem desiste no teste grátis e volta antes do fim continua em teste; voltou depois, passa a pagar', function () {
+    $this->ligar(['teste_gratis', 'vigencia']);
+    $sai = function (string $fim) { $s = $this->contrato(['status' => 'trialing', 'trial_ends_at' => $fim, 'next_due_date' => $fim]); $s->update(['status' => 'canceled', 'canceled_at' => now()]); return $s; };
+    $s = $sai('2031-01-24');
+    app(ContratoDaMensalidade::class)->reabrir($this->biz, $s->id, '2031-01-11', $this->usuario);
+    $s = $s->fresh();
+    expect([$s->status, $s->trial_ends_at->toDateString(), $s->next_due_date->toDateString(), $s->desistiuNoTeste()])->toBe(['trialing', '2031-01-24', '2031-01-24', false])
+        ->and(DB::table('rb_subscription_events')->where('subscription_id', $s->id)->latest('id')->value('body'))->toBe('Contrato reaberto, ainda no teste grátis. Próxima cobrança em 24/01/2031.');
+    $tarde = $sai('2031-01-10');
+    app(ContratoDaMensalidade::class)->reabrir($this->biz, $tarde->id, '2031-01-11', $this->usuario);
+    expect([$tarde->fresh()->status, $tarde->fresh()->next_due_date->toDateString()])->toBe(['active', '2031-01-11']);
+});
+
+it('UC-RBCTR-87 · mudar o dia de um contrato novo, antes da primeira fatura, só muda a data; depois dela, acerta os dias', function () {
+    $this->ligar(['proporcional']);
+    $novo = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-01-20']);
+    expect($this->contratos()->simularDia($this->biz, $novo->id, 25))->toBe(['de' => '2031-01-20', 'para' => '2031-01-25', 'dias' => 5, 'acerto' => 0]);
+    $antigo = $this->contrato(['start_date' => '2030-06-20', 'next_due_date' => '2031-01-20']);
+    expect($this->contratos()->simularDia($this->biz, $antigo->id, 25)['acerto'])->toBe(1667);
+    $this->fatura($novo, '2031-01-20', ['status' => 'paid']);
+    DB::table('rb_subscriptions')->where('id', $novo->id)->update(['next_due_date' => '2031-02-20']);
+    expect($this->contratos()->simularDia($this->biz, $novo->id, 25)['acerto'])->toBe(1667);
+});
+
 it('UC-RBCTR-45 · custo de trazer um cliente e em quantos meses ele se paga; sem gasto, não há número', function () {
     foreach (['2030-12-03', '2030-12-20'] as $d) { $this->contrato(['start_date' => $d]); }
     $this->contrato(['start_date' => '2030-12-21', 'status' => 'trialing']);
