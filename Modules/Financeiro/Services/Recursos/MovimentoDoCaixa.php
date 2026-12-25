@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services\Recursos;
 
 use App\CashRegister;
+use App\Contracts\Financeiro\ConferenciaDoCaixa;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Services\Rotinas\MovimentoDeConta;
 
@@ -15,9 +16,14 @@ use Modules\Financeiro\Services\Rotinas\MovimentoDeConta;
  * em dinheiro muda em todas as telas; o motivo e a conta de destino ficam em `fin_caixa_sangrias`. Turno fechado não
  * recebe movimento. Não é receita nem despesa: o dinheiro só muda de lugar, e nenhum título nasce daqui.
  */
-final class MovimentoDoCaixa
+final class MovimentoDoCaixa implements ConferenciaDoCaixa
 {
     public const TIPOS = ['sangria' => 'debit', 'suprimento' => 'credit'];
+
+    public function ligada(int $businessId): bool
+    {
+        return app(RecursosDoFinanceiro::class)->ligado($businessId, 'caixa_conferencia');
+    }
 
     /** @throws \DomainException recusa, com a frase para a tela */
     public function registrar(int $businessId, int $turnoId, string $tipo, float $valor, string $motivo, ?int $contaId, int $userId, ?string $chave): void
