@@ -27,6 +27,8 @@ class ReguaCobrancaConfig implements AntecedenciaDoLembrete
 
     public const CHAVE_ETAPAS = 'financeiro_regua_etapas';
 
+    public const CHAVE_SO_MENSALIDADE = 'financeiro_regua_so_mensalidade';
+
     public const ACOES = ['aviso', 'tarefa_ligar', 'caso_dono'];
 
     public const MODELOS = ['lembrete', 'atraso', 'conversar'];
@@ -169,6 +171,16 @@ class ReguaCobrancaConfig implements AntecedenciaDoLembrete
             : array_column(array_filter($etapas, fn (array $e) => $e['fase'] === 'antes'), 'dias');
 
         return $dias === [] ? 0 : min(self::ANTECEDENCIA_MAXIMA, max($dias));
+    }
+
+    /**
+     * Só lembra a mensalidade nascida da recorrência (`fin_titulos.origem = recurring`). Desligada por padrão.
+     * Para a empresa que recebeu títulos antigos de outra (`empresa:migrar`), ainda cobrados por outro sistema.
+     * Em chave própria, como as etapas: salvar a tela de configuração não a apaga.
+     */
+    public function soMensalidade(int $businessId): bool
+    {
+        return (bool) ($this->ler($businessId)[self::CHAVE_SO_MENSALIDADE] ?? false);
     }
 
     /** Grava (ou, com null, apaga) as etapas. Não liga a régua: `ativo` segue em {@see self::definir()}. */

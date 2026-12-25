@@ -104,6 +104,7 @@ class ReguaCobrancaJob implements ShouldQueue
             ->where('valor_aberto', '>', 0)
             ->whereNull('deleted_at')
             ->whereIn('vencimento', array_keys($etapaPorData))
+            ->when($configs->soMensalidade($this->businessId), fn ($q) => $q->where('origem', 'recurring'))
             ->get(['id', 'numero', 'cliente_id', 'vencimento', 'valor_aberto', 'origem', 'origem_id']);
 
         $banco = app(EsperaDoBanco::class);
@@ -227,6 +228,7 @@ class ReguaCobrancaJob implements ShouldQueue
             ->where('valor_aberto', '>', 0)
             ->whereNull('deleted_at')
             ->whereIn('vencimento', array_keys($etapaPorData))
+            ->when(app(ReguaCobrancaConfig::class)->soMensalidade($this->businessId), fn ($q) => $q->where('origem', 'recurring'))
             ->get(['id', 'numero', 'cliente_id', 'vencimento', 'valor_aberto', 'origem', 'origem_id']);
 
         $semCobranca = $this->clientesSemCobranca();
