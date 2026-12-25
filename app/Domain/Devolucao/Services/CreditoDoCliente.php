@@ -102,7 +102,7 @@ final class CreditoDoCliente
             return;
         }
         $businessId = (int) $pagamento->business_id;
-        $resto = round((float) $pagamento->amount, 4);
+        $resto = round($pagamento->valorRecebido(), 4);
         if ($resto <= 0) {
             return;
         }

@@ -24,6 +24,7 @@ import { Grid, Inline } from '@/Components/layout';
 import { maskCPF, maskCNPJ, onlyDigits } from '@/Lib/br-mask';
 import { validateCPF, validateCNPJ } from '@/Lib/br-validate';
 import { ehCadastroNovo, lembrarTipo, tipoInicial } from './tipo-lembrado';
+import TamanhosDaCliente from './TamanhosDaCliente';
 
 export interface ContactInfo {
   id: number;
@@ -38,6 +39,9 @@ export interface ContactInfo {
   nascimento?: string | null;
   contato?: string | null;
   cargo?: string | null;
+  tamanho_blusa?: string | null;
+  tamanho_calca?: string | null;
+  tamanho_calcado?: string | null;
   // ADR 0188 Onda 4 — flags multi-papel. Backend retorna bool (cast no
   // shapeContactResponse · MySQL int 0/1 → React bool). Default false se
   // ausente (contato pre-Onda 4 que não tem flags ainda em prod).
@@ -948,6 +952,12 @@ export default function IdentificacaoTab({
           />
         </div>
       </Grid>
+      {tipo === 'PF' && (
+        <TamanhosDaCliente
+          contact={contact} disabled={disabled} salvar={(campo, valor) => void performSave(campo, valor, null)}
+          aviso={(campo) => <FieldStatus saving={savingField === campo} saved={savedField === campo} backendError={errorField?.field === campo ? errorField.message : null} />}
+        />
+      )}
     </div>
   );
 }

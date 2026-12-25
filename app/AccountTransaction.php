@@ -75,7 +75,7 @@ class AccountTransaction extends Model
     /**
      * Updates transaction payment from transaction payment
      *
-     * @param  obj  $transaction_payment
+     * @param  mixed  $transaction_payment  o TransactionPayment
      * @param  array  $inputs
      * @param  string  $transaction_type
      * @return string
@@ -89,7 +89,7 @@ class AccountTransaction extends Model
             )
                     ->first();
             if (! empty($account_transaction)) {
-                $account_transaction->amount = $transaction_payment->amount;
+                $account_transaction->amount = $transaction_payment->valorRecebido();
                 $account_transaction->account_id = $transaction_payment->account_id;
                 $account_transaction->operation_date = $transaction_payment->paid_on;
                 $account_transaction->save();
@@ -97,7 +97,7 @@ class AccountTransaction extends Model
                 return $account_transaction;
             } else {
                 $accnt_trans_data = [
-                    'amount' => $transaction_payment->amount,
+                    'amount' => $transaction_payment->valorRecebido(),
                     'account_id' => $transaction_payment->account_id,
                     'type' => empty($transaction_type) ? $transaction_payment->payment_type : self::getAccountTransactionType($transaction_type),
                     'operation_date' => $transaction_payment->paid_on,

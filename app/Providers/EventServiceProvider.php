@@ -27,6 +27,7 @@ class EventServiceProvider extends ServiceProvider
 
         \App\Events\TransactionPaymentDeleted::class => [
             \App\Listeners\DeleteAccountTransaction::class,
+            \App\Listeners\SoltarPixDoCaixa::class,
         ],
 
         // Histórico de entradas da empresa.

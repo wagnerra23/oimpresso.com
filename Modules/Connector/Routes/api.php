@@ -50,6 +50,9 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
 
     Route::resource('business-location', Modules\Connector\Http\Controllers\Api\BusinessLocationController::class)->only('index', 'show');
 
+    // Contador de pessoas da loja (UC-VLOJ-571, chave `entradas_na_loja`; desligada: 404).
+    Route::post('entradas-na-loja', [Modules\Connector\Http\Controllers\Api\EntradasNaLojaController::class, 'store'])->name('entradas-na-loja');
+
     Route::resource('contactapi', Modules\Connector\Http\Controllers\Api\ContactController::class)->only('index', 'show', 'store', 'update');
 
     Route::post('contactapi-payment', [Modules\Connector\Http\Controllers\Api\ContactController::class, 'contactPay']);

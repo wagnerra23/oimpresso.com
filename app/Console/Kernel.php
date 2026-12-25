@@ -105,6 +105,13 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // UC-VLOJ-353: reserva da loja com o prazo vencido solta a peça; o sinal fica de crédito do cliente.
+        $schedule->command('loja:vencer-reservas')->dailyAt('02:20')->withoutOverlapping(30)->environments(['live']);
+        // UC-VLOJ-472: remarcação que alguém aprovou para hoje, antes de a loja abrir.
+        $schedule->command('loja:remarcacoes-do-dia')->dailyAt('05:40')->withoutOverlapping(30)->environments(['live']);
+        // UC-VLOJ-462: aviso da manhã no sino (como foi ontem e tamanhos acabando), só para quem trabalha na loja.
+        $schedule->command('loja:avisos')->dailyAt('07:10')->withoutOverlapping(30)->environments(['live']);
+
         // PaymentGateway — polling de reconciliação PIX Inter (fallback do webhook).
         // O Inter não empurra confirmação sozinho; este cron PERGUNTA ao Inter
         // quais cobranças PIX emitidas já foram pagas e reconcilia (marca paga +
