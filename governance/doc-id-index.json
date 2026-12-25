@@ -3242,6 +3242,7 @@
     "requisitos-vestuario-sdd-tela-etiqueta-tag-v1-0": "memory/requisitos/Vestuario/SDD-tela-etiqueta-tag-v1.0.md",
     "requisitos-vestuario-telas-acesso-pacote-casos": "memory/requisitos/Vestuario/_telas/acesso-pacote.casos.md",
     "requisitos-vestuario-telas-curva-de-compra-casos": "memory/requisitos/Vestuario/_telas/curva-de-compra.casos.md",
+    "requisitos-vestuario-telas-regras-da-loja-casos": "memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md",
     "requisitos-vestuario-telas-remarcacao-casos": "memory/requisitos/Vestuario/_telas/remarcacao.casos.md",
     "requisitos-vestuario-vestuario-charter": "memory/requisitos/Vestuario/Vestuario.charter.md",
     "requisitos-voz-do-cliente-spec": "memory/requisitos/VozDoCliente/SPEC.md",
@@ -4944,13 +4945,13 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4938,
-    "resolved": 3308,
+    "total": 4939,
+    "resolved": 3309,
     "unstamped": 1630,
     "collisions": 0,
     "by_source": {
       "unstamped": 1630,
-      "stamped": 1322,
+      "stamped": 1323,
       "derived-adr": 514,
       "derived-handoffs": 645,
       "derived-sessions": 827
