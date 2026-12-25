@@ -588,6 +588,10 @@ it('UC-CLIGES-36 · o mesmo pedido de série enviado de novo não marca outra le
     $com = ['paciente_id' => ($this->paciente)(), 'dia' => '2027-04-21', 'hora' => '09:00', 'profissional_user_id' => (int) $this->rt->id]; // começa num feriado
     $r = $s->marcar($this->rt, $this->biz, $com, 5);
     expect(fn () => $s->marcar($this->rt, $this->biz, $com, 5))->toThrow(DomainException::class, 'já está marcada: 5 sessões')->and($n())->toBe(5);
+    // A primeira foi cancelada: a série continua de pé, e o mesmo pedido não marca mais cinco.
+    app(\Modules\Clinica\Services\AgendaDaClinica::class)->cancelar($this->biz, (int) $r['marcadas'][0]->id, $this->rt, 'não pôde vir');
+    expect(fn () => $s->marcar($this->rt, $this->biz, $com, 5))->toThrow(DomainException::class, 'já está marcada: 4 sessões')->and($n())->toBe(4);
+    app(\Modules\Clinica\Services\AgendaDaClinica::class)->desfazer($this->biz, (int) $r['marcadas'][0]->id, $this->rt);
     // Paciente novo, só com o nome, e sem dizer quem atende.
     $sem = ['paciente_nome' => 'Série Fixture', 'dia' => '2027-04-07', 'hora' => '14:00'];
     $s->marcar($this->rt, $this->biz, $sem, 3);

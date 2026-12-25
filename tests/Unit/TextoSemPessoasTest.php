@@ -20,6 +20,17 @@ dataset('textos que identificam', [
     ['Processo 5001234-56.2026.8.24.0075, OAB/SC 12345, Av. Marcolino Cabral 1000, casa 2.', ['5001234', '12345', 'Marcolino', '1000'], ['Processo']],
     ['O perito Dr. Wanderlei Bittencourt e a testemunha Ivonete foram ouvidos.', ['Wanderlei', 'Bittencourt', 'Ivonete'], ['foram ouvidos']],
     ['PACIENTE JOANA SOUZA RELATA DOR LOMBAR HÁ TRÊS MESES', ['JOANA', 'SOUZA'], ['DOR LOMBAR HÁ TRÊS MESES']],
+    // mais de um nome no texto em maiúsculas; a mãe sai também quando o nome não é comum
+    ['MARIA APARECIDA SOUZA MÃE DE JOÃO PEREIRA LIMA RELATA DOR', ['MARIA', 'APARECIDA', 'SOUZA', 'JOÃO', 'PEREIRA', 'LIMA'], ['MÃE DE', 'RELATA DOR']],
+    ['PACIENTE VEIO COM A FILHA GERTRUDES TOLENTINO E SENTE FADIGA', ['GERTRUDES', 'TOLENTINO'], ['SENTE FADIGA']],
+    ['CARLOS A. LIMA E GENOVEVA PEDIRAM A REVISÃO', ['CARLOS', 'LIMA', 'GENOVEVA'], ['REVISÃO']],
+    // letra no meio do nome
+    ['Compareceu Neuza M. Prates, e o laudo é de Carlos A. Lima.', ['Neuza', 'Prates', 'Carlos', 'Lima'], ['Compareceu', 'o laudo é de']],
+    // primeiro nome sozinho, sem palavra de parentesco
+    ['Hoje Thayná chegou com Marilda. Kauã faltou, Dirceu e Odete remarcaram.', ['Thayn', 'Marilda', 'Kau', 'Dirceu', 'Odete'], ['faltou', 'remarcaram']],
+    // tudo em minúsculas
+    ['a joana souza relatou que o marido dirceu pereira ajuda e que mora na rua das flores, 120', ['joana', 'souza', 'dirceu', 'pereira', 'flores', '120'], ['relatou que', 'ajuda']],
+    ['CPF 529.982.247/25, e-mail fulana.teste @ exemplo.com.br e fone 4 8 9 9 1 1 1 2 2 3 3.', ['529', '247/25', 'fulana', 'exemplo', '4 8 9', '2 3 3'], ['CPF', 'fone']], // número fictício de teste # pii-allowlist
 ]);
 
 it('UC-CLIGES-32 UC-CAPTX-11 UC-JURG-31 · tira nome conhecido ou não, endereço, nascimento, documento, conta e telefone', function (string $texto, array $some, array $fica) use ($limpar) {
@@ -46,6 +57,9 @@ it('UC-CLIGES-32 UC-JURG-31 · o que não é gente fica: lei, órgão, valor, me
     'O Ministério Público e a Prefeitura de Tubarão assinaram com a Associação Girassóis em Santa Catarina.',
     'Realizou Pilates e alongamento. Paciente relata melhora. Hoje fez 3 séries de 12.',
     'A conta de luz de março chegou e o contrato 3 foi revisto.',
+    'Paciente com Dor Crônica e Fadiga. Suspeita de Lúpus Eritematoso Sistêmico e Artrite Reumatoide.',
+    'A paciente caminha na rua com dor há 30 dias, usa blusa rosa e já foi a são paulo. Notas 7 6 5 4 3.',
+    'PACIENTE RELATA DOR CRÔNICA NO OMBRO E FADIGA HÁ 3 MESES',
 ]);
 
 it('UC-CLIGES-32 · no ditado, a parte do nome escrita em minúsculas também sai', function () use ($limpar) {

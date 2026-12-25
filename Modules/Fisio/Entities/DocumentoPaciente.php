@@ -8,6 +8,8 @@ use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Arquivos\Concerns\HasArquivos;
+use Modules\Fisio\Casts\TextoClinico;
+use Modules\Fisio\Entities\Concerns\CifraOTextoClinico;
 use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
 
 /**
@@ -34,6 +36,7 @@ use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
  */
 class DocumentoPaciente extends Model
 {
+    use CifraOTextoClinico;
     use HasArquivos;
     use HasBusinessScope;
     use SemExclusaoDeDadoClinico;
@@ -62,6 +65,8 @@ class DocumentoPaciente extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'note' => TextoClinico::class,
+        'removed_reason' => TextoClinico::class,
         'document_date' => 'date',
         'reviewed_at' => 'datetime',
         'removed_at' => 'datetime',
