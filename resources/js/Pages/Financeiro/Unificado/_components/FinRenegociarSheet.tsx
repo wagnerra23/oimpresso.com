@@ -12,7 +12,7 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { hojeLocal } from '@/Lib/datetime-br';
-import { dividirComSobraNaUltima, emReais, somarMeses } from '@/Pages/Sells/_components/crediario';
+import { dividirComSobraNaUltima, centavosEmTexto, somarMeses } from '@/Pages/Sells/_components/crediario';
 import { FORMA_PAGAMENTO_OPCOES } from '../_lib/forma-pagamento';
 import { calcularAcrescimo, centavos, type RegraDeAcrescimo } from '../_lib/acrescimo';
 
@@ -80,9 +80,9 @@ export function FinRenegociarSheet({ open, onClose, onFeito, selecionadas, conta
       '/financeiro/unificado/renegociar',
       {
         ids: selecionadas.map((p) => p.id),
-        acrescimo: emReais(centavos(f.juros)),
-        desconto: emReais(centavos(f.desconto)),
-        entrada: emReais(centavos(f.entrada)),
+        acrescimo: centavosEmTexto(centavos(f.juros)),
+        desconto: centavosEmTexto(centavos(f.desconto)),
+        entrada: centavosEmTexto(centavos(f.entrada)),
         parcelas: n,
         primeiro: f.primeiro,
         conta_bancaria_id: f.conta ? Number(f.conta) : null,
