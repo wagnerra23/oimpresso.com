@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Pessoas;
+
+use App\Contracts\Financeiro\TitulosDaPessoa;
+use App\User;
+
+/**
+ * Dívida de cliente e fornecedor só da própria loja (US-FIN-107, função `por_loja` do Financeiro). Condição SQL sobre
+ * `transactions`: quem só tem acesso a algumas lojas vê e recebe só as vendas e compras delas. O saldo de abertura do cadastro
+ * é da empresa e continua à vista. Com a função desligada, ou com acesso a todas as lojas, a condição não limita nada.
+ *
+ * Com o crediário da loja ligado o cliente paga em qualquer loja: aí a dívida inteira aparece e pode ser recebida.
+ */
+final class LojasDaPessoa
+{
+    public static function sql(string $apelido = 'transactions'): string
+    {
+        $lojas = self::lojas();
+
+        return $lojas === null ? '1 = 1' : "({$apelido}.location_id IN (".implode(',', $lojas).") OR {$apelido}.type = 'opening_balance')";
+    }
+
+    /** A venda, compra ou despesa é de uma loja que a pessoa não alcança? */
+    public static function deOutra(object $transacao): bool
+    {
+        $lojas = self::lojas();
+        $loja = (int) ($transacao->location_id ?? 0);
+
+        return $lojas !== null && $loja > 0 && ($transacao->type ?? null) !== 'opening_balance' && ! in_array($loja, $lojas, true);
+    }
+
+    /** @return list<int>|null null = todas */
+    private static function lojas(): ?array
+    {
+        $quem = auth()->user();
+
+        return $quem instanceof User && app()->bound(TitulosDaPessoa::class) ? app(TitulosDaPessoa::class)->lojasDaDivida((int) $quem->business_id, $quem) : null;
+    }
+}

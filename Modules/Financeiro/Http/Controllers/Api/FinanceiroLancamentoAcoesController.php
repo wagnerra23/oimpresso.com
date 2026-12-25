@@ -24,6 +24,7 @@ use Modules\Financeiro\Services\BaixaManual;
 use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
 use Modules\Financeiro\Services\EstornoDeBaixa;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
+use Modules\Financeiro\Services\RecebimentoComAcrescimo;
 use Modules\Financeiro\Services\Recursos\ContasReservadas;
 use Modules\Financeiro\Services\Recursos\MesFechado;
 use Modules\Financeiro\Services\ValorDoTituloPeloDono;
@@ -500,6 +501,24 @@ class FinanceiroLancamentoAcoesController extends Controller
         }
         $aberto = (int) round(((float) $t->valor_aberto) * 100);
         $pago = FinanceiroLancamentosController::centavos($c['valor_pago'] ?? null);
+        $acrescimo = [];
+        $regra = app(RecebimentoComAcrescimo::class);
+        if ($recebe && $pago !== null && ($taxas = $regra->taxas($t)) !== null) {
+            // A multa e os juros da loja valem também no app. Outro valor, ou dispensar sem o app mandar, é no computador.
+            $devido = $regra->devido($t, $pagoEm, $taxas);
+            $dispensar = ! empty($c['dispensar_acrescimo']);
+            if ($dispensar && ! $user->can(RecebimentoComAcrescimo::PERMISSAO_DISPENSAR)) {
+                return $this->erro('sem_permissao', 'Seu usuário não pode dispensar multa e juros.', 403);
+            }
+            if (! $dispensar && $devido['multa'] + $devido['juros'] > 0) {
+                $total = $aberto + $devido['multa'] + $devido['juros'];
+                if ($pago !== $total) {
+                    return $this->estado(sprintf('Parcela vencida: com multa e juros são R$ %s. Receba esse valor, ou use o computador para receber outro.', number_format($total / 100, 2, ',', '.')));
+                }
+                $pago = $aberto;
+                $acrescimo = ['multa' => $devido['multa'] / 100, 'juros' => $devido['juros'] / 100];
+            }
+        }
         if ($pago === null || $pago < 1 || $pago > $aberto) {
             return $this->invalido(['valor' => 'O valor pago precisa ser maior que zero e até o valor do lançamento.']);
         }
@@ -574,7 +593,7 @@ class FinanceiroLancamentoAcoesController extends Controller
             'idempotency_key' => (string) Str::uuid(),
             'observacoes' => 'Baixa pelo app',
             'created_by' => $user->id,
-        ]);
+        ] + $acrescimo);
         MesFechado::pagando(fn () => $t->fill(['valor_aberto' => '0.00', 'status' => 'quitado', 'updated_by' => $user->id])->save());
         $this->historico($t, $user, $texto);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Loja;
 
 use App\Contact;
+use App\Services\Pessoas\LojasDaPessoa;
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Services\Sells\TurnoDoCaixa;
 use App\Transaction;
@@ -62,7 +63,7 @@ final class RecebimentoDaDivida
             Contact::query()->where('business_id', $businessId)->whereKey($contactId)->lockForUpdate()->first(['id']);
         }
 
-        return CobrancaDoAtraso::repartir([...$this->saldosIniciais($businessId, $contactId), ...$this->atraso->parcelas($businessId, $contactId, $em)],
+        return CobrancaDoAtraso::repartir([...$this->saldosIniciais($businessId, $contactId), ...$this->parcelas($businessId, $contactId, $em)],
             (int) round($recebido * 100), $dispensar);
     }
 
@@ -70,8 +71,14 @@ final class RecebimentoDaDivida
     public function resumo(int $businessId, int $contactId, string $em): array
     {
         return CobrancaDoAtraso::resumo($this->ligada($businessId)
-            ? [...$this->saldosIniciais($businessId, $contactId), ...$this->atraso->parcelas($businessId, $contactId, $em)]
+            ? [...$this->saldosIniciais($businessId, $contactId), ...$this->parcelas($businessId, $contactId, $em)]
             : $this->semParcelas($businessId, $contactId, ['opening_balance', 'sell']));
+    }
+
+    /** As parcelas que a pessoa pode receber: com "contas só da própria loja", as das lojas dela (US-FIN-107). @return list<array<string, mixed>> */
+    private function parcelas(int $businessId, int $contactId, string $em): array
+    {
+        return array_values(array_filter($this->atraso->parcelas($businessId, $contactId, $em), fn (array $p) => ! LojasDaPessoa::deOutra($p['venda'])));
     }
 
     /**
@@ -145,7 +152,7 @@ final class RecebimentoDaDivida
     private function semParcelas(int $businessId, int $contactId, array $tipos): array
     {
         return Transaction::query()->where('business_id', $businessId)->where('contact_id', $contactId)
-            ->whereIn('type', $tipos)->where('payment_status', '!=', 'paid')->where(fn ($q) => $q->where('type', '!=', 'sell')->orWhere('status', 'final'))
+            ->whereRaw(LojasDaPessoa::sql())->whereIn('type', $tipos)->where('payment_status', '!=', 'paid')->where(fn ($q) => $q->where('type', '!=', 'sell')->orWhere('status', 'final'))
             ->orderBy('transaction_date')->get()
             ->map(fn (Transaction $t) => ['venda' => $t, 'vencimento' => substr((string) $t->transaction_date, 0, 10),
                 'titulo' => null, 'dias' => 0, 'multa' => 0, 'juros' => 0,

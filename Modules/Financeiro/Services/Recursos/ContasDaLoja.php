@@ -24,6 +24,16 @@ final class ContasDaLoja implements TitulosDaPessoa
         return $quem !== null && $this->recursos->ligado($businessId, 'por_loja') && $quem->permitted_locations($businessId) !== 'all';
     }
 
+    /** @return list<int>|null com o crediário da loja o cliente paga em qualquer loja: aí não há limite */
+    public function lojasDaDivida(int $businessId, ?User $quem): ?array
+    {
+        if ($quem === null || ! $this->limitada($businessId, $quem) || app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'crediario')) {
+            return null;
+        }
+
+        return [0, ...array_values(array_map('intval', (array) $quem->permitted_locations($businessId)))];
+    }
+
     /**
      * @param  Builder<Titulo>  $q
      * @return Builder<Titulo>

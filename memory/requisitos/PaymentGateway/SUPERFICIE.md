@@ -207,8 +207,10 @@ module: PaymentGateway
 
 ## Demais arquivos (manifestos, docs, assets e misc)
 
+- [CartaoNaPaginaDriver.php](../../../Modules/PaymentGateway/Contracts/CartaoNaPaginaDriver.php)
 - [CobrancaRecorrenteDriver.php](../../../Modules/PaymentGateway/Contracts/CobrancaRecorrenteDriver.php)
 - [LocalizaBoletoDriver.php](../../../Modules/PaymentGateway/Contracts/LocalizaBoletoDriver.php)
+- [NegativacaoDriver.php](../../../Modules/PaymentGateway/Contracts/NegativacaoDriver.php)
 - [PaymentDriverContract.php](../../../Modules/PaymentGateway/Contracts/PaymentDriverContract.php)
 - [PaymentGatewayContract.php](../../../Modules/PaymentGateway/Contracts/PaymentGatewayContract.php)
 - [TefDriver.php](../../../Modules/PaymentGateway/Contracts/TefDriver.php)

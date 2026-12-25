@@ -1432,6 +1432,7 @@ class Util
     {
         $query = Contact::where('contacts.id', $contact_id)
             ->join('transactions AS t', 'contacts.id', '=', 't.contact_id')
+            ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t'))
             ->whereIn('t.type', ['sell', 'opening_balance', 'purchase'])
             ->select(
                 DB::raw("SUM(IF(t.status = 'final' AND t.type = 'sell', final_total, 0)) as total_invoice"),

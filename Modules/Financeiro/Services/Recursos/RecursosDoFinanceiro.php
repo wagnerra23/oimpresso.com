@@ -53,6 +53,8 @@ final class RecursosDoFinanceiro
         'moeda' => ['Conta em moeda estrangeira', 'Guarda o valor na moeda, atualiza pela cotação e lança a variação.'],
         'contratos' => ['Contrato com medição', 'Cada medição vira conta a pagar ou a receber e desce o saldo do contrato.'],
         'protesto' => ['Protesto com prazo e aprovação', 'Separa as contas para protesto; outra pessoa aprova. O envio ao cartório é seu.'],
+        'cartao_parcelado' => ['Cobrar no cartão em várias vezes', 'Cria a página do Asaas em que o cliente paga a conta no cartão, em até 12 vezes.'],
+        'negativacao' => ['Negativar pelo Asaas', 'Depois da aprovação e do prazo dado ao cliente, pede a negativação da cobrança vencida; paga a conta, pede a retirada.'],
         'grupo' => ['Empresas do mesmo dono', 'Junta o resultado de empresas que aceitaram, sem contar duas vezes o que uma cobra da outra.'],
         'devedores' => ['Quem deve', 'Quanto cada um deve e há quantos dias, por pessoa, loja, vendedor ou cobrador.'],
         'saldo_diario' => ['Saldo por dia', 'O movimento de cada dia de uma conta, com o saldo que passa para o seguinte.'],
