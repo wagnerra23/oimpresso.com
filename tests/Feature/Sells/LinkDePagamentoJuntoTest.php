@@ -115,7 +115,7 @@ it('UC-SH-23 [V0] · enquanto a operadora responde, venda nova grava na hora, e 
         ->and($this->familia($venda))->toBe(['aberto' => 0.0, 'baixado' => 60.0]);
 });
 
-it('UC-SH-23 [V0] · durante a cobrança do link, agrupar, renegociar e dar destino a um pagamento esperam, e a conta já paga é recusada', function (string $acao) {
+it('UC-SH-24 [V0] · durante a cobrança do link, agrupar, renegociar e dar destino a um pagamento esperam, e a conta já paga é recusada', function (string $acao) {
     $this->prepararDinheiro();
     $token = app(Util::class)->generateToken();
     $venda = $this->transacao('sell', 60.0, ['invoice_token' => $token]);
