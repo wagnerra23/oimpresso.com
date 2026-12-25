@@ -75,6 +75,7 @@ module: PaymentGateway
 - [HttpClientFactory.php](../../../Modules/PaymentGateway/Services/HttpClientFactory.php)
 - [JurosMultaCarteira.php](../../../Modules/PaymentGateway/Services/JurosMultaCarteira.php)
 - [PagadorDoBoleto.php](../../../Modules/PaymentGateway/Services/PagadorDoBoleto.php)
+- [PagamentoDevolvido.php](../../../Modules/PaymentGateway/Services/PagamentoDevolvido.php)
 - [PaymentGatewayService.php](../../../Modules/PaymentGateway/Services/PaymentGatewayService.php)
 - [ReconciliarCobrancaService.php](../../../Modules/PaymentGateway/Services/ReconciliarCobrancaService.php)
 - [StatusDaCobrancaMigrada.php](../../../Modules/PaymentGateway/Services/StatusDaCobrancaMigrada.php)
@@ -110,6 +111,7 @@ module: PaymentGateway
 - [CobrancaEmitida.php](../../../Modules/PaymentGateway/Events/CobrancaEmitida.php)
 - [CobrancaErro.php](../../../Modules/PaymentGateway/Events/CobrancaErro.php)
 - [CobrancaPaga.php](../../../Modules/PaymentGateway/Events/CobrancaPaga.php)
+- [CobrancaPagaDevolvida.php](../../../Modules/PaymentGateway/Events/CobrancaPagaDevolvida.php)
 - [CobrancaVencida.php](../../../Modules/PaymentGateway/Events/CobrancaVencida.php)
 - [RecorrenciaPixAtualizada.php](../../../Modules/PaymentGateway/Events/RecorrenciaPixAtualizada.php)
 - [RetornoCnabAplicado.php](../../../Modules/PaymentGateway/Events/RetornoCnabAplicado.php)
@@ -159,6 +161,7 @@ module: PaymentGateway
 - [2026_12_15_130000_add_sicredi_api_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_15_130000_add_sicredi_api_to_payment_gateway_credentials.php)
 - [2026_12_22_120000_add_confirmacao_to_cnab_retorno_uploads.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_22_120000_add_confirmacao_to_cnab_retorno_uploads.php)
 - [2026_12_24_120000_add_inter_cnab_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_24_120000_add_inter_cnab_to_payment_gateway_credentials.php)
+- [2026_12_24_211000_add_acrescimo_centavos_to_cobrancas.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_24_211000_add_acrescimo_centavos_to_cobrancas.php)
 
 ## Config
 

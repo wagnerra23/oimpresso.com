@@ -8,6 +8,7 @@ use App\Contracts\Jana\Ficha;
 use App\Contracts\Jana\FichaAoLado;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Carbon;
+use Modules\Financeiro\Services\ContasDoDia;
 use Modules\Financeiro\Services\FluxoCaixaService;
 
 /**
@@ -17,7 +18,7 @@ use Modules\Financeiro\Services\FluxoCaixaService;
  */
 final class CaixaAoLado implements FichaAoLado
 {
-    public function __construct(private readonly FluxoCaixaService $fluxo) {}
+    public function __construct(private readonly FluxoCaixaService $fluxo, private readonly ContasDoDia $contas) {}
 
     public function tipo(): string
     {
@@ -38,6 +39,10 @@ final class CaixaAoLado implements FichaAoLado
         // Sem saldo em nenhuma conta, a projeção partiria de zero: mostra só o que entra e o que sai.
         $temSaldo = $projecao['tem_saldo'];
 
+        // US-FIN-102: "quanto tenho a receber e a pagar?" é tudo o que está em aberto, não só o que vence no prazo.
+        $aberto = $this->contas->ver($businessId, now()->toDateString());
+        $dizer = fn (array $a): string => Ficha::reais($a['total']).($a['atrasado'] > 0 ? ', sendo '.Ficha::reais($a['atrasado']).' em atraso' : '');
+
         return new Ficha(
             caminho: 'Finanças › Fluxo de caixa',
             titulo: $n === 7 ? 'Caixa da semana' : "Caixa dos próximos {$n} dias",
@@ -47,6 +52,8 @@ final class CaixaAoLado implements FichaAoLado
                 ['sai', "Sai até {$data($fim)}", Ficha::reais(array_sum(array_column($dias, 'saidas')))],
                 ['pior_dia', 'Dia mais apertado', $temSaldo ? $data($pior).', com '.Ficha::reais($pior['saldo_acumulado']) : ''],
                 ['fim', "Saldo em {$data($fim)}", $temSaldo ? Ficha::reais($fim['saldo_acumulado']) : ''],
+                ['a_receber', 'Total a receber em aberto', $dizer($aberto['receber'])],
+                ['a_pagar', 'Total a pagar em aberto', $dizer($aberto['pagar'])],
             ]),
             href: '/financeiro/fluxo',
             rotuloDoLink: 'Abrir em Fluxo de caixa',

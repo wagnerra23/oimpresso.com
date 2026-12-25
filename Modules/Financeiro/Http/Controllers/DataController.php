@@ -18,12 +18,21 @@ use Menu;
 class DataController extends Controller
 {
     /**
-     * Texto do sino para o resumo da conferência do dinheiro (só a equipe da plataforma recebe).
+     * Texto do sino: o aviso da manhã da empresa e o resumo da conferência do dinheiro (este, só a equipe da plataforma recebe).
      *
      * @return array<string, mixed>
      */
     public function parse_notification($notification): array
     {
+        if ($notification->type === \Modules\Financeiro\Notifications\AvisoDoDiaNotification::class) { // US-FIN-102
+            return [
+                'msg' => e((string) (((array) $notification->data)['texto'] ?? '')),
+                'icon_class' => 'fas fa-calendar-day bg-yellow',
+                'link' => url('/financeiro/unificado'),
+                'read_at' => $notification->read_at,
+                'created_at' => $notification->created_at?->diffForHumans(),
+            ];
+        }
         if ($notification->type !== \Modules\Financeiro\Notifications\ConferenciaDoDinheiroNotification::class) {
             return [];
         }
@@ -161,6 +170,10 @@ class DataController extends Controller
             ['key' => 'impostos',      'label' => 'Impostos e obrigações', 'href' => '/financeiro/impostos', 'can' => 'financeiro.dashboard.view'],
             // US-FIN-077 — arquivo de lançamentos para o sistema do contador.
             ['key' => 'exportacao-contabil', 'label' => 'Contabilidade', 'href' => '/financeiro/exportacao-contabil', 'can' => 'financeiro.relatorios.view'],
+            // US-FIN-100 — só na empresa com alguma rotina ligada (sem nenhuma, a tela responde 404).
+            ...(app(\Modules\Financeiro\Services\Rotinas\RotinasDoFinanceiro::class)->para((int) session('user.business_id'), $user) !== [] ? [
+                ['key' => 'rotinas', 'label' => 'Rotinas', 'href' => '/financeiro/rotinas', 'can' => ['financeiro.dashboard.view', 'financeiro.lancamentos.create']],
+            ] : []),
             // Configuração: vai para o menu "Configurar" da barra, não para as abas.
             ['key' => 'plano-contas',  'label' => 'Plano de contas', 'href' => '/financeiro/plano-contas', 'can' => 'financeiro.dashboard.view'],
             ['key' => 'categorias',    'label' => 'Categorias',     'href' => '/financeiro/categorias',   'can' => 'financeiro.dashboard.view'],

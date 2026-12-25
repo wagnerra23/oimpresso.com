@@ -30,9 +30,11 @@ module: NFSe
 ## Services
 
 - [CancelamentoFiscalNfse.php](../../../Modules/NFSe/Services/CancelamentoFiscalNfse.php)
+- [NfseDeTeste.php](../../../Modules/NFSe/Services/NfseDeTeste.php)
 - [NfseEmissaoService.php](../../../Modules/NFSe/Services/NfseEmissaoService.php)
 - [NotaDaVendaNfse.php](../../../Modules/NFSe/Services/NotaDaVendaNfse.php)
 - [PresetsServico.php](../../../Modules/NFSe/Services/PresetsServico.php)
+- [SubstituicaoNfse.php](../../../Modules/NFSe/Services/SubstituicaoNfse.php)
 
 ## Models / Entities
 
@@ -80,6 +82,7 @@ module: NFSe
 - [2026_05_03_000001_add_transaction_id_to_nfse_emissoes.php](../../../Modules/NFSe/Database/Migrations/2026_05_03_000001_add_transaction_id_to_nfse_emissoes.php)
 - [2026_11_30_000001_add_rtc_classificacao_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_11_30_000001_add_rtc_classificacao_to_nfse_provider_configs.php)
 - [2026_12_21_000001_add_aliquota_simples_nacional_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_12_21_000001_add_aliquota_simples_nacional_to_nfse_provider_configs.php)
+- [2026_12_24_190000_add_substitui_id_to_nfse_emissoes.php](../../../Modules/NFSe/Database/Migrations/2026_12_24_190000_add_substitui_id_to_nfse_emissoes.php)
 
 ## Seeders
 
@@ -99,6 +102,7 @@ module: NFSe
 ## Componentes / apoio de tela
 
 - [NfseMoldura.tsx](../../../resources/js/Pages/Nfse/_components/NfseMoldura.tsx)
+- [SubstituirNfse.tsx](../../../resources/js/Pages/Nfse/_components/SubstituirNfse.tsx)
 
 ## Charters (lei da tela)
 

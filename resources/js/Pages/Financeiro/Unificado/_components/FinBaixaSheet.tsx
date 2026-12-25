@@ -14,13 +14,15 @@ import { ArrowDownCircle, ArrowUpCircle, Check, Loader2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/Components/ui/sheet';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
 import { PlanoContaCombobox, type PlanoConta } from './PlanoContaCombobox';
 import { FORMA_PAGAMENTO_OPCOES } from '../_lib/forma-pagamento';
 import { FinCampo, FinErrosSoltos } from './FinCampo';
+import { CampoMoeda } from './CampoMoeda';
+import { somar } from '../_lib/moeda';
 import { focarPrimeiroErro } from '../_lib/focar-erro';
 import { hojeLocal } from '@/Lib/datetime-br';
 import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
@@ -32,6 +34,7 @@ import { calcularAcrescimo, centavos, type RegraDeAcrescimo } from '../_lib/acre
 const CAMPOS_BAIXA: Array<[string, string]> = [
   ['valor_baixa', 'bx-valor'], ['conta_bancaria_id', 'bx-conta'], ['meio_pagamento', 'bx-forma'],
   ['plano_conta_id', 'bx-plano'], ['data_baixa', 'bx-data'],
+  ['juros', 'bx-juros'], ['multa', 'bx-multa'], ['desconto', 'bx-desconto'],
 ];
 
 interface BaixaLancamento {
@@ -59,6 +62,8 @@ interface FinBaixaSheetProps {
   lancamento: BaixaLancamento;
   contas: ContaOpt[];
   planos: PlanoConta[];
+  /** US-FIN-099: mostra juros, multa e desconto (função ligada na empresa). */
+  acrescimos?: boolean;
   /** Multa e juros da loja (chave `juros_no_crediario`); null/ausente = desligada, gaveta de sempre. */
   acrescimo?: RegraDeAcrescimo | null;
 }
@@ -67,7 +72,7 @@ function brl(n: number): string {
   return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 });
 }
 
-export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acrescimo = null }: FinBaixaSheetProps) {
+export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acrescimos = false, acrescimo = null }: FinBaixaSheetProps) {
   const receber = lancamento.kind === 'receivable';
   const aberto = lancamento.valor_aberto > 0 ? lancamento.valor_aberto : lancamento.valor;
   // Fila P6 (inventário 2026-07-07): forma prevista do título pré-seleciona o select
@@ -78,6 +83,7 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
 
   // Multa e juros na data escolhida, em centavos. Sem a chave ligada (ou a pagar) é sempre zero.
   const regra = receber ? acrescimo : null;
+  const digitados = acrescimos && regra === null; // com a regra da loja, a conta é a dela
   const acrescimoEm = (data: string) => regra
     ? calcularAcrescimo(centavos(aberto), lancamento.vencimento ?? '', data, regra, lancamento.acrescimo_pago_ate)
     : { dias: 0, multa: 0, juros: 0 };
@@ -93,6 +99,9 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
     meio_pagamento: formaPrevista,
     plano_conta_id: lancamento.plano_conta_id as number | null,
     data_baixa: hojeLocal(),
+    juros: 0,
+    multa: 0,
+    desconto: 0,
   });
 
   // Uma chave por abertura da gaveta: reenviar o mesmo recebimento não grava duas vezes (UC-FUNI-23).
@@ -108,6 +117,9 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
       meio_pagamento: formaPrevista,
       plano_conta_id: lancamento.plano_conta_id as number | null,
       data_baixa: hojeLocal(),
+      juros: 0,
+      multa: 0,
+      desconto: 0,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lancamento.id, open]);
@@ -133,8 +145,9 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
       plano_conta_id: form.data.plano_conta_id ?? null,
       data_baixa: form.data.data_baixa,
     };
-    form.transform(({ dispensar_acrescimo, ...d }) => ({
+    form.transform(({ juros, multa, desconto, dispensar_acrescimo, ...d }) => ({
       ...d,
+      ...(digitados ? { juros, multa, desconto } : {}),
       ...(regra && dispensar_acrescimo ? { dispensar_acrescimo: 1 } : {}),
       idempotency_key: chave.current,
     }));
@@ -203,6 +216,18 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
                   </span>
                 )}
               </Inline>
+              {digitados && (
+                <Stack gap={1} data-contract="acrescimos-da-baixa">
+                  <Grid cols={3} gap={2}>
+                    <CampoMoeda id="bx-juros" label="Juros" valor={form.data.juros} onChange={(v) => form.setData('juros', v)} error={errors.juros} />
+                    <CampoMoeda id="bx-multa" label="Multa" valor={form.data.multa} onChange={(v) => form.setData('multa', v)} error={errors.multa} />
+                    <CampoMoeda id="bx-desconto" label="Desconto" valor={form.data.desconto} onChange={(v) => form.setData('desconto', v)} error={errors.desconto} />
+                  </Grid>
+                  <p role="status" className="m-0 text-[11px] text-muted-foreground">
+                    {receber ? 'Entra' : 'Sai'} na conta: <b>{brl(somar(form.data.valor_baixa, form.data.juros, form.data.multa, -form.data.desconto))}</b>
+                  </p>
+                </Stack>
+              )}
               {temAcrescimo && (
                 <Stack gap={2} className="rounded-md border border-border p-3 text-[12px]" data-contract="acrescimo-por-atraso">
                   <p>

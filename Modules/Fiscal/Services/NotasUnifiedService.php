@@ -132,7 +132,9 @@ class NotasUnifiedService
                     'rejMsg'      => $e->motivo,
                     'modelo'      => $modelo,
                     'value'       => (float) $e->valor_total,
-                    'prazoCancel' => $this->janelaCancelamento($e, $modelo),
+                    'prazoCancel' => $this->janelaCancelamento($e),
+                    'emittedAtIso' => $e->emitido_em?->toIso8601String(),
+                    'prazoMinutos' => NfeEmissao::prazoDeCancelamento((string) $modelo, $e->chave_44),
                     'prazoCce'    => null,
                     'acoes'       => $this->acoesNfe($e, $podeConsultar, $podeRetransmitir),
                     'sortKey'     => $e->emitido_em?->toIso8601String() ?? '',
@@ -230,25 +232,20 @@ class NotasUnifiedService
     }
 
     /**
-     * Janela legal de cancelamento — 24h NFC-e (65) / 168h NF-e (55).
-     * CONFAZ Ajuste SINIEF 07/2005 Art. 14. Mesma regra de NfeCockpitController::isCancelavel().
+     * Quanto falta para o prazo de cancelar acabar, pela regra da nota (estado e modelo).
      *
      * @return array{label: string, urgency: string}|null
      */
-    protected function janelaCancelamento(NfeEmissao $e, int $modelo): ?array
+    protected function janelaCancelamento(NfeEmissao $e): ?array
     {
-        if ($e->status !== 'autorizada' || ! $e->emitido_em) {
+        $minutos = $e->minutosParaCancelar();
+        if ($minutos === null || $minutos <= 0) {
             return null;
         }
-
-        $limite = $modelo === 65 ? 24 : 168;
-        // `diffInHours()` devolve FLOAT no Carbon 3 — sem o cast, `intdiv` abaixo
-        // recebe float e o PHPStan reprova (foi o que aconteceu no 1º push deste PR).
-        $restantes = $limite - (int) $e->emitido_em->diffInHours(now());
-
-        if ($restantes <= 0) {
-            return null;
+        if ($minutos < 60) {
+            return ['label' => $minutos . 'min', 'urgency' => 'crit'];
         }
+        $restantes = intdiv($minutos, 60);
 
         return [
             'label'   => $restantes >= 24 ? intdiv($restantes, 24) . 'd' : $restantes . 'h',
