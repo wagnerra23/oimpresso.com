@@ -99,6 +99,9 @@ it('UC-CVMAN-05 o contrato gera a visita de cada período, sem repetir', functio
     $k = DB::table('comvis_chamados')->where('contrato_id', $c)->first();
     // A visita é do contrato, não da última OS do cliente; o dia 25/10 é domingo e o prazo vai para a segunda.
     expect([$k->origem, $k->os_id, $k->prazo_em])->toBe(['contrato', null, '2026-10-26 23:59:59']);
+    // 02/11 é feriado nacional numa segunda: o contrato com visita no domingo 01/11 vai para a terça, sem ninguém cadastrar o feriado.
+    $prazo = new ReflectionMethod(\Modules\ComunicacaoVisual\Services\ContratosDeManutencao::class, 'diaDeTrabalho');
+    expect($prazo->invoke(null, \Modules\ComunicacaoVisual\Entities\ContratoDeManutencao::query()->where('business_id', $this->biz->id)->findOrFail($c), \Illuminate\Support\Carbon::parse('2026-11-01'))->toDateString())->toBe('2026-11-03');
     Carbon::setTestNow('2026-11-20 08:00:00');
     expect($gerar())->toBe(1);
     DB::table('comvis_contratos')->where('id', $c)->update(['fim' => '2026-12-01']);
