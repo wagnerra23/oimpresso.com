@@ -90,7 +90,7 @@ export function BlocoGradeEditar({ gravada, linhas, mudar, aliquota }: Props) {
         </table>
       </div>
       <p className="mt-2 text-[12px] text-muted-foreground">
-        Só as linhas que você mudar são gravadas. Para acrescentar, tirar ou renomear um valor, use a tela
+        Só as linhas que você mudar são gravadas. Para acrescentar, tirar ou renomear um valor, ou trocar a foto de um deles, use a tela
         antiga (<a href="?classico=1" className="underline">abrir</a>).
       </p>
     </div>

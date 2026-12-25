@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Arquivos\Services\VaultEncryptionService;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
+use NFePHP\DA\NFe\Danfce;
 use NFePHP\DA\NFe\Danfe;
 use RuntimeException;
 
@@ -62,7 +63,8 @@ class DanfeService
 
             $danfe = $this->danfeFactory !== null
                 ? ($this->danfeFactory)($xml)
-                : new Danfe($xml);
+                // NFC-e sai no cupom de 80 mm com QR Code: o Danfe da NF-e recusa o modelo 65.
+                : (str_contains($xml, '<mod>65</mod>') ? new Danfce($xml) : new Danfe($xml));
 
             $logo = $this->resolverLogoPath((int) $emissao->business_id);
 

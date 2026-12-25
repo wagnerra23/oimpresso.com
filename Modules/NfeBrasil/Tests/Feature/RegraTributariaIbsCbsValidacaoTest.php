@@ -322,3 +322,13 @@ it('UC-NFRF-09 · regra grava, recusa e reabre o CST de PIS/COFINS', function ()
     $semCst = $ler('07129090');
     expect([$semCst['cst_pis'], $semCst['cst_cofins']])->toBe([null, null]);
 });
+
+// ---------------------------------------------------------------------------------------
+// UC-NFRF-14 · O cClassTrib tem de ser do CST escolhido  [fiscal]
+// ---------------------------------------------------------------------------------------
+it('UC-NFRF-14 · cClassTrib de outro CST é recusado com o motivo, e nada é gravado', function () {
+    ibsvLogar();
+    $this->post('/nfe-brasil/tributacao/regras', ibsvPayload(array_merge(ibsvCampos(), ['c_class_trib' => '200032'])))
+        ->assertSessionHasErrors('c_class_trib');
+    expect(ibsvContar())->toBe(0);
+});

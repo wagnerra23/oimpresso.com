@@ -79,12 +79,12 @@ class BoletoPdfDosTitulos
             return [];
         }
         $cobrancas = Cobranca::query()->where('business_id', $businessId)->whereIn('id', array_column($doTitulo, 0))
-            ->get(['id', 'status', 'valor_centavos'])->keyBy('id');
+            ->get(['id', 'status', 'valor_centavos', 'acrescimo_centavos'])->keyBy('id');
 
         return array_map(fn () => true, array_filter($doTitulo, function (array $d) use ($cobrancas): bool {
             $c = $cobrancas->get($d[0]);
 
-            return $c !== null && (in_array($c->getAttribute('status'), self::CANCELADA, true) || (int) $c->getAttribute('valor_centavos') !== $d[1]);
+            return $c !== null && (in_array($c->getAttribute('status'), self::CANCELADA, true) || $c->principalCentavos() !== $d[1]);
         }));
     }
 

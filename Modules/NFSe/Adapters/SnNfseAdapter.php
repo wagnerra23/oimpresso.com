@@ -369,6 +369,11 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 // 1.02: finNFSe 0 = NFS-e regular (TSRTCFinNFSe, único valor).
                 'finNFSe'  => $v102 ? '0' : null,
                 'cLocEmi'  => $payload->municipioIbge,
+                'subst'    => $payload->substituiChave === null ? null : [
+                    'chSubstda' => $payload->substituiChave,
+                    'cMotivo'   => $payload->substituiCodigo,
+                    'xMotivo'   => $payload->substituiMotivo,
+                ],
                 'prest'    => [
                     'CNPJ'    => $cnpjPrestador,
                     'IM'      => $payload->prestadorIm ?: null,
@@ -388,7 +393,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 // 1.02: indDest 0 = o destinatário é o próprio tomador (TSRTCIndDest).
                 'indDest' => $v102 ? '0' : null,
                 'serv' => [
-                    'locPrest' => ['cLocPrestacao' => $payload->municipioIbge],
+                    'locPrest' => ['cLocPrestacao' => $payload->municipioPrestacao ?? $payload->municipioIbge],
                     'cServ'    => $cServ,
                 ],
                 'valores' => [
@@ -397,8 +402,12 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                         'tribMun' => [
                             'tribISSQN'  => '1', // 1 - Operação tributável
                             'tpRetISSQN' => $payload->issRetido ? '2' : '1', // 2 - Retido pelo tomador
-                            // pAliq omitido: no município do Sistema Nacional a alíquota é
-                            // parametrizada e "será fornecida pelo sistema" (XSD, TCTribMunicipal).
+                            // Optante do Simples com ISS retido: a alíquota tem de ir na nota (Resolução
+                            // CGSN 140/2018, art. 27, I); sem ela o cliente retém 5% (inciso V). Nos outros
+                            // casos fica de fora: no município do Sistema Nacional ela é parametrizada e
+                            // "será fornecida pelo sistema" (XSD, TCTribMunicipal).
+                            'pAliq' => $payload->issRetido && $this->opSimpNac($payload->regimePrestador) === '3'
+                                ? $this->dec($payload->aliquotaIss * 100) : null,
                         ],
                         // R-NFSE-003 — retenções federais, NT SE/CGNFS-e nº 007: PIS, COFINS e
                         // CSLL retidos vão SOMADOS em vRetCSLL; vPis/vCofins são débito próprio e
@@ -423,14 +432,27 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
     }
 
 
+    private function levaIbsCbs(NfseEmissaoPayload $payload): bool
+    {
+        $regime = $this->opSimpNac($payload->regimePrestador);
+        if ($regime !== '3') {
+            return $regime === '1';
+        }
+        $regra = (array) config('nfse.ibscbs_simples');
+        $depois = in_array(ltrim($payload->lc116Codigo, '0'), (array) ($regra['subitens_depois'] ?? []), true);
+
+        return $payload->competencia->toDateString() >= (string) ($regra[$depois ? 'depois' : 'desde'] ?? '9999-12-31');
+    }
+
     /**
      * Grupo IBSCBS da DPS (leiaute RTC, XSD v1.01 `TCRTCInfoIBSCBS`): só a classificação vai
      * na DPS — a Sefin calcula base, alíquotas e valores do IBS e da CBS.
      *
      * - Sem classificação nenhuma: o grupo não vai (opcional no XSD; a nota sai como antes).
      * - Classificação pela metade: erro, nunca um grupo incompleto rejeitado na Sefin.
-     * - Mesma postura da NF-e (ADR 0442): o regime normal leva o grupo; optante do Simples
-     *   Nacional fica fora em 2026.
+     * - O regime normal leva o grupo desde 2026 (ADR 0442). ME e EPP do Simples passam a levar pela
+     *   competência: 01/01/2027 ou, em quatro subitens, 01/03/2027 (Ato Conjunto RFB/CGIBS nº 4/2026,
+     *   art. 1º, § 1º, na redação do nº 7/2026). MEI não leva.
      *
      * finNFSe 0 = NFS-e regular · indFinal 0 = não é uso ou consumo pessoal (art. 57) ·
      * indDest 0 = o destinatário é o próprio tomador.
@@ -457,7 +479,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 throw new NfseException("IBS/CBS: {$nome} deve ter {$digitos} dígitos.", 'IBSCBS_INVALIDO');
             }
         }
-        if ($this->opSimpNac($payload->regimePrestador) !== '1') {
+        if (! $this->levaIbsCbs($payload)) {
             return null;
         }
 

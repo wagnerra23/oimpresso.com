@@ -60,7 +60,7 @@ final class CnabRetornoLeitura
     /**
      * Cobrança do nosso número, dentro da empresa da credencial do arquivo.
      *
-     * @throws \RuntimeException quando o número está em mais de uma cobrança (caso 165)
+     * @throws \RuntimeException quando o número está em mais de uma cobrança (caso 165) ou só na de outra conta
      */
     public function cobrancaDoDetalhe(string $nossoNumero, PaymentGatewayCredential $cred): ?Cobranca
     {
@@ -75,15 +75,20 @@ final class CnabRetornoLeitura
             ->limit(10)
             ->get();
 
-        // Caso 165: com o mesmo nosso número em mais de uma cobrança, a primeira podia quitar o
-        // título errado. Fica a da credencial deste arquivo; se ainda sobrar mais de uma, o detalhe
-        // não é aplicado e vai para os erros do upload, para alguém conferir.
-        if ($cobrancas->count() > 1) {
-            $cobrancas = $cobrancas->where('payment_gateway_credential_id', $cred->id)->values();
+        // Caso 165: com o mesmo nosso número em mais de uma cobrança, a primeira podia quitar o título errado. Vale a da
+        // conta deste arquivo (cobrança antiga, sem conta gravada, também serve quando é a única). O número repete entre
+        // bancos: a de outra conta nunca é baixada, e a linha vai para os erros do upload para alguém conferir (US-FIN-103).
+        $daConta = $cobrancas->where('payment_gateway_credential_id', $cred->id)->values();
+        if ($daConta->isEmpty()) {
+            $daConta = $cobrancas->whereNull('payment_gateway_credential_id')->values();
         }
-        if ($cobrancas->count() > 1) {
-            throw new \RuntimeException('nosso número em ' . $cobrancas->count() . ' cobranças (ids ' . $cobrancas->pluck('id')->implode(', ') . '); nada aplicado');
+        if ($daConta->count() > 1) {
+            throw new \RuntimeException('nosso número em ' . $daConta->count() . ' cobranças (ids ' . $daConta->pluck('id')->implode(', ') . '); nada aplicado');
         }
+        if ($daConta->isEmpty() && $cobrancas->isNotEmpty()) {
+            throw new \RuntimeException('nosso número de uma cobrança de outra conta (id ' . $cobrancas->pluck('id')->implode(', ') . '); nada aplicado');
+        }
+        $cobrancas = $daConta;
 
         return $cobrancas->first();
     }
@@ -214,7 +219,7 @@ final class CnabRetornoLeitura
                     $cobranca->setAttribute('status', 'erro');
                 }
             }
-        } elseif ($tipo === DetalheContract::OCORRENCIA_ENTRADA && ! $this->jaPaga($cobranca)) {
+        } elseif ($tipo === DetalheContract::OCORRENCIA_ENTRADA && ! $this->jaPaga($cobranca) && $antes !== 'cancelada') {
             $acao = 'registrada';
             $cobranca->setAttribute('status', 'emitida');
             // Mesma condição do Job: vencimento no passado dispara CobrancaVencida.

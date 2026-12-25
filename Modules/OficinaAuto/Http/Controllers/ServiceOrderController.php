@@ -120,6 +120,9 @@ class ServiceOrderController extends Controller
         $mecanico = $request->integer('mecanico') ?: null;
         $box      = $this->texto($request, 'box');
 
+        // Módulo recém-ligado: o Pátio já abre com as etapas. Quem tem as suas não muda.
+        app(\Modules\OficinaAuto\Services\ServiceOrderPipelineStarter::class)->garantirEtapas($businessId);
+
         // Stages do processo real do carro, ordenados (multi-tenant via business_id).
         $stages = \App\Domain\Fsm\Models\SaleProcessStage::query()
             ->whereHas('process', function ($p) use ($businessId) {
@@ -603,7 +606,7 @@ class ServiceOrderController extends Controller
             'contact:id,name,mobile',
             'transaction:id,business_id,invoice_no,final_total,transaction_date',
             // Wave 2.3 US-OFICINA-027 — drawer ServiceOrderRichSheet seção PEÇAS & MÃO DE OBRA
-            'items',
+            'items.product:id,name',
             // Wave 2.1 US-OFICINA-027 — drawer KV grid modo manutenção (Mecânico)
             'assignedUser:id,first_name,last_name,surname',
             // US-OFICINA-040 — itens DVI pra seção "Vistoria → orçamento" no Show
@@ -700,6 +703,7 @@ class ServiceOrderController extends Controller
                 'valor_unitario' => (float) $item->valor_unitario,
                 'valor_total'    => (float) $item->valor_total,
                 'product_id'     => $item->product_id,
+                'produto_nome'   => $item->getRelationValue('product')?->getAttribute('name'),
                 'notes'          => $item->notes,
             ])->values()->all(),
             'items_total' => (float) $order->total_items,
@@ -711,6 +715,9 @@ class ServiceOrderController extends Controller
                 'state'        => $order->approval_state,
                 'total'        => (float) $order->dvi_breakdown['total_recomendado'],
                 'requested_at' => $order->approval_requested_at?->toIso8601String(),
+                'link_enviado_em' => $order->approval_link_sent_at?->toIso8601String(),
+                'link_nao_saiu' => $order->approval_state === 'pending' && $order->approval_link_sent_at === null
+                    ? \Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob::diagnosticar((int) $order->business_id, $order)['motivo'] : null,
                 'decided_at'   => $order->approval_decided_at?->toIso8601String(),
                 'decision'     => $order->approval_decision,
                 // UC-OBD-17: o cliente já tinha aprovado e o orçamento ganhou item ou preço.
@@ -794,7 +801,7 @@ class ServiceOrderController extends Controller
         // Wave 5 US-OFICINA-005-bis — Edit.tsx tem seção inline "Itens da OS" idêntica
         // ao Show.tsx. Eager-load items + serializa shape consumido pelo componente
         // compartilhado ServiceOrderItemRow.
-        $order->load('items');
+        $order->load('items.product:id,name');
         $itemsPayload = $order->items->map(fn ($item) => [
             'id'             => $item->id,
             'tipo'           => $item->tipo,
@@ -803,6 +810,7 @@ class ServiceOrderController extends Controller
             'valor_unitario' => (float) $item->valor_unitario,
             'valor_total'    => (float) $item->valor_total,
             'product_id'     => $item->product_id,
+            'produto_nome'   => $item->getRelationValue('product')?->getAttribute('name'),
             'notes'          => $item->notes,
         ])->values()->all();
 
@@ -861,6 +869,14 @@ class ServiceOrderController extends Controller
             ]);
         }
 
+        // O cliente vê as peças e a mão de obra da OS (não a vistoria): sem elas, abriria um orçamento vazio.
+        if (! $order->items()->exists()) {
+            return back()->with('status', [
+                'success' => 0,
+                'msg'     => 'Lance ao menos uma peça ou mão de obra antes de pedir a aprovação.',
+            ]);
+        }
+
         // F3 OS-V2-3 — distingue 1º envio de RE-envio ("Cobrar" / "Revisar e reenviar").
         // O ServiceOrderObserver só dispara o WhatsApp quando o status MUDA pra orcamento;
         // num re-envio (já em orcamento) precisamos disparar manualmente + limpar a chave
@@ -872,6 +888,7 @@ class ServiceOrderController extends Controller
         $order->forceFill([
             'status'                => 'orcamento',
             'approval_requested_at' => now(),
+            'approval_link_sent_at' => null,
             'approval_decided_at'   => null,
             'approval_decision'     => null,
         ])->save();

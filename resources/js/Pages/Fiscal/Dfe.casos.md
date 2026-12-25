@@ -5,7 +5,7 @@ irmaos: Dfe.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v1.0
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): ações da linha passaram de ícones para botões com texto (ordem do protótipo); mesmas chamadas dispatchManifest/openModal; fiscal-dfe-prazo.test.tsx segue verde. Anterior: revalidado em 2026-11-24: título 'Manifesto DF-e', como no protótipo (era 'Manifestação do destinatário'). Nenhum UC cita o título; a âncora do visreg foi trocada junto. Anterior: 5 UC executados nesta corrida, em duas lanes diferentes — UC-FDFE-06 (vitest/jsdom: 4 casos verdes + 3 mutações provando que morde), UC-FDFE-07/08 (Pest no CT 100/MySQL: 3 passed / 9 assertions) e UC-FDFE-09/10 (Pest no CT 100/MySQL: 5 passed / 27 assertions). Os três blocos têm bite-test: mutar 1 das 4 chamadas → 1 failed nos 07/08; no 10, derrubar AS DUAS camadas de isolamento (o `where` explícito E o global scope) → 1 failed, porque cada uma segura sozinha. Os UC-FDFE-01..05 NÃO foram re-executados: são Pest e Pest não roda local (ADR 0062); o veredito deles segue pendente da lane Pest Fiscal (advisory) + suíte noturna CT 100, como já estava."
 related_us: [US-FISCAL-008, US-FISCAL-012]
 ---
@@ -90,6 +90,8 @@ related_us: [US-FISCAL-008, US-FISCAL-012]
 | UC-FDFE-16 | a busca acha por chave, CNPJ e nome | `[must]` | CU-FISC-07 | `DfeControllerTest` | 🧪 |
 | UC-FDFE-17 | a aba Histórico mostra as manifestações reais | `[must]` | CU-FISC-16 | `DfeControllerTest` | 🧪 |
 | UC-FDFE-19 | o cartão do gerente abre as notas pelo prazo mais curto; `?nota=` realça só nota da empresa; prazo no dia é "hoje" | `[must]` `[T0]` | onda E (destino do cartão "nota de fornecedor sem manifestação") | `OndaETelasFiscaisTest` (2) · `fiscal-dfe-prazo.test.tsx` | 🧪 |
+| UC-FDFE-20 | o cancelamento feito pelo fornecedor aparece na nota recebida | `[must]` `[T0]` | US-NFE-050 | `NotaDoFornecedorTest` | 🧪 |
+| UC-FDFE-21 | a nota completa que chega depois do resumo grava os itens | `[must]` `[T0]` | US-NFE-050 | `NotaDoFornecedorTest` | 🧪 |
 
 ---
 
@@ -333,6 +335,20 @@ corresponde — buscar pelo nome de um emitente não traz a nota do outro.
   `null`). No dia do prazo a pílula diz "hoje" (ainda dá para manifestar), não "vencido" — ajuste do UC-FDFE-14.
 - **Teste:** `OndaETelasFiscaisTest` — `UC-FDFE-19 · ordem=prazo…` e `UC-FDFE-19 · ?nota= realça…`;
   `fiscal-dfe-prazo.test.tsx` — linha em foco e chip de ordem.
+- **Status:** 🧪
+
+## UC-FDFE-20 — O cancelamento feito pelo fornecedor aparece na nota recebida `[must]` `[T0]`
+
+A SEFAZ manda o evento 110111 pela distribuição e ele era ignorado. Agora fica gravado uma vez na nota da empresa, e a linha avisa; se a nota já deu entrada, pede para conferir estoque e conta a pagar.
+
+- **Teste:** `NotaDoFornecedorTest` — `UC-FDFE-20 · …`.
+- **Status:** 🧪
+
+## UC-FDFE-21 — A nota completa que chega depois do resumo grava os itens `[must]` `[T0]`
+
+O resumo chega primeiro e, depois da ciência, vem a nota completa com a mesma chave. Ela era descartada como repetida e a nota ficava sem itens. Agora completa a mesma linha, sem duplicar.
+
+- **Teste:** `NotaDoFornecedorTest` — `UC-FDFE-21 · …`.
 - **Status:** 🧪
 
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)

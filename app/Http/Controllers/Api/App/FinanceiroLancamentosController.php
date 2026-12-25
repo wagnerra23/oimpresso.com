@@ -129,7 +129,7 @@ class FinanceiroLancamentosController extends Controller
                 $campos['contato_id'] = 'Pessoa não encontrada.';
             }
         }
-        if (isset($d['conta_id']) && ! DB::table('fin_contas_bancarias')->where('business_id', $bizId)
+        if (isset($d['conta_id']) && ! DB::table('fin_contas_bancarias')->where('business_id', $bizId)->whereNotIn('account_id', app(\App\Contracts\Financeiro\ContasDaPessoa::class)->bloqueadas($bizId, auth()->user()))
             ->where('id', (int) $d['conta_id'])->whereNull('deleted_at')->exists()) {
             $campos['conta_id'] = 'Conta bancária não encontrada.';
         }

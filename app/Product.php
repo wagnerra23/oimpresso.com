@@ -43,6 +43,9 @@ class Product extends Model
                 'alert_quantity',
                 'is_inactive',
                 'not_for_selling',
+                // UC-PEDIT-42: sem o registro, o que o Editar novo apagou destes dois e do alert_quantity não dava para listar.
+                'secondary_unit_id',
+                'woocommerce_disable_sync',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()

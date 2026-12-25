@@ -127,6 +127,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [PreencherPelaFoto.tsx](../../../resources/js/Pages/Produto/_components/formulario/PreencherPelaFoto.tsx)
 - [ProdutoFormulario.tsx](../../../resources/js/Pages/Produto/_components/formulario/ProdutoFormulario.tsx)
 - [SecaoCadastro.tsx](../../../resources/js/Pages/Produto/_components/formulario/SecaoCadastro.tsx)
+- [SelecaoOpcional.tsx](../../../resources/js/Pages/Produto/_components/formulario/SelecaoOpcional.tsx)
 - [AcoesProduto.tsx](../../../resources/js/Pages/Produto/_components/lista/AcoesProduto.tsx)
 - [AvisoDeOrigem.tsx](../../../resources/js/Pages/Produto/_components/lista/AvisoDeOrigem.tsx)
 - [AvisosAConferir.tsx](../../../resources/js/Pages/Produto/_components/lista/AvisosAConferir.tsx)
