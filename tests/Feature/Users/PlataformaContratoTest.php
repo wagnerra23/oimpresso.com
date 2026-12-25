@@ -189,7 +189,7 @@ it('UC-CONN-42 repetir a mesma gravação com a chave não duplica', function ()
 });
 
 it('UC-CONN-41 e UC-CONN-43 limite por empresa, e o uso de cada credencial', function () {
-    config(['connector.por_minuto_empresa' => 60, 'connector.delphi_master_user_ids' => []]);
+    config(['acesso.conector_por_minuto_empresa' => 60, 'connector.delphi_master_user_ids' => []]);
     $token = TokenPassport::emitir($this->admin);
     $chamar = function () use ($token) {
         app('auth')->forgetGuards();
@@ -200,9 +200,9 @@ it('UC-CONN-41 e UC-CONN-43 limite por empresa, e o uso de cada credencial', fun
     foreach (range(1, 60) as $_) {
         \Illuminate\Support\Facades\RateLimiter::hit(md5('connectorempresa:98'), 60);
     }
-    config(['connector.por_minuto_empresa' => 0]);
+    config(['acesso.conector_por_minuto_empresa' => 0]);
     $chamar()->assertOk(); // nasce sem esse limite
-    config(['connector.por_minuto_empresa' => 60]);
+    config(['acesso.conector_por_minuto_empresa' => 60]);
     expect($chamar()->assertStatus(429)->json('message'))->toContain('limite de chamadas');
     $cliente = DB::table('oauth_access_tokens')->where('user_id', $this->admin->id)->value('client_id');
     expect(DB::table('licenca_log')->where('client_id', (string) $cliente)->where('http_status', 200)->exists())->toBeTrue();

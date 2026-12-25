@@ -60,6 +60,9 @@ return [
     'troca_de_plano' => (bool) env('ACESSO_TROCA_DE_PLANO', false),
     'somente_leitura_vencido' => (bool) env('ACESSO_SOMENTE_LEITURA_VENCIDO', false),
 
+    // Conector: chamadas por minuto somadas de todas as pessoas da empresa. 0 = sem esse limite.
+    'conector_por_minuto_empresa' => (int) env('CONNECTOR_POR_MINUTO_EMPRESA', 0),
+
     // Endereços (ou faixas) dos intermediários da hospedagem, separados por vírgula. Vazio: vale o
     // endereço da conexão.
     'proxies' => array_values(array_filter(array_map('trim', explode(',', (string) env('ACESSO_PROXIES', ''))))),
