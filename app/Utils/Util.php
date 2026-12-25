@@ -972,6 +972,11 @@ class Util
                 }
             }
 
+            if (! empty($transaction) && $transaction->type == 'sell') { // a mensagem não cobra o que o Financeiro já recebeu
+                $total_paid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+                    ->pagoNaTela((int) $transaction->business_id, (int) $transaction->id, (float) $total_paid, (float) $transaction->final_total);
+            }
+
             $paid_amount = $this->num_f($total_paid, true, $business->currency);
 
             //Replace paid_amount
@@ -1447,6 +1452,15 @@ class Util
 
         $contact_payments = $query->first();
         $due = $contact_payments->total_invoice + $contact_payments->total_purchase - $contact_payments->total_paid - $contact_payments->purchase_paid + $contact_payments->opening_balance - $contact_payments->opening_balance_paid;
+
+        // Venda ou compra quitada na tela do Financeiro não é mais dívida, embora não tenha linha em `transaction_payments` (UC-SH-21).
+        $empresa = (int) ($business_id ?: Contact::where('id', $contact_id)->value('business_id'));
+        if ($due > 0 && $empresa > 0) {
+            $due = round($due - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro($empresa,
+                \App\Transaction::where('transactions.business_id', $empresa)->where('transactions.contact_id', $contact_id)
+                    ->where(fn ($q) => $q->where('transactions.type', 'purchase')
+                        ->orWhere(fn ($v) => $v->where('transactions.type', 'sell')->where('transactions.status', 'final'))), true), 4);
+        }
 
         return $due;
     }

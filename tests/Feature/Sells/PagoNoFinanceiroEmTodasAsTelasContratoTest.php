@@ -1,0 +1,164 @@
+<?php
+// @covers-us US-SELL-084
+
+declare(strict_types=1);
+
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
+use App\Transaction;
+use App\Utils\ContactUtil;
+use App\Utils\TransactionUtil;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Services\Recursos\DesfazerBaixa;
+use Tests\Support\CenarioDoDinheiro;
+
+/**
+ * UC-SH-21 — o que entrou (ou saiu) pela tela do Financeiro conta igual em toda tela que mostra pago, falta ou saldo:
+ * extrato, ficha, relatórios, listas antigas, compras e painel. Uma regra só, em `PagamentoDaVendaPeloFinanceiro`.
+ *
+ * Seis contas do mesmo contato, à mão:
+ *   100,00 paga na origem (falta 0) · 60,00 com 25,00 no Financeiro (falta 35) · 40,00 paga no Financeiro (falta 0) ·
+ *   80,00 paga e estornada no Financeiro (falta 80) · 90,00 com 30,00 na origem e 40,00 no Financeiro (falta 20) ·
+ *   50,00 sem pagamento (falta 50). Total 420,00 · pago 235,00 · falta 185,00.
+ * Empresa 98; a vizinha é a 99.
+ */
+uses(DatabaseTransactions::class, CenarioDoDinheiro::class);
+
+beforeEach(function () {
+    $this->prepararDinheiro();
+    foreach (['sell.view', 'direct_sell.view', 'direct_sell.access', 'purchase.view', 'supplier.view', 'customer.view', 'contacts_report.view',
+        'purchase_n_sell_report.view', 'dashboard.data', 'compras.view', 'all_expense.access'] as $p) {
+        \Spatie\Permission\Models\Permission::findOrCreate($p, 'web');
+        $this->eu->givePermissionTo($p);
+    }
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+    /** As seis contas, na ordem do cabeçalho. */
+    $this->seisContas = function (string $tipo): array {
+        $this->contato = $this->novoContato($tipo === 'sell' ? 'customer' : 'supplier');
+        $nova = fn (float $total) => $this->transacao($tipo, $total);
+        $baixar = fn (Transaction $t, string $v) => $this->baixarTitulo((int) $this->tituloDe($t)->id, ['valor_baixa' => $v])->assertSessionHasNoErrors();
+        $contas = array_map($nova, [100.0, 60.0, 40.0, 80.0, 90.0, 50.0]);
+        $this->pagarNaOrigem($contas[0], '100')->assertSessionHasNoErrors();
+        $baixar($contas[1], '25');
+        $baixar($contas[2], '40');
+        $baixar($contas[3], '80');
+        app(DesfazerBaixa::class)->desfazer($this->biz, (int) $this->tituloDe($contas[3])->id, 'teste', $this->eu->id);
+        $this->pagarNaOrigem($contas[4], '30')->assertSessionHasNoErrors();
+        $baixar($contas[4], '40');
+
+        return $contas;
+    };
+    /** Abre a rota como a tela abre e devolve os props do Inertia. */
+    $this->props = function (string $url): array {
+        $lidas = [];
+        $this->como()->get($url)->assertOk()->assertInertia(function ($p) use (&$lidas) {
+            $lidas = $p->toArray()['props'];
+
+            return $p;
+        });
+
+        return $lidas;
+    };
+    /** Linhas de uma lista antiga (DataTables), só as destas contas. */
+    $this->listaAntiga = fn (string $url): array => $this->como()->get($url, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->json('data');
+    /** Soma o número guardado no `data-orig-value` da coluna. */
+    $this->somar = fn (array $linhas, string $coluna): float => round((float) collect($linhas)
+        ->sum(fn ($l) => preg_match('/data-orig-value="([-\d.]+)"/', (string) $l[$coluna], $m) ? (float) $m[1] : 0), 2);
+});
+
+it('UC-SH-21 · saldo, extrato, ficha e relatório do contato dão o mesmo que falta', function (string $tipo) {
+    $contas = ($this->seisContas)($tipo);
+    $hoje = now()->toDateString();
+    // O outro caminho: os títulos em aberto, lidos das linhas gravadas.
+    expect(round(collect($contas)->sum(fn ($c) => $this->familia($c)['aberto']), 2))->toBe(185.0);
+
+    $util = app(TransactionUtil::class);
+    $this->como()->get('/contacts/ledger?contact_id='.$this->contato); // monta a sessão da empresa
+    expect(round((float) $util->getContactDue($this->contato, $this->biz), 2))->toBe(185.0);
+
+    foreach (['format_1', 'format_2', 'format_3'] as $formato) {
+        $extrato = $util->getLedgerDetails($this->contato, $hoje, $hoje, $formato);
+        expect(round((float) $extrato['balance_due'], 2))->toBe(185.0)
+            ->and(round((float) $extrato['all_balance_due'], 2))->toBe(185.0);
+    }
+    // Linha a linha: cada baixa do Financeiro aparece uma vez (25 + 40 + 40), sem a estornada, e a última linha fecha em 185,00.
+    $linhas = collect($util->getLedgerDetails($this->contato, $hoje, $hoje)['ledger']);
+    $doFinanceiro = $linhas->filter(fn ($l) => str_contains((string) ($l['others'] ?? ''), 'no Financeiro'));
+    expect($doFinanceiro->count())->toBe(3)
+        ->and(round((float) $doFinanceiro->sum(fn ($l) => (float) ($l['debit'] ?: 0) + (float) ($l['credit'] ?: 0)), 2))->toBe(105.0)
+        ->and(abs(round((float) $linhas->last()['balance_value'], 2)))->toBe(185.0);
+    // Período que começa amanhã: o que falta entra inteiro como saldo anterior.
+    $amanha = now()->addDay()->toDateString();
+    expect(round((float) $util->getLedgerDetails($this->contato, $amanha, $amanha)['beginning_balance'], 2))->toBe(185.0);
+
+    $ficha = app(ContactUtil::class)->getContactInfo($this->biz, $this->contato);
+    expect(round($tipo === 'sell' ? $ficha->total_invoice - $ficha->invoice_received : $ficha->total_purchase - $ficha->purchase_paid, 2))->toBe(185.0);
+
+    // Clientes e fornecedores: o que se deve ao fornecedor sai negativo, como já saía.
+    $sinal = $tipo === 'sell' ? 1 : -1;
+    $filtro = "contact_id={$this->contato}&start_date={$hoje}&end_date={$hoje}";
+    expect(round((float) ($this->props)("/reports/customer-supplier?tela=nova&{$filtro}")['rodape']['devido'], 2))->toBe(185.0 * $sinal);
+    expect(($this->somar)(($this->listaAntiga)("/reports/customer-supplier?{$filtro}"), 'due'))->toBe(185.0 * $sinal);
+})->with(['sell', 'purchase']);
+
+it('UC-SH-21 · a lista antiga de vendas mostra pago e falta com o que entrou pelo Financeiro', function () {
+    ($this->seisContas)('sell');
+    $linhas = ($this->listaAntiga)("/sells?customer_id={$this->contato}&length=50");
+    expect($linhas)->toHaveCount(6)
+        ->and(($this->somar)($linhas, 'total_paid'))->toBe(235.0)
+        ->and(($this->somar)($linhas, 'total_remaining'))->toBe(185.0);
+});
+
+it('UC-SH-21 · a compra paga no Financeiro sai do "a pagar" nas listas, no detalhe, no relatório e no painel', function () {
+    $hoje = now()->toDateString();
+    $relatorio = fn (): float => (float) $this->como()->get("/reports/purchase-sell?start_date={$hoje}&end_date={$hoje}", ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()->json('purchase.purchase_due');
+    $painel = fn (): float => (float) ($this->props)("/home?from={$hoje}&to={$hoje}")['totals']['purchase_due'];
+    $antes = [$relatorio(), $painel()];
+    $contas = ($this->seisContas)('purchase');
+    expect(round($relatorio() - $antes[0], 2))->toBe(185.0)->and(round($painel() - $antes[1], 2))->toBe(185.0);
+
+    $linhas = ($this->listaAntiga)("/purchases?supplier_id={$this->contato}&length=50");
+    expect($linhas)->toHaveCount(6)->and(($this->somar)($linhas, 'payment_due'))->toBe(185.0);
+
+    $util = app(TransactionUtil::class);
+    $lista = $util->getListPurchases($this->biz)->where('transactions.contact_id', $this->contato)->get();
+    app(PagamentoDaVendaPeloFinanceiro::class)->completarPago($this->biz, $lista, 'amount_paid');
+    expect(round((float) $lista->sum('amount_paid'), 2))->toBe(235.0);
+
+    foreach ([[1, 25.0, 35.0], [2, 40.0, 0.0], [3, 0.0, 80.0], [4, 70.0, 20.0]] as [$i, $pago, $falta]) {
+        $p = ($this->props)('/purchases/'.$contas[$i]->id);
+        $lido = null;
+        array_walk_recursive($p, function ($v, $k) use (&$lido) {
+            $k === 'payment_due' && $lido = round((float) $v, 2);
+        });
+        expect($lido)->toBe($falta);
+    }
+
+    $compras = app(\Modules\Compras\Services\ComprasService::class);
+    $antesDoResumo = (float) DB::table('transactions')->where('business_id', $this->biz)->where('type', 'purchase')->where('contact_id', $this->contato)->sum('final_total');
+    expect($antesDoResumo)->toBe(420.0);
+    foreach ([[1, 25.0, 35.0], [2, 40.0, 0.0], [3, 0.0, 80.0], [4, 70.0, 20.0]] as [$i, $pago, $falta]) {
+        $resumo = $compras->calcularSummary($this->biz, ['q' => $contas[$i]->ref_no]);
+        expect([round((float) $resumo['pago'], 2), round((float) $resumo['a_pagar'], 2)])->toBe([$pago, $falta]);
+    }
+});
+
+it('UC-SH-21 · a despesa paga no Financeiro sai do devido da lista de despesas', function () {
+    $contas = ($this->seisContas)('expense');
+    $linhas = ($this->listaAntiga)('/expenses?length=100');
+    $refs = array_map(fn ($c) => $c->ref_no, $contas);
+    $daqui = array_values(array_filter($linhas, fn ($l) => collect($refs)->contains(fn ($r) => str_contains((string) $l['ref_no'], $r))));
+    expect($daqui)->toHaveCount(6)->and(($this->somar)($daqui, 'payment_due'))->toBe(185.0);
+});
+
+it('UC-SH-21 [T0] · o que a empresa vizinha recebeu no Financeiro não entra na conta daqui', function () {
+    ($this->seisContas)('sell');
+    $servico = app(PagamentoDaVendaPeloFinanceiro::class);
+    $vizinha = (int) $this->seededSupportClientTenant()->id;
+    $minhas = Transaction::where('transactions.contact_id', $this->contato);
+    expect($servico->recebidoSoNoFinanceiro($vizinha, $minhas))->toBe(0.0)
+        ->and($servico->lancamentosSoNoFinanceiro($vizinha, $minhas))->toBe([])
+        ->and($servico->recebidoSoNoFinanceiroPorContato($this->biz, $minhas))->toBe([$this->contato => 105.0]);
+});

@@ -230,38 +230,152 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
-     * Quanto, nas vendas de um filtro, já entrou pelo Financeiro e o núcleo ainda conta como a receber. Em reais, para
-     * abater do "a receber" dos totais. Só olha venda cuja situação está paga (inteira ou em parte) sem o pagamento no
-     * núcleo que a explique; as outras o núcleo já soma certo.
-     *
-     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $vendas  já filtrado pela empresa; não é alterado
+     * O pago que toda tela mostra (lista, ficha, recibo, fatura, mensagem): `pago()`, sem passar do total por causa do
+     * Financeiro. Vale para venda e compra. É a única regra; quem soma vendas usa `soNoFinanceiro()`, que parte dela.
      */
-    public function recebidoSoNoFinanceiro(int $businessId, $vendas): float
+    public function pagoNaTela(int $businessId, int $transactionId, float $pagoNoNucleo, float $finalTotal): float
+    {
+        return $pagoNoNucleo >= $finalTotal ? $pagoNoNucleo
+            : max($pagoNoNucleo, min($finalTotal, $this->pago($businessId, $transactionId, $pagoNoNucleo)));
+    }
+
+    /**
+     * `pagoNaTela()` para a linha de uma lista antiga (DataTables), que se monta uma a uma. Só pergunta ao Financeiro
+     * quando a situação diz "pago" (inteiro ou em parte) e o núcleo não explica: a lista comprida não vira uma consulta por linha.
+     */
+    public function pagoDaLinha(int $businessId, \App\Transaction $linha, string $campo = 'total_paid'): float
+    {
+        $nucleo = (float) $linha->getAttribute($campo);
+        $situacao = $linha->getAttribute('payment_status');
+
+        return $situacao === null || in_array($situacao, ['paid', 'partial'], true)
+            ? $this->pagoNaTela($businessId, (int) $linha->getAttribute('id'), $nucleo, (float) $linha->getAttribute('final_total')) : $nucleo;
+    }
+
+    /**
+     * `pagoNaTela()` numa lista inteira, numa consulta por lote: troca o campo do pago em cada linha.
+     *
+     * @param  \Illuminate\Support\Collection<int, \App\Transaction>  $linhas  com `id`, `final_total` e o campo do pago
+     */
+    public function completarPago(int $businessId, $linhas, string $campo = 'total_paid'): void
+    {
+        foreach ($linhas->chunk(500) as $lote) {
+            $nucleo = $lote->mapWithKeys(fn ($r) => [(int) $r->getAttribute('id') => self::centavos($r->getAttribute($campo))])->all();
+            $pagos = $this->pagos($businessId, $nucleo);
+            foreach ($lote as $r) {
+                $id = (int) $r->getAttribute('id');
+                $pago = max($nucleo[$id], min(self::centavos($r->getAttribute('final_total')), $pagos[$id]));
+                if ($pago !== $nucleo[$id]) {
+                    $r->setAttribute($campo, $pago / 100);
+                }
+            }
+        }
+    }
+
+    /**
+     * Quanto, nas vendas (ou compras) de um filtro, já entrou (ou saiu) pelo Financeiro e o núcleo ainda conta em aberto.
+     * Em reais, para abater do "a receber" e do "a pagar" dos totais.
+     *
+     * A conta agrupada com a parcela de uma devolução fica coberta por ela. Onde a devolução tem linha ou desconto
+     * próprio (extrato, ficha, painel, relatórios), essa parte não entra aqui, ou descontaria duas vezes. Onde a
+     * devolução não aparece (rodapé da lista, saldo do cliente), `$comDevolucao` a conta, como `pagoNaTela()` na linha.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
+     */
+    public function recebidoSoNoFinanceiro(int $businessId, $contas, bool $comDevolucao = false): float
+    {
+        return array_sum(array_column($this->soNoFinanceiro($businessId, $contas, $comDevolucao), 'valor')) / 100;
+    }
+
+    /**
+     * O mesmo, separado por cliente ou fornecedor, em reais. Conta sem contato fica no zero.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
+     * @return array<int, float> contato => valor
+     */
+    public function recebidoSoNoFinanceiroPorContato(int $businessId, $contas, bool $comDevolucao = false): array
+    {
+        $porContato = [];
+        foreach ($this->soNoFinanceiro($businessId, $contas, $comDevolucao) as $c) {
+            $porContato[$c['contato']] = ($porContato[$c['contato']] ?? 0) + $c['valor'];
+        }
+
+        return array_map(fn (int $v): float => $v / 100, $porContato);
+    }
+
+    /**
+     * Os mesmos valores como lançamentos com dia, para o extrato do contato. Quando as baixas da conta explicam o valor,
+     * vai uma linha por baixa; senão (parcela de um agrupamento, por exemplo), uma só, no dia da última.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
+     * @return list<array{conta: int, dia: string, valor: float}>
+     */
+    public function lancamentosSoNoFinanceiro(int $businessId, $contas): array
+    {
+        $so = array_filter($this->soNoFinanceiro($businessId, $contas), fn (array $c) => $c['valor'] > 0);
+        if ($so === []) {
+            return [];
+        }
+        $contaDe = $this->titulosDaVenda($businessId, array_keys($so));
+        $baixas = [];
+        DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)->whereIn('b.titulo_id', array_keys($contaDe))
+            ->whereNull('b.transaction_payment_id')->whereNull('b.estorno_de_id')
+            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', self::MEIOS_SEM_DINHEIRO))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
+            ->orderBy('b.data_baixa')->orderBy('b.id')->get(['b.titulo_id', 'b.data_baixa', 'b.valor_baixa'])
+            ->each(function ($b) use (&$baixas, $contaDe): void {
+                $baixas[$contaDe[(int) $b->titulo_id]][] = ['dia' => substr((string) $b->data_baixa, 0, 10), 'valor' => self::centavos($b->valor_baixa)];
+            });
+        $saida = [];
+        foreach ($so as $id => $c) {
+            $linhas = $baixas[$id] ?? [];
+            if (array_sum(array_column($linhas, 'valor')) !== $c['valor']) {
+                $linhas = [['dia' => $linhas === [] ? $c['dia'] : end($linhas)['dia'], 'valor' => $c['valor']]];
+            }
+            foreach ($linhas as $l) {
+                $saida[] = ['conta' => $id, 'dia' => $l['dia'], 'valor' => $l['valor'] / 100];
+            }
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Só olha conta cuja situação está paga (inteira ou em parte) sem o pagamento no núcleo que a explique; as outras o
+     * núcleo já soma certo.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas
+     * @return array<int, array{contato: int, dia: string, valor: int}> conta => centavos
+     */
+    private function soNoFinanceiro(int $businessId, $contas, bool $comDevolucao = false): array
     {
         if (! Schema::hasTable('fin_titulos')) {
-            return 0.0;
+            return [];
         }
         $noNucleo = '(SELECT COALESCE(SUM(IF(rf.is_return = 1, -1 * rf.amount, rf.amount)), 0) FROM transaction_payments AS rf WHERE rf.transaction_id = transactions.id)';
-        $extra = 0;
-        // Quem chama pode ter lido um total antes (`first()` deixa `limit 1` na consulta): aqui valem todas as vendas do filtro.
-        $todas = (clone $vendas)->reorder();
-        $consulta = $todas instanceof \Illuminate\Database\Eloquent\Builder ? $todas->getQuery() : $todas;
+        // Quem chama pode ter lido um total antes (`first()` deixa `limit 1` na consulta): aqui valem todas as contas do filtro.
+        $todas = (clone $contas)->reorder();
+        $consulta = $todas instanceof \Illuminate\Database\Eloquent\Builder ? $todas->toBase() : $todas;
         $consulta->limit = null;
         $consulta->offset = null;
-        $todas->where('transactions.business_id', $businessId)
+        $saida = [];
+        $consulta->where('transactions.business_id', $businessId)
             ->whereIn('transactions.payment_status', ['paid', 'partial'])
             ->whereRaw("transactions.final_total > {$noNucleo}")
-            ->select(['transactions.id', 'transactions.final_total'])->selectRaw("{$noNucleo} AS no_nucleo")
-            ->toBase()->get()->unique('id')->chunk(500)
-            ->each(function ($lote) use ($businessId, &$extra): void {
-                $nucleo = $lote->mapWithKeys(fn ($v) => [(int) $v->id => self::centavos($v->no_nucleo)])->all();
-                $total = $lote->mapWithKeys(fn ($v) => [(int) $v->id => self::centavos($v->final_total)])->all();
-                foreach ($this->pagos($businessId, $nucleo) as $id => $pago) {
-                    $extra += max(0, min($pago, $total[$id]) - $nucleo[$id]);
+            ->select(['transactions.id', 'transactions.final_total', 'transactions.contact_id', 'transactions.transaction_date'])->selectRaw("{$noNucleo} AS no_nucleo")
+            ->get()->unique('id')->chunk(500)
+            ->each(function ($lote) use ($businessId, $comDevolucao, &$saida): void {
+                $lote = $lote->keyBy('id');
+                $nucleo = $lote->map(fn ($v) => self::centavos($v->no_nucleo))->all();
+                foreach ($this->partesRecebidas($businessId, array_keys($nucleo)) as $id => $p) {
+                    $v = $lote[$id];
+                    $pago = max($nucleo[$id], $p['proprio'] + $p['pelo_grupo'] - ($comDevolucao ? 0 : $p['por_devolucao']));
+                    $saida[$id] = ['contato' => (int) $v->contact_id, 'dia' => substr((string) $v->transaction_date, 0, 10),
+                        'valor' => max(0, min($pago, self::centavos($v->final_total)) - $nucleo[$id])];
                 }
             });
 
-        return $extra / 100;
+        return $saida;
     }
 
     /** O que esta conta ainda aceita receber (ou pagar) na própria tela, em centavos: `saldos()` de uma só. */
@@ -379,10 +493,11 @@ final class PagamentoDaVendaPeloFinanceiro
      *  - proprio: baixas dos títulos dela e dos filhos (fora `MEIOS_SEM_DINHEIRO`); na despesa, mais o pago em Despesas;
      *  - compensado: baixas de compensação (agrupamento e devolução);
      *  - devolvido: a parte da compensação que é devolução (o resto é agrupamento);
-     *  - pelo_grupo: o que já foi coberto na parcela do agrupamento, na proporção da conta.
+     *  - pelo_grupo: o que já foi coberto na parcela do agrupamento, na proporção da conta;
+     *  - por_devolucao: quanto do `pelo_grupo` foi coberto por uma parcela de devolução, e não por dinheiro.
      *
      * @param  list<int>  $transactionIds
-     * @return array<int, array{proprio: int, compensado: int, devolvido: int, pelo_grupo: int}>
+     * @return array<int, array{proprio: int, compensado: int, devolvido: int, pelo_grupo: int, por_devolucao: int}>
      */
     private function partesRecebidas(int $businessId, array $transactionIds): array
     {
@@ -394,7 +509,7 @@ final class PagamentoDaVendaPeloFinanceiro
             return [];
         }
         $contas = array_values(array_unique($vendaDe));
-        $partes = array_fill_keys($contas, ['proprio' => 0, 'compensado' => 0, 'devolvido' => 0, 'pelo_grupo' => 0]);
+        $partes = array_fill_keys($contas, ['proprio' => 0, 'compensado' => 0, 'devolvido' => 0, 'pelo_grupo' => 0, 'por_devolucao' => 0]);
         foreach ($this->baixasDosTitulos($businessId, array_keys($vendaDe)) as $b) {
             if (! in_array($b['meio'], self::MEIOS_SEM_DINHEIRO, true)) {
                 $partes[$vendaDe[$b['titulo']]]['proprio'] += $b['valor'];
@@ -406,6 +521,7 @@ final class PagamentoDaVendaPeloFinanceiro
         foreach ($this->pelosGrupos($businessId, array_keys($vendaDe)) as $titulo => $g) {
             $partes[$vendaDe[$titulo]]['devolvido'] -= $g['no_grupo'];
             $partes[$vendaDe[$titulo]]['pelo_grupo'] += $g['coberto'];
+            $partes[$vendaDe[$titulo]]['por_devolucao'] += $g['por_devolucao'];
         }
 
         $despesas = DB::table('transactions')->where('business_id', $businessId)->whereIn('id', $contas)->where('type', 'expense')->pluck('id');
@@ -447,7 +563,9 @@ final class PagamentoDaVendaPeloFinanceiro
      * receber, 20 de 100 já se compensaram; recebidos os 80, estão cobertos os 100.
      *
      * @param  list<int>  $titulos
-     * @return array<int, array{no_grupo: int, coberto: int, dinheiro: int}>
+     * `por_devolucao` é a parte do coberto que veio de uma parcela de devolução no outro lado do grupo.
+     *
+     * @return array<int, array{no_grupo: int, coberto: int, dinheiro: int, por_devolucao: int}>
      */
     private function pelosGrupos(int $businessId, array $titulos, int $nivel = 0): array
     {
@@ -462,15 +580,21 @@ final class PagamentoDaVendaPeloFinanceiro
             $receber = (int) ($lados['receber'] ?? 0);
             $pagar = (int) ($lados['pagar'] ?? 0);
             $maior = max($receber, $pagar);
+            $deDevolucao = DB::table('fin_titulo_agrupamento_itens as i')->join('fin_titulos as t', fn ($j) => $j->on('t.id', '=', 'i.titulo_id')->on('t.business_id', '=', 'i.business_id'))
+                ->where('i.business_id', $businessId)->where('i.agrupamento_id', $grupo)->where('t.origem_chave', 'like', 'devolucao%')
+                ->groupBy('i.tipo')->selectRaw('i.tipo, SUM(i.valor) AS soma')->pluck('soma', 'tipo')->map(fn ($v) => self::centavos($v));
             $naParcela = $this->recebidoNoGrupo($businessId, (int) $grupo, $doGrupo->first()->parcela, abs($receber - $pagar), $nivel + 1);
             foreach ($doGrupo as $i) {
                 $valor = self::centavos($i->valor);
                 $ehMaior = ($i->tipo === 'receber' ? $receber : $pagar) === $maior;
                 $parte = fn (int $c): int => $c >= $maior ? $valor : intdiv($valor * max(0, $c), $maior);
+                $doOutroLado = (int) ($deDevolucao[$i->tipo === 'receber' ? 'pagar' : 'receber'] ?? 0);
                 $saida[(int) $i->titulo_id] = [
                     'no_grupo' => $valor + ($saida[(int) $i->titulo_id]['no_grupo'] ?? 0),
                     'coberto' => ($ehMaior ? $parte(min($receber, $pagar) + $naParcela['coberto']) : $valor) + ($saida[(int) $i->titulo_id]['coberto'] ?? 0),
                     'dinheiro' => ($ehMaior ? $parte($naParcela['dinheiro']) : 0) + ($saida[(int) $i->titulo_id]['dinheiro'] ?? 0),
+                    'por_devolucao' => ($ehMaior ? $parte(min($doOutroLado, $receber, $pagar)) : min($valor, intdiv($valor * $doOutroLado, max(1, $maior))))
+                        + ($saida[(int) $i->titulo_id]['por_devolucao'] ?? 0),
                 ];
             }
         }

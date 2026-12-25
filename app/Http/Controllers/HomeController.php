@@ -522,8 +522,8 @@ class HomeController extends Controller
                         ->groupBy('transactions.id');
 
             return Datatables::of($dues)
-                ->addColumn('due', function ($row) {
-                    $total_paid = ! empty($row->total_paid) ? $row->total_paid : 0;
+                ->addColumn('due', function ($row) use ($business_id) {
+                    $total_paid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row);
                     $due = $row->final_total - $total_paid;
 
                     return '<span class="display_currency" data-currency_symbol="true">'.
@@ -599,8 +599,8 @@ class HomeController extends Controller
                         ->groupBy('transactions.id');
 
             return Datatables::of($dues)
-                ->addColumn('due', function ($row) {
-                    $total_paid = ! empty($row->total_paid) ? $row->total_paid : 0;
+                ->addColumn('due', function ($row) use ($business_id) {
+                    $total_paid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row);
                     $due = $row->final_total - $total_paid;
 
                     return '<span class="display_currency" data-currency_symbol="true">'.

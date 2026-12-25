@@ -365,6 +365,8 @@ class SellController extends Controller
                 $sells->addSelect('transactions.is_recurring', 'transactions.recur_parent_id');
             }
             $sales_order_statuses = Transaction::sales_order_statuses();
+            // Só a venda que diz "pago" sem pagamento que explique pergunta ao Financeiro (UC-SH-21).
+            $pagoNaTela = fn ($row): float => app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row);
             $datatable = Datatables::of($sells)
                 ->addColumn(
                     'action',
@@ -490,7 +492,11 @@ class SellController extends Controller
                 )
                 ->editColumn(
                     'total_paid',
-                    '<span class="total-paid" data-orig-value="{{$total_paid}}">@format_currency($total_paid)</span>'
+                    function ($row) use ($pagoNaTela) {
+                        $pago = $pagoNaTela($row);
+
+                        return '<span class="total-paid" data-orig-value="'.$pago.'">'.$this->transactionUtil->num_f($pago, true).'</span>';
+                    }
                 )
                 ->editColumn(
                     'total_before_tax',
@@ -521,8 +527,8 @@ class SellController extends Controller
                     'types_of_service_name',
                     '<span class="service-type-label" data-orig-value="{{$types_of_service_name}}" data-status-name="{{$types_of_service_name}}">{{$types_of_service_name}}</span>'
                 )
-                ->addColumn('total_remaining', function ($row) {
-                    $total_remaining = $row->final_total - $row->total_paid;
+                ->addColumn('total_remaining', function ($row) use ($pagoNaTela) {
+                    $total_remaining = $row->final_total - $pagoNaTela($row);
                     $total_remaining_html = '<span class="payment_due" data-orig-value="'.$total_remaining.'">'.$this->transactionUtil->num_f($total_remaining, true).'</span>';
 
                     return $total_remaining_html;
@@ -802,25 +808,6 @@ class SellController extends Controller
     }
 
     /**
-     * Põe no `total_paid` das linhas o que cada venda recebeu pelo Financeiro (UC-SH-19), numa consulta só por lote.
-     *
-     * @param  \Illuminate\Support\Collection<int, \App\Transaction>  $linhas
-     */
-    private function somarOFinanceiro(int $business_id, $linhas): void
-    {
-        $emCentavos = fn ($v): int => (int) round((float) $v * 100);
-        foreach ($linhas->chunk(500) as $lote) {
-            $pagos = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagos(
-                $business_id, $lote->mapWithKeys(fn ($r) => [(int) $r->id => $emCentavos($r->getAttribute('total_paid'))])->all());
-            foreach ($lote as $r) {
-                if ($pagos[(int) $r->id] !== $emCentavos($r->getAttribute('total_paid'))) {
-                    $r->setAttribute('total_paid', $pagos[(int) $r->id] / 100);
-                }
-            }
-        }
-    }
-
-    /**
      * Agregações do dia da Caixa (UC-SCAIXA-01, 05, 06): total, contagem, por forma de
      * pagamento e por origem. Código movido de inertiaCaixa sem mudar nenhuma query.
      * Multi-tenant Tier 0: business_id explícito em toda query.
@@ -843,7 +830,7 @@ class SellController extends Controller
         $aReceberDia = (float) (clone $base)->selectRaw('COALESCE(SUM(GREATEST(transactions.final_total - COALESCE((SELECT SUM(p.amount)'
             . ' FROM transaction_payments p WHERE p.transaction_id = transactions.id AND p.is_return = 0), 0), 0)), 0) as falta')->value('falta');
         // O que já entrou pelo Financeiro deixou de ser a receber (UC-SH-19).
-        $aReceberDia = $aReceberDia > 0 ? max(0.0, $aReceberDia - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro($business_id, $base)) : $aReceberDia;
+        $aReceberDia = $aReceberDia > 0 ? max(0.0, $aReceberDia - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro($business_id, $base, true)) : $aReceberDia;
 
         // ── Por forma de pagamento ─────────────────────────────────────────────
         // Agrega via transaction_payments (canonical UPOS — pay_method por linha).
@@ -1483,7 +1470,7 @@ class SellController extends Controller
         $sumFinalTotal = (float) ($totalsRow->sum_final_total ?? 0);
         $sumTotalPaid = (float) ($totalsRow->sum_total_paid ?? 0)
             + ($sumFinalTotal > (float) ($totalsRow->sum_total_paid ?? 0)
-                ? app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, (clone $q)->whereRaw($semBonif)) : 0.0);
+                ? app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, (clone $q)->whereRaw($semBonif), true) : 0.0);
         $totals = [
             'count'           => (int) ($totalsRow->count_rows ?? 0),
             'sum_final_total' => $sumFinalTotal,
@@ -1561,7 +1548,7 @@ class SellController extends Controller
                 'transactions.os_ref',
             ], 'page', $page);
         $rows = $paginator->getCollection();
-        $this->somarOFinanceiro((int) $business_id, $rows);
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $rows);
 
         // US-NFE-MANUAL — lookup fiscal_status pra mostrar badge na lista (1 query extra).
         // Pega emissão mais recente por TX (autorizada > pendente > rejeitada).
@@ -2001,7 +1988,7 @@ class SellController extends Controller
             ])
             ->orderBy('transactions.transaction_date', 'desc')
             ->get();
-        $this->somarOFinanceiro((int) $business_id, $rows);
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $rows);
 
         $filename = 'vendas-'.date('Y-m-d-His').'.csv';
         $callback = function () use ($rows, $columns, $allColumns) {

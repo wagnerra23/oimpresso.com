@@ -342,8 +342,8 @@ class RepairController extends Controller
                         <span class="print_section">{{__(\'lang_v1.\' . $payment_status)}}</span>
                         '
                 )
-                ->addColumn('total_remaining', function ($row) {
-                    $total_remaining = $row->final_total - $row->total_paid;
+                ->addColumn('total_remaining', function ($row) use ($business_id) {
+                    $total_remaining = $row->final_total - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row);
                     $total_remaining_html = '<span class="display_currency payment_due" data-currency_symbol="true" data-orig-value="'.$total_remaining.'">'.$total_remaining.'</span>';
 
                     return $total_remaining_html;

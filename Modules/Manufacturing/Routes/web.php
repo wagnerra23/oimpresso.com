@@ -23,11 +23,11 @@ Route::middleware(['throttle:60,1', 'web', 'authh', 'SetSessionData', 'auth', 'l
     Route::get('/editor-receita/insumos', [Modules\Manufacturing\Http\Controllers\RecipeController::class, 'insumosParaReceita'])
         ->name('manufacturing.editor-receita.insumos');
     Route::resource('/recipe', 'Modules\Manufacturing\Http\Controllers\RecipeController')->except('create', 'show', 'edit', 'update');
-    Route::resource('/production', 'Modules\Manufacturing\Http\Controllers\ProductionController')->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor(['update', 'destroy'], 'periodo.fechado');
-    Route::post('/production/{id}/reabrir', [Modules\Manufacturing\Http\Controllers\ProductionController::class, 'reabrir'])->whereNumber('id')
+    Route::resource('/production', 'Modules\Manufacturing\Http\Controllers\ProductionController')->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado']);
+    Route::post('/production/{id}/reabrir', [Modules\Manufacturing\Http\Controllers\ProductionController::class, 'reabrir'])->whereNumber('id')->middleware('um.por.vez')
         ->name('manufacturing.production.reabrir');
     Route::post('/production/{id}/terminar-parte', [Modules\Manufacturing\Http\Controllers\AndamentoDaOrdemController::class, 'terminarParte'])->whereNumber('id')
-        ->middleware('envio.unico')->name('manufacturing.production.terminar-parte');
+        ->middleware(['envio.unico', 'um.por.vez'])->name('manufacturing.production.terminar-parte');
     Route::post('/production/{id}/trocar-insumo', [Modules\Manufacturing\Http\Controllers\AndamentoDaOrdemController::class, 'trocarInsumo'])->whereNumber('id')
         ->name('manufacturing.production.trocar-insumo');
 

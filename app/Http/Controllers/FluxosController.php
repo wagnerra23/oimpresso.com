@@ -102,7 +102,9 @@ class FluxosController extends Controller
                 CatalogoModelos::portes(),
             ),
             'atividades' => self::opcoes(CatalogoModelos::ATIVIDADES),
-            'dominios' => self::opcoes(CatalogoModelos::DOMINIOS),
+            'dominios' => self::opcoes(CatalogoModelos::DOMINIOS + CatalogoModelos::PROCESSOS_SEM_MODELO),
+            // Só o filtro Ramo da aba Casos de uso: ramo sem modelo não entra no perfil da empresa.
+            'ramos' => self::opcoes(CatalogoModelos::ATIVIDADES + CatalogoModelos::RAMOS_SEM_MODELO),
             'casos_total' => count(CatalogoModelos::titulos()),
             'casos' => array_map(fn (array $c) => ['titulo' => $c[0], 'dominio' => $c[1]], CatalogoModelos::titulos()),
             'empresa' => $empresa,

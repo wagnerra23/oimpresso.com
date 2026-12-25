@@ -387,3 +387,54 @@ it('UC-SH-21 · a lista, a Caixa do dia, a Visão geral e o relatório somam o m
         ->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto'), 2);
     expect($aberto)->toBe(165.0)->and($aberto + (float) $relatorio['total_sell_return'])->toBe($falta);
 });
+
+it('UC-SH-21 · o recibo, a fatura, a mensagem e a ficha do cliente descontam o que entrou pelo Financeiro', function () {
+    $quem = ppfUsuario($this->biz, ['direct_sell.view', 'direct_sell.access', 'sell.view', 'print_invoice', 'access_all_locations',
+        'financeiro.contas_receber.view', 'financeiro.contas_receber.baixar']);
+    $cliente = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'type' => 'customer', 'name' => 'Cliente Exemplo',
+        'mobile' => '0', 'contact_id' => 'PPF'.uniqid(), 'created_by' => $quem->id, 'created_at' => now(), 'updated_at' => now()]);
+    $loja = (int) DB::table('business_locations')->where('business_id', $this->biz)->value('id');
+    $vender = function (float $total) use ($quem, $cliente, $loja): \App\Transaction {
+        $id = ppfVenda($this->biz, (int) $quem->id, $total);
+        DB::table('transactions')->where('id', $id)->update(['contact_id' => $cliente, 'location_id' => $loja, 'invoice_token' => 'ppf'.uniqid()]);
+
+        return \App\Transaction::findOrFail($id);
+    };
+    $parcial = $vender(60.0);
+    ppfBaixar($this, $quem, ppfTitulo($this->biz, (int) $parcial->id, (int) $quem->id), '25.00')->assertSessionHasNoErrors(); // falta 35,00
+    $cheia = $vender(80.0);
+    ppfBaixar($this, $quem, ppfTitulo($this->biz, (int) $cheia->id, (int) $quem->id, 80.0, 80.0), '80.00')->assertSessionHasNoErrors(); // falta 0,00
+
+    // Recibo impresso: pago 25,00, falta 35,00, e a linha do recebimento.
+    $util = app(TransactionUtil::class);
+    $layout = \App\InvoiceLayout::where('business_id', $this->biz)->first() ?? \App\InvoiceLayout::findOrFail(DB::table('invoice_layouts')->insertGetId(
+        ['business_id' => $this->biz, 'name' => 'PPF', 'paid_label' => 'Pago', 'total_due_label' => 'Falta', 'is_default' => 1, 'created_at' => now(), 'updated_at' => now()]));
+    $layout->show_payments = 1;
+    $recibo = function (\App\Transaction $v) use ($util, $layout, $loja): array {
+        $negocio = app(\App\Utils\BusinessUtil::class)->getDetails($this->biz);
+
+        return (array) $util->getReceiptDetails($v->id, $loja, $layout, $negocio, \App\BusinessLocation::findOrFail($loja), 'browser');
+    };
+    session()->forget(['user', 'business']);
+    $this->actingAs($quem)->get('/sells');
+    $numero = fn ($texto) => $util->num_uf(preg_replace('/[^\d.,-]/', '', (string) $texto));
+    $r = $recibo($parcial);
+    expect($numero($r['total_paid']))->toBe(25.0)->and($numero($r['total_due']))->toBe(35.0)
+        ->and(collect($r['payments'])->pluck('method')->all())->toBe(['Recebido'])
+        ->and($numero($r['payments'][0]['amount']))->toBe(25.0);
+    $r = $recibo($cheia);
+    expect($numero($r['total_paid']))->toBe(80.0)->and((float) $r['total_due'])->toBe(0.0);
+
+    // Mensagem ao cliente, dívida total e lista de pessoas: só os 35,00.
+    $texto = $util->replaceTags($this->biz, ['sms_body' => 'Pago {paid_amount} falta {due_amount}'], $parcial->refresh())['sms_body'];
+    expect(preg_match_all('/[\d.,]*\d/', $texto, $n))->toBe(2)
+        ->and($util->num_uf($n[0][0]))->toBe(25.0)->and($util->num_uf($n[0][1]))->toBe(35.0);
+    expect(round((float) $util->getContactDue($cliente, $this->biz), 2))->toBe(35.0)
+        ->and(\App\Services\Pessoas\PessoaVendas::saldosAbertos($this->biz, [$cliente]))->toBe([$cliente => 35.0]);
+
+    // Link de pagamento: a venda já recebida não é cobrada de novo, e nada é lançado.
+    $antes = DB::table('transaction_payments')->where('transaction_id', $cheia->id)->count();
+    $this->post("/confirm-payment/{$cheia->id}", ['gateway' => 'stripe', 'stripeToken' => 'x'])->assertRedirect()
+        ->assertSessionHas('status', fn ($s) => $s['success'] === 0 && str_contains($s['msg'], 'já está paga'));
+    expect(DB::table('transaction_payments')->where('transaction_id', $cheia->id)->count())->toBe($antes);
+});

@@ -93,7 +93,30 @@ class ContactUtil extends Util
             return null;
         }
 
-        return $contact;
+        return $this->comOFinanceiro((int) $business_id, $contact);
+    }
+
+    /**
+     * Soma ao recebido e ao pago do contato o que só o Financeiro tem (UC-SH-21), no mesmo lugar para a ficha, as
+     * listas e a API: `invoice_received` e `purchase_paid`, quando a consulta os trouxe.
+     *
+     * @template T of object
+     *
+     * @param  T  $contato
+     * @return T
+     */
+    public function comOFinanceiro(int $business_id, object $contato): object
+    {
+        $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        $contas = fn (string $tipo) => Transaction::where('transactions.business_id', $business_id)->where('transactions.contact_id', $contato->id)
+            ->where('transactions.type', $tipo)->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final'));
+        foreach (['invoice_received' => ['sell', 'total_invoice'], 'purchase_paid' => ['purchase', 'total_purchase']] as $campo => [$tipo, $total]) {
+            if ((float) ($contato->{$total} ?? 0) > (float) ($contato->{$campo} ?? 0)) {
+                $contato->{$campo} = (float) ($contato->{$campo} ?? 0) + $financeiro->recebidoSoNoFinanceiro($business_id, $contas($tipo));
+            }
+        }
+
+        return $contato;
     }
 
     public function createNewContact($input)

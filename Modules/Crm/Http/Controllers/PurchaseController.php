@@ -142,8 +142,8 @@ class PurchaseController extends Controller
                         return $html;
                     }
                 )
-                ->addColumn('payment_due', function ($row) {
-                    $due = $row->final_total - $row->amount_paid;
+                ->addColumn('payment_due', function ($row) use ($business_id) {
+                    $due = $row->final_total - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row, 'amount_paid');
                     $due_html = '<strong>'.__('lang_v1.purchase').':</strong> <span class="display_currency payment_due" data-currency_symbol="true" data-orig-value="'.$due.'">'.$due.'</span>';
 
                     if (! empty($row->return_exists)) {

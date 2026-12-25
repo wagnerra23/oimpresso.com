@@ -201,6 +201,8 @@ class ComprasService
             ->where('TP.is_return', 1)
             ->sum('TP.amount');
 
+        // Compra paga na tela do Financeiro também é paga (UC-SH-21).
+        $totalPago += app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro($businessId, $base, true);
         $aPagar = max(0, ((float) $total) - $totalPago);
 
         return [
@@ -382,6 +384,9 @@ class ComprasService
 
         $contact = $compra->contact;
 
+        $pago = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+            ->pagoNaTela((int) $compra->business_id, (int) $compra->id, (float) array_sum(array_column($payments, 'amount')), (float) $compra->final_total);
+
         return [
             'id' => $compra->id,
             'ref_no' => $compra->ref_no,
@@ -418,8 +423,8 @@ class ComprasService
             'lines' => $lines,
             'payments' => $payments,
             'timeline' => $timeline,
-            'amount_paid' => array_sum(array_column($payments, 'amount')),
-            'amount_due' => max(0, ((float) $compra->final_total) - array_sum(array_column($payments, 'amount'))),
+            'amount_paid' => $pago,
+            'amount_due' => max(0, (float) $compra->final_total - $pago),
         ];
     }
 

@@ -109,8 +109,8 @@ class ExpenseController extends Controller
                     '<a href="{{ action([\App\Http\Controllers\TransactionPaymentController::class, \'show\'], [$id])}}" class="view_payment_modal payment-status" data-orig-value="{{$payment_status}}" data-status-name="{{__(\'lang_v1.\' . $payment_status)}}"><span class="label @payment_status($payment_status)">{{__(\'lang_v1.\' . $payment_status)}}
                         </span></a>'
                 )
-                ->addColumn('payment_due', function ($row) {
-                    $due = $row->final_total - $row->amount_paid;
+                ->addColumn('payment_due', function ($row) use ($business_id) {
+                    $due = $row->final_total - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row, 'amount_paid');
 
                     if ($row->type == 'expense_refund') {
                         $due = -1 * $due;
@@ -251,6 +251,7 @@ class ExpenseController extends Controller
             ->orderBy('transaction_date', 'desc')
             ->paginate(25)
             ->withQueryString();
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago($business_id, collect($pagina->items()), 'amount_paid');
 
         $linhas = collect($pagina->items())->map(function ($r) {
             $sinal = $r->type == 'expense_refund' ? -1 : 1;

@@ -214,8 +214,8 @@ class PurchaseController extends Controller
                         return (string) view('sell.partials.payment_status', ['payment_status' => $payment_status, 'id' => $row->id, 'for_purchase' => true]);
                     }
                 )
-                ->addColumn('payment_due', function ($row) {
-                    $due = $row->final_total - $row->amount_paid;
+                ->addColumn('payment_due', function ($row) use ($business_id) {
+                    $due = $row->final_total - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row, 'amount_paid');
                     $due_html = '<strong>'.__('lang_v1.purchase').':</strong> <span class="payment_due" data-orig-value="'.$due.'">'.$this->transactionUtil->num_f($due, true).'</span>';
 
                     if (! empty($row->return_exists)) {
@@ -283,6 +283,7 @@ class PurchaseController extends Controller
         }
 
         $purchases = $purchasesQuery->orderByDesc('transactions.transaction_date')->limit(200)->get();
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $purchases, 'amount_paid');
 
         $rows = $purchases->map(function ($p) {
             $due = (float) ($p->final_total ?? 0) - (float) ($p->amount_paid ?? 0);
@@ -921,8 +922,9 @@ class PurchaseController extends Controller
             $tax_breakdown[] = ['name' => 'Impostos da nota', 'amount' => (float) $purchase->tax_amount];
         }
 
-        $amount_paid = (float) $purchase->payment_lines->sum('amount');
         $final_total = (float) $purchase->final_total;
+        $amount_paid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+            ->pagoNaTela((int) $purchase->business_id, (int) $purchase->id, (float) $purchase->payment_lines->sum('amount'), $final_total);
 
         $location_city_state = implode(', ', array_filter([
             $purchase->location->city ?? null,

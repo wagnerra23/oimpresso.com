@@ -463,7 +463,7 @@ export default function SellsShow(props: SellsShowPageProps) {
                     Recibo / fatura (P)
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => handlePrint('packing_slip')}>
-                    Romaneio / packing slip
+                    Romaneio
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => handlePrint('delivery_note')}>
                     Nota de entrega
