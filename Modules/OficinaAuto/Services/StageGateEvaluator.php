@@ -57,9 +57,9 @@ class StageGateEvaluator
         'oficina_mecanica_os' => [
             // Diagnóstico → Aguardando aprovação: precisa da vistoria + foto + orçamento.
             'enviar_orcamento' => [
-                ['key' => 'dvi_min',   'label' => 'Vistoria DVI com ≥ 1 item',        'type' => 'auto', 'blocking' => true],
-                ['key' => 'dvi_foto',  'label' => '≥ 1 foto na vistoria/laudo',        'type' => 'auto', 'blocking' => true],
-                ['key' => 'orcamento', 'label' => 'Orçamento com ≥ 1 item (peça/MO)',  'type' => 'auto', 'blocking' => true],
+                ['key' => 'dvi_min',   'label' => 'Vistoria com pelo menos um item',        'type' => 'auto', 'blocking' => true],
+                ['key' => 'dvi_foto',  'label' => 'Pelo menos uma foto na vistoria',        'type' => 'auto', 'blocking' => true],
+                ['key' => 'orcamento', 'label' => 'Orçamento com pelo menos um item',  'type' => 'auto', 'blocking' => true],
             ],
             // Aguardando aprovação → (peças|execução): exige aprovação do cliente registrada.
             'aprovar_pedir_pecas' => [
@@ -72,7 +72,7 @@ class StageGateEvaluator
             // Sem flag de "item concluído" no schema (ADR 0105 — sem sinal) → manual/advisory.
             'concluir_servico' => [
                 ['key' => 'itens_exec', 'label' => 'Itens do serviço executados (conferir)', 'type' => 'manual', 'blocking' => false],
-                ['key' => 'tem_item',   'label' => 'Orçamento com ≥ 1 item lançado',        'type' => 'auto',   'blocking' => true],
+                ['key' => 'tem_item',   'label' => 'Orçamento com pelo menos um item',        'type' => 'auto',   'blocking' => true],
             ],
             // Pronto p/ retirar → Entregue: o veículo só sai com foto do serviço feito
             // (US-OFICINA-047 · UC-FLX-22). Fica na entrega, não no concluir_servico, porque é o

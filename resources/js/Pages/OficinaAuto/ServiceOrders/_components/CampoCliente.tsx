@@ -14,6 +14,8 @@ import QuickAddCustomerSheet from '@/Pages/Sells/_components/QuickAddCustomerShe
 export interface ClienteOpcao {
   id: number;
   name: string;
+  /** Só quando há outro cliente com o mesmo nome: cidade e fim do celular. */
+  detalhe?: string;
 }
 
 interface Props {
@@ -45,7 +47,7 @@ export default function CampoCliente({ clientes, valor, erro, onEscolher, onNovo
             className="w-full justify-between font-normal"
           >
             <span className={cn(!escolhido && 'text-muted-foreground')}>
-              {escolhido ? escolhido.name : 'Selecione o cliente…'}
+              {escolhido ? [escolhido.name, escolhido.detalhe].filter(Boolean).join(' · ') : 'Selecione o cliente…'}
             </span>
             <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
           </Button>
@@ -59,14 +61,17 @@ export default function CampoCliente({ clientes, valor, erro, onEscolher, onNovo
                 {clientes.map((c) => (
                   <CommandItem
                     key={c.id}
-                    value={`${c.name} ${c.id}`}
+                    value={`${c.name} ${c.detalhe ?? ''} ${c.id}`}
                     onSelect={() => {
                       onEscolher(String(c.id));
                       setAberto(false);
                     }}
                   >
                     <Check className={cn('mr-2 size-4', valor === String(c.id) ? 'opacity-100' : 'opacity-0')} />
-                    {c.name}
+                    <span className="min-w-0 break-words">
+                      {c.name}
+                      {c.detalhe ? <span className="block text-xs text-muted-foreground">{c.detalhe}</span> : null}
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>

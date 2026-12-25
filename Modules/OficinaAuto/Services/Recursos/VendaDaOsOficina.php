@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\OficinaAuto\Services\Recursos;
 
+use App\BusinessLocation;
+use App\InvoiceScheme;
 use App\Transaction;
 use App\Utils\TransactionUtil;
 use Illuminate\Support\Facades\DB;
@@ -73,7 +75,7 @@ final class VendaDaOsOficina
                 $adicionais["additional_expense_value_{$n}"] = $valor;
             }
             $venda = Transaction::create($dados + $adicionais + [
-                'location_id' => $local, 'final_total' => $total,
+                'invoice_no' => $this->numero((int) $os->business_id, $local), 'location_id' => $local, 'final_total' => $total,
                 'total_before_tax' => round($total - array_sum($valores), 2),
             ]);
 
@@ -83,6 +85,21 @@ final class VendaDaOsOficina
 
             return $venda;
         });
+    }
+
+    /**
+     * O número da venda sai da mesma sequência da venda do balcão (a do local ou, sem ela, a padrão da empresa).
+     * Empresa sem sequência nenhuma segue sem número, como antes: concluir a OS não pode falhar por isso.
+     */
+    public function numero(int $businessId, ?int $local): ?string
+    {
+        $daEmpresa = fn () => InvoiceScheme::query()->where('business_id', $businessId);
+        $serie = $local === null ? null : BusinessLocation::query()->where('business_id', $businessId)->whereKey($local)->value('invoice_scheme_id');
+        if ($local === null || ! ($daEmpresa()->whereKey((int) $serie)->exists() || $daEmpresa()->where('is_default', 1)->exists())) {
+            return null;
+        }
+
+        return (string) $this->transactionUtil->getInvoiceNumber($businessId, 'final', $local);
     }
 
     private function gravarPecas(ServiceOrder $os, Transaction $venda, array $linhas, int $local): void

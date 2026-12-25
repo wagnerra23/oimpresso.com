@@ -214,7 +214,7 @@ export default function ServiceOrderItemFormSheet({
           <SheetDescription className="text-sm text-muted-foreground">
             {isEdit
               ? 'Atualiza descrição, quantidade ou valor do item lançado.'
-              : 'Lance peça, mão-de-obra ou serviço terceiro nesta OS.'}
+              : 'Peça, mão de obra ou serviço de terceiro.'}
           </SheetDescription>
         </SheetHeader>
 
@@ -309,7 +309,7 @@ export default function ServiceOrderItemFormSheet({
                 </Label>
                 <NumericInputPtBR
                   id="item-quantidade"
-                  precision={3}
+                  precision={Number.isInteger(quantidade) ? 0 : 3}
                   value={quantidade}
                   onChange={setQuantidade}
                   required

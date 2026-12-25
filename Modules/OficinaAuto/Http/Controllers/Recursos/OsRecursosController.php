@@ -64,12 +64,12 @@ class OsRecursosController extends RecursoController
             'itens' => array_map(static fn (object $p): array => ['id' => (int) $p->item->id, 'ficha' => $p->ficha], $ficha->itens($order)->all()),
             'eventos' => $eventos->all()];
         isset($on['pecas']) && $dados += ['faltas' => $order->itensFechados() ? [] : app(EstoqueDaOs::class)->faltas($order), 'lucro' => $valores->podeVer() ? app(PecasDaOs::class)->lucro($order) : null];
-        isset($on['garantia']) && $dados['garantias'] = app(GarantiaDaOs::class)->daOs($order);
+        isset($on['garantia']) && $dados += ['garantias' => app(GarantiaDaOs::class)->daOs($order), 'retorno_de' => $order->garantia_de_id === null ? null : ['os' => (int) $order->garantia_de_id, 'tipo' => (string) $order->retrabalho_tipo]];
         isset($on['equipe']) && $dados['tempos'] = app(TemposDaOs::class)->previstoContraFeito((int) $order->business_id, (int) $order->id);
         isset($on['frota']) && $dados += ['planos' => app(PlanosDeManutencao::class)->doVeiculo((int) $order->business_id, (int) $order->vehicle_id), 'contestada' => in_array((int) $order->id, app(FrotaDaOficina::class)->contestadas((int) $order->business_id), true),
             'aprovacao' => app(FrotaDaOficina::class)->situacaoDaAprovacao($order), 'parada' => app(FrotaDaOficina::class)->parada($order)];
         isset($on['orcamento']) && $dados['recusados'] = app(OrcamentoDaOs::class)->recusados((int) $order->business_id, (int) $order->vehicle_id)->all();
-        isset($on['entrega']) && $dados['falta_receber'] = $order->itensFechados() ? app(EntregaDaOs::class)->faltaReceber($order) : null;
+        isset($on['entrega']) && $dados['falta_receber'] = $order->itensFechados() && $order->status !== 'cancelada' ? app(EntregaDaOs::class)->faltaReceber($order) : null;
 
         return response()->json($valores->filtrar(json_decode((string) json_encode($dados), true)));
     }
@@ -241,7 +241,9 @@ class OsRecursosController extends RecursoController
         $d = $r->validate(['itens' => ['required', 'array'], 'itens.*' => ['integer'], 'tipo' => ['required', 'in:garantia,cobravel'],
             'motivo' => ['required', 'string', 'max:255'], 'confirma_vencida' => ['boolean']]);
 
-        return $this->ok('Retorno aberto.', ['os' => $garantia->abrirRetorno($order, array_map(static fn ($id): int => (int) $id, $d['itens']), $d['tipo'], $d['motivo'], (bool) ($d['confirma_vencida'] ?? false))]);
+        $novo = $garantia->abrirRetorno($order, array_map(static fn ($id): int => (int) $id, $d['itens']), $d['tipo'], $d['motivo'], (bool) ($d['confirma_vencida'] ?? false));
+
+        return $this->ok("Retorno aberto na OS #{$novo}.", ['os' => $novo]);
     }
 
     // ---- cobranca ----

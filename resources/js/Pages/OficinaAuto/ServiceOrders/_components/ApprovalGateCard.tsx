@@ -53,12 +53,12 @@ export default function ApprovalGateCard({ approval, cliente, temItens, encerrad
             <p className="text-foreground">Link enviado em {enviada}. {nome} ainda não respondeu.</p>
           ) : naoSaiu ? (
             <p role="status" className="text-warning-fg">
-              O link ainda não foi enviado: {naoSaiu}. Resolva isso e envie de novo, ou combine com o cliente por outro meio.
+              O link ainda não foi enviado: {naoSaiu}. Resolva isso e tente enviar, ou combine com o cliente por outro meio.
             </p>
           ) : (
             <p className="text-foreground">Pedido feito{pedida ? ` em ${pedida}` : ''}. O WhatsApp ainda não confirmou o envio do link.</p>
           )}
-          {botao(enviada ? 'Reenviar link ao cliente' : 'Enviar o link de novo')}
+          {botao(enviada ? 'Reenviar link ao cliente' : naoSaiu ? 'Tentar enviar o link' : 'Pedir o envio de novo')}
         </>
       )}
       {estado === 'approved' && (
