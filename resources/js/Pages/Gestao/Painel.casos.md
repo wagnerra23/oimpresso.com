@@ -244,13 +244,6 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-08`.
 - **Status: 🧪**
 
-## UC-FGES-11 · A sessão se conclui pela agenda quando a evolução do dia está assinada, e cada evolução fecha uma sessão só · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a sessão se conclui pela agenda quando a evolução do dia está assinada, e cada evolução fecha uma sessão só.
-- **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-11`.
-- **Status: 🧪**
-
-# Associações · `/associacoes/gestao/*` · US-ASSOC-060
-
 ## UC-ASSOCV-01 · Tudo nasce desligado e função desligada responde 404 · `must`
 - **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então tudo nasce desligado e função desligada responde 404.
 - **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-01`.
