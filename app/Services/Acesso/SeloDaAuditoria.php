@@ -53,7 +53,7 @@ final class SeloDaAuditoria
                 $anterior = '';
                 foreach (DB::table('acesso_selos')->orderBy('id')->lockForUpdate()->get() as $s) {
                     if ($s->arquivado_em === null && $linhas()->whereBetween('id', [$s->de_id, $s->ate_id])->exists()
-                        && hash_equals((string) $s->selo, $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior)[0])) {
+                        && hash_equals((string) $s->selo, $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior, $s->selo_original)[0])) {
                         $trechos[] = [$s, $anterior];
                     }
                     $anterior = self::paraOProximo($s);
@@ -61,7 +61,7 @@ final class SeloDaAuditoria
             }
             $n = $linhas()->update(['properties' => self::APAGADO]);
             foreach ($trechos as [$s, $anterior]) {
-                DB::table('acesso_selos')->where('id', $s->id)->update(['selo' => $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior)[0],
+                DB::table('acesso_selos')->where('id', $s->id)->update(['selo' => $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior, self::paraOProximo($s))[0],
                     'selo_original' => self::paraOProximo($s), 'refeito_em' => now()]);
             }
 
@@ -85,30 +85,34 @@ final class SeloDaAuditoria
         $anterior = '';
         $problemas = [];
         $trechos = 0;
+        $proximo = 1;
         foreach (DB::table('acesso_selos')->orderBy('id')->cursor() as $s) {
             $trechos++;
-            [$selo, $linhas] = $s->arquivado_em === null ? $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior)
-                : $this->conta(ArquivoDaAuditoria::linhas($s), $anterior);
-            if (! hash_equals((string) $s->selo, $selo)) {
+            [$selo, $linhas] = $s->arquivado_em === null ? $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior, $s->selo_original ?? null)
+                : $this->conta(ArquivoDaAuditoria::linhas($s), $anterior, $s->selo_original ?? null);
+            // Cada trecho começa onde o de antes acabou.
+            if ((int) $s->de_id !== $proximo || ! hash_equals((string) $s->selo, $selo)) {
                 $problemas[] = ['de' => (int) $s->de_id, 'ate' => (int) $s->ate_id, 'quando' => (string) $s->created_at, 'linhas' => (int) $s->linhas, 'achadas' => $linhas];
             }
             $anterior = self::paraOProximo($s);
+            $proximo = (int) $s->ate_id + 1;
         }
 
         return ['ok' => $problemas === [], 'trechos' => $trechos, 'problemas' => $problemas];
     }
 
     /** @return array{0: string, 1: int} */
-    private function calcular(int $de, int $ate, string $anterior): array
+    private function calcular(int $de, int $ate, string $anterior, ?string $original = null): array
     {
-        return $this->conta(DB::table('activity_log')->whereBetween('id', [$de, $ate])->orderBy('id')->lazyById(2000), $anterior);
+        return $this->conta(DB::table('activity_log')->whereBetween('id', [$de, $ate])->orderBy('id')->lazyById(2000), $anterior, $original);
     }
 
     /**
      * @param  iterable<\stdClass>  $linhas
+     * @param  string|null  $original  o selo de antes, quando o trecho foi refeito: entra na conta, e não se troca sem a chave
      * @return array{0: string, 1: int}
      */
-    private function conta(iterable $linhas, string $anterior): array
+    private function conta(iterable $linhas, string $anterior, ?string $original = null): array
     {
         $h = hash_init('sha256', HASH_HMAC, (string) config('app.key'));
         hash_update($h, $anterior);
@@ -118,6 +122,10 @@ final class SeloDaAuditoria
             $n++;
             hash_update($h, json_encode([(int) $l->id, $l->log_name, $l->description, $l->subject_type, $l->subject_id, $l->causer_type,
                 $l->causer_id, $l->properties, (string) $l->created_at], JSON_INVALID_UTF8_SUBSTITUTE)."\n");
+        }
+
+        if ($original !== null) {
+            hash_update($h, 'refeito '.$original);
         }
 
         return [hash_final($h), $n];
