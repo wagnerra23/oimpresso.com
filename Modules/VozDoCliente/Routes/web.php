@@ -31,6 +31,8 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::post('/{id}/fechar', [SinalController::class, 'fechar'])->whereNumber('id')->name('fechar');
         Route::post('/{id}/reabrir', [SinalController::class, 'reabrir'])->whereNumber('id')->name('reabrir');
 
+        Route::post('/{id}/esquecer', [SinalController::class, 'esquecer'])->whereNumber('id')->name('esquecer');
+
         // O relato lido pela Equipe, da tarefa: mesma permissão da caixa. A tarefa não o copia.
         Route::get('/tarefa/{tarefa}', [SinalController::class, 'daTarefa'])->where('tarefa', '[A-Z0-9-]+')->name('tarefa');
 

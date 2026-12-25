@@ -11,4 +11,7 @@ interface MostraDadosDaPessoa
 
     /** @return array<string, array{colunas: list<string>, linhas: iterable<int, list<mixed>>}> nome do arquivo => conteúdo */
     public function mostrar(int $businessId, int $contactId): array;
+
+    /** @return list<string> permissões: basta uma para levar o assunto; quem gera sem nenhuma recebe só o aviso de que ele existe */
+    public function quemVe(): array;
 }

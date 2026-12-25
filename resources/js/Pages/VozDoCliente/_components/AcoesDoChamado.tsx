@@ -2,7 +2,7 @@
 // ([W] 2026-12-22, ADR 0507). Quem decide o que cada situação aceita é o servidor (TriarChamado); aqui só
 // se mostra o botão que cabe.
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { Inline } from '@/Components/layout';
@@ -13,8 +13,14 @@ import { Label } from '@/Components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { modulosDoMenu, temEquipe } from '@/Lib/abas-chamados';
+import { falar } from '@/Lib/chamados';
 import { tituloSugerido, type Chamado } from './chamado';
+
+/** O que ajuda a decidir o chamado, quando o dono liga (US-FORJA-030). */
+export interface Ajuda { parecidas: boolean; ia: boolean; esquecer: boolean }
+interface Parecida { id: string; titulo: string; situacao?: string }
 
 type Acao = 'aceitar' | 'perguntar' | 'fechar';
 
@@ -48,7 +54,8 @@ function Escolhas({ nome, valor, mudar, opcoes }: { nome: string; valor: string;
   );
 }
 
-function Janela({ c, acao, decideDireto, abertos, fechar, desfazer }: {
+function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
+  ajuda?: Ajuda;
   c: Chamado; acao: Acao; decideDireto: boolean; abertos: Array<{ id: number; texto: string }>; fechar: () => void; desfazer: () => void;
 }) {
   const elogio = c.tipo === 'elogio';
@@ -62,8 +69,44 @@ function Janela({ c, acao, decideDireto, abertos, fechar, desfazer }: {
   const [erro, setErro] = useState<string | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [indo, setIndo] = useState(false);
+  const [parecidas, setParecidas] = useState<Parecida[]>([]);
+  const [pensando, setPensando] = useState(false);
+  const [procurou, setProcurou] = useState(false);
   const repetido = acao === 'fechar' && motivo === 'duplicado';
   const nome = c.autor ?? 'Quem relatou';
+
+  // Antes de aceitar: a mesma coisa pode já estar na fila da equipe.
+  const procura = acao === 'aceitar' && !!ajuda?.parecidas;
+  useEffect(() => {
+    if (!procura) return;
+    let vale = true;
+    void falar<{ parecidos: Parecida[] }>('/forja/tarefas/parecidos', { texto: c.texto.slice(0, 2000), chamado: c.id }).then((r) => { if (vale) setParecidas(r.dados?.parecidos ?? []); });
+    return () => { vale = false; };
+  }, [procura, c.texto, c.id]);
+
+  /** O mesmo pedido escrito com outras palavras: aí só a IA acha. */
+  const procurarComIa = async () => {
+    setPensando(true);
+    setErro(null);
+    const r = await falar<{ parecidos: Parecida[] }>('/forja/tarefas/parecidos-ia', { texto: c.texto.slice(0, 2000), chamado: c.id });
+    if (r.dados) { setParecidas(r.dados.parecidos); setProcurou(true); } else setErro(r.msg);
+    setPensando(false);
+  };
+
+  /** A IA escreve; a pessoa lê, muda e é quem manda. */
+  const pedirIa = async () => {
+    setPensando(true);
+    setErro(null);
+    const relato = c.texto.slice(0, 4000);
+    if (acao === 'aceitar') {
+      const r = await falar<{ sugestao: { titulo: string; modulo: string | null } }>('/forja/tarefas/sugerir', { relato: relato.padEnd(10), modulos });
+      if (r.dados) { setTitulo(r.dados.sugestao.titulo); if (r.dados.sugestao.modulo) setModulo(r.dados.sugestao.modulo); } else setErro(r.msg);
+    } else {
+      const r = await falar<{ texto: string }>('/forja/tarefas/rascunho', { texto: `PEDIDO: ${relato}\nCOMO TERMINOU: ${MOTIVOS.find((m) => m.id === motivo)?.label ?? ''}. ${texto}` });
+      if (r.dados) setTexto(r.dados.texto.slice(0, 500)); else setErro(r.msg);
+    }
+    setPensando(false);
+  };
 
   const confirmar = (e: FormEvent) => {
     e.preventDefault();
@@ -127,6 +170,13 @@ function Janela({ c, acao, decideDireto, abertos, fechar, desfazer }: {
                   {tituloSugerido(c) && 'Título sugerido: confira e mude se precisar. '}Toda a equipe vê, então não escreva nome nem dado do cliente.
                 </p>
               </div>
+              {parecidas.length > 0 && (
+                <div className="space-y-1 rounded-md bg-muted p-3 text-sm" role="status">
+                  <p className="font-medium">Já existe algo parecido?</p>
+                  {parecidas.map((p) => p.situacao === 'entrada' ? <p key={p.id}>Na Entrada, {p.id}: {p.titulo}</p> : <p key={p.id}><a className="text-primary hover:underline" href={`/forja/trabalho?tarefa=${encodeURIComponent(p.id)}`} target="_blank" rel="noreferrer">{p.titulo}</a></p>)}
+                </div>
+              )}
+              {procurou && parecidas.length === 0 && <p className="text-sm text-muted-foreground" role="status">A IA não achou pedido igual a este.</p>}
               <Escolhas nome="Quem começa" valor={quem} mudar={setQuem} opcoes={QUEM} />
               {modulos.length > 0 && (
                 <div className="space-y-2">
@@ -164,6 +214,13 @@ function Janela({ c, acao, decideDireto, abertos, fechar, desfazer }: {
             </div>
           )}
 
+          {ajuda?.ia && !elogio && (acao === 'aceitar' || (acao === 'fechar' && !repetido)) && (
+            <Inline gap={2} wrap>
+              {acao === 'aceitar' && !procurou && <Button type="button" size="sm" variant="outline" disabled={pensando || indo} onClick={() => void procurarComIa()}>Procurar igual com a IA</Button>}
+              <Button type="button" size="sm" variant="outline" disabled={pensando || indo} onClick={() => void pedirIa()}>{pensando ? 'Pensando…' : acao === 'aceitar' ? 'Sugerir com a IA' : 'Escrever com a IA'}</Button>
+            </Inline>
+          )}
+
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
 
           <DialogFooter>
@@ -176,8 +233,9 @@ function Janela({ c, acao, decideDireto, abertos, fechar, desfazer }: {
   );
 }
 
-export default function AcoesDoChamado({ c, decideDireto, abertos }: {
+export default function AcoesDoChamado({ c, decideDireto, abertos, ajuda }: {
   c: Chamado;
+  ajuda?: Ajuda;
   /** Superadmin: começa direto; o dos outros espera a decisão na Jana. */
   decideDireto: boolean;
   abertos: Array<{ id: number; texto: string }>;
@@ -185,6 +243,7 @@ export default function AcoesDoChamado({ c, decideDireto, abertos }: {
   const veEquipe = temEquipe(usePage().props);
   const [acao, setAcao] = useState<Acao | null>(null);
   const [indo, setIndo] = useState(false);
+  const { pedir, dialogo } = useConfirmarAcao();
   const elogio = c.tipo === 'elogio';
   const aberto = c.status !== 'closed';
 
@@ -204,6 +263,15 @@ export default function AcoesDoChamado({ c, decideDireto, abertos }: {
     });
   };
 
+  // Pedido pela LGPD (UC-DEV-120).
+  const esquecer = () => router.post(`/voz-do-cliente/${c.id}/esquecer`, {}, {
+    only: RECARREGA, preserveScroll: true, preserveState: true,
+    onStart: () => setIndo(true),
+    onSuccess: () => { toast.success(`O chamado ${c.id} não diz mais de quem é. O histórico protegido da tarefa guarda o registro antigo, sem acesso pelas telas.`); },
+    onError: (erros) => { toast.error(Object.values(erros)[0] ?? 'Nada mudou.'); },
+    onFinish: () => setIndo(false),
+  });
+
   return (
     <div data-contract="triagem">
       <Inline gap={2} wrap>
@@ -220,8 +288,12 @@ export default function AcoesDoChamado({ c, decideDireto, abertos }: {
         {c.status === 'triaged' && !c.espera_decisao && <Button size="sm" variant="outline" onClick={() => setAcao('fechar')}>Concluir</Button>}
         {c.status === 'pending' && !elogio && <Button size="sm" variant="outline" onClick={() => setAcao('fechar')}>Fechar sem fazer</Button>}
         {!aberto && <Button size="sm" variant="outline" disabled={indo} onClick={reabrir}>Reabrir</Button>}
+        {!aberto && ajuda?.esquecer && c.autor && <Button size="sm" variant="ghost" disabled={indo} onClick={() => pedir({
+          titulo: 'Apagar os dados de quem relatou?', descricao: 'Somem o nome, o telefone, o e-mail e o documento, também do texto e da tarefa. O relato fica. O histórico protegido da tarefa guarda o registro antigo, sem acesso pelas telas. Ao responder à pessoa, não diga que tudo foi apagado. Não tem volta.', rotuloConfirmar: 'Apagar dados', perigo: true, onConfirmar: esquecer,
+        })}>Apagar dados de quem relatou</Button>}
       </Inline>
-      {acao && <Janela c={c} acao={acao} decideDireto={decideDireto} abertos={abertos} fechar={() => setAcao(null)} desfazer={reabrir} />}
+      {dialogo}
+      {acao && <Janela c={c} acao={acao} decideDireto={decideDireto} abertos={abertos} ajuda={ajuda} fechar={() => setAcao(null)} desfazer={reabrir} />}
     </div>
   );
 }

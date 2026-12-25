@@ -482,7 +482,7 @@ class SuperadminSubscriptionsController extends BaseController
     private const RECADO_OK = [
         'aprovar' => 'Assinatura aprovada. O acesso vale a partir de agora e a vigência foi calculada pelo pacote.',
         'vencer' => 'Assinatura marcada como vencida.',
-        'cancelar' => 'Assinatura cancelada. Ela para de renovar no fim da vigência e o acesso continua até lá.',
+        'cancelar' => 'Assinatura cancelada e não renova mais. Se há período pago, o acesso continua até o fim dele.',
         'cancelar_sem_pagamento' => 'Assinatura cancelada por falta de pagamento. O acesso termina agora.',
     ];
 

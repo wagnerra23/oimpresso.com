@@ -204,8 +204,11 @@ class SubscriptionIndexPresenter
         $churnMonth = $subs->filter($saiu)->count();
         $churnRate = $noInicioDoMes->isNotEmpty() ? round(($noInicioDoMes->filter($saiu)->count() / $noInicioDoMes->count()) * 100, 1) : 0.0;
 
-        $tomorrow = $now->copy()->addDay()->toDateString();
-        $nextCharges = $active->filter(fn ($s) => optional($s->next_due_date)->toDateString() === $tomorrow);
+        // A próxima data em que sai fatura, e tudo o que vence nela. Quem está de saída antes disso não entra.
+        $faturas = ReceitaMensal::proximaFatura($active);
+        $comFatura = $active->filter(fn ($s, $k) => $faturas[$k] !== null && $s->next_due_date->toDateString() >= $now->toDateString());
+        $proxima = $comFatura->min(fn ($s) => $s->next_due_date->toDateString());
+        $nextCharges = $comFatura->filter(fn ($s) => $s->next_due_date->toDateString() === $proxima);
 
         // Uma passada só por deriveVisualStatus (ela consulta tentativas por assinatura).
         $statusCounts = self::statusCounts($subs);
@@ -217,12 +220,18 @@ class SubscriptionIndexPresenter
             'mrr_delta'         => 0.0,
             'churn_count'       => $churnMonth,
             'churn_rate'        => $churnRate,
-            'next_charge_when'  => $nextCharges->isNotEmpty() ? 'amanhã' : 'sem cobrança próxima',
-            'next_charge_value' => round(ReceitaMensal::porPeriodo($nextCharges)->sum() / 100, 2),
+            'next_charge_when'  => match (true) {
+                $proxima === null => 'sem cobrança próxima',
+                $proxima === $now->toDateString() => 'hoje',
+                $proxima === $now->copy()->addDay()->toDateString() => 'amanhã',
+                default => Carbon::parse($proxima)->format('d/m/Y'),
+            },
+            'next_charge_value' => round(array_sum(array_intersect_key($faturas, $nextCharges->all())) / 100, 2),
             'next_charge_count' => $nextCharges->count(),
             'failed_count'      => $failed,
             'retrying_count'    => $retrying,
             'active_count'      => $active->count(),
+            'trialing_count'    => $active->where('status', 'trialing')->count(),
             'paying_count'      => $porMes->filter(fn ($v) => $v > 0)->count(),
             'paused_count'      => $subs->where('status', 'paused')->count(),
             'total_ltv'         => round($subs->sum('total_revenue_cached'), 2),

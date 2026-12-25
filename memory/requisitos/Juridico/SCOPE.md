@@ -32,6 +32,7 @@ not_contains:
   - "Vitrine, ranking, avaliação ou indicação de advogados; preço, desconto ou divisão de honorários (OAB)"
   - "Liquidação de sentença"
   - "Recebimento do pacote FHIR, caixa de entrada e convites do paciente → Modules/NucleoPaciente (Models Recebimento e RecursoFhir, apoio CaixaEntrada, Convites e HistoricoLegivel, e as constantes de pacote e permissão do DataController do dono)"
+  - "Título dos honorários do caso → Modules/Financeiro: o Jurídico só PEDE pelas portas públicas CriaTituloAReceber e RecebeTituloDaOrigem; saldo, baixa e caixa são de lá"
   - "Assinatura e pacote do escritório → Modules/Superadmin (Package, Subscription, RotuloAssinatura e a formatação de moeda do SubscriptionController do dono)"
   - "Aviso de dado oficial do cálculo vencido → Modules/Jana (HitlEscalationService, pendência no brief; usado pelo VerificarDadosDoCalculoCommand)"
 depends_on:

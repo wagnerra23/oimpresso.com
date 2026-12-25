@@ -554,6 +554,34 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 - **Regressão que defende:** previsão menor que a fatura.
 - **Status: 🧪**
 
+## UC-RBCTR-86 · Voltar durante o teste grátis continua o teste · `must` `[V0]`
+- **Aceite:** Dado quem desistiu no teste, Quando reabro antes do fim dele, Então o contrato segue em teste e a primeira cobrança não vem antes do fim. Depois do fim, ou sem a função, volta pagando.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-86`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** cliente cobrado durante o teste e receita que não existe.
+- **Status: 🧪**
+
+## UC-RBCTR-87 · Mudar o dia antes da primeira fatura · `must` `[V0]`
+- **Aceite:** Dado um contrato novo sem fatura, Quando mudo o dia, Então só a data muda. Depois da primeira fatura, os dias a mais ou a menos são acertados.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-87`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** cobrar dias extras de quem ainda não pagou nada.
+- **Status: 🧪**
+
+## UC-RBCTR-88 · Ver e encerrar cupom · `must` `[V0]`
+- **Aceite:** Dado os cupons da empresa, Quando encerro um, Então ninguém mais aplica e quem já aplicou segue com o desconto. O aviso diz quando o desconto espera aprovação. Cupom de outra empresa não é achado.
+- **Teste:** [`ContratosTelaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php) e [`recurring-contratos.test.tsx`](../../../../../tests/js/recurring-contratos.test.tsx) — `UC-RBCTR-88`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** cupom criado que ninguém consegue ver nem parar.
+- **Status: 🧪**
+
+## UC-RBCTR-89 · Janela comprida e textos do contrato · `must`
+- **Aceite:** Dado o formulário comprido numa tela baixa, Quando abro, Então a janela rola e Salvar fica ao alcance. Valor futuro diz "A partir de", a previsão mostra a soma e "Ligue" só aparece com a função desligada.
+- **Teste:** [`recurring-contratos.test.tsx`](../../../../../tests/js/recurring-contratos.test.tsx) — `UC-RBCTR-89`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** botão Salvar fora da tela.
+- **Status: 🧪**
+
 ---
 
 ## Refs

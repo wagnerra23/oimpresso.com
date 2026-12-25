@@ -41,7 +41,7 @@ class StoreBusinessRequest extends FormRequest
             'start_date'       => ['nullable', 'string'],
             'currency_id'      => ['required', 'integer', 'exists:currencies,id'],
             'tax_label_1'      => ['nullable', 'string', 'max:255'],
-            'tax_number_1'     => ['nullable', 'string', 'max:255'],
+            'tax_number_1'     => ['nullable', 'string', 'max:255', new \Modules\Superadmin\Rules\CnpjSemEmpresa],
             'tax_label_2'      => ['nullable', 'string', 'max:255'],
             'tax_number_2'     => ['nullable', 'string', 'max:255'],
             'time_zone'        => ['nullable', 'string', 'max:64'],

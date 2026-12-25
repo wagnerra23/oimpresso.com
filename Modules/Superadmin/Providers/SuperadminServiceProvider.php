@@ -69,6 +69,7 @@ class SuperadminServiceProvider extends ServiceProvider
         $this->commands([
             SuperadminHealthCommand::class,
             SubscriptionExpiryAlert::class,
+            \Modules\Superadmin\Console\AssinaturasEmDobroCommand::class,
         ]);
 
         view::composer('superadmin::layouts.partials.active_subscription', function ($view) {

@@ -46,6 +46,10 @@ class ConnectorServiceProvider extends ServiceProvider
             \App\Events\SellCreatedOrModified::class,
             [\Modules\Connector\Listeners\VendaFinalizadaParaWebhookSaida::class, 'handle'],
         );
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\ConversaMudouDeSituacao::class,
+            [\Modules\Connector\Listeners\ConversaParaWebhookSaida::class, 'handle'],
+        );
 
         // US-RB-076: contrato e fatura da mensalidade avisam os mesmos destinos, só para quem assinou o evento.
         \Illuminate\Support\Facades\Event::listen(

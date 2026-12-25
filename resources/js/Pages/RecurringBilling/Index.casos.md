@@ -680,6 +680,41 @@ Status: 🧪
 - **Regressão que defende:** lista com valor diferente da fatura.
 - **Status: 🧪**
 
+## UC-RBSUB-35 · A próxima fatura que a tela mostra é a que sai · `must` `[V0]`
+- **Aceite:** Dado desconto que acaba, item de uma vez, valor combinado para a data e desconto esperando aprovação, Quando abro a carteira, Então o valor da próxima fatura é o mesmo que o gerador grava no dia. Pausado ou de saída antes da data não tem próxima fatura.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-35`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** lateral dizendo um valor e a fatura saindo com outro.
+- **Status: 🧪**
+
+## UC-RBSUB-36 · O cartão Próxima cobrança acha a próxima data · `must` `[V0]`
+- **Aceite:** Dado contratos vencendo daqui a dias, Quando abro a carteira, Então o cartão diz a próxima data com fatura, quanto e quantas, sem contar pausado nem quem sai antes; quem está em teste aparece à parte.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-36`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** "sem cobrança próxima" com a carteira inteira a vencer.
+- **Status: 🧪**
+
+## UC-RBSUB-37 · Criar, pausar e reativar ficam no histórico · `must`
+- **Aceite:** Dado um contrato, Quando crio, pauso ou reativo, Então o histórico guarda quem fez e a data. O formulário recebe os dias grátis do plano só com a função ligada.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-37`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** histórico vazio num contrato que já mudou, e teste grátis que aparece de surpresa.
+- **Status: 🧪**
+
+## UC-RBSUB-38 · Nascer abaixo do plano segue o limite de desconto · `must` `[V0]`
+- **Aceite:** Dado a segunda aprovação ligada, Quando crio um contrato abaixo do limite, Então ele não grava e a tela aponta o caminho do desconto. Sem a função, nada muda.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-38`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** desconto grande dado na criação, sem ninguém aprovar.
+- **Status: 🧪**
+
+## UC-RBSUB-39 · A lateral diz o que vai acontecer · `must`
+- **Aceite:** Dado um contrato pausado, de saída ou em teste, Quando abro o detalhe, Então ele não promete fatura que não sai, mostra "em teste" e deixa cancelar o pausado.
+- **Teste:** [`recurring-billing-index-a11y.test.tsx`](../../../../tests/js/recurring-billing-index-a11y.test.tsx) — `UC-RBSUB-39`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** "Próxima cobrança em 26 dias" num contrato que não cobra mais.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

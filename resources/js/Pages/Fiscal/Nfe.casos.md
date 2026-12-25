@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-25"
 ---
 
+> **Revalidação `last_run` 2026-12-25: código da cidade na nota (UC-FNFE-141 a 143):** muda só o servidor; a prévia ganha um aviso.
+
 > **Revalidação `last_run` 2026-12-25: venda do Simples para outro estado (UC-FNFE-136 e 137):** muda só o servidor; a tela é a mesma.
 
 > **Revalidação `last_run` 2026-12-24 — Nota sem venda (UC-FNFE-111 a 120):** botão novo, visível só com a função ligada. A decisão de
@@ -255,6 +257,9 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-137 | O DIFAL continua no regime normal e no estado que cobra do Simples | `[must]` `[fiscal]` | R-NFE-037 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-138 | Item isento ou não tributado para pessoa física de outro estado sai sem o grupo do DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20, exceção 10 · R-NFE-049 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-140 | A nota da cobrança recorrente para outro estado segue a conta da venda | `[must]` `[fiscal]` | R-NFE-050 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-141 | O código da cidade na nota é sempre do estado, mesmo com linha errada na tabela | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
+| UC-FNFE-142 | Cidade que não é do estado para a nota antes do número, ou avisa na prévia | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
+| UC-FNFE-143 | O comando conta as cidades erradas por empresa e só grava com o sim | `[must]` `[T0]` | ADR 0093 | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -810,6 +815,28 @@ NF-e **Então** ela segue a conta da venda: Simples 6108, MEI 6102 e regime norm
 inscrição do cadastro. Dentro do estado a nota sai como antes.
 
 Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-141 · O código da cidade é sempre do estado · `must`
+
+**Dado** um cliente de Tubarão/SC sem o código no cadastro e, na tabela de cidades, uma linha "TUBARÃO/SC" com 5300109, que não é de SC
+**Quando** sai a NF-e **Então** o cMun é 4218707. A mesma regra vale para a cidade da empresa, a NFS-e, o MDF-e e o CT-e.
+
+Status: 🧪 (`CidadeDaNotaTest`)
+
+## UC-FNFE-142 · Cidade que não é do estado · `must`
+
+**Dado** um cliente com a cidade Curitiba e o estado SP **Quando** a empresa de SC pede a NF-e **Então** ela para antes de reservar o
+número e diz o que corrigir. **Dado** Curitiba com o estado SC, o mesmo da empresa **Então** a prévia avisa que a nota sai com a cidade da
+empresa. Exterior mantém 9999999.
+
+Status: 🧪 (`CidadeDaNotaTest`)
+
+## UC-FNFE-143 · Conferir as cidades erradas · `must`
+
+**Dado** linhas da tabela com código de outro estado **Quando** roda `fiscal:conferir-cidades` **Então** mostra as linhas e quantas
+notas saíram assim, por empresa e sem nome de cliente, e nada é gravado. Com `--gravar`, só depois do sim.
+
+Status: 🧪 (`CidadeDaNotaTest`)
 
 ## UC-FNFE-49 · O ICMS-ST vai na nota e soma no valor total · `must`
 

@@ -289,6 +289,27 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
+     * Para fechar o dia: o que entrou só pelo Financeiro e o que a devolução abateu, cada um com quantas contas.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
+     * @return array{recebido: array{contas: int, valor: float}, devolvido: array{contas: int, valor: float}}
+     */
+    public function recebidoEDevolvido(int $businessId, $contas): array
+    {
+        $recebido = array_filter(array_map(fn (array $c): int => $c['valor'], $this->soNoFinanceiro($businessId, $contas)));
+        $devolvido = [];
+        foreach ($this->soNoFinanceiro($businessId, $contas, true) as $id => $c) {
+            $devolvido[$id] = $c['valor'] - ($recebido[$id] ?? 0);
+        }
+        $devolvido = array_filter($devolvido);
+
+        return [
+            'recebido' => ['contas' => count($recebido), 'valor' => array_sum($recebido) / 100],
+            'devolvido' => ['contas' => count($devolvido), 'valor' => array_sum($devolvido) / 100],
+        ];
+    }
+
+    /**
      * O mesmo, separado por cliente ou fornecedor, em reais. Conta sem contato fica no zero.
      *
      * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
@@ -403,6 +424,13 @@ final class PagamentoDaVendaPeloFinanceiro
         return $saldoNoNucleo;
     }
 
+    /** `dividas()` de uma só. */
+    public function divida(int $businessId, int $transactionId, mixed $finalTotal): int
+    {
+        return $this->dividas($businessId, [$transactionId => $this->saldoNoNucleo($businessId, $transactionId, $finalTotal)],
+            [$transactionId => self::centavos($finalTotal)])[$transactionId];
+    }
+
     /**
      * O Financeiro está instalado? Chamar ANTES de abrir a transação que vai `travar()`: esta pergunta é uma leitura
      * comum, e feita entre as duas travas fixava a foto do banco antes de o outro pedido gravar. Aí o "quanto falta"
@@ -428,7 +456,7 @@ final class PagamentoDaVendaPeloFinanceiro
         if (DB::connection()->getDriverName() !== 'mysql') {
             return; // o sqlite dos testes não tem trava de linha
         }
-        DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->value('id');
+        $this->travarConta($businessId, $transactionId);
         if (! self::temTitulos()) {
             return;
         }
@@ -439,6 +467,18 @@ final class PagamentoDaVendaPeloFinanceiro
             $vistos = array_merge($vistos, $fronteira);
             $fronteira = array_values(array_diff(DB::table('fin_titulos')->where('business_id', $businessId)
                 ->whereIn('titulo_pai_id', $fronteira)->orderBy('id')->lockForUpdate()->pluck('id')->all(), $vistos));
+        }
+    }
+
+    /**
+     * Só a linha da conta, sem os títulos: para quem vai esperar uma resposta de fora com ela travada. Título travado
+     * segura a numeração do próximo, e com ela toda venda, compra e despesa nova da empresa. Por isso quem recebe no
+     * Financeiro passa por aqui ANTES de travar o título: espera a cobrança do cartão acabar e lê o que sobrou.
+     */
+    public function travarConta(int $businessId, int $transactionId): void
+    {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->value('id');
         }
     }
 

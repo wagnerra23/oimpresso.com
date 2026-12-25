@@ -457,6 +457,23 @@ it('UC-JURG-22 · quadro por etapa, com a etapa nova criando o próximo passo um
     expect(collect($q)->firstWhere('titulo', 'Preparando a peça')['cartoes'][0]['titulo'])->toBe('Parada Fixture')->and(($this->linhas)('gestao', 'parados'))->toBeEmpty();
 });
 
+it('UC-JURG-22 · a tarefa automática não espera o recesso do tribunal, pula o feriado do escritório, e o painel só conta a segunda conferência com ela ligada', function () {
+    $this->travelTo(Carbon::parse('2026-12-23 09:00:00'));
+    ($this->ligar)('proximo_passo');
+    ($this->ok)('gestao/cadastros/passos', ['etapa' => 'inicial', 'titulo' => 'Revisar documentos', 'dias' => 2]);
+    ($this->ok)('gestao/cadastros/feriados', ['dia' => '2026-12-24', 'nome' => 'Escritório fechado']);
+    $c = ($this->caso)();
+    ($this->ok)("casos/{$c->id}/gestao/mover", ['etapa' => 'inicial']);
+    // 24 fechado, 25 Natal, 26 e 27 fim de semana: conta 28 e 29.
+    expect(DB::table('jr_compromissos')->where('caso_id', $c->id)->value('inicio'))->toBe('2026-12-29 09:00:00');
+    // O prazo do processo continua esperando o recesso.
+    expect(app(\Modules\Juridico\Services\CalculadoraDePrazo::class)->vencimento(\Carbon\CarbonImmutable::parse('2026-12-23'), 2, 'uteis')->toDateString())->toBe('2027-01-22');
+    $rotulos = fn () => json_encode(($this->tela)('gestao'), JSON_UNESCAPED_UNICODE);
+    expect($rotulos())->not->toContain('Prazos sem segunda conferência');
+    ($this->ligar)('dupla_conferencia');
+    expect($rotulos())->toContain('Prazos sem segunda conferência');
+});
+
 it('UC-JURG-23 · honorário fixo: as parcelas somam o contrato e entram no Financeiro uma vez', function () {
     ($this->ligar)('honorarios');
     $c = ($this->caso)();
@@ -605,6 +622,27 @@ it('UC-JURG-31 · rascunho por IA: com fonte, sem o nome da pessoa no pedido, av
     ($this->acao)($g."peca-protocolar/{$p}", ['protocolo' => 'X1'])->assertSessionHasErrors();
     ($this->ok)($g."peca-aprovar/{$p}");
     ($this->ok)($g."peca-protocolar/{$p}", ['protocolo' => 'X1']);
+});
+
+it('UC-JURG-31 · nada que identifique gente vai para a IA, e cada nome volta para o lugar certo', function () {
+    ($this->ligar)('ia_peca');
+    config(['juridico.ocr.provider' => 'anthropic']);
+    $limite = Mockery::mock(LimiteDeIa::class);
+    $limite->shouldReceive('usar')->andReturnUsing(fn ($b, $o, $fn) => $fn());
+    app()->instance(LimiteDeIa::class, $limite);
+    $c = ($this->caso)([], 'José Antônio Fixture');
+    foreach (['Loja Primeira Fixture', 'Banco Segundo Fixture'] as $nome) {
+        DB::table('jr_partes')->insert(['business_id' => $this->b, 'caso_id' => $c->id, 'lado' => 'contraria', 'nome' => $nome, 'nome_chave' => mb_strtolower($nome), 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $g = "casos/{$c->id}/gestao/";
+    ($this->ok)($g.'peca', ['titulo' => 'Petição', 'texto' => 'Texto inicial da peça.']);
+    $p = (int) DB::table('jr_pecas')->where('caso_id', $c->id)->value('id');
+    RascunhoDaPecaAgent::fake([['texto' => '[cliente] pagou [parte contrária 2], e não [parte contrária], como viu [pessoa] [F1].', 'fontes' => ['F1']]]);
+    ($this->ok)($g."peca-ia/{$p}", ['pedido' => 'Pedir a revisão', 'colado' => 'JOSÉ ANTÔNIO FIXTURE e Jose Antonio Fixture pagaram o Banco Segundo Fixture. A esposa Zuleide Brum viu. RG 4.555.666, fone 48 9 9111 2233, mora na Rua das Acácias, 120, conta 12345-6.']); // número fictício de teste # pii-allowlist
+    RascunhoDaPecaAgent::assertPrompted(fn ($x) => preg_match('/JOS|Jose|ANT[ÔO]NIO|Segundo|Zuleide|Brum|4\.555|9111|Acácias|12345/u', (string) $x->prompt) === 0 && str_contains((string) $x->prompt, '[parte contrária 2]'));
+    ($this->ok)($g."peca-ver/{$p}");
+    expect(($this->textos)())->toStartWith('José Antônio Fixture pagou Banco Segundo Fixture, e não Loja Primeira Fixture, como viu [completar: pessoa] [F1]');
+    ($this->acao)($g."peca-aprovar/{$p}")->assertSessionHasErrors();
 });
 
 it('UC-JURG-32 · cliente acompanha pelo link em palavras simples: nunca o andamento cru; link novo derruba o velho', function () {

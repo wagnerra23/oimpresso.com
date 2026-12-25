@@ -71,19 +71,26 @@ class SubscriptionRepository
     public function mrrBaselineCached(int $businessId): float
     {
         return OtelHelper::spanBiz('rb.subscription.repo.mrr', function () use ($businessId) {
-            $assinaturas = $this->base($businessId)
-                ->ativas()
-                ->where('status', '!=', 'trialing') // em teste grátis não é receita
-                ->with(['plan:id,valor,ciclo,ciclo_dias,metadata'])
-                ->get(array_merge(['id', 'business_id', 'plan_id', 'metadata', 'total_revenue_cached'], self::colunasDoContrato()));
-
-            // A mesma conta do cartão da tela Assinaturas: licença, itens, descontos e o prazo trazido para um mês.
-            return (float) ReceitaMensal::porMes($assinaturas)->sum();
+            return (float) $this->receitaPorContrato($businessId)->sum();
         }, [
             'module'      => 'RecurringBilling',
             'op'          => 'subscription.repo.mrr',
             'business_id' => $businessId,
         ]);
+    }
+
+    /**
+     * O que cada contrato ativo cobra num mês, em reais: licença, itens, descontos e o prazo trazido para um mês.
+     *
+     * @return \Illuminate\Support\Collection<int, float>
+     */
+    public function receitaPorContrato(int $businessId): \Illuminate\Support\Collection
+    {
+        return ReceitaMensal::porMes($this->base($businessId)
+            ->ativas()
+            ->where('status', '!=', 'trialing') // em teste grátis não é receita
+            ->with(['plan:id,valor,ciclo,ciclo_dias,metadata'])
+            ->get(array_merge(['id', 'business_id', 'plan_id', 'metadata', 'total_revenue_cached'], self::colunasDoContrato())));
     }
 
     /**
@@ -267,7 +274,7 @@ class SubscriptionRepository
     /** O que a conta da receita e a do cancelamento leem do contrato. @return list<string> */
     private static function colunasDoContrato(): array
     {
-        return FuncoesDaMensalidade::esquemaPronto() ? ['preco_proprio', 'licencas_contratadas', 'preco_por_licenca_centavos', 'trial_ends_at'] : [];
+        return FuncoesDaMensalidade::esquemaPronto() ? ['preco_proprio', 'licencas_contratadas', 'preco_por_licenca_centavos', 'trial_ends_at', 'cancelar_em', 'renovacao', 'vigencia_fim'] : [];
     }
 
     /**

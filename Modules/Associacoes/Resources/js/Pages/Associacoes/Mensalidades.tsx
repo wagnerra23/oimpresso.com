@@ -121,7 +121,7 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
             <label htmlFor="assoc-mens-busca" className="text-sm font-medium">Buscar associada</label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input id="assoc-mens-busca" className="pl-8" value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && filtrar({ q: busca.trim() })} onBlur={() => busca !== filtros.q && filtrar({ q: busca.trim() })} />
+              <Input id="assoc-mens-busca" className="cw-input-icon-left" value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && filtrar({ q: busca.trim() })} onBlur={() => busca !== filtros.q && filtrar({ q: busca.trim() })} />
             </div>
           </Stack>
           <Stack gap={1} className="w-full sm:w-56">

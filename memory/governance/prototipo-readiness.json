@@ -9,12 +9,14 @@
     "Backup/Index",
     "Cliente/Create",
     "Cliente/Edit",
+    "Cliente/Grupos/Index",
     "Cliente/Import",
     "Cliente/Index",
     "Cliente/Ledger",
     "Cliente/Map",
     "Compras/Index",
     "ComunicacaoVisual/Agenda",
+    "ComunicacaoVisual/Instalacao",
     "Configuracoes/CodigoBarras/Index",
     "Configuracoes/Contas/Index",
     "Configuracoes/Empresa/Index",
@@ -24,6 +26,10 @@
     "Configuracoes/Locais/Index",
     "Configuracoes/Taxonomias/Index",
     "Configuracoes/TiposServico/Index",
+    "Documentacao/Busca",
+    "Documentacao/Doc",
+    "Documentacao/Index",
+    "Documentacao/Programa",
     "Essentials/Documents/Index",
     "Essentials/Knowledge/Index",
     "Essentials/Messages/Index",
@@ -67,7 +73,14 @@
     "Juridico/EscritorioProva",
     "Juridico/EscritorioQuesitos",
     "kb/Index.v2",
+    "LinhaCuidado/Dossie",
+    "LinhaCuidado/Plano",
     "Manufacturing/Index",
+    "Manufacturing/IngredientesEditor",
+    "Manufacturing/Insumos",
+    "Manufacturing/Recipes",
+    "Manufacturing/Report",
+    "Manufacturing/Settings",
     "Modules/Index",
     "NfeBrasil/Tributacao/Index",
     "NfeBrasil/Tributacao/RegraForm",
@@ -102,8 +115,12 @@
     "Ponto/Mobile/Index",
     "Ponto/Relatorios/Index",
     "ProductCatalogue/CatalogueQr",
+    "Produto/AtualizarPreco/Index",
+    "Produto/Cadastros/Index",
     "Produto/Create",
     "Produto/Edit",
+    "Produto/Etiquetas/Index",
+    "Produto/Importacao/Index",
     "Produto/Index",
     "Produto/SellingPrices",
     "Purchase/Create",
@@ -133,10 +150,19 @@
     "Relatorios/VendasComCompra/Index",
     "Relatorios/VendasProduto/Index",
     "Report/SalesRepresentative/Index",
+    "SellReturn/Create",
+    "SellReturn/Ocorrencias/Destinos",
+    "SellReturn/Ocorrencias/Index",
+    "SellReturn/Ocorrencias/Registrar",
+    "SellReturn/Rma/Index",
     "Sells/Caixa/Index",
+    "Sells/Consignacao/Acerto",
+    "Sells/Consignacao/Index",
     "Sells/Create",
     "Sells/CreateV3",
     "Sells/Index",
+    "Sells/Pos/Index",
+    "Sells/Shipments/Index",
     "User/Perfil",
     "Vestuario/Remarcacao/Index",
     "Crm/Acompanhamentos/Index",
@@ -172,13 +198,31 @@
     "Forja/Roadmap/Gantt",
     "Forja/Trabalho/Index",
     "team-mcp/Forja/Cockpit",
+    "Officeimpresso/Clientes/Index",
+    "Officeimpresso/Empresa/Show",
+    "Officeimpresso/Empresas/Index",
+    "Officeimpresso/Licencas/Index",
     "Officeimpresso/Logs/Index",
     "Officeimpresso/Logs/Timeline",
     "Settings/PaymentGateways/Index",
+    "Producao/Apontamento/Index",
+    "Producao/Linha/Index",
+    "Producao/Ordens/Index",
+    "Producao/Painel/Index",
+    "Producao/Quadro/Index",
+    "Producao/Roteiros/Index",
+    "Restaurante/Cozinha/Index",
+    "Restaurante/Mesas/Index",
+    "Restaurante/Modificadores/Index",
+    "Restaurante/Pedidos/Index",
+    "Restaurante/Reservas/Index",
     "superadmin/Assinaturas/Index",
+    "superadmin/Comunicador/Index",
+    "superadmin/Configuracoes/Index",
     "superadmin/Dashboard/Index",
     "superadmin/Negocios/Index",
-    "superadmin/Pacotes/Index"
+    "superadmin/Pacotes/Index",
+    "superadmin/Pagar/Index"
   ],
   "ciclo": [
     {
@@ -187,16 +231,6 @@
       "modulo": "Connector",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/connector-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Cliente/Grupos/Index",
-      "arquivo": "resources/js/Pages/Cliente/Grupos/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/cliente-grupos.jsx",
       "falta": [
         "scorecard"
       ]
@@ -212,12 +246,145 @@
       ]
     },
     {
-      "tela": "ComunicacaoVisual/Instalacao",
-      "arquivo": "resources/js/Pages/ComunicacaoVisual/Instalacao.tsx",
+      "tela": "ComunicacaoVisual/Atencao",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Atencao.tsx",
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
       "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/Campanha",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Campanha.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/Dia",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Dia.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/ExtraPublico",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/ExtraPublico.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/Frota",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Frota.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/LinkPublico",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/LinkPublico.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/Manutencao",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Manutencao.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/Pontos",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Pontos.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/Rede",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Rede.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/Robo",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Robo.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/Terceirizados",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Terceirizados.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/Visita",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Visita.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "ComunicacaoVisual/Visitas",
+      "arquivo": "resources/js/Pages/ComunicacaoVisual/Visitas.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
+      "falta": [
+        "casos.md-com-UC",
         "scorecard"
       ]
     },
@@ -227,46 +394,6 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/venda-blade.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Documentacao/Busca",
-      "arquivo": "resources/js/Pages/Documentacao/Busca.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/documentacao-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Documentacao/Doc",
-      "arquivo": "resources/js/Pages/Documentacao/Doc.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/documentacao-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Documentacao/Index",
-      "arquivo": "resources/js/Pages/Documentacao/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/documentacao-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Documentacao/Programa",
-      "arquivo": "resources/js/Pages/Documentacao/Programa.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/programa-doc-page.jsx",
       "falta": [
         "scorecard"
       ]
@@ -372,71 +499,11 @@
       ]
     },
     {
-      "tela": "LinhaCuidado/Dossie",
-      "arquivo": "resources/js/Pages/LinhaCuidado/Dossie.tsx",
+      "tela": "Loja/EntradaXml/Index",
+      "arquivo": "resources/js/Pages/Loja/EntradaXml/Index.tsx",
       "modulo": "core",
       "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "LinhaCuidado/Plano",
-      "arquivo": "resources/js/Pages/LinhaCuidado/Plano.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Manufacturing/IngredientesEditor",
-      "arquivo": "resources/js/Pages/Manufacturing/IngredientesEditor.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/manufacturing-recipe.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Manufacturing/Insumos",
-      "arquivo": "resources/js/Pages/Manufacturing/Insumos.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/manufacturing-insumos.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Manufacturing/Recipes",
-      "arquivo": "resources/js/Pages/Manufacturing/Recipes.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/manufacturing-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Manufacturing/Report",
-      "arquivo": "resources/js/Pages/Manufacturing/Report.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/manufacturing-producao.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Manufacturing/Settings",
-      "arquivo": "resources/js/Pages/Manufacturing/Settings.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/manufacturing-producao.jsx",
+      "prototipo": "prototipo-ui/cowork/Wagner/compras-entrada-xml-page.jsx",
       "falta": [
         "scorecard"
       ]
@@ -477,46 +544,6 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Produto/AtualizarPreco/Index",
-      "arquivo": "resources/js/Pages/Produto/AtualizarPreco/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/produto-acoes.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Produto/Cadastros/Index",
-      "arquivo": "resources/js/Pages/Produto/Cadastros/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/produto-cadastros.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Produto/Etiquetas/Index",
-      "arquivo": "resources/js/Pages/Produto/Etiquetas/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/produto-acoes.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Produto/Importacao/Index",
-      "arquivo": "resources/js/Pages/Produto/Importacao/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/produto-acoes.jsx",
       "falta": [
         "scorecard"
       ]
@@ -577,96 +604,6 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/venda-blade-telas.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "SellReturn/Create",
-      "arquivo": "resources/js/Pages/SellReturn/Create.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "SellReturn/Ocorrencias/Destinos",
-      "arquivo": "resources/js/Pages/SellReturn/Ocorrencias/Destinos.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "SellReturn/Ocorrencias/Index",
-      "arquivo": "resources/js/Pages/SellReturn/Ocorrencias/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "SellReturn/Ocorrencias/Registrar",
-      "arquivo": "resources/js/Pages/SellReturn/Ocorrencias/Registrar.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "SellReturn/Rma/Index",
-      "arquivo": "resources/js/Pages/SellReturn/Rma/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Sells/Consignacao/Acerto",
-      "arquivo": "resources/js/Pages/Sells/Consignacao/Acerto.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Sells/Consignacao/Index",
-      "arquivo": "resources/js/Pages/Sells/Consignacao/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Sells/Pos/Index",
-      "arquivo": "resources/js/Pages/Sells/Pos/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/venda-blade.jsx (TelaPos)",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Sells/Shipments/Index",
-      "arquivo": "resources/js/Pages/Sells/Shipments/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/venda-blade.jsx — função TelaRemessas, rota venda-remessas (alvo medido em governance/design/targets/vendas--remessas--index.*)",
       "falta": [
         "scorecard"
       ]
@@ -782,71 +719,11 @@
       ]
     },
     {
-      "tela": "Officeimpresso/Clientes/Index",
-      "arquivo": "Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Clientes/Index.tsx",
-      "modulo": "Officeimpresso",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/officeimpresso-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Officeimpresso/Empresa/Show",
-      "arquivo": "Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Empresa/Show.tsx",
-      "modulo": "Officeimpresso",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/officeimpresso-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Officeimpresso/Empresas/Index",
-      "arquivo": "Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Empresas/Index.tsx",
-      "modulo": "Officeimpresso",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/officeimpresso-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Officeimpresso/Licencas/Index",
-      "arquivo": "Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Licencas/Index.tsx",
-      "modulo": "Officeimpresso",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/officeimpresso-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
       "tela": "Producao/_components/FichaDaOs",
       "arquivo": "Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.tsx",
       "modulo": "Producao",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-os.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Producao/Apontamento/Index",
-      "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Apontamento/Index.tsx",
-      "modulo": "Producao",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-campo.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Producao/Linha/Index",
-      "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Linha/Index.tsx",
-      "modulo": "Producao",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-page.jsx",
       "falta": [
         "scorecard"
       ]
@@ -858,128 +735,7 @@
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/relatorios-page.jsx",
       "falta": [
-        "casos.md-com-UC",
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Producao/Ordens/Index",
-      "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Ordens/Index.tsx",
-      "modulo": "Producao",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/os-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Producao/Painel/Index",
-      "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Painel/Index.tsx",
-      "modulo": "Producao",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Producao/Quadro/Index",
-      "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Quadro/Index.tsx",
-      "modulo": "Producao",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Producao/Roteiros/Index",
-      "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.tsx",
-      "modulo": "Producao",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-os.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Restaurante/Cozinha/Index",
-      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Cozinha/Index.tsx",
-      "modulo": "Restaurante",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Restaurante/Mesas/Index",
-      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/Index.tsx",
-      "modulo": "Restaurante",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/integra-extras.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Restaurante/Modificadores/Index",
-      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/Index.tsx",
-      "modulo": "Restaurante",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/configuracoes-cadastros.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Restaurante/Pedidos/Index",
-      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Pedidos/Index.tsx",
-      "modulo": "Restaurante",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Restaurante/Reservas/Index",
-      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.tsx",
-      "modulo": "Restaurante",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "superadmin/Comunicador/Index",
-      "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Comunicador/Index.tsx",
-      "modulo": "Superadmin",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "superadmin/Configuracoes/Index",
-      "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Configuracoes/Index.tsx",
-      "modulo": "Superadmin",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "superadmin/Pagar/Index",
-      "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Pagar/Index.tsx",
-      "modulo": "Superadmin",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/superadmin-pagar-page.jsx",
-      "falta": [
-        "scorecard"
+        "casos.md-com-UC"
       ]
     },
     {
@@ -1013,5 +769,5 @@
       ]
     }
   ],
-  "total": 262
+  "total": 276
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Loja;
 
+use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -26,6 +27,12 @@ final class CopiaDosModulos
         'crm_schedules' => ['Contatos marcados', 'contact_id', ['start_datetime' => 'Quando', 'title' => 'Assunto', 'schedule_type' => 'Tipo', 'status' => 'Situação']],
         'crm_proposals' => ['Propostas enviadas', 'contact_id', ['created_at' => 'Quando', 'subject' => 'Assunto', 'body' => 'Texto']],
         'crm_deals' => ['Negociações', 'contact_id', ['created_at' => 'Quando', 'titulo' => 'Título', 'stage' => 'Etapa', 'valor_estimado' => 'Valor previsto']],
+        'crm_ofertas' => ['Propostas comerciais', 'contact_id', ['created_at' => 'Quando', 'titulo' => 'Título', 'situacao' => 'Situação', 'valida_ate' => 'Vale até', 'decidida_em' => 'Respondida em', 'decidida_por' => 'Quem respondeu']],
+        'crm_fechamentos' => ['Contratos fechados', 'contact_id', ['inicio' => 'Início', 'valor_mensal' => 'Valor por mês', 'valor_unico' => 'Valor único', 'aceito_por' => 'Aceito por', 'aceito_em' => 'Aceito em']],
+        'crm_implantacoes' => ['Implantações', 'contact_id', ['titulo' => 'Título', 'situacao' => 'Situação', 'inicio' => 'Início', 'prazo' => 'Prazo', 'aceita_por' => 'Aceita por']],
+        'whatsapp_atendimentos' => ['Atendimentos', 'contact_id', ['aberto_em' => 'Aberto em', 'assunto' => 'Assunto', 'solucao' => 'Solução', 'resolvido_em' => 'Resolvido em']],
+        'whatsapp_contratos_de_suporte' => ['Contratos de suporte', 'contact_id', ['nome' => 'Nome', 'inicio' => 'Início', 'fim' => 'Fim']],
+        'whatsapp_dados_do_cliente' => ['Outros contatos dela', 'contact_id', ['rotulo' => 'O quê', 'valor' => 'Valor']],
         'rb_subscriptions' => ['Mensalidades', 'contact_id', ['status' => 'Situação', 'start_date' => 'Início', 'next_due_date' => 'Próximo vencimento', 'payment_method' => 'Forma', 'contact_phone_cached' => 'Telefone', 'canceled_at' => 'Cancelada em']],
         'rb_invoices' => ['Faturas', 'contact_id', ['numero_documento' => 'Número', 'valor' => 'Valor', 'vencimento' => 'Vencimento', 'status' => 'Situação', 'pago_em' => 'Paga em']],
         'cobrancas' => ['Boletos e Pix', 'contact_id', ['created_at' => 'Quando', 'tipo' => 'Tipo', 'descricao' => 'Descrição', 'valor_centavos' => 'Valor em centavos', 'vencimento' => 'Vencimento', 'status' => 'Situação', 'paga_em' => 'Paga em', 'payer_name' => 'Pagador', 'payer_email' => 'E-mail']],
@@ -51,7 +58,6 @@ final class CopiaDosModulos
         'clinica_responsaveis' => ['Responsáveis', 'contact_id', ['nome' => 'Nome', 'parentesco' => 'Parentesco', 'celular' => 'Celular', 'encerrado_em' => 'Encerrado em']],
         'clinica_pedidos_titular' => ['Pedidos sobre os dados', 'contact_id', ['pedido_em' => 'Quando', 'tipo' => 'Pedido', 'respondido_em' => 'Respondido em']],
         'fisio_appointments' => ['Sessões', 'patient_id>fisio_patients', ['starts_at' => 'Início', 'ends_at' => 'Fim', 'status' => 'Situação', 'cancelled_at' => 'Cancelada em', 'patient_note' => 'Recado da pessoa']],
-        'fisio_patient_social' => ['Dados sociais', 'patient_id>fisio_patients', ['sexo' => 'Sexo', 'genero' => 'Gênero', 'raca_cor' => 'Raça ou cor', 'cns' => 'Cartão do SUS', 'renda_familiar' => 'Renda familiar', 'situacao_trabalho' => 'Trabalho', 'escolaridade' => 'Escolaridade', 'como_chegou' => 'Como chegou']],
         'assoc_associadas' => ['Associação', 'contact_id', ['entrou_em' => 'Entrada', 'situacao' => 'Situação', 'desligada_em' => 'Saída', 'desconto_motivo' => 'Motivo do desconto']],
         'assoc_dependentes' => ['Dependentes', 'associada_id>assoc_associadas', ['nome' => 'Nome', 'parentesco' => 'Parentesco', 'nascimento' => 'Nascimento', 'encerrado_em' => 'Encerrado em']],
         'assoc_evento_inscricoes' => ['Eventos', 'associada_id>assoc_associadas', ['created_at' => 'Inscrição', 'nome' => 'Nome', 'celular' => 'Celular', 'situacao' => 'Situação']],
@@ -59,12 +65,34 @@ final class CopiaDosModulos
         'assoc_carteirinhas' => ['Carteirinha', 'associada_id>assoc_associadas', ['created_at' => 'Pedida em', 'etapa' => 'Etapa', 'recado' => 'Recado']],
         'assoc_doadores' => ['Doações', 'contact_id', ['desde' => 'Desde', 'valor' => 'Valor', 'mensal' => 'Todo mês', 'parou_em' => 'Parou em']],
         'captacao_frequencias' => ['Presença em oficinas', 'contact_id', ['dia' => 'Dia', 'oficina' => 'Oficina', 'presente' => 'Presente']],
-        'jr_casos' => ['Casos no jurídico', 'contact_id', ['created_at' => 'Aberto em', 'titulo' => 'Título', 'tipo' => 'Tipo', 'area' => 'Área', 'situacao' => 'Situação']],
-        'jr_cobrancas' => ['Honorários', 'contact_id', ['descricao' => 'Descrição', 'valor' => 'Valor', 'vence_em' => 'Vencimento']],
+    ];
+
+    public const VENDAS = ['direct_sell.view'];
+
+    public const CONTAS = ['financeiro.contas_receber.view', 'financeiro.dashboard.view'];
+
+    /**
+     * Quem gera só leva o que abre no sistema: basta uma destas permissões, e todas veem o assunto inteiro (quem só vê o que é seu
+     * não leva a cópia pela metade). Vazio é o que a própria ficha do cliente mostra. O resto vai dito no LEIA-ME.
+     */
+    public const QUEM = [
+        'bookings' => ['crud_all_bookings'], 'oficina_agendamentos' => ['oficinaauto.service_order.view'], 'service_orders' => ['oficinaauto.service_order.view'], 'vehicles' => ['oficinaauto.vehicle.view'],
+        'repair_job_sheets' => ['job_sheet.view_all'], 'contact_autorizados' => [], 'crm_call_logs' => ['crm.view_all_call_log'], 'crm_schedules' => ['crm.access_all_schedule'], 'crm_proposals' => ['crm.access_proposal'],
+        'crm_deals' => ['crm.funil.ver'], 'crm_ofertas' => ['crm.funil.ver'], 'crm_fechamentos' => ['crm.funil.ver'], 'crm_implantacoes' => ['crm.implantacao.ver'],
+        'whatsapp_atendimentos' => ['whatsapp.view-all-phones'], 'whatsapp_contratos_de_suporte' => ['whatsapp.view-all-phones'], 'whatsapp_dados_do_cliente' => ['whatsapp.view-all-phones'], 'rb_subscriptions' => ['recurringbilling.access'], 'rb_invoices' => ['recurringbilling.invoices.view'], 'cobrancas' => ['paymentgateway.cobranca.viewAny', ...self::CONTAS],
+        'rb_acordos' => ['recurringbilling.invoices.view'], 'fin_promessas' => self::CONTAS, 'cliente_creditos' => [], 'vestuario_creditos_cliente' => [], 'vales_presente' => self::VENDAS, 'consignacao_remessas' => self::VENDAS,
+        'loja_separacoes' => self::VENDAS, 'app_entregas' => self::VENDAS, 'transaction_orcamento_aceites' => self::VENDAS, 'transaction_satisfaction_surveys' => self::VENDAS, 'clients_feedbacks' => ['whatsapp.view-all-phones'],
+        'comvis_orcamentos' => ['comvis.orcamento.view', 'comvis.orcamento.create'], 'comvis_visitas' => ['comvis.orcamento.create', 'comvis.os.update_status', 'comvis.os.view'],
+        'comvis_chamados' => ['comvis.orcamento.create', 'comvis.os.update_status', 'comvis.os.view'], 'comvis_locais' => ['comvis.orcamento.view', 'comvis.orcamento.create', 'comvis.os.view'],
+        'comvis_autorizados' => ['comvis.orcamento.view', 'comvis.orcamento.create'], 'clinica_marcacoes' => ['clinica.agenda'], 'clinica_consultas' => ['clinica.agenda'], 'clinica_espera' => ['clinica.agenda'],
+        'clinica_responsaveis' => ['clinica.pacientes.ver'], 'clinica_pedidos_titular' => ['clinica.pacientes.ver'], 'fisio_appointments' => ['fisio.access'], 'assoc_associadas' => ['associacoes.access'],
+        'assoc_dependentes' => ['associacoes.access'], 'assoc_evento_inscricoes' => ['associacoes.access'], 'assoc_consentimentos' => ['associacoes.access'], 'assoc_carteirinhas' => ['associacoes.access'],
+        'assoc_doadores' => ['associacoes.access'], 'captacao_frequencias' => ['captacao.access'],
     ];
 
     /** Não entra. Com texto, o LEIA-ME avisa quando há registro; nulo é controle interno, sem dado novo da pessoa. */
     public const FORA = [
+        'jr_casos' => ['contact_id', 'casos no jurídico, pedidos ao advogado'], 'jr_cobrancas' => ['contact_id', 'casos no jurídico, pedidos ao advogado'], 'fisio_patient_social' => ['patient_id>fisio_patients', 'prontuário de saúde'],
         'jr_partes' => ['contact_id', 'participação em processo'], 'jr_cadastros' => ['contact_id', 'cadastro enviado ao escritório'], 'jr_barreiras' => ['contact_id', 'impedimentos registrados pelo escritório'],
         'fin_dados_bancarios' => ['contato_id', 'chave Pix para receber'], 'rb_cartoes_salvos' => ['contact_id', 'cartão salvo para cobrança'], 'fin_contratos' => ['contato_id', 'contratos'], 'comvis_contratos' => ['contato_id', 'contratos de manutenção'],
         'oficina_contratos_frota' => ['contact_id', 'contrato de frota'], 'devolucao_rmas' => ['contact_id', 'devoluções'], 'devolucaos' => ['contact_id', 'devoluções'], 'cv_ordens_producao' => ['contato_id', 'ordens de produção'], 'comvis_empenhos' => ['contato_id', 'empenhos'],
@@ -79,15 +107,22 @@ final class CopiaDosModulos
         'comvis_padroes_cor' => ['contato_id', null], 'comvis_regras_preco' => ['contato_id', null], 'forja_motor_regras_cliente' => ['contato_id', null], 'acesso_apagados' => ['contact_id', null], 'clinica_acessos' => ['contact_id', null], 'crm_lead_users' => ['contact_id', null],
         'crm_rfm_clientes' => ['contact_id', null], 'customer_memory' => ['contact_id', 'resumo das conversas'], 'fin_cobradores' => ['cliente_id', null], 'fin_conciliacao_regras' => ['cliente_id', null], 'fin_pausas_regua' => ['cliente_id', null],
         'fin_titulo_agrupamentos' => ['cliente_id', null], 'journal_entries' => ['contact_id', null], 'rb_bloqueios' => ['contact_id', null], 'rb_carteira_mensal' => ['contact_id', null], 'user_contact_access' => ['contact_id', null], 'whatsapp_contact_bot_overrides' => ['contact_id', null],
+        'commission_rules' => ['contact_id', null], 'gestao_custos_cliente' => ['contact_id', null], 'gestao_horas' => ['contact_id', null], 'whatsapp_apontamentos' => ['contact_id', null],
         'whatsapp_jana_correcoes' => ['contact_id', null], 'whatsapp_regua_envios' => ['contact_id', null],
     ];
 
+    /** @param list<string> $permissoes */
+    public static function pode(User $quem, array $permissoes): bool
+    {
+        return $permissoes === [] || $quem->canAny($permissoes);
+    }
+
     /** @return array<string, array{colunas: list<string>, linhas: iterable<int, list<mixed>>}> */
-    public function assuntos(int $businessId, int $contactId): array
+    public function assuntos(int $businessId, int $contactId, User $quem): array
     {
         $saida = [];
         foreach (self::ENTRA as $tabela => [$assunto, $caminho, $colunas]) {
-            if (! Schema::hasTable($tabela)) {
+            if (! Schema::hasTable($tabela) || ! self::pode($quem, self::QUEM[$tabela])) {
                 continue;
             }
             $colunas = array_intersect_key($colunas, array_flip(Schema::getColumnListing($tabela)));
@@ -99,10 +134,11 @@ final class CopiaDosModulos
     }
 
     /** O que a empresa guarda e não está na cópia, em palavras. @return list<string> */
-    public function faltam(int $businessId, int $contactId): array
+    public function faltam(int $businessId, int $contactId, User $quem): array
     {
         $faltam = [];
-        foreach (self::FORA as $tabela => [$caminho, $nome]) {
+        $semAcesso = array_filter(self::ENTRA, fn (string $tabela) => ! self::pode($quem, self::QUEM[$tabela]), ARRAY_FILTER_USE_KEY);
+        foreach (self::FORA + array_map(fn (array $e) => [$e[1], mb_strtolower($e[0])], $semAcesso) as $tabela => [$caminho, $nome]) {
             if ($nome !== null && ! in_array($nome, $faltam, true) && Schema::hasTable($tabela)
                 && PessoasNosModulos::daFicha(DB::table($tabela)->where($tabela.'.business_id', $businessId), $caminho, $businessId, $contactId)->exists()) {
                 $faltam[] = $nome;

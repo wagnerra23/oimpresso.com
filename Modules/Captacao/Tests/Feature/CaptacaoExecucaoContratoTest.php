@@ -206,12 +206,17 @@ it('UC-CAPTX-11 · a IA só devolve rascunho para copiar, sem documento no pedid
     $limite = Mockery::mock(LimiteDeIa::class);
     $limite->shouldReceive('usar')->once()->andReturnUsing(fn ($b, $o, $fn) => $fn());
     app()->instance(LimiteDeIa::class, $limite);
+    config(['captacao.robo_editais.provider' => 'anthropic']);
+    DB::table('contacts')->insert(['business_id' => $this->b, 'type' => 'customer', 'name' => 'Ozilda Quirino', 'mobile' => '', 'created_by' => $this->u->id, 'created_at' => now(), 'updated_at' => now()]);
     $p = ($this->projeto)();
     $antes = $p->fresh()->getAttributes();
     ($this->acao)("projetos/{$p->id}/rascunho", ['parte' => 'justificativa', 'dados' => 'curto'])->assertSessionHasErrors();
-    ($this->acao)("projetos/{$p->id}/rascunho", ['parte' => 'justificativa', 'dados' => 'Atendemos mulheres do bairro. Contato: pessoa@exemplo.com'])->assertSessionHasNoErrors();
+    ($this->acao)("projetos/{$p->id}/rascunho", ['parte' => 'justificativa', 'dados' => 'Atendemos mulheres do bairro. Contato: pessoa@exemplo.com. OZILDA QUIRINO tem lúpus, RG 4.555.666, fone 48 9 9111 2233, CPF 529 982 247 25, Rua das Acácias, 120.'])->assertSessionHasNoErrors();
     expect(session('captacao_textos.0.texto'))->toContain('[completar')->and($p->fresh()->getAttributes())->toBe($antes);
-    RascunhoDoProjetoAgent::assertPrompted(fn ($x) => ! str_contains((string) $x->prompt, 'pessoa@exemplo.com'));
+    RascunhoDoProjetoAgent::assertPrompted(fn ($x) => preg_match('/pessoa@exemplo|OZILDA|QUIRINO|4\.555|9111|529|Acácias/u', (string) $x->prompt) === 0 && str_contains((string) $x->prompt, 'mulheres do bairro')); // número fictício de teste # pii-allowlist
+    // Só vai a provedor que não usa o conteúdo para treino.
+    config(['captacao.robo_editais.provider' => 'outro']);
+    ($this->acao)("projetos/{$p->id}/rascunho", ['parte' => 'justificativa', 'dados' => 'Atendemos mulheres do bairro toda semana.'])->assertSessionHasErrors();
 });
 
 it('UC-CAPTX-12 · com a prestação entregue, despesa nova só depois de reabrir', function () {

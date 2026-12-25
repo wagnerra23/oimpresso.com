@@ -25,7 +25,7 @@ final class RegistraAcessoAoProntuario
         // Descobre o paciente antes: numa exclusão, depois já não dá para saber de quem era.
         $contato = $alvo !== null ? $this->contato((int) $request->session()->get('user.business_id'), $alvo['tabela'], (int) $alvo['id']) : null;
         $r = $next($request);
-        if ($contato !== null && $request->user() !== null && $this->deuCerto($request, $r)) {
+        if ($contato !== null && $request->user() !== null && $this->deuCerto($request, $r) && ! $this->continuacao($request, $contato, $alvo['origem'])) {
             try {
                 PedidosDoTitular::registrarAcesso((int) $request->session()->get('user.business_id'), $contato, (int) $request->user()->getAuthIdentifier(), $alvo['acao'], $alvo['origem']);
             } catch (Throwable $e) {
@@ -40,8 +40,7 @@ final class RegistraAcessoAoProntuario
     private function alvo(Request $request): ?array
     {
         $rota = $request->route();
-        // Pedaço que a tela aberta pede depois (aba, lista adiada) não é outra abertura.
-        if ($rota === null || ! $request->hasSession() || $request->headers->has('X-Inertia-Partial-Data')) {
+        if ($rota === null || ! $request->hasSession()) {
             return null;
         }
         $uri = $rota->uri();
@@ -61,6 +60,16 @@ final class RegistraAcessoAoProntuario
         }
 
         return null;
+    }
+
+    /**
+     * O que a tela já aberta carrega depois (lista adiada, "tentar de novo") entra na mesma abertura.
+     */
+    private function continuacao(Request $request, int $contato, string $origem): bool
+    {
+        return $request->isMethodSafe() && $request->headers->has('X-Inertia-Partial-Data')
+            && DB::table('clinica_acessos')->where('business_id', (int) $request->session()->get('user.business_id'))->where('contact_id', $contato)
+                ->where('user_id', (int) $request->user()?->getAuthIdentifier())->where('origem', $origem)->where('created_at', '>=', now()->subMinutes(30))->exists();
     }
 
     private function contato(int $businessId, string $tabela, int $id): ?int

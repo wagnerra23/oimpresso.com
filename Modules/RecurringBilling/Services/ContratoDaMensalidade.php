@@ -265,8 +265,12 @@ final class ContratoDaMensalidade
         // Com desconto na fatura, o dia custa o que o cliente paga por ele. Item e desconto em reais não são por dia.
         $porDia = ($faturada === null ? $cheia : $this->soComPercentual($cheia, $faturada)) / (30 * $meses);
 
+        // Contrato novo que ainda não teve a primeira fatura: só muda a data. Nada foi pago, então não há dia a mais nem a menos.
+        $antesDaPrimeira = $faturada === null && CicloDaAssinatura::avancar(Carbon::parse($sub->start_date), $meses, $sub->start_date->day)->gte($atual)
+            && ! Invoice::query()->where('business_id', $businessId)->where('subscription_id', $sub->id)->exists();
+
         return ['de' => $atual->toDateString(), 'para' => $novo->toDateString(), 'dias' => $dias,
-            'acerto' => $this->funcoes->ligada($businessId, 'proporcional') ? (int) round($porDia * $dias) : 0];
+            'acerto' => ! $antesDaPrimeira && $this->funcoes->ligada($businessId, 'proporcional') ? (int) round($porDia * $dias) : 0];
     }
 
     private function soComPercentual(int $mensalidade, Invoice $fatura): int
@@ -432,10 +436,14 @@ final class ContratoDaMensalidade
                 throw new DomainException('Só contrato cancelado pode ser reaberto.');
             }
             // A saída fica guardada: o contrato volta, e os números do tempo em que o cliente esteve fora não mudam.
-            $sub->update(['status' => 'active', 'canceled_at' => null, 'churn_reason' => null, 'cancelar_em' => null, 'vigencia_fim' => null,
-                'next_due_date' => $proximaCobranca, 'billing_anchor_date' => $proximaCobranca, 'metadata' => ContratosParados::liberar(ClientesDaCarteira::guardarSaida($sub))]
-                + ($sub->desistiuNoTeste() ? ['trial_ends_at' => Carbon::today()->toDateString()] : []));
-            $this->registrar($sub, 'Contrato reaberto. Próxima cobrança em '.Carbon::parse($proximaCobranca)->format('d/m/Y').'.', SubscriptionEvent::KIND_STATUS, $usuario);
+            // Desistiu no meio do teste grátis e voltou antes do fim: o teste continua de onde estava. Voltou depois: passa a pagar.
+            $noTeste = $sub->desistiuNoTeste();
+            $segue = $noTeste && $sub->trial_ends_at->gt(Carbon::today()) && $this->funcoes->ligada($businessId, 'teste_gratis');
+            $primeira = $segue ? max($sub->trial_ends_at->toDateString(), Carbon::parse($proximaCobranca)->toDateString()) : $proximaCobranca;
+            $sub->update(['status' => $segue ? 'trialing' : 'active', 'canceled_at' => null, 'churn_reason' => null, 'cancelar_em' => null, 'vigencia_fim' => null,
+                'next_due_date' => $primeira, 'billing_anchor_date' => $primeira, 'metadata' => ContratosParados::liberar(ClientesDaCarteira::guardarSaida($sub))]
+                + ($noTeste && ! $segue ? ['trial_ends_at' => Carbon::today()->toDateString()] : []));
+            $this->registrar($sub, ($segue ? 'Contrato reaberto, ainda no teste grátis' : 'Contrato reaberto').'. Próxima cobrança em '.Carbon::parse($primeira)->format('d/m/Y').'.', SubscriptionEvent::KIND_STATUS, $usuario);
 
             return $sub;
         });
@@ -660,8 +668,7 @@ final class ContratoDaMensalidade
 
     private function registrar(Subscription $sub, string $texto, string $tipo, ?int $usuario): void
     {
-        SubscriptionEvent::create(['business_id' => $sub->business_id, 'subscription_id' => $sub->id, 'kind' => $tipo,
-            'by_actor' => $usuario === null ? 'sistema' : (string) (DB::table('users')->where('id', $usuario)->value('first_name') ?? 'sistema'), 'body' => $texto, 'occurred_at' => now()]);
+        SubscriptionEvent::anotar($sub, $texto, $tipo, $usuario);
     }
 
     public static function reais(int $centavos): string

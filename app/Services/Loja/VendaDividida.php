@@ -24,6 +24,11 @@ final class VendaDividida
 {
     public const CHAVE = 'venda_dividida';
 
+    public static function ligada(int $biz): bool
+    {
+        return app(RegrasDaLoja::class)->ligada($biz, self::CHAVE);
+    }
+
     /**
      * Junta a divisão à consulta de vendas `$t` e devolve como dizer quem vendeu e que parte é dela. Desligada, a consulta
      * fica como era.
@@ -32,7 +37,7 @@ final class VendaDividida
      */
     public static function juntar(mixed $consulta, int $biz, string $t = 't'): array
     {
-        if (! app(RegrasDaLoja::class)->ligada($biz, self::CHAVE)) {
+        if (! self::ligada($biz)) {
             return ['vendedora' => "{$t}.commission_agent", 'peso' => '1'];
         }
         $consulta->leftJoin('loja_venda_vendedoras as vv', fn ($j) => $j->on('vv.transaction_id', '=', "{$t}.id")->on('vv.business_id', '=', "{$t}.business_id"));
@@ -46,7 +51,7 @@ final class VendaDividida
      */
     public static function emTodasAsLojas(int $biz, mixed $vendedora, mixed $loja): bool
     {
-        return ! empty($vendedora) && empty($loja) && app(RegrasDaLoja::class)->ligada($biz, self::CHAVE);
+        return ! empty($vendedora) && empty($loja) && self::ligada($biz);
     }
 
     /**

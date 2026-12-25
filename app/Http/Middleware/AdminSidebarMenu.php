@@ -1061,6 +1061,28 @@ class AdminSidebarMenu
             // /superadmin/business. O item "Plataforma" também saiu ([W] 2026-12-22): os números dele
             // estão na Visão geral do Super Admin, e as telas, nas abas do módulo.
 
+            // Gestão — as funções que a empresa ligou (App\Services\Gestao\FuncoesDaGestao). Sem nenhuma
+            // ligada, só quem configura a empresa vê o item, para poder ligar. Cada tela confere a permissão.
+            $gestao = app(\App\Services\Gestao\FuncoesDaGestao::class)->todas((int) session('user.business_id'));
+            $abasGestao = array_values(array_filter([
+                $gestao['painel'] ? ['key' => 'painel', 'label' => 'Painel', 'href' => '/gestao/painel'] : null,
+                $gestao['metas'] ? ['key' => 'metas', 'label' => 'Metas', 'href' => '/gestao/metas'] : null,
+                $gestao['comissao'] ? ['key' => 'comissao', 'label' => 'Comissão', 'href' => '/gestao/comissao'] : null,
+                $gestao['pessoas'] ? ['key' => 'pessoas', 'label' => 'Pessoas', 'href' => '/gestao/pessoas'] : null,
+                $gestao['folha'] && auth()->user()->can('essentials.view_all_payroll') ? ['key' => 'folha', 'label' => 'Resumo para o contador', 'href' => '/gestao/folha'] : null,
+                $gestao['lucro_cliente'] && auth()->user()->can('profit_loss_report.view') ? ['key' => 'lucro', 'label' => 'Lucro por cliente', 'href' => '/gestao/lucro-por-cliente'] : null,
+                $gestao['lucro_cliente'] ? ['key' => 'horas', 'label' => 'Horas por cliente', 'href' => '/gestao/horas'] : null,
+                auth()->user()->can('business_settings.access') ? ['key' => 'funcoes', 'label' => 'Funções', 'href' => '/gestao/funcoes'] : null,
+            ]));
+            if ($abasGestao !== []) {
+                $menu->url($abasGestao[0]['href'], 'Gestão', [
+                    'icon' => 'fa fas fa-chart-line',
+                    'active' => request()->segment(1) == 'gestao',
+                    'group' => 'pessoas',
+                    'ghosts' => $abasGestao,
+                ])->order(86);
+            }
+
             // Sistema › Fluxos e regras (ADR 0435) — modelos de fluxo por porte × atividade.
             // Permissão própria (migration 2026_10_16_150000); grupo SISTEMA declarado,
             // como no protótipo prototipo-ui/cowork/Wagner/fluxos-page.jsx.

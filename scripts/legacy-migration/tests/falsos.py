@@ -74,6 +74,7 @@ class Banco:
         self.trava = "1"     # resposta do GET_LOCK ("0" = outra execução segura a empresa)
         self.fechadas = 0    # quantas vezes o importador fechou esta conexão depois do GET_LOCK
 
+    hora = "2026-12-01 10:00:00"  # o relógio do servidor do Delphi de mentira
     log_bin = (0, "ROW")  # (@@log_bin, @@binlog_format) que o servidor de mentira responde
 
     def traduz(self, sql):
@@ -93,6 +94,8 @@ class Banco:
                 self.fechadas = 0  # conta só o que fecha depois de pedir a trava
             sql = re.sub(r"GET_LOCK\('[^']*', 0\)", self.trava, sql)
             return sql.replace("%s", "?").replace("NOW()", "CURRENT_TIMESTAMP").replace(" FOR UPDATE", "")
+        if "'NOW'" in sql:
+            return f"SELECT '{self.hora}'"
         # Firebird: CAST(x AS DATE) devolve data; no SQLite viraria número. A coluna já é DATE aqui.
         sql = re.sub(r"CAST\((\w+) AS DATE\)", r"\1", sql)
         m = re.search(r"SELECT\s+FIRST\s+(\d+)", sql)

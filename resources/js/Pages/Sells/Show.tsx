@@ -48,6 +48,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
 import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './_components/VendaNoCrediario';
+import ExcluirPagamento from './_components/ExcluirPagamento';
 import VdNextActionPanel from './_components/VdNextActionPanel';
 import FsmActionPanel from './_components/FsmActionPanel';
 import VdNfeEmitModal, { type NfeEmitVenda } from './_components/VdNfeEmitModal';
@@ -102,6 +103,7 @@ function formatDiaMesAno(iso: string | null | undefined): string | null {
 interface SaleLine {
   id: number;
   product_name: string;
+  variacao?: string | null;
   product_sku: string;
   quantity: number;
   unit_price: number;
@@ -119,6 +121,7 @@ interface SalePayment {
   method: string;
   paid_on: string | null;
   note: string | null;
+  troco?: boolean;
 }
 
 interface Activity {
@@ -201,6 +204,7 @@ interface ShowDetail {
   acesso?: AcessoOrcamento | null;
   pesquisa?: PesquisaEntrega | null;
   payments: SalePayment[];
+  excluir_pagamentos?: number[];
   taxes: { order_taxes: Record<string, number>; line_taxes: Record<string, number> };
   activities: Activity[];
   shipping: { details: string; address: string; cost: number; status: string | null };
@@ -988,7 +992,7 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                   className={idx % 2 === 0 ? 'bg-transparent' : 'bg-muted/20'}
                 >
                   <td className="px-5 py-3">
-                    <div className="font-medium">{line.product_name}</div>
+                    <div className="font-medium">{line.product_name}{line.variacao && <span className="font-normal"> · {line.variacao}</span>}</div>
                     {line.product_sku && (
                       <div className="text-xs text-muted-foreground">{line.product_sku}</div>
                     )}
@@ -1062,7 +1066,7 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
               <div key={p.id} className="flex items-center justify-between px-5 py-3">
                 <div className="space-y-0.5">
                   <div className="font-medium text-sm">
-                    {PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                    {p.troco && 'Troco em '}{PAYMENT_METHOD_LABEL[p.method] ?? p.method}
                   </div>
                   {p.paid_on && (
                     <div className="text-xs text-muted-foreground">
@@ -1073,9 +1077,12 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                     <div className="text-xs text-muted-foreground italic">{p.note}</div>
                   )}
                 </div>
-                <div className="text-right tabular-nums font-semibold">
+                <Inline gap={2} align="center" className="text-right tabular-nums font-semibold">
                   {formatBRL(p.amount)}
-                </div>
+                  {detail.excluir_pagamentos?.includes(p.id) && (
+                    <ExcluirPagamento id={p.id} valor={formatBRL(p.amount)} forma={PAYMENT_METHOD_LABEL[p.method] ?? p.method} onExcluiu={() => router.reload()} />
+                  )}
+                </Inline>
               </div>
             ))}
           </div>

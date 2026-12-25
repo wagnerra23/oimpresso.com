@@ -60,7 +60,18 @@ final class ValorDaFatura
         $linhas = [['id' => null, 'tipo' => 'mensalidade', 'descricao' => $descricao, 'centavos' => $mensalidade]];
         $total = $mensalidade;
 
-        $lancamentos = $this->abertos($sub, $vencimento);
+        return self::compor($linhas, $total, $mensalidade, $this->abertos($sub, $vencimento));
+    }
+
+    /**
+     * Soma e abate os lançamentos que valem na fatura.
+     *
+     * @param  list<array{id: int|null, tipo: string, descricao: string, centavos: int}>  $linhas
+     * @param  \Illuminate\Support\Collection<int, Lancamento>  $lancamentos
+     * @return array{total: int, linhas: list<array{id: int|null, tipo: string, descricao: string, centavos: int}>}
+     */
+    public static function compor(array $linhas, int $total, int $mensalidade, \Illuminate\Support\Collection $lancamentos): array
+    {
         foreach ($lancamentos->whereIn('tipo', ['item', 'unico']) as $l) {
             $total += $l->valor_centavos;
             $linhas[] = ['id' => $l->id, 'tipo' => $l->tipo, 'descricao' => $l->descricao, 'centavos' => $l->valor_centavos];
@@ -165,9 +176,12 @@ final class ValorDaFatura
             ->where('subscription_id', $sub->getKey())->whereNull('encerrado_em')->where('aguarda_aprovacao', false)
             ->where(fn ($q) => $q->whereNull('a_partir_de')->orWhereDate('a_partir_de', '<=', $vencimento->toDateString()))
             ->orderBy('id')->get()
-            ->filter(fn (Lancamento $l) => $l->tipo === 'credito'
-                ? $l->consumido_centavos < $l->valor_centavos
-                : ($l->vezes === null || $l->usadas < $l->vezes))
-            ->toBase()->values();
+            ->filter(self::sobra(...))->toBase()->values();
+    }
+
+    /** O lançamento ainda tem o que somar ou abater? */
+    public static function sobra(Lancamento $l): bool
+    {
+        return $l->tipo === 'credito' ? $l->consumido_centavos < $l->valor_centavos : ($l->vezes === null || $l->usadas < $l->vezes);
     }
 }

@@ -35,6 +35,12 @@ final class ApagaConversasDaPessoa implements ApagaDadosDaPessoa, ApagaPessoasDa
         foreach (array_chunk($conversas, 200) as $ids) {
             DB::table('messages')->where('business_id', $businessId)->whereIn('conversation_id', $ids)->update(['subject' => null, 'body' => self::TEXTO, 'payload' => null,
                 'media_url' => null, 'media_thumbnail_url' => null, 'media_transcription' => null, 'media_filename' => null]);
+            if (Schema::hasTable('whatsapp_mensagens_agendadas')) {
+                DB::table('whatsapp_mensagens_agendadas')->where('business_id', $businessId)->whereIn('conversation_id', $ids)->delete();
+            }
+            if (Schema::hasTable('whatsapp_csat_responses')) {
+                DB::table('whatsapp_csat_responses')->where('business_id', $businessId)->whereIn('conversation_id', $ids)->update(['comment' => null]);
+            }
         }
         foreach ($conversas as $id) {
             DB::table('conversations')->where('business_id', $businessId)->where('id', $id)->update(['customer_external_id' => "apagado-{$id}", 'phone_e164' => null, 'lid' => null, 'bsuid' => null,
@@ -48,11 +54,16 @@ final class ApagaConversasDaPessoa implements ApagaDadosDaPessoa, ApagaPessoasDa
             }
         }
         if (Schema::hasTable('whatsapp_conversations')) {
-            foreach ($da('whatsapp_conversations')->pluck('id') as $id) {
+            $antigas = $da('whatsapp_conversations')->pluck('id')->all();
+            foreach (Schema::hasTable('whatsapp_messages') ? array_chunk($antigas, 200) : [] as $ids) {
+                DB::table('whatsapp_messages')->where('business_id', $businessId)->whereIn('conversation_id', $ids)->update(['body' => self::TEXTO, 'payload' => null, 'failed_reason' => null,
+                    'media_url' => null, 'media_thumbnail_url' => null, 'media_transcription' => null, 'media_filename' => null]);
+            }
+            foreach ($antigas as $id) {
                 DB::table('whatsapp_conversations')->where('business_id', $businessId)->where('id', $id)->update(['customer_phone' => "apagado-{$id}", 'phone_e164' => null, 'lid' => null, 'bsuid' => null]);
             }
         }
 
-        return count($conversas);
+        return count($conversas) + count($antigas ?? []);
     }
 }

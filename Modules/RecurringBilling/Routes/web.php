@@ -115,6 +115,7 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
             Route::post('/reajuste/{lote}/{acao}', [ContratosController::class, 'loteDoReajuste'])->whereUuid('lote')->whereIn('acao', ['aprovar', 'recusar', 'desfazer'])
                 ->name('recurring-billing.contratos.reajuste.lote');
             Route::post('/cupons', [ContratosController::class, 'cupom'])->name('recurring-billing.contratos.cupom');
+            Route::post('/cupons/{id}/encerrar', [ContratosController::class, 'encerrarCupom'])->whereNumber('id')->name('recurring-billing.contratos.cupom.encerrar');
         });
         Route::get('/{id}/contrato', [ContratosController::class, 'show'])->whereNumber('id')->name('recurring-billing.contrato.show');
         Route::post('/{id}/contrato/arquivo', [ContratosController::class, 'anexar'])->whereNumber('id')->name('recurring-billing.contrato.anexar');

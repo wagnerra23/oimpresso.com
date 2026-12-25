@@ -8,6 +8,7 @@ const TIPO_LABEL: Record<string, string> = {
   whatsapp_zapi: 'WhatsApp · Z-API',
   whatsapp_baileys: 'WhatsApp · Baileys (não-oficial)',
   whatsapp_whatsmeow: 'WhatsApp · Whatsmeow (não-oficial)',
+  email_imap: 'E-mail',
 };
 
 const SAUDE_LABEL: Record<SaudeCanal, string> = {

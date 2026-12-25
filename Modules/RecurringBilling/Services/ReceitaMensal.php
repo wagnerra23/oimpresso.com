@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\RecurringBilling\Services;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\RecurringBilling\Models\Lancamento;
 use Modules\RecurringBilling\Models\Subscription;
@@ -25,12 +26,9 @@ final class ReceitaMensal
     {
         $lancados = $contratos->filter(fn (Subscription $s) => $s->getKey() !== null)->groupBy(fn (Subscription $s) => (int) $s->getAttribute('business_id'))
             ->map(fn (Collection $g, $biz) => Lancamento::permanentes((int) $biz, $g->map(fn (Subscription $s) => (int) $s->getKey())->values()->all()));
-        $valores = app(ValorDaFatura::class);
 
-        return $contratos->map(function (Subscription $s) use ($lancados, $valores): int {
-            $base = $valores->porLicenca($s) ?? (int) round(100 * (float) (((array) $s->getAttribute('metadata'))['valor'] ?? $s->plan?->getAttribute('valor') ?? 0));
-
-            return Lancamento::comPermanentes($base, $lancados[(int) $s->getAttribute('business_id')][$s->getKey()] ?? collect());
+        return $contratos->map(function (Subscription $s) use ($lancados): int {
+            return Lancamento::comPermanentes(self::base($s), $lancados[(int) $s->getAttribute('business_id')][$s->getKey()] ?? collect());
         })->toBase();
     }
 
@@ -45,5 +43,50 @@ final class ReceitaMensal
         $valor = self::porPeriodo($contratos);
 
         return $contratos->map(fn (Subscription $s, $k) => CicloDaAssinatura::porMes($s, $valor[$k] / 100))->toBase();
+    }
+
+    /**
+     * Quanto a próxima fatura de cada contrato deve cobrar, em centavos: o valor que vale naquela data, com tudo o que está
+     * lançado para ela. Nulo quando não sai fatura: pausado, cancelado, ou que acaba antes.
+     *
+     * @param  Collection<int, Subscription>  $contratos
+     * @return array<int, int|null>
+     */
+    public static function proximaFatura(Collection $contratos): array
+    {
+        $ids = $contratos->filter(fn (Subscription $s) => $s->getKey() !== null)->groupBy(fn (Subscription $s) => (int) $s->getAttribute('business_id'));
+        $lancados = ! FuncoesDaMensalidade::esquemaPronto() ? collect() : $ids->flatMap(fn (Collection $g, $biz) => Lancamento::withoutGlobalScopes()->where('business_id', (int) $biz) // SUPERADMIN: também no agendamento, sem sessão; a empresa filtra.
+            ->whereIn('subscription_id', $g->map(fn (Subscription $s) => (int) $s->getKey())->all())->whereNull('encerrado_em')->where('aguarda_aprovacao', false)->orderBy('id')->get()
+            ->filter(ValorDaFatura::sobra(...)))->groupBy('subscription_id');
+
+        $quanto = [];
+        foreach ($contratos as $k => $s) {
+            $vence = $s->next_due_date;
+            if ($vence === null || in_array($s->status, ['paused', 'canceled'], true) || ValorDaFatura::acaba($s, $vence)) {
+                $quanto[$k] = null;
+
+                continue;
+            }
+            $valor = self::valorEm($s, self::base($s), (array) (((array) $s->getAttribute('metadata'))['valores_futuros'] ?? []), $vence);
+            $dela = ($lancados[$s->getKey()] ?? collect())->filter(fn (Lancamento $l) => $l->a_partir_de === null || $l->a_partir_de->lte($vence))->values();
+
+            $quanto[$k] = ValorDaFatura::compor([], $valor, $valor, $dela)['total'];
+        }
+
+        return $quanto;
+    }
+
+    /** O valor já combinado para uma data vale da fatura daquele dia em diante; antes dela, o de hoje. */
+    public static function valorEm(Subscription $s, int $hoje, array $futuros, Carbon $vencimento): int
+    {
+        $vale = array_filter($futuros, fn ($f) => $f['a_partir_de'] <= $vencimento->toDateString());
+        $ultimo = end($vale);
+
+        return $ultimo === false ? $hoje : (int) $ultimo['valor_centavos'] * (empty($ultimo['por_licenca']) ? 1 : max(1, (int) $s->getAttribute('licencas_contratadas')));
+    }
+
+    private static function base(Subscription $s): int
+    {
+        return app(ValorDaFatura::class)->porLicenca($s) ?? (int) round(100 * (float) (((array) $s->getAttribute('metadata'))['valor'] ?? $s->plan?->getAttribute('valor') ?? 0));
     }
 }

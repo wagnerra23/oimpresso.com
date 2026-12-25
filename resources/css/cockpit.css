@@ -2606,6 +2606,8 @@
   }
   .sb-mobile-toggle:hover { background: var(--bg-2); }
   .cockpit[data-mobile-menu="open"] .sb-mobile-toggle { left: calc(min(290px, 84vw) + 8px); }
+  /* Com gaveta ou janela aberta, o botão ficava por cima e cobria o começo do título. */
+  body:has([data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"]) .sb-mobile-toggle { display: none; }
 }
 
 /* ── Utilitário: scrollbar fina e VISÍVEL ──────────────────────────────────

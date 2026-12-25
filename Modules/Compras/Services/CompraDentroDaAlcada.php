@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  *
  * Sem ela, quem não aprova pedido de valor alto lança a compra direta, ou recebe mais do que o pedido aprovado. Com ela, a
  * compra acima do limite só entra: ligada a pedido aprovado e até o valor dele, somando o que já entrou do mesmo pedido;
- * ou lançada por quem aprova aquele valor. Confere no documento, então vale para tela, nota, importação e API. Sem pessoa
+ * ou lançada por quem aprova aquele valor. O pedido vale para o fornecedor dele. Confere no documento, então vale para tela, nota, importação e API. Sem pessoa
  * (rotina da noite) não confere. Tier 0: a empresa vem da compra.
  */
 final class CompraDentroDaAlcada
@@ -38,15 +38,20 @@ final class CompraDentroDaAlcada
         if ($pedidos !== [] && $this->alcada->bloqueiaRecebimento($biz, $pedidos) !== []) {
             $this->recusar('Há pedido de compra aguardando aprovação da alçada (ou recusado).');
         }
-        if ($pedidos !== [] && $total <= $this->sobra($biz, $pedidos, (int) $compra->getKey()) + self::FOLGA) {
+        $doFornecedor = $pedidos === [] || ! DB::table('transactions')->where('business_id', $biz)->where('type', 'purchase_order')->whereIn('id', $pedidos)
+            ->where(fn ($q) => $q->whereNull('contact_id')->orWhere('contact_id', '!=', (int) $compra->getAttribute('contact_id')))->exists();
+        if ($pedidos !== [] && $doFornecedor && $total <= $this->sobra($biz, $pedidos, (int) $compra->getKey()) + self::FOLGA) {
             return;
         }
         $nivel = $this->alcada->nivelExigido($biz, number_format($total, 4, '.', ''), $pedidos[0] ?? null);
         if ($nivel === null || $this->alcada->podeDecidir($quem, $nivel)) {
             return;
         }
-        $this->recusar($pedidos === [] ? 'Esta compra passa do seu limite. Faça o pedido de compra e receba depois de aprovado.'
-            : 'Esta compra passa do valor aprovado no pedido. Peça a aprovação da diferença num pedido novo.');
+        $this->recusar(match (true) {
+            $pedidos === [] => 'Esta compra passa do seu limite. Faça o pedido de compra e receba depois de aprovado.',
+            ! $doFornecedor => 'O pedido foi aprovado para outro fornecedor. Peça a aprovação num pedido novo.',
+            default => 'Esta compra passa do valor aprovado no pedido. Peça a aprovação da diferença num pedido novo.',
+        });
     }
 
     /** Pagamento, observação, ligar a mais um pedido ou correção que não aumenta o valor não pede aprovação de novo. */
@@ -54,6 +59,7 @@ final class CompraDentroDaAlcada
     {
         return ! $c->exists || (float) $c->getAttribute('final_total') > (float) $c->getRawOriginal('final_total') + 0.004
             || ($c->isDirty('status') && $c->getAttribute('status') === 'received')
+            || (int) $c->getAttribute('contact_id') !== (int) $c->getRawOriginal('contact_id')
             || array_diff(array_map(intval(...), (array) $c->getOriginal('purchase_order_ids')), array_map(intval(...), (array) $c->getAttribute('purchase_order_ids'))) !== [];
     }
 

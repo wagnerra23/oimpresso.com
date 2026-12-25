@@ -65,7 +65,7 @@ class EscritorioController extends Controller
         $alerta = now()->startOfDay()->addDays((int) config('juridico.dias_alerta', 5));
 
         return Inertia::render('Juridico/Escritorio', [
-            'aviso' => (string) config('juridico.aviso_oab'),
+            'aviso' => (string) config('juridico.aviso_escritorio'),
             'beneficios' => collect((array) config('juridico.beneficios_alvo'))->map(fn ($rotulo, $chave) => ['valor' => $chave, 'rotulo' => $rotulo])->values(),
             'tem_perfil_oab' => $this->acesso->advogadoDo($request->user()) !== null,
             'q' => $q,
@@ -102,7 +102,7 @@ class EscritorioController extends Controller
 
         $advogado = $this->acesso->advogadoDo($request->user());
         if ($advogado === null) {
-            return back()->withErrors(['contact_id' => 'Cadastre o seu registro na OAB antes de abrir um caso.']);
+            return back()->withErrors(['contact_id' => 'Cadastre antes o seu registro na OAB, em Jurídico, na aba Casos.']);
         }
 
         $conflitos = [];
@@ -179,7 +179,7 @@ class EscritorioController extends Controller
 
         return Inertia::render('Juridico/EscritorioCaso', [
             ...$acoes,
-            'aviso' => (string) config('juridico.aviso_oab'),
+            'aviso' => (string) config('juridico.aviso_escritorio'),
             'caso' => [
                 'id' => $caso->id,
                 'cliente' => $nomes[$caso->contact_id] ?? '—',

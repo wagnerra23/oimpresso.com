@@ -227,7 +227,7 @@ function Conteudo({ protocolos, podeEditar }: { protocolos: Protocolo[]; podeEdi
           <Label htmlFor="pr-busca" className="sr-only">Buscar protocolo por nome ou região</Label>
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="pr-busca" type="search" className="pl-8" placeholder="Buscar por nome ou região" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            <Input id="pr-busca" type="search" className="cw-input-icon-left" placeholder="Buscar por nome ou região" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
           {termo !== '' && <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">{visiveis.length === 1 ? '1 protocolo' : `${visiveis.length} protocolos`} com “{busca.trim()}”</p>}
         </div>

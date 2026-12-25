@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
+use Modules\Ponto\Services\JornadaDoDia;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -141,7 +142,10 @@ class Intercorrencia extends Model
         }
 
         if ($this->intervalo_inicio && $this->intervalo_fim) {
-            return $this->intervalo_inicio->diffInMinutes($this->intervalo_fim);
+            // As colunas são só hora: fim menor que o início é do dia seguinte (turno noturno).
+            [$ini, $fim] = JornadaDoDia::janelaDoTurno(now(), (string) $this->intervalo_inicio, (string) $this->intervalo_fim);
+
+            return (int) $ini->diffInMinutes($fim);
         }
 
         return 0;

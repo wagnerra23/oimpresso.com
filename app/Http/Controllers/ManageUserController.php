@@ -265,6 +265,11 @@ class ManageUserController extends Controller
             return redirect('/users?editar='.(int) $user->id);
         }
 
+        // Com a Ficha das pessoas ligada, quem abre o salário de outra pessoa fica anotado.
+        if ($this->anotaSalario($business_id) && ! $this->escondeSalario($business_id) && $this->rhAtivo($business_id) && (int) $user->id !== (int) auth()->id()) {
+            app(\App\Services\Gestao\Pessoas::class)->anotarLeitura(auth()->user(), (int) $user->id, 'salario');
+        }
+
         return response()->json([
             'usuario' => $this->dadosDoFormulario($business_id, $user),
             'opcoes' => $this->opcoesDoFormulario($business_id, $user),
@@ -428,7 +433,11 @@ class ManageUserController extends Controller
             }
 
             $this->preservarCamposDeModulo($user, $request);
+            $salario = $editado->getAttribute('essentials_salary');
             $this->moduleUtil->getModuleData('afterModelSaved', ['event' => 'user_saved', 'model_instance' => $user]);
+            if ($this->anotaSalario($negocio)) {
+                app(\App\Services\Gestao\Pessoas::class)->salarioMudou(auth()->user(), (int) $user->id, (float) $salario, (float) DB::table('users')->where('business_id', $negocio)->where('id', $user->id)->value('essentials_salary'));
+            }
 
             $this->moduleUtil->activityLog($user, 'edited', null, ['name' => $user->user_full_name]);
             $registro->mudou($user, 'acesso_alterado', $acessoAntes, $registro->daPessoa($user), $negocio);
@@ -562,7 +571,7 @@ class ManageUserController extends Controller
 
         $faltando = [];
         foreach (self::CAMPOS_RH as $campo) {
-            if (! $request->exists($campo)) {
+            if (! $request->exists($campo) || ($campo === 'essentials_salary' && $this->escondeSalario((int) $user->business_id))) {
                 $faltando[$campo] = $user->getAttribute($campo);
             }
         }
@@ -693,6 +702,7 @@ class ManageUserController extends Controller
                 'cargos' => $paraLista(\App\Category::forDropdown($business_id, 'hrm_designation')),
                 'locais' => $paraLista(BusinessLocation::forDropdown($business_id, false, [], true, false)),
                 'componentes' => $paraLista(\Modules\Essentials\Entities\EssentialsAllowanceAndDeduction::forDropdown($business_id)),
+                'salario_oculto' => $this->escondeSalario($business_id),
             ];
         }
 
@@ -713,6 +723,21 @@ class ManageUserController extends Controller
             ],
             'rh' => $rh,
         ];
+    }
+
+    /**
+     * Com a Ficha das pessoas ligada, o salário só aparece e só muda por quem vê a folha. Nas outras
+     * empresas o cadastro continua como está.
+     */
+    private function escondeSalario(int $business_id): bool
+    {
+        return ! auth()->user()->can('essentials.view_all_payroll') && $this->anotaSalario($business_id);
+    }
+
+    /** A empresa ligou a Ficha das pessoas: o salário tem dono, histórico e registro de quem viu. */
+    private function anotaSalario(int $business_id): bool
+    {
+        return Schema::hasColumn('users', 'essentials_salary') && app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada($business_id, 'pessoas');
     }
 
     private function rhAtivo(int $business_id): bool
@@ -751,7 +776,7 @@ class ManageUserController extends Controller
                 'essentials_department_id' => (string) ($u->getAttribute('essentials_department_id') ?? ''),
                 'essentials_designation_id' => (string) ($u->getAttribute('essentials_designation_id') ?? ''),
                 'location_id' => (string) ($u->getAttribute('location_id') ?? ''),
-                'essentials_salary' => $u->getAttribute('essentials_salary') !== null ? (string) (float) $u->getAttribute('essentials_salary') : '',
+                'essentials_salary' => $u->getAttribute('essentials_salary') !== null && ! $this->escondeSalario($business_id) ? (string) (float) $u->getAttribute('essentials_salary') : '',
                 'essentials_pay_period' => (string) ($u->getAttribute('essentials_pay_period') ?? ''),
                 'pay_components' => \Modules\Essentials\Entities\EssentialsUserAllowancesAndDeduction::where('user_id', $u->id)
                     ->pluck('allowance_deduction_id')->map(fn ($i) => (int) $i)->all(),

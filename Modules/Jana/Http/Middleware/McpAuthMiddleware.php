@@ -3,6 +3,7 @@
 namespace Modules\Jana\Http\Middleware;
 
 use App\Services\Acesso\SituacaoDoAcesso;
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -53,9 +54,10 @@ class McpAuthMiddleware
             return $this->denied($request, $startedAt, 'user_not_found', "User #{$token->user_id} não encontrado");
         }
 
-        // Situação da conta. Na equipe da plataforma há conta de serviço, que não entra pela tela.
+        // Situação da conta. Na equipe da plataforma há conta de serviço, que não entra pela tela;
+        // com a chave ligada em Equipe › Ajustes, ela também precisa do login ligado.
         $motivo = $user instanceof \App\User
-            ? app(SituacaoDoAcesso::class)->motivoDoBloqueio($user, null, ! EquipeDaPlataforma::contem($user))
+            ? app(SituacaoDoAcesso::class)->motivoDoBloqueio($user, null, ! EquipeDaPlataforma::contem($user) || Recursos::ligado('acesso_por_programa'))
             : null;
         if ($motivo !== null) {
             return $this->denied($request, $startedAt, 'user_blocked', 'O dono desta chave não tem mais acesso ao sistema.');

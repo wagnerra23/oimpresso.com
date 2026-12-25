@@ -699,6 +699,7 @@ jobs:
             tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
             tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php \
             tests/Feature/Sells/PagamentoPeloLinkContratoTest.php \
+            tests/Feature/Sells/LinkDePagamentoJuntoTest.php \
             tests/Feature/Sells/GraficaVirtualJornadaTest.php \
             tests/Feature/Sells/QaVendasCasosTest.php \
             tests/Feature/Sells/TurnoDoCaixaTest.php \

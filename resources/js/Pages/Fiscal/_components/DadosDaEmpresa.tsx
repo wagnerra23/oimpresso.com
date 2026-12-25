@@ -22,6 +22,7 @@ export interface Emitente {
   uf: string;
   soLeitura: boolean;
   completo: boolean;
+  cnpjRepetido: boolean;
 }
 
 type Campo = 'cnpj' | 'razao_social' | 'ie' | 'rua' | 'numero' | 'bairro' | 'cep';
@@ -82,6 +83,9 @@ export default function DadosDaEmpresa({ emitente }: { emitente: Emitente }) {
             ? 'É assim que a empresa aparece em cada NF-e e NFC-e.'
             : 'Sem estes dados a empresa não emite NF-e nem NFC-e. Digite o CNPJ e busque o resto.'}
       </p>
+      {emitente.cnpjRepetido && (
+        <p className="lead" role="status">Este CNPJ também está em outra empresa do sistema. Confira o número antes de emitir.</p>
+      )}
       <Stack asChild gap={3} className="max-w-xl"><form onSubmit={salvar} noValidate>
         <Grid min="sm" gap={3}>
           {CAMPOS.map(({ nome, rotulo, max, largo }) => (

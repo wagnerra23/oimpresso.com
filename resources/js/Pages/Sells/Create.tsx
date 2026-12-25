@@ -50,6 +50,7 @@ import PaymentRow, { type Payment } from './_components/PaymentRow';
 import AvisoSemSaldo from './_components/AvisoSemSaldo';
 import { saldoVisto, type SaldoVisto } from './_components/saldoVisto';
 import PagarRestanteEm from './_components/PagarRestanteEm';
+import { porOQueFalta } from './_components/porOQueFalta';
 import CrediarioParcelas from './_components/CrediarioParcelas';
 import { camposDoCrediario, CREDIARIO_INICIAL } from './_components/crediario';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
@@ -332,7 +333,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     // US-SELL-079 — pontos resgatados e o valor deles (o servidor confere os dois).
     rp_redeemed: 0,
     rp_redeemed_amount: '0.00',
-    notes: '',
+    notes: prefill?.nota ?? '',
     /** Nota interna pra equipe (separada de notes/additional_notes). Backend: TransactionUtil staff_note. */
     staff_note: '',
     /** Assinatura recorrente (Blade legacy is_recurring). Paridade com Edit.tsx. */
@@ -793,9 +794,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     setData('payments', next);
   };
 
-  // UC-S09 — `method` opcional: os atalhos "Restante em …" passam o método escolhido; o botão
-  // "Adicionar pagamento" segue em 'cash'. O valor da linha nova é o MESMO de antes (o saldo
-  // que falta), então o envio é idêntico ao de "Adicionar pagamento" + escolher o método.
+  // "Adicionar pagamento" abre sempre uma linha nova, em dinheiro, com o saldo que falta. Os atalhos "Restante em …" usam `porOQueFalta`.
   const handleAddPayment = (method: string = 'cash') => {
     setData('payments', [
       ...data.payments,
@@ -2062,7 +2061,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 <PagarRestanteEm
                   paymentTypes={props.paymentTypes}
                   restanteTexto={formatBRL(Math.abs(saldoPagamento))}
-                  onEscolher={(m) => handleAddPayment(m)}
+                  // UC-VLOJ-795: a linha que está em zero recebe o que falta; 2 casas antes do envio (Regra Mestre valor).
+                  onEscolher={(m) => setData('payments', porOQueFalta(data.payments, Math.round(Math.max(-saldoPagamento, 0) * 100) / 100, m))}
                 />
               )}
             </div>

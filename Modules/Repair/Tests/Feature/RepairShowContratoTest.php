@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Transaction;
 use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
@@ -28,7 +29,7 @@ use Tests\Support\WithSeededTenant;
  * @see resources/js/Pages/Repair/Show.charter.md
  * @see memory/requisitos/Repair/RUNBOOK-repair-show.md
  */
-uses(Tests\TestCase::class, WithSeededTenant::class);
+uses(Tests\TestCase::class, WithSeededTenant::class, DatabaseTransactions::class);
 
 const RSHW_MARCA = 'TEST-CONTRATO-RSHW-';
 
