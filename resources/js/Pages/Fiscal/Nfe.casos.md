@@ -1627,8 +1627,8 @@ Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fisca
   que o saldo fiscal vai ficar negativo e oferece emitir a nota de entrada ou ligar a compra à nota do
   fornecedor. A venda continua escolhendo com ou sem nota, como hoje; o sistema não decide pela origem
   da compra. Avisar ou bloquear a emissão é decisão do [W]; a proposta é só avisar. Depende do saldo
-  fiscal (`Produto/Index.casos.md`) e da compra ligada à nota (`Purchase/Create.casos.md`). Pedido da
-  PraMoto.
+  fiscal (`Produto/Index.casos.md`) e da compra ligada à nota (`Purchase/Create.casos.md`). Pedido de
+  cliente.
 
 ## Como rodar a suíte
 1. **Pest:** lane Fiscal no CT 100 (ADR 0062) — comando no §recibo acima. `AcoesContratoTest` roda em
