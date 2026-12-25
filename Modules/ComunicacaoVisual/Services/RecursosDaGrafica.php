@@ -53,6 +53,8 @@ final class RecursosDaGrafica
         'ia_arte' => ['IA revisa o texto da arte', 'Aponta erro de escrita, telefone ou data antes de imprimir. Usa o limite de IA do mês; custa poucos centavos por arquivo.'],
         'ia_pedido' => ['IA lê o pedido do cliente', 'Cole o texto ou mande foto ou PDF e a calculadora vem preenchida para conferir. Usa o limite de IA do mês; custa poucos centavos por pedido.'],
         'liberar_producao' => ['Só produzir com arte e sinal', 'A OS fica parada até o cliente aprovar a arte e pagar o sinal. Quando os dois chegam ela volta sozinha e o prazo anda os mesmos dias.'],
+        'comecar_avanca' => ['Começar o trabalho muda a etapa', 'Quando a produção começa, a OS que está em Arte passa sozinha para Produção. Desligado, a etapa só muda no botão.'],
+        'ilhos_automatico' => ['Ilhós a cada 50 cm', 'Ilhós sem número conta um a cada 50 cm na volta da peça. Desligado, conta um por peça.'],
         'baixa_estoque' => ['Tirar o material do estoque', 'O impresso e o perdido saem do estoque ao terminar a impressão; o que ninguém apontou sai na entrega.'],
         'faturar_os' => ['Venda da OS entregue', 'A OS entregue vira venda com o valor do orçamento, a comissão do vendedor e as parcelas combinadas. Não emite nota nem boleto.'],
         'faturar_por_loja' => ['Cobrar por loja da campanha', 'A OS de cada loja da rede vira uma venda. Precisa da venda da OS ligada e da regra do contador sobre em nome de quem cobrar.'],
@@ -94,6 +96,12 @@ final class RecursosDaGrafica
     public function anotaPerda(int $businessId): bool
     {
         return $this->ligado($businessId, 'painel_producao') || $this->ligado($businessId, 'baixa_estoque');
+    }
+
+    /** Este acabamento, sem número digitado, conta um a cada 50 cm na volta da peça (UC-CVACB-07). */
+    public function ilhosAutomatico(int $businessId, string $nome): bool
+    {
+        return preg_match('/ilh[oó]s/iu', $nome) === 1 && $this->ligado($businessId, 'ilhos_automatico');
     }
 
     /** @return array<string, mixed> ajustes da função nesta empresa (ex.: m² por dia, valor que pede duas aprovações) */

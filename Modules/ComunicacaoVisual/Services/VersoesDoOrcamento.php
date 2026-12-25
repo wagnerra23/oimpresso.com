@@ -370,7 +370,7 @@ final class VersoesDoOrcamento
 
     /**
      * Os mesmos acabamentos numa medida nova (UC-CVACB-08). O número que era o sugerido da medida gravada acompanha a
-     * peça: a volta (metro linear), um por peça, ou o ilhós a cada 50 cm. Número que alguém digitou fica como está.
+     * peça: a volta (metro linear), um por peça, ou o ilhós a cada 50 cm, na empresa que ligou. Número que alguém digitou fica como está.
      * É a regra da calculadora (`_components/acabamentoDaPeca.ts`).
      *
      * @return list<array<string, mixed>>
@@ -382,14 +382,15 @@ final class VersoesDoOrcamento
             return self::acabamentosEscolhidos($i);
         }
         $nomes = array_column($i->acabamentos_json ?? [], 'nome', 'acabamento_id');
+        $recursos = app(RecursosDaGrafica::class);
         $ilhoses = fn (float $l, float $a, int $q) => (int) ceil(round(2 * ($l + $a) / 0.5, 6)) * $q;
 
-        return array_map(function (array $e) use ($nomes, $ilhoses, $l, $a, $q, $largura, $altura, $quantidade) {
+        return array_map(function (array $e) use ($i, $recursos, $nomes, $ilhoses, $l, $a, $q, $largura, $altura, $quantidade) {
             if (isset($e['metros']) && abs($e['metros'] - round(2 * ($l + $a) * $q, 3)) < 0.0005) {
                 unset($e['metros']); // a calculadora usa a volta da peça nova
             } elseif (isset($e['quantidade'])) {
                 $n = (float) $e['quantidade'];
-                $ehIlhos = preg_match('/ilh[oó]s/iu', (string) ($nomes[$e['acabamento_id']] ?? '')) === 1;
+                $ehIlhos = $recursos->ilhosAutomatico((int) $i->business_id, (string) ($nomes[$e['acabamento_id']] ?? ''));
                 $e['quantidade'] = $ehIlhos && $n === (float) $ilhoses($l, $a, $q) ? (float) $ilhoses($largura, $altura, $quantidade) : ($n === (float) $q ? (float) $quantidade : $n);
             }
 

@@ -113,6 +113,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                         'nome'  => $a->nome,
                         'tipo'  => $a->tipo,
                         'preco' => (float) $a->preco,
+                        'a_cada_50cm' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ilhosAutomatico((int) $businessId, (string) $a->nome),
                     ])
                     ->values();
 

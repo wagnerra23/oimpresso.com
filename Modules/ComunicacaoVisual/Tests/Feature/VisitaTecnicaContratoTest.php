@@ -252,6 +252,12 @@ it('UC-CVACB-08 [V0] a medida da visita leva a bainha e o ilhós junto; o númer
     ($this->api)('POST', "visitas/{$id}/medidas", ['descricao' => 'Fachada', 'largura_m' => 5, 'altura_m' => 1, 'quantidade' => 2, 'orcamento_item_id' => ($this->item)($orc->id)->id])->assertCreated();
     ($this->responderTudo)($id);
     ($this->api)('POST', "visitas/{$id}/concluir")->assertOk();
+    // Função "Ilhós a cada 50 cm" desligada: os 20 ficam como estão. 1000 + 96 + 20 + 30 = 1.146,00.
+    $naTela = fn () => collect(($this->como)($this->user, 'GET', '')->assertOk()->viewData('page')['props']['acabamentos'])->whereIn('id', [$ilhos, $canto])->pluck('a_cada_50cm', 'id')->all();
+    ($this->api)('GET', "visitas/{$id}/orcamento")->assertJson(['depois' => '1146.00']);
+    expect($naTela())->toEqual([$ilhos => false, $canto => false]);
+    ($this->ligar)($this->biz->id, 'ilhos_automatico');
+    expect($naTela())->toEqual([$ilhos => true, $canto => false]);
     // Conta à mão, 2 peças de 5 × 1 m: 1000 + volta 24 m × 4 = 96 + 48 ilhós = 48 + 3 cantoneiras = 30 → 1.174,00.
     ($this->api)('GET', "visitas/{$id}/orcamento")->assertJson(['antes' => '490.00', 'depois' => '1174.00']);
     ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->assertJsonPath('total', '1174.00');

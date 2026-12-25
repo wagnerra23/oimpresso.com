@@ -1861,14 +1861,14 @@ Status: 🧪
 
 ### UC-CVACB-07 · Ilhós sem número · `must` `[V0]`
 
-**Dado** o ilhós escolhido sem digitar a quantidade **Então** a tela põe 1 a cada 50 cm na volta da peça, diz isso ao lado e manda esse número ao servidor. Antes valia um ilhós por peça.
-Teste: `tests/js/cv-acabamentos-orcamento.test.tsx`.
+**Dada** a função "Ilhós a cada 50 cm" ligada e o ilhós escolhido sem digitar a quantidade **Então** a tela põe 1 a cada 50 cm na volta da peça, diz isso ao lado e manda esse número ao servidor. **Dada** a função desligada, que é como toda empresa começa **Então** segue um ilhós por peça.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `VisitaTecnicaContratoTest`.
 
 Status: 🧪
 
 ### UC-CVACB-08 · A medida da visita leva o acabamento junto · `must` `[V0]`
 
-**Dado** uma peça com bainha na volta, ilhós a cada 50 cm e cantoneira digitada **Quando** a visita traz outra medida **Então** a bainha e o ilhós vão para a medida nova e a cantoneira fica; a prévia mostra o antes e o depois.
+**Dado** uma peça com bainha na volta, ilhós a cada 50 cm (na empresa que ligou) e cantoneira digitada **Quando** a visita traz outra medida **Então** a bainha e o ilhós vão para a medida nova e a cantoneira fica; a prévia mostra o antes e o depois.
 Teste: `VisitaTecnicaContratoTest`.
 
 Status: 🧪

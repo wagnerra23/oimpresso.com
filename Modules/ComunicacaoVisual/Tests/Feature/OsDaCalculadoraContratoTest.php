@@ -528,7 +528,7 @@ it('UC-CVFIC-02 sem arquivo só aprova dizendo como; arte com aviso grave só ap
 });
 
 it('UC-CVFIC-05 pronta com reimpressão pendente ou peça sem registro pergunta antes; seguir fica anotado', function () {
-    $this->ligar('dado_variavel', 'painel_producao');
+    $this->ligar('dado_variavel', 'painel_producao', 'comecar_avanca');
     $os = ($this->os)();
     ($this->imprimir)($os, 0, ['m2_produzido' => 8]);
     ($this->etapa)($os, 'finalizando')->assertOk();
@@ -545,22 +545,29 @@ it('UC-CVFIC-05 pronta com reimpressão pendente ou peça sem registro pergunta 
     }
 });
 
-it('UC-CVFIC-10 começar o trabalho leva a OS para Produção, com a máquina do cadastro e os m² que faltam', function () {
+it('UC-CVFIC-10 começar o trabalho leva a OS para Produção na empresa que ligou, com a máquina do cadastro e os m² que faltam', function () {
     $maquina = $this->por('pcp_postos', ['nome' => 'Plotter Látex 1', 'ativo' => 1] + (Illuminate\Support\Facades\Schema::hasColumn('pcp_postos', 'tipo') ? ['tipo' => DB::table('pcp_postos')->value('tipo') ?? 'maquina'] : []));
     $this->ligar('liberar_producao');
     $os = ($this->os)();
+    $desligada = ($this->os)();
     $iniciar = fn (Os $os, int $k, string $m) => $this->api('POST', 'apontamentos/iniciar', ['os_id' => $os->id, 'orcamento_item_id' => $os->itens()->orderBy('id')->get()[$k]->orcamento_item_id, 'maquina' => $m]);
     $iniciar($os, 0, 'x')->assertStatus(422); // falta a arte
     expect($os->refresh()->status_etapa)->toBe('arte');
     $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Viu impressa na loja'])->assertOk();
+    $this->ligar('comecar_avanca');
     $id = $iniciar($os, 0, 'plotter latex1')->assertCreated()->assertJsonPath('maquina', 'Plotter Látex 1')->json('id');
     expect($os->refresh()->status_etapa)->toBe('producao');
     $props = fn () => $this->como($this->user, 'GET', "ordens/{$os->id}")->assertOk()->viewData('page')['props'];
     config(['inertia.ssr.enabled' => false]);
     expect((float) $props()['meuApontamento']['m2_falta'])->toBe(8.0)->and(array_column($props()['maquinas'], 'id'))->toContain($maquina);
     $this->api('POST', "apontamentos/{$id}/finalizar", ['m2_produzido' => 5])->assertOk();
+    $this->desligar('comecar_avanca');
+    $this->desligar('liberar_producao');
     $iniciar($os, 0, 'Router da rua')->assertCreated()->assertJsonPath('maquina', 'Router da rua');
     expect((float) $props()['meuApontamento']['m2_falta'])->toBe(3.0); // Conta à mão: 8 − 5.
+    $this->api('POST', 'apontamentos/'.$props()['meuApontamento']['id'].'/finalizar', ['m2_produzido' => 3])->assertOk();
+    $iniciar($desligada, 0, 'Router da rua')->assertCreated(); // empresa que não ligou: a etapa só muda no botão
+    expect($desligada->refresh()->status_etapa)->toBe('arte');
 });
 
 it('UC-CVFIC-14 a ficha diz tudo o que falta e por que a etapa trava; a lista não oferece o que seria recusado', function () {

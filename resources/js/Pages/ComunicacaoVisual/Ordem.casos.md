@@ -825,7 +825,7 @@ Status: 🧪
 
 ### UC-CVFIC-10 · Começar o trabalho · `must`
 
-**Quando** começo o trabalho numa OS na etapa Arte, com arte e sinal certos **Então** ela passa para Produção. A máquina se escolhe do cadastro, e o nome escrito diferente vira o do cadastro; os m² que faltam vêm sugeridos; a linha mostra peça, perda, motivo e lote.
+**Quando** começo o trabalho numa OS na etapa Arte, com arte e sinal certos **Então** ela passa para Produção, na empresa que ligou "Começar o trabalho muda a etapa"; nas outras a etapa só muda no botão. A máquina se escolhe do cadastro, e o nome escrito diferente vira o do cadastro; os m² que faltam vêm sugeridos; a linha mostra peça, perda, motivo e lote.
 Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
 
 Status: 🧪

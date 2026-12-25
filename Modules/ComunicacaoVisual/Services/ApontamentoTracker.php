@@ -106,8 +106,8 @@ class ApontamentoTracker
         }
 
         return \Illuminate\Support\Facades\DB::transaction(function () use ($os, $osId, $operadorId, $orcamentoItemId, $maquina, $m2Orcado, $opts) {
-            // UC-CVFIC-10: a máquina começou, a OS está em produção. Parada por outro motivo só anda quando alguém a soltar.
-            if ($os->status_etapa === 'arte' && $os->parada_desde === null) {
+            // UC-CVFIC-10: na empresa que ligou, a máquina começou, a OS está em produção. Parada por outro motivo só anda quando alguém a soltar.
+            if ($os->status_etapa === 'arte' && $os->parada_desde === null && app(RecursosDaGrafica::class)->ligado((int) $os->business_id, 'comecar_avanca')) {
                 $os->forceFill(['status_etapa' => 'producao'])->save();
             }
 

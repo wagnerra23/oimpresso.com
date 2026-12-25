@@ -176,13 +176,13 @@ describe('Calculadora CV · acabamentos, instalação e entrega', () => {
 describe('Calculadora CV · o acabamento acompanha a peça', () => {
   // Lona 3,00 × 1,00 a 35,00 o m² · bainha 4,00 o metro · ilhós 1,00 cada. Duas faixas gravadas com 16 m de bainha
   // (a volta: 2 × (3 + 1) × 2) e 16 ilhós digitados.
-  const catalogo = [{ id: 7, nome: 'Ilhós', tipo: 'unitario' as const, preco: 1 }, { id: 8, nome: 'Bainha', tipo: 'm_linear' as const, preco: 4 }];
+  const catalogo = [{ id: 7, nome: 'Ilhós', tipo: 'unitario' as const, preco: 1, a_cada_50cm: true }, { id: 8, nome: 'Bainha', tipo: 'm_linear' as const, preco: 4 }];
   const duasFaixas = (acabamentos = [{ acabamento_id: 8, metros: 16 }, { acabamento_id: 7, quantidade: 16 }] as object[]) => ({
     ...orcamentoSalvo(), custo_instalacao: 0, custo_entrega: 0, subtotal: 210, total_acabamentos: 80, total: 290,
     itens: [{ material_id: null, descricao: 'Faixa', largura_m: 3, altura_m: 1, quantidade: 2, preco_unitario_m2: 35, acabamentos }],
   });
   const total = () => semEspaco(document.querySelector('[data-contract="total"]')?.textContent);
-  const abrir = (o: object) => render(<Index podeCriar bizName="Gráfica Teste" acabamentos={catalogo} orcamento={o as never} recentes={[]} />);
+  const abrir = (o: object, acabamentos = catalogo) => render(<Index podeCriar bizName="Gráfica Teste" acabamentos={acabamentos} orcamento={o as never} recentes={[]} />);
   const muda = (rotulo: string, value: string) => fireEvent.change(screen.getByLabelText(rotulo), { target: { value } });
   const campo = (rotulo: string) => (screen.getByLabelText(rotulo) as HTMLInputElement).value;
 
@@ -233,6 +233,18 @@ describe('Calculadora CV · o acabamento acompanha a peça', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect(fetchMock().mock.calls.some(([u]) => String(u).endsWith('/calcular'))).toBe(true));
     expect(JSON.parse(fetchMock().mock.calls.find(([u]) => String(u).endsWith('/calcular'))![1].body).itens[0].acabamentos).toEqual([{ acabamento_id: 7, quantidade: 32 }]);
+  });
+
+  it('UC-CVACB-07 [V0] · empresa que não ligou "Ilhós a cada 50 cm": continua um por peça, e nada a mais vai ao servidor', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(resposta(200, { subtotal: 210, total: 212, itens: [] })) as unknown as typeof fetch;
+    abrir(duasFaixas([]), catalogo.map((a) => ({ ...a, a_cada_50cm: false })));
+    fireEvent.change(screen.getByLabelText('Adicionar acabamento à peça'), { target: { value: '7' } });
+    // Conta à mão: 2 faixas = 2 × 1,00; 6 m² × 35 = 210 → 212,00.
+    expect(total()).toContain(reais('212,00'));
+    expect(screen.queryByText('1 a cada 50 cm')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
+    await waitFor(() => expect(fetchMock().mock.calls.some(([u]) => String(u).endsWith('/calcular'))).toBe(true));
+    expect(JSON.parse(fetchMock().mock.calls.find(([u]) => String(u).endsWith('/calcular'))![1].body).itens[0].acabamentos).toEqual([{ acabamento_id: 7 }]);
   });
 });
 

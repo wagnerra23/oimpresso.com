@@ -1,10 +1,10 @@
 /**
  * Quanto de acabamento a peça leva (UC-CVACB-06 e 07). Enquanto ninguém digita, o número acompanha a medida e a
  * quantidade da peça; digitado, fica como está e a tela avisa quando a peça muda. A base é a mesma do
- * `OrcamentoCalculator::acabamentosDoItem`; o ilhós sem número vale 1 a cada 50 cm na volta da peça, e a tela manda esse número.
+ * `OrcamentoCalculator::acabamentosDoItem`; o ilhós sem número vale 1 a cada 50 cm na volta da peça, na empresa que ligou, e a tela manda esse número.
  */
 export interface Peca { largura_m: number; altura_m: number; quantidade: number }
-export interface TipoDeAcabamento { nome: string; tipo: 'm_linear' | 'unitario' | 'm2' | 'fixo' }
+export interface TipoDeAcabamento { nome: string; tipo: 'm_linear' | 'unitario' | 'm2' | 'fixo'; /** Ilhós na empresa que ligou "Ilhós a cada 50 cm". */ a_cada_50cm?: boolean }
 
 /** Contrato `itens.*.acabamentos.*` do OrcamentoController, mais o que só a tela sabe. */
 export interface AcabamentoEscolhido {
@@ -22,7 +22,8 @@ const casas3 = (n: number) => Math.round(Number((n * 1000).toPrecision(15))) / 1
 const volta = (p: Peca) => 2 * (Math.max(0, p.largura_m) + Math.max(0, p.altura_m));
 const soMedida = (p: Peca): Peca => ({ largura_m: p.largura_m, altura_m: p.altura_m, quantidade: p.quantidade });
 
-export const ehIlhos = (a: TipoDeAcabamento) => a.tipo === 'unitario' && /ilh[oó]s/i.test(a.nome);
+/** Conta pela volta da peça. Com a função desligada, o ilhós é uma unidade como as outras: um por peça. */
+export const ehIlhos = (a: TipoDeAcabamento) => a.tipo === 'unitario' && a.a_cada_50cm === true;
 
 /** O número de quem não digitou nada. */
 export function sugerido(p: Peca, a: TipoDeAcabamento): number {
