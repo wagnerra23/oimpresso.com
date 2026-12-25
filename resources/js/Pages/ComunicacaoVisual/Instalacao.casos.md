@@ -259,3 +259,10 @@ Status: 🧪
 Teste: `EquipeDeRuaContratoTest`.
 
 Status: 🧪
+
+### UC-CVRUA-34 · A baixa gravada diz quanto e de onde · `should`
+
+**Quando** o material gasto é gravado **Então** a linha mostra a quantidade com vírgula e unidade de medida e, com mais de uma unidade da empresa, de qual saiu.
+Teste: `EquipeDeRuaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪

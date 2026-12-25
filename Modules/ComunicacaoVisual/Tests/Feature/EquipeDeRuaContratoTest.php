@@ -486,6 +486,10 @@ it('UC-CVRUA-31 [T0] a tela diz de quais unidades o material pode sair, com o sa
     expect($achar()['local'])->toBe($outra);
     ($this->como)($this->ana, 'POST', "api/instalacoes/{$this->inst}/material", ['variation_id' => $p['variation_id'], 'quantidade' => 2, 'location_id' => $p['location_id']])->assertCreated();
     expect((float) DB::table('variation_location_details')->where('variation_id', $p['variation_id'])->where('location_id', $p['location_id'])->value('qty_available'))->toBe(98.0);
+    // UC-CVRUA-34: a baixa guarda a unidade de medida e de onde saiu.
+    $dados = json_decode((string) DB::table('comvis_ocorrencias')->where('instalacao_id', $this->inst)->where('tipo', 'material')->value('dados_json'), true);
+    expect([$dados['local'], $dados['unidade']])->toBe([DB::table('business_locations')->where('id', $p['location_id'])->value('name'),
+        DB::table('products as p')->leftJoin('units as u', fn ($j) => $j->on('u.id', '=', 'p.unit_id')->on('u.business_id', '=', 'p.business_id'))->where('p.id', $p['product_id'])->value('u.short_name')]);
     $alheio = $produto(ProdutoDeCampo::criar($this->outra->id, $this->user->id, 5, 1));
     DB::table('products')->where('id', $alheio['product_id'])->update(['name' => "Silicone {$s}"]);
     expect(collect($achar()['locais'])->pluck('id')->contains($alheio['location_id']))->toBeFalse(); // e o produto da outra não aparece: sole() acima

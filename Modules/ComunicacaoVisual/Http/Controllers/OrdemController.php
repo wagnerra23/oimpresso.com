@@ -357,11 +357,17 @@ class OrdemController extends Controller
                 ->leftJoin('comvis_locais as lj', fn ($j) => $j->on('lj.id', '=', 'cl.local_id')->where('lj.business_id', $biz));
         }
 
-        return $q->orderByDesc('os.id')
+        $linhas = $q->orderByDesc('os.id')
             ->limit(300)
-            ->get([...($ligado['rede_de_lojas'] ? ['lj.nome as loja'] : []), 'os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao', 'os.pronta_em', 'os.prateleira', 'os.parada_desde',
-                'os.parada_motivo', 'orc.numero as orcamento', 'c.name as cliente', 'orc.custo_instalacao'])
-            ->map(fn ($o) => [
+            ->get([...($ligado['rede_de_lojas'] ? ['lj.nome as loja', 'lj.codigo as loja_codigo'] : []), 'os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao', 'os.pronta_em', 'os.prateleira', 'os.parada_desde',
+                'os.parada_motivo', 'orc.numero as orcamento', 'c.name as cliente', 'orc.custo_instalacao']);
+        $ida = $this->idas($biz, $linhas);
+        $falta = $this->faltaParaProduzir($biz, $linhas);
+        $repetidas = $linhas->pluck('loja', 'loja_codigo')->countBy(fn ($nome) => mb_strtolower((string) $nome));
+        $loja = fn (object $o): ?string => ($o->loja ?? null) === null ? null
+            : $o->loja.($o->loja_codigo && ($repetidas[mb_strtolower((string) $o->loja)] ?? 0) > 1 ? " ({$o->loja_codigo})" : '');
+
+        return $linhas->map(fn ($o) => [
                 'id' => (int) $o->id,
                 'numero' => (string) $o->numero,
                 'etapa' => (string) $o->status_etapa,
@@ -369,7 +375,7 @@ class OrdemController extends Controller
                 'prazo' => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
                 'concluida_em' => $o->data_conclusao ? Carbon::parse($o->data_conclusao)->toDateString() : null,
                 'orcamento' => $o->orcamento,
-                'cliente' => implode(' · ', array_filter([$o->cliente, $o->loja ?? null])) ?: null,
+                'cliente' => implode(' · ', array_filter([$o->cliente, $loja($o)])) ?: null,
                 'pronta_ha_dias' => $mostraEspera && $o->status_etapa === 'entrega' && $o->pronta_em !== null
                     ? (int) Carbon::parse($o->pronta_em)->startOfDay()->diffInDays(Carbon::today()) : null,
                 'prateleira' => $mostraEspera ? $o->prateleira : null,
@@ -377,9 +383,48 @@ class OrdemController extends Controller
                 'parada_ha_dias' => $o->parada_desde === null ? null : (int) Carbon::parse($o->parada_desde)->diffInDays(Carbon::today()),
                 // A etapa seria recusada: a lista diz o motivo e leva à ficha, em vez de oferecer o botão.
                 'segura' => $o->parada_desde !== null && ($ligado['espera_cliente'] || ($ligado['liberar_producao'] && $o->status_etapa === 'arte'))
-                    ? \Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[(string) $o->parada_motivo] ?? 'Esperando o cliente' : null,
+                    ? \Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[(string) $o->parada_motivo] ?? 'Esperando o cliente' : ($falta[(int) $o->id] ?? null),
+                'instalacao' => $ida[(int) $o->id] ?? null,
                 'vai_instalar' => (float) $o->custo_instalacao > 0,
             ])->values()->all();
+    }
+
+    /**
+     * O que a instalação de cada OS pede agora: 'agendar' = está em Instalação e ninguém foi marcado; 'aberta' = há ida por
+     * concluir, e a entrega seria recusada (UC-CVJOR-05).
+     *
+     * @param  \Illuminate\Support\Collection<int, \stdClass>  $linhas
+     * @return array<int, string>
+     */
+    private function idas(int $biz, \Illuminate\Support\Collection $linhas): array
+    {
+        $idas = DB::table('cv_instalacoes')->where('business_id', $biz)->whereIn('os_id', $linhas->pluck('id'))->whereNull('deleted_at')
+            ->where('status', '!=', 'cancelada')->get(['os_id', 'status'])->groupBy('os_id');
+
+        return $linhas->mapWithKeys(fn ($o) => [(int) $o->id => match (true) {
+            $idas->get($o->id)?->contains(fn ($i) => $i->status !== 'concluida') === true => 'aberta',
+            $o->status_etapa === 'instalacao' && ! $idas->has($o->id) => 'agendar',
+            default => '',
+        }])->filter()->all();
+    }
+
+    /**
+     * A OS que já estava na Arte quando "Só produzir com arte e sinal" foi ligada não foi parada, mas a produção também a recusa.
+     *
+     * @param  \Illuminate\Support\Collection<int, \stdClass>  $linhas
+     * @return array<int, string>
+     */
+    private function faltaParaProduzir(int $biz, \Illuminate\Support\Collection $linhas): array
+    {
+        $liberacao = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class);
+        $naArte = $linhas->filter(fn ($o) => $o->status_etapa === 'arte' && $o->parada_desde === null)->pluck('id');
+        if ($naArte->isEmpty() || ! app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, $liberacao::RECURSO)) {
+            return [];
+        }
+
+        return Os::query()->where('comvis_os.business_id', $biz)->whereKey($naArte)->get()
+            ->mapWithKeys(fn (Os $os) => [(int) $os->id => ucfirst(implode(' e ', array_map(
+                fn (string $f) => mb_strtolower(\Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[$f]), $liberacao->falta($biz, $os))))])->filter()->all();
     }
 
     /** @return array<string, mixed> */

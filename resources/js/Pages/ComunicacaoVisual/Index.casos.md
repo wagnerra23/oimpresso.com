@@ -1957,3 +1957,10 @@ Status: 🧪
 Teste: `tests/js/cv-aprovar-e-lista.test.tsx`.
 
 Status: 🧪
+
+### UC-CVFAC-19 · O serviço por unidade não fala em m² · `should`
+
+**Dado** o serviço sem medida (UC-CVFAC-18) **Então** a coluna do valor se chama "Preço" e "Como cobra" diz "Cobra por unidade". Com medida, volta a R$/m².
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪

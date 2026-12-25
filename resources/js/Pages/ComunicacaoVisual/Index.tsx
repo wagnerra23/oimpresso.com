@@ -1132,7 +1132,7 @@ export default function Index({
               <span className="md:col-span-1">Larg. (m)</span>
               <span className="md:col-span-1">Alt. (m)</span>
               <span className="md:col-span-1">Qtd</span>
-              <span className="md:col-span-1">R$/m²</span>
+              <span className="md:col-span-1">{itens.some(semMedida) ? 'Preço' : 'R$/m²'}</span>
               <span className="md:col-span-1 text-right">m²</span>
               <span className="pr-10 text-right md:col-span-2">Subtotal</span>
             </div>
@@ -1224,7 +1224,7 @@ export default function Index({
 
                   {/* Preço/m² */}
                   <div className="md:col-span-1">
-                    <Label htmlFor={`preco-${item.id}`} className="text-xs md:hidden!">Preço por m²</Label>
+                    <Label htmlFor={`preco-${item.id}`} className="text-xs md:hidden!">{semMedida(item) ? 'Preço por unidade' : 'Preço por m²'}</Label>
                     {item.regra_peca_id ? (
                       <Input id={`preco-${item.id}`} aria-label="Preço por metro quadrado" disabled value="" placeholder="por peça" readOnly />
                     ) : (
@@ -1280,7 +1280,7 @@ export default function Index({
                     <div className="col-span-2 md:col-span-12"><PrecoParecido materialId={item.material_id} area={item.largura_m * item.altura_m} /></div>
                   )}
                   {regrasDePreco && (
-                    <RegrasNaPeca id={item.id} peca={item} temMaterial={item.material_id !== null} regras={regrasDePreco} conta={cobranca} editavel={editavel} mudar={(p) => patchItem(item.id, p)} />
+                    <RegrasNaPeca id={item.id} peca={item} porUnidade={semMedida(item)} temMaterial={item.material_id !== null} regras={regrasDePreco} conta={cobranca} editavel={editavel} mudar={(p) => patchItem(item.id, p)} />
                   )}
 
                   {/* UC-FLX-03: custo e margem da peça, do servidor (mesma regra que o orçamento grava) */}
@@ -1554,7 +1554,7 @@ export default function Index({
             )}
 
             {/* Total + ação */}
-            <div data-contract="total" className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-end sm:justify-between">
+            <div data-contract="total" className="flex flex-col gap-3 border-t border-border pt-4">
               <div className="space-y-1">
                 <dl data-contract="total-linhas" className="space-y-0.5 text-sm text-muted-foreground">
                   {(
@@ -1627,7 +1627,8 @@ export default function Index({
                 )}
               </div>
 
-              <Inline wrap>
+              {/* Os botões têm a linha inteira: ao lado do custo ou do empenho, um deles caía sozinho para baixo. */}
+              <Inline wrap className="sm:justify-end">
                 {editavel && (
                   <Button
                     type="button"
