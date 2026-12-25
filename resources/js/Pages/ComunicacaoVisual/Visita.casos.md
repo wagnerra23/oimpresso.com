@@ -165,6 +165,13 @@ Teste: `VisitaTecnicaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪
 
+### UC-CVVIS-27 · Visita cancelada com a taxa recebida · `must` `[V0]`
+
+**Dado** a taxa recebida e a visita cancelada **Quando** registro que devolvi **Então** ela sai do Financeiro, com o rastro, e a visita guarda que foi devolvida. Cancelar não devolve sozinho, e na visita cancelada a taxa que ninguém pagou aparece como não cobrada.
+Teste: `VisitaTecnicaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
 ### UC-CVVIS-24 · A visita se lê depois de feita · `must`
 
 **Quando** salvo as respostas **Então** a tela confirma. **Dada** a visita concluída **Então** quem monta o orçamento lê as respostas em texto. Há o caminho de volta para a semana da visita.

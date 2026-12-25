@@ -102,6 +102,18 @@ describe('Visita técnica', () => {
     await waitFor(() => expect(chamadas().at(-1)).toEqual(['POST', `${API}/visitas/7/taxa-desfazer`, {}]));
   });
 
+  it('UC-CVVIS-27 · visita cancelada: a taxa recebida se devolve por aqui, e a que não foi paga não se cobra', async () => {
+    render(<Visita {...V} visita={{ ...V.visita, status: 'cancelada', taxa: { valor: 80, paga: true, abatida: false } }} />);
+    clicar('Devolvi a taxa');
+    expect(screen.getByText(/Só registra o que você já devolveu/)).toBeTruthy();
+    clicar('Registrar devolução');
+    await waitFor(() => expect(chamadas().at(-1)).toEqual(['POST', `${API}/visitas/7/taxa-desfazer`, {}]));
+    cleanup();
+    render(<Visita {...V} visita={{ ...V.visita, status: 'cancelada', taxa: { valor: 80, paga: false, abatida: false } }} />);
+    expect(screen.getByText(/80,00, não cobrada/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Já recebi a taxa' })).toBeNull();
+  });
+
   it('UC-CVMAN-15 · a ida de manutenção mostra o pedido, não pede medida e só conclui contando o que foi feito', async () => {
     render(<Visita {...V} visita={{ ...V.visita, tipo: 'manutencao', tipo_nome: 'Manutenção' }} perguntas={[]} chamado={{ id: 3, descricao: 'Metade apagada', servico: null, quem: 'Zeladora', prazo_em: '2026-10-22T18:00:00-03:00' }} />);
     expect(screen.getByText('Metade apagada')).toBeTruthy();

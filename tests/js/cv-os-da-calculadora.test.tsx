@@ -36,6 +36,17 @@ describe('para começar a produzir', () => {
     expect(enviar).toHaveBeenCalledWith('/comunicacao-visual/api/os/5/arte-aprovada', { quem: 'Cliente T' });
   });
 
+  it('UC-CVLIB-06 a arte mudou com a OS em produção: a ficha pede a nova aprovação; a que nunca foi aprovada segue sem cobrança', () => {
+    const sem = { arte: null, sinal: null, falta: ['arte'] };
+    const { container } = render(<ParaProduzir {...base} etapa="producao" m={m({ liberacao: { ...sem, de_novo: true } })} />);
+    expect(container.textContent).toContain('A arte mudou: aprovar de novo');
+    fireEvent.change(screen.getByLabelText('Quem do cliente aprovou a arte'), { target: { value: 'Cliente T' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar aprovação' }));
+    expect(enviar).toHaveBeenCalledWith('/comunicacao-visual/api/os/5/arte-aprovada', { quem: 'Cliente T' });
+    cleanup();
+    expect(render(<ParaProduzir {...base} etapa="producao" m={m({ liberacao: { ...sem, de_novo: false } })} />).container.textContent).toBe('');
+  });
+
   it('UC-CVLIB-03 aprovada: diz por quem, deixa pedir de novo, e desligada não aparece', () => {
     render(<ParaProduzir {...base} etapa="arte" m={m({ liberacao: { arte: { em: '2026-10-20', por: 'Cliente T' }, sinal: { pct: 40, exigido: null, pago: null }, falta: [] } })} />);
     expect(screen.getByText('por Cliente T em 20/10/2026')).toBeTruthy();

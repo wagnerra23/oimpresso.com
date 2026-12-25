@@ -168,6 +168,36 @@ it('UC-CVLIB-03 mudou a arte, precisa aprovar de novo; a Jana ao lado também n�
     expect(DB::table('comvis_os_mudancas')->where('os_id', $os->id)->whereIn('tipo', ['arte_aprovada', 'arte_reaberta'])->count())->toBe(3);
 });
 
+it('UC-CVLIB-06 [V0] arte trocada com a OS já em produção: a aprovação cai e a máquina espera a nova', function (string $como) {
+    Storage::fake(config('filesystems.default'));
+    $this->ligar('liberar_producao', 'alteracao_arte');
+    $os = ($this->os)();
+    $arte = $this->api('POST', "os/{$os->id}/arquivos", ['arquivos' => [$this->imagem('arte.jpg')]])->assertCreated()->json('0.id');
+    $aprovar = fn () => $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T', 'ciente' => true, 'fora' => 'Viu na loja']);
+    $aprovar()->assertOk();
+    ($this->etapa)($os, 'producao')->assertOk();
+    $iniciar = fn () => $this->api('POST', 'apontamentos/iniciar', ['os_id' => $os->id, 'maquina' => 'Plotter T']);
+    $liberacao = fn () => app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->daOs($this->biz->id, $os->id);
+
+    // Foto ou arquivo a mais não derruba o que já foi aprovado, nem tirar o que entrou depois.
+    $this->travel(2)->minutes();
+    $foto = $this->api('POST', "os/{$os->id}/arquivos", ['arquivos' => [$this->imagem('foto.jpg')]])->assertCreated()->json('1.id');
+    $this->api('DELETE', "os/{$os->id}/arquivos/{$foto}")->assertOk();
+    expect($liberacao())->toMatchArray(['de_novo' => false])->and($liberacao()['arte']['por'])->toBe('Cliente T');
+
+    match ($como) {
+        'trocar' => $this->api('POST', "os/{$os->id}/arquivos", ['arquivos' => [$this->imagem('arte2.jpg')], 'troca' => $arte])->assertCreated(),
+        'tirar' => $this->api('DELETE', "os/{$os->id}/arquivos/{$arte}")->assertOk(),
+        'alteração' => $this->api('POST', "os/{$os->id}/alteracao-de-arte", ['o_que' => 'Trocar o telefone'])->assertCreated(),
+    };
+    expect($liberacao())->toMatchArray(['arte' => null, 'de_novo' => true])->and($os->refresh()->status_etapa)->toBe('producao')->and($os->parada_desde)->toBeNull();
+    $iniciar()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'mudou depois de aprovada'));
+
+    $aprovar()->assertOk();
+    expect($liberacao()['de_novo'])->toBeFalse();
+    $iniciar()->assertCreated();
+})->with(['trocar', 'tirar', 'alteração']);
+
 it('UC-CVLIB-05 [V0] a máquina não começa sem arte e sinal, nem com a OS parada por eles; quem já produzia segue', function () {
     $this->ligar('liberar_producao', 'saldo_da_os', 'espera_cliente');
     $this->api('PUT', 'recursos/liberar_producao/ajustes', ['sinal_pct' => 40])->assertOk();

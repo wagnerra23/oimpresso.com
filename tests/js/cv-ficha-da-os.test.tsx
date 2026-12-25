@@ -150,6 +150,28 @@ describe('sinal e saldo', () => {
     await waitFor(() => expect(contrato('saldo-da-os')!.textContent).toMatch(/Devolver R\$\s100,00/));
   });
 
+  it('UC-CVSDO-16 [V0] a resposta se perde e a pessoa manda de novo: vai o mesmo número de envio; mudou o valor, é outro pagamento', async () => {
+    const chaves: string[] = [];
+    const responder = vi.fn(async (u: string, init?: RequestInit) => {
+      if (!String(u).endsWith('/recebimentos')) return new Response(JSON.stringify({ data: saldo() }), { status: 200 });
+      chaves.push(JSON.parse(String(init?.body)).chave);
+      return new Response('{}', { status: 500 });
+    });
+    vi.stubGlobal('fetch', responder);
+    render(<SaldoDaOs osId={7} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Registrar pagamento' }));
+    fireEvent.keyDown(screen.getByLabelText('Como pagou'), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Dinheiro' }));
+    const mandar = async (n: number) => { fireEvent.click(screen.getByRole('button', { name: 'Registrar' })); await waitFor(() => expect(chaves).toHaveLength(n)); await waitFor(() => expect(screen.getByRole('button', { name: 'Registrar' })).toHaveProperty('disabled', false)); };
+    await mandar(1);
+    await mandar(2);
+    fireEvent.change(screen.getByLabelText('Quanto pagou (R$)'), { target: { value: '50,00' } });
+    await mandar(3);
+    expect(chaves[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(chaves[1]).toBe(chaves[0]);
+    expect(chaves[2]).not.toBe(chaves[0]);
+  });
+
   it('UC-CVFIC-06 com a venda ligada, avisa para não lançar de novo; enquanto lê, guarda o lugar', async () => {
     servidor(() => ({ corpo: { data: saldo({ vira_venda: true }) } }));
     render(<SaldoDaOs osId={7} />);

@@ -43,7 +43,7 @@ export interface Mudancas {
   segura_impressao?: string | null;
   venda_nao_nasceu?: boolean;
   /** US-COMVIS-082: o que falta para produzir. Valor do sinal nulo para quem não vê preço. */
-  liberacao?: { arte: { em: string; por: string } | null; /** Serviço de chamado: não tem arte. */ sem_arte?: boolean; sinal: { pct: number; exigido: string | null; pago: string | null } | null; falta: string[] } | null;
+  liberacao?: { arte: { em: string; por: string } | null; /** A aprovação caiu com a OS já em produção: a máquina espera a nova. */ de_novo?: boolean; /** Serviço de chamado: não tem arte. */ sem_arte?: boolean; sinal: { pct: number; exigido: string | null; pago: string | null } | null; falta: string[] } | null;
   /** US-COMVIS-083: material que saiu do estoque por esta OS. */
   consumo?: { saiu: { material: string; m2: number; sem_compra: number; custo: number | null }[]; sem_estoque: string[] } | null;
   arte?: { feitas: number; limite: number | null; valor: number | null } | null;

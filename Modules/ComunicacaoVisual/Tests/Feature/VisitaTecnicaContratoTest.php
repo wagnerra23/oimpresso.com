@@ -391,6 +391,18 @@ it('UC-CVVIS-26 [V0] [T0] a taxa recebida aparece no Financeiro do dia, uma vez,
     expect($vivas())->toBe([[80.0, 'pix', 'receber']])->and(DB::table('fin_titulos')->where('business_id', $this->outra->id)->count())->toBe(0);
 });
 
+it('UC-CVVIS-27 [V0] visita cancelada com a taxa recebida: a devolução sai do Financeiro e fica anotada', function () {
+    ($this->ligar)($this->biz->id, 'visitas');
+    $id = ($this->marcar)(['taxa' => 80])->json('id');
+    ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'pix'])->assertOk();
+    ($this->api)('POST', "visitas/{$id}/cancelar", ['motivo' => 'cliente', 'observacoes' => 'Desistiu'])->assertSuccessful();
+    $liquido = fn () => (float) DB::table('fin_titulo_baixas')->where('business_id', $this->biz->id)->selectRaw('COALESCE(SUM(CASE WHEN estorno_de_id IS NULL THEN valor_baixa ELSE -ABS(valor_baixa) END), 0) as v')->value('v');
+    expect($liquido())->toBe(80.0); // cancelar não devolve sozinho
+    ($this->api)('POST', "visitas/{$id}/taxa-desfazer")->assertOk();
+    expect($liquido())->toBe(0.0)->and((string) DB::table('comvis_visitas')->where('id', $id)->value('historico_json'))->toContain('Devolvida ao cliente');
+    ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'pix'])->assertStatus(422);
+});
+
 it('UC-CVVIS-12 Tier 0: nada de outra empresa, e quem é da rua só abre as visitas dele', function () {
     ($this->ligar)($this->biz->id, 'visitas');
     ($this->ligar)($this->outra->id, 'visitas');

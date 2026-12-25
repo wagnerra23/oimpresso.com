@@ -298,6 +298,27 @@ it('UC-CVSDO-14 [V0] [T0] o sinal aparece no Financeiro no dia em que entrou, e 
     expect(DB::table('fin_titulos')->where('business_id', $this->outra->id)->count())->toBe(0);
 });
 
+it('UC-CVSDO-16 [V0] [T0] o mesmo envio repetido grava um pagamento só; dois pagamentos iguais de verdade entram os dois', function () {
+    [$a, $b] = [(string) Illuminate\Support\Str::uuid(), (string) Illuminate\Support\Str::uuid()];
+    $id = ($this->pagar)(300, ['chave' => $a])->assertCreated()->json('id');
+    expect(($this->pagar)(300, ['chave' => $a])->assertCreated()->json('id'))->toBe($id)->and(($this->saldo)()['recebido'])->toBe('300.00');
+    ($this->pagar)(300, ['chave' => $b])->assertCreated();
+    ($this->pagar)(100)->assertCreated(); // sem chave, como o aplicativo antigo manda
+    ($this->pagar)(100)->assertCreated();
+    expect(($this->saldo)()['recebido'])->toBe('800.00');
+    ($this->pagar)(10, ['chave' => 'torta'])->assertStatus(422);
+
+    // A chave é da OS: noutra OS, o mesmo número é outro pagamento.
+    $irma = $this->novaOs('instalacao', $this->cli);
+    ($this->pagar)(50, ['chave' => $a], $irma)->assertCreated();
+    expect(($this->saldo)($irma)['recebido'])->toBe('50.00');
+
+    // Devolver também: OS cancelada, 800 recebidos e nada a cobrar.
+    DB::table('comvis_os')->where('id', $this->os)->update(['status_etapa' => 'cancelada']);
+    $volta = fn () => $this->api('POST', "os/{$this->os}/devolucoes", ['valor' => 200, 'forma' => 'cash', 'chave' => 'aaaaaaaa-0000-4000-8000-000000000001'])->assertCreated()->json('id');
+    expect($volta())->toBe($volta())->and(($this->saldo)()['devolver'])->toBe('600.00');
+});
+
 it('UC-CVSDO-15 [V0] venda paga em parte ou inteira pelo sinal: o recebido no Financeiro é sempre o que o cliente pagou', function (float $sinal) {
     EstoqueFixture::locationId($this->biz->id, '-CV');
     foreach (['sku_material' => 'CVM-', 'sku_servico' => 'CVS-'] as $chave => $prefixo) {

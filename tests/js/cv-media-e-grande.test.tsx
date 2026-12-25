@@ -185,4 +185,10 @@ describe('orçamento', () => {
     expect(contrato('esperando')).not.toBeNull();
     expect(document.body.textContent).not.toContain('R$');
   });
+
+  it('UC-CVAND-03 · entrega em partes: diz quantas já saíram', () => {
+    const pecas = [{ descricao: 'Adesivo', quantidade: 50, entregue: 30 }, { descricao: 'Banner', quantidade: 2, entregue: 2 }, { descricao: 'Placa', quantidade: 1, entregue: 0 }];
+    render(<AndamentoPublico andamento={{ empresa: 'Gráfica', numero: 'OS-1', prazo: null, entregue_em: null, esperando_cliente: false, passos: [{ nome: 'Pronto', situacao: 'agora' }], pecas }} />);
+    expect(screen.getAllByRole('listitem').slice(1).map((l) => l.textContent)).toEqual(['Adesivo30 de 50 entregues', 'Banner2 un., já entregue', 'Placa1 un.']);
+  });
 });

@@ -43,19 +43,20 @@ export function ParaProduzir({ osId, m, etapa, podeMudar, ocupado, agir, enviar,
   const [quem, setQuem] = useState('');
   const [fora, setFora] = useState('');
   const l = m.liberacao;
-  if (!l || (etapa !== 'arte' && !l.arte) || (l.sem_arte && !l.sinal && !l.arte)) return null;
+  if (!l || (etapa !== 'arte' && !l.arte && !l.de_novo) || (l.sem_arte && !l.sinal && !l.arte)) return null;
   const aprovar = (x: Record<string, unknown> = {}) => agir(async () => { await enviar(url, { quem, ...(semArquivo ? { fora } : {}), ...x }); setQuem(''); setFora(''); });
   const naArte = etapa === 'arte';
+  const podeReabrir = naArte || etapa === 'producao';
   const url = `${API}/os/${osId}/arte-aprovada`;
   return (
-    <Cartao contrato="para-produzir" icone={<CheckCheck className="h-4 w-4 text-primary" aria-hidden="true" />} titulo={naArte && l.falta.length === 0 ? 'Liberada para produzir' : 'Para começar a produzir'}>
+    <Cartao contrato="para-produzir" icone={<CheckCheck className="h-4 w-4 text-primary" aria-hidden="true" />} titulo={naArte && l.falta.length === 0 ? 'Liberada para produzir' : l.de_novo ? 'A arte mudou: aprovar de novo' : 'Para começar a produzir'}>
       <ul className="divide-y divide-border text-sm">
         {!(l.sem_arte && !l.arte) && <li className="py-2">
           <Inline wrap gap={2}>
             <span className="font-medium">Arte</span>
             <Badge variant={l.arte ? 'success' : 'warning'}>{l.arte ? 'Aprovada' : 'Falta o cliente aprovar'}</Badge>
             {l.arte && <span className="text-muted-foreground">por {l.arte.por} em {dia(l.arte.em)}</span>}
-            {l.arte && naArte && podeMudar && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => agir(() => enviar(url, {}, 'DELETE'))}>Pedir nova aprovação</Button>}
+            {l.arte && podeReabrir && podeMudar && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => agir(() => enviar(url, {}, 'DELETE'))}>Pedir nova aprovação</Button>}
           </Inline>
           {!l.arte && podeMudar && (
             <Inline asChild wrap gap={2} className="mt-2">

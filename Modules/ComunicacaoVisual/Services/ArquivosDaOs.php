@@ -17,7 +17,7 @@ use Modules\ComunicacaoVisual\Entities\Os;
  *
  * Mesmo lugar e mesmas regras do arquivo do orçamento (`media` do core). A OS nasce apontando para os MESMOS arquivos em
  * disco, então tirar daqui só apaga o arquivo quando ninguém mais aponta para ele. Mexer na arte já aprovada, na etapa Arte,
- * pede nova aprovação; depois dela fica só o registro. Tier 0 (ADR 0093): `media` não tem escopo, tudo filtra o `$businessId`.
+ * pede nova aprovação; na produção, só quando sai um arquivo que o cliente já tinha aprovado; depois dela fica só o registro. Tier 0 (ADR 0093): `media` não tem escopo, tudo filtra o `$businessId`.
  */
 final class ArquivosDaOs
 {
@@ -32,7 +32,7 @@ final class ArquivosDaOs
                 $nome = Media::uploadFile($arquivo, (int) config('comunicacao-visual.arte_max_mb', 50) * 1024 * 1024) ?? throw new \DomainException('Não consegui gravar '.$arquivo->getClientOriginalName().'. Confira o nome e o tamanho.');
                 $nomes[] = Media::create(['business_id' => $businessId, 'file_name' => $nome, 'uploaded_by' => $userId, 'model_type' => Os::class, 'model_id' => $osId])->display_name;
             }
-            $this->mudou($os, $antigo === null ? 'Entrou '.implode(', ', $nomes) : "Saiu {$antigo->display_name}, entrou ".implode(', ', $nomes), $userId);
+            $this->mudou($os, $antigo === null ? 'Entrou '.implode(', ', $nomes) : "Saiu {$antigo->display_name}, entrou ".implode(', ', $nomes), $userId, $antigo);
 
             return $antigo === null ? null : $this->tirar($antigo);
         });
@@ -44,7 +44,7 @@ final class ArquivosDaOs
         $apagar = DB::transaction(function () use ($businessId, $osId, $id, $userId) {
             $os = $this->aberta($businessId, $osId);
             $m = $this->arquivo($businessId, $osId, $id);
-            $this->mudou($os, "Saiu {$m->display_name}", $userId);
+            $this->mudou($os, "Saiu {$m->display_name}", $userId, $m);
 
             return $this->tirar($m);
         });
@@ -83,9 +83,10 @@ final class ArquivosDaOs
         return $saida;
     }
 
-    private function mudou(Os $os, string $oQue, ?int $userId): void
+    private function mudou(Os $os, string $oQue, ?int $userId, ?Media $saiu = null): void
     {
-        if ($os->status_etapa === 'arte' && $os->arte_aprovada_em !== null) {
+        $aprovadoSaiu = $os->status_etapa === 'producao' && $saiu !== null && $saiu->created_at !== null && $os->arte_aprovada_em?->gte($saiu->created_at);
+        if ($os->arte_aprovada_em !== null && ($os->status_etapa === 'arte' || $aprovadoSaiu)) {
             app(LiberacaoDaOs::class)->reabrirArte((int) $os->business_id, (int) $os->id, $userId, mb_substr("O arquivo mudou depois de aprovado. {$oQue}", 0, 500));
 
             return;

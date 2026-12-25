@@ -37,12 +37,16 @@ export function GarantiaPorParte({ osId, versao }: { osId: number; versao?: numb
 }
 
 interface Saldo { total: string; recebido: string; saldo: string; a_mais: string; devolver: string; estornado?: string; cancelada: boolean; faturada: boolean; vira_venda?: boolean; sugerido?: string; recebimentos: { id: number; valor: string; forma: string; dia: string; na_venda: string | null }[]; formas: Record<string, string> }
+const novaChave = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : null);
 /** Quanto o cliente já pagou e quanto falta (US-COMVIS-081). Quem não vê valor recebe 403 e o bloco não aparece. */
 export function SaldoDaOs({ osId, versao }: { osId: number; versao?: number }) {
   const [s, recarregar, lendo] = useDados<Saldo>(`${API}/os/${osId}/saldo`, versao);
   const { ocupado, erro, enviar } = useEnvio();
   const [f, setF] = useState({ valor: '', forma: '', dia: '' });
   const [aberto, setAberto] = useState(false);
+  // Um número por registro: se a resposta se perder e a pessoa mandar o mesmo de novo, o servidor não grava duas vezes.
+  const [chave, setChave] = useState(novaChave);
+  const mudar = (x: Partial<typeof f>) => { setF({ ...f, ...x }); setChave(novaChave()); };
   const [engano, setEngano] = useState<number | null>(null);
   if (!s && lendo) { // guarda o lugar: o cartão não empurra a ficha quando chega
     return <Card data-contract="saldo-da-os" id="sinal-e-saldo"><CardHeader><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle></CardHeader><CardContent><Stack gap={3} aria-label="Lendo o saldo"><Skeleton className="h-5 w-2/3" /><Skeleton className="h-9 w-40" /></Stack></CardContent></Card>;
@@ -50,7 +54,7 @@ export function SaldoDaOs({ osId, versao }: { osId: number; versao?: number }) {
   if (!s || (s.cancelada && Number(s.total) === 0 && s.recebimentos.length === 0)) return null;
   const falta = Number(s.saldo);
   const devolver = Number(s.devolver);
-  const mandar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('POST', url, corpo); await recarregar(); setAberto(false); setEngano(null); setF({ valor: '', forma: '', dia: '' }); router.reload({ only: ['os', 'mudancas', 'travas'] }); });
+  const mandar = (url: string, corpo: Record<string, unknown>) => void enviar(async () => { await chamar('POST', url, corpo); await recarregar(); setAberto(false); setEngano(null); setF({ valor: '', forma: '', dia: '' }); setChave(novaChave()); router.reload({ only: ['os', 'mudancas', 'travas'] }); });
   return (
     <Card data-contract="saldo-da-os" id="sinal-e-saldo" className="scroll-mt-20"><CardHeader><Inline wrap gap={2}><CardTitle className="text-sm font-medium">Sinal e saldo</CardTitle><Badge variant={falta !== 0 ? 'warning' : 'success'}>{devolver > 0 ? `Devolver ${brl(devolver)}` : falta > 0 ? `Falta ${brl(falta)}` : 'Tudo certo'}</Badge></Inline></CardHeader><CardContent><Stack gap={3}>
       <p className="text-sm tabular-nums">{s.cancelada ? 'OS cancelada. A cobrar' : 'Total'} {brl(Number(s.total))}{Number(s.a_mais) > 0 && `, com ${brl(Number(s.a_mais))} combinados depois do orçamento`}. Recebido {brl(Number(s.recebido))}{Number(s.estornado) > 0 && `, já sem ${brl(Number(s.estornado))} estornados na venda`}.</p>
@@ -67,14 +71,14 @@ export function SaldoDaOs({ osId, versao }: { osId: number; versao?: number }) {
       ))}</ul>}
       {s.faturada && devolver <= 0 ? <p className="text-sm text-muted-foreground">A OS já virou venda: receba o saldo por ela.</p> : (falta > 0 || devolver > 0) && !aberto && <div><Button type="button" size="sm" variant="outline" onClick={() => { setF({ valor: (devolver > 0 ? s.devolver : s.sugerido ?? '').replace('.', ','), forma: '', dia: '' }); setAberto(true); }}>{devolver > 0 ? 'Registrar devolução' : 'Registrar pagamento'}</Button></div>}
       {aberto && devolver > 0 && (
-        <Painelzinho nome="Registrar devolução" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/devolucoes`, { valor: medidaDigitada(f.valor), forma: f.forma })}>
-          <Inline wrap align="end" gap={3}><Texto id="sd-volta" rotulo="Quanto devolveu (R$)" valor={f.valor} onMudar={(valor) => setF({ ...f, valor })} inputMode="decimal" /><EscolherUm id="sd-como" rotulo="Como devolveu" valor={f.forma} onMudar={(forma) => setF({ ...f, forma })} opcoes={s.formas} /></Inline>
+        <Painelzinho nome="Registrar devolução" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/devolucoes`, { valor: medidaDigitada(f.valor), forma: f.forma, chave })}>
+          <Inline wrap align="end" gap={3}><Texto id="sd-volta" rotulo="Quanto devolveu (R$)" valor={f.valor} onMudar={(valor) => mudar({ valor })} inputMode="decimal" /><EscolherUm id="sd-como" rotulo="Como devolveu" valor={f.forma} onMudar={(forma) => mudar({ forma })} opcoes={s.formas} /></Inline>
           <p className="text-xs text-muted-foreground">Só registra o que você já devolveu ao cliente.</p>
         </Painelzinho>
       )}
       {aberto && devolver <= 0 && (
-        <Painelzinho nome="Registrar pagamento" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/recebimentos`, { valor: medidaDigitada(f.valor), forma: f.forma, dia: f.dia || null })}>
-          <Inline wrap align="end" gap={3}><Texto id="sd-valor" rotulo="Quanto pagou (R$)" valor={f.valor} onMudar={(valor) => setF({ ...f, valor })} inputMode="decimal" /><EscolherUm id="sd-forma" rotulo="Como pagou" valor={f.forma} onMudar={(forma) => setF({ ...f, forma })} opcoes={s.formas} /><Texto id="sd-dia" rotulo="Dia. Vazio: hoje" tipo="date" valor={f.dia} onMudar={(d) => setF({ ...f, dia: d })} /></Inline>
+        <Painelzinho nome="Registrar pagamento" enviar="Registrar" ocupado={ocupado} pronto={f.valor.trim() !== '' && f.forma !== ''} onVoltar={() => setAberto(false)} onEnviar={() => mandar(`${API}/os/${osId}/recebimentos`, { valor: medidaDigitada(f.valor), forma: f.forma, dia: f.dia || null, chave })}>
+          <Inline wrap align="end" gap={3}><Texto id="sd-valor" rotulo="Quanto pagou (R$)" valor={f.valor} onMudar={(valor) => mudar({ valor })} inputMode="decimal" /><EscolherUm id="sd-forma" rotulo="Como pagou" valor={f.forma} onMudar={(forma) => mudar({ forma })} opcoes={s.formas} /><Texto id="sd-dia" rotulo="Dia. Vazio: hoje" tipo="date" valor={f.dia} onMudar={(dia) => mudar({ dia })} /></Inline>
           <p className="text-xs text-muted-foreground">{s.vira_venda ? 'O valor já aparece no Financeiro, no dia do pagamento. Quando a OS virar venda, ele entra nela como pagamento: não lance de novo.' : 'Fica anotado só nesta OS: não entra no caixa nem no Financeiro. Lá, lance uma vez só, no pagamento da venda deste pedido.'}</p>
         </Painelzinho>
       )}

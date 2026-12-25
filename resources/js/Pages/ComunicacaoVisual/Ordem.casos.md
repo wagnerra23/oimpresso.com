@@ -619,6 +619,13 @@ Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
 
 Status: 🧪
 
+### UC-CVLIB-06 · Arte trocada com a OS já em produção · `must` `[V0]`
+
+**Dado** a arte aprovada e a OS na produção **Quando** o arquivo aprovado é trocado ou retirado, ou o cliente pede alteração **Então** a aprovação cai, a ficha diz que a arte mudou, e a máquina não começa peça nova até alguém registrar quem aprovou de novo. A OS segue na produção e o prazo não para. Foto ou arquivo a mais, ou tirar o que entrou depois da aprovação, não derruba nada.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`.
+
+Status: 🧪
+
 ## Material que sai do estoque (US-COMVIS-083, desligada)
 
 ### UC-CVBXA-01 · Sai o impresso e o perdido · `must` `[V0]`
@@ -755,6 +762,13 @@ Status: 🧪
 
 **Dado** o sinal no Financeiro **Quando** a OS vira venda, paga em parte ou inteira **Então** ele passa para o título da venda, o recebido segue sendo só o que o cliente pagou, e em aberto fica só o saldo.
 Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-16 · O mesmo envio não paga duas vezes · `must` `[V0]` `[T0]`
+
+**Dado** um pagamento ou uma devolução registrada **Quando** a resposta se perde e a pessoa manda de novo **Então** fica um registro só, porque o envio leva um número. Dois pagamentos iguais de verdade, um depois do outro, entram os dois. O número vale para aquela OS daquela empresa.
+Teste: `SaldoDaOsContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
 
 Status: 🧪
 

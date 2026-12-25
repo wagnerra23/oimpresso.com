@@ -54,7 +54,7 @@ final class SaldoDaOs
             'formas' => $formas];
     }
 
-    public function receber(int $businessId, int $osId, string|int|float $valor, string $forma, ?string $dia, ?int $userId): Recebimento
+    public function receber(int $businessId, int $osId, string|int|float $valor, string $forma, ?string $dia, ?int $userId, ?string $chave = null): Recebimento
     {
         $cent = self::centavos($valor);
         if ($cent <= 0) {
@@ -68,8 +68,11 @@ final class SaldoDaOs
             throw new \DomainException('O dia do pagamento não pode ser no futuro.');
         }
 
-        return DB::transaction(function () use ($businessId, $osId, $cent, $forma, $quando, $userId) {
+        return DB::transaction(function () use ($businessId, $osId, $cent, $forma, $quando, $userId, $chave) {
             $os = $this->os($businessId, $osId, true);
+            if (($ja = $this->jaRegistrado($businessId, $osId, $chave)) !== null) {
+                return $ja;
+            }
             if ($os->transaction_id !== null) {
                 throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já virou venda: receba o saldo por ela.");
             }
@@ -78,7 +81,7 @@ final class SaldoDaOs
                 throw new \DomainException('Falta receber só R$ '.number_format(max(0, $total - $recebido) / 100, 2, ',', '.').' desta OS.');
             }
 
-            $r = Recebimento::create(['business_id' => $businessId, 'os_id' => $osId, 'valor' => self::reais($cent), 'forma' => $forma, 'recebido_em' => $quando->toDateString(), 'user_id' => $userId]);
+            $r = Recebimento::create(['business_id' => $businessId, 'os_id' => $osId, 'valor' => self::reais($cent), 'forma' => $forma, 'recebido_em' => $quando->toDateString(), 'user_id' => $userId, 'chave' => $chave]);
             $this->noFinanceiro($businessId, $os, $r, $userId);
             // Entregas que já viraram venda e seguem em aberto recebem primeiro.
             foreach (Transaction::query()->where('business_id', $businessId)->whereIn('id', $this->vendas($businessId, $os))->orderBy('id')->get() as $venda) {
@@ -92,7 +95,7 @@ final class SaldoDaOs
     }
 
     /** O dinheiro voltou para o cliente: entra como recebimento negativo, até o que há para devolver. */
-    public function devolver(int $businessId, int $osId, string|int|float $valor, string $forma, ?int $userId): Recebimento
+    public function devolver(int $businessId, int $osId, string|int|float $valor, string $forma, ?int $userId, ?string $chave = null): Recebimento
     {
         $cent = self::centavos($valor);
         if ($cent <= 0) {
@@ -102,18 +105,27 @@ final class SaldoDaOs
             throw new \DomainException('Escolha como foi devolvido.');
         }
 
-        return DB::transaction(function () use ($businessId, $osId, $cent, $forma, $userId) {
+        return DB::transaction(function () use ($businessId, $osId, $cent, $forma, $userId, $chave) {
             $os = $this->os($businessId, $osId, true);
+            if (($ja = $this->jaRegistrado($businessId, $osId, $chave)) !== null) {
+                return $ja;
+            }
             [$total, , $recebido] = $this->contas($businessId, $os);
             if ($cent > $recebido - $total) {
                 throw new \DomainException($recebido > $total ? 'Há só R$ '.number_format(($recebido - $total) / 100, 2, ',', '.').' para devolver.' : 'Não há nada para devolver nesta OS.');
             }
 
-            $r = Recebimento::create(['business_id' => $businessId, 'os_id' => $osId, 'valor' => self::reais(-$cent), 'forma' => $forma, 'recebido_em' => Carbon::today()->toDateString(), 'user_id' => $userId]);
+            $r = Recebimento::create(['business_id' => $businessId, 'os_id' => $osId, 'valor' => self::reais(-$cent), 'forma' => $forma, 'recebido_em' => Carbon::today()->toDateString(), 'user_id' => $userId, 'chave' => $chave]);
             $this->noFinanceiro($businessId, $os, $r, $userId);
 
             return $r;
         });
+    }
+
+    /** O mesmo envio chegou de novo (a internet caiu e a pessoa repetiu): vale o que já entrou. Dois pagamentos iguais de verdade têm chaves diferentes. */
+    private function jaRegistrado(int $businessId, int $osId, ?string $chave): ?Recebimento
+    {
+        return $chave === null ? null : Recebimento::query()->where('comvis_recebimentos.business_id', $businessId)->where('os_id', $osId)->where('chave', $chave)->first();
     }
 
     /** O registro foi engano: some da conta e fica no histórico da OS. O que já entrou numa venda se estorna por ela. */

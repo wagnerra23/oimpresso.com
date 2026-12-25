@@ -82,7 +82,7 @@ export default function Visita(p: PropsVisita) {
               <ComoChegar endereco={v.endereco} telefone={v.telefone} />
               <span className="text-xs text-muted-foreground">{[v.contato, v.tecnico && `vai: ${v.tecnico}`].filter(Boolean).join(' · ')}</span>
               {v.taxa && (
-                <Taxa taxa={v.taxa} pode={p.podeCoordenar} formas={p.formasDaTaxa ?? {}} ocupado={ocupado} onReceber={(forma) => void agir(() => chamar('POST', `${api}/taxa-paga`, { forma }))} onDesfazer={() => void agir(() => chamar('POST', `${api}/taxa-desfazer`, {}))} />
+                <Taxa taxa={v.taxa} cancelada={v.status === 'cancelada'} pode={p.podeCoordenar} formas={p.formasDaTaxa ?? {}} ocupado={ocupado} onReceber={(forma) => void agir(() => chamar('POST', `${api}/taxa-paga`, { forma }))} onDesfazer={() => void agir(() => chamar('POST', `${api}/taxa-desfazer`, {}))} />
               )}
             </Stack>
           </CardContent>
@@ -126,17 +126,17 @@ export default function Visita(p: PropsVisita) {
 }
 
 /** Dizer que recebeu já põe a taxa no Financeiro do dia, e guarda como veio. */
-function Taxa({ taxa, pode, formas, ocupado, onReceber, onDesfazer }: { taxa: { valor: number; paga: boolean; abatida: boolean }; pode: boolean; formas: Record<string, string>; ocupado: boolean; onReceber: (forma: string) => void; onDesfazer: () => void }) {
+function Taxa({ taxa, cancelada, pode, formas, ocupado, onReceber, onDesfazer }: { taxa: { valor: number; paga: boolean; abatida: boolean }; cancelada: boolean; pode: boolean; formas: Record<string, string>; ocupado: boolean; onReceber: (forma: string) => void; onDesfazer: () => void }) {
   const [abrir, setAbrir] = useState(false);
   return (
     <Stack gap={1} className="text-sm" data-contract="taxa">
       <Inline wrap gap={2}>
-        <span>Taxa da visita: {brl(taxa.valor)}{taxa.abatida ? ', recebida e já abatida do orçamento' : taxa.paga ? ', recebida' : ', a receber'}</span>
-        {pode && !taxa.paga && !abrir && <Button type="button" size="sm" variant="outline" onClick={() => setAbrir(true)}>Já recebi a taxa</Button>}
-        {pode && taxa.paga && !taxa.abatida && !abrir && <Button type="button" size="sm" variant="ghost" onClick={() => setAbrir(true)}>Foi engano</Button>}
+        <span>Taxa da visita: {brl(taxa.valor)}{taxa.abatida ? ', recebida e já abatida do orçamento' : taxa.paga ? ', recebida' : cancelada ? ', não cobrada' : ', a receber'}</span>
+        {pode && !taxa.paga && !cancelada && !abrir && <Button type="button" size="sm" variant="outline" onClick={() => setAbrir(true)}>Já recebi a taxa</Button>}
+        {pode && taxa.paga && !taxa.abatida && !abrir && <Button type="button" size="sm" variant="ghost" onClick={() => setAbrir(true)}>{cancelada ? 'Devolvi a taxa' : 'Foi engano'}</Button>}
       </Inline>
       {abrir && taxa.paga && !taxa.abatida && (
-        <Inline wrap gap={2} role="group" aria-label="Desfazer a taxa"><span>A taxa sai do Financeiro e volta a ficar a receber.</span><Button type="button" size="sm" variant="destructive" disabled={ocupado} onClick={() => { setAbrir(false); onDesfazer(); }}>Desfazer</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAbrir(false)}>Voltar</Button></Inline>
+        <Inline wrap gap={2} role="group" aria-label="Desfazer a taxa"><span>{cancelada ? 'A taxa sai do Financeiro. Só registra o que você já devolveu ao cliente.' : 'A taxa sai do Financeiro e volta a ficar a receber.'}</span><Button type="button" size="sm" variant="destructive" disabled={ocupado} onClick={() => { setAbrir(false); onDesfazer(); }}>{cancelada ? 'Registrar devolução' : 'Desfazer'}</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAbrir(false)}>Voltar</Button></Inline>
       )}
       {abrir && !taxa.paga && (
         <>

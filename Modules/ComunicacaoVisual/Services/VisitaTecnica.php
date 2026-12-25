@@ -243,18 +243,18 @@ final class VisitaTecnica
         });
     }
 
-    /** Marcou por engano: sai do Financeiro e volta a ficar a receber. Depois de abatida no orçamento, o valor já foi usado. */
+    /** Marcou por engano, ou a visita foi cancelada e o dinheiro voltou: sai do Financeiro. Depois de abatida no orçamento, o valor já foi usado. */
     public function taxaNaoPaga(int $businessId, int $id, ?int $userId): Visita
     {
         return DB::transaction(function () use ($businessId, $id, $userId) {
-            $v = $this->travar($businessId, $id, ['agendada', 'ausente', 'feita'], 'alterada');
+            $v = $this->travar($businessId, $id, ['agendada', 'ausente', 'feita', 'cancelada'], 'alterada');
             if ($v->taxa_paga_em === null) {
                 throw new \DomainException('A taxa desta visita não está recebida.');
             }
             if ($v->taxa_abatida_em !== null) {
                 throw new \DomainException('A taxa já foi abatida no orçamento.');
             }
-            $this->anotar($v, 'taxa_desfeita', 'Marcada como recebida por engano', $userId);
+            $this->anotar($v, 'taxa_desfeita', $v->status === 'cancelada' ? 'Devolvida ao cliente, com a visita cancelada' : 'Marcada como recebida por engano', $userId);
             $this->taxaNoFinanceiro($v, 0, 'other', $userId);
             $v->fill(['taxa_paga_em' => null])->save();
 

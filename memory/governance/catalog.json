@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1516,
-    "edges": 2052,
+    "nodes": 1517,
+    "edges": 2053,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 946,
+      "component": 947,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 955,
+      "hasComponent": 956,
       "dependsOn": 261,
       "delegatesTo": 207,
       "migratesTo": 1,
@@ -3665,6 +3665,13 @@
       "module": "ComunicacaoVisual",
       "name": "OrdemController",
       "desc": "/comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/OsArquivoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "OsArquivoController",
+      "desc": "/comunicacao-visual/api/os/{os}/arquivos)"
     },
     {
       "id": "component:ComunicacaoVisual/OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs",
@@ -14949,6 +14956,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OrdemController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/OsArquivoController",
       "type": "hasComponent",
       "source": "contains"
     },

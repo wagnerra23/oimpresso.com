@@ -27,6 +27,7 @@ final class RecursosDaGrafica
         'entregas' => ['Entrega em partes', 'Registra o que saiu, quem recebeu e o que falta, com etiqueta por volume.'],
         'pendencias' => ['Pendências antes de instalar', 'Local, documento, segurança e carga: o que faltar trava o agendamento ou a saída da equipe.'],
         'regras_preco' => ['Regras de preço', 'Faixas, contrato por cliente, urgência, dificuldade, pedido mínimo, margem mínima, chapa e instalação por componente.'],
+        'custo_com_perda' => ['Custo com a perda do material', 'O custo previsto soma a perda % do cadastro do material, a mesma que já entra no preço. A margem mostrada fica menor e mais perto da real. Vale para o que for calculado depois de ligar.'],
         'espera_cliente' => ['Parar esperando o cliente', 'A OS para enquanto falta arte, sinal ou material do cliente; ao voltar, o prazo anda os mesmos dias.'],
         'alteracao_arte' => ['Alterações de arte contadas', 'Conta cada rodada de alteração e, acima do combinado, guarda o valor a cobrar.'],
         'retalhos' => ['Retalhos', 'Guarda a sobra de bobina ou chapa com a medida e mostra a que serve na OS.'],

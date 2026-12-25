@@ -19,8 +19,11 @@ use Modules\ComunicacaoVisual\Entities\Os;
  *   prazo  enquanto falta um dos dois a OS fica parada sozinha; quando os dois chegam ela volta e o prazo prometido, o da
  *          OS e o de cada peça, anda os mesmos dias. Ninguém precisa lembrar de parar nem de voltar
  *
+ * Arquivo aprovado que sai, ou alteração pedida, com a OS já em produção: a aprovação cai e a máquina não começa peça nova
+ * até o cliente aprovar de novo. O prazo não para, porque a OS segue na produção.
+ *
  * O serviço de um chamado (US-COMVIS-069) não tem arte, e com prazo correndo também não espera o sinal; o do mês conferido
- * pelo cliente já foi feito. Vale para a OS na etapa Arte. OS que já estava em produção quando a função foi ligada segue como está.
+ * pelo cliente já foi feito. Vale para a OS na etapa Arte; OS que já estava em produção quando a função foi ligada segue como está.
  * REGRA MESTRE de valor: só compara, em centavos inteiros. Tier 0 (ADR 0093): filtra o `$businessId`.
  */
 final class LiberacaoDaOs
@@ -29,7 +32,7 @@ final class LiberacaoDaOs
 
     public function __construct(private readonly RecursosDaGrafica $recursos, private readonly EsperaDoCliente $espera) {}
 
-    /** @return array{arte: array{em: string, por: string}|null, sem_arte: bool, sinal: array{pct: float, exigido: string, pago: string}|null, falta: list<string>}|null null = função desligada */
+    /** @return array{arte: array{em: string, por: string}|null, de_novo: bool, sem_arte: bool, sinal: array{pct: float, exigido: string, pago: string}|null, falta: list<string>}|null null = função desligada */
     public function daOs(int $businessId, int $osId): ?array
     {
         if (! $this->recursos->ligado($businessId, self::RECURSO)) {
@@ -39,6 +42,7 @@ final class LiberacaoDaOs
         [$pct, $exigido, $pago] = $this->sinal($businessId, $os);
 
         return ['arte' => $os->arte_aprovada_em === null ? null : ['em' => $os->arte_aprovada_em->toDateString(), 'por' => (string) $os->arte_aprovada_por],
+            'de_novo' => $this->aprovarDeNovo($businessId, $os),
             'sem_arte' => $this->servico($businessId, $os) !== null,
             'sinal' => $exigido <= 0 ? null : ['pct' => $pct, 'exigido' => self::reais($exigido), 'pago' => self::reais($pago)],
             'falta' => $this->falta($businessId, $os)];
@@ -73,6 +77,9 @@ final class LiberacaoDaOs
         if ($naArte) {
             return $this->oQueSegura($businessId, $os);
         }
+        if ($this->aprovarDeNovo($businessId, $os)) {
+            return 'A arte da '.NumeroDaOs::com($os->numero).' mudou depois de aprovada. Registre a nova aprovação do cliente antes de imprimir.';
+        }
         if ($os->parada_desde === null || ! in_array($os->parada_motivo, ['arte', 'sinal'], true) || ! $this->recursos->ligado($businessId, 'espera_cliente')) {
             return null;
         }
@@ -93,7 +100,7 @@ final class LiberacaoDaOs
         }
 
         return DB::transaction(function () use ($businessId, $osId, $quem, $userId, $fora, $ciente) {
-            $os = $this->naArte($businessId, $osId);
+            $os = $this->comArteAberta($businessId, $osId);
             $arquivos = app(ArquivosDaOs::class);
             $tem = $arquivos->nomes($businessId, $osId) !== [];
             if (! $tem && $fora === '') {
@@ -114,7 +121,7 @@ final class LiberacaoDaOs
     public function reabrirArte(int $businessId, int $osId, ?int $userId, string $porque = 'A arte precisa de nova aprovação'): Os
     {
         return DB::transaction(function () use ($businessId, $osId, $userId, $porque) {
-            $os = $this->naArte($businessId, $osId);
+            $os = $this->comArteAberta($businessId, $osId);
             if ($os->arte_aprovada_em === null) {
                 throw new \DomainException('A arte desta OS ainda não foi aprovada.');
             }
@@ -200,10 +207,18 @@ final class LiberacaoDaOs
         return null;
     }
 
-    private function naArte(int $businessId, int $osId): Os
+    /** Com a OS já em produção a aprovação caiu: vale até alguém registrar a nova. */
+    private function aprovarDeNovo(int $businessId, Os $os): bool
+    {
+        return $os->status_etapa === 'producao' && $os->arte_aprovada_em === null && $this->recursos->ligado($businessId, self::RECURSO)
+            && DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $os->id)->whereIn('tipo', ['arte_aprovada', 'arte_reaberta'])->orderByDesc('id')->value('tipo') === 'arte_reaberta';
+    }
+
+    /** Na etapa Arte; na produção, só para desfazer a aprovação que existe ou registrar a que falta de novo. */
+    private function comArteAberta(int $businessId, int $osId): Os
     {
         $os = $this->os($businessId, $osId, true);
-        if ($os->status_etapa !== 'arte') {
+        if ($os->status_etapa !== 'arte' && ! ($os->status_etapa === 'producao' && ($os->arte_aprovada_em !== null || $this->aprovarDeNovo($businessId, $os)))) {
             throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já saiu da etapa Arte.");
         }
 

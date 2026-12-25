@@ -450,7 +450,7 @@ export default function Ordem({
           </CardContent>
         </Card>
 
-        <ArquivosDaOs osId={os.id} arquivos={arquivos} m={mudancas} aprovada={os.etapa === 'arte' && !!mudancas?.liberacao?.arte} podeAnexar={podeAnexar && !encerrada} podeRevisar={podeAvancar} ocupado={ocupado} agir={agir} pedir={pedir} />
+        <ArquivosDaOs osId={os.id} arquivos={arquivos} m={mudancas} aprovada={['arte', 'producao'].includes(os.etapa) && !!mudancas?.liberacao?.arte} podeAnexar={podeAnexar && !encerrada} podeRevisar={podeAvancar} ocupado={ocupado} agir={agir} pedir={pedir} />
 
         <Producao
           os={os}

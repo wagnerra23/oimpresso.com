@@ -162,6 +162,8 @@ class OrcamentoGravador
     {
         $custoM2 = $this->custosDoDia($businessId, $itens);
         $custoHora = app()->bound(CustoHoraDoPosto::class) ? app(CustoHoraDoPosto::class) : null;
+        // UC-CVMRG-07: a mesma perda % que o preço cobra, sobre a área da peça; a chapa inteira já traz a sobra dela.
+        $comPerda = app(RecursosDaGrafica::class)->ligado($businessId, 'custo_com_perda');
 
         $saida = [];
         foreach ($itens as $i => $itemCalc) {
@@ -173,7 +175,7 @@ class OrcamentoGravador
                 'm2'       => $m2,
                 // Chapa inteira custa a chapa toda; material do cliente custa zero, e isso é um custo conhecido.
                 'material' => $porPeca ? (isset($itemCalc['custo_da_peca']) ? (float) $itemCalc['custo_da_peca'] : null) : (! empty($itemCalc['material_do_cliente']) ? 0.0
-                    : ($m2 === null ? null : round((float) (isset($itemCalc['chapas']) ? $itemCalc['area_cobrada_m2'] : $itemCalc['area_m2']) * $m2, 2, PHP_ROUND_HALF_UP))),
+                    : ($m2 === null ? null : round((float) (isset($itemCalc['chapas']) ? $itemCalc['area_cobrada_m2'] : $itemCalc['area_m2'] * (1 + ($comPerda ? (float) ($itemCalc['perda_pct'] ?? 0) : 0) / 100)) * $m2, 2, PHP_ROUND_HALF_UP))),
                 'maquina'  => $this->custoMaquinaDoDia($businessId, $itemCalc, $custoHora),
             ];
         }

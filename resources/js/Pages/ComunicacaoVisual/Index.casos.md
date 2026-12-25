@@ -143,6 +143,7 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVMRG-04 | Custo de material de outra empresa nunca entra | must `[T0]` | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
 | UC-CVMRG-05 | Só quem gerencia materiais vê custo e margem | must | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
 | UC-CVMRG-06 | O custo mostrado é o que o orçamento grava | must `[V0]` | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
+| UC-CVMRG-07 | O custo soma a perda do material, com a função ligada | must `[V0]` | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 |
 | UC-CVACE-04 | Editar fecha o link aberto; o cliente não aceita a versão antiga | must `[V0]` `[T0]` | US-COMVIS-023 · auditoria 2026-11-05 S7 | `OrcamentoAceiteRetratoContratoTest` · `tests/js/cv-aceite-link.test.tsx` | 🧪 |
 | UC-CVARQ-01 | Anexar grava o arquivo no orçamento e aprovar o leva para a OS | must | US-COMVIS-020 · UC-FLX-01 | `OrcamentoArquivosContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
 | UC-CVARQ-02 | Formato que a gráfica não usa é recusado | must | US-COMVIS-020 · UC-FLX-01 | `OrcamentoArquivosContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
@@ -1106,6 +1107,13 @@ Status: 🧪
 
 **Dado** o mesmo cálculo **Quando** ele é mostrado e gravado **Então** o `custo_previsto` de cada
 item gravado é o custo mostrado na tela.
+
+Status: 🧪
+
+## UC-CVMRG-07 · O custo soma a perda do material, com a função ligada · `must` `[V0]`
+
+**Dado** a função "Custo com a perda do material" ligada e 5% de perda no cadastro **Quando** calculo 2 faixas de 3 × 1 m a 12,00 de custo **Então** o custo previsto é 6,3 m² × 12,00 = 75,60, e não 72,00; o preço e o total não mudam. Desligada, a conta é a de antes. Chapa inteira já traz a sobra, e material do cliente não gasta nada.
+Teste: `OrcamentoMargemContratoTest`.
 
 Status: 🧪
 

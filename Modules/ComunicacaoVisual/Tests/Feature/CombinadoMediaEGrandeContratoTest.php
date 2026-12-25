@@ -201,6 +201,19 @@ it('UC-CVAND-01 o cliente vê a etapa pelo link, sem valor, nome nem endereço',
     expect($props)->not->toContain('Agência Teste')->not->toContain('1000')->not->toContain('valor');
 });
 
+it('UC-CVAND-03 entrega em partes: o cliente vê quantas peças já saíram', function () {
+    $os = ($this->os)(($this->orcar)($this->biz->id));
+    ($this->ligar)('andamento_link', 'entregas');
+    $path = parse_url(($this->api)('POST', "os/{$os->id}/andamento")->json('url'), PHP_URL_PATH);
+    $peca = $os->itens[0];
+    DB::table('comvis_os')->where('id', $os->id)->update(['status_etapa' => 'entrega']);
+    DB::table('comvis_os_itens')->where('id', $peca->id)->update(['quantidade' => 5]);
+    $pecas = fn () => $this->get($path)->assertOk()->viewData('page')['props']['andamento']['pecas'];
+    expect($pecas()[0])->toMatchArray(['quantidade' => 5, 'entregue' => 0]);
+    app(\Modules\ComunicacaoVisual\Services\EntregasDaOs::class)->registrar($this->biz->id, $os->id, 'entrega', [$peca->id => 2], 'Rita', 1, null, null);
+    expect($pecas()[0])->toMatchArray(['quantidade' => 5, 'entregue' => 2])->and(json_encode($pecas()))->not->toContain('Rita');
+});
+
 it('UC-CVAND-02 código errado, OS cancelada, função desligada e link velho respondem 404', function () {
     $os = ($this->os)(($this->orcar)($this->biz->id));
     ($this->ligar)('andamento_link');
