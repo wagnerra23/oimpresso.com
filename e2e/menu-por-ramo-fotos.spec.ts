@@ -94,10 +94,11 @@ test('tela antiga', async ({ page }) => {
   await page.getByPlaceholder('Buscar tela ou ação').fill('ordem de serviço'); await page.waitForTimeout(300); await foto(page, '14-antiga-busca');
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForURL((u) => !u.pathname.startsWith('/reports'), { timeout: 15_000 });
   await abrir(page, plataforma, '/reports/stock-report');
-  await page.getByRole('tab', { name: 'Comercial' }).click(); await page.waitForURL(/purchase-sell/, { timeout: 15_000 }); await foto(page, '14-antiga-outra-aba');
+  await page.getByRole('tab', { name: 'Comercial' }).click(); await page.waitForURL(/purchase-sell/, { timeout: 15_000 }); await page.waitForTimeout(2500); await foto(page, '14-antiga-outra-aba');
+  await abrir(page, plataforma, '/tax-rates');
   await page.getByRole('button', { name: 'Usar o menu anterior' }).click(); await page.waitForTimeout(2500); await foto(page, '14-antiga-menu-anterior');
   await page.getByRole('button', { name: 'Usar o menu novo' }).click(); await page.waitForTimeout(2500);
-  await expect(page.getByRole('tab', { name: 'Comercial' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Impostos' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await abrir(page, plataforma, '/reports/stock-report'); await foto(page, '34-antiga-celular');
   await page.getByRole('button', { name: 'Abrir menu' }).click(); await page.waitForTimeout(500); await foto(page, '34-antiga-gaveta');

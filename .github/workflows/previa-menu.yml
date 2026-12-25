@@ -123,7 +123,7 @@ jobs:
           php artisan db:seed --class=Database\\Seeders\\VisregProfissionaisC3Seeder --force
           php artisan db:seed --class=Database\\Seeders\\VisregConnectorWebhooksSeeder --force
           # CSS da tela antiga: os três arquivos do servidor, que o repositório só guarda para o recibo.
-          mkdir -p public/css/tailwind && cp public/recibo-legado/app.css public/css/app.css && cp public/recibo-legado/init.css public/css/vendor.css && cp public/recibo-legado/tailwind-app.css public/css/tailwind/app.css
+          mkdir -p public/css/tailwind && cp public/recibo-legado/app.css public/css/app.css && cp public/recibo-legado/init.css public/css/vendor.css && echo '.modal,.todays_profit_modal,.hide{display:none}' >> public/css/vendor.css && cp public/recibo-legado/tailwind-app.css public/css/tailwind/app.css
           php artisan tinker --execute="foreach (array_keys(Module::all()) as \$n) { DB::table('system')->updateOrInsert(['key' => strtolower(\$n).'_version'], ['value' => 'teste']); } DB::table('business')->where('id', 1)->update(['enabled_modules' => json_encode(['purchases','add_sale','pos_sale','stock_transfers','stock_adjustment','expenses','account','subscription'])]);"
           php artisan db:seed --class=Database\\Seeders\\PreviaMenuSeeder --force
           echo "=== seed check ==="
