@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { avisar } = vi.hoisted(() => ({ avisar: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('sonner', () => ({ toast: avisar }))
-vi.mock('@inertiajs/react', () => ({ Head: () => null, Link: ({ children }: { children?: unknown }) => children }))
+// O Link vira <a> de verdade: item de menu com asChild precisa do elemento para receber o foco.
+vi.mock('@inertiajs/react', () => ({ Head: () => null, Link: ({ children, ...x }: React.ComponentProps<'a'>) => <a {...x}>{children}</a> }))
 vi.mock('@/Layouts/AppShellV2', () => ({ default: () => null }))
 vi.mock('@/Pages/Sells/_components/AbasVendas', () => ({ default: () => null }))
 vi.mock('@/Components/ui/select', () => ({
@@ -95,6 +96,7 @@ it('UC-REM-10 e UC-REM-13 · a linha tem o id da venda, a hora gravada, o parcia
   await act(async () => { fireEvent.change(screen.getByRole('option', { name: 'Rui Lima' }).closest('select')!, { target: { value: '6' } }) })
   await waitFor(() => expect(new URL(pedidos.at(-1)!.url, 'http://x').searchParams.get('service_staffs')).toBe('6'))
   fireEvent.keyDown(within(screen.getByRole('table')).getByRole('button', { name: 'Ações da remessa BAL-7' }), { key: 'Enter' })
-  await act(async () => { fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar remessa e anexos' })) })
+  const editar = await screen.findByRole('menuitem', { name: 'Editar remessa e anexos' })
+  await act(async () => { fireEvent.click(editar) })
   await waitFor(() => expect(pedidos.at(-1)!.url).toBe('/sells/edit-shipping/31'))
 })
