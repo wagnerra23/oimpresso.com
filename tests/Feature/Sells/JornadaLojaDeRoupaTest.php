@@ -270,6 +270,8 @@ it('UC-VREM-09 · loja de roupa: da grade à compra, venda, troca, remarcação 
         ->assertOk()->getContent(), true);
     $achadas = $bipar('M/Preto');
     expect(array_map(fn ($a) => (int) $a['variation_id'], $achadas))->toBe([$this->var['M/Preto']])->and((float) $achadas[0]['selling_price'])->toBe(80.0);
+    // UC-S13: a busca diz se o produto controla série; camiseta não pede IMEI na venda.
+    expect((int) $achadas[0]['enable_sr_no'])->toBe(0);
 
     // 4. Sem caixa aberto o balcão manda abrir. Aberto com 100,00, a tela da venda entra.
     $diaAntes = jlrCaixaDoDia($this);
@@ -373,6 +375,40 @@ it('UC-VREM-10 · cada papel faz só o seu, e a loja vizinha não vê nem mexe e
 
     expect(jlrEstoque($this))->toBe(['P/Preto' => 5.0, 'M/Preto' => 4.0, 'P/Azul' => 0.0, 'M/Azul' => 0.0]);
     expect(DB::table('variations')->where('product_id', $this->produto)->pluck('sell_price_inc_tax')->map(fn ($p) => (float) $p)->unique()->values()->all())->toBe([60.0]);
+});
+
+it('UC-SCAIXA-24 · o dia da loja fecha: dinheiro, cartão, vale da troca e fiado somam o que foi vendido', function () {
+    jlrCadastrar($this);
+    jlrComprar($this, ['P/Preto' => 5, 'M/Preto' => 10, 'P/Azul' => 5, 'M/Azul' => 5], 'received');
+    jlrComo($this, $this->vendedora);
+    $caixa = function () {
+        $manifesto = public_path('build-inertia/manifest.json');
+        $props = $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => file_exists($manifesto) ? md5_file($manifesto) : '1',
+            'X-Inertia-Partial-Component' => 'Sells/Caixa/Index', 'X-Inertia-Partial-Data' => 'totalDia,aReceberDia'])->get('/vendas/caixa?date='.now()->toDateString())->assertOk()->json('props');
+        $this->flushHeaders();
+
+        return [(float) $props['totalDia'], (float) $props['aReceberDia']];
+    };
+    [$antes, $porForma] = [$caixa(), jlrCaixaDoDia($this)];
+    $this->post('/cash-register', ['amount' => '100,00', 'location_id' => $this->loc])->assertRedirect();
+
+    // 240,00 menos 10% = 216,00, em duas formas · volta uma de 72,00 · leva outra de 80,00 com o vale e 8,00 · 2 × 80,00 fiado em 7 dias.
+    $venda = jlrVender($this, [jlrLinha($this, 'M/Preto', 2, 80), jlrLinha($this, 'P/Azul', 1, 80)], 216, ['cash' => 116, 'card' => 100], ['discount_type' => 'percentage', 'discount_amount' => 10]);
+    $this->postJson("/vendas/devolucoes/venda/{$venda}/concluir", ['itens' => [['sell_line_id' => jlrLinhaVendida($this, $venda, 'M/Preto'), 'quantidade' => 1, 'motivo' => 'desistencia']],
+        'desconto_tipo' => 'percentage', 'desconto_valor' => 10, 'financeiro' => ['opcao' => 'vale']])->assertOk();
+    jlrVender($this, [jlrLinha($this, 'P/Preto', 1, 80)], 80, ['advance' => 72, 'cash' => 8]);
+    $fiado = jlrVender($this, [jlrLinha($this, 'M/Azul', 2, 80)], 160, ['cash' => 0], ['pay_term_number' => 7]);
+    expect(jlrVenda($fiado)->payment_status)->toBe('due');
+
+    // Na mão: 216 + 80 + 160 = 456 = 124 (116 + 8) + 100 + 72 + 160. Na gaveta: 100 + 124 = 224.
+    $formas = jlrCaixaDoDia($this);
+    $dia = array_map(fn ($forma) => round($formas[$forma] - ($porForma[$forma] ?? 0), 2), ['cash', 'card', 'advance']);
+    expect($dia)->toBe([124.0, 100.0, 72.0]);
+    [$total, $aReceber] = $caixa();
+    expect([round($total - $antes[0], 2), round($aReceber - $antes[1], 2)])->toBe([456.0, 160.0]);
+    $turno = app(\App\Utils\CashRegisterUtil::class)->getRegisterDetails((int) DB::table('cash_registers')->where('user_id', $this->vendedora->id)->where('status', 'open')->value('id'));
+    expect((float) $turno->cash_in_hand + (float) $turno->total_cash)->toBe(224.0);
+    expect(jlrEstoque($this))->toBe(['P/Preto' => 4.0, 'M/Preto' => 9.0, 'P/Azul' => 4.0, 'M/Azul' => 3.0]);
 });
 
 it('UC-VREM-11 · crediário: a venda a prazo vira conta a receber e a baixa em duas vezes quita', function () {

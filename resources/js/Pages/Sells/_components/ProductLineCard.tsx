@@ -19,6 +19,7 @@ import { Trash2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { emEstoque } from './emEstoque';
 
 // Shape espelha o item de `useForm({ products: [...] })` em Create.tsx:163-171.
 // Exportado pra Create.tsx reusar `Array<ProductRow>` quando integrar.
@@ -94,7 +95,7 @@ export default function ProductLineCard({
           <div className="text-xs text-muted-foreground flex flex-wrap gap-x-2">
             <span>SKU {product.sku}</span>
             {product.qty_available !== undefined && (
-              <span>est. {product.qty_available}</span>
+              <span>{emEstoque(product.qty_available)}</span>
             )}
           </div>
         </div>

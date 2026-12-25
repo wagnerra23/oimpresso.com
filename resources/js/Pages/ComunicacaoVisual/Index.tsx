@@ -30,7 +30,7 @@
  * TODO (quando o cliente piloto CV ativar — ADR 0105):
  *  - Anexar o PDF direto no WhatsApp (hoje vai o link, e a página do link tem o PDF).
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { Plus, Trash2, Calculator, ServerCog, Ruler, Clock, Printer, Save, FolderOpen, CheckCircle2, Paperclip, X, Send, Copy, Download } from 'lucide-react';
 
@@ -49,7 +49,8 @@ import { comPrefixo } from './_components/rotulos';
 import { LerPedido, PrecoParecido, type PecaLida } from './_components/Automacao';
 import { MedirPelaFoto } from './_components/LeiturasComIa';
 import { SimularNaFoto } from './_components/SimularNaFoto';
-import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type RegrasDePreco } from './_components/RegrasNaCalculadora';
+import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type Regra, type RegrasDePreco } from './_components/RegrasNaCalculadora';
+import { subtotalPorPeca } from './_components/subtotalPorPeca';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
 // Reuso do combobox de cliente da venda (Sells): só o `onSelect` com id/nome/celular é usado aqui;
@@ -67,6 +68,11 @@ interface Material {
   categoria: string;
   unidade: string;
   preco_venda_m2: number;
+  /** UC-CVFAC-14: o que o material soma na cobrança. Opcionais: servidor antigo não manda. */
+  minimo_m2?: number | null;
+  perda_pct?: number | null;
+  largura_bobina_m?: number | null;
+  preco_solda_m?: number | null;
 }
 
 /** Acabamento ativo do catálogo da empresa (cv_acabamentos). O tipo diz como o preço escala. */
@@ -358,7 +364,8 @@ function novoItem(): ItemUI {
 /** Fórmula canônica espelhada do OrcamentoCalculator (preview no cliente).
  *  area_m2 = largura × altura × qtd ; subtotal = area × preço/m². */
 function itemOk(i: ItemUI): boolean {
-  return i.largura_m > 0 && i.altura_m > 0 && i.quantidade >= 1 && i.preco_unitario_m2 > 0;
+  // A peça cobrada por letra ou por parte de veículo não tem preço por m²: exigir um travava o orçamento da letra caixa.
+  return i.largura_m > 0 && i.altura_m > 0 && i.quantidade >= 1 && (i.preco_unitario_m2 > 0 || !!i.regra_peca_id);
 }
 function areaDe(item: ItemUI): number {
   // Área arredondada a 3 casas e subtotal a 2, POR ITEM — é o que o servidor faz. Somar o
@@ -366,13 +373,28 @@ function areaDe(item: ItemUI): number {
   // "vale este" sem motivo.
   return arred(Math.max(0, item.largura_m) * Math.max(0, item.altura_m) * Math.max(0, item.quantidade), 3);
 }
-function subtotalDe(item: ItemUI): number {
-  return arred(areaDe(item) * arred(Math.max(0, item.preco_unitario_m2), 2), 2);
+/** Área que o cliente paga, espelho do OrcamentoCalculator: mínimo por peça e perda do material. */
+function areaCobradaDe(item: ItemUI, mat?: Material): number {
+  const peca = Math.max(0, item.largura_m) * Math.max(0, item.altura_m);
+  const minimo = mat?.minimo_m2 ?? null;
+  const perda = mat?.perda_pct ?? null;
+  if (peca === 0 || item.material_do_cliente || ((minimo === null || peca >= minimo) && perda === null)) return areaDe(item);
+  return arred(Math.max(peca, minimo ?? 0) * (1 + (perda ?? 0) / 100) * Math.max(0, item.quantidade), 3);
+}
+/** Emenda da peça que passa da bobina nos dois lados, espelho do OrcamentoCalculator::emendaDoItem. */
+function emendaDe(item: ItemUI, mat?: Material): number {
+  const menor = Math.min(item.largura_m, item.altura_m);
+  if (!mat?.largura_bobina_m || mat.preco_solda_m == null || item.material_do_cliente || item.regra_peca_id || menor <= mat.largura_bobina_m) return 0;
+  const emendas = Math.ceil(arred(menor / mat.largura_bobina_m, 6)) - 1;
+  return arred(arred(emendas * Math.max(item.largura_m, item.altura_m) * Math.max(0, item.quantidade), 3) * mat.preco_solda_m, 2);
+}
+function subtotalDe(item: ItemUI, regras: Regra[] = [], mat?: Material): number {
+  return subtotalPorPeca(item, regras) ?? arred(areaCobradaDe(item, mat) * arred(Math.max(0, item.preco_unitario_m2), 2), 2);
 }
 
 /** Prévia do acabamento, espelho do OrcamentoCalculator::acabamentosDoItem (a base depende do tipo):
  *  m_linear = metros ou 2 × (L + A) × qtd · m2 = área da peça · unitario = quantidade ou qtd de peças · fixo = 1.
- *  Mínimo, perda e emenda só o servidor aplica: aparecem ao conferir. */
+ *  Chapa inteira, faixa, contrato e urgência só o servidor aplica: aparecem ao conferir. */
 function baseDoAcabamento(item: ItemUI, a: AcabamentoEscolhido, tipo: AcabamentoCatalogo['tipo']): number {
   const l = Math.max(0, item.largura_m);
   const h = Math.max(0, item.altura_m);
@@ -561,13 +583,15 @@ export default function Index({
   }
 
   // Totais do preview client-side (feedback instantâneo enquanto digita).
+  const materialDe = useCallback((i: ItemUI) => (i.material_id === null ? undefined : materiais.find((m) => m.id === i.material_id)), [materiais]);
+  const regrasDaConta = regrasDePreco?.regras;
   const subtotalLocal = useMemo(
-    () => arred(itens.reduce((acc, i) => acc + subtotalDe(i), 0), 2),
-    [itens],
+    () => arred(itens.reduce((acc, i) => acc + subtotalDe(i, regrasDaConta, materialDe(i)), 0), 2),
+    [itens, materialDe, regrasDaConta],
   );
   const acabamentosLocal = useMemo(
-    () => arred(itens.reduce((acc, i) => acc + valorAcabamentosDe(i, acabamentos), 0), 2),
-    [itens, acabamentos],
+    () => arred(itens.reduce((acc, i) => acc + valorAcabamentosDe(i, acabamentos) + emendaDe(i, materialDe(i)), 0), 2),
+    [itens, acabamentos, materialDe],
   );
   // SEM clamp em zero: o servidor não clampa (total = subtotal − desconto + extras), então
   // desconto maior que o orçamento mostrava R$ 0,00 aqui e um negativo no "vale este".
@@ -586,8 +610,9 @@ export default function Index({
     [subtotalLocal, acabamentosLocal, desconto, extras, instalacao, entrega],
   );
 
-  const daConta = regrasDePreco ? conferido : null;
-  // UC-CVSAL-10: orçamento reaberto sem mudança mostra o que está gravado, não a prévia (que não conhece mínimo, perda e regra).
+  // Conferido, a tela mostra a conta do servidor em todas as linhas (UC-CVFAC-14): nunca dois totais ao mesmo tempo.
+  const daConta = conferido;
+  // UC-CVSAL-10: orçamento reaberto sem mudança mostra o que está gravado, não a prévia (que não conhece as regras de preço).
   const gravado = orcamento && salvo?.id === orcamento.id && !alterado && !conferido && orcamento.itens.length > 0 ? orcamento : null;
   const totalVisto = gravado?.total ?? daConta?.total ?? totalLocal;
 
@@ -1123,7 +1148,7 @@ export default function Index({
             {itens.map((item, idx) => {
               const area = areaDe(item);
               // US-COMVIS-032: com regras de preço, vale a conta do servidor assim que ela chega.
-              const subtotal = gravado?.itens[idx]?.subtotal ?? (regrasDePreco && conferido ? (conferido.itens[idx]?.subtotal ?? subtotalDe(item)) : subtotalDe(item));
+              const subtotal = gravado?.itens[idx]?.subtotal ?? conferido?.itens[idx]?.subtotal ?? subtotalDe(item, regrasDePreco?.regras, materialDe(item));
               const doServidor = conferido?.margem ? conferido.itens[idx] : undefined;
               const cobranca = conferido?.itens[idx];
               const paraEscolher = acabamentos.filter((c) => !item.acabamentos.some((a) => a.acabamento_id === c.id));
@@ -1134,10 +1159,10 @@ export default function Index({
                 >
                   {/* Material */}
                   <div className="col-span-2 md:col-span-3">
-                    <Label className="text-xs md:hidden">Material</Label>
+                    <Label className="text-xs md:hidden!">Material</Label>
                     {/* eslint-disable-next-line no-restricted-syntax -- select nativo: linha de grid densa multi-item (calculadora m²), estilizado com tokens DS; migração p/ <Select> shadcn é Wave 2 */}
                     <select
-                      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                      className="h-7.5 w-full text-ellipsis rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                       value={item.material_id ?? ''}
                       onChange={(e) =>
                         escolherMaterial(item.id, e.target.value ? Number(e.target.value) : null)
@@ -1156,7 +1181,7 @@ export default function Index({
 
                   {/* Descrição */}
                   <div className="col-span-2 md:col-span-2">
-                    <Label htmlFor={`desc-${item.id}`} className="text-xs md:hidden">Descrição</Label>
+                    <Label htmlFor={`desc-${item.id}`} className="text-xs md:hidden!">Descrição</Label>
                     <Input
                       id={`desc-${item.id}`}
                       aria-label="Descrição da peça"
@@ -1168,7 +1193,7 @@ export default function Index({
 
                   {/* Largura */}
                   <div className="md:col-span-1">
-                    <Label htmlFor={`larg-${item.id}`} className="text-xs md:hidden">Largura (m)</Label>
+                    <Label htmlFor={`larg-${item.id}`} className="text-xs md:hidden!">Largura (m)</Label>
                     <Input
                       id={`larg-${item.id}`}
                       aria-label="Largura em metros"
@@ -1183,7 +1208,7 @@ export default function Index({
 
                   {/* Altura */}
                   <div className="md:col-span-1">
-                    <Label htmlFor={`alt-${item.id}`} className="text-xs md:hidden">Altura (m)</Label>
+                    <Label htmlFor={`alt-${item.id}`} className="text-xs md:hidden!">Altura (m)</Label>
                     <Input
                       id={`alt-${item.id}`}
                       aria-label="Altura em metros"
@@ -1198,7 +1223,7 @@ export default function Index({
 
                   {/* Quantidade */}
                   <div className="md:col-span-1">
-                    <Label htmlFor={`qtd-${item.id}`} className="text-xs md:hidden">Qtd</Label>
+                    <Label htmlFor={`qtd-${item.id}`} className="text-xs md:hidden!">Qtd</Label>
                     <Input
                       id={`qtd-${item.id}`}
                       aria-label="Quantidade de peças"
@@ -1215,16 +1240,17 @@ export default function Index({
 
                   {/* Preço/m² */}
                   <div className="md:col-span-1">
-                    <Label htmlFor={`preco-${item.id}`} className="text-xs md:hidden">Preço por m²</Label>
+                    <Label htmlFor={`preco-${item.id}`} className="text-xs md:hidden!">Preço por m²</Label>
                     <Input
                       id={`preco-${item.id}`}
                       aria-label="Preço por metro quadrado"
                       aria-invalid={algumOk && !itemOk(item) ? true : undefined}
+                      disabled={!!item.regra_peca_id}
                       type="number"
                       inputMode="decimal"
                       min={0}
                       step="0.01"
-                      value={item.preco_unitario_m2}
+                      value={item.regra_peca_id ? '' : item.preco_unitario_m2}
                       onChange={(e) =>
                         patchItem(item.id, { preco_unitario_m2: Number(e.target.value) || 0, ...(regrasDePreco ? { preco_automatico: false } : {}) })
                       }
@@ -1233,16 +1259,16 @@ export default function Index({
 
                   {/* m² calculado */}
                   <div className="text-right md:col-span-1">
-                    <Label className="text-xs text-muted-foreground md:hidden">Área</Label>
-                    <p className="text-sm font-medium tabular-nums text-foreground">
-                      {NUM.format(area)} m²
+                    <Label className="text-xs text-muted-foreground md:hidden!">Área</Label>
+                    <p className="text-sm font-medium tabular-nums text-foreground md:pb-2">
+                      {item.regra_peca_id ? 'por peça' : `${NUM.format(area)} m²`}
                     </p>
                   </div>
 
                   {/* Subtotal + remover */}
                   <div className="flex items-center justify-end gap-1 md:col-span-2">
                     <div className="text-right">
-                      <Label className="text-xs text-muted-foreground md:hidden">Subtotal</Label>
+                      <Label className="text-xs text-muted-foreground md:hidden!">Subtotal</Label>
                       <p className="text-sm font-semibold tabular-nums text-foreground">
                         {BRL.format(subtotal)}
                       </p>
@@ -1326,7 +1352,7 @@ export default function Index({
                                     inputMode="decimal"
                                     min={0}
                                     step="0.01"
-                                    className="h-7 w-20 text-xs"
+                                    className="h-7 w-20! text-xs"
                                     disabled={!editavel}
                                     value={a.metros ?? ''}
                                     placeholder={NUM.format(base)}
@@ -1345,7 +1371,7 @@ export default function Index({
                                     inputMode="numeric"
                                     min={0}
                                     step="1"
-                                    className="h-7 w-16 text-xs"
+                                    className="h-7 w-16! text-xs"
                                     disabled={!editavel}
                                     value={a.quantidade ?? ''}
                                     placeholder={NUM.format(base)}
@@ -1357,7 +1383,7 @@ export default function Index({
                                     }
                                   />
                                 )}
-                                <span className="tabular-nums text-muted-foreground">
+                                <span className="whitespace-nowrap tabular-nums text-muted-foreground">
                                   {acab.tipo === 'm_linear' && 'm × '}
                                   {acab.tipo === 'unitario' && 'un. × '}
                                   {acab.tipo === 'm2' && `${NUM.format(base)} m² × `}
@@ -1615,15 +1641,9 @@ export default function Index({
                 )}
                 {conferido && (
                   <p className="flex items-center gap-1.5 text-xs">
-                    {Math.abs(conferido.total - totalVisto) < 0.01 ? (
-                      <Badge className="bg-success-soft text-success-fg border-success/20">
-                        Conferido: {BRL.format(conferido.total)}
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline">
-                        Servidor: {BRL.format(conferido.total)} (vale este)
-                      </Badge>
-                    )}
+                    <Badge className="bg-success-soft text-success-fg border-success/20">
+                      Conferido: {BRL.format(conferido.total)}
+                    </Badge>
                   </p>
                 )}
               </div>

@@ -63,7 +63,7 @@ final class SaldoDaOs
         return DB::transaction(function () use ($businessId, $osId, $cent, $forma, $quando, $userId) {
             $os = $this->os($businessId, $osId, true);
             if ($os->transaction_id !== null) {
-                throw new \DomainException("A OS {$os->numero} já virou venda: receba o saldo por ela.");
+                throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já virou venda: receba o saldo por ela.");
             }
             [$total, , $recebido] = $this->contas($businessId, $os);
             if ($cent > $total - $recebido) {
@@ -229,10 +229,19 @@ final class SaldoDaOs
         return ($travar ? $q->lockForUpdate() : $q)->first() ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
     }
 
-    /** @return array<string, string> as formas que o núcleo aceita nesta empresa */
+    /**
+     * As formas que o núcleo aceita nesta empresa, com o Pix na frente. As sete vagas livres do núcleo só entram quando a
+     * empresa deu nome a elas; a primeira é o Pix, a mesma da venda rápida do app (RegistrarVendaRapida::FORMAS).
+     *
+     * @return array<string, string>
+     */
     private function formas(int $businessId): array
     {
-        return array_map('strval', $this->transacoes->payment_types(null, false, $businessId));
+        $nomes = json_decode((string) DB::table('business')->where('id', $businessId)->value('custom_labels'), true)['payments'] ?? [];
+        $formas = ['custom_pay_1' => 'Pix'] + array_map('strval', $this->transacoes->payment_types(null, false, $businessId));
+        $formas['custom_pay_1'] = trim((string) ($nomes['custom_pay_1'] ?? '')) ?: 'Pix';
+
+        return array_filter($formas, fn (string $chave) => ! str_starts_with($chave, 'custom_pay_') || $chave === 'custom_pay_1' || trim((string) ($nomes[$chave] ?? '')) !== '', ARRAY_FILTER_USE_KEY);
     }
 
     private static function centavos(string|int|float|null $v): int

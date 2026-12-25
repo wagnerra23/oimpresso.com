@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const corpo = init?.body ? JSON.parse(String(init.body)) : null;
     pedidos.push({ url, corpo });
-    return { ok: true, status: 200, json: async () => (url.includes('opcoes') ? { opcoes } : url.includes('servicos') ? { servicos: [] } : { id: 1, ...corpo }) };
+    return { ok: true, status: 200, json: async () => (url.includes('opcoes') || url.includes('pecas-do-estoque') ? { opcoes } : url.includes('servicos') ? { servicos: [] } : { id: 1, ...corpo }) };
   }));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });

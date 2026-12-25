@@ -40,6 +40,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null     $model_year
  * @property string|null  $renavam
  * @property string       $vehicle_type
+ * @property string|null  $brand
+ * @property string|null  $model
  * @property string|null  $capacity_m3
  * @property string       $current_status
  * @property int|null     $current_rental_id
@@ -73,6 +75,8 @@ class Vehicle extends Model
         'model_year',
         'renavam',
         'vehicle_type',
+        'brand',
+        'model',
         'capacity_m3',
         'current_status',
         'current_rental_id',
