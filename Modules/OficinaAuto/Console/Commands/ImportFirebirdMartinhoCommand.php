@@ -60,6 +60,7 @@ class ImportFirebirdMartinhoCommand extends Command
 {
     protected $signature = 'oficina:import-firebird-martinho
                             {--business= : business_id obrigatório (Tier 0 ADR 0093)}
+                            {--planilha= : CSV de qualquer sistema, uma linha por item (ordem;data;placa;km;cliente;documento;telefone;tipo;descricao;quantidade;valor;situacao;veiculo)}
                             {--json= : path do JSON exportado Firebird (default: storage/app/firebird/martinho-latest.json)}
                             {--limit=0 : máximo OS importadas (0=ilimitado)}
                             {--commit : grava de fato no DB (sem esta flag = dry-run, padrão seguro)}
@@ -67,6 +68,12 @@ class ImportFirebirdMartinhoCommand extends Command
                             {--detail : log linha-a-linha por OS}';
 
     protected $description = 'Importa OS legacy Firebird Martinho → ServiceOrder + ServiceOrderItem (W28 G4 · mecânica pesada caminhão ADR 0194).';
+
+    /** @var array<int,string> o mesmo comando, para qualquer oficina que troca de sistema */
+    protected $aliases = ['oficina:trazer-historico'];
+
+    /** Colunas da planilha; só ordem, placa e descricao são obrigatórias. */
+    private const COLUNAS = ['ordem', 'data', 'placa', 'km', 'cliente', 'documento', 'telefone', 'tipo', 'descricao', 'quantidade', 'valor', 'situacao', 'veiculo'];
 
     private const FIREBIRD_LEGACY_PREFIX = 'FB_LEGACY_ID:';
 
@@ -93,7 +100,8 @@ class ImportFirebirdMartinhoCommand extends Command
             return Command::INVALID;
         }
 
-        $jsonPath = (string) ($this->option('json')
+        $planilha = (string) $this->option('planilha');
+        $jsonPath = (string) ($planilha ?: $this->option('json')
             ?: storage_path('app/firebird/martinho-latest.json'));
 
         if (! file_exists($jsonPath)) {
@@ -108,7 +116,7 @@ class ImportFirebirdMartinhoCommand extends Command
             return Command::FAILURE;
         }
 
-        $payload = $this->loadJson($jsonPath);
+        $payload = $planilha !== '' ? $this->lerPlanilha($planilha) : $this->loadJson($jsonPath);
         if ($payload === null) {
             return Command::FAILURE;
         }
@@ -129,7 +137,7 @@ class ImportFirebirdMartinhoCommand extends Command
         $dryRun = ! ((bool) $this->option('commit')) || (bool) $this->option('dry-run');
         $detail = (bool) $this->option('detail');
 
-        $this->info('Source JSON: ' . $jsonPath);
+        $this->info('Arquivo: ' . $jsonPath);
         $this->info('Business: ' . $businessId);
         $this->info('Modo: ' . ($dryRun ? 'DRY-RUN (padrão — zero modificação DB)' : 'COMMIT (grava no DB)'));
         $this->info('OS a processar: ' . count($ordens));
@@ -139,6 +147,7 @@ class ImportFirebirdMartinhoCommand extends Command
             'criadas'        => 0,
             'puladas_existe' => 0,
             'itens_criados'  => 0,
+            'clientes'       => 0,
             'erros'          => 0,
         ];
 
@@ -151,6 +160,7 @@ class ImportFirebirdMartinhoCommand extends Command
                 $stats['criadas']        += $resultado['criada'] ? 1 : 0;
                 $stats['puladas_existe'] += $resultado['pulada'] ? 1 : 0;
                 $stats['itens_criados']  += $resultado['itens'];
+                $stats['clientes']       += $resultado['cliente'] ?? 0;
             } catch (Throwable $e) {
                 $stats['erros']++;
                 $this->error(sprintf(
@@ -162,12 +172,13 @@ class ImportFirebirdMartinhoCommand extends Command
         }
 
         $this->table(
-            ['processadas', 'criadas', 'puladas (já existem)', 'itens criados', 'erros'],
+            ['processadas', 'criadas', 'puladas (já existem)', 'itens criados', 'clientes novos', 'erros'],
             [[
                 $stats['processadas'],
                 $stats['criadas'],
                 $stats['puladas_existe'],
                 $stats['itens_criados'],
+                $stats['clientes'],
                 $stats['erros'],
             ]]
         );
@@ -261,6 +272,11 @@ class ImportFirebirdMartinhoCommand extends Command
             }
         }
 
+        [$clienteId, $clienteNovo] = $this->cliente($ordem['cliente'] ?? null, $businessId, $dryRun);
+        if ($clienteId !== null && $vehicle !== null && $vehicle->contact_id === null) {
+            $vehicle->forceFill(['contact_id' => $clienteId])->saveQuietly(); // dono já marcado no cadastro não é trocado
+        }
+
         $itensInput = (array) ($ordem['itens'] ?? []);
         $itensCriados = 0;
 
@@ -278,7 +294,7 @@ class ImportFirebirdMartinhoCommand extends Command
                     count($itensInput)
                 ));
             }
-            return ['criada' => true, 'pulada' => false, 'itens' => count($itensInput)];
+            return ['criada' => true, 'pulada' => false, 'itens' => count($itensInput), 'cliente' => (int) $clienteNovo];
         }
 
         // Commit real dentro de transaction (rollback em qualquer erro)
@@ -286,6 +302,7 @@ class ImportFirebirdMartinhoCommand extends Command
             $ordem,
             $businessId,
             $vehicle,
+            $clienteId,
             $legacyId,
             $orderType,
             $status,
@@ -299,10 +316,12 @@ class ImportFirebirdMartinhoCommand extends Command
             $os = ServiceOrder::withoutGlobalScopes()->create([
                 'business_id'        => $businessId,
                 'vehicle_id'         => $vehicle->id,
+                'contact_id'         => $clienteId,
                 'order_type'         => $orderType,
                 'status'             => $status,
                 'entered_at'         => $ordem['entered_at'] ?? null,
                 'completed_at'       => $ordem['completed_at'] ?? null,
+                'delivered_at'       => $status === 'entregue' ? ($ordem['delivered_at'] ?? $ordem['completed_at'] ?? null) : null,
                 // ADR 0121 §P8 — vocab shared: data_get() em vez de bracket-array-access
                 // pro CI repair-shared-vocab.yml não pegar a chave de odometro Firebird
                 // (legacy WR Sistemas usa esse nome de campo · rename quebraria o import).
@@ -335,7 +354,91 @@ class ImportFirebirdMartinhoCommand extends Command
             }
         });
 
-        return ['criada' => true, 'pulada' => false, 'itens' => $itensCriados];
+        return ['criada' => true, 'pulada' => false, 'itens' => $itensCriados, 'cliente' => (int) $clienteNovo];
+    }
+
+    /**
+     * O cliente da OS antiga: acha pelo documento ou, sem ele, pelo nome igual; não achando, cadastra.
+     *
+     * @return array{0:?int,1:bool} id (nulo na simulação ou sem cliente no arquivo) e se é novo
+     */
+    private function cliente(mixed $dados, int $businessId, bool $dryRun): array
+    {
+        $dados = is_array($dados) ? $dados : ['nome' => $dados];
+        $nome = trim((string) ($dados['nome'] ?? ''));
+        if ($nome === '') {
+            return [null, false];
+        }
+        $documento = preg_replace('/\\D/', '', (string) ($dados['documento'] ?? ''));
+        $achado = DB::table('contacts')->where('business_id', $businessId)->whereNull('deleted_at')->whereIn('type', ['customer', 'both'])
+            ->when($documento !== '', fn ($q) => $q->whereRaw("REGEXP_REPLACE(COALESCE(cpf_cnpj, tax_number, ''), '[^0-9]', '') = ?", [$documento]), fn ($q) => $q->where('name', $nome))
+            ->orderBy('id')->value('id');
+        if ($achado !== null) {
+            return [(int) $achado, false];
+        }
+        $chave = $documento !== '' ? $documento : mb_strtolower($nome);
+        if ($dryRun) {
+            $novo = ! isset($this->clientesSimulados[$chave]);
+            $this->clientesSimulados[$chave] = true;
+
+            return [null, $novo];
+        }
+        $criado = app(\App\Utils\ContactUtil::class)->createNewContact(['business_id' => $businessId, 'type' => 'customer', 'name' => $nome,
+            'cpf_cnpj' => $documento ?: null, 'mobile' => (string) ($dados['telefone'] ?? ''),
+            'created_by' => (int) DB::table('business')->where('id', $businessId)->value('owner_id')]);
+
+        return [(int) $criado['data']->id, true];
+    }
+
+    /** @var array<string,true> clientes que a simulação já contou */
+    private array $clientesSimulados = [];
+
+    /** @return array{ordens: list<array<string,mixed>>}|null linhas da planilha juntadas por ordem, no formato do JSON */
+    private function lerPlanilha(string $caminho): ?array
+    {
+        $texto = (string) file_get_contents($caminho);
+        $texto = mb_check_encoding($texto, 'UTF-8') ? preg_replace('/^\xEF\xBB\xBF/', '', $texto) : mb_convert_encoding($texto, 'UTF-8', 'Windows-1252');
+        $linhas = array_values(array_filter(preg_split('/\R/', (string) $texto) ?: [], fn (string $l) => trim($l) !== ''));
+        $sep = substr_count($linhas[0] ?? '', ';') >= substr_count($linhas[0] ?? '', ',') ? ';' : ',';
+        $cabecalho = array_map(fn ($c) => $this->foldAccents(mb_strtolower(trim((string) $c))), str_getcsv($linhas[0] ?? '', $sep, '"', ''));
+        if (array_diff(['ordem', 'placa', 'descricao'], $cabecalho) !== []) {
+            $this->error('A primeira linha precisa ter as colunas ordem, placa e descricao. Aceitas: '.implode(', ', self::COLUNAS).'.');
+
+            return null;
+        }
+        $ordens = [];
+        foreach (array_slice($linhas, 1) as $linha) {
+            $valores = str_getcsv($linha, $sep, '"', '');
+            $l = array_combine($cabecalho, array_map(fn ($i) => trim((string) ($valores[$i] ?? '')), array_keys($cabecalho)));
+            $data = $this->data($l['data'] ?? '');
+            $ordens[$l['ordem']] ??= ['ordem_id' => $l['ordem'], 'placa' => mb_strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $l['placa'])),
+                'vehicle_type' => ($l['veiculo'] ?? '') ?: 'automovel', 'status' => ($l['situacao'] ?? '') ?: 'entregue', 'entered_at' => $data, 'completed_at' => $data,
+                'km' => ($l['km'] ?? '') === '' ? null : (int) preg_replace('/\D/', '', $l['km']),
+                'cliente' => ['nome' => $l['cliente'] ?? '', 'documento' => $l['documento'] ?? '', 'telefone' => $l['telefone'] ?? ''], 'itens' => []];
+            $ordens[$l['ordem']]['itens'][] = ['tipo' => $l['tipo'] ?? null, 'descricao' => $l['descricao'],
+                'quantidade' => ($l['quantidade'] ?? '') === '' ? 1 : $this->numero($l['quantidade']), 'valor_unitario' => $this->numero($l['valor'] ?? '')];
+        }
+
+        return ['ordens' => array_values($ordens)];
+    }
+
+    /** "1.234,56" e "1234.56" viram 1234.56. */
+    private function numero(string $v): float
+    {
+        return (float) (str_contains($v, ',') ? str_replace(['.', ','], ['', '.'], $v) : $v);
+    }
+
+    /** "24/12/2026" ou "2026-12-24"; o que não for data fica em branco. */
+    private function data(string $v): ?string
+    {
+        foreach (['!d/m/Y', '!Y-m-d'] as $formato) {
+            $d = \DateTimeImmutable::createFromFormat($formato, substr($v, 0, 10));
+            if ($d !== false && $d->format(substr($formato, 1)) === substr($v, 0, 10)) {
+                return $d->format('Y-m-d H:i:s');
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -399,12 +502,12 @@ class ImportFirebirdMartinhoCommand extends Command
         return match (true) {
             $v === '' => 'concluida', // legacy histórico
             str_contains($v, 'cancel')                                   => 'cancelada',
+            str_contains($v, 'entreg')                                   => 'entregue',
             str_contains($v, 'andamento') || str_contains($v, 'execu')
                 || str_contains($v, 'servic') || str_contains($v, 'aberto execu') => 'em_servico',
             str_contains($v, 'abert') || str_contains($v, 'orcament')    => 'aberta',
             str_contains($v, 'conclu') || str_contains($v, 'finaliz')
-                || str_contains($v, 'fechad') || str_contains($v, 'entreg')
-                || str_contains($v, 'pronto')                            => 'concluida',
+                || str_contains($v, 'fechad') || str_contains($v, 'pronto')                            => 'concluida',
             default => 'concluida',
         };
     }

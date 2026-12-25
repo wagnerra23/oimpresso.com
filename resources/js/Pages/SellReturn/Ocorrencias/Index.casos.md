@@ -270,5 +270,5 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 ## UC-DVOC-40 · A gaveta mostra por que a devolução saiu acima do valor pago `[V0]` `[must]`
 - **Persona:** quem confere as devoluções depois (dono, financeiro).
 - **Aceite:** Dado uma devolução concluída com desconto menor que o da venda e o motivo "troca pelo preço da etiqueta" · Quando abro a gaveta · Então, abaixo do Valor, aparece "Devolveu mais que o valor pago: troca pelo preço da etiqueta · <quem registrou>". Sem motivo gravado, a linha não aparece.
-- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoDescontoDaVendaTest.php` — `UC-DVOC-40` (lane Domain · Pest MySQL).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoDescontoDaVendaTest.php` — `UC-DVOC-40` (lane Domain · Pest MySQL); a tela em `tests/js/devolucao-gaveta-motivo-desconto.test.tsx` (Vitest).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

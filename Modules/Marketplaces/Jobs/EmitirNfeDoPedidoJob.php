@@ -12,6 +12,8 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Marketplaces\Entities\ContaVendedor;
+use Modules\Marketplaces\Entities\Marketplace;
 use Modules\Marketplaces\Entities\PedidoMarketplace;
 use Modules\Marketplaces\Services\FalhaDoPedido;
 use Modules\Marketplaces\Services\Fiscal\CfopDoPedido;
@@ -80,6 +82,16 @@ class EmitirNfeDoPedidoJob implements ShouldQueue
         if (empty($dest['city_code']) && ! self::municipioEncontrado($dest)) {
             // Sem código, o NfeService usaria o município do EMITENTE: a nota sairia errada.
             return $nao('município do destinatário não encontrado na tabela de cidades');
+        }
+
+        // Venda intermediada: a NF-e diz quem intermediou e o cadastro do vendedor lá (grupo YB, rejeições 434 a 436).
+        if (Marketplace::query()->where('id', $pedido->marketplace_id)->value('slug') === Marketplace::MERCADO_LIVRE) {
+            // SUPERADMIN: job sem sessão; empresa explícita na consulta.
+            $conta = ContaVendedor::withoutGlobalScopes()->where('business_id', $businessId)->where('id', $pedido->account_id)->first();
+            $dest['intermediador'] = [
+                'cnpj' => (string) config('marketplaces.mercado_livre.cnpj_intermediador'),
+                'id' => (string) ($conta?->seller_nickname ?: $conta?->seller_id_external),
+            ];
         }
 
         return ['pode' => true, 'motivo' => null, 'cfop' => $cfop, 'destinatario' => $dest];

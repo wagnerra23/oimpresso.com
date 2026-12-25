@@ -33,6 +33,7 @@ contains:
   - "ClientController"
   - "DataController"
   - "InstallController"
+  - "WebhookDestinoController e PainelWebhooks — cadastro e lista de destinos na aba Webhooks do painel"
   - "DisparadorWebhookSaida — monta e enfileira o aviso de venda finalizada (Services/WebhookSaida)"
   - "EnviarWebhookSaidaJob — entrega assinada, com novas tentativas"
   - "VendaFinalizadaParaWebhookSaida — listener do evento de venda"

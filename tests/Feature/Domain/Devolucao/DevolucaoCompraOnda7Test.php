@@ -324,8 +324,14 @@ function dc7Gaveta(object $t, int $ocorrenciaId): array
 /** NF-e de devolução de compra da ocorrência (o que o emissor gravaria). */
 function dc7Nota(object $t, int $ocorrenciaId, string $status, ?int $bizId = null): NfeEmissao
 {
+    $empresa = $bizId ?? $t->bizId;
+    // São 900 números para muitas notas: sorteia de novo quando o número já saiu, em vez de cair na chave única.
+    do {
+        $numero = random_int(995000, 995899);
+    } while (DB::table('nfe_emissoes')->where(['business_id' => $empresa, 'modelo' => '55', 'serie' => '1', 'numero' => $numero])->exists());
+
     return NfeEmissao::create([
-        'business_id' => $bizId ?? $t->bizId, 'modelo' => '55', 'serie' => '1', 'numero' => random_int(995000, 995899), 'status' => $status, 'valor_total' => 200,
+        'business_id' => $empresa, 'modelo' => '55', 'serie' => '1', 'numero' => $numero, 'status' => $status, 'valor_total' => 200,
         'metadata' => ['devolucao' => ['area' => 'compra', 'ocorrencia_id' => $ocorrenciaId, 'compra_id' => $t->c['compra'], 'linhas' => [$t->c['linha'] => 16.0], 'itens' => [1 => 16.0]]],
     ]);
 }

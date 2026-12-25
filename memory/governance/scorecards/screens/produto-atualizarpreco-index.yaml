@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Produto/AtualizarPreco/Index
+path: resources/js/Pages/Produto/AtualizarPreco/Index.tsx
+archetype: form
+persona: larissa
+nota: 71
+nivel: "Advanced"
+baseline_anterior: 71   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "A importação mais segura do lote: compara antes e depois no servidor e bloqueia SKU estranho. Falta mostrar quanto mudou e confirmar com a contagem antes de aplicar."
+dimensoes: { density: 66, discoverability: 78, speed_to_task: 72, error_recovery: 72, cognitive_load: 78, aesthetic_usability: 70, affordance: 60, brand_confidence: 66, mobile_fit: 58, a11y_wcag: 76, i18n_ptbr: 74, performance_perceived: 72, information_hierarchy: 66, microcopy: 74, internal_consistency: 72, preflight_conformance: 76 }
+evidencias:
+  density: "Index.tsx:155-170 tabela antes e depois sem limite de altura"
+  discoverability: "Index.tsx:94 passos em sequência"
+  speed_to_task: "baixa, preenche, confere e aplica"
+  error_recovery: "Index.tsx:92 \"Nada foi alterado\"; Index.tsx:61-64 falha ao aplicar não é tratada"
+  cognitive_load: "três passos"
+  aesthetic_usability: "Card e Grid do DS; corpo sem o respiro das irmãs"
+  affordance: "Index.tsx:105 aplicar sem confirmação final e desligado sem motivo"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:155 tabela sem rolagem própria"
+  a11y_wcag: "Index.tsx:87 role=note, Index.tsx:91 role=status, Index.tsx:92 e Index.tsx:147 role=alert"
+  i18n_ptbr: "Index.tsx:82 \"linha(s)\""
+  performance_perceived: "Index.tsx:81 contagem em Deferred; conferência mostra andamento"
+  information_hierarchy: "sem total de linhas alteradas nem variação"
+  microcopy: "Index.tsx:108-110 diz \"conferido no servidor\" até quando recusou"
+  internal_consistency: "mesmo desenho da importação de produtos"
+  preflight_conformance: "charter com protótipo próprio (produto-acoes.jsx) e casos citados por teste"
+gaps:
+  - dim: "Information-hierarchy"
+    best_of_class: "Shopify: resumo \"142 preços mudam\""
+    fix: "Total de alterados e variação em % com cor de alta e queda (linhas 155-170)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "GitHub: confirmação com o número"
+    fix: "Janela \"Aplicar em N produtos\" (linha 105)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Density"
+    best_of_class: "tabela longa com rolagem e página"
+    fix: "Limitar a altura e mostrar só o que mudou (linha 155)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "falha sempre aparece"
+    fix: "Tratar erro ao aplicar (linhas 61-64)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

@@ -11,6 +11,9 @@ declare(strict_types=1);
  * mesclado por baixo deste arquivo (`mergeConfigFrom`: as chaves daqui vencem).
  */
 return [
+    // US-CRM-096 — formulário público de captura de lead. Desligado por padrão.
+    'captura_lead_enabled' => (bool) env('CRM_CAPTURA_LEAD_ENABLED', false),
+
     /*
      * Segmentação RFM (US-CRM-098). Desligada por padrão: ligada, o cálculo roda
      * todo dia às 04:30 (`crm:rfm-calcular`).

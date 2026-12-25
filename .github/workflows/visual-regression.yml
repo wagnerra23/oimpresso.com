@@ -44,7 +44,11 @@ jobs:
     # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # 25 -> 45 min (2026-12-23, [W]). Medido nas 60 execuções concluídas mais recentes: a suíte
+    # inteira que passa leva até 1465s (24m25s) contra o teto de 1500s, e 4 foram cortadas no teto
+    # (51391463720, 51391687404, 51395635000, 51413498300). O corte vira `cancelled`: a suíte rodou
+    # quase toda e o veredito se perde. O teto só limita job travado; não deixa o job mais longo.
+    timeout-minutes: 45
     services:
       mysql:
         image: mysql:8.0
@@ -228,6 +232,7 @@ jobs:
         #          o teto de 1500s (25 min): folga ~490s acima dos ~41s normais deste passo.
         # 8 min cobre os quase-cortes e ainda cabe no job (1008 - 41 + 480 = 1447s < 1500). Acima
         # disso a troca volta a ser este teto pelo do job (o motivo original do teto, acima).
+        # (Conta de 2026-10-01, quando o teto do job era 25 min; ele é 45 desde 2026-12-23.)
         #
         # CACHE DOS .deb FOI MEDIDO E NÃO ENTROU (2026-10-01): o cache do repo estava no limite
         # (10,6 GB em 26 entradas, quase tudo `playwright-all-browsers` de 474 MB duplicado por PR)
@@ -635,6 +640,17 @@ jobs:
         id: e2e-cliente-lista
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Cliente/ClienteIndexBrowserTest.php
+
+      # ── E2E DE COMPORTAMENTO + AXE — Cliente, cadastro, edição e extrato (NASCE ADVISORY) ──
+      # Auditoria do Crm 2026-12-22, T-06/T-12: Cliente/Create, Edit e Ledger sem teste de navegador
+      # nem axe. O formulário e o extrato montam para o cliente do 98; o id de um cliente do 99 não
+      # mostra o nome dele. Tenant 98 contra 99 (ADR 0358); sem pixel (ADR 0445). Promover = 2
+      # verdes que EXECUTARAM, lidos no log; é flip [W].
+      - name: E2E de comportamento + axe · Cliente, cadastro, edição e extrato (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-cliente-form-ledger
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Cliente/ClienteFormLedgerBrowserTest.php
 
       # ── E2E — venda ao lado da conversa da Jana, /sells?open=ID&lado=1 (NASCE ADVISORY) ──
       # Etapa 3 do RUNBOOK-tela-unica §8: a tela de verdade num quadro de 576px, sem o menu do
@@ -1135,6 +1151,16 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/RecurringBilling/TelasRecurringBillingBrowserTest.php
 
+      # ── E2E DE COMPORTAMENTO + AXE — Crm, telas de gestão (NASCE ADVISORY) ──
+      # Auditoria do Crm 2026-12-22, T-06/T-12: Campanhas, Propostas, Modelo de proposta, Pedidos,
+      # Relatórios, Marketplace, Logins e Configurações sem teste de navegador nem axe. As flags
+      # desligadas em produção ligam só no teste (stub do FeatureFlagService). Tenant 98 contra 99
+      # (ADR 0358); sem pixel (ADR 0445). Promover = 2 verdes que EXECUTARAM, lidos no log; flip [W].
+      - name: E2E de comportamento + axe · Crm, telas de gestão (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-crm-gestao
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Crm/CrmTelasGestaoBrowserTest.php
       # ── E2E DE COMPORTAMENTO + AXE — Woocommerce, 3 telas (NASCE ADVISORY) ──────────
       # Painel, Configuração e Log no Chromium real, com a flag useV2WoocommercePainel ligada só
       # no teste: cada tela cita um UC do casos.md, o dado do 99 não chega ao 98, os segredos da
@@ -1160,6 +1186,16 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Fisio/PortalBrowserTest.php
 
+      # ── E2E DE COMPORTAMENTO + AXE — Crm, portal do contato (NASCE ADVISORY) ──
+      # Auditoria do Crm 2026-12-22, T-06/T-12: Início e Meu perfil do portal, logado como contato
+      # (user_customer) do tenant 98; o nome de outro contato do 98 e o de um do 99 não chegam ao HTML;
+      # axe crítica + séria. Sem pixel (ADR 0445). Promover = 2 verdes que EXECUTARAM; flip [W].
+      - name: E2E de comportamento + axe · Crm, portal do contato (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-crm-portal
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Crm/CrmPortalContatoBrowserTest.php
+
       # ── E2E DE COMPORTAMENTO + AXE — Fisio: Painel, Pacientes e Agenda (NASCE ADVISORY) ──
       # Auditoria do Fisio 2026-11-05, d18 / lote 9. Par do step Fisio/Portal: as 3 telas da
       # clínica montam depois dos <Deferred>, sem o paciente do business 99, e a sessão aparece
@@ -1182,6 +1218,17 @@ jobs:
         id: e2e-fisio-demais
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Fisio/DemaisTelasBrowserTest.php
+
+      # ── E2E DE COMPORTAMENTO + AXE — Crm, telas do dia a dia (NASCE ADVISORY) ──────
+      # Auditoria do Crm 2026-12-22, T-06/T-12: Painel, Funil, Leads, Acompanhamentos e
+      # Chamadas não tinham teste de navegador nem axe. Cada tela mostra o dado do 98, não o do
+      # 99, sem erro de JS e sem violação axe crítica ou séria. Tenant 98 contra 99 (ADR 0358);
+      # sem pixel (ADR 0445). Promover = 2 verdes que EXECUTARAM, lidos no log; é flip [W].
+      - name: E2E de comportamento + axe · Crm, telas do dia a dia (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-crm-comercial
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Crm/CrmTelasComercialBrowserTest.php
 
       # ── VEREDITO DOS ADVISORY DE BROWSER (visibilidade, NÃO enforcement) ─────────
       # NÃO lista o step de Purchase/Index · Etiquetas, e isso é deliberado: ele foi
@@ -1240,10 +1287,14 @@ jobs:
           A_KB_INDEX: ${{ steps.e2e-kb-index.outcome }}
           A_PG_INDEX: ${{ steps.e2e-paymentgateway-index.outcome }}
           A_PG_CNAB: ${{ steps.e2e-paymentgateway-cnab.outcome }}
+          A_CRM_GESTAO: ${{ steps.e2e-crm-gestao.outcome }}
           A_FISIO_DEMAIS: ${{ steps.e2e-fisio-demais.outcome }}
           A_FISIO_CLINICA: ${{ steps.e2e-fisio-clinica.outcome }}
+          A_CLIENTE_FORM_LEDGER: ${{ steps.e2e-cliente-form-ledger.outcome }}
           A_FISIO_PORTAL: ${{ steps.e2e-fisio-portal.outcome }}
+          A_CRM_PORTAL: ${{ steps.e2e-crm-portal.outcome }}
           A_RB: ${{ steps.e2e-recurringbilling.outcome }}
+          A_CRM_COMERCIAL: ${{ steps.e2e-crm-comercial.outcome }}
           A_WOO: ${{ steps.e2e-woocommerce.outcome }}
         run: |
           resumo="$(mktemp)"
@@ -1299,10 +1350,14 @@ jobs:
           registrar "E2E de render + axe · KB/Index" "$A_KB_INDEX"
           registrar "E2E de comportamento + axe · PaymentGateway/Index" "$A_PG_INDEX"
           registrar "E2E de comportamento + axe · PaymentGateway/CnabRetorno" "$A_PG_CNAB"
+          registrar "E2E de comportamento + axe · Crm, telas de gestão" "$A_CRM_GESTAO"
           registrar "E2E de comportamento + axe · Fisio/Demais telas" "$A_FISIO_DEMAIS"
           registrar "E2E de comportamento + axe · Fisio/Clínica" "$A_FISIO_CLINICA"
+          registrar "E2E de comportamento + axe · Cliente, cadastro, edição e extrato" "$A_CLIENTE_FORM_LEDGER"
           registrar "E2E de comportamento + axe · Fisio/Portal" "$A_FISIO_PORTAL"
+          registrar "E2E de comportamento + axe · Crm, portal do contato" "$A_CRM_PORTAL"
           registrar "E2E de comportamento + axe · RecurringBilling (6 telas)" "$A_RB"
+          registrar "E2E de comportamento + axe · Crm, telas do dia a dia" "$A_CRM_COMERCIAL"
           registrar "E2E de comportamento + axe · Woocommerce (3 telas)" "$A_WOO"
 
           {

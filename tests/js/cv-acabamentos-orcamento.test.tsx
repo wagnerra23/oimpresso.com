@@ -45,7 +45,7 @@ const CATALOGO = [
 function orcamentoSalvo() {
   return {
     id: 9, numero: 'ORC-2026-00009', status: 'rascunho', desconto: 0, extras: 0, custo_instalacao: 80, custo_entrega: 25,
-    total: 192, os: null, arquivos: [], cliente: null,
+    subtotal: 60, total_acabamentos: 24, total: 189, os: null, arquivos: [], cliente: null,
     itens: [{
       material_id: null, descricao: 'Lona fachada', largura_m: 1, altura_m: 1, quantidade: 1, preco_unitario_m2: 60,
       acabamentos: [{ acabamento_id: 8, metros: 4 }, { acabamento_id: 7, quantidade: 8 }],

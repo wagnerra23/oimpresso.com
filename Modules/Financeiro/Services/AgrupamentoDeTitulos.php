@@ -106,7 +106,7 @@ class AgrupamentoDeTitulos
             throw new InvalidArgumentException('Vencimento inválido.');
         }
 
-        return DB::transaction(function () use ($businessId, $ids, $userId, $vencimento) {
+        $grupo = DB::transaction(function () use ($businessId, $ids, $userId, $vencimento) {
             // SUPERADMIN: business_id explícito (rotina chamada também fora da sessão, nos testes)
             $titulos = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
                 ->where('business_id', $businessId)
@@ -224,6 +224,26 @@ class AgrupamentoDeTitulos
                 'titulo_numero' => $novo === null ? null : (string) $novo->numero,
             ];
         });
+        $this->acertarContas($businessId, $grupo['agrupamento_id']);
+
+        return $grupo;
+    }
+
+    /**
+     * US-FIN-096: a venda, a compra ou a despesa de cada parcela do grupo mostra a situação certa depois de agrupar (o que
+     * se compensou lá dentro está pago) e de desfazer (volta a dever). Só a situação, nenhum valor; fora da transação do
+     * grupo, porque ali os títulos estão travados, e falha não desfaz o agrupamento.
+     */
+    private function acertarContas(int $businessId, int $agrupamentoId): void
+    {
+        $situacao = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        foreach (DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)->where('agrupamento_id', $agrupamentoId)->pluck('titulo_id') as $id) {
+            try {
+                $situacao->sincronizarDoTitulo($businessId, (int) $id);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     /**
@@ -324,6 +344,7 @@ class AgrupamentoDeTitulos
                     'updated_at' => now(),
                 ]);
         });
+        $this->acertarContas($businessId, $agrupamentoId);
     }
 
     /**

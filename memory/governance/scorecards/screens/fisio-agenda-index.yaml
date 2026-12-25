@@ -9,20 +9,15 @@ screen: Fisio/Agenda/Index
 path: Modules/Fisio/Resources/js/Pages/Fisio/Agenda/Index.tsx
 archetype: calendario
 persona: nao-resolvida   # público do charter: fisioterapeuta (semana, confirmações, faltas, lista de espera)
-nota: 81
+nota: 82
 nivel: "Advanced"
-baseline_anterior: 81   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
+baseline_anterior: 81   # nota antes da onda 3 de usabilidade (2026-12-24)
 peso_real: 1.0
-source: gerente-usabilidade-onda2-fisio-2026-12-13
-graded_at: "2026-12-13"
-resumo: "\"Tirar\" da lista de espera confirma no AlertDialog do DS. Combobox de paciente e sugestão de horários livres ficam para a próxima onda. Nota 81→81 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
-dimensoes: { density: 82, discoverability: 80, speed_to_task: 80, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 80, affordance: 78, brand_confidence: 74, mobile_fit: 74, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 82, microcopy: 84, internal_consistency: 82, preflight_conformance: 84 }
+source: gerente-usabilidade-onda3-fisio-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Paciente por busca de nome em \"Nova sessão\" e \"Pôr na lista\"; erro ligado ao campo; semana, resumo e espera que não carregam mostram o erro com \"Tentar de novo\". Nota 81→82 por leitura do código entregue e teste de render (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 82, discoverability: 80, speed_to_task: 85, error_recovery: 83, cognitive_load: 82, aesthetic_usability: 80, affordance: 80, brand_confidence: 74, mobile_fit: 74, a11y_wcag: 83, i18n_ptbr: 92, performance_perceived: 85, information_hierarchy: 82, microcopy: 84, internal_consistency: 84, preflight_conformance: 84 }
 gaps:
-  - dim: "Speed-to-task"
-    best_of_class: "Calendly / Google Agenda"
-    fix: "Paciente da Nova sessão é Select simples: com muitos pacientes não dá para digitar. Trocar por combobox com busca (Command do DS), como o Pacientes já faz na busca de contato."
-    esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
   - dim: "Error-recovery"
     best_of_class: "Cal.com (horários livres)"
     fix: "Nova sessão só descobre conflito depois de enviar. Sugerir 3 horários livres do dia escolhido abaixo do campo Dia e hora."

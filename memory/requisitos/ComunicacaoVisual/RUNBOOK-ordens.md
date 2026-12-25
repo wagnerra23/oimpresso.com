@@ -35,7 +35,13 @@ de transição mora num lugar só, `OrdemController::proximas`.
 
 ## 3. Valor
 
-Nenhum: avançar a etapa não muda `valor_total`. Faturamento da OS é decisão [W] pendente (BRIEFING B1).
+Avançar a etapa não muda `valor_total`. Três funções por empresa, desligadas até alguém ligar em Materiais:
+
+- `liberar_producao`: `arte → producao` só com arte aprovada e sinal pago. O percentual fica no `config_json` (`sinal_pct`); o do cadastro do cliente vale antes. O sinal só é exigido com `saldo_da_os` ligada.
+- `baixa_estoque`: o material sai ao terminar o apontamento e, o que faltar, na entrega. Se a baixa da entrega falhar, a OS conclui e o motivo vai para o log. Conferir: `select * from comvis_consumos where os_id = ?`.
+- `faturar_os`: só superadmin. Ligar cria os produtos CV-MATERIAL e CV-SERVICO. Vale da próxima entrega em diante; nada é cobrado para trás.
+
+Desligar qualquer uma volta ao comportamento de antes, sem apagar dado.
 
 ## 4. Padrão de Tela
 

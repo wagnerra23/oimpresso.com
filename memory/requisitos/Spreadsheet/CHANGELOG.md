@@ -2,6 +2,7 @@
 
 Mudanças observáveis. Append-only por release/wave. Módulo legado UltimatePOS — manutenção bug-fix + governance only.
 
+- 2026-12-23 — Pastas: `add-folder` e `move-to-folder` passam a exigir pacote com o módulo e `create.spreadsheet`; a pasta (no mover, no renomear e no `folder_id` da planilha nova) tem que ser deste negócio e do tipo planilha; mover para `0` é "Sem pasta"; só quem criou move. Teste `SpreadsheetSegurancaTest` (UC-PLAN-13..18, UC-PLED-08).
 - 2026-12-22 — `update`/`destroy`/`postShareSpreadsheet` passam a capturar `\Throwable` e sempre dar `DB::rollBack()`: o `catch (Exception)` sem `use` nunca pegava nada e deixava transação aberta (erro 1205 na lane `spreadsheet-pest`).
 
 ## Wave 28 — 2026-05-17 (polish 74-88 → ≥92 +4pp · D9+D2+D3)

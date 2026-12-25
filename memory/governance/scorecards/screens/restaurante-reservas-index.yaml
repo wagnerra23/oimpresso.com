@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Restaurante/Reservas/Index
+path: Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.tsx
+archetype: list
+persona: sem-mapeamento
+nota: 69
+nivel: "Developing"
+baseline_anterior: 69   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Lista de reservas com filtros por situação e contagem. Sem busca por cliente, sem escolher o dia e sem destaque para reserva vencida, quem atende o telefone ainda depende da tela antiga."
+dimensoes: { density: 74, discoverability: 68, speed_to_task: 52, error_recovery: 68, cognitive_load: 74, aesthetic_usability: 74, affordance: 66, brand_confidence: 64, mobile_fit: 60, a11y_wcag: 78, i18n_ptbr: 80, performance_perceived: 68, information_hierarchy: 66, microcopy: 74, internal_consistency: 68, preflight_conformance: 72 }
+evidencias:
+  density: "Index.tsx:171 lista compacta"
+  discoverability: "Index.tsx:153-155 filtros com contagem; sem calendário nem busca"
+  speed_to_task: "sem buscar cliente nem ir a uma data"
+  error_recovery: "Index.tsx:176 vazio com ação; situação muda só na gaveta"
+  cognitive_load: "três números e uma lista"
+  aesthetic_usability: "KpiCard, DataTable e Sheet do DS"
+  affordance: "Index.tsx:126 olho abre a gaveta; mudar situação fica escondido nela"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "tabela rola na horizontal"
+  a11y_wcag: "Index.tsx:153 grupo rotulado, Index.tsx:155 aria-pressed, Index.tsx:126 rótulo com o cliente"
+  i18n_ptbr: "textos e datas em pt-BR"
+  performance_perceived: "Index.tsx:141 Deferred com texto, não esqueleto"
+  information_hierarchy: "reserva vencida em aberto não se destaca das futuras"
+  microcopy: "Index.tsx:143-145 cartões dizem o que somam"
+  internal_consistency: "Index.tsx:9 calendário só na tela clássica"
+  preflight_conformance: "charter com protótipo próprio (restaurante-operacao.jsx) e casos citados por teste"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "OpenTable: busca por nome ou telefone no topo"
+    fix: "Campo de busca por cliente"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Google Calendar: hoje, amanhã, escolher dia"
+    fix: "Filtro de data com Hoje e Amanhã"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Information-hierarchy"
+    best_of_class: "Linear: item atrasado fica em vermelho no topo"
+    fix: "Marcar reserva em aberto com hora já passada"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "Resy: confirma direto na linha"
+    fix: "Mudar a situação na própria linha, com Desfazer"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

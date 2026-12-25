@@ -124,6 +124,12 @@ class ContasDoNucleo
 
     private function soCampos(array $campos): array
     {
-        return array_intersect_key($campos, array_flip(['name', 'account_number', 'note', 'account_type_id', 'account_details']));
+        $campos = array_intersect_key($campos, array_flip(['name', 'account_number', 'note', 'account_type_id', 'account_details']));
+        // `accounts.account_number` é NOT NULL, e campo vazio chega nulo (ConvertEmptyStringsToNull): conta sem número grava vazio.
+        if (array_key_exists('account_number', $campos)) {
+            $campos['account_number'] = (string) $campos['account_number'];
+        }
+
+        return $campos;
     }
 }

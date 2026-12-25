@@ -873,7 +873,10 @@ class TransactionUtil extends Util
         if ($transaction->type == 'purchase') {
             $prefix_type = 'purchase_payment';
         }
-        $contact_balance = Contact::where('id', $transaction->contact_id)->value('balance');
+        // Com adiantamento na lista, o saldo é lido com trava: o mesmo sinal não paga duas vendas (US-FIN-096).
+        $contact_balance = Contact::where('id', $transaction->contact_id)
+            ->when(collect($payments)->contains(fn ($p) => ($p['method'] ?? null) === 'advance'), fn ($q) => $q->lockForUpdate())
+            ->value('balance');
         // Soma das linhas "Adiantamento" novas desta gravação. Cada linha passava sozinha contra o
         // saldo, então duas linhas que juntas passavam do saldo eram aceitas (UC-SADI-03).
         $advance_somado = 0.0;
@@ -906,6 +909,10 @@ class TransactionUtil extends Util
                         $paid_on = $uf_data ? $this->uf_date($payment['paid_on'], true) : $payment['paid_on'];
                     } else {
                         $paid_on = \Carbon::now()->toDateTimeString();
+                    }
+
+                    if (! empty($payment['account_id']) && $payment['method'] != 'advance') {
+                        \App\Account::exigirDaEmpresa($payment['account_id'], $transaction->business_id);
                     }
 
                     $payment_data = [
@@ -957,7 +964,8 @@ class TransactionUtil extends Util
         if (! empty($edit_ids)) {
             $deleted_transaction_payments = $transaction->payment_lines()->whereNotIn('id', $edit_ids)->get();
 
-            $transaction->payment_lines()->whereNotIn('id', $edit_ids)->delete();
+            // Um a um: apagar em massa não avisa o Financeiro, e o título seguia com a baixa do pagamento retirado (US-FIN-096).
+            $deleted_transaction_payments->each(fn (TransactionPayment $retirado) => $retirado->delete());
 
             //Fire delete transaction payment event
             foreach ($deleted_transaction_payments as $deleted_transaction_payment) {
@@ -1025,6 +1033,8 @@ class TransactionUtil extends Util
                             ->firstOrFail();
 
         $transaction_type = ! empty($transaction->type) ? $transaction->type : null;
+
+        \App\Account::exigirDaEmpresa($payment['account_id'] ?? null, $transaction->business_id);
 
         $tp->update($payment);
 
@@ -3203,7 +3213,8 @@ class TransactionUtil extends Util
         $transaction = Transaction::find($transaction_id);
         // UC-SH-19: venda recebida pelo Financeiro (baixa sem transaction_payments) não volta a `due`
         // quando o núcleo recalcula. Só segura a situação que o Financeiro gravou e ainda sustenta.
-        if ($transaction->type === 'sell') {
+        // US-FIN-096: vale também para a compra e a despesa pagas pelo Financeiro.
+        if (in_array($transaction->type, ['sell', 'purchase', 'expense'], true)) {
             $status = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->manter(
                 (int) $transaction->business_id,
                 (int) $transaction->id,
@@ -3283,8 +3294,8 @@ class TransactionUtil extends Util
                                 ->get();
 
         $total_amount = $parent_payment->amount;
+        $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
 
-        $tranaction_payments = [];
         if ($due_transactions->count()) {
             foreach ($due_transactions as $transaction) {
                 $transaction_before = $transaction->replicate();
@@ -3293,8 +3304,11 @@ class TransactionUtil extends Util
                     continue;
                 }
                 if ($total_amount > 0) {
-                    $total_paid = $this->getTotalPaid($transaction->id);
-                    $due = $transaction->final_total - $total_paid;
+                    // O que o Financeiro já recebeu, compensou ou agrupou não se paga de novo aqui (US-FIN-096).
+                    $due = $financeiro->falta((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) / 100;
+                    if ($due <= 0) {
+                        continue;
+                    }
 
                     $now = \Carbon::now()->toDateTimeString();
 
@@ -3331,7 +3345,8 @@ class TransactionUtil extends Util
 
                     if ($due <= $total_amount) {
                         $array['amount'] = $due;
-                        $tranaction_payments[] = $array;
+                        // Antes de mudar a situação e um a um: é a criação que baixa o título no Financeiro (US-FIN-096).
+                        TransactionPayment::create($array);
 
                         //Update transaction status to paid
                         $transaction->payment_status = 'paid';
@@ -3347,7 +3362,7 @@ class TransactionUtil extends Util
                         $this->activityLog($transaction, 'payment_edited', $transaction_before);
                     } else {
                         $array['amount'] = $total_amount;
-                        $tranaction_payments[] = $array;
+                        TransactionPayment::create($array);
 
                         //Update transaction status to partial
                         $transaction->payment_status = 'partial';
@@ -3358,11 +3373,6 @@ class TransactionUtil extends Util
                         break;
                     }
                 }
-            }
-
-            //Insert new transaction payments
-            if (! empty($tranaction_payments)) {
-                TransactionPayment::insert($tranaction_payments);
             }
         }
 
@@ -4145,9 +4155,49 @@ class TransactionUtil extends Util
 
         $payment_details = $query->first();
 
-        $output['total_payment_with_commission'] = $payment_details->total_paid;
+        $output['total_payment_with_commission'] = (float) $payment_details->total_paid
+            + array_sum($this->recebidoAMaisParaComissao((int) $business_id, function ($sales) use ($permitted_locations, $location_id, $commission_agent) {
+                $sales->when($permitted_locations != 'all', fn ($q) => $q->whereIn('t.location_id', $permitted_locations))
+                    ->when(! empty($location_id), fn ($q) => $q->where('t.location_id', $location_id))
+                    ->when(! empty($commission_agent), fn ($q) => $q->where('t.commission_agent', $commission_agent));
+            }, ! empty($start_date) && ! empty($end_date) ? [$start_date, $end_date] : null));
 
         return $output;
+    }
+
+    /**
+     * O que falta aos pagamentos da venda para virar "recebido" na comissão por recebimento, por vendedor (US-FIN-096):
+     * mais o que entrou direto no Financeiro, menos o que foi devolvido ao cliente na devolução dessas vendas.
+     *
+     * @param  callable(\Illuminate\Database\Query\Builder): mixed  $filtro  sobre `transactions as t` (a venda)
+     * @param  array{0: string, 1: string}|null  $periodo  data do recebimento ou do reembolso
+     * @return array<int, float> vendedor => valor (0 = venda sem vendedor)
+     */
+    public function recebidoAMaisParaComissao(int $business_id, callable $filtro, ?array $periodo): array
+    {
+        $vendas = function () use ($business_id, $filtro) {
+            $q = DB::table('transactions as t')->where('t.business_id', $business_id)->where('t.type', 'sell')->where('t.status', 'final');
+            $filtro($q);
+
+            return $q;
+        };
+        $total = [];
+        $entradas = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->entradasForaDaVenda($business_id, $periodo[0] ?? null, $periodo[1] ?? null);
+        foreach (array_chunk(array_keys($entradas), 1000) as $ids) {
+            foreach ($vendas()->whereIn('t.id', $ids)->pluck('t.commission_agent', 't.id') as $id => $agente) {
+                $total[(int) $agente] = ($total[(int) $agente] ?? 0.0) + $entradas[(int) $id] / 100;
+            }
+        }
+        $reembolsos = $vendas()
+            ->join('transactions as sr', fn ($j) => $j->on('sr.return_parent_id', '=', 't.id')->where('sr.type', 'sell_return')->where('sr.business_id', $business_id))
+            ->join('transaction_payments as tp', 'tp.transaction_id', '=', 'sr.id')
+            ->when($periodo !== null, fn ($q) => $q->whereBetween(DB::raw('date(tp.paid_on)'), $periodo))
+            ->groupBy('t.commission_agent')->selectRaw('t.commission_agent as agente, SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as soma')->get();
+        foreach ($reembolsos as $r) {
+            $total[(int) $r->agente] = ($total[(int) $r->agente] ?? 0.0) - (float) $r->soma;
+        }
+
+        return $total;
     }
 
     /**
@@ -4314,17 +4364,21 @@ class TransactionUtil extends Util
             $query->where('t.id', '!=', $exclude_transaction_id);
         }
 
-        $credit_details = $query->select(
-            DB::raw("SUM(IF(t.status = 'final' AND t.type = 'sell', final_total, 0)) as total_invoice"),
-            DB::raw("SUM(IF(t.status = 'final' AND t.type = 'sell', (SELECT SUM(IF(is_return = 1,-1*amount,amount)) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id), 0)) as invoice_paid")
-        )->first();
-
-        $total_invoice = ! empty($credit_details->total_invoice) ? $credit_details->total_invoice : 0;
-        $invoice_paid = ! empty($credit_details->invoice_paid) ? $credit_details->invoice_paid : 0;
+        // Venda a venda, porque o que o Financeiro recebeu também conta: quem já pagou por lá não segue devendo aqui (US-FIN-096).
+        $vendas = $query->where('t.status', 'final')->where('t.type', 'sell')->select(
+            't.id', 't.business_id', 't.final_total',
+            DB::raw('(SELECT SUM(IF(is_return = 1,-1*amount,amount)) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id) as invoice_paid')
+        )->toBase()->get();
+        $centavos = fn ($v): int => (int) round(((float) $v) * 100);
+        $em_aberto = $vendas->isEmpty() ? [] : app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->dividas(
+            (int) $vendas->first()->business_id,
+            $vendas->mapWithKeys(fn ($v) => [(int) $v->id => $centavos($v->final_total) - $centavos($v->invoice_paid)])->all(),
+            $vendas->mapWithKeys(fn ($v) => [(int) $v->id => $centavos($v->final_total)])->all(),
+        );
 
         $curr_due = $final_total - $curr_total_payment;
 
-        $total_due = $total_invoice - $invoice_paid + $curr_due;
+        $total_due = round(array_sum($em_aberto) / 100 + $curr_due, 2);
 
         if ($total_due <= $credit_limit) {
             return false;
@@ -6267,15 +6321,18 @@ class TransactionUtil extends Util
     /**
      * Updates contact balance
      *
-     * @param  obj  $contact
+     * @param  \App\Contact|int  $contact
      * @param  float  $amount
      * @param  string  $type [add, deduct]
-     * @return obj $recurring_invoice
+     * @return void
      */
     public function updateContactBalance($contact, $amount, $type = 'add')
     {
         if (! is_object($contact)) {
-            $contact = Contact::findOrFail($contact);
+            $contact = Contact::lockForUpdate()->findOrFail($contact);
+        } else {
+            // Saldo relido com trava: somar sobre o que a tela leu antes perderia o que outro pedido gravou (US-FIN-096).
+            $contact->balance = Contact::withTrashed()->whereKey($contact->id)->lockForUpdate()->value('balance');
         }
 
         if ($type == 'add') {
@@ -6286,10 +6343,25 @@ class TransactionUtil extends Util
         $contact->save();
     }
 
+    /**
+     * Fila dos pagamentos pela ficha do contato: trava o contato e as contas em aberto dele antes de qualquer leitura,
+     * para dois envios ao mesmo tempo não pagarem a mesma conta nem o mesmo saldo (US-FIN-096).
+     */
+    private function travarContasDoContato(int $business_id, int $contact_id): void
+    {
+        Contact::where('business_id', $business_id)->whereKey($contact_id)->lockForUpdate()->value('id');
+        $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        Transaction::where('business_id', $business_id)->where('contact_id', $contact_id)
+            ->whereIn('type', ['sell', 'purchase', 'opening_balance', 'purchase_return'])->where('payment_status', '!=', 'paid')
+            ->orderBy('id')->lockForUpdate()->pluck('id')
+            ->each(fn ($id) => $financeiro->travar($business_id, (int) $id));
+    }
+
     public function payContact($request, $format_data = true)
     {
         $contact_id = $request->input('contact_id');
         $business_id = auth()->user()->business_id;
+        $this->travarContasDoContato((int) $business_id, (int) $contact_id);
         $inputs = $request->only(['amount', 'method', 'note', 'card_number', 'card_holder_name',
             'card_transaction_number', 'card_type', 'card_month', 'card_year', 'card_security',
             'cheque_number', 'bank_account_number', ]);
@@ -6306,6 +6378,9 @@ class TransactionUtil extends Util
         if ($format_data) {
             $inputs['paid_on'] = $this->uf_date($inputs['paid_on'], true);
             $inputs['amount'] = $this->num_uf($inputs['amount']);
+        }
+        if (round((float) $inputs['amount'], 2) < 0.01) {
+            throw new \App\Exceptions\PagamentoNaoAceito('Informe um valor maior que zero.');
         }
 
         $inputs['created_by'] = auth()->user()->id;
@@ -6343,6 +6418,7 @@ class TransactionUtil extends Util
         $inputs['payment_ref_no'] = $payment_ref_no;
 
         if (! empty($request->input('account_id'))) {
+            \App\Account::exigirDaEmpresa($request->input('account_id'), $business_id);
             $inputs['account_id'] = $request->input('account_id');
         }
 

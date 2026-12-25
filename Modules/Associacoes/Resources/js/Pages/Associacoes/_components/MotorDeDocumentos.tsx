@@ -2,13 +2,16 @@
 // diretoria: aviso de vencimento (30 dias), fila de conferência do que as associadas enviaram pelo link + PIN,
 // prontidão das 5 certidões por esfera, cadastros oficiais como processo e o catálogo de tipos.
 // Avisa e não trava: nada aqui bloqueia outra ação. Laudo, exame e receita nunca entram (núcleo do paciente).
-import { Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, ClipboardCheck, ListChecks, ShieldCheck } from 'lucide-react';
 import { Inline, Stack, Text } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { dataBR } from './tipos';
+import { ErroDaAcao } from './ErroDaAcao';
+import { useAcao } from './useAcao';
 
 export type SituacaoDoc = 'enviado' | 'em_conferencia' | 'aceito' | 'recusado';
 
@@ -36,21 +39,31 @@ export function BadgeSituacao({ situacao }: { situacao: string }) {
 /** Ações de conferência: em conferência → aceitar ou recusar (com motivo, que quem enviou vê). */
 export function ConferirDocumento({ id, situacao }: { id: number; situacao: string }) {
   if (situacao === 'aceito' || situacao === 'recusado') return null;
-  const conferir = (acao: 'em_conferencia' | 'aceito' | 'recusado') => {
-    if (acao === 'recusado') {
-      const motivo = window.prompt('Por que o documento foi recusado? Quem enviou vai ver este motivo.');
-      if (!motivo || motivo.trim().length < 3) return;
-      router.post(`/associacoes/documentos/${id}/conferir`, { acao, motivo: motivo.trim() }, { preserveScroll: true });
-      return;
-    }
-    router.post(`/associacoes/documentos/${id}/conferir`, { acao }, { preserveScroll: true });
-  };
+  return <AcoesDeConferencia id={id} situacao={situacao} />;
+}
+
+function AcoesDeConferencia({ id, situacao }: { id: number; situacao: string }) {
+  const { erro, fecharErro, ocupado, enviar } = useAcao();
+  const { pedir, dialogo } = useConfirmarAcao();
+  const url = `/associacoes/documentos/${id}/conferir`;
+  const recusar = () => pedir({
+    titulo: 'Recusar este documento?',
+    descricao: 'Quem enviou vai ver o motivo e pode mandar outro.',
+    rotuloConfirmar: 'Recusar documento',
+    perigo: true,
+    justificativa: { rotulo: 'Motivo da recusa', minimo: 3, maximo: 255 },
+    onConfirmar: (motivo) => enviar(url, { acao: 'recusado', motivo: motivo ?? '' }),
+  });
   return (
-    <Inline gap={1} wrap>
-      {situacao === 'enviado' && <Button variant="ghost" size="sm" onClick={() => conferir('em_conferencia')}>Conferir</Button>}
-      <Button variant="ghost" size="sm" onClick={() => conferir('aceito')}>Aceitar</Button>
-      <Button variant="ghost" size="sm" onClick={() => conferir('recusado')}>Recusar</Button>
-    </Inline>
+    <Stack gap={1}>
+      <Inline gap={1} wrap>
+        {situacao === 'enviado' && <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => enviar(url, { acao: 'em_conferencia' })}>Conferir</Button>}
+        <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => enviar(url, { acao: 'aceito' })}>Aceitar</Button>
+        <Button variant="ghost" size="sm" disabled={ocupado} onClick={recusar}>Recusar</Button>
+      </Inline>
+      <ErroDaAcao mensagem={erro} onFechar={fecharErro} />
+      {dialogo}
+    </Stack>
   );
 }
 
@@ -131,6 +144,7 @@ export function ProntidaoPorEsfera({ p }: { p: Prontidao | null }) {
 }
 
 export function CadastrosOficiais({ itens, podeEditar }: { itens: CadastroOficial[]; podeEditar: boolean }) {
+  const { erro, fecharErro, ocupado, enviar } = useAcao();
   return (
     <Card className="p-4" data-contract="cadastros-oficiais">
       <Stack gap={3}>
@@ -138,10 +152,11 @@ export function CadastrosOficiais({ itens, podeEditar }: { itens: CadastroOficia
           <Inline gap={2}><ListChecks className="size-4" aria-hidden="true" /><Text weight="semibold">Cadastros oficiais</Text></Inline>
           <Button variant="ghost" size="sm" asChild><Link href="/associacoes/processos">Processos</Link></Button>
         </Inline>
+        <ErroDaAcao mensagem={erro} onFechar={fecharErro} />
         {itens.length === 0 ? (
           <Stack gap={2}>
             <Text size="sm" tone="muted">SIGEF, Transferegov, conselhos e utilidade pública viram processos com etapas e o que falta.</Text>
-            {podeEditar && <Button size="sm" onClick={() => router.post('/associacoes/processos/modelos/prontos', { categoria: 'cadastro_oficial' }, { preserveScroll: true })}>Usar os modelos prontos</Button>}
+            {podeEditar && <Button size="sm" disabled={ocupado} onClick={() => enviar('/associacoes/processos/modelos/prontos', { categoria: 'cadastro_oficial' })}>Usar os modelos prontos</Button>}
           </Stack>
         ) : (
           <Stack gap={0} divider>
@@ -157,7 +172,7 @@ export function CadastrosOficiais({ itens, podeEditar }: { itens: CadastroOficia
                 <Inline gap={1}>
                   {c.processo
                     ? <Button variant="ghost" size="sm" asChild><Link href={`/associacoes/processos?ver=${c.processo.id}`}>Ver linha do tempo</Link></Button>
-                    : podeEditar && <Button variant="ghost" size="sm" onClick={() => router.post('/associacoes/processos', { modelo_id: c.modelo_id })}>Começar</Button>}
+                    : podeEditar && <Button variant="ghost" size="sm" disabled={ocupado} aria-label={`Começar: ${c.nome}`} onClick={() => enviar('/associacoes/processos', { modelo_id: c.modelo_id })}>Começar</Button>}
                 </Inline>
               </Stack>
             ))}
