@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Contrato da política de privacidade pública do app oimpresso (`/privacidade`).
  *
  * UCs de `resources/js/Pages/Site/PrivacidadeApp.casos.md`. O texto da página É o contrato com a
- * loja de aplicativo, por isso UC-PRVAPP-02/03/04 leem o texto publicado.
+ * loja de aplicativo, por isso UC-PRVAPP-02 a 06 leem o texto publicado.
  *
  * Sem tenant e sem banco: a página não lê banco nem sessão (sqlite-safe).
  */
@@ -51,4 +51,13 @@ it('UC-PRVAPP-05 — declara os registros de falhas, sem dado pessoal, guardados
     $this->assertStringContainsString('não leva seu nome, e-mail, senha nem o conteúdo', $texto);
     $this->assertStringContainsString('servidor próprio do oimpresso', $texto);
     $this->assertStringContainsString('apagados depois de 90 dias', $texto);
+});
+
+it('UC-PRVAPP-06 — declara a localização no comprovante de entrega', function () {
+    // Sem as tags e com os espaços juntos: a frase aprovada pelo [W] quebra de linha no .tsx.
+    $texto = (string) preg_replace('/\s+/u', ' ', strip_tags(privAppTexto()));
+    $this->assertStringContainsString(
+        'Comprovante de entrega, se a empresa usar: a localização do aparelho no momento em que você registra a entrega, guardada junto com o comprovante.',
+        $texto
+    );
 });
