@@ -80,8 +80,9 @@ final class ListaDoPos
     {
         $base = (clone $q)->whereRaw(Transaction::sqlSemBonificacao('transactions.sub_type'));
         $contar = fn (string $sql, array $valores = []): Collection => (clone $base)->toBase()
-            ->selectRaw("{$sql} as chave, COUNT(*) as qtd", $valores)->groupBy('chave')->orderByDesc('qtd')->get()
-            ->filter(fn ($l) => $l->chave !== null && $l->chave !== '')->values();
+            // Nome que não é coluna de nenhuma tabela: `transactions.chave` (a da nota) existe e o GROUP BY ficaria com ela.
+            ->selectRaw("{$sql} as grupo_contado, COUNT(*) as qtd", $valores)->groupBy('grupo_contado')->orderByDesc('qtd')->get()
+            ->filter(fn ($l) => $l->grupo_contado !== null && $l->grupo_contado !== '')->values();
 
         // Vencida pela mesma conta da linha (Transaction::getPaymentStatus): o prazo soma na data e hora da venda.
         $vencida = "transactions.payment_status IN ('due','partial') AND transactions.pay_term_number > 0 AND transactions.pay_term_type IS NOT NULL"
@@ -95,11 +96,11 @@ final class ListaDoPos
             'por_situacao' => $contar(
                 "CASE WHEN {$vencida} THEN IF(transactions.payment_status = 'due', 'overdue', 'partial-overdue') ELSE transactions.payment_status END",
                 [now()->format('Y-m-d H:i:s')]
-            )->map(fn ($l) => ['chave' => (string) $l->chave, 'qtd' => (int) $l->qtd])->all(),
+            )->map(fn ($l) => ['chave' => (string) $l->grupo_contado, 'qtd' => (int) $l->qtd])->all(),
             'por_forma' => $contar('IF(('.sprintf($metodos, 'COUNT(DISTINCT tp.method)').") > 1, 'varias', (".sprintf($metodos, 'MIN(tp.method)').'))')
-                ->map(fn ($l) => ['chave' => (string) $l->chave, 'rotulo' => $this->rotuloDaForma((string) $l->chave, $formas), 'qtd' => (int) $l->qtd])->all(),
+                ->map(fn ($l) => ['chave' => (string) $l->grupo_contado, 'rotulo' => $this->rotuloDaForma((string) $l->grupo_contado, $formas), 'qtd' => (int) $l->qtd])->all(),
             'por_servico' => $contar('transactions.types_of_service_id')
-                ->map(fn ($l) => ['chave' => (string) $l->chave, 'rotulo' => (string) ($servicos[$l->chave] ?? ''), 'qtd' => (int) $l->qtd])
+                ->map(fn ($l) => ['chave' => (string) $l->grupo_contado, 'rotulo' => (string) ($servicos[$l->grupo_contado] ?? ''), 'qtd' => (int) $l->qtd])
                 ->filter(fn (array $l) => $l['rotulo'] !== '')->values()->all(),
             'devolucao_a_acertar' => round((float) (clone $base)->toBase()->selectRaw('COALESCE(SUM('.$this->sqlDevolucaoAAcertar().'), 0) as valor')->value('valor'), 4),
         ];
@@ -182,9 +183,28 @@ final class ListaDoPos
                 'garcom' => $garcom,
                 'campo_servico' => $servico ? (string) (($rotulos['types_of_service']['custom_field_1'] ?? '') ?: __('lang_v1.service_custom_field_1')) : null,
             ],
+            'remessa' => self::camposDaRemessa(),
             // O dia de hoje no fuso da empresa (middleware Timezone), não no do navegador.
             'hoje' => now()->format('Y-m-d'),
         ];
+    }
+
+    /** Os campos próprios da remessa que a empresa nomeou, e quais deles são obrigatórios. Usado aqui e em Remessas. */
+    public static function camposDaRemessa(): array
+    {
+        $da_empresa = (json_decode((string) session('business.custom_labels'), true) ?: [])['shipping'] ?? [];
+        $rotulos = [];
+        $obrigatorios = [];
+        for ($i = 1; $i <= 5; $i++) {
+            if (! empty($da_empresa["custom_field_{$i}"])) {
+                $rotulos["shipping_custom_field_{$i}"] = (string) $da_empresa["custom_field_{$i}"];
+                if (! empty($da_empresa["is_custom_field_{$i}_required"])) {
+                    $obrigatorios[] = "shipping_custom_field_{$i}";
+                }
+            }
+        }
+
+        return ['customLabels' => $rotulos, 'camposObrigatorios' => $obrigatorios];
     }
 
     /** Total devolvido menos o que já voltou ao cliente; null quando a venda não tem devolução. */

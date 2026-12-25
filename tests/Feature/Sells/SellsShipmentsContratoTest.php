@@ -204,7 +204,7 @@ it('UC-REM-04 imprimir romaneio usa o modo packing_slip', function () {
     $tsx = (string) file_get_contents(resource_path('js/Pages/Sells/Shipments/Index.tsx'));
     $lib = (string) file_get_contents(resource_path('js/Lib/printSaleReceipt.ts'));
 
-    expect($tsx)->toContain("mode: 'packing_slip'");
+    expect($tsx)->toContain("imprimir(r, 'packing_slip')")->toContain('invoiceNo: r.fatura, mode }');
     expect($lib)->toContain("packing_slip: '?package_slip=true'");
 });
 
@@ -308,4 +308,104 @@ it('UC-REM-08 a busca pede 2 letras, devolve no máximo 20 e exige a permissão 
 
     remLogin($this, remUsuario($this->bizId, []));
     $this->withHeaders(remAjaxHeaders())->getJson('/shipments/clientes?q=' . urlencode($marca))->assertStatus(403);
+});
+
+/** Uma remessa com tudo o que a tela grava, inclusive o que ela não mostra. */
+function remVendaCheia(object $t): array
+{
+    $cheia = [
+        'shipping_status' => 'packed', 'delivery_person' => $t->entregadorA->id, 'delivered_to' => 'Dona Rosa', 'shipping_details' => 'Van das 14h',
+        'shipping_address' => 'Rua A, 10', 'shipping_custom_field_1' => 'BR123', 'shipping_custom_field_5' => 'lacre 7', 'shipping_charges' => 15.5,
+        'additional_notes' => 'Frágil', 'staff_note' => 'Conferir volumes', 'final_total' => 10,
+    ];
+    DB::table('transactions')->where('id', $t->vendaA)->update($cheia);
+    DB::table('media')->insert(['business_id' => $t->bizId, 'file_name' => '1_2_canhoto.jpg', 'uploaded_by' => $t->user->id, 'model_type' => \App\Transaction::class,
+        'model_id' => $t->vendaA, 'model_media_type' => 'shipping_document', 'created_at' => now(), 'updated_at' => now()]);
+
+    return (array) DB::table('transactions')->where('id', $t->vendaA)->first();
+}
+
+it('UC-REM-09 mudar só a situação não mexe em endereço, entregador, observação, campos próprios nem anexo', function () {
+    $antes = remVendaCheia($this);
+
+    // O envio da gaveta React quando só a situação muda (tests/js/sells-remessas-editar.test.tsx prova o envio).
+    $this->withHeaders(remAjaxHeaders())->putJson('/sells/update-shipping/' . $this->vendaA, ['shipping_status' => 'delivered'])
+        ->assertOk()->assertJsonPath('success', 1);
+
+    $depois = (array) DB::table('transactions')->where('id', $this->vendaA)->first();
+    unset($antes['updated_at'], $depois['updated_at']);
+    expect(array_keys(array_diff_assoc(array_map('strval', $depois), array_map('strval', $antes))))->toBe(['shipping_status']);
+    expect($depois['shipping_status'])->toBe('delivered');
+    expect(DB::table('media')->where('model_id', $this->vendaA)->where('model_type', \App\Transaction::class)->pluck('file_name')->all())->toBe(['1_2_canhoto.jpg']);
+});
+
+it('UC-REM-10 a linha traz o id da venda e a hora como está gravada', function () {
+    DB::table('transactions')->where('id', $this->vendaA)->update(['transaction_date' => '2026-12-24 21:40:00']);
+
+    $linhas = collect($this->withHeaders(remAjaxHeaders())->get('/sells?only_shipments=true&length=500&start=0')->assertOk()->json('data'));
+    $linha = $linhas->first(fn ($l) => (int) ($l['DT_RowId'] ?? 0) === $this->vendaA);
+    expect($linha)->not->toBeNull()->and($linha['data_hora'])->toBe('2026-12-24 21:40:00');
+
+    // Só na lista de remessas: a de vendas da tela antiga segue como era.
+    $vendas = $this->withHeaders(remAjaxHeaders())->get('/sells?length=5&start=0')->assertOk()->json('data');
+    foreach ($vendas as $v) {
+        expect(array_key_exists('data_hora', $v))->toBeFalse();
+    }
+});
+
+it('UC-REM-11 a gaveta traz os anexos e o histórico da remessa, só desta venda', function () {
+    remVendaCheia($this);
+    DB::table('media')->insert(['business_id' => $this->bizId, 'file_name' => '1_3_outra.jpg', 'uploaded_by' => $this->user->id, 'model_type' => \App\Transaction::class,
+        'model_id' => $this->vendaB, 'model_media_type' => 'shipping_document', 'created_at' => now(), 'updated_at' => now()]);
+    $this->withHeaders(remAjaxHeaders())->putJson('/sells/update-shipping/' . $this->vendaA, ['shipping_status' => 'shipped', 'shipping_note' => 'Saiu na van']);
+
+    $json = $this->withHeaders(remAjaxHeaders())->get('/sells/edit-shipping/' . $this->vendaA)->assertOk()->json();
+    expect(array_column($json['documentos'], 'nome'))->toBe(['canhoto.jpg'])
+        ->and($json['documentos'][0]['imagem'])->toBeTrue()
+        ->and($json['documentos'][0]['por'])->toBe('REM Remessa')
+        ->and($json['pode_excluir_documento'])->toBeFalse();
+    expect($json['historico'])->toHaveCount(1)
+        ->and(\Illuminate\Support\Arr::only($json['historico'][0], ['de', 'para', 'nota', 'quem']))->toEqual([
+            'quem' => 'REM Remessa', 'de' => $json['shipping_statuses']['packed'], 'para' => $json['shipping_statuses']['shipped'], 'nota' => 'Saiu na van',
+        ]);
+});
+
+it('UC-REM-12 anexar pela rota de sempre põe o arquivo na remessa, e na de outra empresa não [T0]', function () {
+    \Illuminate\Support\Facades\Storage::fake(config('filesystems.default'));
+    $anexar = fn (int $venda) => $this->withHeaders(remAjaxHeaders())->post('/attach-medias-to-model', [
+        'file' => [\Illuminate\Http\UploadedFile::fake()->create('canhoto.pdf', 20)], 'model_id' => $venda, 'model_type' => 'App\\Transaction', 'model_media_type' => 'shipping_document',
+    ]);
+
+    $anexar($this->vendaA)->assertOk()->assertJsonPath('success', true);
+    $documentos = $this->withHeaders(remAjaxHeaders())->get('/sells/edit-shipping/' . $this->vendaA)->json('documentos');
+    expect(array_column($documentos, 'nome'))->toBe(['canhoto.pdf']);
+
+    $anexar($this->vendaX);
+    expect(DB::table('media')->where('model_id', $this->vendaX)->where('model_type', \App\Transaction::class)->count())->toBe(0);
+});
+
+it('UC-REM-13 filtros de período, atendente e entregador, e a tela recebe a lista de atendentes só com o módulo', function () {
+    $modulos = function (array $ligados) {
+        DB::table('business')->where('id', $this->bizId)->update(['enabled_modules' => json_encode($ligados)]);
+        session(['business.enabled_modules' => $ligados]);
+    };
+    $atendente = remUsuario($this->bizId, [], 'REM Atendente');
+    $papel = \Spatie\Permission\Models\Role::create(['name' => 'REM Garcom#' . uniqid(), 'business_id' => $this->bizId, 'is_service_staff' => 1, 'guard_name' => 'web']);
+    $atendente->assignRole($papel);
+    DB::table('transactions')->where('id', $this->vendaA)->update(['res_waiter_id' => $atendente->id, 'transaction_date' => '2026-03-10 23:50:00']);
+
+    $ids = fn (array $filtro): array => array_values(array_intersect(
+        remIdsDaLista($this->withHeaders(remAjaxHeaders())->get('/sells?' . http_build_query(['only_shipments' => 'true', 'length' => 500, 'start' => 0] + $filtro))->assertOk()->json()),
+        [$this->vendaA, $this->vendaB]
+    ));
+    expect($ids(['service_staffs' => $atendente->id]))->toBe([$this->vendaA])
+        ->and($ids(['start_date' => '2026-03-10', 'end_date' => '2026-03-10']))->toBe([$this->vendaA])
+        ->and($ids(['start_date' => '2026-03-11', 'end_date' => '2999-12-31']))->toBe([$this->vendaB])
+        ->and($ids(['delivery_person' => $this->entregadorB->id]))->toBe([$this->vendaB]);
+
+    $props = fn (): array => json_decode($this->withHeaders(remInertiaHeaders())->get('/shipments')->assertOk()->getContent(), true)['props'];
+    $modulos([]);
+    expect($props())->filters->serviceStaffs->toBe([])->colunaGarcom->toBeFalse()->hoje->toBe(now()->format('Y-m-d'));
+    $modulos(['service_staff']);
+    expect(array_key_exists((string) $atendente->id, $props()['filters']['serviceStaffs']))->toBeTrue()->and($props()['colunaGarcom'])->toBeTrue();
 });

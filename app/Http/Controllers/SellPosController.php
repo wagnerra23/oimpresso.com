@@ -145,6 +145,7 @@ class SellPosController extends Controller
                     'shipping' => $this->businessUtil->is_admin($user) || $user->hasAnyPermission(['access_shipping', 'access_own_shipping', 'access_commission_agent_shipping']),
                     'return' => $user->can('access_sell_return') || $user->can('access_own_sell_return'),
                     'list' => $user->can('sell.view'),
+                    'export' => $user->can('view_export_buttons'),
                 ],
                 'urls' => [
                     'list' => '/sells-list-json',

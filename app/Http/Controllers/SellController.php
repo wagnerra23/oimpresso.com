@@ -4234,19 +4234,8 @@ class SellController extends Controller
         // DataTables de index() (only_shipments=true) e a escrita do updateShipping existente.
         // Cutover por empresa no GET comum: flag `mwart.vendas_shipments_index` (nasce desligada).
         if (\App\Support\Mwart::telaReact('vendas_shipments_index', (int) $business_id)) {
-            $custom_labels = json_decode((string) session('business.custom_labels'), true);
-            $shipping_labels = [];
-            for ($i = 1; $i <= 5; $i++) {
-                if (! empty($custom_labels['shipping']['custom_field_'.$i])) {
-                    $shipping_labels['shipping_custom_field_'.$i] = (string) $custom_labels['shipping']['custom_field_'.$i];
-                }
-            }
-            $obrigatorios = array_values(array_filter(array_keys($shipping_labels), fn ($campo) => ! empty($custom_labels['shipping']['is_'.str_replace('shipping_', '', $campo).'_required'])));
-
-            return Inertia::render('Sells/Shipments/Index', [
+            return Inertia::render('Sells/Shipments/Index', \App\Services\Sells\ListaDoPos::camposDaRemessa() + [
                 'shippingStatuses' => $shipping_statuses,
-                'customLabels' => $shipping_labels,
-                'camposObrigatorios' => $obrigatorios,
                 'colunaGarcom' => $is_service_staff_enabled,
                 'hoje' => now()->format('Y-m-d'), // no fuso da empresa (middleware Timezone)
                 // Sem a lista de clientes: o filtro "Cliente" busca em `shipmentsClientes()` conforme a
