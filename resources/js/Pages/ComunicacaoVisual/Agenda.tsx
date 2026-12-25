@@ -278,6 +278,7 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
   const [erro, setErro] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
 
+  const emAltura = exige.includes('altura');
   const jaPassou = dia === hojeAqui() && inicio !== '' && inicio < agoraAqui();
 
   const alternar = (id: number, marcado: boolean) =>
@@ -305,7 +306,7 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
         body: JSON.stringify({
           inicio: `${dia} ${inicio}`,
           fim: `${ateODia || dia} ${fim}`,
-          ...(comExigencias ? { ida, exige } : {}),
+          ...(comExigencias ? { ida, exige: emAltura && !exige.includes('risco') ? [...exige, 'risco'] : exige } : {}),
           equipe: escolhidos,
           veiculo: veiculo.trim() || null,
           observacoes: observacoes.trim() || null,
@@ -339,28 +340,6 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
       <CardContent>
         <Stack asChild gap={3}>
         <form onSubmit={agendar}>
-          {semJanela && (
-            <Alert variant="destructive" role="alert" data-contract="bloqueio">
-              <AlertTitle>Horário ocupado: não agendado</AlertTitle>
-              <AlertDescription>{semJanela.replace(/^Horário ocupado:\s*/, '')}</AlertDescription>
-            </Alert>
-          )}
-          {erro && (
-            <Alert variant="destructive" role="alert">
-              <AlertDescription>
-                <Stack gap={1}>
-                  <span>{erro}</span>
-                  {/treinamento/i.test(erro) && <Link className="font-medium underline underline-offset-2" href="/comunicacao-visual/dia#treinamentos">Abrir o cadastro de treinamentos</Link>}
-                </Stack>
-              </AlertDescription>
-            </Alert>
-          )}
-          {ok && (
-            <Alert role="status">
-              <AlertDescription>{ok}</AlertDescription>
-            </Alert>
-          )}
-
           <Campo id="ag-os" rotulo="OS">
             <Select value={osId} onValueChange={setOsId}>
               <SelectTrigger id="ag-os" className="w-full">
@@ -411,11 +390,12 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
               {[['altura', 'Treinamento de altura'], ['eletrica', 'Treinamento de elétrica'], ['risco', 'Análise de risco no dia']].map(([k, n]) => (
                 <Inline asChild key={k} gap={2} className="min-h-9 text-sm">
                   <label>
-                    <Checkbox checked={exige.includes(k!)} onCheckedChange={(v) => setExige((a) => (v === true ? [...a, k!] : a.filter((x) => x !== k)))} />
+                    <Checkbox checked={exige.includes(k!) || (k === 'risco' && emAltura)} disabled={k === 'risco' && emAltura} onCheckedChange={(v) => setExige((a) => (v === true ? [...a, k!] : a.filter((x) => x !== k)))} />
                     {n}
                   </label>
                 </Inline>
               ))}
+              {emAltura && <p className="text-xs text-muted-foreground">Trabalho em altura sempre pede a análise de risco antes de começar.</p>}
             </fieldset>
           </Stack>
           </>)}
@@ -447,6 +427,28 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
           <p className="text-xs text-muted-foreground">
             A agenda recusa quando alguém da equipe ou o veículo já está em outra instalação no mesmo horário.
           </p>
+          {/* A resposta fica junto do botão: no alto do cartão ela nascia fora da vista (UC-CVAG-12). */}
+          {semJanela && (
+            <Alert variant="destructive" role="alert" data-contract="bloqueio">
+              <AlertTitle>Horário ocupado: não agendado</AlertTitle>
+              <AlertDescription>{semJanela.replace(/^Horário ocupado:\s*/, '')}</AlertDescription>
+            </Alert>
+          )}
+          {erro && (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>
+                <Stack gap={1}>
+                  <span>{erro}</span>
+                  {/treinamento/i.test(erro) && <Link className="font-medium underline underline-offset-2" href="/comunicacao-visual/dia#treinamentos">Abrir o cadastro de treinamentos</Link>}
+                </Stack>
+              </AlertDescription>
+            </Alert>
+          )}
+          {ok && (
+            <Alert role="status">
+              <AlertDescription>{ok}</AlertDescription>
+            </Alert>
+          )}
           <Button type="submit" disabled={enviando}>
             {enviando ? 'Agendando…' : 'Agendar'}
           </Button>

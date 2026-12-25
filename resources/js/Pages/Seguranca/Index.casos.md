@@ -10,7 +10,7 @@ last_run: "2026-12-25"
 
 # Casos de Uso & Aceite — Segurança
 
-> Testes: [`SegurancaDaEmpresaTest.php`](../../../../tests/Feature/Users/SegurancaDaEmpresaTest.php), lane `acessos-pest.yml` (MySQL).
+> Testes: [`SegurancaDaEmpresaTest.php`](../../../../tests/Feature/Users/SegurancaDaEmpresaTest.php), [`RegrasPorEmpresaTest.php`](../../../../tests/Feature/Users/RegrasPorEmpresaTest.php) e [`GovernancaDeAcessoTest.php`](../../../../tests/Feature/Users/GovernancaDeAcessoTest.php), lane `acessos-pest.yml` (MySQL).
 > **Status:** ✅ passa · 🧪 teste cita o UC (veredito do CI) · ⬜ não verificado · ❌ quebrou.
 
 ## UC-SEGU-01 · Só o administrador abre, e as regras são da empresa dele · `[T0]`
@@ -67,4 +67,80 @@ last_run: "2026-12-25"
 
 ## UC-SEGU-14 · Bloquear conta sem uso
 - **Aceite:** Dado o limite de 30 dias · Quando alguém tenta entrar 40 dias depois do último uso · Então é barrado com o motivo · E o administrador vê a conta marcada, libera e a pessoa entra · E administrador, conta sem histórico e limite zero seguem entrando.
+- **Status: 🧪**
+
+## UC-SEGU-15 · Ligar uma conferência vendo antes quem muda · `[T0]`
+- **Aceite:** Dado as conferências desligadas · Quando abro Regras e peço "Conferir quem mudaria" · Então vejo cada pessoa e o que ela deixa de ver ou de dar · E ao ligar, a regra vale só na minha empresa, na tela e na API, e fica na auditoria.
+- **Status: 🧪**
+
+## UC-SEGU-16 · Aviso de entrada de lugar novo
+- **Aceite:** Dado a regra ligada · Quando alguém entra de um aparelho e uma rede que a conta não conhece · Então a própria pessoa recebe um e-mail com o aparelho, a hora e a rede · E a primeira entrada da conta e lugar conhecido não avisam · E desligada, ninguém recebe.
+- **Status: 🧪**
+
+## UC-SEGU-17 · Senha errada conta por conta, não por endereço · `[T0]`
+- **Aceite:** Dado várias senhas erradas na mesma conta, pela tela e pelo aplicativo · Quando passa do limite · Então a conta espera, em qualquer grafia do usuário · E as outras contas da mesma rede seguem entrando.
+- **Status: 🧪**
+
+## UC-SEGU-18 · Substituto temporário nas férias · `[T0]`
+- **Aceite:** Dado uma pessoa de férias · Quando defino quem cobre e até quando · Então o substituto pode também o que ela pode, nas lojas dela, até a data, sem mudar a função de ninguém · E administrador não é substituído, o prazo vai até 90 dias e pessoa de outra empresa responde 404 · E começo e fim ficam na auditoria.
+- **Status: 🧪**
+
+## UC-SEGU-19 · Revisar os acessos e assinar · `[T0]`
+- **Aceite:** Dado uma revisão aberta · Quando decido sobre cada pessoa e fecho · Então fica guardado quem fechou e quando, a planilha sai com as decisões, e mudança feita depois aparece como "Mudou depois de fechada" · E com gente sem decisão ela não fecha · E outra empresa não vê nem baixa.
+- **Status: 🧪**
+
+## UC-SEGU-20 · Tarefas que convém separar
+- **Aceite:** Dado alguém que cadastra fornecedor e paga conta · Quando abro Revisão ou salvo uma função assim · Então vejo o aviso com o risco · E nada é bloqueado.
+- **Status: 🧪**
+
+## UC-SEGU-21 · Função mais enxuta pelo uso
+- **Aceite:** Dado a regra `contar_uso` ligada e 30 dias de uso contado · Quando abro Revisão · Então vejo as áreas liberadas em cada função que ninguém dela usou em 60 dias · E antes de 30 dias a tela diz que ainda está contando · E desligada, nada é gravado.
+- **Status: 🧪**
+
+## UC-SEGU-22 · Passar a empresa para outro dono · `[T0]`
+- **Aceite:** Dado o dono da conta · Quando escolhe um administrador ativo e digita a senha · Então ele vira o dono, com registro na auditoria · E quem não é dono, senha errada, pessoa sem função de administrador e quem entrou pelo suporte são recusados.
+- **Status: 🧪**
+
+## UC-SEGU-23 · Levar as funções para outra empresa · `[T0]`
+- **Aceite:** Dado o arquivo baixado numa empresa · Quando o administrador da outra envia · Então vê o que seria criado e só cria ao confirmar · E função com o mesmo nome fica como está, loja e tabela de preço não vão, e permissão que a empresa não oferece não entra.
+- **Status: 🧪**
+
+## UC-SEGU-24 · Trazer de volta o que foi excluído · `[T0]`
+- **Aceite:** Dado um cadastro excluído há menos de 90 dias · Quando aperto "Trazer de volta" · Então ele volta, com registro · E usuário volta sem entrar no sistema · E o de outra empresa responde 404.
+- **Status: 🧪**
+
+## UC-SEGU-25 · Pedir a senha de novo nas telas sensíveis
+- **Aceite:** Dado a regra ligada · Quando abro usuários, funções, segurança ou credenciais · Então o sistema pede a senha e volta para onde eu ia, e não pede de novo por 15 minutos · E desligada, nada muda.
+- **Status: 🧪**
+
+## UC-SEGU-26 · Registrar quem abriu cadastro · `[T0]`
+- **Aceite:** Dado a regra ligada · Quando alguém abre um cliente · Então a aba Cadastros mostra quem, qual e quando, uma vez a cada 5 minutos · E desligada, nada é gravado.
+- **Status: 🧪**
+
+## UC-SEGU-27 · Auditoria que não se mexe sem aparecer
+- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença · E marcar que algo foi desfeito, que é do sistema, não conta como mudança.
+- **Status: 🧪**
+
+## UC-SEGU-28 · Auditoria antiga em arquivo
+- **Aceite:** Dado um prazo definido na plataforma · Quando ele passa · Então o trecho vai para um arquivo compactado fora da pasta pública, relido e contado antes de sair do banco · E sem prazo definido nada sai.
+- **Status: 🧪**
+
+## UC-SEGU-29 · Cada um só na sua loja · `[T0]`
+- **Aceite:** Dado a regra ligada e alguém de uma loja só · Quando abre, grava ou apaga venda, compra, despesa, ajuste, devolução ou pagamento de outra loja, pela tela ou pelo endereço · Então é recusado, e na loja dele tudo segue · E transferência entre a loja dele e outra abre · E antes de ligar vejo quem lançou em outra loja nos últimos 30 dias · E desligada, nada muda.
+- **Status: 🧪**
+
+## UC-SEGU-30 · Saber se o endereço de rede chega certo
+- **Aceite:** Dado o histórico de entradas · Quando o dono da plataforma roda `php artisan acesso:conferir` · Então lê se os endereços são de cada pessoa ou do intermediário da hospedagem, antes de ligar rede permitida · E nada é gravado.
+- **Status: 🧪**
+
+## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`
+- **Aceite:** Dado a regra ligada · Quando quem edita usuários aumenta o próprio limite de desconto ou a própria comissão · Então é recusado e pede um administrador · E diminuir segue livre · E desligada, nada muda.
+- **Status: 🧪**
+
+## UC-SEGU-32 · Menu só com o que a pessoa abre
+- **Aceite:** Dado a regra ligada · Quando alguém sem permissão olha o menu de RH e de mensagens · Então não há link que recuse a entrada · E desligada, o menu é o de sempre.
+- **Status: 🧪**
+
+## UC-SEGU-33 · Senha difícil também para pessoa de contato
+- **Aceite:** Dado a regra ligada · Quando cadastro uma pessoa de contato com acesso ao portal · Então a senha segue a mesma regra de senha nova · E desligada, o cadastro é o de sempre.
 - **Status: 🧪**

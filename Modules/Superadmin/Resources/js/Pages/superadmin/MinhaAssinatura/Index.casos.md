@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela em que o cliente vê quanto paga. Valor diferente do que a Blade mostrava confunde a cobrança; histórico sem filtro de negócio mostra a assinatura de outro cliente.
 owner: wagner
-last_run: "2026-10-05"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Superadmin · Minha assinatura (`/subscription`)
@@ -59,3 +59,27 @@ Status: 🧪
 o pacote não está na lista.
 
 Status: 🧪
+
+## UC-SAMA-07 · Avisar antes de o plano acabar ou o limite encher · `must`
+
+**Dado** o aviso ligado pela plataforma para a empresa e o plano ou o teste a poucos dias do fim, vencido, ou um limite perto de encher **Quando** o administrador abre
+qualquer tela **Então** o aviso aparece no menu e leva à assinatura, que mostra o uso de cada limite. Quem não administra não vê.
+
+Status: 🧪
+
+## UC-SAMA-09 · Mudar de plano no meio do período com a conta certa · `must`
+
+**Dado** um plano pago em vigor e a troca liberada pela plataforma para essa empresa (nasce desligada) **Quando** o negócio escolhe outro pacote **Então** vê o que ainda não usou do atual, quanto
+paga pelo novo e, se sobrar, quantos dias a mais ganha. O plano atual vale até a confirmação do pagamento; o novo começa nesse
+dia, por um período inteiro, e o antigo termina na véspera. Nada é cobrado sozinho e pedido repetido não duplica.
+
+Status: 🧪
+
+## UC-SAMA-10 · Baixar de plano avisa o que passa do limite · `must`
+
+**Dado** um pacote menor que o uso de hoje **Quando** o negócio confere a troca **Então** vê, antes de pedir, cada limite que já
+passou e cada módulo que deixa de ter.
+
+Status: 🧪
+
+> 2026-12-25 · [CC] revalidado (bump `last_run`): entraram os UC-SAMA-07, 09 e 10; `SuperadminMinhaAssinaturaContratoTest`, `TrocaDePlanoTest` e `RegrasPorEmpresaTest` verdes. Os testes de navegador rodam só na lane deles.

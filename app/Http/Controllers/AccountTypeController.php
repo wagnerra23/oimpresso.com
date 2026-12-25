@@ -164,7 +164,7 @@ class AccountTypeController extends Controller
 
         AccountType::where('business_id', $business_id)
                                      ->where('id', $id)
-                                     ->delete();
+                                     ->get()->each->delete();
 
         //Upadete parent account if set
         AccountType::where('business_id', $business_id)

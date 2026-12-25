@@ -300,6 +300,9 @@ class AppServiceProvider extends ServiceProvider
         // automaticamente baseado no contexto (web user / agent IA / system / api).
         // Ref: ADR 0127 §princípio 3 (causer dual)
         Activity::observe(ActivityCauserKindObserver::class);
+        foreach (\App\Observers\ExclusaoNaTrilhaObserver::CADASTROS as $cadastro) {
+            $cadastro::observe(\App\Observers\ExclusaoNaTrilhaObserver::class);
+        }
 
         // UC-DRAFT-05: orçamento abaixo da margem mínima da empresa só vira venda com
         // `sell.aprovar_margem_baixa`. Sem margem configurada, não age.
@@ -335,6 +338,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        // Versões dos módulos: uma leitura por pedido, refeita depois de qualquer escrita em `system`.
+        $this->app->scoped(\App\System::VERSOES, fn () => array_change_key_case(\App\System::query()->where('key', 'like', '%\\_version')->pluck('value', 'key')->all()));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\QueryExecuted::class, function ($q): void {
+            if ($this->app->resolved(\App\System::VERSOES) && preg_match('/^\s*(insert|update|delete|replace|truncate)\b.{0,40}`?system`?\b/i', $q->sql) === 1) {
+                $this->app->forgetInstance(\App\System::VERSOES);
+            }
+        });
+
+        // Um por pedido: quem substitui quem é lido uma vez só.
+        $this->app->scoped(\App\Services\Acesso\Substituicao::class);
+
         // Why: Laravel auto-deteta `resources/lang/` se existir, senao `lang/`
         // (Foundation\Application::bindPathsInContainer). Como o servidor mantem
         // `resources/lang/` legado do UltimatePOS pre-Laravel 9 + tambem `lang/`,

@@ -71,6 +71,7 @@ module: Connector
 
 - [CheckDemo.php](../../../Modules/Connector/Http/Middleware/CheckDemo.php)
 - [LimitaChamadaSemLogin.php](../../../Modules/Connector/Http/Middleware/LimitaChamadaSemLogin.php)
+- [RepeticaoSegura.php](../../../Modules/Connector/Http/Middleware/RepeticaoSegura.php)
 
 ## Services
 
@@ -99,6 +100,7 @@ module: Connector
 
 ## Console / Commands
 
+- [AuditoriaEnviarCommand.php](../../../Modules/Connector/Console/Commands/AuditoriaEnviarCommand.php)
 - [ConnectorHealthCommand.php](../../../Modules/Connector/Console/Commands/ConnectorHealthCommand.php)
 
 ## Providers

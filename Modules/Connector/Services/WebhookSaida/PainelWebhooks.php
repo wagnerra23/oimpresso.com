@@ -29,6 +29,7 @@ class PainelWebhooks
         'nfse.autorizada' => ['NFS-e autorizada', self::VAI_DA_NOTA],
         'nfse.recusada' => ['NFS-e recusada', self::VAI_DA_NOTA],
         'nfse.cancelada' => ['NFS-e cancelada', self::VAI_DA_NOTA],
+        DisparadorWebhookSaida::AUDITORIA_LOTE => ['Registros de auditoria', 'Quem fez, o quê, sobre qual registro e quais campos mudaram'],
     ];
 
     private const VAI_DA_NOTA = 'Tipo, série, número, situação e o código da venda, com o aviso de nota ligado no Fiscal';
@@ -95,6 +96,7 @@ class PainelWebhooks
             'contrato.cancelado' => 'Contrato '.$e->recurso_id.' cancelado',
             'fatura.gerada' => 'Fatura '.$numero.' gerada',
             'fatura.paga' => 'Fatura '.$numero.' paga',
+            DisparadorWebhookSaida::AUDITORIA_LOTE => count((array) ($dados['registros'] ?? [])).' registros de auditoria',
             'nota.autorizada', 'nota.recusada', 'nota.cancelada', 'nfse.autorizada', 'nfse.recusada', 'nfse.cancelada' => (['nfe' => 'NF-e', 'nfce' => 'NFC-e', 'nfse' => 'NFS-e'][$dados['tipo'] ?? ''] ?? 'Nota').' '.$numero.' '.($dados['situacao'] ?? 'mudou de situação'),
             default => 'Venda '.$numero.' finalizada',
         };

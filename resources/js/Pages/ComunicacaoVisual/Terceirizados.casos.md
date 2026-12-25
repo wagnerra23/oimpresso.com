@@ -94,3 +94,10 @@ Status: 🧪
 Teste: `PontosETerceirizadosContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪
+
+### UC-CVTER-12 · Aviso velho sai da tela · `should`
+
+**Dada** a recusa por documento vencido **Quando** renovo o documento e salvo **Então** ela some. **Quando** desmarco o serviço **Então** o link que não abre mais some junto.
+Teste: `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪

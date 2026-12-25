@@ -14,10 +14,10 @@ use Illuminate\Support\Str;
 /** Cópia completa dos dados da empresa, pedida pelo administrador. O arquivo some quando vence. */
 final class CopiaDosDados
 {
-    /** Desligada até a plataforma ligar (US-BKP-001). */
-    public static function ligada(): bool
+    /** Desligada até o administrador da empresa ligar em Segurança, ou a plataforma para todas (US-BKP-001). */
+    public static function ligada(int $businessId): bool
     {
-        return (bool) config('backup.exportacao_empresa.enabled');
+        return (bool) config('backup.exportacao_empresa.enabled') || app(RegrasDaEmpresa::class)->vale('copia_dos_dados', $businessId);
     }
 
     public static function disco(): FilesystemAdapter

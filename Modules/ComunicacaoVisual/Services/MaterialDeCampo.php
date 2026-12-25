@@ -23,6 +23,32 @@ final class MaterialDeCampo
 {
     public function __construct(private readonly ProductUtil $produtos, private readonly TransactionUtil $transacoes) {}
 
+    /**
+     * Produtos com estoque e quanto há em cada unidade. A escolhida de saída é a unidade em que a OS é feita, quando tem o
+     * material; senão a que tem mais.
+     *
+     * @return list<array{id: int, nome: string, unidade: string|null, local: int|null, locais: list<array{id: int, nome: string, saldo: float}>}>
+     */
+    public function procurar(int $businessId, string $busca, ?int $instalacaoId = null): array
+    {
+        $achados = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->leftJoin('units as u', fn ($j) => $j->on('u.id', '=', 'p.unit_id')->on('u.business_id', '=', 'p.business_id'))
+            ->where('p.business_id', $businessId)->where('p.enable_stock', 1)->where('p.is_inactive', 0)->whereNull('v.deleted_at')
+            ->when($busca !== '', fn ($q) => $q->where('p.name', 'like', '%'.addcslashes($busca, '%_\\').'%'))->orderBy('p.name')->limit(30)->get(['v.id', 'p.name', 'v.name as variacao', 'u.short_name']);
+        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->orderBy('id')->get(['id', 'name']);
+        $saldos = DB::table('variation_location_details')->whereIn('variation_id', $achados->pluck('id'))->whereIn('location_id', $locais->pluck('id'))->groupBy('variation_id', 'location_id')
+            ->get(['variation_id', 'location_id', DB::raw('SUM(qty_available) as saldo')])->groupBy('variation_id');
+        $daOs = $instalacaoId === null ? null : DB::table('cv_instalacoes as i')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
+            ->where('i.business_id', $businessId)->where('i.id', $instalacaoId)->value('o.producao_location_id');
+
+        return $achados->map(function ($v) use ($locais, $saldos, $daOs) {
+            $tem = $saldos->get($v->id, collect())->pluck('saldo', 'location_id');
+            $lista = $locais->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name, 'saldo' => round((float) ($tem[$l->id] ?? 0), 4)])->sortByDesc('saldo')->values();
+            $escolhido = $lista->first(fn (array $l) => $l['id'] === (int) $daOs && $l['saldo'] > 0) ?? $lista->first();
+
+            return ['id' => (int) $v->id, 'nome' => $v->name.($v->variacao && $v->variacao !== 'DUMMY' ? " · {$v->variacao}" : ''), 'unidade' => $v->short_name, 'local' => $escolhido['id'] ?? null, 'locais' => $lista->all()];
+        })->all();
+    }
+
     /** @throws \DomainException|ModelNotFoundException */
     public function gastar(int $businessId, int $instalacaoId, int $variationId, string|int|float $quantidade, ?int $localId, int $userId): Ocorrencia
     {

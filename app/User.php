@@ -35,7 +35,19 @@ class User extends Authenticatable
      */
     public function validateForPassportPasswordGrant($password)
     {
+        // O usuário central do programa de mesa atende todas as empresas: não entra no limite por conta.
+        $central = in_array((int) $this->id, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true);
+        if (! $central && \App\Services\Acesso\TentativasDeSenha::espera((string) $this->username, request()) > 0) {
+            app(\App\Services\Acesso\HistoricoDeEntradas::class)->anotar($this, 'muitas_tentativas', canal: 'app');
+
+            return false;
+        }
         if (! Hash::check($password, $this->password)) {
+            if (! $central) {
+                \App\Services\Acesso\TentativasDeSenha::errou((string) $this->username);
+                app(\App\Services\Acesso\HistoricoDeEntradas::class)->anotar($this, 'senha_errada', canal: 'app');
+            }
+
             return false;
         }
 
@@ -54,7 +66,8 @@ class User extends Authenticatable
 
         // Quem usa segundo fator manda o código junto (`codigo`); prazo, horário e rede também valem aqui.
         // O usuário central do programa de mesa fica de fora: ele atende todas as empresas.
-        if (! in_array((int) $this->id, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
+        if (! $central) {
+            \App\Services\Acesso\TentativasDeSenha::acertou((string) $this->username);
             $fator = app(\App\Services\Acesso\SegundoFator::class);
             $acesso = app(\App\Services\Acesso\SituacaoDoAcesso::class)->motivoDoBloqueio($this, request()) !== null
                 || app(\App\Services\Acesso\RegrasDaEmpresa::class)->contaParada($this) !== null ? 'recusado'
@@ -202,6 +215,10 @@ class User extends Authenticatable
             $permitted_locations = [];
             $all_locations = BusinessLocation::where('business_id', $business_id)->get();
             $permissions = $user->permissions->pluck('name')->all();
+            $titular = app(\App\Services\Acesso\Substituicao::class)->de($user);
+            if ($titular !== null) {
+                $permissions = array_merge($permissions, $titular->permissions->pluck('name')->all());
+            }
             foreach ($all_locations as $location) {
                 if (in_array('location.'.$location->id, $permissions)) {
                     $permitted_locations[] = $location->id;
