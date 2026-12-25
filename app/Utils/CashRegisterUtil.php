@@ -263,7 +263,9 @@ class CashRegisterUtil extends Util
             'cash_registers.location_id',
             'cash_registers.denominations',
             DB::raw("SUM(IF(transaction_type='initial', amount, 0)) as cash_in_hand"),
-            DB::raw("SUM(IF(transaction_type='sell', amount, IF(transaction_type='refund', -1 * amount, 0))) as total_sale"),
+            // UC-VLOJ-716: dinheiro sem venda (vale-presente, sinal de reserva, saldo da cliente) está na gaveta, e não é venda.
+            DB::raw("SUM(IF(ct.transaction_id IS NULL, 0, IF(transaction_type='sell', amount, IF(transaction_type='refund', -1 * amount, 0)))) as total_sale"),
+            DB::raw("SUM(IF(ct.transaction_id IS NULL, IF(transaction_type='sell', amount, IF(transaction_type='refund', -1 * amount, 0)), 0)) as total_sem_venda"),
             DB::raw("SUM(IF(transaction_type='expense', IF(transaction_type='refund', -1 * amount, amount), 0)) as total_expense"),
             DB::raw("SUM(IF(pay_method='cash', IF(transaction_type='sell', amount, 0), 0)) as total_cash"),
             DB::raw("SUM(IF(pay_method='cash', IF(transaction_type='expense', amount, 0), 0)) as total_cash_expense"),
@@ -327,11 +329,18 @@ class CashRegisterUtil extends Util
      */
     public function getRegisterTransactionDetails($user_id, $open_time, $close_time, $is_types_of_service_enabled = false)
     {
+        // UC-VLOJ-716: a venda do PDV antigo, como sempre, mais a venda direta (a tela nova do balcão também grava assim)
+        // que entrou no turno desta pessoa. Venda direta lançada fora do caixa continua fora.
+        $doTurno = fn ($q) => $q->where('transactions.is_direct_sale', 0)->orWhereExists(fn ($e) => $e->select(DB::raw(1))
+            ->from('cash_register_transactions as m')->join('cash_registers as t', 't.id', '=', 'm.cash_register_id')
+            ->whereColumn('m.transaction_id', 'transactions.id')->whereColumn('t.business_id', 'transactions.business_id')
+            ->where('t.user_id', $user_id)->where('t.created_at', $open_time));
+
         $product_details_by_brand = Transaction::where('transactions.created_by', $user_id)
                 ->whereBetween('transactions.created_at', [$open_time, $close_time])
                 ->where('transactions.type', 'sell')
                 ->where('transactions.status', 'final')
-                ->where('transactions.is_direct_sale', 0)
+                ->where($doTurno)
                 ->join('transaction_sell_lines AS TSL', 'transactions.id', '=', 'TSL.transaction_id')
                 ->join('products AS P', 'TSL.product_id', '=', 'P.id')
                 ->where('TSL.children_type', '!=', 'combo')
@@ -349,7 +358,7 @@ class CashRegisterUtil extends Util
                 ->whereBetween('transactions.created_at', [$open_time, $close_time])
                 ->where('transactions.type', 'sell')
                 ->where('transactions.status', 'final')
-                ->where('transactions.is_direct_sale', 0)
+                ->where($doTurno)
                 ->join('transaction_sell_lines AS TSL', 'transactions.id', '=', 'TSL.transaction_id')
                 ->join('variations AS v', 'TSL.variation_id', '=', 'v.id')
                 ->join('product_variations AS pv', 'v.product_variation_id', '=', 'pv.id')
@@ -372,7 +381,7 @@ class CashRegisterUtil extends Util
         if ($is_types_of_service_enabled) {
             $types_of_service_details = Transaction::where('transactions.created_by', $user_id)
                 ->whereBetween('transaction_date', [$open_time, $close_time])
-                ->where('transactions.is_direct_sale', 0)
+                ->where($doTurno)
                 ->where('transactions.type', 'sell')
                 ->where('transactions.status', 'final')
                 ->leftjoin('types_of_services AS tos', 'tos.id', '=', 'transactions.types_of_service_id')
@@ -388,7 +397,7 @@ class CashRegisterUtil extends Util
         $transaction_details = Transaction::where('transactions.created_by', $user_id)
                 ->whereBetween('transactions.created_at', [$open_time, $close_time])
                 ->where('transactions.type', 'sell')
-                ->where('transactions.is_direct_sale', 0)
+                ->where($doTurno)
                 ->where('transactions.status', 'final')
                 ->select(
                     DB::raw('SUM(tax_amount) as total_tax'),

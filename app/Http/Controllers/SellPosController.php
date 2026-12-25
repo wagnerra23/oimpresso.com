@@ -518,8 +518,13 @@ class SellPosController extends Controller
             if ($offlineUuid && ($jaGravada = VendaOffline::jaRecebida($offlineBiz, $offlineUuid))) {
                 return response()->json(VendaOffline::resposta(true, $jaGravada, trans('sale.pos_sale_added'), true));
             }
+            // UC-VLOJ-714: servidor lento gravou e não respondeu, e a pessoa salvou de novo a mesma venda.
+            $envioUuid = VendaOffline::chaveDoEnvio($request, $offlineBiz);
+            if ($envioUuid && VendaOffline::jaRecebida($offlineBiz, $envioUuid)) {
+                return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
+            }
 
-            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'envio_uuid');
+            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid');
 
             // sub_type é TIPO de venda, nunca texto livre: o TransactionUtil grava o que vier.
             // Aceitos: reparo (UC-S03) e bonificação (P-154, UC-SBON-01). Outro valor vira
@@ -727,6 +732,8 @@ class SellPosController extends Controller
                     }
                     $input['transaction_date'] = $parsedDate;
                 }
+                // UC-VLOJ-713: a venda guardada sem internet entra na hora em que foi feita, pelo relógio do servidor.
+                $input['transaction_date'] = ($offlineUuid ? VendaOffline::feitaEm($request) : null) ?? $input['transaction_date'];
                 if ($is_direct_sale) {
                     $input['is_direct_sale'] = 1;
                 }
@@ -841,7 +848,7 @@ class SellPosController extends Controller
                 $pixNoCaixa->usar($transaction, $offlineUuid ? [] : $input);
                 if ($offlineUuid) {
                     VendaOffline::registrar($business_id, $offlineUuid, (int) $transaction->id, $request->input('offline_vendida_em'));
-                } elseif ($envioUuid = VendaOffline::chaveDoEnvio($request, (int) $business_id)) {
+                } elseif ($envioUuid) {
                     VendaOffline::registrar((int) $business_id, $envioUuid, (int) $transaction->id, null);
                 }
 
@@ -1080,6 +1087,11 @@ class SellPosController extends Controller
             if ($itemVariationId !== null) {
                 $output['item_variation_id'] = $itemVariationId;
             }
+        }
+
+        // UC-VLOJ-714: as duas chegaram juntas; a chave única barrou esta, e a outra gravou a venda.
+        if (! empty($envioUuid) && $output['success'] === 0 && VendaOffline::jaRecebida($offlineBiz, $envioUuid)) {
+            return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
         }
 
         if ($offlineUuid) {

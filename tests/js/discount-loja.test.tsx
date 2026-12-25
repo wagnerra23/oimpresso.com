@@ -20,6 +20,9 @@ describe('Discount/Loja', () => {
     const { rerender } = render(<DescontosDaLoja campanhas={[CAMPANHA]} cupons={[CUPOM]} opcoes={OPCOES} podeEditar />);
     expect(screen.getByText(/01\/12\/2026 a 31\/12\/2026 · todas as lojas · 1 venda, R\$\s60,00 de desconto/)).toBeTruthy();
     expect(screen.getByText(/usado 3 de 50 vezes, R\$\s48,00/)).toBeTruthy();
+    // UC-VLOJ-724: o plural é do limite.
+    rerender(<DescontosDaLoja campanhas={null} cupons={[{ ...CUPOM, usos: 1, limite_usos: 5 }]} opcoes={OPCOES} podeEditar />);
+    expect(screen.getByText(/usado 1 de 5 vezes/)).toBeTruthy();
     rerender(<DescontosDaLoja campanhas={null} cupons={[]} opcoes={OPCOES} podeEditar />);
     expect(screen.queryByText('Nova campanha')).toBeNull();
     expect(screen.getByText('Nenhum cupom')).toBeTruthy();

@@ -143,6 +143,10 @@ final class RelatorioDevolucaoPorCausa
 
         $causas = [];
         foreach (DevolucaoOcorrenciaItem::CAUSAS as $codigo => $rotulo) {
+            // UC-VLOJ-719: gráfica e oficina seguem com as cinco colunas de sempre.
+            if (in_array($codigo, DevolucaoOcorrenciaItem::CAUSAS_DA_LOJA, true) && ! array_filter($grupos, fn (array $g) => isset($g[$codigo]))) {
+                continue;
+            }
             $causas[] = ['causa' => $codigo, 'rotulo' => $rotulo];
         }
         if ($temSemCausa) {

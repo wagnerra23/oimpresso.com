@@ -74,6 +74,8 @@ interface Turno {
   local: string | null;
   trocoInicial: number;
   totalVendas: number;
+  /** Vale-presente, sinal e crédito: está nas formas acima, e não é venda (UC-VLOJ-716). */
+  semVenda?: number;
   totalDespesas: number;
   totalDevolucoes: number;
   esperadoDinheiro: number;
@@ -579,6 +581,12 @@ function TurnoMovimentos({ turno }: { turno: Turno | null }) {
           ))}
         </tbody>
         <tfoot>
+          {(turno.semVenda ?? 0) !== 0 && (
+            <tr>
+              <td>Vale-presente, sinal e crédito (não é venda)</td>
+              <td className="vc-num" colSpan={3}>{fmtBRL(turno.semVenda ?? 0)}</td>
+            </tr>
+          )}
           <tr>
             <td>Total do turno</td>
             <td className="vc-num strong">{fmtBRL(turno.totalVendas)}</td>

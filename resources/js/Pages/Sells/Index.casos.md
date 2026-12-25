@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): a gaveta (`SaleSheet.tsx`), com a chave `cupom_de_presente` ligada, o menu Imprimir ganha "Cupom de presente" (UC-TROCP-03, em `SellReturn/Presente.casos.md`).
@@ -1026,3 +1026,5 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/js/loja-juros-na-ficha.test.tsx`
 - **Regressão que defende:** loja sem a regra passar a cobrar
 - **Status: ⬜** (contrato nasce neste PR)
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-724 e 725**: "Faturado hoje" inteiro até 99.999,99, e a venda paga em mais de uma forma diz todas. Os outros UCs não mudam.

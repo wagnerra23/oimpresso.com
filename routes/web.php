@@ -1166,6 +1166,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('group-taxes', GroupTaxController::class);
 
     Route::get('/barcodes/set_default/{id}', [BarcodeController::class, 'setDefault']);
+    Route::post('/barcodes/modelos-prontos', [BarcodeController::class, 'modelosProntos']); // UC-VLOJ-711
     Route::resource('barcodes', BarcodeController::class)->except(['create', 'show', 'edit']);
 
     //Invoice schemes..

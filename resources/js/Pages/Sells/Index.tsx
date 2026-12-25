@@ -54,6 +54,7 @@ import SellsDateFilter, {
   type DateFilterPreset,
 } from './_components/SellsDateFilter';
 import SellsTabsVisao, { type SellsVisao } from './_components/SellsTabsVisao';
+import { valorDoDia } from './_components/valorDoDia';
 import SellsTabelaUnificada, {
   type ColumnId,
   type SaleRow as UnifiedSaleRow,
@@ -1145,7 +1146,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 <>
                   <strong>{kpiToday.count}</strong> {kpiToday.count === 1 ? 'venda' : 'vendas'} hoje
                   {' · '}
-                  <strong>{fmtShort(kpiToday.total)}</strong> faturado
+                  <strong>{valorDoDia(kpiToday.total)}</strong> faturado
                   {' · '}
                   {slaCounts.overdue > 0 ? (
                     <>
@@ -1219,7 +1220,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 <small className="vd-kpi-tag"> · todas origens</small>
               )}
             </span>
-            <span className="os-kpi-value">{fmtShort(kpiToday.total)}</span>
+            <span className="os-kpi-value">{valorDoDia(kpiToday.total)}</span>
             <span
               className={
                 'os-kpi-sub ' +

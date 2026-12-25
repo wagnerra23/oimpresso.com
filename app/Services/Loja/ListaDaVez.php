@@ -107,8 +107,8 @@ final class ListaDaVez
             $venda = null;
             if ($como['vendeu'] && ! empty($como['transaction_id'])) {
                 $venda = (int) $como['transaction_id'];
-                if (! in_array($venda, array_column($this->vendasSemAtendimento($businessId, $lojaId), 'id'), true)) {
-                    throw new ListaDaVezException('Esta venda não é de hoje nesta loja, ou já está em outro atendimento.');
+                if (! in_array($venda, array_column($this->vendasSemAtendimento($businessId, $lojaId, (string) $aberto->inicio), 'id'), true)) {
+                    throw new ListaDaVezException('Esta venda não é desta loja, foi feita antes deste atendimento ou já está em outro.');
                 }
             }
             if (! $como['vendeu'] && ! isset(self::MOTIVOS[$como['motivo'] ?? ''])) {
@@ -126,17 +126,24 @@ final class ListaDaVez
     }
 
     /**
-     * Vendas de hoje nesta loja que ainda não estão em nenhum atendimento, para a pessoa escolher.
+     * Vendas desta loja lançadas depois que o atendimento começou e que ainda não estão em nenhum, para a pessoa escolher
+     * (UC-VLOJ-722). Vale a hora em que a venda entrou no sistema: a data dela pode ter sido escolhida à mão.
+     * Sem `$desde`, conta do atendimento aberto mais antigo da loja; a tela corta pelo de cada vendedora (`lancada`).
      *
-     * @return list<array{id: int, numero: string, hora: string, total: float, vendedora: ?int}>
+     * @return list<array{id: int, numero: string, hora: string, total: float, vendedora: ?int, lancada: string}>
      */
-    public function vendasSemAtendimento(int $businessId, int $lojaId): array
+    public function vendasSemAtendimento(int $businessId, int $lojaId, ?string $desde = null): array
     {
+        $desde ??= DB::table('loja_atendimentos')->where('business_id', $businessId)->where('location_id', $lojaId)->whereNull('fim')->where('inicio', '>=', Carbon::today())->min('inicio');
+        if ($desde === null) {
+            return [];
+        }
+
         return DB::table('transactions as t')->where('t.business_id', $businessId)->where('t.location_id', $lojaId)->where('t.type', 'sell')->where('t.status', 'final')
-            ->where('t.transaction_date', '>=', Carbon::today())->whereNotExists(fn ($q) => $q->selectRaw('1')->from('loja_atendimentos as a')->whereColumn('a.transaction_id', 't.id'))
-            ->orderByDesc('t.id')->limit(30)->get(['t.id', 't.invoice_no', 't.transaction_date', 't.final_total', 't.commission_agent', 't.created_by'])
+            ->where('t.created_at', '>=', $desde)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('loja_atendimentos as a')->whereColumn('a.transaction_id', 't.id'))
+            ->orderByDesc('t.id')->limit(30)->get(['t.id', 't.invoice_no', 't.transaction_date', 't.final_total', 't.commission_agent', 't.created_by', 't.created_at'])
             ->map(fn (object $t) => ['id' => (int) $t->id, 'numero' => (string) $t->invoice_no, 'hora' => substr((string) $t->transaction_date, 11, 5),
-                'total' => round((float) $t->final_total, 2), 'vendedora' => (int) ($t->commission_agent ?? $t->created_by) ?: null])->values()->all();
+                'total' => round((float) $t->final_total, 2), 'vendedora' => (int) ($t->commission_agent ?? $t->created_by) ?: null, 'lancada' => (string) $t->created_at])->values()->all();
     }
 
     /**

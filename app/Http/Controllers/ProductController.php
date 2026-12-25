@@ -39,12 +39,19 @@ class ProductController extends Controller
     /**
      * Novo e Editar abrem a tela React? Visita Inertia: sempre (ela não aceita HTML de volta). GET de
      * página inteira: só com a chave da empresa ligada e sem `?classico=1`. A empresa vem da sessão.
+     *
+     * UC-VLOJ-710: a grade pronta e a coleção só existem na tela React. A loja que ligou uma delas abre essa tela também.
      */
     private function abreCadastroReact(int $business_id): bool
     {
-        return (bool) request()->header('X-Inertia')
-            || (! request()->boolean('classico')
-                && app(FeatureFlagService::class)->isOn(self::FLAG_CADASTRO_REACT, ['business_id' => $business_id]));
+        if (request()->header('X-Inertia')) {
+            return true;
+        }
+        $regras = app(\App\Services\Loja\RegrasDaLoja::class);
+
+        return ! request()->boolean('classico')
+            && (app(FeatureFlagService::class)->isOn(self::FLAG_CADASTRO_REACT, ['business_id' => $business_id])
+                || $regras->ligada($business_id, 'grade_cruzada') || $regras->ligada($business_id, 'colecao'));
     }
 
     /** Peso líquido (kg) e dimensões da embalagem (cm) — UC-PCAD-16 e UC-PEDIT-13, CU-PROD-17. */

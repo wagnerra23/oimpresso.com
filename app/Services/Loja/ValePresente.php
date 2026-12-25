@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
 final class ValePresente
 {
     /** Marca do pagamento feito com vale, no `transaction_no`. */
-    private const USO = 'VP-';
+    public const USO = 'VP-';
 
     private const VENDA = 'VPV-';
 

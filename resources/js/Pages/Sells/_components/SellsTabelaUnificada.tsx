@@ -80,6 +80,8 @@ export interface SaleRow {
   items_count: number;
   payment_method_label: string | null;
   installments: number;
+  /** UC-VLOJ-725 — o rótulo já diz todas as formas ("Dinheiro + Vale-presente"): não leva o "2×". */
+  formas_diferentes?: boolean;
   commission_agent_id?: number | null;
   commission_agent_name?: string | null;
   // Integração Vendas × Oficina (Onda 3 · ADR 0192) — backend devolve no payload
@@ -436,7 +438,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
             ) : (
               <span className="vd-pay-none">Sem pagamento</span>
             )}
-            {v.installments > 1 && <span className="vd-inst">{v.installments}×</span>}
+            {v.installments > 1 && !v.formas_diferentes && <span className="vd-inst">{v.installments}×</span>}
           </div>
           {temPrazoAMostrar(v) && (
             <div className="vd-pay-sla"><SaleSlaPill row={v as never} compact /></div>

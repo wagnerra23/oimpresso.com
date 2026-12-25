@@ -24,7 +24,7 @@
           </td>
           <td>
             {{$detail->product_name}}
-            @if($detail->type == 'variable')
+            @if($detail->product_type == 'variable')
              {{$detail->product_variation_name}} - {{$detail->variation_name}}
             @endif
           </td>
