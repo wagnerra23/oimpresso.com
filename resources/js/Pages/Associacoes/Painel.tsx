@@ -4,7 +4,7 @@
 // Só números e nomes de associação — nenhum dado pessoal de associada, nenhum dado clínico. Não
 // existe mais "rede" nem nome com aceite: o alcance `plataforma` (só superadmin) vê número, plano e
 // módulos ligados por associação, pelo AgregadoDaPlataforma; o detalhe só entrando na empresa dela.
-import { Deferred, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { dadosDaTela } from '@/Lib/dados-da-tela';
 import type { ReactNode } from 'react';
@@ -15,6 +15,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline } from '@/Components/layout';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import PainelDaAssociacao, { type FichaPainel } from '../../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PainelDaAssociacao';
 
 /** "1 plano de cuidado ativo" / "3 planos de cuidado ativos" — sem o "(s)". */
@@ -158,7 +159,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
         <PageHeader title={titulo} subtitle={subtitulo} />
       </div>
       <div data-contract="kpis">
-        <Deferred data="kpis" fallback={<Carregando rotulo="os números" className="h-28 w-full rounded-lg" />}>
+        <DeferredComErro data="kpis" titulo="Não foi possível carregar os números." fallback={<Carregando rotulo="os números" className="h-28 w-full rounded-lg" />}>
           <KpiGrid cols={4}>
             <KpiCard
               label="Associações"
@@ -184,14 +185,14 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
               description={(kpis?.atrasadas ?? 0) === 1 ? '1 atrasada' : `${kpis?.atrasadas ?? 0} atrasadas`}
             />
           </KpiGrid>
-        </Deferred>
+        </DeferredComErro>
       </div>
 
       <Grid fit="lg" gap={6} className="mt-6">
         <Card role="region" aria-labelledby="painel-ativas">
           <CardHeader><CardTitle id="painel-ativas">Associadas ativas por associação</CardTitle></CardHeader>
           <CardContent>
-            <Deferred data="associadasPorAssociacao" fallback={<Carregando rotulo="as associadas por associação" />}>
+            <DeferredComErro data="associadasPorAssociacao" titulo="Não foi possível carregar as associadas por associação." fallback={<Carregando rotulo="as associadas por associação" />}>
               {(associadasPorAssociacao ?? []).length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   Nenhuma associação ativa no seu alcance.{' '}
@@ -233,14 +234,14 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
                 </table>
                 </div>
               )}
-            </Deferred>
+            </DeferredComErro>
           </CardContent>
         </Card>
 
         <Card role="region" aria-labelledby="painel-pendencias">
           <CardHeader><CardTitle id="painel-pendencias">Pendências de documentação</CardTitle></CardHeader>
           <CardContent>
-            <Deferred data="pendencias" fallback={<Carregando rotulo="as pendências" />}>
+            <DeferredComErro data="pendencias" titulo="Não foi possível carregar as pendências." fallback={<Carregando rotulo="as pendências" />}>
               {(pendencias ?? []).length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhuma pendência de documentação. Estatuto, ata e certidões estão em dia.</p>
               ) : (
@@ -258,7 +259,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
                   ))}
                 </ul>
               )}
-            </Deferred>
+            </DeferredComErro>
           </CardContent>
         </Card>
       </Grid>
@@ -268,7 +269,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
         <p className="mb-4 text-sm text-muted-foreground">
           O que cada associação já pode pedir e o que falta. Os documentos entram pela ficha da associação.
         </p>
-        <Deferred data="prontidao" fallback={<Carregando rotulo="a prontidão" />}>
+        <DeferredComErro data="prontidao" titulo="Não foi possível carregar a prontidão." fallback={<Carregando rotulo="a prontidão" />}>
           {(prontidao ?? []).length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Nenhuma associação ativa no seu alcance.{' '}
@@ -279,7 +280,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
               {(prontidao ?? []).map((p) => <CartaoProntidao key={p.associacao_id} p={p} docs={documentosProntidao} />)}
             </Grid>
           )}
-        </Deferred>
+        </DeferredComErro>
       </section>
     </>
   );

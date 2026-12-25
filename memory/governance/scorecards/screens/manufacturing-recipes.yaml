@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Manufacturing/Recipes
+path: resources/js/Pages/Manufacturing/Recipes.tsx
+archetype: list
+persona: sem-mapeamento
+nota: 71
+nivel: "Advanced"
+baseline_anterior: 71   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "A melhor lista da Fabricação: busca no servidor, atalho /, cartões que filtram, seleção em lote e ficha impressa. Perde porque Produzir abre a ordem em branco, os cartões ficam em 3 colunas fixas no celular e o vazio não oferece limpar."
+dimensoes: { density: 78, discoverability: 76, speed_to_task: 66, error_recovery: 62, cognitive_load: 72, aesthetic_usability: 74, affordance: 72, brand_confidence: 66, mobile_fit: 48, a11y_wcag: 76, i18n_ptbr: 82, performance_perceived: 70, information_hierarchy: 76, microcopy: 74, internal_consistency: 68, preflight_conformance: 76 }
+evidencias:
+  density: "Recipes.tsx:346-353 grade compacta com seleção e paginação"
+  discoverability: "Recipes.tsx:282-292 cartão filtra; Recipes.tsx:329-342 categorias em botões com estado"
+  speed_to_task: "Recipes.tsx:185 atalho /, mas Recipes.tsx:457-461 Produzir abre a ordem sem a receita escolhida"
+  error_recovery: "Recipes.tsx:232-241 imprimir não trata falha; Recipes.tsx:358 vazio sem limpar filtro"
+  cognitive_load: "Recipes.tsx:321-342 muda de botões para lista conforme o número de categorias"
+  aesthetic_usability: "KpiCard do DS (Recipes.tsx:276-293)"
+  affordance: "Recipes.tsx:375-384 barra de lote com contagem e limpar"
+  brand_confidence: "Recipes.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Recipes.tsx:275 cartões presos em 3 colunas por estilo inline"
+  a11y_wcag: "Recipes.tsx:335 aria-pressed, Recipes.tsx:376 aria-live, Recipes.tsx:384 rótulo no botão de limpar"
+  i18n_ptbr: "rótulos e valores em pt-BR"
+  performance_perceived: "Recipes.tsx:207 busca com espera de 300 ms; props caras sem Deferred"
+  information_hierarchy: "cartões, busca, grade e barra de lote"
+  microcopy: "Recipes.tsx:358 vazio explica; Recipes.tsx:452 \"Ficha com custo\" é direto"
+  internal_consistency: "Recipes.tsx:247 h1 próprio em vez do PageHeader"
+  preflight_conformance: "charter com protótipo próprio (manufacturing-page.jsx) e casos citados por teste"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Katana MRP: \"Make\" na receita abre a ordem já preenchida"
+    fix: "Levar a receita na URL ao clicar em Produzir (linhas 457-461)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "Shopify Admin: cartões viram uma coluna no celular"
+    fix: "Trocar o estilo inline por KpiGrid responsivo (linha 275)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Linear: vazio de filtro traz \"Limpar filtros\""
+    fix: "Pôr a ação de limpar no vazio (linha 358) e tratar falha da impressão (linhas 232-241)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Performance-percebida"
+    best_of_class: "GitHub: esqueleto da lista enquanto os dados chegam"
+    fix: "Passar a lista e os totais por Deferred com Skeleton"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24

@@ -113,6 +113,16 @@ export function precoInicial(margemPadrao: number): PrecoSimples {
   return { compra: 0, margem: Number.isFinite(margemPadrao) ? margemPadrao : 0, venda: 0 };
 }
 
+/**
+ * UC-PCAD-41: a cópia de um simples começa com a compra, a % de lucro e a venda do original, como o
+ * Blade ao duplicar. Os valores vêm gravados, sem refazer a conta. Sem preço do original (outro tipo,
+ * ou sem duplicar), o preço novo de sempre.
+ */
+export function precoDaCopia(original: PrecoSimples | null | undefined, margemPadrao: number): PrecoSimples {
+  if (!original) return precoInicial(margemPadrao);
+  return { compra: Number(original.compra) || 0, margem: Number(original.margem) || 0, venda: Number(original.venda) || 0 };
+}
+
 export function mudarCompra(p: PrecoSimples, compra: number): PrecoSimples {
   return { ...p, compra, venda: somarPercentual(compra, p.margem) };
 }

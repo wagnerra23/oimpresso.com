@@ -11,26 +11,26 @@ screen: Associacoes/Atividades
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Atividades.tsx
 archetype: list
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 80
+nota: 82
 nivel: "Advanced"
-baseline_anterior: 80   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 80   # nota antes do lote de usabilidade de 2026-12-24
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
-graded_at: "2026-12-06"
-resumo: "list da Associação, nota sobre 10 de 16 dimensões. Carrega em partes (<Deferred>). Pior dimensão: brand_confidence 70."
-dimensoes: { performance_perceived: 85, error_recovery: 75, a11y_wcag: 82, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 79, brand_confidence: 70, preflight_conformance: 76 }
+source: leitura-codigo-rubrica-associacoes-2026-12-24-lote-usabilidade
+graded_at: "2026-12-24"
+resumo: 'Presença que não grava avisa na linha, painel que não chega oferece nova tentativa e título editável no Button do DS. Nota 80→82 (rubrica por leitura do código entregue, sem render em produção); brand_confidence 70 segue preso ao gate visual [W].'
+dimensoes: { performance_perceived: 85, error_recovery: 82, a11y_wcag: 82, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "Atividades.tsx:94 <Deferred> com Skeleton"
-  error_recovery: "Atividades.tsx:382 erro do arquivo"
+  error_recovery: 'Atividades.tsx: carga que falha vira aviso com "Tentar de novo" (DeferredComErro) em vez de esqueleto para sempre; PresencaPeloCelular avisa "Não gravou. Toque de novo." (falha de rede ou recusa), antes muda'
   a11y_wcag: "Atividades.tsx:135,142,152,278,298,334"
   mobile_fit: "Atividades.tsx:172 grid responsiva"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "Atividades.tsx:165 VazioPrimeiraVez por ano; :170 VazioSemResultado com limpar filtro"
   information_hierarchy: "Atividades.tsx:80 AssociacaoHeader"
-  internal_consistency: "Atividades.tsx:190 <button> cru como link do título; Atividades.tsx:80"
+  internal_consistency: 'Atividades.tsx: título que edita usa Button variant=link do DS, sem <button> cru'
   brand_confidence: "Atividades.charter.md: status draft — gate visual [W] não fechado"
-  preflight_conformance: "charter (draft) + casos.md ao lado; 6 âncoras data-contract; hand-roll: Atividades.tsx:190 <button> cru como link do título"
+  preflight_conformance: 'charter (draft) + casos.md ao lado; 6 âncoras data-contract; sem hand-roll'
 gaps:
   - dim: "Brand-confidence"
     best_of_class: "Linear: tela promovida a live só depois da aprovação visual"

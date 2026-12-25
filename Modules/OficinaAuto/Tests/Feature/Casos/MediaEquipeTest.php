@@ -195,11 +195,23 @@ it('M29 · mecânico não recebe preço nem custo em nenhuma resposta', function
     $this->f->ligar('equipe', 'pecas', 'orcamento');
     [$os] = $this->f->osOrcada('em_execucao');
     $this->f->como(mecanico($this->f));
-    $semDinheiro = function ($json) {
-        foreach (['480', '150', '120', '300', '180'] as $n) {
-            expect($json)->not->toMatch('/[:\[]"?'.$n.'(\.0+)?"?[,}\]]/');
+    // Procura os preços da OS em qualquer campo, menos nos identificadores: o id da OS, do item ou da
+    // etapa cresce com a suíte e um dia vale 150. A lista traz o caminho do campo que vazou.
+    $dinheiroEm = function (array $dados, string $onde = '') use (&$dinheiroEm): array {
+        $achados = [];
+        foreach ($dados as $chave => $valor) {
+            if (is_array($valor)) {
+                $achados = [...$achados, ...$dinheiroEm($valor, "{$onde}{$chave}.")];
+            } elseif (is_numeric($valor) && in_array((float) $valor, [480.0, 150.0, 120.0, 300.0, 180.0], true)
+                && ! (in_array($chave, ['id', 'os', 'eu'], true) || str_ends_with((string) $chave, '_id'))) {
+                $achados[] = "{$onde}{$chave}={$valor}";
+            }
         }
+
+        return $achados;
     };
+    expect($dinheiroEm(['id' => 150, 'itens' => [['item_id' => 480, 'preco' => '150.00', 'novo' => 120]]]))->toBe(['itens.0.preco=150.00', 'itens.0.novo=120']);
+    $semDinheiro = fn (string $json) => expect($dinheiroEm(json_decode($json, true, 512, JSON_THROW_ON_ERROR)))->toBe([]);
     $ficha = $this->getJson("/oficina-auto/service-orders/{$os}")->assertOk();
     expect($ficha->json('items.0.descricao'))->toBe('Pastilha de freio')->and($ficha->json('items.0.valor_total'))->toBeNull()->and($ficha->json('items_total'))->toBeNull();
     $semDinheiro($ficha->getContent());
@@ -212,6 +224,18 @@ it('M29 · mecânico não recebe preço nem custo em nenhuma resposta', function
     }
     $this->f->como($this->f->usuario(['oficinaauto.service_order.view', 'oficinaauto.valores.view']));
     expect((float) $this->getJson("/oficina-auto/service-orders/{$os}")->json('items_total'))->toBe(480.0);
+});
+
+it('M29 · a ficha do veículo mostra as OS ao mecânico sem o valor delas', function () {
+    $this->f->ligar('equipe');
+    [$os] = $this->f->osOrcada('em_execucao');
+    $carro = DB::table('service_orders')->where('id', $os)->value('vehicle_id');
+    $doHistorico = fn () => $this->get("/oficina-auto/veiculos/{$carro}")->assertOk()->viewData('page')['props']['veiculo']['historico'][0];
+    $ve = ['oficinaauto.vehicle.view', 'oficinaauto.service_order.view'];
+    $this->f->como($this->f->usuario($ve));
+    expect($doHistorico())->toMatchArray(['id' => $os, 'total' => null]);
+    $this->f->como($this->f->usuario([...$ve, 'oficinaauto.valores.view']));
+    expect($doHistorico())->toMatchArray(['id' => $os, 'total' => 480.0]);
 });
 
 it('G21 · fila da recepção por consultor, na ordem de chegada', function () {

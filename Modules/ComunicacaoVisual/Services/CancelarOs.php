@@ -18,7 +18,9 @@ use Modules\ComunicacaoVisual\Entities\Os;
  *   feito     = valor da OS × m² impresso ÷ m² vendido, no máximo o valor da OS
  *   sugestão  = o maior dos dois, no máximo o valor da OS
  * Quem cancela decide o valor (0 até o valor da OS); a sugestão não é gravada sozinha. O valor fica no histórico
- * da OS como "a cobrar": nenhuma venda, nota ou boleto nasce daqui, e o valor da OS não muda.
+ * da OS como "a cobrar" e o valor da OS não muda. Com "saldo_da_os" ligada, o que o cliente já pagou é confrontado com ele:
+ * sobra vira "a devolver" e falta continua a receber (SaldoDaOs). Com a venda da OS ligada (US-COMVIS-084), o valor vira uma
+ * venda; se ela não puder nascer, a OS não é cancelada e a tela diz por quê. Nota e boleto não saem daqui.
  *
  * Recusa: OS concluída, cancelada ou faturada; apontamento em andamento; instalação já concluída.
  * Tier 0 (ADR 0093): tudo filtra o `$businessId`.
@@ -27,7 +29,7 @@ final class CancelarOs
 {
     public function __construct(private readonly PosCalculoDaOs $posCalculo) {}
 
-    /** @return array{valor_os: string, m2_vendido: string, m2_impresso: string, gasto: string, gasto_completo: bool, feito: string, sugestao: string, instalacoes: int} */
+    /** @return array{valor_os: string, recebido: string, m2_vendido: string, m2_impresso: string, gasto: string, gasto_completo: bool, feito: string, sugestao: string, instalacoes: int} */
     public function previa(int $businessId, int $osId): array
     {
         $os = $this->os($businessId, $osId, false);
@@ -45,6 +47,8 @@ final class CancelarOs
 
         return [
             'valor_os' => self::reais($valor),
+            // US-COMVIS-081: o que o cliente já pagou; a tela mostra quanto sobra para devolver.
+            'recebido' => self::reais(self::cent(DB::table('comvis_recebimentos')->where('business_id', $businessId)->where('os_id', $osId)->whereNull('desfeito_em')->sum('valor'))),
             'm2_vendido' => sprintf('%d.%03d', intdiv($vendido, 1000), $vendido % 1000),
             'm2_impresso' => (string) $pc['m2_impresso'],
             'gasto' => self::reais($gasto),
@@ -87,7 +91,12 @@ final class CancelarOs
                 'dados_json' => ['etapa' => $etapa, 'previa' => $previa, 'instalacoes' => $instalacoes], 'user_id' => $userId,
             ]);
 
-            return $os;
+            $venda = app(OsViraVenda::class);
+            if ($os->orcamento_id !== null && OsViraVenda::ligado($businessId) && $venda->doCancelamento($businessId, $os) !== []) { // sem a venda, o valor a cobrar se perderia
+                $venda->faturar($businessId, $osId, $userId);
+            }
+
+            return $os->refresh();
         });
     }
 
@@ -103,7 +112,7 @@ final class CancelarOs
         if (in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
             throw new \DomainException("A OS {$os->numero} já está ".($os->status_etapa === 'concluida' ? 'entregue' : 'cancelada').'.');
         }
-        if ($os->transaction_id !== null) {
+        if ($os->transaction_id !== null || \Illuminate\Support\Facades\DB::table('comvis_faturas_parciais')->where('business_id', $os->business_id)->where('os_id', $os->id)->exists()) {
             throw new \DomainException("A OS {$os->numero} já virou venda: cancele pela venda.");
         }
         if (DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $os->id)->whereNull('finalizado_em')->exists()) {

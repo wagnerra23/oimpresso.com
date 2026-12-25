@@ -487,3 +487,8 @@ R$ 2.500,80
 # 2026-12-23 — cartão da oficina na Jana (OrcamentoOficinaEsperandoFonteTest): título esperado com a soma
 # dos itens do fixture, tenant fictício 98 e cliente inventado; não é valor de cliente (ADR 0407).
 Orçamento da OS 501 de Transportes Alfa espera resposta há 3 dias, R$ 1.200,75
+# ── Inter por arquivo (2026-12-24) ───────────────────────────────────────────
+# O mínimo do boleto é regra pública do banco (manual CNAB 400 do Inter, item 18); o total é a soma de dois
+# boletos fictícios do teste da tela. Nenhum é valor de cliente.
+boleto de menos de R$ 2,50
+2 boleto(s), R$ 762,45

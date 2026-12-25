@@ -88,6 +88,24 @@ describe('CV · Materiais e acabamentos', () => {
     expect(JSON.parse(init.body)).toMatchObject({ nome: 'Lona 440g', categoria: 'lona', preco_venda_m2: 52.5, perda_pct: 5, unidade: 'm2' });
   });
 
+  it.each([
+    ['1.234,56', 1234.56],
+    ['52,50', 52.5],
+    ['52.50', 52.5],
+    ['1.234', 1.234],
+  ])('UC-CVMAT-01 [V0] · preço digitado "%s" vai como %d, nunca vazio', async (digitado, esperado) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(resposta(true, 201, { material: { id: 1 } })) as unknown as typeof fetch;
+    render(<Materiais materiais={[]} acabamentos={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: /Novo material/ }));
+    fireEvent.change(await screen.findByLabelText('Nome'), { target: { value: 'Lona 440g' } });
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'lona' } });
+    fireEvent.change(screen.getByLabelText('Preço de venda (R$)'), { target: { value: digitado } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar material' }));
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    const [, init] = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(JSON.parse(init.body).preco_venda_m2).toBe(esperado);
+  });
+
   it('UC-CVMAT-06 · liga o material a um produto em m² e manda o product_id', async () => {
     const linha = (product_id: number, name: string, unit: string) => ({ product_id, name, sub_sku: `P-${product_id}`, unit });
     globalThis.fetch = vi.fn((url: string) =>

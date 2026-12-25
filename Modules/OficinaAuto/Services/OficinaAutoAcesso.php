@@ -28,4 +28,19 @@ class OficinaAutoAcesso
         return (bool) app(ModuleUtil::class)
             ->hasThePermissionInSubscription((int) $businessId, self::PACOTE, 'superadmin_package');
     }
+
+    /**
+     * A assinatura da própria empresa, quem quer que esteja olhando. `pacoteAtivo` responde sim para qualquer
+     * empresa quando o usuário é superadmin; na tela da plataforma isso listaria todas como oficina.
+     */
+    public function contratado(int $businessId): bool
+    {
+        if (! class_exists(\Modules\Superadmin\Entities\Subscription::class)) {
+            return false;
+        }
+        /** @var \Modules\Superadmin\Entities\Subscription|null $assinatura */
+        $assinatura = \Modules\Superadmin\Entities\Subscription::active_subscription($businessId);
+
+        return $assinatura !== null && ! empty(((array) $assinatura->package_details)[self::PACOTE]);
+    }
 }

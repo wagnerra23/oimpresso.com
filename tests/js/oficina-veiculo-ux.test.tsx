@@ -1,7 +1,7 @@
 /**
- * OficinaAuto/Vehicles/{Show,Edit} — atalhos e leitura do cadastro de veículo.
+ * OficinaAuto/Vehicles/Edit — consulta de placa. A lista e a ficha estão em oficina-veiculos.test.tsx.
  *
- * @covers-us UC-OVS-03 UC-OVS-04 UC-OVE-04 UC-OVI-04
+ * @covers-us UC-OVE-04
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -23,7 +23,6 @@ vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
-import VehiclesShow from '@/Pages/OficinaAuto/Vehicles/Show'
 import VehiclesEdit from '@/Pages/OficinaAuto/Vehicles/Edit'
 
 const base = {
@@ -55,28 +54,6 @@ afterEach(() => {
 })
 
 describe('Veículo', () => {
-  it('UC-OVS-03 · "Nova OS" da ficha abre a OS já com este veículo', () => {
-    render(<VehiclesShow {...({ vehicle: { ...base, service_orders: [] } } as never)} />)
-    const link = screen.getByText('Nova OS').closest('a')
-    // O Create lê ?vehicle= para pré-selecionar; ?vehicle_id= nunca preenchia.
-    expect(link?.getAttribute('href')).toBe('/oficina-auto/ordens-servico/create?vehicle=5')
-  })
-
-  it('UC-OVS-04 · histórico longo mostra as mais recentes e "Ver todas" abre o resto', () => {
-    const service_orders = Array.from({ length: 12 }, (_, i) => ({
-      id: i + 1,
-      status: 'concluida',
-      entered_at: `2026-0${(i % 9) + 1}-10T10:00:00`,
-      notes: null,
-    }))
-    render(<VehiclesShow {...({ vehicle: { ...base, service_orders } } as never)} />)
-    const lista = screen.getByTestId('historico-os')
-    expect(lista.querySelectorAll('li').length).toBe(8)
-    expect(screen.getByText('Histórico de OS (12)')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Ver todas as 12 OS' }))
-    expect(screen.getByTestId('historico-os').querySelectorAll('li').length).toBe(12)
-  })
-
   it('UC-OVE-04 · no Edit, Buscar consulta a placa e anuncia o retorno', async () => {
     const fetchSpy = vi.fn().mockResolvedValue({
       ok: true,
@@ -91,32 +68,5 @@ describe('Veículo', () => {
     expect(fetchSpy).toHaveBeenCalledWith('/oficina-auto/veiculos/consulta-placa', expect.objectContaining({ method: 'POST' }))
     expect(dados.color).toBe('BRANCO')
     expect(screen.getByTestId('consulta-placa-retorno').getAttribute('aria-live')).toBe('polite')
-  })
-})
-
-// ─── Lista de veículos ──────────────────────────────────────────────────────
-vi.mock('@/Pages/OficinaAuto/ProducaoOficina/_components/ServiceOrderRichSheet', () => ({ default: () => null }))
-vi.mock('@/Components/shared/ModuleTabs', () => ({ default: () => null }))
-
-import VehiclesIndex from '@/Pages/OficinaAuto/Vehicles/Index'
-
-describe('Lista de veículos', () => {
-  const props = {
-    vehicles: { data: [], current_page: 1, last_page: 1, per_page: 20, total: 0, from: null, to: null },
-    kpis: { disponivel: 0, locada: 0, manutencao: 0, atrasada: 0, total: 0 },
-    filters: { q: '', status: 'all' },
-  }
-
-  it('UC-OVI-04 · "/" leva o foco à busca, e não rouba a tecla de quem está digitando', () => {
-    render(<VehiclesIndex {...(props as never)} />)
-    const busca = screen.getByLabelText('Buscar veículo ou cliente')
-    fireEvent.keyDown(window, { key: '/' })
-    expect(document.activeElement).toBe(busca)
-    expect(busca.getAttribute('aria-keyshortcuts')).toBe('/')
-  })
-
-  it('UC-OVI-04 · não há mais o seletor "Grade Avançada" que mostrava a mesma tabela', () => {
-    render(<VehiclesIndex {...(props as never)} />)
-    expect(screen.queryByRole('group', { name: 'Modo de visualização' })).toBeNull()
   })
 })

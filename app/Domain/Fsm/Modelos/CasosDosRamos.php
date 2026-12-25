@@ -332,5 +332,65 @@ final class CasosDosRamos
         'UC-FLX-130' => ['Limite de IA por empresa', 'financeiro', 'qualquer etapa', 'No limite a IA para e avisa quando volta; o resto do sistema segue', 'micro', self::TODAS, '', [
             ['Modules/Jana/Tests/Feature/LimiteDeIaTest.php', 'UC-IALIM-02'],
         ]],
+        'UC-FLX-131' => ['Preço por peça que cai com a quantidade', 'venda', 'Orçamento', '100, 500 ou 1.000 cartões: usa o preço da faixa', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-04'],
+        ]],
+        'UC-FLX-132' => ['Preço que cai por volume de m²', 'venda', 'Orçamento', 'Vale a maior faixa alcançada; preço digitado ganha da faixa', 'pequena', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-02'],
+        ]],
+        'UC-FLX-133' => ['Preço de contrato por cliente', 'venda', 'Orçamento', 'Vale enquanto o contrato vigora; vencido, volta a tabela', 'media', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-03'],
+        ]],
+        'UC-FLX-134' => ['Preparo, dificuldade, tinta e urgência no preço', 'venda', 'Orçamento', 'Somam na peça, e o pedido mínimo completa o valor', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-05'],
+        ]],
+        'UC-FLX-135' => ['Orçamento abaixo da margem mínima', 'venda', 'Orçamento', 'Só salva quem cuida do custo; os outros não veem o custo', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-06'],
+        ]],
+        'UC-FLX-136' => ['Cliente traz o material', 'venda', 'Orçamento', 'Cobra só a impressão ou a aplicação', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-07'],
+        ]],
+        'UC-FLX-137' => ['Material em chapa', 'venda', 'Orçamento', 'Cobra as chapas inteiras e mostra a sobra', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-08'],
+        ]],
+        'UC-FLX-138' => ['Orçamento da instalação por componente', 'venda', 'Orçamento', 'Soma deslocamento, equipe, altura e andaime', 'micro', self::INSTALAM, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-09'],
+        ]],
+        'UC-FLX-139' => ['Serviço próprio no orçamento', 'venda', 'Orçamento', 'Retirar adesivo velho ou descartar entra por m² ou valor fixo e vai para a OS', 'micro', self::INSTALAM, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-15'],
+        ]],
+        'UC-FLX-140' => ['Medida digitada em centímetro avisa', 'venda', 'Orçamento', 'Mostra o aviso e deixa seguir', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-10'],
+        ]],
+        'UC-FLX-141' => ['Modelo de fachada pronto', 'venda', 'Orçamento', 'Vira lona, estrutura e elétrica com a medida do trabalho', 'pequena', self::INSTALAM, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php', 'UC-CVREG-11'],
+        ]],
+        'UC-FLX-142' => ['Cliente muda o pedido com parte já feita', 'venda', 'Aprovado', 'A versão nova não pode ter menos do que já foi impresso ou entregue', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/VersoesDoOrcamentoContratoTest.php', 'UC-CVVER-03'],
+        ]],
+        'UC-FLX-143' => ['Prazo para enquanto espera o cliente', 'producao', 'Arte', 'Arte ou sinal pendente empurra a data os mesmos dias', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php', 'UC-CVDIA-01'],
+        ]],
+        'UC-FLX-144' => ['Pedido parado há mais de 30 dias', 'producao', 'Arte', 'Pede para rever o preço antes de seguir', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php', 'UC-CVDIA-02'],
+        ]],
+        'UC-FLX-145' => ['Alteração de arte além do combinado', 'producao', 'Arte', 'Guarda o valor e soma na venda da OS', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php', 'UC-CVDIA-03'],
+        ]],
+        'UC-FLX-146' => ['Conferir o arquivo antes de imprimir', 'producao', 'Arte', 'Compara qualidade, proporção e cor com a medida da peça', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php', 'UC-CVDIA-07'],
+        ]],
+        'UC-FLX-147' => ['Retalho guardado e usado depois', 'producao', 'Impressão', 'Aparece na OS em que serve e sai do estoque uma vez só', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php', 'UC-CVDIA-04'],
+        ]],
+        'UC-FLX-148' => ['Peça ou veículo do cliente na gráfica', 'producao', 'OS criada', 'Registra o estado e as avarias; a OS só conclui depois de devolver', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php', 'UC-CVDIA-05'],
+        ]],
+        'UC-FLX-149' => ['Garantia com prazo por material', 'entrega', 'Entregue', 'Conta da entrega e avisa quando venceu', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php', 'UC-CVDIA-06'],
+        ]],
+        'UC-FLX-150' => ['Avisar que está pronto', 'entrega', 'Pronto', 'Guarda desde quando está pronta e avisa o cliente', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
+            ['Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php', 'UC-CVMUD-12'],
+        ]],
     ];
 }

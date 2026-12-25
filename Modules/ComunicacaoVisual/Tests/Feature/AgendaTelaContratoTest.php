@@ -107,6 +107,19 @@ it('UC-CVAG-01 · a semana lista só as instalações desta empresa que caem nel
     expect(cvAgendaPagina($this, $user, ['semana' => '2026-10-30'])['props']['semana'])->toBe('2026-10-26');
 });
 
+it('UC-CVAG-09 · a visita técnica ocupa a pessoa na semana, com a função ligada e só desta empresa [T0]', function () {
+    $user = $this->usuarioComPermissoes(['comvis.os.view'], $this->biz);
+    $visita = fn (int $biz, string $status = 'agendada', string $dia = '2026-10-21') => DB::table('comvis_visitas')->insertGetId(['business_id' => $biz, 'tipo' => 'fachada', 'tecnico_id' => $this->a->id, 'inicio' => "{$dia} 09:00:00", 'fim' => "{$dia} 10:00:00", 'status' => $status, 'created_at' => now(), 'updated_at' => now()]);
+    $minha = $visita($this->biz->id);
+    $visita($this->biz->id, 'cancelada');
+    $visita($this->biz->id, 'agendada', '2026-10-28');
+    $visita($this->outra->id);
+    $ids = fn () => array_column(cvAgendaPagina($this, $user, [], 'visitas')['props']['visitas'], 'id');
+    expect($ids())->toBe([]);
+    app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->definir($this->biz->id, 'visitas', true, null);
+    expect($ids())->toBe([$minha]);
+});
+
 it('UC-CVAG-02 · equipe e OS do formulário são só desta empresa, e OS concluída fica fora', function () {
     $pagina = cvAgendaPagina($this, $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz));
 

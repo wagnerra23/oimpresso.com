@@ -10,17 +10,19 @@ return [
     'ambiente_default' => 'homologacao',
 
     /**
-     * IBS e CBS "pelo padrão do ano" das naturezas da tela (RUNBOOK-tributacao §Naturezas).
-     * Frações (0,001 = 0,1%). LC 214/2025, transição: 2026 é o ano de teste (IBS 0,1% e CBS 0,9%);
-     * em 2027 e 2028 o IBS fica em 0,05% estadual + 0,05% municipal e a CBS é a alíquota de
-     * referência menos 0,1 ponto. A referência da CBS sai por resolução do Senado (prazo 15/12/2026,
-     * a partir do cálculo do TCU): enquanto ela não estiver aqui, `cbs` fica null e o motor recusa a
-     * natureza com o motivo, em vez de calcular com zero. Cadastrar o ano é um PR de uma linha.
+     * IBS e CBS "pelo padrão do ano", em fração (0,001 = 0,1%); `ibs` é o total e `ibs_mun` a parte do
+     * município. LC 214/2025, transição: 2026 é o ano de teste (IBS 0,1%, todo no estado, e CBS 0,9%);
+     * em 2027 e 2028 o IBS é 0,05% do estado e 0,05% do município, e a CBS é a de referência menos 0,1
+     * ponto. A de 2027 é 10,5% (Resolução do Senado 61/2026), logo 10,4%, a mesma do comunicado
+     * conjunto do CGIBS e da Receita de 23/12/2026. A de 2028 ainda não saiu: `cbs` fica null e o motor
+     * recusa com o motivo, em vez de calcular com zero. Cadastrar o ano é um PR de uma linha.
+     * `base_cheia` = o ano ainda calcula sobre o valor cheio do item. A conta sem ICMS, PIS e COFINS
+     * (LC 214/2025, art. 12, § 2º, V) entra em 01/01/2027; as notas de 2026, só informativas, não mudam.
      */
     'ibs_cbs_por_ano' => [
-        2026 => ['ibs' => 0.001, 'cbs' => 0.009],
-        2027 => ['ibs' => 0.001, 'cbs' => null],
-        2028 => ['ibs' => 0.001, 'cbs' => null],
+        2026 => ['ibs' => 0.001, 'ibs_mun' => 0.0, 'cbs' => 0.009, 'base_cheia' => true],
+        2027 => ['ibs' => 0.001, 'ibs_mun' => 0.0005, 'cbs' => 0.104],
+        2028 => ['ibs' => 0.001, 'ibs_mun' => 0.0005, 'cbs' => null],
     ],
 
     /**

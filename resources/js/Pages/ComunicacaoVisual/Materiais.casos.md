@@ -36,7 +36,7 @@ last_run_ci: "2026-12-21 — UC-CVMAT-06 e UC-CVCAT-04 novos: vitest tests/js/cv
 **Dado** o gerente com `comvis.material.manage` **Quando** grava "Lona 440g" (categoria lona, venda e custo por
 m², mínimo, perda %, largura da bobina e preço da emenda) **Então** volta 201 com os mesmos valores e o material
 é da empresa dele; a lista da tela traz o novo e não traz o material da empresa 99. Na tela, o preço aceita
-vírgula decimal.
+vírgula decimal e ponto de milhar (`1.234,56`); antes esse formato ia vazio, sem aviso.
 
 Status: 🧪
 

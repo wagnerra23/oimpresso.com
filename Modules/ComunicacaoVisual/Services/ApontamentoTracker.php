@@ -75,6 +75,13 @@ class ApontamentoTracker
             );
         }
 
+        // US-COMVIS-082: sem arte aprovada e sinal pago a máquina não começa, como a etapa não anda.
+        $liberacao = app(LiberacaoDaOs::class);
+        $os = $liberacao->acompanhar((int) $os->business_id, $osId, $operadorId);
+        if (($segura = $liberacao->seguraImpressao((int) $os->business_id, $os)) !== null) {
+            throw new RuntimeException($segura);
+        }
+
         // Garante 1 spool ativo por operador (global scope do Apontamento filtra business)
         $emAndamento = $this->emAndamento($operadorId);
         if ($emAndamento !== null) {
@@ -122,15 +129,16 @@ class ApontamentoTracker
      * @param  int    $apontamentoId  ID do apontamento (filtrado pelo global scope business_id)
      * @param  float  $m2Produzido   m² efetivamente produzidos (informado pelo operador)
      * @param  string|null $observacoes Observações opcionais
+     * @param  array{m2_refugo?: float|null, refugo_motivo?: string|null, lote?: string|null} $perda US-COMVIS-040: perdido, motivo e lote da bobina
      * @return Apontamento
      * @throws RuntimeException Se apontamento não encontrado ou já finalizado
      */
-    public function finalizar(int $apontamentoId, float $m2Produzido, ?string $observacoes = null): Apontamento
+    public function finalizar(int $apontamentoId, float $m2Produzido, ?string $observacoes = null, array $perda = []): Apontamento
     {
         return OtelHelper::spanBiz('comvis.apontamento.finalizar', function () use (
-            $apontamentoId, $m2Produzido, $observacoes
+            $apontamentoId, $m2Produzido, $observacoes, $perda
         ) {
-            return $this->finalizarInterno($apontamentoId, $m2Produzido, $observacoes);
+            return $this->finalizarInterno($apontamentoId, $m2Produzido, $observacoes, $perda);
         }, ['apontamento_id' => $apontamentoId, 'm2_produzido' => $m2Produzido]);
     }
 
@@ -138,7 +146,7 @@ class ApontamentoTracker
      * Implementação interna de finalizar — envolvida pelo span OTel acima.
      * Loga apontamento finalizado em canal estruturado (D9 observability).
      */
-    private function finalizarInterno(int $apontamentoId, float $m2Produzido, ?string $observacoes): Apontamento
+    private function finalizarInterno(int $apontamentoId, float $m2Produzido, ?string $observacoes, array $perda = []): Apontamento
     {
         $apontamento = Apontamento::find($apontamentoId);
 
@@ -166,13 +174,17 @@ class ApontamentoTracker
             $driftPercent = round((($m2Produzido - $m2Orcado) / $m2Orcado) * 100, 2);
         }
 
-        $apontamento->update([
-            'finalizado_em'    => $finalizadoEm,
-            'duracao_segundos' => $duracaoSegundos,
-            'm2_produzido'     => round($m2Produzido, 3),
-            'drift_percent'    => $driftPercent,
-            'observacoes'      => $observacoes,
-        ]);
+        // US-COMVIS-083: o impresso e o perdido saem do estoque junto com o apontamento, ou nada é gravado.
+        \Illuminate\Support\Facades\DB::transaction(function () use ($apontamento, $finalizadoEm, $duracaoSegundos, $m2Produzido, $driftPercent, $observacoes, $perda) {
+            $apontamento->update([
+                'finalizado_em'    => $finalizadoEm,
+                'duracao_segundos' => $duracaoSegundos,
+                'm2_produzido'     => round($m2Produzido, 3),
+                'drift_percent'    => $driftPercent,
+                'observacoes'      => $observacoes,
+            ] + array_filter(array_intersect_key($perda, ['m2_refugo' => 1, 'refugo_motivo' => 1, 'lote' => 1]), fn ($v) => $v !== null));
+            app(BaixaDeMaterial::class)->doApontamento($apontamento, (int) $apontamento->operador_id);
+        });
 
         // Log estruturado D9 — apontamento finalizado (audit + dashboard)
         Log::info('comvis.apontamento.finalizado', [

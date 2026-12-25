@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\ComunicacaoVisual\Entities\RegraDePreco;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 use Modules\ComunicacaoVisual\Services\MontagemPorModelo;
 
 /**
@@ -90,9 +91,10 @@ class RegraDePrecoController extends Controller
         $d = $request->validate([
             'tipo' => ['required', Rule::in(array_keys(RegraDePreco::TIPOS))], 'nome' => ['required', 'string', 'max:80'], 'modo' => ['required', 'string'],
             'valor' => ['required', 'numeric', 'min:0', 'max:9999999'], 'a_partir_de' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'fator' => ['nullable', 'numeric', 'min:0', 'max:9999'],
             'material_id' => ['nullable', 'integer', Rule::exists('comvis_materiais', 'id')->where('business_id', $biz)->whereNull('deleted_at')],
             'contato_id' => ['nullable', 'integer', Rule::exists('contacts', 'id')->where('business_id', $biz)->whereNull('deleted_at')],
-            'vale_de' => ['nullable', 'date'], 'vale_ate' => ['nullable', 'date', 'after_or_equal:vale_de'], 'ativo' => ['sometimes', 'boolean'],
+            'vale_de' => ['nullable', 'date'], 'vale_ate' => ['nullable', 'date', DepoisDe::regra($request, 'vale_de')], 'ativo' => ['sometimes', 'boolean'],
         ], ['nome.required' => 'Dê um nome à regra.', 'valor.required' => 'Informe o valor.', 'vale_ate.after_or_equal' => 'A validade termina antes de começar.']);
         $erros = [];
         if (! in_array($d['modo'], RegraDePreco::TIPOS[$d['tipo']][1], true)) {
@@ -101,24 +103,33 @@ class RegraDePrecoController extends Controller
         if (in_array($d['tipo'], ['faixa_m2', 'faixa_unidade', 'contrato'], true) && empty($d['material_id'])) {
             $erros['material_id'] = 'Escolha o material.';
         }
-        if ($d['tipo'] === 'contrato' && empty($d['contato_id'])) {
+        if (in_array($d['tipo'], ['contrato', 'multa_atraso'], true) && empty($d['contato_id'])) {
             $erros['contato_id'] = 'Escolha o cliente do contrato.';
         }
         if ($d['modo'] === 'percentual' && (float) $d['valor'] > ($d['tipo'] === 'faixa_m2' ? 99 : 1000)) {
             $erros['valor'] = 'A porcentagem está alta demais.';
         }
+        if ($d['tipo'] === 'led' && ((float) ($d['a_partir_de'] ?? 0) <= 0 || (float) ($d['fator'] ?? 0) <= 0)) {
+            $erros['a_partir_de'] = 'Informe quantos módulos vão em cada m² e os watts de cada um.';
+        }
+        if ($d['tipo'] === 'fonte' && (float) ($d['a_partir_de'] ?? 0) <= 0) {
+            $erros['a_partir_de'] = 'Informe os watts da fonte.';
+        }
+        if ($d['tipo'] === 'estrutura' && $d['modo'] === 'barra' && (float) ($d['a_partir_de'] ?? 0) <= 0) {
+            $erros['a_partir_de'] = 'Informe o comprimento da barra.';
+        }
         if ($erros !== []) {
             throw ValidationException::withMessages($erros);
         }
 
-        return ['a_partir_de' => $d['a_partir_de'] ?? 0, 'material_id' => $d['material_id'] ?? null, 'contato_id' => $d['tipo'] === 'contrato' ? $d['contato_id'] : null,
+        return ['a_partir_de' => $d['a_partir_de'] ?? 0, 'fator' => in_array($d['tipo'], ['led', 'estrutura'], true) ? ($d['fator'] ?? null) : null, 'material_id' => $d['material_id'] ?? null, 'contato_id' => in_array($d['tipo'], ['contrato', 'multa_atraso'], true) ? $d['contato_id'] : null,
             'vale_de' => $d['vale_de'] ?? null, 'vale_ate' => $d['vale_ate'] ?? null] + $d;
     }
 
     /** @return array<string, mixed> */
     private static function formato(RegraDePreco $r): array
     {
-        return ['id' => (int) $r->id, 'tipo' => $r->tipo, 'nome' => $r->nome, 'modo' => $r->modo, 'valor' => (float) $r->valor, 'a_partir_de' => (float) $r->a_partir_de,
+        return ['id' => (int) $r->id, 'tipo' => $r->tipo, 'nome' => $r->nome, 'modo' => $r->modo, 'valor' => (float) $r->valor, 'a_partir_de' => (float) $r->a_partir_de, 'fator' => $r->fator === null ? null : (float) $r->fator,
             'material_id' => $r->material_id, 'contato_id' => $r->contato_id,
             'cliente' => $r->contato_id === null ? null : DB::table('contacts')->where('business_id', $r->business_id)->where('id', $r->contato_id)->value('name'),
             'vale_de' => $r->vale_de?->toDateString(), 'vale_ate' => $r->vale_ate?->toDateString(), 'ativo' => (bool) ($r->ativo ?? true)];

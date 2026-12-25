@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Support\DiaDoVencimento;
 
 /**
  * Service thin de lifecycle de Subscription (rb_subscriptions).
@@ -244,7 +246,7 @@ class AssinaturaService
             $anterior = $sub->next_due_date?->toDateString();
             $novoVencimento = $anterior === null
                 ? $this->calcularProximoVencimento(now()->toDateString(), $ciclo)
-                : ($cobrarParados ? $anterior : CicloDaAssinatura::primeiroDeHojeEmDiante(Carbon::parse($anterior), $ciclo, Carbon::today())->toDateString());
+                : ($cobrarParados ? $anterior : CicloDaAssinatura::primeiroDeHojeEmDiante(Carbon::parse($anterior), $ciclo, Carbon::today(), DiaDoVencimento::de($sub))->toDateString());
 
             $sub->update([
                 'status'        => 'active',
@@ -269,6 +271,57 @@ class AssinaturaService
             'business_id'    => $businessId,
             'subscription_id' => $subscriptionId,
         ]);
+    }
+
+    /**
+     * US-FIN-097 — "pausada até" uma data que já chegou: volta pela mesma regra do botão Reativar, sem cobrar os
+     * meses parados. Só nas empresas de `recurringbilling_pausas.retomar_business_ids` (vazia = nenhuma): quem
+     * está esquecido na pausa passa a ser cobrado. Antes de ligar, `rb:conferir-assinaturas` lista quem volta.
+     *
+     * @return array{retomadas:int, erros:int}
+     */
+    public function retomarVencidas(int $businessId): array
+    {
+        $r = ['retomadas' => 0, 'erros' => 0];
+        if (! in_array($businessId, array_map('intval', (array) config('recurringbilling_pausas.retomar_business_ids', [])), true)) {
+            return $r;
+        }
+
+        $vencidas = fn () => Subscription::query()->where('business_id', $businessId)->where('status', 'paused')
+            ->whereNotNull('paused_until')->whereDate('paused_until', '<=', Carbon::today()->toDateString());
+
+        foreach ($vencidas()->orderBy('id')->pluck('id') as $id) {
+            try {
+                $r['retomadas'] += DB::transaction(function () use ($vencidas, $businessId, $id): int {
+                    // Relida com trava: alguém pode ter reativado, cancelado ou esticado a pausa nesse meio tempo.
+                    $sub = $vencidas()->whereKey($id)->lockForUpdate()->first();
+                    if ($sub === null) {
+                        return 0;
+                    }
+                    $ate = Carbon::parse($sub->getAttribute('paused_until'))->format('d/m/Y');
+                    $feita = $this->retomar($businessId, (int) $id);
+                    if (! ($feita['ok'] ?? false)) {
+                        throw new \RuntimeException((string) ($feita['error'] ?? 'não retomada'));
+                    }
+                    SubscriptionEvent::create([
+                        'business_id' => $businessId,
+                        'subscription_id' => (int) $id,
+                        'kind' => SubscriptionEvent::KIND_STATUS,
+                        'by_actor' => 'system:rb:generate-invoices',
+                        'body' => sprintf('Reativada: a pausa ia até %s. Próxima cobrança em %s; os meses parados não são cobrados.',
+                            $ate, Carbon::parse($feita['subscription']->getAttribute('next_due_date'))->format('d/m/Y')),
+                        'occurred_at' => now(),
+                    ]);
+
+                    return 1;
+                });
+            } catch (\Throwable $e) {
+                $r['erros']++;
+                Log::error('rb.assinatura.retomar_vencida_falhou', ['business_id' => $businessId, 'subscription_id' => $id, 'erro' => $e->getMessage()]);
+            }
+        }
+
+        return $r;
     }
 
     /**

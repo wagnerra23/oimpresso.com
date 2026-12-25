@@ -103,7 +103,15 @@ class FichaDaOs
             ])->values()->all();
     }
 
-    /** Só o nome de cada acabamento (o valor fica no orçamento). @return list<string> */
+    /** Linhas que só mudam o preço: quem produz não faz nada com elas (UC-CVOSF-11). */
+    private const SO_PRECO = ['regra_preparo', 'regra_urgencia', 'regra_pedido_minimo'];
+
+    /**
+     * Nome de cada acabamento com a quantidade que a produção precisa ("Ilhós: 32 un.", "Bainha: 16 m").
+     * Preço e valor ficam no orçamento. Item sem quantidade gravada, ou de tipo fixo, sai só com o nome.
+     *
+     * @return list<string>
+     */
     public static function nomesDosAcabamentos(mixed $json): array
     {
         $lista = is_string($json) ? json_decode($json, true) : $json;
@@ -112,13 +120,25 @@ class FichaDaOs
         }
 
         return array_values(array_map(
-            fn (array $a) => (string) ($a['nome'] ?? 'Acabamento'),
-            array_filter($lista, 'is_array'),
+            fn (array $a) => (string) ($a['nome'] ?? 'Acabamento').self::quantidadeDoAcabamento($a),
+            array_filter($lista, fn ($a) => is_array($a) && ! in_array($a['tipo'] ?? '', self::SO_PRECO, true)),
         ));
     }
 
+    /** @param array<string, mixed> $acabamento */
+    private static function quantidadeDoAcabamento(array $acabamento): string
+    {
+        $unidade = ['unitario' => 'un.', 'm_linear' => 'm', 'emenda' => 'm', 'm2' => 'm²'][$acabamento['tipo'] ?? ''] ?? null;
+        $base = (float) ($acabamento['base'] ?? 0);
+        if ($unidade === null || $base <= 0) {
+            return '';
+        }
+
+        return ': '.rtrim(rtrim(number_format($base, 3, ',', '.'), '0'), ',').' '.$unidade;
+    }
+
     /** @return list<array{id: int, nome: string, url: string}> */
-    private function arquivos(int $businessId, int $osId): array
+    public function arquivos(int $businessId, int $osId): array
     {
         // `media` não tem global scope: business_id explícito.
         return Media::query()->where('business_id', $businessId)
