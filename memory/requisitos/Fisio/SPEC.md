@@ -2,7 +2,7 @@
 id: requisitos-fisio-spec
 module: Fisio
 version: "1.1"
-last_updated: "2026-12-03"
+last_updated: "2026-12-24"
 owner: wagner
 status: rascunho
 status_nota: "ativo desde 2026-10-18 (ADR 0437 aceita); F1 no main, atrás do pacote fisio_module; em 2026-10-19 só US-FISIO-011 (texto dos questionários) e US-FISIO-012 seguem abertas"
@@ -708,3 +708,22 @@ Contexto (diagnóstico de 2026-11-30): as 22 histórias entregues fecharam cada 
 - E1-07 · `AgendaService::mudarStatus('realizado')` → `ConsultaRealizada` → linha do tempo + `EtapaDoLaudo` (UC-FPRP-03..04).
 - E1-09 · `Fisio/Prontuario/Portabilidade` (UC-FPO-01..05).
 - Autorização nova `rascunho_ia` (opcional, desligada) em Configurações do app.
+
+### US-FISIO-120 · Gestão da fisioterapia: pacote que se gasta sozinho, troca de profissional e registro cifrado — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-24 · type: story
+
+**Implementado em:** `Modules/Fisio/Http/Controllers/GestaoFisioController.php` · `Modules/Fisio/Services/Pacotes/PacoteDaConsulta.php` · `Modules/Fisio/Services/Agenda/TrocaDeProfissional.php` · `Modules/Fisio/Casts/CorpoClinico.php`
+
+**Testado em:** `Modules/Fisio/Tests/Feature/GestaoDaFisioterapiaTest.php`
+
+**Objetivo:** o saldo do pacote acompanha a agenda e ninguém perde a consulta quando o profissional falta.
+
+**DoD:**
+- atendimento realizado gasta uma sessão, uma vez só, e o saldo nunca fica negativo;
+- com a cifra ligada o registro novo fica ilegível no banco e o antigo continua legível;
+- cada função nasce desligada e a empresa liga em Gestão › Funções; desligada, a rota responde 404;
+- tudo por `business_id`, provado na empresa 98 contra a 99;
+- o sistema prepara o texto e a pessoa envia: nada sai sozinho para paciente, associado ou cliente.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`.

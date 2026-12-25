@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o recibo do Receita Saúde é obrigatório para o profissional pessoa física desde 2025 (IN RFB 2.240/2024) e é emitido no dia do pagamento; pagamento sem recibo é risco fiscal do profissional.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioFiscalFilaTest e FisioLoteReceitaSaudeTest. 2026-12-01: UC-FFI-08 nasce com o lote do Receita Saúde; a parte sem banco (FisioLoteReceitaSaudeLayoutTest) passou local. UC-FFI-01..07 relidos: o botão desligado virou o formulário do lote, nenhum aceite deles muda."
 related_us: [US-FISIO-023, US-FISIO-024]
 ---
@@ -28,6 +28,7 @@ related_us: [US-FISIO-023, US-FISIO-024]
 | UC-FFI-06 | marcar "retificar" em recibo enviado: idempotente, sem copiar valor, só na empresa, só com `fisio.editar` | must | `FisioFiscalFilaTest` |
 | UC-FFI-07 | "Deixar pronta": grava na NFS-e da clínica o serviço de fisioterapia classificado (cTribNac, NBS, IBS/CBS) | must | `FisioPlanosTest`, `NfseDpsXmlTest` |
 | UC-FFI-08 | "Baixar o lote do dia": CSV do Receita Saúde no leiaute do manual v2.1, só pendentes com CPF, só na empresa | must | `FisioLoteReceitaSaudeLayoutTest`, `FisioLoteReceitaSaudeTest` |
+| UC-FFI-09 | o recebido na tela do Financeiro entra na fila uma vez e aceita as marcas | must | `FisioFiscalFilaTest` |
 
 ---
 
@@ -78,4 +79,11 @@ related_us: [US-FISIO-023, US-FISIO-024]
 - **Aceite:** Dado pagamentos do dia de pacientes (um pendente com CPF, um já enviado, um sem CPF) e um da outra empresa · Quando clica "Baixar o lote do dia" com o CPF do profissional e a ocupação (231 ou 232) · Então baixa um CSV sem cabeçalho, uma linha por recibo pendente com CPF, 16 campos separados por ponto e vírgula na ordem do manual (data DD/MM/AAAA; R01.001.001; ocupação; valor com vírgula e sem milhar; dedução vazia; descrição; PF; CPF do pagador; CPF do beneficiário; quatro vazios; S; CPF do profissional; registro até 15), só em ASCII. O lote não marca nada: o recibo segue pendente até "Marquei como enviado". Sem CPF do profissional, sem recibo pendente ou com ocupação fora da tabela, nada baixa e o erro aparece. Sem `fisio.editar`, 403. A outra empresa não leva os recibos da 98. O CPF do profissional fica salvo na preferência dele e a tela recebe só os 2 últimos dígitos. Mais de 1000 linhas, anos diferentes ou fração de centavo são recusados.
 - **Regressão que defende:** recibo do dia redigitado um a um no app; arquivo rejeitado na importação por máscara de CPF, ponto decimal ou separador de milhar.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioLoteReceitaSaudeLayoutTest.php` · `Modules/Fisio/Tests/Feature/FisioLoteReceitaSaudeTest.php`
+- **Status: 🧪**
+
+## UC-FFI-09 · Recebido na tela do Financeiro `[T0]` · `must`
+- **Persona:** quem recebe pelo Financeiro e emite o recibo no fim do dia.
+- **Aceite:** Dado uma venda a paciente recebida no Financeiro, inteira ou em partes · Então o recibo aparece na fila do dia uma vez, entra no lote e aceita "enviado" e "retificar". Não entram: espelho do pagamento lançado na venda, estorno, desconto, título que não é de venda e quem não é paciente. Outra empresa recebe 404; sem `fisio.editar`, 403.
+- **Âncora:** US-FISIO-023; achado das jornadas de 2026-12-25.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioFiscalFilaTest.php`
 - **Status: 🧪**

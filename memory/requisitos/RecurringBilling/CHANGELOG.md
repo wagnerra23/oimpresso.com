@@ -18,6 +18,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - Consertos da avaliação independente: plano por dias e teste grátis não surpreendem quem já é cliente, acordo resiste ao banco fora do ar, reenvio não repete cobrança, desconto somado pede aprovação, multa de fidelidade decidida ao cancelar, funções por empresa no lugar de variável do servidor e leitura pela API (US-RB-079).
 - Fatura vencida dada como perda e fatura paga devolvida, em crédito ou conta a pagar, por função desligada (US-RB-079).
 - Contrato de antes que parou por fatura cancelada segue parado, com lista em Conferência e em `rb:regras-novas`, e só volta quando alguém manda (US-RB-079).
+- Reajuste do Financeiro e reajuste do contrato não se somam no mesmo ano, e a prévia do Financeiro diz quando a fatura de hoje sai pelo preço do plano (US-RB-079).
 - Limite de tentativas no Pix Automático (US-RB-073) e página do cliente por link assinado (US-RB-074).
 - Defeitos: fatura vencida contava como em dia; clique duplo criava dois contratos; valor combinado grudava em plano desativado; receita mensal somava teste; cancelamento do mês dividia pela história toda; criado no dia 31 pulava fevereiro; acerto da troca ignorava o desconto; cancelar pelo aplicativo não perguntava da multa; filtro Atrasada vinha vazio; semestral e customizado saíam todo mês; fatura cancelada travava o mês.
 

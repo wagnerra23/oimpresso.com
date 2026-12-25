@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "UC-OED-22 a 27 nascem com o formulário novo; os de tela rodam no vitest; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
 related_us: [US-OFICINA-001, US-OFICINA-003, US-OFICINA-027]
 related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
@@ -188,6 +188,12 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/FormularioDaOsTest.php`
 - **Status: 🧪**
 
+## UC-OED-28 · A peça do item vem do estoque `[V0]` `[T0]`
+- **Aceite:** Dado uma peça com saldo · Quando a escolho no item · Então nome e preço vêm preenchidos, o saldo aparece na lista e o item guarda o produto · E concluir a OS baixa a quantidade · E a busca só traz peça da própria empresa, sem preço para quem não vê valores.
+- **Regressão que defende:** o formulário não ligava a peça ao produto: a OS concluída pela tela não mexia no estoque.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php` + `tests/js/oficina-item-valor-ptbr.test.tsx`
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade (âncora no SDD §6 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md))
@@ -219,6 +225,7 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 | UC-OED-25 | must | CU-OFI-04 · CU-OFI-16 · US-OFICINA-001 |
 | UC-OED-26 | must `[T0]` | CU-OFI-15 · US-OFICINA-027 |
 | UC-OED-27 | should | CU-OFI-04 · US-OFICINA-001 |
+| UC-OED-28 | must `[V0]` `[T0]` | CU-OFI-06 · US-OFICINA-001 |
 
 > O **quarto id desta série** (entre `UC-OED-03` e `UC-OED-05`) está **reservado**: foi proposto
 > e nunca ratificado, e id proposto não se reusa. Ele **não é escrito por extenso aqui de

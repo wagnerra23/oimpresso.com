@@ -71,6 +71,7 @@ class AppDoPacienteController extends Controller
                 'etapa' => 'consentimento',
                 'consentimento' => $this->termo(ConsentimentosDoApp::TELEATENDIMENTO),
                 'opcionais' => array_map(fn (string $f) => $this->termo($f), array_values(array_intersect(self::OPCIONAIS, $this->consentimentos->finalidades()))),
+                'telefone' => \App\Support\TelefoneDaEmpresa::de((int) $paciente->business_id),
             ]);
         }
 

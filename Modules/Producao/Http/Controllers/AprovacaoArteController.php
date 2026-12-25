@@ -156,7 +156,8 @@ class AprovacaoArteController extends Controller
     {
         $etapa = $pedido ? Programacao::query()->where('business_id', $pedido->business_id)->find($pedido->programacao_id)?->nome : null;
         $html = view()->file(__DIR__.'/../../Resources/views/aprovacao-arte.blade.php',
-            ['pedido' => $pedido, 'etapa' => $etapa, 'token' => $token, 'mensagem' => $mensagem])->render();
+            ['pedido' => $pedido, 'etapa' => $etapa, 'token' => $token, 'mensagem' => $mensagem,
+                'arquivo' => $pedido ? \App\Services\Arquivos\LinkDeArquivo::paraQuemRecebe((string) $pedido->arquivo, (int) $pedido->business_id) : null])->render();
 
         return response($html, $status)->header('X-Robots-Tag', 'noindex, nofollow')->header('Referrer-Policy', 'no-referrer');
     }

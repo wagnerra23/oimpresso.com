@@ -66,11 +66,11 @@ final class FuncoesDaMensalidade
         return $businessId > 0 && (bool) ($this->ler($businessId)['ligadas'][$funcao] ?? false);
     }
 
-    /** A fatura sai pelo valor do contrato, e não pelo do plano: contrato novo, empresa que ligou, ou a chave geral. */
+    /** A fatura sai pelo valor do contrato, e não pelo do plano: contrato novo, empresa que ligou, a chave geral, ou reajuste já aceito com a prévia (US-FIN-100). */
     public function cobraPeloContrato(Subscription $s): bool
     {
         return (bool) $s->getAttribute('preco_proprio') || (bool) config('fiscal.fatura_usa_valor_da_assinatura', false)
-            || $this->ligada((int) $s->business_id, 'valor_do_contrato');
+            || ! empty(((array) $s->getAttribute('metadata'))['reajustada_em']) || $this->ligada((int) $s->business_id, 'valor_do_contrato');
     }
 
     /** @return array<string, bool> */

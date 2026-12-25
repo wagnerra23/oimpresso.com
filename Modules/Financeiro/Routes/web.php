@@ -7,6 +7,7 @@ use Modules\Financeiro\Http\Controllers\AdvisorAccessController;
 use Modules\Financeiro\Http\Controllers\AssinaturaController;
 use Modules\Financeiro\Http\Controllers\PagamentoSemDestinoController;
 use Modules\Financeiro\Http\Controllers\CaixaController;
+use Modules\Financeiro\Http\Controllers\MovimentoDoCaixaController;
 use Modules\Financeiro\Http\Controllers\CategoriaController;
 use Modules\Financeiro\Http\Controllers\CobrancaController;
 use Modules\Financeiro\Http\Controllers\ConciliacaoController;
@@ -62,7 +63,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
 // preenche essas chaves é este middleware — sem ele a tela depende de o usuário ter
 // passado antes por uma rota do núcleo. Ele é IDEMPOTENTE (`if (! has('user') || $stale)`):
 // com a sessão já populada — o fluxo normal pós-login — é no-op.
-Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu'])
+Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', \Modules\Financeiro\Http\Middleware\SomaTodasAsLojas::class])
     ->prefix('financeiro')
     ->name('financeiro.')
     ->group(function () {
@@ -86,6 +87,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Gerar Boleto no drawer (2026-06-08) — emite boleto Inter pra um título
         // existente, sem sair da Visão Unificada. origem_type='fin_titulo' garante
         // baixa (não duplica) no pagamento via OnCobrancaPagaCreateFinanceiroTitulo.
+        // US-FIN-099: dívida perdida (função desligada por empresa: 404).
+        Route::post('/unificado/{id}/perda', [UnificadoController::class, 'perda'])->whereNumber('id')->name('unificado.perda');
         Route::post('/unificado/{tituloId}/boleto', [UnificadoController::class, 'emitirBoletoTitulo'])
             ->whereNumber('tituloId')
             ->name('unificado.emitir-boleto');
@@ -227,6 +230,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('id')->name('cobranca.sem-destino.baixar');
         Route::post('/cobranca/sem-destino/{id}/devolver', [PagamentoSemDestinoController::class, 'devolver'])
             ->whereNumber('id')->name('cobranca.sem-destino.devolver');
+        Route::post('/cobranca/sem-destino/{id}/devolvido-pelo-banco', [PagamentoSemDestinoController::class, 'devolvidoPeloBanco'])
+            ->whereNumber('id')->name('cobranca.sem-destino.devolvido');
 
         // Onda 4d.6 — Cobrar cartão via CardToken (PCI-DSS SAQ-A, sem PAN local).
         // Driver suportado: Asaas (BR nativo + 3DS). Inter/C6/BCB lançam
@@ -271,6 +276,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // esta tela é só descoberta + histórico no Financeiro.
         // Permission gate `view_cash_register` no Controller.
         Route::get('/caixa', [CaixaController::class, 'index'])->name('caixa.index');
+        // US-FIN-099: sangria, suprimento e aprovação do fechamento (função desligada por empresa: 404).
+        Route::post('/caixa/{turno}/movimentos', [MovimentoDoCaixaController::class, 'store'])->whereNumber('turno')->name('caixa.movimentos');
+        Route::post('/caixa/{turno}/aprovar', [MovimentoDoCaixaController::class, 'aprovar'])->whereNumber('turno')->name('caixa.aprovar');
         // ADR 0183 PR C — backfill manual: lança fin_titulo retroativo pra caixa
         // fechado pré-Observer. Idempotente. Permission financeiro.lancamentos.create.
         Route::post('/caixa/{id}/lancar', [CaixaController::class, 'lancar'])
@@ -304,6 +312,12 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Upload arquivo OFX → parser → linhas pendentes → fuzzy match → user aprova.
         // (Até 2026-09-23 estas 5 rotas tinham um `SetSessionData` só delas — ver #6476;
         // agora ele vem do grupo acima.)
+        // US-FIN-100 — rotinas com prévia, desligadas por empresa (sem nenhuma ligada, 404).
+        Route::get('/rotinas', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'index'])->name('rotinas.index');
+        Route::post('/rotinas/{rotina}/previa', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'previa'])->where('rotina', '[a-z-]+')->name('rotinas.previa');
+        Route::get('/rotinas/arquivo/{id}', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'arquivo'])->whereNumber('id')->name('rotinas.arquivo');
+        Route::post('/rotinas/{rotina}', [\Modules\Financeiro\Http\Controllers\RotinasController::class, 'store'])->where('rotina', '[a-z-]+')->name('rotinas.store');
+
         Route::get('/conciliacao', [ConciliacaoController::class, 'index'])
             ->name('conciliacao.index');
         Route::post('/conciliacao/upload', [ConciliacaoController::class, 'upload'])
@@ -313,6 +327,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::post('/conciliacao/{lineId}/match', [ConciliacaoController::class, 'match'])
             ->whereNumber('lineId')
             ->name('conciliacao.match');
+        // US-FIN-099: a linha do extrato vira lançamento já pago (função desligada por empresa: 404).
+        Route::post('/conciliacao/{lineId}/lancar', [ConciliacaoController::class, 'lancar'])
+            ->whereNumber('lineId')
+            ->name('conciliacao.lancar');
         Route::post('/conciliacao/{lineId}/ignorar', [ConciliacaoController::class, 'ignorar'])
             ->whereNumber('lineId')
             ->name('conciliacao.ignorar');
@@ -392,6 +410,12 @@ Route::middleware(['web'])
         Route::get('/', [AdvisorPortalController::class, 'index'])
             ->middleware('auth:web-advisor')
             ->name('dashboard');
+
+        // US-FIN-102 — o contador cria a própria senha pelo link que chegou no e-mail dele, e vê o cliente que o convidou.
+        Route::get('/senha/{contador}', [AdvisorAuthController::class, 'senha'])->whereNumber('contador')->middleware(['guest:web-advisor', 'signed', 'throttle:20,1'])->name('senha.mostrar');
+        Route::post('/senha/{contador}', [AdvisorAuthController::class, 'gravarSenha'])->whereNumber('contador')->middleware(['guest:web-advisor', 'signed', 'throttle:20,1'])->name('senha.gravar');
+        Route::get('/cliente/{empresa}', [AdvisorPortalController::class, 'cliente'])->whereNumber('empresa')->middleware('auth:web-advisor')->name('cliente');
+        Route::get('/cliente/{empresa}/contas', [AdvisorPortalController::class, 'contas'])->whereNumber('empresa')->middleware('auth:web-advisor')->name('cliente.contas');
     });
 
 // ── US-FIN-081 · página pública para o cliente pagar o título (sem login) ──

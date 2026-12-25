@@ -3,7 +3,9 @@
 namespace Modules\Manufacturing\Http\Controllers;
 
 use App\BusinessLocation;
+use App\Exceptions\PurchaseSellMismatch;
 use App\Media;
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Transaction;
 use App\Utils\BusinessUtil;
 use App\Utils\ModuleUtil;
@@ -22,8 +24,12 @@ use Modules\Manufacturing\Entities\MfgIngredientGroup;
 use Modules\Manufacturing\Entities\MfgRecipe;
 use Modules\Manufacturing\Http\Requests\StoreProductionRequest;
 use Modules\Manufacturing\Http\Requests\UpdateProductionRequest;
+use Modules\Manufacturing\Services\CustoPeloLoteConsumido;
+use Modules\Manufacturing\Services\LiberacaoDaOrdem;
 use Modules\Manufacturing\Services\ProductionService;
+use Modules\Manufacturing\Services\ReaberturaDaOrdem;
 use Modules\Manufacturing\Services\RecipeBomService;
+use Modules\Manufacturing\Services\VersaoDaReceita;
 use Modules\Manufacturing\Utils\ManufacturingUtil;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Yajra\DataTables\Facades\DataTables;
@@ -228,6 +234,10 @@ class ProductionController extends Controller
             $transaction_data['payment_status'] = 'due';
             $transaction_data['transaction_date'] = $this->productUtil->uf_date($transaction_data['transaction_date'], true);
 
+            if ($is_final) {
+                app(LiberacaoDaOrdem::class)->exigir((int) $business_id, null, (int) $request->input('variation_id')); // US-ESTOQUE-012
+            }
+
             //Update reference count
             $ref_count = $this->productUtil->setAndGetReferenceCount($transaction_data['type']);
             //Generate reference number
@@ -326,6 +336,9 @@ class ProductionController extends Controller
             DB::beginTransaction();
 
             $transaction = Transaction::create($transaction_data);
+            if ($recipe !== null) {
+                app(VersaoDaReceita::class)->daOrdem((int) $business_id, (int) $transaction->id, (int) $recipe->id); // US-ESTOQUE-010
+            }
 
             Media::uploadMedia($business_id, $transaction, $request, 'documents', false);
 
@@ -383,6 +396,9 @@ class ProductionController extends Controller
                     'pos_settings' => $pos_settings,
                 ];
                 $this->transactionUtil->mapPurchaseSell($business, $production_sell->sell_lines, 'production_purchase');
+                if (app(RegrasDeSuprimentos::class)->ligada((int) $business_id, 'custo_pelo_lote_consumido')) {
+                    app(CustoPeloLoteConsumido::class)->aplicar((int) $business_id, $transaction);
+                }
             }
 
             DB::commit();
@@ -394,6 +410,10 @@ class ProductionController extends Controller
             // 404, validação e abort não são falha da ordem: seguem para o handler (UC-OP-15).
             $this->desfazerTransacaoDaOrdem($nivelTransacao);
             throw $e;
+        } catch (PurchaseSellMismatch|\DomainException $e) {
+            // Falta de insumo: a mensagem do núcleo diz qual é (UC-EST-42).
+            $this->desfazerTransacaoDaOrdem($nivelTransacao);
+            $output = ['success' => 0, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             $this->desfazerTransacaoDaOrdem($nivelTransacao);
             $this->logSafeEmergency('production', $e); // D7.a Wave 17 LGPD
@@ -718,6 +738,10 @@ class ProductionController extends Controller
                 return redirect()->action([\Modules\Manufacturing\Http\Controllers\ProductionController::class, 'index'])->with('status', $output);
             }
 
+            if ($is_final) {
+                app(LiberacaoDaOrdem::class)->exigir((int) $business_id, (int) $transaction->id, (int) $transaction->purchase_lines()->value('variation_id')); // US-ESTOQUE-012
+            }
+
             //Create Sell Transfer transaction
             $production_sell = Transaction::where('business_id', $business_id)
                                     ->where('type', 'production_sell')
@@ -859,7 +883,12 @@ class ProductionController extends Controller
                     'location_id' => $production_sell->location_id,
                     'pos_settings' => $request->session()->get('business.pos_settings'),
                 ];
-                $this->transactionUtil->mapPurchaseSell($business, $production_sell->sell_lines, 'production_purchase');
+                // As linhas foram lidas antes da edição: sem reler, o lote baixava a quantidade antiga (UC-EST-48).
+                $consumidas = \App\TransactionSellLine::where('transaction_id', $production_sell->id)->get();
+                $this->transactionUtil->mapPurchaseSell($business, $consumidas, 'production_purchase');
+                if (app(RegrasDeSuprimentos::class)->ligada((int) $business_id, 'custo_pelo_lote_consumido')) {
+                    app(CustoPeloLoteConsumido::class)->aplicar((int) $business_id, $transaction);
+                }
             }
 
             DB::commit();
@@ -871,6 +900,10 @@ class ProductionController extends Controller
             // 404, validação e abort não são falha da ordem: seguem para o handler (UC-OP-15).
             $this->desfazerTransacaoDaOrdem($nivelTransacao);
             throw $e;
+        } catch (PurchaseSellMismatch|\DomainException $e) {
+            // Falta de insumo: a mensagem do núcleo diz qual é (UC-EST-42).
+            $this->desfazerTransacaoDaOrdem($nivelTransacao);
+            $output = ['success' => 0, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             $this->desfazerTransacaoDaOrdem($nivelTransacao);
             $this->logSafeEmergency('production', $e); // D7.a Wave 17 LGPD
@@ -930,6 +963,28 @@ class ProductionController extends Controller
     {
         while (DB::transactionLevel() > $nivelTransacao) {
             DB::rollBack();
+        }
+    }
+
+    /**
+     * Reabre a ordem finalizada: o produto sai, os insumos voltam e ela vira rascunho (US-ESTOQUE-007, UC-EST-45).
+     * Só na empresa que ligou `reabrir_ordem_finalizada`.
+     */
+    public function reabrir(int $id, ReaberturaDaOrdem $reabertura, RegrasDeSuprimentos $regras): array
+    {
+        $business_id = (int) request()->session()->get('user.business_id');
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'manufacturing_module')) || ! auth()->user()->can('manufacturing.access_production')) {
+            abort(403, 'Unauthorized action.');
+        }
+        abort_unless($regras->ligada($business_id, 'reabrir_ordem_finalizada'), 404);
+        abort_unless($this->ordemEmLocalPermitido($business_id, $id), 404);
+
+        try {
+            $ordem = $reabertura->reabrir($business_id, $id);
+
+            return ['success' => true, 'msg' => "Ordem {$ordem->ref_no} reaberta: o produto saiu do estoque e os insumos voltaram."];
+        } catch (\InvalidArgumentException $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
         }
     }
 
@@ -1064,6 +1119,11 @@ class ProductionController extends Controller
             'permissions' => [
                 'prod' => true,
                 'receita' => auth()->user()->can('manufacturing.access_recipe'),
+            ],
+            // US-ESTOQUE-007 e 010: as ações da ordem em andamento, só na empresa que ligou cada regra.
+            'acoes_da_ordem' => [
+                'andamento' => app(RegrasDeSuprimentos::class)->ligada((int) $business_id, 'andamento_da_ordem'),
+                'reabrir' => app(RegrasDeSuprimentos::class)->ligada((int) $business_id, 'reabrir_ordem_finalizada'),
             ],
             // Painel lateral da ordem (`?ordem=ID`). Optional: só calcula no partial reload que
             // o pede — a carga da lista não paga o detalhe. Ordem de outra empresa vem null.

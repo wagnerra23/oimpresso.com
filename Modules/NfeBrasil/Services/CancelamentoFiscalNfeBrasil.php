@@ -40,7 +40,7 @@ final class CancelamentoFiscalNfeBrasil implements CancelamentoFiscalDaVenda
             if ($nota->status !== 'autorizada') {
                 $motivos[] = "A {$nome} ainda está em processamento na SEFAZ. Aguarde o retorno e cancele de novo.";
             } elseif (! $nota->isCancelavel()) {
-                $prazo = $nota->modelo === '65' ? '24 horas' : '168 horas';
+                $prazo = NfeEmissao::prazoPorExtenso(NfeEmissao::prazoDeCancelamento((string) $nota->modelo, $nota->chave_44));
                 $motivos[] = "A {$nome} passou do prazo de {$prazo} e não pode mais ser cancelada. Faça a devolução da venda.";
             } elseif (($nota->metadata['nProt'] ?? '') === '' || strlen((string) $nota->chave_44) !== 44) {
                 $motivos[] = "A {$nome} não tem protocolo de autorização ou chave de acesso, e a SEFAZ não aceitaria o cancelamento. Cancele-a na tela Fiscal depois de regularizar.";

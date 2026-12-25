@@ -36,6 +36,8 @@ const APPSHELL_ALLOWLIST_EXACT = [
     'ComunicacaoVisual/LinkPublico', // cliente, loja e terceirizado abrem só o que é deles por link com token (sem sessão; US-COMVIS-072)
     'ComunicacaoVisual/AndamentoPublico', // andamento do pedido da gráfica por link com token (sem sessão; US-COMVIS-049)
     'ComunicacaoVisual/PedidoPublico', // pedido da gráfica pela internet por link da empresa (sem sessão; US-COMVIS-053)
+    'Financeiro/Advisor/Senha',     // contador convidado cria a senha por link assinado (sem sessão; US-FIN-102)
+    'Financeiro/Advisor/Cliente',   // portal do contador, login próprio e fora do sistema: não tem o menu da empresa (US-FIN-102)
     'Financeiro/PagamentoPublico',  // cliente paga o título por link com token (rota /pagar sem auth; US-FIN-081)
     'RecurringBilling/Portal/Index', // cliente da mensalidade vê contrato e faturas por link assinado (sem sessão; US-RB-074)
 ];

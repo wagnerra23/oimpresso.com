@@ -130,7 +130,8 @@ class InvoiceGeneratorService
             $planCiclo = (string) $plan->getAttribute('ciclo');
             // O valor e o ciclo editados na assinatura vencem os do plano. Desligado por padrão: muda
             // quanto e quando se cobra. Quem muda sai em `rb:conferir-assinaturas`. Ligar é decisão [W].
-            // Por empresa, a função `valor_do_contrato` faz o mesmo (US-RB-072). Contrato novo já nasce com o próprio preço.
+            // Por empresa, a função `valor_do_contrato` faz o mesmo (US-RB-072). Contrato novo já nasce com o próprio preço, e a
+            // reajustada na rotina do Financeiro já teve o sim, com a prévia do valor (US-FIN-100).
             if (app(FuncoesDaMensalidade::class)->cobraPeloContrato($sub)) {
                 [$planValor, $planCiclo] = self::efetivo($sub);
             }

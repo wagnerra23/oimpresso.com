@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\ComunicacaoVisual\Events\InstalacaoAgendada;
+use Modules\ComunicacaoVisual\Services\NumeroDaOs;
 use Modules\Whatsapp\Services\Notify\NotificadorClienteWhatsapp;
 
 /**
@@ -53,9 +54,9 @@ class NotifyInstalacaoCvCustomer
         $quando = Carbon::parse($inst->data_agendada);
         $primeiroNome = trim(explode(' ', trim($nome))[0]);
         $texto = sprintf(
-            '%s a instalação da OS %s está agendada para %s às %s. Se precisar mudar, responda esta mensagem.',
+            '%s a instalação da %s está agendada para %s às %s. Se precisar mudar, responda esta mensagem.',
             $primeiroNome !== '' ? "Olá, {$primeiroNome}!" : 'Olá!',
-            $inst->numero,
+            NumeroDaOs::com($inst->numero),
             $quando->format('d/m/Y'),
             $quando->format('H:i'),
         );

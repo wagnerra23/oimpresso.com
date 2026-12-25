@@ -526,6 +526,13 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 - **Regressão que defende:** crédito que o cliente nunca usa, previsão a mais e protesto sem documento.
 - **Status: 🧪**
 
+## UC-RBCTR-82 · Reajuste do Financeiro e do contrato não se somam · `must` `[V0]`
+- **Aceite:** Dado um contrato reajustado pela rotina do Financeiro perto da data combinada, Quando faço a prévia do reajuste, Então ele fica de fora, com o motivo. Dado um contrato de antes já reajustado, Quando desfaço um reajuste novo, Então a fatura segue pelo valor anterior do contrato, e não pelo preço do plano.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-82`.
+- **Contrato:** US-RB-079 · US-FIN-100.
+- **Regressão que defende:** dois reajustes no mesmo ano.
+- **Status: 🧪**
+
 ---
 
 ## Refs

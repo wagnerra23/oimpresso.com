@@ -69,6 +69,9 @@ final class ReajusteDosContratos
         if ($s->reajuste_em === null) {
             return $parar('sem data de reajuste');
         }
+        if (($ja = $this->reajustadoPorFora($s)) !== null) {
+            return $parar("já reajustado em {$ja}: acerte a data do próximo");
+        }
         if ($s->reajuste_indice === 'fixo') {
             if ($s->reajuste_percentual === null) {
                 return $parar('falta o percentual combinado');
@@ -184,7 +187,7 @@ final class ReajusteDosContratos
 
                     continue;
                 }
-                $this->mudar($s, (int) $l->antes_centavos, $l->por_licenca_centavos === null ? null : intdiv((int) $l->antes_centavos, max(1, (int) $s->licencas_contratadas)), $l->data_anterior);
+                $this->mudar($s, (int) $l->antes_centavos, $l->por_licenca_centavos === null ? null : intdiv((int) $l->antes_centavos, max(1, (int) $s->licencas_contratadas)), $l->data_anterior, $this->marcaQueFica($s));
                 DB::table('rb_reajustes')->where('id', $l->id)->update(['situacao' => 'desfeito', 'updated_at' => now()]);
                 $this->registrar($s, 'Reajuste desfeito: a mensalidade volta para '.ContratoDaMensalidade::reais((int) $l->antes_centavos).'.', $usuario);
                 $r['desfeitos']++;
@@ -229,6 +232,27 @@ final class ReajusteDosContratos
         }
 
         return $n;
+    }
+
+    /** Reajuste feito pela rotina do Financeiro perto desta data já é o do ano: não reajusta duas vezes. */
+    private function reajustadoPorFora(Subscription $s): ?string
+    {
+        $em = ((array) $s->metadata)['reajustada_em'] ?? null;
+        if ($em === null || Carbon::parse($em)->lt($s->reajuste_em->copy()->subMonthsNoOverflow(6))) {
+            return null;
+        }
+        $daqui = DB::table('rb_reajustes')->where('business_id', $s->business_id)->where('subscription_id', $s->id)->where('situacao', 'aplicado')->whereDate('updated_at', $em)->exists();
+
+        return $daqui ? null : Carbon::parse($em)->format('d/m/Y');
+    }
+
+    /** Desfazer não pode devolver ao preço do plano quem só cobra pelo contrato por causa da marca do reajuste. */
+    private function marcaQueFica(Subscription $s): ?string
+    {
+        $semMarca = clone $s;
+        $semMarca->setAttribute('metadata', array_diff_key((array) $s->metadata, ['reajustada_em' => 1]));
+
+        return $this->funcoes->cobraPeloContrato($semMarca) ? null : (((array) $s->metadata)['reajustada_em'] ?? null);
     }
 
     private function mudar(Subscription $s, int $centavos, ?int $porLicenca, ?string $data, ?string $reajustadaEm = null): void

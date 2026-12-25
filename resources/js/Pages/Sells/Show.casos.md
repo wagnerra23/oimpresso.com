@@ -5,8 +5,11 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela juntou o crediário da loja com o prazo de cancelar da SEFAZ. Os cinco testes de contrato da tela
+     (SellsShow*ContratoTest, UC-VSHOW-01 a 08, 17, 22 a 26 e 28) foram reexecutados e passam. Nenhum UC muda de texto. -->
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário. A venda em parcelas mostra as parcelas, quem retirou e imprime carnê e promissória
      (UC-VLOJ-133 e 137). Venda sem parcelas fica igual. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado. -->
@@ -148,6 +151,13 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 - **Âncora:** decisão [W] 2026-12-15, "2A" (`memory/decisions/proposals/2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md`).
 - **Teste:** `tests/Feature/Sells/SellsShowItensTextoContratoTest.php` — `UC-VSHOW-28`.
 - **Status: 🧪** — roda na lane `sells-pest`.
+
+## UC-VSHOW-41 · Antes de emitir a NF-e, a prévia é o XML de verdade e avisa o que conferir · `must`
+
+Status: 🧪 (nasce sem run). Até 2026-12-24 o segundo passo da janela mostrava um XML inventado na tela.
+**Dado** uma venda fechada, **quando** avanço para a prévia, **então** o XML vem do mesmo código da emissão, sem gastar número
+nem enviar, e a janela avisa nota do mesmo cliente e valor nos últimos 7 dias, nota já autorizada e preço 5 vezes acima ou abaixo do cadastro.
+- **Teste:** `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — `UC-VSHOW-41`.
 
 ## UC-VSHOW-08 · O orçamento aberto mostra se o custo mudou desde que foi feito
 - **Persona:** Wagner — *"o que é negociado nunca é o que é empregado"*: ao reabrir um orçamento, quer ver com que custo ele foi calculado e quanto da margem sobrou com o custo de hoje.
@@ -315,7 +325,7 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 - **Status: 🧪** — roda na lane `sells-pest`.
 
 ## UC-VCAN-11 · Nota fora do prazo recusa o cancelamento e a venda fica como estava `[must]`
-- **Aceite:** Dado uma NF-e com mais de 168 horas ou NFC-e com mais de 24 horas · Quando a venda é cancelada · Então a recusa diz o prazo, a venda segue `final`, o estoque não volta e nenhum job sai.
+- **Aceite:** Dado uma NF-e ou NFC-e depois do prazo que a SEFAZ do estado aceita (24 horas e 30 minutos, salvo o estado com prazo próprio em `nfebrasil.prazo_cancelamento`) · Quando a venda é cancelada · Então a recusa diz o prazo, a venda segue `final`, o estoque não volta e nenhum job sai.
 - **Teste:** `tests/Feature/Sells/CancelamentoDaVendaContratoTest.php` — `UC-VCAN-11`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
@@ -438,6 +448,39 @@ Na venda finalizada, para quem vê custo, o detalhe traz a margem pelo custo mé
 
 - **Âncora:** Constituição UI v2 / PRE-MERGE-UI (confirmação e aviso pelos componentes do DS) · PT-01 §Estados (erro com saída). O servidor do `DELETE` não muda.
 - **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` — `UC-VSHOW-27 …` (2 casos).
+
+Status: 🧪
+
+## UC-VSHOW-29 · A venda aberta direto pelo endereço mostra o menu lateral · `must`
+
+**Dado** quem abre `/sells/{id}` por um link, pelo F5 ou vindo de outra tela com carga inteira
+**Quando** a página carrega
+**Então** o menu lateral vem montado (antes: "Menu vazio, sem itens disponíveis"). O mesmo vale para `/purchases/{id}`.
+
+- **Âncora:** ensaio de demonstração de 2026-12-24 · `app/Http/Middleware/AdminSidebarMenu.php` (é ele que monta o menu do shell).
+- **Teste:** `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-29 …`.
+
+Status: 🧪
+
+## UC-VSHOW-30 · O histórico da venda fala português · `should`
+
+**Dado** uma venda com pagamento nas vagas livres de forma (a primeira é o Pix) e registro de criação
+**Quando** abre o Histórico
+**Então** lê "Pix" (ou o nome que a empresa deu) e "Venda criada", sem `custom_pay_1`, `Created` nem `sales.transaction`.
+
+- **Âncora:** ensaio de demonstração de 2026-12-24 · `App\Services\AppLojas\RegistrarVendaRapida` (custom_pay_1 = Pix).
+- **Teste:** `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-30 …`.
+
+Status: 🧪
+
+## UC-VSHOW-31 · A venda diz o que foi feito e quanto falta · `should`
+
+**Dado** a venda que nasceu de uma OS, com um produto só e a nota da linha listando as peças
+**Quando** abro a venda
+**Então** leio as peças embaixo do produto, com medida e valor, e, sem pagamento, "Falta receber" com o valor no lugar de "Venda à vista zerada ou a receber".
+
+- **Âncora:** ensaio de demonstração da gráfica de 2026-12-24 · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` (grava a nota).
+- **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` · `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-31 …`.
 
 Status: 🧪
 

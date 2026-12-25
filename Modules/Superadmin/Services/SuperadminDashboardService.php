@@ -51,6 +51,7 @@ class SuperadminDashboardService
             // SUPERADMIN: agregação cross-tenant intencional (catálogo SaaS).
             return (int) Business::leftJoin('subscriptions AS s', 'business.id', '=', 's.business_id')
                 ->whereNull('s.id')
+                ->where('business.demonstracao', false)
                 ->count();
         }, ['module' => 'Superadmin', 'service' => self::class]);
     }
@@ -113,6 +114,7 @@ class SuperadminDashboardService
                 ->first()->total ?? 0);
 
             $registrations = (int) (Business::whereRaw('DATE(created_at) BETWEEN ? AND ?', [$startDate, $endDate])
+                ->where('demonstracao', false)
                 ->select(DB::raw('COUNT(id) as total'))
                 ->first()->total ?? 0);
 
@@ -134,8 +136,8 @@ class SuperadminDashboardService
     {
         return OtelHelper::spanBiz('superadmin.dashboard.biz_by_status', function (): array {
             // SUPERADMIN: leitura cross-tenant intencional.
-            $active = (int) Business::where('is_active', 1)->count();
-            $inactive = (int) Business::where('is_active', 0)->count();
+            $active = (int) Business::where('is_active', 1)->where('demonstracao', false)->count();
+            $inactive = (int) Business::where('is_active', 0)->where('demonstracao', false)->count();
 
             return [
                 'active'   => $active,

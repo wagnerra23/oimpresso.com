@@ -62,6 +62,10 @@ class EscritorioGestaoController extends Controller
         'prova_enviada' => 'Enviou prova',
         'prova_baixada' => 'Abriu a prova',
         'provas_vistas' => 'Viu as provas',
+        'caso_encerrado' => 'Encerrou o caso', 'caso_transferido' => 'Passou o caso para outra pessoa', 'equipe_mudou' => 'Mudou a equipe do caso', 'etapa_mudou' => 'Mudou a etapa',
+        'sigilo_ligado' => 'Marcou como sigiloso', 'sigilo_desligado' => 'Tirou o sigilo', 'prazo_conferido' => 'Conferiu prazo', 'prazo_cancelado' => 'Cancelou prazo', 'andamento_explicado' => 'Explicou o andamento ao cliente',
+        'contrato_criado' => 'Gravou contrato de honorário', 'exito_cobrado' => 'Cobrou êxito', 'hora_tirada' => 'Tirou hora das contas', 'despesa_tirada' => 'Tirou despesa das contas', 'dinheiro_do_cliente' => 'Lançou dinheiro do cliente', 'peca_versao' => 'Gravou versão da peça', 'peca_para_aprovar' => 'Pediu aprovação da peça',
+        'peca_aprovada' => 'Aprovou a peça', 'peca_devolvida' => 'Devolveu a peça', 'peca_protocolada' => 'Protocolou a peça', 'diligencia_pedida' => 'Pediu diligência',
     ];
 
     /** Filtros da auditoria (protótipo): ações de cada grupo. "Tudo" não filtra. */
@@ -331,7 +335,8 @@ class EscritorioGestaoController extends Controller
         if ($casoIds->isEmpty()) {
             return [];
         }
-        $casos = Caso::query()->whereIn('id', $casoIds)->get(['id', 'contact_id']);
+        // Caso sigiloso ou atrás de barreira aparece só pelo número.
+        $casos = $this->acesso->casosDoEscritorio()->whereIn('jr_casos.id', $casoIds)->get(['jr_casos.id', 'jr_casos.contact_id']);
         $nomes = Contact::query()->where('business_id', $biz)->whereIn('id', $casos->pluck('contact_id')->filter())->pluck('name', 'id');
 
         return $casos->mapWithKeys(fn (Caso $c) => [(int) $c->id => (string) ($nomes[$c->contact_id] ?? 'Caso #'.$c->id)])->all();

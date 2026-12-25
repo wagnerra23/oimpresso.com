@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-09-09 CT100 (oimpresso-staging, main 755f6de79, MySQL oimpresso_staging): 49 passed / 10 failed (146 assertions) nos 12 arquivos citados pelos UCs. As 10 falhas sao PRE-EXISTENTES e nao vem desta tela — o container roda o main SEM a mudanca do PR. Causa medida: 3 do ServiceOrderStagePipelineTest esperam os stages disponivel/locada/recolhida, dominio LOCACAO erradicado (proibicoes.md 2026-06-09 + RUNBOOK-erradicacao-locacao.md, que nomeia este teste entre os 7 pendentes); as demais sao comparacao estrita int x float (145 vs 145.0). Status dos UC segue 🧪 — nenhum sobe a ✅ com este run."
 related_us: [US-OFICINA-001, US-OFICINA-003, US-OFICINA-035, US-OFICINA-038, US-OFICINA-039, US-OFICINA-040, US-OFICINA-041, US-OFICINA-047]
 related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, CU-OFI-11, CU-OFI-13, CU-OFI-15, CU-OFI-16]
@@ -391,4 +391,32 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 ## UC-OSH-36 · Assistente com IA só sugere (função `ia`)
 - **Aceite:** Dado a função ligada e a OS aberta · Quando pede serviço, causa, texto, vistoria ou foto · Então vê a sugestão marcada como de IA e nada muda na OS até clicar em cada uma · E a IA não recebe nome, placa nem telefone · E IA fora do ar não mexe na OS.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php` + `tests/js/oficina-automacao.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-37 · Item da OS ligado à peça do cadastro `[V0]`
+- **Aceite:** Dado "Adicionar item" com o tipo Peça · Quando escolhe a peça por nome ou código · Então a descrição e o preço de venda vêm do cadastro, o que a pessoa já escreveu fica, e o item passa a separar, encomendar e baixar do estoque · E trocar a peça solta a que estava separada e separa a nova · E quem não pode ver valores não recebe o preço · E peça de outra empresa não aparece · E "Separar peças" conta quais ficaram de fora por não estarem no cadastro.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php` + `tests/js/oficina-percurso-demonstracao.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-38 · Só diz "enviado" quando o link saiu `[V0]`
+- **Aceite:** Quando pede a aprovação · Então a OS diz "Link enviado" só depois que o WhatsApp aceita o link · E, se ele não pode sair, diz o motivo (cliente sem celular, por exemplo) · E um pedido novo recomeça a conta · E o pedido depende dos itens da OS, que é o que o cliente vê, e não da vistoria: orçamento vazio não vai para ninguém.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php` + `tests/js/oficina-percurso-demonstracao.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-39 · Sem WhatsApp, a pessoa manda o link e o código
+- **Aceite:** Dado uma oficina sem número de saída (ou cliente que não aceita mensagem) · Quando pede a aprovação · Então a tela mostra o link para copiar ou abrir na conversa, e o código à parte · E o código abre o orçamento · E cliente de outra empresa gravado na OS não gera link.
+- **Regressão que defende:** a tela dizia "Link enviado em…" com o link nunca enviado, e não havia como mandar por outro meio.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php` + `tests/js/oficina-aprovacoes.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-40 · A entrega diz o que falta antes do clique, e a foto abre `[V0]` `[T0]`
+- **Aceite:** Dado a função `entrega` com a conta em aberto · Então "Pagamento recebido" aparece entre o que falta, com o valor, e some quando paga · E a foto da OS abre por endereço assinado, só para a empresa dona.
+- **Regressão que defende:** "Tudo certo para entregar" seguido de recusa; foto guardada no disco privado e mostrada quebrada.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php`
+- **Status: 🧪**
+
+## UC-OSH-41 · Mudou de etapa, some o botão da etapa anterior
+- **Aceite:** Dado uma OS em execução · Quando concluo o serviço · Então "Concluir serviço" some na hora e ficam só as ações da etapa nova.
+- **Regressão que defende:** por alguns segundos, "Concluir serviço" seguia ao lado de "Entregar ao cliente" com o serviço já concluído.
+- **Teste:** `tests/js/oficina-etapa-anterior.test.tsx`
 - **Status: 🧪**

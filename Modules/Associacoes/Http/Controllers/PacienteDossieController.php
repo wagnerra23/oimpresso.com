@@ -77,6 +77,7 @@ class PacienteDossieController extends Controller
             'pode_editar' => $pode,
             'mensalidade' => $mensalidades->situacao($a) + [
                 'historico' => $mensalidades->historico($a),
+                'proxima' => $mensalidades->adiantavel($mensalidades->titulosDeMensalidade($biz, [(int) $a->contact_id])),
                 'financeiro_url' => '/financeiro/unificado?'.http_build_query(['lente' => 'receber', 'busca' => (string) $a->contato?->getAttribute('name')]),
             ],
             'portal' => ['ate' => $portalAte !== null ? substr((string) $portalAte, 0, 10) : null],

@@ -357,10 +357,13 @@ class AssinaturaCobrancaService
                 $ciclo,
                 $formaPagamento,
                 $metadata,
+                $cicloAtual,
             ) {
                 $novoMetadata = $metadata;
                 if ($mudouValor) {
                     $novoMetadata['valor'] = $valor;
+                    // A fatura só usa o valor combinado quando o ciclo está gravado junto: sem ele, sairia pelo preço do plano.
+                    $novoMetadata['ciclo'] = $novoMetadata['ciclo'] ?? $cicloAtual;
                 }
                 if ($mudouCiclo) {
                     $novoMetadata['ciclo'] = $ciclo;

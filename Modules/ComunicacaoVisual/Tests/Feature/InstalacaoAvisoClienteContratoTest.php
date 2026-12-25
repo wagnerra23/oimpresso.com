@@ -116,7 +116,7 @@ it('UC-CVINST-08 · agendar avisa o cliente pelo número de saída da empresa, c
     expect((int) $job->business_id)->toBe($this->biz->id)
         ->and((int) $job->channel_id)->toBe($this->fone98)
         ->and($job->customer_external_id)->toBe('+5548988887777')
-        ->and($job->body)->toContain("OS {$numero}")
+        ->and($job->body)->toContain(\Modules\ComunicacaoVisual\Services\NumeroDaOs::com($numero))
         ->and($job->body)->toContain('21/10/2026 às 09:00')
         ->and($job->body)->toContain('Olá, Maria!')
         // não expõe quem instala nem o veículo

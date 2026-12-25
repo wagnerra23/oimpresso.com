@@ -727,7 +727,7 @@ class SellController extends Controller
             'cheque' => ['label' => 'Cheque', 'icon' => 'cheque', 'clearing' => 'compensação'],
             'bank_transfer' => ['label' => 'Transferência', 'icon' => 'transfer', 'clearing' => 'D+0'],
             'other' => ['label' => 'Outro', 'icon' => 'other', 'clearing' => '—'],
-            'advance' => ['label' => 'Adiantamento', 'icon' => 'advance', 'clearing' => '—'],
+            'advance' => ['label' => 'Adiantamento (vale ou crédito)', 'icon' => 'advance', 'clearing' => '—'],
         ];
 
         // Agregações do dia: deferidas (RUNBOOK-caixa §3). As 4 props saem do MESMO
@@ -775,19 +775,30 @@ class SellController extends Controller
             'porOrigem' => \Inertia\Inertia::defer(fn () => $dia()['porOrigem'], 'dia'),
             'totalDia' => \Inertia\Inertia::defer(fn () => $dia()['totalDia'], 'dia'),
             'countDia' => \Inertia\Inertia::defer(fn () => $dia()['countDia'], 'dia'),
+            // UC-SCAIXA-24: a parte do faturado que ficou a prazo, para as formas de pagamento fecharem com o total.
+            'aReceberDia' => \Inertia\Inertia::defer(fn () => $dia()['aReceberDia'], 'dia'),
             // UC-VLOJ-33: fechamento por loja. `optional`: só é calculado quando a tela pede (`only: ['porLoja']`).
             'porLoja' => \Inertia\Inertia::optional(fn () => app(\App\Services\Loja\CaixaPorLoja::class)->doDia($business_id, $dayStart, $dayEnd, $porLoja)),
             'caixaAberto' => fn () => $openCashRegister() !== null,
             'cashRegisterId' => fn () => $openCashRegister()?->id,
             'dateSelected' => $date->format('Y-m-d'),
+            // UC-SCAIXA-25: abrir o turno nesta tela. Só as lojas que a pessoa pode usar.
+            'locais' => fn () => collect(\App\BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             'permissions' => [
                 'view' => true, // Já passou o gate acima
+                'open' => auth()->user()->can('superadmin') || auth()->user()->can('sell.create'),
                 'close' => auth()->user()->can('close_cash_register'),
             ],
             // Thread 07 venda-menu: movimentos do turno aberto. É por turno, não por data
             // (fica fora do `only:` do onChangeDate). Defer: agrega cash_register_transactions.
             'turno' => \Inertia\Inertia::defer(fn () => $this->buildCaixaTurnoPayload($business_id, $openCashRegister(), $payMethodLabels)),
         ]);
+    }
+
+    /** Os dois produtos que só servem para faturar a OS da comunicação visual têm código interno: some da venda. */
+    private function skuParaMostrar(?string $sku): string
+    {
+        return in_array($sku, array_filter((array) config('comunicacao-visual.faturamento'), 'is_string'), true) ? '' : (string) $sku;
     }
 
     /**
@@ -810,6 +821,8 @@ class SellController extends Controller
         // Total/count dia.
         $totalDia = (float) (clone $base)->sum('transactions.final_total');
         $countDia = (int) (clone $base)->count();
+        $aReceberDia = (float) (clone $base)->selectRaw('COALESCE(SUM(GREATEST(transactions.final_total - COALESCE((SELECT SUM(p.amount)'
+            . ' FROM transaction_payments p WHERE p.transaction_id = transactions.id AND p.is_return = 0), 0), 0)), 0) as falta')->value('falta');
 
         // ── Por forma de pagamento ─────────────────────────────────────────────
         // Agrega via transaction_payments (canonical UPOS — pay_method por linha).
@@ -827,9 +840,11 @@ class SellController extends Controller
             ->groupBy('tp.method')
             ->get();
 
-        $porFormaPagamento = $payRows->map(function ($r) use ($payMethodLabels) {
+        // Forma própria da empresa (Pix, crediário…) com o nome que ela deu, e não "Custom pay 1".
+        $nomesDaEmpresa = $this->transactionUtil->payment_types(null, true, $business_id);
+        $porFormaPagamento = $payRows->map(function ($r) use ($payMethodLabels, $nomesDaEmpresa) {
             $key = (string) $r->method;
-            $meta = $payMethodLabels[$key] ?? ['label' => ucfirst(str_replace('_', ' ', $key)), 'icon' => 'other', 'clearing' => '—'];
+            $meta = $payMethodLabels[$key] ?? ['label' => $nomesDaEmpresa[$key] ?? ucfirst(str_replace('_', ' ', $key)), 'icon' => 'other', 'clearing' => '—'];
 
             return [
                 'key' => $key,
@@ -894,6 +909,7 @@ class SellController extends Controller
             'porOrigem' => $porOrigem,
             'totalDia' => $totalDia,
             'countDia' => $countDia,
+            'aReceberDia' => round($aReceberDia, 2),
         ];
     }
 
@@ -932,7 +948,7 @@ class SellController extends Controller
             }
         }
 
-        $tipos = ['initial' => 'Abertura', 'sell' => 'Venda', 'expense' => 'Despesa', 'refund' => 'Devolução'];
+        $tipos = ['initial' => 'Abertura', 'sell' => 'Venda', 'expense' => 'Despesa', 'refund' => 'Devolução', 'sangria' => 'Sangria', 'suprimento' => 'Suprimento'];
         $movimentos = \DB::table('cash_register_transactions as crt')
             ->join('cash_registers as cr', 'cr.id', '=', 'crt.cash_register_id')
             ->leftJoin('transactions as t', function ($j) use ($business_id) {
@@ -967,7 +983,10 @@ class SellController extends Controller
             // que close_register_modal.blade.php preenche "Total em dinheiro" (o campo gravado):
             // cash_in_hand + total_cash − total_cash_refund − total_cash_expense. Nada novo.
             'esperadoDinheiro' => $m2((float) $d->cash_in_hand + (float) $d->total_cash
-                - (float) $d->total_cash_refund - (float) $d->total_cash_expense),
+                - (float) $d->total_cash_refund - (float) $d->total_cash_expense + (float) $d->total_movimento_caixa),
+            // US-FIN-099: sangria, suprimento e conferência por forma, só na empresa que ligou.
+            'recursos' => array_intersect_key(app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->daEmpresa($business_id),
+                ['caixa_movimentos' => 1, 'caixa_conferencia' => 1]),
             'cartoes' => (int) $d->total_card_slips,
             'cheques' => (int) $d->total_cheques,
             'userId' => (int) $reg->user_id,
@@ -1500,6 +1519,7 @@ class SellController extends Controller
                 // US-SELL-COWORK — pagamento: método dominante (último registrado) + número de parcelas (count > 0 amount).
                 \DB::raw('(SELECT method FROM transaction_payments tp_m WHERE tp_m.transaction_id = transactions.id AND tp_m.is_return = 0 ORDER BY tp_m.id DESC LIMIT 1) as last_payment_method'),
                 \DB::raw('(SELECT COUNT(*) FROM transaction_payments tp_i WHERE tp_i.transaction_id = transactions.id AND tp_i.is_return = 0 AND tp_i.amount > 0) as installments_count'),
+                \DB::raw('(SELECT COUNT(DISTINCT tp_f.method) FROM transaction_payments tp_f WHERE tp_f.transaction_id = transactions.id AND tp_f.is_return = 0 AND tp_f.amount > 0) as payment_methods_count'),
                 // Indicador "venda com devolução" — restaura a setinha de retorno que existia
                 // no Blade legado (SellController@index → return_exists, fa-undo) e sumiu no
                 // rewrite Cowork #1032 (incidente 2026-07-03, biz=4 ROTA LIVRE). Critério
@@ -1581,7 +1601,7 @@ class SellController extends Controller
                     $overdue = $dueDate->isPast();
                     // US-SELL-COWORK — days_to_due signed int (negativo = atraso).
                     // diffInDays(false) preserva sinal. now()->startOfDay() pra evitar drift de horas.
-                    $daysToDue = (int) round(\Carbon\Carbon::now()->startOfDay()->diffInDays($dueDate, false));
+                    $daysToDue = (int) round(\Carbon\Carbon::now()->startOfDay()->diffInDays($dueDate->copy()->startOfDay(), false));
                 }
 
                 // US-SELL-COWORK — sla_kind (fresh/warning/overdue/paid) — espelha vdSlaInfo() do prototype.
@@ -1702,6 +1722,8 @@ class SellController extends Controller
 
                     'payment_method_label' => $paymentMethodLabel,
                     'installments' => (int) ($r->installments_count ?? 0),
+                    // Pago em mais de uma forma: a lista diz isso, em vez de mostrar só a última.
+                    'payment_methods_count' => (int) ($r->payment_methods_count ?? 0),
 
                     // ADR 0192 — Integração Vendas × Oficina (A1 KB-9.75).
                     // Frontend Sells/Index Onda 3 renderiza VdSource pill (Balcão/Oficina/Online)
@@ -2054,7 +2076,7 @@ class SellController extends Controller
             'lines' => $sale->sell_lines->map(fn($l) => [
                 'id' => $l->id,
                 'product_name' => $l->product?->name,
-                'product_sku' => $l->product?->sku,
+                'product_sku' => $this->skuParaMostrar($l->product?->sku),
                 'quantity' => (float) $l->quantity,
                 'unit_price' => (float) $l->unit_price_inc_tax,
                 'discount' => (float) $l->line_discount_amount,
@@ -2939,13 +2961,15 @@ class SellController extends Controller
                         return [
                             'id' => (int) $line->id,
                             'product_name' => optional($line->product)->name ?? '',
-                            'product_sku' => optional($line->variations)->sub_sku ?? '',
+                            'product_sku' => $this->skuParaMostrar(optional($line->variations)->sub_sku),
                             'quantity' => (float) $line->quantity,
                             'unit_price' => (float) $line->unit_price,
                             'discount' => (float) ($line->line_discount_amount ?? 0),
                             'subtotal' => (float) ($line->unit_price_inc_tax * $line->quantity),
                             'tax_amount' => (float) ($line->item_tax * $line->quantity),
                             'unit' => optional(optional($line->product)->unit)->short_name ?? '',
+                            // UC-VSHOW-31: a venda da OS tem um produto só; a nota da linha diz as peças.
+                            'note' => trim((string) $line->sell_line_note) ?: null,
                         ];
                     })->values()->toArray(),
                     // UC-VSHOW-28: itens de venda importada cujo produto não existe mais, só como texto (decisão [W] 2026-12-15, 2A).
@@ -3433,7 +3457,8 @@ class SellController extends Controller
                         'id' => (int) $transaction->id,
                         'invoice_no' => (string) $transaction->invoice_no,
                         'transaction_date' => (string) $transaction->transaction_date,
-                        'status' => (string) $transaction->status,
+                        // UC-SEDIT-25: orçamento e proforma chegam com o próprio nome, senão salvar os vira rascunho.
+                        'status' => (string) app(\App\Services\Sells\BaseEdicaoVendaV3::class)->daVenda($transaction)['status'],
                         'contact_id' => (int) $transaction->contact_id,
                         'location_id' => (int) $transaction->location_id,
                         'final_total' => (float) $transaction->final_total,

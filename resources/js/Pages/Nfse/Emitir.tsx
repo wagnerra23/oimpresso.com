@@ -66,7 +66,7 @@ const brl = (v: number) =>
 /** Campos do formulário na ordem em que aparecem — resumo de erros e foco no primeiro. */
 const CAMPOS_NA_ORDEM = [
   'competencia', 'tomador_nome', 'tomador_cnpj', 'tomador_cpf', 'tomador_email',
-  'descricao', 'lc116_codigo', 'ctrib_nac', 'valor_servicos', 'aliquota_iss',
+  'descricao', 'lc116_codigo', 'ctrib_nac', 'valor_servicos', 'aliquota_iss', 'municipio_prestacao',
 ] as const;
 
 const ROTULO_CAMPO: Record<(typeof CAMPOS_NA_ORDEM)[number], string> = {
@@ -74,6 +74,7 @@ const ROTULO_CAMPO: Record<(typeof CAMPOS_NA_ORDEM)[number], string> = {
   tomador_cpf: 'CPF', tomador_email: 'E-mail', descricao: 'Descrição',
   lc116_codigo: 'Código LC 116/2003', ctrib_nac: 'Desdobro nacional do serviço',
   valor_servicos: 'Valor dos serviços', aliquota_iss: 'Alíquota ISS',
+  municipio_prestacao: 'Cidade do serviço',
 };
 
 function focarCampo(id: string) {
@@ -103,6 +104,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
     retencao_federal_sujeito: false as boolean,
     atendimento_domiciliar: false as boolean,
     ctrib_nac:      '',
+    municipio_prestacao: '',
     transaction_id: venda?.transaction_id ?? null as number | null,
   });
 
@@ -416,6 +418,18 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
                     </div>
                     {errors.aliquota_iss && <p className="text-xs text-destructive mt-1">{errors.aliquota_iss}</p>}
                   </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="municipio_prestacao" className="text-xs">Cidade do serviço, se não for a da empresa</Label>
+                  <Input
+                    id="municipio_prestacao"
+                    value={data.municipio_prestacao}
+                    onChange={(e) => setData('municipio_prestacao', e.target.value)}
+                    placeholder="Florianópolis/SC"
+                    className="mt-1"
+                  />
+                  {errors.municipio_prestacao && <p className="text-xs text-destructive mt-1">{errors.municipio_prestacao}</p>}
                 </div>
 
                 <div className="flex items-center gap-3 pt-1">

@@ -87,6 +87,16 @@ export function Hoje({ c }: { c: Contexto }) {
   );
 }
 
+interface Plano { plano: number; vehicle_id: number; placa: string | null; descricao: string; intervalo: string; vencido: string | null }
+
+/** Todos os planos da frota, os vencidos primeiro: quem cria um plano precisa vê-lo antes de vencer. */
+const Planos = ({ c }: { c: Contexto }) => (
+  <Lista<Plano> titulo="Planos de manutenção" url={`planos?v=${c.vez}`} chaveDados="planos" chave={(l) => l.plano} vazio="Nenhum plano. Crie o primeiro abaixo."
+    colunas={[{ titulo: 'Placa', valor: (l) => <Link href={`/oficina-auto/veiculos/${l.vehicle_id}`} className="font-medium underline-offset-2 hover:underline">{l.placa}</Link> }, { titulo: 'O que fazer', valor: (l) => l.descricao }, { titulo: 'A cada', valor: (l) => l.intervalo },
+      { titulo: 'Situação', valor: (l) => (l.vencido ? <span className="text-destructive-fg">Vencido: {l.vencido}</span> : 'Em dia') }]}
+    acoes={(l) => <Button size="sm" variant="ghost" onClick={() => c.abrir({ titulo: 'Tirar o plano da lista?', descricao: `"${l.descricao}" do veículo ${l.placa ?? ''} para de avisar. O que já foi feito continua na ficha.`, confirmar: 'Tirar plano', url: `planos/${l.plano}/parar`, campos: [] })}>Tirar</Button>} />
+);
+
 const PlanosVencidos = ({ c }: { c: Contexto }) => (
   <Lista<{ plano: number; vehicle_id: number; placa: string | null; descricao: string; motivo: string }> titulo="Manutenção vencida" url={`planos-vencidos?v=${c.vez}`} chaveDados="vencidos" chave={(l) => l.plano} vazio="Nenhum plano vencido."
     colunas={[{ titulo: 'Placa', valor: (l) => <Link href={`/oficina-auto/veiculos/${l.vehicle_id}`} className="font-medium underline-offset-2 hover:underline">{l.placa}</Link> }, { titulo: 'O que fazer', valor: (l) => l.descricao }, { titulo: 'Por quê', valor: (l) => l.motivo }]} />
@@ -291,7 +301,7 @@ export function Frota({ c }: { c: Contexto }) {
         </Parte>
       ) : null}
       {aberto ? <CustoPorCarro c={c} f={aberto} de={de} ate={c.hoje} /> : null}
-      <PlanosVencidos c={c} />
+      <Planos c={c} />
       <Inline wrap gap={2} className="-mt-5 mb-9">
         <Button type="button" size="sm" variant="outline" onClick={() => c.abrir({ ...plano, urlDe: (v) => `veiculos/${(v.veiculo as Opcao).id}/planos` })}>Novo plano de manutenção</Button>
         <Button type="button" size="sm" variant="outline" onClick={() => c.abrir(KM_DA_FROTA)}>Trazer km da frota</Button>

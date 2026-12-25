@@ -147,6 +147,12 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
             ->middleware('throttle:60,1')
             ->name('oficinaauto.orders.items.destroy');
 
+        // Busca da peça do estoque para o item da OS: com ela, concluir a OS baixa o saldo (UC-OED-28).
+        Route::get('ordens-servico/{order}/pecas-do-estoque',
+            [PecaCompativelController::class, 'doEstoque'])
+            ->middleware('throttle:120,1')
+            ->name('oficinaauto.orders.pecas-do-estoque');
+
         // US-AUTO-008 — peças compatíveis com o veículo da OS (flag oficina-auto.catalogo_pecas.enabled).
         Route::get('ordens-servico/{order}/pecas-compativeis',
             [PecaCompativelController::class, 'index'])

@@ -9,7 +9,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, useForm } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Box } from '@/Components/layout';
 import AvisosDaAbertura from '../_components/recursos/AvisosDaAbertura';
@@ -60,7 +60,9 @@ function veiculoDaUrl(vehicles: VeiculoOpcao[]): string {
   return id && vehicles.some((v) => String(v.id) === id) ? id : '';
 }
 
-export default function ServiceOrdersCreate({ vehicles, contacts = [], vehicleTypes, historico, opcoes, agendamento, avisos_ligados = false }: Props) {
+export default function ServiceOrdersCreate({ vehicles, contacts: daEmpresa = [], vehicleTypes, historico, opcoes, agendamento, avisos_ligados = false }: Props) {
+  const [novos, setNovos] = useState<ClienteOpcao[]>([]); // cadastrados aqui mesmo, sem sair da OS
+  const contacts = [...novos, ...daEmpresa];
   const veiculoInicial = agendamento ? String(agendamento.vehicle_id) : veiculoDaUrl(vehicles);
   const { data, setData, post, processing, errors, isDirty } = useForm({
     agendamento_id: agendamento?.id ?? '',
@@ -133,7 +135,7 @@ export default function ServiceOrdersCreate({ vehicles, contacts = [], vehicleTy
           />
           {contacts.length > 0 ? (
             <Box className="col-span-full">
-              <CampoCliente clientes={contacts} valor={data.contact_id} erro={erros.contact_id} onEscolher={(id) => setData('contact_id', id)} />
+              <CampoCliente clientes={contacts} valor={data.contact_id} erro={erros.contact_id} onEscolher={(id) => setData('contact_id', id)} onNovo={(c) => setNovos((l) => [...l, c])} />
             </Box>
           ) : null}
           {avisos_ligados ? (
@@ -177,7 +179,7 @@ export default function ServiceOrdersCreate({ vehicles, contacts = [], vehicleTy
             <Select value={data.order_type} onValueChange={(v) => setData('order_type', v)}>
               <SelectTrigger id="order_type" className={ALTURA} aria-invalid={!!erros.order_type}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="mecanica">Mecânica / Reparo (caminhão)</SelectItem>
+                <SelectItem value="mecanica">Mecânica e reparo</SelectItem>
                 <SelectItem value="manutencao">Manutenção simples</SelectItem>
               </SelectContent>
             </Select>

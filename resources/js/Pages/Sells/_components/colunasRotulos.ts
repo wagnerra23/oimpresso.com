@@ -13,7 +13,7 @@ export const COL_HEADERS: Record<ColumnId, { label: string; width?: number; styl
   client:     { label: 'Cliente' },
   seller:     { label: 'Atendido por', width: 168 },
   source:     { label: 'Origem', width: 138, className: 'vd-col-source' },
-  pipeline:   { label: 'Pipeline', width: 128 },
+  pipeline:   { label: 'Etapa', width: 128 },
   fiscal:     { label: 'Fiscal', width: 148 },
   payment:    { label: 'Pagamento', width: 128 },
   location:   { label: 'Localização', width: 120 },

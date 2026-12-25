@@ -594,3 +594,19 @@ it('UC-RBCTR-81 · saída marcada não promete crédito; previsão conta o desco
     $lista = collect(app(NumerosDosContratos::class)->paraProtesto($this->biz, Carbon::today()))->keyBy('contato');
     expect($lista[$comCnpj]['documento'])->toBe($this->cnpj)->and($lista[$sem]['documento'])->toBe('')->and($lista[$sem]['falta'])->toContain('CPF ou CNPJ');
 });
+
+it('UC-RBCTR-82 · reajuste do Financeiro e reajuste do contrato: um por ano, e desfazer não devolve ao preço do plano', function () {
+    $this->ligar(['reajuste']);
+    // Contrato de antes, reajustado de 100,00 para 110,00 na rotina do Financeiro: a marca faz a fatura sair pelo valor novo.
+    $combinado = ['reajuste_indice' => 'fixo', 'reajuste_percentual' => 5, 'next_due_date' => '2031-01-20'];
+    $pelo = fn (string $em) => ['metadata' => json_encode(['valor' => '110.00', 'ciclo' => 'mensal', 'reajustada_em' => $em])];
+    $agora = $this->contrato($pelo('2030-12-20') + $combinado + ['reajuste_em' => '2031-01-10']);
+    $anoPassado = $this->contrato($pelo('2030-01-10') + $combinado + ['reajuste_em' => '2031-01-10']);
+    $r = app(\Modules\RecurringBilling\Services\ReajusteDosContratos::class);
+    expect($r->conta($agora->fresh())['motivo'])->toContain('já reajustado em 20/12/2030')->and($r->conta($anoPassado->fresh()))->toMatchArray(['motivo' => null, 'antes' => 11000, 'depois' => 11550]);
+    $lote = $r->aplicar($this->biz, [(int) $anoPassado->id], 11550, false, $this->usuario)['lote'];
+    expect($this->contratos()->mensalidade($anoPassado->fresh()))->toBe(11550);
+    $r->desfazer($this->biz, $lote, $this->usuario);
+    $this->gerar('2031-01-20');
+    expect($this->faturas($anoPassado))->toBe([['2031-01-20', '110.00']]);
+});

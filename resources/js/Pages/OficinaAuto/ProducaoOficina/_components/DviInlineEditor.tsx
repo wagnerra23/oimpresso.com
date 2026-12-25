@@ -74,6 +74,10 @@ export interface ApprovalInfo {
   state: ApprovalState;
   total: number;
   requested_at: string | null;
+  /** O WhatsApp aceitou o link nesta hora; null = ainda não saiu. */
+  link_enviado_em?: string | null;
+  /** Por que o link não sai (cliente sem celular, por exemplo). */
+  link_nao_saiu?: string | null;
   decided_at: string | null;
   decision: string | null;
   /** O cliente já tinha aprovado e o orçamento ganhou item ou preço (UC-OBD-17). */
@@ -409,7 +413,7 @@ export default function DviInlineEditor({
               gap={2}
               key={item.id}
               className={
-                'grid-cols-[auto_1fr_72px_auto] items-center px-2.5 py-2 ' +
+                'grid-cols-[minmax(0,1fr)_72px_auto] items-center px-2.5 py-2 max-sm:[&>:first-child]:col-span-3 sm:grid-cols-[auto_minmax(0,1fr)_72px_auto] ' +
                 (item.severity === 'critico' ? 'bg-destructive/5' : '')
               }
             >

@@ -67,6 +67,37 @@ class ModuleUtil extends Util
     }
 
     /**
+     * Os módulos instalados, com UMA leitura da tabela `system`. Perguntar um a um (`isModuleInstalled`) custava uma
+     * consulta por módulo a cada `getModuleData`, e a montagem do menu chama `getModuleData` dezenas de vezes por tela.
+     * A resposta é a mesma de `isModuleInstalled` para cada um; nada fica guardado entre chamadas.
+     *
+     * @param  array<string, array<string, mixed>>  $modulos  como `Module::toCollection()->toArray()` devolve
+     * @return list<array<string, mixed>>
+     */
+    private function instalados(array $modulos): array
+    {
+        $chavesDe = fn (string $nome): array => [
+            strtolower($nome).'_version',
+            ...(isset(self::CHAVES_INSTALACAO_LEGADAS[$nome]) ? [self::CHAVES_INSTALACAO_LEGADAS[$nome]] : []),
+        ];
+        try {
+            $valores = System::getProperties(array_merge([], ...array_map(fn (array $m) => $chavesDe($m['name']), array_values($modulos))), true);
+        } catch (\Throwable $e) {
+            return []; // banco novo, sem a tabela `system`: nada instalado, como em isModuleInstalled
+        }
+
+        return array_values(array_filter($modulos, function (array $m) use ($chavesDe, $valores): bool {
+            foreach ($chavesDe($m['name']) as $chave) {
+                if (! empty($valores[$chave] ?? null)) {
+                    return true; // veio da própria lista de módulos: existe
+                }
+            }
+
+            return false;
+        }));
+    }
+
+    /**
      * This function check if superadmin module is installed or not.
      *
      * @return bool
@@ -85,14 +116,7 @@ class ModuleUtil extends Util
      */
     public function getModuleData($function_name, $arguments = null)
     {
-        $modules = Module::toCollection()->toArray();
-
-        $installed_modules = [];
-        foreach ($modules as $module => $details) {
-            if ($this->isModuleInstalled($details['name'])) {
-                $installed_modules[] = $details;
-            }
-        }
+        $installed_modules = $this->instalados(Module::toCollection()->toArray());
 
         $data = [];
         if (! empty($installed_modules)) {

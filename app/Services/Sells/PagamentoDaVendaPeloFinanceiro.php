@@ -53,6 +53,8 @@ final class PagamentoDaVendaPeloFinanceiro
      */
     public const MEIOS_SEM_DINHEIRO = ['compensacao', 'perda'];
 
+    private const MEIO = "IF(b.meio_pagamento = 'compensacao' AND b.observacoes LIKE '% retido', 'retido', b.meio_pagamento)";
+
     /** Mesmo limite de "restantes" do DevolucaoVendaTituloService. */
     private const NIVEIS = 12;
 
@@ -87,8 +89,12 @@ final class PagamentoDaVendaPeloFinanceiro
         return $situacoes[0] ?? null;
     }
 
-    /** @return list<int> as `transactions` de onde o título veio */
-    private function origensDoTitulo(int $businessId, int $tituloId): array
+    /**
+     * As `transactions` de onde o título veio, em ordem. Quem vai travá-las pergunta ANTES de abrir a transação.
+     *
+     * @return list<int>
+     */
+    public function origensDoTitulo(int $businessId, int $tituloId): array
     {
         $origens = [];
         $vistos = [];
@@ -112,7 +118,10 @@ final class PagamentoDaVendaPeloFinanceiro
             $fila = array_values(array_diff(array_unique($fila), $vistos));
         }
 
-        return array_values(array_unique($origens));
+        $origens = array_values(array_unique($origens));
+        sort($origens);
+
+        return $origens;
     }
 
     /**
@@ -122,6 +131,22 @@ final class PagamentoDaVendaPeloFinanceiro
      * @return string|null a situação depois, ou null se não é uma dessas contas desta empresa
      */
     public function sincronizar(int $businessId, int $transactionId): ?string
+    {
+        if (DB::transactionLevel() > 0) {
+            return $this->acertar($businessId, $transactionId); // dentro da transação de quem chamou, que já tem as suas travas
+        }
+        self::temTitulos();
+
+        // Com a conta travada, a situação sai do que o outro pedido acabou de gravar. Sem isso, quem desfazia uma parte
+        // enquanto o caixa recebia o resto gravava por cima "a receber" numa venda já paga em parte (US-FIN-106).
+        return DB::transaction(function () use ($businessId, $transactionId): ?string {
+            $this->travar($businessId, $transactionId);
+
+            return $this->acertar($businessId, $transactionId);
+        }, 3);
+    }
+
+    private function acertar(int $businessId, int $transactionId): ?string
     {
         $venda = DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)
             ->where(fn ($q) => $q->where(fn ($v) => $v->where('type', 'sell')->where('status', 'final'))
@@ -207,14 +232,32 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
+     * O Financeiro está instalado? Chamar ANTES de abrir a transação que vai `travar()`: esta pergunta é uma leitura
+     * comum, e feita entre as duas travas fixava a foto do banco antes de o outro pedido gravar. Aí o "quanto falta"
+     * vinha velho e a venda recebia de novo o que o Financeiro acabou de baixar (US-FIN-102).
+     */
+    public static function temTitulos(): bool
+    {
+        $tem = self::$temTitulos || Schema::hasTable('fin_titulos');
+        self::$temTitulos = $tem && DB::connection()->getDriverName() === 'mysql'; // no sqlite dos testes a tabela vai e volta
+
+        return $tem;
+    }
+
+    private static bool $temTitulos = false;
+
+    /**
      * Trava a conta e os títulos dela, nesta ordem, para o "quanto falta" ser lido já com o que outro pedido gravou.
      * A baixa do Financeiro trava o título e solta antes de mexer na conta, então as duas entram em fila sem impasse.
      * Chamar dentro da transação e ANTES de qualquer leitura comum: é ela que fixa a foto do banco.
      */
     public function travar(int $businessId, int $transactionId): void
     {
+        if (DB::connection()->getDriverName() !== 'mysql') {
+            return; // o sqlite dos testes não tem trava de linha
+        }
         DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->value('id');
-        if (! Schema::hasTable('fin_titulos')) {
+        if (! self::temTitulos()) {
             return;
         }
         $vistos = [];
@@ -225,6 +268,23 @@ final class PagamentoDaVendaPeloFinanceiro
             $fronteira = array_values(array_diff(DB::table('fin_titulos')->where('business_id', $businessId)
                 ->whereIn('titulo_pai_id', $fronteira)->orderBy('id')->lockForUpdate()->pluck('id')->all(), $vistos));
         }
+    }
+
+    /**
+     * A venda por trás de uma cobrança, para o aviso do banco travá-la antes de ler quanto falta (US-FIN-103). Perguntar
+     * ANTES de abrir a transação: é leitura comum.
+     */
+    public function vendaDaCobranca(int $businessId, ?string $origemTipo, mixed $origemId): ?int
+    {
+        $venda = match (true) {
+            ! $origemId => null,
+            $origemTipo === 'sale' => (int) $origemId,
+            $origemTipo === 'fin_titulo' && self::temTitulos() => $this->origensDoTitulo($businessId, (int) $origemId)[0] ?? null,
+            default => null,
+        };
+        self::temTitulos();
+
+        return $venda;
     }
 
     /**
@@ -316,8 +376,9 @@ final class PagamentoDaVendaPeloFinanceiro
             ->leftJoin('transaction_payments as tp', fn ($j) => $j->on('tp.id', '=', 'b.transaction_payment_id')->on('tp.business_id', '=', 'b.business_id'))
             // Editar a venda já apagou pagamentos em massa, sem evento: a baixa daquele pagamento ficou, mas o dinheiro não.
             ->where(fn ($q) => $q->whereNull('b.transaction_payment_id')->orWhereNotNull('tp.id'))
-            ->groupBy('b.titulo_id', 'b.transaction_payment_id', 'tp.is_return', 'b.meio_pagamento')
-            ->selectRaw('b.titulo_id, b.meio_pagamento AS meio, IF(tp.is_return = 1, -ABS(SUM(b.valor_baixa)), SUM(b.valor_baixa)) AS soma')
+            // O imposto retido do fornecedor quita a parte dele: a empresa paga à Receita, e a compra não fica devendo.
+            ->groupBy('b.titulo_id', 'b.transaction_payment_id', 'tp.is_return', 'meio')
+            ->selectRaw('b.titulo_id, '.self::MEIO.' AS meio, IF(tp.is_return = 1, -ABS(SUM(b.valor_baixa)), SUM(b.valor_baixa)) AS soma')
             ->get()->map(fn ($r) => ['titulo' => (int) $r->titulo_id, 'meio' => (string) $r->meio, 'valor' => self::centavos($r->soma)])->all());
     }
 
@@ -373,6 +434,10 @@ final class PagamentoDaVendaPeloFinanceiro
         $titulos = DB::table('fin_titulos')->where('business_id', $businessId)->whereNull('deleted_at')->where('status', '!=', 'cancelado')
             ->where('origem_chave', 'like', self::CHAVE_DO_GRUPO.$grupo.':%')->pluck('valor_total', 'id');
         $varias = $titulos->isNotEmpty();
+        if ($varias && $parcela !== null && ! $titulos->has($parcela)) {
+            // Na rotina Renegociar a primeira parcela é a própria conta do grupo, sem `:` na chave (US-FIN-100).
+            $titulos->put((int) $parcela, DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $parcela)->value('valor_total'));
+        }
         $ids = $varias ? $titulos->keys()->map(fn ($id) => (int) $id)->all() : ($parcela === null ? [] : [(int) $parcela]);
         if ($ids === []) {
             return $soma;

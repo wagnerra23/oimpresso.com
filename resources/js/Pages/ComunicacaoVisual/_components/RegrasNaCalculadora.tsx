@@ -175,9 +175,9 @@ export function MontarModelo({ modelos, montar }: { modelos: Modelo[]; montar: (
         </Stack>
         {id !== '' && (
           <>
-            <Stack gap={1}><Label htmlFor="mm-l" className="text-xs">Largura (m)</Label><Input id="mm-l" inputMode="decimal" className="w-24" value={l} onChange={(e) => setL(e.target.value)} /></Stack>
-            <Stack gap={1}><Label htmlFor="mm-a" className="text-xs">Altura (m)</Label><Input id="mm-a" inputMode="decimal" className="w-24" value={a} onChange={(e) => setA(e.target.value)} /></Stack>
-            <Stack gap={1}><Label htmlFor="mm-q" className="text-xs">Quantos</Label><Input id="mm-q" inputMode="numeric" className="w-20" value={q} onChange={(e) => setQ(e.target.value)} /></Stack>
+            <Stack gap={1}><Label htmlFor="mm-l" className="text-xs">Largura (m)</Label><Input id="mm-l" inputMode="decimal" className="w-24!" value={l} onChange={(e) => setL(e.target.value)} /></Stack>
+            <Stack gap={1}><Label htmlFor="mm-a" className="text-xs">Altura (m)</Label><Input id="mm-a" inputMode="decimal" className="w-24!" value={a} onChange={(e) => setA(e.target.value)} /></Stack>
+            <Stack gap={1}><Label htmlFor="mm-q" className="text-xs">Quantos</Label><Input id="mm-q" inputMode="numeric" className="w-20!" value={q} onChange={(e) => setQ(e.target.value)} /></Stack>
             <Button type="submit" variant="outline" disabled={indo || n(l) <= 0 || n(a) <= 0}>Montar as peças</Button>
           </>
         )}

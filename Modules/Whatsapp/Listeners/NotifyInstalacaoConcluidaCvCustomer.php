@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\ComunicacaoVisual\Events\InstalacaoConcluida;
+use Modules\ComunicacaoVisual\Services\NumeroDaOs;
 use Modules\Whatsapp\Services\Notify\NotificadorClienteWhatsapp;
 
 /**
@@ -47,9 +48,9 @@ class NotifyInstalacaoConcluidaCvCustomer
         $primeiroNome = trim(explode(' ', trim($nome))[0]);
         $quando = Carbon::parse($inst->data_realizada ?? now());
         $texto = sprintf(
-            '%s a instalação da OS %s foi concluída em %s às %s. O protocolo com as fotos e a sua assinatura fica disponível por %d dias no link abaixo.',
+            '%s a instalação da %s foi concluída em %s às %s. O protocolo com as fotos e a sua assinatura fica disponível por %d dias no link abaixo.',
             $primeiroNome !== '' ? "Olá, {$primeiroNome}!" : 'Olá!',
-            $inst->numero,
+            NumeroDaOs::com($inst->numero),
             $quando->format('d/m/Y'),
             $quando->format('H:i'),
             $event->diasDoLink,

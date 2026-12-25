@@ -50,6 +50,27 @@ final class CobrancaAbertaDoTitulo
         return $this->daDivida($businessId, $tituloId, ['paga']);
     }
 
+    /**
+     * Tira da lista a conta que já tem cobrança pagável dela ou da venda ou fatura que a gerou. A dívida dividida em
+     * partes, `abertas()` confere na hora de emitir.
+     *
+     * @template T of \Illuminate\Database\Eloquent\Builder<\Modules\Financeiro\Models\Titulo>
+     *
+     * @param  T  $q
+     * @return T
+     */
+    public function semCobranca($q, int $businessId)
+    {
+        // SUPERADMIN: a empresa de quem chama filtra.
+        $de = fn (string $tipo) => Cobranca::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('status', [...self::PAGAVEL, 'pending'])->where('origem_type', $tipo)->select('origem_id')->whereNotNull('origem_id');
+        $q->whereNotIn('fin_titulos.id', $de('fin_titulo'));
+        foreach (self::DA_ORIGEM as $origem => $tipo) {
+            $q->where(fn ($w) => $w->where('fin_titulos.origem', '!=', $origem)->orWhereNull('fin_titulos.origem_id')->orWhereNotIn('fin_titulos.origem_id', $de($tipo)));
+        }
+
+        return $q;
+    }
+
     /** @param list<string> $status @return Collection<int, Cobranca> */
     private function daDivida(int $businessId, int $tituloId, array $status): Collection
     {
@@ -87,7 +108,7 @@ final class CobrancaAbertaDoTitulo
             default => $this->emAberto($businessId, $tituloId),
         };
 
-        return $aberto === null || $aberto === (int) $cobranca->getAttribute('valor_centavos');
+        return $aberto === null || $aberto === $cobranca->principalCentavos();
     }
 
     /** A cobrança aberta que cobra outro valor. Impede gerar outra até ser cancelada. */

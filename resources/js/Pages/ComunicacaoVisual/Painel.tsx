@@ -135,13 +135,13 @@ export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, 
         )}
         {ligado.rota_do_dia && (
           <Bloco contrato="rota" icone={<MapPin className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Rota do dia"
-            acao={<Input aria-label="Dia da rota" type="date" className="h-8 w-40" value={hoje} onChange={(e) => { if (e.target.value) ir({ dia: e.target.value }); }} />}>
+            acao={<Input aria-label="Dia da rota" type="date" className="h-8 w-40!" value={hoje} onChange={(e) => { if (e.target.value) ir({ dia: e.target.value }); }} />}>
             <Deferred data="rota" fallback={<Skeleton className="h-16 w-full" />}><Rota rota={rota ?? null} /></Deferred>
           </Bloco>
         )}
         {ligado.painel_producao && (
           <Bloco contrato="numeros" icone={<BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Como foi o mês"
-            acao={<Input aria-label="Mês" type="month" className="h-8 w-40" value={mes} onChange={(e) => { if (e.target.value) ir({ mes: e.target.value }); }} />}>
+            acao={<Input aria-label="Mês" type="month" className="h-8 w-40!" value={mes} onChange={(e) => { if (e.target.value) ir({ mes: e.target.value }); }} />}>
             <Deferred data="numeros" fallback={<Skeleton className="h-24 w-full" />}><Stack gap={6}>{numeros ? <DoMes n={numeros} /> : <Vazio>Sem produção neste mês.</Vazio>}{lucro && <DoLucro l={lucro} />}</Stack></Deferred>
           </Bloco>
         )}
@@ -179,7 +179,7 @@ function Ritmo({ atual, ocupado, agir }: { atual: number | null; ocupado: boolea
     <Inline asChild gap={2}>
       <form onSubmit={(e) => { e.preventDefault(); agir(() => chamar('PUT', 'recursos/painel_producao/ajustes', { m2_por_dia: valor }), ['fila', 'm2PorDia']); }}>
         <Label htmlFor="ritmo" className="text-xs font-normal text-muted-foreground">m² por dia</Label>
-        <Input id="ritmo" inputMode="decimal" className="h-8 w-20 text-right tabular-nums" value={m2} onChange={(e) => setM2(e.target.value)} />
+        <Input id="ritmo" inputMode="decimal" className="h-8 w-20! text-right tabular-nums" value={m2} onChange={(e) => setM2(e.target.value)} />
         {valor > 0 && valor !== atual && <Button type="submit" size="sm" variant="outline" disabled={ocupado}>Salvar</Button>}
       </form>
     </Inline>
@@ -242,7 +242,7 @@ function Fila({ pecas, temRitmo, podeMudar, ocupado, agir }: { pecas: PecaDaFila
               {mudando?.item === p.item_id && (
                 <Inline asChild gap={2} className="basis-full justify-end">
                   <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await chamar('PUT', `pecas/${p.item_id}/prazo`, { prazo: mudando.prazo || null }); setMudando(null); }, ['fila']); }}>
-                    <Input aria-label="Prazo só desta peça" type="date" className="h-8 w-40" value={mudando.prazo} onChange={(e) => setMudando({ ...mudando, prazo: e.target.value })} />
+                    <Input aria-label="Prazo só desta peça" type="date" className="h-8 w-40!" value={mudando.prazo} onChange={(e) => setMudando({ ...mudando, prazo: e.target.value })} />
                     <Button type="submit" size="sm" variant="outline" disabled={ocupado}>{mudando.prazo ? 'Salvar' : 'Usar o prazo da OS'}</Button>
                     <Button type="button" size="sm" variant="ghost" onClick={() => setMudando(null)}>Voltar</Button>
                   </form>
