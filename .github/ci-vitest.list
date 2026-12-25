@@ -121,6 +121,10 @@ tests/js/sells-index-tabela-acessivel.test.tsx
 tests/js/sells-filtro-de-data-antigo.test.tsx
 # Comportamento React — venda, "Pagar o restante em" com 1 clique (UC-S09)
 tests/js/sells-create-pagar-restante.test.tsx
+tests/js/sells-pos-lista.test.tsx
+tests/js/sells-remessas-editar.test.tsx
+tests/js/module-tabs.test.tsx
+tests/numberPtBR.test.ts
 # Comportamento React — Assinaturas, "hoje" é o dia de Brasília também depois das 21h (UC-RBSUB-20)
 tests/js/assinaturas-hoje-no-fuso-do-brasil.test.tsx
 # Devolução de venda — fila de vendas e endereço do registro das ocorrências (vitest, UC-SRCRE-09)
@@ -168,6 +172,7 @@ tests/js/produto-tipo.test.tsx
 tests/js/produto-acoes.test.tsx
 tests/js/produto-margem-minima.test.tsx
 tests/js/produto-editar-preserva.test.tsx
+tests/js/produto-editar-nada-muda.test.tsx
 tests/js/produto-editar-preco.test.tsx
 tests/js/produto-editar-producao.test.tsx
 tests/js/produto-armazenagem.test.tsx
