@@ -15632,6 +15632,12 @@
     },
     {
       "from": "module:Connector",
+      "to": "component:Connector/Api/EntradasNaLojaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
       "to": "component:Connector/Api/ExpenseController",
       "type": "hasComponent",
       "source": "contains"

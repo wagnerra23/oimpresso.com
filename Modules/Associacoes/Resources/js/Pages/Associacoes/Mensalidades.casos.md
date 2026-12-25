@@ -84,6 +84,11 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 - **Teste:** `tests/js/associacoes-confirmar-acao.test.tsx` — `UC-ASSOCM-09`.
 - **Status: 🧪**
 
+## UC-ASSJOR-01 · Do cadastro pelo QR à mensalidade recebida e à prestação de contas · `must`
+- **Aceite:** Dado uma associação fictícia (98, vizinha 99) · Quando a pessoa se cadastra pelo link, a tesouraria gera e recebe a mensalidade, e o projeto recebe o aporte e lança a despesa com nota · Então cada valor entra no Financeiro uma vez só, "Marcar como pago" não baixa o mês seguinte e a prestação fecha com o que foi lançado · E a vizinha não vê nada.
+- **Teste:** `Modules/Associacoes/Tests/Feature/JornadaAssociacaoTest.php`
+- **Status: 🧪**
+
 ## Histórico
 
 - 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": só forma e acessibilidade: KPIs de filtro no `KpiCard` do DS (UC-ASSOCM-00 também em `tests/js/associacoes-falhas-visiveis.test.tsx`) e cabeçalhos com `scope`. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
