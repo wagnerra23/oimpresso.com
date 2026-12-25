@@ -5,7 +5,7 @@ irmaos: Onboarding.charter.md (lei) · Onboarding.tsx (tela)
 tecnica: Caso de uso = narrativa da clínica + critério de aceite verificável (Dado/Quando/Então)
 por_que: o onboarding grava o canal do WhatsApp e o perfil que vai em todo programa. Canal QR sem aceite de risco, CREFITO de um profissional aparecendo como de outro, ou configuração de uma clínica lida por outra são os erros que estes casos barram.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — FisioOnboardingTest entra na lane Verticais · MySQL neste PR; o veredito é da lane."
 related_us: [US-FISIO-050]
 ---
@@ -26,6 +26,7 @@ related_us: [US-FISIO-050]
 | UC-FOB-04 | protocolo de outra empresa não entra | must | `FisioOnboardingTest` |
 | UC-FOB-05 | concluir grava; só `fisio.editar` grava | must | `FisioOnboardingTest` |
 | UC-FOB-06 | uma clínica não lê a configuração da outra | must | `FisioOnboardingTest` |
+| UC-FOB-07 | trocar de passo com mudança não gravada pergunta antes | should | `fisio-usabilidade-onda3.test.tsx` |
 
 ---
 
@@ -58,3 +59,12 @@ related_us: [US-FISIO-050]
 - **Aceite:** Dado que a 98 gravou PJ e concluiu · Quando a 99 abre o onboarding · Então vê tudo vazio.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioOnboardingTest.php`
 - **Status: 🧪**
+
+## UC-FOB-07 · Sair do passo com algo digitado · `should`
+- **Aceite:** Dado um passo com mudança não gravada · Quando a pessoa clica em outro passo ou em "Voltar" · Então a tela pergunta; "Cancelar" mantém o passo e o texto, "Sair sem gravar" troca de passo e volta o campo ao que está gravado. Sem mudança, troca direto. Nada é enviado ao servidor em nenhum dos casos.
+- **Regressão que defende:** a clínica achar que gravou o CREFITO ou o canal porque o texto continuava no campo.
+- **Teste:** `tests/js/fisio-usabilidade-onda3.test.tsx`
+- **Status: 🧪**
+
+## Trilha do tempo
+- 2026-12-24 · usabilidade, onda 3 — trocar de passo com mudança pergunta antes (UC-FOB-07). UC-FOB-01..06 inalterados: cada "Continuar" segue gravando só o passo atual.

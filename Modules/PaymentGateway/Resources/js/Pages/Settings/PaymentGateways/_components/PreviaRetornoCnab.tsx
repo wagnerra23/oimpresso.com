@@ -14,7 +14,7 @@ export interface PreviaLinha {
   nosso_numero: string;
   cobranca_id: number | null;
   pagador: string | null;
-  acao: 'paga' | 'cancelada' | 'registrada' | 'sem_mudanca' | 'sem_match' | 'erro';
+  acao: 'paga' | 'cancelada' | 'registrada' | 'recusada' | 'sem_mudanca' | 'sem_match' | 'erro';
   status_antes: string | null;
   status_depois: string | null;
   valor_cobranca_centavos: number | null;
@@ -30,7 +30,7 @@ export interface Previa {
     | 'paga' | 'cancelada' | 'registrada' | 'vencida' | 'sem_mudanca' | 'sem_match' | 'erro'
     | 'valor_divergente' | 'valor_cobranca_centavos' | 'valor_arquivo_centavos',
     number
-  >;
+  > & { recusada?: number };
   linhas: PreviaLinha[];
   linhas_total: number;
 }
@@ -53,6 +53,7 @@ function resultado(l: PreviaLinha): string {
   if (l.acao === 'sem_match') return 'Cobrança não encontrada nesta empresa';
   if (l.acao === 'erro') return l.erro ?? 'Não será aplicada';
   if (l.acao === 'sem_mudanca') return 'Nada muda';
+  if (l.acao === 'recusada') return `Recusada pelo banco${l.erro ? `: ${l.erro}` : ''}`;
   return `${nomeStatus(l.status_antes)} → ${nomeStatus(l.status_depois)}`;
 }
 
@@ -62,7 +63,8 @@ export default function PreviaRetornoCnab({ credentialId, upload, previa }: Prop
 
   const { totais: t, linhas, linhas_total: total, erro_leitura: erroLeitura } = previa;
   const base = `/settings/payment-gateways/${credentialId}/cnab-retorno`;
-  const muda = t.paga + t.cancelada + t.registrada > 0;
+  const recusadas = t.recusada ?? 0;
+  const muda = t.paga + t.cancelada + t.registrada + recusadas > 0;
 
   const confirmar = () => {
     router.post(`${base}/${upload.id}/confirmar`, {}, {
@@ -92,6 +94,7 @@ export default function PreviaRetornoCnab({ credentialId, upload, previa }: Prop
               <Badge variant="neutral">{t.cancelada} serão canceladas</Badge>
               <Badge variant="neutral">{t.registrada} registradas</Badge>
               <Badge variant="neutral">{t.sem_mudanca} sem mudança</Badge>
+              {recusadas > 0 && <Badge variant="danger">{recusadas} recusadas pelo banco</Badge>}
               {t.vencida > 0 && <Badge variant="warning">{t.vencida} vencidas</Badge>}
               {t.sem_match > 0 && <Badge variant="warning">{t.sem_match} não encontradas</Badge>}
               {t.erro > 0 && <Badge variant="danger">{t.erro} não serão aplicadas</Badge>}

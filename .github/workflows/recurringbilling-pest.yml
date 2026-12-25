@@ -76,20 +76,6 @@ jobs:
     name: PHP / Pest (RecurringBilling · MySQL)
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -167,6 +153,7 @@ jobs:
             Modules/RecurringBilling/Tests/Feature/CarteiraIndexHttpContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CobrarPixAutomaticoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/ContatoNaoApagaFaturaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/DiaDoVencimentoEPausaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaPagaPorCobrancaContratoTest.php \

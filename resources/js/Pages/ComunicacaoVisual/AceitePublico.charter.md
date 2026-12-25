@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-aceite-publico-charter
 page: /orcamento-cv/{token}
 component: resources/js/Pages/ComunicacaoVisual/AceitePublico.tsx
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-aceite-publico.md
-related_us: [US-COMVIS-023, US-COMVIS-030]
+related_us: [US-COMVIS-023, US-COMVIS-030, US-COMVIS-043]
 related_prototype: n/a (tela pública fora do AppShellV2; segue o padrão de Pages/OficinaAuto/AprovacaoPublica.tsx)
 status: draft
 ---

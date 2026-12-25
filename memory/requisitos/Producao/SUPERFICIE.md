@@ -14,7 +14,7 @@ module: Producao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Producao/**` + `resources/js/Pages/Producao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 230 arquivos em 17 papéis.
+**Total mapeado:** 232 arquivos em 17 papéis.
 
 ## Controllers — 29
 
@@ -52,7 +52,7 @@ module: Producao
 
 - [SalvarRoteiroRequest.php](../../../Modules/Producao/Http/Requests/SalvarRoteiroRequest.php)
 
-## Services — 52
+## Services — 53
 
 - [AlocacaoDaEtapa.php](../../../Modules/Producao/Services/AlocacaoDaEtapa.php)
 - [ApontamentoOperadorService.php](../../../Modules/Producao/Services/ApontamentoOperadorService.php)
@@ -88,6 +88,7 @@ module: Producao
 - [OsDaVenda.php](../../../Modules/Producao/Services/OsDaVenda.php)
 - [OsDeRetrabalho.php](../../../Modules/Producao/Services/OsDeRetrabalho.php)
 - [PainelDaProducao.php](../../../Modules/Producao/Services/PainelDaProducao.php)
+- [ParadasDaMaquina.php](../../../Modules/Producao/Services/ParadasDaMaquina.php)
 - [PrazoPelaFila.php](../../../Modules/Producao/Services/PrazoPelaFila.php)
 - [PrevisaoCustoDaOrdem.php](../../../Modules/Producao/Services/PrevisaoCustoDaOrdem.php)
 - [PrevistoRealizadoDaOrdem.php](../../../Modules/Producao/Services/PrevistoRealizadoDaOrdem.php)
@@ -145,7 +146,7 @@ module: Producao
 
 - [web.php](../../../Modules/Producao/Routes/web.php)
 
-## Migrations (schema) — 21
+## Migrations (schema) — 22
 
 - [2026_10_15_000001_create_pcp_fundo_tables.php](../../../Modules/Producao/Database/Migrations/2026_10_15_000001_create_pcp_fundo_tables.php)
 - [2026_10_16_000001_create_pcp_cadastros_tables.php](../../../Modules/Producao/Database/Migrations/2026_10_16_000001_create_pcp_cadastros_tables.php)
@@ -168,6 +169,7 @@ module: Producao
 - [2026_12_15_210000_add_padrao_to_pcp_roteiros_and_medidas_to_pcp_ordens.php](../../../Modules/Producao/Database/Migrations/2026_12_15_210000_add_padrao_to_pcp_roteiros_and_medidas_to_pcp_ordens.php)
 - [2026_12_21_100200_add_acabamentos_to_pcp_ordens.php](../../../Modules/Producao/Database/Migrations/2026_12_21_100200_add_acabamentos_to_pcp_ordens.php)
 - [2026_12_22_120000_add_instrucoes_do_item_to_pcp_ordens.php](../../../Modules/Producao/Database/Migrations/2026_12_22_120000_add_instrucoes_do_item_to_pcp_ordens.php)
+- [2026_12_24_190000_create_pcp_paradas_maquina.php](../../../Modules/Producao/Database/Migrations/2026_12_24_190000_create_pcp_paradas_maquina.php)
 
 ## Config — 1
 

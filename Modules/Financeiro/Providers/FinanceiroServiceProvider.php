@@ -65,6 +65,8 @@ class FinanceiroServiceProvider extends ServiceProvider
         }
 
         $events->listen(CobrancaPaga::class, [OnCobrancaPagaCreateFinanceiroTitulo::class, 'handle']);
+        // US-FIN-089: cobrança cancelada que recebeu pagamento → pendência, sem baixa.
+        $events->listen(\Modules\PaymentGateway\Events\CobrancaCanceladaPaga::class, [\Modules\Financeiro\Listeners\OnCobrancaCanceladaPagaRegistraPendencia::class, 'handle']);
 
         // US-RB-058: fatura recorrente paga → baixa do título `recurring:{fatura}` (só existe com
         // RB_TITULO_NO_FINANCEIRO ligado). A ponte é do Financeiro (decisão b2).
@@ -79,6 +81,9 @@ class FinanceiroServiceProvider extends ServiceProvider
         // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
         // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
         $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);
+
+        // Boleto por arquivo: o lembrete que esperava o retorno do dia sai quando ele é lido (só com a régua ligada).
+        $events->listen(\Modules\PaymentGateway\Events\RetornoCnabAplicado::class, [\Modules\Financeiro\Listeners\RefazerReguaAposRetorno::class, 'handle']);
 
         // ADR 0183 — Ponte cash_registers → fin_titulos (multi-caixa canon)
         $events->listen(CashRegisterClosed::class, [OnCashRegisterClosedCreateFinanceiroTitulo::class, 'handle']);

@@ -19,7 +19,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 
 interface ItemDePara {
-  origem_tipo: 'conta_bancaria' | 'plano_conta' | 'juros' | 'desconto';
+  origem_tipo: 'conta_bancaria' | 'plano_conta' | 'juros' | 'desconto' | 'retencao' | 'sem_conta';
   origem_id: number;
   grupo: string;
   nome: string;

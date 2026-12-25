@@ -1,0 +1,57 @@
+# Graduado pela skill screen-grade em 2026-12-22 (método SCREEN-GRADE-METODO, 16 dimensões, LLM-as-judge
+# com evidência file:line). Primeira nota desta tela: o scorecard faltava (auditoria do Crm 2026-12-22, T-12).
+# NÃO editar à mão: a nota só muda por nova graduação. Ratchet: não cai abaixo de baseline_anterior sem [W].
+screen: Cliente/Grupos/Index
+path: resources/js/Pages/Cliente/Grupos/Index.tsx
+archetype: list
+golden: Cliente/Index
+persona: larissa
+nota: 77
+nivel: "Advanced"
+baseline_anterior: 77   # primeira graduação; ratchet a partir daqui
+peso_real: 1.0
+source: screen-grade-2026-12-22-auditoria-crm
+graded_at: "2026-12-22"
+resumo: "Lista curta e limpa (251 linhas, só @/Components/ui, tokens do DS, PageHeader, defer na lista, diálogos do DS para criar/editar/excluir, atalhos / e n), 5 UCs com contrato. Seguram a nota: exclusão que falha some sem aviso, coluna de ações com <th> vazio, botão Excluir com classes cruas em vez da variante do DS, carregamento em texto em vez de esqueleto, charter ainda draft (screenshot pendente de [W2]) e nenhum teste de navegador nem axe."
+dimensoes: { density: 80, discoverability: 78, speed_to_task: 82, error_recovery: 62, cognitive_load: 86, aesthetic_usability: 78, affordance: 78, brand_confidence: 76, mobile_fit: 70, a11y_wcag: 70, i18n_ptbr: 90, performance_perceived: 72, information_hierarchy: 80, microcopy: 86, internal_consistency: 76, preflight_conformance: 74 }
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Linear (ação recusada vira toast com o motivo e o item volta ao estado anterior)"
+    fix: "confirmarExclusao (Index.tsx ~105) fecha o diálogo e ignora r.success=false: mostrar o msg do servidor (ex.: grupo em uso) num toast/role=alert."
+    esforco: baixo
+    origin: screen-grade-2026-12-22
+  - dim: "A11y-WCAG"
+    best_of_class: "GitHub Primer (coluna de ações com cabeçalho visualmente oculto 'Ações')"
+    fix: "<th /> da coluna de ações (Index.tsx ~140) sem texto: dar <span className='sr-only'>Ações</span>. Contraste e o resto só se medem no browser: falta teste Pest 4 Browser com axe."
+    esforco: baixo
+    origin: screen-grade-2026-12-22
+  - dim: "Internal-consistency"
+    best_of_class: "Shopify Polaris (ação destrutiva sempre pela variante do componente)"
+    fix: "AlertDialogAction com 'bg-destructive text-white hover:bg-destructive/90' (Index.tsx ~240): usar variant='destructive', como o Cliente/Index já faz."
+    esforco: baixo
+    origin: screen-grade-2026-12-22
+  - dim: "Performance-perceived"
+    best_of_class: "Stripe Dashboard (esqueleto com a forma da tabela enquanto carrega)"
+    fix: "Fallback do <Deferred data='grupos'> é um parágrafo 'Carregando grupos…': trocar por Skeleton das linhas."
+    esforco: baixo
+    origin: screen-grade-2026-12-22
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "—"
+    fix: "Charter em status draft (blueprint_screenshot_approval pendente [W2]); vira live com a aprovação do screenshot."
+    esforco: baixo
+    origin: screen-grade-2026-12-22
+fonte_rtm:
+  - resources/js/Pages/Cliente/Grupos/Index.charter.md
+  - resources/js/Pages/Cliente/Grupos/Index.casos.md
+  - memory/requisitos/Cliente/RUNBOOK-grupos.md
+
+# ───────── Régua estendida (ADR 0320): comportamento AO LADO da UX ─────────
+casos_coverage:
+  fonte: resources/js/Pages/Cliente/Grupos/Index.casos.md
+  ucs_total: 5
+  teste: tests/Feature/Cliente/ClienteGruposContratoTest.php
+  cobertura_uc: "5 UCs (UC-CGRP-01..05) com contrato de payload; nenhum teste de navegador"
+d1_calculo:
+  aplica: false         # a tela grava o percentual como texto e o num_uf do servidor converte; não calcula valor
+  nivel: "—"
+  provas: { property: false, golden: false, cross_check: false }

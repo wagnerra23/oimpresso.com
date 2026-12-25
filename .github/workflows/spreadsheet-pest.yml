@@ -50,20 +50,6 @@ jobs:
     name: PHP / Pest (Spreadsheet · MySQL)
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -118,6 +104,7 @@ jobs:
             Modules/Spreadsheet/Tests/Feature/SpreadsheetHealthCommandTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetIndexContratoTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetIntegracaoEssentialsTest.php \
+            Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php \
             --colors=always
 
       - name: Sumário JUnit por arquivo (assertions — corpus p/ LC-13)

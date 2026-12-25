@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Mail\LembreteCobrancaMail;
 use Modules\Financeiro\Services\CanaisDeCobranca;
+use Modules\Financeiro\Services\EsperaDoBanco;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
 use Modules\Financeiro\Services\ReguaCobrancaConfig;
 
@@ -49,6 +50,9 @@ use Modules\Financeiro\Services\ReguaCobrancaConfig;
  *
  * Com etapas declaradas (`ReguaCobrancaConfig::etapas()`, ausente por padrão) a régua segue a lista
  * delas em vez de `dias`/`dias_antes` — {@see self::porEtapas()}. Sem etapas, tudo acima vale igual.
+ *
+ * Boleto por arquivo: sem linha digitável, ou com o retorno do dia ainda não lido, o lembrete espera
+ * ({@see EsperaDoBanco}). A linha fica com o motivo e volta a valer quando o job roda de novo no dia.
  *
  * Fora desta entrega (follow-up no SPEC): estado "em cobrança" no título, tela de configuração
  * com permissão.
@@ -100,13 +104,15 @@ class ReguaCobrancaJob implements ShouldQueue
             ->whereIn('vencimento', array_keys($etapaPorData))
             ->get(['id', 'numero', 'cliente_id', 'vencimento', 'valor_aberto', 'origem', 'origem_id']);
 
+        $banco = app(EsperaDoBanco::class);
         foreach ($titulos as $titulo) {
             [$fase, $etapa] = $etapaPorData[Carbon::parse($titulo->vencimento)->toDateString()];
-            $this->processar($titulo, $fase, $etapa, $fase === 'apos' && $etapa === $ultima, $config['whatsapp']);
+            $espera = $banco->motivo($this->businessId, $titulo, $hoje);
+            $this->processar($titulo, $fase, $etapa, $fase === 'apos' && $etapa === $ultima, $config['whatsapp'], $espera);
         }
     }
 
-    private function processar(object $titulo, string $fase, int $etapa, bool $ultima, bool $whatsappLigado): void
+    private function processar(object $titulo, string $fase, int $etapa, bool $ultima, bool $whatsappLigado, ?string $espera): void
     {
         $temFase = Schema::hasColumn('fin_titulo_lembretes', 'fase');
         $jaHavia = DB::table('fin_titulo_lembretes')
@@ -114,6 +120,7 @@ class ReguaCobrancaJob implements ShouldQueue
             ->where('titulo_id', $titulo->id)
             ->where('etapa_dias', $etapa)
             ->when($temFase, fn ($q) => $q->where('fase', $fase))
+            ->where(fn ($q) => $q->whereNull('motivo')->orWhereNotIn('motivo', EsperaDoBanco::MOTIVOS))
             ->exists();
 
         $contato = $titulo->cliente_id
@@ -134,21 +141,13 @@ class ReguaCobrancaJob implements ShouldQueue
                 continue;
             }
 
-            $linha = [
-                'business_id' => $this->businessId,
-                'titulo_id' => $titulo->id,
-                'etapa_dias' => $etapa,
-                'canal' => $canal,
-                'status' => 'nao_enviado',
-                'motivo' => 'pendente',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
-            if ($fase === 'antes') {
-                $linha['fase'] = 'antes'; // `apos` é o default da coluna (e o único valor antes dela existir)
-            }
-            if (DB::table('fin_titulo_lembretes')->insertOrIgnore($linha) === 0) {
+            if (! $this->novaLinha($titulo, $fase, $etapa, $canal)) {
                 continue; // já processado nesta etapa e canal — idempotência
+            }
+            if ($espera !== null) {
+                $this->fecharLinha($titulo, $fase, $etapa, $canal, 'nao_enviado', $espera, null);
+
+                continue;
             }
 
             [$status, $motivo] = $canal === 'whatsapp'
@@ -220,6 +219,7 @@ class ReguaCobrancaJob implements ShouldQueue
             ->get(['id', 'numero', 'cliente_id', 'vencimento', 'valor_aberto', 'origem', 'origem_id']);
 
         $semCobranca = app()->bound(ClientesSemCobranca::class) ? app(ClientesSemCobranca::class) : new CobraTodosOsClientes();
+        $banco = app(EsperaDoBanco::class);
         foreach ($titulos as $titulo) {
             $e = $etapaPorData[Carbon::parse($titulo->vencimento)->toDateString()];
             if ($titulo->cliente_id && $semCobranca->naoCobrar($this->businessId, (int) $titulo->cliente_id)) {
@@ -235,12 +235,13 @@ class ReguaCobrancaJob implements ShouldQueue
                     ->find($titulo->cliente_id)
                 : null;
 
-            $e['acao'] === 'aviso' ? $this->avisarNaEtapa($titulo, $e, $contato) : $this->tarefaDaEtapa($titulo, $e, $contato);
+            $espera = $banco->motivo($this->businessId, $titulo, $hoje);
+            $e['acao'] === 'aviso' ? $this->avisarNaEtapa($titulo, $e, $contato, $espera) : $this->tarefaDaEtapa($titulo, $e, $contato, $espera);
         }
     }
 
     /** @param  array{fase: string, dias: int, canais: list<string>, modelo: string}  $e */
-    private function avisarNaEtapa(object $titulo, array $e, ?Contact $contato): void
+    private function avisarNaEtapa(object $titulo, array $e, ?Contact $contato, ?string $espera): void
     {
         $extra = $e['modelo'] === 'conversar'
             ? "\n\nSe estiver com alguma dificuldade para pagar, responda esta mensagem: o nosso financeiro conversa com você para combinar a melhor forma de acertar."
@@ -258,6 +259,11 @@ class ReguaCobrancaJob implements ShouldQueue
             if (! $this->novaLinha($titulo, $e['fase'], $e['dias'], $canal)) {
                 continue; // já processado nesta etapa e canal — idempotência
             }
+            if ($espera !== null) {
+                $this->fecharLinha($titulo, $e['fase'], $e['dias'], $canal, 'nao_enviado', $espera, null);
+
+                continue;
+            }
 
             [$status, $motivo] = $canal === 'whatsapp'
                 ? $canais->whatsapp($this->businessId, $contato, $corpo)
@@ -272,10 +278,16 @@ class ReguaCobrancaJob implements ShouldQueue
     }
 
     /** @param  array{fase: string, dias: int, acao: string, responsavel_user_id: ?int}  $e */
-    private function tarefaDaEtapa(object $titulo, array $e, ?Contact $contato): void
+    private function tarefaDaEtapa(object $titulo, array $e, ?Contact $contato, ?string $espera): void
     {
         if (! $this->novaLinha($titulo, $e['fase'], $e['dias'], 'tarefa')) {
             return; // uma tarefa por título e etapa
+        }
+        // Falta de linha digitável não impede a ligação; pagamento que ainda não apareceu, ou que espera destino, impede.
+        if (in_array($espera, [EsperaDoBanco::SEM_RETORNO, EsperaDoBanco::PAGO], true)) {
+            $this->fecharLinha($titulo, $e['fase'], $e['dias'], 'tarefa', 'nao_enviado', $espera, null);
+
+            return;
         }
         if (! app()->bound(AgendaDeTarefas::class)) {
             $this->fecharLinha($titulo, $e['fase'], $e['dias'], 'tarefa', 'nao_enviado', 'sem_agenda', null);
@@ -316,7 +328,7 @@ class ReguaCobrancaJob implements ShouldQueue
         return DB::table('users')->where('business_id', $this->businessId)->where('id', $userId)->exists() ? $userId : null;
     }
 
-    /** Reserva a linha (título, fase, etapa, canal). False = já existia: nada a fazer. */
+    /** Reserva a linha (título, fase, etapa, canal). False = já existia: nada a fazer. A que só esperava o banco volta a valer. */
     private function novaLinha(object $titulo, string $fase, int $etapa, string $canal): bool
     {
         $linha = [
@@ -324,10 +336,20 @@ class ReguaCobrancaJob implements ShouldQueue
             'status' => 'nao_enviado', 'motivo' => 'pendente', 'created_at' => now(), 'updated_at' => now(),
         ];
         if ($fase === 'antes') {
-            $linha['fase'] = 'antes';
+            $linha['fase'] = 'antes'; // `apos` é o default da coluna (e o único valor antes dela existir)
+        }
+        if (DB::table('fin_titulo_lembretes')->insertOrIgnore($linha) > 0) {
+            return true;
         }
 
-        return DB::table('fin_titulo_lembretes')->insertOrIgnore($linha) > 0;
+        return DB::table('fin_titulo_lembretes')
+            ->where('business_id', $this->businessId)
+            ->where('titulo_id', $titulo->id)
+            ->where('etapa_dias', $etapa)
+            ->where('canal', $canal)
+            ->when(Schema::hasColumn('fin_titulo_lembretes', 'fase'), fn ($q) => $q->where('fase', $fase))
+            ->whereIn('motivo', EsperaDoBanco::MOTIVOS)
+            ->update(['motivo' => 'pendente', 'updated_at' => now()]) > 0;
     }
 
     private function fecharLinha(object $titulo, string $fase, int $etapa, string $canal, string $status, ?string $motivo, ?int $tarefa): void

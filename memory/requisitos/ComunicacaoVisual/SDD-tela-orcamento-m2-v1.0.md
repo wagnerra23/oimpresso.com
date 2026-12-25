@@ -353,7 +353,7 @@ Enquanto o módulo não tiver piloto isso é barato; no cutover vira obrigatóri
 | # | Passo | Quem | Onde está | Casos |
 |---|---|---|---|---|
 | 1 | **Calcular e salvar** o orçamento (`rascunho`), com peças, acabamentos, custo do dia e arquivos | operadora | `Index.tsx` · `OrcamentoController` · `OrcamentoGravador` · `OrcamentoArquivoController` | UC-CV, UC-CVPRC, UC-CVSAL, UC-CVMRG, UC-CVARQ |
-| 2 | **Mandar ao cliente:** "Enviar no WhatsApp" gera o link (7 dias, uma resposta) e oferece "Copiar link" e "Abrir no WhatsApp". O envio é do WhatsApp do próprio vendedor, nada sai pelo sistema. O orçamento passa a `enviado` | operadora | `OrcamentoAceiteController` · `AceiteDoOrcamento::gerar` | UC-CVACE-01, UC-CVACE-03 |
+| 2 | **Mandar ao cliente:** "Link para o cliente" gera o link (7 dias, uma resposta) e oferece "Copiar link" e "Abrir no WhatsApp". O envio é do WhatsApp do próprio vendedor, nada sai pelo sistema. O orçamento passa a `enviado` | operadora | `OrcamentoAceiteController` · `AceiteDoOrcamento::gerar` | UC-CVACE-01, UC-CVACE-03 |
 | 3 | **Cliente decide** em `/orcamento-cv/{token}`, sem login e uma vez só. Aceitar segue para o passo 4; pedir ajuste exige texto e volta o orçamento a `rascunho` | cliente | `AceitePublico.tsx` · `AceiteDoOrcamento::decidir` | UC-CVACE-02, UC-CVACEP |
 | 3b | **Aprovação interna**, alternativa ao link: "Aprovar e criar OS" | operadora | `OrcamentoController@aprovar` | UC-FLX-01 |
 | 4 | **OS sem redigitar:** `comvis_os` em `status_etapa = arte`, itens, arquivos e `valor_total` do orçamento, sem recalcular. Idempotente | sistema | `OrcamentoViraOs::aprovar` | UC-CVOS-01..08 |

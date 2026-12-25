@@ -14,9 +14,9 @@ module: Whatsapp
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Whatsapp/**` + `resources/js/Pages/Whatsapp/**` + `resources/js/Pages/Atendimento/**` (namespaces Inertia `Whatsapp`, `Atendimento`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Whatsapp` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 514 arquivos em 20 papéis.
+**Total mapeado:** 507 arquivos em 20 papéis.
 
-## Controllers — 27
+## Controllers — 26
 
 - [BotMenuController.php](../../../Modules/Whatsapp/Http/Controllers/Admin/BotMenuController.php)
 - [BroadcastController.php](../../../Modules/Whatsapp/Http/Controllers/Admin/BroadcastController.php)
@@ -44,7 +44,6 @@ module: Whatsapp
 - [DataController.php](../../../Modules/Whatsapp/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/Whatsapp/Http/Controllers/InstallController.php)
 - [FeedbackFormController.php](../../../Modules/Whatsapp/Http/Controllers/Publico/FeedbackFormController.php)
-- [MidiaParaProvedorController.php](../../../Modules/Whatsapp/Http/Controllers/Publico/MidiaParaProvedorController.php)
 
 ## Requests (validação) — 6
 
@@ -68,12 +67,13 @@ module: Whatsapp
 
 - [AudioTranscriber.php](../../../Modules/Whatsapp/Services/Audio/Contracts/AudioTranscriber.php)
 - [WhisperTranscriber.php](../../../Modules/Whatsapp/Services/Audio/WhisperTranscriber.php)
+- [AssistenteVirtual.php](../../../Modules/Whatsapp/Services/BotMenu/AssistenteVirtual.php)
 - [MenuDeAtendimento.php](../../../Modules/Whatsapp/Services/BotMenu/MenuDeAtendimento.php)
+- [RegistrosDoAssistente.php](../../../Modules/Whatsapp/Services/BotMenu/RegistrosDoAssistente.php)
 - [PlanoDeDisparo.php](../../../Modules/Whatsapp/Services/Broadcast/PlanoDeDisparo.php)
 - [MensagemRecebida.php](../../../Modules/Whatsapp/Services/Canais/MensagemRecebida.php)
 - [NormalizadorMetaGraph.php](../../../Modules/Whatsapp/Services/Canais/NormalizadorMetaGraph.php)
 - [RecebimentoNoCanal.php](../../../Modules/Whatsapp/Services/Canais/RecebimentoNoCanal.php)
-- [CanalDeTempoReal.php](../../../Modules/Whatsapp/Services/Centrifugo/CanalDeTempoReal.php)
 - [CentrifugoPublisher.php](../../../Modules/Whatsapp/Services/Centrifugo/CentrifugoPublisher.php)
 - [CentrifugoTokenIssuer.php](../../../Modules/Whatsapp/Services/Centrifugo/CentrifugoTokenIssuer.php)
 - [ConversationContactLinker.php](../../../Modules/Whatsapp/Services/Contacts/ConversationContactLinker.php)
@@ -109,7 +109,6 @@ module: Whatsapp
 - [MacroVariantResponseTracker.php](../../../Modules/Whatsapp/Services/Macros/MacroVariantResponseTracker.php)
 - [MetricsAggregator.php](../../../Modules/Whatsapp/Services/Metrics/MetricsAggregator.php)
 - [MetricsSnapshotBuilder.php](../../../Modules/Whatsapp/Services/Metrics/MetricsSnapshotBuilder.php)
-- [MidiaDaConversa.php](../../../Modules/Whatsapp/Services/Midia/MidiaDaConversa.php)
 - [ConversaSemRespostaSinal.php](../../../Modules/Whatsapp/Services/Motor/ConversaSemRespostaSinal.php)
 - [ConfigHandler.php](../../../Modules/Whatsapp/Services/Notes/ConfigHandler.php)
 - [CorrigirHandler.php](../../../Modules/Whatsapp/Services/Notes/CorrigirHandler.php)
@@ -172,7 +171,7 @@ module: Whatsapp
 - [MessageObserver.php](../../../Modules/Whatsapp/Observers/MessageObserver.php)
 - [WhatsappMessageObserver.php](../../../Modules/Whatsapp/Observers/WhatsappMessageObserver.php)
 
-## Jobs — 22
+## Jobs — 23
 
 - [BackfillLidConversationsJob.php](../../../Modules/Whatsapp/Jobs/BackfillLidConversationsJob.php)
 - [DeleteBaileysInstanceJob.php](../../../Modules/Whatsapp/Jobs/DeleteBaileysInstanceJob.php)
@@ -190,6 +189,7 @@ module: Whatsapp
 - [ProcessRemindersJob.php](../../../Modules/Whatsapp/Jobs/ProcessRemindersJob.php)
 - [RebuildCustomerMemoryJob.php](../../../Modules/Whatsapp/Jobs/RebuildCustomerMemoryJob.php)
 - [RebuildEmployeePerformanceJob.php](../../../Modules/Whatsapp/Jobs/RebuildEmployeePerformanceJob.php)
+- [ResponderComoAssistenteJob.php](../../../Modules/Whatsapp/Jobs/ResponderComoAssistenteJob.php)
 - [RetryFailedMediaDownloadsJob.php](../../../Modules/Whatsapp/Jobs/RetryFailedMediaDownloadsJob.php)
 - [SendInteractiveJob.php](../../../Modules/Whatsapp/Jobs/SendInteractiveJob.php)
 - [SendMediaJob.php](../../../Modules/Whatsapp/Jobs/SendMediaJob.php)
@@ -218,7 +218,7 @@ module: Whatsapp
 - [ResponderMenuDeAtendimento.php](../../../Modules/Whatsapp/Listeners/ResponderMenuDeAtendimento.php)
 - [TouchCustomerMemoryOnMessage.php](../../../Modules/Whatsapp/Listeners/TouchCustomerMemoryOnMessage.php)
 
-## Console / Commands — 36
+## Console / Commands — 35
 
 - [AuditChannelAccessCommand.php](../../../Modules/Whatsapp/Console/Commands/AuditChannelAccessCommand.php)
 - [AutoLinkConversationContactsCommand.php](../../../Modules/Whatsapp/Console/Commands/AutoLinkConversationContactsCommand.php)
@@ -242,7 +242,6 @@ module: Whatsapp
 - [ImportHistoryCommand.php](../../../Modules/Whatsapp/Console/Commands/ImportHistoryCommand.php)
 - [LidBackfillCommand.php](../../../Modules/Whatsapp/Console/Commands/LidBackfillCommand.php)
 - [MetricsAggregateCommand.php](../../../Modules/Whatsapp/Console/Commands/MetricsAggregateCommand.php)
-- [MidiaPrivadaCommand.php](../../../Modules/Whatsapp/Console/Commands/MidiaPrivadaCommand.php)
 - [ReconnectAndImportCommand.php](../../../Modules/Whatsapp/Console/Commands/ReconnectAndImportCommand.php)
 - [RegisterWhatsappPermissionsCommand.php](../../../Modules/Whatsapp/Console/Commands/RegisterWhatsappPermissionsCommand.php)
 - [ReguaRelacionamentoCommand.php](../../../Modules/Whatsapp/Console/Commands/ReguaRelacionamentoCommand.php)
@@ -267,7 +266,7 @@ module: Whatsapp
 - [api.php](../../../Modules/Whatsapp/Routes/api.php)
 - [web.php](../../../Modules/Whatsapp/Routes/web.php)
 
-## Migrations (schema) — 53
+## Migrations (schema) — 54
 
 - [2026_05_07_000001_create_whatsapp_business_configs_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_05_07_000001_create_whatsapp_business_configs_table.php)
 - [2026_05_07_000002_create_whatsapp_conversations_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_05_07_000002_create_whatsapp_conversations_table.php)
@@ -322,6 +321,7 @@ module: Whatsapp
 - [2026_10_26_000003_create_whatsapp_regua_relacionamento_tables.php](../../../Modules/Whatsapp/Database/Migrations/2026_10_26_000003_create_whatsapp_regua_relacionamento_tables.php)
 - [2026_12_11_000001_add_transcreve_audio_to_channels.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_11_000001_add_transcreve_audio_to_channels.php)
 - [2026_12_12_600000_create_whatsapp_numeros_internos_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_12_600000_create_whatsapp_numeros_internos_table.php)
+- [2026_12_24_230000_create_whatsapp_robo_registros_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_24_230000_create_whatsapp_robo_registros_table.php)
 
 ## Config — 1
 
@@ -411,17 +411,16 @@ module: Whatsapp
 - [Settings.casos.md](../../../resources/js/Pages/Whatsapp/Settings.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Whatsapp/Templates/Index.casos.md)
 
-## Testes (Pest) — 152
+## Testes (Pest) — 146
 
-- 152 em [Modules/Whatsapp/Tests/Feature/](../../../Modules/Whatsapp/Tests/Feature)
+- 146 em [Modules/Whatsapp/Tests/Feature/](../../../Modules/Whatsapp/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 21
+## Demais arquivos (manifestos, docs, assets e misc) — 20
 
 - [.env.canary.example](../../../Modules/Whatsapp/.env.canary.example)
 - [InboxAssistAgent.php](../../../Modules/Whatsapp/Ai/Agents/InboxAssistAgent.php)
 - [helpers.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/helpers.ts)
-- [novaConversaNaUrl.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/novaConversaNaUrl.ts)
 - [reconnectState.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/reconnectState.ts)
 - [trocaDeConversa.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/trocaDeConversa.ts)
 - [useInboxFavs.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/useInboxFavs.ts)

@@ -16,7 +16,7 @@ class RecurringExpense extends Command
      *
      * @var string
      */
-    protected $signature = 'pos:generateRecurringExpense';
+    protected $signature = 'pos:generateRecurringExpense {--ligadas : só as empresas de config(despesa_fixa.business_ids); é como o agendador chama}';
 
     /**
      * The console command description.
@@ -58,6 +58,7 @@ class RecurringExpense extends Command
                                 ->whereNull('recur_stopped_on')
                                 ->whereNotNull('recur_interval')
                                 ->whereNotNull('recur_interval_type')
+                                ->when($this->option('ligadas'), fn ($q) => $q->whereIn('business_id', config('despesa_fixa.business_ids', [])))
                                 ->with(['recurring_invoices', 'business'])
                                 ->get();
 
@@ -84,7 +85,7 @@ class RecurringExpense extends Command
                         $today = \Carbon::parse(\Carbon::now()->format('Y-m-d'));
                         $diff_from_today = 0;
                         if ($transaction->recur_interval_type == 'days') {
-                            $diff_from_today = $last_generated->diffInDays($today);
+                            $diff_from_today = (int) $last_generated->diffInDays($today);
                         } elseif ($transaction->recur_interval_type == 'months') {
 
                             //check repeat on date and set last generated date part to reapeat on date
@@ -92,9 +93,11 @@ class RecurringExpense extends Command
                                 $last_generated_string = $last_generated->format('Y-m');
                                 $last_generated = \Carbon::parse($last_generated_string.'-'.$transaction->subscription_repeat_on);
                             }
-                            $diff_from_today = $last_generated->diffInMonths($today);
+                            // Meses INTEIROS: o Carbon 3 devolve fração (0,05 no dia seguinte), e `0,05 % 1`
+                            // dá 0, então a recorrência mensal era gerada de novo toda noite.
+                            $diff_from_today = (int) $last_generated->diffInMonths($today);
                         } elseif ($transaction->recur_interval_type == 'years') {
-                            $diff_from_today = $last_generated->diffInYears($today);
+                            $diff_from_today = (int) $last_generated->diffInYears($today);
                         }
 
                         //if last generated is today or less than today then continue

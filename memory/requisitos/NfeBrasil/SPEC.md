@@ -833,6 +833,7 @@ Então o contador recebe um e-mail com um ZIP de 2 XML (a autorizada e a cancela
 E o envio fica registrado; rodar de novo no mesmo mês não manda outro e-mail
 E nota do mês sem XML no storage é contada no e-mail, não some
 E nota de outra empresa ou de outro mês não entra; empresa sem contador ou sem nota não recebe nada
+E nota de teste (homologação, tpAmb 2 no XML) não entra, e a gaveta diz quantas ficaram fora
 E o agendamento mensal (dia 5, 07:00) só roda com a chave ligada
 ```
 
@@ -1905,6 +1906,7 @@ Como dono da empresa, quero que o XML das notas do mês chegue ao meu contador s
 - [x] O comando monta o ZIP das autorizadas e canceladas da competência, manda ao contador e registra, uma vez por empresa × mês — R-NFE-038, UC-FNFE-37/38
 - [x] Sem contador, sem nota ou em dry-run nada sai; o agendamento mensal fica atrás de `NFEBRASIL_ENVIO_XML_CONTADOR` (desligada) — UC-FNFE-39
 - [x] Multi-tenant: nota e contador de outra empresa nunca entram (tenants 98 e 99)
+- [x] Nota de teste (homologação) fica fora do ZIP, do e-mail e da contagem da gaveta, com aviso — UC-FNFE-98
 - [ ] O drawer do cockpit mostra o histórico real (`nfe_envios_contador`) e o botão envia agora, com permissão
 - [ ] Ligar o envio automático em produção — **decisão [W]** (manda e-mail para fora)
 

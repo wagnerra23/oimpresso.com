@@ -9,6 +9,7 @@
 //   Modules/PaymentGateway/Http/Controllers/Settings/PaymentGatewaysCnabRetornoController.php
 //   props: credential{id,gateway_key,nome_display,ambiente,ativo} ·
 //          uploads[] (deferred) · limites{tamanho_max_kb,extensoes} ·
+//          remessa (só Inter por arquivo; _components/ArquivoDeEnvioInter.tsx) ·
 //          previa_upload{id,arquivo_nome_original}|null · previa (deferred, com ?previa={uploadId})
 //   rota POST: /settings/payment-gateways/{credential.id}/cnab-retorno (campo "arquivo") — só guarda e abre a prévia;
 //   quem aplica é POST …/cnab-retorno/{uploadId}/confirmar (_components/PreviaRetornoCnab.tsx)
@@ -32,6 +33,7 @@ import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import PreviaRetornoCnab, { type Previa } from './_components/PreviaRetornoCnab';
+import ArquivoDeEnvioInter, { type RemessaInter } from './_components/ArquivoDeEnvioInter';
 
 interface CredentialInfo {
   id: number;
@@ -66,6 +68,8 @@ interface Props {
   limites: Limites;
   previa_upload: { id: number; arquivo_nome_original: string } | null;
   previa?: Previa | null;
+  /** Só no Inter por arquivo: o que espera ir ao banco e os arquivos já gerados. */
+  remessa?: RemessaInter | null;
 }
 
 function fmtBytes(b: number): string {
@@ -83,7 +87,7 @@ function fmtDate(iso: string | null): string {
   }
 }
 
-function CnabRetornoPage({ credential, uploads, limites, previa_upload: previaUpload, previa }: Props) {
+function CnabRetornoPage({ credential, uploads, limites, previa_upload: previaUpload, previa, remessa }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const { data, setData, post, processing, errors, reset } = useForm<{ arquivo: File | null }>({
@@ -155,6 +159,8 @@ function CnabRetornoPage({ credential, uploads, limites, previa_upload: previaUp
             cobranças vão mudar e com que valor. Nada muda até você confirmar.
           </p>
         </Card>
+
+        {remessa && <ArquivoDeEnvioInter credentialId={credential.id} remessa={remessa} />}
 
         {previaUpload && (
           <Deferred data="previa" fallback={<UploadsSkeleton />}>

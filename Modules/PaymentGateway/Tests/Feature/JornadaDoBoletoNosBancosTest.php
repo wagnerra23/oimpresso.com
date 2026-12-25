@@ -415,9 +415,15 @@ it('UC-COBJ-06 · cancelar o boleto em aberto pede a baixa ao banco, a cobrança
         'sicredi_api' => $r->method() === 'PATCH' && str_ends_with($r->url(), "/cobranca/boleto/v1/boletos/{$this->banco->ext}/baixa"),
     });
 
-    // Um aviso que chegue depois não ressuscita a cobrança nem baixa o título.
+    // O cliente pagou mesmo assim e o banco confirma: o título não é baixado, e o dinheiro vira
+    // uma pendência só, para o financeiro decidir (UC-COB-22, decisão [W] 2026-12-23).
     $this->banco->situacao = 'pago';
     jornadaAvisar($this, $j, 'evt-jb-canc-' . uniqid());
-    expect(DB::table('cobrancas')->where('id', $j['cobranca'])->value('status'))->toBe('cancelada')
-        ->and(DB::table('fin_titulo_baixas')->where('titulo_id', $j['titulo']->id)->count())->toBe(0);
+    $pendencias = DB::table('fin_pagamentos_sem_destino')->where('cobranca_id', $j['cobranca'])->get();
+    expect(DB::table('cobrancas')->where('id', $j['cobranca'])->value('status'))->toBe('paga')
+        ->and(DB::table('fin_titulo_baixas')->where('titulo_id', $j['titulo']->id)->count())->toBe(0)
+        ->and(DB::table('fin_titulos')->where('id', $j['titulo']->id)->value('status'))->toBe('aberto')
+        ->and($pendencias)->toHaveCount(1)
+        ->and($pendencias[0]->motivo)->toBe('cobranca_cancelada')
+        ->and((int) $pendencias[0]->business_id)->toBe((int) $this->biz);
 })->with($bancos);

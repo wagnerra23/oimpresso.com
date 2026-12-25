@@ -65,8 +65,7 @@ export const PASSO_CURTO: Record<string, string> = {
   pronto_retirada: 'Pronto',
 };
 
-export const reais = (v: number | string | null | undefined): string =>
-  (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export { reais } from '../../../_components/recursos/tipos';
 
 /** "22/12 às 14:30"; null quando não há data. */
 export function quando(iso: string | null | undefined): string | null {
