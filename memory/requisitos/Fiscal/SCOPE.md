@@ -40,6 +40,7 @@ not_contains:
   - "Emissão fiscal (XML + SEFAZ) → Modules/NfeBrasil (lê via Service); o ambiente SEFAZ (tpAmb) de manifestação, distribuição e inutilização vem de business.ambiente (Modules/NfeBrasil/Support/AmbienteDoEmitente.php, #10405)"
   - "Cálculo do DAS → Modules/NfeBrasil (ApuracaoDasService); o Fiscal só mostra"
   - "NFSe federal LC 214/2025 → Modules/NFSe (a sub-página 3 /fiscal/nfse só lê)"
+  - "Entrega do aviso a outro sistema: destinos, assinatura e repetição (WebhookDestino e DisparadorWebhookSaida, usados por AvisoDeNota) → Modules/Connector"
   - "Conhecimento canônico (ADRs, sessions) → Modules/KB"
   - "Tasks Jira-style → Modules/Forja"
 trust_required: L3

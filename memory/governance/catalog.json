@@ -16671,6 +16671,13 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "module:Connector",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Entrega do aviso a outro sistema: destinos, assinatura e repetição (WebhookDestino e DisparadorWebhookSaida, usados por AvisoDeNota)"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -16710,6 +16717,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "NFSe federal LC 214/2025"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "module:Connector",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Entrega do aviso a outro sistema: destinos, assinatura e repetição (WebhookDestino e DisparadorWebhookSaida, usados por AvisoDeNota)"
     },
     {
       "from": "module:Fiscal",
