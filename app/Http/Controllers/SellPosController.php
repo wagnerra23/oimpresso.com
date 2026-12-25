@@ -2964,9 +2964,12 @@ class SellPosController extends Controller
             $date_formatted = $this->transactionUtil->format_date($transaction->transaction_date, true, $business_details);
             $total_amount = $this->transactionUtil->num_f($transaction->final_total, true, $business_details);
             $total_paid = $this->transactionUtil->num_f($paid_amount, true, $business_details);
+            // Nada a pagar por aqui, mas ainda devida: o que falta foi para uma cobrança que junta várias contas.
+            $em_outra_cobranca = $total_payable > 0 ? 0 : $financeiro->divida((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) / 100;
+            $em_outra_cobranca = $em_outra_cobranca > 0 ? $this->transactionUtil->num_f($em_outra_cobranca, true, $business_details) : null;
 
             return view('sale_pos.partials.guest_payment_form')
-                ->with(compact('transaction', 'title', 'pos_settings', 'total_payable', 'total_payable_formatted', 'date_formatted', 'total_amount', 'total_paid', 'business_details'));
+                ->with(compact('em_outra_cobranca', 'transaction', 'title', 'pos_settings', 'total_payable', 'total_payable_formatted', 'date_formatted', 'total_amount', 'total_paid', 'business_details'));
         } else {
             exit(__('messages.something_went_wrong'));
         }
@@ -2978,7 +2981,7 @@ class SellPosController extends Controller
 
         $razorpay_payment_id = $request->razorpay_payment_id;
         $razorpay_api = new Api($pos_settings['razor_pay_key_id'], $pos_settings['razor_pay_key_secret']);
-        $payment = $razorpay_api->payment->fetch($razorpay_payment_id)->capture(['amount' => $total_payable * 100]); // Captures a payment
+        $payment = $razorpay_api->payment->fetch($razorpay_payment_id)->capture(['amount' => (int) round($total_payable * 100)]); // Captures a payment
 
         if (empty($payment->error_code)) {
             return $payment->id;
@@ -2990,22 +2993,32 @@ class SellPosController extends Controller
         }
     }
 
+    /** Moedas que a Stripe recebe inteiras, sem multiplicar por cem. A página do link usa a mesma lista. */
+    public const MOEDAS_SEM_CENTAVOS = ['bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf'];
+
     public function pay_stripe($transaction, $total_payable, $request)
     {
         $pos_settings = empty($transaction->business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($transaction->business->pos_settings, true);
 
         Stripe::setApiKey($pos_settings['stripe_secret_key']);
+        // A venda fica travada durante a cobrança: a operadora responde logo ou desiste, antes de a fila do banco estourar.
+        \Stripe\HttpClient\CurlClient::instance()->setTimeout(20)->setConnectTimeout(10);
+        Stripe::setMaxNetworkRetries(1);
 
         $metadata = ['stripe_email' => $request->stripeEmail];
 
         $business_details = $this->businessUtil->getDetails($transaction->business->id);
 
+        $moeda = strtolower($business_details->currency_code);
+
+        // A chave de repetição é da venda com aquele cartão: o mesmo envio repetido devolve a mesma cobrança, e outro
+        // cartão, depois de uma recusa, cobra de novo.
         $charge = Charge::create([
-            'amount' => $total_payable * 100,
-            'currency' => strtolower($business_details->currency_code),
+            'amount' => (int) round($total_payable * (in_array($moeda, self::MOEDAS_SEM_CENTAVOS, true) ? 1 : 100)),
+            'currency' => $moeda,
             'source' => $request->stripeToken,
             'metadata' => $metadata,
-        ]);
+        ], ['idempotency_key' => 'venda-' . $transaction->id . '-' . $request->stripeToken]);
 
         return $charge->id;
     }
@@ -3021,14 +3034,29 @@ class SellPosController extends Controller
         abort_if(empty($pos_settings['enable_payment_link']) || ! in_array($request->input('gateway'), ['razorpay', 'stripe'], true), 404);
         $payment_link = route('invoice_payment', ['token' => $token]);
 
+        $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        $financeiro::temTitulos(); // antes da transação: é leitura comum
+        $payment_id = null;
+
         try {
+            // A venda fica travada do "quanto falta" até o pagamento gravado. O segundo envio (duas abas, dois toques)
+            // espera o primeiro, encontra a venda paga e não cobra o cartão de novo.
+            DB::beginTransaction();
+            $financeiro->travar((int) $transaction->business_id, (int) $transaction->id);
+            $transaction->refresh();
             $transaction_before = $transaction->replicate();
 
             // O que ainda falta, contando o que o Financeiro já recebeu: a venda recebida lá não é cobrada de novo no cartão.
-            $total_payable = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
-                ->falta((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) / 100;
-            if ($total_payable <= 0) {
-                return redirect($payment_link)->with('status', ['success' => 0, 'msg' => 'Esta venda já está paga. Nada foi cobrado.']);
+            $total_payable = $financeiro->falta((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) / 100;
+            if ($transaction->status !== 'final' || $total_payable <= 0) {
+                $devida = $financeiro->divida((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) > 0;
+                DB::rollBack();
+
+                return redirect($payment_link)->with('status', ['success' => 0, 'msg' => match (true) {
+                    $transaction->status !== 'final' => 'Esta venda mudou e não pode ser paga por aqui. Fale com a loja. Nada foi cobrado.',
+                    $devida => 'O que falta desta venda foi juntado a outra cobrança. Fale com a loja para pagar. Nada foi cobrado.',
+                    default => 'Esta venda já está paga. Nada foi cobrado.',
+                }]);
             }
 
             $pay_function = 'pay_' . $request->gateway;
@@ -3036,7 +3064,6 @@ class SellPosController extends Controller
             $payment_id = $this->$pay_function($transaction, $total_payable, $request);
 
             if (!empty($payment_id)) {
-                DB::beginTransaction();
                 $ref_count = $this->transactionUtil->setAndGetReferenceCount('sell_payment', $transaction->business_id);
                 $payment_ref_no = $this->transactionUtil->generateReferenceNumber('sell_payment', $ref_count, $transaction->business_id);
 
@@ -3053,7 +3080,7 @@ class SellPosController extends Controller
                     'payment_ref_no' => $payment_ref_no,
                 ];
 
-                $tp = TransactionPayment::create($data);
+                TransactionPayment::create($data);
 
                 $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
                 $transaction->payment_status = $payment_status;
@@ -3066,18 +3093,26 @@ class SellPosController extends Controller
                     'msg' => __('purchase.payment_added_success'),
                 ];
             } else {
+                DB::rollBack();
                 $output = [
                     'success' => 0,
                     'msg' => __('messages.something_went_wrong'),
                 ];
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = [
                 'success' => 0,
                 'msg' => __('messages.something_went_wrong'),
             ];
+            if (!empty($payment_id)) {
+                // O cartão foi cobrado e o pagamento não entrou na venda: quem paga não pode tentar de novo.
+                \Log::critical('Link de pagamento: cobrança feita e não lançada na venda', ['business_id' => (int) $transaction->business_id, 'transaction_id' => (int) $transaction->id, 'gateway' => $request->gateway, 'cobranca' => $payment_id]);
+                $output['msg'] = 'O cartão foi cobrado, mas o pagamento ainda não entrou na venda. Não pague de novo: fale com a loja e informe o código ' . $payment_id . '.';
+            } elseif ($e instanceof \Stripe\Exception\ApiConnectionException) {
+                $output['msg'] = 'A operadora do cartão não respondeu. Antes de tentar de novo, veja no aplicativo do cartão se a cobrança apareceu.';
+            }
         }
 
         return redirect($payment_link)->with('status', $output);

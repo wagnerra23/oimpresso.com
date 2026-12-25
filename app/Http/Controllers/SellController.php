@@ -840,7 +840,10 @@ class SellController extends Controller
         $aReceberDia = (float) (clone $base)->selectRaw('COALESCE(SUM(GREATEST(transactions.final_total - COALESCE((SELECT SUM(p.amount)'
             . ' FROM transaction_payments p WHERE p.transaction_id = transactions.id AND p.is_return = 0), 0), 0)), 0) as falta')->value('falta');
         // O que já entrou pelo Financeiro deixou de ser a receber (UC-SH-19).
-        $aReceberDia = $aReceberDia > 0 ? max(0.0, $aReceberDia - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro($business_id, $base, true)) : $aReceberDia;
+        $peloFinanceiro = $aReceberDia > 0 ? app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoEDevolvido($business_id, $base) : null;
+        if ($peloFinanceiro !== null) {
+            $aReceberDia = max(0.0, round($aReceberDia - $peloFinanceiro['recebido']['valor'] - $peloFinanceiro['devolvido']['valor'], 2));
+        }
 
         // ── Por forma de pagamento ─────────────────────────────────────────────
         // Agrega via transaction_payments (canonical UPOS — pay_method por linha).
@@ -873,6 +876,14 @@ class SellController extends Controller
                 'total' => (float) $r->tot,
             ];
         })->values()->all();
+
+        // O que não passou pelo pagamento da venda, para as formas mais o a receber darem o faturado (UC-SCAIXA-24).
+        foreach (['recebido' => 'Recebido no Financeiro', 'devolvido' => 'Abatido por devolução'] as $parte => $rotulo) {
+            if (($peloFinanceiro[$parte]['valor'] ?? 0) > 0) {
+                $porFormaPagamento[] = ['key' => 'financeiro_' . $parte, 'label' => $rotulo, 'icon' => 'other', 'clearing' => '—',
+                    'count' => $peloFinanceiro[$parte]['contas'], 'total' => $peloFinanceiro[$parte]['valor']];
+            }
+        }
 
         // ── Por origem (A1 KB-9.75 · ADR 0192) ─────────────────────────────────
         // Agrupa por transactions.source (default 'balcao' retroativo · migration default).

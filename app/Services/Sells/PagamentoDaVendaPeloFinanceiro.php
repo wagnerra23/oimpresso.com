@@ -289,6 +289,27 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
+     * Para fechar o dia: o que entrou só pelo Financeiro e o que a devolução abateu, cada um com quantas contas.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
+     * @return array{recebido: array{contas: int, valor: float}, devolvido: array{contas: int, valor: float}}
+     */
+    public function recebidoEDevolvido(int $businessId, $contas): array
+    {
+        $recebido = array_filter(array_map(fn (array $c): int => $c['valor'], $this->soNoFinanceiro($businessId, $contas)));
+        $devolvido = [];
+        foreach ($this->soNoFinanceiro($businessId, $contas, true) as $id => $c) {
+            $devolvido[$id] = $c['valor'] - ($recebido[$id] ?? 0);
+        }
+        $devolvido = array_filter($devolvido);
+
+        return [
+            'recebido' => ['contas' => count($recebido), 'valor' => array_sum($recebido) / 100],
+            'devolvido' => ['contas' => count($devolvido), 'valor' => array_sum($devolvido) / 100],
+        ];
+    }
+
+    /**
      * O mesmo, separado por cliente ou fornecedor, em reais. Conta sem contato fica no zero.
      *
      * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
@@ -401,6 +422,13 @@ final class PagamentoDaVendaPeloFinanceiro
         }
 
         return $saldoNoNucleo;
+    }
+
+    /** `dividas()` de uma só. */
+    public function divida(int $businessId, int $transactionId, mixed $finalTotal): int
+    {
+        return $this->dividas($businessId, [$transactionId => $this->saldoNoNucleo($businessId, $transactionId, $finalTotal)],
+            [$transactionId => self::centavos($finalTotal)])[$transactionId];
     }
 
     /**

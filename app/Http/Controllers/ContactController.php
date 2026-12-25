@@ -85,7 +85,7 @@ class ContactController extends Controller
 
         // FIX 2026-05-21: `transactions.total_paid` NÃO existe no schema UltimatePOS.
         // Pagamentos vivem em `transaction_payments.amount` (1:N). Subquery scalar inline.
-        $totalPaidExpr = '(SELECT COALESCE(SUM(amount), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
+        $totalPaidExpr = '(SELECT COALESCE(SUM(IF(is_return = 1, -amount, amount)), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
         $query = Transaction::where('transactions.business_id', $businessId)
             ->where('contact_id', $contactId)
             ->where('type', 'sell')
@@ -122,6 +122,8 @@ class ContactController extends Controller
 
         $paginator = $query->orderByDesc('transactions.transaction_date')
             ->paginate(20, ['*'], 'customer_sales_page', $page);
+        // O que o Financeiro recebeu também conta como pago, como na lista de vendas (UC-SH-21).
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago($businessId, $paginator->getCollection());
 
         return [
             'data' => $paginator->getCollection()->map(fn ($tx) => [
@@ -752,12 +754,14 @@ class ContactController extends Controller
             ->count();
         // FIX 2026-05-21: `transactions.total_paid` NÃO existe no schema UltimatePOS.
         // Pagamentos estão em `transaction_payments.amount` (1:N). Subquery scalar.
-        $totalPaidSub = '(SELECT COALESCE(SUM(amount), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
-        $valor_total_aberto = (float) Transaction::where('transactions.business_id', $business_id)
+        $totalPaidSub = '(SELECT COALESCE(SUM(IF(is_return = 1, -amount, amount)), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
+        $em_aberto = Transaction::where('transactions.business_id', $business_id)
             ->where('transactions.type', 'sell')
             ->whereRaw(LojasDaPessoa::sql())->whereIn('transactions.payment_status', ['due', 'partial'])
-            ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'))
-            ->sum(DB::raw("final_total - {$totalPaidSub}"));
+            ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'));
+        // Menos o que já entrou pelo Financeiro, a mesma conta da lista de vendas (UC-SH-21).
+        $valor_total_aberto = round((float) (clone $em_aberto)->sum(DB::raw("final_total - {$totalPaidSub}"))
+            - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, $em_aberto, true), 2);
 
         // Onda 3 (2026-06-12) — counts reais server-side dos 3 KPIs que vinham
         // estimados client-side sobre a página (50 rows): VIPs · Sem compra 90d · Novos.
