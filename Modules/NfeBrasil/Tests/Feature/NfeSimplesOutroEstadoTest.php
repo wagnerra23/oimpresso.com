@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 // @covers-us US-NFE-002 — a empresa do Simples e do MEI vende por NF-e para pessoa física de outro estado.
 
+use App\Contact;
 use App\Transaction;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +12,7 @@ use Modules\NfeBrasil\Exceptions\AliquotaInternaNaoCadastradaException;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\NfeService;
+use Modules\RecurringBilling\Models\Invoice;
 use Tests\Support\EstoqueFixture;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
@@ -82,7 +84,7 @@ function nsoVenda(object $t, string $uf, ?string $ie = null, ?string $origem = n
 }
 
 /** Emite de verdade até o XML e devolve [infNFe, erros do esquema oficial]. */
-function nsoNota(Transaction $venda, int $crt, string $modelo = '55'): array
+function nsoNota(Transaction|Invoice $venda, int $crt, string $modelo = '55'): array
 {
     $svc = new class(\Mockery::mock(CertificadoService::class)) extends NfeService
     {
@@ -102,7 +104,7 @@ function nsoNota(Transaction $venda, int $crt, string $modelo = '55'): array
         }
     };
     $svc->crt = $crt;
-    $svc->emitirParaTransaction($venda, $modelo, false);
+    $venda instanceof Invoice ? $svc->emitirParaInvoice($venda) : $svc->emitirParaTransaction($venda, $modelo, false);
     $dom = new DOMDocument();
     $dom->loadXML($svc->xml);
     libxml_use_internal_errors(true);
@@ -115,7 +117,18 @@ function nsoNota(Transaction $venda, int $crt, string $modelo = '55'): array
     return [simplexml_load_string(str_replace(' xmlns="http://www.portalfiscal.inf.br/nfe"', '', $svc->xml))->infNFe, $erros];
 }
 
-it('UC-FNFE-136 · empresa do Simples e do MEI emite para pessoa física de outro estado, sem DIFAL', function (string $regime, int $crt, bool $comTabela) {
+/** NF-e da cobrança recorrente: 1.000,00 da fatura, até o XML conferido no esquema oficial. */
+function nsoFatura(object $t, string $uf, int $crt, ?string $ie = null): array
+{
+    $venda = nsoVenda($t, $uf, $ie);
+    $fatura = new Invoice();
+    $fatura->forceFill(['id' => 990000 + (int) $venda->id, 'business_id' => $t->biz, 'numero_documento' => 'NSO-FAT', 'valor' => 1000.0, 'status' => 'paid']);
+    $fatura->setRelation('contact', Contact::findOrFail($venda->contact_id));
+
+    return nsoNota($fatura, $crt);
+}
+
+it('UC-FNFE-136 · empresa do Simples e do MEI emite para pessoa física de outro estado, sem DIFAL', function (string $regime, int $crt, bool $comTabela, string $cfop) {
     nsoRegime($this, $regime, ['csosn' => '102']);
     if ($comTabela) {
         nsoTabela($this);
@@ -127,15 +140,15 @@ it('UC-FNFE-136 · empresa do Simples e do MEI emite para pessoa física de outr
         ->and((string) $nota->emit->CRT)->toBe((string) $crt)
         ->and((string) $nota->ide->idDest)->toBe('2')
         ->and((string) $nota->dest->indIEDest)->toBe('9')
-        ->and((string) $nota->det->prod->CFOP)->toBe('6108')
+        ->and((string) $nota->det->prod->CFOP)->toBe($cfop)
         ->and(isset($nota->det->imposto->ICMSUFDest))->toBeFalse()
         ->and((float) $nota->total->ICMSTot->vICMSUFDest)->toBe(0.0)
         ->and((string) $nota->total->ICMSTot->vNF)->toBe('1000.00');
 })->with([
-    'Simples, com a tabela do estado' => ['simples', 1, true],
-    'Simples, sem a tabela' => ['simples', 1, false],
-    'MEI, com a tabela' => ['mei', 4, true],
-    'MEI, sem a tabela' => ['mei', 4, false],
+    'Simples, com a tabela do estado' => ['simples', 1, true, '6108'],
+    'Simples, sem a tabela' => ['simples', 1, false, '6108'],
+    'MEI, com a tabela' => ['mei', 4, true, '6102'],
+    'MEI, sem a tabela' => ['mei', 4, false, '6102'],
 ]);
 
 it('UC-FNFE-136 · o CFOP escolhido na regra do produto ou na operação nunca é trocado', function (string $onde) {
@@ -183,7 +196,8 @@ it('UC-FNFE-136 · a venda para outro estado leva o CFOP interestadual par do ca
     // Produção própria tem o par dela; ST, transferência, remessa e devolução ficam como estão.
     $fora = fn (string $cfop, ?bool $contribuinte) => NfeService::cfopDaVendaParaFora($cfop, 'SC', 'PR', $contribuinte);
     expect($fora('5101', false))->toBe('6107')->and($fora('5101', true))->toBe('6101')
-        ->and(NfeService::cfopDaVendaParaFora('5102', 'SC', 'EX', false))->toBe('5102');
+        ->and(NfeService::cfopDaVendaParaFora('5102', 'SC', 'EX', false))->toBe('5102')
+        ->and(NfeService::cfopDaVendaParaFora('5102', 'SC', 'PR', false, 4))->toBe('6102');
     foreach (['5401', '5403', '5405', '5152', '5915', '5910', '5202', '1202', '6102'] as $igual) {
         expect($fora($igual, false))->toBe($igual)->and($fora($igual, true))->toBe($igual);
     }
@@ -199,3 +213,48 @@ it('UC-FNFE-137 · o regime normal segue com o DIFAL e, sem a tabela, a nota é 
         ->and((string) $nota->det->imposto->ICMSUFDest->pICMSInter)->toBe('12.00')
         ->and((string) $nota->total->ICMSTot->vICMSUFDest)->toBe('75.00');
 });
+
+it('UC-FNFE-138 · item isento ou não tributado para pessoa física de outro estado sai sem o grupo do DIFAL', function (string $regime, int $crt, array $tributacao, bool $cobra) {
+    nsoRegime($this, $regime, $tributacao);
+    nsoTabela($this, cobraDoSimples: $cobra);
+
+    [$nota, $erros] = nsoNota(nsoVenda($this, 'PR'), $crt);
+    expect($erros)->toBe([])
+        ->and(isset($nota->det->imposto->ICMSUFDest))->toBeFalse()
+        ->and((float) $nota->total->ICMSTot->vICMSUFDest)->toBe(0.0)
+        ->and((string) $nota->total->ICMSTot->vNF)->toBe('1000.00');
+})->with([
+    'regime normal, isento' => ['lucro_presumido', 3, ['cst' => '40'], false],
+    'regime normal, não tributado' => ['lucro_presumido', 3, ['cst' => '41'], false],
+    'Simples não tributado, estado que cobra' => ['simples', 1, ['csosn' => '400'], true],
+]);
+
+it('UC-FNFE-140 · a nota da cobrança recorrente para outro estado segue a conta da venda', function (string $regime, int $crt, array $tributacao, string $cfop, ?string $difal) {
+    nsoRegime($this, $regime, $tributacao);
+    nsoTabela($this);
+
+    [$nota, $erros] = nsoFatura($this, 'PR', $crt);
+    expect($erros)->toBe([])
+        ->and((string) $nota->ide->idDest)->toBe('2')
+        ->and((string) $nota->det->prod->CFOP)->toBe($cfop)
+        ->and((string) $nota->total->ICMSTot->vNF)->toBe('1000.00');
+    $difal === null
+        ? expect(isset($nota->det->imposto->ICMSUFDest))->toBeFalse()
+        : expect((string) $nota->total->ICMSTot->vICMSUFDest)->toBe($difal)
+            ->and((string) $nota->det->imposto->ICMS->ICMS00->vBC)->toBe('1000.00')
+            ->and((string) $nota->det->imposto->ICMS->ICMS00->vICMS)->toBe('120.00')
+            ->and((string) $nota->total->ICMSTot->vBC)->toBe('1000.00');
+
+    // Contribuinte de outro estado: 6102 e sem DIFAL. Dentro do estado, a nota de sempre.
+    [$contribuinte] = nsoFatura($this, 'PR', $crt, '9012345678');
+    [$dentro] = nsoFatura($this, 'SC', $crt);
+    expect((string) $contribuinte->det->prod->CFOP)->toBe('6102')
+        ->and((string) $contribuinte->dest->indIEDest)->toBe('1')
+        ->and(isset($contribuinte->det->imposto->ICMSUFDest))->toBeFalse()
+        ->and((string) $dentro->det->prod->CFOP)->toBe('5102')
+        ->and((string) $dentro->dest->indIEDest)->toBe('9');
+})->with([
+    'Simples' => ['simples', 1, ['csosn' => '102'], '6108', null],
+    'MEI' => ['mei', 4, ['csosn' => '102'], '6102', null],
+    'regime normal' => ['lucro_presumido', 3, ['cst' => '00', 'aliquota_icms' => 0.12], '6108', '75.00'],
+]);
