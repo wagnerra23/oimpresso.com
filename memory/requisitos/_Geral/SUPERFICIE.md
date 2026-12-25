@@ -51,6 +51,7 @@ module: _Geral
 - [BarraDoLugar.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/BarraDoLugar.tsx)
 - [BuscaDeTelas.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/BuscaDeTelas.tsx)
 - [MenuLateral.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/MenuLateral.tsx)
+- [TituloDoMenu.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/TituloDoMenu.tsx)
 - [menu.ts](../../../resources/js/Components/cockpit/menu-por-ramo/menu.ts)
 - [shared.ts](../../../resources/js/Components/cockpit/shared.ts)
 - [useSidebarShortcut.ts](../../../resources/js/Components/cockpit/useSidebarShortcut.ts)
