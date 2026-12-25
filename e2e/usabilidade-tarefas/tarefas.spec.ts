@@ -532,7 +532,8 @@ test('T8 · Gráfica · vendedor · adesivo de vitrine com laminação, aprovado
   await m.passo('escolher o cliente', async () => {
     // UC-CVOS-12: sem cliente, "Aprovar e criar OS" fica travado.
     await m.digitar(page.getByLabel('Buscar cliente'), 'cliente', 'Walk');
-    await m.clicar(page.getByRole('option').first());
+    // Pela lista da busca: a tela tem <select>, e a primeira opção dele fica escondida.
+    await m.clicar(page.getByRole('listbox').getByRole('option').first());
   });
 
   await m.passo('escolher o vinil e as medidas', async () => {
