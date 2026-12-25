@@ -51,14 +51,11 @@ test('computador', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Telas de Vendas' }).getByRole('button', { name: /Mais/ }).click({ timeout: 5000 }).catch(() => undefined);
   await foto(page, '11-mais-aberto');
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k'); await page.waitForTimeout(400); await foto(page, '12-busca-da-tela-de-vendas');
+  await abrir(page, plataforma, '/compras');
   await page.keyboard.press('Control+k');
-  await page.getByPlaceholder('Buscar tela ou ação').fill('nota');
-  await page.waitForTimeout(300);
-  await foto(page, '12-busca');
-  await page.keyboard.press('Escape');
-  await page.evaluate(() => { document.documentElement.classList.add('dark'); document.documentElement.setAttribute('data-theme', 'dark'); });
-  await page.waitForTimeout(400);
-  await foto(page, '13-escuro');
+  await page.getByPlaceholder('Buscar tela ou ação').fill('nota'); await page.waitForTimeout(300); await foto(page, '12-busca');
+  await page.getByPlaceholder('Buscar tela ou ação').fill('xyz'); await page.waitForTimeout(300); await foto(page, '12-busca-vazia');
 });
 test('estreito, recolhido e usuário comum', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -78,6 +75,13 @@ test('celular', async ({ page }) => {
   await page.getByRole('button', { name: 'Abrir menu' }).click(); await page.waitForTimeout(500); await foto(page, '31-gaveta');
   await page.locator('aside.sb').getByRole('button', { name: 'Buscar tela ou ação' }).click(); await page.waitForTimeout(500);
   await page.getByPlaceholder('Buscar tela ou ação').fill('boleto'); await page.waitForTimeout(300); await foto(page, '32-busca');
+});
+test('escuro', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('oi.theme', 'dark'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await abrir(page, plataforma, '/vendas/devolucoes'); await foto(page, '13-escuro');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrir(page, plataforma, '/sells/quotations'); await foto(page, '33-escuro');
 });
 test('associação', async ({ page }) => {
   // Espaço da empresa: a chave ainda está desligada nela; a foto mostra que nada mudou.
