@@ -155,7 +155,7 @@ it('UC-SEGU-34 a lista de ordens e a de apontamentos, pela tela', function () {
 it('UC-SEGU-34 a nota recebida em lote e a lista de notas da API seguem a loja', function () {
     $compra = fn (int $loja) => (int) DB::table('transactions')->insertGetId(['business_id' => 98, 'location_id' => $loja, 'type' => 'purchase', 'status' => 'received', 'payment_status' => 'due', 'transaction_date' => now(),
         'final_total' => 1, 'total_before_tax' => 1, 'created_by' => $this->quem->id, 'created_at' => now(), 'updated_at' => now()]);
-    $recebida = fn (int $loja) => (int) DB::table('nfe_dfe_recebidos')->insertGetId(['business_id' => 98, 'chave_44' => str_pad((string) random_int(1, PHP_INT_MAX), 44, '0', STR_PAD_LEFT), 'cnpj_emitente' => '00000000000191',
+    $recebida = fn (int $loja) => (int) DB::table('nfe_dfe_recebidos')->insertGetId(['business_id' => 98, 'chave_44' => str_pad((string) random_int(1, PHP_INT_MAX), 44, '0', STR_PAD_LEFT), 'cnpj_emitente' => '11222333000181',
         'data_emissao' => now(), 'transaction_id' => $compra($loja), 'created_at' => now(), 'updated_at' => now()]);
     [$aqui, $la] = [$recebida($this->minha), $recebida($this->outra)];
     [$minhaNota, $outraNota] = [($this->nota)($this->minha, 11), ($this->nota)($this->outra, 25)];

@@ -1687,7 +1687,7 @@ class NfeService
         // Lock na row de business pra serializar emissões concorrentes
         DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
 
-        $ultimo = NfeEmissao::withTrashed()->withoutGlobalScopes(['sem_teste', NotasDaLoja::class]) // o número é da empresa toda
+        $ultimo = NfeEmissao::withTrashed()->withoutGlobalScope('sem_teste')->withoutGlobalScope(NotasDaLoja::class) // o número é da empresa toda
             ->where('business_id', $businessId)
             ->where('modelo', $modelo)
             ->where('serie', $serie)
