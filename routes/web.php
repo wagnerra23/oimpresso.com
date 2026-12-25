@@ -599,6 +599,12 @@ Route::middleware(['setData'])->group(function () {
         Route::get('acesso/convite/{user}', 'ver')->whereNumber('user')->name('acesso.convite');
         Route::post('acesso/convite/{user}', 'salvar')->whereNumber('user');
     });
+    // Situação do sistema: pública. Publicar e encerrar aviso é da equipe da plataforma.
+    Route::middleware('throttle:60,1')->get('situacao', [\App\Http\Controllers\SituacaoController::class, 'ver'])->name('situacao');
+    Route::middleware('auth')->post('situacao/avisos', [\App\Http\Controllers\SituacaoController::class, 'publicar'])->name('situacao.publicar');
+    Route::middleware('auth')->put('situacao/avisos/{id}', [\App\Http\Controllers\SituacaoController::class, 'resolver'])->whereNumber('id')->name('situacao.resolver');
+    Route::middleware('auth')->get('confirmar-senha', [\App\Http\Controllers\Auth\ConfirmarSenhaController::class, 'ver'])->name('acesso.senha.ver');
+    Route::middleware('auth')->post('confirmar-senha', [\App\Http\Controllers\Auth\ConfirmarSenhaController::class, 'confirmar'])->name('acesso.senha.confirmar');
     Route::middleware('auth')->prefix('acesso/confirmar')->name('acesso.passo.')->controller(\App\Http\Controllers\Auth\PassoDeAcessoController::class)->group(function () {
         Route::get('/', 'ver')->name('ver');
         Route::post('/codigo', 'codigo')->name('codigo');
@@ -800,6 +806,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/', 'index')->name('index');
         Route::put('/regras', 'salvar')->name('regras');
         Route::post('/previa', 'previa')->name('previa');
+        Route::get('/quem-mudaria', 'quemMudaria')->name('quem-mudaria');
         Route::post('/suporte', 'liberarSuporte')->name('suporte');
         Route::get('/entradas.csv', 'exportar')->name('exportar');
         Route::post('/copias', 'pedirCopia')->middleware('throttle:6,1')->name('copias');
@@ -809,10 +816,27 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::delete('/pessoas/{user}/conexoes', 'encerrarPessoa')->whereNumber('user')->name('encerrar-pessoa');
         Route::put('/pessoas/{user}', 'pessoa')->whereNumber('user')->name('pessoa');
     });
+    Route::prefix('seguranca')->name('seguranca.')->controller(\App\Http\Controllers\GovernancaDeAcessoController::class)->group(function () {
+        Route::put('/pessoas/{user}/substituicao', 'substituir')->whereNumber('user')->name('substituir');
+        Route::post('/revisoes', 'abrirRevisao')->name('revisoes.abrir');
+        Route::put('/revisoes/{id}', 'decidir')->whereNumber('id')->name('revisoes.decidir');
+        Route::post('/revisoes/{id}/fechar', 'fecharRevisao')->whereNumber('id')->name('revisoes.fechar');
+        Route::get('/revisoes/{id}.csv', 'planilhaDaRevisao')->whereNumber('id')->name('revisoes.planilha');
+        Route::post('/dono', 'trocarDono')->middleware('throttle:6,1')->name('dono');
+        Route::get('/funcoes.json', 'baixarFuncoes')->name('funcoes.baixar');
+        Route::post('/funcoes', 'importarFuncoes')->name('funcoes.importar');
+        Route::post('/excluidos', 'trazerDeVolta')->name('excluidos.voltar');
+    });
 
     Route::get('/perfil', [UserController::class, 'perfil'])->name('perfil');
     Route::post('/perfil/update', [UserController::class, 'perfilUpdate'])->name('perfil.update');
     Route::post('/perfil/password', [UserController::class, 'perfilPassword'])->name('perfil.password');
+    Route::prefix('minhas-empresas')->name('minhas-empresas.')->controller(\App\Http\Controllers\MinhasEmpresasController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'ligar')->middleware('throttle:10,1')->name('ligar');
+        Route::delete('/{vinculo}', 'desligar')->whereNumber('vinculo')->name('desligar');
+        Route::post('/{empresa}/entrar', 'entrar')->whereNumber('empresa')->name('entrar');
+    });
     Route::prefix('perfil/segundo-fator')->name('perfil.fator.')->controller(\App\Http\Controllers\MeuSegundoFatorController::class)->group(function () {
         Route::post('/preparar', 'preparar')->name('preparar');
         Route::post('/ligar', 'ligar')->name('ligar');

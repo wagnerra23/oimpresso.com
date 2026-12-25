@@ -554,6 +554,7 @@ module: Jana
 - [permissions.php](../../../Modules/Jana/Resources/permissions.php)
 - [ClarifyResult.php](../../../Modules/Jana/Support/ClarifyResult.php)
 - [ContextoNegocio.php](../../../Modules/Jana/Support/ContextoNegocio.php)
+- [DoQuePode.php](../../../Modules/Jana/Support/DoQuePode.php)
 - [RetrievalStatus.php](../../../Modules/Jana/Support/RetrievalStatus.php)
 - [baseline-responses.json](../../../Modules/Jana/Tests/Feature/Ai/fixtures/baseline-responses.json)
 - [jana-gold-set.json](../../../Modules/Jana/Tests/Feature/Ai/fixtures/jana-gold-set.json)

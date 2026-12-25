@@ -114,6 +114,8 @@ import BarraDoCelular from '@/Components/cockpit/menu-por-ramo/BarraDoCelular';
 import Busca from '@/Components/cockpit/menu-por-ramo/Busca';
 import { useSidebarShortcut } from '@/Components/cockpit/useSidebarShortcut';
 import { LinkedAppsPanel } from '@/Components/cockpit/LinkedApps';
+import { AvisoDoPlano } from '@/Components/cockpit/AvisoDoPlano';
+import { AvisoDoSistema } from '@/Components/cockpit/AvisoDoSistema';
 import { NfeCertBadge } from '@/Components/cockpit/NfeCertBadge';
 import {
   AUTO_RAIL_MQ,
@@ -696,6 +698,8 @@ export default function AppShellV2({
                 em estados críticos via shared prop shell.nfe_cert_status. Silencioso
                 quando OK ou business não emite NFe. */}
             <NfeCertBadge />
+            <AvisoDoSistema />
+            <AvisoDoPlano />
             <nav className="sb-body" aria-label="Navegação principal" data-contract="sb-corpo">
               {menuNovo ? (
                 <MenuLateral

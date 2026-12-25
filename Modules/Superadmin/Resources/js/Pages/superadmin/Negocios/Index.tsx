@@ -58,6 +58,7 @@ import {
   type Local,
   type Usuarios,
 } from './_components/SecoesDoDetalhe';
+import { SecaoRegras, type RegraDaPlataforma } from './_components/RegrasDaPlataforma';
 import { Casca } from './_components/Gaveta';
 import { NovoNegocio, NovoNegocioEsqueleto, type FormNovo } from './_components/NovoNegocio';
 import { AdicionarAssinatura, type OpcoesAssinatura } from './_components/AdicionarAssinatura';
@@ -138,6 +139,7 @@ interface Detalhe {
   cadastro: Cadastro;
   locais: Local[];
   usuarios: Usuarios;
+  regras?: RegraDaPlataforma[];
   opcoes_assinatura: OpcoesAssinatura;
   sistema: Sistema;
   bloqueado: boolean;
@@ -701,6 +703,7 @@ function Drawer({ detalhe, onFechar }: { detalhe?: Detalhe | null; onFechar: () 
         <SecaoCadastro cadastro={d.cadastro} />
         <SecaoLocais locais={d.locais} />
         <SecaoUsuarios usuarios={d.usuarios} />
+        {d.regras?.length ? <SecaoRegras key={d.id} id={d.id} regras={d.regras} /> : null}
       </div>
 
       {/* Rodapé do protótipo (NegocioDrawer): a ação de assinatura fica fixa, fora da rolagem. */}

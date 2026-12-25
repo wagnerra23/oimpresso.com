@@ -73,6 +73,13 @@ last_run_nota: "2026-12-25: +UC-CEDI-06, salvar sem mexer não grava o padrão d
 
 ---
 
+## UC-CEDI-07 · Duas pessoas no mesmo cliente · `[T0]`
+- **Persona:** Larissa e Maiara — as duas com a ficha do mesmo cliente aberta.
+- **Aceite:** Dado que Maiara salvou o telefone novo depois que Larissa abriu a ficha · Quando Larissa salva · Então vê que outra pessoa mudou e decide se grava por cima, sem perder o que digitou · E saldo e pontos, que o sistema refaz, não contam como mudança.
+- **Status: 🧪** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] `opening_balance` exibido já descontado do pago** (via `getTotalAmountPaid`) — anchor em teste de payload dedicado.

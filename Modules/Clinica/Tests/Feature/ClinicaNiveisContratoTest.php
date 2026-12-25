@@ -142,3 +142,17 @@ it('C4-10 · UC-CLIPAC-05 · UC-CLIHOJ-03 · o registro do supervisionado fica p
         ->and(DB::table('np_contribuicoes')->where('compartilhamento_id', $this->c['compartilhamento'])->count())->toBe(1);
     $this->postJson("/clinica/atendimentos/{$id}/aceitar")->assertStatus(422);
 });
+
+it('UC-CLINEQ-03 · com a regra ligada pela plataforma, a equipe da clínica conta no limite de usuários do plano', function () {
+    $biz = $this->c['biz'];
+    F::como($this, $this->rt, $biz);
+    $modulos = Mockery::mock(\App\Utils\ModuleUtil::class)->makePartial();
+    $modulos->shouldReceive('isSubscribed')->andReturn(true);
+    $modulos->shouldReceive('isQuotaAvailable')->with('users', $biz)->andReturn(false);
+    app()->instance(\App\Utils\ModuleUtil::class, $modulos);
+    $nova = fn () => ['nome' => 'Fixture Nova', 'email' => uniqid().'@exemplo.test', 'usuario' => 'fx'.uniqid(), 'senha' => 'Outra-fixture-456', 'nivel' => 'recepcao'];
+
+    expect($this->postJson('/clinica/equipe', $nova())->status())->toBeIn([200, 201]); // nasce desligada
+    app(\App\Services\Acesso\RegrasDaEmpresa::class)->salvar($biz, ['cota_na_equipe' => true]);
+    $this->postJson('/clinica/equipe', $nova())->assertStatus(422);
+});

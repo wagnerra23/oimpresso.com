@@ -5424,6 +5424,7 @@ class ReportController extends Controller
 
             return Datatables::of($activities)
                             ->editColumn('created_at', '{{@format_datetime($created_at)}}')
+                            ->editColumn('created_by', fn ($row) => ($por = \App\Observers\ActivityCauserKindObserver::feitoPor($row)) !== null ? 'Suporte · '.$por.', na conta de '.trim((string) $row->created_by) : $row->created_by)
                             ->addColumn('subject_type', function ($row) use ($transaction_types) {
                                 $subject_type = '';
                                 if ($row->subject_type == \App\Contact::class) {
