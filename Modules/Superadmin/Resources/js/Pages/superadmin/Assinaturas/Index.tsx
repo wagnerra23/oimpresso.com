@@ -586,7 +586,7 @@ function GavetaDeAcao({
                 onChange={(v) => status.setData('acao', v)}
               />
               {/* O efeito é dito ANTES de aplicar, não depois — é o que o UC-SA-008 pede. */}
-              {escolhida && <p className="text-[11px] text-muted-foreground">{escolhida.nota}</p>}
+              {escolhida && <p className="text-[11px] text-muted-foreground">{status.data.acao === 'cancelar' && status.data.motivo === 'inadimplencia' ? 'Por inadimplência, o acesso termina agora. O registro fica.' : escolhida.nota}</p>}
             </div>
 
             {status.data.acao === 'cancelar' && (

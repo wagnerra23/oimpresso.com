@@ -90,4 +90,12 @@ normal, o programa de mesa também, e ao pagar volta a gravar.
 
 Status: 🧪
 
+## UC-SAMA-13 · Cancelada, a empresa usa até o fim do período pago · `must` `[T0]`
+
+**Dado** uma assinatura vigente **Quando** a equipe da plataforma cancela **Então** ela para de renovar, os módulos do plano seguem
+abertos até o último dia pago e a tela diz "Cancelada" com a data; no dia seguinte fecham. Por inadimplência o acesso termina
+na hora, e quem já estava cancelada antes desta regra continua como está. Assinatura nova paga vale por cima.
+
+Status: 🧪
+
 > 2026-12-25 · [CC] revalidado (bump `last_run`): entraram os UC-SAMA-07, 09, 10 e 12; `SuperadminMinhaAssinaturaContratoTest`, `TrocaDePlanoTest` e `RegrasPorEmpresaTest` verdes. Os testes de navegador rodam só na lane deles.

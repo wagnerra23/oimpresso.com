@@ -41,7 +41,7 @@ interface Pacote {
 interface Dados {
   emissor: Record<string, string | null>;
   negocio: { nome: string; impostos: { rotulo: string; numero: string }[] };
-  ativa: (Cartao & { dias_restantes: number; pacote_id?: number }) | null;
+  ativa: (Cartao & { dias_restantes: number; pacote_id?: number; cancelada?: boolean }) | null;
   troca_de_plano?: boolean;
   limites?: { rotulo: string; usado: number; teto: number; pct: number }[];
   proximas: Cartao[]; aguardando: Cartao[]; historico: Linha[]; pacotes: Pacote[];
@@ -72,8 +72,8 @@ function Conteudo({ dados }: { dados?: Dados }) {
     <>
       <section className="grid gap-4 px-6 pt-4 sm:grid-cols-2 xl:grid-cols-3" data-contract="superadmin.minha-assinatura.situacao">
         {dados.ativa ? (
-          <CartaoSituacao c={dados.ativa} selo="Ativa">
-            {dados.ativa.inicio} a {dados.ativa.fim} · {plural(dados.ativa.dias_restantes, 'dia restante', 'dias restantes')}
+          <CartaoSituacao c={dados.ativa} selo={dados.ativa.cancelada ? 'Cancelada' : 'Ativa'}>
+            {dados.ativa.cancelada ? `Não renova. Você usa até ${dados.ativa.fim}` : `${dados.ativa.inicio} a ${dados.ativa.fim}`} · {plural(dados.ativa.dias_restantes, 'dia restante', 'dias restantes')}
           </CartaoSituacao>
         ) : (
           <Card className="sm:col-span-2 xl:col-span-3">

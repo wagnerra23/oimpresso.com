@@ -432,7 +432,7 @@ class SuperadminSubscriptionsController extends BaseController
         // vigente, status incompatível). Isso NÃO é erro — é o guarda funcionando. A tela
         // precisa saber a diferença, senão mostra "salvo" pra uma escrita que não houve.
         $recado = $aplicou
-            ? self::RECADO_OK[$acao]
+            ? self::RECADO_OK[$acao === 'cancelar' && ($dados['motivo'] ?? '') === 'inadimplencia' ? 'cancelar_sem_pagamento' : $acao]
             : 'Nada mudou: a assinatura não estava num estado que permitisse essa ação.';
 
         return back()->with('status', [
@@ -446,6 +446,7 @@ class SuperadminSubscriptionsController extends BaseController
         'aprovar' => 'Assinatura aprovada. O acesso vale a partir de agora e a vigência foi calculada pelo pacote.',
         'vencer' => 'Assinatura marcada como vencida.',
         'cancelar' => 'Assinatura cancelada. Ela para de renovar no fim da vigência e o acesso continua até lá.',
+        'cancelar_sem_pagamento' => 'Assinatura cancelada por falta de pagamento. O acesso termina agora.',
     ];
 
     /**
