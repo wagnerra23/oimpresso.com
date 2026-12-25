@@ -516,6 +516,7 @@
     "0507-forja-vira-chamados-um-caminho-so-emenda-0495": "memory/decisions/0507-forja-vira-chamados-um-caminho-so-emenda-0495.md",
     "0508-governance-so-da-plataforma": "memory/decisions/0508-governance-so-da-plataforma.md",
     "0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507": "memory/decisions/0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md",
+    "0510-mdfe-cte-em-dev-master-fixado-emenda-0444": "memory/decisions/0510-mdfe-cte-em-dev-master-fixado-emenda-0444.md",
     "2026-04-18-session-01": "memory/sessions/2026-04-18-session-01.md",
     "2026-04-18-session-02": "memory/sessions/2026-04-18-session-02.md",
     "2026-04-19-session-03": "memory/sessions/2026-04-19-session-03.md",
@@ -4948,14 +4949,14 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4942,
-    "resolved": 3311,
+    "total": 4943,
+    "resolved": 3312,
     "unstamped": 1631,
     "collisions": 0,
     "by_source": {
       "unstamped": 1631,
       "stamped": 1325,
-      "derived-adr": 514,
+      "derived-adr": 515,
       "derived-handoffs": 645,
       "derived-sessions": 827
     }
