@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /clinica/equipe
 //   module: Clinica
-//   stories: US-CLIN-004 (UC-CLINEQ-01..04) · PR C4 (C4-09, C4-10)
+//   stories: US-CLIN-004 (UC-CLINEQ-01..05) · PR C4 (C4-09, C4-10)
 //   permissao: clinica.equipe (só o Responsável técnico)
 //
 // Equipe da clínica: quem está, com que nível, e a entrada de mais uma pessoa já com o nível: nova, ou

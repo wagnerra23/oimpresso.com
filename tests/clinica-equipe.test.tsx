@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Equipe da clínica (UC-CLINEQ-03 e 04): quem já entra no sistema vai para a equipe sem criar login. A tela não
+// Equipe da clínica (UC-CLINEQ-04 e 05): quem já entra no sistema vai para a equipe sem criar login. A tela não
 // pede nem manda nome, e-mail, usuário ou senha dessa pessoa, e sem ninguém disponível fica como sempre foi.
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';

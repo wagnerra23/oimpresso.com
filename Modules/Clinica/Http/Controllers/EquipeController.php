@@ -72,6 +72,11 @@ class EquipeController extends Controller
             self::recusar($supervisor === null, 'supervisor_user_id', 'Escolha um supervisor da equipe.');
         }
 
+        // Quem já tem login já conta no plano; só o login novo passa pelo limite.
+        $modulos = app(\App\Utils\ModuleUtil::class);
+        self::recusar(! isset($d['user_id']) && app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('cota_na_equipe', $biz) && $modulos->isSubscribed($biz) && ! $modulos->isQuotaAvailable('users', $biz),
+            'nome', 'O plano da clínica não permite mais usuários.');
+
         $user = DB::transaction(function () use ($d, $biz, $supervisor, $registro, $quem) {
             $u = isset($d['user_id']) ? $this->jaCadastrada($biz, (int) $d['user_id'], $d['nivel'], $quem, $supervisor) : $this->nova($biz, $d);
             $profissao = $d['nivel'] === 'recepcao' ? null : ($d['profissao'] ?? null);

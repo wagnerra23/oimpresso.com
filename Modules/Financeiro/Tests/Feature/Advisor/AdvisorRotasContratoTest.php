@@ -293,3 +293,17 @@ it('UC-ADVD-03 · o link do cliente hoje manda o contador para o login, sem most
     expect($resposta->status())->toBe(302)
         ->and($resposta->headers->get('Location'))->toContain('login');
 });
+
+it('UC-CTD-07 · o que a empresa liberou ao contador vale em qualquer grafia do endereço', function () {
+    $user = $this->usuarioComPermissoes(['financeiro.advisor.grant']);
+    $advisor = advCriar();
+    advGrant($advisor->id, $this->b98, $user->id)->update(['scope_json' => ['can_view_unificado' => true, 'can_view_reports' => false, 'consented_at' => now()->toIso8601String()]]);
+    Auth::guard('web-advisor')->login($advisor);
+    $chega = function (string $caminho): int {
+        $r = Illuminate\Http\Request::create("/financeiro/{$caminho}?advisor_view=1&business_id={$this->b98}");
+
+        return app(Modules\Financeiro\Http\Middleware\AdvisorViewScope::class)->handle($r, fn () => response('ok'))->getStatusCode();
+    };
+
+    expect($chega('unificado'))->toBe(200)->and($chega('relatorios'))->toBe(403)->and($chega('r%65latorios'))->toBe(403);
+});

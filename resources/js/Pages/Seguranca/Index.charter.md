@@ -24,12 +24,14 @@ O administrador decide quem entra na empresa, de onde e com que regra, vê quem 
 ## Goals
 
 - **Regras:** segundo fator (livre, todos ou por função), dia e horário, rede, senha (tamanho, validade, repetição). Horário e rede têm prévia de quem ficaria de fora.
-- **Pessoas:** data para o acesso acabar; desligar o segundo fator de quem perdeu o celular; encerrar as conexões.
+- **Pessoas:** data para o acesso acabar; substituto temporário; desligar o segundo fator de quem perdeu o celular; encerrar as conexões.
 - **Quem pode o quê:** o que uma pessoa pode e quem tem uma permissão, com os nomes do formulário de função, e a planilha para conferência.
+- **Revisão:** revisão periódica com decisão por pessoa e fechamento assinado, tarefas que convém separar e área sem uso em cada função.
+- **Cadastros:** o que foi excluído em 90 dias, com volta, e quem abriu cadastro (com a regra ligada).
 - **Conectados:** sessões do sistema e acessos do aplicativo, com encerrar.
 - **Entradas:** histórico com filtro, planilha e o que foi fora do comum em 7 dias.
 - **Suporte:** cada entrada da equipe do sistema na conta, com motivo; e, se a empresa quiser, só depois do sim dela, com prazo.
-- **Meus dados:** cópia de tudo da empresa em planilhas, com a senha de novo e prazo para baixar. Só com `backup.exportacao_empresa.enabled`.
+- **Meus dados:** cópia de tudo da empresa em planilhas, com a senha de novo e prazo para baixar. Só com `backup.exportacao_empresa.enabled`. Também o dono da conta e as funções em arquivo.
 - **Nota:** o que falta para a empresa ficar mais segura.
 
 ## Non-Goals

@@ -111,6 +111,7 @@ final class OrcamentoViraOs
             }
 
             $this->copiarArquivos($businessId, $orc, $os, $userId);
+            app(PendenciasDaOs::class)->doCombinado($businessId, (int) $os->id, $orc->por_conta_cliente, $userId);
             // US-COMVIS-003 (decisão [W] 2026-10-26): entra no quadro do PCP com o roteiro padrão.
             $this->roteiroPadrao->programar($businessId, $os, $userId);
             app(LiberacaoDaOs::class)->acompanhar($businessId, (int) $os->id, $userId); // US-COMVIS-082, só com a função ligada

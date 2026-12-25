@@ -58,14 +58,14 @@ import { ticketMedio, precisamDeAcao } from '@/Pages/RecurringBilling/_component
 const KPIS = {
   mrr: 300, mrr_delta: 0, churn_count: 0, churn_rate: 0,
   next_charge_when: 'amanhã', next_charge_value: 100, next_charge_count: 1,
-  failed_count: 1, retrying_count: 2, active_count: 4, paused_count: 1, total_ltv: 0,
+  failed_count: 1, retrying_count: 2, active_count: 4, paying_count: 3, paused_count: 1, total_ltv: 0,
   status_counts: { em_dia: 1, retentando: 2, falhou: 1, pausada: 1, cancelada: 0 },
 };
 
 const sub = (id: number, client: string, extra: Record<string, unknown> = {}) => ({
   id, client, cnpj: null, plan_id: 1, plan_name: 'Plano Teste', plan_cycle: 'mensal',
   since: null, method: 'boleto', status: 'em_dia', retry: null, retry_max: 3,
-  next_at: '2026-12-28', next_value: 100, os: null, is_pinned: false, paid: 2, missed: 0, ltv: 200,
+  next_at: '2026-12-28', next_value: 100, cobra: 100, por_mes: 100, os: null, is_pinned: false, paid: 2, missed: 0, ltv: 200,
   contact: { name: client, phone: '0000', email: null }, note: null,
   fiscal: { type: 'none', channels: [], last_nf: null },
   pix_automatico: null, cartao_recorrente: null,
@@ -172,10 +172,10 @@ describe('UC-RBSUB-15 · os cartões dizem o que somam', () => {
     expect(mrr.textContent).not.toMatch(/baseline/);
     expect(mrr.querySelector('svg')).toBeNull();
     expect(mrr.textContent).toMatch(/4 assinaturas ativas · ticket médio/);
-    // Dois caminhos para o mesmo número: a função e a conta à mão (300 ÷ 4 = 75).
-    expect(ticketMedio(300, 4)).toBe(75);
+    // Dois caminhos para o mesmo número: a função e a conta à mão. São 4 ativas e 3 que pagam (300 ÷ 3 = 100).
+    expect(ticketMedio(300, 3)).toBe(100);
     expect(ticketMedio(300, 0)).toBe(300);
-    const esperado = (75).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const esperado = (100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     expect(mrr.textContent).toContain(esperado);
   });
 

@@ -77,7 +77,7 @@ class VisitaController extends Controller
 
         return Inertia::render('ComunicacaoVisual/Visita', [
             'visita' => ['id' => (int) $v->id, 'tipo' => $v->tipo, 'tipo_nome' => RoteiroDaVisita::nome($v->tipo), 'status' => $v->status, 'inicio' => $v->inicio->toIso8601String(), 'fim' => $v->fim->toIso8601String(),
-                'endereco' => $v->endereco, 'contato' => $v->contato_local, 'telefone' => $v->telefone_local, 'tecnico' => $nomes[$v->tecnico_id] ?? null, 'relatorio' => $v->relatorio,
+                'endereco' => \Modules\ComunicacaoVisual\Services\EnderecoDoCliente::semFaixa($v->endereco) ?: null, 'contato' => $v->contato_local, 'telefone' => $v->telefone_local, 'tecnico' => $nomes[$v->tecnico_id] ?? null, 'relatorio' => $v->relatorio,
                 'taxa' => $this->pode(self::COORDENA) && (float) $v->taxa > 0 ? ['valor' => (float) $v->taxa, 'paga' => $v->taxa_paga_em !== null, 'abatida' => $v->taxa_abatida_em !== null] : null,
                 'cliente' => $v->contato_id === null ? null : DB::table('contacts')->where('business_id', $biz)->where('id', $v->contato_id)->value('name')],
             'formasDaTaxa' => VisitaTecnica::FORMAS_DA_TAXA,

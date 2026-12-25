@@ -8,11 +8,11 @@ use App\Services\Acesso\EnderecoDeRede;
 use App\Services\Acesso\HistoricoDeEntradas;
 use App\Services\Acesso\RegrasDaEmpresa;
 use App\Services\Acesso\SituacaoDoAcesso;
+use App\Services\Acesso\TentativasDeSenha;
 use App\Utils\BusinessUtil;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use App\Rules\ReCaptcha;
@@ -210,47 +210,39 @@ class LoginController extends Controller
             : redirect()->to($url);
     }
 
-    /** Tentativas por conta, de qualquer endereço, antes de esperar. */
-    private const POR_CONTA = 30;
-
     protected function throttleKey(Request $request)
     {
-        return Str::transliterate($this->digitado($request).'|'.EnderecoDeRede::de($request));
+        return TentativasDeSenha::conta($this->digitado($request)).'|'.EnderecoDeRede::de($request);
     }
 
     private function digitado(Request $request): string
     {
-        return Str::lower(trim((string) $request->input('username')));
-    }
-
-    private function chaveDaConta(Request $request): string
-    {
-        return 'login.conta.'.hash('sha256', Str::transliterate($this->digitado($request)));
+        return trim((string) $request->input('username'));
     }
 
     protected function hasTooManyLoginAttempts(Request $request)
     {
         return $this->limiter()->tooManyAttempts($this->throttleKey($request), $this->maxAttempts())
-            || $this->limiter()->tooManyAttempts($this->chaveDaConta($request), self::POR_CONTA);
+            || TentativasDeSenha::espera($this->digitado($request), $request) > 0;
     }
 
     protected function incrementLoginAttempts(Request $request)
     {
         $this->limiter()->hit($this->throttleKey($request), $this->decayMinutes() * 60);
-        $this->limiter()->hit($this->chaveDaConta($request), 900);
+        TentativasDeSenha::errou($this->digitado($request));
     }
 
     protected function clearLoginAttempts(Request $request)
     {
         $this->limiter()->clear($this->throttleKey($request));
-        $this->limiter()->clear($this->chaveDaConta($request));
+        TentativasDeSenha::acertou($this->digitado($request));
     }
 
     protected function sendLockoutResponse(Request $request)
     {
         $segundos = max(
             $this->limiter()->tooManyAttempts($this->throttleKey($request), $this->maxAttempts()) ? $this->limiter()->availableIn($this->throttleKey($request)) : 0,
-            $this->limiter()->tooManyAttempts($this->chaveDaConta($request), self::POR_CONTA) ? $this->limiter()->availableIn($this->chaveDaConta($request)) : 0,
+            TentativasDeSenha::espera($this->digitado($request), $request),
         );
 
         throw ValidationException::withMessages([

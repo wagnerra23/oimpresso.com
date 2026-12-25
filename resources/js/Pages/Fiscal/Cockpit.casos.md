@@ -5,7 +5,7 @@ irmaos: Cockpit.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24: o selo da SEFAZ passa a mostrar a situação medida do estado (UC-FCKP-28); mudou também o rótulo Dá para cancelar. Anterior: revalidado em 2026-12-18: a gaveta Enviar p/ contabilidade do topo passou a buscar o pacote real ao abrir (UC-FNFE-94, em Nfe.casos.md); o controller deixou de mandar contabilData e o selo de contabil diz leitura real"
 related_us: [US-FISCAL-002, US-FISCAL-019]
 ---
@@ -75,6 +75,8 @@ related_us: [US-FISCAL-002, US-FISCAL-019]
 | UC-FCKP-26 | XML, PDF e ↻ da linha só aparecem quando o arquivo existe e a pessoa pode | `[must]` `[T0]` | CU-FISC-12 | `CockpitAcoesDaLinhaTest` | 🧪 |
 | UC-FCKP-28 | o selo da SEFAZ mostra a situação medida do estado da empresa | `[must]` `[T0]` | CU-FISC-12 | `SituacaoDaSefazTest` | 🧪 |
 | UC-FCKP-29 | a gaveta de eventos do topo mostra os eventos reais da semana, só da empresa | `[must]` `[T0]` | CU-FISC-16 | `SituacaoDaSefazTest` | 🧪 |
+| UC-FCKP-30 | A mudança de regra oficial aparece nos avisos do Fiscal só com a função ligada | `[must]` | função `mudancas_de_regra` | `MudancasDeRegraTest` | 🧪 |
+| UC-FCKP-31 | Filtro repetido na URL é ignorado, e a tela abre em vez de dar erro 500 | `[must]` | `FiltroDeUmValorSo` | `FiltroRepetidoTest` | 🧪 |
 
 ---
 
@@ -438,6 +440,22 @@ Até 2026-12-24 a gaveta mostrava 5 eventos inventados, com o selo "demonstraç�
 **então** vejo cancelamentos, cartas, EPEC e faixas inutilizadas dos últimos 7 dias, só da minha empresa; o autor sai "—", porque não é gravado.
 
 - **Teste:** `Modules/Fiscal/Tests/Feature/SituacaoDaSefazTest.php` — `UC-FCKP-29 · …`.
+- **Status:** 🧪
+
+## UC-FCKP-30 — A mudança de regra oficial aparece nos avisos do Fiscal só com a função ligada `[must]`
+
+**Dado** uma mudança oficial nos próximos 60 dias **Então** o Painel diz o dia, a fonte e quantos produtos ela pega.
+
+- **Contrato:** função `mudancas_de_regra`
+- **Teste:** `MudancasDeRegraTest` — `UC-FCKP-30 · …`.
+- **Status:** 🧪
+
+## UC-FCKP-31 — Filtro repetido na URL é ignorado, e a tela abre em vez de dar erro 500 `[must]`
+
+**Quando** a URL traz `?status[]=x` **Então** a tela responde como se o filtro não viesse. Vale para o Fiscal, a NF-e e a NFS-e.
+
+- **Contrato:** `FiltroDeUmValorSo`
+- **Teste:** `FiltroRepetidoTest` — `UC-FCKP-31 · …`.
 - **Status:** 🧪
 
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)

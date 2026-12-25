@@ -63,6 +63,10 @@ class AuthServiceProvider extends ServiceProvider
                 if ($user->hasRole('Admin#'.$user->business_id)) {
                     return true;
                 }
+                // Substituto temporário pode o que o titular pode, até a data combinada (/seguranca).
+                if ($user instanceof \App\User && app(\App\Services\Acesso\Substituicao::class)->permite($user, (string) $ability)) {
+                    return true;
+                }
             }
         });
     }

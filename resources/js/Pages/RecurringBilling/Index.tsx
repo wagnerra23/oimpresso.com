@@ -97,6 +97,8 @@ interface Kpis {
   failed_count: number;
   retrying_count: number;
   active_count: number;
+  /** Pagam alguma coisa: fora teste grátis e cortesia. Divide o ticket médio. */
+  paying_count: number;
   paused_count: number;
   total_ltv: number;
   /** Contagem por status visual pros chips do filtro (carteira inteira). */
@@ -117,6 +119,10 @@ interface SubRow {
   retry_max: number;
   next_at: string | null;
   next_value: number;
+  /** O que o contrato cobra a cada período, com licenças, itens e descontos. `next_value` é o valor combinado, que se edita. */
+  cobra: number;
+  /** Quanto entra na receita do mês, com itens e descontos: anual vale 1/12; pausado, cancelado e teste, zero. */
+  por_mes: number;
   os: string | null;
   is_pinned: boolean;
   paid: number;
@@ -473,9 +479,7 @@ export default function RecurringBillingIndex(props: PageProps) {
     return filtered.find((s) => s.id === activeId) ?? filtered[0] ?? null;
   }, [filtered, activeId]);
 
-  const filteredMrr = filtered
-    .filter((s) => s.status !== 'cancelada')
-    .reduce((acc, s) => acc + (s.next_value || 0), 0);
+  const filteredMrr = filtered.reduce((acc, s) => acc + (s.por_mes || 0), 0);
 
   // Onda 18 v9,75 — atalhos teclado completos (depois de filtered+active calculados).
   useEffect(() => {
@@ -616,7 +620,7 @@ export default function RecurringBillingIndex(props: PageProps) {
               <KpiCard
                 label="MRR · receita recorrente"
                 value={BRL(kpis.mrr)}
-                delta={`${kpis.active_count} ${kpis.active_count === 1 ? 'assinatura ativa' : 'assinaturas ativas'} · ticket médio ${BRL(ticketMedio(kpis.mrr, kpis.active_count))}`}
+                delta={`${kpis.active_count} ${kpis.active_count === 1 ? 'assinatura ativa' : 'assinaturas ativas'} · ticket médio ${BRL(ticketMedio(kpis.mrr, kpis.paying_count))}`}
                 hero
               />
               <KpiCard
@@ -850,7 +854,7 @@ export default function RecurringBillingIndex(props: PageProps) {
                             {s.status !== 'cancelada' && s.status !== 'pausada' && (
                               <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-foreground">
                                 <MethodIcon method={s.method} size={11} />
-                                {BRL(s.next_value)}
+                                {BRL(s.cobra)}
                               </span>
                             )}
                           </div>
@@ -1054,7 +1058,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
             </div>
             <div className="text-right">
               <div className="font-mono text-base font-semibold tabular-nums text-foreground">
-                {BRL(sub.next_value)}
+                {BRL(sub.cobra)}
               </div>
               <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-foreground">
                 <MethodIcon method={sub.method} size={10} />

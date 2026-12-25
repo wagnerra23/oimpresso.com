@@ -41,13 +41,19 @@ class DisparadorWebhookSaida
 
     public const VENDA_FINALIZADA = 'venda.finalizada';
 
-    /** Eventos que esta versão emite. Destino só pode assinar estes. */
+    /** Registros novos da auditoria da empresa, em lote (`auditoria:enviar`). */
+    public const AUDITORIA_LOTE = 'auditoria.lote';
+
+    /** Quem dispara é o Fiscal (`AvisoDeNota`), a cada nota que muda de situação. */
+    public const NOTAS = ['nota.autorizada', 'nota.recusada', 'nota.cancelada', 'nfse.autorizada', 'nfse.recusada', 'nfse.cancelada'];
+
     public const CONTRATO_CRIADO = 'contrato.criado';
     public const CONTRATO_CANCELADO = 'contrato.cancelado';
     public const FATURA_GERADA = 'fatura.gerada';
     public const FATURA_PAGA = 'fatura.paga';
 
-    public const EVENTOS = [self::VENDA_FINALIZADA, self::CONTRATO_CRIADO, self::CONTRATO_CANCELADO, self::FATURA_GERADA, self::FATURA_PAGA];
+    /** Eventos que esta versão emite. Destino só pode assinar estes. */
+    public const EVENTOS = [self::VENDA_FINALIZADA, self::CONTRATO_CRIADO, self::CONTRATO_CANCELADO, self::FATURA_GERADA, self::FATURA_PAGA, ...self::NOTAS, self::AUDITORIA_LOTE];
 
     /**
      * @param  array<string, mixed>  $dados

@@ -19,7 +19,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 /**
  * PR C4 · lista fechada C4-09 e C4-10 (ADR 0474 D6/D7). Contratos:
  * Modules/Clinica/Resources/js/Pages/Clinica/Hoje.casos.md (UC-CLIHOJ-01..04),
- * Paciente.casos.md (UC-CLIPAC-*) e Equipe.casos.md (UC-CLINEQ-01..03).
+ * Paciente.casos.md (UC-CLIPAC-*) e Equipe.casos.md (UC-CLINEQ-01..05).
  *
  * A matriz nível × ação é DADO (dataset): cada linha é um nível, uma ação e a resposta esperada do
  * servidor — pela rota, como o navegador chamaria. Os níveis são papéis do Spatie (`clinica.<nivel>#<empresa>`).
@@ -146,6 +146,24 @@ it('C4-10 · UC-CLIPAC-05 · UC-CLIHOJ-03 · o registro do supervisionado fica p
     $this->postJson("/clinica/atendimentos/{$id}/aceitar")->assertStatus(422);
 });
 
+it('UC-CLINEQ-03 · com a regra ligada pela plataforma, a equipe da clínica conta no limite de usuários do plano', function () {
+    $biz = $this->c['biz'];
+    F::como($this, $this->rt, $biz);
+    $modulos = Mockery::mock(\App\Utils\ModuleUtil::class)->makePartial();
+    $modulos->shouldReceive('isSubscribed')->andReturn(true);
+    $modulos->shouldReceive('isQuotaAvailable')->with('users', $biz)->andReturn(false);
+    app()->instance(\App\Utils\ModuleUtil::class, $modulos);
+    $nova = fn () => ['nome' => 'Fixture Nova', 'email' => uniqid().'@exemplo.test', 'usuario' => 'fx'.uniqid(), 'senha' => 'Outra-fixture-456', 'nivel' => 'recepcao'];
+
+    expect($this->postJson('/clinica/equipe', $nova())->status())->toBeIn([200, 201]); // nasce desligada
+    app(\App\Services\Acesso\RegrasDaEmpresa::class)->salvar($biz, ['cota_na_equipe' => true]);
+    $this->postJson('/clinica/equipe', $nova())->assertStatus(422)->assertJsonPath('errors.nome.0', 'O plano da clínica não permite mais usuários.');
+
+    // Quem já tem login já conta no plano: entra na equipe mesmo com o limite cheio.
+    $u = User::factory()->create(['business_id' => $biz]);
+    $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'leitura', 'profissao' => 'medicina'])->assertCreated();
+});
+
 /** Props da tela da equipe, pela rota, como o navegador pediria. */
 function c4nEquipe(Tests\TestCase $t): array
 {
@@ -153,7 +171,7 @@ function c4nEquipe(Tests\TestCase $t): array
         'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])->assertOk()->json('props');
 }
 
-it('UC-CLINEQ-03 · quem já tem login na empresa entra na equipe com o mesmo usuário, senha e papéis', function () {
+it('UC-CLINEQ-05 · quem já tem login na empresa entra na equipe com o mesmo usuário, senha e papéis', function () {
     $biz = $this->c['biz'];
     $u = User::factory()->create(['business_id' => $biz, 'first_name' => 'Nina', 'last_name' => 'Fixture']);
     $papel = Role::query()->create(['name' => 'Vendas#'.$biz, 'guard_name' => 'web', 'business_id' => $biz, 'is_default' => 0]);
@@ -179,7 +197,7 @@ it('UC-CLINEQ-03 · quem já tem login na empresa entra na equipe com o mesmo us
         ->and(User::query()->findOrFail($u->id)->hasRole('clinica.profissional#'.$biz))->toBeTrue();
 });
 
-it('UC-CLINEQ-03 · não entra na equipe quem é de outra empresa, está inativo, sem login ou não é usuário do sistema', function (array $o) {
+it('UC-CLINEQ-05 · não entra na equipe quem é de outra empresa, está inativo, sem login ou não é usuário do sistema', function (array $o) {
     $biz = $this->c['biz'];
     $fora = ($o['fora'] ?? false) === true;
     unset($o['fora']);
@@ -196,7 +214,7 @@ it('UC-CLINEQ-03 · não entra na equipe quem é de outra empresa, está inativo
     'cliente com acesso ao portal' => [['user_type' => 'user_customer']],
 ]);
 
-it('UC-CLINEQ-03 · só o responsável põe pessoas; ele não troca o próprio nível por aqui e ninguém supervisiona a si mesmo', function () {
+it('UC-CLINEQ-05 · só o responsável põe pessoas; ele não troca o próprio nível por aqui e ninguém supervisiona a si mesmo', function () {
     $biz = $this->c['biz'];
     $u = User::factory()->create(['business_id' => $biz]);
     F::como($this, F::membro($biz, 'profissional'), $biz);

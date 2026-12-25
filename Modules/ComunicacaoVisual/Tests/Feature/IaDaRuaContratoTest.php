@@ -131,9 +131,16 @@ it('UC-CVIA-08 a lista de placas sai do edital para conferir, sem criar ponto', 
     $this->api('POST', 'ia/edital')->assertStatus(422);
 });
 
+it('UC-CVIA-12 a falha diz se é para esperar ou trocar o arquivo, com o código para o suporte', function (int $status, string $frase) {
+    config(['ai.providers.openai.key' => 'teste']);
+    Http::fake(['*' => Http::response(['error' => ['code' => 'codigo_x', 'type' => 'erro', 'message' => 'texto do provedor']], $status)]);
+    ($this->pedirMedida)()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, $frase) && str_contains($m, "(código {$status})") && ! str_contains($m, 'provedor'));
+    expect(($this->usos)())->toBe([]);
+})->with([[400, 'A IA não conseguiu fazer esta leitura'], [429, 'A IA está sem responder agora'], [401, 'A IA está sem responder agora'], [503, 'A IA está sem responder agora']]);
+
 it('UC-CVIA-09 no limite da empresa, ou sem limite definido, a IA nem é chamada; e se ela falha, nada muda e não conta', function () {
     LeitorDaRuaAgent::fake(fn () => throw new RuntimeException('fora do ar'));
-    ($this->pedirMedida)()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'A IA não respondeu agora'));
+    ($this->pedirMedida)()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'A IA não conseguiu fazer esta leitura'));
     expect(($this->usos)())->toBe([]);
     ($this->ia)(...array_fill(0, 3, ['largura_m' => 1, 'altura_m' => 1, 'confianca' => 'alta', 'como' => 'x']));
     foreach ([1, 2, 3] as $_) {

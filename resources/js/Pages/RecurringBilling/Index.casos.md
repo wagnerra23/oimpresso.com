@@ -659,6 +659,27 @@ Status: 🧪
 - **Regressão que defende:** fevereiro sem fatura.
 - **Status: 🧪**
 
+## UC-RBSUB-32 · Receita do mês com licenças, itens e descontos · `must` `[V0]`
+- **Aceite:** Dado contrato com item, desconto de toda fatura, preço por licença, faixa por volume e cortesia de 100%, Quando abro a carteira, Então a receita do cartão é o que cada um cobra trazido para um mês, igual à do painel da plataforma; a cortesia não soma nem divide o ticket médio.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-32`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** cartão mostrando receita maior que a real.
+- **Status: 🧪**
+
+## UC-RBSUB-33 · Teste grátis abandonado não é cancelamento · `must` `[V0]`
+- **Aceite:** Dado testes grátis que desistiram, Quando nenhum pagante saiu, Então a perda do mês é zero. Contrato que começou neste mês não entra na divisão.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-33`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** perda de clientes que não eram clientes.
+- **Status: 🧪**
+
+## UC-RBSUB-34 · Cada linha com o que cobra · `must` `[V0]`
+- **Aceite:** Dado um contrato por licença e um anual, Quando olho a lista, Então a linha mostra o valor cobrado de verdade, a receita filtrada soma o valor por mês, e editar segue partindo do valor combinado.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-34`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** lista com valor diferente da fatura.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

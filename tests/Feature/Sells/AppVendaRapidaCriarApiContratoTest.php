@@ -336,3 +336,38 @@ it('UC-APPVR-18 · preço zero: com o ajuste ligado, produto a R$ 0,00 (ou que a
     expect($linhas->sum(fn ($l) => (float) $l->quantity * (float) $l->unit_price_inc_tax))->toEqualWithDelta(12.50, 0.0001);
     expect(appVcEstoque($this, $zero))->toEqualWithDelta(3.0, 0.0001);
 });
+
+it('UC-APPVR-19 · quem tem mais de uma loja escolhe em qual vende: preço, estoque e venda são dela; loja que não acessa é recusada', function () {
+    $outra = EstoqueFixture::locationId(APP_VC_BIZ, '-APPVC2');
+    $alheia = EstoqueFixture::locationId(APP_VC_BIZ, '-APPVC3');
+    $produto = (int) DB::table('variations')->where('id', $this->banner)->value('product_id');
+    foreach ([$outra, $alheia] as $l) {
+        DB::table('product_locations')->insert(['product_id' => $produto, 'location_id' => $l]);
+    }
+    DB::table('variation_location_details')->insert(['product_id' => $produto, 'variation_id' => $this->banner, 'location_id' => $outra, 'qty_available' => 9,
+        'product_variation_id' => DB::table('variations')->where('id', $this->banner)->value('product_variation_id')]);
+    $compra = DB::table('transactions')->insertGetId(['business_id' => APP_VC_BIZ, 'type' => 'purchase', 'status' => 'received', 'location_id' => $outra, 'payment_status' => 'paid',
+        'transaction_date' => now()->subDay(), 'final_total' => 0, 'created_by' => $this->user->id, 'essentials_duration' => 0]);
+    DB::table('purchase_lines')->insert(['transaction_id' => $compra, 'product_id' => $produto, 'variation_id' => $this->banner, 'quantity' => 9, 'quantity_sold' => 0,
+        'quantity_adjusted' => 0, 'quantity_returned' => 0, 'purchase_price' => 0, 'purchase_price_inc_tax' => 0, 'item_tax' => 0]);
+    Passport::actingAs(appVcUsuario(['direct_sell.access', 'location.'.$this->local, 'location.'.$outra]), [], 'api');
+    $corpo = ['itens' => [$this->corpo['itens'][0]], 'total_previsto' => '179.80'] + $this->corpo;
+
+    $lista = $this->getJson('/api/app/venda/produtos?q=Banner&loja_id='.$outra)->assertOk();
+    expect($lista->json('loja_id'))->toBe($outra)
+        ->and(array_column($lista->json('lojas'), 'id'))->toBe([min($this->local, $outra), max($this->local, $outra)])
+        ->and((float) collect($lista->json('itens'))->firstWhere('id', $this->banner)['estoque'])->toBe(9.0);
+
+    $r = appVcPost($this, ['loja_id' => $outra] + $corpo, 'k-loja')->assertStatus(201);
+    expect((int) DB::table('transactions')->where('id', $r->json('id'))->value('location_id'))->toBe($outra)
+        ->and((float) DB::table('variation_location_details')->where('variation_id', $this->banner)->where('location_id', $outra)->value('qty_available'))->toBe(7.0)
+        ->and((float) DB::table('variation_location_details')->where('variation_id', $this->banner)->where('location_id', $this->local)->value('qty_available'))->toBe(5.0);
+
+    // A mesma chave para outra loja é outro pedido; loja sem acesso não cai na primeira.
+    appVcPost($this, ['loja_id' => $this->local] + $corpo, 'k-loja')->assertStatus(422);
+    $antes = DB::table('transactions')->where('business_id', APP_VC_BIZ)->count();
+    appVcPost($this, ['loja_id' => $alheia] + $corpo)->assertStatus(403)->assertJsonPath('erro', 'sem_local');
+    appVcPost($this, ['loja_id' => '1 or 1'] + $corpo)->assertStatus(403);
+    $this->getJson('/api/app/venda/produtos?loja_id='.$alheia)->assertStatus(403);
+    expect(DB::table('transactions')->where('business_id', APP_VC_BIZ)->count())->toBe($antes);
+});
