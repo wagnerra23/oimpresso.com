@@ -440,7 +440,7 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
   natureza, guardada por empresa. A apuração do DAS pelo Anexo (US-FISCAL-030, PR #10021), quando
   existir, entra como sugestão e conferência; se vale a DAS digitada ou a calculada é decisão do [W]
   (a proposta é a DAS). Hoje o Financeiro estima o DAS com 6% fixo (`ImpostosController::DAS_RATE`).
-  Pedido da Art Laser; US-PROD-032.
+  Pedido de cliente; US-PROD-032.
 
 ## Como rodar a suíte
 

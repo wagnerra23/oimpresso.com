@@ -556,7 +556,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
               ) : (
                 <Stack gap={1}>
                   <Label htmlFor="rota">Rota</Label>
-                  <Input id="rota" value={rota} onChange={(e) => setRota(e.target.value)} placeholder="Ex.: Rota Livre · Sul catarinense" maxLength={120} />
+                  <Input id="rota" value={rota} onChange={(e) => setRota(e.target.value)} placeholder="Ex.: Rota do litoral" maxLength={120} />
                 </Stack>
               )}
             </Stack>
