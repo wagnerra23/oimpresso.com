@@ -6,7 +6,8 @@ import { AbasDoShell, SEM_ABAS_NO_SHELL, repartir, type OndeEstou } from './menu
 
 export default function BarraDoLugar({ onde, numeros = {} }: { onde: OndeEstou; /** Número ao lado da aba, por endereço: a tela aberta informa. */ numeros?: Record<string, number | string> }) {
   const { lugar, aba, filha } = onde;
-  const segunda = aba?.dentro ?? [];
+  // A tela que já desenha as próprias abas (Cadastros de apoio) não ganha a segunda linha; a busca segue achando cada uma.
+  const segunda = aba?.abas_na_tela ? [] : aba?.dentro ?? [];
   if (lugar.telas.length < 2 && segunda.length === 0) return null;
   const { ordem, aVista } = repartir(lugar);
   // A segunda linha começa pela própria aba quando ela é uma tela e não só a porta da primeira filha.

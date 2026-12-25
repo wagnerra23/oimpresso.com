@@ -201,7 +201,7 @@ last_run: "2026-12-25"
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-23`.
 
 ## UC-SHELL-24 · Quem liga o menu por ramo 🧪
-- **Aceite:** Só o superadmin vê "Ligar o menu por ramo na empresa" no menu da conta, também dentro da empresa em que entrou ·
+- **Aceite:** Só o superadmin vê "Ligar o menu por ramo" no menu da conta, também dentro da empresa em que entrou ·
   E a chave vale só para aquela empresa · E outra pessoa que tente recebe 403.
 - **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-24`.
 

@@ -1862,13 +1862,14 @@ function SidebarUserMenu({
           <button
             type="button"
             className="um-item"
+            title="Vale para todas as pessoas desta empresa"
             onClick={() => {
               onClose();
               router.post('/menu-por-ramo', { ligar: !menuPorRamo }, { preserveScroll: true });
             }}
           >
             <Settings size={14} className="ic" />
-            <span className="label">{menuPorRamo ? 'Desligar o menu por ramo na empresa' : 'Ligar o menu por ramo na empresa'}</span>
+            <span className="label text-left">{menuPorRamo ? 'Desligar o menu por ramo' : 'Ligar o menu por ramo'}</span>
           </button>
         )}
 
