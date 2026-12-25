@@ -301,6 +301,7 @@ class ContactController extends Controller
             ],
             'history' => Transaction::where('transactions.business_id', $business_id)
                 ->where('transactions.contact_id', $id)
+                ->whereRaw(LojasDaPessoa::sql())
                 ->where(function ($q) {
                     $q->where('transactions.rp_earned', '>', 0)
                       ->orWhere('transactions.rp_redeemed', '>', 0);
@@ -341,6 +342,7 @@ class ContactController extends Controller
         return response()->json(
             Transaction::where('transactions.business_id', $business_id)
                 ->where('transactions.contact_id', $id)
+                ->whereRaw(LojasDaPessoa::sql())
                 ->where('transactions.is_recurring', 1)
                 ->whereNull('transactions.recur_parent_id')
                 ->leftJoin('business_locations as bl_sub', 'transactions.location_id', '=', 'bl_sub.id')
@@ -1188,6 +1190,7 @@ class ContactController extends Controller
                 ->where('business_id', $business_id)
                 ->whereIn('contact_id', $contactIds)
                 ->where('type', 'sell')
+                ->whereRaw(LojasDaPessoa::sql())
                 ->select('id', 'contact_id', 'invoice_no', DB::raw('ROW_NUMBER() OVER (PARTITION BY contact_id ORDER BY transaction_date DESC, id DESC) AS rn'));
             $lastOsMap = DB::query()->fromSub($ranked, 'ult')
                 ->where('rn', 1)
@@ -1198,7 +1201,7 @@ class ContactController extends Controller
         // Venda recebida em parte na tela do Financeiro: o que entrou lá sai do "em aberto" (UC-SH-21).
         $jaRecebido = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorContato((int) $business_id,
             Transaction::query()->where('transactions.business_id', $business_id)->whereIn('transactions.contact_id', $contactIds)
-                ->where('transactions.type', 'sell')->where('transactions.payment_status', 'partial')->whereRaw(Transaction::sqlSemBonificacao()), true);
+                ->whereRaw(LojasDaPessoa::sql())->where('transactions.type', 'sell')->where('transactions.payment_status', 'partial')->whereRaw(Transaction::sqlSemBonificacao()), true);
 
         $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $jaRecebido, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
             $row = $stats->get($contact->id);
@@ -2527,6 +2530,7 @@ class ContactController extends Controller
                         ],
                         'history' => Transaction::where('transactions.business_id', $business_id)
                             ->where('transactions.contact_id', $contact->id)
+                            ->whereRaw(LojasDaPessoa::sql())
                             ->where(function ($q) {
                                 $q->where('transactions.rp_earned', '>', 0)
                                   ->orWhere('transactions.rp_redeemed', '>', 0);
@@ -2550,6 +2554,7 @@ class ContactController extends Controller
                 // Multi-tenant Tier 0 (ADR 0093): business_id + contact_id scope obrigatório.
                 'subscriptions' => Inertia::defer(fn () => Transaction::where('transactions.business_id', $business_id)
                     ->where('transactions.contact_id', $contact->id)
+                    ->whereRaw(LojasDaPessoa::sql())
                     ->where('transactions.is_recurring', 1)
                     ->whereNull('transactions.recur_parent_id')
                     ->leftJoin('business_locations as bl_sub', 'transactions.location_id', '=', 'bl_sub.id')

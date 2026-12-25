@@ -190,7 +190,7 @@ Route::get('/.well-known/apple-app-site-association', [\Modules\Ponto\Http\Contr
 // Usa Passport (auth:api) para casar com o padrão UltimatePOS (ver Jana).
 Route::group(
     [
-        'middleware' => ['auth:api', 'timezone'],
+        'middleware' => ['auth:api', 'timezone', \App\Http\Middleware\SomenteLeituraSemAssinatura::class.':plano', \App\Http\Middleware\ModuloDoPlano::class],
         'prefix'     => 'ponto/api',
         'namespace'  => 'Modules\Ponto\Http\Controllers\Api',
     ],

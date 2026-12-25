@@ -66,7 +66,7 @@ export interface Governanca {
   conflitos: { id: number; pessoa: string; funcoes: string; riscos: string[] }[];
   uso: { desde: string | null; pronto: boolean; funcoes: { id: number; nome: string; pessoas: number; sobra: { area: string; permissoes: number }[] }[] };
 }
-export interface Substituto { id: number; pessoa: string; titular: string; ate: string }
+export interface Substituto { id: number; pessoa: string; titular: string; ate: string; sem?: string[] }
 export interface Excluido { tipo: string; rotulo: string; id: number; nome: string; quando: string; quem: string | null }
 export interface Leitura { id: number; quando: string; quem: string; o_que: string; nome: string }
 export type Agir = (url: string, metodo: 'POST' | 'PUT' | 'DELETE', corpo: unknown, so: string[]) => Promise<void>;

@@ -755,7 +755,7 @@ class SellController extends Controller
             abort_unless($daEmpresa && ($lojas === null || in_array($escolhida, $lojas, true)), 404);
             $lojas = $porLoja = [$escolhida];
         } elseif (! app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'conferir_loja_ao_gravar')) {
-            $lojas = null;
+            $lojas = \App\Services\Acesso\LojasPermitidas::de(); // com `conferir_loja`, as da pessoa; sem ela, o dia inteiro
         }
 
         $memoDia = null;

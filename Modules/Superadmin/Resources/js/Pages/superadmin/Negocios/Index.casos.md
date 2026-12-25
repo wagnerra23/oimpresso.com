@@ -314,9 +314,9 @@ Status: 🧪
 
 **Dado** o drawer de um cliente
 **Quando** ligo "Empresa desativada sai na hora", "Módulo fora do plano não abre pelo endereço" ou "Plano vencido fica em somente leitura"
-**Então** a regra vale só para esse cliente, o que muda para ele aparece ao lado antes de ligar, e a mudança fica registrada. Quem não é
-superadmin recebe 403.
+**Então** a regra vale só para esse cliente, o que muda para ele aparece ao lado antes de ligar, e a mudança fica registrada. O módulo
+fora do plano também não abre pelo aplicativo nem pela chave de integração. Quem não é superadmin recebe 403.
 
-Prova: `RegrasPorEmpresaTest` e `tests/js/regras-de-acesso.test.tsx`.
+Prova: `RegrasPorEmpresaTest`, `RegrasEmTodosOsCaminhosTest` e `tests/js/regras-de-acesso.test.tsx`.
 
 Status: 🧪

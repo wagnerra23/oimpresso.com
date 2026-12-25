@@ -29,6 +29,10 @@ final class ModuloDoPlano
         'Woocommerce' => 'woocommerce_module',
     ];
 
+    /** Telas do aplicativo feitas fora da pasta do módulo: começo do endereço => chave no pacote. */
+    private const ENDERECOS = ['api/app/ponto/' => 'ponto_module', 'api/app/financeiro' => 'financeiro_module', 'api/app/os' => 'oficina_auto_module',
+        'api/app/veiculos' => 'oficina_auto_module', 'api/app/chat' => 'jana_module', 'api/app/fiscal' => 'fiscal_module'];
+
     public function __construct(private readonly RegrasDaEmpresa $regras, private readonly ModuleUtil $modulos) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -56,6 +60,11 @@ final class ModuloDoPlano
     private function chaveDa(Request $request): ?string
     {
         $classe = (string) $request->route()?->getControllerClass();
+        foreach (self::ENDERECOS as $comeco => $chave) {
+            if (str_starts_with((string) $request->route()?->uri(), $comeco)) {
+                return $chave;
+            }
+        }
 
         return preg_match('/^\\\\?Modules\\\\([A-Za-z]+)\\\\/', $classe, $m) === 1 ? (self::MODULOS[$m[1]] ?? null) : null;
     }

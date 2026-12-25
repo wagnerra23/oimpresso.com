@@ -173,7 +173,7 @@ it('UC-BKP-14 a pessoa que volta traz a função e o produto traz a loja; ligaç
 });
 
 it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusado', function () {
-    opeCopia($this, ['contacts', 'users', 'products', 'activity_log', 'transaction_payments', 'vehicles', 'fin_cheques', 'fin_extrato_lancamentos', 'fisio_patient_social']);
+    opeCopia($this, ['contacts', 'users', 'products', 'activity_log', 'transaction_payments', 'vehicles', 'fin_cheques', 'fin_extrato_lancamentos', 'fisio_patient_social', 'acesso_contas', 'crm_schedules', 'accounts', 'jr_provas', 'invoice_layouts']);
     $c = DB::connection('ensaio');
     $c->statement('SET FOREIGN_KEY_CHECKS = 0');
     $c->table('contacts')->insert(['business_id' => 98, 'type' => 'customer', 'name' => 'Fulana de Teste', 'mobile' => '(48) 99999-1234', 'email' => 'fulana@real.test.br', 'tax_number' => implode('.', ['111', '222', '333-44']), 'created_by' => 1]);
@@ -188,6 +188,11 @@ it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusa
     opeLinha($c, 'fin_cheques', ['emitente' => 'Fulana do Cheque']);
     opeLinha($c, 'fin_extrato_lancamentos', ['raw_payload' => json_encode(['nome' => 'Fulana', 'doc' => '529'.'98224725'])]);
     opeLinha($c, 'fisio_patient_social', []);
+
+    opeLinha($c, 'acesso_contas', ['senhas_antigas' => '["cifrada"]', 'codigos_reserva' => '["cifrado"]']);
+    opeLinha($c, 'crm_schedules', ['title' => 'Ligar para Fulana', 'description' => 'Fulana, 48 99999-1234']);
+    opeLinha($c, 'accounts', ['name' => 'Conta', 'account_number' => '77889-9']);
+    opeLinha($c, 'jr_provas', ['texto_lido' => 'Laudo de Fulana']);
 
     $this->artisan('copia:sem-dado-pessoal')->assertExitCode(2);
     $this->artisan('copia:sem-dado-pessoal', ['--conexao' => config('database.default')])->assertExitCode(2);
@@ -208,7 +213,22 @@ it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusa
         ->and($c->table('fin_extrato_lancamentos')->value('raw_payload'))->toBe('{}')
         ->and($c->table('fisio_patient_social')->count())->toBe(0);
 
+    // Coluna que ninguém classificou sai trocada: estrutura vazia no lugar de estrutura, texto neutro no lugar de texto.
+    expect((array) $c->table('acesso_contas')->first(['senhas_antigas', 'codigos_reserva']))->toBe(['senhas_antigas' => '[]', 'codigos_reserva' => '[]'])
+        ->and((string) $c->table('accounts')->value('account_number'))->not->toContain('77889');
+    expect($c->table('crm_schedules')->value('title').$c->table('crm_schedules')->value('description').$c->table('jr_provas')->value('texto_lido'))->not->toContain('Fulana')->not->toContain('99999');
+
     // Dado pessoal onde a regra não olha é achado e reprova a cópia.
+    $c->table('contacts')->update(['name' => 'Beltrana de Souza Real']);
+    $c->table('products')->update(['image' => 'beltrana-souza.png']);
+    $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertSuccessful(); // nome de coisa não conta
+    opeLinha($c, 'crm_schedules', ['status' => 'x']);
+    $c->table('contacts')->update(['name' => 'Beltrana de Souza Real']);
+    $c->table('transaction_payments')->update(['method' => 'beltrana souza']);
+    $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertFailed();
+    $c->table('transaction_payments')->update(['method' => 'cash']);
+    $c->table('products')->update(['sku' => '48 99999 1234']); // celular sem parênteses
+    $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertFailed();
     $c->table('products')->update(['sku' => 'cliente@real.test.br']);
     $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertFailed();
     $c->table('products')->update(['sku' => '529'.'98224725']); // documento sem pontuação

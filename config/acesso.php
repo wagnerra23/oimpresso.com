@@ -86,4 +86,7 @@ return [
 
     // Por quantos dias o histórico de entradas fica guardado.
     'guardar_entradas_dias' => (int) env('ACESSO_GUARDAR_ENTRADAS_DIAS', 365),
+
+    // Onde fica a lista dos selos da auditoria, fora do banco. Vazio = storage/app/auditoria/testemunho.ndjson.
+    'testemunho_da_auditoria' => env('ACESSO_TESTEMUNHO_DA_AUDITORIA'),
 ];

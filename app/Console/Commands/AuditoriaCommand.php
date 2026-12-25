@@ -54,13 +54,13 @@ final class AuditoriaCommand extends Command
     {
         $r = $selo->conferir();
         foreach ($r['problemas'] as $p) {
-            $this->error("Trecho de {$p['de']} a {$p['ate']}, selado em {$p['quando']}: tinha {$p['linhas']} linhas, tem {$p['achadas']}, e a conta não fecha.".($p['achadas'] === 0 ? ' Se ele já foi arquivado, o arquivo não está em storage/app/auditoria.' : ''));
+            $this->error("Trecho de {$p['de']} a {$p['ate']}, selado em {$p['quando']}: tinha {$p['linhas']} linhas, tem {$p['achadas']}, e a conta não fecha.".($p['achadas'] === 0 ? ' Se ele já foi arquivado, o arquivo não está em storage/app/auditoria; se não foi, o trecho saiu do banco.' : ''));
         }
         if (! $r['ok'] && $this->option('avisar')) {
             Log::critical('Auditoria: a conta de um trecho selado não fecha', ['trechos' => $r['problemas']]);
             AvisaFalhaDaCopia::avisar('A conferência da auditoria achou trecho que não fecha. Rode auditoria conferir no servidor.');
         }
-        $this->line($r['ok'] ? "Auditoria íntegra em {$r['trechos']} trechos." : 'Auditoria alterada.');
+        $this->line($r['ok'] ? "Auditoria íntegra em {$r['trechos']} trechos, {$r['testemunhados']} conferidos também com a lista fora do banco." : 'Auditoria alterada.');
 
         return $r['ok'] ? self::SUCCESS : self::FAILURE;
     }

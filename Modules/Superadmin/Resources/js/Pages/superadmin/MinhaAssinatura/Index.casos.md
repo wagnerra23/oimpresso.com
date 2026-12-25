@@ -86,7 +86,7 @@ Status: 🧪
 
 **Dado** a regra de somente leitura ligada pela plataforma para essa empresa (nasce desligada) e o plano vencido **Quando** ela
 grava pela tela, pela API, pelo aplicativo ou pelos endereços antigos de ativar e duplicar **Então** recebe o aviso do plano e nada muda; ler segue
-normal, o programa de mesa também, e ao pagar volta a gravar.
+normal, o programa de mesa também, e ao pagar volta a gravar. Bater o ponto e dar ciência no espelho, que são do trabalhador, não param.
 
 Status: 🧪
 

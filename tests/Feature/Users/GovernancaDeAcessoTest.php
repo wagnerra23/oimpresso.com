@@ -33,6 +33,7 @@ beforeEach(function () {
     }
     Cache::flush();
     $this->seededTenant();
+    $this->seededSupportClientTenant();
     DB::table('business')->where('id', 98)->update(['is_active' => 1]);
     foreach (['access_all_locations', 'user.view', 'user.create', 'user.update', 'roles.view', 'roles.create', 'roles.update', 'sell.create', 'sell.delete', 'supplier.create', 'purchase.payments', 'crm.access_all_leads'] as $p) {
         Permission::findOrCreate($p, 'web');
@@ -262,6 +263,7 @@ it('UC-SEGU-26 com a regra ligada, abrir um cadastro fica registrado uma vez, s�
 });
 
 it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', function () {
+    config(['acesso.testemunho_da_auditoria' => sys_get_temp_dir().'/selos-'.uniqid().'.ndjson']);
     DB::table('acesso_selos')->delete();
     DB::table('activity_log')->delete();
     foreach (['um', 'dois', 'tres'] as $d) {
@@ -286,6 +288,7 @@ it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', func
 });
 
 it('UC-SEGU-28 auditoria antiga vai para arquivo conferido, só com prazo definido', function () {
+    config(['acesso.testemunho_da_auditoria' => sys_get_temp_dir().'/selos-'.uniqid().'.ndjson']);
     DB::table('acesso_selos')->delete();
     DB::table('activity_log')->delete();
     DB::table('activity_log')->insert(['log_name' => 'default', 'description' => 'antiga', 'business_id' => 98, 'properties' => '{}', 'created_at' => now()->subYears(3), 'updated_at' => now()]);

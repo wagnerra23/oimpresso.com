@@ -52,7 +52,9 @@ class SomenteLeituraSemAssinatura
         // cálculo, simulação e prévia que usam POST e não gravam nada
         'direitos.simulador.calcular', 'associacoes.associados.importar.previa', 'comvis.api.calcular', 'producao.aproveitamento.simular',
         'vestuario.remarcacao.previa', 'sells.icms-st', 'notification-templates.previa',
-        'nfe-brasil.*naturezas.conferir', 'nfe-brasil.*import.preview'];
+        'nfe-brasil.*naturezas.conferir', 'nfe-brasil.*import.preview',
+        // bater o ponto e dar ciência no espelho são do trabalhador: a mensalidade da empresa não impede
+        'ponto.api.marcar', 'ponto.mobile.marcar', 'ponto.api.espelho.ciencia', 'ponto.mobile.espelho.ciencia'];
 
     /**
      * Escrita clínica (prontuário, evolução, registro, laudo, SOAP, adendo, plano) que NUNCA para por
@@ -107,7 +109,9 @@ class SomenteLeituraSemAssinatura
     public const GRAVAM_POR_GET = ['contacts/update-status/*', 'products/activate/*', 'delete-media/*', 'sells/duplicate/*', 'toggle-subscription/*',
         'selling-price-group/activate-deactivate/*', 'discount/activate/*', 'account/activate/*', 'account/delete-account-transaction/*',
         'business-location/activate-deactivate/*', 'stock-adjustments/remove-expired-stock/*', 'repair/delete-media/*', 'modules/kitchen/mark-as-cooked/*',
-        'modules/orders/mark-as-served/*', 'modules/orders/mark-line-order-as-served/*'];
+        'modules/orders/mark-as-served/*', 'modules/orders/mark-line-order-as-served/*', 'sells/convert-to-draft/*', 'sells/convert-to-proforma/*',
+        'sells/copy-quotation/*', 'revert-sale-import/*', 'barcodes/set_default/*', 'invoice-schemes/set_default/*', 'account/close/*',
+        'pause-resume-service-staff-timer/*', 'mark-as-available/*', 'crm/lead/*/convert', 'crm/lead/*/post-life-stage', 'crm/*/send-campaign-notification'];
 
     /** No aplicativo: sair, aviso lido, agenda do paciente, preferência de menu, conta que não grava e consulta de pagamento. */
     private const DO_APLICATIVO = ['app.sair', 'app.notificacoes.*', 'app.agendamentos.*', 'app.perfil-menu.update', 'app.orcamentos.calcular', 'app.pagamentos.consultar'];
@@ -129,7 +133,8 @@ class SomenteLeituraSemAssinatura
             return $next($request);
         }
         // O usuário central do programa de mesa atende todas as empresas; o plano da dele não é o de quem ele atende.
-        if ($user->can('superadmin') || $so === 'plano' && in_array((int) $user->getAuthIdentifier(), array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
+        // E o programa instalado segue também com o usuário da empresa, como em `ModuloDoPlano`: parar no meio deixa os dois lados diferentes.
+        if ($user->can('superadmin') || $so === 'plano' && ($request->routeIs('connector.delphi.*') || in_array((int) $user->getAuthIdentifier(), array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true))) {
             return $next($request);
         }
         $empresa = (int) (($request->hasSession() ? $request->session()->get('user.business_id') : null) ?: $user->business_id);

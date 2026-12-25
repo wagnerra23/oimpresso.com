@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Selo da auditoria: cada fechamento assina as linhas novas junto com o selo anterior. Linha mudada,
- * apagada ou enfiada no meio aparece na conferência, com o trecho. Guarde o último selo fora do
- * servidor: ele prova que a corrente inteira é a mesma.
+ * apagada ou enfiada no meio aparece na conferência, com o trecho. A lista dos selos fica também em arquivo
+ * ({@see TestemunhoDoSelo}): trecho que sumiu do banco inteiro, com o selo, aparece por ela.
  */
 final class SeloDaAuditoria
 {
@@ -28,6 +28,7 @@ final class SeloDaAuditoria
         }
         [$selo, $linhas] = $this->calcular($de, $ate, self::paraOProximo($ultimo));
         DB::table('acesso_selos')->insert(['de_id' => $de, 'ate_id' => $ate, 'linhas' => $linhas, 'selo' => $selo, 'created_at' => now()]);
+        TestemunhoDoSelo::anotar();
 
         return $selo;
     }
@@ -70,7 +71,7 @@ final class SeloDaAuditoria
     }
 
     /** O selo que o trecho seguinte assinou: o de antes, quando este foi refeito. */
-    private static function paraOProximo(?\stdClass $s): string
+    public static function paraOProximo(?\stdClass $s): string
     {
         return (string) ($s->selo_original ?? $s->selo ?? '');
     }
@@ -78,15 +79,23 @@ final class SeloDaAuditoria
     /**
      * Refaz a conta: do trecho que está no banco, pelo banco; do já arquivado, pelo arquivo. Arquivo que sumiu é problema.
      *
-     * @return array{ok: bool, trechos: int, problemas: array<int, array{de: int, ate: int, quando: string, linhas: int, achadas: int}>}
+     * No fim compara com a lista guardada fora do banco: selo que falta ou foi trocado por outro também é problema.
+     *
+     * @return array{ok: bool, trechos: int, testemunhados: int, problemas: array<int, array{de: int, ate: int, quando: string, linhas: int, achadas: int}>}
      */
     public function conferir(): array
     {
         $anterior = '';
         $problemas = [];
-        $trechos = 0;
+        $trechos = $vistos = 0;
+        $testemunho = TestemunhoDoSelo::ler();
         foreach (DB::table('acesso_selos')->orderBy('id')->cursor() as $s) {
             $trechos++;
+            $guardado = $testemunho[(int) $s->id] ?? null;
+            if ($guardado !== null && hash_equals($guardado['selo'], self::paraOProximo($s))) {
+                unset($testemunho[(int) $s->id]);
+                $vistos++;
+            }
             [$selo, $linhas] = $s->arquivado_em === null ? $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior)
                 : $this->conta(ArquivoDaAuditoria::linhas($s), $anterior);
             if (! hash_equals((string) $s->selo, $selo)) {
@@ -94,8 +103,13 @@ final class SeloDaAuditoria
             }
             $anterior = self::paraOProximo($s);
         }
+        foreach ($testemunho as $t) {
+            if (! in_array($t['de'], array_column($problemas, 'de'), true)) {
+                $problemas[] = ['de' => $t['de'], 'ate' => $t['ate'], 'quando' => $t['quando'], 'linhas' => $t['linhas'], 'achadas' => 0];
+            }
+        }
 
-        return ['ok' => $problemas === [], 'trechos' => $trechos, 'problemas' => $problemas];
+        return ['ok' => $problemas === [], 'trechos' => $trechos, 'testemunhados' => $vistos, 'problemas' => $problemas];
     }
 
     /** @return array{0: string, 1: int} */

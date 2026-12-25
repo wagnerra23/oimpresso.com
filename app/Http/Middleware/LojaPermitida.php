@@ -28,9 +28,35 @@ final class LojaPermitida
         \App\Http\Controllers\PurchaseOrderController::class => 'transactions', \App\Http\Controllers\SalesOrderController::class => 'transactions',
     ];
 
+    /**
+     * Outras telas que abrem ou gravam um lançamento pelo número: endereço => de que tabela é o número e, quando ele vem no
+     * corpo, o campo. O teste `UC-SEGU-34` confere que todo endereço de venda, compra e ordem com número está coberto.
+     */
+    private const ENDERECOS = [
+        '#^(api/)?sells/\{(id|sale)\}#' => ['transactions'], '#^vendas/\{venda\}/#' => ['transactions'], '#^producao/vendas/\{id\}#' => ['transactions'],
+        '#^compras/\{id\}/#' => ['transactions'], '#^purchase-(return/edit|order|requisition)/\{(?!location)#' => ['transactions'],
+        '#^get-purchase-requisition-lines/\{#' => ['transactions'], '#^nfe-brasil/(api/)?transactions/\{tx\}#' => ['transactions'],
+        '#^nfe-brasil/emissoes/\{id\}#' => ['nfe_emissoes'], '#^fiscal/acoes/venda-devolucao/\{#' => ['transactions'],
+        '#^manufacturing/production/\{#' => ['transactions'], '#^crm/order-request/\{#' => ['transactions'],
+        '#^repair/(repair|edit-repair|print-label|print-repair)/\{#' => ['transactions'], '#^repair/update-repair-status$#' => ['transactions', 'repair_id'],
+        '#^(api/)?repair/job-sheets?(-update)?/(add-parts/|print/|print-label/|save-parts/)?\{#' => ['repair_job_sheets'],
+        '#^repair/producao-oficina/\{#' => ['repair_job_sheets'], '#^modules/(kitchen/mark-as-cooked|orders/mark-as-served)/\{#' => ['transactions'],
+        '#^account/link-account(/\{|$)#' => ['transaction_payments', 'transaction_payment_id'],
+        '#^(stock-adjustments/remove-expired-stock|reports/stock-expiry-edit-modal)/\{#' => ['purchase_lines'],
+        '#^modules/orders/mark-line-order-as-served/\{#' => ['transaction_sell_lines'], '#^nfe-brasil/emissoes/lote/#' => ['nfe_emissoes', 'ids'],
+        '#^notification/(get-template/\{|send$)#' => ['transactions', 'transaction_id'],
+    ];
+
     /** Nomes no endereço que são o número do lançamento; variação, contato e loja não entram. */
     private const NUMERO = ['id', 'transaction_id', 'vendaId', 'sell', 'po', 'expense', 'purchase', 'purchase_order', 'purchase_order_id', 'sales_order', 'purchase_return',
-        'sell_return', 'stock_adjustment', 'stock_transfer', 'payment', 'payment_id'];
+        'sell_return', 'stock_adjustment', 'stock_transfer', 'payment', 'payment_id', 'sale', 'venda', 'tx', 'sellReturn', 'nota', 'production', 'repair', 'job_sheet',
+        'purchase_requisition', 'purchase_requisition_id', 'purchase_line_id'];
+
+    /** Linha de venda ou compra: não guarda a empresa, quem confere a empresa é o lançamento dela. */
+    private const LINHAS = ['purchase_lines', 'transaction_sell_lines'];
+
+    /** Avisos em que o número não é de lançamento: reserva de mesa e extrato do contato. */
+    private const AVISO_DE_OUTRA_COISA = ['new_booking', 'send_ledger'];
 
     /** Lançamento que vem no corpo do pedido, e não no endereço. */
     private const NO_CORPO = ['transaction_id', 'purchase_id', 'sell_id'];
@@ -43,7 +69,9 @@ final class LojaPermitida
     public function handle(Request $request, Closure $next, ?string $tabela = null, string $corpo = ''): Response
     {
         $u = $request->user();
-        $tabela ??= self::TELAS[ltrim((string) $request->route()?->getControllerClass(), '\\')] ?? null;
+        if ($tabela === null) {
+            [$tabela, $corpo] = $this->doEndereco($request);
+        }
         if ($tabela === null || ! $u instanceof User || $this->regras->vale('conferir_loja', (int) $u->business_id) === false) {
             return $next($request);
         }
@@ -58,14 +86,32 @@ final class LojaPermitida
             ? response()->json(['success' => false, 'msg' => $aviso, 'message' => $aviso], 403) : abort(403, $aviso);
     }
 
+    /** @return array{0: string|null, 1: string} */
+    private function doEndereco(Request $request): array
+    {
+        if (in_array($request->route('template_for') ?? $request->input('template_for'), self::AVISO_DE_OUTRA_COISA, true)) {
+            return [null, ''];
+        }
+        foreach (self::ENDERECOS as $padrao => $de) {
+            if (preg_match($padrao, (string) $request->route()?->uri()) === 1) {
+                return [$de[0], $de[1] ?? ''];
+            }
+        }
+
+        return [self::TELAS[ltrim((string) $request->route()?->getControllerClass(), '\\')] ?? null, ''];
+    }
+
     /** @param  array<int, int>  $lojas */
     private function pode(Request $request, array $lojas, string $tabela, int $businessId, string $corpo): bool
     {
         if (! $request->isMethod('GET')) {
-            foreach (array_filter([...self::NO_CORPO, $corpo]) as $campo) {
+            foreach (self::NO_CORPO as $campo) {
                 if (! $this->alcanca($request->input($campo), 'transactions', $lojas, $businessId)) {
                     return false;
                 }
+            }
+            if ($corpo !== '' && ! $this->alcanca($request->input($corpo), $tabela, $lojas, $businessId)) {
+                return false;
             }
             foreach (self::CAMPOS as $campo) {
                 $loja = $request->input($campo);
@@ -76,9 +122,9 @@ final class LojaPermitida
         }
         $noEndereco = array_intersect_key($request->route()?->parameters() ?? [], array_flip(self::NUMERO));
         // `payments/{payment}` com GET mostra os pagamentos da venda: ali o número é o da venda.
-        $daVenda = $tabela === 'transactions' || array_key_exists('transaction_id', $noEndereco) || $request->route()?->getActionMethod() === 'show';
+        $daVenda = $tabela === 'transaction_payments' && (array_key_exists('transaction_id', $noEndereco) || $request->route()?->getActionMethod() === 'show');
 
-        return $this->alcanca(reset($noEndereco), $daVenda ? 'transactions' : 'transaction_payments', $lojas, $businessId);
+        return $this->alcanca(reset($noEndereco), $daVenda ? 'transactions' : $tabela, $lojas, $businessId);
     }
 
     /**
@@ -88,7 +134,9 @@ final class LojaPermitida
      */
     private function alcanca(mixed $valor, string $tabela, array $lojas, int $businessId): bool
     {
-        foreach (is_scalar($valor) ? explode(',', (string) $valor) : [] as $id) {
+        $valor = $valor instanceof \Illuminate\Database\Eloquent\Model ? $valor->getKey() : $valor; // a rota já trocou o número pelo registro
+        $lista = is_array($valor) ? array_filter($valor, is_scalar(...)) : (is_scalar($valor) ? explode(',', (string) $valor) : []);
+        foreach ($lista as $id) {
             // "7abc" também vale 7 para o banco, então a conta é a mesma dele.
             if ((int) $id > 0 && ! $this->umAlcanca((int) $id, $tabela, $lojas, $businessId)) {
                 return false;
@@ -101,7 +149,13 @@ final class LojaPermitida
     /** @param  array<int, int>  $lojas */
     private function umAlcanca(int $id, string $tabela, array $lojas, int $businessId): bool
     {
-        $transacao = $tabela === 'transactions' ? $id : (int) DB::table('transaction_payments')->where('business_id', $businessId)->where('id', $id)->value('transaction_id');
+        if ($tabela === 'repair_job_sheets') {
+            $loja = DB::table($tabela)->where('business_id', $businessId)->where('id', $id)->value('location_id');
+
+            return $loja === null || in_array((int) $loja, $lojas, true);
+        }
+        $transacao = $tabela === 'transactions' ? $id : (int) DB::table($tabela)
+            ->when(! in_array($tabela, self::LINHAS, true), fn ($q) => $q->where('business_id', $businessId))->where('id', $id)->value('transaction_id');
         $t = DB::table('transactions')->where('business_id', $businessId)->where('id', $transacao)->first(['id', 'location_id', 'type', 'transfer_parent_id']);
         if ($t === null || $t->location_id === null) {
             return true; // não existe ou não é de loja: quem decide é a própria tela

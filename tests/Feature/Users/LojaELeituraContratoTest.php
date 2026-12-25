@@ -27,6 +27,7 @@ beforeEach(function () {
     }
     Cache::flush();
     $this->seededTenant();
+    $this->seededSupportClientTenant();
     DB::table('business')->where('id', 98)->update(['is_active' => 1]);
     $this->regras = app(RegrasDaEmpresa::class);
     $this->withoutVite();
@@ -108,7 +109,7 @@ it('UC-SEGU-34 as listas e as somas mostram só a loja da pessoa', function () {
 
     $this->regras->salvar(98, ['conferir_loja' => true]);
     $depois = $ler();
-    expect($depois)->toMatchArray(['lista' => false, 'a minha' => true, 'ficha' => false, 'historico' => 404, 'pagamentos' => false, 'meu pagamento' => true, 'vendedor' => 100.0, 'hoje' => 100.0]);
+    expect($depois)->toMatchArray(['lista' => false, 'a minha' => true, 'ficha' => false, 'historico' => 403, 'pagamentos' => false, 'meu pagamento' => true, 'vendedor' => 100.0, 'hoje' => 100.0]);
 
     // Quem alcança todas as lojas continua vendo tudo.
     lelEntrar($this, lelPessoa(['sell.view', 'direct_sell.view']));
@@ -289,6 +290,7 @@ it('UC-SPASSO-06 arquivo enviado segue a mesma conferência das telas', function
 });
 
 it('UC-SEGU-28 trecho marcado como arquivado sem o arquivo aparece na conferência', function () {
+    config(['acesso.testemunho_da_auditoria' => sys_get_temp_dir().'/selos-'.uniqid().'.ndjson']);
     $selo = app(\App\Services\Acesso\SeloDaAuditoria::class);
     DB::table('acesso_selos')->delete();
     DB::table('activity_log')->delete();
