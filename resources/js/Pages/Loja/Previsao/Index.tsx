@@ -59,7 +59,7 @@ function Prevista({ dados, podeRequisitar, dias }: { dados?: Previsao; podeRequi
             </Inline>
           </CardHeader>
           <CardContent>
-            {l.total > l.linhas.length && <p role="status" className="pb-2 text-sm">Mostrando {l.linhas.length} de {l.total} tamanhos, e a requisição leva só estes. EscolhaDoFiltro uma categoria para ver o resto.</p>}
+            {l.total > l.linhas.length && <p role="status" className="pb-2 text-sm">Mostrando {l.linhas.length} de {l.total} tamanhos, e a requisição leva só estes. Escolha uma categoria para ver o resto.</p>}
             <Tabela legenda={`Previsão de ${l.loja.nome}`} linhas={l.linhas} chave={(x) => x.variation_id} colunas={[
               { titulo: 'Peça', ver: (x) => x.produto }, { titulo: 'Tamanho e cor', ver: (x) => x.grade || '—' }, { titulo: 'Vendeu em 90 dias', numero: true, ver: (x) => qtd(x.vendeu) }, { titulo: 'Dias em falta', numero: true, ver: (x) => x.sem_peca },
               { titulo: 'Época', numero: true, ver: (x) => qtd(x.epoca) }, { titulo: `Previsão ${dias} dias`, numero: true, ver: (x) => qtd(x.previsao) }, { titulo: 'Saldo', numero: true, ver: (x) => qtd(x.saldo) }, { titulo: 'Já vem', numero: true, ver: (x) => qtd(x.vem) },
