@@ -6,13 +6,13 @@ module: Sells
 tela: Sells/Pos/Index
 status: ativo
 owner: W
-last_validated: "2026-10-01"
+last_validated: "2026-12-25"
 date: 2026-10-01
 wave: "playbook venda-menu · thread 01"
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/venda-blade.jsx (TelaPos)"
   derived_from: "Sells/Drafts (golden de lista dual Blade/Inertia)"
-  divergence_from_blueprint: "Filtros de local, cliente, vendedor e tipo de serviço e a contagem por status/forma no rodapé ficam fora desta onda — o endpoint de dados ainda não os oferece."
+  divergence_from_blueprint: "Nenhuma de conteúdo desde 2026-12-25: filtros, colunas e contagens da tela antiga vêm de App\\Services\\Sells\\ListaDoPos."
 ---
 
 # RUNBOOK — Lista de POS (`/pos`)
@@ -22,7 +22,7 @@ mwart_pattern_reuse:
 > **Estado origem:** Blade `sale_pos.index` via `SellPosController@index`, DataTable AJAX `sale_pos/partials/sales_table` contra `SellController@index?is_direct_sale=0`.
 > **Estado alvo:** `resources/js/Pages/Sells/Pos/Index.tsx` (lista PT-01) alimentada por `GET /sells-list-json?is_direct_sale=0`.
 > **Fonte de design:** `prototipo-ui/cowork/Wagner/venda-blade.jsx` `TelaPos` + alvo medido `governance/design/targets/vendas--pos--index.{secoes,alvo}.json`.
-> **Charter e casos:** `resources/js/Pages/Sells/Pos/Index.charter.md` · `Index.casos.md` (UC-POS-01..08, textos revisados em `prototipo-ui/cowork/Wagner/cowork-inbox/venda-menu/ListaPos.*`).
+> **Charter e casos:** `resources/js/Pages/Sells/Pos/Index.charter.md` · `Index.casos.md` (UC-POS-01..14, textos dos 8 primeiros revisados em `prototipo-ui/cowork/Wagner/cowork-inbox/venda-menu/ListaPos.*`).
 
 ## 1. Objetivo
 
@@ -52,3 +52,9 @@ Trocar o índice de vendas de balcão (`is_direct_sale = 0`) por uma Page React,
 - Contagem por status de pagamento e por forma no rodapé (R2, segunda metade).
 - Restrições de status por papel do legado (`view_paid_sells_only` etc.), que o `inertiaList` não aplica em modo nenhum.
 - Cutover F5 (o GET comum continua no Blade) — decisão humana.
+
+## Ligar por empresa (2026-12-25)
+
+- Uma empresa: `flag:set` em `useV2VendasListaPos`, com a regra para o `business_id`. Sem regra, nada muda (empresa 1 na React pela env, as outras na Blade).
+- Conferir na 248 antes: período, um filtro de cada, rodapé contra `/pos?classico=1` no mesmo filtro, editar envio, imprimir, baixar planilha.
+- Voltar: tirar a regra, ou `?classico=1` para uma pessoa.

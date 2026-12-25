@@ -17,6 +17,7 @@ contains:
   - "Api/ContactController"
   - "Api/Crm/CallLogsController"
   - "Api/Crm/FollowUpController"
+  - "Api/EntradasNaLojaController"
   - "Api/ExpenseController"
   - "Api/FieldForce/FieldForceController"
   - "Api/LicencaComputadorController"

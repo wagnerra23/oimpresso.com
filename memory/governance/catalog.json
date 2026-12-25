@@ -3751,6 +3751,13 @@
       "desc": "/comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
     },
     {
+      "id": "component:ComunicacaoVisual/OsArquivoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "OsArquivoController",
+      "desc": "/comunicacao-visual/api/os/{os}/arquivos)"
+    },
+    {
       "id": "component:ComunicacaoVisual/OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3860,7 +3867,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "SaldoController + Services/SaldoDaOs",
-      "desc": ""
+      "desc": "/comunicacao-visual/api/os/{os}/saldo, US-COMVIS-081 · UC-CVSDO-01..11)"
     },
     {
       "id": "component:ComunicacaoVisual/Services/AgendaInstalacao",
@@ -4021,7 +4028,7 @@
       "type": "component",
       "module": "Connector",
       "name": "Api/EntradasNaLojaController",
-      "desc": "entradas na loja pela API, da empresa do token"
+      "desc": ""
     },
     {
       "id": "component:Connector/Api/ExpenseController",
@@ -14928,6 +14935,13 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "module:Jana",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Agente de leitura por IA (foto, legenda e edital)"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "module:NfeBrasil",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14953,6 +14967,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Aviso ao cliente por WhatsApp"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Agente de leitura por IA (foto, legenda e edital)"
     },
     {
       "from": "module:ComunicacaoVisual",
@@ -15218,6 +15239,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/OsArquivoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs",
       "type": "hasComponent",
       "source": "contains"
@@ -15303,6 +15330,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/RoteiroPadraoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/SaldoController + Services/SaldoDaOs",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15595,6 +15628,12 @@
     {
       "from": "module:Connector",
       "to": "component:Connector/Api/Crm/FollowUpController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/Api/EntradasNaLojaController",
       "type": "hasComponent",
       "source": "contains"
     },

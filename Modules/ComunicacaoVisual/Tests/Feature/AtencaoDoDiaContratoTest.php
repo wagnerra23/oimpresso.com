@@ -68,7 +68,7 @@ it('UC-CVATE-03 licença, treinamento, documento e contrato avisam antes de venc
         $this->por('comvis_os_pendencias', ['os_id' => $os, 'tipo' => 'documento', 'descricao' => $nome, 'validade' => $vale, 'resolvida_em' => now()]);
     }
     $this->por('comvis_treinamentos', ['user_id' => $this->user->id, 'tipo' => 'altura', 'validade' => '2026-10-22']);
-    $this->por('comvis_parceiros', ['nome' => 'Instala T', 'valor_servico' => 100, 'ativo' => 1, 'documentos_json' => json_encode([['nome' => 'NR-35', 'validade' => '2026-10-19']])]);
+    app(\Modules\ComunicacaoVisual\Services\Terceirizados::class)->gravar($this->biz->id, null, ['nome' => 'Instala T', 'valor_servico' => 100, 'ativo' => true, 'documentos' => [['nome' => 'NR-35', 'validade' => '2026-10-19']]]);
     $this->por('comvis_contratos', ['contato_id' => $this->cliente(), 'nome' => 'Contrato T', 'inicio' => '2025-11-20', 'fim' => '2026-11-20', 'a_cada_meses' => 1, 'ativo' => 1]);
     $t = ($this->titulos)('vencendo');
     expect($t)->toHaveCount(4)->and($t[0])->toBe('O documento NR-35 de Instala T venceu em 19/10/2026.')->and($t[1])->toContain('trabalho em altura (NR-35)')->toContain('vence em 22/10/2026')

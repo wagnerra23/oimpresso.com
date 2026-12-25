@@ -23,7 +23,7 @@ name: Acessos · Pest (MySQL)
 #     tem customer.view|view_own (achado 2026-10-01: o caminho React não checava permissão).
 #   - SuporteLogContratoTest — Modo Suporte (ADR 0305): /suporte/log lê a trilha append-only,
 #     nunca mostra a operadora e barra não-agente. Entra por ARQUIVO, não por diretório: os
-#     outros 7 testes de tests/Feature/Support/ nunca rodaram em PR, e ligá-los é outro PR.
+#     outros testes de tests/Feature/Support/ nunca rodaram em PR, e ligá-los é outro PR.
 #   - CaixaContratoTest — Voz do Cliente (modulos-faltantes/03): /voz-do-cliente em Inertia (Blade e flag
 #     removidas no F5 de 2026-10-27), 403 sem vozdocliente.triar e isolamento 98×99. O controller
 #     e a Page do módulo estão no gatilho.
@@ -88,6 +88,14 @@ on:
       - 'app/Http/Controllers/SalesCommissionAgentController.php'
       - 'app/Http/Controllers/ManageUserController.php'
       - 'app/Services/Acesso/**'
+      - 'app/Http/Controllers/SegurancaController.php'
+      - 'app/Http/Controllers/MeuSegundoFatorController.php'
+      - 'app/Http/Controllers/Auth/*.php'
+      - 'app/Http/Controllers/Install/InstallController.php'
+      - 'app/Http/Middleware/EncerraOutrosAcessos.php'
+      - 'app/Console/Commands/AcessoLimparHistoricoCommand.php'
+      - 'database/migrations/*_create_acesso_tables.php'
+      - 'resources/js/Pages/Seguranca/**'
       - 'app/Http/Middleware/Authenticate.php'
       - 'app/Http/Middleware/ConfereLeitura.php'
       - 'app/Console/Commands/AcessoConferirCommand.php'
@@ -134,6 +142,7 @@ on:
       - 'app/Http/Middleware/EnsureSupportAccess.php'
       - 'app/SupportAccessLog.php'
       - 'tests/Feature/Support/SuporteLogContratoTest.php'
+      - 'tests/Feature/Support/SupportAcessarComoTest.php'
       - 'tests/Feature/VozDoCliente/**'
       - 'Modules/VozDoCliente/Http/Controllers/**'
       - 'Modules/VozDoCliente/Http/Requests/**'
@@ -229,6 +238,14 @@ jobs:
               - 'app/Http/Controllers/SalesCommissionAgentController.php'
               - 'app/Http/Controllers/ManageUserController.php'
               - 'app/Services/Acesso/**'
+              - 'app/Http/Controllers/SegurancaController.php'
+              - 'app/Http/Controllers/MeuSegundoFatorController.php'
+              - 'app/Http/Controllers/Auth/*.php'
+              - 'app/Http/Controllers/Install/InstallController.php'
+              - 'app/Http/Middleware/EncerraOutrosAcessos.php'
+              - 'app/Console/Commands/AcessoLimparHistoricoCommand.php'
+              - 'database/migrations/*_create_acesso_tables.php'
+              - 'resources/js/Pages/Seguranca/**'
               - 'app/Http/Middleware/Authenticate.php'
               - 'app/Http/Middleware/ConfereLeitura.php'
               - 'app/Console/Commands/AcessoConferirCommand.php'
@@ -273,6 +290,7 @@ jobs:
               - 'app/Http/Middleware/EnsureSupportAccess.php'
               - 'app/SupportAccessLog.php'
               - 'tests/Feature/Support/SuporteLogContratoTest.php'
+              - 'tests/Feature/Support/SupportAcessarComoTest.php'
               - 'tests/Feature/VozDoCliente/**'
               - 'Modules/VozDoCliente/Http/Controllers/**'
               - 'Modules/VozDoCliente/Http/Requests/**'
@@ -365,6 +383,7 @@ jobs:
             tests/Feature/NotificationTemplateTest.php \
             tests/Feature/NotificationTemplate/DualTest.php \
             tests/Feature/Support/SuporteLogContratoTest.php \
+            tests/Feature/Support/SupportAcessarComoTest.php \
             Modules/Woocommerce/Tests/Feature/ \
             tests/Feature/VozDoCliente/CaixaContratoTest.php \
             tests/Feature/VozDoCliente/ConversaContratoTest.php \

@@ -38,12 +38,24 @@ final class OpcoesDaProposta
             if ($base->opcao_grupo === null) {
                 $base->forceFill(['opcao_grupo' => $grupo, 'opcao_nome' => $base->opcao_nome ?? 'Opção 1'])->save();
             }
-            $nova = $this->versoes->repetir($businessId, $id, $userId)['orcamento'];
+            $nova = $this->versoes->repetir($businessId, $id, $userId, $this->visitaPaga($businessId, $grupo, (float) $base->desconto))['orcamento'];
             $nova->forceFill(['opcao_grupo' => $grupo, 'opcao_nome' => $nome, 'origem_tipo' => 'opcao', 'data_validade' => $base->data_validade, 'data_prazo' => $base->data_prazo,
                 'por_conta_cliente' => $base->por_conta_cliente])->save();
 
             return $nova;
         });
+    }
+
+    /**
+     * A taxa da visita que o cliente já pagou vale em qualquer opção, ou ele pagaria a visita duas vezes. Só ela: o outro
+     * desconto é de quem negociou aquela opção. Quem tirou a taxa do desconto à mão não a vê voltar.
+     */
+    private function visitaPaga(int $businessId, int $grupo, float $descontoDaBase): float
+    {
+        $visitas = DB::table('comvis_visitas')->where('business_id', $businessId)->whereIn('orcamento_id', $this->doGrupo($businessId, $grupo)->select('id'))
+            ->whereNotNull('taxa_paga_em')->whereNotNull('taxa_abatida_em')->get(['taxa', 'taxa_abatida']);
+
+        return $descontoDaBase >= (float) $visitas->sum('taxa_abatida') ? (float) $visitas->sum('taxa') : 0.0;
     }
 
     /** @return list<array{id: int, numero: string, nome: string, total: float}> só as que ainda podem ser escolhidas */

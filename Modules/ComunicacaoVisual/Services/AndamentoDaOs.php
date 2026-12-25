@@ -52,6 +52,7 @@ final class AndamentoDaOs
         $biz = (int) $os->business_id;
         $temInstalacao = $os->status_etapa === 'instalacao' || DB::table('cv_instalacoes')->where('business_id', $biz)->where('os_id', $os->id)->whereNull('deleted_at')->where('status', '!=', 'cancelada')->exists();
         $passos = $temInstalacao ? self::PASSOS : array_diff_key(self::PASSOS, ['instalacao' => 1]);
+        $saiu = $os->status_etapa === 'concluida' ? [] : app(EntregasDaOs::class)->saldo($biz, (int) $os->id); // entrega em partes: o que já saiu
         $atual = array_search($os->status_etapa, array_keys($passos), true);
 
         return ['empresa' => (string) DB::table('business')->where('id', $biz)->value('name'), 'numero' => (string) $os->numero,
@@ -59,7 +60,7 @@ final class AndamentoDaOs
             'entregue_em' => $os->data_conclusao === null ? null : Carbon::parse($os->data_conclusao)->toDateString(),
             'esperando_cliente' => $os->parada_desde !== null,
             'passos' => array_map(fn (string $nome, int $i) => ['nome' => $nome, 'situacao' => $i < $atual || $os->status_etapa === 'concluida' ? 'feito' : ($i === $atual ? 'agora' : 'depois')], array_values($passos), range(0, count($passos) - 1)),
-            'pecas' => DB::table('comvis_os_itens')->where('business_id', $biz)->where('os_id', $os->id)->orderBy('ordem')->get(['descricao', 'quantidade'])
-                ->map(fn ($i) => ['descricao' => (string) $i->descricao, 'quantidade' => (int) $i->quantidade])->all()];
+            'pecas' => DB::table('comvis_os_itens')->where('business_id', $biz)->where('os_id', $os->id)->orderBy('ordem')->get(['id', 'descricao', 'quantidade'])
+                ->map(fn ($i) => ['descricao' => (string) $i->descricao, 'quantidade' => (int) $i->quantidade, 'entregue' => max(0, (int) ($saiu[$i->id]['entregue'] ?? 0))])->all()];
     }
 }

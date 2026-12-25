@@ -138,7 +138,7 @@ Scaffold `Modules/Auditoria/` via skill `criar-modulo` (8 peças obrigatórias +
 
 Pages Inertia: `Auditoria/Index.tsx` (filtros: data range, causer_kind, subject_type, event, só-irrevertíveis; tabela paginada DataTable) + `Auditoria/Detail.tsx` (diff old↔new side-by-side, botão Reverter com modal `revert_reason` mín 10 chars). Cada Page com `*.charter.md` ao lado ([ADR 0094](../../decisions/0094-constituicao-v2-7-camadas-8-principios.md) §3). Gate F1.5 + F3 ([ADR 0107](../../decisions/0107-emendation-0104-visual-comparison-gate-f3.md)) — Wagner aprova screenshot ANTES do PR final. Prio p0 · ~5h IA-pair · Dep: US-AUDIT-007, US-AUDIT-008
 
-**Implementado em:** _parcial_ · `resources/js/Pages/Auditoria/Index.tsx` · `resources/js/Pages/Auditoria/Detail.tsx` · verificado@ec3b2fa (2026-11-09) — os dois charters existem em `draft`. Faltam o botão Reverter com modal (decisão D1) e os filtros de data e só-irrevertíveis: `AuditEntryService` aceita só `causer_kind`, `subject_type` e `event`
+**Implementado em:** _parcial_ · `resources/js/Pages/Auditoria/Index.tsx` · `resources/js/Pages/Auditoria/Detail.tsx` · verificado@ec3b2fa (2026-11-09) — os dois charters existem em `draft`. Faltam o botão Reverter com modal (decisão D1) e o filtro só-irrevertíveis; pessoa, período e planilha entraram em 2026-12-24
 
 ### US-AUDIT-010 · AuditoriaController + permissões + redirect 301 `parcial`
 
@@ -227,7 +227,7 @@ Revisão de 2026-11-09 das três listas a seguir: ✅ tem teste que prova, 🟡 
 - ✅ `RevertService::canRevert()` nas 5 categorias: `RevertServiceTest` chama com linha real de cada uma (cenários 3 a 3d, lane `auditoria-pest`, [#10674](https://github.com/wagnerra23/oimpresso.com/pull/10674))
 - ✅ Revert válido restaura `properties.old` e cria entry `event=reverted`: `RevertServiceTest` cenários 5c e 5f, no serviço ([#10675](https://github.com/wagnerra23/oimpresso.com/pull/10675)). Pela rota não, que respondia 501 em 2026-11-10
 - ❌ 403 sem `auditoria.revert.any` e 403 com só `auditoria.revert.own` em ação > 24h: a rota responde 501 e não há teste dos níveis de permissão
-- ✅ Redirect 301 `/reports/activity-log?...` mantém a querystring (UC-AUDI-03). `start_date` e `end_date` ficam na URL, mas `normalizeFilters` os descarta
+- ✅ Redirect 301 `/reports/activity-log?...` mantém a querystring (UC-AUDI-03). `start_date` e `end_date` viram `period_start` e `period_end`
 - ⬜ Gate F1.5 + F3 ([ADR 0107](../../decisions/0107-emendation-0104-visual-comparison-gate-f3.md)): sem recibo de aprovação de screenshot. Os dois charters seguem em `draft`
 
 ## Riscos e mitigações

@@ -22,17 +22,23 @@ interface MaterialCurto { id: number; nome: string; ativo: boolean }
 type Enviar = (metodo: 'POST' | 'PUT', url: string, corpo: unknown) => Promise<unknown>;
 
 const MODO: Record<string, string> = { preco: 'R$ por m²', percentual: '%', unidade: 'R$ cada', m2: 'R$ por m²', fixo: 'R$', metro: 'R$ por metro', barra: 'R$ a barra inteira' };
+/** Regra que não é dinheiro: singular, plural e o rótulo do campo. */
+const EM_TEMPO: Record<string, [string, string, string]> = { garantia_parte: ['mês', 'meses', 'Garantia (meses)'], prazo_chamado: ['hora', 'horas', 'Atender em até (horas)'] };
+/** O que quase toda gráfica cobra e o catálogo pronto não traz: a tela oferece a regra com o nome, e o preço quem diz é a pessoa. */
+const COMUNS: [tipo: string, nome: string][] = [['pedido_minimo', 'Pedido mínimo'], ['letra', 'Letra caixa'], ['estrutura', 'Estrutura metálica'], ['led', 'Módulo de LED'], ['fonte', 'Fonte do luminoso'], ['instalacao_hora', 'Hora de instalação'], ['urgencia', 'Urgência']];
 const PARTIDA: Record<string, string> = { faixa_m2: 'A partir de (m²)', faixa_unidade: 'A partir de (peças)', instalacao_altura: 'A partir de (m de altura)', alteracao_arte: 'Alterações já inclusas', multa_atraso: 'Teto (% do valor)', letra: 'A partir de (cm de altura)', estrutura: 'Comprimento da barra (m)', led: 'Módulos por m²', fonte: 'Watts da fonte' };
-const FATOR: Record<string, string> = { estrutura: 'Uma travessa a cada (m)', led: 'Watts de cada módulo' };
+const FATOR: Record<string, string> = { estrutura: 'Uma travessa a cada (m)', led: 'Watts de cada módulo', letra: 'Custo de cada letra (R$, opcional)', veiculo: 'Custo (R$, opcional)' };
 const DO_CLIENTE = ['contrato', 'multa_atraso'];
 const FORMA: Record<string, string> = { area: 'Frente inteira (largura × altura)', perimetro: 'Volta toda (metros corridos)', fixa: 'Quantidade fixa' };
 const COM_MATERIAL = ['faixa_m2', 'faixa_unidade', 'contrato', 'preparo'];
 const n = (v: string) => { const x = parseDecimalPtBR(v); return v.trim() === '' || !Number.isFinite(x) ? null : x; };
 const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
-const valor = (r: Regra) => (r.modo === 'percentual' ? `${r.valor.toLocaleString('pt-BR')}%` : r.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
+const valor = (r: Regra) => (EM_TEMPO[r.tipo] ? `${r.valor.toLocaleString('pt-BR')} ${EM_TEMPO[r.tipo]![r.valor === 1 ? 0 : 1]}` : r.modo === 'percentual' ? `${r.valor.toLocaleString('pt-BR')}%` : r.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
 
 export function RegrasDePrecoCard({ dados, materiais, enviar }: { dados: RegrasDePreco; materiais: MaterialCurto[]; enviar: Enviar }) {
   const [regra, setRegra] = useState<Regra | 'nova' | null>(null);
+  const [comum, setComum] = useState<{ tipo: string; nome: string } | null>(null);
+  const faltam = COMUNS.filter(([tipo]) => dados.tipos[tipo] && !dados.regras.some((r) => r.tipo === tipo && r.ativo));
   const [modelo, setModelo] = useState<Modelo | 'novo' | null>(null);
   const nomeDo = (id: number | null) => materiais.find((m) => m.id === id)?.nome;
   const fechou = () => { setRegra(null); setModelo(null); router.reload({ only: ['regrasDePreco'] }); };
@@ -45,7 +51,7 @@ export function RegrasDePrecoCard({ dados, materiais, enviar }: { dados: RegrasD
             <BadgePercent className="h-4 w-4 text-primary" aria-hidden="true" /> Regras de preço
             <Inline gap={2} className="ml-auto">
               <Button type="button" size="sm" variant="outline" onClick={() => setModelo('novo')}><Plus className="mr-1 h-4 w-4" aria-hidden="true" /> Modelo de produto</Button>
-              <Button type="button" size="sm" onClick={() => setRegra('nova')}><Plus className="mr-1 h-4 w-4" aria-hidden="true" /> Regra</Button>
+              <Button type="button" size="sm" onClick={() => { setComum(null); setRegra('nova'); }}><Plus className="mr-1 h-4 w-4" aria-hidden="true" /> Regra</Button>
             </Inline>
           </Inline>
         </CardTitle>
@@ -80,10 +86,18 @@ export function RegrasDePrecoCard({ dados, materiais, enviar }: { dados: RegrasD
             ))}
           </ul>
         )}
+        {faltam.length > 0 && (
+          <Stack gap={2} className="mt-4" data-contract="regras-comuns">
+            <p className="text-sm text-muted-foreground">Ainda sem preço nesta gráfica. A calculadora só oferece cada uma depois que você informa o seu valor.</p>
+            <Inline wrap gap={2}>
+              {faltam.map(([tipo, nome]) => <Button key={tipo} type="button" variant="outline" onClick={() => { setComum({ tipo, nome }); setRegra('nova'); }}><Plus className="mr-1 h-4 w-4" aria-hidden="true" /> {nome}</Button>)}
+            </Inline>
+          </Stack>
+        )}
       </CardContent>
       <Sheet open={regra !== null || modelo !== null} onOpenChange={(v) => { if (!v) { setRegra(null); setModelo(null); } }}>
         <SheetContent className="w-full sm:max-w-lg">
-          {regra !== null && <FormRegra item={regra === 'nova' ? null : regra} tipos={dados.tipos} materiais={materiais} enviar={enviar} aoSalvar={fechou} />}
+          {regra !== null && <FormRegra item={regra === 'nova' ? null : regra} comum={comum} tipos={dados.tipos} materiais={materiais} enviar={enviar} aoSalvar={fechou} />}
           {modelo !== null && <FormModelo item={modelo === 'novo' ? null : modelo} materiais={materiais} enviar={enviar} aoSalvar={fechou} />}
         </SheetContent>
       </Sheet>
@@ -120,9 +134,9 @@ function Escolha({ id, rotulo, valor: v, aoMudar, opcoes }: { id: string; rotulo
   );
 }
 
-function FormRegra({ item, tipos, materiais, enviar, aoSalvar }: { item: Regra | null; tipos: RegrasDePreco['tipos']; materiais: MaterialCurto[]; enviar: Enviar; aoSalvar: () => void }) {
+function FormRegra({ item, comum, tipos, materiais, enviar, aoSalvar }: { item: Regra | null; comum: { tipo: string; nome: string } | null; tipos: RegrasDePreco['tipos']; materiais: MaterialCurto[]; enviar: Enviar; aoSalvar: () => void }) {
   const [f, setF] = useState({
-    tipo: item?.tipo ?? 'pedido_minimo', nome: item?.nome ?? '', modo: item?.modo ?? 'fixo', valor: item ? String(item.valor) : '', de: item?.a_partir_de ? String(item.a_partir_de) : '', fator: item?.fator ? String(item.fator) : '',
+    tipo: item?.tipo ?? comum?.tipo ?? 'pedido_minimo', nome: item?.nome ?? comum?.nome ?? '', modo: item?.modo ?? tipos[comum?.tipo ?? '']?.modos[0] ?? 'fixo', valor: item ? String(item.valor) : '', de: item?.a_partir_de ? String(item.a_partir_de) : '', fator: item?.fator ? String(item.fator) : '',
     material: item?.material_id ? String(item.material_id) : '', cliente: item?.contato_id ?? null, vale_de: item?.vale_de ?? '', vale_ate: item?.vale_ate ?? '', ativo: item?.ativo ?? true,
   });
   const { salvando, erro, gravar } = useGravar(enviar, aoSalvar);
@@ -155,7 +169,7 @@ function FormRegra({ item, tipos, materiais, enviar, aoSalvar }: { item: Regra |
             {PARTIDA[f.tipo] && <Stack gap={1}><Label htmlFor="rg-de">{PARTIDA[f.tipo]}</Label><Input id="rg-de" inputMode="decimal" value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} /></Stack>}
             {FATOR[f.tipo] && <Stack gap={1}><Label htmlFor="rg-fator">{FATOR[f.tipo]}</Label><Input id="rg-fator" inputMode="decimal" value={f.fator} onChange={(e) => setF({ ...f, fator: e.target.value })} /></Stack>}
             {modos.length > 1 && <Escolha id="rg-modo" rotulo="Como cobra" valor={f.modo} aoMudar={(modo) => setF({ ...f, modo })} opcoes={modos.map((m) => [m, m === 'percentual' && f.tipo === 'faixa_m2' ? '% de desconto' : (MODO[m] ?? m)])} />}
-            <Stack gap={1}><Label htmlFor="rg-valor">Valor ({MODO[f.modo]})</Label><Input id="rg-valor" inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} required /></Stack>
+            <Stack gap={1}><Label htmlFor="rg-valor">{EM_TEMPO[f.tipo]?.[2] ?? `Valor (${MODO[f.modo]})`}</Label><Input id="rg-valor" inputMode={EM_TEMPO[f.tipo] ? 'numeric' : 'decimal'} value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} required /></Stack>
           </Grid>
           <Grid cols={2} gap={3}>
             <Stack gap={1}><Label htmlFor="rg-ini">Vale de (opcional)</Label><Input id="rg-ini" type="date" value={f.vale_de} onChange={(e) => setF({ ...f, vale_de: e.target.value })} /></Stack>

@@ -155,15 +155,17 @@ class SupportController extends Controller
             abort(403, 'Usuário fora do alcance do Modo Suporte (ADR 0308).');
         }
 
+        $motivo = $request->validate(['motivo' => 'required|string|min:3|max:200'], ['motivo.*' => 'Escreva o motivo do acesso.'])['motivo'];
+
         // RF3: grava a impersonação ANTES de trocar a identidade (append-only).
-        $this->audit->recordImpersonation($agent, $business, $user, $route, $ip, $userAgent);
+        $this->audit->recordImpersonation($agent, $business, $user, $route, $ip, $userAgent, $motivo);
 
         // Reusa o primitivo do core (ManageUserController::signInAsUser): guarda quem eu sou e
         // loga como o cliente. O banner "voltar pra mim" sai de `switched_from` (HandleInertiaRequests).
         $previousId = (int) $agent->id;
         $previousUsername = (string) $agent->username;
         session()->flush();
-        session(['previous_user_id' => $previousId, 'previous_username' => $previousUsername, 'acesso_plataforma_por' => $previousId]);
+        session(['previous_user_id' => $previousId, 'previous_username' => $previousUsername, 'acesso_plataforma_por' => $previousId, 'acesso_plataforma_desde' => now()->getTimestamp()]);
         Auth::loginUsingId($user);
 
         return redirect()->route('home');

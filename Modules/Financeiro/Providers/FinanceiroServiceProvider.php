@@ -174,6 +174,8 @@ class FinanceiroServiceProvider extends ServiceProvider
         $this->app->bind(\Modules\Financeiro\Contracts\CancelaTituloDaOrigem::class, \Modules\Financeiro\Services\CancelamentoDaOrigem::class);
         $this->app->bind(\Modules\Financeiro\Contracts\RecebeTituloDaOrigem::class, \Modules\Financeiro\Services\RecebimentoDaOrigem::class);
         $this->app->bind(\App\Contracts\Financeiro\CobrancaDasVendas::class, \Modules\Financeiro\Services\CobrancaDasVendas::class);
+        // O sinal da OS aparece no dia em que entra, antes de existir venda (UC-CVSDO-14).
+        $this->app->bind(\App\Contracts\Financeiro\RecebidoAntesDaVenda::class, \Modules\Financeiro\Services\RecebidoAntesDaVenda::class);
         // Dinheiro que vira receita sem venda: o sinal retido da reserva (UC-VLOJ-543).
         $this->app->bind(\App\Contracts\Financeiro\ReceitaAvulsa::class, \Modules\Financeiro\Services\ReceitaAvulsa::class);
         // Conta a receber sem venda, pela origem: os royalties do franqueado (UC-VLOJ-693).

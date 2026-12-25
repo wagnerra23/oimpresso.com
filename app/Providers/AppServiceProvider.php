@@ -362,6 +362,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Situação da cobrança na folha da OS: quem responde é o Financeiro.
         $this->app->bindIf(\App\Contracts\Financeiro\CobrancaDasVendas::class, \App\Contracts\Financeiro\Nulo\SemCobrancaDasVendas::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\RecebidoAntesDaVenda::class, \App\Contracts\Financeiro\Nulo\SemRecebidoAntesDaVenda::class);
         $this->app->bindIf(\App\Contracts\Financeiro\ReceitaAvulsa::class, \App\Contracts\Financeiro\Nulo\SemReceitaAvulsa::class);
         $this->app->bindIf(\App\Contracts\Financeiro\ContaAReceberDaOrigem::class, \App\Contracts\Financeiro\Nulo\SemContaAReceber::class);
         $this->app->bindIf(\App\Contracts\Financeiro\RecebeParcelaDoAcordo::class, \App\Contracts\Financeiro\Nulo\SemParcelaDeAcordo::class);

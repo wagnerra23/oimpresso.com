@@ -16,7 +16,7 @@ Cliente da gráfica, no próprio celular, no meio da instalação.
 
 ## Objetivo desta página
 
-Ler o serviço e o valor, escrever o nome e responder sim ou não. O link vale 48 horas.
+Ler o serviço e o valor, escrever o nome e responder sim ou não. O link vale 48 horas; pedido cancelado pela gráfica diz isso e não se responde.
 
 Contrato comportamental: [`ExtraPublico.casos.md`](ExtraPublico.casos.md).
 

@@ -24,12 +24,16 @@ export interface DadosDaEquipe {
   }[];
   pessoas: Nome[];
 }
+export interface MovimentoDoEmpenho { tipo: string; motivo: string; mudancas: string[]; quem: string | null; quando: string }
 export interface DadosDoEmpenho {
-  lista: { id: number; numero: string; orgao: string; vale_ate: string; vencido: boolean; itens: { material_id: number; material: string; m2: number; usado: number; saldo: number; preco_m2: number }[] }[];
+  lista: { id: number; numero: string; orgao: string; contato_id?: number; vale_ate: string; vencido: boolean; historico?: MovimentoDoEmpenho[]; itens: { material_id: number; material: string; m2: number; usado: number; saldo: number; preco_m2: number }[] }[];
   clientes: Nome[];
   materiais: Nome[];
 }
 export interface DadosDaInternet { url: string | null; escolhidos: number[]; materiais: Nome[] }
+/** No celular o cartão aperta: com o espaço da mesa, cada um gastava quase metade da tela antes do conteúdo. */
+export const CARTAO_NO_CELULAR = 'gap-3 py-4 sm:gap-6 sm:py-6';
+
 interface Bloco { ocupado: boolean; agir: AgirNoPainel }
 
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -39,9 +43,9 @@ const dia = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice
 
 function Cartao({ contrato, icone, titulo, acao, children }: { contrato: string; icone: ReactNode; titulo: string; acao?: ReactNode; children: ReactNode }) {
   return (
-    <Card data-contract={contrato}>
-      <CardHeader><CardTitle className="text-sm font-medium"><Inline wrap gap={2}>{icone} {titulo}{acao && <span className="ml-auto">{acao}</span>}</Inline></CardTitle></CardHeader>
-      <CardContent><Stack gap={3}>{children}</Stack></CardContent>
+    <Card data-contract={contrato} className={CARTAO_NO_CELULAR}>
+      <CardHeader className="px-4 sm:px-6"><CardTitle className="text-sm font-medium"><Inline wrap gap={2}>{icone} {titulo}{acao && <span className="ml-auto">{acao}</span>}</Inline></CardTitle></CardHeader>
+      <CardContent className="px-4 sm:px-6"><Stack gap={3}>{children}</Stack></CardContent>
     </Card>
   );
 }
@@ -119,14 +123,57 @@ export function Equipes({ d, ocupado, agir }: Bloco & { d: DadosDaEquipe }) {
   );
 }
 
+const MOVIMENTO: Record<string, string> = { correcao: 'Correção', reforco: 'Reforço', anulacao: 'Anulação' };
+type Empenho = DadosDoEmpenho['lista'][number];
+
+/** Reforço soma m² ao empenho; anulação tira, até o saldo de cada material. O servidor confere e guarda o histórico. */
+function MovimentoDeEmpenho({ e, tipo, ocupado, agir, fechar }: Bloco & { e: Empenho; tipo: 'reforco' | 'anulacao'; fechar: () => void }) {
+  const [m2, setM2] = useState<Record<number, string>>({});
+  const [motivo, setMotivo] = useState('');
+  const itens = e.itens.map((i) => ({ material_id: i.material_id, m2: valor(m2[i.material_id] ?? '') })).filter((i) => i.m2 > 0);
+  const anula = tipo === 'anulacao';
+  return (
+    <Stack asChild gap={3}>
+      <form className="mt-2 rounded-lg border bg-muted/30 p-4" aria-label={`${anula ? 'Anular' : 'Reforçar'} o empenho ${e.numero}`} onSubmit={(ev) => {
+        ev.preventDefault();
+        agir(async () => { await chamar('POST', `empenhos/${e.id}/movimentos`, { tipo, motivo, itens }); fechar(); }, ['empenhos']);
+      }}>
+        <Grid fit="sm" gap={3}>
+          {e.itens.map((i) => (
+            <Stack gap={1} key={i.material_id}>
+              <Label htmlFor={`mv-${i.material_id}`}>{i.material} (m²)</Label>
+              <Input id={`mv-${i.material_id}`} inputMode="decimal" placeholder={anula ? `até ${num(Math.max(0, i.saldo))}` : 'quanto entrou a mais'} value={m2[i.material_id] ?? ''} onChange={(ev) => setM2({ ...m2, [i.material_id]: ev.target.value })} />
+            </Stack>
+          ))}
+          <Stack gap={1}><Label htmlFor="mv-motivo">Documento ou motivo</Label><Input id="mv-motivo" maxLength={200} value={motivo} onChange={(ev) => setMotivo(ev.target.value)} required /></Stack>
+        </Grid>
+        <Inline wrap gap={2}>
+          <Button type="submit" size="sm" disabled={ocupado || itens.length === 0}>{anula ? 'Anular' : 'Reforçar'}</Button>
+          {anula && <Button type="button" size="sm" variant="outline" onClick={() => setM2(Object.fromEntries(e.itens.map((i) => [i.material_id, i.saldo > 0 ? num(i.saldo) : ''])))}>Todo o saldo</Button>}
+          <Button type="button" size="sm" variant="ghost" onClick={fechar}>Voltar</Button>
+        </Inline>
+      </form>
+    </Stack>
+  );
+}
+
 export function Empenhos({ d, ocupado, agir }: Bloco & { d: DadosDoEmpenho }) {
   const linha = { material: '', m2: '', preco: '' };
-  const [f, setF] = useState<{ cliente: string; numero: string; vale: string; itens: (typeof linha)[] } | null>(null);
+  const [f, setF] = useState<{ id: number | null; cliente: string; numero: string; vale: string; motivo: string; itens: (typeof linha)[] } | null>(null);
+  const [mov, setMov] = useState<{ id: number; tipo: 'reforco' | 'anulacao' } | null>(null);
   const mudar = (i: number, x: Partial<typeof linha>) => f && setF({ ...f, itens: f.itens.map((y, k) => (k === i ? { ...y, ...x } : y)) });
+  const corrigir = (e: Empenho) => {
+    setMov(null);
+    setF({ id: e.id, cliente: String(e.contato_id ?? ''), numero: e.numero, vale: e.vale_ate, motivo: '', itens: e.itens.map((i) => ({ material: String(i.material_id), m2: num(i.m2), preco: i.preco_m2.toFixed(2).replace('.', ',') })) });
+  };
+  const movimentar = (id: number, tipo: 'reforco' | 'anulacao') => { setF(null); setMov({ id, tipo }); };
+  // Órgão ou material que saiu do cadastro continua escolhido na correção.
+  const clientes = [...d.clientes, ...d.lista.filter((e) => e.id === f?.id && !d.clientes.some((c) => c.id === e.contato_id)).map((e) => ({ id: e.contato_id ?? 0, nome: e.orgao }))];
+  const materiais = [...d.materiais, ...d.lista.filter((e) => e.id === f?.id).flatMap((e) => e.itens).filter((i) => !d.materiais.some((m) => m.id === i.material_id)).map((i) => ({ id: i.material_id, nome: i.material }))];
   return (
     <Cartao contrato="empenhos" icone={<Landmark className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Empenhos"
-      acao={<Button type="button" size="sm" variant="outline" onClick={() => setF({ cliente: '', numero: '', vale: '', itens: [linha] })}><Plus className="mr-1 h-4 w-4" aria-hidden="true" /> Empenho</Button>}>
-      {d.lista.length === 0 && !f && <p className="text-sm text-muted-foreground">Nenhum empenho cadastrado.</p>}
+      acao={<Button type="button" size="sm" variant="outline" onClick={() => { setMov(null); setF({ id: null, cliente: '', numero: '', vale: '', motivo: '', itens: [linha] }); }}><Plus className="mr-1 h-4 w-4" aria-hidden="true" /> Empenho</Button>}>
+      {d.lista.length === 0 && !f && !ocupado && <p className="text-sm text-muted-foreground">Nenhum empenho cadastrado.</p>}
       <ul className="divide-y divide-border">
         {d.lista.map((e) => (
           <li key={e.id} className="py-3 text-sm">
@@ -135,29 +182,48 @@ export function Empenhos({ d, ocupado, agir }: Bloco & { d: DadosDoEmpenho }) {
               {e.itens.map((i) => (
                 <Inline key={i.material_id} gap={2}><span className="flex-1 text-muted-foreground">{i.material}, {brl(i.preco_m2)} por m²</span><span className="tabular-nums">saldo {num(i.saldo)} de {num(i.m2)} m²</span></Inline>
               ))}
+              <Inline wrap gap={1}>
+                <Button type="button" variant="ghost" disabled={ocupado} aria-label={`Corrigir o empenho ${e.numero}`} onClick={() => corrigir(e)}>Corrigir</Button>
+                <Button type="button" variant="ghost" disabled={ocupado} aria-label={`Reforçar o empenho ${e.numero}`} onClick={() => movimentar(e.id, 'reforco')}>Reforçar</Button>
+                <Button type="button" variant="ghost" disabled={ocupado || e.itens.every((i) => i.saldo <= 0)} aria-label={`Anular o empenho ${e.numero}`} onClick={() => movimentar(e.id, 'anulacao')}>Anular</Button>
+              </Inline>
+              {mov?.id === e.id && <MovimentoDeEmpenho key={mov.tipo} e={e} tipo={mov.tipo} ocupado={ocupado} agir={agir} fechar={() => setMov(null)} />}
+              {!!e.historico?.length && (
+                <details>
+                  <summary className="cursor-pointer py-2 text-muted-foreground">Histórico ({e.historico.length})</summary>
+                  <ul className="divide-y divide-border">
+                    {e.historico.map((h, k) => (
+                      <li key={k} className="py-2"><span className="font-medium">{MOVIMENTO[h.tipo] ?? h.tipo}</span> em {h.quando}{h.quem && `, ${h.quem}`}: {h.motivo}<span className="block text-muted-foreground">{h.mudancas.join(' · ')}</span></li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </Stack>
           </li>
         ))}
       </ul>
       {f && (
         <Stack asChild gap={3}>
-          <form className="rounded-lg border bg-muted/30 p-4" onSubmit={(e) => {
+          <form className="rounded-lg border bg-muted/30 p-4" aria-label={f.id ? 'Corrigir empenho' : 'Novo empenho'} onSubmit={(e) => {
             e.preventDefault();
-            agir(async () => { await chamar('POST', 'empenhos', { contato_id: Number(f.cliente), numero: f.numero, vale_ate: f.vale, itens: f.itens.map((i) => ({ material_id: Number(i.material), m2: valor(i.m2), preco_m2: valor(i.preco) })) }); setF(null); }, ['empenhos']);
+            const corpo = { contato_id: Number(f.cliente), numero: f.numero, vale_ate: f.vale, itens: f.itens.map((i) => ({ material_id: Number(i.material), m2: valor(i.m2), preco_m2: valor(i.preco) })), ...(f.id ? { motivo: f.motivo } : {}) };
+            agir(async () => { await chamar(f.id ? 'PUT' : 'POST', f.id ? `empenhos/${f.id}` : 'empenhos', corpo); setF(null); }, ['empenhos']);
           }}>
-            <Grid cols={3} gap={3}>
-              <Escolha id="em-cli" rotulo="Órgão" v={f.cliente} aoMudar={(cliente) => setF({ ...f, cliente })} opcoes={d.clientes} />
+            <Grid fit="sm" gap={3}>
+              <Escolha id="em-cli" rotulo="Órgão" v={f.cliente} aoMudar={(cliente) => setF({ ...f, cliente })} opcoes={clientes} />
               <Stack gap={1}><Label htmlFor="em-num">Número do empenho</Label><Input id="em-num" maxLength={60} value={f.numero} onChange={(e) => setF({ ...f, numero: e.target.value })} required /></Stack>
               <Stack gap={1}><Label htmlFor="em-ate">Vale até</Label><Input id="em-ate" type="date" value={f.vale} onChange={(e) => setF({ ...f, vale: e.target.value })} required /></Stack>
             </Grid>
             {f.itens.map((i, k) => (
-              <Grid key={k} cols={3} gap={3}>
-                <Escolha id={`em-m${k}`} rotulo="Material" v={i.material} aoMudar={(material) => mudar(k, { material })} opcoes={d.materiais} />
+              <Grid key={k} fit="sm" gap={3} className="items-end">
+                <Escolha id={`em-m${k}`} rotulo="Material" v={i.material} aoMudar={(material) => mudar(k, { material })} opcoes={materiais} />
                 <Stack gap={1}><Label htmlFor={`em-q${k}`}>m² empenhados</Label><Input id={`em-q${k}`} inputMode="decimal" value={i.m2} onChange={(e) => mudar(k, { m2: e.target.value })} required /></Stack>
                 <Stack gap={1}><Label htmlFor={`em-p${k}`}>Preço por m² (R$)</Label><Input id={`em-p${k}`} inputMode="decimal" value={i.preco} onChange={(e) => mudar(k, { preco: e.target.value })} required /></Stack>
+                {f.itens.length > 1 && <Button type="button" variant="ghost" aria-label={`Tirar o material ${k + 1}`} onClick={() => setF({ ...f, itens: f.itens.filter((_, x) => x !== k) })}>Tirar</Button>}
               </Grid>
             ))}
-            <Inline gap={2}>
+            {f.id && <Stack gap={1}><Label htmlFor="em-mot">Motivo da correção</Label><Input id="em-mot" maxLength={200} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} required /></Stack>}
+            <Inline wrap gap={2}>
               <Button type="submit" size="sm" disabled={ocupado || f.cliente === '' || f.itens.some((i) => i.material === '')}>Salvar</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => setF({ ...f, itens: [...f.itens, linha] })}>Outro material</Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => setF(null)}>Voltar</Button>

@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Services\AtencaoDoDia;
+use Modules\ComunicacaoVisual\Services\MudancasDaFicha;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
 use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
@@ -16,7 +17,7 @@ use Modules\ComunicacaoVisual\Tests\Support\CenarioDaGrafica;
 use Tests\Support\EstoqueFixture;
 
 /**
- * Sinal recebido e saldo a cobrar da OS. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVSDO-01..05, 09 e 10.
+ * Sinal recebido e saldo a cobrar da OS. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVSDO-01..05, 09 a 15, UC-CVFIC-04, 06 a 09.
  * Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDaGrafica::class);
@@ -185,3 +186,156 @@ it('UC-CVSDO-12 [V0] [T0] só a empresa que ligou "OS concluída vira venda" fat
     $venda = DB::table('transactions')->where('id', $os->fresh()->transaction_id)->first();
     expect([(int) $venda->business_id, (float) $venda->final_total, $venda->payment_status])->toBe([$this->biz->id, 1550.0, 'paid']);
 });
+
+it('UC-CVFIC-04 [V0] entregar com saldo pergunta quanto falta, não barra, e a escolha fica guardada sem o valor para quem não vê preço', function () {
+    $os = $this->novaOs('entrega', $this->cli);
+    ($this->pagar)(834.5, [], $os)->assertCreated();
+    $entregar = fn (array $x = [], $quem = null) => $this->como($quem ?? $this->user, 'POST', "api/os/{$os}/etapa", $x + ['etapa' => 'concluida']);
+    // Conta à mão: 1000 − 834,50 = 165,50.
+    $entregar()->assertStatus(422)->assertJsonPath('confirmar', true)->assertJsonPath('message', 'Faltam R$ '.'165,50 desta OS. Entregar assim mesmo?');
+    $entregar([], $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz))->assertStatus(422)->assertJsonPath('message', fn ($m) => ! str_contains($m, '165'));
+    expect(DB::table('comvis_os')->where('id', $os)->value('status_etapa'))->toBe('entrega');
+    $entregar(['mesmo_assim' => true])->assertOk();
+    $linha = fn (bool $ve) => collect(app(MudancasDaFicha::class)->montar($this->biz->id, $os, $ve, false)['historico'])->firstWhere('tipo', 'seguiu_com_aviso');
+    expect($linha(true)['detalhe'])->toBe('faltavam R$ '.'165,50')->and(json_encode($linha(false)))->not->toContain('165');
+
+    $paga = $this->novaOs('entrega', $this->cli);
+    ($this->pagar)(1000, [], $paga)->assertCreated();
+    $this->api('POST', "os/{$paga}/etapa", ['etapa' => 'concluida'])->assertOk();
+    expect(DB::table('comvis_os_mudancas')->where('os_id', $paga)->where('tipo', 'seguiu_com_aviso')->exists())->toBeFalse();
+});
+
+it('UC-CVFIC-06 [V0] "Foi engano" deixa rastro; o cartão sugere o sinal e depois o saldo, e diz se a venda leva o dinheiro', function () {
+    $id = ($this->pagar)(300, ['dia' => '2026-10-12'])->json('id');
+    $this->api('POST', "recebimentos/{$id}/desfazer")->assertOk();
+    $h = fn (bool $ve) => collect(app(MudancasDaFicha::class)->montar($this->biz->id, $this->os, $ve, false)['historico'])->firstWhere('tipo', 'recebimento_desfeito');
+    expect($h(true)['motivo'])->toContain('12/10/2026')->and($h(true)['detalhe'])->toStartWith('R$ '.'300,00 em ')->and($h(true)['quem'])->toBe($this->user->first_name)->and($h(false)['detalhe'])->toBeNull();
+
+    $this->ligar('liberar_producao');
+    app(RecursosDaGrafica::class)->ajustar($this->biz->id, 'liberar_producao', ['sinal_pct' => 40]);
+    $os = $this->novaOs('arte', $this->cli);
+    // Conta à mão: 40% de 1000 = 400; pagos 150, o sinal pede 250; pagos os 400, faltam 600 do total.
+    expect(($this->saldo)($os)['sugerido'])->toBe('400.00');
+    ($this->pagar)(150, [], $os);
+    expect(($this->saldo)($os)['sugerido'])->toBe('250.00');
+    ($this->pagar)(250, [], $os);
+    expect([($this->saldo)($os)['sugerido'], ($this->saldo)($os)['vira_venda']])->toBe(['600.00', false]);
+    config(['comunicacao-visual.faturamento.ligado' => true]);
+    expect(($this->saldo)($os)['vira_venda'])->toBeTrue();
+});
+
+it('UC-CVFIC-07 [V0] entregue com saldo entra na atenção do dia; o valor só para quem vê orçamento', function () {
+    $this->ligar('cancelar_os');
+    $entregue = $this->novaOs('concluida', $this->cli, ['data_conclusao' => '2026-10-19']);
+    $antiga = $this->novaOs('concluida', $this->cli, ['data_conclusao' => '2026-08-01']); // mais de 60 dias: é cobrança
+    ($this->pagar)(924.75, [], $entregue)->assertCreated();
+    $da = fn (int $os, bool $ve) => collect(app(AtencaoDoDia::class)->montar($this->biz->id, null, $ve)['avisos'])->firstWhere('link', "/comunicacao-visual/ordens/{$os}");
+    // Conta à mão: 1000 − 924,75 = 75,25.
+    expect($da($entregue, true)['titulo'])->toContain('já foi entregue e ainda tem R$ '.'75,25 a receber')->and($da($entregue, false)['titulo'])->toContain('ainda tem saldo')->not->toContain('75,25')->and($da($antiga, true))->toBeNull();
+    ($this->pagar)(500)->assertCreated();
+    $this->api('POST', "os/{$this->os}/cancelar", ['motivo' => 'Desistiu', 'responsavel' => 'cliente', 'valor_cobrar' => 120])->assertSuccessful();
+    // Conta à mão: 500 − 120 = 380.
+    expect($da($this->os, true)['titulo'])->toContain('há R$ '.'380,00 do cliente para devolver')->and($da($this->os, false)['titulo'])->not->toContain('380');
+});
+
+it('UC-CVFIC-08 a atenção do dia mostra o chamado que vence amanhã, o serviço a mais sem resposta e o dano sem acerto', function () {
+    $this->ligar('equipe_de_rua', 'manutencao');
+    $chamado = fn (string $prazo, string $o) => $this->por('comvis_chamados', ['contato_id' => $this->cli, 'origem' => 'equipe', 'descricao' => $o, 'prazo_em' => $prazo, 'situacao' => 'aberto']);
+    $chamado('2026-10-21 18:00:00', 'Vence amanhã');
+    $chamado('2026-10-22 09:00:00', 'Tem folga');
+    $extra = fn (int $os, ?int $biz = null) => $this->por('comvis_extras', ['business_id' => $biz ?? $this->biz->id, 'os_id' => $os, 'descricao' => 'Trocar disjuntor '.$os, 'valor' => 120.5, 'token_hash' => hash('sha256', uniqid('', true)), 'expira_em' => '2026-10-21 08:00:00', 'situacao' => 'esperando']);
+    $extra($this->os);
+    $alheia = $this->novaOs('instalacao', null, [], $this->outra->id);
+    $extra($alheia, $this->outra->id);
+    $this->por('comvis_ocorrencias', ['os_id' => $this->os, 'tipo' => 'dano', 'descricao' => 'Vidro trincado', 'responsavel' => 'grafica', 'custo' => 35.9]);
+    $this->por('comvis_ocorrencias', ['os_id' => $this->os, 'tipo' => 'dano', 'descricao' => 'Já acertado', 'responsavel' => 'grafica', 'custo' => 10, 'resolvida_em' => now()]);
+    $t = implode(' | ', array_column(app(AtencaoDoDia::class)->montar($this->biz->id)['avisos'], 'titulo'));
+    expect($t)->toContain('Vence amanhã')->toContain('vence em 21/10 18:00')->not->toContain('Tem folga')->toContain("Trocar disjuntor {$this->os}")->not->toContain("Trocar disjuntor {$alheia}")->toContain('Vidro trincado')->not->toContain('Já acertado')->not->toContain('120,5');
+});
+
+it('UC-CVFIC-09 [V0] cancelar conta a ida à obra, o material e o dano, sem cobrar do cliente o dano da gráfica, e lembra do terceirizado', function () {
+    $this->ligar('cancelar_os', 'equipe_de_rua');
+    $this->por('comvis_regras_preco', ['tipo' => 'custo_hora_campo', 'nome' => 'Hora', 'modo' => 'unidade', 'valor' => 40, 'ativo' => 1]);
+    $this->novaInstalacao($this->os, [$this->user->id], ['chegada_em' => '2026-10-20 07:00:00', 'minutos_no_local' => 90, 'status' => 'aguardando_reagendamento']);
+    foreach ([['material', 'Parafuso', 12.3], ['dano', 'Vidro', 35.9]] as [$tipo, $o, $custo]) {
+        $this->por('comvis_ocorrencias', ['os_id' => $this->os, 'tipo' => $tipo, 'descricao' => $o, 'responsavel' => 'grafica', 'custo' => $custo]);
+    }
+    $p = $this->por('comvis_parceiros', ['nome' => 'Instala T', 'valor_servico' => 150, 'ativo' => 1]);
+    $this->novaInstalacao($this->os, [], ['parceiro_id' => $p, 'parceiro_valor' => 150, 'data_agendada' => '2026-10-26 09:00:00', 'data_fim' => '2026-10-26 11:00:00']);
+    $previa = $this->api('GET', "os/{$this->os}/cancelamento")->assertOk()->json();
+    // Conta à mão: 1h30 × 1 pessoa × 40 = 60; 60 + 12,30 + 35,90 = 108,20 gastos; a sugestão tira o dano da gráfica: 72,30.
+    expect([$previa['gasto'], $previa['sugestao'], $previa['rua'], $previa['avisar']])->toBe(['108.20', '72.30', ['idas' => 1, 'mao_de_obra' => '60.00', 'material' => '12.30', 'danos' => '35.90', 'sem_custo_da_hora' => false], ['Instala T, 26/10 09:00']]);
+    $this->api('POST', "os/{$this->os}/cancelar", ['motivo' => 'Desistiu', 'responsavel' => 'cliente', 'valor_cobrar' => 72.3])->assertSuccessful();
+    expect(collect(app(MudancasDaFicha::class)->montar($this->biz->id, $this->os, false, false)['historico'])->firstWhere('tipo', 'os_cancelada')['detalhe'])->toBe('avisar Instala T, 26/10 09:00');
+});
+
+it('UC-CVSDO-14 [V0] [T0] o sinal aparece no Financeiro no dia em que entrou, e sem contar duas vezes', function () {
+    $this->ligar('cancelar_os');
+    // O que o Financeiro mostra como dinheiro: baixas vivas (sem estorno e sem as estornadas), com o sinal do tipo do título.
+    $dinheiro = fn () => DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')->where('b.business_id', $this->biz->id)->whereNull('b.estorno_de_id')
+        ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))->orderBy('b.id')->get(['b.valor_baixa', 'b.data_baixa', 'b.meio_pagamento', 't.tipo', 't.status', 't.origem', 't.cliente_id', 't.observacoes', 't.valor_total', 't.valor_aberto']);
+    // Venda feita à mão: o pagamento se lança nela, e aqui nada entra no Financeiro.
+    $aMao = $this->novaOs('arte', $this->cli);
+    ($this->pagar)(200, [], $aMao)->assertCreated();
+    expect($dinheiro())->toHaveCount(0)->and(($this->saldo)($aMao)['vira_venda'])->toBeFalse();
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'faturar_os', true, null);
+
+    $id = ($this->pagar)(500, ['forma' => 'custom_pay_1', 'dia' => '2026-10-12'])->assertCreated()->json('id');
+    $b = $dinheiro()->sole();
+    expect([(float) $b->valor_baixa, $b->data_baixa, $b->meio_pagamento, $b->tipo, $b->status, (int) $b->cliente_id, (float) $b->valor_total, (float) $b->valor_aberto])
+        ->toBe([500.0, '2026-10-12', 'pix', 'receber', 'quitado', $this->cli, 500.0, 0.0])->and($b->observacoes)->toContain('Recebido na OS');
+
+    // Engano: some do dinheiro, sem apagar o rastro.
+    $this->api('POST', "recebimentos/{$id}/desfazer")->assertOk();
+    expect($dinheiro())->toHaveCount(0)->and(DB::table('fin_titulos')->where('business_id', $this->biz->id)->where('origem_chave', "comvis_sinal:{$id}")->value('status'))->toBe('cancelado');
+
+    // Devolução ao cliente sai como pagamento.
+    ($this->pagar)(500)->assertCreated();
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'faturar_os', false, null); // desligou no meio: a devolução acompanha o sinal que já está lá
+    $this->api('POST', "os/{$this->os}/cancelar", ['motivo' => 'Cliente desistiu', 'responsavel' => 'cliente', 'valor_cobrar' => 120])->assertSuccessful();
+    $this->api('POST', "os/{$this->os}/devolucoes", ['valor' => 380, 'forma' => 'cash'])->assertCreated();
+    expect($dinheiro()->map(fn ($x) => [$x->tipo, (float) $x->valor_baixa])->all())->toBe([['receber', 500.0], ['pagar', 380.0]]);
+    expect(DB::table('fin_titulos')->where('business_id', $this->outra->id)->count())->toBe(0);
+});
+
+it('UC-CVSDO-16 [V0] [T0] o mesmo envio repetido grava um pagamento só; dois pagamentos iguais de verdade entram os dois', function () {
+    [$a, $b] = [(string) Illuminate\Support\Str::uuid(), (string) Illuminate\Support\Str::uuid()];
+    $id = ($this->pagar)(300, ['chave' => $a])->assertCreated()->json('id');
+    expect(($this->pagar)(300, ['chave' => $a])->assertCreated()->json('id'))->toBe($id)->and(($this->saldo)()['recebido'])->toBe('300.00');
+    ($this->pagar)(300, ['chave' => $b])->assertCreated();
+    ($this->pagar)(100)->assertCreated(); // sem chave, como o aplicativo antigo manda
+    ($this->pagar)(100)->assertCreated();
+    expect(($this->saldo)()['recebido'])->toBe('800.00');
+    ($this->pagar)(10, ['chave' => 'torta'])->assertStatus(422);
+
+    // A chave é da OS: noutra OS, o mesmo número é outro pagamento.
+    $irma = $this->novaOs('instalacao', $this->cli);
+    ($this->pagar)(50, ['chave' => $a], $irma)->assertCreated();
+    expect(($this->saldo)($irma)['recebido'])->toBe('50.00');
+
+    // Devolver também: OS cancelada, 800 recebidos e nada a cobrar.
+    DB::table('comvis_os')->where('id', $this->os)->update(['status_etapa' => 'cancelada']);
+    $volta = fn () => $this->api('POST', "os/{$this->os}/devolucoes", ['valor' => 200, 'forma' => 'cash', 'chave' => 'aaaaaaaa-0000-4000-8000-000000000001'])->assertCreated()->json('id');
+    expect($volta())->toBe($volta())->and(($this->saldo)()['devolver'])->toBe('600.00');
+});
+
+it('UC-CVSDO-15 [V0] venda paga em parte ou inteira pelo sinal: o recebido no Financeiro é sempre o que o cliente pagou', function (float $sinal) {
+    EstoqueFixture::locationId($this->biz->id, '-CV');
+    foreach (['sku_material' => 'CVM-', 'sku_servico' => 'CVS-'] as $chave => $prefixo) {
+        config(["comunicacao-visual.faturamento.{$chave}" => $prefixo.strtoupper(bin2hex(random_bytes(4)))]);
+    }
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'faturar_os', true, null);
+    $orc = app(OrcamentoGravador::class)->gravar($this->biz->id, app(OrcamentoCalculator::class)->calcular(['data_emissao' => '2026-10-10', 'contato_id' => $this->cli, 'custo_instalacao' => 350,
+        'itens' => [['descricao' => 'Painel', 'largura_m' => 4, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 300]]]), 'enviado');
+    $os = app(OrcamentoViraOs::class)->aprovar($this->biz->id, $orc->id)[0]; // 1.550
+    ($this->pagar)($sinal, ['forma' => 'custom_pay_1', 'dia' => '2026-10-12'], (int) $os->id)->assertCreated();
+    session(['business' => App\Business::findOrFail($this->biz->id)]);
+    $os->update(['status_etapa' => 'concluida']);
+    expect($os->fresh()->transaction_id)->not->toBeNull();
+
+    $vivas = DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')->where('b.business_id', $this->biz->id)->whereNull('b.estorno_de_id')
+        ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))->get(['b.valor_baixa', 'b.data_baixa', 'b.meio_pagamento', 't.origem']);
+    expect($vivas->map(fn ($v) => [(float) $v->valor_baixa, $v->data_baixa, $v->meio_pagamento, $v->origem])->all())->toBe([[$sinal, '2026-10-12', 'pix', 'venda']]);
+    $aberto = (float) DB::table('fin_titulos')->where('business_id', $this->biz->id)->whereNotIn('status', ['cancelado', 'quitado'])->sum('valor_aberto');
+    expect(round($aberto, 2))->toBe(round(1550 - $sinal, 2));
+})->with([775.0, 1550.0]);

@@ -1028,7 +1028,7 @@ class TituloAutoService implements RecebeParcelaDoAcordo
                     'data_baixa' => $tp->paid_on
                         ? Carbon::parse($tp->paid_on, config('app.timezone'))->toDateString()
                         : Carbon::now(config('app.timezone'))->toDateString(),
-                    'meio_pagamento' => $this->mapearMeioPagamento($tp->method),
+                    'meio_pagamento' => MeioDaFormaDePagamento::de((int) $tx->business_id, $tp->method),
                     'idempotency_key' => $this->idempotencyKeyParaBaixa($tx->business_id, $tp),
                     'transaction_payment_id' => $tp->id,
                     'observacoes' => $tp->note ?: null,
@@ -1370,23 +1370,6 @@ class TituloAutoService implements RecebeParcelaDoAcordo
             ->first();
 
         return is_array($titulo?->metadata['retencao_nfse'] ?? null) ? $titulo : null;
-    }
-
-    /**
-     * Mapeia transaction_payments.method (enum core UltimatePOS) →
-     * fin_titulo_baixas.meio_pagamento (enum Financeiro). Default: 'outro'.
-     */
-    private function mapearMeioPagamento(?string $method): string
-    {
-        return match ($method) {
-            RetencaoNfseTituloService::METODO => 'retencao',
-            'cash' => 'dinheiro',
-            'card' => 'cartao_credito',
-            'cheque' => 'cheque',
-            'bank_transfer' => 'transferencia',
-            'pix' => 'pix',
-            default => 'outro',
-        };
     }
 
     /**
