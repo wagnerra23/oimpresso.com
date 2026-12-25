@@ -17,7 +17,7 @@ import { BlocoProducao } from './_components/formulario/BlocoProducao';
 import { EditarSoArmazenagem } from './_components/EditarSoArmazenagem';
 import type { ProdutoSoArmazenagem } from './_components/EditarSoArmazenagem';
 import type { ProducaoDoProduto } from './_components/formulario/BlocoProducao';
-import { tipoDeEnvio } from './_components/formulario/envio';
+import { quantidadeParaEnvio, soOQueMudou, tipoDeEnvio } from './_components/formulario/envio';
 import { camposPersonalizadosGravados, definidorDe } from './_components/formulario/tipos';
 import { ncmDoCadastro } from './_components/formulario/ncm';
 import { cestDoCadastro } from './_components/formulario/cest';
@@ -81,7 +81,13 @@ interface ProdutoEditModel {
   /** CU-PROD-21: a política de preço gravada (`fixo` · `acompanha` · `margem`) e a margem alvo. */
   politicaPreco?: string | null;
   margemAlvoPct?: number | null;
-  alertQuantity: string | null;
+  alertQuantity: number | string | null;
+  /** UC-PEDIT-40: só vão no envio quando a pessoa mexe. */
+  notForSelling?: boolean;
+  secondaryUnitId?: number | null;
+  preparationTime?: number | null;
+  woocommerceDisableSync?: boolean;
+  repairModelId?: number | null;
   weight: number | null;
   productDescription: string | null;
   productLocations: number[];
@@ -141,7 +147,18 @@ export interface ProdutoEditPageProps {
   subcategoriasPorCategoria?: Record<string, Record<string, string>>;
   /** UC-PEDIT-26: unidade => sub-unidades; vazio sem sub-unidades na empresa. */
   subUnidadesPorUnidade?: Record<string, SubUnidade[]>;
+  /** UC-PEDIT-40: os campos que dependem da empresa ou de um módulo, nas condições do Blade. */
+  segundaUnidade?: boolean;
+  lojaVirtual?: boolean;
+  modelosDeAparelho?: OptionMap | null;
+  enableExpiry?: boolean;
+  expiryType?: string;
 }
+
+/** O que o `update()` preserva quando não vem: só vai no envio se a pessoa mexeu (UC-PEDIT-40). */
+const SO_SE_MUDAR = [
+  'enable_stock', 'not_for_selling', 'secondary_unit_id', 'preparation_time_in_minutes', 'woocommerce_disable_sync', 'repair_model_id',
+] as const;
 
 function ProdutoEdit(props: ProdutoEditPageProps) {
   if (props.somenteArmazenagem) {
@@ -191,6 +208,14 @@ function EditarCompleto(props: ProdutoEditPageProps) {
   // CU-PROD-21: a política de preço gravada. Só vai no envio quando muda.
   const [politicaGravada] = useState(() => politicaInicial({ politica: p.politicaPreco, margemAlvoPct: p.margemAlvoPct }));
   const [politica, setPolitica] = useState(politicaGravada);
+  const [opcionaisGravados] = useState(() => ({
+    enable_stock: p.enableStock ? 1 : 0,
+    not_for_selling: p.notForSelling ? 1 : 0,
+    secondary_unit_id: (p.secondaryUnitId ?? '') as number | string,
+    preparation_time_in_minutes: (p.preparationTime ?? '') as number | string,
+    woocommerce_disable_sync: p.woocommerceDisableSync ? 1 : 0,
+    repair_model_id: (p.repairModelId ?? '') as number | string,
+  }));
   const endereco: EnderecoNoEstoque = props.enderecoNoEstoque ?? { prateleira: false, fileira: false, posicao: false };
   const { data, setData, put, transform, processing, errors } = useForm({
     name: p.name,
@@ -226,6 +251,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     ...camposPersonalizadosGravados(p.camposPersonalizados),
     expiry_period: p.expiryPeriod != null ? String(p.expiryPeriod) : '',
     expiry_period_type: p.expiryPeriodType ?? '',
+    ...opcionaisGravados,
   });
 
   // UC-PEDIT-30: aviso ao sair com alterações não salvas (o Editar não guarda rascunho).
@@ -239,9 +265,15 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     // O botão do rodapé diz a tela seguinte (submit_type, o mesmo do Blade); sem ele, volta à lista.
     const envio = tipoDeEnvio(e);
     transform((d) => {
-      const { ncm, cest, tipo_item, ...resto } = d;
+      const { ncm, cest, tipo_item, ...todos } = d;
+      const resto = Object.fromEntries(Object.entries(todos).filter(([campo]) => !(SO_SE_MUDAR as readonly string[]).includes(campo)));
+      const mudados = soOQueMudou(d, opcionaisGravados, SO_SE_MUDAR);
       return {
         ...resto,
+        ...mudados,
+        // O gancho do módulo Reparos só grava o modelo do aparelho com esta chave, como no Blade.
+        ...('repair_model_id' in mudados ? { has_module_data: 1 } : {}),
+        alert_quantity: quantidadeParaEnvio(d.alert_quantity),
         product_description: descricaoParaEnvio(p.productDescription, descricaoInicial, String(d.product_description ?? '')),
         ...(envio ? { submit_type: envio } : {}),
         ...(ncm !== ncmGravado ? { ncm } : {}),
@@ -251,7 +283,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
         ...camposDoPrecoEditado(precoGravado, preco, aliquotaDoImposto(d.tax, props.taxAttributes), String(d.tax) !== String(impostoGravado)),
         ...camposDaGradeEditada(gradeGravada, gradeLinhas, aliquotaDoImposto(d.tax, props.taxAttributes), String(d.tax) !== String(impostoGravado)),
         ...camposDoMetodoCusto(props.metodoCusto, metodoCusto),
-        ...(p.enableStock ? camposDaArmazenagem(armazenagem) : {}),
+        ...(p.enableStock && d.enable_stock === 1 ? camposDaArmazenagem(armazenagem) : {}),
         ...camposDaPolitica(politica, politicaGravada),
       };
     });
@@ -314,6 +346,9 @@ function EditarCompleto(props: ProdutoEditPageProps) {
             opcoes={props}
             tipoAtual={props.productTypes[p.type] ?? p.type}
             naturezaFiscal={p.naturezaFiscal ?? null}
+            mostrarValidade={props.enableExpiry && props.expiryType !== 'add_expiry' && data.enable_stock === 1}
+            temSaldo={Object.values(props.saldoPorLocal ?? {}).some((s) => Math.abs(Number(s)) > 0.00001)}
+            composto={p.type === 'combo'}
             preco={preco ? { valor: preco, mudar: setPreco, aliquota: aliquotaDoImposto(data.tax, props.taxAttributes), margemMinima: props.margemMinima ?? null } : undefined}
             gradeGravada={
               gradeGravada && gradeLinhas
@@ -324,7 +359,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
               props.metodoCusto ? { dados: props.metodoCusto, valor: metodoCusto, mudar: setMetodoCusto } : undefined
             }
             armazenagem={
-              p.enableStock ? { valor: armazenagem, mudar: setArmazenagem, endereco, saldos: props.saldoPorLocal ?? {} } : undefined
+              p.enableStock && data.enable_stock === 1 ? { valor: armazenagem, mudar: setArmazenagem, endereco, saldos: props.saldoPorLocal ?? {} } : undefined
             }
             politica={{ valor: politica, mudar: setPolitica }}
             midia={{ produtoId: p.id, imagem: p.image, folheto: p.folheto ?? null }}
@@ -343,7 +378,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
             desabilitado={processing}
             comGruposDePreco={(props.sellingPriceGroupCount ?? 0) > 0}
             podeEstoqueInicial={props.permissions.opening_stock}
-            controlaEstoque={p.enableStock}
+            controlaEstoque={data.enable_stock === 1}
           />
         </div>
       </div>

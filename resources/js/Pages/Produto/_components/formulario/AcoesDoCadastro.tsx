@@ -3,7 +3,7 @@
 // (create.blade.php / edit.blade.php), que o store() e o update() já tratam: o servidor decide a
 // tela seguinte.
 //
-// "Salvar e adicionar estoque inicial": o destino (OpeningStockController@add) é Blade, e o store() (Novo)
+// "Salvar e adicionar estoque inicial": o destino é o OpeningStockController@add (com o cadastro React ligado ele leva à janela da lista, UC-PIDX-61), e o store() (Novo)
 // e o update() (Editar, UC-PEDIT-35) devolvem Inertia::location quando o envio vem da tela React, para o
 // navegador abrir a página inteira (exceção ao Non-Goal do charter, 2026-11-06). Como no Blade, só com
 // `product.opening_stock`, e desligado quando o produto não controla estoque (serviço não controla). O
