@@ -49,7 +49,7 @@ module: _Geral
 - [TweaksPanel.tsx](../../../resources/js/Components/cockpit/TweaksPanel.tsx)
 - [BarraDoCelular.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/BarraDoCelular.tsx)
 - [BarraDoLugar.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/BarraDoLugar.tsx)
-- [Busca.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/Busca.tsx)
+- [BuscaDeTelas.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/BuscaDeTelas.tsx)
 - [MenuLateral.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/MenuLateral.tsx)
 - [menu.ts](../../../resources/js/Components/cockpit/menu-por-ramo/menu.ts)
 - [shared.ts](../../../resources/js/Components/cockpit/shared.ts)

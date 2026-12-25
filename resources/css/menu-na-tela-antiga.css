@@ -1,0 +1,25 @@
+/* Menu por ramo dentro da tela antiga (ADR 0511). Entra só no shadow root de `menu-na-tela-antiga.tsx`: nada daqui
+   chega à tela antiga, e o Bootstrap dela não chega ao menu. As classes do Tailwind saem só dos arquivos listados. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../js/Components/cockpit/menu-por-ramo";
+@source "../js/menu-na-tela-antiga.tsx";
+@source "../js/Components/shared/PageHeaderTabs.tsx";
+@source "../js/Components/layout";
+@source "../js/Components/ui/dialog.tsx";
+@source "../js/Components/ui/command.tsx";
+@source "../js/Components/ui/dropdown-menu.tsx";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+@import "./tokens/_generated-inertia-theme.css";
+@import "./foundations.css";
+@import "./cockpit.css";
+
+@layer base {
+  * { border-color: var(--color-border); }
+}
+
+/* O `.cockpit` é a página inteira no shell; aqui, só a caixa do menu ou da barra. */
+.cockpit.na-tela-antiga { display: block; height: 100%; width: auto; overflow: visible; }
+.cockpit.na-tela-antiga .sb { height: 100%; }

@@ -192,11 +192,12 @@ last_run: "2026-12-25"
 
 ## UC-SHELL-22 · Um lugar no lado, as telas dele no alto 🧪
 - **Aceite:** Quando abro uma tela · Então um só lugar fica marcado no lado, e a barra no alto traz até 7 abas dele, só as que
-  cabem inteiras, com o resto em "Mais" · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado.
+  cabem inteiras, com o resto em "Mais" · E um clique na aba abre a tela uma vez só, sem recarregar · E o título da tela usa o
+  nome da aba · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-22`.
 
 ## UC-SHELL-23 · Buscar tela ou ação 🧪
-- **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento · Então a tela ou a ação aparece com o
+- **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento, hífen ou plural, ou a sigla ("nfe", "OS") · Então a tela ou a ação aparece com o
   caminho dela, e Enter abre. Tela com busca própria (Vendas, Produtos) responde ao Ctrl K com a dela, nunca com as duas. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-23`.
 
@@ -209,6 +210,12 @@ last_run: "2026-12-25"
 - **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome do lugar e a busca, no lugar do
   botão flutuante · E a ação principal é o botão que a tela já tem, sem um segundo na barra · E na gaveta fica aberto um grupo por vez.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-25`.
+
+## UC-SHELL-26 · A tela antiga abre com o menu por ramo 🧪
+- **Aceite:** Dado uma empresa com a chave ligada · Quando abro uma tela que ainda é antiga (Relatórios, Impostos) · Então o menu,
+  as abas do lugar e a busca são os mesmos das telas novas · E "Usar o menu anterior" volta ao menu de sempre, que também aparece
+  sozinho se o menu novo não carregar · E com a chave desligada a tela não muda.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-26`.
 
 ---
 

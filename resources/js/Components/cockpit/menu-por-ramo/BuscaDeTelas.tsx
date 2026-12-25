@@ -8,12 +8,16 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { LETRA_DO_SISTEMA, enderecoDo, procurar, type MenuNovo } from './menu';
 
-export default function Busca({ menu, open, onOpenChange, onEquipe }: {
+export default function BuscaDeTelas({ menu, open, onOpenChange, onEquipe, irPara = navegarNoShell, container }: {
   menu: MenuNovo;
   open: boolean;
   onOpenChange: (aberta: boolean) => void;
   /** Busca de tarefas da equipe, só para quem tem o Chamados no menu. */
   onEquipe?: () => void;
+  /** Como a tela abre: na tela antiga, com carga completa. */
+  irPara?: (href: string) => void;
+  /** Onde a janela monta; sem ele, no <body>. */
+  container?: HTMLElement | null;
 }) {
   const [texto, setTexto] = useState('');
   useEffect(() => {
@@ -22,13 +26,13 @@ export default function Busca({ menu, open, onOpenChange, onEquipe }: {
   const achados = procurar(menu, texto);
   const ir = (href: string) => {
     onOpenChange(false);
-    navegarNoShell(href);
+    irPara(href);
   };
   const vazio = texto.trim() === '';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn('overflow-hidden p-0 md:top-[14vh] md:translate-y-0 max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none', LETRA_DO_SISTEMA)} data-contract="busca-de-telas">
+      <DialogContent container={container} className={cn('overflow-hidden p-0 md:top-[14vh] md:translate-y-0 max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none', LETRA_DO_SISTEMA)} data-contract="busca-de-telas">
         <DialogHeader className="sr-only">
           <DialogTitle>Buscar tela ou ação</DialogTitle>
           <DialogDescription>Digite o nome da tela, novo ou antigo.</DialogDescription>

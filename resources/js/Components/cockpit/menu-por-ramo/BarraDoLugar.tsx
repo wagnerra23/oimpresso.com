@@ -1,7 +1,8 @@
 // Abas do lugar aberto, no alto da tela. A forma é a do PageHeaderTabs, a mesma de toda barra de abas do sistema.
+import type * as React from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/Lib/utils';
-import { aoClicarNoShell } from '@/Lib/navegar-no-shell';
+import { linkDoClique, navegarNoShell } from '@/Lib/navegar-no-shell';
 import { Inline } from '@/Components/layout';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { AbasDoShell, SEM_ABAS_NO_SHELL, quantasCabem, repartir, type OndeEstou } from './menu';
@@ -9,7 +10,15 @@ import { AbasDoShell, SEM_ABAS_NO_SHELL, quantasCabem, repartir, type OndeEstou 
 /** Botão Mais com a folga dele, em px. */
 const LARGURA_DO_MAIS = 76;
 
-export default function BarraDoLugar({ onde, numeros = {} }: { onde: OndeEstou; /** Número ao lado da aba, por endereço: a tela aberta informa. */ numeros?: Record<string, number | string> }) {
+export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoShell, comLista = true }: {
+  onde: OndeEstou;
+  /** Número ao lado da aba, por endereço: a tela aberta informa. */
+  numeros?: Record<string, number | string>;
+  /** Como a aba abre: no shell, troca só a página filha; na tela antiga, carga completa. */
+  aoAbrir?: (href: string) => void;
+  /** Sem a lista do Mais, a faixa corre para o lado: na tela antiga a lista abriria fora do estilo do menu. */
+  comLista?: boolean;
+}) {
   const { lugar, aba, filha } = onde;
   const barra = useRef<HTMLElement>(null);
   const regua = useRef<HTMLDivElement>(null);
@@ -46,10 +55,17 @@ export default function BarraDoLugar({ onde, numeros = {} }: { onde: OndeEstou; 
   // A segunda linha começa pela própria aba quando ela é uma tela e não só a porta da primeira filha.
   const linha2 = aba && segunda.length > 0 && !segunda.some((s) => s.href === aba.href) ? [{ ...aba, nome: 'Todas' }, ...segunda] : segunda;
   const atual = filha?.href ?? aba?.href;
+  const abrirNoClique = (e: React.MouseEvent<HTMLElement>) => {
+    const href = linkDoClique(e);
+    if (!href) return;
+    e.preventDefault();
+    aoAbrir(href);
+  };
 
   return (
-    // Os links seguem `<a href>`; o clique simples troca só a página filha, como no menu do lado.
-    <div className="cockpit-lugar border-b border-border bg-background px-4 md:px-6" data-contract="barra-do-lugar" onClickCapture={aoClicarNoShell}>
+    // Os links seguem `<a href>`; o clique simples troca só a página filha, uma vez: a primeira linha pelo `aoAbrir`, a segunda aqui.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegação: quem recebe o clique (e o Enter) é o link
+    <div className="cockpit-lugar border-b border-border bg-background px-4 md:px-6" data-contract="barra-do-lugar" onClick={abrirNoClique}>
       <nav ref={barra} aria-label={`Telas de ${lugar.nome}`} className="relative">
         <div ref={regua} aria-hidden="true" className="pointer-events-none invisible absolute h-0 overflow-hidden whitespace-nowrap text-[13px] font-semibold">
           {ordem.map((t) => <span key={t.href} className={cn('inline-block px-[15px]', numeros[t.href] != null && 'pr-[45px]')}>{t.nome}</span>)}
@@ -57,10 +73,12 @@ export default function BarraDoLugar({ onde, numeros = {} }: { onde: OndeEstou; 
         {lugar.telas.length > 1 && (
           <AbasDoShell.Provider value={SEM_ABAS_NO_SHELL}>
             <PageHeaderTabs
-              className="flex-nowrap"
-              ghosts={ordem.map((t) => ({ key: t.href, label: t.nome, href: t.href, badge: numeros[t.href], recarrega: !t.inertia }))}
+              className="flex-nowrap max-md:[&_[role=tab]]:h-11"
+              ghosts={ordem.map((t) => ({ key: t.href, label: t.nome, href: t.href, badge: numeros[t.href] }))}
+              aoAbrir={aoAbrir}
               activeGhostKey={aba?.href}
-              maxVisible={cabem}
+              maxVisible={comLista ? cabem : ordem.length}
+              scrollable={!comLista}
               rotuloDoMais="Mais"
             />
           </AbasDoShell.Provider>
@@ -74,10 +92,11 @@ export default function BarraDoLugar({ onde, numeros = {} }: { onde: OndeEstou; 
                     href={t.href}
                     aria-current={t.href === atual ? 'page' : undefined}
                     className={cn(
-                      'inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3 text-[13px] md:h-[30px]',
+                      'relative inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3 text-[13px] md:h-[30px]',
+                      'max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-1', // alvo de toque de 44px
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       t.href === atual
-                        ? 'border-transparent bg-accent font-semibold text-accent-foreground'
+                        ? 'border-primary bg-primary/10 font-semibold text-foreground'
                         : 'border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                     )}
                   >

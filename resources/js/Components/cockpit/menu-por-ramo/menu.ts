@@ -97,6 +97,12 @@ export function ondeEstou(menu: MenuNovo, endereco: string): OndeEstou | null {
   return melhor;
 }
 
+/** Nome da aba aberta; nulo quando a página é uma tela de dentro dela (a venda 123 não se chama "Todas as vendas"). */
+export function nomeDaTela(onde: OndeEstou | null, endereco: string): string | undefined {
+  const alvo = onde?.filha ?? onde?.aba;
+  return alvo && limparBarra(new URL(alvo.href, BASE).pathname) === limparBarra(new URL(endereco, BASE).pathname) ? alvo.nome : undefined;
+}
+
 /** Lista e janela abrem fora do `.cockpit`, onde a letra do sistema não chega sozinha. */
 export const LETRA_DO_SISTEMA = "font-['IBM_Plex_Sans',ui-sans-serif,system-ui,sans-serif]";
 
@@ -130,6 +136,9 @@ export interface Achado {
   cor?: number;
   /** Onde fica: "Comercial › Vendas". */
   caminho: string;
+  /** Nome do lugar, e se a tela é a que ele abre. */
+  lugar: string;
+  porta: boolean;
   /** Nome anterior que casou com o texto, quando o nome atual não casa. */
   antes?: string;
 }
@@ -139,42 +148,70 @@ export const semAcento = (s: string): string => s.toLowerCase().normalize('NFD')
 
 function indice(menu: MenuNovo): Achado[] {
   const saida: Achado[] = [];
-  const por = (tela: TelaDoMenu, acao: boolean, icone: string, partes: string[], cor?: number) =>
-    saida.push({ tela, acao, icone, cor, caminho: partes.filter((p, i) => i === 0 || (p !== tela.nome && p !== partes[i - 1])).join(' › ') });
-  const lugar = (l: LugarDoMenu, g?: GrupoDoMenu) => {
+  const por = (tela: TelaDoMenu, acao: boolean, icone: string, partes: string[], cor?: number, lugar = '', porta = false) =>
+    saida.push({ tela, acao, icone, cor, lugar, porta, caminho: partes.filter((p, i) => i === 0 || (p !== tela.nome && p !== partes[i - 1])).join(' › ') });
+  const varrer = (l: LugarDoMenu, g?: GrupoDoMenu) => {
     const partes = [g?.nome ?? NOME_DO_TOPO, l.nome];
+    const porta = enderecoDo(l);
     for (const t of l.telas) {
-      if (!t.dentro?.some((d) => d.href === t.href)) por(t, false, l.icone, partes, g?.cor);
-      for (const d of t.dentro ?? []) por(d, false, l.icone, [...partes, t.nome], g?.cor);
+      if (!t.dentro?.some((d) => d.href === t.href)) por(t, false, l.icone, partes, g?.cor, l.nome, t.href === porta);
+      for (const d of t.dentro ?? []) por(d, false, l.icone, [...partes, t.nome], g?.cor, l.nome, d.href === porta);
     }
-    for (const a of l.acoes) por(a, true, 'plus', partes, g?.cor);
+    for (const a of l.acoes) por(a, true, 'plus', partes, g?.cor, l.nome);
   };
-  menu.topo.forEach((l) => lugar(l));
-  menu.grupos.forEach((g) => g.lugares.forEach((l) => lugar(l, g)));
+  menu.topo.forEach((l) => varrer(l));
+  menu.grupos.forEach((g) => g.lugares.forEach((l) => varrer(l, g)));
   menu.conta.forEach((t) => por(t, false, 'user', ['Menu da pessoa']));
   return saida;
 }
 
-/** A tela lista as palavras da mais própria para a menos: "boleto" é a primeira de Cobrança e a última de Faturas. */
-const ordemNaBusca = (palavras: string[] | undefined, busca: string): number => {
-  const i = (palavras ?? []).findIndex((p) => semAcento(p).startsWith(busca));
-  return i < 0 ? 0 : 18 - i * 3;
+/** Palavras sem acento, hífen nem plural: "NF-e" é "nfe", "Relatórios" é "relatorio", "Comissões" é "comissao". */
+const semPlural = (p: string): string => {
+  if (p.length < 4) return p;
+  return p.replace(/oes$/, 'ao').replace(/([ao])is$/, '$1l').replace(/ns$/, 'm').replace(/([rz])es$/, '$1').replace(/([^s])s$/, '$1');
 };
+const VAZIAS = new Set(['a', 'o', 'as', 'os', 'e', 'de', 'da', 'do', 'das', 'dos', 'em', 'no', 'na', 'por', 'para', 'com']);
+/** Sigla que a pessoa digita e o menu escreve por extenso. */
+const SIGLAS: Record<string, string> = { os: 'ordens de serviço', op: 'ordens de produção', nf: 'nota fiscal', cc: 'conta corrente' };
+const palavrasDe = (texto: string): string[] => semAcento(texto).replace(/[-./]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+/** Só as que dizem algo; se todas são ligação ("de"), ficam como vieram. */
+const uteis = (texto: string): string[] => {
+  const boas = texto.split(/\s+/).filter((p) => !VAZIAS.has(p)).flatMap(palavrasDe); // "OS" maiúsculo é sigla, "os" não
+  return boas.length > 0 ? boas : palavrasDe(texto);
+};
+const palavraCasa = (digitada: string, palavra: string): boolean => palavra.startsWith(digitada) || semPlural(palavra).startsWith(semPlural(digitada));
+const contem = (busca: string[], texto: string[]): boolean => busca.every((b) => texto.some((t) => palavraCasa(b, t)));
+const igual = (a: string[], b: string[]): boolean => a.length === b.length && a.every((p, i) => semPlural(p) === semPlural(b[i]!));
 
-/** Telas e ações pelo nome novo ou antigo, sem ligar para acento; o nome igual vem primeiro. */
+/** Quanto a tela responde ao que foi digitado; 0 = não responde. O nome atual vale mais que as palavras, e elas mais que o nome antigo. */
+function nota(a: Achado, busca: string[]): { pontos: number; antes?: string } {
+  const nome = uteis(a.tela.nome);
+  if (igual(busca, nome)) return { pontos: 100 };
+  const lugar = uteis(a.lugar);
+  if (igual(busca, lugar) && (a.porta || (!a.acao && contem(nome, lugar)))) return { pontos: contem(nome, lugar) ? 97 : 95 };
+  if (contem(busca, nome)) return { pontos: palavraCasa(busca[0]!, nome[0]!) ? 70 : 50 };
+  // A tela lista as palavras da mais própria para a menos: "boleto" é a primeira de Cobrança e a última de Faturas.
+  const i = (a.tela.busca ?? []).findIndex((p) => contem(busca, uteis(p)));
+  if (i >= 0) return { pontos: 60 - i * 2 };
+  const antes = a.tela.antes?.find((n) => contem(busca, uteis(n)));
+  if (antes) return { pontos: 30, antes };
+  if (contem(busca, [...nome, ...uteis(a.caminho)])) return { pontos: 20 };
+  const tudo = [...nome, ...uteis(a.caminho), ...[...(a.tela.busca ?? []), ...(a.tela.antes ?? [])].flatMap(uteis)];
+  return { pontos: contem(busca, tudo) ? 10 : 0 };
+}
+
+/** Telas e ações pelo nome novo ou antigo, sem ligar para acento, hífen ou plural; o nome igual vem primeiro. */
 export function procurar(menu: MenuNovo, texto: string, teto = 8): Achado[] {
-  const busca = semAcento(texto).trim();
-  const palavras = busca.split(/\s+/).filter(Boolean);
-  if (palavras.length === 0) return [];
+  const digitadas = palavrasDe(texto);
+  // A sigla vale como foi digitada ("OS") e por extenso ("ordens de serviço").
+  const jeitos = [digitadas, digitadas.flatMap((p) => palavrasDe(SIGLAS[p] ?? p))]
+    .map((ps, i) => (i === 0 && ps.some((p) => p in SIGLAS) ? ps : uteis(ps.join(' '))))
+    .filter((ps) => ps.length > 0);
+  if (jeitos.length === 0) return [];
   return indice(menu)
     .flatMap((a) => {
-      const nome = semAcento(a.tela.nome);
-      const antigos = a.tela.antes ?? [];
-      const tudo = [nome, ...antigos.map(semAcento), ...(a.tela.busca ?? []).map(semAcento), semAcento(a.caminho)].join(' ');
-      if (!palavras.every((p) => tudo.includes(p))) return [];
-      const antigo = antigos.find((n) => semAcento(n).includes(busca));
-      const pontos = (nome === busca ? 100 : 0) + (nome.startsWith(busca) ? 50 : 0) + (nome.includes(busca) ? 20 : 0) + (antigo ? 24 : 0) + ordemNaBusca(a.tela.busca, busca) - nome.length / 40;
-      return [{ achado: { ...a, antes: nome.includes(busca) ? undefined : antigo }, pontos }];
+      const melhor = jeitos.map((j) => nota(a, j)).reduce((x, y) => (y.pontos > x.pontos ? y : x));
+      return melhor.pontos === 0 ? [] : [{ achado: { ...a, antes: melhor.antes }, pontos: melhor.pontos - a.tela.nome.length / 40 }];
     })
     .sort((a, b) => b.pontos - a.pontos)
     .slice(0, teto)
@@ -225,6 +262,8 @@ export interface AbasNoShell {
   enderecos: ReadonlySet<string>;
   /** Endereço da página aberta. */
   tela: string;
+  /** Nome da aba aberta, quando a página é a própria aba e não uma tela de dentro dela. */
+  nome?: string;
   /** A tela diz o número de cada aba (notas a transmitir, casos), e a barra do lugar mostra. */
   anotar: (numeros: Record<string, number | string>) => void;
 }
@@ -234,7 +273,7 @@ export const AbasDoShell = createContext<AbasNoShell>(SEM_ABAS_NO_SHELL);
 
 export function enderecosDoMenu(menu: MenuNovo): Set<string> {
   const saida = new Set<string>();
-  for (const l of [...menu.topo, ...menu.grupos.flatMap((g) => g.lugares)]) {
+  for (const l of [...menu.topo, ...menu.grupos.flatMap((g) => g.lugares), { telas: menu.conta }]) {
     for (const t of l.telas) {
       saida.add(t.href);
       t.dentro?.forEach((d) => saida.add(d.href));
@@ -245,6 +284,9 @@ export function enderecosDoMenu(menu: MenuNovo): Set<string> {
 
 /** O menu por ramo está em uso: a barra do lugar é quem mostra as abas do módulo. */
 export const useAbasNoShell = (): boolean => useContext(AbasDoShell).enderecos.size > 0;
+
+/** Título da tela: com o menu por ramo, o nome da aba em que a pessoa clicou; sem ele, o de sempre. */
+export const useNomeNoMenu = (deSempre: string): string => useContext(AbasDoShell).nome ?? deSempre;
 
 interface Aba { href: string; badge?: number | string }
 

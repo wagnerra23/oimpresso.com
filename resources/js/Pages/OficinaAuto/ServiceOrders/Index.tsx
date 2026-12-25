@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Search, X } from 'lucide-react';
 import { Inline, Stack } from '@/Components/layout';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
+import { useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 import DeferredComErro from '@/Components/shared/DeferredComErro';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
@@ -97,7 +98,7 @@ export default function ServiceOrdersIndex({ filters, ordens, contagens, mecanic
       <Head title="Ordens de serviço · Oficina Auto" />
       <Stack className="min-h-0 flex-1 bg-background">
         <PageHeader
-          title="Oficina Auto"
+          title={useNomeNoMenu('Oficina Auto')}
           actions={<PageHeaderPrimary label="Nova OS" href={`${ROTA}/create`} title="Nova OS (N)" />}
           below={<ModuleTabs modulo="Oficina Auto" />}
         />

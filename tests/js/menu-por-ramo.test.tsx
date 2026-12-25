@@ -18,7 +18,7 @@ import type React from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import SubNav from '@/Components/shared/SubNav';
-import { ondeEstou, procurar, quantasCabem, repartir, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
+import { ondeEstou, procurar, quantasCabem, repartir, useNomeNoMenu, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 
 const t = (nome: string, href: string, extra: Partial<TelaDoMenu> = {}): TelaDoMenu => ({ nome, href, inertia: true, ...extra });
 const MENU: MenuNovo = {
@@ -130,6 +130,26 @@ describe('busca', () => {
     novo.grupos[2]!.lugares[0]!.telas[0]!.busca = ['boleto']; // Notas fiscais
     expect(procurar(novo, 'boleto').map((a) => a.tela.nome)).toEqual(['Notas fiscais', 'Grupos']);
   });
+  it('UC-SHELL-23 · hífen, plural e sigla não atrapalham, e a tela com o nome vem antes das que só falam dele', () => {
+    const novo = structuredClone(MENU);
+    novo.grupos.push({ chave: 'mais', nome: 'Gestão', icone: 'x', cor: 1, lugares: [
+      { chave: 'os', nome: 'Ordens de serviço', icone: 'x', acoes: [t('Nova OS', '/os/create')], telas: [t('Atenção do dia', '/atencao'), t('Ordens', '/os')] },
+      { chave: 'rel', nome: 'Relatórios', icone: 'x', acoes: [], telas: [t('Clientes e fornecedores', '/r1', { antes: ['Cliente'] }), t('Compras por produto', '/r2', { antes: ['Compra'] }), t('Custos', '/r3'), t('Conferir cobranças', '/r4'), t('Comissões', '/r5')] },
+    ] });
+    const hrefs = (q: string) => procurar(novo, q).map((a) => a.tela.href);
+    expect(hrefs('cliente')[0]).toBe('/cliente');
+    expect(hrefs('compra')[0]).toBe('/compras');
+    expect(hrefs('nfe')).toEqual(['/fiscal/nfe']);
+    expect(hrefs('NF-e')).toEqual(['/fiscal/nfe']);
+    expect(hrefs('comissão')[0]).toBe('/r5');
+    expect(hrefs('ordem de serviço')[0]).toBe('/os');
+    expect(hrefs('nova os')).toEqual(['/os/create']);
+    const os = hrefs('os');
+    expect(os).toContain('/os');
+    expect(os).toContain('/os/create');
+    expect(os).not.toContain('/r3');
+    expect(hrefs('de')).not.toContain('/r3');
+  });
   it('UC-SHELL-23 · na tela com busca própria o Ctrl K abre só a dela, mesmo registrada depois do menu', () => {
     montar('/sells');
     const daTela = vi.fn((e: KeyboardEvent) => e.preventDefault());
@@ -219,6 +239,27 @@ describe('barra do lugar', () => {
     montar('/sells', { filho: <SubNav items={[...itens, { label: 'Lista Z', href: '/z1' }, { label: 'Lista W', href: '/z2' }]} /> });
     expect(screen.getByText('Lista X')).toBeTruthy();
   });
+  it('UC-SHELL-22 · um clique na aba abre a tela uma vez só, sem recarregar, também quando ela ainda é antiga', () => {
+    const novo = structuredClone(MENU);
+    for (const x of novo.grupos[1]!.lugares[0]!.telas) x.inertia = false;
+    montar('/sells', { novo });
+    fireEvent.click(screen.getByRole('tab', { name: 'Rascunhos' }));
+    expect(visitar).toHaveBeenCalledTimes(1);
+    expect(visitar.mock.calls[0]?.[0]).toContain('/sells/drafts');
+    fireEvent.click(screen.getByRole('tab', { name: 'Pedidos' }), { ctrlKey: true });
+    expect(visitar).toHaveBeenCalledTimes(1);
+  });
+  it('UC-SHELL-22 · o título da tela acompanha o nome da aba, e a tela de dentro fica com o dela', () => {
+    const Titulo = () => <h1>{useNomeNoMenu('Cotações')}</h1>;
+    montar('/sells/quotations?pagina=2', { filho: <Titulo /> });
+    expect(screen.getByRole('heading', { name: 'Orçamentos' })).toBeTruthy();
+    cleanup();
+    montar('/sells/quotations/12', { filho: <Titulo /> });
+    expect(screen.getByRole('heading', { name: 'Cotações' })).toBeTruthy();
+    cleanup();
+    montar('/sells/quotations', { novo: null, filho: <Titulo /> });
+    expect(screen.getByRole('heading', { name: 'Cotações' })).toBeTruthy();
+  });
   it('UC-SHELL-22 · lugar de uma tela só não ganha barra', () => {
     montar('/stock-transfers');
     expect(document.querySelector('[data-contract="barra-do-lugar"]')).toBeNull();
@@ -254,5 +295,26 @@ describe('celular', () => {
     fireEvent.click(within(lado()).getByRole('button', { name: /Cadastro/ }));
     expect(within(lado()).getByRole('link', { name: 'Clientes' })).toBeTruthy();
     expect(within(lado()).queryByRole('link', { name: 'PDV' })).toBeNull();
+  });
+});
+
+describe('menu por ramo na tela antiga', () => {
+  it('UC-SHELL-26 · monta o menu, as abas e a busca, e abre com carga completa', async () => {
+    const ir = vi.fn();
+    vi.stubGlobal('location', { pathname: '/pos', search: '', origin: 'http://x', assign: ir, reload: vi.fn() });
+    const { MenuNaTelaAntiga } = await import('@/menu-na-tela-antiga');
+    const barra = document.body.appendChild(document.createElement('div'));
+    render(<MenuNaTelaAntiga menu={MENU} empresa="Empresa Fictícia" titulo="PDV" barra={barra} />);
+    expect(within(lado()).getByRole('link', { name: 'Vendas' }).getAttribute('aria-current')).toBe('page');
+    expect(within(barra).getByRole('tab', { selected: true }).textContent).toBe('Vendas do PDV');
+    fireEvent.click(within(barra).getByRole('tab', { name: 'Rascunhos' }));
+    expect(ir.mock.calls).toEqual([['/sells/drafts']]);
+    expect(visitar).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    fireEvent.change(await screen.findByPlaceholderText('Buscar tela ou ação'), { target: { value: 'nova venda' } });
+    fireEvent.click(await screen.findByText('Nova venda'));
+    expect(ir).toHaveBeenLastCalledWith('/sells/create');
+    barra.remove();
+    vi.unstubAllGlobals();
   });
 });

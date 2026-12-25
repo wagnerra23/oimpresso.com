@@ -30,6 +30,9 @@ final class MenuPorRamo
     /** @var array<int, string> item do menu de hoje => primeiro lugar que ficou com uma tela dele */
     private array $lugarDoItem = [];
 
+    /** @var array<string, true> endereço de `junto` que já tem lugar */
+    private array $mostradas = [];
+
     private User $pessoa;
 
     private int $empresa;
@@ -60,6 +63,7 @@ final class MenuPorRamo
         $this->pessoa = $pessoa;
         $this->empresa = $empresa;
         $this->lugarDoItem = [];
+        $this->mostradas = [];
         if ($espaco !== null) {
             // O menu do espaço tem tela própria que o módulo não publica (o Início da associação); a prova dela já foi feita lá.
             $bruto = [...$bruto, ...$hoje];
@@ -85,6 +89,10 @@ final class MenuPorRamo
             if (isset($prontos[$chave])) {
                 $prontos[$chave] += array_intersect_key($bruto[$n], ['pendentes' => 1, 'rotas' => 1]);
             }
+        }
+        // O lugar de um ramo que não entrou também sabe quem a rota barra: a tela dele não volta como sobra.
+        foreach ((array) config('menu_novo.lugares') as $def) {
+            array_map(fn (array $t) => $this->liberada($t), [...$def['telas'], ...($def['acoes'] ?? [])]);
         }
         $avulsos = $this->sobras($bruto, $hoje, $prontos, array_column($grupos, 'chave'));
 
@@ -164,14 +172,16 @@ final class MenuPorRamo
     /** @param  array<int|string, mixed>  $def */
     private function liberada(array $def): bool
     {
-        $prova = $this->prova((string) ($def['junto'] ?? $def['prova'] ?? $def[1]));
-        if ($prova === null) {
+        $propria = (string) ($def['prova'] ?? $def[1]);
+        if ($this->prova($propria) === null && (! isset($def['junto']) || $this->prova((string) $def['junto']) === null)) {
             return false;
         }
-        $passa = $this->passa((array) ($def['pede'] ?? []));
+        $publicada = isset($this->publicadas[$propria]);
+        // O menu de hoje já mostra a tela: a chave e a função da empresa não a escondem, só a permissão.
+        $passa = $this->passa(array_filter((array) ($def['pede'] ?? []), fn (string $p) => ! $publicada || ! str_contains($p, ':')));
         // Publicada no menu de hoje, mas a rota barra esta pessoa: sai da fila para não voltar em "Mais".
-        if (! $passa && ! isset($def['junto']) && $prova === ($def['prova'] ?? $def[1])) {
-            $this->publicadas[$prova]['usada'] = true;
+        if (! $passa && $publicada) {
+            $this->publicadas[$propria]['usada'] = true;
         }
 
         return $passa;
@@ -236,7 +246,9 @@ final class MenuPorRamo
         $telas = array_values(array_filter(array_map(fn ($t) => $this->tela($t, $chave), (array) $def['telas'])));
         $acoes = array_values(array_filter(array_map(fn ($t) => $this->tela($t, $chave), (array) ($def['acoes'] ?? []))));
         if ($telas === []) {
-            return null;
+            // Quem só lança (compra, por exemplo) tem a ação e nenhuma tela: o lugar abre nela, com o nome dela.
+            return count($acoes) === 1 ? ['chave' => $chave, 'nome' => $acoes[0]['nome'], 'icone' => $def['icone'], 'telas' => $acoes, 'acoes' => []]
+                : ($acoes === [] ? null : ['chave' => $chave, 'nome' => $def['nome'], 'icone' => $def['icone'], 'telas' => $acoes, 'acoes' => []]);
         }
 
         return ['chave' => $chave, 'nome' => $def['nome'], 'icone' => $def['icone'], 'telas' => $telas, 'acoes' => $acoes];
@@ -250,6 +262,9 @@ final class MenuPorRamo
     {
         $dentro = array_values(array_filter(array_map(fn ($t) => $this->tela($t, $lugar), (array) ($def['dentro'] ?? []))));
         $propria = $def[1] !== null && $this->liberada($def) ? $this->usar($def, $lugar) : null;
+        if ($propria === null && isset($def['ou'])) {
+            return $this->tela([1 => $def['ou']] + array_diff_key($def, ['ou' => 1, 'junto' => 1, 'prova' => 1]), $lugar);
+        }
         if ($propria === null && $dentro === []) {
             return null;
         }
@@ -282,7 +297,10 @@ final class MenuPorRamo
         $href = (string) $def[1];
         $prova = $this->prova((string) ($def['prova'] ?? $href));
         if (isset($def['junto']) && $prova === null) {
-            return ['href' => $href, 'inertia' => false];
+            $repetida = isset($this->mostradas[$href]);
+            $this->mostradas[$href] = true;
+
+            return $repetida ? null : ['href' => $href, 'inertia' => false];
         }
         $p = &$this->publicadas[(string) $prova];
         $mesma = $prova === ($def['prova'] ?? $href);
@@ -295,7 +313,12 @@ final class MenuPorRamo
                 $this->lugarDoItem[$p['item']] ??= $lugar;
             }
         }
-        $antes = [...(array) ($def['antes'] ?? []), ...($mesma ? array_filter($p['nomes'], fn (string $n) => mb_strtolower($n) !== mb_strtolower((string) $def[0])) : [])];
+        $nomes = $mesma ? $p['nomes'] : [];
+        if (isset($def['ou'], $this->publicadas[$def['ou']])) {
+            $this->publicadas[$def['ou']]['usada'] = true;
+            array_push($nomes, ...$this->publicadas[$def['ou']]['nomes']);
+        }
+        $antes = [...(array) ($def['antes'] ?? []), ...array_filter($nomes, fn (string $n) => mb_strtolower($n) !== mb_strtolower((string) $def[0]))];
 
         return ['href' => $href, 'inertia' => $p['inertia']] + ($antes === [] ? [] : ['antes' => $antes]);
     }
@@ -347,7 +370,8 @@ final class MenuPorRamo
             $trecho = explode('/', trim((string) preg_replace('/[?#].*$/', '', $telas[0]['href']), '/'))[0];
             $doItem = (string) ($item['group'] ?? '');
             $grupo = config('menu_novo.sobras')[$trecho] ?? config('menu_novo.grupo_do_modulo')[$doItem] ?? $doItem;
-            $avulsos[in_array($grupo, $grupos, true) ? $grupo : $grupos[count($grupos) - 1]][] = [
+            $grupo = in_array($grupo, $grupos, true) ? $grupo : (in_array('sistema', $grupos, true) ? 'sistema' : $grupos[count($grupos) - 1]);
+            $avulsos[$grupo][] = [
                 'chave' => 'item_'.$n, 'nome' => (string) $item['label'], 'icone' => (string) ($item['icon'] ?? 'Circle'), 'telas' => $telas, 'acoes' => $acoes,
             ] + array_intersect_key($item, ['pendentes' => 1, 'rotas' => 1]);
         }

@@ -16,6 +16,7 @@ import { FileText, Plus, Printer, RefreshCw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { PageHeader } from '@/Components/PageHeader';
+import { useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 import AbasVendas from './_components/AbasVendas';
 import { Inline } from '@/Components/layout';
 import {
@@ -233,7 +234,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
         {/* Header — cabeçalho canônico + abas do módulo (protótipo venda-blade.jsx) */}
         <div data-contract="header">
           <PageHeader
-            title="Cotações"
+            title={useNomeNoMenu('Cotações')}
             subtitle={
               <>
                 <span className="vd-quote-badge" aria-label="Tipo: Orçamento">Orçamento</span>{' '}

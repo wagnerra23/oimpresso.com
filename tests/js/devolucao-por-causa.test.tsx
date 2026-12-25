@@ -28,6 +28,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
+import { AbasDoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import DevolucoesPorCausa from '@/Pages/SellReturn/PorCausa/Index';
 import OcorrenciasIndex from '@/Pages/SellReturn/Ocorrencias/Index';
 
@@ -198,5 +199,23 @@ describe('Lista de devoluções', () => {
     expect(link).not.toBeNull();
     expect(link.getAttribute('href')).toBe('/vendas/devolucoes/por-causa');
     expect(link.textContent).toMatch(/Por causa/);
+  });
+
+  it('UC-DVOC-38 · com o menu por ramo, "Por causa" e "RMA" já são abas no alto e saem do cabeçalho', () => {
+    render(
+      <AbasDoShell.Provider value={{ enderecos: new Set(['/vendas/devolucoes/por-causa', '/vendas/devolucoes/rma']), tela: '/vendas/devolucoes', anotar: () => undefined }}>
+        <OcorrenciasIndex
+          abas={[]}
+          anteriores={0}
+          kpis={{ registradas_mes: 0, em_andamento: 0, valor_mes: 0, a_pagar: 0 }}
+          ocorrencias={{ data: [], total: 0, current_page: 1, last_page: 1, per_page: 25, from: null, to: null, links: [] } as never}
+          detalhe={null}
+          filtros={{ estado: '', q: '' }}
+          permissions={{ registrar: true, configurar: true }}
+        />
+      </AbasDoShell.Provider>,
+    );
+    expect(document.querySelector('[data-contract="link-por-causa"], [data-contract="link-rma"]')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Nova devolução de venda' })).toBeTruthy();
   });
 });

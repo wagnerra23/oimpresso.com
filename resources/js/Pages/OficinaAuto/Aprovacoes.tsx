@@ -12,6 +12,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Box, Grid, Inline, Stack } from '@/Components/layout';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
+import { useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 import DeferredComErro from '@/Components/shared/DeferredComErro';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
@@ -186,7 +187,7 @@ export default function Aprovacoes({ pode_agir, aprovacoes }: Props) {
       <Head title="Aprovações · Oficina Auto" />
       <Stack className="min-h-0 flex-1 bg-background">
         <PageHeader
-          title="Oficina Auto"
+          title={useNomeNoMenu('Oficina Auto')}
           actions={<PageHeaderPrimary label="Nova OS" href="/oficina-auto/ordens-servico/create" />}
           below={<ModuleTabs modulo="Oficina Auto" />}
         />

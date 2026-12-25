@@ -7,6 +7,7 @@ import { Head } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { Box, Stack } from '@/Components/layout';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
+import { useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import SubNav from '@/Components/shared/SubNav';
 import { AjustesDaOficina, Equipe, Frota, Hoje, Numeros, Pecas, type Contexto } from './_components/gestao/partes';
@@ -53,7 +54,7 @@ export default function GestaoDaOficina({ recursos, gerente, ve_valores, ve_unid
       <Head title="Gestão · Oficina Auto" />
       <Stack className="min-h-0 flex-1 bg-background">
         <PageHeader
-          title="Oficina Auto"
+          title={useNomeNoMenu('Oficina Auto')}
           actions={<PageHeaderPrimary label="Nova OS" href="/oficina-auto/ordens-servico/create" />}
           below={<ModuleTabs modulo="Oficina Auto" />}
         />
