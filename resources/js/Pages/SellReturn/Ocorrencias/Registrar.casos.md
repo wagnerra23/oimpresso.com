@@ -4,7 +4,7 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-25"
 last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVREG-24 e 25 (aprovação por valor e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test; decisão 4 do Luiz (2026-12-10) mudou o caminho sem escolha financeira do UC-DVREG-14 (parcela a pagar em vez de abater a parcela da venda), teste em Modules/Financeiro/Tests/Feature/DevolucaoSemEscolhaAPagarContratoTest; decisão 8 do Luiz (2026-12-10) trouxe UC-MM-03 (de qual parcela sai o abatimento; a próxima em aberto vem marcada), teste em DevolucaoAbaterParcelaEscolhidaTest; decisão 4 do Luiz (2026-12-10) trouxe UC-DVREG-26 (o abater agrupa sozinho, com a prévia na tela), teste em DevolucaoFinanceiroOnda3Test e tests/js/devolucao-agrupa-sozinho.test.tsx"
 ---
 
@@ -259,4 +259,11 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 - **Persona:** quem faz a troca no balcão, com a venda de origem escolhida.
 - **Aceite:** Dado a venda (valores fictícios) de 120,00 + 180,00 com 9,9% de desconto (ou 29,71 fixo) · Quando devolvo as duas peças · Então o desconto vem sugerido em %, a tela mostra "pelo valor pago 270,30; pelo preço das peças 300,00" e a devolução sai 270,30. Quando zero o desconto · Então aparece "Motivo de devolver mais que o valor pago", "Concluir" fica desligado até preenchê-lo, o servidor recusa com 422 sem ele, e com ele a devolução sai 300,00 e o motivo fica gravado com quem registrou. Percentual gravado fora de 0–100% avisa "desconto errado" e não trava. Em %, compara o percentual (9,9 de 10 pede; 10 nunca pede, qualquer que seja o arredondamento); em valor, 1 centavo de folga. O abatimento fica fora da base do desconto. O rascunho reabre em % quando o desconto é o da venda (acompanha a quantidade), em valor quando foi mudado.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoDescontoDaVendaTest.php` — `UC-DVREG-29` (lane Domain · Pest MySQL) · tela: `tests/js/devolucao-desconto-da-venda.test.tsx` (Vitest).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-DVREG-30 · A desistência já diz a causa `[should]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado um item a devolver sem causa · Quando escolho o motivo "Desistência do cliente" · Então a causa fica "Cliente"; causa já escolhida não muda.
+- **Teste:** `tests/js/devolucao-onda4-setores.test.tsx` — `UC-DVREG-30`.
+- **Regressão que defende:** a loja ter de escolher um setor de produção para trocar uma camiseta.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

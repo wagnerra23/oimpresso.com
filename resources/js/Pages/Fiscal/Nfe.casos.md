@@ -624,6 +624,15 @@ mesmo de antes, sem grupo.
 
 Status: 🧪
 
+## UC-FNFE-126 · A nota é conferida no leiaute em que foi montada · `must`
+
+**Dado** um emitente do regime normal, uma devolução do Simples com o item da nota de origem ou uma nota de crédito
+**Quando** a nota é assinada e enviada **Então** a biblioteca confere no leiaute PL_010, o único que tem esses campos, e a
+nota chega à SEFAZ. Antes era conferida no PL_009 e recusada aqui, sem sair do sistema. A venda comum do Simples segue
+conferida no PL_009. Prova em `SerializacaoIbsCbsTest`, com a biblioteca de verdade e só a rede trocada por dublê.
+
+Status: 🧪
+
 ## UC-FNFE-19 · No modo SVC a NF-e vai na hora para a SEFAZ Virtual da UF · `must`
 
 **Dado** a contingência ligada em **SVC-AN** **Quando** sai uma NF-e **Então** o XML traz `<tpEmis>6</tpEmis>`

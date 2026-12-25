@@ -22,6 +22,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { Recusa } from './_components/campo';
 import { API, brl, chamar, ddmm, dataDoIso, hora, medidaDigitada, useAcao } from './_lib/campo';
 import { EscolherEquipe, EscolherJanela, EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './_components/Formulario';
+import { comPrefixo } from './_components/rotulos';
 
 export interface Chamado {
   id: number; cliente: string | null; os_id: number | null; os: string | null; ponto: string | null; contrato: string | null; origem: string; descricao: string; servico: string | null; parte: string | null; em_garantia: boolean;
@@ -97,7 +98,7 @@ export function LinhaChamado({ c, equipe, pode, veValor }: { c: Chamado; equipe:
         )}
         {aba === 'volta' && (
           <Painelzinho nome="Marcar a volta" enviar="Marcar" ocupado={ocupado} pronto={quem.length > 0 && j.dia !== ''} onVoltar={() => setAba(null)} onEnviar={() => void fazer(() => chamar('POST', `${url}/agendar`, { inicio: `${j.dia} ${j.de}`, fim: `${j.dia} ${j.ate}`, equipe: quem }))}>
-            {c.em_garantia && <p className="text-sm">Está na garantia: nada é cobrado e o custo fica na OS {c.os}.</p>}
+            {c.em_garantia && <p className="text-sm">Está na garantia: nada é cobrado e o custo fica na {comPrefixo(c.os)}.</p>}
             <EscolherJanela id={`v-${c.id}`} valor={j} onMudar={setJ} /><EscolherEquipe equipe={equipe} valor={quem} onMudar={setQuem} />
           </Painelzinho>
         )}

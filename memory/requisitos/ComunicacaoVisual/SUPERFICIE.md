@@ -14,7 +14,7 @@ module: ComunicacaoVisual
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ComunicacaoVisual/**` + `resources/js/Pages/ComunicacaoVisual/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 443 arquivos em 19 papéis.
+**Total mapeado:** 446 arquivos em 19 papéis.
 
 ## Controllers — 46
 
@@ -75,7 +75,7 @@ module: ComunicacaoVisual
 - [ComunicacaoVisualLiberado.php](../../../Modules/ComunicacaoVisual/Http/Middleware/ComunicacaoVisualLiberado.php)
 - [DataEhTexto.php](../../../Modules/ComunicacaoVisual/Http/Middleware/DataEhTexto.php)
 
-## Services — 100
+## Services — 102
 
 - [AceiteDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php)
 - [AgendaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/AgendaInstalacao.php)
@@ -102,6 +102,7 @@ module: ComunicacaoVisual
 - [DadoVariavel.php](../../../Modules/ComunicacaoVisual/Services/DadoVariavel.php)
 - [DuasAprovacoes.php](../../../Modules/ComunicacaoVisual/Services/DuasAprovacoes.php)
 - [EmpenhoDoGoverno.php](../../../Modules/ComunicacaoVisual/Services/EmpenhoDoGoverno.php)
+- [EnderecoDoCliente.php](../../../Modules/ComunicacaoVisual/Services/EnderecoDoCliente.php)
 - [EntregasDaOs.php](../../../Modules/ComunicacaoVisual/Services/EntregasDaOs.php)
 - [Envelopamento.php](../../../Modules/ComunicacaoVisual/Services/Envelopamento.php)
 - [EquipeDeRua.php](../../../Modules/ComunicacaoVisual/Services/EquipeDeRua.php)
@@ -141,6 +142,7 @@ module: ComunicacaoVisual
 - [InstalacaoEmRiscoSinal.php](../../../Modules/ComunicacaoVisual/Services/Motor/InstalacaoEmRiscoSinal.php)
 - [MudancaDaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/MudancaDaInstalacao.php)
 - [MudancasDaFicha.php](../../../Modules/ComunicacaoVisual/Services/MudancasDaFicha.php)
+- [NumeroDaOs.php](../../../Modules/ComunicacaoVisual/Services/NumeroDaOs.php)
 - [NumerosDaProducao.php](../../../Modules/ComunicacaoVisual/Services/NumerosDaProducao.php)
 - [ObraComVariasEquipes.php](../../../Modules/ComunicacaoVisual/Services/ObraComVariasEquipes.php)
 - [OpcoesDaProposta.php](../../../Modules/ComunicacaoVisual/Services/OpcoesDaProposta.php)
@@ -412,7 +414,7 @@ module: ComunicacaoVisual
 - 1 em [Modules/ComunicacaoVisual/Tests/Support/](../../../Modules/ComunicacaoVisual/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 17
+## Demais arquivos (manifestos, docs, assets e misc) — 18
 
 - [AtendenteDoClienteAgent.php](../../../Modules/ComunicacaoVisual/Ai/AtendenteDoClienteAgent.php)
 - [LeitorDePedidoAgent.php](../../../Modules/ComunicacaoVisual/Ai/LeitorDePedidoAgent.php)
@@ -428,6 +430,7 @@ module: ComunicacaoVisual
 - [linhasDe.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/linhasDe.ts)
 - [parteDoOrcamento.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/parteDoOrcamento.ts)
 - [rotulos.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/rotulos.ts)
+- [subtotalPorPeca.ts](../../../resources/js/Pages/ComunicacaoVisual/_components/subtotalPorPeca.ts)
 - [campo.ts](../../../resources/js/Pages/ComunicacaoVisual/_lib/campo.ts)
 - [perspectiva.ts](../../../resources/js/Pages/ComunicacaoVisual/_lib/perspectiva.ts)
 - [semana.ts](../../../resources/js/Pages/ComunicacaoVisual/_lib/semana.ts)

@@ -110,10 +110,10 @@ final class CancelarOs
     private function exigirCancelavel(int $businessId, Os $os): void
     {
         if (in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-            throw new \DomainException("A OS {$os->numero} já está ".($os->status_etapa === 'concluida' ? 'entregue' : 'cancelada').'.');
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já está ".($os->status_etapa === 'concluida' ? 'entregue' : 'cancelada').'.');
         }
         if ($os->transaction_id !== null || \Illuminate\Support\Facades\DB::table('comvis_faturas_parciais')->where('business_id', $os->business_id)->where('os_id', $os->id)->exists()) {
-            throw new \DomainException("A OS {$os->numero} já virou venda: cancele pela venda.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já virou venda: cancele pela venda.");
         }
         if (DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $os->id)->whereNull('finalizado_em')->exists()) {
             throw new \DomainException('Há uma impressão em andamento nesta OS: finalize o apontamento antes de cancelar.');

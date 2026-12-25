@@ -10,20 +10,24 @@ import { pedir } from './api';
 export interface Opcao { id: number; nome: string }
 export type TipoDeBusca = 'usuario' | 'cliente' | 'fornecedor' | 'seguradora' | 'unidade' | 'compra' | 'veiculo' | 'peca' | 'conversa';
 
-interface Props {
+interface Props<O extends Opcao> {
   id: string;
-  tipo: TipoDeBusca;
-  valor: Opcao | null;
-  onEscolher: (v: Opcao | null) => void;
+  /** Busca da lista geral; ou `url`, de uma rota própria que responde `{ opcoes }`. */
+  tipo?: TipoDeBusca;
+  url?: string;
+  valor: O | null;
+  onEscolher: (v: O | null) => void;
+  /** Texto menor ao lado do nome, como o saldo da peça. */
+  detalhe?: (o: O) => string | null;
   /** Mostra "Nenhum" no topo, para tirar a escolha. */
   opcional?: boolean;
   invalido?: boolean;
 }
 
-export default function EscolhaRemota({ id, tipo, valor, onEscolher, opcional = false, invalido = false }: Props) {
+export default function EscolhaRemota<O extends Opcao = Opcao>({ id, tipo, url, valor, onEscolher, detalhe, opcional = false, invalido = false }: Props<O>) {
   const [aberto, setAberto] = useState(false);
   const [q, setQ] = useState('');
-  const [opcoes, setOpcoes] = useState<Opcao[] | null>(null);
+  const [opcoes, setOpcoes] = useState<O[] | null>(null);
   const [falhou, setFalhou] = useState(false);
 
   useEffect(() => {
@@ -32,14 +36,14 @@ export default function EscolhaRemota({ id, tipo, valor, onEscolher, opcional = 
     setOpcoes(null);
     setFalhou(false);
     const espera = setTimeout(() => {
-      pedir<{ opcoes: Opcao[] }>(`opcoes?tipo=${tipo}&q=${encodeURIComponent(q)}`)
+      pedir<{ opcoes: O[] }>(`${url ? `${url}?` : `opcoes?tipo=${tipo}&`}q=${encodeURIComponent(q)}`)
         .then((r) => { if (vale) setOpcoes(r.opcoes); })
         .catch(() => { if (vale) { setOpcoes([]); setFalhou(true); } });
     }, q === '' ? 0 : 250);
     return () => { vale = false; clearTimeout(espera); };
-  }, [aberto, q, tipo]);
+  }, [aberto, q, tipo, url]);
 
-  const escolher = (v: Opcao | null) => { onEscolher(v); setAberto(false); setQ(''); };
+  const escolher = (v: O | null) => { onEscolher(v); setAberto(false); setQ(''); };
 
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
@@ -56,7 +60,7 @@ export default function EscolhaRemota({ id, tipo, valor, onEscolher, opcional = 
             <CommandEmpty>{opcoes === null ? 'Buscando…' : falhou ? 'A busca falhou. Tente de novo.' : 'Nada encontrado.'}</CommandEmpty>
             <CommandGroup>
               {opcional && valor ? <CommandItem value="nenhum" onSelect={() => escolher(null)}>Nenhum</CommandItem> : null}
-              {(opcoes ?? []).map((o) => <CommandItem key={o.id} value={String(o.id)} onSelect={() => escolher(o)}>{o.nome}</CommandItem>)}
+              {(opcoes ?? []).map((o) => <CommandItem key={o.id} value={String(o.id)} onSelect={() => escolher(o)}>{o.nome}{detalhe?.(o) ? <span className="ml-auto pl-2 text-xs text-muted-foreground">{detalhe(o)}</span> : null}</CommandItem>)}
             </CommandGroup>
           </CommandList>
         </Command>

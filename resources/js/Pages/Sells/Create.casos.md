@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: a mudança de 22/12 é a que a nota de 21/12 abaixo já descreve (cliente do link vai inteiro para a busca) mais o botão Cadastrar conforme a permissão (UC-SCLI). Nenhum UC desta tela muda
@@ -1052,3 +1052,17 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Aceite:** Dado a trava desligada (padrão) · Quando a mesma venda chega · Então grava como hoje e o log guarda `venda.alcada.seria_recusada`, para medir antes de ligar.
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-04`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-S13 · A busca e a linha da venda falam como a loja `[should]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma camiseta, que não controla número de série · Quando a vendedora busca e põe na venda · Então vê "10 Un em estoque", e a linha não pede IMEI. O campo de série aparece só no produto que controla série.
+- **Teste:** `JornadaLojaDeRoupaTest` (a busca devolve `enable_sr_no`); `tests/js/loja-de-roupa-demonstracao.test.tsx`.
+- **Regressão que defende:** "est. 10.0000Un" e campo de IMEI em toda peça de roupa.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S14 · No cartão, só o que a loja confere na maquininha `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado um pagamento em cartão · Então a tela pede final do cartão (4 dígitos), NSU e tipo, e não existe campo para número inteiro, validade ou código de segurança; número inteiro colado vira só o final. A recusa do servidor (desconto acima do limite) some do rodapé quando a venda é corrigida.
+- **Teste:** `tests/js/loja-de-roupa-demonstracao.test.tsx` — `UC-S14`.
+- **Regressão que defende:** guardar o cartão do cliente; mensagem de recusa que fica depois do acerto.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

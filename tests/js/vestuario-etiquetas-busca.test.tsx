@@ -67,7 +67,7 @@ describe('UC-VET-24 · busca por nome ou SKU', () => {
 
   it('a etiqueta pedida leva os ids e o sub_sku da variação escolhida', async () => {
     await buscarEEscolher()
-    fireEvent.click(screen.getByRole('button', { name: /Baixar ZPL/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Arquivo da impressora/ }))
 
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/lote/zpl'))).toBe(true))
     const [, init] = fetchMock.mock.calls.find(([u]) => String(u).includes('/lote/zpl'))!

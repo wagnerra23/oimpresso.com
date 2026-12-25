@@ -51,6 +51,8 @@ class UpdateVehicleRequest extends FormRequest
                     )
                 ),
             ],
+            'brand'             => ['nullable', 'string', 'max:60'],
+            'model'             => ['nullable', 'string', 'max:80'],
             'manufacture_year'  => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'model_year'        => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'renavam'           => ['nullable', 'string', 'max:11'],

@@ -7,7 +7,7 @@ por_que: a etiqueta é o elo entre a peça física e o POS — um código que o 
 owner: wagner
 related_us: [US-VEST-020]
 related_cu: [CU-VEST-01, CU-VEST-02, CU-VEST-03, CU-VEST-04, CU-VEST-05, CU-VEST-06, CU-VEST-07, CU-VEST-08]
-last_run: "2026-12-22"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-22: UC-VET-24 rodado localmente em vestuario-etiquetas-busca.test.tsx; os UC de Pest seguem com veredito da lane. ---- REGISTRO ANTERIOR: 2026-10-14 (PR #9400, decisao [W] tirar US-VEST-020 do subtitulo) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela e so o texto do subtitulo do PageHeader; nenhum UC afirma o subtitulo, nenhum calculo tocado. ---- REGISTRO ANTERIOR: 2026-10-13 (PR contratos de tela, modulos-faltantes thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (e um div sem classe em volta do PageHeader); nenhum UC afirma ancora, nenhum calculo tocado. ---- REGISTRO ANTERIOR: last_run 2026-07-28. 0 UC executado — trio nasce neste PR; veredito pendente da lane Modules Pest → Pest Vestuario"
 ---
 
@@ -324,3 +324,10 @@ G-2 UC↔teste) e o `anchor-lint ADR 0273`, esses sim required.
   itens antes de imprimir (evita desperdício de etiqueta)"* — há **edição**, não há **preview**
   (o clique baixa o arquivo). **Divergência aberta registrada nos dois lados** (SDD §9 D-2):
   podar a promessa ou construir o preview é decisão de produto ([W]), não conserto silencioso.
+
+## UC-VET-25 · "P/Preto" sai como tamanho P e cor Preto `[should]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma peça da grade "P/Preto" · Quando entra no lote · Então Tam = P e Cor = Preto; rótulo só de tamanho ou só de cor continua no campo certo. O preço segue sendo o que o operador informa (UC-VET-06). A tela mostra a etiqueta em milímetros.
+- **Teste:** `tests/js/loja-de-roupa-demonstracao.test.tsx` — `UC-VET-25`.
+- **Regressão que defende:** etiqueta com "P/Preto" no lugar do tamanho.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

@@ -150,9 +150,9 @@ it('Create.tsx pluga o modo grade (imports + fetch grade-matrix + expande célul
     expect($src)->toContain('purchase_line_tax_id');
 });
 
-it('Create.tsx preserva o fluxo manual (invariantes do Wave2)', function () {
+it('Create.tsx mantém itens, busca do cadastro e envio', function () {
     $src = file_get_contents(base_path(GM_PAGE));
-    foreach (['Itens da compra', 'adicionarLinhaVazia', 'removerLinha', "form.post('/purchases'"] as $needle) {
+    foreach (['Itens da compra', 'GradeProductCombobox', 'removerLinha', "form.post('/purchases'"] as $needle) {
         expect($src)->toContain($needle);
     }
 });

@@ -143,7 +143,7 @@ it('UC-CVSDO-07 [V0] o sinal se reparte pelas entregas: cada venda leva o que ca
     expect($conta())->toBe(['recebido' => '750.00', 'saldo' => '0.00']);
 });
 
-it('UC-CVSDO-11 [V0] sinal estornado pela venda deixa de contar como recebido, e volta a faltar', function () {
+it('UC-CVSDO-13 [V0] sinal estornado pela venda deixa de contar como recebido, e volta a faltar', function () {
     ($this->ligarTudo)();
     $os = ($this->abrir)();
     $saldo = app(SaldoDaOs::class);

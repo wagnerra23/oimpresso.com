@@ -12,7 +12,7 @@ lente: [construir]
 
 # 🗺️ PAINEL-SISTEMA — estado do oimpresso
 
-> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-24**. NÃO edite à mão — a próxima geração sobrescreve.
+> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-25**. NÃO edite à mão — a próxima geração sobrescreve.
 > Regenerar: `node scripts/governance/system-map.mjs`. Este é um **índice que aponta pros donos canônicos**, não uma cópia deles.
 > Views humanas (mapa 🗺️ / guia 🧭 em claude.ai) derivam DESTES dados.
 
@@ -447,7 +447,7 @@ lente: [construir]
 
 ## Rastro
 
-- **649** handoffs · **855** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **650** handoffs · **855** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
   - `2026-12-21-onda1-migracao-delphi-oimpresso`
   - `2026-12-20-analise-suporte-whatsapp-clientes-delphi`
@@ -457,4 +457,4 @@ lente: [construir]
   - `2026-12-17-telas-duplicadas`
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2026-12-24 · deriva das fontes canônicas, não as substitui._
+_Gerado por `scripts/governance/system-map.mjs` · 2026-12-25 · deriva das fontes canônicas, não as substitui._

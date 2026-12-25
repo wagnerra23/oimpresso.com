@@ -42,7 +42,7 @@ class CashRegisterController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\View\View|\Illuminate\Http\RedirectResponse
      */
     public function create()
     {
@@ -52,6 +52,11 @@ class CashRegisterController extends Controller
         //Check if there is a open register, if yes then redirect to POS screen.
         if ($this->cashRegisterUtil->countOpenedRegister() != 0) {
             return redirect()->action([\App\Http\Controllers\SellPosController::class, 'create'], ['sub_type' => $sub_type]);
+        }
+        // UC-SCAIXA-22: quem vê o Caixa do dia abre o turno nele. O reparo (`sub_type`) segue na tela antiga.
+        $user = auth()->user();
+        if (empty($sub_type) && ($user->can('direct_sell.view') || $user->can('view_own_sell_only') || $user->can('view_commission_agent_sell'))) {
+            return redirect('/vendas/caixa');
         }
         $business_id = request()->session()->get('user.business_id');
         $business_locations = BusinessLocation::forDropdown($business_id);

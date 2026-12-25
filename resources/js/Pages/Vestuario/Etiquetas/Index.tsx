@@ -19,7 +19,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 
 import BuscaVariacao from './_components/BuscaVariacao';
-import { rotuloDaVariacao, type VariacaoEncontrada } from './_components/variacao';
+import { tamanhoECor, type VariacaoEncontrada } from './_components/variacao';
 
 interface EtiquetaConfig {
   width_dots: number;
@@ -47,17 +47,15 @@ interface Props {
   config: EtiquetaConfig;
 }
 
-// O preço fica em 0 de propósito: quem informa é o operador (UC-VET-06). Variação com nome maior
-// que o campo Tam (10) é cor, não tamanho.
+// O preço fica em 0 de propósito: quem informa é o operador (UC-VET-06).
+const mm = (pontos: number, dpi: number) => Math.round((pontos / (dpi || 203)) * 25.4);
 function itemDaVariacao(v: VariacaoEncontrada): EtiquetaItem {
-  const rotulo = rotuloDaVariacao(v);
   return {
     id: crypto.randomUUID(),
     product_id: v.product_id,
     variation_id: v.variation_id,
     nome: v.name.slice(0, 120),
-    tamanho: rotulo.length <= 10 ? rotulo : '',
-    cor: rotulo.length > 10 ? rotulo.slice(0, 30) : '',
+    ...tamanhoECor(v),
     colecao: '',
     preco: 0,
     sku: v.sub_sku ?? '',
@@ -169,8 +167,8 @@ export default function EtiquetasIndex({ config }: Props) {
           ele passa a renderizar. O canon não repassa atributo ao DOM: a âncora fica no <div>. */}
       <div data-contract="cabecalho">
         <PageHeader
-          title="Etiquetas TAG vestuário"
-          subtitle="ZPL Argox/Zebra + PDF"
+          title="Etiquetas de roupa"
+          subtitle="Para a impressora de etiquetas ou em folha A4"
         />
       </div>
 
@@ -182,15 +180,15 @@ export default function EtiquetasIndex({ config }: Props) {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3 text-xs">
-            <Badge variant="outline">{config.width_dots}×{config.height_dots} dots</Badge>
-            <Badge variant="outline">{config.dpi} dpi</Badge>
-            <Badge variant="outline">margem {config.margin_dots} dots</Badge>
+            <Badge variant="outline">{mm(config.width_dots, config.dpi)} × {mm(config.height_dots, config.dpi)} mm</Badge>
+            <Badge variant="outline">impressora de {config.dpi} pontos por polegada</Badge>
+            <Badge variant="outline">margem {mm(config.margin_dots, config.dpi)} mm</Badge>
             {config.qr_enabled ? (
               <Badge className="bg-success-soft text-success-fg">
-                <QrCode className="mr-1 h-3 w-3" /> QR ativo
+                <QrCode className="mr-1 h-3 w-3" /> com QR code
               </Badge>
             ) : (
-              <Badge variant="secondary">QR desligado</Badge>
+              <Badge variant="secondary">sem QR code</Badge>
             )}
           </CardContent>
         </Card>
@@ -199,7 +197,7 @@ export default function EtiquetasIndex({ config }: Props) {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Lote ({items.length} {items.length === 1 ? 'item' : 'itens'})</CardTitle>
             <div className="flex items-center gap-2">
-              <Label htmlFor="copies" className="text-xs">cópias×</Label>
+              <Label htmlFor="copies" className="text-xs">Cópias</Label>
               <Input
                 id="copies"
                 type="number"
@@ -273,7 +271,7 @@ export default function EtiquetasIndex({ config }: Props) {
                 ) : (
                   <>
                     <Printer className="mr-2 h-4 w-4" />
-                    Baixar ZPL ({totalEtiquetas}×)
+                    Arquivo da impressora de etiquetas ({totalEtiquetas})
                   </>
                 )}
               </Button>
@@ -287,7 +285,7 @@ export default function EtiquetasIndex({ config }: Props) {
                 ) : (
                   <>
                     <FileText className="mr-2 h-4 w-4" />
-                    Gerar PDF ({totalEtiquetas}×)
+                    PDF em folha A4 ({totalEtiquetas})
                   </>
                 )}
               </Button>
@@ -296,8 +294,7 @@ export default function EtiquetasIndex({ config }: Props) {
         </Card>
 
         <p className="text-xs text-muted-foreground">
-          ZPL gera arquivo .zpl pra enviar TCP/USB direto pra impressora Argox/Zebra.
-          PDF baixa um arquivo A4 com 4×8 etiquetas (32 por folha), para impressora comum.
+          O arquivo da impressora de etiquetas (ZPL) serve para Zebra e Argox. O PDF tem 32 etiquetas por folha A4, para impressora comum.
         </p>
       </div>
     </>

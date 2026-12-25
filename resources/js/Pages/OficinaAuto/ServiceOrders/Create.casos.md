@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "UC-OCR-11 a 19 nascem com o formulário novo; os de tela rodam no vitest; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
 related_us: [US-OFICINA-001, US-OFICINA-003, US-OFICINA-027, US-OFICINA-038, US-OFICINA-039, US-AUTO-005]
 related_cu: [CU-OFI-04, CU-OFI-07, CU-OFI-15, CU-OFI-19]

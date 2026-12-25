@@ -15,6 +15,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Entities\Os;
 use Modules\ComunicacaoVisual\Services\FichaDaOs;
+use Modules\ComunicacaoVisual\Services\NumeroDaOs;
 
 /**
  * OS da gráfica: lista por etapa e avanço da etapa até "entregue" (auditoria de uso 2026-12-06, lacuna B4).
@@ -160,8 +161,8 @@ class OrdemController extends Controller
             $permitidas = self::proximas((string) $ordem->status_etapa);
             if (! in_array($dados['etapa'], $permitidas, true)) {
                 $msg = $permitidas === []
-                    ? "A OS {$ordem->numero} está {$this->rotulo($ordem->status_etapa)} e não muda mais de etapa."
-                    : "A OS {$ordem->numero} está em {$this->rotulo($ordem->status_etapa)}: o próximo passo é "
+                    ? "A ".NumeroDaOs::com($ordem->numero)." está {$this->rotulo($ordem->status_etapa)} e não muda mais de etapa."
+                    : "A ".NumeroDaOs::com($ordem->numero)." está em {$this->rotulo($ordem->status_etapa)}: o próximo passo é "
                         .implode(' ou ', array_map(fn ($e) => $this->rotulo($e), $permitidas)).'.';
 
                 return response()->json(['message' => $msg], 422);
@@ -180,14 +181,14 @@ class OrdemController extends Controller
             if ($ordem->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'espera_cliente')) {
                 $motivo = \Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[(string) $ordem->parada_motivo] ?? 'esperando o cliente';
 
-                return response()->json(['message' => "A OS {$ordem->numero} está parada: ".mb_strtolower($motivo).'. Toque em "Voltar a produzir" antes de mudar a etapa.'], 422);
+                return response()->json(['message' => "A ".NumeroDaOs::com($ordem->numero)." está parada: ".mb_strtolower($motivo).'. Toque em "Voltar a produzir" antes de mudar a etapa.'], 422);
             }
 
             // UC-CVJOR-05: entrega com instalação marcada só depois do comprovante (fotos e assinatura).
             if ($dados['etapa'] === 'concluida' && \Modules\ComunicacaoVisual\Entities\Instalacao::query()
                 ->where('cv_instalacoes.business_id', $biz)->where('os_id', $ordem->id)
                 ->whereNotIn('status', ['concluida', 'cancelada'])->exists()) {
-                return response()->json(['message' => "A OS {$ordem->numero} tem instalação em aberto: conclua a instalação, com as fotos e a assinatura, antes de entregar."], 422);
+                return response()->json(['message' => "A ".NumeroDaOs::com($ordem->numero)." tem instalação em aberto: conclua a instalação, com as fotos e a assinatura, antes de entregar."], 422);
             }
 
             if (($trava = $this->oQueSegura($biz, (int) $ordem->id, $dados['etapa'])) !== null) {
@@ -267,7 +268,7 @@ class OrdemController extends Controller
         $era = (string) ($etapa['de'] ?? '');
 
         return response()->json([
-            'message' => "A OS {$ordem->numero} mudou depois que a Jana preencheu: estava em {$this->rotulo($era)} e agora está em "
+            'message' => "A ".NumeroDaOs::com($ordem->numero)." mudou depois que a Jana preencheu: estava em {$this->rotulo($era)} e agora está em "
                 ."{$this->rotulo($agora)}. Nada foi gravado. Descarte o rascunho e peça de novo na conversa, sobre a OS como está agora.",
             'mudou' => [[
                 'campo' => 'etapa',

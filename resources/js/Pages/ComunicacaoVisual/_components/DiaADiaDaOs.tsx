@@ -53,7 +53,7 @@ export function ParaProduzir({ osId, m, etapa, podeMudar, ocupado, agir, enviar 
           {!l.arte && podeMudar && (
             <Inline asChild wrap gap={2} className="mt-2">
               <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(url, { quem }); setQuem(''); }); }}>
-                <Input aria-label="Quem do cliente aprovou a arte" placeholder="Quem do cliente aprovou" className="min-w-48 flex-1" maxLength={120} value={quem} onChange={(e) => setQuem(e.target.value)} />
+                <Input aria-label="Quem do cliente aprovou a arte" placeholder="Quem do cliente aprovou" className="min-w-48 flex-1 w-auto!" maxLength={120} value={quem} onChange={(e) => setQuem(e.target.value)} />
                 <Button type="submit" size="sm" disabled={ocupado || quem.trim() === ''}>Registrar aprovação</Button>
               </form>
             </Inline>
@@ -142,7 +142,7 @@ export function EsperaDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: B
           {podeMudar && (
             <Inline asChild wrap gap={2}>
               <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/alteracao-de-arte`, { o_que: mudou }); setMudou(''); }); }}>
-                <Input aria-label="O que o cliente pediu para mudar" placeholder="O que o cliente pediu para mudar" className="min-w-48 flex-1" maxLength={500} value={mudou} onChange={(e) => setMudou(e.target.value)} />
+                <Input aria-label="O que o cliente pediu para mudar" placeholder="O que o cliente pediu para mudar" className="min-w-48 flex-1 w-auto!" maxLength={500} value={mudou} onChange={(e) => setMudou(e.target.value)} />
                 <Button type="submit" size="sm" variant="outline" disabled={ocupado || mudou.trim() === ''}>Registrar alteração</Button>
               </form>
             </Inline>
@@ -263,7 +263,7 @@ export function PecasDoCliente({ osId, m, podeMudar, podeFechar = podeMudar, ocu
                 {acao?.id === p.id && (
                   <Inline asChild wrap gap={2}>
                     <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/pecas-do-cliente/${p.id}/${acao.qual}`, acao.qual === 'dano' ? { dano: acao.texto } : { devolvida_a: acao.texto }); setAcao(null); }); }}>
-                      <Input aria-label={acao.qual === 'dano' ? 'O que aconteceu' : 'Quem levou'} placeholder={acao.qual === 'dano' ? 'O que aconteceu' : 'Quem levou'} className="min-w-48 flex-1" value={acao.texto} onChange={(e) => setAcao({ ...acao, texto: e.target.value })} />
+                      <Input aria-label={acao.qual === 'dano' ? 'O que aconteceu' : 'Quem levou'} placeholder={acao.qual === 'dano' ? 'O que aconteceu' : 'Quem levou'} className="min-w-48 flex-1 w-auto!" value={acao.texto} onChange={(e) => setAcao({ ...acao, texto: e.target.value })} />
                       <Button type="submit" size="sm" disabled={ocupado || acao.texto.trim() === ''}>Gravar</Button>
                       <Button type="button" size="sm" variant="ghost" onClick={() => setAcao(null)}>Voltar</Button>
                     </form>

@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-25"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-20, kit e adicional). A linha passa a guardar as peças do kit e os
@@ -313,6 +313,20 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-21`.
 - **Regressão que defende:** venda valendo de novo, com a cobrança reaberta e o estoque sem baixar.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-SEDIT-22 · Salvar a edição de uma venda paga não apaga o pagamento `[V0]` `[must]`
+- **Persona:** quem corrige uma observação ou endereço numa venda que já foi paga.
+- **Aceite:** Dado uma venda de 60,00 paga · Quando salva a edição sem mexer no pagamento · Então o pagamento continua lá e a venda segue paga.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-22`.
+- **Regressão que defende:** a tela não manda pagamento, e o servidor entendia que era para apagar os que existiam.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-23 · Saber quais vendas perderam pagamento pela edição `[V0]`
+- **Persona:** quem cuida do sistema, antes de decidir o que acertar.
+- **Aceite:** Dado uma venda que perdeu o pagamento ao salvar a edição e outra com o pagamento excluído pela tela · Quando roda `sells:pagamentos-apagados` · Então só a primeira aparece, com empresa, número e valor, sem cliente, e nada é gravado.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-23`.
+- **Regressão que defende:** acertar venda no escuro, ou misturar exclusão feita de propósito.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
 
 ## Trilha do tempo
 - 2026-12-06 · [CL] revalidação G-6 (lote ux-vendas): o aviso de anexo acima de 5 MB saiu do `window.alert` para mensagem no próprio campo (`role="alert"` + `aria-describedby`). O limite de 5 MB e o envio não mudam — nenhum UC desta tela muda. Não toca cálculo de valor nem estoque. A pergunta "recuperar rascunho" segue no `window.confirm` de propósito: tela Tier 0, fora deste lote de baixo risco.

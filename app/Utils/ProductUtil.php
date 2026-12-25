@@ -1754,6 +1754,7 @@ class ProductUtil extends Util
                 'products.name',
                 'products.type',
                 'products.enable_stock',
+                'products.enable_sr_no',
                 'variations.id as variation_id',
                 'variations.name as variation',
                 'VLD.qty_available',
