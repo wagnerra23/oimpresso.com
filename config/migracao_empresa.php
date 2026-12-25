@@ -17,8 +17,10 @@ return [
         // Plataforma e papel de dona do sistema.
         'subscriptions', 'roles', 'reference_counts', 'advisor_business_access', 'support_access_logs', 'usabilidade_eventos',
         'mcp_*', 'forja_*', 'acesso_*', 'app_idempotencia', 'app_menu_preferencias', 'ai_usage_log', 'aiassistance_history',
-        'kb_bridge_state', 'kb_health_history', 'jana_business_profile', 'jana_memoria_metricas', 'jana_cache_semantico',
+        'jana_business_profile', 'jana_memoria_metricas', 'jana_cache_semantico',
         'jana_negative_cache', 'dashboard_configurations', '_bkp_*', 'empresa_migra*',
+        // A base de conhecimento é espelho de mcp_memory_documents, que fica: ir sem ela deixaria cada texto sem a origem.
+        'kb_*',
         // Só inclusão: mudar a empresa seria alterar a prova.
         'arquivos_audit_log', 'fin_trilha', 'mkt_webhook_log', 'pcp_apontamentos', 'pcp_eventos', 'pcp_romaneio*',
         // Liga/desliga por empresa: refeito à mão no destino. A trilha encadeada depende desta tabela.
@@ -41,7 +43,7 @@ return [
     'colisao_herda' => ['nfe_business_configs' => ['regime', 'reforma_tributaria_modo', 'tributacao_default']],
 
     // Chave única repetida: quem apontava para a linha da origem passa a apontar para a do destino.
-    'colisao_funde' => ['rb_plans', 'fin_planos_conta', 'kb_categories'],
+    'colisao_funde' => ['rb_plans', 'fin_planos_conta'],
 
     // Chave única repetida em número de documento antigo: a linha vai com um sufixo.
     'colisao_sufixo' => ['rb_invoices' => 'numero_documento'],
