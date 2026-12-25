@@ -1,0 +1,28 @@
+---
+casos: Regras de compra e estoque por empresa · /suprimentos/regras
+irmaos: Regras.charter.md (lei) · Regras.tsx
+tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
+por_que: ligar uma regra muda o trabalho de uma empresa inteira; quem liga precisa saber antes quem perde algo.
+owner: wagner
+last_run: "2026-12-25"
+last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
+---
+
+# Casos de Uso & Aceite: Regras por empresa
+
+> **Fonte:** [US-ESTOQUE-015](../../../../memory/requisitos/Estoque/SPEC.md). **Status:** ✅ passa · 🧪 com teste, sem veredito da lane · ⬜ não verificado · ❌ quebrou.
+
+## UC-SUPRI-57 · Só quem cuida da plataforma liga, e só na empresa escolhida `[must]`
+- **Aceite:** Dado o dono da empresa · Quando abre a tela ou manda ligar · Então é recusado. Dado quem cuida da plataforma · Quando liga ou desliga · Então muda só naquela empresa, vale na hora e fica registrado quem mudou, quando e o que era antes.
+- **Teste:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php` + `tests/js/suprimentos-regras.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-58 · Ninguém deixa de ver o custo de surpresa `[must]`
+- **Aceite:** Dado alguém que lançou transferência, ajuste ou cotação nos últimos 90 dias sem a permissão de ver preço de compra · Então a regra que esconde o custo não liga, nem pelo comando, e diz quem é · Quando a pessoa recebe a permissão · Então a regra liga.
+- **Teste:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-59 · A regra que guarda um número pede o número
+- **Aceite:** Dado o mês fechado, a conferência ou a recontagem · Quando ligo sem preencher, ou com data que não existe · Então é recusado. O câmbio avisa quando a empresa não compra em outra moeda.
+- **Teste:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php` + `tests/js/suprimentos-regras.test.tsx`
+- **Status: 🧪**

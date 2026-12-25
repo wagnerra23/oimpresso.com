@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Suprimentos;
+
+use App\Business;
+use App\User;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Quem cuida da plataforma liga as regras de compra, estoque e fabricação empresa por empresa (US-ESTOQUE-015). Antes de
+ * ligar, confere nos dados da empresa quem perderia algo que usa hoje: essa regra fica desligada e diz o motivo. A empresa
+ * vem por parâmetro, nunca da sessão. Fica registrado quem mudou, quando e o que era antes.
+ */
+final class AntesDeLigarRegra
+{
+    public const REGISTRO = 'regras_de_suprimentos';
+
+    /** Regra que guarda um número: rótulo, tipo do campo e se liga sem ele. */
+    public const VALORES = [
+        'receber_ate_o_pedido' => ['rotulo' => 'Tolerância em %', 'tipo' => 'numero', 'obrigatorio' => false],
+        'recontar_acima_de' => ['rotulo' => 'Limite em % do saldo', 'tipo' => 'numero', 'obrigatorio' => true],
+        'bloquear_ate_conferir' => ['rotulo' => 'Compras a partir de', 'tipo' => 'data', 'obrigatorio' => true],
+        'periodo_fechado_ate' => ['rotulo' => 'Fechado até', 'tipo' => 'data', 'obrigatorio' => true],
+        'impostos_fora_do_custo' => ['rotulo' => 'Soma: 1 ICMS, 2 PIS e Cofins, 4 IPI', 'tipo' => 'numero', 'obrigatorio' => true],
+    ];
+
+    /** Até onde olhar para dizer que alguém trabalha com aquilo hoje. */
+    private const DIAS = 90;
+
+    public function __construct(private readonly RegrasDeSuprimentos $regras) {}
+
+    /** Empresas com alguma regra ligada; com `$busca`, as que têm esse número ou nome. @return list<array<string, mixed>> */
+    public function empresas(string $busca = ''): array
+    {
+        $busca = trim($busca);
+
+        return array_values(Business::query()->where('is_active', 1)->orderBy('name')
+            ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('id', ctype_digit($busca) ? (int) $busca : 0)->orWhere('name', 'like', '%'.addcslashes($busca, '%_\\').'%')))
+            ->when($busca === '', fn ($q) => $q->where('common_settings', 'like', '%"'.RegrasDeSuprimentos::GRUPO.'":{%'))
+            ->limit(20)->pluck('id')->map(fn ($id) => $this->empresa((int) $id))->all());
+    }
+
+    /** @return array<string, mixed> */
+    public function empresa(int $businessId): array
+    {
+        $motivos = $this->motivos($businessId);
+        $avisos = $this->avisos($businessId);
+
+        return [
+            'id' => $businessId,
+            'nome' => (string) DB::table('business')->where('id', $businessId)->value('name'),
+            'regras' => array_map(fn (string $regra, string $efeito) => [
+                'chave' => $regra, 'efeito' => $efeito, 'valor' => $this->regras->valor($businessId, $regra), 'campo' => self::VALORES[$regra] ?? null,
+                'motivo' => $motivos[$regra] ?? null, 'aviso' => $avisos[$regra] ?? null,
+            ], array_keys(RegrasDeSuprimentos::REGRAS), RegrasDeSuprimentos::REGRAS),
+            'mudou_em' => DB::table('activity_log')->where('log_name', self::REGISTRO)->where('business_id', $businessId)->max('created_at'),
+        ];
+    }
+
+    /** O que fica desligado e por quê. @return array<string, string> */
+    public function motivos(int $businessId): array
+    {
+        $sem = $this->usamOCustoSemPermissao($businessId);
+        if ($sem === []) {
+            return [];
+        }
+        $nomes = implode(', ', array_slice($sem, 0, 5)).(count($sem) > 5 ? ' e mais '.(count($sem) - 5) : '');
+
+        return ['custo_so_para_quem_ve' => (count($sem) === 1 ? "{$nomes} lançou" : "{$nomes} lançaram").' transferência, ajuste ou cotação nos últimos '.self::DIAS
+            .' dias sem a permissão de ver preço de compra, e a regra esconderia o custo. Dê antes a permissão a quem precisa dele.'];
+    }
+
+    /**
+     * Liga ou desliga uma regra e guarda o que era antes. A que tem motivo contra não liga.
+     *
+     * @param  bool|int|null  $valor  nulo ou falso = desligar
+     */
+    public function mudar(int $businessId, string $regra, bool|int|null $valor, ?User $quem): void
+    {
+        $valor = $valor === false ? null : $valor;
+        $antes = $this->regras->valor($businessId, $regra);
+        if ($valor === $antes) {
+            return;
+        }
+        $campo = self::VALORES[$regra] ?? null;
+        if ($valor !== null) {
+            if ($campo === null) {
+                $valor = true;
+            } elseif ($valor === true && $campo['obrigatorio']) {
+                throw new DomainException("Preencha antes: {$campo['rotulo']}.");
+            } elseif ($campo['tipo'] === 'data' && ! checkdate(intdiv((int) $valor, 100) % 100, (int) $valor % 100, intdiv((int) $valor, 10000))) {
+                throw new DomainException('A data não existe.');
+            }
+            if ($antes === null && isset($this->motivos($businessId)[$regra])) {
+                throw new DomainException($this->motivos($businessId)[$regra]);
+            }
+        }
+        DB::transaction(function () use ($businessId, $regra, $valor, $antes, $quem): void {
+            $this->regras->definir($businessId, $regra, $valor);
+            DB::table('activity_log')->insert([
+                'log_name' => self::REGISTRO, 'description' => $valor === null ? 'regra_desligada' : 'regra_ligada', 'subject_type' => Business::class, 'subject_id' => $businessId,
+                'business_id' => $businessId, 'causer_type' => $quem === null ? null : User::class, 'causer_id' => $quem?->id,
+                'properties' => json_encode(['regra' => $regra, 'antes' => $antes, 'depois' => $valor]), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        });
+    }
+
+    /** O que vale saber antes de ligar, sem impedir. @return array<string, string> */
+    private function avisos(int $businessId): array
+    {
+        return DB::table('business')->where('id', $businessId)->value('purchase_in_diff_currency') ? []
+            : ['cambio_na_compra' => 'Esta empresa não compra em outra moeda: ligar não muda nada.'];
+    }
+
+    /** Quem lançou transferência, ajuste ou cotação há pouco e não tem a permissão de ver preço de compra. @return list<string> */
+    private function usamOCustoSemPermissao(int $businessId): array
+    {
+        $desde = now()->subDays(self::DIAS);
+        $quem = DB::table('transactions')->where('business_id', $businessId)->whereIn('type', ['sell_transfer', 'stock_adjustment'])->where('created_at', '>=', $desde)->distinct()->pluck('created_by')
+            ->merge(DB::table('compras_cotacoes')->where('business_id', $businessId)->where('created_at', '>=', $desde)->distinct()->pluck('created_by'))->unique();
+
+        return array_values(User::query()->where('business_id', $businessId)->whereIn('id', $quem)->where('allow_login', 1)->where('status', 'active')->with(['roles.permissions', 'permissions'])->get()
+            ->reject(fn (User $u) => $u->roles->contains('name', 'Admin#'.$businessId) || $u->getAllPermissions()->contains('name', 'view_purchase_price'))
+            ->map(fn (User $u): string => trim("{$u->first_name} {$u->last_name}") ?: (string) $u->username)->all());
+    }
+}

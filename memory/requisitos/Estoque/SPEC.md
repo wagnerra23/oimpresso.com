@@ -397,3 +397,21 @@ Vale para todas: o custo médio, onde está ligado, conta a devolução ao forne
 - [x] Transferir, devolver e corrigir não criam nem somem valor.
 - [x] Com a regra desligada, saldo, custo e recusa são os de antes.
 - [x] Nenhum dado gravado é corrigido.
+
+### US-ESTOQUE-015 · Quem cuida da plataforma liga as regras por empresa, sabendo quem é afetado
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: decisao-do-dono-2026-12-25
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/AntesDeLigarRegra.php` · `app/Http/Controllers/Suprimentos/RegrasPorEmpresaController.php` · `resources/js/Pages/Suprimentos/Regras.tsx`
+
+**Testado em:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php` · `tests/js/suprimentos-regras.test.tsx`
+
+As regras só ligavam por comando no servidor, sem dizer quem perderia algo. A tela `/suprimentos/regras`, só para `superadmin`, liga uma regra por vez em uma empresa e guarda quem mudou e o que era antes. A regra que esconde o custo confere quem lançou transferência, ajuste ou cotação nos últimos 90 dias sem a permissão de ver preço de compra: enquanto houver alguém, ela não liga, nem pelo comando.
+
+**Aceite:**
+- [x] Só quem cuida da plataforma abre a tela e muda.
+- [x] A regra muda em uma empresa e em nenhuma outra.
+- [x] A regra que tiraria de alguém o que usa hoje não liga e diz o nome.
+- [x] Fica registrado quem mudou, quando e o valor anterior.
+
