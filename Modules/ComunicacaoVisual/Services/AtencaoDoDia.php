@@ -51,11 +51,17 @@ final class AtencaoDoDia
         $terceiros = DB::table('comvis_terceiros')->where('business_id', $businessId)->whereIn('os_id', $os)->whereIn('situacao', ['enviado', 'com_defeito'])->get(['id', 'os_id', 'descricao', 'situacao', 'prometido_para', 'refaz_id'])->groupBy('os_id');
         $pendencias = $this->recursos->ligado($businessId, 'pendencias')
             ? DB::table('comvis_os_pendencias')->where('business_id', $businessId)->whereIn('os_id', $os)->whereNull('resolvida_em')->whereIn('tipo', ['local', 'documento'])->get(['os_id', 'descricao'])->groupBy('os_id') : collect();
+        $faltou = DB::table('comvis_os_mudancas')->where('business_id', $businessId)->whereIn('instalacao_id', $linhas->pluck('id'))->whereIn('tipo', ['instalacao_incompleta', 'visita_improdutiva'])->orderBy('id')->get(['instalacao_id', 'tipo', 'motivo'])->keyBy('instalacao_id');
         $saida = [];
         foreach ($linhas as $i) {
             $inicio = Carbon::parse($i->data_agendada);
             $quando = $this->quando($inicio, $hoje);
             $link = "/comunicacao-visual/instalacoes/{$i->id}";
+            if ($i->status === Instalacao::A_REMARCAR && ($f = $faltou->get($i->id)) !== null) {
+                $saida[] = $this->aviso('instalacao_atrasada', 'agora', 'A instalação da '.NumeroDaOs::com($i->numero).($f->tipo === 'instalacao_incompleta' ? ' foi feita em parte. Falta: ' : ' não saiu: ').rtrim((string) $f->motivo, '.').'.', 'Marque o dia para terminar.', $link);
+
+                continue;
+            }
             if (Carbon::parse($i->data_fim ?? $i->data_agendada)->lt($hoje) || $i->status === Instalacao::A_REMARCAR) {
                 $saida[] = $this->aviso('instalacao_atrasada', 'agora', "A instalação da ".NumeroDaOs::com($i->numero)." era {$quando} e não foi concluída.", 'Conclua ou marque outro dia.', $link);
 

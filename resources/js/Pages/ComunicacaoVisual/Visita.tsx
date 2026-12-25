@@ -109,7 +109,7 @@ export default function Visita(p: PropsVisita) {
           </CardContent>
         </Card>
 
-        {p.simular && p.podeCoordenar && !manutencao && <Card data-contract="simulacao"><CardHeader><CardTitle>Simular a arte na foto</CardTitle></CardHeader><CardContent><SimularNaFoto /></CardContent></Card>}
+        {p.simular && p.podeCoordenar && !manutencao && <Card data-contract="simulacao"><CardHeader><CardTitle>Simular a arte na foto</CardTitle></CardHeader><CardContent><SimularNaFoto fotos={p.fotos} /></CardContent></Card>}
         {v.relatorio && <Card><CardHeader><CardTitle>{manutencao ? 'O que foi feito' : 'Relatório'}</CardTitle></CardHeader><CardContent className="whitespace-pre-wrap text-sm">{v.relatorio}</CardContent></Card>}
         {aberta && <Encerrar p={p} ocupado={ocupado} agir={agir} api={api} />}
         {v.status === 'ausente' && p.podeCoordenar && <Card data-contract="nova-data"><CardHeader><CardTitle>Marcar nova data</CardTitle></CardHeader><CardContent><Remarcar ocupado={ocupado} agir={agir} api={api} /></CardContent></Card>}

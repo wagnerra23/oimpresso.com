@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /acesso/confirmar
 //   module: User
-//   stories: passo entre a senha e o sistema (segundo fator, primeira configuração, senha vencida)
+//   stories: passo entre a senha e o sistema (segundo fator, primeira configuração, senha vencida, senha de novo)
 //
 // Charter: ./PassoDeAcesso.charter.md · Casos: ./PassoDeAcesso.casos.md
 // Só abre para quem já digitou a senha certa. Serve a PassoDeAcessoController@ver.
@@ -16,7 +16,7 @@ import { Label } from '@/Components/ui/label';
 import { Stack } from '@/Components/layout';
 
 interface Props {
-  passo: 'codigo' | 'configurar' | 'senha' | 'convite';
+  passo: 'codigo' | 'configurar' | 'senha' | 'convite' | 'confirmar';
   segredo: string | null;
   endereco: string | null;
   minimo: number;
@@ -29,6 +29,7 @@ const TEXTO: Record<Props['passo'], { titulo: string; sub: string; url: string; 
   configurar: { titulo: 'Configure o segundo fator', sub: 'A sua empresa pede um código do celular além da senha.', url: '/acesso/confirmar/configurar', botao: 'Ligar e entrar' },
   senha: { titulo: 'Troque a sua senha', sub: 'O prazo da senha venceu. Escolha uma nova para continuar.', url: '/acesso/confirmar/senha', botao: 'Trocar e entrar' },
   convite: { titulo: 'Crie a sua senha', sub: 'Depois é só entrar com o seu usuário e a senha nova.', url: '', botao: 'Criar senha' },
+  confirmar: { titulo: 'Confirme a sua senha', sub: 'Esta parte do sistema pede a senha de novo.', url: '/confirmar-senha', botao: 'Continuar' },
 };
 
 function Campo({ id, rotulo, erro, children }: { id: string; rotulo: string; erro?: string; children: ReactNode }) {
@@ -70,7 +71,11 @@ function PassoDeAcesso({ passo, segredo, endereco, minimo, usuario, enviar_para 
               </ol>
             ) : null}
 
-            {passo === 'senha' || passo === 'convite' ? (
+            {passo === 'confirmar' ? (
+              <Campo id="atual" rotulo="Senha" erro={errors.atual}>
+                <Input id="atual" type="password" autoComplete="current-password" autoFocus value={data.atual} onChange={(e) => setData('atual', e.target.value)} />
+              </Campo>
+            ) : passo === 'senha' || passo === 'convite' ? (
               <>
                 {passo === 'convite' ? <p className="text-sm text-foreground">Seu usuário: <strong>{usuario}</strong></p> : <Campo id="atual" rotulo="Senha atual" erro={errors.atual ?? errors.codigo}>
                   <Input id="atual" type="password" autoComplete="current-password" autoFocus value={data.atual} onChange={(e) => setData('atual', e.target.value)} />

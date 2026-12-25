@@ -435,6 +435,14 @@ it('UC-CVPNL-18 a previsão pula o feriado que a empresa cadastrou no RH', funct
     $this->por('essentials_holidays', ['business_id' => $this->outra->id, 'name' => 'Da outra', 'start_date' => '2026-10-23', 'end_date' => '2026-10-23']);
     expect($dias())->toBe(['2026-10-23']);
 });
+
+it('UC-CVPNL-18 a previsão pula o feriado nacional sem ninguém cadastrar', function () {
+    DB::table('essentials_holidays')->where('business_id', $this->biz->id)->delete();
+    DB::table('comvis_os')->where('business_id', $this->biz->id)->update(['status_etapa' => 'cancelada']);
+    ($this->os)();
+    Carbon::setTestNow('2026-12-24 08:00:00'); // quinta; sexta é Natal; a segunda metade fica para segunda 28
+    expect(array_values(array_unique(array_column(app(FilaDaProducao::class)->montar($this->biz->id, 5.0), 'previsao'))))->toBe(['2026-12-28']);
+});
 it('UC-CVFEC-06 [V0] entregue e a venda não nasceu: a ficha avisa, o botão diz o motivo e depois cria uma só', function () {
     $this->como(($this->admin)(), 'PUT', 'api/recursos/faturar_os', ['ligado' => true])->assertOk();
     $produto = fn (int $estoque) => DB::table('products')->where('business_id', $this->biz->id)->where('sku', config('comunicacao-visual.faturamento.sku_material'))->update(['enable_stock' => $estoque]);

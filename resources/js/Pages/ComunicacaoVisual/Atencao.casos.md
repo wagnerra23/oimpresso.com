@@ -36,6 +36,7 @@ last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação indepe
 | UC-CVIA-09 | No limite a IA não é chamada | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
 | UC-CVIA-10 | Gasto por pessoa e por campanha | must `[T0]` | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
 | UC-CVIA-11 | Orçamento falado | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
+| UC-CVIA-12 | A falha da IA diz o que fazer | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · demonstração de 25/12/2026 | `IaDaRuaContratoTest` | 🧪 |
 | UC-CVSIM-01 | Simular a arte na foto | should | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
 
 ### UC-CVATE-01 · A manhã, só com o que está gravado · `must`
@@ -185,6 +186,13 @@ Teste: `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx`.
 
 Status: 🧪
 
+### UC-CVIA-12 · A falha da IA diz o que fazer · `should`
+
+**Dado** que a leitura com IA falhou **Então** a tela diz para esperar, se a IA está fora (429, 401, 5xx, sem conexão), ou para trocar o arquivo, se ela recusou este pedido (400); o código vai junto para o suporte, o texto do provedor não aparece, nada muda e o uso não conta.
+Teste: `IaDaRuaContratoTest`.
+
+Status: 🧪
+
 ### UC-CVSIM-01 · Simular a arte na foto · `should`
 
 **Quando** puxo os quatro cantos **Então** a arte acompanha a perspectiva; a imagem sai com o aviso de que é simulação.
@@ -219,5 +227,19 @@ Status: 🧪
 
 **Então** aparecem o chamado que vence até amanhã, o serviço a mais sem resposta do cliente e o dano sem acerto; nada da vizinha.
 Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-13 · Instalada em parte · `should`
+
+**Dada** a ida que terminou com "uma parte foi instalada" **Então** o aviso diz o que falta e pede para marcar o dia, em vez de dizer que a instalação não foi concluída.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVSIM-03 · A foto da visita serve para simular · `should`
+
+**Dada** a visita com fotos **Quando** abro a simulação **Então** uso uma delas num toque, sem procurar o arquivo.
+Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
 
 Status: 🧪

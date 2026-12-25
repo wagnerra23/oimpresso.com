@@ -81,7 +81,9 @@ describe('Calculadora CV · link para o cliente', () => {
 
     fireEvent.change(screen.getByLabelText('Largura em metros'), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Salvar alterações/ }));
+    const salvar = await screen.findByRole('button', { name: /Salvar alterações/ });
+    await waitFor(() => expect((salvar as HTMLButtonElement).disabled).toBe(false)); // fica travado até a conferência voltar
+    fireEvent.click(salvar);
 
     await waitFor(() => expect(screen.queryByLabelText(/Link para o cliente aceitar/)).toBeNull());
     const [url, init] = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[2];

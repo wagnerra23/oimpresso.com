@@ -62,6 +62,7 @@ const PONTOS_DE_ENVIO = [
     'Modules/Whatsapp/Http/Controllers/Api/AppAtendimentoController.php' => 'uma pessoa manda (atendimento)',
     'Modules/Whatsapp/Jobs/SendMediaJob.php' => 'uma pessoa manda (atendimento)',
     'Modules/Whatsapp/Services/Macros/MacroExecutor.php' => 'uma pessoa manda (atendimento)',
+    'app/Http/Controllers/PessoasPorPlanilhaController.php' => 'uma pessoa manda (convite de acesso à própria equipe)',
     'app/Http/Controllers/BusinessController.php' => 'uma pessoa manda (teste da configuração)',
     'app/Http/Controllers/ContactController.php' => 'uma pessoa manda (extrato)',
     'app/Http/Controllers/NotificationController.php' => 'uma pessoa manda',
@@ -69,6 +70,7 @@ const PONTOS_DE_ENVIO = [
 
     // ── Senha, conta e assinatura do próprio oimpresso ──
     'Modules/Connector/Http/Controllers/Api/UserController.php' => 'senha',
+    'app/Services/Acesso/HistoricoDeEntradas.php' => 'conta: a própria pessoa é avisada de entrada em lugar novo (desligado por empresa)',
     'Modules/Superadmin/Http/Controllers/BusinessController.php' => 'senha',
     'Modules/Superadmin/Http/Controllers/DataController.php' => 'conta nova: aviso interno e boas-vindas a quem se cadastrou',
     'Modules/Superadmin/Http/Controllers/SubscriptionController.php' => 'aviso interno',
@@ -94,6 +96,8 @@ const PONTOS_DE_ENVIO = [
     'Modules/Jana/Services/IaFora/AvisoDaIaFora.php' => 'equipe',
     'Modules/Juridico/Services/Escritorio/PrazosDoEscritorio.php' => 'equipe (só o sino do advogado)',
     'Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php' => 'equipe',
+    'app/Jobs/Acesso/GerarCopiaDosDados.php' => 'equipe (só o sino, para quem pediu a cópia)',
+    'app/Listeners/AvisaFalhaDaCopia.php' => 'equipe da plataforma (só o sino)',
     'app/Services/Loja/AvisosDaLoja.php' => 'equipe (sino interno, chave da loja)',
     'Modules/Woocommerce/Console/WooCommerceSyncOrder.php' => 'dono',
 
