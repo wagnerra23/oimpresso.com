@@ -485,8 +485,9 @@ it('US-FIN-106 · G24 · por loja: o app, a conciliação e as telas que somam a
     }
     $this->como($da)->get('/financeiro/unificado')->assertOk();
     expect(rfT($deLa)->aberto)->toBe(7777.77);
-    $this->como()->get('/financeiro/relatorios')->assertOk(); // quem vê todas as lojas segue vendo tudo
-    raApp($this, 'GET', "/lancamentos/{$deLa}")->assertOk();
+    $toda = raPessoa($this, ['financeiro.access', 'financeiro.relatorios.view']);
+    $this->como($toda)->get('/financeiro/relatorios')->assertOk(); // quem vê todas as lojas segue vendo tudo
+    raApp($this, 'GET', "/lancamentos/{$deLa}", [], $toda)->assertOk();
 });
 
 it('US-FIN-106 · G25 · trilha: um lançamento novo não apaga a falta de um registro', function (string $como) {
