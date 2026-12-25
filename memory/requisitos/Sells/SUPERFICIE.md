@@ -149,10 +149,9 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [shipments.blade.php](../../../resources/views/sell/shipments.blade.php)
 - [view_media.blade.php](../../../resources/views/sell/view_media.blade.php)
 
-## Telas (Inertia/React) — 14
+## Telas (Inertia/React) — 13
 
 - [Index.tsx](../../../resources/js/Pages/Sells/Caixa/Index.tsx)
-- [_MovimentoDoCaixa.tsx](../../../resources/js/Pages/Sells/Caixa/_MovimentoDoCaixa.tsx)
 - [Acerto.tsx](../../../resources/js/Pages/Sells/Consignacao/Acerto.tsx)
 - [Index.tsx](../../../resources/js/Pages/Sells/Consignacao/Index.tsx)
 - [Create.tsx](../../../resources/js/Pages/Sells/Create.tsx)
@@ -166,8 +165,9 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.tsx](../../../resources/js/Pages/Sells/Show.tsx)
 - [Subscriptions.tsx](../../../resources/js/Pages/Sells/Subscriptions.tsx)
 
-## Componentes / apoio de tela — 65
+## Componentes / apoio de tela — 66
 
+- [MovimentoDoCaixa.tsx](../../../resources/js/Pages/Sells/Caixa/_components/MovimentoDoCaixa.tsx)
 - [EditarRemessaSheet.tsx](../../../resources/js/Pages/Sells/Shipments/_components/EditarRemessaSheet.tsx)
 - [FiltroCliente.tsx](../../../resources/js/Pages/Sells/Shipments/_components/FiltroCliente.tsx)
 - [AbasVendas.tsx](../../../resources/js/Pages/Sells/_components/AbasVendas.tsx)

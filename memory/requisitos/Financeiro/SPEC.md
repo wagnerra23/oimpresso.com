@@ -2609,7 +2609,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p1 · status: done · type: story
 
-**Implementado em:** `Modules/Financeiro/Services/Recursos/RecursosDoFinanceiro.php` · `Modules/Financeiro/Services/Recursos/MovimentoDoCaixa.php` · `Modules/Financeiro/Services/Recursos/AcrescimoDoAtraso.php` · `Modules/Financeiro/Services/Recursos/AjudaNoLancamento.php` · `Modules/Financeiro/Services/Recursos/DividaPerdida.php` · `Modules/Financeiro/Services/BaixaManual.php` · `Modules/Financeiro/Services/Conciliacao/ConciliacaoComBaixa.php` · `Modules/Financeiro/Http/Controllers/MovimentoDoCaixaController.php` · `Modules/Financeiro/Console/Commands/RecursosDoFinanceiroCommand.php` · `Modules/Financeiro/Console/Commands/ConciliarSozinhoCommand.php`
+**Implementado em:** `Modules/Financeiro/Services/Recursos/RecursosDoFinanceiro.php` · `Modules/Financeiro/Services/Recursos/AcrescimoDoAtraso.php` · `Modules/Financeiro/Services/Recursos/AjudaNoLancamento.php` · `Modules/Financeiro/Services/Recursos/DividaPerdida.php` · `Modules/Financeiro/Services/BaixaManual.php` · `Modules/Financeiro/Services/Conciliacao/ConciliacaoComBaixa.php` · `Modules/Financeiro/Console/Commands/RecursosDoFinanceiroCommand.php` · `Modules/Financeiro/Console/Commands/ConciliarSozinhoCommand.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php`
 
@@ -2674,7 +2674,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p1 · status: done · type: story
 
-**Implementado em:** `Modules/Financeiro/Services/Rotinas/Consulta.php` · `Modules/Financeiro/Services/Rotinas/Regra.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Services/EmissaoDeBoletoDoTitulo.php` · `Modules/Financeiro/Jobs/PagarTituloNoBancoJob.php` · `Modules/Financeiro/Jobs/EmitirBoletoDoTituloJob.php` · `Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php` · `app/Services/Sells/ClienteEmAtraso.php` · `app/Services/Sells/AlcadaDaVenda.php`
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/Consulta.php` · `Modules/Financeiro/Services/Rotinas/Regra.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Jobs/PagarTituloNoBancoJob.php` · `app/Services/Sells/ClienteEmAtraso.php` · `app/Services/Sells/AlcadaDaVenda.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/RotinasDaEmpresaGrandeContratoTest.php` · `tests/js/financeiro-rotinas.test.tsx`
 
@@ -2706,7 +2706,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p1 · status: done · type: story
 
-**Implementado em:** `Modules/Financeiro/Services/NomesDaListaUnificada.php` · `Modules/Financeiro/Services/Rotinas/DevolverPix.php` · `Modules/Financeiro/Services/Recursos/ClientesPausados.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Recursos/DivisaoDoRecebimento.php` · `Modules/Financeiro/Services/EmissaoDeBoletoDoTitulo.php` · `Modules/Financeiro/Http/Controllers/Api/CobrancaPorIntegracaoController.php` · `Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php` · `Modules/Financeiro/Jobs/ExportarContasJob.php` · `Modules/Financeiro/Http/Controllers/ConciliacaoController.php`
+**Implementado em:** `Modules/Financeiro/Services/NomesDaListaUnificada.php` · `Modules/Financeiro/Services/Rotinas/DevolverPix.php` · `Modules/Financeiro/Services/Recursos/ClientesPausados.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Recursos/DivisaoDoRecebimento.php` · `Modules/Financeiro/Http/Controllers/Api/CobrancaPorIntegracaoController.php` · `Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php` · `Modules/Financeiro/Jobs/ExportarContasJob.php` · `Modules/Financeiro/Http/Controllers/ConciliacaoController.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `tests/js/financeiro-nomes-da-lista.test.tsx` · `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php` · `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` · `tests/js/financeiro-portal-do-contador.test.tsx`
 

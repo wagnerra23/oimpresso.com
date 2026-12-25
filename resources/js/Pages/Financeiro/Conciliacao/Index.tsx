@@ -14,7 +14,7 @@ import { LinhaDoExtratoSheet, type ContaAberta } from './_components/LinhaDoExtr
 import type { PlanoConta } from '@/Pages/Financeiro/Unificado/_components/PlanoContaCombobox';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
-import { Stack } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import {
@@ -318,11 +318,13 @@ function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo, recurso
             Ver conciliados/ignorados
           </label>
           {(pagina > 1 || temMais) && (
-            <nav aria-label="Páginas do extrato" className="ml-auto flex items-center gap-2 text-[length:var(--fs-3)] text-[var(--text-dim)]">
-              <Button size="sm" variant="outline" disabled={pagina === 1} onClick={() => ir({ pagina: pagina - 1 })}>Mais novas</Button>
-              <span>Página {pagina}</span>
-              <Button size="sm" variant="outline" disabled={!temMais} onClick={() => ir({ pagina: pagina + 1 })}>Mais antigas</Button>
-            </nav>
+            <Inline asChild className="ml-auto text-[length:var(--fs-3)] text-[var(--text-dim)]">
+              <nav aria-label="Páginas do extrato">
+                <Button size="sm" variant="outline" disabled={pagina === 1} onClick={() => ir({ pagina: pagina - 1 })}>Mais novas</Button>
+                <span>Página {pagina}</span>
+                <Button size="sm" variant="outline" disabled={!temMais} onClick={() => ir({ pagina: pagina + 1 })}>Mais antigas</Button>
+              </nav>
+            </Inline>
           )}
         </div>
       )}

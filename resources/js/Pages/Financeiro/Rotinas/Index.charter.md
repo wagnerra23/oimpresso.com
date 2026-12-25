@@ -2,7 +2,7 @@
 page: /financeiro/rotinas
 component: resources/js/Pages/Financeiro/Rotinas/Index.tsx
 owner: wagner
-status: live
+status: draft
 last_validated: "2026-12-24"
 parent_module: Financeiro
 parent_capterra: memory/requisitos/Financeiro/CAPTERRA-INVENTARIO.md
