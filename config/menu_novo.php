@@ -15,7 +15,7 @@
 | Tela: ['Nome', '/endereco' ou null, ...]
 |   mais   vai no botão Mais              dentro  segunda linha de abas (endereço null = abre a primeira)
 |   antes  outros nomes para a busca (os do menu de hoje entram sozinhos)
-|   busca  palavras que a pessoa digita e não estão no nome
+|   busca  palavras que a pessoa digita e não estão no nome, da mais própria para a menos
 |   abas_na_tela  a tela já desenha as abas de `dentro`: elas só entram na busca
 |   prova  endereço de hoje que a prova   junto   endereço publicado que prova o módulo
 |   pede   permissão a mais, para tela sem `prova` e para a que o menu de hoje mostra a quem a rota barra.
@@ -404,7 +404,7 @@ return [
             ['Plano de contas', '/financeiro/plano-contas', 'mais' => true],
             ['Categorias', '/financeiro/categorias', 'mais' => true],
             ['Categorias de despesa', '/expense-categories', 'junto' => '/financeiro/unificado', 'pede' => ['expense.add|expense.edit', 'chave:useV2FinanceiroDespesas'], 'mais' => true],
-            ['Meios de recebimento', '/settings/payment-gateways', 'busca' => ['boleto', 'pix', 'gateway'], 'pede' => ['business_settings.access'], 'mais' => true],
+            ['Meios de recebimento', '/settings/payment-gateways', 'busca' => ['gateway', 'pix', 'boleto'], 'pede' => ['business_settings.access'], 'mais' => true],
             ['Contador', '/financeiro/configuracoes/contador', 'mais' => true],
             ['Conferir cobranças', '/forja/motor/conferencia', 'mais' => true],
         ], 'acoes' => [
@@ -413,11 +413,11 @@ return [
         'banco' => ['nome' => 'Banco', 'icone' => 'landmark', 'telas' => [
             ['Extrato', '/financeiro/extrato'],
             ['Conciliação', '/financeiro/conciliacao'],
-            ['Contas bancárias', '/financeiro/contas-bancarias', 'busca' => ['boleto', 'conta corrente']],
+            ['Contas bancárias', '/financeiro/contas-bancarias', 'busca' => ['conta corrente', 'boleto']],
         ]],
         'cobranca_recorrente' => ['nome' => 'Cobrança recorrente', 'icone' => 'repeat', 'telas' => [
             ['Assinaturas', '/recurring-billing'],
-            ['Faturas', '/recurring-billing/faturas', 'busca' => ['boleto', 'mensalidade']],
+            ['Faturas', '/recurring-billing/faturas', 'busca' => ['mensalidade', 'boleto']],
             ['Contratos', '/recurring-billing/contratos'],
             ['Planos', '/recurring-billing/planos'],
             ['Configurações', '/recurring-billing/configuracoes'],

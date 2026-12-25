@@ -97,6 +97,23 @@ export function ondeEstou(menu: MenuNovo, endereco: string): OndeEstou | null {
   return melhor;
 }
 
+/** Lista e janela abrem fora do `.cockpit`, onde a letra do sistema não chega sozinha. */
+export const LETRA_DO_SISTEMA = "font-['IBM_Plex_Sans',ui-sans-serif,system-ui,sans-serif]";
+
+/**
+ * Quantas abas cabem inteiras em `espaco`, contando o botão Mais quando sobra alguma. A aberta fica sempre à vista
+ * (o PageHeaderTabs a põe na última posição), então o lugar dela é reservado.
+ */
+export function quantasCabem(larguras: number[], aberta: number, teto: number, espaco: number, mais: number): number {
+  for (let n = teto; n > 1; n--) {
+    const vistas = larguras.slice(0, n);
+    if (aberta >= n) vistas[n - 1] = larguras[aberta] ?? 0;
+    const soma = vistas.reduce((a, b) => a + b, 0) + (n < larguras.length ? mais : 0);
+    if (soma <= espaco) return n;
+  }
+  return 1;
+}
+
 /** Abas da primeira linha: até `teto`, e o resto em Mais. Sobrando espaço, quem era de Mais fica à vista. */
 export function repartir(lugar: LugarDoMenu, teto = 7): { ordem: TelaDoMenu[]; aVista: number } {
   if (lugar.telas.length <= teto) return { ordem: lugar.telas, aVista: lugar.telas.length };
@@ -138,6 +155,12 @@ function indice(menu: MenuNovo): Achado[] {
   return saida;
 }
 
+/** A tela lista as palavras da mais própria para a menos: "boleto" é a primeira de Cobrança e a última de Faturas. */
+const ordemNaBusca = (palavras: string[] | undefined, busca: string): number => {
+  const i = (palavras ?? []).findIndex((p) => semAcento(p).startsWith(busca));
+  return i < 0 ? 0 : 18 - i * 3;
+};
+
 /** Telas e ações pelo nome novo ou antigo, sem ligar para acento; o nome igual vem primeiro. */
 export function procurar(menu: MenuNovo, texto: string, teto = 8): Achado[] {
   const busca = semAcento(texto).trim();
@@ -150,7 +173,7 @@ export function procurar(menu: MenuNovo, texto: string, teto = 8): Achado[] {
       const tudo = [nome, ...antigos.map(semAcento), ...(a.tela.busca ?? []).map(semAcento), semAcento(a.caminho)].join(' ');
       if (!palavras.every((p) => tudo.includes(p))) return [];
       const antigo = antigos.find((n) => semAcento(n).includes(busca));
-      const pontos = (nome === busca ? 100 : 0) + (nome.startsWith(busca) ? 50 : 0) + (nome.includes(busca) ? 20 : 0) + (antigo ? 24 : 0) - nome.length / 40;
+      const pontos = (nome === busca ? 100 : 0) + (nome.startsWith(busca) ? 50 : 0) + (nome.includes(busca) ? 20 : 0) + (antigo ? 24 : 0) + ordemNaBusca(a.tela.busca, busca) - nome.length / 40;
       return [{ achado: { ...a, antes: nome.includes(busca) ? undefined : antigo }, pontos }];
     })
     .sort((a, b) => b.pontos - a.pontos)

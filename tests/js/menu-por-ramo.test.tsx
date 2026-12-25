@@ -18,7 +18,7 @@ import type React from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import SubNav from '@/Components/shared/SubNav';
-import { ondeEstou, procurar, repartir, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
+import { ondeEstou, procurar, quantasCabem, repartir, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 
 const t = (nome: string, href: string, extra: Partial<TelaDoMenu> = {}): TelaDoMenu => ({ nome, href, inertia: true, ...extra });
 const MENU: MenuNovo = {
@@ -87,6 +87,16 @@ describe('onde a página fica no menu', () => {
   });
 });
 
+describe('abas que cabem', () => {
+  it('UC-SHELL-22 · nenhuma aba aparece cortada: a que não cabe inteira vai para o Mais, e a aberta tem lugar garantido', () => {
+    const larguras = [127, 119, 101, 101, 80];
+    expect(quantasCabem(larguras, 0, 5, 358, 76)).toBe(2); // 127 + 119 + Mais; a terceira passaria
+    expect(quantasCabem(larguras, 4, 5, 358, 76)).toBe(2); // a aberta (80) entra no lugar da segunda
+    expect(quantasCabem(larguras, 0, 5, 1000, 76)).toBe(5); // cabem todas: sem Mais
+    expect(quantasCabem([400, 90], 0, 2, 358, 76)).toBe(1);
+  });
+});
+
 describe('busca', () => {
   const nomes = (q: string) => procurar(MENU, q).map((a) => a.tela.nome);
   it('UC-SHELL-23 · acha pelo nome novo, pelo antigo, sem acento e pela ação', () => {
@@ -113,6 +123,12 @@ describe('busca', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     fireEvent.change(await screen.findByPlaceholderText('Buscar tela ou ação'), { target: { value: 'xyz' } });
     expect(screen.getByText('Nenhuma tela com esse nome no seu menu.')).toBeTruthy();
+  });
+  it('UC-SHELL-23 · entre telas que casam pela mesma palavra, vem antes a que a lista primeiro', () => {
+    const novo = structuredClone(MENU);
+    novo.grupos[0]!.lugares[0]!.telas[1]!.busca = ['mensalidade', 'boleto']; // Grupos
+    novo.grupos[2]!.lugares[0]!.telas[0]!.busca = ['boleto']; // Notas fiscais
+    expect(procurar(novo, 'boleto').map((a) => a.tela.nome)).toEqual(['Notas fiscais', 'Grupos']);
   });
   it('UC-SHELL-23 · na tela com busca própria o Ctrl K abre só a dela, mesmo registrada depois do menu', () => {
     montar('/sells');
@@ -222,11 +238,12 @@ describe('barra do lugar', () => {
 
 describe('celular', () => {
   beforeEach(() => { estreita = true; });
-  it('UC-SHELL-25 · barra fixa com menu, nome do lugar, ação e busca, no lugar do botão flutuante', () => {
+  it('UC-SHELL-25 · barra fixa com menu, nome do lugar e busca, no lugar do botão flutuante; a ação é o botão da tela', () => {
     montar('/sells');
     const barra = document.querySelector('[data-contract="barra-do-celular"]') as HTMLElement;
     expect(barra.textContent).toBe('Vendas');
-    expect(within(barra).getByRole('link', { name: 'Nova venda' }).getAttribute('href')).toBe('/sells/create');
+    expect(within(barra).queryByRole('link')).toBeNull();
+    expect(within(barra).getByRole('button', { name: 'Buscar tela ou ação' })).toBeTruthy();
     expect(document.querySelector('.sb-mobile-toggle')).toBeNull();
     fireEvent.click(within(barra).getByRole('button', { name: 'Abrir menu' }));
     expect(document.querySelector('.cockpit')?.getAttribute('data-mobile-menu')).toBe('open');

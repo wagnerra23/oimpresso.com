@@ -191,8 +191,8 @@ last_run: "2026-12-25"
 - **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-21`.
 
 ## UC-SHELL-22 · Um lugar no lado, as telas dele no alto 🧪
-- **Aceite:** Quando abro uma tela · Então um só lugar fica marcado no lado, e a barra no alto traz até 7 abas dele, com o
-  resto em "Mais" · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado.
+- **Aceite:** Quando abro uma tela · Então um só lugar fica marcado no lado, e a barra no alto traz até 7 abas dele, só as que
+  cabem inteiras, com o resto em "Mais" · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-22`.
 
 ## UC-SHELL-23 · Buscar tela ou ação 🧪
@@ -206,8 +206,8 @@ last_run: "2026-12-25"
 - **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-24`.
 
 ## UC-SHELL-25 · Barra fixa no celular 🧪
-- **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome do lugar, a ação principal e a busca,
-  no lugar do botão flutuante · E na gaveta fica aberto um grupo por vez.
+- **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome do lugar e a busca, no lugar do
+  botão flutuante · E a ação principal é o botão que a tela já tem, sem um segundo na barra · E na gaveta fica aberto um grupo por vez.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-25`.
 
 ---
