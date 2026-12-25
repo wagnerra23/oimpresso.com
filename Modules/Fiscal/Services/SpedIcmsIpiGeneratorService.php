@@ -300,8 +300,8 @@ class SpedIcmsIpiGeneratorService
 
     private function validar(int $businessId, int $ano, int $mes): void
     {
-        if ($ano < 2020 || $ano > (int) date('Y')) {
-            throw new InvalidArgumentException("Ano inválido: {$ano} (aceito 2020 até " . date('Y') . ')');
+        if ($ano < 2020 || $ano > now()->year) {
+            throw new InvalidArgumentException("Ano inválido: {$ano} (aceito 2020 até " . now()->year . ')');
         }
         if ($mes < 1 || $mes > 12) {
             throw new InvalidArgumentException("Mês inválido: {$mes} (1-12)");

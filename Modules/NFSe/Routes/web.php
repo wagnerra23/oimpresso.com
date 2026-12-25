@@ -49,6 +49,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         // US-NFSE-006: detalhe + cancelar + PDF
         Route::get('/{nfse}', [NfseController::class, 'show'])->name('show');
         Route::post('/{nfse}/cancelar', [NfseController::class, 'cancelar'])->name('cancelar');
+        // Função `substituir_nfse` por empresa; desligada responde 404.
+        Route::post('/{nfse}/substituir', [NfseController::class, 'substituir'])->middleware('throttle:10,1')->name('substituir');
         Route::get('/{nfse}/pdf', [NfseController::class, 'pdf'])->name('pdf');
         // XML da NFS-e autorizada, baixado da linha em /fiscal/nfse (decisão 2026-12-02).
         Route::get('/{nfse}/xml', [NfseController::class, 'xml'])->name('xml');

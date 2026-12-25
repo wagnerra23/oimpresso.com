@@ -65,6 +65,8 @@ interface DfeRow {
   statusManifestacao: StatusManifestacao;
   manifestadoEmIso: string | null;
   prazoDias: number | null;
+  cancelada?: boolean;
+  temEntrada?: boolean;
 }
 
 /** Uma nota no relatório do lote — sempre identificada, pra saber qual refazer. */
@@ -482,6 +484,11 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
                         </td>
                         <td>
                           <b>{d.nomeEmitente || '—'}</b>
+                          {d.cancelada && (
+                            <span className="text-destructive" data-contract="dfe-cancelada" style={{ display: 'block', fontSize: 11.5 }}>
+                              O fornecedor cancelou esta nota{d.temEntrada ? '. Ela já deu entrada: confira o estoque e a conta a pagar' : ''}
+                            </span>
+                          )}
                           <small>{formatDoc(d.cnpjEmitente, null)}</small>
                         </td>
                         <td className="fx-mono"><small>{truncKey(d.chave)}</small></td>

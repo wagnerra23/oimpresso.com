@@ -16,6 +16,8 @@ use Modules\NFSe\Http\Requests\StoreNfseRequest;
 use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NFSe\Services\NfseEmissaoService;
+use Modules\NFSe\Services\SubstituicaoNfse;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\Nfse\ListaServicoNacional;
 use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
@@ -438,6 +440,8 @@ class NfseController extends Controller
             ],
             'venda'    => $vendaData,
             'ambiente' => $ambiente,
+            'podeSubstituir' => $nfse->isEmitida() && FuncoesDoFiscal::ligada((int) $nfse->business_id, 'substituir_nfse')
+                && auth()->user()->can('nfse.emit') && auth()->user()->can('nfse.cancel'),
             // Sem 'flash' próprio: o aviso de sucesso/erro do cancelamento sai pelo flash
             // compartilhado (HandleInertiaRequests) e vira toast no app.tsx, como nas outras telas.
         ]);
@@ -455,6 +459,27 @@ class NfseController extends Controller
         }
 
         return back()->with('status', ['success' => true, 'msg' => 'NFSe cancelada com sucesso.']);
+    }
+
+    /** Troca a nota por outra (SubstituicaoNfse). A nova vai para a fila; a antiga só sai quando ela for autorizada. */
+    public function substituir(Request $request, SubstituicaoNfse $substituicao, NfseEmissao $nfse)
+    {
+        $this->authorize('nfse.emit');
+        $this->authorize('nfse.cancel');
+        abort_unless(FuncoesDoFiscal::ligada((int) $nfse->business_id, 'substituir_nfse'), 404);
+        $d = $request->validate([
+            'descricao' => ['required', 'string', 'max:2000'],
+            'valor_servicos' => ['required', 'numeric', 'min:0.01'],
+            'motivo' => ['required', 'string', 'min:15', 'max:255'],
+        ]);
+        try {
+            $this->service->despacharEmissaoAsync($substituicao->preparar($nfse, $d['descricao'], (float) $d['valor_servicos'], $d['motivo']));
+        } catch (NfseException $e) {
+            return back()->with('status', ['success' => false, 'msg' => $e->getMessage()]);
+        }
+
+        return redirect()->route('nfse.index')
+            ->with('status', ['success' => true, 'msg' => 'Nota nova enviada. A antiga é cancelada quando a prefeitura autorizar a nova.']);
     }
 
     // US-NFSE-006: proxy DANFSE

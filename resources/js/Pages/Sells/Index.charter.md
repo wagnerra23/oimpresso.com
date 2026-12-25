@@ -181,3 +181,7 @@ Tela cockpit central de operação comercial — lista vendas (pedidos · fatura
 - v4 (2026-05-21) — Unificação tabs Visão (ADR 0178 supersede ADR 0136) · `viewMode` → `visao` operacional/financeira/produção
 - v3 (~2026-05-18) — Grade Avançada toggle (ADR 0136 superseded)
 - v2 (2026-05-17) — Cowork rewrite inicial (PR #261 commit cfa7930a + hotfix 0b5a09d5)
+
+## 2026-12-24 · Pagar venda em atraso
+
+- Com `juros_no_crediario` ligada, o pagamento rápido e o da gaveta buscam o devido em `/sells/{id}/a-receber` e propõem principal + multa + juros (UC-VLOJ-592 e 593). Desligada, nada muda.

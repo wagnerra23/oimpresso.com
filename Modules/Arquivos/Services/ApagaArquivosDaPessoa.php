@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Arquivos\Services;
+
+use App\Contact;
+use App\Contracts\Privacidade\ApagaDadosDaPessoa;
+use Modules\Arquivos\Entities\Arquivo;
+
+/** Pedido de apagar feito na ficha do cliente: os anexos dela saem da tela agora e do disco no prazo da retenção. */
+final class ApagaArquivosDaPessoa implements ApagaDadosDaPessoa
+{
+    public function __construct(private readonly ArquivosService $arquivos) {}
+
+    public function apagar(int $businessId, int $contactId, ?string $documento): array
+    {
+        $dela = Arquivo::query()->where('business_id', $businessId)->where('arquivable_type', Contact::class)->where('arquivable_id', $contactId)->get();
+        foreach ($dela as $arquivo) {
+            $this->arquivos->softDelete($arquivo, ['motivo' => 'Pedido da pessoa (LGPD)']);
+        }
+
+        return ['Arquivos anexados' => $dela->count()];
+    }
+}

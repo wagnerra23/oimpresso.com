@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a remessa tira mercadoria do estoque e guarda o que está em poder do revendedor; valor, estoque e isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
 ---
 
@@ -43,3 +43,10 @@ last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito 
 
 - **[BACKLOG]** Posição de estoque com o que está em poder dos revendedores: hoje a remessa sai do saldo da loja e o valor só aparece em Consignações. Decisão de produto do Wagner.
 - **[BACKLOG]** NF-e de remessa (5.917) e de retorno (1.918/1.919), depois do contador.
+
+---
+
+## Condicional da loja (`tipo=condicional`)
+
+Os casos estão em [`regras-da-loja.casos.md`](../../../../../memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md): UC-VLOJ-100 a 105, 109 a 113 e 115.
+Testes: `tests/Feature/Domain/Loja/CondicionalTest.php` e `tests/js/condicional-da-loja.test.tsx`. Sem o tipo, esta tela segue os casos acima.

@@ -42,6 +42,16 @@ class AgrupamentoDeTitulos
     /** `origem_chave` da parcela nova: `agrupamento:{id}` (o DRE a deixa de fora). */
     public const PREFIXO_CHAVE = 'agrupamento:';
 
+    /** Conta do acréscimo de uma renegociação (US-FIN-100): entra no grupo e some com ele. */
+    public const CHAVE_DO_ACRESCIMO = 'renegociacao:';
+
+    /** @return list<int> as parcelas 2 em diante da conta do grupo, quando a renegociação a dividiu (US-FIN-100) */
+    public static function parcelas(int $businessId, int $tituloDoGrupo): array
+    {
+        return DB::table('fin_titulos')->where('business_id', $businessId)->where('titulo_pai_id', $tituloDoGrupo)->where('origem_chave', 'like', self::PREFIXO_CHAVE.'%:%')
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
     private const EPS = 0.005;
 
     public function __construct(
@@ -91,15 +101,16 @@ class AgrupamentoDeTitulos
      * Agrupa as parcelas `$ids` (2 ou mais, do mesmo cliente, em aberto) numa parcela nova pelo saldo.
      *
      * @param  list<int>  $ids
+     * @param  int  $minimo  1 só na renegociação, que troca uma conta por parcelas (US-FIN-100)
      * @return array{agrupamento_id:int, numero:string, saldo:float, titulo_id:int|null, titulo_numero:string|null}
      */
-    public function agrupar(int $businessId, array $ids, int $userId, ?string $vencimento = null): array
+    public function agrupar(int $businessId, array $ids, int $userId, ?string $vencimento = null, int $minimo = 2): array
     {
         if (! self::disponivel()) {
             throw new \DomainException('O agrupamento de parcelas ainda não foi instalado (migração do Financeiro).');
         }
         $ids = array_values(array_unique(array_map('intval', $ids)));
-        if (count($ids) < 2) {
+        if (count($ids) < $minimo) {
             throw new InvalidArgumentException('Escolha duas parcelas ou mais para agrupar.');
         }
         if ($vencimento !== null && ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $vencimento)) {
@@ -270,15 +281,18 @@ class AgrupamentoDeTitulos
             }
 
             if ($grupo->titulo_id !== null) {
-                // SUPERADMIN: título do grupo pelo id e business_id explícitos
-                $novo = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
+                // SUPERADMIN: títulos do grupo pelo id e business_id explícitos. A renegociação tem vários
+                // (entrada e parcelas, `agrupamento:{id}:…`); o agrupamento, um só.
+                $novos = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
                     ->where('business_id', $businessId)
+                    ->where(fn ($q) => $q->where('id', $grupo->titulo_id)->orWhere('origem_chave', 'like', self::PREFIXO_CHAVE.$agrupamentoId.':%'))
+                    ->orderBy('id')
                     ->lockForUpdate()
-                    ->find($grupo->titulo_id);
-                if ($novo !== null) {
+                    ->get();
+                foreach ($novos as $novo) {
                     $pago = (float) DB::table('fin_titulo_baixas')
                         ->where('business_id', $businessId)
-                        ->where('titulo_id', $novo->id)
+                        ->whereIn('titulo_id', [(int) $novo->id, ...self::parcelas($businessId, (int) $novo->id)])
                         ->sum('valor_baixa');
                     if ($pago > self::EPS) {
                         throw new \DomainException("A parcela {$novo->numero} do agrupamento {$grupo->numero} já teve recebimento: estorne a baixa dela antes de desfazer.");
@@ -313,7 +327,7 @@ class AgrupamentoDeTitulos
                     'conta_bancaria_id' => null,
                     'valor_baixa' => -1 * (float) $baixa->valor_baixa,
                     'data_baixa' => $hoje,
-                    'meio_pagamento' => self::MEIO,
+                    'meio_pagamento' => $baixa->meio_pagamento, // compensação ou, na renegociação, o desconto
                     'idempotency_key' => 'ag_est_'.$baixa->id,
                     'transaction_payment_id' => null,
                     'estorno_de_id' => $baixa->id,
@@ -331,6 +345,9 @@ class AgrupamentoDeTitulos
                 if ($origem !== null) {
                     $this->titulos->recalcularTitulo($origem);
                     $this->boletos->marcarSePreciso($origem);
+                    if (str_starts_with((string) $origem->origem_chave, self::CHAVE_DO_ACRESCIMO)) {
+                        $origem->fill(['status' => 'cancelado', 'updated_by' => $userId])->save(); // o acréscimo só existia pela renegociação
+                    }
                 }
             }
 
@@ -385,7 +402,7 @@ class AgrupamentoDeTitulos
             ->whereIn('titulo_id', $tituloIds)
             ->whereNull('desfeito_em')
             ->pluck('id', 'titulo_id')
-            ->all();
+            ->all() + $this->parcelasDeAcordo($businessId, $tituloIds);
         $grupoIds = array_values(array_unique(array_merge(array_values($comoOrigem), array_values($comoNovo))));
         if ($grupoIds === []) {
             return [];
@@ -411,19 +428,29 @@ class AgrupamentoDeTitulos
             ->pluck('numero', 'id')
             ->all();
 
-        $forma = function (object $g, string $papel) use ($itens, $numerosNovos): array {
-            return [
+        $acordos = RenegociacaoDeTitulos::disponivel()
+            ? DB::table('fin_titulo_renegociacoes')->where('business_id', $businessId)->whereIn('agrupamento_id', $grupoIds)->get()->keyBy('agrupamento_id')
+            : collect();
+
+        $forma = function (object $g, string $papel) use ($itens, $numerosNovos, $acordos): array {
+            $r = $acordos->get($g->id);
+
+            return ($r === null ? [] : ['acordo' => [
+                'saldo_antigo' => round((float) $r->saldo_antigo, 2), 'acrescimo' => round((float) $r->acrescimo, 2),
+                'desconto' => round((float) $r->desconto, 2), 'entrada' => round((float) $r->entrada, 2), 'parcelas' => (int) $r->parcelas,
+            ]]) + [
                 'id' => (int) $g->id,
                 'numero' => (string) $g->numero,
                 'saldo' => round((float) $g->saldo, 2),
                 'papel' => $papel,
                 'titulo_id' => $g->titulo_id === null ? null : (int) $g->titulo_id,
                 'titulo_numero' => $g->titulo_id === null ? null : (string) ($numerosNovos[$g->titulo_id] ?? ''),
-                'itens' => collect($itens->get($g->id, []))->map(fn ($i) => [
-                    'titulo_id' => (int) $i->titulo_id,
-                    'numero' => (string) $i->numero,
-                    'tipo' => (string) $i->tipo,
-                    'valor' => round((float) $i->valor, 2),
+                // Na renegociação a mesma parcela tem a linha do desconto: aparece uma vez, com o valor inteiro.
+                'itens' => collect($itens->get($g->id, []))->groupBy('titulo_id')->map(fn ($linhas) => [
+                    'titulo_id' => (int) $linhas[0]->titulo_id,
+                    'numero' => (string) $linhas[0]->numero,
+                    'tipo' => $linhas[0]->tipo === 'pagar' ? 'pagar' : 'receber',
+                    'valor' => round((float) $linhas->sum(fn ($i) => (float) $i->valor), 2),
                 ])->values()->all(),
             ];
         };
@@ -433,14 +460,32 @@ class AgrupamentoDeTitulos
             $saida[(int) $tituloId] = $forma($grupos[$grupoId], 'origem');
         }
         foreach ($comoNovo as $tituloId => $grupoId) {
-            $saida[(int) $tituloId] = $forma($grupos[$grupoId], 'resultado');
+            // Parcela nova que já entrou em outro grupo: vale o grupo de agora, que é o que a pessoa pode desfazer.
+            $saida[(int) $tituloId] ??= $forma($grupos[$grupoId], 'resultado');
         }
 
         return $saida;
     }
 
-    /** G-0001, G-0002… por empresa. Roda dentro da transação do agrupar(). */
-    private function proximoNumero(int $businessId): string
+    /**
+     * Parcelas novas de uma renegociação viva: a chave delas diz o grupo (`agrupamento:{id}:p2`).
+     *
+     * @param  list<int>  $tituloIds
+     * @return array<int, int> título => grupo
+     */
+    private function parcelasDeAcordo(int $businessId, array $tituloIds): array
+    {
+        $grupoDe = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('id', $tituloIds)
+            ->where('origem_chave', 'like', self::PREFIXO_CHAVE.'%:%')->pluck('origem_chave', 'id')
+            ->map(fn ($chave) => (int) substr((string) $chave, strlen(self::PREFIXO_CHAVE)))->all();
+        $vivos = $grupoDe === [] ? [] : DB::table('fin_titulo_agrupamentos')->where('business_id', $businessId)
+            ->whereIn('id', array_unique(array_values($grupoDe)))->whereNull('desfeito_em')->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return array_filter($grupoDe, fn (int $g) => in_array($g, $vivos, true));
+    }
+
+    /** G-0001, G-0002… por empresa. Roda dentro da transação do agrupar() e do renegociar(). */
+    public function proximoNumero(int $businessId): string
     {
         $ultimo = DB::table('fin_titulo_agrupamentos')
             ->where('business_id', $businessId)

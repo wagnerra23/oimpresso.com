@@ -146,6 +146,9 @@ interface ClienteRow {
   nascimento?: string | null;
   contato?: string | null;
   cargo?: string | null;
+  tamanho_blusa?: string | null;
+  tamanho_calca?: string | null;
+  tamanho_calcado?: string | null;
   tel?: string | null;
   tel2?: string | null;
   landline?: string | null;

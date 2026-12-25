@@ -811,6 +811,31 @@ Regra 4 da decisão aceita `memory/decisions/proposals/2026-12-14-migracao-delph
 - Recarga do importador não desfaz o que alguém conferiu.
 - Teste: marca gravada no tenant 98, invisível em outra empresa; recarga preserva a conferência.
 
+### US-COM-037 · Editar a compra sem perder unidade, câmbio, lote, validade nem pedido: **P0**
+
+> owner: wagner · priority: p0 · estimate: 4h · status: done · type: story
+> blocked_by: —
+
+Como quem compra, quero abrir uma compra e salvar sem que mude nada além do que eu mexi, para não acertar uma observação e errar o estoque.
+
+**Implementado em:** `app/Services/Compras/EdicaoDaCompra.php` · `app/Http/Controllers/PurchaseController.php` · `resources/js/Pages/Purchase/Edit.tsx` · `app/Console/Commands/Compras/ConferirEdicoesCommand.php` · verificado@77e6254 (2026-12-25)
+
+**Testado em:** `tests/Feature/Purchase/EditarCompraSemPerdaTest.php` · `tests/js/purchase-editar-sem-perda.test.tsx`
+
+**Aceite:** salvar sem mexer deixa item, estoque, custo e total iguais, com caixa, câmbio, lote, validade, pedido e campos próprios (UC-PUREDT-11); campo ausente mantém e campo vazio limpa (UC-PUREDT-14); a tela já aberta salva certo (UC-PUREDT-13).
+
+**Antes → depois** (dados fictícios):
+
+| Salvar sem mexer | Antes | Depois |
+|---|---|---|
+| 10 caixas de 12, recebidas | 10 unidades; o saldo caía 110 | 120 unidades; o saldo não muda |
+| Total 257 com câmbio 5,123 | 1.316,61, e de novo a cada salvar | 257 |
+| Item com lote, validade e pedido | vínculos apagados | iguais |
+| Data | abria vazia e era redigitada | abre preenchida |
+
+- A tela existe desde 16/05/2026; até 17/10/2026 nenhum salvar por ela chegava ao banco (#9528). O defeito vale para edições de 17/10/2026 em diante.
+- `php artisan compras:conferir-edicoes` lista, por empresa, as compras com sinal do defeito. Só lê; corrigir o que está gravado é decisão à parte.
+
 ### 9.1 Seguradas (feature-wish ADR 0105 — NÃO no backlog ativo)
 
 Sem dor reportada por cliente / sinal qualificado, estas **não** viram US ativa (ADR 0105 — cliente como sinal). Ficam catalogadas como wish, reabrem com sinal:

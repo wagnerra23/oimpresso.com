@@ -62,6 +62,33 @@ class PlanoDeParcelasDaVenda
         if ($venda->type !== 'sell' || $venda->status !== 'final') {
             throw new PlanoDeParcelasInvalido('Plano de parcelas só vale para venda final.');
         }
+        $this->persistir($venda, $plano, 'venda');
+    }
+
+    /**
+     * Plano A PAGAR da compra (chave `parcelas_na_compra`): mesma tabela, mesma conta, títulos a pagar. Quem decide
+     * quando pode mudar é o `ParcelasDaCompra`.
+     *
+     * @param  array<int, mixed>  $plano
+     */
+    public function gravarDaCompra(Transaction $compra, array $plano): void
+    {
+        if ($compra->type !== 'purchase' || $plano === []) {
+            throw new PlanoDeParcelasInvalido('Plano de parcelas inválido para esta compra.');
+        }
+        $this->persistir($compra, $plano, 'compra');
+    }
+
+    /** A compra deixa de ter parcelas: o Financeiro volta a uma conta a pagar só. */
+    public function apagarDaCompra(Transaction $compra): void
+    {
+        DB::table(self::TABELA)->where('business_id', (int) $compra->business_id)->where('transaction_id', $compra->id)->delete();
+        event(new PlanoDeParcelasGravado($compra));
+    }
+
+    /** @param array<int, mixed> $plano */
+    private function persistir(Transaction $venda, array $plano, string $nome): void
+    {
         if (count($plano) > self::MAX_PARCELAS) {
             throw new PlanoDeParcelasInvalido('Plano com mais de ' . self::MAX_PARCELAS . ' parcelas.');
         }
@@ -82,8 +109,8 @@ class PlanoDeParcelasDaVenda
         $total = self::centavos($venda->final_total);
         if ($pago + $soma !== $total) {
             throw new PlanoDeParcelasInvalido(sprintf(
-                'O plano de parcelas não fecha no total: pago %s + parcelas %s ≠ total %s.',
-                self::reais($pago), self::reais($soma), self::reais($total)
+                'O plano de parcelas não fecha no total%s: pago %s + parcelas %s ≠ total %s.',
+                $nome === 'compra' ? ' da compra' : '', self::reais($pago), self::reais($soma), self::reais($total)
             ));
         }
 

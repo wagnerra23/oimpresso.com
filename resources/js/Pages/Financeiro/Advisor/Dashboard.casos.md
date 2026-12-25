@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-24"
 ---
 
 # Casos de uso — /advisor/dashboard
@@ -42,3 +42,4 @@ O portal nunca soma receita/saldo de clientes diferentes num mesmo número.
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
 - 2026-12-13 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: busca por nome acima de 6 clientes, cartão sem visão liberada explica o que pedir, código de indicação visível no celular, Sair com estado. Props e links iguais.
+- 2026-12-24 · [CC] US-FIN-102: com a função `portal_do_contador` ligada na empresa, o cartão leva a `/advisor/cliente/{empresa}` (UC-ADVC-01). Desligada, a tela não muda.

@@ -246,8 +246,9 @@ class CnabRetornoProcessor implements ShouldQueue
             case DetalheContract::OCORRENCIA_ENTRADA:
                 // Auditoria PG 2.2: o arquivo pode trazer a ENTRADA depois da
                 // liquidação (retorno reprocessado, ou arquivos fora de ordem).
-                // Cobrança paga não volta para 'emitida' nem vira "vencida".
-                if ($this->jaPaga($cobranca)) {
+                // Cobrança paga não volta para 'emitida' nem vira "vencida". A cancelada
+                // também não: a confirmação atrasada não a põe de novo na régua (US-FIN-103).
+                if ($this->jaPaga($cobranca) || $cobranca->status === 'cancelada') {
                     $contadores['ignorada']++;
                     break;
                 }

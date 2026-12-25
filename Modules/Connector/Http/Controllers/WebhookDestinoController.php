@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Connector\Entities\WebhookDestino;
 use Modules\Connector\Http\Requests\StoreWebhookDestinoRequest;
-use Modules\Connector\Services\WebhookSaida\DisparadorWebhookSaida;
 use Throwable;
 
 /**
@@ -28,15 +27,16 @@ class WebhookDestinoController extends Controller
             'business_id' => $request->empresaDaSessao(),
             'url' => $request->validated('url'),
             'segredo' => $segredo,
-            'eventos' => [DisparadorWebhookSaida::VENDA_FINALIZADA],
+            'eventos' => $request->eventos(),
             'ativo' => true,
             'created_by' => $request->user()->id,
         ]);
         $this->auditar($destino, 'connector_webhook_created');
 
-        // Única vez que o segredo sai: flash lido pelo painel e descartado. Nunca no log nem na auditoria.
+        // Única vez que o segredo sai: o painel tira da sessão ao mostrar. Nunca no log nem na auditoria.
+        session()->put('connector_webhook_segredo', ['empresa' => (string) $destino->empresa?->name, 'url' => $destino->url, 'segredo' => $segredo]);
+
         return redirect()->back()
-            ->with('connector_webhook_segredo', ['empresa' => (string) $destino->empresa?->name, 'url' => $destino->url, 'segredo' => $segredo])
             ->with('status', ['success' => true, 'msg' => 'Destino cadastrado.']);
     }
 
