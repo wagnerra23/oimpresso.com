@@ -1920,7 +1920,9 @@ class ReportController extends Controller
             $location_id = $request->get('location_id');
             $created_by = $request->get('created_by');
 
-            $sell_details = $this->transactionUtil->getSellTotals($business_id, $start_date, $end_date, $location_id, $created_by);
+            $lojas = \App\Services\Acesso\LojasPermitidas::de();
+            $lojas = $lojas === [] ? [0] : $lojas; // lista vazia não limitaria nada nas duas somas abaixo
+            $sell_details = $this->transactionUtil->getSellTotals($business_id, $start_date, $end_date, $location_id, $created_by, $lojas);
 
             //Get Sell Return details
             $transaction_types = [
@@ -1932,7 +1934,8 @@ class ReportController extends Controller
                 $start_date,
                 $end_date,
                 $location_id,
-                $created_by
+                $created_by,
+                $lojas
             );
 
             $total_sell_return = ! empty($sell_return_details['total_sell_return_exc_tax']) ? $sell_return_details['total_sell_return_exc_tax'] : 0;
