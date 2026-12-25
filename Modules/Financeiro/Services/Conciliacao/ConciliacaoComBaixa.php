@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services\Conciliacao;
 
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -131,7 +132,12 @@ final class ConciliacaoComBaixa
     /** Desfaz o que esta linha pôs: estorna as baixas e cancela o lançamento que nasceu dela. */
     public function desfazer(int $businessId, string $origem, int $linhaId, int $userId): int
     {
-        $titulos = DB::transaction(function () use ($businessId, $origem, $linhaId, $userId): array {
+        $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+        $origens = DB::table('fin_conciliacao_partes')->where('business_id', $businessId)->where('origem', $origem)->where('linha_id', $linhaId)->whereNull('desfeita_em')
+            ->pluck('titulo_id')->flatMap(fn ($id) => $trava->origensDoTitulo($businessId, (int) $id))->unique()->sort()->all();
+        PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
+        $titulos = DB::transaction(function () use ($businessId, $origem, $linhaId, $userId, $trava, $origens): array {
+            array_map(fn (int $id) => $trava->travar($businessId, $id), $origens); // a venda primeiro, como quem recebe nela
             $partes = DB::table('fin_conciliacao_partes')->where('business_id', $businessId)->where('origem', $origem)->where('linha_id', $linhaId)
                 ->whereNull('desfeita_em')->lockForUpdate()->get();
             foreach ($partes as $p) {

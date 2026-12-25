@@ -77,7 +77,7 @@ final class BaixaManual
                 'created_by' => $userId,
                 'updated_by' => $userId,
             ]);
-            $dono->save();
+            MesFechado::pagando(fn () => $dono->save()); // recebimento de hoje de uma conta antiga
         }
 
         $baixa = TituloBaixa::create([
@@ -151,7 +151,7 @@ final class BaixaManual
      * seguiria a receber ao lado da original, e quem recebesse a venda inteira por outra tela deixaria o pedaço em
      * aberto, cobrável de novo.
      */
-    private function juntarAoOriginal(Titulo $filho, int $userId): void
+    public function juntarAoOriginal(Titulo $filho, int $userId): void
     {
         $baixas = TituloBaixa::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $filho->business_id)->where('titulo_id', $filho->id);
         if ($filho->titulo_pai_id === null || $filho->origem !== 'manual' || ! str_starts_with((string) $filho->observacoes, self::EM_PARTE)

@@ -43,7 +43,7 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
 
 // FIN-004 — Atualizar cobranca de assinatura recorrente (HITL pending Wagner aprovou)
 // Cuidado biz=4 prod ROTA LIVRE — Controller log NUNCA imprime valor real / CPF.
-Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu'])
+Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', \Modules\Financeiro\Http\Middleware\SomaTodasAsLojas::class])
     ->prefix('financeiro')
     ->name('financeiro.')
     ->group(function () {

@@ -138,6 +138,7 @@ class FinanceiroServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Financeiro\ClientesSemCobranca::class, \App\Contracts\Financeiro\Nulo\CobraTodosOsClientes::class);
         $this->app->extend(\App\Contracts\Financeiro\ClientesSemCobranca::class, fn ($regra, $app) => new \Modules\Financeiro\Services\Recursos\ClientesPausados($regra, $app->make(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)));
         $this->app->bind(\App\Contracts\Financeiro\ConferenciaDoCaixa::class, \Modules\Financeiro\Services\Recursos\MovimentoDoCaixa::class);
+        $this->app->bind(\App\Contracts\Financeiro\TitulosDaPessoa::class, \Modules\Financeiro\Services\Recursos\ContasDaLoja::class);
         $this->app->bind(\App\Contracts\Financeiro\ContasDaPessoa::class, \Modules\Financeiro\Services\Recursos\ContasReservadas::class);
 
         // US-FIN-079 — banco que paga título a pagar. Só é chamado por PagamentoBancoService,

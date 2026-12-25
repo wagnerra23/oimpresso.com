@@ -83,7 +83,15 @@ final class MesFechado
             $modelo::deleting(fn (Model $m) => $conferir($m, true));
         };
         // valor_aberto e status mudam quando se recebe hoje uma conta antiga: não são mudança do mês fechado.
-        $vigia(Titulo::class, 'competencia_mes', ['valor_total', 'plano_conta_id'], fn (Titulo $t) => $t->titulo_pai_id === null && ! self::$pagando);
+        // O pedaço de uma baixa em partes (manual) é conta como as outras; a parcela segue a venda, que já tem a sua trava.
+        $daPessoa = fn (Titulo $t) => ! self::$pagando && ($t->titulo_pai_id === null || $t->origem === 'manual');
+        $vigia(Titulo::class, 'competencia_mes', ['valor_total', 'plano_conta_id'], $daPessoa);
+        // Reativar traz de volta para o mês fechado um valor que ele não tinha.
+        Titulo::updating(function (Titulo $t) use ($daPessoa): void {
+            if ($t->origem === 'manual' && $t->isDirty('status') && $t->getRawOriginal('status') === 'cancelado' && $daPessoa($t)) {
+                app(self::class)->exigirAberto((int) $t->business_id, [$t->getRawOriginal('competencia_mes'), $t->getAttributes()['competencia_mes'] ?? null]);
+            }
+        });
         $vigia(TituloBaixa::class, 'data_baixa', ['valor_baixa', 'juros', 'multa', 'desconto']);
         $vigia(Transaction::class, 'transaction_date', ['final_total', 'status', 'type'], fn (Transaction $t) => in_array($t->type, ['sell', 'purchase', 'expense', 'sell_return', 'purchase_return'], true));
         $vigia(TransactionPayment::class, 'paid_on', ['amount', 'method']);

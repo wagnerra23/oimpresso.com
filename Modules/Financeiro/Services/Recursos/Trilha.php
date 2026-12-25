@@ -24,13 +24,22 @@ final class Trilha
             return;
         }
         DB::transaction(function () use ($biz, $oque, $dados): void {
-            DB::table('fin_recursos')->where('business_id', $biz)->where('recurso', 'trilha')->lockForUpdate()->value('id'); // um de cada vez, na ordem
-            $ultima = DB::table('fin_trilha')->where('business_id', $biz)->orderByDesc('ordem')->first(['ordem', 'marca']);
-            $l = ['business_id' => $biz, 'ordem' => (int) ($ultima->ordem ?? 0) + 1, 'oque' => $oque, 'dados' => (string) json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                'user_id' => auth()->id(), 'quando' => now()->format('Y-m-d H:i:s.u'), 'anterior' => (string) ($ultima->marca ?? self::INICIO)];
+            // Um de cada vez. O número e a marca de antes vêm da própria linha travada: uma leitura comum da trilha mostraria a
+            // foto do começo da transação, e duas pessoas gravariam o mesmo número.
+            $opcoes = (array) json_decode((string) DB::table('fin_recursos')->where('business_id', $biz)->where('recurso', 'trilha')->lockForUpdate()->value('opcoes'), true);
+            $fim = (array) ($opcoes['fim'] ?? []);
+            if ($fim === [] || ! hash_equals(self::selo($biz, (int) ($fim['ordem'] ?? 0), (string) ($fim['marca'] ?? '')), (string) ($fim['selo'] ?? ''))) {
+                // Sem fecho válido só a trilha vazia começa do zero. Com registros, alguém mexeu: pula um número, e a falta fica acusada.
+                $ultima = DB::table('fin_trilha')->where('business_id', $biz)->orderByDesc('ordem')->lockForUpdate()->first(['ordem', 'marca']);
+                $fim = $ultima === null && $fim === [] ? ['ordem' => 0, 'marca' => self::INICIO] : ['ordem' => (int) ($ultima->ordem ?? 0) + 1, 'marca' => (string) ($ultima->marca ?? self::INICIO)];
+            }
+            $l = ['business_id' => $biz, 'ordem' => (int) $fim['ordem'] + 1, 'oque' => $oque, 'dados' => (string) json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'user_id' => auth()->id(), 'quando' => now()->format('Y-m-d H:i:s.u'), 'anterior' => (string) $fim['marca']];
             $marca = self::marca($l);
             DB::table('fin_trilha')->insert($l + ['marca' => $marca, 'created_at' => now(), 'updated_at' => now()]);
-            $this->fechar($biz, $l['ordem'], $marca);
+            // O fecho novo não apaga a falta de um registro: o número seguinte sai do fecho anterior, e a conferência acha o buraco.
+            $novo = ['fim' => ['ordem' => $l['ordem'], 'marca' => $marca, 'selo' => self::selo($biz, $l['ordem'], $marca)]];
+            DB::table('fin_recursos')->where('business_id', $biz)->where('recurso', 'trilha')->update(['opcoes' => json_encode($novo + $opcoes), 'updated_at' => now()]);
         });
     }
 
@@ -52,12 +61,6 @@ final class Trilha
         $inteira = $fim === null ? $ordem === 0 : (int) $fim['ordem'] === $ordem && $fim['marca'] === $anterior && hash_equals(self::selo($biz, $ordem, $anterior), (string) $fim['selo']);
 
         return ['registros' => $ordem, 'quebra' => $inteira ? null : $ordem + 1];
-    }
-
-    private function fechar(int $biz, int $ordem, string $marca): void
-    {
-        DB::table('fin_recursos')->where('business_id', $biz)->where('recurso', 'trilha')
-            ->update(['opcoes' => json_encode(['fim' => ['ordem' => $ordem, 'marca' => $marca, 'selo' => self::selo($biz, $ordem, $marca)]] + app(RecursosDoFinanceiro::class)->opcoes($biz, 'trilha')), 'updated_at' => now()]);
     }
 
     private static function selo(int $biz, int $ordem, string $marca): string

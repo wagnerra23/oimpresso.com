@@ -89,8 +89,12 @@ final class PagamentoDaVendaPeloFinanceiro
         return $situacoes[0] ?? null;
     }
 
-    /** @return list<int> as `transactions` de onde o título veio */
-    private function origensDoTitulo(int $businessId, int $tituloId): array
+    /**
+     * As `transactions` de onde o título veio, em ordem. Quem vai travá-las pergunta ANTES de abrir a transação.
+     *
+     * @return list<int>
+     */
+    public function origensDoTitulo(int $businessId, int $tituloId): array
     {
         $origens = [];
         $vistos = [];
@@ -114,7 +118,10 @@ final class PagamentoDaVendaPeloFinanceiro
             $fila = array_values(array_diff(array_unique($fila), $vistos));
         }
 
-        return array_values(array_unique($origens));
+        $origens = array_values(array_unique($origens));
+        sort($origens);
+
+        return $origens;
     }
 
     /**
@@ -124,6 +131,22 @@ final class PagamentoDaVendaPeloFinanceiro
      * @return string|null a situação depois, ou null se não é uma dessas contas desta empresa
      */
     public function sincronizar(int $businessId, int $transactionId): ?string
+    {
+        if (DB::transactionLevel() > 0) {
+            return $this->acertar($businessId, $transactionId); // dentro da transação de quem chamou, que já tem as suas travas
+        }
+        self::temTitulos();
+
+        // Com a conta travada, a situação sai do que o outro pedido acabou de gravar. Sem isso, quem desfazia uma parte
+        // enquanto o caixa recebia o resto gravava por cima "a receber" numa venda já paga em parte (US-FIN-106).
+        return DB::transaction(function () use ($businessId, $transactionId): ?string {
+            $this->travar($businessId, $transactionId);
+
+            return $this->acertar($businessId, $transactionId);
+        }, 3);
+    }
+
+    private function acertar(int $businessId, int $transactionId): ?string
     {
         $venda = DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)
             ->where(fn ($q) => $q->where(fn ($v) => $v->where('type', 'sell')->where('status', 'final'))

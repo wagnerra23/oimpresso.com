@@ -6,8 +6,10 @@ namespace Modules\Financeiro\Services\Rotinas;
 
 use App\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Services\Recursos\MesFechado;
 
 /** Medição de um contrato (US-FIN-101): lança a conta da parte medida e, à parte, a garantia que fica para o fim. Não passa do saldo. */
 final class Medicao extends Rotina
@@ -32,25 +34,83 @@ final class Medicao extends Rotina
         ];
     }
 
-    private static function medido(int $contrato): int
+    private static function medido(int $contrato, bool $travado = false): int
     {
         // A medição cuja conta foi cancelada deixa de contar: o valor volta a faltar medir.
         return self::centavos(DB::table('fin_medicoes as m')->join('fin_titulos as t', fn ($j) => $j->on('t.id', '=', 'm.titulo_id')->on('t.business_id', '=', 'm.business_id'))
-            ->where('m.contrato_id', $contrato)->where('t.status', '!=', 'cancelado')->whereNull('t.deleted_at')->sum('m.valor'));
+            ->where('m.contrato_id', $contrato)->where('t.status', '!=', 'cancelado')->whereNull('t.deleted_at')->when($travado, fn ($q) => $q->lockForUpdate())->sum('m.valor'));
     }
 
-    /** Cancelada a conta da medição, a garantia dela, se ainda não foi paga, sai junto. */
+    /**
+     * A conta da medição e a garantia andam juntas: cancelada a conta, a garantia ainda não paga sai; reativada, volta, se
+     * couber no contrato. O valor delas é o que foi medido: para mudar, cancela-se e mede-se de novo.
+     */
     public static function vigiar(): void
     {
+        Titulo::updating(function (Titulo $t): void {
+            if (empty($t->metadata['medicao']) || $t->titulo_pai_id !== null || MesFechado::estaPagando()) {
+                return;
+            }
+            if (abs((float) $t->valor_total - (float) $t->getRawOriginal('valor_total')) > 0.004) {
+                self::recusar('O valor desta conta é o da medição do contrato. Para mudar, exclua a conta e lance a medição de novo.');
+            }
+            if ($t->getRawOriginal('status') !== 'cancelado' || $t->status === 'cancelado') {
+                return;
+            }
+            $m = DB::table('fin_medicoes')->where('business_id', $t->business_id)->where('contrato_id', $t->metadata['contrato_id'])->where('numero', $t->metadata['medicao'])->first();
+            if ($m === null) {
+                return;
+            }
+            if ((int) $m->titulo_id !== (int) $t->id) {
+                if (! self::$voltando) {
+                    self::recusar('A garantia volta junto com a medição: reative a conta da medição.');
+                }
+
+                return;
+            }
+            $c = DB::table('fin_contratos')->where('business_id', $t->business_id)->where('id', $m->contrato_id)->lockForUpdate()->first(['valor']);
+            $falta = self::centavos($c->valor ?? 0) - self::medido((int) $m->contrato_id, true); // a foto do começo da transação pode ser velha
+            if (self::centavos($m->valor) > $falta) {
+                self::recusar('Esta medição não cabe mais no contrato: falta medir '.self::reais($falta).'.');
+            }
+        });
+        Titulo::updated(function (Titulo $t): void {
+            if (! $t->wasChanged('status') || empty($t->metadata['medicao']) || $t->status === 'cancelado' || $t->getPrevious()['status'] !== 'cancelado'
+                || ! DB::table('fin_medicoes')->where('business_id', $t->business_id)->where('titulo_id', $t->id)->exists()) {
+                return;
+            }
+            self::$voltando = true;
+            try {
+                self::garantias($t)->where('status', 'cancelado')->whereNotNull('metadata->saiu_com_a_medicao')->get()
+                    ->each(fn (Titulo $g) => $g->fill(['status' => 'aberto', 'metadata' => array_diff_key((array) $g->metadata, ['saiu_com_a_medicao' => 1]), 'updated_by' => $t->updated_by])->save());
+            } finally {
+                self::$voltando = false;
+            }
+        });
         Titulo::updated(function (Titulo $t): void {
             if (! $t->wasChanged('status') || $t->status !== 'cancelado' || empty($t->metadata['medicao']) || ! DB::table('fin_medicoes')->where('business_id', $t->business_id)->where('titulo_id', $t->id)->exists()) {
                 return;
             }
-            // SUPERADMIN: a empresa é a da própria conta.
-            Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $t->business_id)->where('id', '!=', $t->id)->where('status', 'aberto')
-                ->where('metadata->contrato_id', $t->metadata['contrato_id'])->where('metadata->medicao', $t->metadata['medicao'])->get()
-                ->each(fn (Titulo $g) => $g->fill(['status' => 'cancelado', 'updated_by' => $t->updated_by])->save());
+            self::garantias($t)->where('status', 'aberto')->get()
+                ->each(fn (Titulo $g) => $g->fill(['status' => 'cancelado', 'metadata' => ['saiu_com_a_medicao' => true] + (array) $g->metadata, 'updated_by' => $t->updated_by])->save());
         });
+    }
+
+    private static bool $voltando = false;
+
+    /** @return \Illuminate\Database\Eloquent\Builder<Titulo> */
+    private static function garantias(Titulo $t): \Illuminate\Database\Eloquent\Builder
+    {
+        // SUPERADMIN: a empresa é a da própria conta.
+        return Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $t->business_id)->where('id', '!=', $t->id)->whereNull('titulo_pai_id')
+            ->where('metadata->contrato_id', $t->metadata['contrato_id'])->where('metadata->medicao', $t->metadata['medicao']);
+    }
+
+    private static function recusar(string $frase): never
+    {
+        session()->flash('error', $frase);
+
+        throw ValidationException::withMessages(['medicao' => $frase]);
     }
 
     public function previa(int $biz, array $d, User $quem): array
@@ -84,7 +144,7 @@ final class Medicao extends Rotina
     {
         $c = DB::table('fin_contratos')->where('business_id', $biz)->where('id', (int) ($d['contrato'] ?? 0))->lockForUpdate()->first() ?? throw new \DomainException('Escolha o contrato.');
         $valor = self::centavos($d['valor'] ?? 0);
-        $saldo = self::centavos($c->valor) - self::medido((int) $c->id);
+        $saldo = self::centavos($c->valor) - self::medido((int) $c->id, true);
         if ($valor < 1 || $valor > $saldo) {
             throw new \DomainException('O valor medido precisa ser maior que zero e caber no que falta medir: '.self::reais($saldo).'.');
         }
