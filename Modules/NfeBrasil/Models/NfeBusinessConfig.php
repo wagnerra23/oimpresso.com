@@ -7,6 +7,7 @@ namespace Modules\NfeBrasil\Models;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\NfeBrasil\Services\Emitente\CadastroDoEmitente;
 
 /**
  * Config fiscal 1:1 do business — alimenta cascade Nível 4 do
@@ -64,6 +65,12 @@ class NfeBusinessConfig extends Model
         'email_danfe_nfe' => 'boolean',
         'email_danfe_nfce' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        // O código do regime na nota acompanha a escolha da Tributação (só com o cadastro do emitente ligado).
+        static::saved(fn (self $c) => $c->wasChanged('regime') || $c->wasRecentlyCreated ? CadastroDoEmitente::alinharRegime((int) $c->business_id) : null);
+    }
 
     /**
      * A empresa manda o DANFE por e-mail ao autorizar a nota deste modelo?

@@ -2820,6 +2820,10 @@ class NfeService
         $cidadeEmit   = DB::table('cidades')->where('id', $business->cidade_id ?? 0)->first();
         $codMunEmit   = (string) ($emitOverride['cod_municipio'] ?? $cidadeEmit?->officeimpresso_codigo ?? '9999999');
         $xMunEmit     = strtoupper((string) ($emitOverride['municipio'] ?? $cidadeEmit?->descricao ?? ''));
+        if ($xMunEmit === '') {
+            // A biblioteca recusaria com "[xMun] C05 enderEmit"; aqui a recusa diz o que fazer.
+            throw new RuntimeException('Faltam os dados da empresa para emitir a nota: CNPJ, inscrição e endereço. Preencha em Fiscal › Configuração, no quadro "Dados da empresa na nota", ou peça ao suporte.');
+        }
 
         $stdIde            = new \stdClass();
         $stdIde->cUF       = $ufCode;

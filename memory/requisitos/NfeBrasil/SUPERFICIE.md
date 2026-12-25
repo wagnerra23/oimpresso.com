@@ -65,6 +65,7 @@ module: NfeBrasil
 - [LeituraDaNotaDeOrigem.php](../../../Modules/NfeBrasil/Services/Devolucao/LeituraDaNotaDeOrigem.php)
 - [DevolucaoCompraService.php](../../../Modules/NfeBrasil/Services/DevolucaoCompraService.php)
 - [DevolucaoService.php](../../../Modules/NfeBrasil/Services/DevolucaoService.php)
+- [CadastroDoEmitente.php](../../../Modules/NfeBrasil/Services/Emitente/CadastroDoEmitente.php)
 - [EmpresaFiscalLookupService.php](../../../Modules/NfeBrasil/Services/EmpresaFiscalLookupService.php)
 - [EntradaXmlRecusadaException.php](../../../Modules/NfeBrasil/Services/Entrada/EntradaXmlRecusadaException.php)
 - [ImportarXmlEntradaService.php](../../../Modules/NfeBrasil/Services/Entrada/ImportarXmlEntradaService.php)

@@ -18,6 +18,7 @@ contains:
   - "DasController — apuração do DAS pelo Anexo, só leitura sobre o ApuracaoDasService (US-FISCAL-030), flag useV2FiscalDas"
   - "CorrecaoDaRecusaController — prévia e correção da inscrição do cliente na NF-e recusada, com reenvio (função corrigir_recusa, desligada por empresa)"
   - "NotasDeTesteController — roteiro de notas de teste, só na homologação (função notas_de_teste, desligada por empresa)"
+  - "EmitenteController — dados da empresa que saem na nota (função cadastro_emitente, desligada por empresa)"
   - "OperacoesController — nota sem venda: remessa, retorno, consignação, transferência, complemento e estorno sobre os Services do NfeBrasil (função operacoes, desligada por empresa)"
   - "RascunhosController — nota em rascunho da condicional e da transferência da loja, transmitida só pelo clique de quem tem fiscal.nfe.acoes (chaves nota_da_condicional e transferencia_com_nota, desligadas por empresa)"
   - "TransporteController — MDF-e e CT-e em rascunho, sem transmitir: lista e cria sobre o TransporteRascunhoService do NfeBrasil (US-FISCAL-029), flag useV2FiscalTransporte"

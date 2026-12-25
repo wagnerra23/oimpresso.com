@@ -8,6 +8,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Dados da empresa na nota — 2026-12-25
+
+- **Empresa criada só no online** não emitia NF-e nem NFC-e: nenhuma tela gravava CNPJ, razão social, inscrição, endereço e cidade
+  do emitente em `business`. Nasce o quadro *Dados da empresa na nota* em Fiscal › Configuração (função `cadastro_emitente`,
+  desligada por empresa), com busca pelo CNPJ e pelo CEP. Quem recebe os dados do programa instalado só vê (UC-FCFG-30 a 35).
+- Com a função ligada, o código do regime na nota acompanha o regime da Tributação.
+- A recusa por falta desses dados diz o que preencher, em vez do nome do campo do leiaute.
+- Prova: `EmitenteDaEmpresaTest`, `tests/js/fiscal-dados-da-empresa.test.tsx`.
+
 ### Venda do Simples e do MEI para outro estado — 2026-12-25
 
 - **NF-e para pessoa física de outro estado:** a empresa do Simples e do MEI não emitia, porque o grupo do DIFAL levava alíquota

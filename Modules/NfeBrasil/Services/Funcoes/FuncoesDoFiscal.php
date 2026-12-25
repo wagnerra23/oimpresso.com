@@ -18,6 +18,7 @@ final class FuncoesDoFiscal
 
     /** chave => o que muda para quem usa */
     public const FUNCOES = [
+        'cadastro_emitente' => 'A empresa preenche aqui o CNPJ, a inscrição e o endereço que saem na nota',
         'parcelas' => 'A NF-e leva a fatura e as parcelas da venda a prazo, com os vencimentos',
         'observacao' => 'A observação da venda vai nas informações da nota',
         'tributos' => 'A nota ao consumidor mostra o valor aproximado dos tributos (Lei 12.741)',
