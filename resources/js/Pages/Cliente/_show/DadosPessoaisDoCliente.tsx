@@ -126,6 +126,9 @@ export default function DadosPessoaisDoCliente({ contactId }: { contactId: numbe
         {dados.pode_alterar && (
           <Button type="button" size="sm" disabled={enviando} onClick={() => void enviar('consentimento', { ...aceita, pedido_por: porOnde }, 'Resposta registrada.')}>Registrar resposta</Button>
         )}
+        {dados.pode_alterar && (
+          <Button asChild size="sm" variant="outline"><a href={`/cliente/${contactId}/dados-pessoais/copia?pedido_por=${porOnde}`} download>Baixar dados a pedido</a></Button>
+        )}
         {dados.pode_apagar && !apagando && (
           <Button type="button" size="sm" variant="outline" disabled={enviando} onClick={() => setApagando(true)}>Apagar dados a pedido</Button>
         )}

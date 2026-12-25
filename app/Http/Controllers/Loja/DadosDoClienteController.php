@@ -6,14 +6,16 @@ namespace App\Http\Controllers\Loja;
 
 use App\Contact;
 use App\Http\Controllers\Controller;
+use App\Services\Loja\CopiaDosDadosDoCliente;
 use App\Services\Loja\DadosDoCliente;
 use App\Services\Loja\RegrasDaLoja;
 use App\Services\Pessoas\PessoaEscopo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/** Consentimento e pedido de apagar dados, na ficha do cliente (/cliente/{id}/dados-pessoais), UC-VLOJ-379 a 382. */
+/** Consentimento, cópia e pedido de apagar dados, na ficha do cliente (/cliente/{id}/dados-pessoais), UC-VLOJ-379 a 382, e UC-DPESL-03. */
 class DadosDoClienteController extends Controller
 {
     use TelaDaLoja;
@@ -53,6 +55,15 @@ class DadosDoClienteController extends Controller
 
             return $this->tela($c->refresh(), $request) + ['resumo' => $resumo];
         });
+    }
+
+    /** A cópia sai com o documento inteiro: pede a permissão de alterar a ficha, e fica registrada. */
+    public function copia(Request $request, int $id, CopiaDosDadosDoCliente $copia): BinaryFileResponse
+    {
+        $c = $this->cliente($request, $id, 'update');
+        $d = $request->validate(['pedido_por' => $this->forma()]);
+
+        return response()->download($copia->gerar($c, $d['pedido_por'], (int) $request->user()->id), 'dados-do-cliente-'.$c->id.'-'.now()->format('Y-m-d').'.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
     }
 
     /** @return array<string, mixed> */

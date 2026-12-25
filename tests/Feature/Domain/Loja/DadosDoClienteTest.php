@@ -182,3 +182,39 @@ it('UC-VLOJ-531 · apagar limpa as ligações do CRM e o telefone da mensalidade
     expect([$ver($dela), $ver($solta)])->toBe([['', null], ['', null]])->and($ver($deOutro))->toBe(['48911112222', $this->nome])->and($ver($daVizinha))->toBe(['48988887777', $this->nome])
         ->and(DB::table('rb_subscriptions')->where('id', $mensalidade)->value('contact_phone_cached'))->toBeNull();
 });
+
+it('UC-DPESL-03 · [T0] a cópia a pedido traz só os dados desta pessoa, em planilhas, e fica registrada', function () {
+    ($this->comprar)(100.0);
+    $outra = CaixaDaLoja::cliente($this->biz);
+    DB::table('contacts')->where('id', $outra)->update(['name' => 'Sicrana Que Nao Pediu']);
+    DB::table('contacts')->where('id', $this->cliente)->update(['obs_comercial' => '=1+1']);
+    DB::table('document_and_notes')->insert(array_map(fn (array $n) => $n + ['business_id' => $this->biz, 'notable_type' => Contact::class, 'notable_id' => $this->cliente, 'created_by' => $this->gerente->id, 'created_at' => now(), 'updated_at' => now()],
+        [['heading' => 'Combinado', 'description' => 'Liga à tarde', 'is_private' => 0], ['heading' => 'Só da equipe', 'description' => 'recado interno', 'is_private' => 1]]));
+
+    $arquivo = $this->get("/cliente/{$this->cliente}/dados-pessoais/copia?pedido_por=email")->assertOk()->assertDownload()->baseResponse->getFile()->getPathname();
+    $zip = new ZipArchive();
+    $zip->open($arquivo);
+    $tudo = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $tudo[(string) $zip->getNameIndex($i)] = (string) $zip->getFromIndex($i);
+    }
+    $zip->close();
+    @unlink($arquivo);
+
+    expect(array_keys($tudo))->toContain('Cadastro.csv', 'Vendas.csv', 'Itens das vendas.csv', 'Pagamentos.csv', 'Anotações.csv', 'LEIA-ME.txt')
+        ->and($tudo['Cadastro.csv'])->toContain($this->nome, '111.444.777-35', 'Rua Inventada', "'=1+1") // pii-allowlist (documento fictício)
+        ->and($tudo['Pagamentos.csv'])->toContain('100.0000')
+        ->and($tudo['Anotações.csv'])->toContain('Liga à tarde')->not->toContain('recado interno')
+        ->and(implode('', $tudo))->not->toContain('Sicrana Que Nao Pediu');
+    $registro = DB::table('loja_pedidos_de_dados')->where('contact_id', $this->cliente)->where('tipo', 'copia')->sole();
+    expect([$registro->pedido_por, (int) $registro->user_id])->toBe(['email', $this->gerente->id]);
+    // Baixar não impede apagar depois, nem conta como resposta.
+    $this->getJson("/cliente/{$this->cliente}/dados-pessoais")->assertJsonPath('apagado_em', null)->assertJsonPath('respondido_por', null);
+
+    CaixaDaLoja::entrar($this, $this->vendedora);
+    $this->get("/cliente/{$this->cliente}/dados-pessoais/copia?pedido_por=email")->assertForbidden();
+    CaixaDaLoja::entrar($this, $this->gerente);
+    $this->get('/cliente/'.CaixaDaLoja::cliente($this->vizinha).'/dados-pessoais/copia?pedido_por=email')->assertNotFound();
+    $this->regras->definir($this->biz, 'dados_do_cliente', false);
+    $this->get("/cliente/{$this->cliente}/dados-pessoais/copia?pedido_por=email")->assertNotFound();
+});

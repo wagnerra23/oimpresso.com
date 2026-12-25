@@ -972,6 +972,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/cliente/{id}/dados-pessoais', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'show'])->name('cliente.dados.show')->whereNumber('id');
     Route::post('/cliente/{id}/dados-pessoais/consentimento', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'consentir'])->name('cliente.dados.consentir')->whereNumber('id');
     Route::post('/cliente/{id}/dados-pessoais/apagar', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'apagar'])->name('cliente.dados.apagar')->whereNumber('id');
+    Route::get('/cliente/{id}/dados-pessoais/copia', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'copia'])->name('cliente.dados.copia')->whereNumber('id');
 
     Route::get('taxonomies-ajax-index-page', [TaxonomyController::class, 'getTaxonomyIndexPage']);
     Route::resource('taxonomies', TaxonomyController::class);
