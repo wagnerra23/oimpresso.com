@@ -32,6 +32,8 @@ use Modules\PaymentGateway\Http\Controllers\Settings\CobrancaCnabArquivosControl
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Repositories\CobrancaQuery;
+use Modules\PaymentGateway\Services\Cnab\Inter\BoletoInterPorArquivo;
+use Modules\PaymentGateway\Services\Cnab\Inter\InterPassoDoDia;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
@@ -92,13 +94,34 @@ class CobrancaController extends Controller
             'accounts' => $this->listarContasDestino($businessId),
             'gateways' => $query->gateways($businessId),
 
+            // Só para quem pode trocar arquivos com o banco: a faixa do dia e o atalho da tela guiada do Inter.
+            'podeTrocarArquivos' => (bool) $request->user()?->can('trocar-arquivos-com-o-banco'),
+
             // Defer props caras (Inertia::defer DEFAULT — RUNBOOK pattern)
             'cobrancas' => Inertia::defer(fn () => $query->listar($businessId, $filtros, $hoje)),
             'kpis' => Inertia::defer(fn () => $query->kpis($businessId, $hoje)),
             'funil' => Inertia::defer(fn () => $query->funil($businessId, $hoje)),
             // US-FIN-089: boleto pago que não teve título aberto para baixar — o financeiro decide.
             'pagamentosSemDestino' => Inertia::defer(fn () => app(PagamentosSemDestinoAbertos::class)->listar($businessId)),
+            // UC-COB-24: o passo de hoje na troca de arquivos com o Inter, uma linha por conta.
+            'arquivosInter' => Inertia::defer(fn () => $request->user()?->can('trocar-arquivos-com-o-banco')
+                ? $this->passosDoInter($businessId)
+                : []),
         ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function passosDoInter(int $businessId): array
+    {
+        return PaymentGatewayCredential::query()
+            ->where('business_id', $businessId)
+            ->where('gateway_key', BoletoInterPorArquivo::GATEWAY)
+            ->where('ativo', true)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (PaymentGatewayCredential $c) => app(InterPassoDoDia::class)->resumo($c))
+            ->values()
+            ->all();
     }
 
     /**
