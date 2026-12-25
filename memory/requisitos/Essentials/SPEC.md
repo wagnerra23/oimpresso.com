@@ -312,6 +312,26 @@ Então recebe `403 Unauthorized`
 
 **DoD:** os 7 casos de contrato passam na lane `essentials-pest`.
 
+### US-ESS-016 · Gestão da empresa: comissão, metas, pessoas, resumo para o contador, lucro por cliente e painel
+
+**Implementado em:** `app/Services/Gestao/FuncoesDaGestao.php` · `app/Services/Gestao/ComissaoDoMes.php` · `app/Services/Gestao/Metas.php` · `app/Services/Gestao/Pessoas.php` · `app/Services/Gestao/FolhaDoContador.php` · `app/Services/Gestao/LucroPorCliente.php` · `app/Services/Gestao/PainelDoDono.php`
+
+**Testado em:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` · `tests/Feature/GestaoPessoas/MetasTest.php` · `tests/Feature/GestaoPessoas/PessoasTest.php` · `tests/Feature/GestaoPessoas/FolhaDoContadorTest.php` · `tests/Feature/GestaoPessoas/LucroPorClienteTest.php` · `tests/Feature/GestaoPessoas/PainelDoDonoTest.php` · `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` · `tests/gestao-telas.test.tsx`
+
+**Como** dono de empresa com equipe
+**Quero** ver comissão, metas, pessoas, horas e lucro por cliente no mesmo lugar
+**Para** fechar o mês sem planilha e saber o que espera uma decisão minha
+
+**Regras:**
+
+- Cada função nasce desligada e a empresa liga em `/gestao/funcoes`; desligada, a tela não abre e nada é calculado.
+- Quem vê o quê segue a permissão: a própria pessoa, o responsável do setor e quem administra.
+- Comissão, folha e metas de mês fechado não mudam sozinhas; a diferença entra no primeiro mês aberto.
+- Pedido sobreposto, aprovação do próprio pedido e segunda folha do mês só são recusados na empresa que liga cada regra em `/hrm/settings`; a folha nova também só deixa de listar quem saiu com a regra ligada.
+- O a receber e o a pagar do painel leem também o que foi recebido, pago ou lançado direto no Financeiro.
+
+**DoD:** os casos dos `*.casos.md` em `resources/js/Pages/Gestao/` passam na lane `essentials-pest`.
+
 ---
 
 ## Cobertura de testes Pest (2026-05-16 Wave Massive)

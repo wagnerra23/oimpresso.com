@@ -120,12 +120,32 @@ class ProposalController extends Controller
         // Wave 15 D8 Security — authorize() + validate() centralizados em StoreProposalRequest.
         $business_id = request()->session()->get('user.business_id');
 
+        // Sem e-mail configurado a proposta ficava gravada como enviada e a tela dizia "erro":
+        // quem tentava de novo gravava outra. Agora nada é gravado e a tela diz onde configurar.
+        if (empty($request->session()->get('business.email_settings'))) {
+            return $this->voltaDaProposta(0, 'O e-mail da empresa não está configurado. Configure em Configurações › Empresa › E-mail e envie de novo.');
+        }
+
         try {
             $input = $request->only(['subject', 'body', 'contact_id', 'cc', 'bcc']);
             $input['business_id'] = $business_id;
             $input['sent_by'] = request()->session()->get('user.id');
 
             DB::beginTransaction();
+            // Clique duplo: o segundo espera o primeiro e reconhece a proposta igual do último minuto.
+            DB::table('contacts')->where('business_id', $business_id)->where('id', $input['contact_id'])->lockForUpdate()->value('id');
+            $repetida = Proposal::where('business_id', $business_id)
+                ->where('contact_id', $input['contact_id'])
+                ->where('sent_by', $input['sent_by'])
+                ->where('subject', $input['subject'])
+                ->where('body', $input['body'])
+                ->where('created_at', '>=', now()->subMinute())
+                ->exists();
+            if ($repetida) {
+                DB::commit();
+
+                return $this->voltaDaProposta(1, 'Esta proposta já foi enviada agora há pouco.');
+            }
             $proposal = Proposal::create($input);
 
             //if template media available make a copy of it for proposal
@@ -133,7 +153,7 @@ class ProposalController extends Controller
                                     ->where('business_id', $business_id)
                                     ->first();
 
-            if ($proposal_template->media->count() > 0) {
+            if ($proposal_template && $proposal_template->media->count() > 0) {
                 $file_names = [];
                 foreach ($proposal_template->media as $media) {
                     $doc_name = time().'_'.$media->display_name;
@@ -143,8 +163,6 @@ class ProposalController extends Controller
 
                 Media::attachMediaToModel($proposal, $business_id, $file_names);
             }
-
-            DB::commit();
 
             if (! empty($proposal)) {
                 $contact = CrmContact::where('business_id', $business_id)
@@ -156,6 +174,9 @@ class ProposalController extends Controller
 
                 $contact->notify(new SendProposalNotification($proposal_with_media));
             }
+
+            // Só grava depois que o e-mail saiu: envio que falha não deixa proposta "enviada" na lista.
+            DB::commit();
 
             $output = ['success' => 1,
                 'msg' => __('lang_v1.success'),
@@ -170,9 +191,14 @@ class ProposalController extends Controller
             ];
         }
 
+        return $this->voltaDaProposta($output['success'], $output['msg']);
+    }
+
+    private function voltaDaProposta(int $sucesso, string $msg)
+    {
         return redirect()
             ->action([\Modules\Crm\Http\Controllers\ProposalController::class, 'index'])
-            ->with('status', $output);
+            ->with('status', ['success' => $sucesso, 'msg' => $msg]);
     }
 
     /**

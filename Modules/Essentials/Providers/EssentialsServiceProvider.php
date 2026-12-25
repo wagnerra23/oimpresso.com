@@ -98,6 +98,9 @@ class EssentialsServiceProvider extends ServiceProvider
         // Feriados e expediente do RH para quem conta dias úteis (prazo da produção, UC-FLX-06).
         $this->app->bind(\App\Contracts\Rh\CalendarioDaEmpresa::class, \Modules\Essentials\Services\CalendarioDaEmpresaService::class);
 
+        // Férias da equipe para o plano de férias da Gestão.
+        $this->app->bind(\App\Contracts\Rh\LicencasDaEquipe::class, \Modules\Essentials\Services\LicencasDaEquipeService::class);
+
         // Licença esperando decisão vira cartão da Jana (só avisa: nome e período, nunca o motivo).
         $this->app->tag([\Modules\Essentials\Services\Motor\LicencaPendenteSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }

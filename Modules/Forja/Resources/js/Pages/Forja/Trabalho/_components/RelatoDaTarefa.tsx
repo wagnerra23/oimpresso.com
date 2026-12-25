@@ -8,11 +8,13 @@ import { Link } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { useCockpit } from '@/Hooks/useCockpit';
 import { falar } from '@/Lib/chamados';
 import { Relato } from '@/Pages/VozDoCliente/_components/ChamadoAberto';
 import type { Chamado } from '@/Pages/VozDoCliente/_components/chamado';
 
 export default function RelatoDaTarefa({ tarefa, titulo }: { tarefa: string; titulo: string }) {
+  const cockpit = useCockpit();
   const [aberto, setAberto] = useState(false);
   const [c, setC] = useState<Chamado | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export default function RelatoDaTarefa({ tarefa, titulo }: { tarefa: string; tit
         Ver relato
       </Button>
       <Dialog open={aberto} onOpenChange={setAberto}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogContent container={cockpit} className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{titulo}</DialogTitle>
             <DialogDescription>{c ? `O que foi relatado no chamado ${c.id}.` : 'O que foi relatado.'}</DialogDescription>

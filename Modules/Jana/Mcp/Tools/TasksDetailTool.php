@@ -77,9 +77,9 @@ class TasksDetailTool extends Tool
         }
 
         // F1: timeline de eventos + comentários
-        $events   = McpTaskEvent::where('task_id', $t->task_id)
+        $events   = \Modules\Jana\Services\TaskRegistry\HistoricoSemDados::ler($t->task_id, McpTaskEvent::where('task_id', $t->task_id)
             ->orderBy('occurred_at')
-            ->get();
+            ->get());
 
         $comments = McpTaskComment::where('task_id', $t->task_id)
             ->orderBy('created_at')

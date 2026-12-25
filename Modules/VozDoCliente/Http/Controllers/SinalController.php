@@ -4,8 +4,10 @@ namespace Modules\VozDoCliente\Http\Controllers;
 
 use App\Scopes\ScopeByBusiness;
 use App\User;
+use App\Contracts\Chamados\PrazoDoChamado;
 use Closure;
 use DomainException;
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -155,6 +157,19 @@ class SinalController extends Controller
      *
      * @param  Closure(User): string  $acao  devolve a mensagem de sucesso
      */
+    /** Pedido de quem relatou, pela LGPD. Só o dono, e o chamado precisa estar concluído. */
+    public function esquecer(int $id, TriarChamado $triagem): RedirectResponse
+    {
+        abort_unless(Recursos::ligado('apagar_relator'), 404);
+        abort_unless(auth()->user()->can('superadmin'), 403);
+
+        return $this->agir($id, function () use ($id, $triagem): string {
+            $triagem->esquecerQuemRelatou($id);
+
+            return "O chamado {$id} não diz mais de quem é. O histórico protegido da tarefa guarda o registro antigo, sem acesso pelas telas.";
+        });
+    }
+
     private function agir(int $id, Closure $acao): RedirectResponse
     {
         $this->base($this->alcance())->findOrFail($id);
@@ -230,10 +245,14 @@ class SinalController extends Controller
             ->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status');
         $maisAntigo = $this->base($businessId)->where('status', Sinal::STATUS_PENDENTE)->min('voz_sinais.created_at');
 
+        $daEquipe = (bool) auth()->user()->can('jana.mcp.usage.all');
+
         return Inertia::render('VozDoCliente/Caixa', [
             'filtro' => ['situacao' => $situacao, 'modulo' => $modulo, 'busca' => $busca, 'mostrar' => $mostrar, 'chamado' => $abrir],
             'todas_empresas' => $businessId === null,
             'pode_decidir' => (bool) auth()->user()->can('superadmin'),
+            // Ajuda para aceitar e responder, só para a equipe e com as chaves ligadas (US-FORJA-030).
+            'ajuda' => ['parecidas' => $daEquipe && Recursos::ligado('tarefa_na_tela'), 'ia' => $daEquipe && Recursos::ligado('ia'), 'esquecer' => Recursos::ligado('apagar_relator') && auth()->user()->can('superadmin')],
             'contagem' => [
                 'pending' => (int) ($porStatus[Sinal::STATUS_PENDENTE] ?? 0),
                 'triaged' => (int) ($porStatus[Sinal::STATUS_TRIADO] ?? 0),
@@ -277,9 +296,12 @@ class SinalController extends Controller
         $tarefas = McpTask::whereIn('task_id', $linhas->pluck('triado_para_us')->filter()->all())
             ->get(['task_id', 'status', 'owner'])->keyBy('task_id');
 
+        // O prazo é o da empresa de quem responde (a da sessão), não o da que abriu o chamado.
+        $prazos = app(PrazoDoChamado::class)->horas((int) (session('user.business_id') ?? session('business.id')));
+
         return [
             'itens' => $linhas->map(fn (Sinal $s) => $this->paraTela(
-                $s, $historico[$s->id] ?? [], $tarefas->get((string) $s->triado_para_us)
+                $s, $historico[$s->id] ?? [], $tarefas->get((string) $s->triado_para_us), $prazos
             ))->values(),
             'total' => $total,
             'modulos' => $modulos->map(fn ($m) => ['nome' => (string) $m->getAttribute('nome'), 'n' => (int) $m->getAttribute('n')]),
@@ -290,10 +312,13 @@ class SinalController extends Controller
      * Um chamado como a equipe o lê.
      *
      * @param  list<array{id: int, acao: string, motivo: string|null, tarefa: string|null, quem: string|null, quando: string|null}>  $historico
+     * @param  array<int, int>  $prazos  gravidade => horas para responder
      * @return array<string, mixed>
      */
-    private function paraTela(Sinal $s, array $historico, ?McpTask $tarefa): array
+    private function paraTela(Sinal $s, array $historico, ?McpTask $tarefa, array $prazos = []): array
     {
+        $horas = $s->status === Sinal::STATUS_PENDENTE ? ($prazos[(int) $s->severidade] ?? null) : null;
+
         return [
             'id' => $s->id,
             // Nome da empresa do relato — a tela só mostra na caixa de todas.
@@ -301,6 +326,7 @@ class SinalController extends Controller
             // getAttribute() e não ->created_at: o docblock de Sinal não declara a coluna, e
             // mexer no Model acorda a dívida grandfathered do MultiTenantScopeArchitectureTest.
             'quando' => $s->getAttribute('created_at')?->toIso8601String(),
+            'responder_ate' => $horas === null ? null : $s->getAttribute('created_at')?->copy()->addHours($horas)->toIso8601String(),
             'autor' => $s->autor_nome,
             // Sem usuário não há para quem perguntar nem responder.
             'tem_quem_ouca' => $s->user_id !== null,
@@ -384,6 +410,7 @@ class SinalController extends Controller
         // a tela em que a pessoa estava e poderia perder o que ela digitou ali.
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {
             return response()->json(['ok' => true, 'id' => $sinal->id, 'msg' => match (true) {
+                (bool) $sinal->getAttribute('igual_a') => "Já estamos cuidando disso. É o chamado {$sinal->id}, e a resposta aparece aqui.",
                 ! $sinal->wasRecentlyCreated => "Esse relato já está com a equipe. É o chamado {$sinal->id}.",
                 $semFoto > 0 => "Recebido. É o chamado {$sinal->id}. A foto não pôde ser guardada.",
                 default => "Recebido. É o chamado {$sinal->id}. A resposta aparece aqui.",

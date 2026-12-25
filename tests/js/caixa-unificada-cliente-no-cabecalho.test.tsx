@@ -104,3 +104,10 @@ describe('UC-CXU-28 · cliente no cabeçalho da conversa', () => {
     expect(cliente.getAttribute('title')).toBe(`Cliente: ${nomeLongo} · Delphi 10-1`);
   });
 });
+
+it('UC-CXU-94 · quem atende vê o assunto do e-mail em cima do texto', () => {
+  const m = { id: 1, direction: 'inbound', provider: 'email_imap', type: 'email', body: 'O boleto saiu errado', status: 'received', is_internal_note: false, created_at: '2026-12-24T12:00:00Z' };
+  render(<ConversationThreadV4 thread={base} messages={[{ ...m, subject: 'Boleto de janeiro' }, { ...m, id: 2, subject: null }] as never} channels={[]} />);
+
+  expect(screen.getAllByTestId('assunto-do-email').map(e => e.textContent)).toEqual(['Boleto de janeiro']);
+});

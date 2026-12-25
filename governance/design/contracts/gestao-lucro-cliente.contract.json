@@ -1,0 +1,32 @@
+{
+  "_nota": "Contrato de tela de Gestao/LucroCliente. Sem protótipo Cowork: segue o Padrão de Tela PT-04.",
+  "tela": "Gestao/LucroCliente",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-04-Dashboard.md",
+  "alvo": [
+    "resources/js/Pages/Gestao/LucroCliente.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Lucro por cliente"
+      ]
+    },
+    {
+      "id": "filtros",
+      "copy": []
+    },
+    {
+      "id": "kpis",
+      "copy": []
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "filtros",
+    "kpis"
+  ],
+  "_pendente_w": [
+    "COPY das outras seções é decisão [W]."
+  ]
+}

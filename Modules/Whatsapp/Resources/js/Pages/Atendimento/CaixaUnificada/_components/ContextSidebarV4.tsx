@@ -36,7 +36,8 @@ import type {
   QueueConfig,
   CustomerContext,
 } from './helpers';
-import { avatarHue, formatBRL, initials, relativeTimeBR } from './helpers';
+import { avatarHue, formatBRL, initials, relativeTimeBR, telefoneDe } from './helpers';
+import LadoDoAtendimento from './LadoDoAtendimento';
 import InboxAiDialog, { type InboxAiMode } from './InboxAiDialog';
 
 interface Props {
@@ -58,9 +59,11 @@ interface Props {
   /** Caixa Unificada — Contexto recolhível (canon Cowork `.om-ctx`). */
   open?: boolean;
   onToggle?: () => void;
+  onAbrir?: (id: number) => void;
+  podeApagar?: boolean;
 }
 
-export default function ContextSidebarV4({ thread, customerContext, channels, queues, availableTags = [], availableAssignees = [], open = true, onToggle }: Props) {
+export default function ContextSidebarV4({ thread, customerContext, channels, queues, availableTags = [], availableAssignees = [], open = true, onToggle, onAbrir, podeApagar }: Props) {
   const channel = channels.find(c => c.id === thread.channel_type);
   const queueCfg = queues[thread.queue.slug] ?? null;
   const isPreview = thread.preview_only;
@@ -116,14 +119,14 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
 
   // Wave 3 F1 — bloquear contato (PATCH /atendimento/inbox/{id}/block)
   async function toggleBlock() {
-    const nome = thread.contact_name || thread.customer_external_id;
+    const nome = thread.contact_name || telefoneDe(thread) || 'este contato';
     const ok = await confirmar(thread.is_blocked
       ? { titulo: `Desbloquear ${nome}?`, descricao: 'As mensagens deste contato voltam a entrar na caixa.', acao: 'Desbloquear' }
       : { titulo: `Bloquear ${nome}?`, descricao: 'As mensagens deste contato passam a ser descartadas. Dá para desbloquear depois.', acao: 'Bloquear', perigo: true });
     if (!ok) return;
     router.patch(
       route('atendimento.inbox.block', thread.id),
-      { is_blocked: !thread.is_blocked },
+      { block: !thread.is_blocked },
       { preserveScroll: true, preserveState: true, only: ['thread', 'conversations'] },
     );
   }
@@ -231,6 +234,8 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
             </button>
           </Stack>
         )}
+
+        <LadoDoAtendimento thread={thread} equipe={availableAssignees} onAbrir={onAbrir} podeApagar={podeApagar} />
 
         {/* 1. Fila — US-WA-305: select de override manual (vence heurística tag→fila) */}
         <div className="pb-2.5 border-b border-border/50 flex flex-col gap-0.5">
@@ -591,38 +596,15 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
 
         {/* 9. Ações (3 atalhos + Bloquear) */}
         <div className="flex flex-col gap-1.5 mt-1">
-          <button
-            type="button"
-            disabled={isPreview}
-            data-testid="caixa-unif-ctx-action-billing"
-            className="text-left text-[12.5px] font-medium px-3 py-1.5 bg-card border rounded hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-            title="Emitir cobrança (em breve)"
-          >
-            Emitir cobrança
-          </button>
-          {/* TODO US-WA-XXX: integrar Modules/Financeiro emitir Titulo + boleto Asaas */}
-
-          <button
-            type="button"
-            disabled={isPreview}
-            data-testid="caixa-unif-ctx-action-arte"
-            className="text-left text-[12.5px] font-medium px-3 py-1.5 bg-card border rounded hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-            title="Enviar arte (em breve)"
-          >
-            Enviar arte
-          </button>
-          {/* TODO US-WA-XXX: composer media upload reusando InboxController::sendMedia */}
-
-          <button
-            type="button"
-            disabled={isPreview}
-            data-testid="caixa-unif-ctx-action-ligar"
-            className="text-left text-[12.5px] font-medium px-3 py-1.5 bg-card border rounded hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-            title={`Ligar para ${thread.customer_external_id}`}
-          >
-            Ligar
-          </button>
-          {/* TODO US-WA-XXX: tel: link OU integração WhatsApp voice (beta Meta) */}
+          {thread.phone_e164 && (
+            <a
+              href={`tel:${thread.phone_e164}`}
+              data-testid="caixa-unif-ctx-action-ligar"
+              className="text-left text-[12.5px] font-medium px-3 py-1.5 bg-card border rounded hover:bg-muted transition-colors"
+            >
+              Ligar
+            </a>
+          )}
 
           {/* Wave 3 F1 — Bloquear contato (separado por cor de risco) */}
           <button
@@ -649,7 +631,7 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
         onOpenChange={setPickerOpen}
         searchRouteName="atendimento.inbox.contacts.search"
         onSelect={linkContact}
-        customerPhone={thread.phone_e164 || thread.customer_external_id}
+        customerPhone={telefoneDe(thread)}
       />
 
       {/* T1 — IA Resumir/Perguntar (movido do header da thread) */}

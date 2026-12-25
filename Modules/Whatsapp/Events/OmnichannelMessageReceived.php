@@ -24,7 +24,8 @@ class OmnichannelMessageReceived
 {
     use Dispatchable, SerializesModels;
 
-    public function __construct(public readonly Message $message)
+    /** @param bool $soNota o cliente só respondeu a pesquisa: a tela atualiza, mas ninguém responde a isso */
+    public function __construct(public readonly Message $message, public readonly bool $soNota = false)
     {
     }
 }

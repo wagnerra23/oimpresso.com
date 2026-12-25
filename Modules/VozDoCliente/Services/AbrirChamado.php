@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\VozDoCliente\Services;
 
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\VozDoCliente\Entities\Sinal;
+use Modules\VozDoCliente\Entities\SinalMovimento;
 
 /**
  * Contrato para abrir chamado no Voz do Cliente — ADR 0495, US-VOZDOCLIENTE-004.
@@ -20,8 +22,9 @@ use Modules\VozDoCliente\Entities\Sinal;
  * (o atendente da WR2 abrindo chamado de um cliente) ou numa fila, sem sessão. Por isso a consulta
  * de dedup sai do global scope e filtra pelo business recebido.
  *
- * O texto é gravado literal (nunca reescrito). Mesmo business + mesmo texto = o mesmo chamado, enquanto
- * ele está aberto; depois de fechado, o mesmo texto é um problema que voltou e abre outro.
+ * O texto é gravado literal (nunca reescrito). Mesmo business + mesma pessoa + mesmo texto = o mesmo
+ * chamado, enquanto ele está aberto; de outra pessoa, nasce junto do primeiro e recebe a resposta
+ * dele. Depois de fechado, o mesmo texto é um problema que voltou e abre outro.
  */
 final class AbrirChamado
 {
@@ -56,6 +59,19 @@ final class AbrirChamado
             $existente = $this->existente($businessId, $hash);
         } while ($existente?->status === Sinal::STATUS_FECHADO);
 
+        // O texto já aberto é de outra pessoa: esta também relata, espera o mesmo chamado e recebe a
+        // mesma resposta (ela não vê o do colega em "Meus chamados").
+        $userId = $dados['user_id'] ?? null;
+        $original = null;
+        if ($existente !== null && $userId !== null && (int) $existente->user_id !== (int) $userId) {
+            $original = $existente;
+            $vez = 0;
+            do {
+                $vez++;
+                $hash = Sinal::hashDe($businessId, "{$texto}|pessoa {$userId}|{$vez}");
+                $existente = $this->existente($businessId, $hash);
+            } while ($existente !== null && (int) $existente->getAttribute('igual_a') !== (int) $original->id);
+        }
         if ($existente !== null) {
             return $existente;
         }
@@ -75,11 +91,17 @@ final class AbrirChamado
             'tela'       => $dados['tela'] ?? null,
             'modulo_sugerido' => $dados['modulo'] ?? null,
             'documento'  => $dados['documento'] ?? null,
-            'status'     => Sinal::STATUS_PENDENTE,
+            'status'     => $original === null ? Sinal::STATUS_PENDENTE : Sinal::STATUS_FECHADO,
         ]);
+        if ($original !== null) {
+            $chamado->forceFill([
+                'igual_a'  => $original->id,
+                'resposta' => TriarChamado::RESPOSTA_DO_REPETIDO,
+            ]);
+        }
 
         try {
-            $chamado->save();
+            $original === null ? $chamado->save() : $this->gravarJunto($chamado);
         } catch (UniqueConstraintViolationException $e) {
             // Dois envios do mesmo texto ao mesmo tempo: o outro gravou entre a consulta acima e
             // este INSERT, e o índice `voz_sinais_biz_hash_uq` recusou o segundo. É o mesmo
@@ -108,6 +130,20 @@ final class AbrirChamado
         }
 
         return mb_substr($caminho, 0, 500);
+    }
+
+    /** O repetido nasce fechado: o chamado e o movimento que diz por quê entram juntos. */
+    private function gravarJunto(Sinal $chamado): void
+    {
+        DB::transaction(function () use ($chamado): void {
+            $chamado->save();
+            SinalMovimento::create([
+                'business_id' => $chamado->business_id,
+                'sinal_id'    => $chamado->id,
+                'acao'        => SinalMovimento::FECHADO,
+                'motivo'      => TriarChamado::MOTIVOS['duplicado'],
+            ]);
+        });
     }
 
     /** O chamado deste business com este texto, se já existe. Filtro de business à mão (ver acima). */

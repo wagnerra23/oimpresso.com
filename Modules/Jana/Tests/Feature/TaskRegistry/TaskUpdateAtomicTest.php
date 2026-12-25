@@ -51,6 +51,7 @@ beforeEach(function () {
         $t->string('to_value', 255)->nullable();
         $t->string('author', 60)->nullable();
         $t->text('note')->nullable();
+        $t->timestamp('occurred_at')->nullable(); // como no banco de verdade
         $t->timestamp('created_at')->nullable();
         $t->timestamp('updated_at')->nullable();
     });
