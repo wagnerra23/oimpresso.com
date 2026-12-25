@@ -18,6 +18,7 @@ uses(TestCase::class, WithSeededTenant::class);
 
 /**
  * P21: várias telas concluem a mesma OS no mesmo instante e nasce uma venda só.
+ * M34 e P16: uma conclui enquanto a outra cancela, lança item, dá desconto ou separa a peça.
  *
  * São processos de verdade, cada um com a sua conexão, então os dados precisam estar gravados: sem
  * DatabaseTransactions, e o `afterEach` apaga tudo o que o teste criou.
@@ -131,4 +132,136 @@ it('P21 · tela aberta antes da conclusão recebe aviso claro, não erro', funct
 
     expect(fn () => app(ExecuteStageActionService::class)->execute($velha, 'concluir_servico', $this->f->gerente))
         ->toThrow(InvalidActionForCurrentStageException::class, 'já mudou de etapa em outra tela');
+});
+
+/**
+ * Uma tela de cada lado, na ordem que falhava: a primeira faz a parte dela e segura a gravação por um instante; a
+ * segunda abre a OS ainda como estava e grava. @return array{0:string,1:string} o que cada tela respondeu
+ */
+function umaLogoDepoisDaOutra(Closure $primeira, Closure $segunda): array
+{
+    $pasta = sys_get_temp_dir().'/duas'.uniqid();
+    mkdir($pasta);
+    DB::disconnect();
+    $filhos = [];
+    foreach ([$primeira, $segunda] as $n => $tela) {
+        $pid = pcntl_fork();
+        if ($pid === 0) {
+            try {
+                DB::purge();
+                if ($n === 0) {
+                    $resposta = DB::transaction(function () use ($tela, $pasta): string {
+                        $r = (string) $tela();
+                        touch("{$pasta}/segurando");
+                        usleep(600000);
+
+                        return $r;
+                    });
+                } else {
+                    for ($i = 0; ! file_exists("{$pasta}/segurando") && $i < 10000; $i++) {
+                        usleep(1000);
+                    }
+                    $resposta = (string) $tela();
+                }
+            } catch (Throwable $e) {
+                $resposta = $e::class.': '.$e->getMessage();
+            }
+            file_put_contents("{$pasta}/resposta{$n}", $resposta);
+            posix_kill(getmypid(), SIGKILL);
+        }
+        $filhos[] = $pid;
+    }
+    foreach ($filhos as $pid) {
+        pcntl_waitpid($pid, $situacao);
+    }
+    DB::reconnect();
+    $respostas = [(string) @file_get_contents("{$pasta}/resposta0"), (string) @file_get_contents("{$pasta}/resposta1")];
+    array_map('unlink', glob("{$pasta}/*"));
+    rmdir($pasta);
+
+    return $respostas;
+}
+
+function vendasEmPe(OficinaFixture $f, int $os): int
+{
+    return Transaction::query()->where('business_id', $f->biz)->where('os_ref', 'like', "SO-{$os}%")->where('status', '!=', 'cancelled')->count();
+}
+
+describe('UC-OSH-44 · M34 · duas pessoas na mesma OS', function () {
+    beforeEach(function () {
+        $this->f->ligar('controle', 'pecas', 'venda', 'orcamento');
+        [$this->os, $this->itens] = $this->f->osOrcada('em_execucao');
+        $l = $this->f->linha($this->os);
+        $this->cancelar = fn (): string => (string) $this->put("/oficina-auto/ordens-servico/{$this->os}", ['vehicle_id' => $l->vehicle_id, 'status' => 'cancelada'])->getSession()->get('status')['success'];
+        $this->concluir = fn (): string => (string) $this->f->acao($this->os, 'concluir_servico')->status();
+        $this->itemNovo = fn (): string => (string) $this->postJson("/oficina-auto/ordens-servico/{$this->os}/items", ['tipo' => 'mao_obra', 'descricao' => 'Alinhamento', 'quantidade' => 1, 'valor_unitario' => 90])->status();
+    });
+
+    it('cancelar pela edição e concluir juntos: a OS cancelada não fica com venda nem perde peça', function () {
+        $antes = $this->f->saldo() + (float) $this->f->ficha($this->itens['peca'])?->reservado_qtd;
+
+        $r = umaLogoDepoisDaOutra($this->cancelar, $this->concluir);
+
+        expect($r)->toBe(['1', '422'])->and($this->f->linha($this->os)->status)->toBe('cancelada')
+            ->and(vendasEmPe($this->f, $this->os))->toBe(0)->and($this->f->saldo())->toBe($antes);
+    });
+
+    it('concluir e cancelar pela edição juntos: quem cancelou é avisado, a venda fica de pé e a peça sai uma vez', function () {
+        $antes = $this->f->saldo() + (float) $this->f->ficha($this->itens['peca'])?->reservado_qtd;
+
+        $r = umaLogoDepoisDaOutra($this->concluir, $this->cancelar);
+
+        expect($r)->toBe(['200', '0'])->and($this->f->linha($this->os)->status)->toBe('concluida')
+            ->and(vendasEmPe($this->f, $this->os))->toBe(1)->and($this->f->saldo())->toBe($antes - 2.0);
+    });
+
+    it('concluir e lançar item juntos: o item não entra calado numa OS já cobrada', function () {
+        $r = umaLogoDepoisDaOutra($this->concluir, $this->itemNovo);
+
+        $total = (float) DB::table('oficina_service_order_items')->where('service_order_id', $this->os)->whereNull('deleted_at')->sum('valor_total');
+        expect($r)->toBe(['200', '422'])->and((float) $this->f->venda($this->os)->final_total)->toBe($total);
+    });
+
+    it('lançar item e concluir juntos: o item entra e é cobrado', function () {
+        $r = umaLogoDepoisDaOutra($this->itemNovo, $this->concluir);
+
+        $total = (float) DB::table('oficina_service_order_items')->where('service_order_id', $this->os)->whereNull('deleted_at')->sum('valor_total');
+        expect($r[0])->toBe('201')->and($r[1])->toBeIn(['200', '422'])
+            ->and($r[1] === '422' ? $total : (float) $this->f->venda($this->os)->final_total)->toBe($total);
+    });
+
+    it('dois descontos juntos pela primeira vez: vale um deles, sem erro', function () {
+        $desconto = fn (int $v) => fn (): string => (string) $this->f->fazer('post', $this->os, 'desconto', ['valor' => $v, 'motivo' => 'Cliente antigo'])->status();
+        $cheio = (float) DB::table('oficina_service_order_items')->where('service_order_id', $this->os)->whereNull('deleted_at')->sum('valor_total');
+
+        expect(umaLogoDepoisDaOutra($desconto(10), $desconto(20)))->toBe(['200', '200'])
+            ->and((float) DB::table('oficina_service_order_items')->where('service_order_id', $this->os)->whereNull('deleted_at')->sum('valor_total'))->toBe($cheio - 20);
+    });
+});
+
+describe('UC-OSH-44 · P16 · separar a peça em duas telas', function () {
+    beforeEach(function () {
+        $this->f->ligar('controle', 'pecas');
+        $this->os = $this->f->os();
+        $this->itens = $this->f->orcar($this->os);
+        $this->separar = fn (): string => (string) $this->f->fazer('post', $this->os, 'separar')->status();
+    });
+
+    it('tira do saldo uma vez só, com ou sem ficha do item', function (bool $comFicha) {
+        if ($comFicha) {
+            app(Modules\OficinaAuto\Services\Recursos\FichaDaOs::class)->salvarItem(Modules\OficinaAuto\Entities\ServiceOrderItem::findOrFail($this->itens['peca']), ['garantia_dias' => 90]);
+        }
+        $antes = $this->f->saldo();
+
+        expect(umaLogoDepoisDaOutra($this->separar, $this->separar))->toBe(['200', '200'])
+            ->and($this->f->saldo())->toBe($antes - 2.0)->and((float) $this->f->ficha($this->itens['peca'])->reservado_qtd)->toBe(2.0);
+    })->with(['com garantia no item' => [true], 'item sem ficha' => [false]]);
+
+    it('separar e cancelar juntos não deixa peça presa na OS cancelada', function () {
+        $antes = $this->f->saldo();
+        $cancelar = fn (): string => (string) $this->f->acao($this->os, 'cancelar_os')->status();
+
+        expect(umaLogoDepoisDaOutra($cancelar, $this->separar))->toBe(['200', '422'])
+            ->and($this->f->saldo())->toBe($antes)->and((float) $this->f->ficha($this->itens['peca'])?->reservado_qtd)->toBe(0.0);
+    });
 });
