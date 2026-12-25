@@ -58,7 +58,8 @@ class CashRegisterUtil extends Util
         }
 
         if (! empty($payments_formatted)) {
-            $register->cash_register_transactions()->saveMany($payments_formatted);
+            // Sem caixa aberto não há gaveta a mexer: a despesa ou a venda segue gravada (US-FIN-096).
+            $register?->cash_register_transactions()->saveMany($payments_formatted);
         }
 
         return true;
@@ -146,7 +147,7 @@ class CashRegisterUtil extends Util
                     }
                 }
                 if (! empty($payments_formatted)) {
-                    $register->cash_register_transactions()->saveMany($payments_formatted);
+                    $register?->cash_register_transactions()->saveMany($payments_formatted);
                 }
             }
         }
@@ -210,7 +211,7 @@ class CashRegisterUtil extends Util
         }
 
         if (! empty($refund_formatted)) {
-            $register->cash_register_transactions()->saveMany($refund_formatted);
+            $register?->cash_register_transactions()->saveMany($refund_formatted);
         }
 
         return true;
@@ -304,6 +305,8 @@ class CashRegisterUtil extends Util
             DB::raw("SUM(IF(transaction_type='refund', IF(pay_method='custom_pay_5', amount, 0), 0)) as total_custom_pay_5_refund"),
             DB::raw("SUM(IF(transaction_type='refund', IF(pay_method='custom_pay_6', amount, 0), 0)) as total_custom_pay_6_refund"),
             DB::raw("SUM(IF(transaction_type='refund', IF(pay_method='custom_pay_7', amount, 0), 0)) as total_custom_pay_7_refund"),
+            // US-FIN-099: suprimento soma e sangria tira do dinheiro esperado. Sem a função ligada, é sempre zero.
+            DB::raw("SUM(IF(transaction_type='suprimento', amount, IF(transaction_type='sangria', -1 * amount, 0))) as total_movimento_caixa"),
             DB::raw("SUM(IF(pay_method='cheque', 1, 0)) as total_cheques"),
             DB::raw("SUM(IF(pay_method='card', 1, 0)) as total_card_slips"),
             DB::raw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) as user_name"),

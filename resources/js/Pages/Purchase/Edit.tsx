@@ -12,10 +12,13 @@
 // Diferença: prop `purchase` pré-popula form + método PUT em vez de POST.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
+import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
 import { PageHeader } from '@/Components/PageHeader';
 import { Icon } from '@/Components/Icon';
 import { router, useForm } from '@inertiajs/react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
@@ -28,6 +31,7 @@ import {
   somaDespesasAdicionais,
   type AdditionalExpense,
 } from './_components/despesasAdicionais';
+import { CASAS_DA_EDICAO, linhaDaCompraParaServidor, valoresDaCompraParaServidor } from './_components/numerosDaCompra';
 
 // ---------- Tipos ----------
 
@@ -62,7 +66,9 @@ interface PurchaseLineDraft {
   product_name: string;
   product_id: number | null;
   variation_id: number | null;
-  unit_id: number | null;
+  /** Unidade base do produto e a unidade em que o item foi comprado (null = a base). */
+  product_unit_id: number | null;
+  sub_unit_id: number | null;
   unit_name: string;
   quantity: number;
   pp_without_discount: number;
@@ -102,12 +108,29 @@ export interface PurchaseEditPageProps {
   order_statuses: Record<string, string>;
   currency: CurrencyDetails;
   permissions: Permissions;
+  /** Compra em parcelas (chave `parcelas_na_compra`); null = desligada. */
+  parcelas_compra?: ParcelasDaCompraProps | null;
 }
 
 // ---------- Helpers ----------
 
 const brl = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v ?? 0);
+
+/** O número gravado pode ter 12 casas (custo de caixa, valor com câmbio); o campo mostra 4 e guarda o inteiro. */
+const noCampo = (v: number) => Math.round((Number(v) || 0) * 1e4) / 1e4;
+
+function somar(
+  linhas: PurchaseLineDraft[],
+  dados: { discount_type: DiscountType; discount_amount: number; tax_amount: number; shipping_charges: number },
+  despesas: number
+) {
+  const subtotal = linhas.reduce((acc, l) => acc + l.purchase_price_inc_tax * l.quantity, 0);
+  const descontoValor = dados.discount_type === 'percentage' ? (subtotal * (dados.discount_amount || 0)) / 100 : dados.discount_amount || 0;
+  const totalImpostos = dados.tax_amount || 0;
+  const frete = dados.shipping_charges || 0;
+  return { subtotal, descontoValor, totalImpostos, frete, final: subtotal - descontoValor + totalImpostos + frete + despesas };
+}
 
 // ---------- Página ----------
 
@@ -118,6 +141,7 @@ function PurchaseEdit({
   order_statuses,
   currency,
   permissions,
+  parcelas_compra = null,
 }: PurchaseEditPageProps) {
   const [busca, setBusca] = useState('');
   const [erroItens, setErroItens] = useState<string | null>(null);
@@ -148,24 +172,25 @@ function PurchaseEdit({
   const despesas = purchase.additional_expenses ?? [];
   const totalDespesas = somaDespesasAdicionais(despesas);
 
-  const totais = useMemo(() => {
-    const subtotal = linhas.reduce((acc, l) => acc + l.purchase_price_inc_tax * l.quantity, 0);
-    const descontoValor =
-      form.data.discount_type === 'percentage'
-        ? (subtotal * (form.data.discount_amount || 0)) / 100
-        : form.data.discount_amount || 0;
-    const totalImpostos = form.data.tax_amount || 0;
-    const frete = form.data.shipping_charges || 0;
-    const final = subtotal - descontoValor + totalImpostos + frete + totalDespesas;
-    return { subtotal, descontoValor, totalImpostos, frete, final };
-  }, [
-    linhas,
-    form.data.discount_type,
-    form.data.discount_amount,
-    form.data.tax_amount,
-    form.data.shipping_charges,
-    totalDespesas,
-  ]);
+  // A soma de como a compra abriu. Sem mexer em valor, volta o total gravado, e não a soma dos arredondados.
+  const [aoAbrir] = useState(() => somar(purchase.purchase_lines, purchase, totalDespesas));
+  const folga = 0.05 + purchase.purchase_lines.reduce((s, l) => s + l.quantity * 0.005, 0);
+  const gravadoFecha = Math.abs(aoAbrir.final - purchase.final_total) <= folga;
+
+  const soma = somar(linhas, form.data, totalDespesas);
+  const intacto = Math.abs(soma.final - aoAbrir.final) < 1e-9 && Math.abs(soma.subtotal - aoAbrir.subtotal) < 1e-9;
+  const totais = intacto && gravadoFecha ? { ...soma, subtotal: purchase.total_before_tax, final: purchase.final_total } : soma;
+
+  // Compra em outra moeda: a tela trabalha na moeda da compra e o servidor converte pelo câmbio.
+  const cambio = purchase.exchange_rate || 1;
+  const emOutraMoeda = cambio !== 1;
+  const dinheiro = (v: number) =>
+    emOutraMoeda ? `${currency.symbol} ${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v ?? 0)}` : brl(v);
+
+  // Compra em parcelas (chave `parcelas_na_compra`); sem a prop, a tela é a de sempre.
+  const [parcelas, setParcelas] = useState(() => estadoInicial(parcelas_compra));
+  const [erroParcelas, setErroParcelas] = useState<string | null>(null);
+  const aParcelar = totais.final * cambio - (parcelas_compra?.pago ?? 0); // parcela é na moeda da empresa
 
   const adicionarLinhaVazia = () => {
     setLinhas((prev) => [
@@ -175,7 +200,8 @@ function PurchaseEdit({
         product_name: busca || '',
         product_id: null,
         variation_id: null,
-        unit_id: null,
+        product_unit_id: null,
+        sub_unit_id: null,
         unit_name: 'un',
         quantity: 1,
         pp_without_discount: 0,
@@ -222,19 +248,25 @@ function PurchaseEdit({
       return;
     }
     setErroItens(null);
+    const problema = parcelas_compra?.tem_paga ? null : problemaNasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date);
+    setErroParcelas(problema);
+    if (problema) return;
     form.transform((dados) => ({
       ...dados,
       // createOrUpdatePurchaseLines só ATUALIZA a linha que vem com `purchase_line_id` — sem ele
       // cria uma nova e apaga a antiga (perde o vínculo com as vendas). E lê `purchase_line_tax_id`
       // sem isset: a chave tem que existir em toda linha, senão o update() quebra (UC-PUREDT-08).
       purchases: linhas.map(({ id, ...l }) => ({
-        ...l,
+        ...linhaDaCompraParaServidor(l, CASAS_DA_EDICAO),
+        // Vazio = unidade base. Lote, validade e vínculo com o pedido não vão: ausente, o servidor mantém.
+        product_unit_id: l.product_unit_id ?? '',
+        sub_unit_id: l.sub_unit_id ?? '',
         ...(id ? { purchase_line_id: id } : {}),
         purchase_line_tax_id: l.tax_id ?? '',
       })),
       ...camposDespesasAdicionais(despesas),
-      total_before_tax: totais.subtotal,
-      final_total: totais.final,
+      ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
+      ...valoresDaCompraParaServidor(dados, totais, CASAS_DA_EDICAO),
     }));
     form.post(`/purchases/${purchase.id}`, {
       forceFormData: true,
@@ -262,11 +294,12 @@ function PurchaseEdit({
         }
       />
 
-      <Card className="mt-4">
-        <CardHeader className="pb-2 pt-3 px-4">
+      <div className="px-6 pb-8">
+      <Card className="mt-4 gap-2 py-3">
+        <CardHeader className="px-4">
           <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Dados gerais</h3>
         </CardHeader>
-        <CardContent className="px-4 pb-4">
+        <CardContent className="px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <Label className="text-[12px] text-stone-600">Filial *</Label>
@@ -340,18 +373,19 @@ function PurchaseEdit({
         </CardContent>
       </Card>
 
-      <Card className="mt-3">
-        <CardHeader className="pb-2 pt-3 px-4 flex flex-row items-center gap-2">
+      <Card className="mt-3 gap-2 py-3">
+        <CardHeader className="px-4 flex flex-row items-center gap-2">
           <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium flex-1">Itens da compra</h3>
           <span className="text-[11px] text-stone-500">{linhas.length} {linhas.length === 1 ? 'item' : 'itens'}</span>
         </CardHeader>
-        <CardContent className="px-4 pb-4">
+        <CardContent className="px-4">
           <div className="flex gap-2 items-center mb-3">
             <div className="relative flex-1">
               <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400" />
               <Input
                 placeholder="Buscar produto…"
-                className="pl-7 h-9 text-[13px]"
+                className="h-9 text-[13px]"
+                style={{ paddingLeft: 28 }}
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); adicionarLinhaVazia(); } }}
@@ -373,7 +407,7 @@ function PurchaseEdit({
               <thead>
                 <tr className="text-[10px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/40">
                   <th className="px-2 py-2 text-left font-medium">Produto</th>
-                  <th className="px-2 py-2 text-right font-medium w-20">Qtd</th>
+                  <th className="px-2 py-2 text-right font-medium w-32">Qtd</th>
                   <th className="px-2 py-2 text-right font-medium w-24">Custo unit.</th>
                   <th className="px-2 py-2 text-right font-medium w-20">Desc %</th>
                   <th className="px-2 py-2 text-right font-medium w-24">Subtotal</th>
@@ -391,20 +425,24 @@ function PurchaseEdit({
                       />
                     </td>
                     <td className="px-2 text-right">
-                      <Input
-                        type="number"
-                        step="0.01"
-                        className="h-8 text-[12.5px] text-right tabular-nums"
-                        value={linha.quantity}
-                        onChange={(e) => atualizarLinha(idx, 'quantity', Number(e.target.value))}
-                      />
+                      <Inline gap={1} wrap={false}>
+                        <Input
+                          type="number"
+                          step="any"
+                          aria-label={`Quantidade de ${linha.product_name || 'item'}, em ${linha.unit_name}`}
+                          className="h-8 text-[12.5px] text-right tabular-nums"
+                          value={noCampo(linha.quantity)}
+                          onChange={(e) => atualizarLinha(idx, 'quantity', Number(e.target.value))}
+                        />
+                        <span className="text-xs text-muted-foreground">{linha.unit_name}</span>
+                      </Inline>
                     </td>
                     <td className="px-2 text-right">
                       <Input
                         type="number"
-                        step="0.01"
+                        step="any"
                         className="h-8 text-[12.5px] text-right tabular-nums"
-                        value={linha.pp_without_discount}
+                        value={noCampo(linha.pp_without_discount)}
                         onChange={(e) => atualizarLinha(idx, 'pp_without_discount', Number(e.target.value))}
                       />
                     </td>
@@ -418,7 +456,7 @@ function PurchaseEdit({
                       />
                     </td>
                     <td className="px-2 text-right tabular-nums">
-                      {brl(linha.purchase_price_inc_tax * linha.quantity)}
+                      {dinheiro(linha.purchase_price_inc_tax * linha.quantity)}
                     </td>
                     <td className="px-2 text-right">
                       <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => removerLinha(idx)} title="Remover">
@@ -435,10 +473,10 @@ function PurchaseEdit({
 
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <Card>
-          <CardHeader className="pb-2 pt-3 px-4">
+          <CardHeader className="px-4">
             <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Desconto / Impostos / Frete</h3>
           </CardHeader>
-          <CardContent className="px-4 pb-4 space-y-3">
+          <CardContent className="px-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-[12px] text-stone-600">Tipo desconto</Label>
@@ -459,9 +497,9 @@ function PurchaseEdit({
                 <Label className="text-[12px] text-stone-600">Valor desconto</Label>
                 <Input
                   type="number"
-                  step="0.01"
+                  step="any"
                   className="mt-1 h-9 text-[13px] tabular-nums"
-                  value={form.data.discount_amount}
+                  value={noCampo(form.data.discount_amount)}
                   onChange={(e) => form.setData('discount_amount', Number(e.target.value))}
                 />
               </div>
@@ -488,9 +526,9 @@ function PurchaseEdit({
                 <Label className="text-[12px] text-stone-600">Frete ({currency.symbol})</Label>
                 <Input
                   type="number"
-                  step="0.01"
+                  step="any"
                   className="mt-1 h-9 text-[13px] tabular-nums"
-                  value={form.data.shipping_charges}
+                  value={noCampo(form.data.shipping_charges)}
                   onChange={(e) => form.setData('shipping_charges', Number(e.target.value))}
                 />
               </div>
@@ -499,25 +537,35 @@ function PurchaseEdit({
         </Card>
 
         <Card>
-          <CardHeader className="pb-2 pt-3 px-4">
+          <CardHeader className="px-4">
             <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Totais</h3>
           </CardHeader>
-          <CardContent className="px-4 pb-4 text-[13px] space-y-1.5">
-            <div className="flex justify-between"><span className="text-stone-500">Subtotal itens</span><span className="tabular-nums">{brl(totais.subtotal)}</span></div>
-            <div className="flex justify-between"><span className="text-stone-500">Desconto</span><span className="tabular-nums text-destructive">- {brl(totais.descontoValor)}</span></div>
-            <div className="flex justify-between"><span className="text-stone-500">Impostos</span><span className="tabular-nums">+ {brl(totais.totalImpostos)}</span></div>
+          <CardContent className="px-4 text-[13px] space-y-1.5">
+            <div className="flex justify-between"><span className="text-stone-500">Subtotal itens</span><span className="tabular-nums">{dinheiro(totais.subtotal)}</span></div>
+            <div className="flex justify-between"><span className="text-stone-500">Desconto</span><span className="tabular-nums text-destructive">- {dinheiro(totais.descontoValor)}</span></div>
+            <div className="flex justify-between"><span className="text-stone-500">Impostos</span><span className="tabular-nums">+ {dinheiro(totais.totalImpostos)}</span></div>
             {[
               ...(totais.frete > 0 ? [{ rotulo: 'Frete', valor: totais.frete }] : []),
               ...despesas
                 .filter((d) => Number(d.value) !== 0)
                 .map((d) => ({ rotulo: d.key?.trim() || 'Despesa adicional', valor: Number(d.value) })),
             ].map((acrescimo, i) => (
-              <div key={`acrescimo-${i}`} className="flex justify-between"><span className="text-stone-500">{acrescimo.rotulo}</span><span className="tabular-nums">+ {brl(acrescimo.valor)}</span></div>
+              <div key={`acrescimo-${i}`} className="flex justify-between"><span className="text-stone-500">{acrescimo.rotulo}</span><span className="tabular-nums">+ {dinheiro(acrescimo.valor)}</span></div>
             ))}
             <div className="flex justify-between border-t border-stone-200 pt-2 mt-2">
               <span className="font-semibold">Total final</span>
-              <span className="tabular-nums font-semibold text-[15px]">{brl(totais.final)}</span>
+              <span className="tabular-nums font-semibold text-[15px]">{dinheiro(totais.final)}</span>
             </div>
+            {emOutraMoeda && (
+              <p className="text-xs text-muted-foreground">
+                Valores em {currency.symbol}. No câmbio {cambio.toLocaleString('pt-BR', { maximumFractionDigits: 3 })}, {brl(totais.final * cambio)}.
+              </p>
+            )}
+            {!gravadoFecha && (
+              <p role="status" className="text-xs text-warning-fg">
+                O total gravado é {dinheiro(purchase.final_total)} e a soma dos itens dá {dinheiro(aoAbrir.final)}. Ao salvar, vale a soma.
+              </p>
+            )}
             {permissions.view_purchase_price === false && (
               <p className="text-stone-400 text-[11px] mt-2">Sem permissão pra ver preços.</p>
             )}
@@ -525,11 +573,22 @@ function PurchaseEdit({
         </Card>
       </div>
 
-      <Card className="mt-3">
-        <CardHeader className="pb-2 pt-3 px-4">
+      {parcelas_compra && (
+        <ParcelasDaCompra
+          total={aParcelar}
+          dataCompra={form.data.transaction_date}
+          valor={parcelas}
+          onChange={setParcelas}
+          temPaga={parcelas_compra.tem_paga}
+          erro={erroParcelas ?? (form.errors as Record<string, string | undefined>).parcelas_compra}
+        />
+      )}
+
+      <Card className="mt-3 gap-2 py-3">
+        <CardHeader className="px-4">
           <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Notas adicionais</h3>
         </CardHeader>
-        <CardContent className="px-4 pb-4">
+        <CardContent className="px-4">
           <Textarea
             value={form.data.additional_notes}
             onChange={(e) => form.setData('additional_notes', e.target.value)}
@@ -537,6 +596,7 @@ function PurchaseEdit({
           />
         </CardContent>
       </Card>
+      </div>
     </form>
   );
 }

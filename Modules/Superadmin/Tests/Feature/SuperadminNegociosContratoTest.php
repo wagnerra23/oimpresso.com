@@ -568,12 +568,47 @@ it('UC-SANEG-19 · o cadastro novo grava se o cliente e do Office ou do online',
             $this->actingAs(negSuperadmin())->withSession(['user.id' => negSuperadmin()->id])->post('/superadmin/business', [
                 'sistema' => $sistema, 'name' => 'Cliente '.$sufixo, 'currency_id' => DB::table('currencies')->value('id'),
                 'time_zone' => 'America/Sao_Paulo', 'first_name' => 'Dono', 'username' => 'neg_'.$sufixo, 'email' => $sufixo.'@test.local',
-                'password' => str_repeat('x', 12), 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
+                'password' => 'Cadastro-novo-98', 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
             ])->assertSessionHasNoErrors();
             $criado = DB::table('business')->where('name', 'Cliente '.$sufixo)->first();
             expect($criado)->not->toBeNull()->and((int) $criado->is_officeimpresso)->toBe($marca);
         } finally {
             DB::rollBack();
         }
+    }
+});
+
+it('UC-SANEG-20 · a empresa de demonstracao nasce sem senha conhecida, com pacote a preco zero e fora dos numeros', function () {
+    negSuperadmin();
+    foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $perm) {
+        Permission::findOrCreate($perm, 'web');
+    }
+    DB::beginTransaction();
+    try {
+        $numeros = fn () => [app(\Modules\Superadmin\Services\SuperadminDashboardService::class)->countBusinessesByStatus(), app(\Modules\Superadmin\Services\SuperadminDashboardService::class)->statsForPeriod(now()->toDateString(), now()->toDateString()),
+            app(\Modules\Superadmin\Services\SuperadminDashboardService::class)->countNotSubscribedBusinesses()];
+        $pacote = negPacote('Demonstracao '.uniqid(), true);
+        $base = ['sistema' => 'online', 'currency_id' => DB::table('currencies')->value('id'), 'time_zone' => 'America/Sao_Paulo', 'first_name' => 'Demonstração',
+            'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil'];
+        $criar = fn (array $x) => $this->actingAs(negSuperadmin())->withSession(['user.id' => negSuperadmin()->id])->post('/superadmin/business', $x + $base);
+
+        // Sem a marca, senha, e-mail e "pago via" seguem obrigatorios. Com ela, o pacote e que e.
+        $criar(['name' => 'Comum', 'username' => 'neg_c'.uniqid(), 'package_id' => $pacote->id])->assertSessionHasErrors(['email', 'password', 'paid_via']);
+        $criar(['name' => 'Demo', 'username' => 'neg_d'.uniqid(), 'demonstracao' => true])->assertSessionHasErrors(['package_id']);
+
+        $antes = $numeros();
+        $usuario = 'neg_demo_'.uniqid();
+        $tentada = str_repeat('x', 12); // senha mandada por engano nao vale
+        $criar(['name' => 'Clínica Exemplo', 'username' => $usuario, 'demonstracao' => true, 'package_id' => $pacote->id, 'password' => $tentada])->assertSessionHasNoErrors();
+        $dono = \App\User::where('username', $usuario)->firstOrFail();
+        $empresa = DB::table('business')->where('id', $dono->business_id)->first();
+        expect($empresa->name)->toBe('Clínica Exemplo (demonstração)')->and((bool) $empresa->demonstracao)->toBeTrue()
+            ->and($dono->email)->toBeNull()->and(\Illuminate\Support\Facades\Hash::check($tentada, $dono->password))->toBeFalse();
+        $assinaturas = DB::table('subscriptions')->where('business_id', $empresa->id)->get();
+        expect($assinaturas)->toHaveCount(1)->and((float) $assinaturas[0]->package_price)->toBe(0.0)->and($assinaturas[0]->status)->toBe('approved')
+            ->and($assinaturas[0]->end_date > now()->addYears(9)->toDateString())->toBeTrue()
+            ->and($numeros())->toEqual($antes);
+    } finally {
+        DB::rollBack();
     }
 });

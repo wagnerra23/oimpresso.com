@@ -144,6 +144,8 @@ on:
       - 'app/Http/Controllers/PurchaseController.php'
       # Playbook Produto · thread 08 — SOB TESTE do ProdutoMenuPermissaoContratoTest.
       - 'app/Http/Middleware/AdminSidebarMenu.php'
+      - 'app/Http/Middleware/UmPorVez.php'
+      - 'app/Console/Commands/Estoque/**'
       # Playbook Produto · thread 02 — SOB TESTE do ProdutoCadastrosContratoTest (§5 2026-08-02).
       - 'app/Http/Controllers/UnitController.php'
       # SOB TESTE do UnidadeMultiplicadorAuditoriaTest (dano gravado pelo bug do #8394).
@@ -210,20 +212,6 @@ jobs:
     name: PHP / Pest (Estoque · MySQL)
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -261,6 +249,8 @@ jobs:
               - 'app/Http/Controllers/PurchaseController.php'
               # Playbook Produto · thread 08 — SOB TESTE do ProdutoMenuPermissaoContratoTest.
               - 'app/Http/Middleware/AdminSidebarMenu.php'
+              - 'app/Http/Middleware/UmPorVez.php'
+              - 'app/Console/Commands/Estoque/**'
               # Playbook Produto · thread 02 — SOB TESTE do ProdutoCadastrosContratoTest.
               - 'app/Http/Controllers/UnitController.php'
               # SOB TESTE do UnidadeMultiplicadorAuditoriaTest (dano gravado pelo bug do #8394).

@@ -15,6 +15,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Entities\Os;
 use Modules\ComunicacaoVisual\Services\FichaDaOs;
+use Modules\ComunicacaoVisual\Services\NumeroDaOs;
 
 /**
  * OS da gráfica: lista por etapa e avanço da etapa até "entregue" (auditoria de uso 2026-12-06, lacuna B4).
@@ -98,7 +99,14 @@ class OrdemController extends Controller
             // US-COMVIS-024..030: o que a empresa ligou para quando o combinado muda, e o histórico.
             'mudancas' => app(\Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->biz(), $id,
                 $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'), OrcamentoController::podeVerCusto()),
+            // Por que cada próxima etapa seria recusada agora: o botão fica travado com o motivo.
+            'travas' => $podeAvancar ? $this->travas($this->biz(), $id) : [],
+            'podeAnexar' => $super || collect(OsArquivoController::PERMISSOES)->contains(fn (string $p) => $user->can($p)),
+            // Máquinas do cadastro da produção: a pessoa escolhe em vez de digitar "plotter1" e "Plotter 1".
+            'maquinas' => self::maquinas($this->biz()),
             'podeMudarPedido' => $super || $user->can('comvis.orcamento.create'),
+            // Com o faturamento da OS desligado, a ficha manda lançar a venda em vez de prometer uma que não vem.
+            'viraVenda' => \Modules\ComunicacaoVisual\Services\OsViraVenda::ligadoNaOs($this->biz(), $id),
             // UC-CVOSF-10: da OS entregue à prévia da NFS-e da venda dela (quem emite é a tela do NFSe).
             'podeEmitirNfse' => Route::has('nfse.create') && ($super || $user->can('nfse.emit')),
             // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
@@ -142,7 +150,7 @@ class OrdemController extends Controller
             abort(403, 'Sem permissão para mudar a etapa da OS (comvis.os.update_status).');
         }
         $biz = $this->biz();
-        $dados = $request->validate(['etapa' => ['required', Rule::in(self::FLUXO)], 'rascunho' => ['nullable', 'integer', 'min:1']], [
+        $dados = $request->validate(['etapa' => ['required', Rule::in(self::FLUXO)], 'rascunho' => ['nullable', 'integer', 'min:1'], 'mesmo_assim' => ['nullable', 'boolean']], [
             'etapa.required' => 'Diga para qual etapa a OS vai.',
             'etapa.in' => 'Etapa desconhecida.',
         ]);
@@ -158,22 +166,24 @@ class OrdemController extends Controller
             $permitidas = self::proximas((string) $ordem->status_etapa);
             if (! in_array($dados['etapa'], $permitidas, true)) {
                 $msg = $permitidas === []
-                    ? "A OS {$ordem->numero} está {$this->rotulo($ordem->status_etapa)} e não muda mais de etapa."
-                    : "A OS {$ordem->numero} está em {$this->rotulo($ordem->status_etapa)}: o próximo passo é "
+                    ? "A ".NumeroDaOs::com($ordem->numero)." está {$this->rotulo($ordem->status_etapa)} e não muda mais de etapa."
+                    : "A ".NumeroDaOs::com($ordem->numero)." está em {$this->rotulo($ordem->status_etapa)}: o próximo passo é "
                         .implode(' ou ', array_map(fn ($e) => $this->rotulo($e), $permitidas)).'.';
 
                 return response()->json(['message' => $msg], 422);
             }
 
-            // UC-CVJOR-05: entrega com instalação marcada só depois do comprovante (fotos e assinatura).
-            if ($dados['etapa'] === 'concluida' && \Modules\ComunicacaoVisual\Entities\Instalacao::query()
-                ->where('cv_instalacoes.business_id', $biz)->where('os_id', $ordem->id)
-                ->whereNotIn('status', ['concluida', 'cancelada'])->exists()) {
-                return response()->json(['message' => "A OS {$ordem->numero} tem instalação em aberto: conclua a instalação, com as fotos e a assinatura, antes de entregar."], 422);
+            if ($dados['etapa'] === 'producao') { // chegou o que faltava enquanto a função estava desligada: ela volta a andar aqui
+                $ordem = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->acompanhar($biz, $os, (int) auth()->id());
+            }
+            if (($trava = $this->oQueSegura($biz, $ordem, $dados['etapa'])) !== null) {
+                return response()->json(['message' => $trava], 422);
             }
 
-            if (($trava = $this->oQueSegura($biz, (int) $ordem->id, $dados['etapa'])) !== null) {
-                return response()->json(['message' => $trava], 422);
+            // UC-CVFIC-04 e 05: não barra, pergunta. A escolha de seguir fica no histórico da OS.
+            $avisos = app(\Modules\ComunicacaoVisual\Services\AvisosAntesDeSeguir::class)->para($biz, $ordem, $dados['etapa'], $this->veValor());
+            if ($avisos !== [] && ! ($dados['mesmo_assim'] ?? false)) {
+                return response()->json(['message' => implode(' ', $avisos).' '.($dados['etapa'] === 'concluida' ? 'Entregar' : 'Seguir').' assim mesmo?', 'confirmar' => true], 422);
             }
 
             $ordem->status_etapa = $dados['etapa'];
@@ -184,7 +194,13 @@ class OrdemController extends Controller
             if ($dados['etapa'] === 'concluida') {
                 $ordem->data_conclusao = Carbon::today()->toDateString();
             }
+            if ($avisos !== []) {
+                app(\Modules\ComunicacaoVisual\Services\AvisosAntesDeSeguir::class)->anotar($biz, $ordem, $dados['etapa'], (int) auth()->id());
+            }
             $ordem->save();
+            if ($dados['etapa'] === 'concluida') { // US-COMVIS-069: o prazo de cada parte vale o do dia da entrega
+                app(\Modules\ComunicacaoVisual\Services\GarantiaPorParte::class)->fixar($biz, (int) $ordem->id);
+            }
             // Salvou o rascunho que a Jana preencheu (UC-JUNICA-34): fecha só o desta pessoa, desta OS.
             if (! empty($dados['rascunho'])) {
                 app(\App\Services\Jana\RascunhosAoLado::class)->fechar($biz, (int) auth()->id(), (int) $dados['rascunho'], 'salvo', 'os_grafica', (int) $ordem->id);
@@ -200,9 +216,54 @@ class OrdemController extends Controller
         return $resposta;
     }
 
-    /** Serviço no terceiro segura a saída (US-COMVIS-027); entrega em partes segura o "entregue" (US-COMVIS-028). */
-    private function oQueSegura(int $biz, int $os, string $etapa): ?string
+    /** @return list<array{id: int, nome: string}> */
+    private static function maquinas(int $biz): array
     {
+        return app()->bound(\App\Contracts\Producao\ParadaDeMaquina::class) ? app(\App\Contracts\Producao\ParadaDeMaquina::class)->maquinas($biz) : [];
+    }
+
+    /** Valor é de quem vê orçamento (UC-CVMUD-15). */
+    private function veValor(): bool
+    {
+        $user = auth()->user();
+
+        return $user->can('superadmin') || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create');
+    }
+
+    /** @return array<string, string> etapa que seria recusada agora => motivo */
+    private function travas(int $biz, int $id): array
+    {
+        $os = Os::query()->where('comvis_os.business_id', $biz)->whereKey($id)->firstOrFail();
+
+        return array_filter(collect(self::proximas((string) $os->status_etapa))->mapWithKeys(fn (string $e) => [$e => $this->oQueSegura($biz, $os, $e)])->all());
+    }
+
+    /**
+     * Por que a OS não pode ir para `$etapa` agora; null = pode. Arte e sinal (US-COMVIS-082), parada pelo cliente
+     * (UC-CVDIA-09), instalação sem comprovante (UC-CVJOR-05), serviço no terceiro (US-COMVIS-027) e entrega em partes (028).
+     */
+    private function oQueSegura(int $biz, Os $ordem, string $etapa): ?string
+    {
+        $os = (int) $ordem->id;
+        if ($etapa === 'producao' && ($segura = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->oQueSegura($biz, $ordem)) !== null) {
+            return $segura;
+        }
+        if ($ordem->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'espera_cliente')) {
+            $motivo = \Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[(string) $ordem->parada_motivo] ?? 'esperando o cliente';
+
+            return 'A '.NumeroDaOs::com($ordem->numero).' está parada: '.mb_strtolower($motivo).'. Toque em "Voltar a produzir" antes de mudar a etapa.';
+        }
+        if ($etapa === 'concluida' && \Modules\ComunicacaoVisual\Entities\Instalacao::query()
+            ->where('cv_instalacoes.business_id', $biz)->where('os_id', $os)->whereNotIn('status', ['concluida', 'cancelada'])->exists()) {
+            return 'A '.NumeroDaOs::com($ordem->numero).' tem instalação em aberto: conclua a instalação, com as fotos e a assinatura, antes de entregar.';
+        }
+        if (in_array($etapa, ['instalacao', 'concluida'], true)) { // US-COMVIS-068: aplicar no veículo só com a vistoria assinada
+            try {
+                app(\Modules\ComunicacaoVisual\Services\Envelopamento::class)->exigirVistoria($biz, $os);
+            } catch (\DomainException $e) {
+                return $e->getMessage();
+            }
+        }
         if (in_array($etapa, ['entrega', 'instalacao', 'concluida'], true)
             && ($fora = app(\Modules\ComunicacaoVisual\Services\ServicoDeTerceiro::class)->pendentes($biz, $os)) !== []) {
             return 'Ainda está com o terceiro: '.implode(', ', $fora).'. Registre a volta antes de seguir.';
@@ -239,7 +300,7 @@ class OrdemController extends Controller
         $era = (string) ($etapa['de'] ?? '');
 
         return response()->json([
-            'message' => "A OS {$ordem->numero} mudou depois que a Jana preencheu: estava em {$this->rotulo($era)} e agora está em "
+            'message' => "A ".NumeroDaOs::com($ordem->numero)." mudou depois que a Jana preencheu: estava em {$this->rotulo($era)} e agora está em "
                 ."{$this->rotulo($agora)}. Nada foi gravado. Descarte o rascunho e peça de novo na conversa, sobre a OS como está agora.",
             'mudou' => [[
                 'campo' => 'etapa',
@@ -284,7 +345,8 @@ class OrdemController extends Controller
         }
 
         // UC-CVMUD-14: na etapa Entrega, quem espera há mais tempo pela retirada vem primeiro (função "entregas").
-        $mostraEspera = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'entregas');
+        $ligado = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->daEmpresa($biz);
+        $mostraEspera = $ligado['entregas'];
         if ($mostraEspera && $etapa === 'entrega' && ! $porPrazo) {
             $q->orderByRaw('os.pronta_em IS NULL')->orderBy('os.pronta_em');
         }
@@ -292,7 +354,7 @@ class OrdemController extends Controller
         return $q->orderByDesc('os.id')
             ->limit(300)
             ->get(['os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao', 'os.pronta_em', 'os.prateleira', 'os.parada_desde',
-                'orc.numero as orcamento', 'c.name as cliente'])
+                'os.parada_motivo', 'orc.numero as orcamento', 'c.name as cliente', 'orc.custo_instalacao'])
             ->map(fn ($o) => [
                 'id' => (int) $o->id,
                 'numero' => (string) $o->numero,
@@ -307,6 +369,10 @@ class OrdemController extends Controller
                 'prateleira' => $mostraEspera ? $o->prateleira : null,
                 // Só tem data quando alguém parou a OS pela função "espera_cliente" (UC-CVDIA-01).
                 'parada_ha_dias' => $o->parada_desde === null ? null : (int) Carbon::parse($o->parada_desde)->diffInDays(Carbon::today()),
+                // A etapa seria recusada: a lista diz o motivo e leva à ficha, em vez de oferecer o botão.
+                'segura' => $o->parada_desde !== null && ($ligado['espera_cliente'] || ($ligado['liberar_producao'] && $o->status_etapa === 'arte'))
+                    ? \Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[(string) $o->parada_motivo] ?? 'Esperando o cliente' : null,
+                'vai_instalar' => (float) $o->custo_instalacao > 0,
             ])->values()->all();
     }
 

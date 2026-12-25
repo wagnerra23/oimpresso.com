@@ -14,7 +14,7 @@
 //
 // CRÍTICO React 19 — useCallback nos handlers. Multi-tenant Tier 0 [ADR 0093]: backend escopa.
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from '@inertiajs/react';
@@ -24,7 +24,7 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
 import { Inline } from '@/Components/layout';
 import { ConfirmarAcaoDialog } from '../../_components/ConfirmarAcaoDialog';
-import { avisoDaCobranca, rotuloDaConfirmacao, type PrevisaoDeCobranca } from './avisoDaCobranca';
+import { avisoDaCobranca, rotuloDaAcao, rotuloDaConfirmacao, type PrevisaoDeCobranca } from './avisoDaCobranca';
 import ServiceOrderSignaturePad from './ServiceOrderSignaturePad';
 
 interface GateRequirement {
@@ -75,6 +75,17 @@ interface Props {
   outrasAcoes?: (principal: string | null) => ReactNode;
 }
 
+/** O que falta fazer, em verbo: o rótulo do botão às vezes conta o que já houve ("Peças chegaram"). */
+const VERBO: Record<string, string> = {
+  iniciar_diagnostico: 'iniciar o diagnóstico',
+  enviar_orcamento: 'enviar o orçamento para aprovação',
+  aprovar_pedir_pecas: 'pedir as peças',
+  aprovar_executar: 'começar o serviço',
+  pecas_chegaram: 'começar o serviço',
+  concluir_servico: 'concluir o serviço',
+  entregar: 'entregar ao cliente',
+};
+
 const CARTAO = 'rounded-lg border border-border bg-card p-4 text-[13px] shadow-xs';
 
 function csrfToken(): string {
@@ -111,7 +122,7 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
         credentials: 'same-origin',
       });
       if (res.status === 403) {
-        setError('Sem permissão pra ver o checklist de etapa.');
+        setError('Sem permissão para ver o próximo passo.');
         setData(null);
         return;
       }
@@ -167,7 +178,7 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
           void fetchGate();
           return;
         }
-        toast.success(override ? 'Etapa avançada (override registrado).' : 'Etapa avançada.');
+        toast.success(override ? 'A OS mudou de etapa. Ficou registrado que o responsável liberou.' : 'A OS mudou de etapa.');
         await fetchGate();
         onChanged?.();
       } catch (e) {
@@ -208,7 +219,8 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
     if (previsao) setAConfirmar({ override });
     else void advance(forward.key, override);
   };
-  const acao = (forward?.label ?? '').toLocaleLowerCase('pt-BR');
+  const acao = VERBO[forward?.key ?? ''] ?? (forward?.label ?? '').toLocaleLowerCase('pt-BR');
+  const aConferir = items.some((i) => i.type === 'manual' && !i.feito);
   const titulo = error
     ? 'Próximo passo'
     : !data?.in_pipeline
@@ -216,7 +228,7 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
       : !forward
         ? 'Sem próxima etapa'
         : pronto
-          ? `Tudo certo para ${acao}`
+          ? `${aConferir ? 'Confira antes de' : 'Tudo certo para'} ${acao}`
           : `${faltam === 1 ? 'Falta 1 item' : `Faltam ${faltam} itens`} para ${acao}`;
 
   return (
@@ -290,12 +302,12 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
             type="button"
             size="sm"
             variant={pronto ? 'default' : 'outline'}
-            disabled={!pronto || executing}
+            disabled={!pronto || executing || loading}
             onClick={() => avancar(false)}
             data-testid="os-avancar-etapa"
           >
             {executing ? <Loader2 size={13} className="animate-spin" aria-hidden /> : null}
-            {forward.label}
+            {rotuloDaAcao(forward.label)}
           </Button>
         ) : null}
         {extra}
@@ -306,13 +318,14 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
         ) : null}
       </Inline>
 
-      {outrasAcoes?.(forward?.key ?? null)}
+      {/* A chave troca com a etapa: as ações da etapa anterior somem na hora, em vez de esperar a nova leitura. */}
+      <Fragment key={etapa?.key ?? 'fora'}>{outrasAcoes?.(forward?.key ?? null)}</Fragment>
 
       {forward && previsao && (
         <ConfirmarAcaoDialog
           largo
           aberto={aConfirmar !== null}
-          titulo={`${forward.label}?`}
+          titulo={`${rotuloDaAcao(forward.label)}?`}
           descricao={avisoDaCobranca(previsao)}
           confirmar={rotuloDaConfirmacao(forward.label)}
           onConfirmar={() => {

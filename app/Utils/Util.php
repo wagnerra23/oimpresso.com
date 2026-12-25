@@ -462,10 +462,10 @@ class Util
             ->where('business_id', $business_id)
             ->first();
         if (! empty($ref)) {
-            $ref->ref_count += 1;
-            $ref->save();
+            // Soma no banco e lê de volta: com o valor lido antes, dois lançamentos juntos saíam com o mesmo número (UC-SUPRI-40).
+            $ref->increment('ref_count');
 
-            return $ref->ref_count;
+            return (int) ReferenceCount::whereKey($ref->getKey())->value('ref_count');
         } else {
             $new_ref = ReferenceCount::create([
                 'ref_type' => $type,
@@ -1507,6 +1507,14 @@ class Util
                     'read_at' => $notification->read_at,
                     'created_at' => $notification->created_at->diffForHumans(),
                 ];
+            } elseif ($notification->type === \App\Notifications\AvisoDaLojaNotification::class) {
+                $notifications_data[] = [
+                    'msg' => e($data['mensagem'] ?? ''),
+                    'icon_class' => 'fas fa-store bg-blue',
+                    'link' => url($data['url'] ?? '/home'),
+                    'read_at' => $notification->read_at,
+                    'created_at' => $notification->created_at->diffForHumans(),
+                ];
             } else {
                 $moduleUtil = new \App\Utils\ModuleUtil;
                 $module_notification_data = $moduleUtil->getModuleData('parse_notification', $notification);
@@ -2026,8 +2034,8 @@ class Util
                 break;
 
             case 'last_month':
-                $start = \Carbon::now()->subMonth()->startOfMonth();
-                $end = \Carbon::now()->subMonth()->endOfMonth();
+                $start = \Carbon::now()->subMonthNoOverflow()->startOfMonth();
+                $end = \Carbon::now()->subMonthNoOverflow()->endOfMonth();
                 break;
 
             case 'this_month_last_year':

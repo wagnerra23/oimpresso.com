@@ -18,7 +18,9 @@ import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 import DragConfirmDialog, { type PendingTransition } from './ProducaoOficina/_components/DragConfirmDialog';
 import ServiceOrderRichSheet from './ProducaoOficina/_components/ServiceOrderRichSheet';
-import { enviarLinkDeAprovacao, mudarEtapa } from './ServiceOrders/_components/acoesDaOs';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/Components/ui/dialog';
+import LinkEmMaos from './ServiceOrders/_components/LinkEmMaos';
+import { enviarLinkDeAprovacao, mudarEtapa, type AprovacaoEmMaos } from './ServiceOrders/_components/acoesDaOs';
 import { movePara } from './ServiceOrders/_components/board/etapas';
 import { TOM_TEXTO, type Tom } from './ServiceOrders/_components/board/patio';
 import PlacaVeiculo from './ServiceOrders/_components/board/PlacaVeiculo';
@@ -32,6 +34,9 @@ interface OrdemDaAprovacao {
   /** null = OS fora do fluxo de etapas */
   etapa: string | null;
   resposta: 'none' | 'pending' | 'approved' | 'declined';
+  /** Quando alguém pediu a aprovação; o link pode não ter saído. */
+  pedido_em: string | null;
+  /** Quando o WhatsApp aceitou o link. */
   enviado_em: string | null;
   link_vencido: boolean;
   /** sem celular nem fixo: o link por WhatsApp não chega ao cliente */
@@ -58,6 +63,8 @@ function situacao(o: OrdemDaAprovacao): { txt: string; tom: Tom; nota?: string }
   if (o.resposta === 'approved') return { txt: 'Aprovado', tom: 'pos' };
   if (o.resposta === 'declined') return { txt: 'Recusado', tom: 'neg' };
   const semTelefone = o.sem_telefone ? 'Cliente sem telefone' : undefined;
+  // Pedido feito não é link enviado: só conta o que o WhatsApp aceitou.
+  if (o.resposta === 'pending' && !o.enviado_em && !semTelefone) return { txt: 'Envio do link não confirmado', tom: 'warn' };
   if (o.resposta === 'none' || !o.enviado_em) return { txt: 'Link ainda não enviado', tom: 'warn', nota: semTelefone };
   const n = diasDesde(o.enviado_em);
   return {
@@ -75,7 +82,7 @@ function Linha({ os, sit, acao, onAbrir }: { os: OrdemDaAprovacao; sit: ReturnTy
       <button type="button" onClick={onAbrir}>
         <span className="justify-self-start max-md:col-span-2">{os.placa ? <PlacaVeiculo placa={os.placa} /> : null}</span>
         <span className="min-w-0 max-md:col-span-2">
-          <b className="font-semibold underline-offset-[3px] group-hover:underline">{os.veiculo ?? 'Sem veículo'}</b>
+          <b className="font-semibold underline-offset-[3px] group-hover:underline">{os.veiculo ?? (os.placa ? 'Veículo' : 'Sem veículo')}</b>
           {os.servico ? <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{os.servico}</span> : null}
         </span>
         <span className="min-w-0 break-words max-md:col-span-2">
@@ -105,12 +112,14 @@ export default function Aprovacoes({ pode_agir, aprovacoes }: Props) {
   const [reenviados, setReenviados] = useState<ReadonlySet<number>>(new Set());
   const [pending, setPending] = useState<PendingTransition | null>(null);
   const [mudando, setMudando] = useState(false);
+  const [emMaos, setEmMaos] = useState<AprovacaoEmMaos | null>(null);
 
   const recarregar = useCallback(() => { router.reload({ only: ['aprovacoes'] }); }, []);
 
   const enviarLink = async (id: number) => {
     setEnviando(id);
-    const ok = await enviarLinkDeAprovacao(id, ['aprovacoes']);
+    const { ok, emMaos: naMao } = await enviarLinkDeAprovacao(id, ['aprovacoes']);
+    setEmMaos(naMao);
     setEnviando(null);
     if (ok) setReenviados((s) => new Set(s).add(id));
     return ok;
@@ -163,7 +172,7 @@ export default function Aprovacoes({ pode_agir, aprovacoes }: Props) {
     const jaFoi = reenviados.has(os.id) && os.resposta === 'pending';
     return (
       <Button size="sm" variant="outline" disabled={jaFoi || enviando !== null} onClick={() => void enviarLink(os.id)}>
-        {jaFoi ? 'Pedido enviado' : os.resposta === 'none' ? 'Enviar link' : 'Reenviar link'}
+        {jaFoi ? 'Pedido enviado' : os.resposta === 'none' || !os.enviado_em ? 'Enviar link' : 'Reenviar link'}
       </Button>
     );
   };
@@ -241,6 +250,13 @@ export default function Aprovacoes({ pode_agir, aprovacoes }: Props) {
         onOpenChange={(aberta) => { if (!aberta) setOsAberta(null); }}
         onOrderChanged={recarregar}
       />
+      <Dialog open={emMaos !== null} onOpenChange={(aberto) => { if (!aberto) setEmMaos(null); }}>
+        <DialogContent>
+          <DialogTitle>Mande o link ao cliente</DialogTitle>
+          <DialogDescription>OS #{emMaos?.os}</DialogDescription>
+          {emMaos ? <LinkEmMaos {...emMaos} /> : null}
+        </DialogContent>
+      </Dialog>
       <DragConfirmDialog pending={pending} loading={mudando} onConfirm={() => void confirmar()} onCancel={() => setPending(null)} />
     </>
   );

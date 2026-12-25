@@ -162,16 +162,20 @@ class OrcamentoGravador
     {
         $custoM2 = $this->custosDoDia($businessId, $itens);
         $custoHora = app()->bound(CustoHoraDoPosto::class) ? app(CustoHoraDoPosto::class) : null;
+        // UC-CVMRG-07: a mesma perda % que o preço cobra, sobre a área da peça; a chapa inteira já traz a sobra dela.
+        $comPerda = app(RecursosDaGrafica::class)->ligado($businessId, 'custo_com_perda');
 
         $saida = [];
         foreach ($itens as $i => $itemCalc) {
             // Cliente que traz o material: a gráfica não gasta material nele (US-COMVIS-032).
-            $m2 = ! empty($itemCalc['material_do_cliente']) ? null : ($custoM2[(int) ($itemCalc['material_id'] ?? 0)] ?? null);
+            // Letra caixa e parte de veículo custam por peça, e não por m² (UC-CVFAC-17).
+            $porPeca = ! empty($itemCalc['regra_peca_id']);
+            $m2 = $porPeca || ! empty($itemCalc['material_do_cliente']) ? null : ($custoM2[(int) ($itemCalc['material_id'] ?? 0)] ?? null);
             $saida[$i] = [
                 'm2'       => $m2,
                 // Chapa inteira custa a chapa toda; material do cliente custa zero, e isso é um custo conhecido.
-                'material' => ! empty($itemCalc['material_do_cliente']) ? 0.0
-                    : ($m2 === null ? null : round((float) (isset($itemCalc['chapas']) ? $itemCalc['area_cobrada_m2'] : $itemCalc['area_m2']) * $m2, 2, PHP_ROUND_HALF_UP)),
+                'material' => $porPeca ? (isset($itemCalc['custo_da_peca']) ? (float) $itemCalc['custo_da_peca'] : null) : (! empty($itemCalc['material_do_cliente']) ? 0.0
+                    : ($m2 === null ? null : round((float) (isset($itemCalc['chapas']) ? $itemCalc['area_cobrada_m2'] : $itemCalc['area_m2'] * (1 + ($comPerda ? (float) ($itemCalc['perda_pct'] ?? 0) : 0) / 100)) * $m2, 2, PHP_ROUND_HALF_UP))),
                 'maquina'  => $this->custoMaquinaDoDia($businessId, $itemCalc, $custoHora),
             ];
         }
@@ -182,6 +186,9 @@ class OrcamentoGravador
     /** Urgência e componentes da instalação (US-COMVIS-032); só quando a empresa usa as regras de preço. */
     private function gravarRegras(Orcamento $orc, array $calculado): void
     {
+        if (array_key_exists('por_conta_cliente', $calculado)) { // US-COMVIS-067
+            $orc->forceFill(['por_conta_cliente' => trim((string) $calculado['por_conta_cliente']) ?: null])->save();
+        }
         if (array_key_exists('regra_urgencia_id', $calculado)) {
             $orc->forceFill(['regra_urgencia_id' => $calculado['regra_urgencia_id'], 'instalacao_json' => $calculado['instalacao'] ?? null])->save();
         }
@@ -215,15 +222,18 @@ class OrcamentoGravador
                 // UC-FLX-33: custo do material no dia do orçamento (ver custosDoDia).
                 'custo_previsto_m2' => $m2,
                 'custo_previsto'    => $custos[$ordem]['material'],
-                'custo_previsto_em' => ($m2 === null && $maquina === null) ? null : $hoje,
+                'custo_previsto_em' => ($m2 === null && $maquina === null && $custos[$ordem]['material'] === null) ? null : $hoje,
                 // UC-FLX-33: hora de máquina do posto no dia (ver custoMaquinaDoDia).
                 'posto_id'                => $maquina['posto_id'] ?? null,
                 'horas_maquina_previstas' => $maquina['horas'] ?? null,
                 'custo_hora_previsto'     => $maquina['custo_hora'] ?? null,
                 'custo_maquina_previsto'  => $maquina['custo'] ?? null,
             ]);
+            if (! empty($itemCalc['medida_estimada'])) { // US-COMVIS-078: estimativa pela foto
+                $item->forceFill(['medida_estimada' => true])->save();
+            }
             if (isset($itemCalc['preco_origem'])) {
-                $item->forceFill(['preco_origem' => $itemCalc['preco_origem'], 'material_do_cliente' => $itemCalc['material_do_cliente'], 'chapas' => $itemCalc['chapas']])->save();
+                $item->forceFill(['preco_origem' => $itemCalc['preco_origem'], 'material_do_cliente' => $itemCalc['material_do_cliente'], 'chapas' => $itemCalc['chapas'], 'regra_peca_id' => $itemCalc['regra_peca_id'] ?? null])->save();
             }
         }
     }

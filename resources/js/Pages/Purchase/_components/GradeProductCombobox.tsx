@@ -162,7 +162,7 @@ export default function GradeProductCombobox({ locationId, onPick, disabled = fa
             onKeyDown={(e) => {
               if (e.key === 'Escape') setOpen(false);
             }}
-            placeholder={locationId ? 'Buscar produto pra abrir a grade…' : 'Selecione a filial primeiro'}
+            placeholder={locationId ? 'Buscar produto pelo nome ou código…' : 'Selecione a filial primeiro'}
             disabled={disabled || !locationId}
             aria-label="Buscar produto pra grade"
             className="text-[13px] pr-8"

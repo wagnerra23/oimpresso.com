@@ -362,7 +362,8 @@ class LegacyMenuAdapter
         // (Components/shared, Fase 3) consome primary+ghosts pra renderizar
         // tabs no header da tela. Não é propagada estrutura — apenas pass-through
         // do payload exatamente como o backend declarou.
-        foreach (['shortcut', 'primary', 'ghosts'] as $extraKey) {
+        // `rotas`: endereços que também marcam o item como a tela atual.
+        foreach (['shortcut', 'primary', 'ghosts', 'rotas'] as $extraKey) {
             $value = $props[$extraKey] ?? $props['attributes'][$extraKey] ?? null;
             if ($value !== null && $value !== '' && $value !== []) {
                 $result[$extraKey] = $value;
@@ -446,6 +447,9 @@ class LegacyMenuAdapter
             '/vendas/devolucoes',
             // Vendas › Consignações: remessa ao revendedor e acerto (roteiro Devolução V3.2, onda 8).
             '/vendas/consignacoes',
+            // Vendas › Condicionais e Contagem de estoque (chaves da loja, UC-VLOJ-100 a 129).
+            '/vendas/condicionais',
+            '/estoque/contagens',
             // Adicione aqui conforme migrar telas.
         ];
         // Dashboard do Ponto é `/ponto` exato (não prefixo) — o startsWith pegaria

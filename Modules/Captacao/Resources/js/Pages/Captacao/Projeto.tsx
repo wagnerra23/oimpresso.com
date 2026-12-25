@@ -55,7 +55,7 @@ interface Projeto {
   exigencias_atendidas: number;
   proximo_prazo: ProximoPrazo | null;
 }
-interface Etapa { id: number; titulo: string; responsavel: string | null; prazo: string | null; concluida_em: string | null; ordem: number }
+interface Etapa { id: number; titulo: string; responsavel_contact_id: number | null; responsavel: string | null; prazo: string | null; concluida_em: string | null; ordem: number }
 interface Exigencia { id: number; descricao: string; obrigatoria: boolean; atendida_em: string | null; documento_url: string | null }
 interface DocAssociacao { id: number; tipo: string; descricao: string | null; validade: string | null; vencido: boolean; url: string }
 interface Props {
@@ -132,7 +132,10 @@ function BuscaResponsavel({ valor, onEscolher }: { valor: ContatoOpcao | null; o
 }
 
 function FormEtapa({ projetoId, etapa, onClose }: { projetoId: number; etapa: Etapa | null; onClose: () => void }) {
-  const [resp, setResp] = useState<ContatoOpcao | null>(null);
+  // Nasce com o responsável gravado: vazio aqui era enviado como "sem responsável" ao mudar só título ou prazo.
+  const [resp, setResp] = useState<ContatoOpcao | null>(
+    etapa?.responsavel_contact_id && etapa.responsavel ? { id: etapa.responsavel_contact_id, nome: etapa.responsavel } : null,
+  );
   const form = useForm({ titulo: etapa?.titulo ?? '', prazo: etapa?.prazo ?? '', responsavel_contact_id: null as number | null });
   const enviar = (e: FormEvent) => {
     e.preventDefault();

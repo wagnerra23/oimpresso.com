@@ -94,7 +94,13 @@ test('UC-AMB-22 · pelo app do paciente: PIN do app, cartão da associação, a 
   const termo = page.getByRole('heading', { name: 'Antes de começar' });
   const inicio = page.locator('[data-contract="np-app-inicio"]');
   await expect(termo.or(inicio)).toBeVisible();
-  if (await termo.isVisible()) await page.getByRole('button', { name: 'Concordo e começar' }).click();
+  if (await termo.isVisible()) {
+    // A autorização nunca vem marcada (UC-NPA-03): a pessoa marca e só então começa.
+    const concordo = page.getByRole('button', { name: 'Concordo e começar' });
+    await expect(concordo).toBeDisabled();
+    await page.locator('#consent-teleatendimento').click();
+    await concordo.click();
+  }
   await expect(inicio).toBeVisible();
 
   const cartao = page.locator('[data-contract="fisio-portal-extensao-associacao"]');

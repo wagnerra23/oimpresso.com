@@ -3,7 +3,7 @@
  * deixou e garantia. Cada bloco só existe com a função ligada; quem decide é a API.
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Car, PauseCircle, Scissors, ShieldCheck } from 'lucide-react';
+import { Car, CheckCheck, PackageMinus, PauseCircle, Scissors, ShieldCheck } from 'lucide-react';
 
 import { Alert, AlertDescription } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
@@ -13,7 +13,10 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import type { PedidoConfirmacao } from '@/Hooks/useConfirmarAcao';
+import { paradaHa } from '../_lib/etapa';
 import type { Agir, Enviar, Mudancas } from './MudancasDaOs';
+import { MapaDePaineis, Veiculo } from './Veiculo';
 
 const API = '/comunicacao-visual/api';
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -32,6 +35,85 @@ function Cartao({ contrato, icone, titulo, children }: { contrato: string; icone
   );
 }
 
+/**
+ * Arte aprovada e sinal pago antes de produzir (US-COMVIS-082). Sem arquivo na OS, a pessoa escreve como a arte foi aprovada; com
+ * aviso de proporção ou de qualidade, confirma lendo os avisos (UC-CVFIC-02).
+ */
+export function ParaProduzir({ osId, m, etapa, podeMudar, ocupado, agir, enviar, semArquivo = false, avisos = [], pedir }: Bloco & { etapa: string; semArquivo?: boolean; avisos?: string[]; pedir?: (p: PedidoConfirmacao) => void }) {
+  const [quem, setQuem] = useState('');
+  const [fora, setFora] = useState('');
+  const l = m.liberacao;
+  if (!l || (etapa !== 'arte' && !l.arte && !l.de_novo) || (l.sem_arte && !l.sinal && !l.arte)) return null;
+  const aprovar = (x: Record<string, unknown> = {}) => agir(async () => { await enviar(url, { quem, ...(semArquivo ? { fora } : {}), ...x }); setQuem(''); setFora(''); });
+  const naArte = etapa === 'arte';
+  const podeReabrir = naArte || etapa === 'producao';
+  const url = `${API}/os/${osId}/arte-aprovada`;
+  return (
+    <Cartao contrato="para-produzir" icone={<CheckCheck className="h-4 w-4 text-primary" aria-hidden="true" />} titulo={naArte && l.falta.length === 0 ? 'Liberada para produzir' : l.de_novo ? 'A arte mudou: aprovar de novo' : 'Para começar a produzir'}>
+      <ul className="divide-y divide-border text-sm">
+        {!(l.sem_arte && !l.arte) && <li className="py-2">
+          <Inline wrap gap={2}>
+            <span className="font-medium">Arte</span>
+            <Badge variant={l.arte ? 'success' : 'warning'}>{l.arte ? 'Aprovada' : 'Falta o cliente aprovar'}</Badge>
+            {l.arte && <span className="text-muted-foreground">por {l.arte.por} em {dia(l.arte.em)}</span>}
+            {l.arte && podeReabrir && podeMudar && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => agir(() => enviar(url, {}, 'DELETE'))}>Pedir nova aprovação</Button>}
+          </Inline>
+          {!l.arte && podeMudar && (
+            <Inline asChild wrap gap={2} className="mt-2">
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                if (avisos.length === 0 || !pedir) { aprovar(); return; }
+                pedir({ titulo: avisos.length === 1 ? 'A arte tem 1 aviso. Aprovar assim mesmo?' : `A arte tem ${avisos.length} avisos. Aprovar assim mesmo?`, descricao: `${avisos.join(' ')} Fica anotado que foi aprovada com aviso.`, rotuloConfirmar: 'Aprovar assim mesmo', onConfirmar: () => aprovar({ ciente: true }) });
+              }}>
+                <Input aria-label="Quem do cliente aprovou a arte" placeholder="Quem do cliente aprovou" className="min-w-48 flex-1 w-auto!" maxLength={120} value={quem} onChange={(e) => setQuem(e.target.value)} />
+                {semArquivo && <Input aria-label="Como a arte foi aprovada fora do sistema" placeholder="Sem arquivo na OS: como foi aprovada?" className="min-w-48 flex-1 w-auto!" maxLength={200} value={fora} onChange={(e) => setFora(e.target.value)} />}
+                <Button type="submit" size="sm" disabled={ocupado || quem.trim() === '' || (semArquivo && fora.trim() === '')}>Registrar aprovação</Button>
+              </form>
+            </Inline>
+          )}
+          {!l.arte && podeMudar && semArquivo && <p className="mt-1 text-xs text-muted-foreground">Anexe a arte em Arquivos. Se ela foi aprovada fora do sistema, escreva como: impressa na loja, no WhatsApp.</p>}
+        </li>}
+        {l.sinal && naArte && (
+          <li className="py-2">
+            <Inline wrap gap={2}>
+              <span className="font-medium">Sinal de {num(l.sinal.pct)}%</span>
+              <Badge variant={l.falta.includes('sinal') ? 'warning' : 'success'}>{l.falta.includes('sinal') ? 'Falta receber' : 'Pago'}</Badge>
+              {l.sinal.exigido !== null && <span className="tabular-nums text-muted-foreground">{brl(Number(l.sinal.pago))} de {brl(Number(l.sinal.exigido))}</span>}
+              {l.sinal.exigido !== null && l.falta.includes('sinal') && <a href="#sinal-e-saldo" className="text-primary underline-offset-2 hover:underline">Registrar o pagamento</a>}
+            </Inline>
+          </li>
+        )}
+      </ul>
+      {naArte && l.falta.length > 0 && <p className="text-xs text-muted-foreground">A OS fica parada enquanto isso. Quando chegar o que falta, ela volta sozinha e o prazo anda os mesmos dias.</p>}
+    </Cartao>
+  );
+}
+
+/** O que saiu do estoque por esta OS (US-COMVIS-083). */
+export function MaterialDoEstoque({ m }: { m: Mudancas }) {
+  const c = m.consumo;
+  if (!c || (c.saiu.length === 0 && c.sem_estoque.length === 0)) return null;
+  return (
+    <Cartao contrato="material-do-estoque" icone={<PackageMinus className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Material do estoque">
+      {c.saiu.length === 0 ? <p className="text-sm text-muted-foreground">Nada saiu ainda. Sai ao terminar a impressão ou na entrega.</p> : (
+        <ul className="divide-y divide-border text-sm">
+          {c.saiu.map((x) => (
+            <li key={x.material} className="py-2">
+              <Inline wrap gap={2}>
+                <span className="font-medium">{x.material}</span>
+                <span className="tabular-nums">{num(x.m2)} m²</span>
+                {x.sem_compra > 0 && <Badge variant="warning">{num(x.sem_compra)} m² sem compra lançada</Badge>}
+                {x.custo !== null && <span className="ml-auto tabular-nums text-muted-foreground">{brl(x.custo)}</span>}
+              </Inline>
+            </li>
+          ))}
+        </ul>
+      )}
+      {c.sem_estoque.length > 0 && <p className="text-xs text-muted-foreground">Fora do estoque: {c.sem_estoque.join(', ')}. Em Materiais, ligue a um produto que controla estoque.</p>}
+    </Cartao>
+  );
+}
+
 /** Parar, voltar e contar alteração de arte, logo abaixo do resumo da OS. */
 export function EsperaDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
   const [motivo, setMotivo] = useState('');
@@ -46,10 +128,10 @@ export function EsperaDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: B
           <AlertDescription>
             <Inline wrap gap={3}>
               <span className="flex-1">
-                {m.parada.motivo}. Parada desde {dia(m.parada.desde)} ({m.parada.dias === 1 ? '1 dia' : `${m.parada.dias} dias`}).
+                {m.parada.motivo}. Parada {paradaHa(m.parada.dias)}{m.parada.dias > 0 && `, desde ${dia(m.parada.desde)}`}.
                 {m.parada.passou_do_limite && ' Passou de 30 dias: vale rever o preço antes de seguir.'}
               </span>
-              {podeMudar && <Button type="button" size="sm" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/os/${osId}/retomar`, {}))}>Voltar a produzir</Button>}
+              {podeMudar && espera && !m.liberacao?.falta.length && <Button type="button" size="sm" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/os/${osId}/retomar`, {}))}>Voltar a produzir</Button>}
             </Inline>
           </AlertDescription>
         </Alert>
@@ -75,7 +157,7 @@ export function EsperaDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: B
           {podeMudar && (
             <Inline asChild wrap gap={2}>
               <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/alteracao-de-arte`, { o_que: mudou }); setMudou(''); }); }}>
-                <Input aria-label="O que o cliente pediu para mudar" placeholder="O que o cliente pediu para mudar" className="min-w-48 flex-1" maxLength={500} value={mudou} onChange={(e) => setMudou(e.target.value)} />
+                <Input aria-label="O que o cliente pediu para mudar" placeholder="O que o cliente pediu para mudar" className="min-w-48 flex-1 w-auto!" maxLength={500} value={mudou} onChange={(e) => setMudou(e.target.value)} />
                 <Button type="submit" size="sm" variant="outline" disabled={ocupado || mudou.trim() === ''}>Registrar alteração</Button>
               </form>
             </Inline>
@@ -86,7 +168,18 @@ export function EsperaDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: B
   );
 }
 
-export function Retalhos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+/** UC-CVFEC-06: a venda da OS entregue não foi criada. Tentar de novo mostra o motivo no aviso da ficha. */
+export function VendaNaoNasceu({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+  if (!m.venda_nao_nasceu) return null;
+  return (
+    <Inline wrap gap={2} data-contract="venda-nao-nasceu">
+      <p className="text-sm text-warning-fg">A OS foi entregue, mas a venda dela não foi criada.</p>
+      {podeMudar && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/os/${osId}/venda`, {}))}>Criar a venda</Button>}
+    </Inline>
+  );
+}
+
+export function Retalhos({ osId, m, podeMudar, podeFechar = podeMudar, ocupado, agir, enviar }: Bloco & { podeFechar?: boolean }) {
   const [f, setF] = useState<{ material: string; l: string; a: string; onde: string } | null>(null);
   const n = (v: string) => Number(v.replace(',', '.')) || 0;
   const materiais = m.materiais_da_os ?? [];
@@ -100,7 +193,7 @@ export function Retalhos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
   }
   return (
     <Cartao contrato="retalhos" icone={<Scissors className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Retalhos">
-      {(m.retalhos ?? []).length === 0 ? (
+      {(m.retalhos ?? []).length === 0 && (m.retalhos_usados ?? []).length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum retalho guardado serve nas peças desta OS.</p>
       ) : (
         <ul className="divide-y divide-border">
@@ -110,6 +203,20 @@ export function Retalhos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
                 <span className="font-medium tabular-nums">{num(r.largura_m)} × {num(r.altura_m)} m</span>
                 <span className="text-muted-foreground">{[r.material, r.onde, `serve para ${r.serve_para}`].filter(Boolean).join(' · ')}</span>
                 {podeMudar && <Button type="button" size="sm" variant="outline" className="ml-auto" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/retalhos/${r.id}/baixar`, { os_id: osId }))}>Usar nesta OS</Button>}
+              </li>
+            </Inline>
+          ))}
+        </ul>
+      )}
+      {(m.retalhos_usados ?? []).length > 0 && (
+        <ul className="divide-y divide-border border-t" aria-label="Retalhos usados nesta OS">
+          {(m.retalhos_usados ?? []).map((r) => (
+            <Inline asChild wrap gap={2} key={r.id}>
+              <li className="py-2 text-sm">
+                <span className="font-medium tabular-nums">{num(r.largura_m)} × {num(r.altura_m)} m</span>
+                <span className="text-muted-foreground">{r.material}</span>
+                <Badge variant="info">Usado nesta OS</Badge>
+                {podeFechar && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/retalhos/${r.id}/desfazer`, {}))}>Não usei</Button>}
               </li>
             </Inline>
           ))}
@@ -142,7 +249,7 @@ export function Retalhos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
   );
 }
 
-export function PecasDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+export function PecasDoCliente({ osId, m, podeMudar, podeFechar = podeMudar, ocupado, agir, enviar, pecas: daOs = [] }: Bloco & { podeFechar?: boolean; pecas?: { id: number; descricao: string; largura_m: number | null; altura_m: number | null; de_bobina?: boolean }[] }) {
   const vazio = { descricao: '', placa: '', estado: '', conferido_com: '' };
   const [f, setF] = useState<typeof vazio | null>(null);
   const [acao, setAcao] = useState<{ id: number; qual: 'dano' | 'devolver'; texto: string } | null>(null);
@@ -161,16 +268,17 @@ export function PecasDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: Bl
                   {p.dano && <Badge variant="danger">Dano</Badge>}
                 </Inline>
                 <span className="text-muted-foreground">Chegou em {dia(p.recebida_em)}: {p.estado}. Conferido com {p.conferido_com}.{p.dano && ` Dano aqui: ${p.dano}.`}</span>
-                {podeMudar && !p.devolvida_em && acao?.id !== p.id && (
+                {p.placa && m.ligado.envelopamento && <Veiculo v={p} conferir={m.conferir_devolucao ?? {}} cuidados={m.cuidados ?? ''} pode={podeMudar} ocupado={ocupado} agir={agir} />}
+                {podeFechar && !p.devolvida_em && acao?.id !== p.id && (
                   <Inline gap={2}>
-                    <Button type="button" size="sm" variant="outline" onClick={() => setAcao({ id: p.id, qual: 'devolver', texto: '' })}>Devolver</Button>
+                    {!(p.placa && m.ligado.envelopamento) && <Button type="button" size="sm" variant="outline" onClick={() => setAcao({ id: p.id, qual: 'devolver', texto: '' })}>Devolver</Button>}
                     <Button type="button" size="sm" variant="ghost" onClick={() => setAcao({ id: p.id, qual: 'dano', texto: '' })}>Registrar dano</Button>
                   </Inline>
                 )}
                 {acao?.id === p.id && (
                   <Inline asChild wrap gap={2}>
                     <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/pecas-do-cliente/${p.id}/${acao.qual}`, acao.qual === 'dano' ? { dano: acao.texto } : { devolvida_a: acao.texto }); setAcao(null); }); }}>
-                      <Input aria-label={acao.qual === 'dano' ? 'O que aconteceu' : 'Quem levou'} placeholder={acao.qual === 'dano' ? 'O que aconteceu' : 'Quem levou'} className="min-w-48 flex-1" value={acao.texto} onChange={(e) => setAcao({ ...acao, texto: e.target.value })} />
+                      <Input aria-label={acao.qual === 'dano' ? 'O que aconteceu' : 'Quem levou'} placeholder={acao.qual === 'dano' ? 'O que aconteceu' : 'Quem levou'} className="min-w-48 flex-1 w-auto!" value={acao.texto} onChange={(e) => setAcao({ ...acao, texto: e.target.value })} />
                       <Button type="submit" size="sm" disabled={ocupado || acao.texto.trim() === ''}>Gravar</Button>
                       <Button type="button" size="sm" variant="ghost" onClick={() => setAcao(null)}>Voltar</Button>
                     </form>
@@ -181,6 +289,7 @@ export function PecasDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: Bl
           ))}
         </ul>
       )}
+      {podeMudar && m.ligado.envelopamento && pecas.some((p) => p.placa) && <MapaDePaineis pecas={daOs.filter((p) => p.de_bobina !== false)} />}
       {podeMudar && !f && <div><Button type="button" size="sm" variant="outline" onClick={() => setF(vazio)}>Receber peça ou veículo</Button></div>}
       {f && (
         <Stack asChild gap={3}>

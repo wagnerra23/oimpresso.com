@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\OficinaAuto\Http\Controllers\Automacao\AssistenteController;
 use Modules\OficinaAuto\Http\Controllers\Automacao\AutomacaoController;
 use Modules\OficinaAuto\Http\Controllers\Public\AcompanhamentoController;
+use Modules\OficinaAuto\Http\Controllers\Recursos\FuncoesPorEmpresaController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\GestaoOficinaController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\ItemRecursosController;
 use Modules\OficinaAuto\Http\Controllers\Recursos\OsRecursosController;
@@ -98,6 +99,8 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::get('frotas/{contato}/custos', [GestaoOficinaController::class, 'custoPorCarro'])->name('frota.custos');
             Route::post('frotas/{contato}/fatura', [GestaoOficinaController::class, 'faturar'])->name('frota.fatura');
             Route::post('veiculos/{veiculo}/planos', [GestaoOficinaController::class, 'salvarPlano'])->name('planos.criar');
+            Route::get('planos', [GestaoOficinaController::class, 'planos'])->name('planos.todos');
+            Route::post('planos/{plano}/parar', [GestaoOficinaController::class, 'pararPlano'])->name('planos.parar');
             Route::get('planos-vencidos', [GestaoOficinaController::class, 'vencidos'])->name('planos.vencidos');
             Route::get('relatos', [GestaoOficinaController::class, 'relatos'])->name('relatos');
             Route::post('relatos/{relato}/os', [GestaoOficinaController::class, 'abrirDoRelato'])->name('relatos.os');
@@ -137,6 +140,13 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::post('ordens-servico/{order}/assistente/vistoria', [AssistenteController::class, 'vistoria'])->name('ia.vistoria');
             Route::post('ordens-servico/{order}/assistente/foto', [AssistenteController::class, 'foto'])->name('ia.foto');
         }));
+    });
+
+// Quem cuida da plataforma liga por empresa: a empresa vem no endereço, não da sessão.
+Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'superadmin', 'throttle:60,1'])
+    ->prefix('oficina-auto/funcoes')->name('oficinaauto.funcoes.')->whereNumber('empresa')->group(function () {
+        Route::get('/', [FuncoesPorEmpresaController::class, 'pagina'])->name('pagina');
+        Route::put('{empresa}', [FuncoesPorEmpresaController::class, 'mudar'])->name('mudar');
     });
 
 Route::middleware('throttle:30,1')->group(function () {

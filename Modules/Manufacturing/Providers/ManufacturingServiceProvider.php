@@ -42,6 +42,7 @@ class ManufacturingServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Fabricacao\ProdutosDeReceita::class, \Modules\Manufacturing\Services\ProdutosDeReceitaService::class);
         // UC-PIDX-48 · D-29: a ficha da receita, só leitura, no painel da consulta de produto.
         $this->app->bind(\App\Contracts\Fabricacao\ReceitaDoProduto::class, \Modules\Manufacturing\Services\RecipeBomService::class);
+        $this->app->bind(\App\Contracts\Fabricacao\OrdemDeFabricacao::class, \Modules\Manufacturing\Services\OrdemEmRascunho::class);
 
         // ADR 0501: as configurações da Fabricação aparecem e mudam também pela Jana.
         $this->app->tag([\Modules\Manufacturing\Services\Jana\FabricacaoNaJana::class], \App\Contracts\Jana\ModuloConectado::TAG);
@@ -124,7 +125,7 @@ class ManufacturingServiceProvider extends ServiceProvider
     {
         // ADR 0448, etapa 2: comando manual, sem agendamento. Simula por padrão.
         if ($this->app->runningInConsole()) {
-            $this->commands([\Modules\Manufacturing\Console\ReceitasParaProductBomCommand::class]);
+            $this->commands([\Modules\Manufacturing\Console\ReceitasParaProductBomCommand::class, \Modules\Manufacturing\Console\PreviaDoCustoPeloLoteCommand::class]);
         }
     }
 }

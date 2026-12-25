@@ -5,7 +5,7 @@ irmaos: Aprovacoes.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-25"
 related_us: [US-OFICINA-041]
 related_cu: [CU-OFI-13, CU-OFI-15]
 ---
@@ -18,7 +18,7 @@ related_cu: [CU-OFI-13, CU-OFI-15]
 
 ## UC-OAS-01 · Ver quem ainda não respondeu
 - **Persona:** balcão da oficina, começando o dia.
-- **Aceite:** Dado OS com o orçamento enviado · Então vê uma linha por OS, do envio mais antigo para o mais novo, com "Enviado hoje", "Esperando há N dias", "Aprovado", "Recusado" ou "Link ainda não enviado" · E OS que já está em serviço, entregue ou cancelada não aparece.
+- **Aceite:** Dado OS com o orçamento enviado · Então vê uma linha por OS, do envio mais antigo para o mais novo, com "Enviado hoje", "Esperando há N dias", "Aprovado", "Recusado" ou "Link ainda não enviado" · E OS que já está em serviço, entregue ou cancelada não aparece. · E carro com placa e sem marca nem modelo aparece como "Veículo", nunca como "Sem veículo".
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/AprovacoesDaOficinaTest.php` + `tests/js/oficina-aprovacoes.test.tsx` + `tests/Browser/OficinaAuto/OficinaAutoTelasBrowserTest.php`
 - **Status: 🧪**
 

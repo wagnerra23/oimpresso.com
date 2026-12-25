@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Acesso\LiberacaoDoSuporte;
 use App\Services\Support\SupportAccessService;
 use App\Services\Support\SupportAuditService;
 use Closure;
@@ -47,7 +48,9 @@ class EnsureSupportAccess
 
             if (! $this->access->canAccessBusiness($user, $businessId)) {
                 $this->audit->recordDenied($user, $businessId, $route, $ip, $userAgent);
-                abort(403, 'Empresa fora do alcance do Modo Suporte.');
+                abort(403, app(LiberacaoDoSuporte::class)->fechada($businessId)
+                    ? 'Esta empresa autoriza cada entrada do suporte. Peça ao administrador dela que libere em Segurança, na aba Suporte.'
+                    : 'Empresa fora do alcance do Modo Suporte.');
             }
 
             $this->audit->recordAccess($user, $businessId, $route, $ip, $userAgent);

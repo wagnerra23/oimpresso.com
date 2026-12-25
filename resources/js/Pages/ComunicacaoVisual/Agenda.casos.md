@@ -5,8 +5,8 @@ irmaos: Agenda.charter.md (lei) · Agenda.tsx (código)
 tecnica: Caso de uso = narrativa do coordenador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a agenda só serve se mostrar a semana da empresa certa e se a recusa por falta de janela aparecer para quem agenda; dado de outra empresa na grade ou no formulário é vazamento.
 owner: wagner
-last_run: "2026-12-24"
-last_run_ci: "2026-12-24 — o dia sugerido deixa de ser a segunda-feira que já passou (UC-CVAG-06, cv-agenda.test.tsx); os outros UCs seguem como estavam. ---- 2026-12-14 — onda E parte 1: a Agenda ganhou as abas do módulo no topo, mostra a etapa da OS em português no formulário e abre com a OS escolhida quando vem da ficha (?os=, Ordem.casos.md UC-CVOSF-05, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-12-07 — a lista de OS do formulário passou a vir pelo prazo prometido, com o prazo no rótulo (UC-CVPRZ-05); roda na lane verticais-pest deste PR (PrazoPrometidoContratoTest); os outros UCs não foram rodados nesta data. ---- 2026-10-21 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run: "2026-12-25"
+last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — instalação de vários dias (UC-CVAG-07); os outros UCs seguem como estavam. ---- 2026-12-24 — o dia sugerido deixa de ser a segunda-feira que já passou (UC-CVAG-06, cv-agenda.test.tsx); os outros UCs seguem como estavam. ---- 2026-12-14 — onda E parte 1: a Agenda ganhou as abas do módulo no topo, mostra a etapa da OS em português no formulário e abre com a OS escolhida quando vem da ficha (?os=, Ordem.casos.md UC-CVOSF-05, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-12-07 — a lista de OS do formulário passou a vir pelo prazo prometido, com o prazo no rótulo (UC-CVPRZ-05); roda na lane verticais-pest deste PR (PrazoPrometidoContratoTest); os outros UCs não foram rodados nesta data. ---- 2026-10-21 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Agenda de instalação (`/comunicacao-visual/agenda`)
@@ -52,8 +52,8 @@ Status: 🧪
 
 ## UC-CVAG-04 · A recusa sem janela aparece como alerta com quem e quando · `must`
 
-**Dado** o formulário preenchido **Quando** a API responde 422 "Sem janela: … de 21/10/2026 09:00 a 11:00"
-**Então** aparece o alerta "Sem janela — não agendado" com o nome e o horário, e a agenda não recarrega.
+**Dado** o formulário preenchido **Quando** a API responde 422 "Horário ocupado: … de 21/10/2026 09:00 a 11:00"
+**Então** aparece o alerta "Horário ocupado: não agendado" com o nome e o horário, e a agenda não recarrega.
 Controle: 422 de dado inválido mostra o erro sem o alerta de bloqueio; 201 recarrega só a agenda.
 
 Status: 🧪
@@ -78,5 +78,46 @@ Status: 🧪
 **Dado** OS abertas desta empresa com prazo 20/12, sem prazo e 09/12, e uma da 99 com prazo 08/12 **Quando** o
 coordenador abre a agenda **Então** a lista de OS do formulário vem 09/12, 20/12 e a sem prazo, cada uma com o
 prazo no rótulo ("prazo 09/12"), e sem a da 99. O prazo nasce no orçamento (Index.casos.md UC-CVPRZ-01/02).
+
+Status: 🧪
+
+## Instalação de vários dias (US-COMVIS-064)
+
+### UC-CVAG-07 · A instalação de vários dias aparece em cada dia · `should`
+
+**Dado** uma instalação de segunda a quarta **Quando** abro a semana **Então** ela aparece nos três dias.
+Teste: `tests/js/cv-visita-e-rua.test.tsx`.
+
+Status: 🧪
+
+## Depois da avaliação (24/12)
+
+### UC-CVAG-08 · A obra em outro endereço · `must`
+
+**Dado** a obra num endereço que não é o do cadastro **Quando** agendo **Então** vale o informado, depois o da visita, depois o de entrega, e por fim o do cadastro; remarcar mantém.
+Teste: `InstalacaoAgendaContratoTest` · `tests/js/cv-agenda.test.tsx`.
+
+Status: 🧪
+
+### UC-CVAG-09 · Quem está livre na semana · `must` `[T0]`
+
+**Quando** abro a semana **Então** cada pessoa mostra, por dia, as horas ocupadas por instalação e visita, e quem está cheio ou livre; visita de outra empresa não aparece.
+Teste: `AgendaTelaContratoTest` · `tests/js/cv-agenda.test.tsx`.
+
+Status: 🧪
+
+## Depois do percurso de 24/12
+
+### UC-CVAG-10 · De quem é cada serviço · `must` `[T0]`
+
+**Quando** abro a semana **Então** a lista de OS e cada bloco trazem o nome do cliente, só desta empresa, e a ida de manutenção aparece mesmo com a função de visita desligada.
+Teste: `AgendaTelaContratoTest`.
+
+Status: 🧪
+
+### UC-CVAG-11 · Hoje começa na próxima hora · `should`
+
+**Dado** o dia de hoje no formulário **Então** o início sugerido é a próxima hora cheia. **Quando** escolho uma hora que já passou **Então** a tela avisa e deixa agendar, porque a obra começada de manhã se registra depois (UC-CVJOR-06).
+Teste: `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪

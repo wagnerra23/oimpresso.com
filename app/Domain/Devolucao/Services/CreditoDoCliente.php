@@ -102,7 +102,7 @@ final class CreditoDoCliente
             return;
         }
         $businessId = (int) $pagamento->business_id;
-        $resto = round((float) $pagamento->amount, 4);
+        $resto = round($pagamento->valorRecebido(), 4);
         if ($resto <= 0) {
             return;
         }
@@ -170,11 +170,22 @@ final class CreditoDoCliente
     }
 
     /**
+     * O cliente vai pagar com o saldo: o crédito que venceu ontem sai agora, sem esperar a rotina da madrugada (UC-VLOJ-644).
+     * Só com a chave `credito_vence_na_hora`; desligada, vale até a rotina passar, como sempre. Chamar antes de ler o saldo.
+     */
+    public function vencerDoCliente(int $businessId, int $contactId): void
+    {
+        if ($contactId > 0 && app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'credito_vence_na_hora')) {
+            $this->vencer($businessId, null, false, $contactId);
+        }
+    }
+
+    /**
      * Vence os créditos cujo `vence_em` já passou: o que sobrou sai do saldo do cliente.
      *
      * @return array{creditos:int, valor:float}
      */
-    public function vencer(?int $businessId = null, ?Carbon $hoje = null, bool $simular = false): array
+    public function vencer(?int $businessId = null, ?Carbon $hoje = null, bool $simular = false, ?int $contactId = null): array
     {
         if (! self::ligado()) {
             return ['creditos' => 0, 'valor' => 0.0];
@@ -184,21 +195,24 @@ final class CreditoDoCliente
 
         $ids = DB::table('cliente_creditos')
             ->when($businessId !== null, fn ($q) => $q->where('business_id', $businessId))
+            ->when($contactId !== null, fn ($q) => $q->where('contact_id', $contactId))
             ->whereNull('cancelado_em')
             ->whereNull('vencido_em')
             ->where('vence_em', '<', $hoje)
             ->orderBy('id')
-            ->pluck('business_id', 'id');
+            ->get(['id', 'business_id', 'contact_id']);
 
-        foreach ($ids as $id => $biz) {
-            DB::transaction(function () use ($id, $biz, $simular, &$total) {
+        foreach ($ids as $credito) {
+            [$id, $biz] = [(int) $credito->id, (int) $credito->business_id];
+            DB::transaction(function () use ($id, $biz, $credito, $simular, &$total) {
+                // O cliente primeiro, como em quem recebe com o saldo: na ordem contrária os dois se travavam.
+                $saldo = (float) (DB::table('contacts')->where('business_id', $biz)->where('id', $credito->contact_id)
+                    ->lockForUpdate()->value('balance') ?? 0);
                 $c = DB::table('cliente_creditos')->where('business_id', $biz)->where('id', $id)
                     ->whereNull('vencido_em')->whereNull('cancelado_em')->lockForUpdate()->first();
                 if ($c === null) {
                     return;
                 }
-                $saldo = (float) (DB::table('contacts')->where('business_id', $biz)->where('id', $c->contact_id)
-                    ->lockForUpdate()->value('balance') ?? 0);
                 $restante = round((float) $c->valor - (float) $c->usado, 4);
                 $sai = round(max(0.0, min($restante, $saldo)), 4);
 
@@ -208,7 +222,7 @@ final class CreditoDoCliente
                     return;
                 }
                 if ($sai > 0) {
-                    $contato = Contact::query()->where('business_id', $biz)->where('id', (int) $c->contact_id)->first();
+                    $contato = Contact::query()->where('business_id', $biz)->where('id', (int) $c->contact_id)->lockForUpdate()->first();
                     if ($contato !== null) {
                         // Mesma conta do TransactionUtil::updateContactBalance (balance −= valor; save()).
                         $contato->balance = (float) $contato->balance - $sai;

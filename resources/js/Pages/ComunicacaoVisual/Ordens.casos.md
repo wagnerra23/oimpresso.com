@@ -5,7 +5,7 @@ irmaos: Ordens.charter.md (lei) · Ordens.tsx (código)
 tecnica: Caso de uso = narrativa do gerente da gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a OS da CV nascia em "arte" e nada a avançava; ficava aberta para sempre e não havia onde vê-las fora do quadro do PCP.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-14 — onda E parte 1: o número da OS virou link para a ficha (Ordem.casos.md UC-CVOSF-01) e o menu passou a aparecer para quem só cuida do catálogo ou só muda a etapa (UC-CVMENU-02); os casos rodam na lane verticais-pest (OsFichaContratoTest). Os outros UCs não foram rodados nesta data. ---- 2026-12-07 — a tela ganhou o filtro Atrasadas, a ordem pelo prazo e o selo Atrasada (UC-CVPRZ-03/04); rodam na lane verticais-pest (PrazoPrometidoContratoTest) e no vitest cv-prazo deste PR; os outros UCs não foram rodados nesta data. ---- 2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-materiais.test.tsx 5 passed (UC-CVOSL-03..05). Os casos de API rodam na lane verticais-pest deste PR (OrdensCvContratoTest)."
 ---
 
@@ -132,7 +132,7 @@ Status: 🧪
 **Dado** uma gráfica fictícia com lona, vinil, bainha e ilhós cadastrados pela tela de Materiais, e um vendedor só com as
 permissões de orçamento **Quando** ele confere uma lona de 5 × 3 m com bainha e 32 ilhós, salva, abre o PDF e gera o link, e
 o cliente aceita sem estar logado **Então** o total é 880,00 (750 + 48 + 32 + 50 da emenda) na calculadora, no banco, na página
-do cliente e na OS; a OS nasce uma vez só, em arte, com prazo, medidas, material e acabamentos. 50 adesivos de 30 × 20 cm dão
+do cliente e na OS; a OS nasce uma vez só, em arte, com prazo, medidas, material e acabamentos com a quantidade (32 ilhós). 50 adesivos de 30 × 20 cm dão
 962,50 (mínimo por peça e perda), não 210,00. A produção não cria orçamento nem vê o valor; o vendedor não muda etapa.
 
 Teste: `tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php` (`UC-CVJOR-01 …`)
@@ -154,7 +154,7 @@ Status: ⬜ — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
 **Dado** o faturamento automático desligado, como vem **Quando** a OS de 880,00 é entregue **Então** nenhuma venda nem título
 nasce. O caixa lança a venda à mão pelo mesmo valor: nasce um título a receber de 880,00; a baixa é recusada sem conta bancária e
-também com a conta só cadastrada, e passa depois de salvar os dados de boleto dela. Título quitado, venda paga, uma baixa só.
+passa com a conta criada só com o nome, sem dados de boleto. Título quitado, venda paga, uma baixa só.
 Quem não é do Financeiro recebe 403 e a empresa vizinha 404. Título vencido em mês anterior aparece em "Só atrasados".
 **Lacunas provadas:** a OS não fica ligada à venda lançada à mão, e a lona usada não sai do estoque.
 
@@ -188,6 +188,13 @@ Status: ⬜ — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
 **Dado** duas OS na etapa Entrega e a função "entregas" ligada **Quando** abro o filtro Pronta para entrega **Então** a que espera há mais tempo vem primeiro, com "Esperando há N dias" e a prateleira. Desligada, a lista é a de antes.
 Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVFIC-16 · No celular cada OS é um cartão · `should`
+
+**Dado** a tela com menos de 768 px **Então** cada OS vira um cartão com número, cliente, prazo, etapa e botão, sem rolar de lado.
+Teste: `tests/js/cv-ficha-da-os.test.tsx`.
 
 Status: 🧪
 

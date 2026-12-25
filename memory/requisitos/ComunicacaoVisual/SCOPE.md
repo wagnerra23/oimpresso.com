@@ -10,6 +10,7 @@ contains:
   - "InstallController"
   - "OrcamentoController"
   - "OrcamentoArquivoController (arquivos anexados ao orçamento antes de virar OS — /comunicacao-visual/api/orcamentos/{id}/arquivos, UC-FLX-01)"
+  - "OsArquivoController (anexar, trocar e retirar arquivo da OS depois de aprovada — /comunicacao-visual/api/os/{os}/arquivos)"
   - "OrcamentoAceiteController (gera o link de aceite do orçamento — POST /comunicacao-visual/api/orcamentos/{id}/link, US-COMVIS-023 · UC-CVACE-01/02)"
   - "Public/OrcamentoAceitePublicoController — página pública SEM login onde o cliente aceita ou pede ajuste do orçamento (/orcamento-cv/{token}, token sha256 de uso único, throttle 30/1, US-COMVIS-023 · UC-CVACEP-01..04)"
   - "ProtocoloInstalacaoPublicoController (Http/Controllers/Public) — link público SEM login do protocolo da instalação concluída, que vai ao cliente (/instalacao-cv/{biz}/{id}/protocolo, URL assinada com validade de 7 dias, throttle 30/1, US-COMVIS-007 · UC-CVINST-15..16)"
@@ -41,7 +42,29 @@ contains:
   - "OrcamentoVersaoController + Services/VersoesDoOrcamento (repetir, mudar depois do aceite, aceitar parte, perder com motivo — US-COMVIS-030 · UC-CVVER-01..05, UC-CVACEP-09..11)"
   - "RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo (regras de preço e modelos de produto — /comunicacao-visual/api/regras-de-preco e /modelos, US-COMVIS-032 e 033 · UC-CVREG-01..15)"
   - "OsDiaADiaController + Services/EsperaDoCliente, RetalhosDaGrafica, PecasDoCliente, ConferenciaDoArquivo (dia a dia da OS — US-COMVIS-034..038 · UC-CVDIA-01..08)"
+  - "VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo (visita técnica — /comunicacao-visual/visitas, US-COMVIS-062 e 063 · UC-CVVIS-01..17)"
+  - "EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao (o dia e o trabalho no local — /comunicacao-visual/dia, US-COMVIS-064 · UC-CVRUA-01..16)"
+  - "ExtraPublicoController (Http/Controllers/Public) + Services/ExtrasNoLocal (serviço a mais aceito pelo cliente — /extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11 e 17)"
+  - "Services/EstruturaEmBarras, OpcoesDaProposta (letra caixa, luminoso, estrutura e opções na proposta — US-COMVIS-066 e 067 · UC-CVFAC-01..12)"
+  - "EnvelopamentoController + Services/Envelopamento (vistoria, vaga, painéis e histórico do veículo — US-COMVIS-068 · UC-CVENV-01..08)"
+  - "ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso (depois da entrega — /comunicacao-visual/manutencao, US-COMVIS-069 a 071 · UC-CVMAN-01..12)"
+  - "SaldoController + Services/SaldoDaOs (sinal, recebimentos, devolução e saldo da OS — /comunicacao-visual/api/os/{os}/saldo, US-COMVIS-081 · UC-CVSDO-01..11)"
+  - "RedeController + Services/CampanhaEmRede, PlanilhaDaRede (campanha em rede de lojas — /comunicacao-visual/rede, US-COMVIS-073 e 074 · UC-CVRED-01..15)"
+  - "PontoController + Services/PontosInstalados (placas numeradas com QR — /comunicacao-visual/pontos, US-COMVIS-075 · UC-CVPTO-01..07)"
+  - "TerceirizadoController + Services/Terceirizados, HistoricoDaOs (instalador terceirizado e quem mudou o quê — /comunicacao-visual/terceirizados, US-COMVIS-076 · UC-CVTER-01..06)"
+  - "LinkPublicoController (Http/Controllers/Public) + Services/LinksDoCliente (cliente, loja e terceirizado sem login — /cv/{token} e /ponto-cv/{codigo}, US-COMVIS-072)"
+  - "AtencaoController + Services/AtencaoDoDia, SugestaoDeAgenda, ObraComVariasEquipes (a manhã, a sugestão de equipe, a obra e a frota — /comunicacao-visual/atencao e /frota, US-COMVIS-076 e 077 · UC-CVATE-01..11)"
+  - "IaDaRuaController + Services/Ia (leituras com IA no limite da empresa, US-COMVIS-078 · UC-CVIA-01..11)"
+  - "RoboController + Services/Robo/AtendenteDaGrafica, Ai/AtendenteDoClienteAgent (contrato App/Contracts/Motor/AtendenteDoCliente: o que o assistente virtual responde no WhatsApp — /comunicacao-visual/robo, US-COMVIS-080 · UC-CVROB-01..12)"
+  - "Services/Jana/RuaNaConversaDaGrafica (contrato App/Contracts/Motor/RuaNaConversa: perguntas na conversa da Jana, US-COMVIS-079 · UC-CVATE-10)"
   - "Events/OsPronta (aviso de pronto, ouvido pelo Modules/Whatsapp — US-COMVIS-031 · UC-CVMUD-12)"
+  - "PainelController + Services/FilaDaProducao, NumerosDaProducao, MaterialParaComprar, RotaDoDia, CombinadoComCliente (painel da gráfica média e grande — /comunicacao-visual/painel, US-COMVIS-039..043 e 047 · UC-CVPNL-01..10)"
+  - "OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs (US-COMVIS-043..049 · UC-CVMGR-01..07, UC-CVFPE-01..04)"
+  - "AndamentoPublicoController (Http/Controllers/Public · andamento para o cliente, sem login — /andamento-cv/{token}, US-COMVIS-049 · UC-CVAND-01..02)"
+  - "Services/LucroDaGrafica, MetaDaEquipe, EmpenhoDoGoverno, LimiteDoCliente (blocos do painel e travas do pedido, US-COMVIS-050..052, 054 e 055 · UC-CVPNL-11..16)"
+  - "PedidoPublicoController (Http/Controllers/Public) + Services/PedidoPelaInternet (pedido com preço na hora, sem login — /pedido-cv/{codigo}, US-COMVIS-053 · UC-CVPED-01..03)"
+  - "SaldoController + Services/SaldoDaOs (sinal e saldo da OS, recebimento e devolução, US-COMVIS-081)"
+  - "AutomacaoController + Services/Automacao/{RitmoDaMaquina, AvisosDoDia, MenosTrocas, PrecoParecido, TextoDeRetorno, LeituraComIa} + Ai/{RevisorDeArteAgent, LeitorDePedidoAgent} (automação e IA da gráfica, US-COMVIS-056..061 · UC-CVAUT-01..08)"
   # Mora em `database/seeders/` (convenção do projeto pros seeders de FSM canon), NÃO sob
   # Modules/ComunicacaoVisual/ — o SDD §5.4.5 já registra isso. Path anotado em 2026-08-10
   # porque a ausência sob o módulo já foi lida como "nunca construído": é código real,
@@ -54,6 +77,7 @@ not_contains:
   - "FSM canon (sale_processes/stages/actions) → app/Domain/Fsm/ (shared infra ADR 0143)"
   - "Quadro do PCP, roteiros e apontamento por etapa → Modules/Producao (consumido via App\\Contracts\\Producao, ADR 0431/0436)"
   - "Aviso ao cliente por WhatsApp → Modules/Whatsapp (ouve o evento InstalacaoAgendada)"
+  - "Agente de leitura por IA (foto, legenda e edital) → Modules/Jana (Ai/Agents/LeitorDaRuaAgent, usado por Services/Ia/IaDaRua)"
 trust_required: L2
 owner: wagner
 permission_prefix: comvis.*

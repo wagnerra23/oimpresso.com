@@ -272,6 +272,10 @@ it('o que a cobertura afirma sobre o código continua verdadeiro', function () {
             flxCaminho('Modules/Financeiro/Console/Commands/DevolucoesAbaterCommand.php'),
             flxCaminho('Modules/Financeiro/Services/DevolucaoVendaTituloService.php'),
             flxCaminho('Modules/Financeiro/Observers/TransactionObserver.php'),
+            // Só para recusar devolução com data de mês fechado (US-FIN-100): não estorna nada.
+            flxCaminho('Modules/Financeiro/Services/Recursos/MesFechado.php'),
+            // Só para saber que o saldo usado no pagamento veio de devolução (US-FIN-104): não estorna nada.
+            flxCaminho('Modules/Financeiro/Services/CreditoDeDevolucao.php'),
         ])
         ->and(collect(flxChamadores("'sell'"))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->isNotEmpty())->toBeTrue();
 
@@ -287,7 +291,10 @@ it('o que a cobertura afirma sobre o código continua verdadeiro', function () {
         // US-FIN-072 · UC-FLX-30: o Financeiro passou a lançar a retenção da NFS-e como baixa (desligado por padrão).
         ->and(class_exists(\Modules\Financeiro\Services\RetencaoNfseTituloService::class))->toBeTrue()
         ->and(collect(flxChamadores('iss_retido'))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->isNotEmpty())->toBeTrue()
-        ->and(collect(flxChamadores('renegoci'))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->all())->toBe([])
+        // US-FIN-100: a renegociação existe como rotina com prévia, desligada por padrão.
+        ->and(collect(flxChamadores('renegoci'))->filter(fn ($p) => str_contains($p, 'Rotinas/Renegociar.php'))->isNotEmpty())->toBeTrue()
+        // UC-VLOJ-154: o acordo de parcelas da loja (chave `crediario`, desligada) passou a existir no Financeiro.
+        ->and(class_exists(\Modules\Financeiro\Services\RenegociacaoDeTitulos::class))->toBeTrue()
         // NfseEmissaoService::cancelar só grava cancelada com a confirmação do provedor (#10987).
         ->and(str_contains($nfseService, '$confirmado = $this->provider->cancelarNoAmbiente('))->toBeTrue()
         ->and(str_contains($nfseService, "'CANCELAMENTO_NAO_CONFIRMADO'"))->toBeTrue()
@@ -357,7 +364,7 @@ it('devolução completa, cobertura sem órfão e resumos', function () {
         ->and(CatalogoProcessos::resumo('venda'))->toBe(['sim' => 0, 'parcial' => 6, 'nao' => 0, 'nao_verificado' => 0, 'total' => 6])
         ->and(CatalogoProcessos::resumo('nfe'))->toBe(['sim' => 2, 'parcial' => 7, 'nao' => 0, 'nao_verificado' => 0, 'total' => 9])
         ->and(CatalogoProcessos::resumo('nfse'))->toBe(['sim' => 1, 'parcial' => 4, 'nao' => 2, 'nao_verificado' => 0, 'total' => 7])
-        ->and(CatalogoProcessos::resumo('cobranca'))->toBe(['sim' => 0, 'parcial' => 5, 'nao' => 3, 'nao_verificado' => 0, 'total' => 8])
+        ->and(CatalogoProcessos::resumo('cobranca'))->toBe(['sim' => 0, 'parcial' => 6, 'nao' => 2, 'nao_verificado' => 0, 'total' => 8])
         ->and(CatalogoProcessos::resumo('pagar'))->toBe(['sim' => 0, 'parcial' => 2, 'nao' => 2, 'nao_verificado' => 0, 'total' => 4])
         ->and(CatalogoProcessos::resumo('compra'))->toBe(['sim' => 0, 'parcial' => 6, 'nao' => 1, 'nao_verificado' => 0, 'total' => 7])
         ->and(CatalogoProcessos::resumo('requisicao'))->toBe(['sim' => 0, 'parcial' => 0, 'nao' => 3, 'nao_verificado' => 0, 'total' => 3])

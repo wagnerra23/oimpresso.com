@@ -76,5 +76,15 @@ final readonly class TributoCalculado
         // ICMS da base": valor − ICMS próprio destacado). Null = a base é o valor do item, como antes.
         public ?float  $base_pis = null,
         public ?float  $base_cofins = null,
+        // IBS e CBS por parte (IbsCbsDoItem): base, alíquota cheia do estado, do município e da CBS,
+        // redução e valor de cada parte do IBS. `aliquota_ibs` e `aliquota_cbs` acima são as efetivas.
+        // Null = item sem IBS/CBS.
+        /** @var array{base:float|null,p_uf:float,p_mun:float,p_cbs:float,red:float,v_uf:float,v_mun:float}|null */
+        public ?array  $ibs_cbs = null,
+        // Crédito de ICMS que o cliente toma do Simples (CSOSN 101 e 201), em percentual (2.56 = 2,56%):
+        // o da natureza, senão o da empresa. Null = nenhum informado.
+        public ?float  $credito_simples = null,
+        // R-NFE-048: o CFOP veio da Configuração padrão da empresa, que guarda um só, e não de regra ou operação.
+        public bool    $cfop_do_padrao = false,
     ) {}
 }

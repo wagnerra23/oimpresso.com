@@ -14,7 +14,7 @@ use Spatie\Activitylog\Models\Activity;
 /**
  * Contrato das telas Auditoria/Index + Auditoria/Detail (casos.md ao lado dos .tsx).
  *
- * UCs: UC-AUDI-01..03, UC-AUDI-10..11 (Index.casos.md) · UC-AUDD-01..02 (Detail.casos.md).
+ * UCs: UC-AUDI-01..03, UC-AUDI-10..13 (Index.casos.md) · UC-AUDD-01..02 (Detail.casos.md).
  * Âncora: SDD-auditoria-v1.0 §6 (CU-AUD-01/02) + charters + SPEC US-AUDIT-010.
  *
  * Exercita o MESMO serviço que o AuditoriaController chama (list/find/normalizeFilters)
@@ -208,4 +208,48 @@ it('UC-AUDI-11 · autor de outro business aparece só pelo id', function () {
     // Controle: o mesmo caminho resolve o nome de quem é da casa.
     expect(audTelaLinha($pagina, $proprio)->causer_label)->toBe('Fabi Fixture');
     expect(audTelaLinha($pagina, $alheio)->causer_label)->toBe('Usuário #'.$vizinho->id);
+});
+
+it('UC-AUDI-12 · filtra por pessoa, período, entidade pelo nome curto e ação da IA', function () {
+    $biz = (int) $this->seededTenant()->id;
+    $ana = audTelaAutor($biz, 'Ana');
+    $daAna = audTelaPor($biz, $ana);
+    $antiga = audTelaActivity($biz, 'created');
+    DB::table('activity_log')->where('id', $antiga->id)->update(['created_at' => '2020-05-10 23:30:00', 'subject_type' => 'App\\Transaction', 'causer_kind' => 'agent']);
+    $ids = fn (array $f) => collect($this->svc->list($biz, $this->svc->normalizeFilters($f))->items())->pluck('id');
+
+    expect($ids(['causer_id' => $ana->id])->all())->toBe([$daAna->id])
+        ->and($ids(['period_start' => '2020-05-10', 'period_end' => '2020-05-10'])->all())->toBe([$antiga->id])
+        ->and($ids(['period_end' => '2020-05-09']))->toBeEmpty()
+        ->and($ids(['subject_type' => 'Transaction', 'period_end' => '2020-12-31'])->all())->toBe([$antiga->id])
+        ->and($ids(['subject_type' => 'ransaction', 'period_end' => '2020-12-31']))->toBeEmpty()
+        ->and($ids(['subject_id' => $daAna->subject_id])->all())->toContain($daAna->id)
+        ->and($ids(['subject_id' => 999999999]))->toBeEmpty()
+        ->and($ids(['causer_kind' => 'ia', 'period_end' => '2020-12-31'])->all())->toBe([$antiga->id])
+        ->and($ids(['period_start' => 'ontem']))->not->toBeEmpty();
+});
+
+it('UC-AUDI-13 · a planilha leva só a empresa e o filtro, pede motivo e fica na trilha', function () {
+    $empresa = $this->seededTenant();
+    $biz = (int) $empresa->id;
+    Spatie\Permission\Models\Permission::findOrCreate('auditoria.view', 'web');
+    $u = $this->usuarioComPermissoes(['auditoria.view'], $empresa);
+    $this->actingAs($u);
+    session(['user.business_id' => $biz, 'user.id' => $u->id, 'business.id' => $biz]);
+    $minha = audTelaActivity($biz, 'updated');
+    $vizinha = audTelaActivity(AUD_TELA_OUTRO, 'updated');
+    DB::table('activity_log')->where('id', $minha->id)->update(['description' => '=minha-linha']);
+    DB::table('activity_log')->where('id', $vizinha->id)->update(['description' => 'linha-da-vizinha']);
+
+    $this->postJson('/auditoria/exportar', ['format' => 'csv', 'motivo' => 'curto'])->assertStatus(422);
+    $csv = $this->postJson('/auditoria/exportar', ['format' => 'csv', 'event' => 'updated', 'motivo' => 'Conferência do mês'])
+        ->assertOk()->streamedContent();
+
+    expect($csv)->toContain("'=minha-linha")->not->toContain('linha-da-vizinha');
+    $registro = DB::table('activity_log')->where('business_id', $biz)->where('description', 'dados_exportados')->latest('id')->first();
+    expect($registro->properties)->toContain('trilha de auditoria');
+
+    $semPermissao = $this->usuarioComPermissoes([], $empresa);
+    $this->actingAs($semPermissao);
+    $this->postJson('/auditoria/exportar', ['format' => 'csv', 'motivo' => 'Conferência do mês'])->assertForbidden();
 });

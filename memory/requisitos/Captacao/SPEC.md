@@ -3,7 +3,7 @@ id: requisitos-captacao-spec
 module: Captacao
 status: ativo
 version: "1.9"
-last_updated: "2026-12-18"
+last_updated: "2026-12-24"
 lifecycle: em-construcao
 related_adrs:
   - "0452-captacao-projetos-de-captacao-de-recursos"
@@ -198,6 +198,25 @@ Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). 
 
 **DoD:** `/captacao/editais` só para superadmin (`can:superadmin`; o dono da empresa toma 403); fila "Para conferir" com prazo, valor, página de origem e link do edital oficial; conferir corrige os campos e publica, recusa ou devolve à fila, guardando quem revisou e quando; edital digitado pela equipe entra publicado; painel das páginas que o robô lê, com cadastro (sem repetir endereço), pausa e o último erro. Empresas veem o publicado na onda 4.
 
+### US-CAPT-020 · Execução do projeto: remanejamento, rateio, frequência, conta própria e rascunho — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-24 · type: story
+
+**Implementado em:** `Modules/Captacao/Services/ExecucaoDoProjeto.php` · `Modules/Captacao/Services/RascunhoDoProjeto.php` · `Modules/Captacao/Http/Controllers/GestaoCaptacaoController.php`
+
+**Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoExecucaoContratoTest.php`
+
+**Objetivo:** o projeto aprovado chega ao fim com cada gasto no lugar certo e o saldo a devolver conhecido.
+
+**DoD:**
+- a mesma nota não entra duas vezes nem depois da entrega;
+- quem pede o remanejamento não aprova o próprio pedido;
+- cada função nasce desligada e a empresa liga em Gestão › Funções; desligada, a rota responde 404;
+- tudo por `business_id`, provado na empresa 98 contra a 99;
+- o sistema prepara o texto e a pessoa envia: nada sai sozinho para paciente, associado ou cliente.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`.
+
 ## Histórico
 
 - 2026-11-14 · v1.0 — criado com a onda 1 da ADR 0452; US-CAPT-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -210,6 +229,7 @@ Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). 
 - 2026-12-03 · v1.8 — US-CAPT-011: painel próprio de anexar documento à exigência (canvas CaptAnexar).
 - 2026-12-03 · v1.7 — US-CAPT-010 entregue (PR E1 · ADR 0478): rubrica de tecnologia pela tabela de preços aprovada e proposta em PDF.
 - 2026-12-18 · v1.9 — ADR 0504: US-CAPT-012 (robô de editais com a Jana) e US-CAPT-013 (tela da plataforma para conferir e publicar o catálogo comum).
+- 2026-12-24 · v1.10 — US-CAPT-020 entregue: execução do projeto (remanejamento, rateio, frequência, conta própria e rascunho), tudo desligado de nascença.
 
 ## Referências
 

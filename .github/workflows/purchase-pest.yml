@@ -53,6 +53,8 @@ on:
       - 'tests/Contract/AutosaveContractRunner.php'
       - 'tests/Contract/Fixtures/compras_create.php'
       - 'app/Http/Controllers/PurchaseController.php'
+      - 'app/Services/Compras/**'
+      - 'app/Console/Commands/Compras/**'
       # Pedidos de compra (thread compras/playbook/06): PedidosCompraBaselineTest trava o index().
       - 'app/Http/Controllers/PurchaseOrderController.php'
       # Requisições de compra (thread compras/playbook/07): RequisicoesCompraBaselineTest trava o index().
@@ -94,20 +96,6 @@ jobs:
     name: PHP / Pest (Purchase · MySQL)
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -124,6 +112,8 @@ jobs:
               - 'tests/Contract/AutosaveContractRunner.php'
               - 'tests/Contract/Fixtures/compras_create.php'
               - 'app/Http/Controllers/PurchaseController.php'
+              - 'app/Services/Compras/**'
+              - 'app/Console/Commands/Compras/**'
               - 'app/Http/Controllers/PurchaseOrderController.php'
               - 'app/Http/Controllers/PurchaseRequisitionController.php'
               - 'Modules/Compras/Services/NecessidadeDeCompra.php'
@@ -263,6 +253,7 @@ jobs:
             tests/Feature/Purchase/PedidosCompraContratoTest.php \
             tests/Feature/Purchase/PurchaseDataIsoTest.php \
             tests/Feature/Purchase/PurchaseGradeMatrixTest.php \
+            tests/Feature/Purchase/EditarCompraSemPerdaTest.php \
             tests/Feature/Purchase/PurchaseIndexTenantContratoTest.php \
             tests/Feature/Purchase/PurchaseShowItensTextoContratoTest.php \
             tests/Feature/Purchase/PurchaseShowTenantContratoTest.php \

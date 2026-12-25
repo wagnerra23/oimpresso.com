@@ -59,20 +59,6 @@ jobs:
     name: PHP / Pest (NfeBrasil · MySQL)
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -365,11 +351,13 @@ jobs:
             Modules/Fiscal/Tests/Feature/NfseCockpitControllerTest.php \
             Modules/Fiscal/Tests/Feature/NfseCockpitMultiTenantTest.php \
             Modules/Fiscal/Tests/Feature/NotaDetalheGavetaTest.php \
+            Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php \
             Modules/Fiscal/Tests/Feature/OndaETelasFiscaisTest.php \
             Modules/Fiscal/Tests/Feature/PaletteSearchControllerTest.php \
             Modules/Fiscal/Tests/Feature/SidebarConsolidacaoTest.php \
             Modules/Fiscal/Tests/Feature/SimplesOnlyGateConfigTest.php \
             Modules/Fiscal/Tests/Feature/SimplesOnlyGateTest.php \
+            Modules/Fiscal/Tests/Feature/SituacaoDaSefazTest.php \
             Modules/Fiscal/Tests/Feature/SpedControllerTest.php \
             Modules/Fiscal/Tests/Feature/SpedIcmsIpiGeneratorServiceTest.php \
             Modules/Fiscal/Tests/Feature/SpedMotorTributarioIntegrationTest.php \
@@ -388,6 +376,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/CertificadoServiceTest.php \
             Modules/NfeBrasil/Tests/Feature/CnpjAlfanumericoTest.php \
             Modules/NfeBrasil/Tests/Feature/CoerenciaFiscalAvisoTest.php \
+            Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php \
             Modules/NfeBrasil/Tests/Feature/ConferenciaNaturezaServiceTest.php \
             Modules/NfeBrasil/Tests/Feature/ConfigDefaultContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/ContadorDfeIsolamentoTenantTest.php \
@@ -397,6 +386,8 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/ContingenciaModoTest.php \
             Modules/NfeBrasil/Tests/Feature/ContingenciaRetransmissaoTest.php \
             Modules/NfeBrasil/Tests/Feature/ContingenciaSchemaContratoTest.php \
+            Modules/NfeBrasil/Tests/Feature/CorrecaoDaRecusaTest.php \
+            Modules/NfeBrasil/Tests/Feature/DanfeNfceEContingenciaTest.php \
             Modules/NfeBrasil/Tests/Feature/DanfeServiceTest.php \
             Modules/NfeBrasil/Tests/Feature/DfeCnpjEAlarmeTest.php \
             Modules/NfeBrasil/Tests/Feature/DfeEsperaSefazContratoTest.php \
@@ -411,8 +402,10 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/EnviarXmlContadorTest.php \
             Modules/NfeBrasil/Tests/Feature/FatorRTest.php \
             Modules/NfeBrasil/Tests/Feature/FechamentoContadorTest.php \
+            Modules/NfeBrasil/Tests/Feature/FuncoesDaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/GatesAcoesFiscaisContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/HasArquivosTraitTest.php \
+            Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php \
             Modules/NfeBrasil/Tests/Feature/IcmsUfTest.php \
             Modules/NfeBrasil/Tests/Feature/ImportRegrasCriarOperacoesTest.php \
             Modules/NfeBrasil/Tests/Feature/ImportRegrasCsvArquivoTest.php \
@@ -433,6 +426,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NaturezaOperacaoCamposTelaTest.php \
             Modules/NfeBrasil/Tests/Feature/NaturezaOperacaoTelaTest.php \
             Modules/NfeBrasil/Tests/Feature/NaturezaTelaMotorTest.php \
+            Modules/NfeBrasil/Tests/Feature/NcmOficialTest.php \
             Modules/NfeBrasil/Tests/Feature/NfceCscConfigTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeAliquotaPercentualTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeBloqueioComSaidaTest.php \
@@ -457,16 +451,21 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfeServiceEmitirParaTransactionTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeServiceIdempotenciaRetryTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeServiceRetransmitirTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeStDentroDoEstadoTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeStatusContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseCertificadoPayloadTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseDpsXmlTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseRetencoesDpsTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseRetencoesTest.php \
             Modules/NfeBrasil/Tests/Feature/NotaAutorizadaAvisoContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/NotaDaVendaLevaBoletoTest.php \
+            Modules/NfeBrasil/Tests/Feature/NotaDeOperacaoTest.php \
+            Modules/NfeBrasil/Tests/Feature/NotaDoFornecedorTest.php \
             Modules/NfeBrasil/Tests/Feature/OndaIbsCbsScaffoldTest.php \
             Modules/NfeBrasil/Tests/Feature/OperacaoFiscalTenantTest.php \
             Modules/NfeBrasil/Tests/Feature/PacoteFiscalRotasContratoTest.php \
+            Modules/NfeBrasil/Tests/Feature/PrecoNaReformaTest.php \
             Modules/NfeBrasil/Tests/Feature/ProdutoFiscalToolTest.php \
             Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php \
             Modules/NfeBrasil/Tests/Feature/RecorrenciaNotaDoPlanoTest.php \
@@ -478,6 +477,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/SefazStatusRecorderTest.php \
             Modules/NfeBrasil/Tests/Feature/SeparacaoNotasDaVendaContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/SerializacaoIbsCbsTest.php \
+            Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php \
             Modules/NfeBrasil/Tests/Feature/SugestaoFiscalTest.php \
             Modules/NfeBrasil/Tests/Feature/TransporteRascunhoTest.php \
             Modules/NfeBrasil/Tests/Feature/TributacaoAbrirTelaPermissaoTest.php \
@@ -489,6 +489,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/TributacaoTemplateAplicarTest.php \
             Modules/NfeBrasil/Tests/Feature/TributacaoTemplateSugestaoTest.php \
             Modules/NfeBrasil/Tests/Feature/UploadCertificadoRequestTest.php \
+            Modules/NfeBrasil/Tests/Feature/VendaNaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave23SaturationTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave25NfeSaturationTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave27NfeSaturationTest.php \

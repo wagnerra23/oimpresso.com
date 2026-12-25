@@ -39,6 +39,9 @@ A gráfica cadastra os materiais (preço de venda e custo por m², mínimo cobra
 - "Catálogo pronto": materiais, acabamentos e produtos em m² ligados, com os preços conferidos antes de gravar, só na empresa da sessão (UC-CVCAT-02, UC-CVCAT-04)
 - Ligar o material ao produto da venda, para a Venda V3 cobrar por este cadastro (UC-CVMAT-06)
 - Abas do módulo no topo, a mesma lista do sidebar (UC-CVMENU-01)
+- Dizer que o material não controla estoque, ligar o controle e abrir a janela de estoque inicial, com a permissão de produto (UC-CVMAT-07)
+- Dizer, junto da chave, o que falta na empresa para a função servir (UC-CVMAT-08)
+- Oferecer as regras de preço comuns que faltam, com o valor em branco (UC-CVREG-22)
 - PT-BR em todo label/placeholder/mensagem
 
 - Ligar e desligar as funções da gráfica da empresa, todas desligadas por padrão (UC-CVMUD-01)
@@ -58,7 +61,7 @@ na permissão `comvis.material.manage`. Pacote `comunicacao_visual_module` (midd
 
 ## UX Targets
 
-- Cabe em 1280px sem scroll horizontal
+- Cabe em 1280px sem scroll horizontal; abaixo de 768px cada linha é um cartão (UC-CVMAT-09)
 - Listas deferidas (`Inertia::defer`) com skeleton
 
 ## Refs

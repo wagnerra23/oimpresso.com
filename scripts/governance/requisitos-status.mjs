@@ -172,7 +172,9 @@ export function ucCitadoPorTeste(uc, corpusTestes) {
 }
 /** `test.fixme`/`it.skip` na mesma linha do UC = existe mas não executa. */
 export function ucSoStub(uc, corpusTestes) {
-  const linhas = corpusTestes.flatMap((t) => t.src.split(/\r?\n/).filter((l) => l.includes(uc)));
+  // Só quebra em linhas o arquivo que cita o UC: sem isto, cada UC quebrava o corpus inteiro.
+  const linhas = corpusTestes.filter((t) => t.src.includes(uc))
+    .flatMap((t) => t.src.split(/\r?\n/).filter((l) => l.includes(uc)));
   if (!linhas.length) return false;
   return linhas.every((l) => /\b(test\.fixme|it\.skip|xdescribe|markTestSkipped)\b/.test(l));
 }

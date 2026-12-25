@@ -22,7 +22,9 @@ final class LeitorNfeEntrada
     /**
      * @return array{chave_44: string, cnpj_emitente: string, nome_emitente: string,
      *     cnpj_destinatario: string, valor_total: float, num_protocolo: string,
-     *     data_emissao: ?\DateTimeImmutable, itens: list<array<string, mixed>>}
+     *     data_emissao: ?\DateTimeImmutable, itens: list<array<string, mixed>>, numero: string, serie: string,
+     *     totais: array<string, float>, duplicatas: list<array{vencimento: string, valor: float}>,
+     *     emitente: array<string, string>, vencimentos: list<array{numero: string, data: string, valor: float}>}
      *
      * @throws InvalidArgumentException quando o texto não é XML de NF-e
      */
@@ -62,6 +64,16 @@ final class LeitorNfeEntrada
                 'valor_unitario'    => (float) $prod->vUnCom,
                 'valor_total'       => (float) $prod->vProd,
                 'icms_valor'        => $vIcms,
+                // Desconto do item, com o ICMS desonerado quando a nota manda abater do valor (indDeduzDeson = 1).
+                'desconto'          => (float) $prod->vDesc + self::desoneradoAbatido($det->imposto ?? null),
+                // Frete, seguro e outras despesas que o fornecedor rateou neste item.
+                'despesas'          => (float) $prod->vFrete + (float) $prod->vSeg + (float) $prod->vOutro,
+                // Imposto cobrado por fora do preço: IPI e ICMS retido (ST e fundo de pobreza).
+                'imposto_por_fora'  => self::impostoPorFora($det->imposto ?? null),
+                // O que a empresa pode recuperar, conforme o regime dela (US-ESTOQUE-012, regra `impostos_fora_do_custo`).
+                'recuperaveis'      => self::recuperaveis($det->imposto ?? null, (float) $vIcms),
+                'compoe_total'      => (string) ($prod->indTot ?? '1') !== '0',
+                'lotes'             => self::lotes($prod),
             ];
         }
 
@@ -76,7 +88,112 @@ final class LeitorNfeEntrada
             'num_protocolo'     => (string) ($raiz->protNFe->infProt->nProt ?? ''),
             'data_emissao'      => isset($infNFe->ide->dhEmi) ? new \DateTimeImmutable((string) $infNFe->ide->dhEmi) : null,
             'itens'             => $itens,
+            'numero'            => (string) ($infNFe->ide->nNF ?? ''),
+            'totais'            => self::totais($infNFe->total->ICMSTot),
+            'duplicatas'        => self::duplicatas($infNFe),
+            'serie'             => (string) $infNFe->ide->serie,
+            'emitente'          => self::endereco($infNFe->emit),
+            'vencimentos'       => self::vencimentos($infNFe->cobr ?? null),
         ];
+    }
+
+    /** @return array{icms: float, pis_cofins: float, ipi: float} */
+    private static function recuperaveis(?SimpleXMLElement $imposto, float $icms): array
+    {
+        $soma = 0.0;
+        foreach (['PIS' => 'vPIS', 'COFINS' => 'vCOFINS'] as $grupo => $campo) {
+            foreach ($imposto?->{$grupo}?->children() ?? [] as $situacao) {
+                $soma += (float) $situacao->{$campo};
+            }
+        }
+
+        return ['icms' => $icms, 'pis_cofins' => $soma, 'ipi' => (float) ($imposto?->IPI?->IPITrib?->vIPI ?? 0)];
+    }
+
+    private static function desoneradoAbatido(?SimpleXMLElement $imposto): float
+    {
+        $valor = 0.0;
+        foreach ($imposto?->ICMS?->children() ?? [] as $situacao) {
+            $valor += (string) $situacao->indDeduzDeson === '1' ? (float) $situacao->vICMSDeson : 0.0;
+        }
+
+        return $valor;
+    }
+
+    private static function impostoPorFora(?SimpleXMLElement $imposto): float
+    {
+        if (! $imposto) {
+            return 0.0;
+        }
+        $valor = (float) ($imposto->IPI->IPITrib->vIPI ?? 0);
+        foreach ($imposto->ICMS?->children() ?? [] as $situacao) {
+            $valor += (float) $situacao->vICMSST + (float) $situacao->vFCPST;
+        }
+
+        return $valor;
+    }
+
+    /** @return list<array{numero: string, quantidade: float, fabricacao: ?string, validade: ?string}> */
+    private static function lotes(SimpleXMLElement $prod): array
+    {
+        $lotes = [];
+        foreach ($prod->rastro as $rastro) {
+            $lotes[] = [
+                'numero' => trim((string) $rastro->nLote), 'quantidade' => (float) $rastro->qLote,
+                'fabricacao' => trim((string) $rastro->dFab) ?: null, 'validade' => trim((string) $rastro->dVal) ?: null,
+            ];
+        }
+
+        return $lotes;
+    }
+
+    /** @return list<array{numero: string, data: string, valor: float}> */
+    private static function vencimentos(?SimpleXMLElement $cobr): array
+    {
+        $vencimentos = [];
+        foreach ($cobr->dup ?? [] as $dup) {
+            $vencimentos[] = ['numero' => (string) $dup->nDup, 'data' => (string) $dup->dVenc, 'valor' => (float) $dup->vDup];
+        }
+
+        return $vencimentos;
+    }
+
+    /** @return array<string, string> */
+    private static function endereco(SimpleXMLElement $emit): array
+    {
+        $e = $emit->enderEmit;
+
+        return [
+            'fantasia' => trim((string) $emit->xFant), 'inscricao_estadual' => trim((string) $emit->IE),
+            'rua' => trim((string) $e?->xLgr), 'numero' => trim((string) $e?->nro), 'bairro' => trim((string) $e?->xBairro),
+            'cidade' => trim((string) $e?->xMun), 'uf' => trim((string) $e?->UF), 'cep' => trim((string) $e?->CEP), 'telefone' => trim((string) $e?->fone),
+        ];
+    }
+
+    /**
+     * As partes do total da nota (grupo ICMSTot), para quem precisa fechar a conta com os produtos.
+     *
+     * @return array<string, float>
+     */
+    private static function totais(SimpleXMLElement $tot): array
+    {
+        $partes = [];
+        foreach (['vProd', 'vDesc', 'vICMSDeson', 'vST', 'vFCPST', 'vFrete', 'vSeg', 'vOutro', 'vII', 'vIPI', 'vIPIDevol'] as $campo) {
+            $partes[$campo] = (float) ($tot->{$campo} ?? 0);
+        }
+
+        return $partes;
+    }
+
+    /** @return list<array{vencimento: string, valor: float}> */
+    private static function duplicatas(SimpleXMLElement $infNFe): array
+    {
+        $lista = [];
+        foreach ($infNFe->cobr->dup ?? [] as $dup) {
+            $lista[] = ['vencimento' => (string) $dup->dVenc, 'valor' => (float) $dup->vDup];
+        }
+
+        return $lista;
     }
 
     private static function carregar(string $xml): SimpleXMLElement

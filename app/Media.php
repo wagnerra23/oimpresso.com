@@ -165,15 +165,17 @@ class Media extends Model
 
     /**
      * Uploads requested file to storage.
+     *
+     * @param  int|null  $limite  bytes; nulo = o limite do sistema. Só a tela que confere o tamanho antes passa outro.
      */
-    public static function uploadFile($file)
+    public static function uploadFile($file, ?int $limite = null)
     {
         $file_name = null;
         $nome_seguro = self::nomeDeArquivoSeguro($file->getClientOriginalName());
         if ($nome_seguro === null) {
             return null;
         }
-        if ($file->getSize() <= config('constants.document_size_limit')) {
+        if ($file->getSize() <= ($limite ?? (int) config('constants.document_size_limit'))) {
             $new_file_name = time().'_'.mt_rand().'_'.$nome_seguro;
             if ($file->storeAs('/media', $new_file_name)) {
                 $file_name = $new_file_name;

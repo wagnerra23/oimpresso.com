@@ -4,7 +4,7 @@ module: Estoque
 title: "SPEC — Estoque (cross-cutting: saldo, reserva, movimentação)"
 status: ativo
 version: "1.0"
-last_updated: "2026-12-03"
+last_updated: "2026-12-24"
 owner: wagner
 owners: [W]
 related_adrs:
@@ -150,3 +150,216 @@ Três abas:
 **Consequências para o que já existe:**
 - Ajuste (`/stock-adjustments/create`) e estoque inicial passam a nascer pendentes, como a transferência já foi decidida na US-ESTOQUE-001. As áreas Ajustes e Transferências do protótipo do Estoque (`estoque-page.jsx`) viram consulta; o lançamento vai para "Nova movimentação". Protótipo do Estoque ajustado em 2026-12-03: a aba Movimentação é a tela do [L] dentro do shell (aprovar ajuste, transferência e diferença de contagem devolve o resultado às abas Ajustes, Transferências e Contagem); Ajustes e Transferências só consulta; formulários mandam para aprovação.
 - US-COM-012: a resolução manual do item que não casar é a pendência de ligação desta tela.
+
+### US-ESTOQUE-006 · O servidor confere filial, produto, quantidade e total antes de mexer no estoque
+
+> owner: wagner · priority: p0 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/PortaDoMovimento.php` (a conferência, uma só para todas as telas) · `app/Http/Middleware/EnvioUnico.php` (clique duplo) · `app/Console/Commands/Estoque/ConferirFiliaisCommand.php` (conferência só de leitura) · `app/Utils/ProductUtil.php` · `PurchaseController`, `PurchaseOrderController`, `PurchaseRequisitionController`, `PurchaseReturnController`, `StockAdjustmentController` e `StockTransferController` em `app/Http/Controllers/` · `resources/js/Pages/Purchase/_components/numerosDaCompra.ts`
+
+**Testado em:** `tests/Feature/Estoque/PortaDoMovimentoTest.php` e `tests/Feature/Estoque/ConferirFiliaisCommandTest.php` (lane `estoque-pest.yml`) · `tests/purchase-numeros-da-compra.test.ts` (vitest).
+
+Compra, pedido, requisição, ajuste, transferência e ordem de fabricação confiavam no que o navegador mandava. A conferência passa a ser do servidor, antes de gravar.
+
+**Antes → depois** (quantidades e valores de exemplo, empresas fictícias; medido pelas rotas das telas):
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Compra de 2,125 kg | saldo 2,13 e lote 2,125 | saldo 2,125 e lote 2,125 |
+| Ajuste de 2,125 lançado e excluído (saldo 10) | saldo 10,005 | saldo 10 |
+| Custo de 22,50 com 5% de desconto, na tela de compra | gravava 21375 | grava 21,375 |
+| Ajuste de -3 (saldo 10) | saldo 13 | recusado, saldo 10 |
+| Transferência de -3 | tirava do destino | recusada |
+| Clique duplo na compra de 3 | duas compras, saldo 6 | uma compra, saldo 3 |
+| Compra de 3 x 10 com total 1 | gravava total 1 | recusada |
+| Compra de 5 com 4 devolvidos, editada para 2 | saldo -2 | recusada, saldo 1 |
+| Lote de 5 com 4 usados na fabricação, devolver 5 | saldo -4 | recusada, saldo 1 |
+| Excluir a compra que atendia um pedido | pedido continuava concluído | pedido volta a esperar a mercadoria |
+
+**Dupla prova:** cada caso confere o saldo (`variation_location_details`) e o lote (`purchase_lines`), que são gravados por caminhos separados; o número da tela é conferido no navegador (vitest) e no servidor (Pest).
+
+**Aceite:**
+- [x] Tier 0: filial, fornecedor, produto e lote são da empresa do usuário; a tela de compra só alcança compra.
+- [x] A filial é uma das que o usuário pode usar (as mesmas que a tela oferece), só na empresa que ligar `conferir_loja_ao_gravar`. Nasce desligada: grava como antes e deixa um aviso no registro.
+- [x] Quantidade maior que zero, custo não negativo e ao menos um item.
+- [x] O total da compra e do pedido fecha com itens, desconto, imposto, frete e despesas, com folga só de arredondamento; o valor do ajuste é calculado no servidor.
+- [x] A quantidade entra e volta exata, com até quatro casas.
+- [x] O segundo envio igual, da mesma pessoa, em até 20 segundos, não grava de novo; um envio recusado pode ser refeito na hora.
+- [x] A linha da compra não fica abaixo do que já foi devolvido, e o que a fabricação já usou não volta ao fornecedor.
+- [x] Nada gravado antes é alterado. `php artisan estoque:conferir-filiais` só conta, por empresa, o que estiver em filial, contato ou produto de outra empresa.
+
+### US-ESTOQUE-007 · Pedido, transferência e ordem de fabricação fecham a conta, e as regras que mudam um costume nascem desligadas
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/RegrasDeSuprimentos.php` · `app/Console/Commands/Suprimentos/RegrasDeSuprimentosCommand.php` · `app/Http/Middleware/FiltroSimples.php` · `app/Console/Commands/Compras/CustoMilVezesMaiorCommand.php` · `Modules/Manufacturing/Services/ReaberturaDaOrdem.php` · `Modules/Manufacturing/Services/CustoPeloLoteConsumido.php` · `Modules/Manufacturing/Console/PreviaDoCustoPeloLoteCommand.php` · `app/Utils/TransactionUtil.php`
+
+**Testado em:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php` (lane `estoque-pest.yml`).
+
+**Antes → depois** (exemplos com empresas fictícias, medidos pelas rotas das telas):
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Receber 7 de um pedido de 5 | pedido parcial para sempre | pedido concluído |
+| Receber 7 de 5 numa linha, faltando 2 em outra | pedido concluído | pedido parcial |
+| Rascunho de ordem com 6 de insumo, finalizado com 8 | saldo baixava 8 e o lote 6 | saldo e lote baixam 8 |
+| Ordem sem insumo suficiente | "algo deu errado" | diz qual insumo falta |
+| Filtro fora do formato no endereço da lista | erro 500 | filtro ignorado |
+
+**Regras por empresa, desligadas** (`php artisan suprimentos:regras`): excluir compra paga, receber até o pedido com tolerância em %, excluir pedido já recebido, reabrir ordem finalizada, custo do produto pronto pelo lote consumido e, ao concluir a transferência pela situação, ligar a venda sem lote do destino ao lote que chegou (muda o custo da venda já gravada, não o saldo).
+
+**Custo pelo lote:** (Σ quantidade do lote × custo do lote + custo extra) ÷ quantidade boa. Exemplo: 4 a 10 e 4 a 16, custo extra 40, 10 produzidas com 2 perdidas = 18 por unidade; pelo cadastro (30) seriam 35. Conferido por dois caminhos: os lotes consumidos e o total gravado na ordem. `php artisan fabricacao:previa-custo-pelo-lote` mostra a diferença antes de ligar e não grava nada.
+
+**Aceite:**
+- [x] O pedido conclui quando toda linha recebeu o que pediu.
+- [x] Regra desligada: tudo segue como antes. Regra ligada numa empresa não vale na outra (Tier 0).
+- [x] Reabrir devolve o insumo ao saldo e ao lote de onde saiu, e recusa se parte do produto já saiu.
+- [x] Ordem já gravada não muda de custo quando a regra é ligada.
+
+### US-ESTOQUE-008 · Contagem de estoque pela tela, por grupo, com segunda contagem e aprovação
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: —
+
+**Implementado em:** `resources/js/Pages/Estoque/Contagem/Index.tsx` · `resources/js/Pages/Estoque/Contagem/Show.tsx` · `app/Http/Controllers/ContagemDeEstoqueController.php` · `app/Services/Estoque/ContagemDaLoja.php` · `app/Services/Estoque/ContagemInventarioService.php`
+
+**Testado em:** `tests/Feature/Estoque/ContagemPelaRegraTest.php` · `tests/Feature/Domain/Loja/ContagemDeEstoqueTest.php` · `tests/js/contagem-de-estoque.test.tsx`
+
+Uma tela só para a loja e para o estoque em geral. Abre com a chave da loja ou com a regra `contagem_de_estoque` de suprimentos, as duas desligadas por empresa. Contar pede `estoque.contar`; ver a diferença e aprovar, `estoque.aprovar_contagem`.
+
+**Aceite:**
+- [x] Contar e fechar não mudam o saldo; aprovar muda uma vez só, com a falta e a sobra.
+- [x] O que é do setor e não foi contado aparece e fica com o saldo que tinha.
+- [x] Acima do limite da empresa (`recontar_acima_de`), o item é contado de novo antes de fechar.
+- [x] Quem conta não recebe o saldo do sistema.
+- [x] Com `contagem_aprovada_por_outro`, quem abriu não aprova.
+
+### US-ESTOQUE-009 · Lote que vence antes sai antes, período fechado e pedido encerrado, por empresa
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: —
+
+**Implementado em:** `app/Utils/TransactionUtil.php` (`mapPurchaseSell`) · `app/Http/Middleware/PeriodoFechado.php` · `app/Http/Controllers/Purchase/EncerrarPedidoController.php` · `resources/js/Pages/PurchaseOrder/_components/EncerrarPedido.tsx`
+
+**Testado em:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`
+
+**Antes → depois**, com a regra ligada (desligada, nada muda):
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Baixar 7 com lotes de 5: sem validade, 60 dias e 10 dias, comprados nessa ordem | 5 e 2 dos dois mais antigos | 5 do que vence em 10 dias e 2 do de 60 |
+| Compra, ajuste ou ordem com data em mês fechado | entrava e mudava o mês | recusado, com a data |
+| Pedido de 10 que recebeu 4 e não terá o resto | parcial para sempre, contando 6 a chegar | encerrado com motivo, nada a chegar; dá para reabrir |
+
+A troca do lote não muda a quantidade em saldo, só de qual lote ela sai; vale para as baixas novas, sem refazer as antigas. O período fechado cobre compra, devolução, ajuste, transferência e ordem de fabricação; venda não está nesta regra.
+
+**Aceite:**
+- [x] Desligada, a baixa segue a ordem da empresa (primeiro ou último a entrar).
+- [x] Trazer para hoje um lançamento do período fechado também é recusado.
+- [x] Recalcular a situação do pedido não reabre o que foi encerrado.
+- [x] Conserto que vale para todos: duas saídas ao mesmo tempo não levam a mesma peça do lote (`TransactionUtil::lotesComSaldoDeAgora`, UC-EST-66).
+
+### US-ESTOQUE-010 · Ordem de fabricação em andamento: versão da receita, terminar parte e trocar insumo
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: —
+
+**Implementado em:** `Modules/Manufacturing/Services/VersaoDaReceita.php` · `Modules/Manufacturing/Services/AndamentoDaOrdem.php` · `Modules/Manufacturing/Http/Controllers/AndamentoDaOrdemController.php` · `resources/js/Pages/Manufacturing/_components/AndamentoDaOrdem.tsx`
+
+**Testado em:** `tests/Feature/Estoque/AndamentoDaOrdemTest.php` · `tests/js/manufacturing-ordem-em-andamento.test.tsx`
+
+**Antes → depois**, com a regra `andamento_da_ordem` ligada (desligada, nada muda; a versão da receita é guardada sempre, sem mexer em saldo nem custo):
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Ordem de 10 com 20 de insumo, 4 prontas | esperar as 10 ou lançar outra ordem à mão | 4 entram e 8 de insumo saem; a ordem segue com 6 e 12 |
+| Faltou um insumo e usaram outro | mudar a receita ou deixar o insumo errado na ordem | troca só na ordem, com o custo refeito |
+| Receita mudada depois da ordem | o previsto não existia | previsto pela receita da época ao lado do usado |
+
+A parte terminada vira uma ordem finalizada com o número da original e uma barra (`/1`, `/2`); a soma das partes é a ordem de antes, insumo por insumo.
+
+**Aceite:**
+- [x] Terminar mais do que falta, ou sem insumo em estoque, não grava nada.
+- [x] Ordem finalizada não se divide nem troca insumo.
+- [x] Ordem, produto e receita de outra empresa não são lidos nem gravados.
+
+### US-ESTOQUE-011 · Consultas de estoque: situação de hoje, saldo numa data, rastreio do lote e fornecedores
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/MovimentosDoEstoque.php` · `app/Services/Estoque/ConsultasDeEstoque.php` · `app/Services/Estoque/RastreioDoLote.php` · `app/Http/Controllers/Estoque/ConsultasController.php` · `resources/js/Pages/Estoque/Consultas/Index.tsx`
+
+**Testado em:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` · `tests/js/estoque-consultas.test.tsx`
+
+Só leitura, na empresa que ligou `consultas_de_estoque`. Contas:
+
+- saldo numa data = saldo de hoje menos o que se moveu depois dela; valor = saldo vezes o custo da última entrada até o dia;
+- previsto = saldo + a chegar − prometido; cobertura = saldo ÷ média diária da saída de 90 dias;
+- nota do fornecedor = prazo (peso 5), devolução (3) e preço (2); sem prazo medido não há nota.
+
+**Aceite:**
+- [x] A soma dos movimentos é igual ao extrato do produto e ao saldo do cadastro.
+- [x] O lote do insumo leva à ordem, ao produto pronto, à outra filial e ao cliente.
+- [x] Custo e valor não saem do servidor para quem não pode ver.
+
+### US-ESTOQUE-012 · Controles de compra, depósito, planejamento, custo e fabricação para empresa média e grande
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/` · `app/Http/Controllers/Suprimentos/PainelController.php` · `resources/js/Pages/Suprimentos/Painel.tsx` · `Modules/Manufacturing/Services/LiberacaoDaOrdem.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php` · `Modules/Compras/Services/CotacaoPeloLink.php` · `Modules/Jana/Ai/Tools/Compra/EstoqueAcabandoTool.php` · `database/migrations/2026_12_25_000000_create_suprimentos_controles_tables.php`
+
+**Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php` · `tests/Feature/Estoque/ControlesDeCompraTest.php` · `tests/Feature/Estoque/ControlesDeCustoEFabricacaoTest.php` · `tests/Feature/Estoque/ControlesDeDepositoTest.php` · `tests/Feature/Estoque/ControlesDePlanejamentoTest.php` · `tests/Feature/Estoque/ControlesEmEscalaTest.php` · `tests/Feature/Estoque/CotacaoEConferenciaTest.php` · `tests/Feature/Estoque/LancamentosSimultaneosTest.php` · `tests/js/suprimentos-painel.test.tsx`
+
+Cada controle é um `Assunto` com regra própria, desligada por empresa: `php artisan suprimentos:regras {empresa} --ligar=regra`. Casos em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+
+**Contas que mudam custo ou conta a pagar (só na empresa que liga):**
+
+| Situação | Antes | Depois | A soma que não muda |
+|---|---|---|---|
+| Frete de 80 à parte, compra de 10 a 30 e 10 a 10 (`despesa_no_custo_da_compra`) | lotes a 30 e 10 | repartido pelo valor: 36 e 12 | conta a pagar da compra: 400 |
+| Nota de 1.060 com ICMS 18, PIS e Cofins 92,50 e IPI 50 (`impostos_fora_do_custo` = 7) | custo 106,00 por unidade | custo 89,95 | valor a pagar: 1.060 |
+| Serviço de 30 feito fora numa ordem de 120 para 10 (`fabricacao_em_terceiro`) | 12 por unidade | 15 por unidade | insumo gasto |
+| Sobra de 5 a 4 numa ordem de 100 para 10 (`sobra_da_fabricacao`) | principal a 10 | principal a 8 e sobra a 4 | valor em estoque: 100 |
+| Desmontar 4 que custaram 15, com 75% de aproveitamento (`desmontar_produto`) | 60 em produto pronto | 30 em insumo e 30 de perda | o insumo nunca volta valendo mais do que o pronto custou |
+| Nota de 1.000 em três parcelas (`compra_pela_nota`) | uma conta de 1.000 no primeiro vencimento | três contas com o vencimento de cada uma | total a pagar: 1.000 |
+
+**Vale para todas as empresas, sem chave, porque é conserto:** a entrada soma no banco e não apaga a venda gravada no meio; dois lançamentos ao mesmo tempo não repetem o número; o pedido gerado pela cotação passa pela alçada; o PDF do pedido respeita quem só vê os próprios.
+
+**Cadastro grande, medido em 24/12/2026** com 50 mil produtos, 50 mil lotes e 200 mil itens vendidos: plano 0,9 s, custo por filial 1,1 s, saldo numa data 1,3 s, contagem cíclica 3,1 s, sugestão entre filiais 3,6 s (antes não terminava em 4 minutos) e previsão 6,0 s.
+
+**Aceite:**
+- [x] Sem a regra ligada, a tela responde 404 e nenhuma conta muda.
+- [x] Filial ou produto de outra empresa é recusado, mesmo para quem vê todas as filiais.
+- [x] Toda conta acima tem prova por dois caminhos no teste.
+- [x] Nenhuma tela faz uma consulta por produto.
+
+### US-ESTOQUE-013 · Duas pessoas no mesmo documento não mexem no estoque duas vezes
+
+> owner: wagner · priority: p0 · status: done · type: story · origin: revisao-de-qualidade-2026-12-25
+> blocked_by: —
+
+**Implementado em:** `app/Http/Middleware/UmPorVez.php` · `routes/web.php` · `Modules/Manufacturing/Routes/web.php` · `Modules/Connector/Routes/api.php` · `app/Console/Commands/Estoque/ConferirDobroCommand.php`
+
+**Testado em:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php`
+
+Excluir, devolver, finalizar ou mudar a situação lê o documento e depois mexe no saldo. Com o documento aberto em duas telas, os dois pedidos liam antes de qualquer um gravar, e o saldo andava duas vezes. Agora o segundo pedido espera o primeiro terminar, por documento, e só então lê. A espera mora no banco (`GET_LOCK`), some sozinha se a conexão cair e não segura quem está em outro documento.
+
+**Vale para todas as empresas, sem chave, porque é conserto.** Nenhuma conta muda para quem trabalha sozinho no documento, e nada já gravado é corrigido: `php artisan estoque:conferir-dobro` só conta onde pode ter acontecido.
+
+| Duas pessoas juntas | Antes | Depois |
+|---|---|---|
+| Excluir a mesma compra de 10, com 20 de outra | saldo 10 | saldo 20 |
+| Excluir o mesmo ajuste de 4, saldo certo 10 | saldo 14 | saldo 10 |
+| Excluir a mesma venda de 6, saldo certo 10 | saldo 16 | saldo 10 |
+| Devolver 8 de uma compra de 10 | saldo -6 | saldo 2 |
+| Finalizar a mesma ordem de 10 que usa 20 | produz 20, gasta 40 | produz 10, gasta 20 |
+| Receber 4 e 6 do mesmo pedido de 10 | pedido parcial com 4 | pedido completo com 10 |
+
+**Aceite:**
+- [x] Os mesmos dois pedidos, um de cada vez ou juntos, dão o mesmo saldo e o mesmo lote.
+- [x] Quem espera demais recebe um aviso claro, e nada é gravado pela metade.
+- [x] O comando de conferência não grava nada.

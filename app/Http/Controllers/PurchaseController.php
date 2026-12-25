@@ -9,6 +9,8 @@ use App\Contact;
 use App\CustomerGroup;
 use App\Product;
 use App\PurchaseLine;
+use App\Services\Estoque\PortaDoMovimento;
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\TaxRate;
 use App\Transaction;
 use App\User;
@@ -29,6 +31,9 @@ use Inertia\Inertia;
 
 class PurchaseController extends Controller
 {
+    /** Valores do item que nunca são negativos (US-ESTOQUE-006). */
+    private const CUSTOS_DO_ITEM = ['pp_without_discount', 'purchase_price', 'purchase_price_inc_tax', 'item_tax'];
+
     /**
      * All Utils instance.
      */
@@ -444,6 +449,10 @@ class PurchaseController extends Controller
         $user = auth()->user();
 
         return Inertia::render('Purchase/Create', [
+            // Compra em parcelas (null com a chave `parcelas_na_compra` desligada).
+            'parcelas_compra' => app(\App\Services\Loja\ParcelasDaCompra::class)->props((int) $business_id),
+            // Packs de fábrica para abrir na grade (vazio com a chave `pack_na_compra` desligada).
+            'packs' => app(\App\Services\Loja\PacksDaLoja::class)->paraEscolher((int) $business_id),
             'business_locations' => $business_locations,
             'taxes' => $taxes->map(fn ($t) => [
                 'id' => $t->id,
@@ -477,6 +486,9 @@ class PurchaseController extends Controller
             'produto_inicial' => $this->produtoInicialDaCompra($business_id),
             // Onda E parte 3: "Receber" da lista de pedidos de compra abre esta tela com o pedido (`?pedido={id}`).
             'pedido_inicial' => $this->pedidoInicialDaCompra((int) $business_id),
+            // US-COM-003: preencher pela nota do fornecedor, na empresa que ligou `compra_pela_nota`.
+            'compra_pela_nota' => app(\Modules\NfeBrasil\Services\Entrada\ImportarXmlEntradaService::class)->ligada((int) $business_id)
+                ? ['criar_produto' => auth()->user()->can('product.create')] : null,
             // UC-JUNICA-36 (estoque): a compra nova que a Jana preencheu (`?rascunho={id}`), só o rascunho aberto desta
             // pessoa. Sem valor: o custo entra pela busca da tela, como no "Comprar" da lista.
             'rascunho_jana' => request()->integer('rascunho') > 0
@@ -592,6 +604,8 @@ class PurchaseController extends Controller
         $this->assertPurchaseLinesBelongTo($request, 0);
         $this->assertPurchaseOrderRefsBelongTo($request); // US-COM-029
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
+        $negocio = (int) $request->session()->get('user.business_id');
+        $notaId = $request->integer('nota_id'); // US-COM-003: a compra que nasce da nota do fornecedor
 
         // Validação FORA do try: dentro dele a ValidationException era engolida pelo catch
         // genérico e virava "algo deu errado" — a tela React nunca recebia o erro do campo.
@@ -603,7 +617,8 @@ class PurchaseController extends Controller
             'total_before_tax' => 'required',
             'location_id' => 'required',
             'final_total' => 'required',
-            'purchases' => 'required|array|min:1',
+            // A nota do fornecedor entra mesmo sem nenhum item ligado: eles ficam para a conferência (D-20).
+            'purchases' => $notaId > 0 ? 'nullable|array' : 'required|array|min:1',
             'purchases.*.product_id' => 'required',
             'purchases.*.variation_id' => 'required',
             'document' => 'file|max:'.(config('constants.document_size_limit') / 1000),
@@ -614,6 +629,15 @@ class PurchaseController extends Controller
             'purchases.*.product_id.required' => 'Há item sem produto do cadastro.',
             'purchases.*.variation_id.required' => 'Há item sem produto do cadastro.',
         ]);
+        // US-ESTOQUE-006: filial da empresa e do usuário, itens e total conferidos antes de gravar.
+        $porta = app(PortaDoMovimento::class);
+        $porta->filial($negocio, $request->input('location_id'));
+        $porta->situacao($request->input('status'), $this->productUtil->orderStatuses());
+        if ($notaId <= 0 || ! empty($request->input('purchases'))) {
+            $porta->itens($negocio, $request->input('purchases'), 'purchases', self::CUSTOS_DO_ITEM);
+        }
+        $porta->totalDaCompra($request->all(), 'final_total', $notaId > 0 ? $this->foraDosItensDaNota($negocio, $notaId) : 0.0);
+        $this->assertNaoPassaDoPedido($negocio, $request);
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -709,7 +733,7 @@ class PurchaseController extends Controller
             $transaction = Transaction::create($transaction_data);
 
             $purchase_lines = [];
-            $purchases = $request->input('purchases');
+            $purchases = $request->input('purchases') ?? [];
 
             $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing);
             $custoDaRegra?->aoReceber($transaction);
@@ -722,6 +746,8 @@ class PurchaseController extends Controller
 
             //update payment status
             $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+            // Uma conta a pagar por parcela (chave `parcelas_na_compra`; desligada, não faz nada).
+            app(\App\Services\Loja\ParcelasDaCompra::class)->naCriacao($transaction, $request->input('parcelas_compra'));
 
             if (! empty($transaction->purchase_order_ids)) {
                 $this->transactionUtil->updatePurchaseOrderStatus($transaction->purchase_order_ids);
@@ -731,6 +757,11 @@ class PurchaseController extends Controller
             $this->productUtil->adjustStockOverSelling($transaction);
 
             $this->transactionUtil->activityLog($transaction, 'added');
+
+            if ($notaId > 0) {
+                app(\Modules\Compras\Services\PreencherCompraPelaNota::class)->vincular((int) $business_id, $notaId, $transaction); // US-COM-003
+                app(\Modules\Compras\Services\PreencherCompraPelaNota::class)->parcelar((int) $business_id, $notaId, $transaction);
+            }
 
             PurchaseCreatedOrModified::dispatch($transaction);
 
@@ -752,8 +783,13 @@ class PurchaseController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                // A recusa da nota (já deu entrada) é para a pessoa ler.
+                'msg' => $e instanceof \InvalidArgumentException && $notaId > 0 ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
+            // Parcelas que não fecham: a pessoa volta para a compra que digitou, com o motivo.
+            if ($e instanceof \App\Services\Sells\PlanoDeParcelasInvalido) {
+                return back()->withErrors(['parcelas_compra' => $e->getMessage()])->with('status', ['success' => 0, 'msg' => $e->getMessage()]); // @phpstan-ignore return.type
+            }
         }
 
         return redirect('purchases')->with('status', $output);
@@ -947,8 +983,13 @@ class PurchaseController extends Controller
             'precos_propostos' => Inertia::defer(fn () => app()->bound(\App\Contracts\Compras\PropostasDePreco::class)
                 ? app(\App\Contracts\Compras\PropostasDePreco::class)->daCompra((int) $purchase->business_id, (int) $purchase->id)
                 : null),
+            // Markup da loja, em %, para sugerir o preço de venda (null = chave `markup_na_compra` desligada ou compra por receber).
+            'markup_na_compra' => $purchase->status === 'received' ? app(\App\Services\Loja\RegrasDaLoja::class)->valor((int) $purchase->business_id, \App\Services\Loja\MarkupNaCompra::REGRA) : null,
             'permissions' => [
                 'update' => $user->can('purchase.update'),
+                // US-COM-034: conferir a mercadoria, na empresa que ligou a inspeção.
+                'conferir' => $purchase->status === 'received' && $user->can('purchase.update')
+                    && app(\Modules\Compras\Services\InspecaoDoRecebimento::class)->ativa((int) $purchase->business_id),
                 'delete' => $user->can('purchase.delete'),
                 'payments' => $user->can('purchase.payments') || $user->can('edit_purchase_payment') || $user->can('delete_purchase_payment'),
                 'aprovar_preco' => $user->can('product.update'),
@@ -1042,6 +1083,12 @@ class PurchaseController extends Controller
         //Check if subscribed or not
         if (! $this->moduleUtil->isSubscribed($business_id)) {
             return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\PurchaseController::class, 'index']));
+        }
+
+        // Consignado do fornecedor: editar aqui recalcularia o total e criaria a dívida que ele não tem.
+        $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava(Transaction::where('business_id', $business_id)->find($id));
+        if ($trava !== null) {
+            return back()->with('status', ['success' => 0, 'msg' => $trava]); // @phpstan-ignore return.type
         }
 
         //Check if the transaction can be edited or not.
@@ -1174,49 +1221,60 @@ class PurchaseController extends Controller
         $currency_details
     ) {
         $user = auth()->user();
+        // US-COM-037: a tela mostra e devolve na unidade em que o item foi comprado e na moeda da compra; quem multiplica
+        // é o update(). O edit() já converteu a linha para a unidade dela.
+        $cambio = \App\Services\Compras\EdicaoDaCompra::cambio($purchase);
+        $naMoeda = fn ($valor): float => (float) ($valor ?? 0) / $cambio;
 
-        $purchaseLines = $purchase->purchase_lines->map(function ($line) {
+        $purchaseLines = $purchase->purchase_lines->map(function ($line) use ($business_id, $naMoeda) {
             $product = $line->product;
-            $variation = $line->variations;
+            $unidade = \App\Services\Compras\EdicaoDaCompra::unidade($line, $business_id);
 
             return [
                 'id' => $line->id,
                 'product_name' => $product?->name ?? '',
                 'product_id' => $line->product_id,
                 'variation_id' => $line->variation_id,
-                'unit_id' => $product?->unit_id,
-                'unit_name' => $product?->unit?->short_name ?? 'un',
+                'product_unit_id' => $product?->unit_id,
+                'sub_unit_id' => $unidade?->id,
+                'unit_name' => $unidade->short_name ?? $product?->unit?->short_name ?? 'un',
                 'quantity' => (float) $line->quantity,
-                'pp_without_discount' => (float) ($line->pp_without_discount ?? 0),
+                'pp_without_discount' => $naMoeda($line->pp_without_discount),
                 'discount_percent' => (float) ($line->discount_percent ?? 0),
-                'item_tax' => (float) ($line->item_tax ?? 0),
+                'item_tax' => $naMoeda($line->item_tax),
                 'tax_id' => $line->tax_id,
-                'purchase_price' => (float) ($line->purchase_price ?? 0),
-                'purchase_price_inc_tax' => (float) ($line->purchase_price_inc_tax ?? 0),
+                'purchase_price' => $naMoeda($line->purchase_price),
+                'purchase_price_inc_tax' => $naMoeda($line->purchase_price_inc_tax),
             ];
         })->values();
 
         return Inertia::render('Purchase/Edit', [
+            // Compra em parcelas (null com a chave `parcelas_na_compra` desligada).
+            'parcelas_compra' => app(\App\Services\Loja\ParcelasDaCompra::class)->props((int) $business_id, (int) $purchase->id),
             'purchase' => [
                 'id' => $purchase->id,
                 'ref_no' => $purchase->ref_no ?? '',
                 'status' => $purchase->status,
                 'contact_id' => $purchase->contact_id,
                 'contact_name' => $purchase->contact?->name ?? '',
-                'transaction_date' => optional($purchase->transaction_date)->format('Y-m-d H:i:s'),
+                // A data vem do banco como texto: `optional(...)->format()` devolvia nulo e o campo abria vazio.
+                'transaction_date' => (string) $purchase->getRawOriginal('transaction_date'),
                 'location_id' => $purchase->location_id,
                 'discount_type' => $purchase->discount_type ?? 'fixed',
-                'discount_amount' => (float) ($purchase->discount_amount ?? 0),
+                'discount_amount' => $purchase->discount_type === 'percentage' ? (float) $purchase->discount_amount : $naMoeda($purchase->discount_amount),
                 'tax_id' => $purchase->tax_id,
-                'tax_amount' => (float) ($purchase->tax_amount ?? 0),
-                'shipping_charges' => (float) ($purchase->shipping_charges ?? 0),
+                'tax_amount' => $naMoeda($purchase->tax_amount),
+                'shipping_charges' => $naMoeda($purchase->shipping_charges),
                 // As 4 posições, sempre: a tela devolve cada uma no salvar, senão o update() as zera
                 // (UC-PUREDT-09).
-                'additional_expenses' => $this->despesasAdicionaisDaCompra($purchase, false),
+                'additional_expenses' => array_map(
+                    fn (array $d): array => ['value' => $naMoeda($d['value'] ?? 0)] + $d,
+                    $this->despesasAdicionaisDaCompra($purchase, false)
+                ),
                 'additional_notes' => $purchase->additional_notes,
-                'exchange_rate' => (float) ($purchase->exchange_rate ?? 1),
-                'total_before_tax' => (float) ($purchase->total_before_tax ?? 0),
-                'final_total' => (float) ($purchase->final_total ?? 0),
+                'exchange_rate' => $cambio,
+                'total_before_tax' => $naMoeda($purchase->total_before_tax),
+                'final_total' => $naMoeda($purchase->final_total),
                 'purchase_lines' => $purchaseLines,
             ],
             'business_locations' => $business_locations,
@@ -1263,21 +1321,41 @@ class PurchaseController extends Controller
         $this->assertPurchaseLinesBelongTo($request, (int) $id);
         $this->assertPurchaseOrderRefsBelongTo($request); // US-COM-029
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
+        // UC-VLOJ-22: a edição não troca a loja da compra; o que vale é a loja dela.
+        $empresa = (int) $request->session()->get('user.business_id');
+        $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava(Transaction::where('business_id', $empresa)->find($id));
+        abort_if($trava !== null, 422, (string) $trava);
+
+        $business_id = (int) request()->session()->get('user.business_id');
+        // Só compra desta empresa (US-ESTOQUE-006): sem o tipo, o id de uma venda entrava aqui e a venda era
+        // regravada como compra. Fora do try: outra empresa ou outro tipo é 404.
+        $atual = Transaction::where('business_id', $business_id)->where('type', 'purchase')->findOrFail($id);
+        // US-COM-037: o que a tela não mandou fica como está gravado (unidade, câmbio, lote, validade, pedido, campos próprios).
+        $request->merge(app(\App\Services\Compras\EdicaoDaCompra::class)->completar($atual, $request->all()));
+        $porta = app(PortaDoMovimento::class);
+        // US-COM-003: o total desta compra é o da nota; editar com item sem produto tiraria o valor dele da conta.
+        if ($atual->getAttribute('chave_entrada') && app(\Modules\Compras\Services\PreencherCompraPelaNota::class)->itensPendentesDaCompra($business_id, (int) $atual->id) > 0) {
+            $porta->recusar('purchases', 'Há item da nota sem produto nesta compra. Ligue o item em Nova compra, Pela nota do fornecedor, e edite depois.');
+        }
+        $porta->filial($business_id, $atual->location_id);
+        $this->semDespesaNoCusto($business_id, (int) $atual->id);
+        if ($request->has('contact_id')) { // sem o campo, a edição mantém o fornecedor gravado
+            $porta->contato($business_id, $request->input('contact_id'));
+        }
+        $porta->situacao($request->input('status'), $this->productUtil->orderStatuses());
+        $porta->itens($business_id, $request->input('purchases'), 'purchases', self::CUSTOS_DO_ITEM);
+        $porta->totalDaCompra($request->all());
+        $this->assertNaoFicaAbaixoDoDevolvido($atual, $request);
+        $this->assertNaoPassaDoPedido($business_id, $request);
 
         try {
-            $business_id = request()->session()->get('user.business_id');
-
-            //Scope by business_id to prevent cross-tenant IDOR (matches edit()/destroy())
-            $transaction = Transaction::where('business_id', $business_id)
-                                ->where('id', $id)
-                                ->firstOrFail();
-
             //Validate document size
             $request->validate([
                 'document' => 'file|max:'.(config('constants.document_size_limit') / 1000),
             ]);
 
             $transaction = Transaction::where('business_id', $business_id)
+                                ->where('type', 'purchase')
                                 ->where('id', $id)
                                 ->firstOrFail();
             $before_status = $transaction->status;
@@ -1357,6 +1435,8 @@ class PurchaseController extends Controller
             //Update transaction payment status
             $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id);
             $transaction->payment_status = $payment_status;
+            // Parcelas da compra: sem parcela paga, refaz; com parcela paga, recusa mudar (chave `parcelas_na_compra`).
+            app(\App\Services\Loja\ParcelasDaCompra::class)->naEdicao($transaction, $request->has('parcelas_compra'), $request->input('parcelas_compra'));
 
             $purchases = $request->input('purchases');
 
@@ -1393,8 +1473,9 @@ class PurchaseController extends Controller
             $output = ['success' => 0,
                 'msg' => $e->getMessage(),
             ];
+            $erros = $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido ? ['parcelas_compra' => $e->getMessage()] : [];
 
-            return back()->with('status', $output);
+            return back()->withErrors($erros)->with('status', $output);
         }
 
         return redirect('purchases')->with('status', $output);
@@ -1412,9 +1493,19 @@ class PurchaseController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Só compra desta empresa e de filial do usuário (US-ESTOQUE-006). A busca era só pelo id: o número de
+        // uma venda caía no ramo "não recebida" e a venda era apagada. Fora do try: o catch responderia 200.
+        $business_id = (int) request()->session()->get('user.business_id');
+        $compra = Transaction::where('business_id', $business_id)->where('type', 'purchase')->findOrFail($id);
+        app(PortaDoMovimento::class)->filial($business_id, $compra->location_id);
+        $this->semDespesaNoCusto($business_id, (int) $compra->id);
+        if (app(RegrasDeSuprimentos::class)->ligada($business_id, 'compra_paga_nao_exclui')
+            && \App\TransactionPayment::where('transaction_id', $compra->id)->whereNull('parent_id')->exists()) {
+            return ['success' => false, 'msg' => 'Esta compra tem pagamento lançado. Exclua o pagamento antes de excluir a compra.']; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+        }
+
         try {
             if (request()->ajax()) {
-                $business_id = request()->session()->get('user.business_id');
 
                 //Check if return exist then not allowed
                 if ($this->transactionUtil->isReturnExist($id)) {
@@ -1428,8 +1519,15 @@ class PurchaseController extends Controller
 
                 $transaction = Transaction::where('id', $id)
                                 ->where('business_id', $business_id)
+                                ->where('type', 'purchase')
                                 ->with(['purchase_lines'])
-                                ->first();
+                                ->firstOrFail();
+
+                // Consignado que já vendeu, devolveu ou foi acertado não some por aqui.
+                $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($transaction, true);
+                if ($trava !== null) {
+                    return ['success' => false, 'msg' => $trava]; // @phpstan-ignore return.type (o destroy devolve lista ao JSON desde sempre)
+                }
 
                 //Check if lot numbers from the purchase is selected in sale
                 if (request()->session()->get('business.enable_lot_number') == 1 && $this->transactionUtil->isLotUsed($transaction)) {
@@ -1449,6 +1547,12 @@ class PurchaseController extends Controller
                     'ref_no' => $transaction->ref_no,
                 ];
                 $this->transactionUtil->activityLog($transaction, 'purchase_deleted', $log_properities);
+
+                // A compra que atendia um pedido devolve a quantidade a ele: o pedido volta a esperar a mercadoria.
+                foreach ($delete_purchase_lines as $purchase_line) {
+                    $this->productUtil->updatePurchaseOrderLine($purchase_line->purchase_order_line_id, 0, (float) $purchase_line->quantity);
+                }
+                $this->transactionUtil->updatePurchaseOrderStatus($transaction->purchase_order_ids ?? []);
 
                 $transaction_status = $transaction->status;
                 if ($transaction_status != 'received') {
@@ -1734,6 +1838,65 @@ class PurchaseController extends Controller
         $bloqueados = app(\Modules\Compras\Services\AlcadaDoPedido::class)
             ->bloqueiaRecebimento((int) $request->session()->get('user.business_id'), $ids);
         abort_if($bloqueados !== [], 422, 'Há pedido de compra aguardando aprovação da alçada (ou recusado).');
+    }
+
+    /** US-ESTOQUE-012: compra com frete ou despesa somada no custo não muda nem sai sem desfazer a despesa antes. */
+    private function semDespesaNoCusto(int $businessId, int $compraId): void
+    {
+        try {
+            app(\App\Services\Suprimentos\DespesaNoCusto::class)->exigirSemDespesa($businessId, $compraId);
+        } catch (\DomainException $e) {
+            app(PortaDoMovimento::class)->recusar('purchases', $e->getMessage());
+        }
+    }
+
+    /**
+     * Regra `receber_ate_o_pedido` (desligada por padrão): o recebido de cada linha do pedido, somando esta compra e
+     * tirando o que ela mesma já tinha, não passa do pedido mais a tolerância em % (UC-EST-41).
+     */
+    private function assertNaoPassaDoPedido(int $businessId, Request $request): void
+    {
+        $tolerancia = app(RegrasDeSuprimentos::class)->valor($businessId, 'receber_ate_o_pedido');
+        if ($tolerancia === null) {
+            return;
+        }
+        $porta = app(PortaDoMovimento::class);
+        $unidades = \App\Unit::where('business_id', $businessId)->pluck('base_unit_multiplier', 'id');
+        $chegando = [];
+        foreach ((array) $request->input('purchases', []) as $item) {
+            $doPedido = (int) ($item['purchase_order_line_id'] ?? 0);
+            if ($doPedido > 0) {
+                $fator = (float) ($unidades[(int) ($item['sub_unit_id'] ?? 0)] ?? 1) ?: 1.0;
+                $jaTinha = (float) PurchaseLine::whereKey((int) ($item['purchase_line_id'] ?? 0))->where('purchase_order_line_id', $doPedido)->value('quantity');
+                $chegando[$doPedido] = ($chegando[$doPedido] ?? 0.0) + $porta->numero($item['quantity'] ?? null) * $fator - $jaTinha;
+            }
+        }
+        $legivel = fn (float $n): string => rtrim(rtrim(number_format($n, 4, ',', '.'), '0'), ',');
+        foreach (PurchaseLine::whereIn('id', array_keys($chegando))->get() as $linha) {
+            $limite = (float) $linha->quantity * (1 + (is_int($tolerancia) ? $tolerancia : 0) / 100);
+            $falta = $limite - (float) $linha->po_quantity_purchased;
+            if ($chegando[(int) $linha->id] > $falta + 0.00005) {
+                $porta->recusar('purchases', 'A quantidade passa do pedido: ainda cabem '.$legivel(max(0.0, $falta)).' de um dos itens.');
+            }
+        }
+    }
+
+    /** A linha que já teve devolução ao fornecedor não pode ficar menor que o devolvido, nem sair da compra. */
+    private function assertNaoFicaAbaixoDoDevolvido(Transaction $compra, Request $request): void
+    {
+        $porta = app(PortaDoMovimento::class);
+        $unidades = \App\Unit::where('business_id', $compra->business_id)->pluck('base_unit_multiplier', 'id');
+        $novas = [];
+        foreach ((array) $request->input('purchases', []) as $item) {
+            $fator = (float) ($unidades[(int) ($item['sub_unit_id'] ?? 0)] ?? 1) ?: 1.0;
+            $novas[(int) ($item['purchase_line_id'] ?? 0)] = $porta->numero($item['quantity'] ?? null) * $fator;
+        }
+        foreach (PurchaseLine::where('transaction_id', $compra->id)->where('quantity_returned', '>', 0)->get() as $linha) {
+            $devolvido = (float) $linha->quantity_returned;
+            if (($novas[(int) $linha->id] ?? 0.0) < $devolvido - 0.00005) {
+                $porta->recusar('purchases', 'Um item desta compra já teve '.rtrim(rtrim(number_format($devolvido, 4, ',', '.'), '0'), ',').' devolvido ao fornecedor. A quantidade não pode ficar abaixo disso.');
+            }
+        }
     }
 
     private function assertPurchaseVariationsOwnership(Request $request): void
@@ -2219,6 +2382,18 @@ class PurchaseController extends Controller
      * Regra de custo e preço do recebimento (US-COM-026 · UC-FLX-17): devolve quem aplica só se o
      * módulo Compras está ligado e a empresa gravou a regra. Null = comportamento de antes.
      */
+    /** Parte do valor da nota que não está nas linhas da compra (US-COM-003); recusa a nota que não serve. */
+    private function foraDosItensDaNota(int $businessId, int $notaId): float
+    {
+        abort_unless(app(\Modules\NfeBrasil\Services\Entrada\ImportarXmlEntradaService::class)->ligada($businessId), 404);
+        $notas = app(\Modules\Compras\Services\PreencherCompraPelaNota::class);
+        try {
+            return $notas->preparar($businessId, $notas->nota($businessId, $notaId))['fora_dos_itens'];
+        } catch (\InvalidArgumentException $e) {
+            app(PortaDoMovimento::class)->recusar('nota_id', $e->getMessage());
+        }
+    }
+
     private function custoDoRecebimento(int $business_id): ?\App\Contracts\Compras\CustoDoRecebimento
     {
         if (! app()->bound(\App\Contracts\Compras\CustoDoRecebimento::class)) {
@@ -2240,6 +2415,12 @@ class PurchaseController extends Controller
         if (! auth()->user()->can('purchase.update') && ! auth()->user()->can('purchase.update_status')) {
             abort(403, 'Unauthorized action.');
         }
+        $negocio = (int) $request->session()->get('user.business_id');
+        $compra = Transaction::where('business_id', $negocio)->where('type', 'purchase')->findOrFail($request->integer('purchase_id'));
+        $porta = app(PortaDoMovimento::class);
+        $porta->filial($negocio, $compra->location_id);
+        $porta->situacao($request->input('status'), $this->productUtil->orderStatuses());
+
         //Check if the transaction can be edited or not.
         $edit_days = request()->session()->get('business.transaction_edit_days');
         if (! $this->transactionUtil->canBeEdited($request->input('purchase_id'), $edit_days)) {
@@ -2250,16 +2431,19 @@ class PurchaseController extends Controller
         try {
             $business_id = request()->session()->get('user.business_id');
 
+            DB::beginTransaction();
+
+            // Lida com trava, dentro da transação: dois cliques em "recebida" liam os dois "pendente" e o
+            // saldo entrava duas vezes.
             $transaction = Transaction::where('business_id', $business_id)
                                 ->where('type', 'purchase')
                                 ->with(['purchase_lines'])
+                                ->lockForUpdate()
                                 ->findOrFail($request->input('purchase_id'));
 
             $before_status = $transaction->status;
 
             $update_data['status'] = $request->input('status');
-
-            DB::beginTransaction();
 
             //update transaction
             $transaction->update($update_data);

@@ -19,7 +19,9 @@ import {
 } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import type { ReactNode } from 'react';
-import type { CampoDaEmpresa, CamposProduto, DefinirCampo, ErrosProduto, ModoFormulario } from './tipos';
+import type { CampoDaEmpresa, CamposProduto, DefinirCampo, ErrosProduto, ModoFormulario, OpcoesProduto } from './tipos';
+import { opcoesDe } from './tipos';
+import { SelecaoOpcional } from './SelecaoOpcional';
 
 /** O Select do Radix não aceita item com valor vazio: "não aplicável" é `''` no envio. */
 const NAO_APLICAVEL = 'nao-aplicavel';
@@ -31,8 +33,8 @@ interface Props {
   /** Os erros de validação do peso líquido e das dimensões. */
   errors?: ErrosProduto;
   /**
-   * Só no Novo, quando a empresa usa validade e a calcula pela fabricação. Com a validade
-   * lançada na compra (`add_expiry`), o Blade esconde o campo e manda 12 meses.
+   * Quando a empresa usa validade e a calcula pela fabricação. Com a validade lançada na compra
+   * (`add_expiry`), o Blade esconde o campo: o Novo manda 12 meses e o Editar devolve o gravado.
    */
   mostrarValidade?: boolean;
   /** "Locais de armazenagem" (CU-PROD-20), entre as medidas e os campos personalizados, como no protótipo. */
@@ -42,9 +44,11 @@ interface Props {
    * nomeado, a linha não aparece. O valor dos outros segue no envio, sem aparecer.
    */
   campos?: CampoDaEmpresa[];
+  /** Os campos que dependem de módulo: loja virtual e modelo do aparelho. */
+  opcoes?: Pick<OpcoesProduto, 'lojaVirtual' | 'modelosDeAparelho'>;
 }
 
-export function BlocoConfiguracoes({ modo, data, definir, errors = {}, mostrarValidade, armazenagem, campos = [] }: Props) {
+export function BlocoConfiguracoes({ data, definir, errors = {}, mostrarValidade, armazenagem, campos = [], opcoes = {} }: Props) {
   return (
     <SecaoCadastro titulo="Configurações" nota="validade, série, prateleira, campos personalizados">
         <Stack gap={4}>
@@ -93,8 +97,7 @@ export function BlocoConfiguracoes({ modo, data, definir, errors = {}, mostrarVa
           </Inline>
           <p className="text-[12px] text-muted-foreground mt-1">Cada peça é rastreada individualmente na venda.</p>
         </div>
-        {/* O formulário do Editar não envia "não está à venda": a caixa só existe no Novo. */}
-        {modo === 'novo' && (
+        {data.not_for_selling !== undefined && (
           <div>
             {/* Rótulo invisível da mesma altura do dos campos vizinhos: a caixa fica na linha do
                 campo (30px, a altura do .cw-input), e não embaixo, junto do texto de ajuda. */}
@@ -120,7 +123,7 @@ export function BlocoConfiguracoes({ modo, data, definir, errors = {}, mostrarVa
           <Input
             id="weight"
             type="number"
-            step="0.001"
+            step="any"
             min="0"
             value={String(data.weight ?? '')}
             onChange={(e) => definir('weight', e.target.value)}
@@ -163,6 +166,51 @@ export function BlocoConfiguracoes({ modo, data, definir, errors = {}, mostrarVa
           erro={errors.comprimento_cm}
         />
         </Grid>
+        {(data.preparation_time_in_minutes !== undefined || opcoes.modelosDeAparelho || opcoes.lojaVirtual) && (
+          <Grid cols={4} gap={4}>
+            {data.preparation_time_in_minutes !== undefined && (
+              <div>
+                <Label htmlFor="preparation_time_in_minutes">Tempo de preparo (minutos)</Label>
+                <Input
+                  id="preparation_time_in_minutes"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={String(data.preparation_time_in_minutes ?? '')}
+                  onChange={(e) => definir('preparation_time_in_minutes', e.target.value)}
+                  className="tabular-nums"
+                />
+              </div>
+            )}
+            {opcoes.modelosDeAparelho && (
+              <SelecaoOpcional
+                id="repair_model_id"
+                rotulo="Modelo do aparelho"
+                vazio="Nenhum"
+                valor={data.repair_model_id}
+                opcoes={opcoesDe(opcoes.modelosDeAparelho)}
+                mudar={(v) => definir('repair_model_id', v)}
+              />
+            )}
+            {opcoes.lojaVirtual && (
+              <div>
+                <Label aria-hidden className="invisible">
+                  Loja
+                </Label>
+                <Inline gap={2} className="min-h-[30px]">
+                  <Checkbox
+                    id="woocommerce_disable_sync"
+                    checked={data.woocommerce_disable_sync === 1}
+                    onCheckedChange={(v) => definir('woocommerce_disable_sync', v === true ? 1 : 0)}
+                  />
+                  <Label htmlFor="woocommerce_disable_sync" className="text-[13px] font-normal">
+                    Não enviar para a loja virtual
+                  </Label>
+                </Inline>
+              </div>
+            )}
+          </Grid>
+        )}
         {armazenagem}
         {campos.length > 0 && (
           <Grid cols={4} gap={4}>

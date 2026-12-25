@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Officeimpresso/Empresas/Index
+path: Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Empresas/Index.tsx
+archetype: list
+persona: wagner
+nota: 68
+nivel: "Developing"
+baseline_anterior: 68   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Lista de empresas licenciadas com busca ampla, contagem e limpar. Os cartões avisam \"requer ação\" e não levam à ação; CNPJ digitado sem pontuação não acha."
+dimensoes: { density: 74, discoverability: 62, speed_to_task: 60, error_recovery: 76, cognitive_load: 68, aesthetic_usability: 72, affordance: 56, brand_confidence: 64, mobile_fit: 52, a11y_wcag: 76, i18n_ptbr: 80, performance_perceived: 80, information_hierarchy: 68, microcopy: 72, internal_consistency: 62, preflight_conformance: 72 }
+evidencias:
+  density: "Index.tsx:102-138 oito colunas, 25 por página"
+  discoverability: "Index.tsx:60-66 cartões não filtram; ações só em ícone"
+  speed_to_task: "Index.tsx:111 nome não abre a ficha; Index.tsx:73-75 CNPJ sem pontos não casa"
+  error_recovery: "Index.tsx:97-99 vazio com limpar busca"
+  cognitive_load: "oito colunas sem ordem escolhida"
+  aesthetic_usability: "KpiCard e StatusBadge do DS"
+  affordance: "Index.tsx:126-135 dois ícones parecidos"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:101-102 tabela larga com rolagem"
+  a11y_wcag: "Index.tsx:105 e Index.tsx:127-132 ações com nome da empresa; paginação rotulada"
+  i18n_ptbr: "Index.tsx:37 data em pt-BR"
+  performance_perceived: "Index.tsx:47-50 Deferred com esqueleto"
+  information_hierarchy: "bloqueada e em atraso no mesmo peso das demais"
+  microcopy: "Index.tsx:98 diz o que entra na busca; Index.tsx:64 \"requer ação\" sem dizer qual"
+  internal_consistency: "tabela e paginação à mão em vez do DataTable"
+  preflight_conformance: "charter com protótipo próprio (officeimpresso-page.jsx) e casos citados por teste"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Linear: a linha inteira abre o item"
+    fix: "Nome da empresa vira link para a ficha (linha 111)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Stripe: contador é filtro"
+    fix: "Bloqueadas e Ativas filtram, como em Licencas/Index.tsx (linhas 60-66)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "busca que ignora pontuação"
+    fix: "Comparar só os dígitos do CNPJ (linhas 73-75)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Internal-consistency"
+    best_of_class: "grade única do sistema"
+    fix: "Trocar a tabela à mão pelo DataTable, com ordenação"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24

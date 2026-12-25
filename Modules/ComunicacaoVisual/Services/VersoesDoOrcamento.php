@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 use App\Contracts\Producao\CustoRealDaOs;
+use App\Media;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -35,21 +36,39 @@ final class VersoesDoOrcamento
         'sem_resposta' => 'Parou de responder', 'outro' => 'Outro motivo',
     ];
 
+    /** O motivo como a pessoa lê; o da opção não escolhida é o sistema que põe, por isso não está na lista para marcar. */
+    public static function motivoDaPerda(?string $motivo): ?string
+    {
+        return $motivo === null ? null : (self::MOTIVOS_DE_PERDA + ['outra_opcao' => 'O cliente ficou com outra opção'])[$motivo] ?? ucfirst(str_replace('_', ' ', $motivo));
+    }
+
     public function __construct(
         private readonly OrcamentoCalculator $calculadora,
         private readonly OrcamentoGravador $gravador,
     ) {}
 
-    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null} */
+    /** O que a lista de orçamentos salvos oferece nesta empresa. @return array{repetir: bool, perder: array<string, string>|null, combinado: bool, aprovar: list<string>, empenhos: list<array{id: int, numero: string, contato_id: int, vale_ate: string, saldo: float}>, preco_parecido: bool, ler_pedido: bool} */
     public static function funcoesDaLista(int $businessId): array
     {
         $ligado = app(RecursosDaGrafica::class)->daEmpresa($businessId);
 
-        return ['repetir' => $ligado['repetir_orcamento'], 'perder' => $ligado['perder_orcamento'] ? self::MOTIVOS_DE_PERDA : null];
+        return ['repetir' => $ligado['repetir_orcamento'], 'opcoes' => $ligado['proposta_com_opcoes'], 'perder' => $ligado['perder_orcamento'] ? self::MOTIVOS_DE_PERDA : null,
+            // US-COMVIS-043 e 044: o combinado do pedido e as aprovações que esta pessoa pode dar.
+            'combinado' => $ligado['combinado_cliente'],
+            'aprovar' => $ligado['aprovacao_dupla'] ? array_keys(array_filter(DuasAprovacoes::PAPEIS, fn (string $p) => auth()->user()?->can('superadmin') || auth()->user()?->can($p))) : [],
+            // US-COMVIS-059 e 061: ajudas da calculadora.
+            'preco_parecido' => $ligado['automacao'],
+            'ler_pedido' => $ligado['ia_pedido'],
+            'empenhos' => ! $ligado['empenho'] ? [] : array_map(fn (array $e) => ['id' => $e['id'], 'numero' => $e['numero'], 'contato_id' => $e['contato_id'], 'vale_ate' => $e['vale_ate'], 'saldo' => round((float) array_sum(array_column($e['itens'], 'saldo')), 3)],
+                array_values(array_filter(app(EmpenhoDoGoverno::class)->listar($businessId), fn (array $e) => ! $e['vencido'])))];
     }
 
-    /** @return array{orcamento: Orcamento, antes: string, depois: string} */
-    public function repetir(int $businessId, int $id, ?int $userId = null): array
+    /**
+     * @param  float  $desconto  o que o cliente já pagou e continua valendo (a taxa da visita, numa opção da mesma proposta);
+     *                           nunca passa do total
+     * @return array{orcamento: Orcamento, antes: string, depois: string}
+     */
+    public function repetir(int $businessId, int $id, ?int $userId = null, float $desconto = 0.0): array
     {
         $o = $this->orcamento($businessId, $id);
         $itens = $this->itens($businessId, $id)->map(function (OrcamentoItem $i) use ($businessId) {
@@ -65,15 +84,22 @@ final class VersoesDoOrcamento
                 'posto_id' => $i->posto_id, 'horas_maquina' => $i->horas_maquina_previstas,
                 'preco_automatico' => $temTabela && $i->preco_origem !== null && $i->preco_origem !== 'manual' ? true : null,
                 'material_do_cliente' => $i->material_do_cliente ? true : null,
+                'regra_peca_id' => $i->regra_peca_id,
+                'medida_estimada' => $i->medida_estimada ? true : null,
             ], fn ($v) => $v !== null) + ['acabamentos' => self::acabamentosEscolhidos($i), 'regras' => self::regrasEscolhidas($i)];
         })->all();
         try {
-            $calculado = $this->calculadora->calcular([
-                'data_emissao' => now()->toDateString(), 'contato_id' => $o->contato_id, 'vendedor_id' => $o->vendedor_id,
+            $calcular = fn (float $desconto) => $this->calculadora->calcular([
+                'desconto' => $desconto, 'data_emissao' => now()->toDateString(), 'contato_id' => $o->contato_id, 'vendedor_id' => $o->vendedor_id,
                 'observacoes' => $o->observacoes, 'extras' => (float) $o->extras,
                 'custo_instalacao' => (float) $o->custo_instalacao, 'custo_entrega' => (float) $o->custo_entrega, 'itens' => $itens,
                 'regra_urgencia_id' => $o->regra_urgencia_id, 'instalacao' => $o->instalacao_json['entrada'] ?? null,
+                'por_conta_cliente' => $o->por_conta_cliente,
             ], $businessId);
+            $calculado = $calcular(0.0);
+            if ($desconto > 0) {
+                $calculado = $calcular(min($desconto, (float) $calculado['total']));
+            }
         } catch (\InvalidArgumentException $e) {
             throw new \DomainException('Não deu para repetir: '.$e->getMessage());
         }
@@ -97,14 +123,19 @@ final class VersoesDoOrcamento
                 return $aberta;
             }
             if ($os->orcamento_id === null) {
-                throw new \DomainException("A OS {$os->numero} não nasceu de um orçamento.");
+                throw new \DomainException("A ".NumeroDaOs::com($os->numero)." não nasceu de um orçamento.");
             }
             $atual = $this->orcamento($businessId, (int) $os->orcamento_id);
             $novo = $this->copiar($businessId, $atual, $this->itens($businessId, (int) $atual->id), [
-                'versao' => (int) $atual->versao + 1, 'origem_id' => $atual->id, 'origem_tipo' => 'mudanca', 'os_alterada_id' => $osId,
+                'versao' => (int) $atual->versao + 1, 'origem_id' => $atual->id, 'origem_tipo' => 'mudanca', 'os_alterada_id' => $osId, 'empenho_id' => $atual->getAttribute('empenho_id'),
             ]);
             if (self::cent($novo->total) !== self::cent($atual->total)) {
                 throw new \DomainException('Os valores gravados neste orçamento não fecham com o total: refaça o orçamento.');
+            }
+            // UC-CVVER-06: a versão nova já nasce com a arte da OS (mesma linha de `media`, mesmo arquivo em disco).
+            foreach (Media::query()->where('business_id', $businessId)->where('model_type', Os::class)->where('model_id', $osId)->orderBy('id')->get() as $m) {
+                $copia = $m->replicate();
+                $copia->forceFill(['model_type' => Orcamento::class, 'model_id' => $novo->id])->save();
             }
 
             return $novo;
@@ -159,7 +190,7 @@ final class VersoesDoOrcamento
         }
         $parte = self::totaisDaParte($o, $itens, $dentro);
         $descontoFora = self::cent($o->desconto) - $parte['desconto'];
-        $resto = $this->copiar($businessId, $o, $fora, ['origem_id' => $o->id, 'origem_tipo' => 'parte'], [
+        $resto = $this->copiar($businessId, $o, $fora, ['origem_id' => $o->id, 'origem_tipo' => 'parte', 'empenho_id' => $o->getAttribute('empenho_id')], [
             'subtotal' => self::cent($o->subtotal) - $parte['subtotal'], 'acabamentos' => self::cent($o->acabamentos) - $parte['acabamentos'],
             'desconto' => $descontoFora, 'extras' => 0, 'custo_instalacao' => 0, 'custo_entrega' => 0,
         ]);
@@ -254,7 +285,7 @@ final class VersoesDoOrcamento
         $novo->forceFill(array_map([self::class, 'reais'], $v) + $marcas + [
             'business_id' => $businessId, 'numero' => $this->gravador->proximoNumero($businessId), 'contato_id' => $o->contato_id,
             'vendedor_id' => $o->vendedor_id, 'data_emissao' => now()->toDateString(), 'data_prazo' => $o->data_prazo,
-            'status' => 'rascunho', 'observacoes' => $o->observacoes,
+            'status' => 'rascunho', 'observacoes' => $o->observacoes, 'por_conta_cliente' => $o->por_conta_cliente,
         ] + ($totais === null ? ['regra_urgencia_id' => $o->regra_urgencia_id, 'instalacao_json' => $o->instalacao_json] : []))->save();
         foreach ($itens->values() as $k => $item) {
             $copia = $item->replicate();
@@ -297,8 +328,9 @@ final class VersoesDoOrcamento
     {
         $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->lockForUpdate()->first()
             ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
-        if (in_array($os->status_etapa, ['concluida', 'cancelada'], true) || $os->transaction_id !== null) {
-            throw new \DomainException("A OS {$os->numero} está encerrada: faça um pedido novo.");
+        if (in_array($os->status_etapa, ['concluida', 'cancelada'], true) || $os->transaction_id !== null
+            || DB::table('comvis_faturas_parciais')->where('business_id', $os->business_id)->where('os_id', $os->id)->exists()) {
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." está encerrada: faça um pedido novo.");
         }
 
         return $os;
@@ -336,11 +368,41 @@ final class VersoesDoOrcamento
         ], fn ($v) => $v !== null), array_values(array_filter($i->acabamentos_json ?? [], fn (array $a) => ! empty($a['acabamento_id']))));
     }
 
+    /**
+     * Os mesmos acabamentos numa medida nova (UC-CVACB-08). O número que era o sugerido da medida gravada acompanha a
+     * peça: a volta (metro linear), um por peça, ou o ilhós a cada 50 cm, na empresa que ligou. Número que alguém digitou fica como está.
+     * É a regra da calculadora (`_components/acabamentoDaPeca.ts`).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function acabamentosNaMedida(OrcamentoItem $i, float $largura, float $altura, int $quantidade): array
+    {
+        [$l, $a, $q] = [(float) $i->largura_m, (float) $i->altura_m, (int) $i->quantidade];
+        if ($l === $largura && $a === $altura && $q === $quantidade) {
+            return self::acabamentosEscolhidos($i);
+        }
+        $nomes = array_column($i->acabamentos_json ?? [], 'nome', 'acabamento_id');
+        $recursos = app(RecursosDaGrafica::class);
+        $ilhoses = fn (float $l, float $a, int $q) => (int) ceil(round(2 * ($l + $a) / 0.5, 6)) * $q;
+
+        return array_map(function (array $e) use ($i, $recursos, $nomes, $ilhoses, $l, $a, $q, $largura, $altura, $quantidade) {
+            if (isset($e['metros']) && abs($e['metros'] - round(2 * ($l + $a) * $q, 3)) < 0.0005) {
+                unset($e['metros']); // a calculadora usa a volta da peça nova
+            } elseif (isset($e['quantidade'])) {
+                $n = (float) $e['quantidade'];
+                $ehIlhos = $recursos->ilhosAutomatico((int) $i->business_id, (string) ($nomes[$e['acabamento_id']] ?? ''));
+                $e['quantidade'] = $ehIlhos && $n === (float) $ilhoses($l, $a, $q) ? (float) $ilhoses($largura, $altura, $quantidade) : ($n === (float) $q ? (float) $quantidade : $n);
+            }
+
+            return $e;
+        }, self::acabamentosEscolhidos($i));
+    }
+
     /** Opções de preço marcadas na peça (dificuldade, tipo de impressão). @return list<int> */
     public static function regrasEscolhidas(OrcamentoItem $i): array
     {
-        return array_values(array_map(fn (array $a) => (int) $a['regra_id'], array_filter($i->acabamentos_json ?? [],
-            fn (array $a) => in_array($a['tipo'] ?? '', ['regra_dificuldade', 'regra_impressao'], true))));
+        return array_values(array_unique(array_map(fn (array $a) => (int) $a['regra_id'], array_filter($i->acabamentos_json ?? [],
+            fn (array $a) => in_array($a['tipo'] ?? '', ['regra_dificuldade', 'regra_impressao', 'regra_estrutura', 'regra_led'], true)))));
     }
 
     private static function dia(mixed $v): ?string

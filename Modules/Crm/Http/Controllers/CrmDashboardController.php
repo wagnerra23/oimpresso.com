@@ -203,11 +203,13 @@ class CrmDashboardController extends Controller
         $today = \Carbon::now();
         $thirty_days_from_today = \Carbon::now()->addDays(30)->format('Y-m-d');
         foreach ($contacts as $contact) {
-            if (empty($contact->dob)) {
+            // UC-VLOJ-17: a ficha nova grava `nascimento`; a tela antiga e a importação, `dob`. Vale a da ficha.
+            $nascimento = $contact->nascimento ?: $contact->dob;
+            if (empty($nascimento)) {
                 continue;
             }
 
-            $dob = \Carbon::parse($contact->dob);
+            $dob = \Carbon::parse($nascimento);
             $dob_md = $dob->format('m-d');
 
             $next_birthday = \Carbon::parse($today->format('Y').'-'.$dob_md);
@@ -317,7 +319,8 @@ class CrmDashboardController extends Controller
         $todosPorFonte = CrmContact::getContactsCountBySourceOfGivenTyps($business_id);
         $leadsPorFase = $ativos()->where('type', 'lead')->groupBy('crm_life_stage')
             ->selectRaw('crm_life_stage, COUNT(*) as total')->get()->pluck('total', 'crm_life_stage');
-        $aniv = $this->getBirthdays($ativos()->whereIn('type', ['customer', 'both', 'lead'])->whereNotNull('dob')->get(['id', 'name', 'dob']));
+        $aniv = $this->getBirthdays($ativos()->whereIn('type', ['customer', 'both', 'lead'])
+            ->where(fn ($q) => $q->whereNotNull('nascimento')->orWhereNotNull('dob'))->get(['id', 'name', 'dob', 'nascimento']));
         $nome = "TRIM(CONCAT(COALESCE(users.surname, ''), ' ', COALESCE(users.first_name, ''), ' ', COALESCE(users.last_name, '')))";
 
         $porUsuario = User::where('users.business_id', $business_id)->user()->where('is_cmmsn_agnt', 0)

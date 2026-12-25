@@ -37,6 +37,17 @@ class MudancaDaOs extends Model
         'parada_do_cliente' => 'Parou esperando o cliente',
         'retomada' => 'Voltou a andar',
         'alteracao_arte' => 'Alteração de arte',
+        'extra_no_local' => 'Serviço a mais aceito no local',
+        'retalho_usado' => 'Usou um retalho',
+        'retalho_devolvido' => 'Retalho voltou para a sobra',
+        'arte_aprovada' => 'Arte aprovada pelo cliente',
+        'arte_reaberta' => 'Arte voltou para aprovação',
+        'documento_alterado' => 'Documento com nova validade',
+        'pendencia_apagada' => 'Saiu de "Antes de instalar"',
+        'arquivo_mudou' => 'Arquivo da OS mudou',
+        'seguiu_com_aviso' => 'Seguiu mesmo com aviso',
+        'recebimento_desfeito' => 'Recebimento desfeito',
+        'instalacao_marcada' => 'Instalação marcada',
         'pedido_alterado' => 'Pedido alterado com novo aceite',
     ];
 

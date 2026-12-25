@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Loja;
+
+use App\Contact;
+use App\Http\Controllers\Controller;
+use App\Services\Loja\DadosDoCliente;
+use App\Services\Loja\RegrasDaLoja;
+use App\Services\Pessoas\PessoaEscopo;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/** Consentimento e pedido de apagar dados, na ficha do cliente (/cliente/{id}/dados-pessoais), UC-VLOJ-379 a 382. */
+class DadosDoClienteController extends Controller
+{
+    use TelaDaLoja;
+
+    public function __construct(private readonly DadosDoCliente $dados, private readonly RegrasDaLoja $regras) {}
+
+    public function show(Request $request, int $id): JsonResponse
+    {
+        // A ficha pergunta sempre: desligada responde que não há nada a mostrar, em vez de erro na tela.
+        if (! $this->regras->ligada((int) $request->session()->get('user.business_id'), DadosDoCliente::REGRA)) {
+            return response()->json(['ligado' => false]);
+        }
+        $c = $this->cliente($request, $id, 'view');
+
+        return response()->json($this->tela($c, $request));
+    }
+
+    public function consentir(Request $request, int $id): JsonResponse
+    {
+        $c = $this->cliente($request, $id, 'update');
+        $d = $request->validate(['whatsapp' => ['required', 'boolean'], 'email' => ['required', 'boolean'], 'pedido_por' => $this->forma()]);
+
+        return $this->responder(function () use ($c, $d, $request) {
+            $this->dados->consentir($c, (bool) $d['whatsapp'], (bool) $d['email'], $d['pedido_por'], (int) $request->user()->id);
+
+            return $this->tela($c->refresh(), $request);
+        });
+    }
+
+    public function apagar(Request $request, int $id): JsonResponse
+    {
+        $c = $this->cliente($request, $id, 'delete');
+        $d = $request->validate(['pedido_por' => $this->forma(), 'confirmar' => ['required', Rule::in(['APAGAR'])]], ['confirmar.*' => 'Escreva APAGAR para confirmar.']);
+
+        return $this->responder(function () use ($c, $d, $request) {
+            $resumo = $this->dados->apagar($c, $d['pedido_por'], (int) $request->user()->id);
+
+            return $this->tela($c->refresh(), $request) + ['resumo' => $resumo];
+        });
+    }
+
+    /** @return array<string, mixed> */
+    private function tela(Contact $c, Request $request): array
+    {
+        return ['ligado' => true, 'pode_alterar' => PessoaEscopo::temPermissaoNoPapel($c, $request->user(), 'update'),
+            'pode_apagar' => PessoaEscopo::temPermissaoNoPapel($c, $request->user(), 'delete')] + $this->dados->situacao($c);
+    }
+
+    /** @return list<mixed> */
+    private function forma(): array
+    {
+        return ['required', Rule::in(array_keys(DadosDoCliente::PEDIDO_POR))];
+    }
+
+    private function cliente(Request $request, int $id, string $acao): Contact
+    {
+        $biz = (int) $request->session()->get('user.business_id');
+        abort_unless($this->regras->ligada($biz, DadosDoCliente::REGRA), 404);
+        $c = Contact::where('business_id', $biz)->findOrFail($id);
+        abort_unless(PessoaEscopo::temPermissaoNoPapel($c, $request->user(), $acao) && PessoaEscopo::podeVerContato($c, $request->user()), 403);
+
+        return $c;
+    }
+}

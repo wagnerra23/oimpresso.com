@@ -16,18 +16,20 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 5 |
+| US no SPEC | 7 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 0 |
 | Telas com `casos.md` | 1 |
-| UC declarados | 15 |
-| UC com teste que os cita | 14 |
+| UC declarados | 45 |
+| UC com teste que os cita | 44 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
 | Lacuna | O que falta escrever |
 |---|---|
 | `US-ESTOQUE-002` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Contagem de inventário: abrir, contar com coletor, ver diver |
+| `US-ESTOQUE-006` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O servidor confere filial, produto, quantidade e total antes |
+| `US-ESTOQUE-007` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pedido, transferência e ordem de fabricação fecham a conta,  |
 
 ### Backlog — NÃO é lacuna
 
@@ -58,6 +60,36 @@ authority: generated
 | UC-EST-08 | Movimentacao | 🧪 aguarda veredito da lane |
 | UC-EST-08B | Movimentacao | 🧪 aguarda veredito da lane |
 | UC-EST-09 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-20 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-21 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-22 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-23 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-24 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-25 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-26 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-27 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-28 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-29 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-30 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-31 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-32 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-33 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-34 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-35 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-36 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-37 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-38 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-39 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-40 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-41 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-42 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-43 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-44 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-45 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-46 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-47 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-48 | Movimentacao | 🧪 aguarda veredito da lane |
+| UC-EST-49 | Movimentacao | 🧪 aguarda veredito da lane |
 | UC-INV-02 | Movimentacao | 🧪 aguarda veredito da lane |
 | UC-INV-03 | Movimentacao | 🧪 aguarda veredito da lane |
 | UC-INV-05 | Movimentacao | 🧪 aguarda veredito da lane |

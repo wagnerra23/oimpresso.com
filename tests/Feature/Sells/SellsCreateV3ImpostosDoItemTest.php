@@ -138,6 +138,9 @@ it('UC-V407 · a aba Tributação mostra a prévia da emissão, igual ao simulad
         ->getJson("/nfe-brasil/tributacao/simular?product_id={$pid}&quantidade=3&valor_unitario=333.33&uf_destino={$uf}")
         ->assertOk()
         ->json();
+    // O preço de 2027 (UC-NFTR-98) é só de quem configura: traz custo e margem, que quem vende não vê.
+    expect($sim)->toHaveKey('reforma')->and($res)->not->toHaveKey('reforma');
+    unset($sim['reforma']);
     expect($res)->toBe($sim);
 
     // Caminho 2 — conta à mão. Base = 3 × 333,33 = 999,99.

@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\SellingPriceGroup;
+use App\Services\Acesso\ModelosDeFuncao;
+use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\RegistroDeAcesso;
 use App\User;
 use App\Utils\FormularioDeFuncao;
 use App\Utils\ModuleUtil;
@@ -147,7 +150,30 @@ class RoleController extends Controller
 
             $html = $this->create()->render();
 
-            return ['id' => null] + FormularioDeFuncao::extrair($html, 'role_add_form');
+            return ['id' => null, 'modelos' => ModelosDeFuncao::todos()] + FormularioDeFuncao::extrair($html, 'role_add_form');
+        }
+
+        // Copiar: formulário de função nova com as caixas da original marcadas. Só grava ao salvar.
+        if (preg_match('/^copia-(\d+)$/', $funcao, $m) === 1) {
+            if (! auth()->user()->can('roles.create')) {
+                abort(403, 'Unauthorized action.');
+            }
+            $original = Role::where('business_id', $business_id)->with('permissions')->findOrFail((int) $m[1]);
+            abort_if($original->name === 'Admin#'.$business_id, 403, 'A função de administrador não se copia.');
+            $editor = FormularioDeFuncao::extrair($this->create()->render(), 'role_add_form');
+            $tem = $original->permissions->pluck('name')->all();
+            foreach ($editor['grupos'] as &$grupo) {
+                foreach ($grupo['itens'] as &$item) {
+                    $item['marcado'] = $item['campo'] === 'is_service_staff'
+                        ? (bool) $original->getAttribute('is_service_staff')
+                        : in_array($item['valor'], $tem, true);
+                }
+                unset($item);
+            }
+            unset($grupo);
+            $editor['nome'] = str_replace('#'.$business_id, '', $original->name).' (cópia)';
+
+            return ['id' => null] + $editor;
         }
 
         if (! auth()->user()->can('roles.update')) {
@@ -243,13 +269,20 @@ class RoleController extends Controller
 
                 $permissions = $this->__somenteDoCatalogo($permissions);
 
-                $this->__createPermissionIfNotExists($permissions);
+                $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), null, $permissions, (int) $business_id);
+                if ($motivo === null) {
+                    $this->__createPermissionIfNotExists($permissions);
 
-                if (! empty($permissions)) {
-                    $role->syncPermissions($permissions);
+                    if (! empty($permissions)) {
+                        $role->syncPermissions($permissions);
+                    }
+                    $registro = app(RegistroDeAcesso::class);
+                    $registro->mudou($role, 'funcao_criada', [], $registro->daFuncao($role), (int) $business_id);
+                } else {
+                    $role->delete();
                 }
-                $output = ['success' => 1,
-                    'msg' => __('user.role_added'),
+                $output = ['success' => $motivo === null ? 1 : 0,
+                    'msg' => $motivo ?? __('user.role_added'),
                 ];
             } else {
                 $output = ['success' => 0,
@@ -341,6 +374,9 @@ class RoleController extends Controller
                 // o filtro; index/edit/destroy já filtravam. Fora do padrão, não decisão.
                 $role = Role::where('business_id', $business_id)->findOrFail($id);
 
+                $registro = app(RegistroDeAcesso::class);
+                $antes = $registro->daFuncao($role);
+
                 if (! $role->is_default || $role->name == 'Cashier#'.$business_id) {
                     if ($role->name == 'Cashier#'.$business_id) {
                         $role->is_default = 0;
@@ -372,14 +408,17 @@ class RoleController extends Controller
                     $permissions = $this->__somenteDoCatalogo($permissions);
                     $permissions = $this->__preservaNaoOfertadas($permissions, $role);
 
-                    $this->__createPermissionIfNotExists($permissions);
+                    $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), $role, $permissions, (int) $business_id);
+                    if ($motivo === null) {
+                        $this->__createPermissionIfNotExists($permissions);
 
-                    if (! empty($permissions)) {
+                        // Vazio também grava: desmarcar tudo tira tudo.
                         $role->syncPermissions($permissions);
+                        $registro->mudou($role, 'funcao_alterada', $antes, $registro->daFuncao($role), (int) $business_id);
                     }
 
-                    $output = ['success' => 1,
-                        'msg' => __('user.role_updated'),
+                    $output = ['success' => $motivo === null ? 1 : 0,
+                        'msg' => $motivo ?? __('user.role_updated'),
                     ];
                 } else {
                     $output = ['success' => 0,
@@ -451,6 +490,8 @@ class RoleController extends Controller
                 }
 
                 if (! $role->is_default || $role->name == 'Cashier#'.$business_id) {
+                    $registro = app(RegistroDeAcesso::class);
+                    $registro->mudou($role, 'funcao_excluida', $registro->daFuncao($role), [], (int) $business_id);
                     $role->delete();
                     $output = ['success' => true,
                         'msg' => __('user.role_deleted'),
