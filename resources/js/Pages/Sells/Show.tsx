@@ -190,6 +190,8 @@ interface ItemSoTexto {
 interface ShowDetail {
   lines: SaleLine[];
   itens_texto?: ItemSoTexto[];
+  /** Somam no total sem ser produto: mão de obra, serviço de terceiro, taxa. */
+  valores_a_parte?: { nome: string; valor: number }[];
   custo?: CustoOrcamento | null;
   entrega?: EntregaVenda | null;
   acesso?: AcessoOrcamento | null;
@@ -943,6 +945,7 @@ interface ShowDetailSectionsProps {
 function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDetailSectionsProps) {
   if (!detail) return <DetailSkeleton />;
   const itensTexto = detail.itens_texto ?? [];
+  const aParte = detail.valores_a_parte ?? [];
 
   return (
     <>
@@ -952,12 +955,12 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
           <Package className="h-4 w-4 text-muted-foreground" />
           <h2 className="font-semibold text-sm">Itens da venda</h2>
           <span className="ml-auto text-xs text-muted-foreground">
-            {detail.lines.length + itensTexto.length} item(s)
+            {detail.lines.length + itensTexto.length + aParte.length} item(s)
           </span>
         </div>
         {detail.acesso && <AcessoDoOrcamento acesso={detail.acesso} />}
         {detail.custo && <CustoDoOrcamento custo={detail.custo} />}
-        {detail.lines.length === 0 && itensTexto.length === 0 ? (
+        {detail.lines.length === 0 && itensTexto.length === 0 && aParte.length === 0 ? (
           <EmptyState
             icon="package"
             title="Nenhum item"
@@ -1019,6 +1022,12 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                   <td className="px-5 py-3 text-right tabular-nums font-semibold">
                     {item.valor_unitario !== null ? formatBRL(item.valor_unitario * item.quantidade) : '—'}
                   </td>
+                </tr>
+              ))}
+              {aParte.map((v) => (
+                <tr key={`a-parte-${v.nome}`} className="border-t border-border" data-valor-a-parte>
+                  <td className="px-5 py-3 font-medium" colSpan={4}>{v.nome}</td>
+                  <td className="px-5 py-3 text-right tabular-nums font-semibold">{formatBRL(v.valor)}</td>
                 </tr>
               ))}
             </tbody>

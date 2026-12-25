@@ -6,7 +6,9 @@
 // aqui: gerar venda é no board producao-oficina (lado da oficina). Varejo/ROTA
 // LIVRE recebe journey.show=false e nada renderiza.
 
+import { Link } from '@inertiajs/react';
 import { Check } from 'lucide-react';
+import { enderecoDaOs } from './enderecoDaOs';
 
 export interface JourneyNode {
   key: string;
@@ -77,7 +79,8 @@ export default function SaleJourneyStepper({ journey }: Props) {
 
         {journey.os_ref && (
           <span className="text-xs text-muted-foreground">
-            Origem: <span className="font-medium text-foreground">{journey.os_ref}</span>
+            Origem:{' '}
+            <Link href={enderecoDaOs(journey.os_ref)} className="font-medium text-foreground underline underline-offset-2">OS {journey.os_ref}</Link>
           </span>
         )}
       </div>

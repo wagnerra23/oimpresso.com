@@ -169,7 +169,7 @@ export default function VendaDerivadaCard({ venda }: { venda: VendaDerivada }) {
           </code>
         </div>
         <div className="mt-1 text-[11px] font-medium text-emerald-800/80">
-          Auto-criada na transição para "Pronto" (ADR 0192)
+          Criada quando o serviço ficou pronto
         </div>
       </div>
 

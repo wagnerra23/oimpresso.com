@@ -268,3 +268,6 @@ tests/js/repair-show-timeline.test.tsx
 tests/js/repair-device-models-filtro.test.tsx
 # Comportamento React — Jurídico e Direitos, "hoje" é o dia de Brasília também depois das 21h
 tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx
+
+# Venda que nasceu de uma OS — valores à parte e o link da OS (UC-VSHOW-32)
+tests/js/sells-venda-da-oficina.test.tsx

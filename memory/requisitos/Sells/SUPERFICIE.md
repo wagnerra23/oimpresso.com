@@ -293,6 +293,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [descontosDaLoja.ts](../../../resources/js/Pages/Sells/_components/descontosDaLoja.ts)
 - [dropdownEntries.ts](../../../resources/js/Pages/Sells/_components/dropdownEntries.ts)
 - [edicaoVenda.ts](../../../resources/js/Pages/Sells/_components/edicaoVenda.ts)
+- [enderecoDaOs.ts](../../../resources/js/Pages/Sells/_components/enderecoDaOs.ts)
 - [listaSimplesHooks.ts](../../../resources/js/Pages/Sells/_components/listaSimplesHooks.ts)
 - [metodosRapidos.ts](../../../resources/js/Pages/Sells/_components/metodosRapidos.ts)
 - [naturezaLancamento.ts](../../../resources/js/Pages/Sells/_components/naturezaLancamento.ts)
