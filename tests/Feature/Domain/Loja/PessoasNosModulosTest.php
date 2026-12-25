@@ -36,7 +36,8 @@ function pnmTabelas(string $regra): array
 it('UC-DPESL-03 · toda tabela ligada à ficha está na cópia ou é avisada no LEIA-ME', function () {
     $ligadas = pnmTabelas("c.column_name in ('contact_id', 'contato_id', 'cliente_id')");
     $conhecidas = [...PNM_TRATADAS, ...array_keys(CopiaDosModulos::ENTRA), ...array_keys(CopiaDosModulos::FORA)];
-    expect(array_values(array_diff($ligadas, $conhecidas)))->toBe([], 'classifique em CopiaDosModulos');
+    expect(array_values(array_diff($ligadas, $conhecidas)))->toBe([], 'classifique em CopiaDosModulos')
+        ->and(array_keys(CopiaDosModulos::ENTRA))->toEqualCanonicalizing(array_keys(CopiaDosModulos::QUEM), 'diga em QUEM quem leva cada assunto');
 });
 
 it('UC-VLOJ-381 · toda coluna de telefone, e-mail ou documento de pessoa some no fim do contrato', function () {
@@ -107,21 +108,38 @@ it('UC-DPESL-03 · agendamento, OS, veículo, ligação e clínica entram na có
         DB::table('crm_call_logs')->insert($q + ['contact_id' => $ficha, 'mobile_number' => '4899'.$placa, 'created_by' => 1]);
         DB::table('fin_dados_bancarios')->insert($q + ['contato_id' => $ficha, 'chave_pix' => 'chave-'.$placa, 'situacao' => 'conferida', 'proposta_por' => 1]);
     }
-    $gerente = $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'customer.view', 'customer.update', 'customer.delete'], $empresa);
+    $caso = ['business_id' => $biz, 'contact_id' => $c, 'titulo' => 'Caso inventado'];
+    DB::statement('SET FOREIGN_KEY_CHECKS = 0');
+    foreach (DB::table('information_schema.columns')->where('table_schema', DB::getDatabaseName())->where('table_name', 'jr_casos')->where('is_nullable', 'NO')->whereNull('column_default')->where('extra', '')->get(['column_name as n', 'data_type as t']) as $coluna) {
+        $caso += [$coluna->n => str_contains((string) $coluna->t, 'int') ? 1 : ($coluna->t === 'timestamp' || $coluna->t === 'date' ? now() : 'x')];
+    }
+    DB::table('jr_casos')->insert($caso);
+    DB::statement('SET FOREIGN_KEY_CHECKS = 1');
+    $abrir = function (string $arquivo): array {
+        $zip = new ZipArchive();
+        $zip->open($arquivo);
+        $tudo = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $tudo[(string) $zip->getNameIndex($i)] = (string) $zip->getFromIndex($i);
+        }
+        $zip->close();
+        @unlink($arquivo);
+
+        return $tudo;
+    };
+    // Quem só cuida do cadastro leva o cadastro; o resto é dito, não mostrado.
+    CaixaDaLoja::entrar($this, $this->usuarioComPermissoes(['customer.view', 'customer.update'], $empresa)->fresh());
+    $so = $abrir($this->get("/cliente/{$c}/dados-pessoais/copia?pedido_por=email")->assertOk()->baseResponse->getFile()->getPathname());
+    expect(array_diff(array_keys($so), ['Cadastro.csv', 'Endereços.csv', 'Anotações.csv', 'Pedidos e autorizações.csv', 'LEIA-ME.txt']))->toBe([])
+        ->and($so['LEIA-ME.txt'])->toContain('veículos', 'pedidos de consulta', 'ligações', 'casos no jurídico, pedidos ao advogado')->not->toContain('Caso inventado', 'MIA1B23');
+
+    $gerente = $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'customer.view', 'customer.update', 'customer.delete', 'oficinaauto.vehicle.view', 'clinica.agenda', 'crm.view_all_call_log'], $empresa);
     $funcao = $gerente->roles->sole();
     CaixaDaLoja::entrar($this, $gerente->fresh());
 
-    $arquivo = $this->get("/cliente/{$c}/dados-pessoais/copia?pedido_por=email")->assertOk()->baseResponse->getFile()->getPathname();
-    $zip = new ZipArchive();
-    $zip->open($arquivo);
-    $tudo = [];
-    for ($i = 0; $i < $zip->numFiles; $i++) {
-        $tudo[(string) $zip->getNameIndex($i)] = (string) $zip->getFromIndex($i);
-    }
-    $zip->close();
-    @unlink($arquivo);
+    $tudo = $abrir($this->get("/cliente/{$c}/dados-pessoais/copia?pedido_por=email")->assertOk()->baseResponse->getFile()->getPathname());
     expect($tudo['Veículos.csv'])->toContain('MIA1B23')->and($tudo['Pedidos de consulta.csv'])->toContain('Pessoa MIA1B23')->and($tudo['Ligações.csv'])->toContain('4899MIA1B23')
-        ->and($tudo['LEIA-ME.txt'])->toContain('chave Pix para receber')->and(implode('', $tudo))->not->toContain('OUT0A00', 'chave-MIA1B23');
+        ->and($tudo['LEIA-ME.txt'])->toContain('chave Pix para receber')->and(implode('', $tudo))->not->toContain('OUT0A00', 'chave-MIA1B23', 'Caso inventado');
 
     app(RegrasDaEmpresa::class)->salvar($biz, ['campos_escondidos' => ['documento' => [$funcao->id]]]);
     $this->getJson("/cliente/{$c}/dados-pessoais")->assertJsonPath('pode_copiar', false);

@@ -15,13 +15,14 @@ use Illuminate\Support\Facades\Schema;
  * acusa a tabela nova que ninguém classificou.
  *
  * O caminho diz como chegar à ficha: `coluna` é a própria ficha; `coluna>tabela` passa por outra. Sem caminho, a linha não
- * diz de quem é: só sai com a empresa inteira. Tier 0: a empresa é sempre explícita.
+ * diz de quem é: só sai com a empresa inteira. O que o banco não deixa mudar (documento assinado e trilha do processo
+ * jurídico) fica: é a guarda do advogado. Tier 0: a empresa é sempre explícita.
  */
 final class PessoasNosModulos
 {
     /** Como cada tabela do meio aponta para a ficha. */
     private const MEIO = ['assoc_associadas' => 'contact_id', 'fisio_patients' => 'contact_id', 'np_pacientes' => 'contact_id', 'transactions' => 'contact_id', 'service_orders' => 'contact_id',
-        'comvis_orcamentos' => 'contato_id', 'cv_ordens_producao' => 'contato_id', 'vehicles' => 'contact_id'];
+        'comvis_orcamentos' => 'contato_id', 'cv_ordens_producao' => 'contato_id', 'vehicles' => 'contact_id', 'crm_deals' => 'contact_id'];
 
     /** tabela => [caminho, o que fica em cada coluna]. `{id}` vira o número da linha, onde a coluna não pode repetir; `{cifrado}`, um vazio cifrado. */
     public const LIMPA = [
@@ -38,6 +39,11 @@ final class PessoasNosModulos
         'jr_partes' => ['contact_id', ['nome' => 'Parte', 'nome_chave' => 'parte', 'documento' => null, 'documento_hash' => null]],
         'jr_cadastros' => ['contact_id', ['dados' => '{cifrado}', 'arquivos' => '[]']],
         'jr_casos' => [null, ['titulo' => null]],
+        'jr_provas' => [null, ['titulo' => 'Documento', 'texto_lido' => null, 'sugestao' => null]],
+        'jr_andamentos' => [null, ['texto' => '', 'para_cliente' => null]],
+        'forja_motor_emails' => [null, ['remetente' => null, 'remetente_nome' => null, 'assunto' => null]],
+        'forja_motor_memoria' => [null, ['texto' => '', 'pessoa_nome' => null, 'dados' => null]],
+        'employee_performance' => [null, ['heuristic_name' => null, 'display_name' => null, 'temas_dominantes' => null]],
         'np_convites_profissional' => ['contact_id', ['nome_paciente' => 'Paciente', 'nome_profissional' => 'Profissional', 'contato_mascara' => '']],
         'loja_auto_pedidos' => ['venda_id>transactions', ['cpf' => null]],
         'loja_nivel_da_venda' => ['contact_id', ['nome' => null]],
@@ -64,6 +70,12 @@ final class PessoasNosModulos
         'crm_schedules' => ['contact_id', ['title' => 'Atividade', 'description' => null, 'followup_additional_info' => null]],
         'crm_proposals' => ['contact_id', ['subject' => 'Proposta', 'body' => '', 'cc' => null, 'bcc' => null]],
         'crm_deals' => ['contact_id', ['titulo' => 'Negócio', 'metadata' => null]],
+        'crm_negocio_pessoas' => ['deal_id>crm_deals', ['nome' => 'Pessoa', 'email' => null, 'telefone' => null]],
+        'crm_ofertas' => ['contact_id', ['decidida_por' => null, 'decidida_cargo' => null, 'decidida_ip' => null, 'decidida_navegador' => null]],
+        'crm_fechamentos' => ['contact_id', ['aceito_por' => null, 'assinantes' => null]],
+        'crm_implantacoes' => ['contact_id', ['aceita_por' => null]],
+        'whatsapp_atendimentos' => ['contact_id', ['solucao' => null, 'respostas_do_formulario' => null]],
+        'whatsapp_apontamentos' => ['contact_id', ['descricao' => null]],
         'clients_feedbacks' => ['contact_id', ['reporter_name' => null, 'literal' => '', 'contexto' => null, 'signature' => null, 'browser_console_dump' => null, 'screenshot_url' => null, 'url_seen' => null]],
         'whatsapp_reminders' => ['contact_id', ['body' => '']],
         'fin_extrato_lancamentos' => [null, ['contraparte_nome' => null, 'contraparte_documento' => null, 'descricao' => 'Lançamento', 'raw_payload' => '{}']],
@@ -82,7 +94,7 @@ final class PessoasNosModulos
 
     /** A linha inteira é da pessoa e não serve a mais nada. tabela => caminho */
     public const APAGA = ['fisio_patient_social' => 'patient_id>fisio_patients', 'assoc_aposentadoria' => 'associada_id>assoc_associadas', 'clinica_rascunhos' => 'contact_id', 'fin_dados_bancarios' => 'contato_id',
-        'loja_chamadas' => 'contact_id', 'crm_rfm_clientes' => 'contact_id', 'whatsapp_lid_pn_map' => null];
+        'loja_chamadas' => 'contact_id', 'crm_rfm_clientes' => 'contact_id', 'whatsapp_lid_pn_map' => null, 'whatsapp_dados_do_cliente' => 'contact_id'];
 
     /** @return int quantos registros foram limpos */
     public function daPessoa(int $businessId, int $contactId): int

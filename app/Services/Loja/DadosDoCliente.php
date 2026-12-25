@@ -56,7 +56,7 @@ final class DadosDoCliente
         $biz = (int) $c->business_id;
         $ultimo = fn (string $tipo) => $this->registros($biz, (int) $c->id)->where('tipo', $tipo)->orderByDesc('id')->first(['pedido_por', 'resumo', 'created_at']);
         $consentiu = $ultimo('consentimento');
-        $apagado = $ultimo('apagar');
+        $apagado = $this->estaApagado($c) ? $ultimo('apagar') : null;
 
         return [
             'whatsapp' => $c->whatsapp_consent === null ? null : (bool) $c->whatsapp_consent,
@@ -100,7 +100,7 @@ final class DadosDoCliente
             if (! $contratoEncerrado && ($porque = $this->impedimentos($c)) !== []) {
                 throw new LojaException('Ainda não dá para apagar: '.implode(' ', $porque));
             }
-            $nome = "Cliente {$id} (dados apagados)";
+            $nome = self::nomeApagado($id);
             $documento = self::documento($c) ?: null;
             $pistas = $this->pistas($c);
 
@@ -125,9 +125,10 @@ final class DadosDoCliente
             $this->pessoasDela($biz, $id, $vendas->all(), $resumo);
             $arquivos = $this->anexos($biz, $id, $resumo);
             $this->financeiro($biz, $id, $nome);
+            $this->pagamentos($biz, fn ($q) => $q->where(fn ($w) => $w->where('payment_for', $id)->orWhereIn('transaction_id', DB::table('transactions')->where('business_id', $biz)->where('contact_id', $id)->select('id'))), $pistas, $nome);
             // O histórico de alterações guarda nome, telefone e e-mail antigos: fica a data e quem mexeu, sai o conteúdo.
             $resumo['Histórico de alterações'] = app(SeloDaAuditoria::class)->apagarConteudo(fn ($q) => $q->where('subject_type', Contact::class)->where('subject_id', $id));
-            $resumo['Histórico das vendas'] = $this->historicoDasVendas($c, $vendas->all());
+            $resumo['Histórico das vendas'] = $this->historicoDasVendas($vendas->all(), $pistas, $nome);
             DB::table('users')->where('business_id', $biz)->where('crm_contact_id', $id)->get(['id'])->each(fn ($u) => DB::table('users')->where('id', $u->id)->update($this->existentes('users', [
                 'allow_login' => 0, 'first_name' => 'Contato', 'last_name' => null, 'username' => "apagado-{$u->id}", 'email' => null, 'contact_no' => null, 'address' => null, 'contact_number' => null, 'alt_number' => null, 'family_number' => null])));
 
@@ -164,6 +165,7 @@ final class DadosDoCliente
         }
         $this->limpar('cobrancas', ['payer_name', 'payer_cpf_cnpj', 'payer_email', 'payload_gateway'], $daEmpresa);
         $this->limpar('loja_pedidos', ['endereco'], $daEmpresa);
+        $this->pagamentos($biz, fn ($q) => $q, null);
         $this->limpar('transactions', ['cpf_nota'], fn ($q) => $q->where('business_id', $biz)->when(Schema::hasTable('nfe_emissoes'),
             fn ($w) => $w->whereNotIn('id', DB::table('nfe_emissoes')->where('business_id', $biz)->whereNotNull('transaction_id')->select('transaction_id'))));
         if (Schema::hasTable('crm_call_logs')) {
@@ -171,24 +173,39 @@ final class DadosDoCliente
         }
     }
 
-    /** O histórico da venda repete o nome, o telefone ou o documento em algumas alterações: nessas sai o conteúdo. @param array<int|string, mixed> $vendas */
-    private function historicoDasVendas(Contact $c, array $vendas): int
+    /** No histórico da venda, o que ele diz da venda. Aqui não se procura a pessoa: valor, situação e data ficam sempre. */
+    private const DA_VENDA = '/(^|_)(status|type|total|amount|tax|id|date|agent|split|automatic|motivo)$|^(total|final|rp)_|^(invoice|ref)_no$|^paid_on$/';
+
+    /**
+     * O histórico da venda repete o nome, o telefone, o e-mail ou o documento em alguns valores (o e-mail do lembrete, o recado da
+     * entrega): sai só isso, e o que mudou na venda continua lá. Procura nos valores, nunca no nome dos campos.
+     *
+     * @param  array<int|string, mixed>  $vendas
+     * @param  list<string>  $pistas
+     */
+    private function historicoDasVendas(array $vendas, array $pistas, string $nome): int
     {
-        $achar = [];
-        foreach (array_filter([$c->name, $c->supplier_business_name, $c->email, $c->mobile, $c->cpf_cnpj, $c->tax_number]) as $texto) {
-            if (mb_strlen(trim((string) $texto)) >= 5) {
-                array_push($achar, trim((string) $texto), trim((string) json_encode(trim((string) $texto)), '"'));
+        $novos = [];
+        foreach ($pistas === [] ? [] : array_chunk($vendas, 500) as $lote) {
+            foreach (DB::table('activity_log')->where('subject_type', Transaction::class)->whereIn('subject_id', $lote)->whereNotNull('properties')->select(['id', 'properties'])->lazyById(1000) as $l) {
+                $antes = json_decode((string) $l->properties, true);
+                if (! is_array($antes)) {
+                    continue;
+                }
+                $depois = $antes;
+                array_walk_recursive($depois, function (mixed &$valor, int|string $campo) use ($pistas, $nome): void {
+                    if ((is_string($valor) || is_int($valor)) && ! preg_match(self::DA_VENDA, (string) $campo)) {
+                        $limpo = preg_replace($pistas, $nome, (string) $valor);
+                        $valor = $limpo === null || $limpo === (string) $valor ? $valor : $limpo;
+                    }
+                });
+                if ($depois !== $antes) {
+                    $novos[(int) $l->id] = (string) json_encode($depois, JSON_UNESCAPED_UNICODE);
+                }
             }
-        }
-        if ($achar === [] || $vendas === []) {
-            return 0;
         }
 
-        return app(SeloDaAuditoria::class)->apagarConteudo(fn ($q) => $q->where('subject_type', Transaction::class)->whereIn('subject_id', $vendas)->where(function ($w) use ($achar): void {
-            foreach (array_unique($achar) as $texto) {
-                $w->orWhere('properties', 'like', '%'.addcslashes($texto, '%_\\').'%');
-            }
-        }));
+        return $novos === [] ? 0 : app(SeloDaAuditoria::class)->apagarConteudo(fn ($q) => $q->whereIn('id', array_keys($novos)), $novos);
     }
 
     /** @return list<string> */
@@ -290,6 +307,30 @@ final class DadosDoCliente
         }
     }
 
+    /**
+     * O titular, o número e a validade do cartão, o cheque e a conta saem do pagamento; valor, forma, data e autorização ficam. Na
+     * observação só some o que é dela; no fim do contrato, a observação inteira.
+     *
+     * @param  list<string>|null  $pistas
+     */
+    private function pagamentos(int $biz, callable $onde, ?array $pistas, string $nome = ''): void
+    {
+        $da = function () use ($biz, $onde) {
+            $q = DB::table('transaction_payments')->where(fn ($w) => $w->where('business_id', $biz)->orWhere(fn ($s) => $s->whereNull('business_id')->whereIn('transaction_id', DB::table('transactions')->where('business_id', $biz)->select('id'))));
+            $onde($q);
+
+            return $q;
+        };
+        foreach ($pistas === null || $pistas === [] ? [] : $da()->whereNotNull('note')->select(['id', 'note'])->lazyById(500) as $p) {
+            $novo = preg_replace($pistas, $nome, (string) $p->note);
+            if ($novo !== null && $novo !== (string) $p->note) {
+                DB::table('transaction_payments')->where('id', $p->id)->update(['note' => $novo]);
+            }
+        }
+        $da()->update($this->existentes('transaction_payments', array_fill_keys(['card_holder_name', 'card_number', 'card_month', 'card_year', 'card_security', 'cheque_number', 'bank_account_number',
+            ...($pistas === null ? ['note'] : [])], null)));
+    }
+
     /** @param list<string> $pistas */
     private function textos(int $biz, int $id, array $pistas, string $nome): void
     {
@@ -358,10 +399,22 @@ final class DadosDoCliente
     private function travar(Contact $c): void
     {
         DB::table('contacts')->where('business_id', $c->business_id)->where('id', $c->id)->lockForUpdate()->first(['id']);
-        if ($this->registros((int) $c->business_id, (int) $c->id)->where('tipo', 'apagar')->exists()) {
+        $c->refresh();
+        if ($this->estaApagado($c)) {
             throw new LojaException('Os dados deste cliente já foram apagados.');
         }
-        $c->refresh();
+    }
+
+    /** Pediu para apagar e a ficha segue vazia. Quem voltou e se cadastrou de novo na mesma ficha pode pedir outra vez. */
+    private function estaApagado(Contact $c): bool
+    {
+        return (string) $c->name === self::nomeApagado((int) $c->id) && ! filled($c->mobile) && ! filled($c->email) && self::documento($c) === ''
+            && $this->registros((int) $c->business_id, (int) $c->id)->where('tipo', 'apagar')->exists();
+    }
+
+    public static function nomeApagado(int $id): string
+    {
+        return "Cliente {$id} (dados apagados)";
     }
 
     /** @param array<string, mixed> $mais */

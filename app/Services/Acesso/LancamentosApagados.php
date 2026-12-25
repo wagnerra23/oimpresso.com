@@ -61,6 +61,7 @@ final class LancamentosApagados
                     'itens' => $linhas,
                     'producao' => $itens === 'transaction_sell_lines' && Schema::hasTable('sell_line_producao')
                         ? DB::table('sell_line_producao')->where('business_id', $t->business_id)->whereIn('transaction_sell_line_id', $linhas->pluck('id'))->get() : [],
+                    'parcelas' => Schema::hasTable('fin_titulos') ? DB::table('fin_titulos')->where('business_id', $t->business_id)->where('origem', ['sell' => 'venda', 'purchase' => 'compra', 'expense' => 'despesa'][$tipo] ?? '')->where('origem_id', $t->id)->whereNull('deleted_at')->count() : 0,
                     'pagamentos' => DB::table('transaction_payments')->where('transaction_id', $t->id)->orderBy('id')->get(self::PAGAMENTO),
                 ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             ]);
@@ -142,7 +143,7 @@ final class LancamentosApagados
             $dados = ['status' => 'pending'] + $dados;
         }
         $campo = $venda || $a->tipo === 'sales_order' ? 'staff_note' : 'additional_notes';
-        $dados[$campo] = trim((string) ($dados[$campo] ?? '')."\n".$this->aviso($a, $d['pagamentos']));
+        $dados[$campo] = trim((string) ($dados[$campo] ?? '')."\n".$this->aviso($a, $d['pagamentos'], (int) ($d['parcelas'] ?? 0)));
         $dados = array_intersect_key($dados, array_flip(Schema::getColumnListing('transactions')));
         if (in_array($a->tipo, ['purchase', 'expense'], true)) {
             // Compra e despesa voltam devendo: gravadas como as telas gravam, o Financeiro faz a conta a pagar e o mês fechado recusa.
@@ -156,12 +157,13 @@ final class LancamentosApagados
     }
 
     /** @param list<array<string, mixed>> $pagamentos */
-    private function aviso(object $a, array $pagamentos): string
+    private function aviso(object $a, array $pagamentos, int $parcelas): string
     {
         $pago = array_sum(array_map(fn (array $p) => (float) $p['amount'] * ($p['is_return'] ? -1 : 1), $pagamentos));
 
         return 'Recuperado: era '.(filled($a->numero) ? $a->numero : $a->original_id).', apagado em '.date('d/m/Y H:i', (int) strtotime((string) $a->created_at)).'.'
-            .(abs($pago) >= 0.005 ? ' Tinha pagamento de '.number_format($pago, 2, ',', '.').', que não voltou: lance de novo.' : '');
+            .(abs($pago) >= 0.005 ? ' Tinha pagamento de '.number_format($pago, 2, ',', '.').', que não voltou: lance de novo.' : '')
+            .($parcelas > 1 ? " Estava em {$parcelas} parcelas, e voltou numa conta só." : '');
     }
 
     /** @param array<string, mixed> $d */

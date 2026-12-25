@@ -313,6 +313,15 @@ it('UC-SUPRI-04 · com a alçada valendo para a compra, a direta acima do limite
         ->and($comprar('30', '300', $doPedido))->toBeNull('já entraram 300 dos 500')
         ->and($comprar('20', '200', $doPedido))->not->toBeNull();
 
+    // O pedido vale para o fornecedor dele, na hora e trocando depois.
+    $aprovado = ccPedido($this, $local, $f, [S::item($p, '40')], 400);
+    app(AlcadaDoPedido::class)->decidir(S::BIZ, (int) $aprovado->id, $gerente->fresh(), true);
+    $outro = S::fornecedor();
+    $corpo = S::compra($local, $outro, [S::item($p, '40')], '400', ['purchase_order_ids' => [(string) $aprovado->id]]);
+    $this->post('/purchases', $corpo);
+    expect(S::compraGravada($corpo['ref_no']))->toBeNull()->and(session('status')['msg'])->toBe('O pedido foi aprovado para outro fornecedor. Peça a aprovação num pedido novo.');
+    expect(fn () => Transaction::findOrFail($primeira->id)->update(['contact_id' => is_object($outro) ? $outro->id : $outro]))->toThrow(Illuminate\Validation\ValidationException::class);
+
     // Aumentar depois também não passa; quem aprova o valor lança direto.
     expect(fn () => Transaction::findOrFail($primeira->id)->update(['final_total' => 900]))->toThrow(Illuminate\Validation\ValidationException::class);
     Transaction::findOrFail($primeira->id)->update(['additional_notes' => 'só o recado']);

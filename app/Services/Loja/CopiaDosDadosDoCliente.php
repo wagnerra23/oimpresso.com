@@ -7,12 +7,13 @@ namespace App\Services\Loja;
 use App\Contact;
 use App\Contracts\Privacidade\MostraDadosDaPessoa;
 use App\Services\Acesso\LojasPermitidas;
+use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
  * A cópia que a pessoa pede dos próprios dados (UC-DPESL-03): um zip com uma planilha por assunto. Só lê, e registra quem
- * gerou. Cada módulo entrega o que é dele por `MostraDadosDaPessoa`. Tier 0: a empresa é sempre explícita.
+ * gerou. Quem gera leva só os assuntos que abre no sistema; o resto vai dito no LEIA-ME. Cada módulo entrega o que é dele por `MostraDadosDaPessoa`. Tier 0: a empresa é sempre explícita.
  */
 final class CopiaDosDadosDoCliente
 {
@@ -23,8 +24,10 @@ final class CopiaDosDadosDoCliente
         'tamanho_blusa' => 'Tamanho de blusa', 'tamanho_calca' => 'Tamanho de calça', 'tamanho_calcado' => 'Tamanho de calçado', 'obs_comercial' => 'Observação', 'mensagem_venda' => 'Mensagem na venda',
         'whatsapp_consent' => 'Aceita WhatsApp', 'email_consent' => 'Aceita e-mail', 'consent_updated_at' => 'Resposta registrada em', 'created_at' => 'Cadastrado em'];
 
+    private const QUEM = ['Vendas' => CopiaDosModulos::VENDAS, 'Itens das vendas' => CopiaDosModulos::VENDAS, 'Pagamentos' => CopiaDosModulos::VENDAS, 'Contas' => CopiaDosModulos::CONTAS];
+
     /** @return string caminho do zip temporário; quem chama apaga depois de enviar */
-    public function gerar(Contact $c, string $pedidoPor, int $userId): string
+    public function gerar(Contact $c, string $pedidoPor, User $quem): string
     {
         $caminho = (string) tempnam(sys_get_temp_dir(), 'titular');
         $zip = new \ZipArchive();
@@ -32,17 +35,17 @@ final class CopiaDosDadosDoCliente
             throw new LojaException('Não deu para montar o arquivo. Tente de novo.');
         }
         $contagem = [];
-        foreach ($this->assuntos($c) as $nome => ['colunas' => $colunas, 'linhas' => $linhas]) {
+        foreach ($this->assuntos($c, $quem) as $nome => ['colunas' => $colunas, 'linhas' => $linhas]) {
             [$csv, $quantas] = $this->planilha($colunas, $linhas);
             if ($quantas > 0) {
                 $zip->addFromString("{$nome}.csv", $csv);
                 $contagem[$nome] = $quantas;
             }
         }
-        $zip->addFromString('LEIA-ME.txt', $this->leiaMe($c));
+        $zip->addFromString('LEIA-ME.txt', $this->leiaMe($c, $quem));
         $zip->close();
 
-        DB::table('loja_pedidos_de_dados')->insert(['business_id' => $c->business_id, 'contact_id' => $c->id, 'tipo' => 'copia', 'pedido_por' => $pedidoPor, 'user_id' => $userId, 'created_at' => now(),
+        DB::table('loja_pedidos_de_dados')->insert(['business_id' => $c->business_id, 'contact_id' => $c->id, 'tipo' => 'copia', 'pedido_por' => $pedidoPor, 'user_id' => $quem->id, 'created_at' => now(),
             'resumo' => json_encode($contagem, JSON_UNESCAPED_UNICODE)]);
         activity('crm.contact')->performedOn($c)->withProperties(['copia_dos_dados' => array_keys($contagem)])->log('Cópia dos dados pessoais gerada a pedido');
 
@@ -50,7 +53,7 @@ final class CopiaDosDadosDoCliente
     }
 
     /** @return array<string, array{colunas: list<string>, linhas: iterable<int, list<mixed>>}> */
-    private function assuntos(Contact $c): array
+    private function assuntos(Contact $c, User $quem): array
     {
         $biz = (int) $c->business_id;
         $id = (int) $c->id;
@@ -88,9 +91,14 @@ final class CopiaDosDadosDoCliente
             'Pedidos e autorizações' => $tabela('loja_pedidos_de_dados', ['created_at' => 'Quando', 'tipo' => 'O quê', 'pedido_por' => 'Por onde', 'whatsapp' => 'Aceitou WhatsApp', 'email' => 'Aceitou e-mail'],
                 fn ($q) => $q->where('contact_id', $id)->orderBy('id')),
         ];
-        $saida += app(CopiaDosModulos::class)->assuntos($biz, $id);
+        foreach (self::QUEM as $assunto => $permissoes) {
+            if (! CopiaDosModulos::pode($quem, $permissoes)) {
+                unset($saida[$assunto]);
+            }
+        }
+        $saida += app(CopiaDosModulos::class)->assuntos($biz, $id, $quem);
         foreach (app()->tagged(MostraDadosDaPessoa::ETIQUETA) as $modulo) {
-            $saida += $modulo->mostrar($biz, $id);
+            $saida += CopiaDosModulos::pode($quem, $modulo->quemVe()) ? $modulo->mostrar($biz, $id) : [];
         }
 
         return $saida;
@@ -119,10 +127,25 @@ final class CopiaDosDadosDoCliente
         return [$csv, $n];
     }
 
-    private function leiaMe(Contact $c): string
+    private function leiaMe(Contact $c, User $quem): string
     {
         $empresa = (string) DB::table('business')->where('id', $c->business_id)->value('name');
-        $faltam = app(CopiaDosModulos::class)->faltam((int) $c->business_id, (int) $c->id);
+        [$biz, $id] = [(int) $c->business_id, (int) $c->id];
+        $faltam = app(CopiaDosModulos::class)->faltam($biz, $id, $quem);
+        if (! CopiaDosModulos::pode($quem, CopiaDosModulos::VENDAS) && DB::table('transactions')->where('business_id', $biz)->where('contact_id', $id)->whereIn('type', ['sell', 'sell_return'])->exists()) {
+            $faltam[] = 'vendas e pagamentos';
+        }
+        if (! CopiaDosModulos::pode($quem, CopiaDosModulos::CONTAS) && DB::table('fin_titulos')->where('business_id', $biz)->where('cliente_id', $id)->whereNull('deleted_at')->exists()) {
+            $faltam[] = 'contas';
+        }
+        foreach (app()->tagged(MostraDadosDaPessoa::ETIQUETA) as $modulo) {
+            foreach (CopiaDosModulos::pode($quem, $modulo->quemVe()) ? [] : $modulo->mostrar($biz, $id) as $assunto => ['linhas' => $linhas]) {
+                foreach ($linhas as $_) {
+                    $faltam[] = mb_strtolower($assunto);
+                    break;
+                }
+            }
+        }
 
         return "Cópia dos dados pessoais que {$empresa} guarda.\r\nGerada em ".now()->format('d/m/Y H:i').", a pedido da pessoa.\r\n\r\n"
             ."Cada planilha é um assunto. Assunto sem registro não aparece.\r\nAnotações internas da equipe e prontuário de saúde não estão aqui: o prontuário é pedido ao profissional.\r\n"

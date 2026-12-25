@@ -86,11 +86,17 @@ it('UC-SAASS-25 · a rotina apaga pessoas e acessos, guarda a venda e não toca 
     app()->forgetInstance(GuardaDosDados::class);
     ($this->guarda)()->marcar($this->biz, 'Empresa Que Saiu', $this->dono);
     Carbon::setTestNow('2031-06-17 09:00:00');
+    // Pediu para apagar antes e voltou a se cadastrar na mesma ficha: entra de novo. A venda sem cadastro perde o titular do cartão.
+    $voltou = $cria($this->biz);
+    DB::table('loja_pedidos_de_dados')->insert(['business_id' => $this->biz, 'contact_id' => $voltou->id, 'tipo' => 'apagar', 'pedido_por' => 'loja', 'user_id' => $eu->id, 'created_at' => now()->subYear()]);
+    $pago = DB::table('transaction_payments')->insertGetId(['business_id' => $this->biz, 'transaction_id' => $venda, 'amount' => 20, 'method' => 'card', 'card_holder_name' => 'MARIA F', 'cheque_number' => '9', 'note' => 'recado', 'paid_on' => now(), 'created_by' => $eu->id]);
     $this->artisan('acesso:apagar-encerradas', ['--simular' => true])->assertSuccessful();
     expect(DB::table('contacts')->where('id', $cliente->id)->value('name'))->toBe('Maria Ficticia');
 
     $this->artisan('acesso:apagar-encerradas')->assertSuccessful();
     expect(DB::table('contacts')->where('id', $cliente->id)->value('name'))->toBe("Cliente {$cliente->id} (dados apagados)")
+        ->and(DB::table('contacts')->where('id', $voltou->id)->value('name'))->toBe("Cliente {$voltou->id} (dados apagados)")
+        ->and((array) DB::table('transaction_payments')->where('id', $pago)->first(['card_holder_name', 'cheque_number', 'note', 'method']))->toBe(['card_holder_name' => null, 'cheque_number' => null, 'note' => null, 'method' => 'card'])
         ->and(DB::table('contacts')->where('id', $deOutra->id)->value('name'))->toBe('Maria Ficticia')
         ->and((float) DB::table('transactions')->where('id', $venda)->value('final_total'))->toBe(120.5)
         ->and((array) DB::table('users')->where('id', $eu->id)->first(['first_name', 'email', 'allow_login']))->toBe(['first_name' => 'Pessoa', 'email' => null, 'allow_login' => 0])
@@ -128,7 +134,7 @@ it('UC-SEGU-27 · apagar a pedido não quebra a conferência da auditoria, e o t
 
     // O selo guardado do trecho refeito faz parte da conta, e um trecho continua o outro.
     $trecho = DB::table('acesso_selos')->whereNotNull('selo_original')->orderBy('id')->first();
-    DB::table('acesso_selos')->where('id', $trecho->id)->update(['selo_original' => $ultimo]);
+    DB::table('acesso_selos')->where('id', $trecho->id)->update(['selo_original' => hash('sha256', 'outro selo')]);
     expect($selo->conferir()['ok'])->toBeFalse();
     DB::table('acesso_selos')->where('id', $trecho->id)->update(['selo_original' => $trecho->selo_original, 'de_id' => $trecho->de_id + 1]);
     expect($selo->conferir()['ok'])->toBeFalse();

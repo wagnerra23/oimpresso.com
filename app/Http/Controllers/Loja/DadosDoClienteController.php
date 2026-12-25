@@ -58,14 +58,14 @@ class DadosDoClienteController extends Controller
         });
     }
 
-    /** A cópia sai com o documento inteiro: pede a permissão de alterar a ficha, e fica registrada. */
+    /** A cópia sai com o documento inteiro: pede a permissão de alterar a ficha, leva só os assuntos que quem gera abre no sistema, e fica registrada. */
     public function copia(Request $request, int $id, CopiaDosDadosDoCliente $copia): BinaryFileResponse
     {
         $c = $this->cliente($request, $id, 'update');
         $d = $request->validate(['pedido_por' => $this->forma()]);
         abort_unless($this->veODocumento($request), 403, 'O documento do cliente está escondido para a sua função. Peça a cópia a quem vê.');
 
-        return response()->download($copia->gerar($c, $d['pedido_por'], (int) $request->user()->id), 'dados-do-cliente-'.$c->id.'-'.now()->format('Y-m-d').'.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
+        return response()->download($copia->gerar($c, $d['pedido_por'], $request->user()), 'dados-do-cliente-'.$c->id.'-'.now()->format('Y-m-d').'.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
     }
 
     private function veODocumento(Request $request): bool

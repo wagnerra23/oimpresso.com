@@ -143,7 +143,10 @@ final class GuardaDosDados
         $resumo = ['cadastros' => 0, 'pulados' => 0, 'usuarios' => 0];
         $dados = app(DadosDoCliente::class);
         Contact::query()->withoutGlobalScopes()->where('business_id', $biz)->where('is_default', 0)
-            ->whereNotIn('id', fn (Builder $q) => $q->select('contact_id')->from('loja_pedidos_de_dados')->where('business_id', $biz)->where('tipo', 'apagar'))
+            // Quem pediu antes e continua apagado fica de fora; quem voltou e se cadastrou de novo na mesma ficha entra.
+            ->where(fn ($w) => $w->whereNotIn('id', fn (Builder $q) => $q->select('contact_id')->from('loja_pedidos_de_dados')->where('business_id', $biz)->where('tipo', 'apagar'))
+                ->orWhereRaw("name <> CONCAT('Cliente ', id, ' (dados apagados)')")->orWhere('mobile', '!=', '')->orWhereRaw("COALESCE(email, '') <> ''")
+                ->orWhereRaw("COALESCE(NULLIF(cpf_cnpj, ''), tax_number, '') REGEXP '[0-9]'"))
             ->chunkById(200, function ($lote) use ($dados, $por, &$resumo): void {
                 foreach ($lote as $c) {
                     try {

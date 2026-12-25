@@ -37,8 +37,9 @@ final class SeloDaAuditoria
      * conferido antes e só o que fecha a conta é selado de novo. O que já não fechava continua acusando.
      *
      * @param  \Closure(Builder): mixed  $quais  filtra as linhas de `activity_log`
+     * @param  array<int, string>  $novos  id => o conteúdo que fica, quando só uma parte sai
      */
-    public function apagarConteudo(\Closure $quais): int
+    public function apagarConteudo(\Closure $quais, array $novos = []): int
     {
         $linhas = function () use ($quais): Builder {
             $q = DB::table('activity_log')->where(fn (Builder $w) => $w->whereNull('properties')->orWhere('properties', '!=', self::APAGADO));
@@ -47,7 +48,7 @@ final class SeloDaAuditoria
             return $q;
         };
 
-        return DB::transaction(function () use ($linhas): int {
+        return DB::transaction(function () use ($linhas, $novos): int {
             $trechos = [];
             if (Schema::hasColumn('acesso_selos', 'selo_original')) {
                 $anterior = '';
@@ -59,7 +60,11 @@ final class SeloDaAuditoria
                     $anterior = self::paraOProximo($s);
                 }
             }
-            $n = $linhas()->update(['properties' => self::APAGADO]);
+            $n = 0;
+            foreach ($novos as $id => $fica) {
+                $n += $linhas()->where('id', $id)->update(['properties' => $fica]);
+            }
+            $n += $novos === [] ? $linhas()->update(['properties' => self::APAGADO]) : 0;
             foreach ($trechos as [$s, $anterior]) {
                 DB::table('acesso_selos')->where('id', $s->id)->update(['selo' => $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior, self::paraOProximo($s))[0],
                     'selo_original' => self::paraOProximo($s), 'refeito_em' => now()]);
