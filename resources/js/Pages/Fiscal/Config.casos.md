@@ -578,7 +578,9 @@ dados aparecem sem edição, a gravação é recusada e nada muda.
 ## UC-FCFG-34 — Dado que a SEFAZ recusaria não é gravado `[must]`
 
 **Dado** o quadro **Quando** o CNPJ é inválido, tem letras ou é diferente do certificado, falta a inscrição, o CEP não existe ou é de
-outro estado, ou a empresa que já emitiu troca de CNPJ **Então** nada é gravado e o campo diz por quê.
+outro estado, ou a empresa que já emitiu troca de CNPJ **Então** nada é gravado e o campo diz por quê. "Já emitiu" vale para toda
+NF-e, NFC-e e NFS-e que não foi recusada, inclusive em contingência ou no meio do envio. Estado da loja por extenso vira a sigla; o que
+não dá para reconhecer é recusado, nunca trocado. CNPJ que está em outra empresa do sistema gera aviso, sem dizer qual.
 
 - **Teste:** `EmitenteDaEmpresaTest.php` — `UC-FCFG-34 · …`.
 - **Status: 🧪**
@@ -586,7 +588,8 @@ outro estado, ou a empresa que já emitiu troca de CNPJ **Então** nada é grava
 ## UC-FCFG-35 — O regime da nota acompanha o da Tributação `[must]`
 
 **Dado** a função ligada **Quando** a empresa escolhe Lucro Presumido ou Real na Tributação **Então** a nota sai como regime normal.
-O Simples acima do limite do estado é mantido, e com a função desligada nada muda.
+O Simples acima do limite do estado é mantido, e com a função desligada nada muda. Salvar só o endereço, ou gravar a Tributação pela
+primeira vez com "Simples", não rebaixa quem já está no regime normal: isso só acontece quando a pessoa troca o regime.
 
 - **Teste:** `EmitenteDaEmpresaTest.php` — `UC-FCFG-35 · …`.
 - **Status: 🧪**
