@@ -65,6 +65,7 @@ module: Superadmin
 
 ## Console / Commands
 
+- [AssinaturasEmDobroCommand.php](../../../Modules/Superadmin/Console/AssinaturasEmDobroCommand.php)
 - [SubscriptionExpiryAlert.php](../../../Modules/Superadmin/Console/SubscriptionExpiryAlert.php)
 - [SuperadminHealthCommand.php](../../../Modules/Superadmin/Console/SuperadminHealthCommand.php)
 
@@ -233,6 +234,7 @@ module: Superadmin
 - [lang.php](../../../Modules/Superadmin/Resources/lang/vi/lang.php)
 - [topnav.php](../../../Modules/Superadmin/Resources/menus/topnav.php)
 - [.gitkeep](../../../Modules/Superadmin/Resources/views/.gitkeep)
+- [CnpjSemEmpresa.php](../../../Modules/Superadmin/Rules/CnpjSemEmpresa.php)
 - [RedactsPiiInLogs.php](../../../Modules/Superadmin/Support/RedactsPiiInLogs.php)
 - [RotuloAssinatura.php](../../../Modules/Superadmin/Support/RotuloAssinatura.php)
 - [.gitkeep](../../../Modules/Superadmin/Tests/.gitkeep)

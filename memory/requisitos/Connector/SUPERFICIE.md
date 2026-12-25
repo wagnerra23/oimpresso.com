@@ -94,6 +94,7 @@ module: Connector
 
 ## Events / Listeners
 
+- [ConversaParaWebhookSaida.php](../../../Modules/Connector/Listeners/ConversaParaWebhookSaida.php)
 - [VendaFinalizadaParaWebhookSaida.php](../../../Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php)
 
 ## Console / Commands
