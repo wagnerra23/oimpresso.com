@@ -2540,12 +2540,19 @@ class TransactionUtil extends Util
     public function getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id = null, $sale_type = null)
     {
         if ($status == 'final') {
+            if (DB::transactionLevel() === 0) {
+                return DB::transaction(fn () => $this->getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id, $sale_type));
+            }
             if (empty($invoice_scheme_id)) {
                 $scheme = $this->getInvoiceScheme($business_id, $location_id);
             } else {
                 $scheme = InvoiceScheme::where('business_id', $business_id)
                                         ->find($invoice_scheme_id);
             }
+            // UC-VNUM-01: relê o contador travando a linha dele. Lido solto, duas vendas no mesmo instante saíam com o mesmo
+            // número. A gravação lá embaixo já segurava esta linha até o fim da venda; agora a leitura também segura. Venda
+            // desfeita devolve o número, como sempre: não nasce buraco.
+            $scheme = InvoiceScheme::whereKey($scheme->id)->lockForUpdate()->first();
 
             if ($scheme->scheme_type == 'blank') {
                 $prefix = $scheme->prefix;
@@ -2560,7 +2567,7 @@ class TransactionUtil extends Util
                 $max = (int)str_pad(1, $scheme->total_digits, '1');
                 $count = rand(1000, 9*$max);
             }
-            $count = str_pad($count, $scheme->total_digits, '0', STR_PAD_LEFT);
+            $count = str_pad((string) $count, $scheme->total_digits, '0', STR_PAD_LEFT);
 
             //Prefix + count
             $invoice_no = $prefix.$count;

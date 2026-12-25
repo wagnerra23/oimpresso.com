@@ -10,6 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /**
  * Peça da OS no estoque: separar na aprovação (sai do saldo, então o balcão não vende a peça prometida),
@@ -24,6 +25,7 @@ final class EstoqueDaOs
     public function separar(ServiceOrder $os): array
     {
         return DB::transaction(function () use ($os): array {
+            UmaPorVez::aberta((int) $os->business_id, (int) $os->id);
             foreach ($this->pecas($os) as $p) {
                 $this->separarItem($p->item, $this->localDaOs($os));
             }
@@ -32,6 +34,7 @@ final class EstoqueDaOs
         });
     }
 
+    /** Quem chama já travou a OS: a ficha diz quanto este item separou, e só vale lida depois da trava. */
     public function separarItem(ServiceOrderItem $item, ?int $preferido): void
     {
         $ficha = $this->ficha->item($item);
@@ -56,6 +59,7 @@ final class EstoqueDaOs
     public function soltarItem(ServiceOrderItem $item): float
     {
         return DB::transaction(function () use ($item): float {
+            UmaPorVez::travar((int) $item->business_id, (int) $item->service_order_id);
             $ficha = $this->ficha->item($item);
             $qtd = (float) $ficha->reservado_qtd;
             if ($qtd <= 0) {
