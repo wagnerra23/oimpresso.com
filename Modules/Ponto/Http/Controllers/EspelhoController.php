@@ -98,7 +98,8 @@ class EspelhoController extends Controller
 
         $query = Colaborador::where('business_id', $businessId)
             ->where('controla_ponto', true)
-            ->whereNull('desligamento')
+            // Quem saiu no mês, ou depois dele, ainda tem espelho a conferir.
+            ->where(fn ($q) => $q->whereNull('desligamento')->orWhere('desligamento', '>=', "{$mes}-01"))
             ->with('user:id,first_name,last_name,email')
             ->withCount(['apuracoes as divergencias' => $diasDivergentes])
             // Grupo PRÓPRIO (mesmo motivo do ColaboradorController@index): sem ele o

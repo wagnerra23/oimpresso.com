@@ -10,6 +10,7 @@ use Inertia\Response;
 use Modules\Forja\Services\ForjaAprovacoesService;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 use Modules\Forja\Entities\McpActor;
 
@@ -193,6 +194,9 @@ class TasksAdminController extends Controller
         // não recurso ausente: 422 com o motivo em PT-BR (D13). Antes, a RuntimeException
         // do TaskCrudService virava 404 e a tela lia "task não encontrada".
         $de = (string) $task->status;
+        if (! EsperaDoDono::podeDecidir($de, $user)) {
+            return response()->json(['error' => EsperaDoDono::AVISO], 403);
+        }
         // Mesmo status é no-op (o TaskCrudService pula campo igual) — não é transição.
         if ($de !== $status && ! McpTask::canTransition($de, $status)) {
             // collect()->get(): status fora do mapa (legado) devolve [] sem warning; o `??`
@@ -244,10 +248,10 @@ class TasksAdminController extends Controller
             return response()->json(['error' => 'Task não encontrada.'], 404);
         }
 
-        $events = McpTaskEvent::where('task_id', $task->task_id)
+        $events = \Modules\Jana\Services\TaskRegistry\HistoricoSemDados::ler($task->task_id, McpTaskEvent::where('task_id', $task->task_id)
             ->orderByDesc('occurred_at')
             ->limit(100)
-            ->get()
+            ->get())
             ->map(fn ($e) => [
                 'id'          => $e->id,
                 'event_type'  => $e->event_type,

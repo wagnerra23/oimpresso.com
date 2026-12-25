@@ -93,7 +93,7 @@ export default function Metas({ painel, gere, faixasUrl, semFaixas = null }: Met
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         <Grid fit="sm" gap={3}>
           <KpiCard label="Vendido" value={brl(total.vendido)} description={total.pct !== null ? `${num(total.pct)}% da meta das lojas${painel.lojas.some((l) => l.meta === null) ? ' que têm meta' : ''}` : undefined} />
-          <KpiCard label="Ticket médio" value={total.ticket === null ? 'Sem vendas' : brl(total.ticket)} />
+          <KpiCard label="Ticket médio" value={total.ticket === null ? 'Sem vendas' : brl(total.ticket)} description={total.devolvido > 0 ? 'Antes das devoluções' : undefined} />
           <KpiCard label="Peças por venda" value={total.pecas_por_venda === null ? 'Sem vendas' : num(total.pecas_por_venda, 2)} />
           <KpiCard label="Dias para o fim do mês" value={String(painel.dias_restantes)} description="Contando hoje" />
         </Grid>

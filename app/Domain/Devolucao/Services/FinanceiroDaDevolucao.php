@@ -8,11 +8,14 @@ use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Events\TransactionPaymentAdded;
 use App\Events\TransactionPaymentDeleted;
 use App\Exceptions\SellReturnExceedsSold;
+use App\Services\Loja\RegrasDaLoja;
+use App\Services\Loja\ValePresente;
 use App\Services\Sells\TurnoDoCaixa;
 use App\Services\Sells\ValeTrocaException;
 use App\Services\Sells\ValeTrocaService;
 use App\Transaction;
 use App\TransactionPayment;
+use App\User;
 use App\Utils\TransactionUtil;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +35,8 @@ use Illuminate\Support\Facades\Schema;
  *  | parcela  | sempre                                        | título a pagar no Financeiro + PD-DV-x na devolução      |
  *  | estorno  | venda paga no cartão, até o valor do cartão   | pagamento "cartão" ES-DV-x com o código da autorização   |
  *  | cobrar   | venda sem nota fiscal                         | CN-DV-x na devolução: o retorno não mexe no financeiro   |
+ *  | devolver | chave `devolver_na_hora`, venda toda paga, até| pagamento DN-DV-x na forma escolhida, que sai do turno   |
+ *  |          | o que entrou em dinheiro, Pix ou cartão       | de caixa de quem recebeu a devolução                     |
  *
  * Por que um pagamento na devolução em quase todas: o Financeiro abate o que a devolução ainda
  * DEVE ao cliente (total − pagamentos). Registrando o valor da ocorrência como pago (pelo crédito,
@@ -71,7 +76,11 @@ final class FinanceiroDaDevolucao
         DevolucaoOcorrencia::FIN_PARCELA => 'PD-',
         DevolucaoOcorrencia::FIN_ESTORNO => 'ES-',
         DevolucaoOcorrencia::FIN_COBRAR => 'CN-',
+        DevolucaoOcorrencia::FIN_DEVOLVER => 'DN-',
     ];
+
+    /** Saldo da cliente e vale ao portador: não são dinheiro que a loja recebeu nem que ela possa entregar. */
+    private const SEM_DINHEIRO = ['advance', ValePresente::FORMA];
 
     /** Formas da parcela a pagar, na ordem da tela. */
     public const FORMAS_PARCELA = [
@@ -87,6 +96,7 @@ final class FinanceiroDaDevolucao
         private readonly TransactionUtil $transactionUtil,
         private readonly CreditoDoCliente $creditos,
         private readonly ValeTrocaService $vales,
+        private readonly RegrasDaLoja $regras,
     ) {
     }
 
@@ -153,8 +163,18 @@ final class FinanceiroDaDevolucao
             $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_ESTORNO, 'Faça o estorno na maquininha ou no portal da adquirente e informe a autorização. A taxa da adquirente pode não voltar.', null);
         }
 
+        $devolver = null;
+        if ($this->regras->ligada($businessId, 'devolver_na_hora')) {
+            $devolver = ['disponivel' => $this->recebidoEmDinheiro($businessId, (int) $venda->id), 'formas' => $this->formasDeDevolver($businessId, $venda)];
+            $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_DEVOLVER, 'A cliente leva o dinheiro na hora, e ele sai do seu caixa.', match (true) {
+                $venda->getAttribute('payment_status') !== 'paid' => 'A venda ainda tem valor a receber: abata a devolução dele.',
+                $devolver['disponivel'] <= self::EPS => 'Nesta venda não há recebimento em dinheiro, Pix ou cartão para devolver na hora. Use crédito ou vale, ou a parcela a pagar se o Financeiro é que recebeu.',
+                default => null,
+            });
+        }
+
         // Padrão: a primeira liberada na ordem do protótipo; "cobrar normalmente" (sem efeito no
-        // Financeiro) e o estorno nunca vêm marcados sozinhos — a pessoa escolhe.
+        // Financeiro), o estorno e o dinheiro na hora nunca vêm marcados sozinhos — a pessoa escolhe.
         $padrao = null;
         $livres = array_column(array_filter($opcoes, fn ($o) => $o['bloqueio'] === null), 'valor');
         foreach ([DevolucaoOcorrencia::FIN_ABATER, DevolucaoOcorrencia::FIN_CREDITO, DevolucaoOcorrencia::FIN_VALE, DevolucaoOcorrencia::FIN_PARCELA] as $preferida) {
@@ -173,6 +193,7 @@ final class FinanceiroDaDevolucao
             'cartao_estornavel' => $cartao,
             'sem_nota' => $semNota,
             'credito' => ['meses' => $meses, 'vence_em' => $this->creditos->venceEm($businessId)->toDateString()],
+            'devolver' => $devolver,
             'formas_parcela' => array_map(fn ($v, $r) => ['valor' => $v, 'rotulo' => $r], array_keys(self::FORMAS_PARCELA), self::FORMAS_PARCELA),
         ];
     }
@@ -183,7 +204,7 @@ final class FinanceiroDaDevolucao
      * Confere a escolha contra a venda e o valor da ocorrência e a guarda nela. Aplicada no
      * recebimento (`aplicar`). `$escolha` null: ocorrência sem escolha (Financeiro como sempre).
      *
-     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null, presente_contact_id?:int|null}|null  $escolha
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null, metodo?:string|null, presente_contact_id?:int|null}|null  $escolha
      */
     public function guardarEscolha(int $businessId, DevolucaoOcorrencia $ocorrencia, ?array $escolha): void
     {
@@ -202,7 +223,7 @@ final class FinanceiroDaDevolucao
     }
 
     /**
-     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null, agrupar_sozinho?:bool, presente_contact_id?:int|null}  $escolha
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null, agrupar_sozinho?:bool, metodo?:string|null, presente_contact_id?:int|null}  $escolha
      * @return array<string, mixed>
      */
     private function conferir(int $businessId, Transaction $venda, DevolucaoOcorrencia $ocorrencia, array $escolha, bool $nova = false): array
@@ -220,6 +241,7 @@ final class FinanceiroDaDevolucao
             throw new SellReturnExceedsSold(match ($opcao) {
                 DevolucaoOcorrencia::FIN_COBRAR => '"Cobrar normalmente" só vale para venda sem nota fiscal.',
                 DevolucaoOcorrencia::FIN_ESTORNO => 'O estorno na adquirente só vale para venda paga no cartão.',
+                DevolucaoOcorrencia::FIN_DEVOLVER => 'Devolver o dinheiro na hora está desligado nesta empresa.',
                 default => 'Escolha o que fazer com o valor da devolução.',
             });
         }
@@ -253,6 +275,16 @@ final class FinanceiroDaDevolucao
                 throw new SellReturnExceedsSold('O estorno passa do que foi pago no cartão nesta venda.');
             }
             $dados += ['autorizacao' => $autorizacao];
+        }
+        if ($opcao === DevolucaoOcorrencia::FIN_DEVOLVER) {
+            $forma = array_column($situacao['devolver']['formas'], 'rotulo', 'valor')[(string) ($escolha['metodo'] ?? '')] ?? null;
+            if ($forma === null) {
+                throw new SellReturnExceedsSold('Escolha em que forma o dinheiro volta à cliente.');
+            }
+            if ($valor > (float) $situacao['devolver']['disponivel'] + self::EPS) {
+                throw new SellReturnExceedsSold('Desta venda, só R$ '.number_format((float) $situacao['devolver']['disponivel'], 2, ',', '.').' foram recebidos na própria venda em dinheiro, Pix ou cartão e ainda não voltaram. Devolva o resto em crédito, vale ou parcela a pagar.');
+            }
+            $dados += ['metodo' => (string) $escolha['metodo'], 'metodo_rotulo' => $forma];
         }
         if ($opcao === DevolucaoOcorrencia::FIN_CREDITO) {
             $dados += ['meses' => $situacao['credito']['meses']];
@@ -339,6 +371,16 @@ final class FinanceiroDaDevolucao
                     app(TurnoDoCaixa::class)->registrarReembolso(TransactionPayment::where('business_id', $businessId)->findOrFail($pagamentoId), $userId);
                     break;
 
+                case DevolucaoOcorrencia::FIN_DEVOLVER:
+                    // O dinheiro sai agora, da mão de quem recebe a peça: é essa pessoa que precisa poder pagar.
+                    if (! User::where('business_id', $businessId)->findOrFail($userId)->can('sell.payments')) {
+                        throw new SellReturnExceedsSold('Você não tem permissão para devolver dinheiro. Peça a quem pode, ou escolha outra opção.');
+                    }
+                    $pagamentoId = $this->pagar($businessId, $acumulador, $valor, (string) $dados['metodo'], self::PREFIXOS[$opcao] . $numero,
+                        "Devolução {$numero}: dinheiro devolvido na hora", $userId);
+                    $dados['no_caixa'] = app(TurnoDoCaixa::class)->registrarReembolso(TransactionPayment::where('business_id', $businessId)->findOrFail($pagamentoId), $userId);
+                    break;
+
                 case DevolucaoOcorrencia::FIN_COBRAR:
                     $pagamentoId = $this->pagar($businessId, $acumulador, $valor, 'other', self::PREFIXOS[$opcao] . $numero,
                         "Devolução {$numero}: cobrar normalmente, o retorno não mexe no financeiro", $userId);
@@ -371,6 +413,11 @@ final class FinanceiroDaDevolucao
         if ($opcao === DevolucaoOcorrencia::FIN_ESTORNO) {
             throw new SellReturnExceedsSold(
                 "A ocorrência {$numero} não pode ser cancelada: o valor já voltou ao cliente pelo estorno no cartão."
+            );
+        }
+        if ($opcao === DevolucaoOcorrencia::FIN_DEVOLVER) {
+            throw new SellReturnExceedsSold(
+                "A ocorrência {$numero} não pode ser cancelada: o dinheiro já foi devolvido à cliente."
             );
         }
         if (($opcao === DevolucaoOcorrencia::FIN_PARCELA || $agrupar) && class_exists(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)) {
@@ -506,7 +553,8 @@ final class FinanceiroDaDevolucao
             'abatido' => isset($dados['abatido']) ? (float) $dados['abatido'] : null,
             'sobra' => isset($dados['sobra']) ? (float) $dados['sobra'] : null,
             'sobra_virou' => $dados['sobra_virou'] ?? null,
-            'forma' => isset($dados['forma']) ? (self::FORMAS_PARCELA[$dados['forma']] ?? $dados['forma']) : null,
+            'forma' => isset($dados['forma']) ? (self::FORMAS_PARCELA[$dados['forma']] ?? $dados['forma']) : ($dados['metodo_rotulo'] ?? null),
+            'no_caixa' => $dados['no_caixa'] ?? null,
             'vencimento' => $dados['vencimento'] ?? null,
             'autorizacao' => $dados['autorizacao'] ?? null,
             'credito' => $this->creditos->daOcorrencia($businessId, (int) $ocorrencia->id),
@@ -632,6 +680,30 @@ final class FinanceiroDaDevolucao
             ->sum('tp.amount');
 
         return round(max(0.0, $cartao - $estornado), 2);
+    }
+
+    /** @return list<array{valor:string, rotulo:string}> formas da loja em que dá para entregar dinheiro; o cartão volta pelo estorno */
+    private function formasDeDevolver(int $businessId, Transaction $venda): array
+    {
+        $formas = array_diff_key($this->transactionUtil->payment_types($venda->location_id, false, $businessId), array_flip([...self::SEM_DINHEIRO, 'card', 'cheque', 'other']));
+
+        return array_map(fn ($v, $r) => ['valor' => (string) $v, 'rotulo' => (string) $r], array_keys($formas), $formas);
+    }
+
+    /**
+     * Quanto da venda entrou em dinheiro, Pix ou cartão e ainda não voltou: vale e crédito não viram dinheiro na devolução. O que
+     * outra devolução já pagou, estornou ou deixou em conta a pagar sai da conta; "cobrar normalmente" não devolveu nada.
+     */
+    private function recebidoEmDinheiro(int $businessId, int $vendaId): float
+    {
+        $soma = fn () => DB::table('transaction_payments as tp')->join('transactions as t', 't.id', '=', 'tp.transaction_id')
+            ->where('tp.business_id', $businessId)->where('t.business_id', $businessId)->whereNotIn('tp.method', self::SEM_DINHEIRO);
+        $valor = DB::raw('IF(tp.is_return = 0, tp.amount, -tp.amount)');
+        $entrou = (float) $soma()->where('t.id', $vendaId)->sum($valor);
+        $voltou = (float) $soma()->where('t.type', 'sell_return')->where('t.return_parent_id', $vendaId)
+            ->whereRaw("COALESCE(tp.transaction_no, '') NOT LIKE ?", [self::PREFIXOS[DevolucaoOcorrencia::FIN_COBRAR].'%'])->sum($valor);
+
+        return round(max(0.0, $entrou - $voltou), 2);
     }
 
     /** Venda sem nota fiscal: nenhuma NF-e/NFC-e autorizada ou a caminho ligada a ela. */

@@ -4,7 +4,7 @@
 // Notas internas FICAM FORA por default (toggle consciente — transcript vai
 // pro cliente/arquivo; nota interna é da equipe). Header Oimpresso simples.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Printer } from 'lucide-react';
 import {
   Dialog,
@@ -16,6 +16,7 @@ import {
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Inline, Stack } from '@/Components/layout';
+import { imprimir } from './imprimir';
 import type { CaixaUnifMessage, CaixaUnifThread } from './helpers';
 
 interface Props {
@@ -29,23 +30,15 @@ export default function InboxTranscriptDialog({ open, onOpenChange, thread, mess
   const [includeNotes, setIncludeNotes] = useState(false);
   const visible = messages.filter(m => includeNotes || !m.is_internal_note);
 
-  function print() {
-    window.print();
-  }
+  const folha = useRef<HTMLDivElement>(null);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg" data-testid="caixa-unif-transcript">
-        {/* Esconde o resto do app no print — só o transcript sai no papel */}
-        <style>{`@media print {
-          body * { visibility: hidden; }
-          [data-print-transcript], [data-print-transcript] * { visibility: visible; }
-          [data-print-transcript] { position: absolute; inset: 0; padding: 24px; }
-        }`}</style>
         <DialogHeader>
-          <DialogTitle>Transcript da conversa</DialogTitle>
+          <DialogTitle>Imprimir a conversa</DialogTitle>
           <DialogDescription>
-            Pronto pra imprimir/salvar como PDF (Ctrl+P usa o diálogo do navegador).
+            Para guardar em PDF, escolha "Salvar como PDF" na janela de impressão.
           </DialogDescription>
         </DialogHeader>
 
@@ -61,19 +54,19 @@ export default function InboxTranscriptDialog({ open, onOpenChange, thread, mess
               htmlFor="transcript-include-notes"
               className="text-[11.5px] text-muted-foreground cursor-pointer"
             >
-              Incluir notas internas (padrão: fora — transcript é cliente-facing)
+              Incluir as notas internas da equipe
             </label>
           </Inline>
-          <Button size="sm" onClick={print} className="gap-1.5" data-testid="caixa-unif-transcript-print">
+          <Button size="sm" onClick={() => imprimir(folha.current, `Conversa com ${thread.contact_name || 'cliente'}`)} className="gap-1.5" data-testid="caixa-unif-transcript-print">
             <Printer size={13} aria-hidden /> Imprimir / PDF
           </Button>
         </Inline>
 
-        <div className="max-h-[55vh] overflow-y-auto border rounded-md p-4 bg-card" data-print-transcript>
+        <div className="max-h-[55vh] overflow-y-auto border rounded-md p-4 bg-card" ref={folha}>
           <Stack gap={1} className="border-b pb-2 mb-3">
-            <b className="text-[14px] font-semibold">Oimpresso · Transcript de atendimento</b>
+            <b className="text-[14px] font-semibold">Conversa de atendimento</b>
             <small className="text-[11px] text-muted-foreground">
-              {thread.contact_name || thread.customer_external_id} · {thread.customer_external_id}
+              {[thread.contact_name, thread.phone_e164 ?? (thread.customer_external_id.includes('@') ? null : thread.customer_external_id)].filter(Boolean).join(' · ')}
               {thread.channel_label ? ` · ${thread.channel_label}` : ''}
             </small>
           </Stack>
@@ -88,6 +81,7 @@ export default function InboxTranscriptDialog({ open, onOpenChange, thread, mess
                     : m.direction === 'inbound'
                       ? (thread.contact_name || 'Cliente')
                       : (m.sender_user_name || 'Atendimento')}
+                  {m.status === 'failed' ? ' · não foi enviada' : ''}
                 </small>
                 <span className="text-[12.5px] whitespace-pre-wrap break-words">
                   {m.body || (m.media_url ? '[mídia]' : '')}

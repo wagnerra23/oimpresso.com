@@ -128,6 +128,11 @@ it('UC-FGES-09 · com a cifra ligada, pré-anamnese, laudo biopsicossocial e doc
         expect((string) DB::table($tabela)->where('id', $x->id)->value($coluna))->not->toContain('Fixture')->toContain('_c')
             ->and($model::withoutGlobalScopes()->find($x->id)->{$coluna})->toBe(['queixa' => 'Texto Fixture']); // SUPERADMIN: idem.
     }
+    $cru = fn () => (string) DB::table('fisio_patients')->where('id', $this->p->id)->value('goals');
+    DB::table('fisio_patients')->where('id', $this->p->id)->update(['goals' => json_encode(['Objetivo antigo'])]);
+    expect($this->p->fresh()->goals)->toBe(['Objetivo antigo']); // o que já estava gravado segue legível
+    $this->p->fresh()->update(['goals' => ['Objetivo Fixture']]);
+    expect($cru())->not->toContain('Fixture')->toContain('_c')->and($this->p->fresh()->goals)->toBe(['Objetivo Fixture']);
 });
 
 it('UC-FGES-10 · baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada', function () {
@@ -137,6 +142,21 @@ it('UC-FGES-10 · baixar o prontuário, abrir o preparo e gravar na ficha entram
     $this->get('/fisio/pacientes/999999999')->assertNotFound();
     $l = collect(app(\Modules\Clinica\Services\PedidosDoTitular::class)->acessos($this->b, now(), now(), (int) $this->p->contact_id)->items());
     expect($l->pluck('acao')->sort()->values()->all())->toBe(['abriu o preparo da consulta', 'baixou a ficha (prontuario)'])->and($l->pluck('origem')->unique()->all())->toBe(['fisio']);
+});
+
+it('UC-FGES-10 · o que a mesma tela carrega depois conta na mesma abertura', function () {
+    $url = "/fisio/pacientes/{$this->p->id}";
+    $n = fn () => DB::table('clinica_acessos')->where('business_id', $this->b)->where('contact_id', $this->p->contact_id)->where('user_id', $this->u->id)->count();
+    $pedaco = fn () => F::props($this, $this->u, $url, 'Fisio/Pacientes/Show', 'prontuario');
+    $pedaco();
+    expect($n())->toBe(1);
+    $pedaco();
+    $this->get($url)->assertOk();
+    $pedaco();
+    expect($n())->toBe(2);
+    $this->travel(31)->minutes();
+    $pedaco();
+    expect($n())->toBe(3);
 });
 
 it('UC-FGES-08 · abrir a ficha fica registrado; quem só lê não liga função; a 99 não alcança', function () {

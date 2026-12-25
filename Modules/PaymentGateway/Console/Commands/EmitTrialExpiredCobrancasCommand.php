@@ -113,6 +113,15 @@ class EmitTrialExpiredCobrancasCommand extends Command
                 continue;
             }
 
+            // Empresa que já tem plano aprovado e valendo não está saindo de teste: a `waiting` é sobra
+            // do cadastro. Cobrar aqui seria cobrar duas vezes o mesmo cliente.
+            $planoValendo = Subscription::active_subscription($subscription->business_id);
+            if ($planoValendo && $planoValendo->status === 'approved') {
+                $this->line(sprintf('  Sub #%d biz=%d: já tem plano aprovado valendo — skip', $subscription->id, $subscription->business_id));
+                $skipped++;
+                continue;
+            }
+
             if ($dryRun) {
                 $this->line(sprintf('  Sub #%d biz=%d: WOULD emit cobrança PIX Automático', $subscription->id, $subscription->business_id));
                 $emitted++;

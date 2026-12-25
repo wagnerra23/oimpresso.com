@@ -369,7 +369,7 @@ export default function BibliotecaIndex({ filtros, pode_editar, exercicios, regi
         <div className="flex flex-wrap items-center gap-2">
           <form onSubmit={buscar} className="relative min-w-0 max-w-sm flex-[1_1_260px]" role="search">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input aria-label="Buscar exercício pelo nome" type="search" className="h-8 pl-8" placeholder="Buscar por nome, região ou material" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input aria-label="Buscar exercício pelo nome" type="search" className="h-8 cw-input-icon-left" placeholder="Buscar por nome, região ou material" value={q} onChange={(e) => setQ(e.target.value)} />
           </form>
           <Deferred data="regioes" fallback={<Skeleton className="h-9 w-48" />}>
             {/* Região em chips (canvas Prescreve Pro · Biblioteca); mesmo filtro `region` de antes. */}

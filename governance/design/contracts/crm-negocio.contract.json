@@ -1,0 +1,65 @@
+{
+  "_nota": "Contrato de tela (US-CRM-100, US-CRM-103, US-CRM-104, US-CRM-107, US-CRM-108). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
+  "tela": "Crm/Negocio/Index",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-03-Detalhe.md",
+  "alvo": [
+    "Modules/Crm/Resources/js/Pages/Crm/Negocio/Index.tsx",
+    "Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/TarefasDoNegocio.tsx",
+    "Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/DadosDoNegocio.tsx",
+    "Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/PropostaEContrato.tsx",
+    "Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/AjudaEHistoria.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "negocio-topo",
+      "copy": []
+    },
+    {
+      "id": "negocio-etapas",
+      "copy": []
+    },
+    {
+      "id": "negocio-tarefas",
+      "copy": []
+    },
+    {
+      "id": "negocio-dados",
+      "copy": []
+    },
+    {
+      "id": "negocio-perguntas",
+      "copy": []
+    },
+    {
+      "id": "negocio-pessoas",
+      "copy": []
+    },
+    {
+      "id": "negocio-propostas",
+      "copy": []
+    },
+    {
+      "id": "negocio-contrato",
+      "copy": []
+    },
+    {
+      "id": "negocio-ajuda",
+      "copy": []
+    },
+    {
+      "id": "negocio-historia",
+      "copy": []
+    },
+    {
+      "id": "negocio-roteiro",
+      "copy": []
+    },
+    {
+      "id": "contrato-assinado",
+      "copy": []
+    }
+  ],
+  "_pendente_w": [
+    "COPY DE CADA SEÇÃO — vazia de propósito; copy literal é decisão [W]."
+  ]
+}

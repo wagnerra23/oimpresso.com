@@ -541,7 +541,7 @@ export default function Emendas({ filtros, pode_editar, situacoes, beneficiarias
             <Label htmlFor="capt-emendas-busca">Buscar</Label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input id="capt-emendas-busca" className="pl-8" placeholder="Nº, deputado, beneficiária ou nº do SIGEF" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <Input id="capt-emendas-busca" className="cw-input-icon-left" placeholder="Nº, deputado, beneficiária ou nº do SIGEF" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
           </div>
           <div className="flex w-56 flex-col gap-1.5">

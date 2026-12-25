@@ -24,6 +24,7 @@ O Responsável técnico diz quem está na clínica e o que cada um pode.
 
 - Lista da equipe com o nível de cada um (troca na hora)
 - Adicionar pessoa já com nível; quem atende informa profissão e conselho; supervisionado escolhe o supervisor
+- Pôr na equipe quem já entra no sistema por esta empresa, sem criar login: usuário, senha e papéis ficam iguais
 
 ## Non-Goals — Features (NÃO faz)
 
