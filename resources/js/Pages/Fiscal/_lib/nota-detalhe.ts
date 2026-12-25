@@ -26,6 +26,8 @@ export interface NotaDetalhe {
     vencimento?: string;
     href?: string;
   } | null;
+  /** Imposto devido a outro estado (GNRE). Sem `href`, a guia sai no portal do próprio estado. */
+  guias?: Array<{ nome: string; valor: number; vencimento: string; href: string | null }>;
 }
 
 export type DetalheEstado = { fase: 'carregando' } | { fase: 'erro' } | { fase: 'pronto'; dados: NotaDetalhe };

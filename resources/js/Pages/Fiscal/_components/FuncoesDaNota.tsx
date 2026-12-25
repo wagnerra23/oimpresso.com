@@ -16,6 +16,13 @@ export interface FuncoesFiscais {
   tributosPct: number;
   pedidoCampo: string;
   autorizados: string[];
+  simplesAnexo: string;
+  simplesRbt12: number;
+  spedAtividade: string;
+  difalCompraBase?: string;
+  spedCodReceita: string;
+  spedSaldoCredor: number;
+  aviso: { url: string; segredo: string };
 }
 
 const CAMPOS: Record<string, string> = {
@@ -32,6 +39,13 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
     tributos_pct: String(funcoes.tributosPct || ''),
     pedido_campo: funcoes.pedidoCampo,
     autorizados: funcoes.autorizados.join(', '),
+    simples_anexo: funcoes.simplesAnexo,
+    simples_rbt12: String(funcoes.simplesRbt12 || ''),
+    sped_atividade: funcoes.spedAtividade,
+    difal_compra_base: funcoes.difalCompraBase ?? 'dupla',
+    sped_cod_receita: funcoes.spedCodReceita,
+    sped_saldo_credor: String(funcoes.spedSaldoCredor || ''),
+    aviso_url: funcoes.aviso.url,
   });
   const ligada = (chave: string) => form.data.ligadas.includes(chave);
   const salvar = (e: FormEvent) => {
@@ -80,6 +94,74 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
                   </SelectContent>
                 </Select>
               </div>
+            )}
+            {f.chave === 'simples_2027' && ligada('simples_2027') && (
+              <Stack gap={2}>
+                <div>
+                  <Label htmlFor="simples_anexo" className="text-xs">Anexo do Simples, conforme o contador</Label>
+                  <Select value={form.data.simples_anexo} onValueChange={(v) => form.setData('simples_anexo', v)}>
+                    <SelectTrigger id="simples_anexo"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="I">Anexo I, comércio</SelectItem>
+                      <SelectItem value="II">Anexo II, indústria</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="simples_rbt12" className="text-xs">Receita dos últimos 12 meses, informada pelo contador</Label>
+                  <Input id="simples_rbt12" type="number" step="0.01" min={0} max={4800000} value={form.data.simples_rbt12}
+                    onChange={(e) => form.setData('simples_rbt12', e.target.value)} placeholder="Vazio: soma as vendas do sistema" />
+                </div>
+              </Stack>
+            )}
+            {f.chave === 'difal_compra' && ligada('difal_compra') && (
+              <div>
+                <Label htmlFor="difal_compra_base" className="text-xs">Como o seu estado calcula, segundo o contador</Label>
+                <Select value={form.data.difal_compra_base} onValueChange={(v) => form.setData('difal_compra_base', v)}>
+                  <SelectTrigger id="difal_compra_base"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="dupla">Com o imposto por dentro (lei federal)</SelectItem>
+                    <SelectItem value="unica">Só a diferença de alíquota sobre a nota</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {f.chave === 'sped_das_notas' && ligada('sped_das_notas') && (
+              <Stack gap={2}>
+                <div>
+                  <Label htmlFor="sped_atividade" className="text-xs">O que a empresa faz com o que compra</Label>
+                  <Select value={form.data.sped_atividade} onValueChange={(v) => form.setData('sped_atividade', v)}>
+                    <SelectTrigger id="sped_atividade"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="revenda">Revende</SelectItem>
+                      <SelectItem value="industria">Usa na produção</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="sped_cod_receita" className="text-xs">Código de receita da guia do ICMS, do contador</Label>
+                  <Input id="sped_cod_receita" value={form.data.sped_cod_receita} onChange={(e) => form.setData('sped_cod_receita', e.target.value)} />
+                </div>
+                <div>
+                  <Label htmlFor="sped_saldo_credor" className="text-xs">Crédito de ICMS que sobrou do mês anterior</Label>
+                  <Input id="sped_saldo_credor" type="number" step="0.01" min={0} value={form.data.sped_saldo_credor}
+                    onChange={(e) => form.setData('sped_saldo_credor', e.target.value)} />
+                </div>
+              </Stack>
+            )}
+            {f.chave === 'aviso_nota' && ligada('aviso_nota') && (
+              <Stack gap={2}>
+                <div>
+                  <Label htmlFor="aviso_url" className="text-xs">Endereço que recebe o aviso (https)</Label>
+                  <Input id="aviso_url" value={form.data.aviso_url} onChange={(e) => form.setData('aviso_url', e.target.value)} />
+                  {form.errors.aviso_url && <p role="alert" className="text-xs text-destructive-fg">{form.errors.aviso_url}</p>}
+                </div>
+                {funcoes.aviso.segredo && (
+                  <p className="text-xs text-muted-foreground">
+                    Segredo para o outro sistema conferir a assinatura: <code>{funcoes.aviso.segredo}</code>
+                  </p>
+                )}
+              </Stack>
             )}
             {f.chave === 'autorizados' && ligada('autorizados') && (
               <div>

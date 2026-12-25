@@ -1122,9 +1122,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/api/sells/{id}/fsm-actions', [\App\Http\Controllers\SaleFsmActionController::class, 'actions'])
         ->name('sells.fsm-actions');
     Route::post('/sells/{id}/fsm-action', [\App\Http\Controllers\SaleFsmActionController::class, 'execute'])
-        ->name('sells.fsm-execute');
+        ->middleware('um.por.vez:json')->name('sells.fsm-execute');
     Route::post('/sells/{id}/fsm-start-pipeline', [\App\Http\Controllers\SaleFsmActionController::class, 'startPipeline'])
-        ->name('sells.fsm-start-pipeline');
+        ->middleware('um.por.vez:json')->name('sells.fsm-start-pipeline');
     // US-SELL-074 — link para o cliente aprovar o orçamento (flag sells.orcamento_aceite.enabled).
     Route::post('/sells/{id}/orcamento-link', [\App\Http\Controllers\Sells\OrcamentoAceiteLinkController::class, 'gerar'])
         ->whereNumber('id')
@@ -1142,7 +1142,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/{id}/comissao-por-regra', [\App\Http\Controllers\SellComissaoPorRegraController::class, 'show'])
         ->whereNumber('id')
         ->name('sells.comissao-por-regra');
-    Route::resource('sells', SellController::class)->except(['show'])->middlewareFor(['update', 'destroy'], 'um.por.vez');
+    Route::resource('sells', SellController::class)->except(['show'])->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado:venda']);
     Route::get('/sells/copy-quotation/{id}', [SellPosController::class, 'copyQuotation']);
 
     // Núcleo da gráfica V3: painel da produção
@@ -1194,7 +1194,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/pos/get-featured-products/{location_id}', [SellPosController::class, 'getFeaturedProducts']);
     Route::get('/reset-mapping', [SellController::class, 'resetMapping']);
 
-    Route::resource('pos', SellPosController::class)->middlewareFor('store', \App\Http\Middleware\VendaSoDaPropriaEmpresa::class)->middlewareFor('update', ['um.por.vez', \App\Http\Middleware\VendaSoDaPropriaEmpresa::class])->middlewareFor('destroy', 'um.por.vez');
+    Route::resource('pos', SellPosController::class)->middlewareFor('store', [\App\Http\Middleware\VendaSoDaPropriaEmpresa::class, 'periodo.fechado:venda'])->middlewareFor('update', ['um.por.vez', \App\Http\Middleware\VendaSoDaPropriaEmpresa::class, 'periodo.fechado:venda'])->middlewareFor('destroy', ['um.por.vez', 'periodo.fechado:venda']);
 
     Route::resource('roles', RoleController::class);
 
@@ -1312,6 +1312,11 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
             Route::post('/{assunto}', 'store')->where('assunto', '[a-z\-]+')->middleware('envio.unico')->name('store');
             Route::post('/{assunto}/{id}/{acao}', 'agir')->where(['assunto' => '[a-z\-]+', 'id' => '[0-9A-Za-z\-]+', 'acao' => '[a-z_]+'])->middleware('envio.unico')->name('agir');
         });
+    // US-ESTOQUE-015: quem cuida da plataforma liga as regras por empresa. A empresa vem no endereço, não da sessão.
+    Route::middleware(['superadmin', 'throttle:60,1'])->prefix('suprimentos/regras')->name('suprimentos.regras.')->controller(\App\Http\Controllers\Suprimentos\RegrasPorEmpresaController::class)->group(function () {
+        Route::get('/', 'pagina')->name('pagina');
+        Route::post('/{empresa}', 'mudar')->whereNumber('empresa')->name('mudar');
+    });
     Route::get('/stock-adjustments/remove-expired-stock/{purchase_line_id}', [StockAdjustmentController::class, 'removeExpiredStock']);
     Route::post('/stock-adjustments/get_product_row', [StockAdjustmentController::class, 'getProductRow']);
     Route::resource('stock-adjustments', StockAdjustmentController::class)->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor('destroy', ['um.por.vez', 'periodo.fechado'])->middlewareFor('index', 'filtro.simples');
@@ -1341,17 +1346,17 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('stock-transfers', StockTransferController::class)->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado'])->middlewareFor('index', 'filtro.simples');
 
     Route::get('/opening-stock/add/{product_id}', [OpeningStockController::class, 'add']);
-    Route::post('/opening-stock/save', [OpeningStockController::class, 'save']);
+    Route::post('/opening-stock/save', [OpeningStockController::class, 'save'])->middleware('periodo.fechado');
     // Estoque inicial em janela, na lista de produtos (React): lê os dados e entrega o pedido ao save().
     Route::get('/opening-stock/dados/{product_id}', [OpeningStockController::class, 'dadosDaJanela']);
-    Route::post('/opening-stock/salvar-da-janela', [OpeningStockController::class, 'salvarDaJanela']);
+    Route::post('/opening-stock/salvar-da-janela', [OpeningStockController::class, 'salvarDaJanela'])->middleware('periodo.fechado');
 
     //Customer Groups
     Route::resource('customer-group', CustomerGroupController::class)->except(['create', 'show', 'edit']);
 
     //Import opening stock
     Route::get('/import-opening-stock', [ImportOpeningStockController::class, 'index']);
-    Route::post('/import-opening-stock/store', [ImportOpeningStockController::class, 'store']);
+    Route::post('/import-opening-stock/store', [ImportOpeningStockController::class, 'store'])->middleware('periodo.fechado');
 
     //Sell return
     Route::get('validate-invoice-to-return/{invoice_no}', [SellReturnController::class, 'validateInvoiceToReturn']);
@@ -1646,7 +1651,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/por-causa', [\App\Http\Controllers\DevolucaoPorCausaController::class, 'index'])->name('por_causa');
         Route::get('/venda/{venda}', [\App\Http\Controllers\DevolucaoVendaController::class, 'registrar'])->whereNumber('venda')->name('registrar');
         Route::post('/venda/{venda}/rascunho', [\App\Http\Controllers\DevolucaoVendaController::class, 'salvarRascunho'])->whereNumber('venda')->name('rascunho');
-        Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->name('concluir');
+        Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->middleware('um.por.vez:json')->name('concluir');
         // Passo 4: prévia financeira do registro e vale-troca pela gaveta (vinham das telas antigas).
         Route::post('/venda/{venda}/previa', [\App\Http\Controllers\DevolucaoVendaController::class, 'previa'])->whereNumber('venda')->name('previa');
         Route::post('/{ocorrencia}/vale-troca', [\App\Http\Controllers\DevolucaoVendaController::class, 'valeTroca'])->whereNumber('ocorrencia')->name('vale_troca');
@@ -1798,7 +1803,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/notas/xml', [\App\Http\Controllers\DevolucaoCompraController::class, 'lerXml'])->middleware('throttle:20,1')->name('notas.xml');
         Route::get('/compra/{compra}', [\App\Http\Controllers\DevolucaoCompraController::class, 'registrar'])->whereNumber('compra')->name('registrar');
         Route::post('/compra/{compra}/rascunho', [\App\Http\Controllers\DevolucaoCompraController::class, 'salvarRascunho'])->whereNumber('compra')->name('rascunho');
-        Route::post('/compra/{compra}/concluir', [\App\Http\Controllers\DevolucaoCompraController::class, 'concluir'])->whereNumber('compra')->name('concluir');
+        Route::post('/compra/{compra}/concluir', [\App\Http\Controllers\DevolucaoCompraController::class, 'concluir'])->whereNumber('compra')->middleware('um.por.vez:json')->name('concluir');
         Route::post('/compra/{compra}/previa', [\App\Http\Controllers\DevolucaoCompraController::class, 'previa'])->whereNumber('compra')->name('previa');
         Route::post('/compra/{compra}/nota', [\App\Http\Controllers\DevolucaoCompraController::class, 'vincularNota'])->whereNumber('compra')->name('nota');
         Route::post('/ocorrencia/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoCompraController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
@@ -1812,9 +1817,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/ocorrencia/{ocorrencia}/nfe', [\App\Http\Controllers\DevolucaoCompraController::class, 'emitirNfe'])->whereNumber('ocorrencia')->middleware('throttle:10,1')->name('nfe');
         Route::post('/ocorrencia/{ocorrencia}/nfe/cancelar', [\App\Http\Controllers\DevolucaoCompraController::class, 'cancelarNfe'])->whereNumber('ocorrencia')->middleware('throttle:10,1')->name('nfe.cancelar');
     });
-    Route::post('/purchase-return/update', [CombinedPurchaseReturnController::class, 'update'])->middleware('um.por.vez');
+    Route::post('/purchase-return/update', [CombinedPurchaseReturnController::class, 'update'])->middleware(['um.por.vez', 'periodo.fechado']);
     Route::get('/purchase-return/edit/{id}', [CombinedPurchaseReturnController::class, 'edit']);
-    Route::post('/purchase-return/save', [CombinedPurchaseReturnController::class, 'save']);
+    Route::post('/purchase-return/save', [CombinedPurchaseReturnController::class, 'save'])->middleware('periodo.fechado');
     Route::post('/purchase-return/get_product_row', [CombinedPurchaseReturnController::class, 'getProductRow']);
     Route::get('/purchase-return/create', [CombinedPurchaseReturnController::class, 'create']);
     Route::get('/purchase-return/add/{id}', [PurchaseReturnController::class, 'add']);
@@ -1899,7 +1904,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Onda E parte 3: os cartões "cobrar o fornecedor" dos pedidos atrasados. Antes do resource (show).
     Route::get('purchase-order/cartoes-do-gerente', [\App\Http\Controllers\Purchase\CartoesDoGerenteDasComprasController::class, 'pedidos'])
         ->name('purchase-order.cartoes-do-gerente');
-    Route::resource('purchase-order', PurchaseOrderController::class)->middlewareFor('store', 'envio.unico')->middlewareFor(['update', 'destroy'], 'um.por.vez')->middlewareFor('index', 'filtro.simples');
+    Route::resource('purchase-order', PurchaseOrderController::class)->middlewareFor('store', ['envio.unico', 'um.por.vez:purchase_requisition_ids,suprimentos'])->middlewareFor('update', 'um.por.vez:suprimentos')->middlewareFor('destroy', 'um.por.vez')->middlewareFor('index', 'filtro.simples');
     Route::post('purchase-order/{id}/encerrar', [\App\Http\Controllers\Purchase\EncerrarPedidoController::class, 'encerrar'])->whereNumber('id')->name('purchase-order.encerrar');
     Route::post('purchase-order/{id}/reabrir', [\App\Http\Controllers\Purchase\EncerrarPedidoController::class, 'reabrir'])->whereNumber('id')->name('purchase-order.reabrir');
     Route::get('get-purchase-orders/{contact_id}', [PurchaseOrderController::class, 'getPurchaseOrders']);

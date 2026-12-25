@@ -61,6 +61,20 @@ describe('UC-FNFE-120 · nota sem venda', () => {
     expect(post.mock.calls[0]![1]).toMatchObject({ pedido: corpos[0]!.pedido });
   });
 
+  it('UC-FNFE-120 busca vazia lista os primeiros, e o produto errado sai da nota', async () => {
+    const url = vi.fn(async (_: string) => json([{ id: 8, nome: 'Placa com um nome bem comprido', detalhe: 'PL', valor: 10 }]));
+    vi.stubGlobal('fetch', url);
+    render(<NotaDeOperacaoModal operacoes={operacoes} onClose={() => {}} />);
+    await escolher('Mandar para conserto');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Buscar' })[1]!);
+    const achado = await screen.findByRole('button', { name: /Placa com um nome/ });
+    expect(url.mock.calls[0]![0]).toContain('tipo=produto&q=');
+    expect(achado.className).toContain('whitespace-normal');
+    fireEvent.click(achado);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tirar Placa com um nome bem comprido' }));
+    expect(screen.queryByLabelText('Quantidade')).toBeNull();
+  });
+
   it('UC-FNFE-120 mudar qualquer campo pede nova conferência', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('tipo=nota')
       ? json([{ id: 3, nome: 'NF-e 10, série 1', detalhe: '', itens: [{ n_item: 1, nome: 'Lona', quantidade: 2, valor: 50, icms: 17 }] }])

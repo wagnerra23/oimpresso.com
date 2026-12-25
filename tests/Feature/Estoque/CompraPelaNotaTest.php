@@ -7,6 +7,9 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Modules\Compras\Services\PreencherCompraPelaNota;
+use Modules\NfeBrasil\Models\NfeDfeEvento;
+use Modules\NfeBrasil\Models\NfeDfeItem;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\EstoqueProduto;
@@ -261,6 +264,49 @@ it('UC-EST-57 · a mesma nota não entra duas vezes, nem em fornecedor errado, n
     $this->getJson('/compras/notas')->assertNotFound();
 });
 
+it('UC-EST-82 · nota ligada a uma compra já lançada à mão não volta como item a ligar, nem trava a edição dela', function () {
+    S::entrar($this, NOTA_PERMISSOES);
+    $local = S::local();
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    $xml = notaXml([notaItem('M-1', 'Lona', '10', '200.00')], '200.00');
+    $nota = notaEnviar($this, $xml);
+    $compra = S::comprar($this, $local, notaFornecedor(), [S::item($p, '10', '20')], '200');
+    // O que a tela de devolução grava ao ligar a nota à compra.
+    DB::table('nfe_dfe_recebidos')->where('id', $nota['id'])->update(['transaction_id' => $compra->id]);
+    DB::table('transactions')->where('id', $compra->id)->update(['chave_entrada' => DB::table('nfe_dfe_recebidos')->where('id', $nota['id'])->value('chave_44')]);
+
+    expect(array_column($this->getJson('/compras/notas')->json('notas'), 'id'))->not->toContain($nota['id'])
+        ->and($this->getJson("/compras/notas/{$nota['id']}")->json('nota.itens_a_ligar'))->toBe([])
+        ->and(app(PreencherCompraPelaNota::class)->itensPendentesDaCompra(S::BIZ, (int) $compra->id))->toBe(0);
+    $this->postJson("/compras/notas/{$nota['id']}/ligar", ['item' => 0, 'variation_id' => $p->variationId(), 'fator' => 1])->assertStatus(422);
+    expect(S::saldo($p, $local))->toBe(10.0);
+});
+
+it('UC-EST-82 · nota que o fornecedor cancelou não dá entrada, e o arquivo com valor diferente do que a SEFAZ registrou é recusado', function () {
+    S::entrar($this, NOTA_PERMISSOES);
+    $local = S::local();
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    notaFornecedor();
+    $nota = notaEnviar($this, notaXml([notaItem('C-1', 'Lona', '10', '200.00')], '200.00'));
+    $nota = notaLigar($this, $nota['id'], 0, $p);
+    NfeDfeEvento::create(['business_id' => S::BIZ, 'dfe_recebido_id' => $nota['id'], 'tipo' => NfeDfeEvento::TIPO_CANCELADA_PELO_FORNECEDOR, 'status' => 'autorizado', 'cstat_evento' => '135', 'nseq_evento' => 1]);
+    expect(notaSalvar($this, $nota, $local))->toBeNull()->and(S::saldo($p, $local))->toBe(0.0)
+        ->and($this->getJson("/compras/notas/{$nota['id']}")->assertStatus(422)->json('message'))->toContain('cancelou esta nota')
+        ->and(array_column($this->getJson('/compras/notas')->json('notas'), 'id'))->not->toContain($nota['id']);
+
+    $chave = '4226121122233300018155001000009999100009'.random_int(1000, 9999);
+    DB::table('nfe_dfe_recebidos')->insert(['business_id' => S::BIZ, 'chave_44' => $chave, 'cnpj_emitente' => NOTA_FORN, 'nome_emitente' => 'Fornecedor', 'valor_total' => 200, 'data_emissao' => now(), 'status_manifestacao' => 'pendente', 'created_at' => now(), 'updated_at' => now()]);
+    $outro = ['xml' => UploadedFile::fake()->createWithContent('nota.xml', notaXml([notaItem('V-1', 'Lona', '1', '20.00')], '20.00', [], $chave))];
+    expect($this->post('/compras/notas', $outro, NOTA_JSON)->assertStatus(422)->json('message'))->toContain('20,00')->toContain('200,00');
+});
+
+it('UC-EST-82 · a nota completa que chega duas vezes juntas grava os itens uma vez', function () {
+    S::entrar($this, NOTA_PERMISSOES);
+    $nota = notaEnviar($this, notaXml([notaItem('R-1', 'Lona', '10', '200.00')], '200.00'));
+    NfeDfeItem::gravarDaNota(S::BIZ, $nota['id'], [['descricao' => 'Lona', 'quantidade' => 10, 'valor_total' => 200]]);
+    expect(DB::table('nfe_dfe_itens')->where('dfe_recebido_id', $nota['id'])->count())->toBe(1);
+});
+
 it('UC-EST-58 · fornecedor e produto que não existem nascem da nota, já ligados, sem duplicar', function () {
     S::entrar($this, NOTA_PERMISSOES);
     EstoqueFixture::singleProduct(S::BIZ); // garante uma unidade de medida na empresa
@@ -276,6 +322,19 @@ it('UC-EST-58 · fornecedor e produto que não existem nascem da nota, já ligad
     $nota = $this->postJson("/compras/notas/{$nota['id']}/produto", ['item' => 0])->assertOk()->json('nota');
     $v = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.id', $nota['linhas'][0]['variation_id'])->first(['p.name', 'p.sku', 'p.business_id', 'p.ncm', 'v.dpp_inc_tax']);
     expect([$v->name, $v->sku, $v->business_id, $v->ncm, (float) $v->dpp_inc_tax])->toBe(['Ilhos latao 25mm', '7890000000017', S::BIZ, '39219019', 0.25]);
+});
+
+it('UC-EST-58 · nota de produtor rural, que emite com CPF: o fornecedor nasce com o documento e a próxima nota já o reconhece', function () {
+    S::entrar($this, NOTA_PERMISSOES);
+    EstoqueFixture::singleProduct(S::BIZ);
+    $xml = fn () => str_replace('<CNPJ>'.NOTA_FORN.'</CNPJ>', '<CPF>11144477735</CPF>', notaXml([notaItem('M1', 'Milho', '10.0000', '100.00')], '100.00')); # pii-allowlist: CPF fictício
+    $nota = notaEnviar($this, $xml());
+    $id = $this->postJson("/compras/notas/{$nota['id']}/fornecedor")->assertOk()->json('nota.fornecedor.id');
+    expect($this->postJson("/compras/notas/{$nota['id']}/fornecedor")->assertOk()->json('nota.fornecedor.id'))->toBe($id)
+        ->and(DB::table('contacts')->where('id', $id)->value('tax_number'))->toBe('11144477735') # pii-allowlist: CPF fictício
+        ->and(notaEnviar($this, $xml())['fornecedor']['id'])->toBe($id);
+    // Conversão absurda não passa: 1 caixa não tem um milhão de unidades.
+    $this->postJson("/compras/notas/{$nota['id']}/ligar", ['item' => 0, 'variation_id' => EstoqueFixture::singleProduct(S::BIZ)->variationId(), 'fator' => '1e30'])->assertStatus(422);
 });
 
 it('UC-SUPRI-34 · o imposto que a empresa recupera fica fora do custo e continua no valor a pagar', function () {

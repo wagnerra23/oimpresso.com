@@ -19,26 +19,6 @@ final class EnderecosDoEstoque
 
     public const SITUACOES = ['disponivel' => 'Disponível', 'bloqueado' => 'Bloqueado', 'inspecao' => 'Em inspeção'];
 
-    public function __construct(private readonly RegrasDeSuprimentos $regras) {}
-
-    /** Recusa a saída que levaria mercadoria bloqueada ou em inspeção. O saldo da filial já foi baixado por quem chama. */
-    public function exigirLivre(int $empresa, int $filial, iterable $linhas): void
-    {
-        if (! $this->regras->ligada($empresa, self::REGRA)) {
-            return;
-        }
-        $variacoes = collect($linhas)->pluck('variation_id')->unique()->all();
-        $presos = DB::table('estoque_por_endereco as q')->join('estoque_enderecos as e', 'e.id', '=', 'q.endereco_id')->join('variations as v', 'v.id', '=', 'q.variation_id')->join('products as p', 'p.id', '=', 'v.product_id')
-            ->where('q.business_id', $empresa)->where('e.location_id', $filial)->where('e.situacao', '<>', 'disponivel')->whereIn('q.variation_id', $variacoes)
-            ->groupBy('q.variation_id', 'p.name')->selectRaw('q.variation_id, p.name, SUM(q.quantidade) as preso')->get();
-        foreach ($presos as $x) {
-            $saldo = (float) DB::table('variation_location_details')->where('location_id', $filial)->where('variation_id', $x->variation_id)->sum('qty_available');
-            if ($saldo + 0.00005 < (float) $x->preso) {
-                throw new PurchaseSellMismatch("{$x->name}: parte do saldo está bloqueada ou em inspeção (".rtrim(rtrim(number_format((float) $x->preso, 4, ',', '.'), '0'), ',').') e não pode sair.');
-            }
-        }
-    }
-
     /**
      * Saldo solto (sem endereço) por filial e produto, depois de acertar o que a saída já levou.
      *

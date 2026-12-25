@@ -3508,10 +3508,12 @@ class TransactionUtil extends Util
             }
         }
 
-        $vencePrimeiro = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business['id'], 'vence_primeiro_sai_primeiro');
-        // US-ESTOQUE-012: o que está em endereço bloqueado ou em inspeção não sai (só a perda, por ajuste).
+        $regras = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class);
+        $semVencido = $mapping_type === 'production_purchase' && empty($purchase_line_id) && $regras->ligada((int) $business['id'], 'vencido_nao_entra_na_fabricacao');
+        $vencePrimeiro = $regras->ligada((int) $business['id'], 'vence_primeiro_sai_primeiro');
+        // US-ESTOQUE-012: o que está bloqueado, sem conferência ou com terceiro não sai (só a perda, por ajuste).
         if ($mapping_type !== 'stock_adjustment') {
-            app(\App\Services\Suprimentos\EnderecosDoEstoque::class)->exigirLivre((int) $business['id'], (int) $business['location_id'], $transaction_lines);
+            app(\App\Services\Suprimentos\MercadoriaPresa::class)->exigirLivre((int) $business['id'], (int) $business['location_id'], $transaction_lines);
         }
         $qty_selling = null;
         foreach ($transaction_lines as $line) {
@@ -3543,6 +3545,12 @@ class TransactionUtil extends Util
                     $q->whereNull('PL.exp_date')
                         ->orWhereRaw('PL.exp_date > ?', [$expiry_date]);
                 });
+            }
+
+            // US-ESTOQUE-014: vencido não vira insumo. A data do lote ainda vale no próprio dia.
+            $vencidos = $semVencido ? (clone $query)->where('PL.exp_date', '<', \Carbon::today()->toDateString()) : null;
+            if ($semVencido) {
+                $query->where(fn ($q) => $q->whereNull('PL.exp_date')->orWhere('PL.exp_date', '>=', \Carbon::today()->toDateString()));
             }
 
             //If lot number present consider only lot number purchase line
@@ -3648,7 +3656,8 @@ class TransactionUtil extends Util
 
             if (! ($qty_selling == 0 || is_null($qty_selling))) {
                 //If overselling not allowed through exception else create mapping with blank purchase_line_id
-                if (! $allow_overselling) {
+                $soVencido = $vencidos !== null && $vencidos->exists();
+                if (! $allow_overselling || $soVencido) {
                     $variation = Variation::find($line->variation_id);
                     $mismatch_name = $product->name;
                     if (! empty($variation->sub_sku)) {
@@ -3677,6 +3686,9 @@ class TransactionUtil extends Util
                             'lang_v1.quantity_mismatch_exception',
                             ['product' => $mismatch_name]
                         );
+                        if ($soVencido) {
+                            $mismatch_error .= ' Lote vencido não é usado na fabricação.';
+                        }
                     }
 
                     $business_name = optional(Business::find($business['id']))->name;
@@ -3710,6 +3722,7 @@ class TransactionUtil extends Util
                 TransactionSellLinesPurchaseLines::insert($purchase_sell_map);
             }
         }
+        app(\App\Services\Estoque\CustoDaTransferencia::class)->dasLinhas((int) $business['id'], $mapping_type, $transaction_lines);
     }
 
     /**
@@ -6739,6 +6752,10 @@ class TransactionUtil extends Util
         $sell = Transaction::where('business_id', $business_id)
                         ->with(['sell_lines', 'sell_lines.sub_unit', 'sell_lines.product.unit'])
                         ->findOrFail($input['transaction_id']);
+
+        if ($sell->status === 'cancelled') { // UC-EST-80: o cancelamento já devolveu a mercadoria ao estoque
+            throw new \App\Exceptions\SellReturnExceedsSold('Esta venda foi cancelada e a mercadoria já voltou ao estoque. Não há o que devolver.');
+        }
 
         // VALOR PELO SERVIDOR (Onda 0 do roteiro "Devolução V3.2 em produção", 2026-12-02).
         // Antes, preço unitário e imposto vinham do request: um POST montado inflava a devolução,

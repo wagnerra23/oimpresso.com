@@ -90,9 +90,17 @@ final class NumerosDosContratos
     /** Cancelamentos por motivo, com a receita mensal que saiu. */
     public function motivos(int $businessId, Carbon $de, Carbon $ate): array
     {
-        return Subscription::query()->where('business_id', $businessId)->where('status', 'canceled')->whereBetween('canceled_at', [$de->copy()->startOfDay(), $ate->copy()->endOfDay()])
-            ->with('plan')->get()->groupBy(fn ($s) => $s->churn_reason ?: 'sem motivo')
-            ->map(fn (Collection $g, $motivo) => ['motivo' => (string) $motivo, 'quantidade' => $g->count(), 'centavos' => (int) $g->sum(fn ($s) => $this->porMes($s))])
+        [$inicio, $fim] = [$de->copy()->startOfDay(), $ate->copy()->endOfDay()];
+        // Quem desistiu no teste grátis entra na contagem e não no valor: ele nunca pagou.
+        $saidas = Subscription::query()->where('business_id', $businessId)->where('status', 'canceled')->whereBetween('canceled_at', [$inicio, $fim])->with('plan')->get()
+            ->map(fn (Subscription $s) => ['motivo' => $s->churn_reason, 'centavos' => $s->desistiuNoTeste() ? 0 : $this->porMes($s)])->toBase();
+        // Quem saiu no período e voltou depois: a saída aconteceu, e o motivo dela segue contando.
+        $voltaram = Subscription::query()->where('business_id', $businessId)->whereNotNull('metadata->'.ClientesDaCarteira::SAIDAS)->with('plan')->get()
+            ->flatMap(fn (Subscription $s) => collect((array) $s->metadata[ClientesDaCarteira::SAIDAS])->filter(fn ($f) => Carbon::parse($f['de'])->betweenIncluded($inicio, $fim))
+                ->map(fn ($f) => ['motivo' => $f['motivo'] ?? null, 'centavos' => ! empty($f['no_teste']) ? 0 : $this->porMes($s)]));
+
+        return $saidas->concat($voltaram)->groupBy(fn ($s) => $s['motivo'] ?: 'sem motivo')
+            ->map(fn (Collection $g, $motivo) => ['motivo' => (string) $motivo, 'quantidade' => $g->count(), 'centavos' => (int) $g->sum('centavos')])
             ->sortByDesc('quantidade')->values()->all();
     }
 
@@ -173,12 +181,13 @@ final class NumerosDosContratos
                 foreach ($subs as $s) {
                     $fim = $s->cancelar_em ?? ($s->renovacao === 'encerra' ? $s->vigencia_fim : null);
                     $mensalidade = $this->contratos->mensalidade($s);
+                    $futuros = (array) ($s->metadata['valores_futuros'] ?? []);
                     $dele = $lancados[$s->id] ?? collect();
                     $dia = DiaDoVencimento::de($s) ?? $s->next_due_date->day;
                     $emDias = CicloDaAssinatura::dias($s);
                     $passo = CicloDaAssinatura::meses(CicloDaAssinatura::de($s));
                     for ($n = 0, $usos = [], $v = $s->next_due_date->copy(); $v->lt($limite) && ($fim === null || $v->lt($fim)); $n++) {
-                        $valor = self::comLancamentos($mensalidade, $dele, $v, $usos);
+                        $valor = self::comLancamentos(self::valorEm($s, $mensalidade, $futuros, $v), $dele, $v, $usos);
                         if (isset($meses[$v->format('Y-m')])) {
                             $meses[$v->format('Y-m')][$s->status !== 'trialing' && $s->vigencia_fim !== null && $v->lt($s->vigencia_fim) ? 'contratado' : 'suposto'] += $valor;
                         }
@@ -188,6 +197,15 @@ final class NumerosDosContratos
             });
 
         return $meses;
+    }
+
+    /** O valor já combinado para uma data vale da fatura daquele dia em diante; antes dela, o de hoje. */
+    private static function valorEm(Subscription $s, int $hoje, array $futuros, Carbon $vencimento): int
+    {
+        $vale = array_filter($futuros, fn ($f) => $f['a_partir_de'] <= $vencimento->toDateString());
+        $ultimo = end($vale);
+
+        return $ultimo === false ? $hoje : (int) $ultimo['valor_centavos'] * (empty($ultimo['por_licenca']) ? 1 : max(1, (int) $s->licencas_contratadas));
     }
 
     /**
@@ -212,9 +230,8 @@ final class NumerosDosContratos
         $pago = DB::table('rb_invoices')->where('business_id', $businessId)->where('status', 'paid')->whereNull('deleted_at')->whereNotNull('subscription_id')
             ->selectRaw('subscription_id, SUM(ROUND(valor * 100)) as c')->groupBy('subscription_id')->pluck('c', 'subscription_id');
 
-        return Subscription::query()->where('business_id', $businessId)->whereNotNull('start_date')->get(['id', 'contact_id', 'status', 'start_date'])
-            ->groupBy('contact_id')->map(fn (Collection $g) => ['mes' => $g->min('start_date')->format('Y-m'), 'vivo' => $g->contains(fn ($s) => $s->status !== 'canceled'),
-                'pago' => (int) $g->sum(fn ($s) => (int) ($pago[$s->id] ?? 0))])
+        return collect(app(ClientesDaCarteira::class)->lista($businessId))->map(fn (array $c) => ['mes' => $c['entrou']->format('Y-m'), 'vivo' => $c['saiu'] === null,
+            'pago' => array_sum(array_map(fn (Subscription $s) => (int) ($pago[$s->id] ?? 0), $c['contratos']))])
             ->groupBy('mes')->map(fn (Collection $g, $mes) => ['mes' => (string) $mes, 'entraram' => $g->count(), 'seguem' => $g->where('vivo', true)->count(),
                 'recebido' => (int) $g->sum('pago'), 'por_cliente' => (int) round($g->sum('pago') / $g->count())])->sortKeys()->values()->all();
     }

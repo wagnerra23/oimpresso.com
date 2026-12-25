@@ -698,6 +698,15 @@ it('UC-CONN-36 · aviso de conversa aparece em palavras, sem virar venda', funct
     $this->assertSame($texto, $avisos[0]['aviso']);
 })->with([['nova', 'Conversa 41 começou'], ['cliente_voltou', 'Conversa 41 reaberta pelo cliente'], ['responsavel', 'Conversa 41 mudou de responsável'], ['situacao', 'Conversa 41 mudou de situação']]);
 
+it('UC-CONN-36 · aviso de nota fiscal aparece em palavras, sem virar venda', function (string $evento, string $tipo, string $situacao, string $texto) {
+    $d = whkDestino($this->business, 'https://meu.example/aviso');
+    whkAviso($d, ['evento' => $evento, 'recurso_id' => 12, 'payload' => ['dados' => ['tipo' => $tipo, 'numero' => '345', 'situacao' => $situacao]]]);
+
+    $avisos = $this->actingAs($this->superadmin)->get('/connector/client?aba=webhooks')->viewData('page')['props']['webhooks']['avisos'];
+
+    $this->assertSame($texto, $avisos[0]['aviso']);
+})->with([['nota.autorizada', 'nfe', 'autorizada', 'NF-e 345 autorizada'], ['nota.recusada', 'nfce', 'recusada', 'NFC-e 345 recusada'], ['nfse.cancelada', 'nfse', 'cancelada', 'NFS-e 345 cancelada']]);
+
 it('UC-CONN-36 · aviso de contrato e de fatura aparece em palavras, sem virar venda', function (string $evento, ?string $numero, string $texto) {
     $d = whkDestino($this->business, 'https://meu.example/aviso');
     whkAviso($d, ['evento' => $evento, 'recurso_id' => 12, 'payload' => ['dados' => ['numero' => $numero]]]);

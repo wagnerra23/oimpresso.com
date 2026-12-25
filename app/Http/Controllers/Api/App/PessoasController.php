@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\App;
 use App\Events\ContactCreatedOrModified;
 use App\Http\Controllers\Controller;
 use App\Rules\BR\CpfCnpj;
+use App\Services\Pessoas\LojasDaPessoa;
 use App\Services\Pessoas\PessoaEscopo;
 use App\Services\Pessoas\PessoaVendas;
 use App\User;
@@ -194,6 +195,7 @@ class PessoasController extends Controller
                 'saldo_aberto' => round(PessoaVendas::saldosAbertos($bizId, [(int) $c->id])[(int) $c->id] ?? 0.0, 2),
             ],
             'pedidos_recentes' => (clone $vendas)
+                ->whereRaw(LojasDaPessoa::sql()) // com a função `por_loja`, só as vendas das lojas da pessoa
                 ->orderByDesc('transaction_date')
                 ->limit(5)
                 ->get(['id', 'invoice_no', 'transaction_date', 'final_total'])

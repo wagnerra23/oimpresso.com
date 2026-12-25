@@ -1,7 +1,6 @@
-// TransporteDrawer — "Novo MDF-e" e "Novo CT-e" da tela Fiscal/Transporte (US-FISCAL-029 fatia 1).
+// TransporteDrawer — "Novo MDF-e" e "Novo CT-e" da tela Fiscal/Transporte (US-FISCAL-029).
 // Grava RASCUNHO: o servidor confere que cada nota e cada contato são da empresa da sessão.
-// O protótipo (fiscal-transporte.jsx · TxDrawer) traz "Transmitir em homologação"; a transmissão
-// é a próxima fatia, então o botão aqui é "Salvar rascunho".
+// Quem transmite é a lista, com confirmação (TransporteAcoes); aqui o botão é "Salvar rascunho".
 import { Inline, Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
@@ -17,6 +16,17 @@ import DrawerBase from './_shared/DrawerBase';
 
 export interface NotaSemMdfe { id: number; numero: number; serie: string; cliente: string; destino: string; uf_destino: string | null }
 
+export interface CadastroDoTransporte { simples: boolean; rntrc: string | null; rodados: Record<string, string>; carrocerias: Record<string, string>; csts: Record<string, string> }
+
+function Lista({ id, valor, opcoes, onChange }: { id: string; valor: string; opcoes: Record<string, string>; onChange: (v: string) => void }) {
+  return (
+    <Select value={valor} onValueChange={onChange}>
+      <SelectTrigger id={id}><SelectValue placeholder="escolher" /></SelectTrigger>
+      <SelectContent>{Object.entries(opcoes).sort(([a], [b]) => a.localeCompare(b)).map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}</SelectContent>
+    </Select>
+  );
+}
+
 function Campo({ id, label, erro, children, cheio }: { id: string; label: string; erro?: string; children: ReactNode; cheio?: boolean }) {
   return (
     <div className={`flex flex-col gap-1 ${cheio ? 'col-span-full' : ''}`}>
@@ -30,10 +40,11 @@ function Campo({ id, label, erro, children, cheio }: { id: string; label: string
 const grade = 'grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-[10px]';
 const ufs = (s: string) => s.split(/[\s,;]+/).map((u) => u.trim().toUpperCase()).filter(Boolean);
 
-function FormMdfe({ notas, onClose }: { notas: NotaSemMdfe[]; onClose: () => void }) {
+function FormMdfe({ notas, cadastro, onClose }: { notas: NotaSemMdfe[]; cadastro?: CadastroDoTransporte; onClose: () => void }) {
   const f = useForm({
     nfe_ids: notas.map((n) => n.id), uf_carregamento: '', municipio_carregamento: '', percurso: '',
     uf_descarregamento: notas[0]?.uf_destino ?? '', placa: '', tara_kg: '', condutor_nome: '', condutor_cpf: '', peso_bruto_kg: '',
+    tipo_rodado: '05', tipo_carroceria: '02',
   });
   const alterna = (id: number) =>
     f.setData('nfe_ids', f.data.nfe_ids.includes(id) ? f.data.nfe_ids.filter((x) => x !== id) : [...f.data.nfe_ids, id]);
@@ -72,6 +83,8 @@ function FormMdfe({ notas, onClose }: { notas: NotaSemMdfe[]; onClose: () => voi
       <section className="fx-drawer-sec"><h4>Veículo e condutor</h4><div className={grade}>
         <Campo id="tx-placa" label="Placa" erro={f.errors.placa}><Input id="tx-placa" value={f.data.placa} onChange={(e) => f.setData('placa', e.target.value.toUpperCase())} /></Campo>
         <Campo id="tx-tara" label="Tara (kg)" erro={f.errors.tara_kg}><Input id="tx-tara" inputMode="numeric" value={f.data.tara_kg} onChange={(e) => f.setData('tara_kg', e.target.value.replace(/\D/g, ''))} /></Campo>
+        {cadastro && <Campo id="tx-rod" label="Veículo" erro={f.errors.tipo_rodado}><Lista id="tx-rod" valor={f.data.tipo_rodado} opcoes={cadastro.rodados} onChange={(v) => f.setData('tipo_rodado', v)} /></Campo>}
+        {cadastro && <Campo id="tx-car" label="Carroceria" erro={f.errors.tipo_carroceria}><Lista id="tx-car" valor={f.data.tipo_carroceria} opcoes={cadastro.carrocerias} onChange={(v) => f.setData('tipo_carroceria', v)} /></Campo>}
         <Campo id="tx-cond" label="Condutor" erro={f.errors.condutor_nome}><Input id="tx-cond" value={f.data.condutor_nome} onChange={(e) => f.setData('condutor_nome', e.target.value)} /></Campo>
         <Campo id="tx-cpf" label="CPF do condutor" erro={f.errors.condutor_cpf}><Input id="tx-cpf" inputMode="numeric" value={f.data.condutor_cpf} onChange={(e) => f.setData('condutor_cpf', e.target.value)} /></Campo>
         <Campo id="tx-peso" label="Peso bruto da carga (kg)" erro={f.errors.peso_bruto_kg}><Input id="tx-peso" inputMode="decimal" value={f.data.peso_bruto_kg} onChange={(e) => f.setData('peso_bruto_kg', e.target.value)} /></Campo>
@@ -82,14 +95,19 @@ function FormMdfe({ notas, onClose }: { notas: NotaSemMdfe[]; onClose: () => voi
   );
 }
 
-function FormCte({ onClose }: { onClose: () => void }) {
+function FormCte({ cadastro, onClose }: { cadastro?: CadastroDoTransporte; onClose: () => void }) {
   const f = useForm({
     tomador: 'remetente', remetente_contact_id: 0, destinatario_contact_id: 0, cfop: '5353',
     municipio_inicio: '', municipio_fim: '', produto_predominante: '', valor_carga: '', chave_nfe_44: '',
+    expedidor_contact_id: 0, recebedor_contact_id: 0, valor_prestacao: '', peso_kg: '', rntrc: cadastro?.rntrc ?? '', cst_icms: '', aliquota_icms: '',
   });
+  const outro = f.data.tomador === 'expedidor' || f.data.tomador === 'recebedor' ? (`${f.data.tomador}_contact_id` as const) : null;
+  const decimal = (v: string, casas: number) => (v.trim() === '' ? null : parseDecimalPtBR(v).toFixed(casas));
   const salvar = () => {
     // Valor com ponto e 2 casas: o parser pt-BR não pode receber float ambíguo (regra de valor).
-    f.transform((d) => ({ ...d, valor_carga: parseDecimalPtBR(d.valor_carga).toFixed(2), chave_nfe_44: d.chave_nfe_44.replace(/\D/g, '') || null }));
+    f.transform((d) => ({ ...d, valor_carga: parseDecimalPtBR(d.valor_carga).toFixed(2), chave_nfe_44: d.chave_nfe_44.replace(/\D/g, '') || null,
+      expedidor_contact_id: d.expedidor_contact_id || null, recebedor_contact_id: d.recebedor_contact_id || null, valor_prestacao: decimal(d.valor_prestacao, 2), peso_kg: decimal(d.peso_kg, 3),
+      rntrc: d.rntrc || null, cst_icms: d.cst_icms || null, aliquota_icms: d.cst_icms === '00' ? decimal(d.aliquota_icms, 2) : null }));
     f.post('/fiscal/transporte/cte', { preserveScroll: true, onSuccess: onClose });
   };
 
@@ -112,6 +130,11 @@ function FormCte({ onClose }: { onClose: () => void }) {
             </SelectContent>
           </Select>
         </Campo>
+        {outro && (
+          <Campo id="tx-outro" label={outro === 'expedidor_contact_id' ? 'Expedidor' : 'Recebedor'} erro={f.errors[outro]}>
+            <CustomerSearchAutocomplete key={outro} defaultName="" placeholder="buscar contato" onSelect={(c) => f.setData(outro, c.id)} onClear={() => f.setData(outro, 0)} />
+          </Campo>
+        )}
         <Campo id="tx-cfop" label="CFOP" erro={f.errors.cfop}><Input id="tx-cfop" inputMode="numeric" maxLength={4} value={f.data.cfop} onChange={(e) => f.setData('cfop', e.target.value.replace(/\D/g, ''))} /></Campo>
         <Campo id="tx-mi" label="Município de início" erro={f.errors.municipio_inicio}><Input id="tx-mi" value={f.data.municipio_inicio} onChange={(e) => f.setData('municipio_inicio', e.target.value)} /></Campo>
         <Campo id="tx-mf" label="Município de fim" erro={f.errors.municipio_fim}><Input id="tx-mf" value={f.data.municipio_fim} onChange={(e) => f.setData('municipio_fim', e.target.value)} /></Campo>
@@ -120,7 +143,18 @@ function FormCte({ onClose }: { onClose: () => void }) {
         <Campo id="tx-prod" label="Produto predominante" erro={f.errors.produto_predominante} cheio><Input id="tx-prod" placeholder="Ex.: material gráfico impresso" value={f.data.produto_predominante} onChange={(e) => f.setData('produto_predominante', e.target.value)} /></Campo>
         <Campo id="tx-valor" label="Valor da carga (R$)" erro={f.errors.valor_carga}><Input id="tx-valor" inputMode="decimal" value={f.data.valor_carga} onChange={(e) => f.setData('valor_carga', e.target.value)} /></Campo>
         <Campo id="tx-chave" label="Chave da NF-e transportada" erro={f.errors.chave_nfe_44}><Input id="tx-chave" placeholder="colar a chave de 44 dígitos" value={f.data.chave_nfe_44} onChange={(e) => f.setData('chave_nfe_44', e.target.value)} /></Campo>
+        <Campo id="tx-pesoc" label="Peso da carga (kg)" erro={f.errors.peso_kg}><Input id="tx-pesoc" inputMode="decimal" value={f.data.peso_kg} onChange={(e) => f.setData('peso_kg', e.target.value)} /></Campo>
       </div></section>
+      <section className="fx-drawer-sec"><h4>Frete</h4><div className={grade}>
+        <Campo id="tx-frete" label="Valor do frete (R$)" erro={f.errors.valor_prestacao}><Input id="tx-frete" inputMode="decimal" value={f.data.valor_prestacao} onChange={(e) => f.setData('valor_prestacao', e.target.value)} /></Campo>
+        <Campo id="tx-rntrc" label="RNTRC (registro na ANTT)" erro={f.errors.rntrc}><Input id="tx-rntrc" inputMode="numeric" maxLength={8} value={f.data.rntrc} onChange={(e) => f.setData('rntrc', e.target.value.replace(/\D/g, ''))} /></Campo>
+        {cadastro && !cadastro.simples && (
+          <>
+            <Campo id="tx-cst" label="ICMS do frete" erro={f.errors.cst_icms}><Lista id="tx-cst" valor={f.data.cst_icms} opcoes={cadastro.csts} onChange={(v) => f.setData('cst_icms', v)} /></Campo>
+            {f.data.cst_icms === '00' && <Campo id="tx-aliq" label="Alíquota do ICMS (%)" erro={f.errors.aliquota_icms}><Input id="tx-aliq" inputMode="decimal" value={f.data.aliquota_icms} onChange={(e) => f.setData('aliquota_icms', e.target.value)} /></Campo>}
+          </>
+        )}
+      </div>{cadastro?.simples && <small className="text-[var(--fx-text-mute)]">Empresa do Simples: o CT-e sai sem destaque de ICMS.</small>}</section>
     </Corpo>
   );
 }
@@ -138,6 +172,6 @@ function Corpo({ titulo, sub, onClose, acao, children }: { titulo: string; sub: 
   );
 }
 
-export default function TransporteDrawer({ tipo, notas, onClose }: { tipo: 'mdfe' | 'cte'; notas: NotaSemMdfe[]; onClose: () => void }) {
-  return tipo === 'mdfe' ? <FormMdfe notas={notas} onClose={onClose} /> : <FormCte onClose={onClose} />;
+export default function TransporteDrawer({ tipo, notas, cadastro, onClose }: { tipo: 'mdfe' | 'cte'; notas: NotaSemMdfe[]; cadastro?: CadastroDoTransporte; onClose: () => void }) {
+  return tipo === 'mdfe' ? <FormMdfe notas={notas} cadastro={cadastro} onClose={onClose} /> : <FormCte cadastro={cadastro} onClose={onClose} />;
 }

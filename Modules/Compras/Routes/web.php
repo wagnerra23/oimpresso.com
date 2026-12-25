@@ -73,7 +73,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             Route::post('/', 'store')->name('store');
             Route::post('/{cotacao}/responder', 'responder')->whereNumber('cotacao')->name('responder');
             Route::post('/{cotacao}/link', 'link')->whereNumber('cotacao')->name('link');
-            Route::post('/{cotacao}/fechar', 'fechar')->whereNumber('cotacao')->name('fechar');
+            Route::post('/{cotacao}/fechar', 'fechar')->whereNumber('cotacao')->middleware('um.por.vez:suprimentos')->name('fechar');
             Route::post('/{cotacao}/cancelar', 'cancelar')->whereNumber('cotacao')->name('cancelar');
         });
         // Tela da US-COM-034: conferência da mercadoria. Permissão, filial e chave da empresa no controller.

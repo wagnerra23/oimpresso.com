@@ -103,7 +103,7 @@
 				            </td>
 				            <td>{{ @format_quantity($sell_lines->quantity) }} @if(!empty($sell_lines->sub_unit)) {{$sell_lines->sub_unit->short_name}} @else {{$sell_lines->product->unit->short_name}} @endif</td>
 				            <td class="@cannot('view_purchase_price') show_price_with_permission no-print @endcan">
-				              <span class="display_currency " data-currency_symbol="true">{{ $sell_lines->unit_price_inc_tax * $sell_lines->quantity }}</span>
+				              <span class="display_currency " data-currency_symbol="true">{{ $ve_custo ? $sell_lines->unit_price_inc_tax * $sell_lines->quantity : '' }}</span>
 				            </td>
 				          </tr>
 				          @php 
@@ -123,7 +123,7 @@
 				        <tr class="@cannot('view_purchase_price') show_price_with_permission no-print @endcan">
 				          <th >@lang('purchase.net_total_amount'): </th>
 				          <td></td>
-				          <td><span class="display_currency pull-right" data-currency_symbol="true">{{ $total }}</span></td>
+				          <td><span class="display_currency pull-right" data-currency_symbol="true">{{ $ve_custo ? $total : '' }}</span></td>
 				        </tr>
 				        @if( !empty( $sell_transfer->shipping_charges ) )
 				          <tr class="@cannot('view_purchase_price') show_price_with_permission no-print @endcan">
@@ -135,7 +135,7 @@
 				        <tr class="@cannot('view_purchase_price') show_price_with_permission no-print @endcan">
 				          <th>@lang('purchase.purchase_total'):</th>
 				          <td></td>
-				          <td><span class="display_currency pull-right" data-currency_symbol="true" >{{ $sell_transfer->final_total }}</span></td>
+				          <td><span class="display_currency pull-right" data-currency_symbol="true" >{{ $ve_custo ? $sell_transfer->final_total : '' }}</span></td>
 				        </tr>
 				      </table>
 				    </div>
