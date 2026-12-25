@@ -25,6 +25,7 @@ use Spatie\Permission\Models\Role;
 uses(DatabaseTransactions::class);
 
 beforeEach(function () {
+    $this->travelTo(now()->startOfMinute()->addSeconds(10)); // o código vale 30 s: parado, a virada não cai no meio do teste
     if (! Schema::hasColumn('users', 'is_cmmsn_agnt') || ! Schema::hasTable('acesso_regras')) {
         $this->markTestSkipped('Schema MySQL com as tabelas de acesso ausente — rode com DB_CONNECTION=mysql.');
     }
