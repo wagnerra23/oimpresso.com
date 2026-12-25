@@ -63,9 +63,8 @@ final class TurnoDoCaixa
      * Conta antiga de venda de outra loja: entra no turno de quem recebeu, porque é nessa gaveta que o dinheiro está (UC-VLOJ-735),
      * como já era com o crediário. A venda nova é de `registrarVenda`, e segue só no turno da loja dela.
      *
-     * @param  int|null  $dono  o pagamento que guarda a linha da sobra, quando `$pagamento` é uma cópia com outro valor
      */
-    public function registrarPagamento(TransactionPayment $pagamento, int $userId, ?int $dono = null): void
+    public function registrarPagamento(TransactionPayment $pagamento, int $userId): void
     {
         $biz = (int) $pagamento->business_id;
         if (! self::gavetaCompleta($biz) || $pagamento->getRawOriginal('method') === 'advance' || ! empty($pagamento->is_return)) {
@@ -76,30 +75,32 @@ final class TurnoDoCaixa
             return;
         }
         $partes = empty($pagamento->transaction_id) ? TransactionPayment::where('business_id', $biz)->where('parent_id', $pagamento->id)->get()->all() : [$pagamento];
-        $sobra = empty($pagamento->transaction_id) ? (float) $pagamento->amount : 0.0;
+        // Com a multa e os juros da loja: é o que entrou na gaveta. Com o crediário ligado, a dívida do cliente nem chega aqui:
+        // `DinheiroNaGaveta` a deixa com `registrarRecebimento` e `registrarSobra`.
+        $sobra = empty($pagamento->transaction_id) ? $pagamento->valorRecebido() : 0.0;
         $forma = (string) $pagamento->getRawOriginal('method');
         foreach ($partes as $p) {
             $conta = Transaction::where('business_id', $biz)->whereKey($p->transaction_id)->first(['type', 'location_id']);
             $tipo = (string) $conta?->getRawOriginal('type');
-            $sobra -= $p === $pagamento ? 0.0 : (float) $p->amount;
+            $sobra -= $p === $pagamento ? 0.0 : $p->valorRecebido();
             if ($tipo === 'sell') {
                 $daVenda = $this->daLoja($biz, $userId, (int) $conta->location_id) ?? $turno;
                 if (! $this->antesDoTurno($daVenda, $pagamento->paid_on)) {
-                    $this->lancar($daVenda, (int) $p->transaction_id, $forma, 'credit', 'sell', (float) $p->amount);
+                    $this->lancar($daVenda, (int) $p->transaction_id, $forma, 'credit', 'sell', $p->valorRecebido());
                 }
             } elseif ($p !== $pagamento && empty($p->transaction_id)) {
                 // Parcela de acordo: não tem venda, e a receita já é da baixa no título dela.
-                $this->guardarLinha((int) $p->id, $this->lancar($turno, null, $forma, 'credit', 'sell', (float) $p->amount, true));
+                $this->guardarLinha((int) $p->id, $this->lancar($turno, null, $forma, 'credit', 'sell', $p->valorRecebido(), true));
             } elseif ($tipo === 'opening_balance') {
-                $this->lancar($turno, (int) $p->transaction_id, $forma, 'credit', 'sell', (float) $p->amount);
+                $this->lancar($turno, (int) $p->transaction_id, $forma, 'credit', 'sell', $p->valorRecebido());
             } elseif (in_array($tipo, self::SAI, true)) {
                 $this->lancar($turno, (int) $p->transaction_id, $forma, 'debit', 'expense', (float) $p->amount);
             }
         }
         if ($sobra > self::EPS) {
             $sai = $pagamento->getRawOriginal('payment_type') === 'debit';
-            $linha = $this->lancar($turno, null, $forma, $sai ? 'debit' : 'credit', $sai ? 'expense' : 'sell', round($sobra, 2), ! empty($pagamento->parent_id)); // com pai e sem conta é a parcela de um acordo
-            $this->guardarLinha($dono ?? (int) $pagamento->id, $linha);
+            $linha = $this->lancar($turno, null, $forma, $sai ? 'debit' : 'credit', $sai ? 'expense' : 'sell', round($sobra, 2));
+            $this->guardarLinha((int) $pagamento->id, $linha);
         }
     }
 

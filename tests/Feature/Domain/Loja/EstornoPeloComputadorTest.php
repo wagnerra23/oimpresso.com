@@ -87,8 +87,9 @@ it('UC-VLOJ-152 · desfazer uma parte recebida: o pedaço volta para a conta e a
 
     ($this->estornar)($pedaco)->assertSessionHasNoErrors();
     $abertos = DB::table('fin_titulos')->where('cliente_id', $this->cliente)->where('status', 'aberto')->pluck('valor_aberto')->map(fn ($v) => (float) $v)->all();
-    expect($abertos)->toBe([100.0])->and($this->loja->situacao($venda))->toBe('due'); // UC-VLOJ-760: o pedaço volta para a conta de onde saiu
-    // Devido de novo: 100 com 2,00 de multa e 8,00 de juros = os 110 do começo.
+    // Uma conta só: o pedaço solto seguia cobrável depois de a venda ser paga inteira por outra tela (US-FIN-107).
+    expect($abertos)->toBe([100.0])->and(DB::table('fin_titulos')->where('id', $pedaco)->value('status'))->toBe('cancelado')->and($this->loja->situacao($venda))->toBe('due');
+    // Devido de novo: 2,00 de multa e 8,00 de juros → os 110 do começo.
     $this->loja->como($this->loja->gerente);
     $this->post("/financeiro/unificado/{$pai}/baixar", ['valor_baixa' => 110, 'conta_bancaria_id' => $this->loja->contaBancaria()])->assertSessionHasNoErrors();
     expect(($this->liquido)())->toBe(['principal' => 100.0, 'acrescimo' => 10.0])->and($this->loja->situacao($venda))->toBe('paid');

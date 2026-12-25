@@ -10,6 +10,7 @@ use App\Exceptions\PagamentoNaoAceito;
 use App\Services\Loja\CobrancaDoAtraso;
 use App\Services\Loja\LojaException;
 use App\Services\Loja\RecebimentoDaDivida;
+use App\Services\Pessoas\LojasDaPessoa;
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Support\EnvioUnico;
 use App\Transaction;
@@ -222,6 +223,8 @@ class TransactionPaymentController extends Controller
             default => $user->can($venda) || $user->can($compra),
         };
         abort_unless($pode, 403, 'Unauthorized action.');
+        // US-FIN-107: com "contas só da própria loja", a venda ou a compra de outra loja não é dela.
+        abort_if($transaction !== null && LojasDaPessoa::deOutra($transaction), 403, 'Esta conta é de outra loja.');
         $this->exigirLoja($acao, $transaction);
     }
 
@@ -670,7 +673,7 @@ class TransactionPaymentController extends Controller
             }
             Contact::where('business_id', $business_id)->findOrFail($contact_id);
             $query = Contact::where('contacts.id', $contact_id)
-                            ->leftjoin('transactions AS t', 'contacts.id', '=', 't.contact_id');
+                            ->leftjoin('transactions AS t', fn ($j) => $j->on('contacts.id', '=', 't.contact_id')->whereRaw(LojasDaPessoa::sql('t')));
             if ($due_payment_type == 'purchase') {
                 $query->select(
                     DB::raw("SUM(IF(t.type = 'purchase', final_total, 0)) as total_purchase"),
@@ -773,7 +776,7 @@ class TransactionPaymentController extends Controller
      */
     private function recebidoAMaisNoFinanceiro(int $business_id, int $contact_id, string $tipo): float
     {
-        $contas = DB::table('transactions as t')->where('t.business_id', $business_id)->where('t.contact_id', $contact_id)
+        $contas = DB::table('transactions as t')->where('t.business_id', $business_id)->where('t.contact_id', $contact_id)->whereRaw(LojasDaPessoa::sql('t'))
             ->where('t.type', $tipo)->when($tipo === 'sell', fn ($q) => $q->where('t.status', 'final'))
             ->selectRaw('t.id, t.final_total, COALESCE((SELECT SUM(IF(is_return = 1, -amount, amount)) FROM transaction_payments WHERE transaction_id = t.id), 0) AS pago')
             ->get();

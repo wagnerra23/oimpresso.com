@@ -28,7 +28,7 @@ final class DinheiroNaGaveta
 
             return;
         }
-        $this->turno->registrarPagamento(self::inteiro($pagamento), $userId);
+        $this->turno->registrarPagamento($pagamento, $userId);
     }
 
     /**
@@ -42,30 +42,11 @@ final class DinheiroNaGaveta
         if ($divida && $this->peloCrediario($biz, 'sell')) {
             return;
         }
-        if ($pai->valorRecebido() - (float) $pai->amount < 0.005) { // sem multa nem juros, a conta do turno já fecha
-            $this->turno->registrarPagamento($pai, $userId);
-
-            return;
-        }
-        $sobra = $pai->valorRecebido();
-        foreach (TransactionPayment::where('business_id', $biz)->where('parent_id', $pai->id)->orderBy('id')->get() as $parte) {
-            $this->turno->registrarPagamento(self::inteiro($parte), $userId); // a de um acordo não tem conta: entra como dinheiro sem venda
-            $sobra -= $parte->valorRecebido();
-        }
-        if ($sobra >= 0.005) {
-            // Só o que virou saldo do cliente. Sem o número do pai, o turno não soma as partes de novo.
-            $this->turno->registrarPagamento((clone $pai)->forceFill(['id' => -1, 'amount' => round($sobra, 2)]), $userId, (int) $pai->id);
-        }
+        $this->turno->registrarPagamento($pai, $userId);
     }
 
     private function peloCrediario(int $businessId, string $tipo): bool
     {
         return in_array($tipo, ['sell', 'opening_balance'], true) && $this->regras->ligada($businessId, 'crediario');
-    }
-
-    /** Cópia com o valor que entrou na gaveta: principal, multa e juros. Não é gravada. */
-    private static function inteiro(TransactionPayment $p): TransactionPayment
-    {
-        return (clone $p)->forceFill(['amount' => $p->valorRecebido()]);
     }
 }

@@ -7,6 +7,7 @@ use App\Transaction;
 use App\Services\Loja\CarneImpresso;
 use App\Services\Loja\Crediario;
 use App\Services\Loja\RegrasDaLoja;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -1169,17 +1170,16 @@ class UnificadoController extends Controller
             ['motivo.*' => 'Escreva o motivo (de 3 a 200 letras).'],
         )['motivo']);
 
+        $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+        $origens = $trava->origensDoTitulo($businessId, $id);
+        PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
         try {
-            DB::transaction(function () use ($businessId, $id, $estorno, $request, $motivo): void {
-                $t = Titulo::where('business_id', $businessId)->findOrFail($id);
-                if ($t->titulo_pai_id !== null) { // a conta original primeiro, na ordem de quem baixa em partes: dois pedidos não se travam
-                    Titulo::where('business_id', $businessId)->lockForUpdate()->find($t->titulo_pai_id);
-                }
-                // Desfazer é ato de hoje: a conta antiga reabre mesmo com o mês dela fechado, como no app.
-                MesFechado::pagando(fn () => $estorno->estornar(Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($id), $request->user(), 'via Visão Unificada', $motivo));
-                // UC-VLOJ-760: o pedaço de um recebimento em partes volta para a conta de onde saiu; solto, ele seguiria cobrável
-                // depois de a venda ser paga inteira por outra tela.
-                app(BaixaManual::class)->juntarAoOriginal(Titulo::where('business_id', $businessId)->findOrFail($id), (int) $request->user()->id);
+            DB::transaction(function () use ($businessId, $id, $estorno, $request, $motivo, $trava, $origens): void {
+                array_map(fn (int $venda) => $trava->travar($businessId, $venda), $origens); // a mesma ordem de quem recebe na venda
+                $t = Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($id);
+                MesFechado::pagando(fn () => $estorno->estornar($t, $request->user(), 'via Visão Unificada', $motivo));
+                // O pedaço de um recebimento em partes volta para a conta de onde saiu; solto, seria cobrado de novo.
+                app(BaixaManual::class)->juntarAoOriginal($t->refresh(), (int) $request->user()->id);
             });
         } catch (\DomainException $e) {
             throw ValidationException::withMessages(['motivo' => $e->getMessage()]);
@@ -1610,6 +1610,10 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
         if ($businessId <= 0) {
             return response()->json(['points' => [], 'saldo_atual' => 0.0], 400);
+        }
+
+        if (app(\App\Contracts\Financeiro\TitulosDaPessoa::class)->limitada($businessId, $request->user())) {
+            return response()->json(['points' => [], 'saldo_atual' => 0.0]); // soma todas as lojas: não é de quem só vê a própria (US-FIN-107)
         }
 
         $hoje = now()->startOfDay();
