@@ -235,8 +235,8 @@ Outros `[BACKLOG]` desta tela:
 
 ---
 
-## UC-APUR-37 · Licença ou feriado lançado depois não muda dia já gravado · `must`
+## UC-APUR-38 · Licença ou feriado lançado depois não muda dia já gravado · `must`
 
 - **Aceite:** Dado a conta nova desligada, ou ligada com o mês já fechado · Quando alguém aprova licença ou cadastra feriado numa data já apurada · Então o dia gravado fica como estava.
-- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-37`.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-38`.
 - **Status: 🧪**

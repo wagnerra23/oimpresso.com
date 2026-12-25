@@ -454,13 +454,13 @@ it('UC-PPAS-09 · cada um dos seis passos fica feito pelo dado gravado, um de ca
 });
 
 it('UC-SANEG-24 · o documento de quem veio do programa instalado também avisa da segunda empresa, e barra com a recusa ligada', function () {
-    config(['superadmin.recusar_documento_repetido' => true]);
+    config(['superadmin_empresas.recusar_documento_repetido' => true]);
     DB::table('business')->where('id', 99)->update(['tax_number_1' => null, 'cnpj' => '11.222.333/0001-81']); // pii-allowlist (número fictício de teste)
     $confere = fn (string $doc) => \Illuminate\Support\Facades\Validator::make(['d' => $doc], ['d' => [new \Modules\Superadmin\Rules\CnpjSemEmpresa]]);
     expect($confere('11222333000181')->fails())->toBeTrue()->and($confere('11222333000181')->errors()->first())->toContain('nº 99')->and($confere('99.888.777/0001-66')->fails())->toBeFalse(); // pii-allowlist (número fictício de teste)
-    config(['superadmin.recusar_documento_repetido' => false]);
+    config(['superadmin_empresas.recusar_documento_repetido' => false]);
     expect($confere('11222333000181')->fails())->toBeFalse()->and(\Modules\Superadmin\Rules\CnpjSemEmpresa::aviso('11222333000181'))->toContain('nº 99');
-    config(['superadmin.recusar_documento_repetido' => true]);
+    config(['superadmin_empresas.recusar_documento_repetido' => true]);
     expect($confere('00.000.000/0000-00')->fails())->toBeFalse(); // valor padrão da coluna não é documento de ninguém · pii-allowlist
 });
 

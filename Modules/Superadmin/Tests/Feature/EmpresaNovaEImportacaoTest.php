@@ -78,7 +78,7 @@ it('UC-SANEG-23 · o mesmo CNPJ em outra empresa avisa e deixa criar; com a recu
     enPacote();
     expect(enEmpresa('vdcnpjum', ['tax_number_1' => '11222333000181']))->not->toBeNull()->and(session('status')['msg'])->not->toContain('Atenção');
     expect(enEmpresa('vdcnpjtres', ['tax_number_1' => '11222333000181']))->not->toBeNull()->and(session('status')['msg'])->toContain('já é da empresa vdcnpjum');
-    config(['superadmin.recusar_documento_repetido' => true]);
+    config(['superadmin_empresas.recusar_documento_repetido' => true]);
     expect(enEmpresa('vdcnpjdois', ['tax_number_1' => '11.222.333/0001-81']))->toBeNull(); // pii-allowlist (número fictício de teste)
     expect(session()->getOldInput('password'))->toBeNull();
 });

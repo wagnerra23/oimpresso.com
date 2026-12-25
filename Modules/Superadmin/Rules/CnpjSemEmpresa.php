@@ -12,13 +12,13 @@ use Illuminate\Support\Facades\Schema;
 /**
  * O CPF/CNPJ que já é de outra empresa do sistema. O cliente do programa instalado costuma já ter
  * empresa cadastrada, mas um dono também pode ter duas no mesmo CPF: por isso só avisa, e recusa
- * apenas com `superadmin.recusar_documento_repetido` ligado.
+ * apenas com `superadmin_empresas.recusar_documento_repetido` ligado.
  */
 final class CnpjSemEmpresa implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $repetido = config('superadmin.recusar_documento_repetido', false) ? self::aviso(is_scalar($value) ? (string) $value : null) : null;
+        $repetido = config('superadmin_empresas.recusar_documento_repetido', false) ? self::aviso(is_scalar($value) ? (string) $value : null) : null;
         if ($repetido !== null) {
             $fail($repetido);
         }

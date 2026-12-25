@@ -334,7 +334,7 @@ it('UC-APUR-17: feriado cadastrado depois refaz a conta do dia, só na empresa d
     expect($falta())->toBe(0);
 });
 
-it('UC-APUR-37: sem a conta nova, licença ou feriado depois não muda o dia gravado; com ela, o mês fechado também não muda', function (bool $contaNova) {
+it('UC-APUR-38: sem a conta nova, licença ou feriado depois não muda o dia gravado; com ela, o mês fechado também não muda', function (bool $contaNova) {
     config(['pontowr2.apuracao.conta_nova' => $contaNova]);
     $c = apurPessoa(APUR_COMERCIAL);
     foreach (['2026-11-03', '2026-11-04'] as $dia) {
