@@ -158,7 +158,6 @@ module: Financeiro
 - [AtualizarCambio.php](../../../Modules/Financeiro/Services/Rotinas/AtualizarCambio.php)
 - [AvisoDoDia.php](../../../Modules/Financeiro/Services/Rotinas/AvisoDoDia.php)
 - [BancoDeReserva.php](../../../Modules/Financeiro/Services/Rotinas/BancoDeReserva.php)
-- [BloqueioPorAtraso.php](../../../Modules/Financeiro/Services/Rotinas/BloqueioPorAtraso.php)
 - [BoletosEmLote.php](../../../Modules/Financeiro/Services/Rotinas/BoletosEmLote.php)
 - [BoletosRecebidos.php](../../../Modules/Financeiro/Services/Rotinas/BoletosRecebidos.php)
 - [CenarioDeCaixa.php](../../../Modules/Financeiro/Services/Rotinas/CenarioDeCaixa.php)

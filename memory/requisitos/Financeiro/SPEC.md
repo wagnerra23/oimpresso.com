@@ -2674,7 +2674,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p1 · status: done · type: story
 
-**Implementado em:** `Modules/Financeiro/Services/Rotinas/Consulta.php` · `Modules/Financeiro/Services/Rotinas/Regra.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Jobs/PagarTituloNoBancoJob.php` · `app/Services/Sells/ClienteEmAtraso.php` · `app/Services/Sells/AlcadaDaVenda.php`
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/Consulta.php` · `Modules/Financeiro/Services/Rotinas/Regra.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Jobs/PagarTituloNoBancoJob.php` · `app/Services/Loja/BloqueioPorAtraso.php` · `app/Services/Sells/AlcadaDaVenda.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/RotinasDaEmpresaGrandeContratoTest.php` · `tests/js/financeiro-rotinas.test.tsx`
 
@@ -2691,7 +2691,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | `moeda` | só em reais | USD 100 a 5,00 e depois 5,50: a conta de 500,00 fica e nasce outra de 50,00 |
 | `contratos` | não há | medição de 600,00 com 5% de garantia: 570,00 agora e 30,00 no fim |
 | `protesto` | não há | separa e outra pessoa aprova; nada é enviado ao cartório |
-| `bloqueio_atraso` | vende a prazo para quem deve | recusa a venda a prazo; a paga na hora passa |
+| `bloqueio_por_atraso` (é a das Regras da loja, uma só) | vende a prazo para quem deve | recusa a venda a prazo; a paga na hora passa |
 | `cobradores` · `devedores` | lista sem soma por pessoa | carteira, meta, dias de atraso e índice por pessoa, loja, vendedor ou cobrador |
 | `grupo` | uma empresa por vez | soma só quem aceitou por código e tira o que uma cobra da outra |
 | `saldo_diario` · `resultado_recebido` · `resultado_por_centro` · `provisao` · `cenarios` · `gasto_fora` · `indicios` · `dados_da_pessoa` · `trilha` | não há | só leitura, com planilha |
@@ -2805,7 +2805,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p0 · status: done · type: story
 
-**Implementado em:** `Modules/Financeiro/Http/Middleware/SomaTodasAsLojas.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `app/Contracts/Financeiro/TitulosDaPessoa.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php` · `Modules/Financeiro/Services/BaixaManual.php` · `Modules/Financeiro/Services/RateioService.php` · `Modules/Financeiro/Listeners/LancarParteDoParceiro.php` · `Modules/Financeiro/Services/Rotinas/Medicao.php` · `Modules/Financeiro/Services/Rotinas/ResultadoRecebido.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Conciliacao/CartaoNoExtrato.php` · `Modules/Financeiro/Services/Rotinas/ConciliarCartao.php` · `Modules/Financeiro/Services/Rotinas/ComissaoPorFaixa.php` · `app/Services/Sells/ClienteEmAtraso.php` · `Modules/PaymentGateway/Services/ReconciliarCobrancaService.php` · `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php`
+**Implementado em:** `Modules/Financeiro/Http/Middleware/SomaTodasAsLojas.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `app/Contracts/Financeiro/TitulosDaPessoa.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php` · `Modules/Financeiro/Services/BaixaManual.php` · `Modules/Financeiro/Services/RateioService.php` · `Modules/Financeiro/Listeners/LancarParteDoParceiro.php` · `Modules/Financeiro/Services/Rotinas/Medicao.php` · `Modules/Financeiro/Services/Rotinas/ResultadoRecebido.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Conciliacao/CartaoNoExtrato.php` · `Modules/Financeiro/Services/Rotinas/ConciliarCartao.php` · `Modules/Financeiro/Services/Rotinas/ComissaoPorFaixa.php` · `app/Services/Loja/BloqueioPorAtraso.php` · `Modules/PaymentGateway/Services/ReconciliarCobrancaService.php` · `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/ReprovadosDoAvaliadorContratoTest.php`
 

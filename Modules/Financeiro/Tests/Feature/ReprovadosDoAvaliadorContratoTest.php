@@ -228,13 +228,15 @@ it('US-FIN-106 · G25 · trilha: apagar as últimas linhas, ou todas, é acusado
 });
 
 it('US-FIN-106 · M12 · orçamento de cliente atrasado não vira venda a prazo; pago, vira', function () {
-    app(RecursosDoFinanceiro::class)->definir($this->biz, 'bloqueio_atraso', true, $this->eu->id, ['dias' => 15]);
+    app(App\Services\Loja\RegrasDaLoja::class)->definir($this->biz, 'bloqueio_por_atraso', 15);
     rfTitulo($this, 'receber', 40, ['cliente_id' => $this->contato, 'vencimento' => '2031-03-01']);
     $orcamento = $this->transacao('sell', 100, ['status' => 'draft', 'sub_status' => 'quotation', 'is_direct_sale' => 1]);
-    $this->como()->get("/sells/convert-to-draft/{$orcamento->id}")->assertSessionHas('status', fn ($s) => str_contains((string) $s['msg'], 'conta vencida'));
+    $converter = fn () => $this->como()->get("/sells/convert-to-draft/{$orcamento->id}");
+    $converter()->assertSessionHas('status', fn ($s) => str_contains((string) $s['msg'], 'vencido, a parcela mais antiga há 45 dias'));
     expect(DB::table('transactions')->where('id', $orcamento->id)->value('status'))->toBe('draft');
     DB::table('transaction_payments')->insert(['transaction_id' => $orcamento->id, 'business_id' => $this->biz, 'amount' => 100, 'method' => 'cash', 'is_return' => 0, 'created_at' => now(), 'updated_at' => now()]);
-    expect(app(App\Services\Sells\ClienteEmAtraso::class)->recusaDaConversao($orcamento->fresh()))->toBeNull();
+    $converter();
+    expect(DB::table('transactions')->where('id', $orcamento->id)->value('status'))->toBe('final');
 });
 
 it('US-FIN-106 · G13 · boletos em lote: quem já tem cobrança sai da lista e a próxima aparece', function () {
