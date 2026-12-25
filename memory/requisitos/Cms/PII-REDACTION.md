@@ -39,11 +39,14 @@ PII de leads/contatos/conteúdo público Cms é redactada via `App\Support\Priva
 
 | Model | Tabela | Atributos logados |
 |---|---|---|
-| `Modules\Cms\Entities\CmsPage` | `cms_pages` | fillable (logFillable + logOnlyDirty) |
-| `Modules\Cms\Entities\CmsSiteDetail` | `cms_site_details` | fillable (logFillable + logOnlyDirty) |
-| `Modules\Cms\Entities\CmsPageMeta` | `cms_page_metas` | fillable (logFillable + logOnlyDirty) |
+| `Modules\Cms\Entities\CmsPage` | `cms_pages` | `type`, `layout`, `is_enabled`, `priority` (antes e depois); título, conteúdo e demais só pelo nome do campo |
+| `Modules\Cms\Entities\CmsSiteDetail` | `cms_site_details` | `site_key`; o valor só pelo nome do campo |
+| `Modules\Cms\Entities\CmsPageMeta` | `cms_page_metas` | `cms_page_id`, `meta_key`; o valor só pelo nome do campo |
 
-Config canônica: `LogOptions::defaults()->logFillable()->logOnlyDirty()->dontSubmitEmptyLogs()`.
+Os nomes dos campos alterados vêm do trait `Modules\Cms\Entities\Concerns\RegistraCamposAlterados`
+(`properties.campos`). `logFillable()` não serve aqui: os modelos usam `$guarded`, a lista sai vazia e nada
+era gravado até 2026-12-24. A linha fica sem `business_id` (o site é um só), então não aparece na tela
+Auditoria das empresas.
 
 ## Retenção
 
@@ -61,4 +64,4 @@ executor, saíram em 2026-12-22. O contato do site não é gravado em tabela: s�
 - `memory/requisitos/Crm/PII-REDACTION.md` — pattern espelho (Onda 9)
 
 ---
-**Última atualização:** 2026-12-22 — retenção por prazo removida (auditoria Cms, lote L3)
+**Última atualização:** 2026-12-24 — a trilha passou a gravar, sem dado pessoal
