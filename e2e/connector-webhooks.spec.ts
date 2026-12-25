@@ -24,7 +24,7 @@ async function abrir(page: Page, t: (typeof TAMANHOS)[number]) {
   await page.goto(`/_visreg-login/${plataforma}?to=${encodeURIComponent('/connector/client?aba=webhooks')}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Conector — webhooks' })).toBeVisible();
   const cookies = page.getByRole('button', { name: 'Só essenciais' });
-  if (await cookies.isVisible().catch(() => false)) await cookies.click();
+  if (await cookies.isVisible().catch(() => false)) { await cookies.click(); await expect(cookies).toBeHidden(); }
 }
 
 for (const t of TAMANHOS) {
