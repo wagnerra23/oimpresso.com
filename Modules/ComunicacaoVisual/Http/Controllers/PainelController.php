@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Http\Controllers;
 
 use App\Contracts\Producao\ParadaDeMaquina;
+use App\Utils\ModuleUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
@@ -275,9 +277,9 @@ class PainelController extends Controller
     /** A mesma regra da tela de feriados do RH (`EssentialsHolidayController`): o pacote tem o RH e a pessoa administra a empresa. */
     private static function abreFeriados(int $biz): bool
     {
-        $u = app(\App\Utils\ModuleUtil::class);
+        $u = auth()->user();
 
-        return \Illuminate\Support\Facades\Route::has('holiday.index') && $u->is_admin(auth()->user(), $biz) && (auth()->user()->can('superadmin') || $u->hasThePermissionInSubscription($biz, 'essentials_module'));
+        return Route::has('holiday.index') && $u->hasRole('Admin#'.$biz) && ($u->can('superadmin') || app(ModuleUtil::class)->hasThePermissionInSubscription($biz, 'essentials_module'));
     }
 
     private static function data(mixed $texto, string $formato): Carbon

@@ -16,6 +16,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 
 ### Fixed
 
+- A previsão da fila pula os feriados nacionais sem ninguém cadastrar, e a OS que espera arte ou sinal não ganha data. O link do RH só aparece para quem consegue abrir. UC-CVPNL-18, 19 e 23.
+- Quem aprova vê ali mesmo que o cliente tem empenho; a correção do empenho abre no lugar. UC-CVPNL-24.
+- O orçamento reaberto diz por que cobra mais que a área da peça. UC-CVSAL-12.
+- Falha da IA diz se é para esperar ou trocar o arquivo, com o código para o suporte. UC-CVIA-12.
+- Mensagens de validação em português do Brasil, em todo o sistema (`lang/pt/validation.php`).
 - Duas regras novas nascem desligadas por empresa: ilhós a cada 50 cm (`ilhos_automatico`) e começar o trabalho muda a etapa (`comecar_avanca`). UC-CVACB-07 e UC-CVFIC-10.
 - O sinal da OS e a taxa da visita aparecem no Financeiro no dia em que entraram, uma vez só. UC-CVSDO-14 e 15, UC-CVVIS-26.
 - Letra caixa e parte de veículo têm custo por peça: a margem e o lucro da OS contam com ele. UC-CVFAC-17.
