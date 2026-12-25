@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do supervisor + critério de aceite verificável (Dado/Quando/Então)
 por_que: reúne números de clientes e liga funções que mandam mensagem; vazar de empresa ou ligar sem querer é o que não pode acontecer.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Painel do atendimento
