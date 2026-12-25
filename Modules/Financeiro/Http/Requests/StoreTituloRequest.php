@@ -39,13 +39,18 @@ class StoreTituloRequest extends FormRequest
         return $this->user()?->can('financeiro.dashboard.view') ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['valor_total' => ValorDigitado::ler($this->input('valor_total'))]);
+    }
+
     public function rules(): array
     {
         $businessId = (int) session('user.business_id');
 
         return [
             'tipo' => ['required', Rule::in(['receber', 'pagar'])],
-            'valor_total' => ['required', 'numeric', 'min:0.01', 'max:9999999999.99'],
+            'valor_total' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
             'vencimento' => ['required', 'date'],
             'cliente_descricao' => ['nullable', 'string', 'max:255'],
             'observacoes' => ['nullable', 'string', 'max:2000'],
@@ -73,6 +78,8 @@ class StoreTituloRequest extends FormRequest
             'tipo.required' => 'Tipo obrigatório (receber ou pagar).',
             'tipo.in' => 'Tipo inválido (deve ser "receber" ou "pagar").',
             'valor_total.required' => 'Valor obrigatório.',
+            'valor_total.numeric' => ValorDigitado::MENSAGEM,
+            'valor_total.decimal' => ValorDigitado::MENSAGEM,
             'valor_total.min' => 'Valor deve ser positivo.',
             'vencimento.required' => 'Vencimento obrigatório.',
             'categoria_id.exists' => 'Categoria não pertence a este negócio.',

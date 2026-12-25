@@ -161,7 +161,7 @@ class ProcessInterWebhookJob implements ShouldQueue
             'type'             => 'credit',
             'sub_type'         => 'deposit',
             'note'             => 'PIX recebido Inter — '.$this->endToEndId,
-            'transaction_date' => $paidAt,
+            'operation_date'   => $paidAt,
             'created_by'       => (int) $donoDaEmpresa,
             'created_at'       => now(),
             'updated_at'       => now(),

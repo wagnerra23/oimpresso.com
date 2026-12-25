@@ -2605,11 +2605,176 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Valor e vencimento do boleto fotografado saem da linha digitável.
 - [x] Multi-tenant Tier 0: extrato, conciliação e histórico de outra empresa não abrem.
 
+### US-FIN-099 · Dez funções para a empresa pequena, desligadas por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Recursos/RecursosDoFinanceiro.php` · `Modules/Financeiro/Services/Recursos/AcrescimoDoAtraso.php` · `Modules/Financeiro/Services/Recursos/AjudaNoLancamento.php` · `Modules/Financeiro/Services/Recursos/DividaPerdida.php` · `Modules/Financeiro/Services/BaixaManual.php` · `Modules/Financeiro/Services/Conciliacao/ConciliacaoComBaixa.php` · `Modules/Financeiro/Console/Commands/RecursosDoFinanceiroCommand.php` · `Modules/Financeiro/Console/Commands/ConciliarSozinhoCommand.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php`
+
+**Ligar:** `php artisan financeiro:recursos {empresa} --ligar=chave`. Sem linha em `fin_recursos`, a tela não muda e a rota responde 404.
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda. Com a função ligada, muda o que é gravado dali em diante:
+
+| Função (chave) | Desligada (como é hoje) | Ligada |
+|---|---|---|
+| `acrescimos_na_baixa` | recebeu 104,25 por uma conta de 100,00: não há onde pôr o resto | 100,00 da conta + 3,50 juros + 2,00 multa − 1,25 desconto |
+| `caixa_movimentos` | retirada de 30,00 aparece como falta | esperado cai 30,00, com motivo e conta de destino |
+| `caixa_conferencia` | a diferença não fica gravada | sobra ou falta por forma, com quem conferiu |
+| `conciliar_baixando` | conciliar não baixa a conta | baixa na conta e no dia do extrato; uma linha paga várias contas |
+| `lancar_do_extrato` | tarifa é digitada à parte | nasce paga pela linha |
+| `baixa_automatica` | só sugere | baixa quando há uma única conta possível para uma única linha |
+| `acrescimos_na_segunda_via` | conta vencida de 100,00 sai por 100,00 | 30 dias depois sai por 103,00 (2% + 1% ao mês; a multa nunca passa de 2%) |
+| `perda` | dívida velha fica em "a receber" | sai com motivo, sem contar como recebida |
+| `sugerir_categoria` | categoria em branco | a da maioria dos últimos lançamentos da pessoa |
+| `avisar_repetido` | grava a segunda conta igual | avisa antes |
+
+**Aceite:**
+- [x] Tudo nasce desligado, e a rota da função responde 404.
+- [x] Desfazer a conciliação estorna a baixa uma vez só.
+- [x] Estorno de baixa com juros devolve também os juros.
+- [x] Multi-tenant Tier 0: conta, linha, plano de contas e caixa de outra empresa não abrem.
+
+### US-FIN-100 · Rotinas com prévia para a empresa média, desligadas por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Http/Controllers/RotinasController.php` · `Modules/Financeiro/Services/Rotinas/Rotina.php` · `Modules/Financeiro/Services/Rotinas/RotinasDoFinanceiro.php` · `Modules/Financeiro/Services/Rotinas/MovimentoDeConta.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/AgrupamentoDeTitulos.php` · `Modules/Financeiro/Services/DreService.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` · `resources/js/Pages/Financeiro/Rotinas/Index.tsx`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/RotinasDoFinanceiroContratoTest.php` · `tests/js/financeiro-rotinas.test.tsx`
+
+**Como funciona:** uma tela só, em Financeiro › Rotinas. A pessoa preenche, vê a prévia e confirma. A gravação refaz a prévia: se os números mudaram, para. O mesmo envio repetido grava uma vez.
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): nenhum valor gravado muda sozinho. Com a função ligada e a pessoa confirmando:
+
+| Função (chave) | Desligada (como é hoje) | Ligada (exemplo) |
+|---|---|---|
+| `renegociar` | agrupa numa conta só | 3 contas de 100,00 com 10,00 de acréscimo viram 4 parcelas que somam 310,00 |
+| `importar_planilha` | digitar uma a uma | mostra os erros por linha antes; com erro, não grava nada |
+| `reter_imposto` | não há | conta de 1.000,00 com 1,5% fica em 985,00 a pagar e nasce a guia de 15,00 |
+| `reembolso` | não há | conta a pagar ao funcionário, presa até aprovar |
+| `centros_de_custo` | não há tela | a soma das partes fecha com a conta |
+| `cheques` | só forma de pagamento | cheque com data, depósito baixa a conta, devolução reabre |
+| `promessas` | só comentário | promessa com data e aviso das que furaram |
+| `reajuste` | uma a uma | percentual sobre as assinaturas, com antes e depois; vale da próxima fatura em diante |
+| `comissao_do_mes` | não há | uma conta a pagar por vendedor, uma vez por mês |
+| `orcamento` | não há | previsto contra realizado por conta |
+| `fechar_mes` | nada impede lançamento antigo | grava, muda ou apaga com data do mês fechado: recusado. Aviso do banco passa |
+| `emprestimos` | não há | entra o dinheiro sem virar receita; parcelas com principal e juros separados |
+| `aplicacoes` | não há | aplica e resgata; só o rendimento é receita |
+| `antecipar` | não há | baixa as contas e lança a taxa como despesa |
+
+**Aceite:**
+- [x] Tudo nasce desligado: a tela e cada rotina respondem 404.
+- [x] A prévia não grava; o envio repetido grava uma vez; o que mudou depois da prévia para a gravação.
+- [x] Multi-tenant Tier 0: conta, pessoa, plano e assinatura de outra empresa não aparecem nem são aceitos.
+
+### US-FIN-101 · Rotinas e consultas para a empresa grande, desligadas por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/Consulta.php` · `Modules/Financeiro/Services/Rotinas/Regra.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Jobs/PagarTituloNoBancoJob.php` · `app/Services/Sells/ClienteEmAtraso.php` · `app/Services/Sells/AlcadaDaVenda.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/RotinasDaEmpresaGrandeContratoTest.php` · `tests/js/financeiro-rotinas.test.tsx`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda sozinho.
+
+| Função (chave) | Desligada (como é hoje) | Ligada (exemplo) |
+|---|---|---|
+| `alcada` | qualquer valor é pago sem aprovação | conta a partir do limite nasce pendente; quem lançou não aprova; pagar pela compra ou despesa também pede |
+| `dados_bancarios` | troca direta | a chave nova só vale depois de outra pessoa conferir |
+| `lote_pagamentos` | uma conta por vez | um pedido por conta, só para chave conferida; a baixa sai quando o banco confirma |
+| `boletos_em_lote` | um por vez | em fila, pela conta escolhida; dívida com cobrança aberta fica fora |
+| `cartao` | não há | venda de 100,00 no débito a 1,5% deve cair 98,50, contra o extrato |
+| `regras_extrato` | a linha espera a pessoa | tarifa com o texto escolhido nasce lançada e paga |
+| `moeda` | só em reais | USD 100 a 5,00 e depois 5,50: a conta de 500,00 fica e nasce outra de 50,00 |
+| `contratos` | não há | medição de 600,00 com 5% de garantia: 570,00 agora e 30,00 no fim |
+| `protesto` | não há | separa e outra pessoa aprova; nada é enviado ao cartório |
+| `bloqueio_atraso` | vende a prazo para quem deve | recusa a venda a prazo; a paga na hora passa |
+| `cobradores` · `devedores` | lista sem soma por pessoa | carteira, meta, dias de atraso e índice por pessoa, loja, vendedor ou cobrador |
+| `grupo` | uma empresa por vez | soma só quem aceitou por código e tira o que uma cobra da outra |
+| `saldo_diario` · `resultado_recebido` · `resultado_por_centro` · `provisao` · `cenarios` · `gasto_fora` · `indicios` · `dados_da_pessoa` · `trilha` | não há | só leitura, com planilha |
+
+**Aceite:**
+- [x] A consulta não tem gravação: confirmar responde 404.
+- [x] Pagamento e boleto em lote só entram em fila depois de gravar; repetir não paga nem emite de novo.
+- [x] A trilha acusa linha mudada ou apagada direto no banco de dados.
+- [x] Multi-tenant Tier 0: a empresa do grupo é lida só com o aceite dela e a função ligada nela, e só o total do mês.
+
+### US-FIN-102 · Integração, parceiro, loja e contador, desligados por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/NomesDaListaUnificada.php` · `Modules/Financeiro/Services/Rotinas/DevolverPix.php` · `Modules/Financeiro/Services/Recursos/ClientesPausados.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Recursos/DivisaoDoRecebimento.php` · `Modules/Financeiro/Http/Controllers/Api/CobrancaPorIntegracaoController.php` · `Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php` · `Modules/Financeiro/Jobs/ExportarContasJob.php` · `Modules/Financeiro/Http/Controllers/ConciliacaoController.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `tests/js/financeiro-nomes-da-lista.test.tsx` · `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php` · `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` · `tests/js/financeiro-portal-do-contador.test.tsx`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda sozinho.
+
+| Função (chave) | Desligada (como é hoje) | Ligada (exemplo) |
+|---|---|---|
+| `pausar_lembretes` | o lembrete segue até pagar | parado até a data escolhida ou prometida; depois volta sozinho |
+| `comissao_por_faixa` | um percentual por vendedor | faixa pelo vendido no mês, mais o percentual do gerente sobre a equipe |
+| `devolver_pix` | só no site do banco | Pix de 200,00 com 50,00 devolvidos: a conta reabre em 50,00 depois do sim do banco |
+| `boletos_recebidos` | digitar cada um | a lista do banco vira conta a pagar e avisa a parecida |
+| `banco_reserva` | banco fora, sem boleto | se o banco recusa, sai pelo reserva; se ele não responde, não troca, para não sair boleto em dobro |
+| `dividir_recebimento` | tudo cai na empresa | venda de 100,00 com 20% do parceiro: receita de 100,00 e despesa paga de 20,00 |
+| `exportar_arquivo` | planilha pequena na hora | arquivo grande em fila, baixado só pela própria empresa |
+| `chave_de_integracao` | não há | outro sistema cria e consulta cobrança com a chave da empresa; a chave aparece uma vez |
+| `por_loja` | todos veem todas as lojas | quem é de uma loja vê só as contas dela |
+| `aviso_do_dia` | ninguém é avisado | às 7h, no sino da pessoa escolhida: 1 a receber vence hoje (120,00); 1 a pagar em atraso (20,00) |
+| `portal_do_contador` | o portal não abre o cliente | o contador convidado vê o mês e baixa as contas, só leitura |
+
+**Aceite:**
+- [x] Devolução, boleto e arquivo passam por fila depois de gravar; repetir não devolve nem emite de novo.
+- [x] Para todos: o total da Visão Unificada é o da lista filtrada inteira, e a Jana responde o total em aberto a receber e a pagar.
+- [x] A senha do contador só nasce pelo link enviado ao e-mail dele.
+- [x] Multi-tenant Tier 0: chave, arquivo e contador só enxergam a própria empresa.
+
+### US-FIN-104 · Números que batem com o dinheiro, desligados por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Recursos/DesfazerBaixa.php` · `Modules/Financeiro/Services/BoletoOcrService.php` · `Modules/Financeiro/Services/LinhaDigitavelValidator.php` · `Modules/Financeiro/Services/Recursos/SoDinheiro.php` · `Modules/Financeiro/Services/CreditoDeDevolucao.php` · `Modules/Financeiro/Services/Recursos/SaldoPelaBaixa.php` · `Modules/Financeiro/Services/DreService.php` · `app/Services/Sells/TurnoDoCaixa.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `Modules/Financeiro/Tests/Feature/LerBoletoContratoTest.php` · `tests/js/financeiro-desfazer-baixa.test.tsx` · `tests/js/financeiro-ler-boleto.test.tsx`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda sozinho. Os números abaixo só mudam na empresa que ligar a função.
+
+| Função (chave) | Desligada (como é hoje) | Ligada (exemplo) |
+|---|---|---|
+| `estornar_na_tela` | recebida por engano, só o celular desfaz | botão com motivo: a conta de 100,00 volta a ficar em aberto e a venda volta a dever |
+| `so_dinheiro` | agrupar 60,00 e 40,00 e receber os 100,00 soma 200,00 no Recebido e na base do DAS; a despesa de 300,00 paga em Despesas não aparece no Pago | Recebido 100,00; base do DAS 100,00; Pago 300,00 |
+| `so_dinheiro`, venda de 100,00 trocada por compra de 30,00 | Recebido 170,00 | Recebido 70,00; base do DAS 100,00, porque os 30,00 trocados também são receita recebida |
+| `saldo_da_conta` | receber 250,00 no Financeiro não muda o saldo da conta | soma 250,00; pagar 40,00 tira 40,00; desfazer devolve |
+| `gaveta_completa` | caixa com 50,00, venda de ontem recebida em 100,00 e despesa de 30,00: esperado 50,00 | esperado 120,00 |
+| `saldo_previsto_do_periodo`, nenhuma conta com saldo do banco | conta de 100,00 no mês: Saldo previsto 100,00; depois de receber, 0,00 | 100,00 antes e depois de receber |
+| `juros_no_resultado` | 50,00 de juros e 8,00 de desconto na baixa ficam fora do resultado | resultado 42,00 maior no mês da baixa |
+
+**Vale da troca, para todos, só dos próximos pagamentos em diante** (baixa já gravada não muda; `Modules/Financeiro/Services/CreditoDeDevolucao.php`):
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Venda de 80,00 paga com 72,00 de vale da troca e 8,00 em dinheiro | Recebido e conta sobem 80,00; os 72,00 já tinham entrado na venda devolvida | sobem 8,00; os 72,00 quitam a venda numa baixa `vale`, sem conta |
+| Venda de 50,00 paga com 50,00 que o cliente adiantou | sobem 50,00 | igual, 50,00 |
+| Saldo de 10,00 de vale e 50,00 adiantados; venda de 45,00 | sobem 45,00 | sobem 35,00: o vale é usado primeiro |
+| Compra paga com crédito de devolução ao fornecedor | conta como Pago | quita a compra e não conta como Pago |
+
+**Para todos, sem função a ligar:**
+- Receber na venda e no Financeiro ao mesmo tempo: a segunda pessoa espera e vê o valor já recebido (antes, às vezes entrava duas vezes).
+- Data que não existe na baixa é recusada com aviso.
+- Ler o boleto recebido: PDF com texto é lido no servidor, sem IA; conta de luz, água, telefone e tributo também; o valor é o da linha digitável; e a conta passa a ser criada (antes a gaveta mandava campos que o servidor recusava).
+
+**Aceite:**
+- [x] O que veio da venda, do banco, do extrato ou de um cheque não se desfaz na tela do Financeiro.
+- [x] O pagamento feito na venda não entra duas vezes no saldo da conta.
+- [x] Multi-tenant Tier 0: conta de outra empresa responde 404.
 ### US-FIN-103 · Dinheiro que entrou não some nem volta a ser cobrado — **P0**
 
 > owner: — · priority: p0 · status: done · type: story
 
-**Implementado em:** `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php` · `Modules/PaymentGateway/Services/DescontoPontualidade.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/Financeiro/Services/EsperaDoBanco.php` · `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Jobs/ReguaCobrancaJob.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php`
+**Implementado em:** `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php` · `Modules/PaymentGateway/Services/DescontoPontualidade.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/Financeiro/Services/EsperaDoBanco.php` · `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Jobs/ReguaCobrancaJob.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php` · `Modules/PaymentGateway/Services/PagamentoDevolvido.php` · `Modules/Financeiro/Listeners/OnCobrancaPagaDevolvidaRegistraPendencia.php` · `Modules/RecurringBilling/Jobs/ProcessInterWebhookJob.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php`
 
@@ -2623,9 +2788,44 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | Mensalidade de 100,00 paga por 90,00 | recebe o lembrete dos 100,00 | espera a decisão, já registrada como pendência |
 | Fatura cancelada, com boleto gerado pela conta no Financeiro | o boleto segue pagável no banco | cancelado no banco antes; se o banco não cancelar, a fatura também não cai |
 | Fatura cancelada e boleto pago antes da baixa no banco | a fatura volta como paga, o dinheiro fica sem dono | a fatura segue cancelada e os 100,00 viram pendência |
+| Retorno de um banco com o mesmo nosso número de uma cobrança de 500,00 de outro banco | baixa a cobrança errada | nada é baixado, e a linha aparece nos erros do arquivo e na prévia |
+| Confirmação de entrada que chega depois do cancelamento | a cobrança cancelada volta a "emitida" | segue cancelada |
+| Cliente com "não cobrar", pausa ou promessa, na régua por dias | recebe o lembrete | não recebe; fica registrado o motivo |
+| Pagamento de 100,00 já baixado que o Asaas ou o Pagar.me devolve (estorno, contestação) | o aviso é ignorado e a conta segue quitada | a baixa fica, e uma pendência pede decisão: saída de 100,00 e conta nova de 100,00, só a saída, ou nada |
+| Pix da mensalidade avisado pelo Inter (ou boleto pelo Asaas) no webhook da mensalidade, com conta desse banco cadastrada | o crédito usa uma coluna que não existe, tudo é desfeito e a fatura segue em aberto | fatura paga e crédito na conta |
 
 **Aceite:**
 - [x] Vale para o retorno do Bradesco e para o Inter por arquivo; repetir o arquivo não baixa em dobro.
 - [x] No Inter por arquivo, cancelar a fatura pede a baixa no próximo arquivo de envio.
 - [x] Resolvida a pendência, a conta que continua devendo volta a ser lembrada.
 - [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.
+
+
+### US-FIN-105 · Resultado do mês para quem decide, desligado por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/ConsultaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ResultadoMesAMes.php` · `Modules/Financeiro/Services/Rotinas/AbrirLinhaDoResultado.php` · `Modules/Financeiro/Services/Rotinas/ConferirComContador.php` · `Modules/Financeiro/Services/Rotinas/MesFechadoContraAgora.php` · `Modules/Financeiro/Services/Rotinas/ReguaPorGrupo.php` · `Modules/Financeiro/Services/Rotinas/ReservarConta.php` · `Modules/Financeiro/Services/Recursos/ContasReservadas.php` · `app/Contracts/Financeiro/ContasDaPessoa.php` · `Modules/Financeiro/Services/Recursos/DiasDaReguaPorGrupo.php` · `Modules/Financeiro/Services/Rotinas/FecharMes.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/DreService.php` · `app/Contracts/Financeiro/LinhasDoResultado.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ResultadoParaDecidirContratoTest.php` · `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php` · `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda, e a tela do resultado mostra os mesmos números. As funções só leem.
+
+| Função (chave) | Antes | Depois (exemplo) |
+|---|---|---|
+| `resultado_mes_a_mes` | um mês por vez, ou o ano somado | doze colunas e o total; cada coluna é a tela daquele mês |
+| `abrir_linha_do_resultado` | a linha de 1.250,00 não se abre | os lançamentos de 1.000,00 e 250,00, com a soma conferida contra a tela |
+| `conferir_com_contador` | conferência no papel | 120,00 aqui, 100,00 no contador, diferença de 20,00 |
+| `fechar_mes` | o mês fechado não guardava os números | guarda as linhas do dia em que fechou; o que o banco avisar depois aparece marcado, e o guardado não muda |
+| `regua_por_grupo` | os mesmos dias de lembrete para todos | revenda em 3 e 10 dias, órgão público sem lembrete, os outros na régua da empresa |
+| `por_conta` | quem tem a permissão da tela usa qualquer conta bancária | só as pessoas marcadas veem a conta, recebem, pagam e conciliam por ela, no computador e no celular; o administrador sempre vê |
+
+**Para todos:** outra área pode pôr uma linha no resultado pelo contrato `LinhasDoResultado` (a provisão de férias e 13º, por exemplo). Sem ninguém registrado, nada muda.
+
+**Aceite:**
+- [x] Devolução de 100,00 e desconto de 30,00 no mesmo mês tiram 130,00 da receita, uma vez cada.
+- [x] Transferência entre contas da empresa não muda o resultado.
+- [x] A coluna do mês anterior traz os valores daquele mês, na tela e na planilha.
+- [x] A planilha traz as mesmas linhas e os mesmos valores da tela.
+- [x] Só abre para quem vê relatório; desligada, responde 404.
+- [x] Multi-tenant Tier 0: lançamento e provisão de outra empresa não entram.

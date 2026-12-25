@@ -53,7 +53,7 @@ class ReemissaoBoletoDoTitulo
         $aberto = (int) round(((float) $titulo->valor_aberto) * 100);
         $tinha = array_key_exists('boleto_a_reemitir', $meta);
 
-        if ($boleto !== null && (int) $boleto->valor_centavos !== $aberto) {
+        if ($boleto !== null && $boleto->principalCentavos() !== $aberto) {
             $meta['boleto_a_reemitir'] = [
                 'cobranca_id' => (int) $boleto->id,
                 'valor_boleto' => round(((int) $boleto->valor_centavos) / 100, 2),
