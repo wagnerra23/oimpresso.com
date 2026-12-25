@@ -1333,6 +1333,7 @@ jobs:
             Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php \
             Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php \
             Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/JornadaEmpresaDeSoftwareTest.php \
             Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php \
             Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php \
             Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php \
