@@ -53,7 +53,7 @@ return [
             ['chave' => 'fiscal', 'nome' => 'Fiscal', 'icone' => 'file-text', 'cor' => 175, 'lugares' => ['fiscal']],
             ['chave' => 'estoque', 'nome' => 'Estoque', 'icone' => 'package', 'cor' => 315, 'lugares' => ['compras', 'colecao', 'movimentacoes', 'controle_do_estoque', 'patrimonio']],
             ['chave' => 'pessoas', 'nome' => 'RH', 'icone' => 'users', 'cor' => 88, 'lugares' => ['ponto', 'bater_ponto', 'pessoas_e_folha', 'tarefas']],
-            ['chave' => 'gestao', 'nome' => 'Gestão', 'icone' => 'chart-column', 'cor' => 275, 'lugares' => ['relatorios', 'base_de_conhecimento', 'planilhas']],
+            ['chave' => 'gestao', 'nome' => 'Gestão', 'icone' => 'chart-column', 'cor' => 275, 'lugares' => ['resultados', 'relatorios', 'base_de_conhecimento', 'planilhas']],
             ['chave' => 'rede', 'nome' => 'Associação', 'icone' => 'heart-handshake', 'cor' => 115, 'lugares' => []],
             ['chave' => 'sistema', 'nome' => 'Sistema', 'icone' => 'settings', 'cor' => 245, 'lugares' => ['usuarios', 'configuracoes', 'fluxos', 'auditoria', 'arquivos', 'chamados']],
             ['chave' => 'plataforma', 'nome' => 'Plataforma', 'icone' => 'layers', 'cor' => 245, 'lugares' => []],
@@ -542,6 +542,15 @@ return [
             ['Documentos', '/essentials/document'],
             ['Lembretes', '/essentials/reminder'],
         ]],
+        'resultados' => ['nome' => 'Metas e resultados', 'icone' => 'target', 'telas' => [
+            ['Painel', '/gestao/painel', 'busca' => ['indicadores']],
+            ['Metas', '/gestao/metas'],
+            ['Comissão', '/gestao/comissao'],
+            ['Pessoas', '/gestao/pessoas'],
+            ['Lucro por cliente', '/gestao/lucro-por-cliente'],
+            ['Horas por cliente', '/gestao/horas'],
+            ['Resumo para o contador', '/gestao/folha'],
+        ]],
         'relatorios' => ['nome' => 'Relatórios', 'icone' => 'chart-column', 'telas' => [
             ['Financeiro', null, 'dentro' => [
                 ['Lucro e perda', '/reports/profit-loss', 'busca' => ['lucro', 'resultado']],
@@ -596,6 +605,7 @@ return [
             ['Impressoras', '/printers', 'busca' => ['imprimir']],
             ['Código de barras', '/barcodes', 'mais' => true],
             ['Tipos de serviço', '/types-of-service', 'mais' => true],
+            ['Funções da gestão', '/gestao/funcoes', 'mais' => true],
         ]],
         'fluxos' => ['nome' => 'Fluxos e regras', 'icone' => 'workflow', 'telas' => [
             ['Fluxos e regras', '/fluxos'],
