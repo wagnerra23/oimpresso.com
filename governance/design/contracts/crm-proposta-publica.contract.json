@@ -1,7 +1,7 @@
 {
   "_nota": "Contrato de tela (US-CRM-105). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
   "tela": "Crm/PropostaPublica/Index",
-  "fonte": "resources/js/Pages/ComunicacaoVisual/AceitePublico.tsx",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-03-Detalhe.md",
   "alvo": [
     "Modules/Crm/Resources/js/Pages/Crm/PropostaPublica/Index.tsx"
   ],

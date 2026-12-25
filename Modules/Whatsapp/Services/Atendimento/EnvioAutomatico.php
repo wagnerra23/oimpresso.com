@@ -39,6 +39,7 @@ final class EnvioAutomatico
         }
         $canal = $this->canal($conversa);
 
+        // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
         return $canal === null ? null : Message::query()->withoutGlobalScopes()->create([
             'business_id' => $biz, 'conversation_id' => $conversa->id, 'direction' => Message::DIRECTION_OUTBOUND, 'provider' => $canal->type,
             'type' => 'text', 'body' => $texto, 'status' => Message::STATUS_QUEUED, 'sender_kind' => 'system', 'is_internal_note' => false,

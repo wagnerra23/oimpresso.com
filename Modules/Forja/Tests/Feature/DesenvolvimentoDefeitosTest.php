@@ -13,6 +13,7 @@ use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
 use Modules\Jana\Mcp\Tools\CyclesCreateTool;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\GitTaskLinkerService;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 use Spatie\Permission\Models\Role;
@@ -92,7 +93,7 @@ it('UC-DEV-03 — só o dono decide a tarefa que espera por ele, em qualquer tel
     dvT('OUTRA');
     Recursos::gravar('so_dono_decide', true);
 
-    dvSess($equipe)->json($metodo, $rota, $corpo)->assertForbidden()->assertJson(['error' => McpTask::SO_O_DONO]);
+    dvSess($equipe)->json($metodo, $rota, $corpo)->assertForbidden()->assertJson(['error' => EsperaDoDono::AVISO]);
     expect(dvSituacao('DONO'))->toBe(McpTask::AWAITING_HUMAN);
 
     dvSess($dono)->json($metodo, $rota, $corpo)->assertStatus(in_array('sem-motivo', $corpo, true) ? 422 : 200);

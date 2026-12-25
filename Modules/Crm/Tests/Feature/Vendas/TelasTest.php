@@ -145,7 +145,7 @@ it('UC-VDAJU-05 · toda tela nova existe e recebe do servidor os campos que ela 
     $telas = vdTodasAsTelas();
     if (getenv('VD_RETRATO')) {
         // uma tela por linha: o diff mostra qual mudou
-        $linhas = array_map(fn ($n) => json_encode($n).':'.json_encode($telas[$n], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), array_keys($telas));
+        $linhas = array_map(fn ($n) => json_encode($n).':'.preg_replace('/"token":"[^"]+"/', '"token":"exemplo"', (string) json_encode($telas[$n], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), array_keys($telas));
         file_put_contents(base_path(VD_RETRATO), "{\n".implode(",\n", $linhas)."\n}\n");
     }
     $retrato = json_decode((string) file_get_contents(base_path(VD_RETRATO)), true);

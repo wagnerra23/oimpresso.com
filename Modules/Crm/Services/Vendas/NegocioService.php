@@ -155,6 +155,7 @@ final class NegocioService
         }
 
         return DB::transaction(function () use ($businessId, $ids, $de, $para, $donos, $userId) {
+            // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
             $lista = Deal::query()->withoutGlobalScopes()->where('business_id', $businessId)->whereNull('deleted_at')->whereNotIn('stage', ['ganho', 'perdido'])
                 ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids ?: [0]))->when($de !== null, fn ($q) => $q->where('owner_user_id', $de))
                 ->when($donos !== null, fn ($q) => $q->whereIn('owner_user_id', $donos ?: [0]))
@@ -246,6 +247,7 @@ final class NegocioService
 
     private function travar(int $businessId, int $id): Deal
     {
+        // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
         $deal = Deal::query()->withoutGlobalScopes()->where('business_id', $businessId)->whereNull('deleted_at')->where('id', $id)->lockForUpdate()->first();
         abort_if($deal === null, 404);
 

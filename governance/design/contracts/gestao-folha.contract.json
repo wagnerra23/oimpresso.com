@@ -1,7 +1,7 @@
 {
-  "_nota": "Contrato de tela de Gestao/Folha. Sem protótipo Cowork: a estrutura é a da própria tela.",
+  "_nota": "Contrato de tela de Gestao/Folha. Sem protótipo Cowork: segue o Padrão de Tela PT-04.",
   "tela": "Gestao/Folha",
-  "fonte": "resources/js/Pages/Gestao/Folha.tsx",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-04-Dashboard.md",
   "alvo": [
     "resources/js/Pages/Gestao/Folha.tsx"
   ],

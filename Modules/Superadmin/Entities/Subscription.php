@@ -120,22 +120,7 @@ class Subscription extends Model
                             ->orderByDesc('id')
                             ->first();
 
-        return $subscription ?? self::emTeste((int) $business_id, $date_today);
-    }
-
-    /**
-     * US-RB-075 — com a chave ligada, a empresa nova usa o plano até o último dia do teste; depois, sem pagamento, perde
-     * o acesso. Só vale a assinatura automática dela: pedido que espera aprovação ou pagamento continua sem liberar nada.
-     */
-    private static function emTeste(int $businessId, string $hoje): ?self
-    {
-        if (! config('superadmin.teste_com_modulos', false)) {
-            return null;
-        }
-
-        return self::where('business_id', $businessId)->waiting()->where('paid_via', 'paymentgateway_pix_automatico')
-            ->where(fn ($q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $hoje))
-            ->whereDate('trial_end_date', '>=', $hoje)->orderByDesc('id')->first();
+        return $subscription;
     }
 
     /**

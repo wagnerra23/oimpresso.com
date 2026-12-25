@@ -338,7 +338,7 @@ class GitTaskLinkerService
         }
 
         if ($destino === 'done') {
-            return $task->ehDeChamado() ? 'review' : RegrasDaTarefa::situacaoDoCodigoPronto();
+            return EsperaDoDono::ehDeChamado($task) ? 'review' : RegrasDaTarefa::situacaoDoCodigoPronto();
         }
 
         return $destino;

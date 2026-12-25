@@ -144,6 +144,7 @@ final class FechamentoService
         $principal = $f->aditivo_de_id !== null ? DB::table('crm_fechamentos')->where('business_id', $businessId)->where('id', $f->aditivo_de_id)->first() : $f;
         $aditivos = DB::table('crm_fechamentos')->where('business_id', $businessId)->where('aditivo_de_id', $principal->id)->orderBy('id')->get();
         $total = round((float) $principal->valor_mensal + (float) $aditivos->sum('valor_mensal'), 2);
+        // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
         $a = $principal->assinatura_id !== null ? \Modules\RecurringBilling\Models\Subscription::query()->withoutGlobalScopes()->where('business_id', $businessId)->find($principal->assinatura_id) : null;
         $cancelada = $a !== null && $a->status === 'canceled';
         $cobra = $a === null || $cancelada ? null : \Modules\RecurringBilling\Services\InvoiceGeneratorService::efetivo($a)[0];
@@ -169,6 +170,7 @@ final class FechamentoService
             if (abs($c['mensal_com_aditivos'] - $valorVisto) >= 0.01) {
                 throw new \DomainException('O valor mudou. Atualize a tela e confira.');
             }
+            // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
             $a = \Modules\RecurringBilling\Models\Subscription::query()->withoutGlobalScopes()->where('business_id', $businessId)->lockForUpdate()->findOrFail($c['assinatura_id']);
             $a->metadata = array_merge((array) $a->metadata, ['valor' => number_format($c['mensal_com_aditivos'], 2, '.', '')]);
             $a->save();

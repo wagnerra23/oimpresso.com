@@ -74,23 +74,10 @@ it('UC-SANEG-21 · o comando que conta assinaturas em dobro acha a empresa e nã
     expect(json_encode($r))->not->toContain('vdemdobro');
 });
 
-it('UC-SANEG-22 · com a chave ligada, em teste a empresa usa o plano até o último dia; no dia seguinte, não', function () {
-    enPacote(7);
-    $b = enEmpresa('vdemteste');
-    expect(Subscription::active_subscription($b))->toBeNull();
-    config(['superadmin.teste_com_modulos' => true]);
-    expect(Subscription::active_subscription($b))->not->toBeNull();
-    $this->travelTo(now()->addDays(7)->setTime(12, 0), fn () => expect(Subscription::active_subscription($b))->not->toBeNull());
-    $this->travelTo(now()->addDays(8), fn () => expect(Subscription::active_subscription($b))->toBeNull());
-    // pedido de plano esperando pagamento, sem datas de teste, continua sem liberar nada
-    DB::table('subscriptions')->where('business_id', $b)->update(['trial_end_date' => null]);
-    expect(Subscription::active_subscription($b))->toBeNull();
-});
-
 it('UC-SANEG-23 · o mesmo CNPJ não cria duas empresas, escrito de qualquer jeito, e a senha digitada não volta para a tela', function () {
     enPacote();
     expect(enEmpresa('vdcnpjum', ['tax_number_1' => '11222333000181']))->not->toBeNull();
-    expect(enEmpresa('vdcnpjdois', ['tax_number_1' => '11.222.333/0001-81']))->toBeNull();
+    expect(enEmpresa('vdcnpjdois', ['tax_number_1' => '11.222.333/0001-81']))->toBeNull(); // pii-allowlist (número fictício de teste)
     expect(session()->getOldInput('password'))->toBeNull();
 });
 

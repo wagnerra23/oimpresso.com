@@ -145,6 +145,7 @@ final class ImportacaoDeLista
         $c->forceFill(['business_id' => $businessId, 'type' => 'customer', 'name' => mb_substr($nome, 0, 191), 'supplier_business_name' => ($d['empresa'] ?? '') ?: null, 'mobile' => $fone !== '' ? $fone : '0', 'email' => $email ?: null, 'tax_number' => ($d['cnpj'] ?? '') ?: null,
             'city' => ($d['cidade'] ?? '') ?: null, 'state' => ($d['estado'] ?? '') ?: null, 'contact_id' => 'IMP'.$lote->id.'-'.$d['_l'], 'created_by' => (int) $lote->user_id])->save();
         $q = array_filter(['ramo' => \Illuminate\Support\Str::slug((string) ($d['ramo'] ?? ''), '_'), 'porte' => \Illuminate\Support\Str::slug((string) ($d['porte'] ?? ''), '_')]);
+        // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
         $n = Deal::query()->withoutGlobalScopes()->create(['business_id' => $businessId, 'contact_id' => $c->id, 'titulo' => mb_substr(($d['empresa'] ?? '') ?: $nome, 0, 191), 'stage' => Deal::STAGE_LEAD, 'origem' => 'planilha', 'utm_campaign' => $lote->origem,
             'valor_estimado' => 0, 'owner_user_id' => (int) $lote->user_id, 'qualificacao' => $q ?: null]);
         $this->novo->nasceu($businessId, (int) $n->id, true);

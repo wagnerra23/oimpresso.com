@@ -90,6 +90,7 @@ final class RotinaDoAtendimento
             $this->avisos->avisar($biz, [$a->assigned_user_id, $supervisor], Avisos::PRAZO_ESTOURADO, "Passou do prazo: {$quem}, era até {$hora->format('H:i')}", (int) $a->conversation_id);
             // Passa ao supervisor só o que ninguém assumiu: não tira conversa da mão de quem está atendendo.
             if ($supervisor !== null && $a->assigned_user_id === null) {
+                // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
                 Conversation::query()->withoutGlobalScopes()->where('business_id', $biz)->where('id', $a->conversation_id)->whereNull('assigned_user_id')
                     ->first()?->forceFill(['assigned_user_id' => $supervisor])->save();
             }
@@ -136,6 +137,7 @@ final class RotinaDoAtendimento
         };
         $msg = null;
         if ($erro === null && $conversa !== null && $canal instanceof Channel) {
+            // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
             $msg = Message::query()->withoutGlobalScopes()->create([
                 'business_id' => $biz, 'conversation_id' => $conversa->id, 'direction' => Message::DIRECTION_OUTBOUND, 'provider' => $canal->type, 'type' => 'text',
                 'body' => $m->texto, 'status' => Message::STATUS_QUEUED, 'sender_kind' => 'human', 'sender_user_id' => $m->user_id, 'is_internal_note' => false,
@@ -166,6 +168,7 @@ final class RotinaDoAtendimento
             ->where(fn ($q) => $q->whereNull('c.last_inbound_at')->orWhereColumn('c.last_inbound_at', '<', 'c.last_outbound_at'))
             ->orderBy('c.last_outbound_at')->limit(200)->get(['a.id', 'a.conversation_id', 'a.aviso_de_parada_em']);
         foreach ($paradas as $p) {
+            // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
             $conversa = Conversation::query()->withoutGlobalScopes()->where('business_id', $biz)->find($p->conversation_id);
             $avisado = $this->horario->ler($biz, $p->aviso_de_parada_em);
             if ($avisado === null) {

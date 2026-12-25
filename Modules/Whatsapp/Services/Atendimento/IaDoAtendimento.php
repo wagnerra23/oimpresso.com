@@ -87,6 +87,7 @@ final class IaDoAtendimento
 
     private function ultimoPedido(Conversation $c): string
     {
+        // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
         return Message::query()->withoutGlobalScopes()->where('business_id', (int) $c->business_id)->where('conversation_id', $c->id)->where('direction', 'inbound')
             ->whereNotNull('body')->orderByDesc('id')->limit(4)->pluck('body')->implode(' ');
     }

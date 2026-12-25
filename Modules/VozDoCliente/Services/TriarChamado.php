@@ -11,6 +11,7 @@ use App\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\RegrasDaTarefa;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 use Modules\VozDoCliente\Entities\Sinal;
@@ -29,7 +30,7 @@ final class TriarChamado
     public const SEVERIDADE_URGENTE = 4;
 
     /** Projeto das tarefas de chamado; o número é o do chamado. */
-    public const PROJETO = McpTask::PROJETO_CHAMADO;
+    public const PROJETO = EsperaDoDono::PROJETO_CHAMADO;
 
     /** Motivos de fechamento oferecidos na tela. */
     public const MOTIVOS = [

@@ -798,7 +798,7 @@ it('UC-CXU-71 · a IA passa pelo limite da empresa, não leva dado pessoal e só
     ($this->entrar)(ATD_TUDO);
     $c = ($this->conversa)(['contact_name' => 'Joana Prado']);
     $diz = fn (string $t) => DB::table('messages')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'direction' => 'inbound', 'provider' => 'whatsmeow', 'type' => 'text', 'body' => $t, 'status' => 'received', 'created_at' => now()]);
-    $diz('Sou Joana Prado, CPF 529.982.247-25, joana@exemplo.com, fone (47) 98888-7777, senha: abc123');
+    $diz('Sou Joana Prado, CPF 529.982.247-25, joana@exemplo.com, fone (47) 98888-7777, senha: abc123'); // pii-allowlist (número fictício de teste)
     $diz('como configuro o certificado digital para emitir nota?');
     foreach ([['Certificado digital: como configurar', 'ok', 'Abra Fiscal e envie o arquivo do certificado.'], ['Certificado: truque não aprovado', 'draft', 'Desligue o antivírus.']] as [$t, $s, $x]) {
         DB::table('kb_nodes')->insert(['business_id' => $this->biz->id, 'type' => 'article', 'slug' => Str::random(12), 'title' => $t, 'excerpt' => '', 'is_editable' => true, 'status' => $s, 'body_blocks' => json_encode([['kind' => 'para', 'text' => $x]]), 'tags' => '[]', 'created_at' => now(), 'updated_at' => now()]);

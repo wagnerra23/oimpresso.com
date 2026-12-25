@@ -3,6 +3,10 @@ module: Whatsapp
 purpose: "Plataforma de atendimento do oimpresso (/atendimento/*): caixa unificada, canais, filas, macros, CSAT, métricas, IA de apoio na thread e voz do cliente. Canal implementado hoje = WhatsApp (Meta Cloud default; baileys/evolution/whatsapp-web.js proibidos, ADR 0202); Instagram, Messenger, Email e Mercado Livre são tipos declarados sem driver."
 migracao_ui: "concluido — 0 Blade servido"
 contains:
+  - "ConversaAtendimentoController"  # Atendimento da conversa (US-WA-335)
+  - "PainelAtendimentoController"  # Painel do atendimento (US-WA-335)
+  - "CanalSocialWebhookController"  # Entrada de canal social (US-WA-335)
+  - "AjudaController"  # Artigos de ajuda públicos (US-WA-335)
   # Install (ADR 0024)
   - "InstallController — extends BaseModuleInstallController (rotas install/uninstall/update)"
   - "DataController — 3 hooks UltimatePOS (user_permissions/modifyAdminMenu/superadmin_package)"

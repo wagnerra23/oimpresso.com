@@ -1,7 +1,7 @@
 {
-  "_nota": "Contrato de tela de Gestao/Funcoes. Sem protótipo Cowork: a estrutura é a da própria tela.",
+  "_nota": "Contrato de tela de Gestao/Funcoes. Sem protótipo Cowork: segue o Padrão de Tela PT-01.",
   "tela": "Gestao/Funcoes",
-  "fonte": "resources/js/Pages/Gestao/Funcoes.tsx",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md",
   "alvo": [
     "resources/js/Pages/Gestao/Funcoes.tsx"
   ],

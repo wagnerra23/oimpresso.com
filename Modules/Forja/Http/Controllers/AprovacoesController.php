@@ -11,6 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Forja\Services\ForjaAprovacoesService;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 
 /**
@@ -100,8 +101,8 @@ class AprovacoesController extends Controller
             ], 409);
         }
 
-        if (! McpTask::podeDecidirPeloDono($task->status, $request->user())) {
-            return response()->json(['error' => McpTask::SO_O_DONO], 403);
+        if (! EsperaDoDono::podeDecidir($task->status, $request->user())) {
+            return response()->json(['error' => EsperaDoDono::AVISO], 403);
         }
 
         $destino = trim((string) $request->input('destino', ''));

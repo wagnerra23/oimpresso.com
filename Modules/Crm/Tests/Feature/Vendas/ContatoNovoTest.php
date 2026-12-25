@@ -146,7 +146,7 @@ it('UC-VDCON-06 · desfaz a importação errada e guarda o que já foi usado; lo
 });
 
 it('UC-VDCON-07 · contas em aberto entram uma vez, em aberto, com valor e data brasileiros; linha ruim é dita; desfazer cancela', function () {
-    vdContato(['tax_number' => '11.222.333/0001-81', 'name' => 'Papelaria']);
+    vdContato(['tax_number' => '11.222.333/0001-81', 'name' => 'Papelaria']); // pii-allowlist (número fictício de teste)
     $csv = "numero;tipo;cnpj;nome;emissao;vencimento;valor\n101;receber;11222333000181;;01/12/2026;10/01/2027;1.234,56\n102;pagar;;Fornecedor X;;05/01/2027;80\n103;receber;;Y;;31/02/2027;10\n104;receber;;Z;;01/01/2027;abc\n";
     $id = vdLote($csv, 'titulos');
     $l = DB::table('crm_lotes_importacao')->where('id', $id)->first();

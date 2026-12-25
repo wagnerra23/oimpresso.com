@@ -2,7 +2,7 @@
 id: modules-crm-pages-crm-vendasajustes-index-charter
 page: /crm/vendas/ajustes
 component: Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/Index.tsx
-related_prototype: n/a (configuração por assunto; mesma lista de liga e desliga de FuncoesDaGraficaCard)
+related_prototype: n/a (herda PT-02 Form; configuração por assunto, mesma lista de liga e desliga de FuncoesDaGraficaCard)
 owner: wagner
 status: draft
 last_validated: "2026-12-24"

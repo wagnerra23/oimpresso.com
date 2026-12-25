@@ -277,7 +277,7 @@ it('UC-DEV-113 — a IA sugere título, parte e prioridade a partir do relato, s
         return "```json\n{\"titulo\":\"Nota não sai com desconto\",\"modulo\":\"Vendas\",\"prioridade\":\"p0\",\"porque\":\"Impede de faturar\"}\n```";
     });
     $antes = McpTask::count();
-    $r = dvSess(dvEquipe())->postJson('/forja/tarefas/sugerir', ['relato' => 'A nota não sai. Meu fone é (48) 99999-1234, email joao@x.com.br, CPF 123.456.789-09', 'modulos' => ['Vendas', 'Fiscal']])->assertOk()->json('sugestao');
+    $r = dvSess(dvEquipe())->postJson('/forja/tarefas/sugerir', ['relato' => 'A nota não sai. Meu fone é (48) 99999-1234, email joao@x.com.br, CPF 123.456.789-09', 'modulos' => ['Vendas', 'Fiscal']])->assertOk()->json('sugestao'); // pii-allowlist (número fictício de teste)
     // Urgente quem diz é a pessoa.
     expect($r)->toBe(['titulo' => 'Nota não sai com desconto', 'modulo' => 'Vendas', 'prioridade' => 'p1', 'porque' => 'Impede de faturar'])
         ->and($visto)->not->toContain('99999')->not->toContain('joao@')->not->toContain('789-09')->and(McpTask::count())->toBe($antes);

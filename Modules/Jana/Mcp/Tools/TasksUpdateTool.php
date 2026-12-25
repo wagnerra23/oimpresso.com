@@ -11,6 +11,7 @@ use Laravel\Mcp\Server\Tool;
 use Modules\Jana\Services\TaskRegistry\CycleRefResolver;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Mcp\Tools\Concerns\AuthorizesMcpMutation;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 
 /**
@@ -144,8 +145,8 @@ class TasksUpdateTool extends Tool
 
         if (isset($campos['status'])) {
             $de = (string) McpTask::where('task_id', $taskId)->orWhere('identifier', $taskId)->value('status');
-            if (! McpTask::podeDecidirPeloDono($de, $user instanceof \Illuminate\Contracts\Auth\Access\Authorizable ? $user : null)) {
-                return Response::error('⛔ ' . McpTask::SO_O_DONO);
+            if (! EsperaDoDono::podeDecidir($de, $user instanceof \Illuminate\Contracts\Auth\Access\Authorizable ? $user : null)) {
+                return Response::error('⛔ ' . EsperaDoDono::AVISO);
             }
         }
 

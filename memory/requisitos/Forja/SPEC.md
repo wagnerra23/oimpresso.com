@@ -891,13 +891,14 @@ E o frontend do segundo usuário reverte otimismo + mostra banner + refeta silen
 
 #### US-FORJA-030 · Desenvolvimento da empresa de software, do pedido do cliente à volta para ele
 
-> owner: [W] · priority: p1 · estimate: _pendente_ · status: review · type: feature
+> owner: [W] · priority: p1 · estimate: _pendente_ · type: feature
 > blocked_by: —
 
 A Equipe mostrava o que há para fazer, mas não deixava criar nem mudar tarefa, não ligava o erro do sistema
 a um conserto, não dizia o que saiu em cada versão nem contava nada a quem pediu. Tudo aqui nasce desligado
 e o dono liga em Ajustes, uma função por vez.
 
+**Critérios de aceite:**
 - [x] Onze defeitos do caminho pedido → tarefa → pronto consertados, com teste (UC-DEV-01 a 11)
 - [x] Nova tarefa, gaveta, mudar várias, fila pelo que ajuda mais clientes com menos trabalho, planilha
 - [x] Regras que o dono liga: outra pessoa confere, limite em andamento, papéis, duas aprovações, senha recusada
@@ -908,6 +909,8 @@ e o dono liga em Ajustes, uma função por vez.
 - [ ] Ligar em uso real e ajustar com o que a equipe disser
 
 **Implementado em:** `Modules/Forja/Services/Desenvolvimento/`, `Modules/Forja/Http/Controllers/Desenvolvimento/`, `Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/`, `app/Support/Desenvolvimento/RecursosDoDesenvolvimento.php`
+
+**Testado em:** `Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php` · `Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php` · `Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php` · `Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php` · `Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php` · `Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php` · `Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php`
 
 #### US-FORJA-009 · Pôr os testes da Forja numa lane de CI (41+ nunca executam)
 

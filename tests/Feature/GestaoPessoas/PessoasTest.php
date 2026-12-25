@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+// @covers-us US-ESS-016
 
 use App\Services\Gestao\Equipe;
 use App\Services\Gestao\Pessoas;

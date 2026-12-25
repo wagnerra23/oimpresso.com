@@ -46,6 +46,7 @@ class PainelDeVendasController extends VendasController
                 return ['id' => (int) $s->id, 'cliente' => trim((string) ($s->supplier_business_name ?: $s->name)), 'em' => $faz->format('d/m/Y'), 'dias' => (int) today()->diffInDays($faz), 'anos' => $faz->year - Carbon::parse($s->start_date)->year];
             })->filter(fn ($s) => $s['dias'] <= 60 && $s['anos'] >= 1)->sortBy('dias')->values()
             ->map(function ($s) use ($biz) {
+                // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
                 $a = \Modules\RecurringBilling\Models\Subscription::query()->withoutGlobalScopes()->where('business_id', $biz)->find($s['id']);
 
                 return $s + ['por_mes' => $a !== null ? (float) \Modules\RecurringBilling\Services\InvoiceGeneratorService::efetivo($a)[0] : null];

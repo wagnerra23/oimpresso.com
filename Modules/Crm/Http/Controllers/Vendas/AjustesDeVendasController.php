@@ -36,6 +36,7 @@ class AjustesDeVendasController extends VendasController
             'ajustes' => array_map(fn ($c) => $this->ajustes->ler($biz, $c), array_combine(array_keys(AjustesDeVendas::PADRAO), array_keys(AjustesDeVendas::PADRAO))),
             'tabela' => DB::table('crm_tabela_precos')->where('business_id', $biz)->where('ativo', true)->orderBy('tipo')->orderBy('nome')->get(['id', 'nome', 'tipo', 'preco', 'horas'])->map(fn ($t) => ['id' => (int) $t->id, 'nome' => $t->nome, 'tipo' => $t->tipo, 'preco' => (float) $t->preco, 'horas' => $t->horas !== null ? (int) $t->horas : null])->all(),
             'modelos' => $this->modelos->todos($biz), 'ramos' => ModelosDeImplantacao::RAMOS, 'equipe' => $this->equipe($biz), 'quando' => RegrasDeVendas::QUANDO, 'fazer' => RegrasDeVendas::FAZER,
+            // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
             'formularios' => FormularioCaptura::withoutGlobalScopes()->where('business_id', $biz)->orderByDesc('ativo')->orderBy('nome')->get()->map(fn (FormularioCaptura $f) => ['id' => $f->id, 'nome' => $f->nome, 'owner_user_id' => $f->owner_user_id, 'obrigado_url' => $f->obrigado_url, 'ativo' => $f->ativo, 'endereco' => url('/api/crm/captura/'.$f->chave)])->all(),
             'lotes' => $this->lista->lotes($biz), 'colunas' => ImportacaoDeLista::COLUNAS, 'mes' => now()->format('Y-m'),
         ]);
@@ -114,6 +115,7 @@ class AjustesDeVendasController extends VendasController
 
                 return;
             }
+            // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
             $f = FormularioCaptura::withoutGlobalScopes()->where('business_id', $biz)->where('id', $id)->first();
             abort_if($f === null, 404);
             $f->update($x);

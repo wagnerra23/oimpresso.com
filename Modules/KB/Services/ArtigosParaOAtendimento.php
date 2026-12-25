@@ -74,6 +74,7 @@ final class ArtigosParaOAtendimento implements ArtigosDaBase
 
     public function publico(int $businessId, int $id): ?array
     {
+        // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
         $n = KbNode::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('business_id', $businessId)->where('id', $id)
             ->where('type', 'article')->where('status', 'ok')->whereNull('source_doc_id')->whereJsonContains('tags', self::PUBLICO)->first();
 

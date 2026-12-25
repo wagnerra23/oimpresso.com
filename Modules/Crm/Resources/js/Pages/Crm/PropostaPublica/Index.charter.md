@@ -2,7 +2,7 @@
 id: modules-crm-pages-crm-propostapublica-index-charter
 page: /proposta/{token}
 component: Modules/Crm/Resources/js/Pages/Crm/PropostaPublica/Index.tsx
-related_prototype: n/a (página pública fora do casco; segue ComunicacaoVisual/AceitePublico)
+related_prototype: n/a (herda PT-03 Detalhe; página pública fora do casco, como ComunicacaoVisual/AceitePublico)
 owner: wagner
 status: draft
 last_validated: "2026-12-24"

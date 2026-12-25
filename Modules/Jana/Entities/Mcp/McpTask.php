@@ -341,28 +341,6 @@ class McpTask extends Model
             ->whereNotIn('status', ['done', 'cancelled']);
     }
 
-    /** Projeto das tarefas que nasceram de um chamado de cliente (ADR 0507). */
-    public const PROJETO_CHAMADO = 'CHAM';
-
-    /** Terminar esta tarefa responde a um cliente. */
-    public function ehDeChamado(): bool
-    {
-        return str_starts_with((string) $this->task_id, self::PROJETO_CHAMADO . '-');
-    }
-
-    /**
-     * Quem pode tirar a tarefa da espera do dono: com a regra ligada, só ele (ADR 0509, item 4). As
-     * outras situações seguem a permissão da tela.
-     */
-    public static function podeDecidirPeloDono(string $de, ?\Illuminate\Contracts\Auth\Access\Authorizable $quem): bool
-    {
-        return $de !== self::AWAITING_HUMAN
-            || ! \App\Support\Desenvolvimento\RecursosDoDesenvolvimento::ligado('so_dono_decide')
-            || ($quem?->can('superadmin') ?? false);
-    }
-
-    public const SO_O_DONO = 'Esta tarefa espera a decisão do dono da plataforma.';
-
     public function isClosed(): bool
     {
         return in_array($this->status, ['done', 'cancelled'], true);

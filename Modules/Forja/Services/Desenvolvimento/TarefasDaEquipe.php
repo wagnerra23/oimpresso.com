@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskComment;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\ExtrasDaTarefa;
 use Modules\Jana\Services\TaskRegistry\PessoaDaTarefa;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
@@ -102,8 +103,8 @@ final class TarefasDaEquipe
             $this->pessoas->exigir($quem, 'decidir');
         }
         $tarefa = $this->achar($id);
-        if (isset($campos['status']) && ! McpTask::podeDecidirPeloDono((string) $tarefa->status, $quem)) {
-            throw new DomainException(McpTask::SO_O_DONO);
+        if (isset($campos['status']) && ! EsperaDoDono::podeDecidir((string) $tarefa->status, $quem)) {
+            throw new DomainException(EsperaDoDono::AVISO);
         }
         DB::transaction(function () use ($tarefa, $campos, $extras, $quem, $vistos): void {
             $this->ninguemMudou($tarefa->task_id, $campos + $extras, $vistos);

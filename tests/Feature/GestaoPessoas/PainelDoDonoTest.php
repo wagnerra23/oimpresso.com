@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+// @covers-us US-ESS-016
 
 use App\Services\Gestao\PainelDoDono;
 use App\Services\Gestao\Pessoas;

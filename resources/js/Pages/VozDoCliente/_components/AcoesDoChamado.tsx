@@ -215,10 +215,10 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
           )}
 
           {ajuda?.ia && !elogio && (acao === 'aceitar' || (acao === 'fechar' && !repetido)) && (
-            <div className="flex flex-wrap gap-2">
+            <Inline gap={2} wrap>
               {acao === 'aceitar' && !procurou && <Button type="button" size="sm" variant="outline" disabled={pensando || indo} onClick={() => void procurarComIa()}>Procurar igual com a IA</Button>}
               <Button type="button" size="sm" variant="outline" disabled={pensando || indo} onClick={() => void pedirIa()}>{pensando ? 'Pensando…' : acao === 'aceitar' ? 'Sugerir com a IA' : 'Escrever com a IA'}</Button>
-            </div>
+            </Inline>
           )}
 
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}

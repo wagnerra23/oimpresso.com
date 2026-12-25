@@ -302,16 +302,6 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 ---
 
-## UC-SANEG-22 · Em teste a empresa usa o plano até o último dia · `must`
-
-Em teste a empresa usa o plano até o último dia; no dia seguinte, não.
-
-- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-22 · com a chave ligada, em teste a empresa usa o plano até o último dia; no dia seguinte, não`.
-
-Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
-
----
-
 ## UC-SANEG-23 · O mesmo CNPJ não cria duas empresas · `must`
 
 O mesmo CNPJ não cria duas empresas, escrito de qualquer jeito, e a senha digitada não volta para a tela.

@@ -5,7 +5,7 @@ owner: wagner
 status: draft
 parent_module: Gestao
 related_us: [US-ESS-016]
-related_prototype: n/a (tela de abas com tabelas; segue o Padrão de Tela)
+related_prototype: n/a (herda PT-01 Lista, em abas)
 alcance:
   rota: /gestao/pessoas
   rota_nome: gestao.pessoas

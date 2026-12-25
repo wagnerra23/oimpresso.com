@@ -14,7 +14,7 @@ import { copiar, useEnviar, type Opcao } from '../../_components/vendasUtil';
 import type { Formulario } from './tipos';
 
 /** O campo `website` é a armadilha: gente não vê, robô preenche e o envio é descartado. */
-export const htmlDoFormulario = (endereco: string) => `<form action="${endereco}" method="post">
+const htmlDoFormulario = (endereco: string) => `<form action="${endereco}" method="post">
   <label>Nome <input name="nome" required minlength="2" maxlength="120"></label>
   <label>Telefone <input name="telefone" type="tel" required maxlength="30"></label>
   <label>E-mail <input name="email" type="email" maxlength="191"></label>

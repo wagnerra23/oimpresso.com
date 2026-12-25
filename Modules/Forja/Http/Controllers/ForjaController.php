@@ -19,6 +19,7 @@ use Modules\Jana\Entities\Mcp\McpMemoryDocument;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 use Modules\Forja\Services\ForjaBacklogService;
 use Modules\Forja\Services\ForjaChangelogService;
@@ -478,8 +479,8 @@ class ForjaController extends Controller
         if (! $task) {
             return response()->json(['error' => 'Task não encontrada.'], 404);
         }
-        if (! McpTask::podeDecidirPeloDono($task->status, $request->user())) {
-            return response()->json(['error' => McpTask::SO_O_DONO], 403);
+        if (! EsperaDoDono::podeDecidir($task->status, $request->user())) {
+            return response()->json(['error' => EsperaDoDono::AVISO], 403);
         }
         try {
             app(TaskCrudService::class)->update($task->task_id, ['status' => 'cancelled'], $this->resolveAuthor($request));
@@ -509,8 +510,8 @@ class ForjaController extends Controller
             return response()->json(['error' => 'Não dá pra fundir uma task nela mesma.'], 422);
         }
 
-        if (! McpTask::podeDecidirPeloDono($task->status, $request->user())) {
-            return response()->json(['error' => McpTask::SO_O_DONO], 403);
+        if (! EsperaDoDono::podeDecidir($task->status, $request->user())) {
+            return response()->json(['error' => EsperaDoDono::AVISO], 403);
         }
         $author = $this->resolveAuthor($request);
         // Cancela PRIMEIRO; só anota a fusão se o cancel passar a FSM (evita evento órfão
