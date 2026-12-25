@@ -9029,6 +9029,13 @@
       "desc": "canal web_form: o CLIENTE reporta direto em /feedback (link assinado 30d), sem o [W] transcrever do inbox. Órgão sensor da ADR 0334; grava na mesma clients_feedbacks do canal whatsapp. Tier 0: sem auth o global scope é no-op — business_id vem do HMAC da URL, nunca do input"
     },
     {
+      "id": "component:Whatsapp/Publico/MidiaParaProvedorController",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "Publico/MidiaParaProvedorController",
+      "desc": "o provedor de WhatsApp baixa a mídia que vamos enviar, em GET /atendimento/midia-provedor/{mensagem} (US-WA-072); link assinado que expira, uma mensagem por link. Tier 0: sem auth o global scope é no-op — só serve mídia de saída e só do diretório da empresa dona da mensagem"
+    },
+    {
       "id": "component:Whatsapp/Services/BotMenu/AssistenteVirtual + RegistrosDoAssistente, Jobs/ResponderComoAssistenteJob",
       "type": "component",
       "module": "Whatsapp",
@@ -24573,6 +24580,12 @@
     {
       "from": "module:Whatsapp",
       "to": "component:Whatsapp/Publico/FeedbackFormController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/Publico/MidiaParaProvedorController",
       "type": "hasComponent",
       "source": "contains"
     },
