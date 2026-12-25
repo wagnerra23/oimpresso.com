@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei) · ../../../../../memory/requisitos/OficinaAuto/
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-25"
 last_run_ci: "2026-11-05 revalidado: lane PHP / Pest (OficinaAuto · MySQL), run 42066537594 no commit do teste do contact_id — VehicleCrudTest e VehicleMultiTenantTest PASS; VehicleContactTenantContratoTest com os 2 casos de outra empresa vermelhos de propósito (código antigo) e os 2 controles verdes. A tela mudou em 2026-10-27 (#9888, lembrete por data), coberta pelo LembreteRevisaoContratoTest da lane sells-pest. ---- 2026-10-26 revalidado: a tela ganhou o campo opcional Próxima revisão (data) — nenhum UC existente muda; o campo é provado por UC-OVREV-02 (Modules/OficinaAuto/Tests/Feature/LembreteRevisaoContratoTest.php, 8 passed no CT 100, cópia isolada do branch). ---- 2026-10-06 revalidado: a tela ganhou o campo opcional Próxima revisão (km) — nenhum UC existente muda; o campo é provado por web cadastro e edição aceitam a próxima revisão (tests/Feature/Sells/AppOsApiContratoTest.php). Antes: 0 UC executado, trio nasceu em 2026-09-23"
 related_us: [US-OFICINA-001, US-AUTO-001]
 related_cu: [CU-OFI-01, CU-OFI-15]
@@ -32,6 +32,7 @@ related_cu: [CU-OFI-01, CU-OFI-15]
 | UC-OVC-02 | conjunto de duas placas (cavalo + reboque) | must | CU-OFI-01 · US-AUTO-001 | `VehicleCrudTest` |
 | UC-OVC-03 | o dono do dado vem da sessão, não do formulário | must | CU-OFI-15 · US-OFICINA-001 | `VehicleMultiTenantTest` |
 | UC-OVC-04 | o cliente do veículo é da própria empresa | must | CU-OFI-15 · US-OFICINA-001 | `VehicleContactTenantContratoTest` |
+| UC-OVC-05 | o carro nasce com dono, marca e modelo | must | CU-OFI-01 · US-OFICINA-001 | `DaAgendaAoPixTest` |
 
 ---
 
@@ -69,6 +70,13 @@ related_cu: [CU-OFI-01, CU-OFI-15]
   com esse cliente · Então o cadastro é recusado no campo do cliente e nenhum veículo é gravado.
 - **Regressão que defende:** a venda derivada da OS sair em nome de um cliente de outra empresa.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/VehicleContactTenantContratoTest.php`
+- **Status: 🧪**
+
+## UC-OVC-05 · O carro nasce com dono, marca e modelo
+- **Persona:** atendente de balcão.
+- **Aceite:** Dado um cliente da empresa · Quando cadastra ou corrige o carro com dono, marca e modelo · Então os três ficam gravados, e a agenda, o pátio e a OS mostram "Chevrolet Onix" e o nome do dono · E a lista só tem cliente da própria empresa.
+- **Regressão que defende:** a tela não tinha os três campos; o carro aparecia como "Automóvel · Sem cliente".
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php`
 - **Status: 🧪**
 
 ---

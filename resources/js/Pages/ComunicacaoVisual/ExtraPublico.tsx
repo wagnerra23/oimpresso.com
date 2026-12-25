@@ -9,6 +9,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
+import { comPrefixo } from './_components/rotulos';
 
 export interface PropsExtra { token: string; extra: { empresa: string; os: string; descricao: string; valor: number; situacao: 'esperando' | 'aceito' | 'recusado' | 'vencido' } }
 
@@ -23,7 +24,7 @@ export default function ExtraPublico({ token, extra }: PropsExtra) {
     <Inline align="stretch" justify="center" gap={0} className="min-h-screen bg-muted/30 px-4 py-8">
       <Head title={`Serviço a mais · ${extra.empresa}`} />
       <main className="w-full max-w-md space-y-4" data-contract="extra-publico">
-        <header className="text-center"><p className="text-sm text-muted-foreground">{extra.empresa}</p><h1 className="text-xl font-bold">Serviço a mais na OS {extra.os}</h1></header>
+        <header className="text-center"><p className="text-sm text-muted-foreground">{extra.empresa}</p><h1 className="text-xl font-bold">Serviço a mais na {comPrefixo(extra.os)}</h1></header>
         <section className="rounded-lg border bg-card p-5 shadow-sm">
           <p>{extra.descricao}</p>
           <p className="mt-2 text-2xl font-bold tabular-nums">{extra.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>

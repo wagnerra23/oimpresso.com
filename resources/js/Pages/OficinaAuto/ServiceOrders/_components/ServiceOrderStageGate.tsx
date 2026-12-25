@@ -14,7 +14,7 @@
 //
 // CRÍTICO React 19 — useCallback nos handlers. Multi-tenant Tier 0 [ADR 0093]: backend escopa.
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from '@inertiajs/react';
@@ -167,7 +167,7 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
           void fetchGate();
           return;
         }
-        toast.success(override ? 'Etapa avançada (override registrado).' : 'Etapa avançada.');
+        toast.success(override ? 'A OS mudou de etapa. Ficou registrado que o responsável liberou.' : 'A OS mudou de etapa.');
         await fetchGate();
         onChanged?.();
       } catch (e) {
@@ -208,7 +208,9 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
     if (previsao) setAConfirmar({ override });
     else void advance(forward.key, override);
   };
-  const acao = (forward?.label ?? '').toLocaleLowerCase('pt-BR');
+  const rotulo = forward?.label ?? '';
+  // “Cliente aprovou — pedir peças” não cabe numa frase com “para”.
+  const acao = rotulo.includes('—') ? 'seguir' : rotulo.toLocaleLowerCase('pt-BR');
   const titulo = error
     ? 'Próximo passo'
     : !data?.in_pipeline
@@ -306,7 +308,8 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
         ) : null}
       </Inline>
 
-      {outrasAcoes?.(forward?.key ?? null)}
+      {/* A chave troca com a etapa: as ações da etapa anterior somem na hora, em vez de esperar a nova leitura. */}
+      <Fragment key={etapa?.key ?? 'fora'}>{outrasAcoes?.(forward?.key ?? null)}</Fragment>
 
       {forward && previsao && (
         <ConfirmarAcaoDialog

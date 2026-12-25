@@ -74,6 +74,25 @@ class CatalogoDePecas
             ->all();
     }
 
+    /**
+     * Peças da empresa por nome ou código, com o preço de venda e o saldo somado dos locais. Só produto sem variação:
+     * o item da OS guarda o produto, não o tamanho ou a cor.
+     *
+     * @return list<array{id:int, nome:string, preco:?float, saldo:?float}>
+     */
+    public function doEstoque(int $businessId, string $busca, bool $comPreco = true, int $limite = 20): array
+    {
+        $como = '%'.addcslashes($busca, '%_\\').'%';
+
+        return DB::table('products as p')->join('variations as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereNull('v.deleted_at'))
+            ->leftJoin('variation_location_details as s', 's.variation_id', '=', 'v.id')
+            ->where('p.business_id', $businessId)->where('p.type', 'single')->where('p.is_inactive', 0)
+            ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('p.name', 'like', $como)->orWhere('p.sku', 'like', $como)))
+            ->groupBy('p.id', 'p.name', 'p.enable_stock', 'v.id', 'v.sell_price_inc_tax')->orderBy('p.name')->limit($limite)
+            ->get(['p.id', 'p.name', 'p.enable_stock', 'v.sell_price_inc_tax as preco', DB::raw('COALESCE(SUM(s.qty_available), 0) as saldo')])
+            ->map(fn ($p) => ['id' => (int) $p->id, 'nome' => (string) $p->name, 'preco' => $comPreco ? round((float) $p->preco, 2) : null, 'saldo' => $p->enable_stock ? (float) $p->saldo : null])->all();
+    }
+
     /** Registra "esta peça serve em <marca> <modelo>". Idempotente. */
     public function marcarCompativel(
         int $businessId,

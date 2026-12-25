@@ -323,9 +323,9 @@ procura (`ProductUtil::filterProduct`). Não há coluna de GTIN neste fluxo — 
 | # | Capacidade | `/labels/show` (Blade) | `/vestuario/etiquetas` (React) | Leitura |
 |---|---|---|---|---|
 | **D-1** | **Achar a peça** | busca por **nome**, com autocomplete | busca por **nome ou SKU**, com a mesma `/products/list` da venda | ✅ fechado em 2026-11-09 |
-| **D-2** | **Ler os dados da peça** | resolve nome/variação/preço **do banco** | nome, tamanho e `sub_sku` vêm da busca; cor, coleção e preço são digitados | o preço segue com o operador (§6 `CU-VEST-07`) |
+| **D-2** | **Ler os dados da peça** | resolve nome/variação/preço **do banco** | nome, tamanho, cor, `sub_sku` e preço vêm da busca; a coleção é digitada | o preço pode ser mudado (§6 `CU-VEST-07`) |
 | **D-3** | **Pré-carga pela compra** | `?purchase_id=` traz os itens recebidos | ausente | é o fluxo real da loja: recebeu a compra → etiqueta a arara |
-| **D-4** | **Preço** | vem do **grupo de preço**, com opção inc./exc. de imposto | digitado à mão | `[V0]` — divergência que toca VALOR (§6 `CU-VEST-07` item 2) |
+| **D-4** | **Preço** | vem do **grupo de preço**, com opção inc./exc. de imposto | vem do cadastro ou da tabela da loja, com imposto | igual ao que a venda cobra (§6 `CU-VEST-07` item 3) |
 | **D-5** | **O que sai impresso** | ~8 toggles + tamanho de fonte por campo | layout **fixo** | escolha consciente (etiqueta TAG tem 1 formato) |
 | **D-6** | **Folha / mídia** | tabela `barcodes` (folha, contínuo, margens, adesivos/folha) | `vestuario_settings.etiqueta.*` (dots/dpi) + PDF **4×8 fixo** | **dois vocabulários para o mesmo assunto** — dívida real |
 | **D-7** | **Lote / validade / embalagem** | condicional aos flags do business | ausente | não se aplica a vestuário; entra só se algum cliente pedir ([ADR 0105](../../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md)) |
@@ -460,12 +460,10 @@ RUNBOOK §"PDF fallback (DomPDF + milon/barcode)" · `EtiquetaTagController@stor
 saída, não movimento.
 
 1. `[must]` `[V0]` a geração é **read-only** — nenhum `INSERT`/`UPDATE`/`DELETE` é emitido.
-2. `[must]` `[V0]` o preço impresso é **o que o operador informou**; a tela não lê nem grava
+2. `[must]` `[V0]` o preço impresso é **o que está na tela**; gerar a etiqueta não lê nem grava
    `default_sell_price`/`sell_price_inc_tax` da variação.
-3. `[reg]` isso **diverge conscientemente** do legado (§5.4 D-4), que resolve preço por
-   `price_group_id`. A divergência é o **motivo** de este CU ser `[V0]`: no dia em que a tela nova
-   passar a ler preço do banco, a mudança entra pela REGRA MESTRE (dupla-confirmação +
-   antes→depois), não de carona.
+3. `[must]` `[V0]` o preço **nasce do cadastro** (`sell_price_inc_tax`, ou a tabela da loja escolhida) e a
+   pessoa pode mudar. Decisão [W] de 2026-12-24, "Sim, com o preço": antes nascia em 0 (UC-VET-26).
 4. `[must]` `GET /vestuario/etiquetas` não grava nada (anti-hook do charter).
 
 *Fontes:* charter §Non-Goals (*"NÃO altera preço/estoque do item"*) + §Anti-hooks (*"NÃO altera

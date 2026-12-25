@@ -221,7 +221,7 @@ export default function ServiceOrderFsmActionPanel({
         // Feedback de sucesso — usa label da action recém-executada
         const executedLabel =
           data?.actions.find((a) => a.key === actionKey)?.label ?? actionKey;
-        toast.success(`Etapa avançada: ${executedLabel}`);
+        toast.success(`A OS mudou de etapa: ${executedLabel}`);
       } catch (e) {
         // Erro de rede / parse — substitui alert() legacy
         toast.error(e instanceof Error ? e.message : 'Erro ao executar transição');
