@@ -16,7 +16,7 @@ Coordenador que contrata instalador em outra cidade.
 
 ## Objetivo desta página
 
-Ver documento em dia, escalar com link próprio e saber o que falta pagar.
+Ver documento em dia, com o certificado anexado, escalar com link próprio, mudar o dia ou desmarcar, e saber o que falta pagar.
 
 Contrato comportamental: [`Terceirizados.casos.md`](Terceirizados.casos.md).
 

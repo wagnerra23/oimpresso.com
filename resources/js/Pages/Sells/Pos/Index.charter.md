@@ -7,7 +7,7 @@ related_us: [US-SELL-064]
 related_runbook: memory/requisitos/Sells/RUNBOOK-pos.md
 owner: wagner
 status: draft
-last_validated: "2026-10-01"
+last_validated: "2026-12-25"
 parent_module: Sells
 related_adrs: [104, 93]
 tier: B
@@ -39,10 +39,12 @@ charter_version: 1
 - ❌ Não refazer o detalhe da venda: `Sells/Show.tsx` é vivo — o drawer daqui é ponte, não dono.
 - ❌ Não emitir NF-e desta lista (é do `Sells/Index` vivo).
 
-## Estado desta onda (2026-10-01)
+## Estado (2026-12-25)
 
-- R2: total, pago e em aberto vêm do servidor (`totals` de `/sells-list-json`). A contagem por status e por forma **ainda não** está no rodapé — o endpoint não a devolve.
-- Filtros de local, cliente, vendedor e tipo de serviço do protótipo ficam para a próxima onda (o endpoint não filtra por eles).
+- R2 completa: total, pago, em aberto, devolução a acertar e as contagens por situação, forma e tipo de serviço vêm do servidor (`totals` de `/sells-list-json`, `App\Services\Sells\ListaDoPos`) e valem para o filtro inteiro.
+- Filtros da tela antiga, todos, mais tipo de serviço. O filtro Cliente busca no servidor (`GET /sells/pos-clientes`).
+- Liga por empresa pela flag `useV2VendasListaPos`, desligada por padrão; a empresa 1 segue ligada pela env (C2). `?classico=1` abre a Blade.
+- Fora daqui: enviar aviso ao cliente pela linha (manda mensagem; fica dentro da venda) e o PDF, que está desligado no sistema.
 
 ## Refs
 

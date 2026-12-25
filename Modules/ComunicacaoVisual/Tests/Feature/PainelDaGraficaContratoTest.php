@@ -92,6 +92,22 @@ it('UC-CVPNL-02 a fila mostra o que falta, na ordem do prazo, com a previsão pe
         ->and(array_column(($this->fila)(null), 'previsao'))->toBe([null, null, null]);
 });
 
+it('UC-CVPNL-19 acabou o expediente, a previsão começa no dia seguinte; sem feriado no RH, o painel avisa', function () {
+    // 65 m² a 20 por dia, como no UC-CVPNL-02. Às 20h50 de terça a conta começa na quarta 21: 21/10, 22/10 e 26/10 (pula o fim de semana) mais 48 h.
+    Carbon::setTestNow('2026-10-20 20:50:00');
+    expect(array_column(($this->fila)(), 'previsao'))->toBe(['2026-10-21', '2026-10-22', '2026-10-28']);
+    Carbon::setTestNow('2026-10-20 17:59:00');
+    expect(array_column(($this->fila)(), 'previsao')[0])->toBe('2026-10-20');
+
+    ($this->ligar)('painel_producao');
+    ($this->api)('PUT', 'recursos/painel_producao/ajustes', ['m2_por_dia' => 20])->assertOk();
+    $avisa = function (bool $sim) { ($this->como)()->get('/comunicacao-visual/painel')->assertInertia(fn (AssertableInertia $p) => $p->where('semFeriado', $sim)->etc()); };
+    DB::table('essentials_holidays')->where('business_id', $this->biz->id)->delete();
+    $avisa(true);
+    DB::table('essentials_holidays')->insert(['business_id' => $this->biz->id, 'name' => 'Natal', 'start_date' => '2026-12-25', 'end_date' => '2026-12-25', 'created_at' => now(), 'updated_at' => now()]);
+    $avisa(false);
+});
+
 it('UC-CVPNL-03 trabalho urgente passa na frente e diz quem passa a atrasar', function () {
     $deLa = ($this->nova)($this->outra->id, ($this->material)($this->outra->id), 1, 1, 1, '2026-10-21');
     ($this->ligar)('painel_producao');
@@ -128,12 +144,21 @@ it('UC-CVPNL-05 refugo com motivo, produção por máquina e lote misturado saem
 
     $n = app(NumerosDaProducao::class)->doMes($this->biz->id, Carbon::parse('2026-10-01'), false);
     // 5 + 15 = 20 m² em 30 min + 1 h = 1,5 h → 13,33 m²/h; perdeu 5 de 25 = 20%
-    expect($n['maquinas'])->toBe([['nome' => 'Plotter 1', 'm2' => 20.0, 'refugo_m2' => 5.0, 'm2_por_hora' => 13.33, 'refugo_pct' => 20.0]])
+    expect($n['maquinas'])->toBe([['nome' => 'Plotter 1', 'm2' => 20.0, 'refugo_m2' => 5.0, 'm2_por_hora' => 13.33, 'curtos' => 0, 'refugo_pct' => 20.0]])
         ->and($n['motivos'])->toBe([['nome' => 'Cor errada', 'refugo_m2' => 5.0]])
         ->and($n['pessoas'])->toBeNull()
         ->and($n['lotes_misturados'])->toBe([['os_id' => (int) $this->a->id, 'numero' => (string) $this->a->numero, 'lotes' => 'L1, L2']])
         ->and(app(NumerosDaProducao::class)->doMes($this->biz->id, Carbon::parse('2026-10-01'), true)['pessoas'][0]['m2'])->toBe(20.0)
         ->and(app(NumerosDaProducao::class)->doMes($this->outra->id, Carbon::parse('2026-10-01'), true)['maquinas'])->toBe([]);
+});
+
+it('UC-CVPNL-20 apontamento de menos de um minuto conta no m² impresso e fica fora do m² por hora', function () {
+    $doMes = fn () => app(NumerosDaProducao::class)->doMes($this->biz->id, Carbon::parse('2026-10-01'), false)['maquinas'][0];
+    // Conta à mão: 5 m² em 30 min = 10 m²/h. Mais 25 m² em 7 segundos: impresso 30, e o ritmo continua 10 (com ele daria 59,77).
+    ($this->apontar)($this->a, 25, 7);
+    expect([$doMes()['m2'], $doMes()['m2_por_hora'], $doMes()['curtos']])->toBe([30.0, 10.0, 1]);
+    ($this->apontar)($this->a, 5, 1800); // 10 m² em 1 h
+    expect([$doMes()['m2'], $doMes()['m2_por_hora'], $doMes()['curtos']])->toBe([35.0, 10.0, 1]);
 });
 
 it('UC-CVPNL-06 desligada, o apontamento ignora refugo e lote e segue como sempre', function () {

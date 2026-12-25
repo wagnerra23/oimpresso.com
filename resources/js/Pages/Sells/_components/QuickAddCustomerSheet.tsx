@@ -39,6 +39,8 @@ interface Props {
   prefillName?: string;
   /** O que se cadastra: cliente (na venda) ou fornecedor (na compra, UC-VLOJ-757). */
   papel?: 'cliente' | 'fornecedor';
+  /** Telefone que quem chama já tem (o pedido pela internet da gráfica traz o de quem pediu). */
+  prefillMobile?: string;
   /** Callback quando o cliente é criado com sucesso — o pai seta `forcedValue` no autocomplete. */
   onCreated: (customer: CustomerSearchResult) => void;
 }
@@ -62,7 +64,7 @@ function getCsrfToken(): string {
   return meta?.content ?? '';
 }
 
-export default function QuickAddCustomerSheet({ open, onClose, prefillName = '', papel = 'cliente', onCreated }: Props) {
+export default function QuickAddCustomerSheet({ open, onClose, prefillName = '', prefillMobile = '', papel = 'cliente', onCreated }: Props) {
   const fornecedor = papel === 'fornecedor';
   const [firstName, setFirstName] = useState(prefillName);
   const [mobile, setMobile] = useState('');
@@ -76,13 +78,13 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
   useEffect(() => {
     if (open) {
       setFirstName(prefillName);
-      setMobile('');
+      setMobile(prefillMobile);
       setEmail('');
       setCity('');
       setCpfCnpj('');
       setErrors({});
     }
-  }, [open, prefillName]);
+  }, [open, prefillName, prefillMobile]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

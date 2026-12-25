@@ -203,7 +203,7 @@ class TransactionPaymentController extends Controller
     /**
      * US-FIN-096: a permissão é a do tipo da conta. Antes bastava uma das quatro, e quem só via as próprias despesas
      * recebia venda e pagava compra. "Ver as próprias despesas" vale para as que a lista de Despesas mostra à pessoa (as
-     * que ela lançou e as que são para ela). Tipo sem permissão própria (saldo de abertura, folha) segue como antes.
+     * que ela lançou e as que são para ela). A folha segue como antes; adiantamento e saldo de abertura pedem a de venda ou compra.
      *
      * @param  'receber'|'editar'|'apagar'  $acao
      */
@@ -218,7 +218,8 @@ class TransactionPaymentController extends Controller
             'purchase', 'purchase_return' => $user->can($compra),
             'expense', 'expense_refund' => $user->can('all_expense.access')
                 || ($user->can('view_own_expense') && in_array((int) $user->id, [(int) $transaction->created_by, (int) $transaction->expense_for], true)),
-            default => $user->can($venda) || $user->can($compra) || $user->can('all_expense.access') || $user->can('view_own_expense'),
+            'payroll' => $user->can($venda) || $user->can($compra) || $user->can('all_expense.access') || $user->can('view_own_expense'),
+            default => $user->can($venda) || $user->can($compra),
         };
         abort_unless($pode, 403, 'Unauthorized action.');
         $this->exigirLoja($acao, $transaction);

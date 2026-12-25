@@ -8,7 +8,10 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Modules\ComunicacaoVisual\Entities\Os;
+use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController;
+use Modules\ComunicacaoVisual\Services\AceiteDoOrcamento;
 use Modules\ComunicacaoVisual\Services\BaixaDeMaterial;
 use Modules\ComunicacaoVisual\Services\CancelarOs;
 use Modules\ComunicacaoVisual\Services\FilaDaProducao;
@@ -16,6 +19,7 @@ use Modules\ComunicacaoVisual\Services\Jana\EtapaDaOsAoLado;
 use Modules\ComunicacaoVisual\Services\LucroDaGrafica;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
+use Modules\ComunicacaoVisual\Services\OrcamentoParaCliente;
 use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
 use Modules\ComunicacaoVisual\Services\OsViraVenda;
 use Modules\ComunicacaoVisual\Services\PosCalculoDaOs;
@@ -28,8 +32,8 @@ use Tests\Support\EstoqueFixture;
 
 /**
  * A OS que nasce da calculadora anda como o pedido de venda: espera arte e sinal, tira o material do estoque e vira venda.
- * Contratos: `Ordem.casos.md` UC-CVLIB-01..05, UC-CVBXA-01..03, UC-CVFEC-01..05; `Index.casos.md` UC-CVPRC-05;
- * `Painel.casos.md` UC-CVPNL-17 e 18. Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
+ * Contratos: `Ordem.casos.md` UC-CVLIB-01..05, UC-CVBXA-01..03, UC-CVFEC-01..06; `Index.casos.md` UC-CVPRC-05;
+ * `Painel.casos.md` UC-CVPNL-17 e 18; `Ordem.casos.md` UC-CVFIC-01, 02, 05, 10 e 14. Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
  *
  * Conta à mão: lona 4 × 2 = 8 m² a 50 = 400 · vinil 2 × 1 = 2 m² a 100 = 200 · instalação 300 → total 900.
  */
@@ -70,8 +74,8 @@ beforeEach(function () {
     $this->os = fn (?int $cliente = null, array $x = []) => ($this->aprovar)(($this->orcar)($cliente, $x));
     $this->etapa = fn (Os $os, string $e) => $this->api('POST', "os/{$os->id}/etapa", ['etapa' => $e]);
     $this->entregar = function (Os $os) {
-        foreach (['producao', 'finalizando', 'entrega'] as $e) {
-            ($this->etapa)($os, $e)->assertOk();
+        foreach ($os->refresh()->status_etapa === 'arte' ? ['producao', 'finalizando', 'entrega'] : ['finalizando', 'entrega'] as $e) { // quem já imprimiu está em produção
+            $this->api('POST', "os/{$os->id}/etapa", ['etapa' => $e, 'mesmo_assim' => true])->assertOk();
         }
         session(['business' => App\Business::findOrFail($this->biz->id)]); // como no login de verdade
         $os->refresh()->forceFill(['status_etapa' => 'concluida', 'data_conclusao' => Carbon::today()->toDateString()])->save();
@@ -98,7 +102,7 @@ it('UC-CVLIB-01 [V0] sem arte aprovada e sinal pago a OS não produz; com os doi
 
     Carbon::setTestNow('2026-10-23 08:00:00');
     $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => ''])->assertStatus(422);
-    $r = $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk()->json();
+    $r = $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Viu impressa na loja'])->assertOk()->json();
     // Conta à mão: 40% de 900 = 360.
     expect([$r['arte']['por'], $r['sinal']['exigido'], $r['sinal']['pago'], $r['falta']])->toBe(['Cliente T', '360.00', '0.00', ['sinal']])->and($os->refresh()->parada_motivo)->toBe('sinal');
     $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 359.99, 'forma' => 'cash'])->assertCreated();
@@ -110,15 +114,41 @@ it('UC-CVLIB-01 [V0] sem arte aprovada e sinal pago a OS não produz; com os doi
     ($this->etapa)($os, 'producao')->assertOk();
 });
 
+it('UC-CVACEP-13 · UC-CVACEP-14 [V0] o link diz o sinal e as parcelas antes, e o que falta depois do aceite', function () {
+    $cliente = $this->cliente();
+    $o = ($this->orcar)($cliente);
+    $ver = fn (string $token) => app(AceiteDoOrcamento::class)->paraCliente($token);
+    $link = fn () => app(AceiteDoOrcamento::class)->gerar($this->biz->id, $o->id)['token'];
+    expect($ver($link()))->toMatchArray(['sinal_pct' => 0.0, 'parcelas_dias' => [], 'data_prazo' => '2026-10-30', 'proximos' => null]); // funções desligadas
+
+    $this->ligar('liberar_producao', 'saldo_da_os');
+    $this->api('PUT', 'recursos/liberar_producao/ajustes', ['sinal_pct' => 40])->assertOk();
+    DB::table('comvis_orcamentos')->where('id', $o->id)->update(['parcelas_dias' => '30,60']);
+    $token = $link();
+    // Conta à mão: 40% de 900,00 = 360,00.
+    expect($ver($token))->toMatchArray(['sinal_pct' => 40.0, 'sinal_valor' => 360.0, 'parcelas_dias' => [30, 60]]);
+    $pdf = view(OrcamentoParaCliente::VIEW, OrcamentoParaCliente::montar($this->biz->id, $o->id) + ['gerado_em' => 'x'])->render();
+    expect($pdf)->toContain('Sinal de 40% para começar')->toContain('360,00')->toContain('30, 60 dias depois da entrega');
+
+    $this->semLogin();
+    $this->post("/orcamento-cv/{$token}/aceitar", ['quem' => 'Bia Souza'])->assertSessionHasNoErrors();
+    expect($ver($token)['proximos'])->toBe(['arte' => true, 'sinal' => ['pct' => 40.0, 'valor' => 360.0]]);
+    $os = (int) DB::table('comvis_os')->where('orcamento_id', $o->id)->value('id');
+    $this->api('POST', "os/{$os}/arte-aprovada", ['quem' => 'Bia', 'fora' => 'Aprovou pelo WhatsApp'])->assertOk();
+    expect($ver($token)['proximos'])->toBe(['arte' => false, 'sinal' => ['pct' => 40.0, 'valor' => 360.0]]);
+    // UC-CVACEP-12: a gráfica vê quem aceitou.
+    expect(OrcamentoController::paraTela($this->biz->id, $o->id)['aceite'])->toBe(['por' => 'Bia Souza', 'em' => '2026-10-20']);
+});
+
 it('UC-CVLIB-02 [V0] o sinal do cadastro do cliente vale antes; zero dispensa, e sem o registro de pagamento só a arte conta', function () {
     $this->ligar('liberar_producao', 'saldo_da_os');
     app(RecursosDaGrafica::class)->ajustar($this->biz->id, 'liberar_producao', ['sinal_pct' => 50]);
     DB::table('contacts')->where('id', $fiel = $this->cliente())->update(['sinal_minimo_pct' => 0]);
     DB::table('contacts')->where('id', $novo = $this->cliente())->update(['sinal_minimo_pct' => 100]);
     $doFiel = ($this->os)($fiel);
-    $this->api('POST', "os/{$doFiel->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk()->assertJsonPath('sinal', null)->assertJsonPath('falta', []);
+    $this->api('POST', "os/{$doFiel->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Viu impressa na loja'])->assertOk()->assertJsonPath('sinal', null)->assertJsonPath('falta', []);
     $doNovo = ($this->os)($novo);
-    $this->api('POST', "os/{$doNovo->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk()->assertJsonPath('sinal.exigido', '900.00');
+    $this->api('POST', "os/{$doNovo->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Viu impressa na loja'])->assertOk()->assertJsonPath('sinal.exigido', '900.00');
     $this->desligar('saldo_da_os');
     ($this->etapa)($doNovo, 'producao')->assertOk(); // não falta mais nada: deixa de estar parada ao andar
     expect($doNovo->refresh()->parada_desde)->toBeNull();
@@ -127,16 +157,46 @@ it('UC-CVLIB-02 [V0] o sinal do cadastro do cliente vale antes; zero dispensa, e
 it('UC-CVLIB-03 mudou a arte, precisa aprovar de novo; a Jana ao lado também não passa por cima', function () {
     $this->ligar('liberar_producao', 'alteracao_arte');
     $os = ($this->os)();
-    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk()->assertJsonPath('falta', []);
+    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Viu impressa na loja'])->assertOk()->assertJsonPath('falta', []);
     $this->api('POST', "os/{$os->id}/alteracao-de-arte", ['o_que' => 'Trocar o telefone'])->assertCreated();
     expect($os->refresh()->arte_aprovada_em)->toBeNull();
     ($this->etapa)($os, 'producao')->assertStatus(422);
     $jana = fn () => app(EtapaDaOsAoLado::class)->propor($this->user, $this->biz->id, $os->id, ['etapa' => 'producao']);
     expect($jana()['ok'])->toBeFalse()->and($jana()['erro'])->toContain('arte');
-    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk();
+    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Viu impressa na loja'])->assertOk();
     expect($jana()['ok'])->toBeTrue();
     expect(DB::table('comvis_os_mudancas')->where('os_id', $os->id)->whereIn('tipo', ['arte_aprovada', 'arte_reaberta'])->count())->toBe(3);
 });
+
+it('UC-CVLIB-06 [V0] arte trocada com a OS já em produção: a aprovação cai e a máquina espera a nova', function (string $como) {
+    Storage::fake(config('filesystems.default'));
+    $this->ligar('liberar_producao', 'alteracao_arte');
+    $os = ($this->os)();
+    $arte = $this->api('POST', "os/{$os->id}/arquivos", ['arquivos' => [$this->imagem('arte.jpg')]])->assertCreated()->json('0.id');
+    $aprovar = fn () => $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T', 'ciente' => true, 'fora' => 'Viu na loja']);
+    $aprovar()->assertOk();
+    ($this->etapa)($os, 'producao')->assertOk();
+    $iniciar = fn () => $this->api('POST', 'apontamentos/iniciar', ['os_id' => $os->id, 'maquina' => 'Plotter T']);
+    $liberacao = fn () => app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->daOs($this->biz->id, $os->id);
+
+    // Foto ou arquivo a mais não derruba o que já foi aprovado, nem tirar o que entrou depois.
+    $this->travel(2)->minutes();
+    $foto = $this->api('POST', "os/{$os->id}/arquivos", ['arquivos' => [$this->imagem('foto.jpg')]])->assertCreated()->json('1.id');
+    $this->api('DELETE', "os/{$os->id}/arquivos/{$foto}")->assertOk();
+    expect($liberacao())->toMatchArray(['de_novo' => false])->and($liberacao()['arte']['por'])->toBe('Cliente T');
+
+    match ($como) {
+        'trocar' => $this->api('POST', "os/{$os->id}/arquivos", ['arquivos' => [$this->imagem('arte2.jpg')], 'troca' => $arte])->assertCreated(),
+        'tirar' => $this->api('DELETE', "os/{$os->id}/arquivos/{$arte}")->assertOk(),
+        'alteração' => $this->api('POST', "os/{$os->id}/alteracao-de-arte", ['o_que' => 'Trocar o telefone'])->assertCreated(),
+    };
+    expect($liberacao())->toMatchArray(['arte' => null, 'de_novo' => true])->and($os->refresh()->status_etapa)->toBe('producao')->and($os->parada_desde)->toBeNull();
+    $iniciar()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'mudou depois de aprovada'));
+
+    $aprovar()->assertOk();
+    expect($liberacao()['de_novo'])->toBeFalse();
+    $iniciar()->assertCreated();
+})->with(['trocar', 'tirar', 'alteração']);
 
 it('UC-CVLIB-05 [V0] a máquina não começa sem arte e sinal, nem com a OS parada por eles; quem já produzia segue', function () {
     $this->ligar('liberar_producao', 'saldo_da_os', 'espera_cliente');
@@ -149,7 +209,7 @@ it('UC-CVLIB-05 [V0] a máquina não começa sem arte e sinal, nem com a OS para
     $os = ($this->os)();
     $iniciar($os->id)->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'aprovar a arte') && str_contains($m, 'sinal'));
     expect($abertos($os->id))->toBe(0)->and($segura($os->id))->toContain('aprovar a arte');
-    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T'])->assertOk();
+    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Viu impressa na loja'])->assertOk();
     $iniciar($os->id)->assertStatus(422)->assertJsonPath('message', fn ($m) => ! str_contains($m, 'arte') && str_contains($m, 'sinal'));
     $this->api('POST', "os/{$os->id}/recebimentos", ['valor' => 360, 'forma' => 'cash'])->assertCreated(); // 40% de 900
     expect($segura($os->id))->toBeNull();
@@ -374,4 +434,158 @@ it('UC-CVPNL-18 a previsão pula o feriado que a empresa cadastrou no RH', funct
     expect($dias())->toBe(['2026-10-23']);
     $this->por('essentials_holidays', ['business_id' => $this->outra->id, 'name' => 'Da outra', 'start_date' => '2026-10-23', 'end_date' => '2026-10-23']);
     expect($dias())->toBe(['2026-10-23']);
+});
+it('UC-CVFEC-06 [V0] entregue e a venda não nasceu: a ficha avisa, o botão diz o motivo e depois cria uma só', function () {
+    $this->como(($this->admin)(), 'PUT', 'api/recursos/faturar_os', ['ligado' => true])->assertOk();
+    $produto = fn (int $estoque) => DB::table('products')->where('business_id', $this->biz->id)->where('sku', config('comunicacao-visual.faturamento.sku_material'))->update(['enable_stock' => $estoque]);
+    $aviso = fn (int $os) => app(\Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->biz->id, $os, true, true)['venda_nao_nasceu'];
+    $produto(1);
+    $os = ($this->entregar)(($this->os)());
+    expect([$os->transaction_id, $aviso($os->id)])->toBe([null, true]);
+    $this->api('POST', "os/{$os->id}/venda")->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'controla estoque'));
+
+    $produto(0);
+    $vender = fn () => $this->actingAs($this->user)->withSession(['user.business_id' => $this->biz->id, 'business' => App\Business::findOrFail($this->biz->id), 'user.id' => $this->user->id])->postJson("/comunicacao-visual/api/os/{$os->id}/venda"); // empresa inteira na sessão, como no login
+    $venda = $vender()->assertCreated()->json('venda_id');
+    $vender()->assertCreated()->assertJsonPath('venda_id', $venda);
+    expect([$aviso($os->id), (float) DB::table('transactions')->where('id', $venda)->value('final_total')])->toBe([false, 900.0]);
+
+    // Entregue antes de ligar: pode ter sido lançada à mão, então nem avisa nem cria. Outra empresa é 404.
+    $velha = $this->novaOs('concluida', null, []);
+    DB::table('comvis_os')->where('id', $velha)->update(['data_conclusao' => Carbon::today()->subDay()->toDateString(), 'orcamento_id' => ($this->orcar)()->id]);
+    expect($aviso($velha))->toBeFalse();
+    $this->api('POST', "os/{$velha}/venda")->assertStatus(422);
+    $this->api('POST', 'os/'.$this->novaOs('concluida', null, [], $this->outra->id).'/venda')->assertNotFound();
+});
+
+it('UC-CVFEC-07 [T0] o administrador que entrou na empresa pelo modo suporte liga a venda da OS; o suporte comum, não', function () {
+    $super = $this->usuarioComPermissoes([], $this->outra);
+    $comum = $this->usuarioComPermissoes([], $this->outra);
+    config(['constants.administrator_usernames' => $super->username]);
+    $ligar = fn (int $veioDe) => $this->withSession(['previous_user_id' => $veioDe])->api('PUT', 'recursos/faturar_os', ['ligado' => true]);
+    $ligar($comum->id)->assertForbidden()->assertJsonPath('message', fn ($m) => str_contains($m, 'Só o administrador do oimpresso'));
+    expect(OsViraVenda::ligado($this->biz->id))->toBeFalse();
+    $ligar($super->id)->assertOk();
+    expect([OsViraVenda::ligado($this->biz->id), OsViraVenda::ligado($this->outra->id)])->toBe([true, false]);
+});
+
+it('UC-CVFIC-01 [T0] a arte chega, troca e sai depois que o orçamento virou OS; aprovada e trocada, volta a esperar', function () {
+    Storage::fake(config('filesystems.default'));
+    $this->ligar('liberar_producao', 'conferir_arquivo');
+    $o = ($this->orcar)();
+    Storage::put('media/1_1_logo.pdf', 'x');
+    $this->por('media', ['file_name' => '1_1_logo.pdf', 'model_type' => Modules\ComunicacaoVisual\Entities\Orcamento::class, 'model_id' => $o->id]);
+    $os = ($this->aprovar)($o);
+    $mandar = fn (array $x, ?int $de = null, $quem = null) => $this->como($quem ?? $this->user, 'POST', 'api/os/'.($de ?? $os->id).'/arquivos', $x);
+    $nomes = fn (array $l) => array_column($l, 'nome');
+    $veio = $mandar(['arquivos' => [$this->imagem('arte.jpg')]])->assertCreated()->json();
+    expect($nomes($veio))->toBe(['logo.pdf', 'arte.jpg']);
+    Storage::assertExists('media/'.basename(urldecode($veio[1]['url'])));
+    // A conferência roda para o arquivo novo: 60 px em 4 m é qualidade baixa.
+    $ficha = fn () => app(Modules\ComunicacaoVisual\Services\MudancasDaFicha::class)->montar($this->biz->id, $os->id, true, true);
+    expect($ficha()['arquivos_conferidos'][$veio[1]['id']]['graves'])->not->toBe([]);
+
+    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T', 'ciente' => true])->assertOk()->assertJsonPath('falta', []);
+    $depois = $mandar(['arquivos' => [$this->imagem('arte2.jpg')], 'troca' => $veio[1]['id']])->assertCreated()->json();
+    expect($nomes($depois))->toBe(['logo.pdf', 'arte2.jpg'])->and($os->refresh()->arte_aprovada_em)->toBeNull()->and($os->parada_motivo)->toBe('arte')
+        ->and(DB::table('comvis_os_mudancas')->where('os_id', $os->id)->where('tipo', 'arte_reaberta')->value('motivo'))->toContain('arte2.jpg');
+    Storage::assertMissing('media/'.basename(urldecode($veio[1]['url'])));
+    $this->api('DELETE', "os/{$os->id}/arquivos/{$depois[0]['id']}")->assertOk()->assertJsonCount(1);
+    Storage::assertExists('media/1_1_logo.pdf'); // o orçamento ainda usa o mesmo arquivo
+
+    foreach (['virus.exe', 'arte.svg'] as $ruim) {
+        $mandar(['arquivos' => [Illuminate\Http\UploadedFile::fake()->create($ruim, 10)]])->assertStatus(422);
+    }
+    $mandar(['arquivos' => [Illuminate\Http\UploadedFile::fake()->create('grande.pdf', 50 * 1024 + 1)]])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, '50 MB'));
+    $alheia = $this->novaOs('arte', null, [], $this->outra->id);
+    $deles = $this->por('media', ['business_id' => $this->outra->id, 'file_name' => '1_1_deles.pdf', 'model_type' => Os::class, 'model_id' => $alheia]);
+    $mandar(['arquivos' => [$this->imagem()]], $alheia)->assertNotFound();
+    $this->api('DELETE', "os/{$alheia}/arquivos/{$deles}")->assertNotFound();
+    $this->api('DELETE', "os/{$os->id}/arquivos/{$deles}")->assertNotFound();
+    $mandar(['arquivos' => [$this->imagem()], 'troca' => $deles])->assertNotFound();
+    $mandar(['arquivos' => [$this->imagem()]], null, $this->usuarioComPermissoes(['comvis.os.view'], $this->biz))->assertForbidden();
+    DB::table('comvis_os')->where('id', $os->id)->update(['status_etapa' => 'concluida']);
+    $mandar(['arquivos' => [$this->imagem()]])->assertStatus(422);
+});
+
+it('UC-CVFIC-02 sem arquivo só aprova dizendo como; arte com aviso grave só aprova com a pessoa ciente, e fica guardado', function () {
+    Storage::fake(config('filesystems.default'));
+    $this->ligar('liberar_producao', 'conferir_arquivo');
+    $os = ($this->os)();
+    $aprovar = fn (array $x = []) => $this->api('POST', "os/{$os->id}/arte-aprovada", $x + ['quem' => 'Cliente T']);
+    $motivo = fn () => (string) DB::table('comvis_os_mudancas')->where('os_id', $os->id)->where('tipo', 'arte_aprovada')->orderByDesc('id')->value('motivo');
+    $aprovar()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'Anexe a arte'));
+    $aprovar(['fora' => 'Viu impressa na loja'])->assertOk();
+    expect($motivo())->toBe('Por Cliente T. Aprovada fora do sistema: Viu impressa na loja.');
+
+    $this->api('POST', "os/{$os->id}/arquivos", ['arquivos' => [$this->imagem('arte.jpg')]])->assertCreated();
+    $aprovar(['fora' => 'x'])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'proporção') && str_contains($m, 'pontos por polegada') && ! str_contains($m, 'RGB'));
+    $aprovar(['ciente' => true])->assertOk();
+    expect($motivo())->toContain('Aprovada com aviso: arte.jpg:');
+    $this->desligar('conferir_arquivo');
+    $this->api('DELETE', "os/{$os->id}/arte-aprovada")->assertOk();
+    $aprovar()->assertOk(); // sem a conferência não há aviso a confirmar
+});
+
+it('UC-CVFIC-05 pronta com reimpressão pendente ou peça sem registro pergunta antes; seguir fica anotado', function () {
+    $this->ligar('dado_variavel', 'painel_producao', 'comecar_avanca');
+    $os = ($this->os)();
+    ($this->imprimir)($os, 0, ['m2_produzido' => 8]);
+    ($this->etapa)($os, 'finalizando')->assertOk();
+    $item = (int) $os->itens()->orderBy('id')->value('id');
+    $this->por('comvis_dados_variaveis', ['os_item_id' => $item, 'linha' => 2, 'valor' => 'Ana', 'situacao' => 'falhou']);
+    ($this->etapa)($os, 'entrega')->assertStatus(422)->assertJsonPath('confirmar', true)->assertJsonPath('message', '1 item de "Fachada" para reimprimir. Sem produção registrada: Adesivo. Seguir assim mesmo?');
+    expect($os->refresh()->status_etapa)->toBe('finalizando');
+    $this->api('POST', "os/{$os->id}/etapa", ['etapa' => 'entrega', 'mesmo_assim' => true])->assertOk();
+    expect(DB::table('comvis_os_mudancas')->where('os_id', $os->id)->where('tipo', 'seguiu_com_aviso')->value('motivo'))->toBe('1 item de "Fachada" para reimprimir. Sem produção registrada: Adesivo.');
+
+    $semRegistro = ($this->os)(); // quem não registra produção não é cobrado por isso
+    foreach (['producao', 'finalizando', 'entrega'] as $e) {
+        ($this->etapa)($semRegistro, $e)->assertOk();
+    }
+});
+
+it('UC-CVFIC-10 começar o trabalho leva a OS para Produção na empresa que ligou, com a máquina do cadastro e os m² que faltam', function () {
+    $maquina = $this->por('pcp_postos', ['nome' => 'Plotter Látex 1', 'ativo' => 1] + (Illuminate\Support\Facades\Schema::hasColumn('pcp_postos', 'tipo') ? ['tipo' => DB::table('pcp_postos')->value('tipo') ?? 'maquina'] : []));
+    $this->ligar('liberar_producao');
+    $os = ($this->os)();
+    $desligada = ($this->os)();
+    $iniciar = fn (Os $os, int $k, string $m) => $this->api('POST', 'apontamentos/iniciar', ['os_id' => $os->id, 'orcamento_item_id' => $os->itens()->orderBy('id')->get()[$k]->orcamento_item_id, 'maquina' => $m]);
+    $iniciar($os, 0, 'x')->assertStatus(422); // falta a arte
+    expect($os->refresh()->status_etapa)->toBe('arte');
+    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Viu impressa na loja'])->assertOk();
+    $this->ligar('comecar_avanca');
+    $id = $iniciar($os, 0, 'plotter latex1')->assertCreated()->assertJsonPath('maquina', 'Plotter Látex 1')->json('id');
+    expect($os->refresh()->status_etapa)->toBe('producao');
+    $props = fn () => $this->como($this->user, 'GET', "ordens/{$os->id}")->assertOk()->viewData('page')['props'];
+    config(['inertia.ssr.enabled' => false]);
+    expect((float) $props()['meuApontamento']['m2_falta'])->toBe(8.0)->and(array_column($props()['maquinas'], 'id'))->toContain($maquina);
+    $this->api('POST', "apontamentos/{$id}/finalizar", ['m2_produzido' => 5])->assertOk();
+    $this->desligar('comecar_avanca');
+    $this->desligar('liberar_producao');
+    $iniciar($os, 0, 'Router da rua')->assertCreated()->assertJsonPath('maquina', 'Router da rua');
+    expect((float) $props()['meuApontamento']['m2_falta'])->toBe(3.0); // Conta à mão: 8 − 5.
+    $this->api('POST', 'apontamentos/'.$props()['meuApontamento']['id'].'/finalizar', ['m2_produzido' => 3])->assertOk();
+    $iniciar($desligada, 0, 'Router da rua')->assertCreated(); // empresa que não ligou: a etapa só muda no botão
+    expect($desligada->refresh()->status_etapa)->toBe('arte');
+});
+
+it('UC-CVFIC-14 a ficha diz tudo o que falta e por que a etapa trava; a lista não oferece o que seria recusado', function () {
+    config(['inertia.ssr.enabled' => false]);
+    $this->ligar('liberar_producao', 'saldo_da_os', 'espera_cliente', 'combinado_cliente');
+    app(RecursosDaGrafica::class)->ajustar($this->biz->id, 'liberar_producao', ['sinal_pct' => 50]);
+    $o = ($this->orcar)();
+    $o->forceFill(['parcelas_dias' => '30,60', 'por_conta_cliente' => "Ponto de energia\n\nLicença da prefeitura"])->save();
+    $os = ($this->aprovar)($o);
+    $ficha = $this->como($this->user, 'GET', "ordens/{$os->id}")->assertOk()->viewData('page')['props'];
+    expect($ficha['mudancas']['parada']['motivo'])->toBe('Falta aprovar a arte e pagar o sinal')->and($ficha['travas']['producao'])->toContain('falta aprovar a arte e falta pagar o sinal')
+        ->and($ficha['mudancas']['combinado']['parcelas'])->toBe([30, 60])->and($ficha['mudancas']['por_conta_cliente'])->toBe(['Ponto de energia', 'Licença da prefeitura'])
+        ->and($ficha['os']['vai_instalar'])->toBeTrue()->and($ficha['podeAnexar'])->toBeTrue();
+    $lista = new ReflectionMethod(Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class, 'lista');
+    $linha = fn () => collect($lista->invoke(app(Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class), $this->biz->id, null, true))->firstWhere('id', $os->id);
+    expect($linha()['segura'])->toBe('Falta aprovar a arte');
+    $this->desligar('liberar_producao');
+    $this->desligar('espera_cliente');
+    expect($linha()['segura'])->toBeNull();
+    expect($this->como($this->usuarioComPermissoes(['comvis.os.view'], $this->biz), 'GET', "ordens/{$os->id}")->viewData('page')['props']['mudancas']['combinado']['parcelas'])->toBe([]);
 });

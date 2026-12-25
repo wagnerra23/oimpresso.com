@@ -15,6 +15,14 @@ final class RoteiroDaVisita
         'interna' => 'Sinalização interna', 'outro' => 'Outro',
     ];
 
+    /** A ida de um chamado que ainda não tem OS. Nasce em Manutenção, por isso não é opção ao marcar visita. */
+    public const MANUTENCAO = 'manutencao';
+
+    public static function nome(string $tipo): string
+    {
+        return $tipo === self::MANUTENCAO ? 'Manutenção' : (self::TIPOS[$tipo] ?? $tipo);
+    }
+
     /** @var array<string, array{0: string, 1: 'texto'|'numero'|'sim_nao'|list<string>}> */
     private const PERGUNTAS = [
         'superficie' => ['Superfície', ['alvenaria', 'metal', 'vidro', 'madeira', 'gesso', 'outra']],
@@ -34,6 +42,7 @@ final class RoteiroDaVisita
         'veiculo' => ['estado_da_pintura', 'retirar_antigo'],
         'interna' => ['superficie', 'horario_permitido'],
         'outro' => ['superficie', 'acesso'],
+        self::MANUTENCAO => [],
     ];
 
     /** @return list<array{chave: string, pergunta: string, opcoes: 'texto'|'numero'|'sim_nao'|list<string>}> */

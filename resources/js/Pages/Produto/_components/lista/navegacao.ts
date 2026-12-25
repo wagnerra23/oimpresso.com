@@ -12,6 +12,8 @@
 // chegou no UC-PEDIT-16. Variações e composição ainda não se editam na tela React: o [W] aceitou
 // esse buraco em troca de a lista não mandar mais ninguém ao Blade.
 
+import { router } from '@inertiajs/react';
+
 const TELAS_REACT: RegExp[] = [
   /^\/products\/create(\?.*)?$/,
   /^\/products\/\d+\/edit(\?.*)?$/,
@@ -42,4 +44,27 @@ export function abreTelaReact(url: string): boolean {
 /** Decide o modo de navegar: `inertia` só com a chave ligada e para uma tela React pronta. */
 export function modoDeNavegar(url: string, telasReact: boolean): 'inertia' | 'pagina' {
   return telasReact && abreTelaReact(url) ? 'inertia' : 'pagina';
+}
+
+/** POST de formulário de página inteira — como os formulários da lista Blade. */
+export function enviarFormulario(url: string, campos: Record<string, string>) {
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = url;
+  const todos: Record<string, string> = { _token: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '', ...campos };
+  for (const [k, v] of Object.entries(todos)) {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = k;
+    input.value = v;
+    form.appendChild(input);
+  }
+  document.body.appendChild(form);
+  form.submit();
+}
+
+/** UC-PBULK-14: com a chave ligada na empresa, a edição em massa abre a tela React; desligada, a antiga, como antes. */
+export function abrirEdicaoEmMassa(ids: string, telasReact: boolean) {
+  if (telasReact) router.post('/products/bulk-edit', { selected_products: ids });
+  else enviarFormulario('/products/bulk-edit', { selected_products: ids });
 }

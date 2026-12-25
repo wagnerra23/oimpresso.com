@@ -27,6 +27,7 @@ final class RecursosDaGrafica
         'entregas' => ['Entrega em partes', 'Registra o que saiu, quem recebeu e o que falta, com etiqueta por volume.'],
         'pendencias' => ['Pendências antes de instalar', 'Local, documento, segurança e carga: o que faltar trava o agendamento ou a saída da equipe.'],
         'regras_preco' => ['Regras de preço', 'Faixas, contrato por cliente, urgência, dificuldade, pedido mínimo, margem mínima, chapa e instalação por componente.'],
+        'custo_com_perda' => ['Custo com a perda do material', 'O custo previsto soma a perda % do cadastro do material, a mesma que já entra no preço. A margem mostrada fica menor e mais perto da real. Vale para o que for calculado depois de ligar.'],
         'espera_cliente' => ['Parar esperando o cliente', 'A OS para enquanto falta arte, sinal ou material do cliente; ao voltar, o prazo anda os mesmos dias.'],
         'alteracao_arte' => ['Alterações de arte contadas', 'Conta cada rodada de alteração e, acima do combinado, guarda o valor a cobrar.'],
         'retalhos' => ['Retalhos', 'Guarda a sobra de bobina ou chapa com a medida e mostra a que serve na OS.'],
@@ -38,7 +39,7 @@ final class RecursosDaGrafica
         'rota_do_dia' => ['Rota do dia', 'Entregas e instalações do dia, por horário e com o endereço.'],
         'andamento_link' => ['Link de andamento', 'O cliente vê em que etapa está o pedido, sem valor nem dado pessoal.'],
         'combinado_cliente' => ['Combinado com o cliente', 'Quem pode aprovar, padrão de cor com prova, multa por atraso, quem recebe e o pedido de compra.'],
-        'aprovacao_dupla' => ['Duas aprovações', 'Acima do valor escolhido, o orçamento espera o comercial e o financeiro.'],
+        'aprovacao_dupla' => ['Duas aprovações', 'Acima do valor escolhido, o orçamento espera o comercial e o financeiro, uma pessoa para cada.'],
         'laudo' => ['Laudo de qualidade', 'Registra a conferência da OS e gera o laudo para mandar com o lote.'],
         'dado_variavel' => ['Dado variável', 'Confere nome, número ou código repetido e separa só os que falharam para reimprimir.'],
         'manutencao_maquina' => ['Manutenção da máquina', 'A máquina parada para manutenção não recebe etapa naquele horário.'],
@@ -52,8 +53,11 @@ final class RecursosDaGrafica
         'ia_arte' => ['IA revisa o texto da arte', 'Aponta erro de escrita, telefone ou data antes de imprimir. Usa o limite de IA do mês; custa poucos centavos por arquivo.'],
         'ia_pedido' => ['IA lê o pedido do cliente', 'Cole o texto ou mande foto ou PDF e a calculadora vem preenchida para conferir. Usa o limite de IA do mês; custa poucos centavos por pedido.'],
         'liberar_producao' => ['Só produzir com arte e sinal', 'A OS fica parada até o cliente aprovar a arte e pagar o sinal. Quando os dois chegam ela volta sozinha e o prazo anda os mesmos dias.'],
+        'comecar_avanca' => ['Começar o trabalho muda a etapa', 'Quando a produção começa, a OS que está em Arte passa sozinha para Produção. Desligado, a etapa só muda no botão.'],
+        'ilhos_automatico' => ['Ilhós a cada 50 cm', 'Ilhós sem número conta um a cada 50 cm na volta da peça. Desligado, conta um por peça.'],
         'baixa_estoque' => ['Tirar o material do estoque', 'O impresso e o perdido saem do estoque ao terminar a impressão; o que ninguém apontou sai na entrega.'],
         'faturar_os' => ['Venda da OS entregue', 'A OS entregue vira venda com o valor do orçamento, a comissão do vendedor e as parcelas combinadas. Não emite nota nem boleto.'],
+        'faturar_por_loja' => ['Cobrar por loja da campanha', 'A OS de cada loja da rede vira uma venda. Precisa da venda da OS ligada e da regra do contador sobre em nome de quem cobrar.'],
         'aviso_pronto' => ['Avisar que está pronto', 'Manda WhatsApp ao cliente quando a OS chega à etapa Entrega.'],
         'proposta_com_opcoes' => ['Proposta com opções', 'Até três opções no mesmo link: o cliente compara, escolhe uma e as outras se encerram sozinhas.'],
         'envelopamento' => ['Envelopamento de veículo', 'Vistoria com fotos e assinatura antes de começar, vaga sem choque, data de devolver, mapa dos painéis e histórico pela placa.'],
@@ -74,7 +78,7 @@ final class RecursosDaGrafica
     ];
 
     /** Só o administrador do sistema liga: a venda entra no financeiro e no fiscal da empresa. */
-    public const SO_ADMINISTRADOR = ['faturar_os'];
+    public const SO_ADMINISTRADOR = ['faturar_os', 'faturar_por_loja'];
 
     /** O número que a função deixa escolher: chave no `config_json`, rótulo na tela, unidade e limite de cima. */
     public const AJUSTES = [
@@ -92,6 +96,12 @@ final class RecursosDaGrafica
     public function anotaPerda(int $businessId): bool
     {
         return $this->ligado($businessId, 'painel_producao') || $this->ligado($businessId, 'baixa_estoque');
+    }
+
+    /** Este acabamento, sem número digitado, conta um a cada 50 cm na volta da peça (UC-CVACB-07). */
+    public function ilhosAutomatico(int $businessId, string $nome): bool
+    {
+        return preg_match('/ilh[oó]s/iu', $nome) === 1 && $this->ligado($businessId, 'ilhos_automatico');
     }
 
     /** @return array<string, mixed> ajustes da função nesta empresa (ex.: m² por dia, valor que pede duas aprovações) */
@@ -115,7 +125,7 @@ final class RecursosDaGrafica
         return array_map(fn ($chave) => in_array($chave, $ligados, true), array_combine(array_keys(self::CATALOGO), array_keys(self::CATALOGO)));
     }
 
-    /** @return list<array{recurso: string, nome: string, efeito: string, ligado: bool, so_administrador: bool, ajuste: array{campo: string, rotulo: string, valor: float|null}|null}> */
+    /** @return list<array{recurso: string, nome: string, efeito: string, ligado: bool, so_administrador: bool, aviso: string|null, ajuste: array{campo: string, rotulo: string, valor: float|null}|null}> */
     public function paraTela(int $businessId): array
     {
         $ligados = $this->daEmpresa($businessId);
@@ -128,8 +138,21 @@ final class RecursosDaGrafica
 
         return array_map(fn (string $chave) => [
             'recurso' => $chave, 'nome' => self::CATALOGO[$chave][0], 'efeito' => self::CATALOGO[$chave][1], 'ligado' => $ligados[$chave],
-            'so_administrador' => in_array($chave, self::SO_ADMINISTRADOR, true), 'ajuste' => $ajuste($chave),
+            'so_administrador' => in_array($chave, self::SO_ADMINISTRADOR, true), 'aviso' => $this->aviso($businessId, $chave), 'ajuste' => $ajuste($chave),
         ], array_keys(self::CATALOGO));
+    }
+
+    /** O que falta na empresa para a função servir, dito antes e depois de ligar. */
+    private function aviso(int $businessId, string $recurso): ?string
+    {
+        if ($recurso === 'aprovacao_dupla' && ! app(DuasAprovacoes::class)->temDuasPessoas($businessId)) {
+            return 'Hoje só uma pessoa da empresa pode aprovar, ou nenhuma. As duas aprovações são de pessoas diferentes: sem uma segunda com acesso ao comercial ou ao financeiro, todo orçamento acima do valor fica parado.';
+        }
+        if ($recurso === 'baixa_estoque' && ($sem = app(MaterialComEstoque::class)->faltam($businessId)) !== []) {
+            return (count($sem) === 1 ? "{$sem[0]} não controla estoque e não vai sair dele." : count($sem).' materiais não controlam estoque e não vão sair dele: '.implode(', ', array_slice($sem, 0, 4)).(count($sem) > 4 ? ' e outros.' : '.')).' Ligue em cada um na lista de materiais, no alto desta tela.';
+        }
+
+        return null;
     }
 
     public function definir(int $businessId, string $recurso, bool $ligado, ?int $userId): void
