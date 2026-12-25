@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services;
 
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\PagamentoSemDestino;
@@ -75,10 +76,10 @@ final class ResolverPagamentoSemDestino
                 'multa'             => 0,
                 'desconto'          => 0,
                 'data_baixa'        => $pendencia->paga_em->format('Y-m-d'),
-                'meio_pagamento'    => $this->cobrancaNoFinanceiro->meioPagamento($cobranca?->tipo, $cobranca?->forma_pagamento),
+                'meio_pagamento'    => $this->meio($pendencia, $cobranca),
                 'idempotency_key'   => $this->chave($pendencia, $restante),
                 'cobranca_id'       => $pendencia->cobranca_id, // US-FIN-086: rastro baixa → cobrança
-                'observacoes'       => 'Boleto pago sem título · cobrança #' . $pendencia->cobranca_id . ' aplicado neste título (US-FIN-089)',
+                'observacoes'       => 'Boleto pago sem título · ' . self::deOnde($pendencia) . ' aplicado neste título (US-FIN-089)',
                 'created_by'        => $userId,
             ]);
 
@@ -88,6 +89,8 @@ final class ResolverPagamentoSemDestino
             $titulo->save();
 
             $this->fechar($pendencia, $sobra, PagamentoSemDestino::RESOLUCAO_OUTRO_TITULO, (int) $titulo->id, (int) $baixa->id, $userId);
+            // Conta de venda: a situação da venda acompanha, como nas outras baixas do Financeiro. Só a situação.
+            app(PagamentoDaVendaPeloFinanceiro::class)->sincronizarDoTitulo($biz, (int) $titulo->id);
 
             return ['baixa_id' => (int) $baixa->id, 'titulo_id' => (int) $titulo->id, 'principal' => $principal / 100.0, 'sobra' => $sobra / 100.0];
         });
@@ -109,6 +112,12 @@ final class ResolverPagamentoSemDestino
             $hoje = now()->toDateString();
             $contato = $cobranca?->contact_id;
             $nome = $cobranca?->payer_name;
+            if (! $pendencia->cobranca_id && $pendencia->titulo_id !== null) {
+                // SUPERADMIN: boleto do sistema antigo não tem cobrança; o cliente é o do título, na mesma empresa.
+                $deOrigem = Titulo::withoutGlobalScopes()->where('business_id', $biz)->find($pendencia->titulo_id);
+                $contato = $deOrigem?->cliente_id;
+                $nome = $deOrigem?->cliente_descricao;
+            }
             $origem = ['source' => 'pagamento_sem_destino', 'pagamento_sem_destino_id' => $pendencia->id, 'cobranca_id' => $pendencia->cobranca_id];
 
             // 1. Entrada: o dinheiro está no banco. Sem isto, pagar a devolução deixaria a conta negativa no Financeiro.
@@ -123,7 +132,7 @@ final class ResolverPagamentoSemDestino
                 'emissao'           => $pagaEm,
                 'vencimento'        => $pagaEm,
                 'competencia_mes'   => substr($pagaEm, 0, 7),
-                'observacoes'       => 'Boleto pago sem título · cobrança #' . $pendencia->cobranca_id . ' · entrada a devolver ao cliente (US-FIN-089)',
+                'observacoes'       => 'Boleto pago sem título · ' . self::deOnde($pendencia) . ' · entrada a devolver ao cliente (US-FIN-089)',
                 'metadata'          => $origem,
                 'created_by'        => $userId,
             ]);
@@ -137,10 +146,10 @@ final class ResolverPagamentoSemDestino
                 'multa'             => 0,
                 'desconto'          => 0,
                 'data_baixa'        => $pagaEm,
-                'meio_pagamento'    => $this->cobrancaNoFinanceiro->meioPagamento($cobranca?->tipo, $cobranca?->forma_pagamento),
+                'meio_pagamento'    => $this->meio($pendencia, $cobranca),
                 'idempotency_key'   => $this->chave($pendencia, $restante),
                 'cobranca_id'       => $pendencia->cobranca_id,
-                'observacoes'       => 'Boleto pago sem título · cobrança #' . $pendencia->cobranca_id . ' (US-FIN-089)',
+                'observacoes'       => 'Boleto pago sem título · ' . self::deOnde($pendencia) . ' (US-FIN-089)',
                 'created_by'        => $userId,
             ]);
 
@@ -156,7 +165,7 @@ final class ResolverPagamentoSemDestino
                 'emissao'           => $hoje,
                 'vencimento'        => $hoje,
                 'competencia_mes'   => now()->format('Y-m'),
-                'observacoes'       => 'Devolver ao cliente o boleto pago sem título · cobrança #' . $pendencia->cobranca_id . ' (US-FIN-089)',
+                'observacoes'       => 'Devolver ao cliente o boleto pago sem título · ' . self::deOnde($pendencia) . ' (US-FIN-089)',
                 'metadata'          => $origem + ['entrada_titulo_id' => $entrada->id],
                 'created_by'        => $userId,
             ]);
@@ -165,6 +174,18 @@ final class ResolverPagamentoSemDestino
 
             return ['entrada_titulo_id' => (int) $entrada->id, 'baixa_id' => (int) $baixa->id, 'pagar_titulo_id' => (int) $pagar->id, 'valor' => $valor];
         });
+    }
+
+    private function meio(PagamentoSemDestino $pendencia, ?Cobranca $cobranca): string
+    {
+        return ! $pendencia->cobranca_id
+            ? 'boleto'
+            : $this->cobrancaNoFinanceiro->meioPagamento($cobranca?->tipo, $cobranca?->forma_pagamento);
+    }
+
+    private static function deOnde(PagamentoSemDestino $pendencia): string
+    {
+        return $pendencia->cobranca_id ? 'cobrança #' . $pendencia->cobranca_id : 'boleto do sistema antigo';
     }
 
     private function pendenciaAberta(int $biz, int $pendenciaId): PagamentoSemDestino

@@ -54,17 +54,25 @@ final class CicloDaAssinatura
     }
 
     /**
-     * O primeiro vencimento de hoje em diante, no mesmo dia do mês. Conta sempre a partir da data
-     * original: dia 31 volta a ser 31 depois de fevereiro.
+     * O primeiro vencimento de hoje em diante, no dia do cliente. Conta sempre a partir da data
+     * original: dia 31 volta a ser 31 depois de fevereiro. `$dia` vem de `DiaDoVencimento::de`.
      */
-    public static function primeiroDeHojeEmDiante(Carbon $vencimento, ?string $ciclo, Carbon $hoje): Carbon
+    public static function primeiroDeHojeEmDiante(Carbon $vencimento, ?string $ciclo, Carbon $hoje, ?int $dia = null): Carbon
     {
         $meses = self::meses($ciclo);
         $proximo = $vencimento->copy()->startOfDay();
         for ($n = 1; $proximo->lt($hoje->copy()->startOfDay()); $n++) {
-            $proximo = $vencimento->copy()->startOfDay()->addMonthsNoOverflow($meses * $n);
+            $proximo = self::avancar($vencimento, $meses * $n, $dia);
         }
 
         return $proximo;
+    }
+
+    /** `$meses` depois, no dia pedido, ou no último dia do mês que não tem esse dia. */
+    public static function avancar(Carbon $vencimento, int $meses, ?int $dia = null): Carbon
+    {
+        $proximo = $vencimento->copy()->startOfDay()->addMonthsNoOverflow($meses);
+
+        return $dia === null ? $proximo : $proximo->day(min($dia, $proximo->daysInMonth));
     }
 }
