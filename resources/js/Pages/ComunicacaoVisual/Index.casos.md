@@ -143,6 +143,7 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVMRG-04 | Custo de material de outra empresa nunca entra | must `[T0]` | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
 | UC-CVMRG-05 | Só quem gerencia materiais vê custo e margem | must | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
 | UC-CVMRG-06 | O custo mostrado é o que o orçamento grava | must `[V0]` | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
+| UC-CVMRG-07 | O custo soma a perda do material, com a função ligada | must `[V0]` | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 |
 | UC-CVACE-04 | Editar fecha o link aberto; o cliente não aceita a versão antiga | must `[V0]` `[T0]` | US-COMVIS-023 · auditoria 2026-11-05 S7 | `OrcamentoAceiteRetratoContratoTest` · `tests/js/cv-aceite-link.test.tsx` | 🧪 |
 | UC-CVARQ-01 | Anexar grava o arquivo no orçamento e aprovar o leva para a OS | must | US-COMVIS-020 · UC-FLX-01 | `OrcamentoArquivosContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
 | UC-CVARQ-02 | Formato que a gráfica não usa é recusado | must | US-COMVIS-020 · UC-FLX-01 | `OrcamentoArquivosContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
@@ -213,6 +214,7 @@ e marcar ✅ sem ela é `status:unverified` (G-7).
   (`area = round(l × a × qtd, 3)` · `subtotal = round(area × preço, 2)` ·
   `total = round(subtotal − desconto + extras + instalação + entrega, 2)`, tudo `HALF_UP`),
   e qualquer `area_m2`/`subtotal`/`total` vindo do cliente é **descartado**.
+- **Na tela:** desde 2026-12-25 o botão se chama "Conferir". A regra é a mesma; a palavra no Aceite espera a autorização do [W].
 - **Dupla-confirmação `[V0]`:** o cenário canônico (banner 3 m × 1,5 m, 1 peça) fecha em `area = 4,5`
   e o total confere por **dois caminhos independentes** — recomputo à mão da fórmula **e** soma das
   linhas devolvida pelo Service.
@@ -497,6 +499,13 @@ Status: 🧪
 
 **Quando** uma lista chega no lugar de uma data ou de um texto **Então** a API da gráfica responde com aviso. O teste percorre as rotas registradas, então rota nova entra sozinha.
 Teste: `DadoTortoContratoTest`.
+
+Status: 🧪
+
+## UC-CVHIG-05 · Recusa em português e à vista · `must`
+
+**Dado** o sistema sendo publicado **Quando** gravo qualquer coisa **Então** leio "O sistema está sendo atualizado. Espere um minuto e tente de novo", e o digitado continua na tela. Toda recusa acompanha a rolagem: quem clicou no fim de uma tela comprida vê o motivo sem subir.
+Teste: `DadoTortoContratoTest` · `tests/js/cv-instalacao.test.tsx`.
 
 Status: 🧪
 
@@ -1102,6 +1111,13 @@ item gravado é o custo mostrado na tela.
 
 Status: 🧪
 
+## UC-CVMRG-07 · O custo soma a perda do material, com a função ligada · `must` `[V0]`
+
+**Dado** a função "Custo com a perda do material" ligada e 5% de perda no cadastro **Quando** calculo 2 faixas de 3 × 1 m a 12,00 de custo **Então** o custo previsto é 6,3 m² × 12,00 = 75,60, e não 72,00; o preço e o total não mudam. Desligada, a conta é a de antes. Chapa inteira já traz a sobra, e material do cliente não gasta nada.
+Teste: `OrcamentoMargemContratoTest`.
+
+Status: 🧪
+
 ## Apontamentos de produção (US-COMVIS-004)
 
 > Âncora: SPEC US-COMVIS-004 e SDD §6 `CU-CV-04`. A API `/comunicacao-visual/api/apontamentos` não
@@ -1453,7 +1469,7 @@ Status: 🧪
 ## UC-CVACB-04 · O cliente vê os acabamentos de cada peça e as linhas fecham o total · `must` `[V0]` `[T0]`
 
 **Dado** um orçamento com acabamentos **Quando** o cliente abre o link (ou o PDF) **Então** cada peça mostra os
-acabamentos com o valor, e Subtotal das peças + Acabamentos + Instalação + Entrega + Outros − Desconto = Total
+acabamentos com o valor e o valor da peça já com eles, e Peças com acabamento + Instalação + Entrega + Outros − Desconto = Total
 gravado. Antes, a página do cliente não tinha a linha de acabamentos e a conta não fechava. Nada de custo,
 margem ou observação interna; orçamento de outra empresa não monta.
 
@@ -1541,7 +1557,7 @@ Status: ⬜ — medição na primeira rodada do CI.
 
 ## UC-CVSAL-10 · O reaberto mostra o que está gravado · `must` `[V0]`
 
-**Dado** um orçamento de 591,00 com pedido mínimo de 1.000,00 já salvo **Quando** reabro sem mexer **Então** a tela mostra 1.000,00, o mesmo do PDF, da lista e da OS, e não a prévia sem as regras. Aprovado ou perdido não oferece "Conferir no servidor", e o perdido mostra o motivo na lista.
+**Dado** um orçamento de 591,00 com pedido mínimo de 1.000,00 já salvo **Quando** reabro sem mexer **Então** a tela mostra 1.000,00, o mesmo do PDF, da lista e da OS, e não a prévia sem as regras. Aprovado ou perdido não oferece "Conferir", e o perdido mostra o motivo na lista.
 Teste: `tests/js/cv-salvar-confere.test.tsx` · `RegrasDePrecoContratoTest` (UC-CVREG-16) · `VersoesDoOrcamentoContratoTest`.
 
 Status: 🧪
@@ -1832,5 +1848,98 @@ Status: 🧪
 
 **Dado** uma lona de 5 × 3 m maior que a bobina e 50 adesivos abaixo do mínimo por peça **Quando** monto o orçamento **Então** a tela já soma a emenda, o mínimo e a perda do material enquanto digito, e conferir não muda o total. Conferido, todas as linhas mostram a conta do servidor. Antes a tela dizia um total e o servidor outro, quase o dobro, na frente do cliente.
 Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `ContratoTelaOrcamentoTest`.
+
+Status: 🧪
+
+## Percurso da gráfica: orçamento (2026-12-25)
+
+### UC-CVACB-06 · O acabamento acompanha a peça · `must` `[V0]`
+
+**Dado** duas faixas de 3 × 1 m com 16 m de bainha (a volta) e 16 ilhós digitados **Quando** passo para três faixas, também num orçamento reaberto ou na versão 2 **Então** a bainha vai sozinha para 24 m; o ilhós, que alguém digitou, fica em 16 com o aviso de que não bate mais e os botões "Usar 24" e "Manter 16". Nada gravado muda sem a pessoa mexer na peça. Antes os dois ficavam na conta antiga, sem aviso, e o orçamento saía mais barato.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx`.
+
+Status: 🧪
+
+### UC-CVACB-07 · Ilhós sem número · `must` `[V0]`
+
+**Dada** a função "Ilhós a cada 50 cm" ligada e o ilhós escolhido sem digitar a quantidade **Então** a tela põe 1 a cada 50 cm na volta da peça, diz isso ao lado e manda esse número ao servidor. **Dada** a função desligada, que é como toda empresa começa **Então** segue um ilhós por peça.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVACB-08 · A medida da visita leva o acabamento junto · `must` `[V0]`
+
+**Dado** uma peça com bainha na volta, ilhós a cada 50 cm (na empresa que ligou) e cantoneira digitada **Quando** a visita traz outra medida **Então** a bainha e o ilhós vão para a medida nova e a cantoneira fica; a prévia mostra o antes e o depois.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVNUM-02 · Número em português em qualquer navegador · `must` `[V0]`
+
+**Dado** o navegador em inglês **Quando** digito "1,5", "1.5" ou "1.200,50" em medida, quantidade ou dinheiro **Então** vale um e meio, um e meio e mil e duzentos e cinquenta centavos; ao sair, o campo mostra o que valeu. "1.200" é mil e duzentos, e uma medida assim pede para conferir. Passar pelo campo sem mudar não conta como mudança. Antes "1,5" virava 15.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `tests/numberPtBR.test.ts`.
+
+Status: 🧪
+
+### UC-CVFAC-15 · Mais uma opção leva a visita já paga · `must` `[V0]`
+
+**Dado** um orçamento de 400,00 com 80,00 da visita paga e mais 20,00 dados pelo vendedor **Quando** crio mais uma opção, da primeira ou da segunda **Então** ela nasce com o desconto de 80,00, e só ele; "Repetir", que é pedido novo, não leva desconto. Quem tirou a taxa do desconto à mão não a vê voltar. Antes o cliente pagaria a visita duas vezes se escolhesse a outra opção.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-17 · Trocar o cliente refaz a conta · `must` `[V0]`
+
+**Dado** as regras de preço ligadas e a conta já conferida **Quando** escolho outro cliente **Então** a tela confere de novo, porque ele pode ter preço de contrato.
+Teste: `tests/js/cv-cliente-orcamento.test.tsx`.
+
+Status: 🧪
+
+### UC-CVOS-12 · Aprovar travado diz o que falta · `must`
+
+**Dado** um orçamento sem cliente, ou que ainda espera a aprovação do comercial ou do financeiro **Quando** abro **Então** "Aprovar e criar OS" fica travado e a tela diz o motivo e quem já aprovou, antes do clique. Quando a outra pessoa aprova, o botão libera sem recarregar a página. Sem cliente o link ainda pode ser gerado; faltando aprovação, não.
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx` · `CombinadoMediaEGrandeContratoTest`.
+
+Status: 🧪
+
+### UC-CVOS-13 · A OS criada abre daqui, e a versão nova diz que muda a OS · `must`
+
+**Dado** um orçamento aprovado **Quando** a OS nasce **Então** aparece "Abrir a OS" com o número, e a lista ao lado muda para aprovado. **Dado** a versão 2 de um pedido que já tem OS **Então** o botão é "Aprovar e mudar a OS" e o aviso diz "atualizada com a versão 2", não "criada".
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVER-06 · A versão nova já nasce com os arquivos da OS · `must`
+
+**Dado** uma OS com arte anexada **Quando** abro uma versão nova **Então** a arte já está nela, inclusive a que foi anexada direto na OS. Aprovar não repete o arquivo na OS, e tirar da versão não apaga o arquivo que a OS usa.
+Teste: `VersoesDoOrcamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-16 · O cliente não vê a receita da estrutura · `must`
+
+**Dado** uma fachada com quantas barras comprar e a sobra **Quando** o cliente abre o link ou o PDF **Então** ele vê o nome da estrutura e o valor, sem barras nem sobra; a gráfica continua vendo tudo.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-17 · A letra caixa tem custo e a margem aparece · `must` `[V0]`
+
+**Dada** a regra de letra caixa, ou de parte de veículo, com o custo de cada uma **Quando** monto o orçamento **Então** o custo é a quantidade vezes o custo da faixa que vale, a margem do orçamento aparece, a margem mínima confere, e o lucro da OS conta a letra pelo custo previsto. Sem o custo, a margem segue escondida e a tela diz onde informar. Quem não cuida do custo não o recebe.
+Teste: `OrcamentoDaFachadaContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVSAL-11 · A lista mostra o cliente e acha qualquer orçamento · `must`
+
+**Dado** muitos orçamentos salvos **Quando** abro a lista **Então** cada cartão mostra cliente, número, opção, versão, situação, valor e o link da OS, e cabe em tela estreita. **Quando** busco por cliente ou número **Então** o servidor procura em todos os da empresa, não só nos últimos, e nunca nos de outra. O perdido diz o motivo em português.
+Teste: `OrcamentoSalvarReabrirContratoTest` · `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪
+
+### UC-CVARQ-08 · Arte grande entra até 50 MB · `must`
+
+**Dado** uma arte de 49 MB **Quando** anexo **Então** ela entra; acima de 50 MB a tela e o servidor recusam dizendo o limite. Vários arquivos vão um por vez, para um grande não derrubar os outros.
+Teste: `OrcamentoArquivosContratoTest` · `tests/js/cv-aprovar-e-lista.test.tsx`.
 
 Status: 🧪

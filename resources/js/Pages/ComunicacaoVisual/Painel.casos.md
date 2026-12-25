@@ -33,6 +33,10 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 | UC-CVPNL-16 | Cliente sem limite | must `[V0]` | `GraficaGrandeContratoTest` | 🧪 |
 | UC-CVPNL-17 | Lucro com o que foi gasto | must `[V0]` | `OsDaCalculadoraContratoTest` | 🧪 |
 | UC-CVPNL-18 | Previsão pula o feriado | should | `OsDaCalculadoraContratoTest` | 🧪 |
+| UC-CVPNL-19 | A previsão não conta o resto de um dia que já acabou, e avisa se falta feriado | should | `PainelDaGraficaContratoTest` · `tests/js/cv-grafica-grande.test.tsx` | 🧪 |
+| UC-CVPNL-20 | Apontamento de segundos não vira m² por hora | must `[V0]` | `PainelDaGraficaContratoTest` · `tests/js/cv-grafica-grande.test.tsx` | 🧪 |
+| UC-CVPNL-21 | Empenho se corrige, reforça e anula, com histórico | must `[V0]` `[T0]` | `GraficaGrandeContratoTest` · `tests/js/cv-grafica-grande.test.tsx` | 🧪 |
+| UC-CVPNL-22 | O lucro do mês se lê sem confusão | should | `tests/js/cv-grafica-grande.test.tsx` | 🧪 |
 | UC-CVAUT-01 | Ritmo que a máquina mostra | must `[V0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
 | UC-CVAUT-02 | O que pede atenção | must | `AutomacaoDaGraficaContratoTest` | 🧪 |
 | UC-CVAUT-03 | Aviso no sino | should `[T0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
@@ -163,6 +167,34 @@ Status: 🧪
 
 **Dado** um feriado cadastrado no RH **Então** a previsão da fila não conta aquele dia; feriado de outra empresa não vale.
 Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-19 · A previsão não conta o resto de um dia que já acabou, e avisa se falta feriado · `should`
+
+**Dado** que o expediente do RH acabou (18h quando a empresa não cadastrou) **Quando** olho a fila **Então** a conta começa no dia seguinte. Sem nenhum feriado cadastrado para os próximos doze meses, a fila diz que conta feriado como dia de trabalho e leva ao cadastro do RH.
+Teste: `PainelDaGraficaContratoTest` · `tests/js/cv-grafica-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-20 · Apontamento de segundos não vira m² por hora · `must` `[V0]`
+
+**Dado** 5 m² em 30 minutos e 25 m² apontados em 7 segundos **Quando** olho o mês **Então** o impresso soma 30 m², o ritmo é 10 m² por hora, e a tela diz que 1 apontamento de menos de 1 minuto ficou fora.
+Teste: `PainelDaGraficaContratoTest` · `tests/js/cv-grafica-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-21 · Empenho se corrige, reforça e anula, com histórico · `must` `[V0]` `[T0]`
+
+**Dado** um empenho de 30 m² com 20 em OS **Quando** reforço 15 **Então** o saldo é 25; anular mais que o saldo é recusado, corrigir para menos do que está em OS também, e material que está em OS não sai. Cada mudança pede o motivo e guarda quem fez, quando e o que mudou. Anulado inteiro sem uso, sai da lista e o número pode ser cadastrado de novo. Enquanto a lista nova não chega, a tela não diz que não há empenho.
+Teste: `GraficaGrandeContratoTest` · `tests/js/cv-grafica-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-22 · O lucro do mês se lê sem confusão · `should`
+
+**Dado** 450,00 vendidos e 121,38 de custo **Quando** leio o cartão **Então** ele diz "Lucro de 73%", e os 73% não ficam ao lado do custo. Na tela estreita as colunas de valor têm espaço entre elas.
+Teste: `tests/js/cv-grafica-grande.test.tsx`.
 
 Status: 🧪
 

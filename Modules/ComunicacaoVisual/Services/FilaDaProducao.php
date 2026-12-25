@@ -15,7 +15,8 @@ use Modules\ComunicacaoVisual\Entities\Os;
  *
  *  falta        m² da peça − m² já apontado nela (apontamento cancelado não conta)
  *  ordem        urgente primeiro, depois o prazo mais próximo (o da peça ganha do da OS), depois a mais antiga
- *  previsão     dias em que a gráfica trabalha (sem folga nem feriado do RH) = soma da falta até ela ÷ m² por dia, arredondado para cima, e mais a secagem do material
+ *  previsão     dias em que a gráfica trabalha (sem folga nem feriado do RH) = soma da falta até ela ÷ m² por dia, arredondado para cima, e mais a secagem do material.
+ *               Depois do fim do expediente (o do RH; sem ele, 18h) a conta começa no dia seguinte
  *  atrasa       a previsão passa do prazo
  *
  * Com `$unidade` (US-COMVIS-054) entra só o que é produzido nela.
@@ -95,15 +96,20 @@ final class FilaDaProducao
         // Feriado e folga são os que a empresa cadastrou no RH; sem o RH ligado, só sábado e domingo.
         $calendario = app()->bound(CalendarioDaEmpresa::class) ? app(CalendarioDaEmpresa::class) : null;
         $feriados = $calendario === null || $m2PorDia === null ? [] : array_flip($calendario->diasNaoUteis($businessId, $unidade, Carbon::today(), Carbon::today()->addYear()));
-        $folgas = $calendario?->expediente($businessId)['folgas'] ?? [0, 6];
+        $expediente = $calendario?->expediente($businessId);
+        $folgas = $expediente['folgas'] ?? [0, 6];
         $folgas = count($folgas) >= 7 ? [0, 6] : $folgas;
+        // O resto de hoje não imprime nada depois que o expediente acabou. Turno que vira a noite (fim antes do início) não acaba no dia.
+        $fecha = substr((string) ($expediente['fim'] ?? JornadaDeRua::FECHA), 0, 5);
+        $acabou = $fecha > substr((string) ($expediente['inicio'] ?? JornadaDeRua::ABRE), 0, 5) && Carbon::now()->format('H:i') >= $fecha;
+        $comeca = Carbon::today()->addDays($acabou ? 1 : 0);
         $para = fn (Carbon $d): bool => in_array($d->dayOfWeek, $folgas, true) || isset($feriados[$d->toDateString()]);
 
-        return array_map(function (array $p) use (&$soma, $m2PorDia, $para) {
+        return array_map(function (array $p) use (&$soma, $m2PorDia, $para, $comeca) {
             $previsao = null;
             if ($m2PorDia !== null && $m2PorDia > 0 && ! $p['parada']) {
                 $soma += $p['falta_m2'];
-                $dia = Carbon::today();
+                $dia = $comeca->copy();
                 $faltam = max(1, (int) ceil(round($soma / $m2PorDia, 6)));
                 for ($k = 0; $k < 3650; $k++) { // dez anos: ritmo digitado errado não trava a tela
                     if (! $para($dia) && --$faltam === 0) {
@@ -116,6 +122,12 @@ final class FilaDaProducao
 
             return $p + ['previsao' => $previsao, 'atrasa' => $previsao !== null && $p['prazo'] !== null && $previsao > $p['prazo']];
         }, $pecas);
+    }
+
+    /** A empresa ainda não cadastrou nenhum feriado do próximo ano no RH: a previsão conta todos como dia de trabalho. */
+    public function semFeriado(int $businessId, ?int $unidade = null): bool
+    {
+        return app()->bound(CalendarioDaEmpresa::class) && app(CalendarioDaEmpresa::class)->diasNaoUteis($businessId, $unidade, Carbon::today(), Carbon::today()->addYear()) === [];
     }
 
     private function existe(int $businessId, int $osId): void

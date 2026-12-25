@@ -57,6 +57,26 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+describe('UC-OSH-43 · a OS se explica sozinha', () => {
+  const lucro = { receita: 440, pecas: 0, terceiros: 0, mao_de_obra: 0, cartao: 0, comissao: 0, recuperado: 0, lucro: 440, margem_pct: 100 };
+  it('faltando gasto, não chama de lucro nem mostra percentual, e não repete a peça', () => {
+    const { rerender } = render(<SecoesDaCobranca os={os()} d={d({ lucro: { ...lucro, sem_custo: ['Lona', 'Lona', 'Filtro'], falta_na_mao_de_obra: null } })} abrir={vi.fn()} />);
+    expect(screen.getByText('Sobra até aqui')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('100%');
+    expect(document.body.textContent).toContain('Lona, Filtro.');
+    rerender(<SecoesDaCobranca os={os()} d={d({ lucro: { ...lucro, sem_custo: [], falta_na_mao_de_obra: null } })} abrir={vi.fn()} />);
+    expect(document.body.textContent).toContain('100%');
+  });
+
+  it('a entrega mostra o teste de rua, a garantia leva à OS do retorno e o contrato sem limite diz que sempre pede aprovação', () => {
+    const evento = (id: number, tipo: string, dados: Record<string, unknown>) => ({ id, tipo, dados, user_id: 5, created_at: '2026-12-25 01:02:00' });
+    render(<SecoesDoServico os={os({ status: 'concluida' })} abrir={vi.fn()} d={d({ fechada: true, aprovacao: 'sem_limite', eventos: [evento(1, 'teste_de_rua', { rodou: 5 }), evento(2, 'retorno', { os: 119, tipo: 'garantia' })] })} />);
+    expect(screen.getByText('5 km em 25/12 às 01:02')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'OS #119' }).getAttribute('href')).toBe('/oficina-auto/ordens-servico/119');
+    expect(screen.getByText('Sempre pede aprovação')).toBeTruthy();
+  });
+});
+
 describe('Diálogo das ações', () => {
   it('campo em branco vai nulo, escolha vai o id e campo escondido não vai', () => {
     expect(paraEnviar([

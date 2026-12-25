@@ -84,7 +84,7 @@ final class ContratosDeManutencao
                         continue; // contrato antigo cadastrado agora: não cria visita de meses que já passaram
                     }
                     Chamado::create(['business_id' => $businessId, 'contato_id' => $c->contato_id, 'contrato_id' => $c->id, 'os_id' => $this->ultimaOs($businessId, (int) $c->contato_id), 'origem' => 'contrato', 'situacao' => 'aberto',
-                        'descricao' => "Visita do contrato {$c->nome}, ".$dia->format('m/Y'), 'servico' => 'Visita preventiva', 'prazo_em' => $dia->endOfDay()]);
+                        'descricao' => "Visita do contrato {$c->nome}, ".$dia->format('m/Y'), 'servico' => 'Visita preventiva', 'prazo_em' => self::prazoDaVisita($c, $dia)]);
                     $n++;
                 }
                 $c->save();
@@ -94,6 +94,47 @@ final class ContratosDeManutencao
         }
 
         return $feitas;
+    }
+
+    /**
+     * O prazo é o dia da visita. Contrato cadastrado depois desse dia não nasce atrasado: a visita do período corrente ganha
+     * uma semana a contar de hoje, sem passar da véspera da próxima.
+     */
+    private static function prazoDaVisita(ContratoDeManutencao $c, Carbon $dia): Carbon
+    {
+        if ($c->created_at === null || $dia->toDateString() >= $c->created_at->toDateString() || $dia->gte(Carbon::today())) {
+            return $dia->copy()->endOfDay();
+        }
+        $vespera = $dia->copy()->addMonthsNoOverflow((int) $c->a_cada_meses)->subDay();
+
+        return Carbon::today()->addDays(self::DIAS_ANTES)->min($vespera)->max(Carbon::today())->endOfDay();
+    }
+
+    /** Os serviços que o contrato vigente de cada cliente tem hoje na tabela, sem valor: a pessoa escolhe em vez de digitar. @return array<int, list<string>> */
+    public function servicosPorCliente(int $businessId): array
+    {
+        $hoje = Carbon::today()->toDateString();
+
+        return ContratoDeManutencao::query()->where('comvis_contratos.business_id', $businessId)->where('ativo', true)->where('inicio', '<=', $hoje)->where(fn ($q) => $q->whereNull('fim')->orWhere('fim', '>=', $hoje))
+            ->orderBy('id')->get()->keyBy('contato_id') // o mais novo vence, como em vigente()
+            ->map(fn (ContratoDeManutencao $c) => array_values(array_unique(array_column(array_filter(self::deHoje($c, $hoje), fn (array $p) => empty($p['mensal'])), 'servico'))))->filter()->all();
+    }
+
+    /** @return list<array<string, mixed>> linhas da tabela que valem no dia */
+    private static function deHoje(ContratoDeManutencao $c, string $dia): array
+    {
+        return array_values(array_filter($c->precos_json ?? [], fn (array $p) => ($p['vale_de'] ?? $dia) <= $dia && ($p['vale_ate'] ?? $dia) >= $dia));
+    }
+
+    /** O que o contrato cobra por mês hoje, somado em centavos; a linha mais nova de cada serviço vence, como na medição. */
+    private static function porMes(ContratoDeManutencao $c): string
+    {
+        $linhas = [];
+        foreach (self::deHoje($c, Carbon::today()->toDateString()) as $p) {
+            empty($p['mensal']) || $linhas[mb_strtolower($p['servico'])] = ['valor' => $p['valor']];
+        }
+
+        return self::somar(array_values($linhas));
     }
 
     /** Fecha o mês: junta o que é cobrado todo mês e os serviços resolvidos e ainda não medidos. */
@@ -219,7 +260,7 @@ final class ContratosDeManutencao
             $k = $chamados->get($c->id, collect());
 
             return ['id' => (int) $c->id, 'contato_id' => (int) $c->contato_id, 'cliente' => $nomes[$c->contato_id] ?? null, 'nome' => $c->nome, 'inicio' => $c->inicio->toDateString(), 'fim' => $c->fim?->toDateString(),
-                'a_cada_meses' => $c->a_cada_meses, 'proxima_visita' => $c->proxima_visita?->toDateString(), 'prazo_horas' => $c->prazo_horas, 'precos' => $c->precos_json ?? [], 'ativo' => $c->ativo,
+                'a_cada_meses' => $c->a_cada_meses, 'proxima_visita' => $c->proxima_visita?->toDateString(), 'prazo_horas' => $c->prazo_horas, 'precos' => $c->precos_json ?? [], 'por_mes' => self::porMes($c), 'ativo' => $c->ativo,
                 'chamados' => $k->count(), 'estourados' => $k->filter(fn ($x) => $x->prazo_em !== null && Carbon::parse($x->prazo_em)->lt($x->resolvido_em === null ? now() : Carbon::parse($x->resolvido_em)))->count(),
                 'medicoes' => $medicoes->get($c->id, collect())->map(fn (MedicaoDoContrato $m) => ['id' => (int) $m->id, 'mes' => $m->mes, 'total' => (string) $m->total, 'situacao' => $m->situacao, 'conferido_por' => $m->conferido_por,
                     'observacao' => $m->observacao, 'itens' => $m->itens_json ?? [], 'orcamento_id' => $m->orcamento_id])->values()->all()];

@@ -30,6 +30,10 @@ class EventServiceProvider extends ServiceProvider
             \App\Listeners\SoltarPixDoCaixa::class,
         ],
 
+        // Histórico de entradas da empresa.
+        \Illuminate\Auth\Events\Failed::class => [\App\Services\Acesso\HistoricoDeEntradas::class.'@aoFalhar'],
+        \Illuminate\Auth\Events\Lockout::class => [\App\Services\Acesso\HistoricoDeEntradas::class.'@aoTravar'],
+
         // Agendador: anota o que começou e recupera a rotina que perdeu o minuto.
         \Illuminate\Console\Events\ScheduledTaskStarting::class => [RegistroDaAgenda::class.'@iniciou'],
         \Illuminate\Console\Events\ScheduledTaskFinished::class => [RegistroDaAgenda::class.'@terminou'],

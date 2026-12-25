@@ -550,7 +550,7 @@ class MotorTributarioService
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
         $stRetidaAntes = $crt === null
             ? (string) $regra->csosn === '500'
-            : (Tributacao\CoerenciaFiscalDoItem::usaCst($crt) ? (string) $regra->cst === '60' : (string) $regra->csosn === '500');
+            : ($crt === 3 ? (string) $regra->cst === '60' : (string) $regra->csosn === '500');
         if ($mva > 0 && $interna !== null && ! $stRetidaAntes) {
             $baseSt  = $this->fmt(($valor + $ipi) * (1 + $mva));
             $valorSt = max(0.0, $this->fmt($baseSt * $interna - $icmsProprio));
@@ -569,7 +569,7 @@ class MotorTributarioService
         // (`nfe_icms_uf.cobra_difal_simples`). Empresa fora do Simples, ou sem regime cadastrado,
         // segue a regra de antes.
         $aviso = null;
-        $simples = $crt === null ? $this->ehSimples((int) $regra->business_id) : ! Tributacao\CoerenciaFiscalDoItem::usaCst($crt);
+        $simples = $crt === null ? $this->ehSimples((int) $regra->business_id) : $crt !== 3;
         if ($valorDifal > 0 && $simples
             && ! $this->ufCobraDifalSimples((int) $regra->business_id, (string) $destino['uf_origem'], (string) $destino['uf_destino'])) {
             $valorDifal = 0.0;
@@ -643,7 +643,7 @@ class MotorTributarioService
         $recusa = fn (string $motivo) => new TributacaoNaoConfiguradaException("Natureza {$nome}: {$motivo}");
 
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
-        $simples = $crt === null ? $this->ehSimples($businessId) : ! Tributacao\CoerenciaFiscalDoItem::usaCst($crt);
+        $simples = $crt === null ? $this->ehSimples($businessId) : $crt !== 3;
         $regime = $simples ? 'SN' : (((string) ($this->buscarConfig($businessId)?->regime ?? '')) === 'lucro_real' ? 'LR' : 'LP');
 
         // CFOP pelo destino.
@@ -839,8 +839,8 @@ class MotorTributarioService
             return $valor;
         }
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
-        $codigo = (string) (Tributacao\CoerenciaFiscalDoItem::usaCst($crt) ? ($cst ?? $csosn) : ($csosn ?? $cst));
-        $simples = $crt === null ? $this->ehSimples($businessId) : ! Tributacao\CoerenciaFiscalDoItem::usaCst($crt);
+        $codigo = (string) ($crt === 3 ? ($cst ?? $csosn) : ($csosn ?? $cst));
+        $simples = $crt === null ? $this->ehSimples($businessId) : $crt !== 3;
         $temIcms = $simples ? $codigo === '900' : ! in_array($codigo, self::SEM_ICMS_PROPRIO, true);
         $tributado = fn (?string $c) => ($c = $this->cstPisCofins($c)) !== null
             && ! in_array($c, ['04', '05', '06', '07', '08', '09'], true);

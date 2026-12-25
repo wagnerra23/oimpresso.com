@@ -24,9 +24,9 @@ Sem o artefato, o `DsRolloutController` cai no `staticFallback()` e a tela mostr
 ## UC-DSR-02 — O censo reproduz a "Medição real" do design
 Status: 🧪 (vitest `tests/js/governance-ds-rollout.test.tsx` — roda `ds-ledger.mjs --json` e confere a linha Produto. Quando o Produto for corrigido, o "Pronto quando" abaixo muda junto)
 `scripts/ds-ledger.mjs` mede por Page: eslint `ds/*` (cor arbitrária + status-text + primitivos nativos)
-+ paleta Tailwind crua + `conformance-gate` + `components-tree-guard`. O piloto `Produto/Create` cai em
-**tokens** (`stone/rose` cru) **e primitivos** (`<input type=checkbox>` nativo, pego por `ds/no-native-checkbox`).
-**Pronto quando:** `node scripts/ds-ledger.mjs --json` lista `Produto` com `cells.tokens="no"` e `cells.primitivos="no"`.
++ paleta Tailwind crua + `conformance-gate` + `components-tree-guard`. O piloto `Produto` zerou a cor crua em
+2026-12-25, com a edição em massa na tela nova; continua fora em **primitivos** (`<input type=checkbox>` nativo, pego por `ds/no-native-checkbox`).
+**Pronto quando:** `node scripts/ds-ledger.mjs --json` lista `Produto` com `cells.tokens="yes"` e `cells.primitivos="no"`.
 
 ## UC-DSR-03 — probe e dark nunca fingem verde
 Status: 🧪 (vitest `tests/js/governance-ds-rollout.test.tsx` — toda linha renderiza `–` com o tooltip nas colunas Probe e Dark)

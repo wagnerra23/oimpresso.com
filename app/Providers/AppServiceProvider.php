@@ -362,6 +362,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Situação da cobrança na folha da OS: quem responde é o Financeiro.
         $this->app->bindIf(\App\Contracts\Financeiro\CobrancaDasVendas::class, \App\Contracts\Financeiro\Nulo\SemCobrancaDasVendas::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\RecebidoAntesDaVenda::class, \App\Contracts\Financeiro\Nulo\SemRecebidoAntesDaVenda::class);
         $this->app->bindIf(\App\Contracts\Financeiro\ReceitaAvulsa::class, \App\Contracts\Financeiro\Nulo\SemReceitaAvulsa::class);
         // Anexos da OS pelo app (P2, tela 03): o módulo Arquivos registra a implementação real;
         // sem ele, o envio responde 503 sem_configuracao e o conteúdo, 404.

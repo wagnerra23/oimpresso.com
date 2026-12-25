@@ -48,7 +48,7 @@ describe('Calculadora CV · orçamento preenchido pela Jana', () => {
     const aviso = document.querySelector('[data-contract="rascunho-jana"]') as HTMLElement;
     expect(aviso.textContent).toContain('A Jana preencheu este orçamento');
     expect(aviso.textContent).toContain('pediu na conversa');
-    expect((screen.getByLabelText('Preço por metro quadrado') as HTMLInputElement).value).toBe('60');
+    expect((screen.getByLabelText('Preço por metro quadrado') as HTMLInputElement).value).toBe('60,00');
     expect(chamadas()).toHaveLength(0);
 
     fireEvent.click(screen.getByRole('button', { name: /Salvar orçamento/ }));
@@ -82,7 +82,8 @@ describe('Calculadora CV · orçamento preenchido pela Jana', () => {
     render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} rascunhoJana={rascunho} recentes={[]} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Salvar orçamento/ }));
-    await screen.findByText(/Nada foi gravado/);
+    // O aviso do rascunho também diz que nada foi gravado: espera a frase da recusa.
+    await screen.findByText(/O valor mudou desde que a tela mostrou/);
     expect(chamadas()).toHaveLength(2);
     // O rascunho continua aberto e a tela passa a mostrar o total do servidor.
     expect(document.querySelector('[data-contract="rascunho-jana"]')).not.toBeNull();
@@ -104,7 +105,7 @@ describe('Calculadora CV · orçamento preenchido pela Jana', () => {
     await waitFor(() => expect(document.querySelector('[data-contract="rascunho-jana"]')).toBeNull());
     expect(chamadas()).toHaveLength(1);
     expect(chamadas()[0][0]).toBe('/ia/unica/rascunhos/31/descartar');
-    expect((screen.getByLabelText('Preço por metro quadrado') as HTMLInputElement).value).toBe('0');
+    expect((screen.getByLabelText('Preço por metro quadrado') as HTMLInputElement).value).toBe('0,00');
   });
 
   it('UC-JUNICA-39 · orçamento reaberto vale mais que o rascunho: sem aviso da Jana', () => {

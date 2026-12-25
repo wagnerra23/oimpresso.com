@@ -16,7 +16,8 @@ interface Props {
     entregue_em: string | null;
     esperando_cliente: boolean;
     passos: { nome: string; situacao: 'feito' | 'agora' | 'depois' }[];
-    pecas: { descricao: string; quantidade: number }[];
+    /** `entregue`: quantas já saíram, na entrega em partes. */
+    pecas: { descricao: string; quantidade: number; entregue?: number }[];
   };
 }
 
@@ -58,7 +59,7 @@ export default function AndamentoPublico({ andamento: a }: Props) {
           <ul className="divide-y divide-border">
             {a.pecas.map((p, i) => (
               <Inline asChild justify="between" gap={3} key={i}>
-                <li className="py-2 text-sm"><span>{p.descricao}</span><span className="tabular-nums text-muted-foreground">{p.quantidade} un.</span></li>
+                <li className="py-2 text-sm"><span>{p.descricao}</span><span className="tabular-nums text-muted-foreground">{p.entregue ? (p.entregue >= p.quantidade ? `${p.quantidade} un., já entregue` : `${p.entregue} de ${p.quantidade} entregues`) : `${p.quantidade} un.`}</span></li>
               </Inline>
             ))}
           </ul>

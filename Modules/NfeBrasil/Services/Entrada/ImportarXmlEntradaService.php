@@ -54,13 +54,22 @@ final class ImportarXmlEntradaService
         if (strlen($nota['chave_44']) !== 44) {
             throw new EntradaXmlRecusadaException('A chave de acesso da nota não tem 44 dígitos.');
         }
-        if (NfeDfeRecebido::where('business_id', $businessId)->where('chave_44', $nota['chave_44'])->exists()) {
-            throw new EntradaXmlRecusadaException('Esta nota já foi importada.');
-        }
 
         return DB::transaction(function () use ($businessId, $nota, $xml) {
+            // A busca na SEFAZ grava primeiro o resumo, sem itens: o XML enviado completa essa nota (UC-FDFE-22).
+            $resumo = NfeDfeRecebido::where('business_id', $businessId)->where('chave_44', $nota['chave_44'])->lockForUpdate()->first();
+            if ($resumo !== null && NfeDfeItem::where('business_id', $businessId)->where('dfe_recebido_id', $resumo->id)->exists()) {
+                throw new EntradaXmlRecusadaException('Esta nota já foi importada.');
+            }
             $path = sprintf('nfe-brasil/%d/dfes-recebidos/%s.xml', $businessId, $nota['chave_44']);
             Storage::disk(config('nfebrasil.dfes_recebidos_disk', ArquivoFiscal::DISCO))->put($path, $xml);
+
+            if ($resumo !== null) {
+                $resumo->update(['xml_path' => $path, 'num_protocolo' => $resumo->num_protocolo ?: ($nota['num_protocolo'] ?: null)]);
+                NfeDfeItem::gravarDaNota($businessId, $resumo->id, $nota['itens']);
+
+                return $resumo;
+            }
 
             $recebido = NfeDfeRecebido::create([
                 'business_id'         => $businessId,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Support;
 
 use App\Business;
+use App\Services\Acesso\LiberacaoDoSuporte;
 use App\SupportAgent;
 use App\User;
 use Illuminate\Support\Collection;
@@ -97,6 +98,10 @@ class SupportAccessService
 
         if (! $this->isSupportAgent($user)) {
             return false;
+        }
+
+        if (app(LiberacaoDoSuporte::class)->fechada($businessId)) {
+            return false; // o cliente pediu para autorizar cada entrada e não há autorização valendo
         }
 
         // CROSS-TENANT intencional (ADR 0305): existência da empresa-cliente alvo.
