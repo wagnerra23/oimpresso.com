@@ -17,7 +17,11 @@ module: Compras
 ## Controllers
 
 - [AlcadaDaCompraController.php](../../../Modules/Compras/Http/Controllers/AlcadaDaCompraController.php)
+- [CompraPelaNotaController.php](../../../Modules/Compras/Http/Controllers/CompraPelaNotaController.php)
 - [ComprasController.php](../../../Modules/Compras/Http/Controllers/ComprasController.php)
+- [ConferenciaController.php](../../../Modules/Compras/Http/Controllers/ConferenciaController.php)
+- [CotacaoPublicaController.php](../../../Modules/Compras/Http/Controllers/CotacaoPublicaController.php)
+- [CotacoesController.php](../../../Modules/Compras/Http/Controllers/CotacoesController.php)
 - [DataController.php](../../../Modules/Compras/Http/Controllers/DataController.php)
 - [EntradaXmlController.php](../../../Modules/Compras/Http/Controllers/EntradaXmlController.php)
 - [InstallController.php](../../../Modules/Compras/Http/Controllers/InstallController.php)
@@ -42,6 +46,7 @@ module: Compras
 - [CompraPelaNota.php](../../../Modules/Compras/Services/CompraPelaNota.php)
 - [ComprasService.php](../../../Modules/Compras/Services/ComprasService.php)
 - [CotacaoDeCompra.php](../../../Modules/Compras/Services/CotacaoDeCompra.php)
+- [CotacaoPeloLink.php](../../../Modules/Compras/Services/CotacaoPeloLink.php)
 - [CurvaAbcReposicao.php](../../../Modules/Compras/Services/CurvaAbcReposicao.php)
 - [CustoDoInsumoService.php](../../../Modules/Compras/Services/CustoDoInsumoService.php)
 - [CustoMedioMovel.php](../../../Modules/Compras/Services/CustoMedioMovel.php)
@@ -49,7 +54,10 @@ module: Compras
 - [InspecaoDoRecebimento.php](../../../Modules/Compras/Services/InspecaoDoRecebimento.php)
 - [MetodoCustoDoProduto.php](../../../Modules/Compras/Services/MetodoCustoDoProduto.php)
 - [NecessidadeDeCompra.php](../../../Modules/Compras/Services/NecessidadeDeCompra.php)
+- [PainelDaCotacao.php](../../../Modules/Compras/Services/PainelDaCotacao.php)
 - [PrecoPelaPolitica.php](../../../Modules/Compras/Services/PrecoPelaPolitica.php)
+- [PrecosPorFornecedor.php](../../../Modules/Compras/Services/PrecosPorFornecedor.php)
+- [PreencherCompraPelaNota.php](../../../Modules/Compras/Services/PreencherCompraPelaNota.php)
 - [PropostasDePreco.php](../../../Modules/Compras/Services/PropostasDePreco.php)
 - [QualidadeDaCompra.php](../../../Modules/Compras/Services/QualidadeDaCompra.php)
 - [ReconciliacaoCustoMedio.php](../../../Modules/Compras/Services/ReconciliacaoCustoMedio.php)
@@ -98,6 +106,8 @@ module: Compras
 - [2026_11_30_120000_grava_compras_version_no_system.php](../../../Modules/Compras/Database/Migrations/2026_11_30_120000_grava_compras_version_no_system.php)
 - [2026_12_24_160100_add_abre_grade_to_compras_produto_fornecedor.php](../../../Modules/Compras/Database/Migrations/2026_12_24_160100_add_abre_grade_to_compras_produto_fornecedor.php)
 - [2026_12_24_160103_add_amostra_to_compras_inspecoes.php](../../../Modules/Compras/Database/Migrations/2026_12_24_160103_add_amostra_to_compras_inspecoes.php)
+- [2026_12_24_210000_add_fator_to_compras_produto_fornecedor.php](../../../Modules/Compras/Database/Migrations/2026_12_24_210000_add_fator_to_compras_produto_fornecedor.php)
+- [2026_12_24_233000_add_frete_to_compras_cotacao_fornecedores.php](../../../Modules/Compras/Database/Migrations/2026_12_24_233000_add_frete_to_compras_cotacao_fornecedores.php)
 
 ## Config
 
@@ -105,10 +115,13 @@ module: Compras
 
 ## Views (Blade)
 
+- [cotacao-do-fornecedor.blade.php](../../../Modules/Compras/Resources/views/cotacao-do-fornecedor.blade.php)
 - [metodo_custo_produto.blade.php](../../../Modules/Compras/Resources/views/partials/metodo_custo_produto.blade.php)
 
 ## Telas (Inertia/React)
 
+- [Conferencia.tsx](../../../resources/js/Pages/Compras/Conferencia.tsx)
+- [Cotacoes.tsx](../../../resources/js/Pages/Compras/Cotacoes.tsx)
 - [Index.tsx](../../../resources/js/Pages/Compras/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Loja/Ajustes/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Loja/AlcadaDaCompra/Index.tsx)
@@ -191,6 +204,8 @@ module: Compras
 
 ## Charters (lei da tela)
 
+- [Conferencia.charter.md](../../../resources/js/Pages/Compras/Conferencia.charter.md)
+- [Cotacoes.charter.md](../../../resources/js/Pages/Compras/Cotacoes.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Compras/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Loja/Ajustes/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Loja/AlcadaDaCompra/Index.charter.md)
@@ -235,6 +250,8 @@ module: Compras
 
 ## Casos (contrato UC)
 
+- [Conferencia.casos.md](../../../resources/js/Pages/Compras/Conferencia.casos.md)
+- [Cotacoes.casos.md](../../../resources/js/Pages/Compras/Cotacoes.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Compras/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Loja/Ajustes/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Loja/AlcadaDaCompra/Index.casos.md)

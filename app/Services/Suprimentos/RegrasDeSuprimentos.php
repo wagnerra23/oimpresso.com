@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Suprimentos;
+
+use App\Business;
+use InvalidArgumentException;
+
+/**
+ * Chaves por empresa das regras de compra, estoque e fabricação (US-ESTOQUE-007): cada uma muda um costume,
+ * então nasce desligada. Guardadas em `business.common_settings.regras_de_suprimentos`; ausente = desligada.
+ * Liga e desliga com `php artisan suprimentos:regras`. Tier 0: a empresa é sempre explícita.
+ */
+final class RegrasDeSuprimentos
+{
+    public const GRUPO = 'regras_de_suprimentos';
+
+    /** Regra => o que muda quando a empresa liga. */
+    public const REGRAS = [
+        'compra_paga_nao_exclui' => 'Compra com pagamento lançado só pode ser excluída depois de excluir o pagamento.',
+        'receber_ate_o_pedido' => 'A compra feita de um pedido não recebe mais que o pedido (número = tolerância em %).',
+        'pedido_recebido_nao_exclui' => 'Pedido que já recebeu mercadoria não pode ser excluído.',
+        'compra_pela_nota' => 'A nova compra pode ser preenchida pelo XML da nota do fornecedor.',
+        'cotacao_de_compra' => 'A tela de cotação entre fornecedores fica disponível.',
+        'conferencia_no_recebimento' => 'A compra recebida pode ser conferida: o que falta ou tem defeito vira devolução ao fornecedor.',
+        'conferencia_cega' => 'Quem confere a mercadoria não vê a quantidade da compra.',
+        'vida_do_bem' => 'No patrimônio, a tela Vida do bem fica disponível: baixa, transferência, custo e plano de manutenção, etiqueta e conferência.',
+        'consultas_de_estoque' => 'A tela de consultas fica disponível: giro e parado, saldo numa data, rastreio do lote e fornecedores.',
+        'contagem_de_estoque' => 'A tela de contagem de estoque fica disponível.',
+        'recontar_acima_de' => 'A contagem só fecha depois de contar de novo o item com diferença acima do limite (número = % do saldo).',
+        'transferencia_cobre_venda_sem_lote' => 'Ao concluir a transferência pela situação, a venda sem lote do destino passa a sair do lote que chegou, e o custo dela muda.',
+        'contagem_aprovada_por_outro' => 'Quem abriu a contagem não pode aprovar o ajuste dela.',
+        'vence_primeiro_sai_primeiro' => 'Venda, perda e produção usam primeiro o lote que vence antes.',
+        'periodo_fechado_ate' => 'Compra, ajuste, transferência e ordem com data até a do valor (AAAAMMDD) não são lançados, mudados nem excluídos.',
+        'encerrar_pedido' => 'O pedido de compra pode ser encerrado com saldo que o fornecedor não vai entregar.',
+        'andamento_da_ordem' => 'Na ordem em rascunho dá para terminar uma parte e trocar um insumo por outro.',
+        'reabrir_ordem_finalizada' => 'A ordem de fabricação finalizada pode ser reaberta: o produto sai e os insumos voltam.',
+        'requisicao_com_aprovacao' => 'A requisição de compra só vira pedido depois que outra pessoa aprova.',
+        'contrato_de_fornecimento' => 'Contratos com preço e quantidade: o pedido desconta do contrato e não passa do preço nem do combinado.',
+        'orcamento_de_compra' => 'Orçamento de compra por centro de custo e mês, com recusa do pedido que estourar.',
+        'alcada_por_centro' => 'Alçada do pedido por centro de custo e filial, com substituto nas férias (depende da alçada de compras ligada).',
+        'agenda_da_doca' => 'Agenda de entregas por doca, com peso da balança comparado ao da nota.',
+        'trilha_de_compras' => 'Trilha de quem pediu, aprovou, recebeu, mudou e excluiu cada compra, que ninguém apaga.',
+        'despesa_no_custo_da_compra' => 'Frete, taxa ou imposto cobrado à parte entra no custo dos itens da compra já recebida.',
+        'enderecos_do_estoque' => 'Endereço de prateleira com saldo, sugestão de onde guardar, e o que está bloqueado ou em inspeção não é vendido.',
+        'separacao_em_lote' => 'Separação de várias vendas numa lista só, conferida pelo código de barras.',
+        'contagem_ciclica' => 'Contagem cíclica pela curva ABC, com o índice de acerto do estoque.',
+        'pedido_entre_filiais' => 'Uma filial pede mercadoria para outra, que atende gerando a transferência.',
+        'conferir_transferencia' => 'Receber a transferência contando, com a falta tratada como perda ou devolvida à origem.',
+        'compra_para_filiais' => 'Dividir entre as filiais o que uma delas comprou para todas.',
+        'numero_de_serie' => 'Número de série por peça, da compra à venda, com a garantia.',
+        'mercadoria_de_terceiros' => 'Controle do material de cliente ou fornecedor que está com a empresa, fora do saldo próprio.',
+        'plano_de_compra_e_producao' => 'Plano do que comprar e fabricar em todos os níveis da receita, com requisição e ordem em rascunho num toque.',
+        'reposicao_entre_filiais' => 'Sugestão de transferir o que sobra numa filial antes de comprar para a outra.',
+        'previsao_de_venda' => 'Previsão de saída por produto, com o acerto medido, para sugerir a compra.',
+        'limites_por_filial' => 'Mínimo, ponto de pedido e máximo por filial, usados na reposição no lugar do alerta do cadastro.',
+        'plano_da_semana' => 'Plano de fabricação por semana, comparado com o que ficou pronto.',
+        'cotacao_pelo_link' => 'Endereço para o fornecedor responder a cotação sozinho, sem login.',
+        'custo_por_filial' => 'Consulta do custo médio do que resta em cada filial.',
+        'custo_padrao' => 'Custo padrão por produto, com a variação do real na compra e na fabricação.',
+        'estoque_na_contabilidade' => 'Comparação do valor do estoque no fim do mês com o saldo da contabilidade.',
+        'impostos_fora_do_custo' => 'Na compra pela nota, o imposto que a empresa recupera fica fora do custo (número = 1 ICMS + 2 PIS e Cofins + 4 IPI; confirme com o contador).',
+        'inspecao_na_fabricacao' => 'Produto com ficha de inspeção só finaliza a ordem depois de aprovado.',
+        'fabricacao_em_terceiro' => 'Remessa e retorno do que é feito fora, com o serviço no custo; a ordem só finaliza quando tudo volta.',
+        'sobra_da_fabricacao' => 'Retalho e subproduto entram no estoque com valor, que sai do custo do produto principal.',
+        'desmontar_produto' => 'Desmontar o produto pronto e devolver os insumos ao estoque.',
+        'aproveitamento_da_maquina' => 'Índice de aproveitamento (OEE) por máquina, com os motivos de parada.',
+        'custo_pelo_lote_consumido' => 'O custo do produto pronto usa o que foi pago nos lotes consumidos, não o custo do cadastro.',
+    ];
+
+    public function ligada(int $businessId, string $regra): bool
+    {
+        return $this->valor($businessId, $regra) !== null;
+    }
+
+    /** Valor gravado (true ou um número). Nulo = desligada. */
+    public function valor(int $businessId, string $regra): bool|int|null
+    {
+        $this->conhecida($regra);
+        $valor = $this->todas($businessId)[$regra] ?? null;
+
+        return $valor === false ? null : (is_numeric($valor) ? (int) $valor : ($valor === null ? null : (bool) $valor));
+    }
+
+    /** @return array<string, mixed> só o que a empresa gravou */
+    public function todas(int $businessId): array
+    {
+        $grupo = data_get(Business::find($businessId)?->common_settings, self::GRUPO);
+
+        return is_array($grupo) ? $grupo : [];
+    }
+
+    /** Liga (true ou um número, zero incluído) ou desliga (nulo). */
+    public function definir(int $businessId, string $regra, bool|int|null $valor): void
+    {
+        $this->conhecida($regra);
+        $business = Business::findOrFail($businessId);
+        $config = (array) ($business->common_settings ?? []);
+        $regras = $this->todas($businessId);
+        if ($valor === null || $valor === false) {
+            unset($regras[$regra]);
+        } else {
+            $regras[$regra] = $valor;
+        }
+        $config[self::GRUPO] = $regras;
+        $business->common_settings = $config;
+        $business->save();
+    }
+
+    private function conhecida(string $regra): void
+    {
+        if (! array_key_exists($regra, self::REGRAS)) {
+            throw new InvalidArgumentException("Regra de suprimentos desconhecida: {$regra}");
+        }
+    }
+}

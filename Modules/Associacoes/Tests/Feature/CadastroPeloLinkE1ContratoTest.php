@@ -532,3 +532,22 @@ function e1CpfFicticio(): string
 {
     return implode('.', array_fill(0, 3, '000')).'-00';
 }
+
+it('E1-01 · UC-ACQ-03 · sem WhatsApp, quem pediu para entrar aparece para a associação até confirmar, vencer ou entrar por outro caminho', function () {
+    $this->whats->ok = false;
+    $d = ($this->dados)();
+    $pedir = fn (string $cel, string $nome) => $this->cadastro->processar($this->b98, (int) $this->a98->id, $nome, $cel, 'Cidade Fixture', $d['aceites']);
+    expect($pedir('(48) 99876-0031', 'Ana Fictícia Pedido'))->toBe('pendente_sem_envio'); // pii-allowlist
+    expect($pedir('(48) 99876-0032', 'Bia Fictícia Pedido'))->toBe('pendente_sem_envio'); // pii-allowlist
+    $ver = fn () => collect($this->cadastro->aguardando($this->a98));
+    expect($ver()->pluck('nome')->all())->toBe(['Bia Fictícia Pedido', 'Ana Fictícia Pedido'])
+        ->and(preg_replace('/\D/', '', $ver()[1]['celular']))->toEndWith('998760031');
+    // A mesma pessoa de novo é uma linha só; a outra associação não vê nada.
+    $this->travel(11)->minutes();
+    $pedir('(48) 99876-0031', 'Ana Fictícia Pedido'); // pii-allowlist
+    expect($ver())->toHaveCount(2)->and($this->cadastro->aguardando($this->a99))->toBe([]);
+    // A tela é de quem edita e tem alcance (UC-ACQ-01); o banco segue sem o nome em claro.
+    expect(json_encode(DB::table('assoc_cadastros_pendentes')->where('associacao_id', $this->a98->id)->get()))->not->toContain('Fictícia');
+    $this->travel(49)->hours();
+    expect($ver())->toBeEmpty();
+});

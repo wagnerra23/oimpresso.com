@@ -4,7 +4,7 @@ irmaos: Show.charter.md (lei) · Show.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a aprovação muda o saldo e o valor do estoque; a conta precisa ser feita à mão e conferida por outra pessoa.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "nasce neste PR; veredito pendente da lane Domain · Pest (MySQL)"
 ---
 
@@ -27,3 +27,13 @@ last_run_ci: "nasce neste PR; veredito pendente da lane Domain · Pest (MySQL)"
 | UC-VLOJ-128 | falta maior que o saldo de agora é recusada inteira |
 | UC-VLOJ-129 | a tela: foco no leitor, falha de rede, recontar e aprovar |
 | UC-VLOJ-566 a 568 | leitora de RFID: etiqueta conta uma vez, a desconhecida se liga e conta (`tests/js/loja-ultimos-casos.test.tsx`, servidor em `InventarioPorRfidTest.php`) |
+
+> Os casos abaixo são do estoque em geral ([US-ESTOQUE-008](../../../../../memory/requisitos/Estoque/SPEC.md)).
+> Testes: `tests/Feature/Estoque/ContagemPelaRegraTest.php` e `tests/js/contagem-de-estoque.test.tsx`.
+
+| Caso | O que defende |
+|---|---|
+| UC-SUPRI-51 | a tela também abre pela regra `contagem_de_estoque` de suprimentos, sem a chave da loja |
+| UC-SUPRI-52 | diferença acima do limite da empresa só fecha depois de contar o item de novo, sem dizer o saldo |
+| UC-SUPRI-53 | com `contagem_aprovada_por_outro`, quem abriu não aprova, nem sendo administrador |
+| UC-SUPRI-54 | a câmera do celular lê o código e soma como o leitor; sem câmera, a tela diz e segue digitando |

@@ -32,7 +32,7 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-export default function AvaliacaoEstruturada({ pacienteId, cif = [], onPronto, onEvolucao }: { pacienteId: number; cif?: CategoriaCif[]; onPronto: () => void; onEvolucao: () => void }) {
+export default function AvaliacaoEstruturada({ pacienteId, cif = [], sessaoAberta, onPronto, onEvolucao }: { pacienteId: number; cif?: CategoriaCif[]; sessaoAberta?: string | null; onPronto: () => void; onEvolucao: () => void }) {
   const [f, setF] = useState<FormAvaliacao>(formVazio);
   const [crefito, setCrefito] = useState('');
   const [erros, setErros] = useState<Record<string, string>>({});
@@ -154,7 +154,7 @@ export default function AvaliacaoEstruturada({ pacienteId, cif = [], onPronto, o
         <Input id="av-crefito" className="max-w-xs" placeholder="CREFITO-10/000000-F" value={crefito} onChange={(e) => setCrefito(e.target.value)} />
         {erros.crefito && <p className="text-xs text-destructive">{erros.crefito}</p>}
       </div>
-      <p className="text-xs text-muted-foreground">Depois de assinada, a avaliação não muda. Correção só por adendo, que fica no histórico (Res. COFFITO 414/2012).</p>
+      <p className="text-xs text-muted-foreground">Depois de assinada, a avaliação não muda. Correção só por adendo, que fica no histórico (Res. COFFITO 414/2012).{sessaoAberta ? ` A sessão das ${sessaoAberta} é concluída junto.` : ''}</p>
       <div><Button type="submit" disabled={enviando}>Assinar avaliação</Button></div>
     </form>
   );

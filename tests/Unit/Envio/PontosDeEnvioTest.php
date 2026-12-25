@@ -52,6 +52,7 @@ const PONTOS_DE_ENVIO = [
 
     // ── Uma pessoa manda ──
     'Modules/Crm/Http/Controllers/ProposalController.php' => 'uma pessoa manda',
+    'Modules/Financeiro/Jobs/ConvidarContadorJob.php' => 'uma pessoa manda (convite de acesso ao contador)',
     'Modules/Fisio/Jobs/EnviarDocumentoWhatsappJob.php' => 'uma pessoa manda (botão)',
     'Modules/Fisio/Jobs/EnviarProgramaWhatsappJob.php' => 'uma pessoa manda (botão)',
     'Modules/NucleoPaciente/Support/ConvitesProfissionais.php' => 'uma pessoa manda (o paciente convida)',
@@ -84,6 +85,7 @@ const PONTOS_DE_ENVIO = [
     'Modules/Essentials/Http/Controllers/PayrollController.php' => 'equipe',
     'Modules/Essentials/Http/Controllers/ToDoController.php' => 'equipe',
     'Modules/Essentials/Services/TodoService.php' => 'equipe',
+    'Modules/Financeiro/Services/Rotinas/AvisoDoDia.php' => 'equipe (só o sino, para a pessoa escolhida)',
     'Modules/Fiscal/Console/Commands/CertHealthCheckCommand.php' => 'dono (certificado vencendo)',
     'Modules/Fisio/Services/CheckinDoPortal.php' => 'equipe (sinal de alerta)',
     'Modules/Fisio/Services/PreAnamneseDoPortal.php' => 'equipe (sinal de alerta)',

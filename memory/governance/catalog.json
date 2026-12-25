@@ -2547,6 +2547,13 @@
       "desc": ""
     },
     {
+      "id": "component:AssetManagement/VidaDoBemController + VidaDoBem",
+      "type": "component",
+      "module": "AssetManagement",
+      "name": "VidaDoBemController + VidaDoBem",
+      "desc": "baixa, mudança de filial, plano e custo de manutenção e conferência pela etiqueta; só na empresa que ligou `vida_do_bem` (US-ASSET-010 e US-ASSET-012)"
+    },
+    {
       "id": "component:Associacoes/AgregadoDaPlataforma",
       "type": "component",
       "module": "Associacoes",
@@ -2736,6 +2743,20 @@
       "desc": "entrega ao NucleoPaciente, em FHIR, as etapas do pedido da carteirinha e a lista de documentos que o associado libera (ADR 0474 D4)"
     },
     {
+      "id": "component:Associacoes/GestaoAssociativaAcoesController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "GestaoAssociativaAcoesController",
+      "desc": "as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-ASSOC-060"
+    },
+    {
+      "id": "component:Associacoes/GestaoAssociativaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "GestaoAssociativaController",
+      "desc": "gestão da associação em /associacoes/gestao: as telas das funções que cada associação liga (categorias, acordo, assembleia, votação, eventos, contas, doações, voluntários) — US-ASSOC-060"
+    },
+    {
       "id": "component:Associacoes/GestaoDaAssociacaoController",
       "type": "component",
       "module": "Associacoes",
@@ -2860,6 +2881,13 @@
       "module": "Associacoes",
       "name": "PortalProfissionaisController",
       "desc": "\\\"Meus profissionais\\\" na área do associado: convidar o profissional, 4 permissões por profissional, revogar e ver quem abriu (PR C4 · ADR 0474 · US-ASSOC-029)"
+    },
+    {
+      "id": "component:Associacoes/PortasDaAssociacaoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortasDaAssociacaoController",
+      "desc": "páginas por link, que abrem sem login, para votação, inscrição em evento, termo do voluntário, conferência de certificado e transparência — US-ASSOC-060"
     },
     {
       "id": "component:Associacoes/ProcessosController",
@@ -3058,6 +3086,13 @@
       "desc": "lista PT-01 e cadastro das fontes de recurso, inclusive emenda parlamentar; desativa, não apaga (onda 2) — US-CAPT-002"
     },
     {
+      "id": "component:Captacao/GestaoCaptacaoController + ExecucaoDoProjeto",
+      "type": "component",
+      "module": "Captacao",
+      "name": "GestaoCaptacaoController + ExecucaoDoProjeto",
+      "desc": "execução do projeto em /captacao/gestao: remanejamento com aprovação, rateio, frequência, conta própria, resultado e impacto — US-CAPT-020"
+    },
+    {
       "id": "component:Captacao/GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
       "type": "component",
       "module": "Captacao",
@@ -3156,6 +3191,20 @@
       "desc": "equipe e nível de cada pessoa (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) — US-CLIN-004"
     },
     {
+      "id": "component:Clinica/GestaoAcoesController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "GestaoAcoesController",
+      "desc": "as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-CLIN-010"
+    },
+    {
+      "id": "component:Clinica/GestaoController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "GestaoController",
+      "desc": "gestão da clínica em /clinica/gestao: as telas das funções que cada clínica liga (agenda, recebimento, repasse, convênio, material, privacidade) — US-CLIN-010"
+    },
+    {
       "id": "component:Clinica/InstallController",
       "type": "component",
       "module": "Clinica",
@@ -3182,6 +3231,13 @@
       "module": "Clinica",
       "name": "PlataformaController + IndicacoesDaPlataforma",
       "desc": "convites, aceites e clínicas ativas, só números — US-CLIN-006"
+    },
+    {
+      "id": "component:Clinica/PortasDoPacienteController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "PortasDoPacienteController",
+      "desc": "páginas por link para o paciente: aceitar a vaga, responder a pesquisa e entrar na consulta por vídeo — US-CLIN-010"
     },
     {
       "id": "component:Clinica/RascunhosDeAtendimento + Rascunho",
@@ -3233,6 +3289,13 @@
       "desc": ""
     },
     {
+      "id": "component:Compras/AlcadaDaCompraController",
+      "type": "component",
+      "module": "Compras",
+      "name": "AlcadaDaCompraController",
+      "desc": "limites da alçada do pedido e fila de quem aprova; só na empresa que ligou `alcada_na_compra`"
+    },
+    {
       "id": "component:Compras/AlcadaDoPedido",
       "type": "component",
       "module": "Compras",
@@ -3254,6 +3317,13 @@
       "desc": "falha da agenda ou do job de Compras vira task bloqueada no mcp_tasks, pelo HitlEscalationService do Jana"
     },
     {
+      "id": "component:Compras/CompraPelaNotaController + PreencherCompraPelaNota",
+      "type": "component",
+      "module": "Compras",
+      "name": "CompraPelaNotaController + PreencherCompraPelaNota",
+      "desc": "a nota do fornecedor preenche a tela Nova compra; quem grava é o Salvar da tela; só na empresa que ligou `compra_pela_nota` (US-COM-003)"
+    },
+    {
       "id": "component:Compras/ComprasController + ComprasService",
       "type": "component",
       "module": "Compras",
@@ -3268,11 +3338,32 @@
       "desc": "middleware das rotas operacionais de /compras: pacote compras_module da empresa e, onde pedido, a permissão (compras.view)"
     },
     {
+      "id": "component:Compras/ConferenciaController",
+      "type": "component",
+      "module": "Compras",
+      "name": "ConferenciaController",
+      "desc": "conferência da mercadoria que chegou, com contagem cega opcional; o que falta ou tem defeito sai como devolução ao fornecedor (US-COM-034)"
+    },
+    {
       "id": "component:Compras/CotacaoDeCompra",
       "type": "component",
       "module": "Compras",
       "name": "CotacaoDeCompra",
       "desc": "cotação entre fornecedores: convida, registra respostas, compara e fecha em pedido de compra; sem tela ainda (US-COM-031)"
+    },
+    {
+      "id": "component:Compras/CotacaoPublicaController",
+      "type": "component",
+      "module": "Compras",
+      "name": "CotacaoPublicaController",
+      "desc": "página aberta, sem login, em que o fornecedor responde a cotação pela senha do endereço (US-COM-036)"
+    },
+    {
+      "id": "component:Compras/CotacoesController",
+      "type": "component",
+      "module": "Compras",
+      "name": "CotacoesController",
+      "desc": "tela da cotação entre fornecedores; só na empresa que ligou `cotacao_de_compra` (US-COM-036)"
     },
     {
       "id": "component:Compras/CurvaAbcReposicao",
@@ -3317,6 +3408,13 @@
       "desc": ""
     },
     {
+      "id": "component:Compras/EntradaXmlController",
+      "type": "component",
+      "module": "Compras",
+      "name": "EntradaXmlController",
+      "desc": "entrada pelo XML da nota, conferida linha por linha; só na empresa que ligou `entrada_xml`"
+    },
+    {
       "id": "component:Compras/InspecaoDoRecebimento",
       "type": "component",
       "module": "Compras",
@@ -3359,11 +3457,25 @@
       "desc": "MRP: necessidade por insumo e local somando as reservas das OS e das vendas e o estoque mínimo, com data para pedir pelo prazo do fornecedor; só lê estoque (US-COM-030)"
     },
     {
+      "id": "component:Compras/PrecoDaCompraController",
+      "type": "component",
+      "module": "Compras",
+      "name": "PrecoDaCompraController",
+      "desc": "preço de venda sugerido pelo markup no detalhe da compra; só na empresa que ligou `markup_na_compra`"
+    },
+    {
       "id": "component:Compras/PropostasPrecoController + PropostasDePreco",
       "type": "component",
       "module": "Compras",
       "name": "PropostasPrecoController + PropostasDePreco",
       "desc": "fila de preços propostos no detalhe da compra: lista, aprova (troca o preço de venda da variação) e recusa (US-COM-028 · UC-FLX-17); núcleo lê pela interface PropostasDePreco (app/Contracts/Compras)"
+    },
+    {
+      "id": "component:Compras/QualidadeController",
+      "type": "component",
+      "module": "Compras",
+      "name": "QualidadeController",
+      "desc": "conferência por amostra no recebimento e devolução do reprovado; só na empresa que ligou `qualidade_no_recebimento`"
     },
     {
       "id": "component:Compras/ReconciliacaoCustoMedio + comando compras:custo-medio-reconciliar",
@@ -5333,6 +5445,13 @@
       "desc": "servida por rota com checagem de empresa"
     },
     {
+      "id": "component:Fisio/GestaoFisioController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "GestaoFisioController",
+      "desc": "funções do Fisio por empresa, avisos e encerramento de pacote e troca de profissional das consultas — US-FISIO-120"
+    },
+    {
       "id": "component:Fisio/InstallController",
       "type": "component",
       "module": "Fisio",
@@ -6173,6 +6292,13 @@
       "desc": "cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0489), com Services/Calculo e LeitorRemuneracoesCnis"
     },
     {
+      "id": "component:Juridico/EscritorioAcoesController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioAcoesController",
+      "desc": "as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-JURIDICO-030"
+    },
+    {
       "id": "component:Juridico/EscritorioDossieController",
       "type": "component",
       "module": "Juridico",
@@ -6192,6 +6318,13 @@
       "module": "Juridico",
       "name": "EscritorioGestaoController",
       "desc": "plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
+    },
+    {
+      "id": "component:Juridico/EscritorioPainelController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioPainelController",
+      "desc": "gestão do escritório em /juridico/escritorio/gestao: as telas de processo, publicações, prazos, honorários, peças, equipe e unidades — US-JURIDICO-030"
     },
     {
       "id": "component:Juridico/EscritorioProvasController",
@@ -6248,6 +6381,13 @@
       "module": "Juridico",
       "name": "PortalAssociadoController",
       "desc": "Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas; PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
+    },
+    {
+      "id": "component:Juridico/PortasDoEscritorioController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "PortasDoEscritorioController",
+      "desc": "páginas por link em /j: acompanhamento do cliente, pré-cadastro e diligência do correspondente — US-JURIDICO-030"
     },
     {
       "id": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
@@ -6521,6 +6661,13 @@
       "module": "LinhaCuidado",
       "name": "TrilhaController",
       "desc": "trilha educativa de neurociência da dor: lições concluídas pelo paciente (US-LC-009)"
+    },
+    {
+      "id": "component:Manufacturing/AndamentoDaOrdemController",
+      "type": "component",
+      "module": "Manufacturing",
+      "name": "AndamentoDaOrdemController",
+      "desc": "terminar uma parte da ordem e trocar um insumo no rascunho; só na empresa que ligou `andamento_da_ordem` (US-ESTOQUE-010)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -7235,6 +7382,13 @@
       "module": "NucleoPaciente",
       "name": "TransferenciaPorConsentimento + Envio",
       "desc": "único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
+    },
+    {
+      "id": "component:Nutricao/AlimentosController + CalculoDoPlano",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "AlimentosController + CalculoDoPlano",
+      "desc": "tabela de alimentos que a clínica importa e soma do plano por ela — US-NUT-013"
     },
     {
       "id": "component:Nutricao/Antropometria",
@@ -13177,6 +13331,12 @@
     },
     {
       "from": "module:AssetManagement",
+      "to": "component:AssetManagement/VidaDoBemController + VidaDoBem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:AssetManagement",
       "to": "api:/asset/*",
       "type": "providesApi",
       "source": "url_prefixes"
@@ -13549,6 +13709,18 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/GestaoAssociativaAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/GestaoAssociativaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/GestaoDaAssociacaoController",
       "type": "hasComponent",
       "source": "contains"
@@ -13676,6 +13848,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/PortalProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortasDaAssociacaoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14093,6 +14271,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/GestaoCaptacaoController + ExecucaoDoProjeto",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
       "type": "hasComponent",
       "source": "contains"
@@ -14315,6 +14499,18 @@
     },
     {
       "from": "module:Clinica",
+      "to": "component:Clinica/GestaoAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/GestaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
       "to": "component:Clinica/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -14334,6 +14530,12 @@
     {
       "from": "module:Clinica",
       "to": "component:Clinica/PlataformaController + IndicacoesDaPlataforma",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/PortasDoPacienteController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14569,6 +14771,12 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/AlcadaDaCompraController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/AlcadaDoPedido",
       "type": "hasComponent",
       "source": "contains"
@@ -14587,6 +14795,12 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/CompraPelaNotaController + PreencherCompraPelaNota",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/ComprasController + ComprasService",
       "type": "hasComponent",
       "source": "contains"
@@ -14599,7 +14813,25 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/ConferenciaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/CotacaoDeCompra",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
+      "to": "component:Compras/CotacaoPublicaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
+      "to": "component:Compras/CotacoesController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14641,6 +14873,12 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/EntradaXmlController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/InspecaoDoRecebimento",
       "type": "hasComponent",
       "source": "contains"
@@ -14677,7 +14915,19 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/PrecoDaCompraController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/PropostasPrecoController + PropostasDePreco",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
+      "to": "component:Compras/QualidadeController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17409,6 +17659,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/GestaoFisioController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -19554,6 +19810,12 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/EscritorioDossieController",
       "type": "hasComponent",
       "source": "contains"
@@ -19567,6 +19829,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/EscritorioGestaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioPainelController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19615,6 +19883,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/PortalAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/PortasDoEscritorioController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20293,6 +20567,12 @@
       "to": "adr:0448",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:Manufacturing",
+      "to": "component:Manufacturing/AndamentoDaOrdemController",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Manufacturing",
@@ -21588,6 +21868,12 @@
       "to": "adr:0461",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/AlimentosController + CalculoDoPlano",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Nutricao",
