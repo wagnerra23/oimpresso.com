@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1515,
-    "edges": 2049,
+    "nodes": 1513,
+    "edges": 2051,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 945,
+      "component": 943,
       "api": 136
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 954,
-      "dependsOn": 260,
-      "delegatesTo": 206,
+      "hasComponent": 952,
+      "dependsOn": 262,
+      "delegatesTo": 208,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -4521,13 +4521,6 @@
       "desc": ""
     },
     {
-      "id": "component:Essentials/AttendanceController",
-      "type": "component",
-      "module": "Essentials",
-      "name": "AttendanceController",
-      "desc": ""
-    },
-    {
       "id": "component:Essentials/CalendarioDaEmpresaService",
       "type": "component",
       "module": "Essentials",
@@ -4644,13 +4637,6 @@
       "type": "component",
       "module": "Essentials",
       "name": "SalesTargetController",
-      "desc": ""
-    },
-    {
-      "id": "component:Essentials/ShiftController",
-      "type": "component",
-      "module": "Essentials",
-      "name": "ShiftController",
       "desc": ""
     },
     {
@@ -9307,9 +9293,9 @@
       "id": "module:Essentials",
       "type": "module",
       "module": "Essentials",
-      "purpose": "Infraestrutura interna compartilhada herdada do UltimatePOS: HRM sob /hrm/* (folgas, presença, folha, turnos, feriados, metas) e produtividade sob /essentials/* (tarefas, lembretes, mensagens, documentos, base de conhecimento). Não é vertical vendável; é fundação consumida por todos os business.",
+      "purpose": "Infraestrutura interna compartilhada herdada do UltimatePOS: RH sob /hrm/* (licenças e tipos de licença, feriados, metas de venda, folha em Blade, vales e descontos) e produtividade sob /essentials/* (tarefas, lembretes, mensagens, documentos, base de conhecimento). Não é vertical vendável; é fundação consumida por todos os business. Presença e escala/turno NÃO são deste módulo: são do Ponto (ADR 0014, emendas 2026-09-24 e 2026-09-29).",
       "trust": "L3",
-      "owner": "wagner",
+      "owner": "W",
       "permission_prefix": "essentials.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/Essentials/SCOPE.md",
@@ -16171,6 +16157,34 @@
     },
     {
       "from": "module:Essentials",
+      "to": "module:Ponto",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "escala e horário contratual (turno) — Modules/Ponto, ponto_escalas (ADR 0014 emenda 2026-09-29, D4)"
+    },
+    {
+      "from": "module:Essentials",
+      "to": "module:Ponto",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "presença, marcação de ponto, espelho e importação de batidas — Modules/Ponto (ADR 0014 emenda 2026-09-24, D1)"
+    },
+    {
+      "from": "module:Essentials",
+      "to": "module:Ponto",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "escala e horário contratual (turno) — Modules/Ponto, ponto_escalas (ADR 0014 emenda 2026-09-29, D4)"
+    },
+    {
+      "from": "module:Essentials",
+      "to": "module:Ponto",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "presença, marcação de ponto, espelho e importação de batidas — Modules/Ponto (ADR 0014 emenda 2026-09-24, D1)"
+    },
+    {
+      "from": "module:Essentials",
       "to": "adr:0079",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -16180,12 +16194,6 @@
       "to": "adr:0080",
       "type": "governedByAdr",
       "source": "related_adrs"
-    },
-    {
-      "from": "module:Essentials",
-      "to": "component:Essentials/AttendanceController",
-      "type": "hasComponent",
-      "source": "contains"
     },
     {
       "from": "module:Essentials",
@@ -16286,12 +16294,6 @@
     {
       "from": "module:Essentials",
       "to": "component:Essentials/SalesTargetController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Essentials",
-      "to": "component:Essentials/ShiftController",
       "type": "hasComponent",
       "source": "contains"
     },
