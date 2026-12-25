@@ -183,7 +183,8 @@ it('US-FIN-100 · reajuste mostra antes e depois, e a próxima fatura sai pelo v
     // À mão, 4,62%: 99,90 -> 104,52 (104,51538); 150,00 -> 156,93.
     $dados = ['percentual' => 4.62, 'assinaturas' => [$a->id, $b->id]];
     $p = rfPrevia($this, 'reajuste', $dados)->assertOk();
-    expect(array_column($p->json('linhas'), 2))->toBe(['R$ 104,52', 'R$ 156,93'])->and(json_encode($p->json(), JSON_UNESCAPED_UNICODE))->toContain('a fatura de hoje sai por R$ 99,90');
+    expect(array_column($p->json('linhas'), 2))->toBe(['R$ 104,52', 'R$ 156,93']);
+    expect(implode(' ', $p->json('avisos')))->toContain('99,90, o preço do plano');
     rfFazer($this, 'reajuste', $dados)->assertSessionHas('success');
     app(\Modules\RecurringBilling\Services\InvoiceGeneratorService::class)->run($this->biz, '2031-04-15');
     expect(DB::table('rb_invoices')->whereIn('subscription_id', [$a->id, $b->id])->orderBy('subscription_id')->pluck('valor')->map(fn ($v) => (float) $v)->all())->toBe([104.52, 156.93]);
