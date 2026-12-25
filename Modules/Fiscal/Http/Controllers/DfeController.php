@@ -104,6 +104,7 @@ class DfeController extends Controller
 
         $justificativas = $notas->isEmpty() ? collect() : NfeDfeEvento::query()
             ->whereIn('dfe_recebido_id', $notas->pluck('id'))
+            ->where('tipo', '<>', NfeDfeEvento::TIPO_CANCELADA_PELO_FORNECEDOR)
             ->where('status', 'autorizado')
             ->orderByDesc('id')
             ->get(['dfe_recebido_id', 'justificativa'])
@@ -181,9 +182,11 @@ class DfeController extends Controller
 
         $paginator = $query->paginate(50);
         $hoje = now()->startOfDay();
+        $canceladas = NfeDfeEvento::query()->whereIn('dfe_recebido_id', $paginator->getCollection()->pluck('id'))
+            ->where('tipo', NfeDfeEvento::TIPO_CANCELADA_PELO_FORNECEDOR)->pluck('dfe_recebido_id')->flip();
 
         return [
-            'data' => $paginator->getCollection()->map(function (NfeDfeRecebido $d) use ($hoje) {
+            'data' => $paginator->getCollection()->map(function (NfeDfeRecebido $d) use ($hoje, $canceladas) {
                 $prazoDias = $d->prazo_confirmacao_em
                     ? (int) $hoje->diffInDays($d->prazo_confirmacao_em, false)
                     : null;
@@ -201,6 +204,9 @@ class DfeController extends Controller
                     'statusManifestacao'  => $d->status_manifestacao,
                     'manifestadoEmIso'    => $d->manifestado_em?->toIso8601String(),
                     'prazoDias'           => $prazoDias,
+                    // UC-FDFE-20: o fornecedor cancelou; com entrada feita, o estoque e a conta a pagar precisam de conferência.
+                    'cancelada'           => $canceladas->has($d->id),
+                    'temEntrada'          => $d->getAttribute('transaction_id') !== null,
                 ];
             })->all(),
             'meta' => [

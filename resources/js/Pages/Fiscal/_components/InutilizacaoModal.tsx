@@ -25,6 +25,9 @@ interface InutilizacaoModalProps {
   onClose: () => void;
   defaultModelo?: '55' | '65';
   defaultSerie?: string;
+  /** Faixa que a conferência do mês achou (UC-FNFE-121): já vem preenchida, a pessoa confere. */
+  defaultDe?: string;
+  defaultAte?: string;
 }
 
 export default function InutilizacaoModal({
@@ -32,6 +35,8 @@ export default function InutilizacaoModal({
   onClose,
   defaultModelo = '55',
   defaultSerie = '1',
+  defaultDe = '',
+  defaultAte = '',
 }: InutilizacaoModalProps) {
   const [modelo, setModelo] = useState<'55' | '65'>(defaultModelo);
   const [serie, setSerie] = useState(defaultSerie);
@@ -57,13 +62,13 @@ export default function InutilizacaoModal({
     if (open) {
       setModelo(defaultModelo);
       setSerie(defaultSerie);
-      setNumeroDe('');
-      setNumeroAte('');
+      setNumeroDe(defaultDe);
+      setNumeroAte(defaultAte);
       setJustificativa('');
       setConfirmando(false);
       setEntendi(false);
     }
-  }, [open, defaultModelo, defaultSerie]);
+  }, [open, defaultModelo, defaultSerie, defaultDe, defaultAte]);
 
   if (!open) return null;
 
