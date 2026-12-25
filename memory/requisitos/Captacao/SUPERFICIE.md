@@ -21,6 +21,7 @@ module: Captacao
 - [DataController.php](../../../Modules/Captacao/Http/Controllers/DataController.php)
 - [EmendasController.php](../../../Modules/Captacao/Http/Controllers/EmendasController.php)
 - [FontesController.php](../../../Modules/Captacao/Http/Controllers/FontesController.php)
+- [GestaoCaptacaoController.php](../../../Modules/Captacao/Http/Controllers/GestaoCaptacaoController.php)
 - [GestaoDoProjetoController.php](../../../Modules/Captacao/Http/Controllers/GestaoDoProjetoController.php)
 - [InstallController.php](../../../Modules/Captacao/Http/Controllers/InstallController.php)
 - [PrestacaoController.php](../../../Modules/Captacao/Http/Controllers/PrestacaoController.php)
@@ -36,11 +37,13 @@ module: Captacao
 - [CaptacaoAcesso.php](../../../Modules/Captacao/Services/CaptacaoAcesso.php)
 - [DeclaracaoArt39.php](../../../Modules/Captacao/Services/DeclaracaoArt39.php)
 - [DespesasDoProjeto.php](../../../Modules/Captacao/Services/DespesasDoProjeto.php)
+- [ExecucaoDoProjeto.php](../../../Modules/Captacao/Services/ExecucaoDoProjeto.php)
 - [GestaoDoProjeto.php](../../../Modules/Captacao/Services/GestaoDoProjeto.php)
 - [LeitorDeEditais.php](../../../Modules/Captacao/Services/LeitorDeEditais.php)
 - [PrecosDaVivaFibro.php](../../../Modules/Captacao/Services/PrecosDaVivaFibro.php)
 - [PrestacaoDeContas.php](../../../Modules/Captacao/Services/PrestacaoDeContas.php)
 - [ProjetosParaAssociacao.php](../../../Modules/Captacao/Services/ProjetosParaAssociacao.php)
+- [RascunhoDoProjeto.php](../../../Modules/Captacao/Services/RascunhoDoProjeto.php)
 - [RelatorioPrestacaoPdf.php](../../../Modules/Captacao/Services/RelatorioPrestacaoPdf.php)
 - [RubricaDeTecnologia.php](../../../Modules/Captacao/Services/RubricaDeTecnologia.php)
 
@@ -85,6 +88,7 @@ module: Captacao
 - [2026_12_02_000002_add_mrosc_e_gestao_de_projetos_to_captacao.php](../../../Modules/Captacao/Database/Migrations/2026_12_02_000002_add_mrosc_e_gestao_de_projetos_to_captacao.php)
 - [2026_12_03_100001_add_rubrica_tecnologia_to_captacao_plano_itens.php](../../../Modules/Captacao/Database/Migrations/2026_12_03_100001_add_rubrica_tecnologia_to_captacao_plano_itens.php)
 - [2026_12_18_000001_create_captacao_editais_tables.php](../../../Modules/Captacao/Database/Migrations/2026_12_18_000001_create_captacao_editais_tables.php)
+- [2026_12_24_300150_create_captacao_execucao_tables.php](../../../Modules/Captacao/Database/Migrations/2026_12_24_300150_create_captacao_execucao_tables.php)
 
 ## Config
 
@@ -133,6 +137,7 @@ module: Captacao
 ## Demais arquivos (manifestos, docs, assets e misc)
 
 - [ExtrairEditaisAgent.php](../../../Modules/Captacao/Ai/Agents/ExtrairEditaisAgent.php)
+- [RascunhoDoProjetoAgent.php](../../../Modules/Captacao/Ai/Agents/RascunhoDoProjetoAgent.php)
 - [TabelaDePrecosAprovada.php](../../../Modules/Captacao/Contracts/TabelaDePrecosAprovada.php)
 - [rotulos.ts](../../../Modules/Captacao/Resources/js/Pages/Captacao/_components/rotulos.ts)
 - [trilhaCaptacao.ts](../../../Modules/Captacao/Resources/js/Pages/Captacao/_components/trilhaCaptacao.ts)

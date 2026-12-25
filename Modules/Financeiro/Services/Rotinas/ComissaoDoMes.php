@@ -91,6 +91,18 @@ final class ComissaoDoMes extends Rotina
                 'feita' => $feitas->has("comissao:g{$gerente}:{$mes}")];
         }
 
+        $parceiro = (int) ($regra['parceiro'] ?? 0);
+        if ($parceiro > 0) {
+            // O dinheiro que entrou dos clientes que ele indicou, já sem o que foi estornado.
+            $base = self::centavos($this->dinheiro($biz, $inicio->toDateString(), $inicio->endOfMonth()->toDateString())->where('t.tipo', 'receber')->whereIn('t.cliente_id', (array) $regra['clientes'])->selectRaw(self::DINHEIRO.' AS v')->value('v'));
+            $parte = (int) round($base * (float) $regra['pct_parceiro'] / 100);
+            if ($parte > 0) {
+                $p = $this->contatoDaEmpresa($biz, $parceiro);
+                $saida[] = ['id' => "p{$parceiro}", 'nome' => trim((string) ($p->name ?: $p->supplier_business_name)).' (parceiro)', 'pct' => (float) $regra['pct_parceiro'], 'base' => $base, 'comissao' => $parte,
+                    'feita' => $feitas->has("comissao:p{$parceiro}:{$mes}")];
+            }
+        }
+
         return $saida;
     }
 }

@@ -109,7 +109,7 @@ final class CarteirinhaConferivel
             ->whereKey($dados['a'])
             ->where('situacao', 'ativa')
             ->first();
-        if ($associada === null || ! $this->acesso->pacoteAtivo($biz)) {
+        if ($associada === null || ! $this->acesso->pacoteAtivo($biz) || $this->vencidaPorAtraso($associada)) {
             return null;
         }
 
@@ -120,6 +120,16 @@ final class CarteirinhaConferivel
         $nome = (string) DB::table('contacts')->where('business_id', $biz)->where('id', $associada->contact_id)->value('name');
 
         return ['business_id' => $biz, 'associada' => $associada, 'associacao' => $associacao, 'nome' => $nome];
+    }
+
+    /** Regra da associação (desligada por padrão): com N mensalidades atrasadas a carteirinha deixa de valer até pagar. */
+    public function vencidaPorAtraso(Associada $associada): bool
+    {
+        $f = app(\App\Services\Funcoes\FuncoesDaEmpresa::class);
+        $biz = (int) $associada->business_id;
+
+        return $f->ligada($biz, 'associacoes', 'carteirinha_em_dia')
+            && app(MensalidadesDaAssociada::class)->situacao($associada)['meses'] >= (int) $f->ajuste($biz, 'associacoes', 'carteirinha_em_dia', 'meses');
     }
 
     private function assinar(string $payload): string

@@ -24,10 +24,10 @@ lente: [construir]
 |---|---|---|
 | Arquivos | [BRIEFING](../requisitos/Arquivos/BRIEFING.md) | 2026-11-16 |
 | AssetManagement | [BRIEFING](../requisitos/AssetManagement/BRIEFING.md) | 2026-10-26 |
-| Associacoes | [BRIEFING](../requisitos/Associacoes/BRIEFING.md) | 2026-12-06 |
+| Associacoes | [BRIEFING](../requisitos/Associacoes/BRIEFING.md) | 2026-12-24 |
 | Auditoria | [BRIEFING](../requisitos/Auditoria/BRIEFING.md) | 2026-11-16 |
-| Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-03 |
-| Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-03 |
+| Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-24 |
+| Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-24 |
 | Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-24 |
 | Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-22 |
 | ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-24 |
@@ -40,11 +40,11 @@ lente: [construir]
 | Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-12-23 |
 | Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-12-24 |
 | Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-12-24 |
-| Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-03 |
+| Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-24 |
 | Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-12-23 |
 | Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-12-23 |
 | Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-12-23 |
-| Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-08 |
+| Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-24 |
 | KB | [BRIEFING](../requisitos/KB/BRIEFING.md) | 2026-12-18 |
 | LinhaCuidado | [BRIEFING](../requisitos/LinhaCuidado/BRIEFING.md) | 2026-12-08 |
 | Manufacturing | [BRIEFING](../requisitos/Manufacturing/BRIEFING.md) | 2026-10-26 |
@@ -53,10 +53,10 @@ lente: [construir]
 | NfeBrasil | [BRIEFING](../requisitos/NfeBrasil/BRIEFING.md) | 2026-12-24 |
 | NFSe | [BRIEFING](../requisitos/NFSe/BRIEFING.md) | 2026-12-22 |
 | NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-08 |
-| Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-08 |
+| Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-24 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-12-22 |
 | OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-24 |
-| PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-23 |
+| PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-25 |
 | Ponto | [BRIEFING](../requisitos/Ponto/BRIEFING.md) | 2026-12-23 |
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-12-22 |
 | ProductCatalogue | [BRIEFING](../requisitos/ProductCatalogue/BRIEFING.md) | 2026-11-12 |
@@ -77,8 +77,8 @@ lente: [construir]
 
 > Contagem DERIVADA da árvore (contrato `implements`, não pasta). Isto conta **arquivo que implementa contrato** — não é nota, não é status e não prova que a peça roda. O que cada agente faz e se está ligado vive no BRIEFING do módulo e na config; aqui só existe o censo. Antes disto, estes números viviam à mão num diagrama e já tinham errado (`16 provedores` era 15).
 
-- **Agentes** (`implements Agent`, fora de `Tests/`): **35** — ⚠️ **7** fora de `Ai/Agents/`: AgenteDoTrabalhador, AgenteRedatorDaConversa, AtendenteDoClienteAgent, LeitorDePedidoAgent, LeitorDeProvaAgent, RevisorDeArteAgent, SugestaoMatrizAgent.
-  - por módulo: Jana 17 · ComunicacaoVisual 3 · Crm 3 · Forja 3 · Fisio 2 · Juridico 2 · OficinaAuto 2 · Captacao 1 · ServicoSocial 1 · Whatsapp 1
+- **Agentes** (`implements Agent`, fora de `Tests/`): **38** — ⚠️ **7** fora de `Ai/Agents/`: AgenteDoTrabalhador, AgenteRedatorDaConversa, AtendenteDoClienteAgent, LeitorDePedidoAgent, LeitorDeProvaAgent, RevisorDeArteAgent, SugestaoMatrizAgent.
+  - por módulo: Jana 17 · ComunicacaoVisual 3 · Crm 3 · Forja 3 · Juridico 3 · Captacao 2 · Fisio 2 · OficinaAuto 2 · Clinica 1 · ServicoSocial 1 · Whatsapp 1
 - **Tools MCP registradas** no `OimpressoMcpServer`: **50** — Jana 45 · Forja 5. Bate com os arquivos `*Tool.php` em `Modules/*/Mcp/Tools/`. _Registrada ≠ exposta_: a exposição é gated por `MCP_TOOLS_EXPOSED` (`config/mcp.php`), estado de runtime que a árvore não sabe.
 - **Provedores** declarados em `config/ai.php`: **15** · default = `openai` — anthropic, azure, bedrock, cohere, deepseek, eleven, gemini, groq, jina, mistral, ollama, openai, openrouter, voyageai, xai. _Declarado ≠ com chave_: a credencial mora no ambiente.
 - **Implementações de `MemoriaContrato`**: McpMemoriaDriver · MeilisearchDriver · NullMemoriaDriver · RetrievalTelemetryDecorator

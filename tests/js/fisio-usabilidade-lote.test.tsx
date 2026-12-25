@@ -2,7 +2,7 @@
 /**
  * Lote de usabilidade do Fisio (2026-12-13) — medido no RENDER.
  *
- * L-01 · Pacote: "Registrar sessão" pede confirmação antes do POST; o POST e o corpo são os de antes.
+ * L-01 · Pacote: "Registrar sessão" pede confirmação antes do POST; o corpo leva só a chave que impede o débito em dobro.
  * L-02 · Pacote: "Devolver" usa o diálogo do DS (motivo obrigatório) no lugar do window.prompt.
  * L-03 · Fiscal: "Marquei como enviado" abre o diálogo do DS; o número segue opcional (null quando vazio).
  * L-04 · Confirmação pública: "Não vou poder ir" pede um segundo toque antes de desmarcar.
@@ -40,7 +40,7 @@ const pacote = {
 beforeEach(() => post.mockReset());
 
 describe('Fisio · lote de usabilidade', () => {
-  it('L-01 registrar sessão pede confirmação e só então chama o mesmo POST, sem corpo', () => {
+  it('L-01 registrar sessão pede confirmação e só então chama o mesmo POST, com a chave que impede o débito em dobro', () => {
     render(<PacotePaciente paciente={{ id: 9, nome: 'Paciente Fictício' }} pode_editar pacote={pacote} cobranca={[]} nota={null} vendas={[]} servicos={[]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Registrar sessão' }));
     expect(post).not.toHaveBeenCalled();
@@ -49,7 +49,8 @@ describe('Fisio · lote de usabilidade', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Registrar sessão' }).at(-1)!);
     expect(post).toHaveBeenCalledTimes(1);
     expect(post.mock.calls[0][0]).toBe('/fisio/pacotes/5/consumir');
-    expect(post.mock.calls[0][1]).toEqual({});
+    // Só a chave do diálogo (UC-FGES-01): repetir o mesmo pedido não gasta outra sessão.
+    expect(post.mock.calls[0][1]).toEqual({ chave: expect.any(String) });
   });
 
   it('L-02 devolver a sessão exige o motivo no diálogo do DS e manda o mesmo corpo de antes', () => {

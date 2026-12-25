@@ -60,7 +60,7 @@ class DashboardController extends Controller
 
         $financeiro = app(FinanceiroController::class);
         $fin = $financeiro->podeVerFinanceiro($user)
-            ? app(\Modules\Financeiro\Services\UnificadoService::class)->kpis($bizId, $hoje)
+            ? $financeiro->emAbertoNoTotal($bizId, $hoje)
             : null;
 
         return response()->json([

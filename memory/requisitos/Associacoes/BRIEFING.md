@@ -3,7 +3,7 @@ id: requisitos-associacoes-briefing
 module: Associacoes
 status: em-construcao
 status_nota: "ADR 0451 proposta em 2026-11-13; onda 2 = esqueleto + camada de dados (US-ASSOC-001), sem rota de negócio nem tela."
-updated_at: "2026-12-06"
+updated_at: "2026-12-24"
 ---
 
 # BRIEFING — Associações
@@ -21,6 +21,7 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
 
 ## Estado
 
+- **US-ASSOC-060 (2026-12-24):** a gestão da associação (`/associacoes/gestao`) cobre entrada com aprovação, categorias, acordo, assembleia com quórum, votação, eventos, contas, conselho, doações, voluntários e transparência. Cada função nasce desligada por empresa. Sair da associação encerra a cobrança, e marcar como pago quita só o que venceu.
 - **PR U1 (ADR 0475, US-ASSOC-028, 2026-12-03):** a empresa de associação (flag `espaco_associacao` no
   pacote) vê só o **espaço da associação** — Início, Associados, Saúde, Direitos, Captação e Associação (até 6
   itens desde o U2 · ADR 0479; Documentos e Mensalidades nas abas de Associação; o Jurídico entra por Direitos); Vendas, Fiscal, Estoque e Produção não aparecem nem abrem pelo endereço. Início em

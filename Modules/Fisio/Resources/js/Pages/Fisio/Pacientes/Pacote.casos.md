@@ -5,7 +5,7 @@ irmaos: Pacote.charter.md (lei) · Pacote.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o pacote vendido é dinheiro já recebido pela clínica; sessão debitada duas vezes ou título duplicado em outro módulo vira cobrança errada ao paciente.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioPacoteTelaTest."
 related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 ---
@@ -104,3 +104,4 @@ related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 - **Aceite:** Dado pacote da 98 · Quando chega venda finalizada da 99, ou da 98 para outro cliente, com `origem=fisio_pacote:<id deste pacote>` · Então o pacote não liga venda, o saldo não muda e nenhum lançamento nasce · E a 99 abrindo a aba do paciente da 98 recebe 404.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPacoteRenovarTest.php`
 - **Status: 🧪**
+- 2026-12-24 · [CC] a chave por clique evita gastar duas sessões e o pacote se encerra pela gestão (UC-FGES-01 e 05). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.

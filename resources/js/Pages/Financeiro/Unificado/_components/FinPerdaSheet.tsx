@@ -8,7 +8,7 @@ import { Input } from '@/Components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Inline, Stack } from '@/Components/layout';
 import { FinCampo } from './FinCampo';
-import { emReais } from '../_lib/moeda';
+import { brl } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
 
 export function FinPerdaSheet({ id, contraparte, aberto, onClose }: { id: number; contraparte: string; aberto: number; onClose: () => void }) {
   const form = useForm({ motivo: '' });
@@ -22,7 +22,7 @@ export function FinPerdaSheet({ id, contraparte, aberto, onClose }: { id: number
       <SheetContent side="right" className="w-[440px] sm:max-w-[440px]">
         <SheetHeader>
           <SheetTitle>Dar como perda</SheetTitle>
-          <SheetDescription>{contraparte} · {emReais(aberto)} em aberto</SheetDescription>
+          <SheetDescription>{contraparte} · {brl(aberto)} em aberto</SheetDescription>
         </SheetHeader>
         <Stack asChild gap={4} className="px-4">
           <form onSubmit={enviar}>
@@ -36,7 +36,7 @@ export function FinPerdaSheet({ id, contraparte, aberto, onClose }: { id: number
             <Inline gap={2} justify="end">
               <Button type="button" variant="outline" onClick={onClose}>Voltar</Button>
               <Button type="submit" variant="destructive" disabled={form.processing || form.data.motivo.trim() === ''}>
-                {form.processing ? 'Salvando…' : `Dar ${emReais(aberto)} como perda`}
+                {form.processing ? 'Salvando…' : `Dar ${brl(aberto)} como perda`}
               </Button>
             </Inline>
           </form>

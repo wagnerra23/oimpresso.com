@@ -5,10 +5,13 @@ use Modules\Clinica\Http\Controllers\CadastroProfissionalController;
 use Modules\Clinica\Http\Controllers\ClinicaController;
 use Modules\Clinica\Http\Controllers\ConsultasController;
 use Modules\Clinica\Http\Controllers\EquipeController;
+use Modules\Clinica\Http\Controllers\GestaoAcoesController;
+use Modules\Clinica\Http\Controllers\GestaoController;
 use Modules\Clinica\Http\Controllers\InstallController;
 use Modules\Clinica\Http\Controllers\PacientesController;
 use Modules\Clinica\Http\Controllers\PlanosController;
 use Modules\Clinica\Http\Controllers\PlataformaController;
+use Modules\Clinica\Http\Controllers\PortasDoPacienteController;
 use Modules\Clinica\Http\Middleware\ClinicaLiberada;
 
 // Install 1-clique (ADR 0024). Fora do gate do pacote: instalar vem antes de qualquer clínica.
@@ -34,6 +37,17 @@ Route::middleware(['web', 'setData', 'guest'])->group(function () {
 });
 
 /*
+ * Portas do paciente por link (vaga da lista de espera, pesquisa e vídeo). O link é o segredo: 40 letras
+ * sorteadas, guardado só o resumo dele. Link errado, vencido ou usado dão a mesma página.
+ */
+Route::middleware(['web', 'throttle:30,1'])->prefix('c')->name('clinica.')->group(function () {
+    foreach (['vaga', 'pesquisa', 'video'] as $porta) {
+        Route::get($porta.'/{token}', [PortasDoPacienteController::class, $porta])->where('token', '[A-Za-z0-9]{40}')->name($porta);
+        Route::post($porta.'/{token}', [PortasDoPacienteController::class, 'enviar'.ucfirst($porta)])->where('token', '[A-Za-z0-9]{40}')->name($porta.'.enviar');
+    }
+});
+
+/*
  * Telas da clínica: pacote `clinica_module` + `clinica.acesso`; cada ação confere a permissão do nível.
  */
 Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', ClinicaLiberada::class])
@@ -47,10 +61,60 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('consultas', [ConsultasController::class, 'store'])->name('consultas.store');
         Route::post('consultas/{id}/cancelar', [ConsultasController::class, 'cancelar'])->whereNumber('id')->name('consultas.cancelar');
         Route::post('consultas/{id}/desfazer', [ConsultasController::class, 'desfazer'])->whereNumber('id')->name('consultas.desfazer');
+        Route::post('consultas/{id}/remarcar', [ConsultasController::class, 'remarcar'])->whereNumber('id')->name('consultas.remarcar');
+        Route::get('consultas/{id}/historico', [ConsultasController::class, 'historico'])->whereNumber('id')->name('consultas.historico');
         Route::put('pacientes/{contactId}/rascunho', [ClinicaController::class, 'salvarRascunho'])->whereNumber('contactId')->name('rascunho');
+        Route::post('pacientes/{contactId}/rascunho-ia', [ClinicaController::class, 'rascunhoPorIa'])->whereNumber('contactId')->middleware('throttle:20,1')->name('rascunho-ia');
         Route::get('pacientes/{contactId}', [ClinicaController::class, 'paciente'])->whereNumber('contactId')->name('paciente');
         Route::post('pacientes/{contactId}/atendimentos', [ClinicaController::class, 'registrar'])->whereNumber('contactId')->name('atendimentos.store');
         Route::post('atendimentos/{id}/aceitar', [ClinicaController::class, 'aceitar'])->whereNumber('id')->name('atendimentos.aceitar');
+
+        // Gestão: leitura no GestaoController, gravação no GestaoAcoesController. Cada função nasce desligada.
+        Route::prefix('gestao')->name('gestao.')->group(function () {
+            Route::get('/', [GestaoController::class, 'painel'])->name('painel');
+            foreach (['dia', 'dinheiro', 'convenios', 'fila', 'materiais', 'cadastros', 'privacidade', 'funcoes'] as $tela) {
+                Route::get($tela, [GestaoController::class, $tela])->name($tela);
+            }
+            Route::get('pacientes.json', [GestaoController::class, 'pacientes'])->name('pacientes');
+            Route::get('repasses.csv', [GestaoAcoesController::class, 'repassesCsv'])->name('repasses.csv');
+            Route::get('convenios/lotes/{id}/arquivo', [GestaoAcoesController::class, 'arquivoDoLote'])->whereNumber('id')->name('lote.arquivo');
+            Route::post('funcoes/{funcao}', [GestaoAcoesController::class, 'funcao'])->where('funcao', '[a-z_]+')->name('funcoes.definir');
+            Route::post('consultas', [GestaoAcoesController::class, 'marcar'])->name('consultas.marcar');
+            Route::post('consultas/{id}/{acao}', [GestaoAcoesController::class, 'consulta'])->whereNumber('id')
+                ->whereIn('acao', ['atender', 'faltar', 'desfazer', 'receber', 'guia', 'autorizar', 'video', 'pesquisa', 'oferecer', 'cancelar-serie', 'remarcar', 'cancelar'])->name('consultas.acao');
+            Route::post('repasses/{id}/conferir', [GestaoAcoesController::class, 'conferirRepasse'])->whereNumber('id')->name('repasses.conferir');
+            Route::post('repasses/pagar', [GestaoAcoesController::class, 'pagarRepasse'])->name('repasses.pagar');
+            Route::post('repasses/regras', [GestaoAcoesController::class, 'regraDeRepasse'])->name('repasses.regras');
+            Route::post('convenios', [GestaoAcoesController::class, 'convenio'])->name('convenios.store');
+            Route::post('convenios/{id}/precos', [GestaoAcoesController::class, 'preco'])->whereNumber('id')->name('convenios.precos');
+            Route::post('convenios/lotes', [GestaoAcoesController::class, 'fecharLote'])->name('lotes.fechar');
+            Route::post('convenios/lotes/{id}/retorno', [GestaoAcoesController::class, 'retorno'])->whereNumber('id')->name('lotes.retorno');
+            Route::post('convenios/lotes/{id}/receber', [GestaoAcoesController::class, 'receberLote'])->whereNumber('id')->name('lotes.receber');
+            Route::post('convenios/guias/{id}/{passo}', [GestaoAcoesController::class, 'glosa'])->whereNumber('id')->whereIn('passo', ['recurso', 'resposta'])->name('guias.glosa');
+            Route::post('marcacoes', [GestaoAcoesController::class, 'entrarNaFila'])->name('marcacoes.store');
+            Route::post('marcacoes/proximo', [GestaoAcoesController::class, 'proximo'])->name('marcacoes.proximo');
+            Route::post('marcacoes/{id}/marcar', [GestaoAcoesController::class, 'marcarDaFila'])->whereNumber('id')->name('marcacoes.marcar');
+            Route::post('marcacoes/{id}/encerrar', [GestaoAcoesController::class, 'encerrarDaFila'])->whereNumber('id')->name('marcacoes.encerrar');
+            Route::post('espera', [GestaoAcoesController::class, 'entrarNaEspera'])->name('espera.store');
+            Route::post('espera/{id}/sair', [GestaoAcoesController::class, 'sairDaEspera'])->whereNumber('id')->name('espera.sair');
+            Route::post('materiais', [GestaoAcoesController::class, 'material'])->name('materiais.store');
+            Route::post('materiais/entrada', [GestaoAcoesController::class, 'entradaDeMaterial'])->name('materiais.entrada');
+            Route::post('materiais/receita', [GestaoAcoesController::class, 'receitaDeMaterial'])->name('materiais.receita');
+            Route::post('materiais/lotes/{id}/descartar', [GestaoAcoesController::class, 'descartar'])->whereNumber('id')->name('materiais.descartar');
+            Route::post('servicos/{id?}', [GestaoAcoesController::class, 'servico'])->whereNumber('id')->name('servicos');
+            Route::post('unidades', [GestaoAcoesController::class, 'unidade'])->name('unidades');
+            Route::post('salas', [GestaoAcoesController::class, 'sala'])->name('salas');
+            Route::post('horarios', [GestaoAcoesController::class, 'horario'])->name('horarios');
+            Route::post('bloqueios', [GestaoAcoesController::class, 'bloquear'])->name('bloqueios');
+            Route::post('bloqueios/{id}/tirar', [GestaoAcoesController::class, 'desbloquear'])->whereNumber('id')->name('bloqueios.tirar');
+            Route::post('responsaveis', [GestaoAcoesController::class, 'responsavel'])->name('responsaveis');
+            Route::post('responsaveis/{id}/encerrar', [GestaoAcoesController::class, 'encerrarResponsavel'])->whereNumber('id')->name('responsaveis.encerrar');
+            Route::post('modelos/{id?}', [GestaoAcoesController::class, 'modelo'])->whereNumber('id')->name('modelos');
+            Route::post('modelos/{id}/tirar', [GestaoAcoesController::class, 'tirarModelo'])->whereNumber('id')->name('modelos.tirar');
+            Route::post('privacidade/pedidos', [GestaoAcoesController::class, 'pedido'])->name('pedidos.store');
+            Route::post('privacidade/pedidos/{id}', [GestaoAcoesController::class, 'responderPedido'])->whereNumber('id')->name('pedidos.responder');
+            Route::post('pacientes/importar', [GestaoAcoesController::class, 'importar'])->name('importar');
+        });
 
         Route::get('equipe', [EquipeController::class, 'index'])->name('equipe');
         Route::post('equipe', [EquipeController::class, 'store'])->name('equipe.store');
