@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Fiscal\Services\AvisoDeNota;
+use Modules\NfeBrasil\Services\Emitente\CadastroDoEmitente;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeCertificado;
@@ -140,6 +141,7 @@ class ConfigController extends Controller
                 'temConfig'    => (bool) $config,
             ],
             'funcoes' => $this->funcoesPayload($businessId),
+            'emitente' => CadastroDoEmitente::ler($businessId),
             'notasDeTeste' => NotasDeTesteController::payload($businessId),
             // Contador da empresa (playbook Fiscal thread 15c). Null = não cadastrado.
             'contador' => $this->contadorPayload($businessId),
