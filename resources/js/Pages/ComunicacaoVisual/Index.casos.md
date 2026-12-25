@@ -1943,3 +1943,17 @@ Status: 🧪
 Teste: `OrcamentoArquivosContratoTest` · `tests/js/cv-aprovar-e-lista.test.tsx`.
 
 Status: 🧪
+
+### UC-CVSAL-12 · O orçamento reaberto diz por que cobra mais que a área · `should`
+
+**Dado** um orçamento salvo com perda ou mínimo por peça **Quando** reabro **Então** a peça diz a área cobrada e o motivo ("Cobrado por 4,62 m² (10% de perda do material)"), sem precisar conferir. Se o cadastro mudou e a conta de hoje não dá o valor gravado, a frase não aparece.
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFAC-18 · Serviço sem medida fica por unidade · `should` `[V0]`
+
+**Dado** um serviço vindo do contrato, sem material e sem medida **Então** o orçamento diz "por unidade", e não 1 m²; o valor é o mesmo.
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪

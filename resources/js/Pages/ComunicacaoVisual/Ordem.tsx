@@ -261,7 +261,10 @@ export default function Ordem({
   const motivoDaTrava = (para: string) => (travas as Record<string, string>)[para];
   const aberta = (s: string) => !['concluida', 'cancelada'].includes(s);
   const instalar = instalacoes.some((i) => aberta(i.status)) || (!!os.vai_instalar && !instalacoes.some((i) => i.status === 'concluida'));
-  const destaque = os.proximas.includes('instalacao') && instalar ? 'instalacao' : 'concluida';
+  // Na etapa Instalação sem ninguém marcado, o próximo passo é agendar, não entregar (UC-CVFIC-17).
+  const faltaAgendar = os.etapa === 'instalacao' && podeAgendar && instalacoes.every((i) => i.status === 'cancelada');
+  const destaque = faltaAgendar ? null : os.proximas.includes('instalacao') && instalar ? 'instalacao' : 'concluida';
+  const semVistoria = !mudancas?.ligado.envelopamento ? undefined : mudancas.pecas_do_cliente?.find((p) => p.placa && !p.devolvida_em && !p.vistoria_em);
   const avisosDaArte = arquivos.flatMap((a) => (mudancas?.arquivos_conferidos?.[a.id]?.graves ?? []).map((g) => `${a.nome}: ${g}`));
   const ligado = mudancas?.ligado ?? {};
   const mexe = podeAvancar && !encerrada;
@@ -372,6 +375,7 @@ export default function Ordem({
               {podeAvancar && os.proximas.length > 0 && !(mudancas?.parada && mudancas.ligado.espera_cliente) && (
                 <Stack gap={2} data-contract="avancar">
                   <Inline wrap gap={2}>
+                    {faltaAgendar && <Button size="sm" asChild><Link href={`/comunicacao-visual/agenda?os=${os.id}`}>Agendar instalação</Link></Button>}
                     {os.proximas.map((para) => (
                       <Button key={para} type="button" size="sm" variant={para === destaque ? 'default' : 'outline'} disabled={ocupado || !!motivoDaTrava(para)} aria-describedby={motivoDaTrava(para) ? `trava-${para}` : undefined} onClick={() => mudarEtapa(para)}>
                         {rotuloAcao(para)}
@@ -460,6 +464,8 @@ export default function Ordem({
           podeApontar={podeApontar && !encerrada}
           motivosDeRefugo={mudancas?.motivos_de_refugo ?? []}
           segura={mudancas?.segura_impressao ?? null}
+          avancaSozinha={!!mudancas?.ligado.comecar_avanca}
+          semVistoria={semVistoria?.placa ?? null}
           maquinas={maquinas}
           baixaNaHora={!!mudancas?.consumo}
           ocupado={ocupado}
@@ -637,6 +643,8 @@ export function Producao({
   podeApontar,
   motivosDeRefugo = [],
   segura = null,
+  avancaSozinha = false,
+  semVistoria = null,
   maquinas = [],
   baixaNaHora = false,
   ocupado,
@@ -651,6 +659,10 @@ export function Producao({
   motivosDeRefugo?: string[];
   /** US-COMVIS-082: por que a máquina não pode começar agora; nulo = pode. */
   segura?: string | null;
+  /** Placa do veículo que ainda espera a vistoria assinada (UC-CVENV-11). */
+  semVistoria?: string | null;
+  /** "Começar o trabalho muda a etapa" ligada: sem ela a OS continua em Arte. */
+  avancaSozinha?: boolean;
   maquinas?: { id: number; nome: string }[];
   /** O material sai do estoque ao terminar (US-COMVIS-083). */
   baixaNaHora?: boolean;
@@ -837,9 +849,10 @@ export function Producao({
                   </Stack>
                 </Grid>
                 <p className="text-xs text-muted-foreground">
-                  Marca o tempo de cada impressão, corte ou montagem{os.etapa === 'arte' ? ' e leva a OS para a etapa Produção' : ''}.
+                  Marca o tempo de cada impressão, corte ou montagem{os.etapa === 'arte' && avancaSozinha ? ' e leva a OS para a etapa Produção' : ''}.
                   {estoqueSoNaEntrega && ' Com a OS inteira e mais de um material, o estoque só baixa na entrega: para baixar ao terminar, escolha a peça.'}
                 </p>
+                {semVistoria && <p role="status" className="text-sm text-warning-fg" data-contract="sem-vistoria">Falta a vistoria assinada do veículo {semVistoria}. Imprimir pode; mexer no veículo, só depois de o cliente assinar.</p>}
                 <div>
                   <Button type="submit" size="sm" disabled={ocupado}>
                     <Play className="mr-1 h-4 w-4" aria-hidden="true" /> Começar o trabalho

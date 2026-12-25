@@ -46,9 +46,9 @@ final class EquipeDeRua
             if ($i->ida === 'instalacao') { // garantia e manutenção voltam a uma OS já entregue
                 $this->exigirPronta($businessId, (int) $i->os_id);
             }
-            app(PendenciasDaOs::class)->exigirParaComecar($businessId, (int) $i->os_id);
+            app(PendenciasDaOs::class)->exigirParaComecar($businessId, (int) $i->id);
             app(Envelopamento::class)->exigirVistoria($businessId, (int) $i->os_id);
-            if (in_array('risco', (array) $i->exige_json, true) && ! $this->riscoAssinadoHoje($businessId, (int) $i->id)) {
+            if (self::pedeRisco((array) $i->exige_json) && ! $this->riscoAssinadoHoje($businessId, (int) $i->id)) {
                 throw new \DomainException('Falta a análise de risco assinada hoje para começar.');
             }
             $i->forceFill(['chegada_em' => now(), 'saida_em' => null, 'status' => 'em_execucao'])->save();
@@ -175,7 +175,7 @@ final class EquipeDeRua
             ->get(['i.id', 'i.data_agendada', 'i.data_fim', 'i.equipe_user_ids_json', 'i.veiculo', 'i.status', 'i.ida', 'i.chegada_em', 'i.saida_em', 'i.endereco_json', 'o.numero', ...$doContato])
             ->filter(fn ($i) => $userId === null || in_array($userId, self::ids($i->equipe_user_ids_json), true))
             ->map(fn ($i) => ['tipo' => $i->ida, 'id' => (int) $i->id, 'titulo' => NumeroDaOs::com($i->numero), 'inicio' => $i->data_agendada, 'fim' => $i->data_fim, 'cliente' => $i->cliente, 'telefone' => $i->mobile,
-                'endereco' => (json_decode((string) $i->endereco_json, true)['texto'] ?? null) ?: EnderecoDoCliente::linha($i), 'pessoas' => self::ids($i->equipe_user_ids_json), 'veiculo' => $i->veiculo, 'situacao' => $i->status,
+                'endereco' => EnderecoDoCliente::semFaixa(json_decode((string) $i->endereco_json, true)['texto'] ?? null) ?: EnderecoDoCliente::linha($i), 'pessoas' => self::ids($i->equipe_user_ids_json), 'veiculo' => $i->veiculo, 'situacao' => $i->status,
                 'chegada' => $i->chegada_em, 'saida' => $i->saida_em, 'href' => "/comunicacao-visual/instalacoes/{$i->id}"]);
         $visitas = DB::table('comvis_visitas as v')->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))
             ->leftJoin('comvis_chamados as k', fn ($j) => $j->on('k.visita_id', '=', 'v.id')->on('k.business_id', '=', 'v.business_id'))
@@ -183,7 +183,7 @@ final class EquipeDeRua
             ->when($userId !== null, fn ($q) => $q->where('v.tecnico_id', $userId))
             ->get(['v.id', 'v.tipo', 'v.inicio', 'v.fim', 'v.tecnico_id', 'v.endereco', 'v.contato_local', 'v.telefone_local', 'v.status', 'c.name as cliente', 'k.descricao as pedido'])
             ->map(fn ($v) => ['tipo' => 'visita', 'id' => (int) $v->id, 'titulo' => $v->tipo === RoteiroDaVisita::MANUTENCAO ? 'Manutenção'.($v->pedido ? ': '.$v->pedido : '') : 'Visita: '.RoteiroDaVisita::nome($v->tipo), 'inicio' => $v->inicio, 'fim' => $v->fim,
-                'cliente' => $v->contato_local ?: $v->cliente, 'telefone' => $v->telefone_local, 'endereco' => $v->endereco, 'pessoas' => [(int) $v->tecnico_id], 'veiculo' => null, 'situacao' => $v->status,
+                'cliente' => $v->contato_local ?: $v->cliente, 'telefone' => $v->telefone_local, 'endereco' => EnderecoDoCliente::semFaixa($v->endereco) ?: null, 'pessoas' => [(int) $v->tecnico_id], 'veiculo' => null, 'situacao' => $v->status,
                 'chegada' => null, 'saida' => null, 'href' => "/comunicacao-visual/visitas/{$v->id}"]);
         $nomes = DB::table('users')->where('business_id', $businessId)->whereIn('id', $instalacoes->concat($visitas)->pluck('pessoas')->flatten()->unique()->all())->get(['id', 'first_name', 'last_name'])
             ->mapWithKeys(fn ($u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)]);
@@ -223,6 +223,12 @@ final class EquipeDeRua
     private function travar(int $businessId, int $id): Instalacao
     {
         return Instalacao::query()->where('cv_instalacoes.business_id', $businessId)->whereNotNull('os_id')->whereKey($id)->lockForUpdate()->first() ?? throw (new ModelNotFoundException)->setModel(Instalacao::class, [$id]);
+    }
+
+    /** Trabalho em altura sempre pede a análise de risco do dia (NR-35), mesmo que ninguém a tenha marcado na agenda. @param array<mixed> $exige */
+    public static function pedeRisco(array $exige): bool
+    {
+        return array_intersect(['risco', 'altura'], $exige) !== [];
     }
 
     private function riscoAssinadoHoje(int $businessId, int $id): bool

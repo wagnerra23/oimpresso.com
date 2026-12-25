@@ -6,6 +6,7 @@ namespace Modules\ComunicacaoVisual\Services;
 
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\MudancaDaOs;
 use Modules\ComunicacaoVisual\Entities\Os;
 use Modules\ComunicacaoVisual\Entities\PecaDoCliente;
 
@@ -32,6 +33,8 @@ final class PecasDoCliente
             $p = PecaDoCliente::create(['business_id' => $businessId, 'os_id' => $osId, 'descricao' => mb_substr(trim($d['descricao']), 0, 150),
                 'placa' => $placa !== '' ? substr($placa, 0, 10) : null, 'estado' => mb_substr(trim($d['estado']), 0, 500),
                 'conferido_com' => mb_substr(trim($d['conferido_com']), 0, 120), 'user_id' => $userId]);
+            MudancaDaOs::create(['business_id' => $businessId, 'os_id' => $osId, 'tipo' => 'peca_recebida', 'valor_cobrar' => 0, 'user_id' => $userId,
+                'motivo' => mb_substr($p->descricao.($p->placa !== null ? ", placa {$p->placa}" : '').". Trazido por {$p->conferido_com}. Estado: {$p->estado}", 0, 500)]);
             if ($placa !== '' && ! $jaTemVeiculo && app(RecursosDaGrafica::class)->ligado($businessId, 'envelopamento')) { // US-COMVIS-068
                 app(RoteiroPadraoDaOs::class)->programarVeiculo($businessId, $osId, $userId);
             }

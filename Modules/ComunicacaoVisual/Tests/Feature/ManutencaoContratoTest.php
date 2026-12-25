@@ -92,12 +92,16 @@ it('UC-CVMAN-04 o chamado nasce com prazo e o que estourou aparece', function ()
 
 it('UC-CVMAN-05 o contrato gera a visita de cada período, sem repetir', function () {
     $cli = $this->cliente();
-    $os = $this->novaOs('concluida', $cli, ['data_conclusao' => '2026-09-01']);
+    $this->novaOs('concluida', $cli, ['data_conclusao' => '2026-09-01']);
     $c = ($this->contrato)($cli, ['a_cada_meses' => 1, 'inicio' => '2026-10-25']);
     $gerar = fn () => app(ContratosDeManutencao::class)->gerarVisitas($this->biz->id);
     expect([$gerar(), $gerar()])->toBe([1, 0])->and(DB::table('comvis_contratos')->where('id', $c)->value('proxima_visita'))->toBe('2026-11-25');
     $k = DB::table('comvis_chamados')->where('contrato_id', $c)->first();
-    expect([$k->origem, (int) $k->os_id, $k->prazo_em])->toBe(['contrato', $os, '2026-10-25 23:59:59']);
+    // A visita é do contrato, não da última OS do cliente; o dia 25/10 é domingo e o prazo vai para a segunda.
+    expect([$k->origem, $k->os_id, $k->prazo_em])->toBe(['contrato', null, '2026-10-26 23:59:59']);
+    // 02/11 é feriado nacional numa segunda: o contrato com visita no domingo 01/11 vai para a terça, sem ninguém cadastrar o feriado.
+    $prazo = new ReflectionMethod(\Modules\ComunicacaoVisual\Services\ContratosDeManutencao::class, 'diaDeTrabalho');
+    expect($prazo->invoke(null, \Modules\ComunicacaoVisual\Entities\ContratoDeManutencao::query()->where('business_id', $this->biz->id)->findOrFail($c), \Illuminate\Support\Carbon::parse('2026-11-01'))->toDateString())->toBe('2026-11-03');
     Carbon::setTestNow('2026-11-20 08:00:00');
     expect($gerar())->toBe(1);
     DB::table('comvis_contratos')->where('id', $c)->update(['fim' => '2026-12-01']);
@@ -385,4 +389,14 @@ it('UC-CVFIC-11 a garantia por parte só entra no que o pedido tem', function ()
     };
     expect($partes('Faixa promoção', 0))->toBe(['Lona', 'Mão de obra'])
         ->and($partes('Luminoso da fachada', 300))->toBe(['Fonte (12 V)', 'LED', 'Mão de obra', 'Instalação']);
+});
+
+it('UC-CVMAN-20 a lista de clientes não traz o padrão do balcão nem o sem nome, e nome repetido leva o código', function () {
+    $novo = fn (string $nome, array $x = []) => $this->por('contacts', $x + ['type' => 'customer', 'name' => $nome, 'mobile' => '', 'created_by' => $this->user->id]);
+    $s = uniqid();
+    [$a, $b, $so] = [$novo("Padaria {$s}", ['contact_id' => 'CO1'.$s]), $novo("padaria {$s} ", ['contact_id' => 'CO2'.$s]), $novo("Ótica {$s}")];
+    [$balcao, $vazio] = [$novo("Balcão {$s}", ['is_default' => 1]), $novo('  ')];
+    $lista = collect($this->como($this->user, 'GET', 'manutencao')->assertOk()->viewData('page')['props']['clientes'])->pluck('nome', 'id');
+    expect($lista->only([$a, $b, $so])->all())->toEqual([$a => "Padaria {$s} (CO1{$s})", $b => "padaria {$s} (CO2{$s})", $so => "Ótica {$s}"])
+        ->and($lista->has($balcao))->toBeFalse()->and($lista->has($vazio))->toBeFalse();
 });

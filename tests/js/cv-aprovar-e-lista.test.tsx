@@ -38,6 +38,15 @@ const linha = (x: Partial<OrcamentoResumo> = {}): OrcamentoResumo => ({ id: 9, n
 const botao = (nome: RegExp | string) => screen.getByRole('button', { name: nome }) as HTMLButtonElement;
 
 describe('aprovar', () => {
+  it('UC-CVFAC-18 · serviço do contrato, sem material e sem medida, sai por unidade; com medida, em m²', () => {
+    const { container, unmount } = render(<Index podeCriar recentes={[]} orcamento={orcamento({ itens: [{ material_id: null, descricao: 'Limpeza', largura_m: 1, altura_m: 1, quantidade: 2, preco_unitario_m2: 60 }] })} />);
+    expect(contrato('sem-medida')?.textContent).toContain('60,00');
+    expect(container.textContent).toContain('por unidade');
+    unmount();
+    render(<Index podeCriar recentes={[]} orcamento={orcamento()} />);
+    expect(contrato('sem-medida')).toBeNull();
+  });
+
   it('UC-CVOS-12 · sem cliente, o botão fica travado e diz por quê; o link para o cliente continua', () => {
     render(<Index podeCriar recentes={[]} orcamento={orcamento({ cliente: null })} />);
     expect(botao('Aprovar e criar OS').disabled).toBe(true);
@@ -56,6 +65,26 @@ describe('aprovar', () => {
     expect(contrato('segura-aprovar')?.textContent).toBe('Comercial: aprovado por Bia. Falta a aprovação do financeiro, de outra pessoa.');
     rerender(<Index podeCriar recentes={[linha({ faltam_aprovar: [], aprovaram: feitas })]} orcamento={orcamento({ aprovacoes: { faltam: ['financeiro'], feitas } })} />);
     expect(botao('Aprovar e criar OS').disabled).toBe(false); // a segunda chegou e a lista recarregou
+  });
+
+  it('UC-CVPNL-24 · cliente com empenho e nenhum escolhido: avisa ao lado de aprovar e grava a escolha', async () => {
+    const funcoes = { repetir: false, perder: null, empenhos: [{ id: 4, numero: '2026NE4', contato_id: 1, saldo: 17 }] };
+    const { rerender } = render(<Index podeCriar funcoes={funcoes} recentes={[linha({ contato_id: 1, empenho_id: null })]} orcamento={orcamento()} />);
+    expect(contrato('empenho-ao-aprovar')?.textContent).toContain('Este cliente tem empenho. Escolha qual vale, ou aprove sem empenho.');
+    rerender(<Index podeCriar funcoes={funcoes} recentes={[linha({ contato_id: 1, empenho_id: 4 })]} orcamento={orcamento()} />);
+    expect(contrato('empenho-ao-aprovar')?.textContent).toBe('Empenho 2026NE4, saldo 17 m²');
+    rerender(<Index podeCriar funcoes={funcoes} recentes={[linha({ contato_id: 2 })]} orcamento={orcamento()} />);
+    expect(contrato('empenho-ao-aprovar')).toBeNull();
+  });
+
+  it('UC-CVSAL-12 · reaberto, a peça diz a área cobrada e o motivo; com o preço mudado, não inventa', () => {
+    const acm = { id: 5, nome: 'ACM', categoria: 'acm', unidade: 'm2', preco_venda_m2: 180, minimo_m2: null, perda_pct: 10 } as never;
+    const item = { material_id: 5, descricao: 'Testeira', largura_m: 3.5, altura_m: 1.2, quantidade: 1, preco_unitario_m2: 180 };
+    render(<Index podeCriar materiais={[acm]} recentes={[]} orcamento={orcamento({ subtotal: 831.6, total: 831.6, itens: [{ ...item, subtotal: 831.6 }] })} />);
+    expect(contrato('cobranca-previa')?.textContent).toBe('Cobrado por 4,62 m² (10% de perda do material)');
+    cleanup();
+    render(<Index podeCriar materiais={[acm]} recentes={[]} orcamento={orcamento({ subtotal: 756, total: 756, itens: [{ ...item, subtotal: 756 }] })} />);
+    expect(contrato('cobranca-previa')).toBeNull();
   });
 
   it('UC-CVOS-13 · aprovou: a OS vira link e a lista recarrega', async () => {
