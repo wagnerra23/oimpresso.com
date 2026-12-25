@@ -12,8 +12,8 @@ use Modules\Vestuario\Exceptions\RemarcacaoRecusada;
 /**
  * US-VEST-032 — remarcação por coleção (decisão [W] 2026-10-27).
  *
- * Escolhe as peças por filtro (categoria, subcategoria, marca, trecho do nome — a "coleção" ainda
- * não é atributo, US-VEST-029), calcula o preço novo e mostra a prévia antes → depois. Gravar exige
+ * Escolhe as peças por filtro (categoria, subcategoria, marca, trecho do nome e, com a chave de loja
+ * `colecao` ligada, coleção, estação e a lista de encalhados do relatório), calcula o preço novo e mostra a prévia antes → depois. Gravar exige
  * a assinatura da prévia: se algum preço mudou depois dela, nada é gravado. Cada lote guarda o preço
  * de antes de cada variação, e reverter só devolve o preço que ninguém mexeu depois.
  *
@@ -24,6 +24,9 @@ use Modules\Vestuario\Exceptions\RemarcacaoRecusada;
 class Remarcacao
 {
     public const LIMITE = 2000;
+
+    /** Um preço por variação, em `filtro.precos`. Só a remarcação programada usa: a rota da tela aceita percentual e valor. */
+    public const LISTA = 'lista';
 
     public function __construct(private Util $util)
     {
@@ -36,7 +39,11 @@ class Remarcacao
         $ignoradas = 0;
         foreach ($this->variacoes($biz, $filtro, $travar) as $v) {
             $antes = round((float) $v->sell_price_inc_tax, 2);
-            $depois = $modo === 'percentual' ? round($antes * (1 + $valor / 100), 2) : round($valor, 2);
+            $depois = match ($modo) {
+                'percentual' => round($antes * (1 + $valor / 100), 2),
+                self::LISTA => round((float) ($filtro['precos'][(int) $v->id] ?? $antes), 2),
+                default => round($valor, 2),
+            };
             if ($depois <= 0 || $depois === $antes) {
                 $ignoradas++;
                 continue;
@@ -175,7 +182,16 @@ class Remarcacao
         if (trim((string) ($f['nome'] ?? '')) !== '') {
             $q->where('p.name', 'like', '%' . addcslashes(trim($f['nome']), '%_\\') . '%');
         }
-        if (! array_filter([$f['category_id'] ?? null, $f['sub_category_id'] ?? null, $f['brand_id'] ?? null, trim((string) ($f['nome'] ?? ''))])) {
+        foreach (['colecao', 'estacao'] as $c) { // UC-VLOJ-161
+            if (trim((string) ($f[$c] ?? '')) !== '') {
+                $q->where("p.$c", trim((string) $f[$c]));
+            }
+        }
+        if (! empty($f['produtos'])) {
+            $q->whereIn('p.id', array_map('intval', (array) $f['produtos']));
+        }
+        if (! array_filter([$f['category_id'] ?? null, $f['sub_category_id'] ?? null, $f['brand_id'] ?? null, trim((string) ($f['nome'] ?? '')),
+            trim((string) ($f['colecao'] ?? '')), trim((string) ($f['estacao'] ?? '')), $f['produtos'] ?? null])) {
             throw new RemarcacaoRecusada('Escolha ao menos um filtro: categoria, subcategoria, marca ou nome.');
         }
 

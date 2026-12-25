@@ -78,6 +78,7 @@ class StockAdjustmentController extends Controller
                         'final_total',
                         'total_amount_recovered',
                         'additional_notes',
+                        'transactions.motivo_do_ajuste',
                         'transactions.id as DT_RowId',
                         DB::raw("CONCAT(COALESCE(u.surname, ''),' ',COALESCE(u.first_name, ''),' ',COALESCE(u.last_name,'')) as added_by")
                     );
@@ -134,6 +135,7 @@ class StockAdjustmentController extends Controller
                         }
                     }
                 )
+                ->editColumn('additional_notes', fn ($row) => \App\Services\Loja\MotivoDoAjuste::comObservacao($row->motivo_do_ajuste, $row->additional_notes))
                 ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
                 ->editColumn('adjustment_type', function ($row) {
                     return __('stock_adjustment.'.$row->adjustment_type);
@@ -173,6 +175,7 @@ class StockAdjustmentController extends Controller
                 'transactions.final_total',
                 'transactions.total_amount_recovered',
                 'transactions.additional_notes',
+                'transactions.motivo_do_ajuste',
                 DB::raw("CONCAT(COALESCE(u.surname, ''),' ',COALESCE(u.first_name, ''),' ',COALESCE(u.last_name,'')) as added_by")
             );
 
@@ -216,6 +219,7 @@ class StockAdjustmentController extends Controller
                 'final_total' => (float) $r->final_total,
                 'total_amount_recovered' => (float) ($r->total_amount_recovered ?? 0),
                 'additional_notes' => $r->additional_notes,
+                'motivo' => \App\Services\Loja\MotivoDoAjuste::nome($r->getAttribute('motivo_do_ajuste')),
                 'added_by' => trim(preg_replace('/\\s+/', ' ', $r->added_by ?? '')),
             ]),
             'filters' => [
@@ -269,6 +273,7 @@ class StockAdjustmentController extends Controller
         return Inertia::render('StockAdjustment/Create', [
             'business_locations' => $business_locations,
             'default_datetime' => now()->format('Y-m-d H:i:s'),
+            'motivos' => \App\Services\Loja\MotivoDoAjuste::MOTIVOS,
             'permissions' => [
                 'view_purchase_price' => $user->can('view_purchase_price'),
                 // UI-only: decide apenas o `readonly` do campo na tela — o servidor não re-checa
@@ -289,6 +294,8 @@ class StockAdjustmentController extends Controller
         if (! auth()->user()->can('purchase.create')) {
             abort(403, 'Unauthorized action.');
         }
+        // UC-VLOJ-237: opcional. Não muda valor nem estoque, só diz por quê.
+        $motivo = $request->validate(['motivo_do_ajuste' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(\App\Services\Loja\MotivoDoAjuste::MOTIVOS))]])['motivo_do_ajuste'] ?? null;
 
         // US-ESTOQUE-006: conferido no servidor, antes de gravar.
         $negocio = (int) $request->session()->get('user.business_id');
@@ -318,6 +325,7 @@ class StockAdjustmentController extends Controller
 
             $input_data['final_total'] = $total;
             $input_data['type'] = 'stock_adjustment';
+            $input_data['motivo_do_ajuste'] = $motivo ?: null;
             $input_data['business_id'] = $business_id;
             $input_data['created_by'] = $user_id;
             // A tela React manda a data em ISO (o que o <input type="datetime-local"> produz); a
@@ -467,6 +475,7 @@ class StockAdjustmentController extends Controller
             'adjustment_type' => $stock_adjustment->adjustment_type,
             'tipo' => __('stock_adjustment.' . $stock_adjustment->adjustment_type),
             'additional_notes' => $stock_adjustment->additional_notes,
+            'motivo' => \App\Services\Loja\MotivoDoAjuste::nome($stock_adjustment->motivo_do_ajuste),
             'pode_ver_preco' => $pode_ver_preco,
             'linhas' => $linhas,
             'final_total' => $pode_ver_preco ? (float) $stock_adjustment->final_total : null,

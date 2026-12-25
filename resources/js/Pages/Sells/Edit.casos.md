@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-24"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-20, kit e adicional). A linha passa a guardar as peças do kit e os
@@ -314,6 +314,20 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** venda valendo de novo, com a cobrança reaberta e o estoque sem baixar.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-CARNED-01 · Refazer as parcelas
+- **Persona:** vendedora
+- **Aceite:** Dado uma venda com carnê · Quando abre a edição · Então vê as parcelas, e só pede para refazer se marcar, começando pelas que faltam
+- **Teste:** `tests/js/loja-editar-venda-com-carne.test.tsx`
+- **Regressão que defende:** carnê apagado sem ninguém pedir
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-CARNED-02 · O motivo da recusa
+- **Persona:** vendedora
+- **Aceite:** Dado a edição recusada · Então a mensagem do servidor aparece; erro de verdade segue como erro
+- **Teste:** `tests/js/loja-editar-venda-com-carne.test.tsx`
+- **Regressão que defende:** tela de erro no lugar do motivo
+- **Status: ⬜** (contrato nasce neste PR)
+
 ## UC-SEDIT-22 · Salvar a edição de uma venda paga não apaga o pagamento `[V0]` `[must]`
 - **Persona:** quem corrige uma observação ou endereço numa venda que já foi paga.
 - **Aceite:** Dado uma venda de 60,00 paga · Quando salva a edição sem mexer no pagamento · Então o pagamento continua lá e a venda segue paga.
@@ -329,4 +343,5 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
 
 ## Trilha do tempo
+- 2026-12-24 · [CC] +UC-CARNED-01 e 02: venda com carnê pede para refazer as parcelas quando o total muda, e a recusa mostra o motivo. Servidor em UC-VLOJ-597 a 603. `last_run` 2026-12-17 → 2026-12-24 (G-6).
 - 2026-12-06 · [CL] revalidação G-6 (lote ux-vendas): o aviso de anexo acima de 5 MB saiu do `window.alert` para mensagem no próprio campo (`role="alert"` + `aria-describedby`). O limite de 5 MB e o envio não mudam — nenhum UC desta tela muda. Não toca cálculo de valor nem estoque. A pergunta "recuperar rascunho" segue no `window.confirm` de propósito: tela Tier 0, fora deste lote de baixo risco.

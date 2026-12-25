@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Jana\Services\Cache;
 
 use App\Contracts\Motor\ConversaDoMotor;
+use Modules\Jana\Ai\Tools\Loja\PecasDaLojaTool;
 use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Throwable;
 
@@ -52,8 +53,8 @@ class RegraDaRespostaGuardada
     public function podeGuardar(string $mensagem, iterable $ferramentas): bool
     {
         foreach ($ferramentas as $f) {
-            // Ferramenta que monta cartão (motor, orçamento pela conversa): a resposta é da hora, nunca guardada.
-            if (in_array($f->name ?? null, array_map('class_basename', MotorPerguntarChatTool::FERRAMENTAS_COM_CARTAO), true)) {
+            // Ferramenta que monta cartão (motor, orçamento pela conversa) ou diz o estoque: a resposta é da hora, nunca guardada.
+            if (in_array($f->name ?? null, [...array_map('class_basename', MotorPerguntarChatTool::FERRAMENTAS_COM_CARTAO), class_basename(PecasDaLojaTool::class)], true)) {
                 return false;
             }
         }
