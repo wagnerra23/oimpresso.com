@@ -288,6 +288,20 @@ it('UC-COMI-12: com a venda dividida, a soma das partes fecha no centavo com a v
     expect($linhas)->toHaveCount(2)->and(round((float) $linhas->sum('base'), 2))->toEqual(100.01);
 });
 
+it('UC-COMI-19: a divisão da loja vale na comissão do mês e no relatório, e vence a da oficina na mesma venda', function () {
+    app(\App\Services\Sells\RegrasDeComissao::class)->salvar($this->biz, ['divide' => true]);
+    $v = comissaoVenda($this, 100, '2026-11-05', $this->ana->id, ['commission_split' => json_encode(['mecanico_id' => $this->ana->id, 'mecanico_pct' => 50, 'balcao_id' => $this->bia->id, 'balcao_pct' => 50])]);
+    foreach ([[$this->ana->id, 70], [$this->bia->id, 30]] as [$quem, $pct]) {
+        DB::table('loja_venda_vendedoras')->insert(['business_id' => $this->biz, 'transaction_id' => $v->id, 'user_id' => $quem, 'pct' => $pct, 'created_by' => $this->chefe->id, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $bases = fn () => [comissaoDe($this, $this->ana->id, '2026-11')['base'], comissaoDe($this, $this->bia->id, '2026-11')['base']];
+    $relatorio = fn (int $quem) => (float) app(\App\Utils\TransactionUtil::class)->getTotalSellCommission($this->biz, '2026-11-01', '2026-11-30', null, $quem)['total_sales_with_commission'];
+
+    expect($bases())->toEqual([50.0, 50.0])->and([$relatorio($this->ana->id), $relatorio($this->bia->id)])->toEqual([50.0, 50.0]);
+    app(\App\Services\Loja\RegrasDaLoja::class)->definir($this->biz, 'venda_dividida', true);
+    expect($bases())->toEqual([70.0, 30.0])->and([$relatorio($this->ana->id), $relatorio($this->bia->id)])->toEqual([70.0, 30.0]);
+});
+
 it('UC-COMI-13: mensalidade paga dá comissão a quem tem regra para o cliente, no mês em que ele pagou', function () {
     app(FuncoesDaGestao::class)->mudar($this->biz, ['comissao_por_regra' => true]);
     $cliente = Tests\Support\GestaoFixture::cliente($this->biz, 'Cliente Mensal');

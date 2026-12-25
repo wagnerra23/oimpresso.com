@@ -123,6 +123,12 @@ last_run: "2026-12-25"
 
 ---
 
+## UC-COMI-19 · A divisão da loja vale na comissão do mês e no relatório, e vence a da oficina na mesma venda
+- **Teste:** `tests/Feature/GestaoPessoas/ComissaoDoMesTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## UC-PROV-07 · Venda cancelada deixa de dar comissão
 - **Teste:** `tests/Feature/GestaoPessoas/ProvasDeGestaoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
 - **Status: 🧪**
