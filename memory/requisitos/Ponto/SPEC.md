@@ -544,7 +544,7 @@ a diferença sem gravar. O cálculo automático (`apuracao.automatica`) nasce de
 > owner: wagner · status: review · type: story · origin: levantamento de gestão de 2026-12-24
 
 Parâmetro `marcacao.aceita_offline`, desligado. A batida leva a hora do aparelho, `dispositivo_id` começando em `mobile:off:`,
-prazo de 72 horas, e entra na fila de conferência. Aceite: `UC-REPP-24`.
+prazo de 72 horas, e entra na fila de conferência. Aceite: `UC-REPP-25`.
 
 ### US-PONTO-025 · Regra de ponto por loja
 

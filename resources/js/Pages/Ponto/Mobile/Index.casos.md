@@ -177,10 +177,10 @@ last_run: "2026-12-24"
 - **Teste:** `EspelhoCienciaContratoTest.php` — *"UC-REPP-23"*.
 - **Status: 🧪**
 
-## UC-REPP-24 · Sem internet, a batida fica no aparelho, sobe uma vez só e vai para o gestor conferir
+## UC-REPP-25 · Sem internet, a batida fica no aparelho, sobe uma vez só e vai para o gestor conferir
 - **Origem:** US-PONTO-024.
 - **Aceite:** Dado a empresa que aceita ponto sem internet · Quando a rede falha ao marcar · Então a batida fica guardada com a hora do aparelho e sobe sozinha na próxima conexão, na ordem; o reenvio não duplica, a batida entra na fila do gestor, e hora no futuro ou com mais de 72 horas é recusada. Na empresa que não aceita (padrão), a tela avisa que não registrou.
-- **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-24"* e `tests/ponto-offline.test.tsx`.
+- **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-25"* e `tests/ponto-offline.test.tsx`.
 - **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

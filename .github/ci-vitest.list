@@ -272,6 +272,6 @@ tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx
 tests/js/crm-vendas-telas.test.tsx
 # Comportamento React — Atendimento completo, função desligada não aparece e o que falhou não se perde (US-WA-335)
 tests/js/caixa-unificada-atendimento-completo.test.tsx
-# Comportamento React — telas de Gestão e ponto batido sem internet (UC-COMI-02, UC-REPP-24)
+# Comportamento React — telas de Gestão e ponto batido sem internet (UC-COMI-02, UC-REPP-25)
 tests/gestao-telas.test.tsx
 tests/ponto-offline.test.tsx
