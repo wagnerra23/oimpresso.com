@@ -14,9 +14,7 @@ module: ComunicacaoVisual
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ComunicacaoVisual/**` + `resources/js/Pages/ComunicacaoVisual/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 446 arquivos em 19 papéis.
-
-## Controllers — 46
+## Controllers
 
 - [AgendaController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/AgendaController.php)
 - [ApontamentoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/ApontamentoController.php)
@@ -65,17 +63,17 @@ module: ComunicacaoVisual
 - [TipoInstalacaoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/TipoInstalacaoController.php)
 - [VisitaController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/VisitaController.php)
 
-## Requests (validação) — 2
+## Requests (validação)
 
 - [AgendarInstalacaoRequest.php](../../../Modules/ComunicacaoVisual/Http/Requests/AgendarInstalacaoRequest.php)
 - [AprovarOrcamentoRequest.php](../../../Modules/ComunicacaoVisual/Http/Requests/AprovarOrcamentoRequest.php)
 
-## Middleware — 2
+## Middleware
 
 - [ComunicacaoVisualLiberado.php](../../../Modules/ComunicacaoVisual/Http/Middleware/ComunicacaoVisualLiberado.php)
 - [DataEhTexto.php](../../../Modules/ComunicacaoVisual/Http/Middleware/DataEhTexto.php)
 
-## Services — 102
+## Services
 
 - [AceiteDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php)
 - [AgendaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/AgendaInstalacao.php)
@@ -180,7 +178,7 @@ module: ComunicacaoVisual
 - [VisitaTecnica.php](../../../Modules/ComunicacaoVisual/Services/VisitaTecnica.php)
 - [VisitaViraOrcamento.php](../../../Modules/ComunicacaoVisual/Services/VisitaViraOrcamento.php)
 
-## Models / Entities — 41
+## Models / Entities
 
 - [Acabamento.php](../../../Modules/ComunicacaoVisual/Entities/Acabamento.php)
 - [Apontamento.php](../../../Modules/ComunicacaoVisual/Entities/Apontamento.php)
@@ -224,13 +222,13 @@ module: ComunicacaoVisual
 - [Visita.php](../../../Modules/ComunicacaoVisual/Entities/Visita.php)
 - [VisitaMedida.php](../../../Modules/ComunicacaoVisual/Entities/VisitaMedida.php)
 
-## Events / Listeners — 3
+## Events / Listeners
 
 - [InstalacaoAgendada.php](../../../Modules/ComunicacaoVisual/Events/InstalacaoAgendada.php)
 - [InstalacaoConcluida.php](../../../Modules/ComunicacaoVisual/Events/InstalacaoConcluida.php)
 - [OsPronta.php](../../../Modules/ComunicacaoVisual/Events/OsPronta.php)
 
-## Console / Commands — 6
+## Console / Commands
 
 - [AvisosDoDiaCommand.php](../../../Modules/ComunicacaoVisual/Console/Commands/AvisosDoDiaCommand.php)
 - [ComvisHealthCommand.php](../../../Modules/ComunicacaoVisual/Console/Commands/ComvisHealthCommand.php)
@@ -239,16 +237,16 @@ module: ComunicacaoVisual
 - [ManhaCommand.php](../../../Modules/ComunicacaoVisual/Console/Commands/ManhaCommand.php)
 - [PrepararFaturamentoCommand.php](../../../Modules/ComunicacaoVisual/Console/Commands/PrepararFaturamentoCommand.php)
 
-## Providers — 2
+## Providers
 
 - [ComunicacaoVisualServiceProvider.php](../../../Modules/ComunicacaoVisual/Providers/ComunicacaoVisualServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/ComunicacaoVisual/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/ComunicacaoVisual/Routes/web.php)
 
-## Migrations (schema) — 35
+## Migrations (schema)
 
 - [2026_05_10_000040_create_comvis_materiais_table.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_05_10_000040_create_comvis_materiais_table.php)
 - [2026_05_10_000041_create_comvis_orcamentos_table.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_05_10_000041_create_comvis_orcamentos_table.php)
@@ -286,18 +284,18 @@ module: ComunicacaoVisual
 - [2026_12_24_220000_add_dados_do_documento_as_pendencias.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_220000_add_dados_do_documento_as_pendencias.php)
 - [2026_12_24_230000_add_liberacao_e_consumo_a_os_cv.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_24_230000_add_liberacao_e_consumo_a_os_cv.php)
 
-## Seeders — 3
+## Seeders
 
 - [GraficaExtremeFicticiaSeeder.php](../../../Modules/ComunicacaoVisual/Database/Seeders/GraficaExtremeFicticiaSeeder.php)
 - [MaterialSeeder.php](../../../Modules/ComunicacaoVisual/Database/Seeders/MaterialSeeder.php)
 - [RepairSettingsSeeder.php](../../../Modules/ComunicacaoVisual/Database/Seeders/RepairSettingsSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/ComunicacaoVisual/Config/config.php)
 - [retention.php](../../../Modules/ComunicacaoVisual/Config/retention.php)
 
-## Views (Blade) — 7
+## Views (Blade)
 
 - [etiquetas-loja.blade.php](../../../Modules/ComunicacaoVisual/Resources/views/pdf/etiquetas-loja.blade.php)
 - [etiquetas-ponto.blade.php](../../../Modules/ComunicacaoVisual/Resources/views/pdf/etiquetas-ponto.blade.php)
@@ -307,7 +305,7 @@ module: ComunicacaoVisual
 - [protocolo-instalacao.blade.php](../../../Modules/ComunicacaoVisual/Resources/views/pdf/protocolo-instalacao.blade.php)
 - [relatorio-campanha.blade.php](../../../Modules/ComunicacaoVisual/Resources/views/pdf/relatorio-campanha.blade.php)
 
-## Telas (Inertia/React) — 23
+## Telas (Inertia/React)
 
 - [AceitePublico.tsx](../../../resources/js/Pages/ComunicacaoVisual/AceitePublico.tsx)
 - [Agenda.tsx](../../../resources/js/Pages/ComunicacaoVisual/Agenda.tsx)
@@ -333,7 +331,7 @@ module: ComunicacaoVisual
 - [Visita.tsx](../../../resources/js/Pages/ComunicacaoVisual/Visita.tsx)
 - [Visitas.tsx](../../../resources/js/Pages/ComunicacaoVisual/Visitas.tsx)
 
-## Componentes / apoio de tela — 20
+## Componentes / apoio de tela
 
 - [AcoesDoOrcamento.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/AcoesDoOrcamento.tsx)
 - [Automacao.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/Automacao.tsx)
@@ -356,7 +354,7 @@ module: ComunicacaoVisual
 - [Veiculo.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/Veiculo.tsx)
 - [campo.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/campo.tsx)
 
-## Charters (lei da tela) — 23
+## Charters (lei da tela)
 
 - [AceitePublico.charter.md](../../../resources/js/Pages/ComunicacaoVisual/AceitePublico.charter.md)
 - [Agenda.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Agenda.charter.md)
@@ -382,7 +380,7 @@ module: ComunicacaoVisual
 - [Visita.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Visita.charter.md)
 - [Visitas.charter.md](../../../resources/js/Pages/ComunicacaoVisual/Visitas.charter.md)
 
-## Casos (contrato UC) — 23
+## Casos (contrato UC)
 
 - [AceitePublico.casos.md](../../../resources/js/Pages/ComunicacaoVisual/AceitePublico.casos.md)
 - [Agenda.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Agenda.casos.md)
@@ -408,13 +406,13 @@ module: ComunicacaoVisual
 - [Visita.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Visita.casos.md)
 - [Visitas.casos.md](../../../resources/js/Pages/ComunicacaoVisual/Visitas.casos.md)
 
-## Testes (Pest) — 87
+## Testes (Pest)
 
-- 86 em [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
-- 1 em [Modules/ComunicacaoVisual/Tests/Support/](../../../Modules/ComunicacaoVisual/Tests/Support)
+- [Modules/ComunicacaoVisual/Tests/Feature/](../../../Modules/ComunicacaoVisual/Tests/Feature)
+- [Modules/ComunicacaoVisual/Tests/Support/](../../../Modules/ComunicacaoVisual/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 18
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [AtendenteDoClienteAgent.php](../../../Modules/ComunicacaoVisual/Ai/AtendenteDoClienteAgent.php)
 - [LeitorDePedidoAgent.php](../../../Modules/ComunicacaoVisual/Ai/LeitorDePedidoAgent.php)

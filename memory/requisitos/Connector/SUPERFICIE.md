@@ -14,9 +14,7 @@ module: Connector
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Connector/**` + `resources/js/Pages/Connector/**` + `resources/js/Pages/Api/**` (namespaces Inertia `Connector`, `Api`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Connector` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 148 arquivos em 19 papéis.
-
-## Controllers — 30
+## Controllers
 
 - [ApiController.php](../../../Modules/Connector/Http/Controllers/Api/ApiController.php)
 - [AttendanceController.php](../../../Modules/Connector/Http/Controllers/Api/AttendanceController.php)
@@ -49,7 +47,7 @@ module: Connector
 - [InstallController.php](../../../Modules/Connector/Http/Controllers/InstallController.php)
 - [WebhookDestinoController.php](../../../Modules/Connector/Http/Controllers/WebhookDestinoController.php)
 
-## Requests (validação) — 16
+## Requests (validação)
 
 - [AcceptDelphiTokenHandshakeRequest.php](../../../Modules/Connector/Http/Requests/AcceptDelphiTokenHandshakeRequest.php)
 - [RegisterUserRequest.php](../../../Modules/Connector/Http/Requests/RegisterUserRequest.php)
@@ -68,12 +66,12 @@ module: Connector
 - [UpdateContactApiRequest.php](../../../Modules/Connector/Http/Requests/UpdateContactApiRequest.php)
 - [UpdateFollowUpRequest.php](../../../Modules/Connector/Http/Requests/UpdateFollowUpRequest.php)
 
-## Middleware — 2
+## Middleware
 
 - [CheckDemo.php](../../../Modules/Connector/Http/Middleware/CheckDemo.php)
 - [LimitaChamadaSemLogin.php](../../../Modules/Connector/Http/Middleware/LimitaChamadaSemLogin.php)
 
-## Services — 8
+## Services
 
 - [ContactPayloadValidatorService.php](../../../Modules/Connector/Services/ContactPayloadValidatorService.php)
 - [DelphiSyncService.php](../../../Modules/Connector/Services/DelphiSyncService.php)
@@ -84,71 +82,71 @@ module: Connector
 - [UrlDestinoRecusada.php](../../../Modules/Connector/Services/WebhookSaida/UrlDestinoRecusada.php)
 - [ValidadorUrlDestino.php](../../../Modules/Connector/Services/WebhookSaida/ValidadorUrlDestino.php)
 
-## Models / Entities — 2
+## Models / Entities
 
 - [WebhookDestino.php](../../../Modules/Connector/Entities/WebhookDestino.php)
 - [WebhookEntrega.php](../../../Modules/Connector/Entities/WebhookEntrega.php)
 
-## Jobs — 1
+## Jobs
 
 - [EnviarWebhookSaidaJob.php](../../../Modules/Connector/Jobs/EnviarWebhookSaidaJob.php)
 
-## Events / Listeners — 1
+## Events / Listeners
 
 - [VendaFinalizadaParaWebhookSaida.php](../../../Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php)
 
-## Console / Commands — 1
+## Console / Commands
 
 - [ConnectorHealthCommand.php](../../../Modules/Connector/Console/Commands/ConnectorHealthCommand.php)
 
-## Providers — 3
+## Providers
 
 - [AuthConnectorServiceProvider.php](../../../Modules/Connector/Providers/AuthConnectorServiceProvider.php)
 - [ConnectorServiceProvider.php](../../../Modules/Connector/Providers/ConnectorServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Connector/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Connector/Routes/api.php)
 - [web.php](../../../Modules/Connector/Routes/web.php)
 
-## Migrations (schema) — 3
+## Migrations (schema)
 
 - [2020_08_18_123107_add_connector_module_version_to_system_table.php](../../../Modules/Connector/Database/Migrations/2020_08_18_123107_add_connector_module_version_to_system_table.php)
 - [2026_10_26_000001_create_connector_webhooks_saida_tables.php](../../../Modules/Connector/Database/Migrations/2026_10_26_000001_create_connector_webhooks_saida_tables.php)
 - [2026_12_22_120000_add_chave_unica_to_connector_webhook_entregas.php](../../../Modules/Connector/Database/Migrations/2026_12_22_120000_add_chave_unica_to_connector_webhook_entregas.php)
 
-## Seeders — 1
+## Seeders
 
 - [ConnectorDatabaseSeeder.php](../../../Modules/Connector/Database/Seeders/ConnectorDatabaseSeeder.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/Connector/Config/config.php)
 
-## Telas (Inertia/React) — 1
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../Modules/Connector/Resources/js/Pages/Api/Index.tsx)
 
-## Componentes / apoio de tela — 2
+## Componentes / apoio de tela
 
 - [ConnectorAbas.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/ConnectorAbas.tsx)
 - [QuemUsa.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/QuemUsa.tsx)
 
-## Charters (lei da tela) — 1
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.charter.md)
 
-## Casos (contrato UC) — 1
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.casos.md)
 
-## Testes (Pest) — 25
+## Testes (Pest)
 
-- 25 em [Modules/Connector/Tests/Feature/](../../../Modules/Connector/Tests/Feature)
+- [Modules/Connector/Tests/Feature/](../../../Modules/Connector/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 47
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitkeep](../../../Modules/Connector/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Connector/Console/.gitkeep)
