@@ -146,7 +146,9 @@ describe('Calculadora CV · acabamentos, instalação e entrega', () => {
 
     fireEvent.change(screen.getByLabelText('Descrição da peça'), { target: { value: 'Lona fachada nova' } });
     fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Salvar alterações/ }));
+    const salvar = await screen.findByRole('button', { name: /Salvar alterações/ });
+    await waitFor(() => expect((salvar as HTMLButtonElement).disabled).toBe(false)); // fica travado até a conferência voltar
+    fireEvent.click(salvar);
 
     await waitFor(() => expect(fetchMock().mock.calls.length).toBe(2));
     const salvo = JSON.parse(fetchMock().mock.calls[1][1].body);
