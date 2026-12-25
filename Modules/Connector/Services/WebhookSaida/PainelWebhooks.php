@@ -15,6 +15,27 @@ class PainelWebhooks
 {
     public const ULTIMOS = 20;
 
+    /** evento => o nome na tela e o que vai no aviso. Só aparece o que o disparador desta versão emite. */
+    private const ROTULOS = [
+        DisparadorWebhookSaida::VENDA_FINALIZADA => ['Venda finalizada', 'Número, data, total e situação do pagamento'],
+        'conversa.situacao' => ['Conversa do atendimento mudou', 'O que mudou, a situação e o código da conversa'],
+    ];
+
+    private const NA_CONVERSA = ['nova' => 'começou', 'cliente_voltou' => 'reaberta pelo cliente', 'responsavel' => 'mudou de responsável'];
+
+    /** O que um destino pode assinar. @return list<array{chave: string, nome: string, vai: string}> */
+    public function eventos(): array
+    {
+        $saida = [];
+        foreach (self::ROTULOS as $chave => [$nome, $vai]) {
+            if (in_array($chave, DisparadorWebhookSaida::EVENTOS, true)) {
+                $saida[] = ['chave' => $chave, 'nome' => $nome, 'vai' => $vai];
+            }
+        }
+
+        return $saida;
+    }
+
     /** @return array{destinos: array<int, array<string, mixed>>, avisos: array<int, array<string, mixed>>} */
     public function daEmpresa(int $businessId): array
     {
@@ -23,7 +44,7 @@ class PainelWebhooks
 
         $destinos = WebhookDestino::query()->with('empresa:id,name')->where('business_id', $businessId)
             ->orderByDesc('ativo')->orderByDesc('id')
-            ->get(['id', 'business_id', 'url', 'ativo', 'created_at']);
+            ->get(['id', 'business_id', 'url', 'eventos', 'ativo', 'created_at']);
 
         $avisos = WebhookEntrega::query()->where('business_id', $businessId)
             ->orderByDesc('id')->limit(self::ULTIMOS)->get();
@@ -34,6 +55,7 @@ class PainelWebhooks
                 'id' => $d->id,
                 'empresa' => (string) $d->empresa?->name,
                 'url' => $d->url,
+                'avisa' => array_map(fn (string $e) => self::ROTULOS[$e][0] ?? $e, (array) $d->eventos),
                 'ativo' => $d->ativo,
                 'criado' => $d->created_at?->format('d/m/Y'),
                 'ultimo_aviso' => isset($ultimos[$d->id]) ? date('d/m/Y H:i', (int) strtotime((string) $ultimos[$d->id])) : null,
@@ -41,13 +63,20 @@ class PainelWebhooks
             'avisos' => $avisos->map(fn (WebhookEntrega $e) => [
                 'id' => $e->id,
                 'quando' => $e->created_at?->format('d/m/Y H:i'),
-                'aviso' => 'Venda '.($e->payload['dados']['numero'] ?? $e->recurso_id).' finalizada',
+                'aviso' => $this->oQueFoi($e),
                 'url' => (string) ($urls[$e->destino_id] ?? ''),
                 'situacao' => $e->status,
                 'detalhe' => $this->detalhe($e),
                 'tentativas' => $e->tentativas,
             ])->all(),
         ];
+    }
+
+    private function oQueFoi(WebhookEntrega $e): string
+    {
+        return $e->evento === 'conversa.situacao'
+            ? 'Conversa '.$e->recurso_id.' '.(self::NA_CONVERSA[$e->payload['dados']['o_que'] ?? ''] ?? 'mudou de situação')
+            : 'Venda '.($e->payload['dados']['numero'] ?? $e->recurso_id).' finalizada';
     }
 
     /** Resultado em palavras. O texto técnico de `ultimo_erro` (classe da exceção, SQL) não vai à tela. */

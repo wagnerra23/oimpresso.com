@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Connector\Entities\WebhookDestino;
 use Modules\Connector\Http\Requests\StoreWebhookDestinoRequest;
-use Modules\Connector\Services\WebhookSaida\DisparadorWebhookSaida;
 use Throwable;
 
 /**
@@ -28,7 +27,7 @@ class WebhookDestinoController extends Controller
             'business_id' => $request->empresaDaSessao(),
             'url' => $request->validated('url'),
             'segredo' => $segredo,
-            'eventos' => [DisparadorWebhookSaida::VENDA_FINALIZADA],
+            'eventos' => $request->eventos(),
             'ativo' => true,
             'created_by' => $request->user()->id,
         ]);

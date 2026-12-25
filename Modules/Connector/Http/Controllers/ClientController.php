@@ -108,6 +108,7 @@ class ClientController extends Controller
             // Aba Webhooks (US-CONN-021): destinos e avisos da empresa da sessao. Eager como os
             // clients: poucas linhas, consultas com indice. O segredo so vem no flash da criacao.
             'webhooks' => $is_demo ? ['destinos' => [], 'avisos' => []] : app(PainelWebhooks::class)->daEmpresa((int) $business_id),
+            'webhook_eventos' => app(PainelWebhooks::class)->eventos(),
             'empresa' => ['id' => (int) $business_id, 'nome' => (string) Business::whereKey($business_id)->value('name')],
             'webhook_segredo' => $is_demo ? null : session('connector_webhook_segredo'),
         ]);
