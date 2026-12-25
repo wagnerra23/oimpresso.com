@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Contracts\Financeiro\RecebimentoDeFora;
 use App\Services\Loja\CompraDaFuncionaria;
 use App\Transaction;
 use App\TransactionPayment;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Modules\Financeiro\Services\Recursos\DesfazerBaixa;
-use Modules\PaymentGateway\Listeners\LancarPagamentoDaCobrancaNaVenda;
 
 /**
  * O que não se exclui da venda ou da compra pela lixeira do recebimento (UC-VLOJ-797), e a trava de quem exclui junto.
@@ -45,15 +44,17 @@ final class ExclusaoDoRecebimento
         foreach ($juntos as $p) {
             // Cartão pago no link do documento: excluído, a venda voltaria a dever e o mesmo link cobraria de novo.
             if (! empty($p->paid_through_link) || ! empty($p->gateway)
-                || str_starts_with((string) $p->transaction_no, LancarPagamentoDaCobrancaNaVenda::PREFIXO) || str_starts_with((string) $p->transaction_no, LancarPagamentoDaCobrancaNaVenda::PREFIXO_TITULO)) {
-                return DesfazerBaixa::DO_BANCO;
+                || str_starts_with((string) $p->transaction_no, RecebimentoDeFora::MARCA_DA_COBRANCA) || str_starts_with((string) $p->transaction_no, RecebimentoDeFora::MARCA_DA_PARCELA)) {
+                return RecebimentoDeFora::DO_BANCO;
             }
             if ($p->method === CompraDaFuncionaria::METODO && str_starts_with((string) $p->transaction_no, 'FOLHA-')) {
                 return self::FOLHA;
             }
         }
 
-        return PagamentoDaVendaPeloFinanceiro::temTitulos() ? app(DesfazerBaixa::class)->recusaDosPagamentos($businessId, $juntos->pluck('id')->all()) : null;
+        return PagamentoDaVendaPeloFinanceiro::temTitulos() && app()->bound(RecebimentoDeFora::class)
+            ? app(RecebimentoDeFora::class)->recusaDosPagamentos($businessId, $juntos->pluck('id')->all())
+            : null;
     }
 
     /**
