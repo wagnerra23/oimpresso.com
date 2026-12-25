@@ -106,6 +106,7 @@ class AgendaService
         $agora ??= now();
         $campos = ['status' => $novo];
         if ($novo === 'realizado') {
+            $recordId ??= $this->evolucaoDoDia($a);
             // SUPERADMIN: o registro tem que ser da mesma empresa e do mesmo paciente.
             $assinado = $recordId !== null && Record::withoutGlobalScopes()->where('business_id', $a->business_id)
                 ->where('patient_id', $a->patient_id)->whereKey($recordId)
@@ -132,6 +133,21 @@ class AgendaService
         }
 
         return $a;
+    }
+
+    /** A evolução (ou avaliação) assinada no dia da sessão e que ainda não fechou outra sessão. */
+    private function evolucaoDoDia(Appointment $a): ?int
+    {
+        $dia = $a->starts_at->copy();
+        // SUPERADMIN: só registros da mesma empresa e do mesmo paciente.
+        $id = Record::withoutGlobalScopes()->where('business_id', $a->business_id)->where('patient_id', $a->patient_id)
+            ->whereIn('kind', ['avaliacao', 'evolucao'])
+            ->whereBetween('signed_at', [$dia->copy()->startOfDay(), $dia->copy()->endOfDay()])
+            // SUPERADMIN: as sessões já fechadas, também só da mesma empresa.
+            ->whereNotIn('id', Appointment::withoutGlobalScopes()->where('business_id', $a->business_id)->whereNotNull('record_id')->select('record_id'))
+            ->orderBy('signed_at')->orderBy('id')->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 
     /**

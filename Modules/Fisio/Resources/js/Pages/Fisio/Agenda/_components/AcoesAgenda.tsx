@@ -15,7 +15,7 @@ import { ROTULO_STATUS, podeDesmarcar, proximosStatus, type Atendimento } from '
 
 const hora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const ACAO: Partial<Record<Atendimento['status'], string>> = {
-  confirmado: 'Confirmar', chegou: 'Chegou', em_atendimento: 'Iniciar atendimento', faltou: 'Marcar falta',
+  confirmado: 'Confirmar', chegou: 'Chegou', em_atendimento: 'Iniciar atendimento', faltou: 'Marcar falta', realizado: 'Concluir sessão',
 };
 
 export function AtendimentoAcoes({ a, fechar }: { a: Atendimento; fechar: () => void }) {
@@ -43,6 +43,9 @@ export function AtendimentoAcoes({ a, fechar }: { a: Atendimento; fechar: () => 
               <Button key={s} variant={s === 'faltou' ? 'outline' : 'secondary'} disabled={ocupado} onClick={() => status(s)}>{ACAO[s]}</Button>
             ))}
           </div>
+        )}
+        {a.status === 'em_atendimento' && (
+          <p className="text-sm text-muted-foreground">Para concluir, a evolução precisa estar assinada na <Link href={`/fisio/pacientes/${a.patient_id}`} className="text-primary underline-offset-4 hover:underline">ficha do paciente</Link>.</p>
         )}
         {podeDesmarcar(a.status) && (
           <section className="flex flex-col gap-2 border-t border-border pt-3" aria-label="Desmarcar">

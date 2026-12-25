@@ -28,9 +28,9 @@ const sessao = (extra: Partial<Atendimento> = {}): Atendimento => ({
 beforeEach(() => post.mockReset());
 
 describe('ações da sessão na agenda', () => {
-  it('UC-FAG-06 · status oferecidos seguem as transições do serviço; realizado fica na ficha', () => {
+  it('UC-FAG-06 · status oferecidos seguem as transições do serviço; em atendimento se conclui', () => {
     expect(proximosStatus('agendado')).toEqual(['confirmado', 'chegou', 'em_atendimento', 'faltou']);
-    expect(proximosStatus('em_atendimento')).toEqual([]);
+    expect(proximosStatus('em_atendimento')).toEqual(['realizado']);
     expect(proximosStatus('faltou')).toEqual([]);
   });
 
@@ -46,10 +46,13 @@ describe('ações da sessão na agenda', () => {
     expect(post).toHaveBeenCalledWith('/fisio/agenda/atendimentos/7/cancelar', { por: 'paciente', motivo: null }, expect.any(Object));
   });
 
-  it('UC-FAG-06 · em atendimento não oferece status nem desmarcar', () => {
+  it('UC-FAG-06 · em atendimento só oferece concluir, e diz que a evolução precisa estar assinada', () => {
     render(<AtendimentoAcoes a={sessao({ status: 'em_atendimento' })} fechar={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Desmarcar sessão' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'ficha do paciente' }).getAttribute('href')).toBe('/fisio/pacientes/3');
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir sessão' }));
+    expect(post).toHaveBeenCalledWith('/fisio/agenda/atendimentos/7/status', { status: 'realizado' }, expect.any(Object));
   });
 
   it('UC-FAG-08 · só o paciente travado por faltas mostra "Liberar", que chama a rota do paciente', () => {
