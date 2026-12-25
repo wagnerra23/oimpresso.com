@@ -1093,7 +1093,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/{id}/comissao-por-regra', [\App\Http\Controllers\SellComissaoPorRegraController::class, 'show'])
         ->whereNumber('id')
         ->name('sells.comissao-por-regra');
-    Route::resource('sells', SellController::class)->except(['show'])->middlewareFor(['update', 'destroy'], 'um.por.vez');
+    Route::resource('sells', SellController::class)->except(['show'])->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado:venda']);
     Route::get('/sells/copy-quotation/{id}', [SellPosController::class, 'copyQuotation']);
 
     // Núcleo da gráfica V3: painel da produção
@@ -1145,7 +1145,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/pos/get-featured-products/{location_id}', [SellPosController::class, 'getFeaturedProducts']);
     Route::get('/reset-mapping', [SellController::class, 'resetMapping']);
 
-    Route::resource('pos', SellPosController::class)->middlewareFor('store', \App\Http\Middleware\VendaSoDaPropriaEmpresa::class)->middlewareFor('update', ['um.por.vez', \App\Http\Middleware\VendaSoDaPropriaEmpresa::class])->middlewareFor('destroy', 'um.por.vez');
+    Route::resource('pos', SellPosController::class)->middlewareFor('store', [\App\Http\Middleware\VendaSoDaPropriaEmpresa::class, 'periodo.fechado:venda'])->middlewareFor('update', ['um.por.vez', \App\Http\Middleware\VendaSoDaPropriaEmpresa::class, 'periodo.fechado:venda'])->middlewareFor('destroy', ['um.por.vez', 'periodo.fechado:venda']);
 
     Route::resource('roles', RoleController::class);
 
@@ -1289,17 +1289,17 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('stock-transfers', StockTransferController::class)->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado'])->middlewareFor('index', 'filtro.simples');
 
     Route::get('/opening-stock/add/{product_id}', [OpeningStockController::class, 'add']);
-    Route::post('/opening-stock/save', [OpeningStockController::class, 'save']);
+    Route::post('/opening-stock/save', [OpeningStockController::class, 'save'])->middleware('periodo.fechado');
     // Estoque inicial em janela, na lista de produtos (React): lê os dados e entrega o pedido ao save().
     Route::get('/opening-stock/dados/{product_id}', [OpeningStockController::class, 'dadosDaJanela']);
-    Route::post('/opening-stock/salvar-da-janela', [OpeningStockController::class, 'salvarDaJanela']);
+    Route::post('/opening-stock/salvar-da-janela', [OpeningStockController::class, 'salvarDaJanela'])->middleware('periodo.fechado');
 
     //Customer Groups
     Route::resource('customer-group', CustomerGroupController::class)->except(['create', 'show', 'edit']);
 
     //Import opening stock
     Route::get('/import-opening-stock', [ImportOpeningStockController::class, 'index']);
-    Route::post('/import-opening-stock/store', [ImportOpeningStockController::class, 'store']);
+    Route::post('/import-opening-stock/store', [ImportOpeningStockController::class, 'store'])->middleware('periodo.fechado');
 
     //Sell return
     Route::get('validate-invoice-to-return/{invoice_no}', [SellReturnController::class, 'validateInvoiceToReturn']);
@@ -1700,9 +1700,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/ocorrencia/{ocorrencia}/nfe', [\App\Http\Controllers\DevolucaoCompraController::class, 'emitirNfe'])->whereNumber('ocorrencia')->middleware('throttle:10,1')->name('nfe');
         Route::post('/ocorrencia/{ocorrencia}/nfe/cancelar', [\App\Http\Controllers\DevolucaoCompraController::class, 'cancelarNfe'])->whereNumber('ocorrencia')->middleware('throttle:10,1')->name('nfe.cancelar');
     });
-    Route::post('/purchase-return/update', [CombinedPurchaseReturnController::class, 'update'])->middleware('um.por.vez');
+    Route::post('/purchase-return/update', [CombinedPurchaseReturnController::class, 'update'])->middleware(['um.por.vez', 'periodo.fechado']);
     Route::get('/purchase-return/edit/{id}', [CombinedPurchaseReturnController::class, 'edit']);
-    Route::post('/purchase-return/save', [CombinedPurchaseReturnController::class, 'save']);
+    Route::post('/purchase-return/save', [CombinedPurchaseReturnController::class, 'save'])->middleware('periodo.fechado');
     Route::post('/purchase-return/get_product_row', [CombinedPurchaseReturnController::class, 'getProductRow']);
     Route::get('/purchase-return/create', [CombinedPurchaseReturnController::class, 'create']);
     Route::get('/purchase-return/add/{id}', [PurchaseReturnController::class, 'add']);

@@ -462,6 +462,8 @@ class PurchaseController extends Controller
             'order_statuses' => $orderStatuses,
             'default_purchase_status' => $default_purchase_status,
             'payment_types' => $payment_types,
+            // Só a empresa que compra em outra moeda informa o câmbio; vem o último usado.
+            'cambio' => $currency_details->purchase_in_diff_currency ? ((float) $currency_details->p_exchange_rate ?: 1.0) : null,
             'currency' => [
                 'symbol' => $currency_details->symbol ?? 'R$',
                 'code' => $currency_details->code ?? 'BRL',

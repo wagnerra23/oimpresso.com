@@ -45,7 +45,7 @@ final class CompraRecebidaCustoMedioObserver
             return;
         }
         $id = (int) $tx->id;
-        $this->depoisDoCommit($id, fn (CustoMedioMovel $s) => $s->sincronizar($id, $soSeJaConta));
+        $this->depoisDoCommit((int) $tx->business_id, $id, fn (CustoMedioMovel $s) => $s->sincronizar($id, $soSeJaConta));
     }
 
     private function talvezEstornar(Transaction $tx): void
@@ -55,13 +55,13 @@ final class CompraRecebidaCustoMedioObserver
         }
         $id = (int) $tx->id;
         $biz = (int) $tx->business_id;
-        $this->depoisDoCommit($id, fn (CustoMedioMovel $s) => $s->estornarEntrada($biz, $id));
+        $this->depoisDoCommit($biz, $id, fn (CustoMedioMovel $s) => $s->estornarEntrada($biz, $id));
     }
 
-    private function depoisDoCommit(int $id, callable $acao): void
+    private function depoisDoCommit(int $empresa, int $id, callable $acao): void
     {
         $servico = app(CustoMedioMovel::class);
-        if (! $servico->ligado()) {
+        if (! $servico->ligado($empresa)) {
             return;
         }
 

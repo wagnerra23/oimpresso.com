@@ -39,9 +39,11 @@ use Illuminate\Support\Facades\DB;
  */
 final class CustoMedioMovel implements \App\Contracts\Compras\CustoMedio
 {
-    public function ligado(): bool
+    /** Na instalação inteira pela configuração, ou só na empresa que ligou a regra. */
+    public function ligado(?int $empresa = null): bool
     {
-        return (bool) config('compras.custo_medio_movel', false);
+        return (bool) config('compras.custo_medio_movel', false)
+            || ($empresa !== null && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($empresa, 'custo_medio_movel'));
     }
 
     /** @return list<array<string, mixed>> os recálculos feitos */

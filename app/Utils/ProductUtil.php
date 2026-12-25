@@ -1397,7 +1397,7 @@ class ProductUtil extends Util
         // O observer do custo médio só vê o que muda no total; quantidade e preço trocados no mesmo total chegam por aqui.
         if (app()->bound(\App\Contracts\Compras\CustoMedio::class) && $transaction->type === 'purchase' && $transaction->status === 'received') {
             $medio = app(\App\Contracts\Compras\CustoMedio::class);
-            if ($medio->ligado()) {
+            if ($medio->ligado((int) $transaction->business_id)) {
                 DB::afterCommit(fn () => rescue(fn () => $medio->sincronizar((int) $transaction->id, true)));
             }
         }

@@ -13,8 +13,8 @@ namespace App\Contracts\Compras;
  */
 interface CustoMedio
 {
-    /** A flag `compras.custo_medio_movel` da instalação. Desligada: ninguém mostra custo médio. */
-    public function ligado(): bool;
+    /** Ligado na instalação (`compras.custo_medio_movel`) ou na empresa (regra `custo_medio_movel`). Desligado: ninguém mostra custo médio. */
+    public function ligado(?int $empresa = null): bool;
 
     /** O custo médio vigente num momento (imposto incluso, por unidade base), ou nulo se não havia. */
     public function noMomento(int $biz, int $variationId, string $momento): ?float;

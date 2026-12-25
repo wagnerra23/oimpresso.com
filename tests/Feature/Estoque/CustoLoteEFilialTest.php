@@ -7,6 +7,7 @@ use App\Transaction;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\EstoqueFixture;
+use Tests\Support\PainelDeSuprimentos as Painel;
 use Tests\Support\SuprimentosFixture as S;
 
 uses(DatabaseTransactions::class);
@@ -151,4 +152,103 @@ it('UC-EST-76 · pelas telas: corrigir o preço da compra e devolver ao forneced
 
     $this->post('/purchase-return', ['transaction_id' => $compra->id, 'returns' => [$linha => '10'], 'ref_no' => '', 'tax_id' => '', 'tax_amount' => '0', 'tax_percent' => '0'])->assertRedirect();
     expect(S::saldo($p, $local))->toBe(10.0)->and($medio())->toBe(10.0);
+});
+
+it('UC-EST-77 · mês fechado não muda por nenhuma porta: devolução avulsa, venda, reabrir ordem, sobra, despesa e estoque inicial', function () {
+    S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'purchase.delete', 'sell.create', 'sell.update', 'direct_sell.access', 'sell.delete', 'product.opening_stock', 'manufacturing.access_production', 'superadmin', 'view_purchase_price']);
+    $local = S::local();
+    $f = S::fornecedor();
+    $p = S::produtoComSaldo($local, 20);
+    $antiga = now()->subDays(20);
+    $documento = fn (string $tipo, string $situacao, $quando, array $mais = []): Transaction => Transaction::create($mais + ['business_id' => S::BIZ, 'location_id' => $local, 'type' => $tipo, 'status' => $situacao, 'payment_status' => 'due',
+        'transaction_date' => $quando, 'total_before_tax' => 10, 'final_total' => 10, 'created_by' => EstoqueFixture::userId(S::BIZ)]);
+    [$venda, $orcamento, $ordem] = [$documento('sell', 'final', $antiga), $documento('sell', 'draft', $antiga), $documento('production_purchase', 'received', $antiga, ['mfg_is_final' => 1])];
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'periodo_fechado_ate', (int) now()->subDays(10)->format('Ymd'));
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'reabrir_ordem_finalizada', true);
+
+    // Pelas telas, com o motivo.
+    $devolucao = ['location_id' => $local, 'contact_id' => $f, 'transaction_date' => $antiga->format('d/m/Y H:i'), 'final_total' => '20', 'tax_amount' => '0', 'tax_id' => null,
+        'products' => [['product_id' => $p->productId, 'variation_id' => $p->variationId(), 'quantity' => '2', 'unit_price' => '10']]];
+    $this->post('/purchase-return/save', $devolucao)->assertSessionHasErrors('transaction_date');
+    $this->postJson("/manufacturing/production/{$ordem->id}/reabrir")->assertJson(['success' => false])->assertJsonFragment(['msg' => 'O período até '.now()->subDays(10)->format('d/m/Y').' está fechado. Use uma data depois dele.']);
+    $this->delete("/pos/{$venda->id}", [], ['X-Requested-With' => 'XMLHttpRequest'])->assertJson(['success' => false]);
+    $this->putJson("/pos/{$venda->id}", [])->assertJson(['success' => false]);
+
+    // Pelo documento, que é por onde a API, a importação e o estoque inicial passam.
+    foreach (['purchase_return' => 'final', 'sell' => 'final', 'opening_stock' => 'received', 'sell_return' => 'final'] as $tipo => $situacao) {
+        expect(fn () => $documento($tipo, $situacao, $antiga))->toThrow(DomainException::class, 'está fechado');
+    }
+    expect(fn () => $venda->fresh()->update(['final_total' => 9]))->toThrow(DomainException::class)
+        ->and(fn () => $venda->fresh()->update(['transaction_date' => now()]))->toThrow(DomainException::class)
+        ->and(fn () => $orcamento->fresh()->update(['status' => 'final']))->toThrow(DomainException::class)
+        ->and(fn () => app(App\Services\Suprimentos\DespesaNoCusto::class)->lancar(S::BIZ, $documento('purchase', 'pending', $antiga)->forceFill(['status' => 'received'])->saveQuietly() ? (int) DB::table('transactions')->max('id') : 0, 'Frete', 10, 'valor', 1))->toThrow(DomainException::class, 'está fechado');
+
+    // Recebimento, observação e orçamento antigo não mexem no estoque; o mês aberto segue normal.
+    $venda->fresh()->update(['payment_status' => 'paid', 'additional_notes' => 'pago']);
+    $orcamento->fresh()->update(['final_total' => 12]);
+    $documento('sell', 'final', now());
+    expect($venda->fresh()->payment_status)->toBe('paid')->and((float) $orcamento->fresh()->final_total)->toBe(12.0)->and(S::saldo($p, $local))->toBe(20.0);
+    $this->post('/purchase-return/save', ['transaction_date' => now()->format('d/m/Y H:i')] + $devolucao)->assertSessionHasNoErrors();
+    expect(S::saldo($p, $local))->toBe(18.0);
+});
+
+it('UC-EST-78 · o que está com terceiro ou sem conferência segue no saldo, mas não sai; a perda por ajuste sai', function () {
+    S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'view_purchase_price', 'superadmin']);
+    [$local, $outra] = [S::local(), S::local()];
+    $f = S::fornecedor();
+    $p = S::produtoComSaldo($local, 10);
+    Painel::ligar('material_com_terceiro');
+    $mandar = fn (float $q) => Painel::gravar($this, 'deposito/com-terceiros', ['com' => $f, 'produto' => $p->variationId(), 'local' => $local, 'quantidade' => $q, 'motivo' => 'Conserto', 'saiu' => now()->toDateString(), 'volta_ate' => now()->addDay()->toDateString()]);
+    $mandar(4)->assertOk();
+    $mandar(7)->assertStatus(422); // só 6 livres
+    $transferir = fn (string $q) => $this->post('/stock-transfers', S::transferencia($local, $outra, $p, $q));
+    $transferir('7');
+    expect(S::saldo($p, $local))->toBe(10.0);
+    $transferir('6');
+    expect([S::saldo($p, $local), S::saldo($p, $outra)])->toBe([4.0, 6.0]);
+    $id = array_key_first(Painel::linhas($this, 'deposito/com-terceiros'));
+    Painel::agir($this, 'deposito/com-terceiros', $id, 'voltou', ['quantidade' => 5])->assertStatus(422);
+    Painel::agir($this, 'deposito/com-terceiros', $id, 'voltou', ['quantidade' => 3])->assertOk();
+    $transferir('3');
+    expect(S::saldo($p, $local))->toBe(1.0)->and(Painel::linhas($this, 'deposito/com-terceiros')[$id])->toMatchArray(['resta' => 1, 'voltou' => 3]);
+
+    // Compra de antes da data não trava; a de hoje espera a conferência.
+    $novo = EstoqueFixture::singleProduct(S::BIZ);
+    $regras = app(RegrasDeSuprimentos::class);
+    $regras->definir(S::BIZ, 'conferencia_no_recebimento', true);
+    $regras->definir(S::BIZ, 'bloquear_ate_conferir', (int) now()->format('Ymd'));
+    S::comprar($this, $local, $f, [S::item($novo, '5')], '50', ['transaction_date' => now()->subDays(2)->format('Y-m-d H:i')]);
+    $hoje = S::comprar($this, $local, $f, [S::item($novo, '5')], '50');
+    $this->post('/stock-transfers', S::transferencia($local, $outra, $novo, '6'));
+    expect(S::saldo($novo, $local))->toBe(10.0);
+    $this->post('/stock-transfers', S::transferencia($local, $outra, $novo, '5'));
+    $this->post('/stock-adjustments', S::ajuste($local, $novo, '1'));
+    expect(S::saldo($novo, $local))->toBe(4.0);
+    $linha = (int) DB::table('purchase_lines')->where('transaction_id', $hoje->id)->value('id');
+    app(Modules\Compras\Services\InspecaoDoRecebimento::class)->registrar(S::BIZ, (int) $hoje->id, (int) auth()->id(), [$linha => ['aprovada' => 5, 'reprovada' => 0]]);
+    $this->post('/stock-transfers', S::transferencia($local, $outra, $novo, '4'));
+    expect(S::saldo($novo, $local))->toBe(0.0);
+});
+
+it('UC-EST-79 · prazo por fornecedor se grava na tela e a reposição conta com ele; custo médio liga por empresa', function () {
+    S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'view_purchase_price', 'superadmin']);
+    Painel::ligar('prazo_do_fornecedor', 'custo_medio_movel');
+    $local = S::local();
+    $f = S::fornecedor();
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    $prazo = ['fornecedor' => $f, 'produto' => $p->variationId(), 'dias' => 9];
+    Painel::gravar($this, 'planejamento/prazos', ['dias' => 1.5] + $prazo)->assertStatus(422);
+    Painel::gravar($this, 'planejamento/prazos', $prazo)->assertOk();
+    Painel::gravar($this, 'planejamento/prazos', $prazo)->assertStatus(422);
+    expect((int) DB::table('compras_prazo_fornecedor')->where('business_id', S::BIZ)->where('product_id', $p->productId)->where('contact_id', $f)->value('dias'))->toBe(9);
+    $id = array_key_first(Painel::linhas($this, 'planejamento/prazos'));
+    Painel::agir($this, 'planejamento/prazos', $id, 'mudar', ['dias' => 12])->assertOk();
+    expect(Painel::linhas($this, 'planejamento/prazos')[$id])->toMatchArray(['dias' => 12, 'situacao' => ['Sem pedido medido', 'neutral']]);
+
+    S::comprar($this, $local, $f, [S::item($p, '10', '10')], '100');
+    S::comprar($this, $local, $f, [S::item($p, '10', '20')], '200');
+    expect(Painel::linhas($this, 'custos/medio')[$p->variationId()])->toMatchArray(['medio' => 15, 'antes' => 10, 'saldo' => 20, 'valor' => 300, 'mudou' => 'Compra']);
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'custo_medio_movel', null);
+    S::comprar($this, $local, $f, [S::item($p, '10', '90')], '900');
+    expect((float) DB::table('compras_custo_medio')->where('variation_id', $p->variationId())->value('custo_medio'))->toBe(15.0);
 });

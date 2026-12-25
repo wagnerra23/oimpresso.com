@@ -3425,9 +3425,9 @@ class TransactionUtil extends Util
         $regras = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class);
         $semVencido = $mapping_type === 'production_purchase' && empty($purchase_line_id) && $regras->ligada((int) $business['id'], 'vencido_nao_entra_na_fabricacao');
         $vencePrimeiro = $regras->ligada((int) $business['id'], 'vence_primeiro_sai_primeiro');
-        // US-ESTOQUE-012: o que está em endereço bloqueado ou em inspeção não sai (só a perda, por ajuste).
+        // US-ESTOQUE-012: o que está bloqueado, sem conferência ou com terceiro não sai (só a perda, por ajuste).
         if ($mapping_type !== 'stock_adjustment') {
-            app(\App\Services\Suprimentos\EnderecosDoEstoque::class)->exigirLivre((int) $business['id'], (int) $business['location_id'], $transaction_lines);
+            app(\App\Services\Suprimentos\MercadoriaPresa::class)->exigirLivre((int) $business['id'], (int) $business['location_id'], $transaction_lines);
         }
         $qty_selling = null;
         foreach ($transaction_lines as $line) {
