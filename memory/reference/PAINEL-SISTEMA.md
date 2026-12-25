@@ -56,7 +56,7 @@ lente: [construir]
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-08 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-12-22 |
 | OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-24 |
-| PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-23 |
+| PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-25 |
 | Ponto | [BRIEFING](../requisitos/Ponto/BRIEFING.md) | 2026-12-23 |
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-12-22 |
 | ProductCatalogue | [BRIEFING](../requisitos/ProductCatalogue/BRIEFING.md) | 2026-11-12 |
