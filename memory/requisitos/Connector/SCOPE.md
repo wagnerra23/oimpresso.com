@@ -33,6 +33,7 @@ contains:
   - "Api/UserController"
   - "ClientController"
   - "DataController"
+  - "Api/EntradasNaLojaController — entradas de pessoas na loja, mandadas pelo contador (veio com o #13382)"
   - "InstallController"
   - "WebhookDestinoController e PainelWebhooks — cadastro e lista de destinos na aba Webhooks do painel"
   - "DisparadorWebhookSaida — monta e enfileira o aviso de venda finalizada (Services/WebhookSaida)"

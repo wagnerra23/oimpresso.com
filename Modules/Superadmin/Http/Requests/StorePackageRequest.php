@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Superadmin\Http\Requests;
 
+use App\Services\Acesso\DependenciaDeModulos;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -49,7 +50,11 @@ class StorePackageRequest extends FormRequest
             'price'             => ['required', 'regex:/^\d{1,10}([.,]\d{1,2})?$/'],
             'sort_order'        => ['nullable', 'integer'],
             'is_active'         => ['nullable'],
-            'custom_permissions' => ['nullable', 'array'],
+            'custom_permissions' => ['nullable', 'array', function (string $campo, mixed $valor, \Closure $recusar): void {
+                if ($falta = DependenciaDeModulos::problema((array) $valor, [])) {
+                    $recusar($falta);
+                }
+            }],
             'is_private'        => ['nullable'],
             'is_one_time'       => ['nullable'],
             'enable_custom_link' => ['nullable'],

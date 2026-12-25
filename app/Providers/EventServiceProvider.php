@@ -17,6 +17,8 @@ class EventServiceProvider extends ServiceProvider
         // 'App\Events\Event' => [
         //     'App\Listeners\EventListener',
         // ],
+        \Spatie\Backup\Events\BackupHasFailed::class => [\App\Listeners\AvisaFalhaDaCopia::class],
+        \Spatie\Backup\Events\UnhealthyBackupWasFound::class => [\App\Listeners\AvisaFalhaDaCopia::class],
         \App\Events\TransactionPaymentAdded::class => [
             \App\Listeners\AddAccountTransaction::class,
         ],

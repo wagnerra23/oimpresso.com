@@ -339,7 +339,12 @@ class DataController extends Controller
             $taxonomia = fn (string $key, string $label, string $href): array => $taxonomiaReact
                 ? ['key' => $key, 'label' => $label, 'href' => $href]
                 : ['key' => $key, 'label' => $label, 'href' => $href, 'recarrega' => true];
-            Menu::modify('admin-sidebar-menu', function ($menu) use ($taxonomia) {
+            // A aba só aparece para quem a tela deixa entrar: a mesma permissão que o controller confere.
+            /** @var mixed $eu */
+            $eu = auth()->user();
+            $so = fn (bool $pode, array $aba): array => $pode ? [$aba] : [];
+            $admin = (bool) $module_util->is_admin($eu, $business_id);
+            Menu::modify('admin-sidebar-menu', function ($menu) use ($taxonomia, $eu, $so, $admin) {
                 // ADR 0180 Fase 4 Wave D FINANÇAS+PESSOAS (2026-05-21): entry HRM é
                 // principal do grupo PESSOAS — declara atalho kbd + primary action
                 // + ghosts tabs no `attributes` propagados pelo LegacyMenuAdapter
@@ -362,28 +367,27 @@ class DataController extends Controller
                             'active'   => request()->segment(1) == 'hrm',
                             'style'    => config('app.env') == 'demo' ? 'background-color: #605ca8 !important;' : '',
                             'shortcut' => 'G H',
-                            'primary'  => [
+                            'primary'  => ! $eu->can('user.create') ? null : [
                                 'label'    => 'Novo colaborador',
                                 'href'     => '/users/create',
                                 'shortcut' => 'N',
                             ],
                             'ghosts'   => [
                                 ['key' => 'dashboard',    'label' => 'Dashboard HRM',  'href' => '/hrm/dashboard'],
-                                ['key' => 'colaboradores','label' => 'Colaboradores',  'href' => '/users'],
-                                ['key' => 'leave',        'label' => 'Solicitações',   'href' => '/hrm/leave'],
-                                ['key' => 'leave-type',   'label' => 'Tipos de Folga', 'href' => '/hrm/leave-type'],
+                                ...$so($eu->can('user.view') || $eu->can('user.create'), ['key' => 'colaboradores','label' => 'Colaboradores',  'href' => '/users']),
+                                ...$so($eu->can('essentials.crud_all_leave') || $eu->can('essentials.crud_own_leave'), ['key' => 'leave', 'label' => 'Solicitações', 'href' => '/hrm/leave']),
+                                ...$so($eu->can('essentials.crud_leave_type'), ['key' => 'leave-type', 'label' => 'Tipos de Folga', 'href' => '/hrm/leave-type']),
                                 ['key' => 'holiday',      'label' => 'Feriados',       'href' => '/hrm/holiday'],
                                 // [W] 2026-11-06: tela existia (SalesTargetController, Page Essentials/Metas) sem
                                 // porta no menu. Rótulo e posição do protótipo (`data.jsx`, ghosts do HRM: hrm-metas).
-                                // Mesma audiência da tela: o controller libera quem tem `essentials_module`.
-                                ['key' => 'sales-target', 'label' => 'Metas de venda', 'href' => '/hrm/sales-target'],
+                                ...$so($eu->can('essentials.access_sales_target'), ['key' => 'sales-target', 'label' => 'Metas de venda', 'href' => '/hrm/sales-target']),
                                 // Departamentos e Cargos: a tela de cadastro (TaxonomyController, type=hrm_*) existia
                                 // sem aba. Rótulo e posição do protótipo (`hrm-page.jsx`, constante TABS). `recarrega`
                                 // enquanto a tela React não está ligada para a empresa: a rota responde Blade.
                                 $taxonomia('departments', 'Departamentos', '/taxonomies?type=hrm_department'),
                                 $taxonomia('designations', 'Cargos', '/taxonomies?type=hrm_designation'),
                                 ['key' => 'payroll',      'label' => 'Folha',          'href' => '/hrm/payroll'],
-                                ['key' => 'settings',     'label' => 'Configurações',  'href' => '/hrm/settings'],
+                                ...$so($admin, ['key' => 'settings', 'label' => 'Configurações', 'href' => '/hrm/settings']),
                             ],
                         ]
                     )
@@ -413,17 +417,19 @@ class DataController extends Controller
                 // Dropdown "Essentials" — Tarefas, Mensagens, Documentos, Lembretes
                 $menu->dropdown(
                     __('essentials::lang.essentials'),
-                    function ($sub) {
+                    function ($sub) use ($eu) {
                         $sub->url(
                             action([\Modules\Essentials\Http\Controllers\ToDoController::class, 'index']),
                             __('essentials::lang.todo'),
                             ['icon' => 'fa fas fa-check-circle']
                         );
-                        $sub->url(
-                            action([\Modules\Essentials\Http\Controllers\EssentialsMessageController::class, 'index']),
-                            __('essentials::lang.messages'),
-                            ['icon' => 'fa fas fa-comments']
-                        );
+                        if ($eu->can('essentials.view_message') || $eu->can('essentials.create_message')) {
+                            $sub->url(
+                                action([\Modules\Essentials\Http\Controllers\EssentialsMessageController::class, 'index']),
+                                __('essentials::lang.messages'),
+                                ['icon' => 'fa fas fa-comments']
+                            );
+                        }
                         $sub->url(
                             action([\Modules\Essentials\Http\Controllers\DocumentController::class, 'index']),
                             __('essentials::lang.document'),

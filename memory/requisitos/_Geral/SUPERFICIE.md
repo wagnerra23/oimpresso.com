@@ -40,6 +40,8 @@ module: _Geral
 - [BoardColumn.tsx](../../../resources/js/Components/board/BoardColumn.tsx)
 - [TaskCard.tsx](../../../resources/js/Components/board/TaskCard.tsx)
 - [badges.ts](../../../resources/js/Components/board/badges.ts)
+- [AvisoDoPlano.tsx](../../../resources/js/Components/cockpit/AvisoDoPlano.tsx)
+- [AvisoDoSistema.tsx](../../../resources/js/Components/cockpit/AvisoDoSistema.tsx)
 - [LinkedApps.tsx](../../../resources/js/Components/cockpit/LinkedApps.tsx)
 - [NfeCertBadge.tsx](../../../resources/js/Components/cockpit/NfeCertBadge.tsx)
 - [Sidebar.tsx](../../../resources/js/Components/cockpit/Sidebar.tsx)

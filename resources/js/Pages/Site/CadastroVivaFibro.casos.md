@@ -23,6 +23,7 @@ related_us: [US-ASSOC-018, US-ASSOC-033]
 | UC-VFCAD-03 | sem os três aceites não há empresa; o aceite fica com versão e data (C1-08) | must | `VivaFibroVendaContratoTest` |
 | UC-VFCAD-04 | preço só da tabela aprovada; anual com desconto (multiplicador em config/vivafibro.php) (C1-04) | must | `VivaFibroVendaContratoTest` |
 | UC-VFCAD-05 | do site ao primeiro login com o teste ativo (C1-12) | must | `e2e/vivafibro-cadastro.spec.ts` |
+| UC-VFCAD-06 | senha fácil de adivinhar é recusada com o motivo no campo | must | `VivaFibroVendaContratoTest` |
 
 ---
 
@@ -49,4 +50,9 @@ related_us: [US-ASSOC-018, US-ASSOC-033]
 ## UC-VFCAD-05 · Do site ao primeiro login · `must`
 - **Aceite:** Dado o visitante na entrada VivaFibro · Quando clica em "Comece o teste grátis", cria a conta e entra · Então chega ao sistema da associação com o teste grátis ativo.
 - **Teste:** `e2e/vivafibro-cadastro.spec.ts` — `UC-VFCAD-05`.
+- **Status: 🧪**
+
+## UC-VFCAD-06 · Senha fácil de adivinhar não entra · `must`
+- **Aceite:** Dado o formulário com senha curta, óbvia ou igual ao usuário · Quando envia · Então o motivo aparece no campo e nenhuma empresa nasce. Vale também para a empresa criada pelo dossiê da associação.
+- **Teste:** `VivaFibroVendaContratoTest` — `UC-VFCAD-06`.
 - **Status: 🧪**

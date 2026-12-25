@@ -244,6 +244,43 @@ não rola para o lado e dá para cadastrar e desativar. Teste: `e2e/connector-we
 
 Status: 🧪
 
+## UC-CONN-41 · Limite de chamadas por empresa · `must` `[T0]`
+
+**Dado** uma empresa com várias integrações **Quando** a soma passa do limite por minuto **Então** ela
+recebe 429 com quanto esperar, e as outras empresas seguem normais. O programa de mesa fica de fora.
+
+Status: 🧪
+
+## UC-CONN-42 · Repetir a mesma gravação não duplica · `must`
+
+**Dado** uma gravação com o cabeçalho `Idempotency-Key` **Quando** ela é repetida igual **Então** a
+resposta é a da primeira e nada é gravado de novo; com outros dados, 409; se a primeira deu erro, a
+chave volta a valer. Sem o cabeçalho, nada muda.
+
+Status: 🧪
+
+## UC-CONN-43 · Uso de cada credencial · `should`
+
+**Dado** chamadas feitas por uma credencial **Quando** abro a lista **Então** vejo quantas em 30 dias,
+quantas com erro e qual foi o último.
+
+Status: 🧪
+
+## UC-CONN-39 · Auditoria da empresa no sistema de segurança dela · `[T0]`
+
+**Dado** um destino de aviso que assina `auditoria.lote` **Quando** há registro novo **Então** ele chega em lotes
+de até 200, assinado e sem repetir, só com o da própria empresa **E** vai quem fez, o quê, sobre qual registro e
+quais campos, nunca o conteúdo dos campos. Teste: `tests/Feature/Users/GovernancaDeAcessoTest.php`
+
+Status: 🧪
+
+## UC-CONN-40 · Aplicativo antigo pede para atualizar · `should`
+
+**Dado** uma versão mínima definida na plataforma **Quando** um aplicativo mais antigo chama a API **Então** recebe
+426 com o aviso **E** sem versão mínima, todos seguem entrando. Teste: `tests/Feature/Users/GovernancaDeAcessoTest.php`
+
+Status: 🧪
+
 ## Backlog (sem teste ainda — não são UC até ganharem um)
 
 - [BACKLOG] Nome repetido avisa e não bloqueia ("depois ninguém sabe qual revogar") — implementado na tela, sem teste.

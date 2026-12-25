@@ -432,6 +432,7 @@ class BusinessController extends BaseController
             ],
             'locais' => $locais,
             'usuarios' => $this->usuariosDoNegocio($negocioId),
+            'regras' => RegrasDaEmpresaController::da($negocioId),
             'sistema' => $b->is_officeimpresso ? 'office' : 'online',
             'bloqueado' => (bool) $b->officeimpresso_bloqueado,
             'sinal' => $clientes->uso((bool) $b->is_officeimpresso, $ultimoPrograma, $ultimaVenda),
@@ -823,7 +824,7 @@ class BusinessController extends BaseController
 
             //Send password update notification
             if ($this->moduleUtil->IsMailConfigured()) {
-                $user->notify(new PasswordUpdateNotification($request->input('password')));
+                $user->notify(new PasswordUpdateNotification());
             }
 
             $output = ['success' => 1,

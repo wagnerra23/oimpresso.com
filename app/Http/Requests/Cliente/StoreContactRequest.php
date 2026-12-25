@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Cliente;
 
 use App\Rules\BR\CpfCnpj;
+use App\Rules\SenhaNova;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -101,7 +102,22 @@ class StoreContactRequest extends FormRequest
             'dob' => ['nullable', 'string', 'max:32'],
             'pay_term_number' => ['nullable', 'integer'],
             'pay_term_type' => ['nullable', 'string', 'in:days,months'],
+            ...$this->senhasDasPessoasDeContato(),
         ];
+    }
+
+    /** @return array<string, array<int, mixed>> só para a pessoa de contato que vai entrar no portal */
+    private function senhasDasPessoasDeContato(): array
+    {
+        $regras = [];
+        foreach ((array) $this->input('contact_persons', []) as $i => $pessoa) {
+            if (is_array($pessoa) && ! empty($pessoa['first_name']) && ! empty($pessoa['allow_login'])) {
+                $regras["contact_persons.{$i}.password"] = ['bail', 'required', 'string', 'max:255',
+                    new SenhaNova($pessoa['username'] ?? null, $pessoa['email'] ?? null, (int) $this->session()->get('user.business_id'))];
+            }
+        }
+
+        return $regras;
     }
 
     /**

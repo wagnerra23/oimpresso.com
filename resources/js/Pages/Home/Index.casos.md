@@ -134,6 +134,24 @@ A terceira é o gate de sempre: sem `dashboard.data` a prop nem é registrada, i
 
 ---
 
+## UC-DASH-20 — A empresa cresce e a tela inicial não fica mais pesada
+Status: 🧪 (`DesempenhoDaPlataformaTest`.)
+- **Aceite:** Dado a empresa com pouco dado e depois com 150 clientes, vendas, compras e despesas a mais · Quando abro o início e as listas · Então o número de consultas ao banco não cresce e cada lista devolve só uma página.
+
+## UC-DASH-21 — A versão de cada módulo é lida uma vez por pedido
+Status: 🧪 (`DesempenhoDaPlataformaTest`.)
+- **Aceite:** Dado as dezenas de módulos do sistema · Quando a tela pergunta quais estão instalados · Então o banco é consultado uma vez só · E instalar ou remover um módulo vale na hora.
+
+## UC-DASH-22 — Cem pessoas usando ao mesmo tempo, sem erro
+Status: 🧪 (`DesempenhoDaPlataformaTest`; medida: `php artisan desempenho:medir`.)
+- **Aceite:** Dado um ambiente de teste · Quando cem pessoas, cada uma com a própria sessão, clicam em 10 segundos no início e nas listas · Então nenhum pedido falha e 95% respondem em até 3 segundos · E a medida se recusa a rodar em produção ou em outro endereço, e apaga o que criou.
+- **Medido em 2026-12-25** (4 processadores, sem os caches de produção): nenhum erro; 95% entre 0,31 e 0,66 segundo. Todas no mesmo instante: nenhum erro, 95% em até 11 segundos.
+
+## UC-DASH-23 — Relatório de um ano abre rápido com muito dado
+Status: 🧪 (`DesempenhoDaPlataformaTest`; medida: `php artisan desempenho:medir --vendas=20000 --pessoas=1`.)
+- **Aceite:** Dado um ano com 20 mil vendas, 2 mil compras e 2 mil despesas · Quando abro os dez relatórios principais do ano inteiro · Então cada um responde em até 3 segundos.
+- **Medido em 2026-12-25:** o mais demorado, produtos vendidos, levou 1,3 segundo; os outros, entre 0,2 e 1,1.
+
 ## Primeiros passos — onboarding guiado (US-SUPER-012)
 
 > Derivados de [`memory/requisitos/Superadmin/SPEC.md`](../../../../memory/requisitos/Superadmin/SPEC.md) US-SUPER-012 e do protótipo `prototipo-ui/cowork/Wagner/primeiros-passos-page.jsx` (shell integrado), nunca do `.tsx`. Atrás da flag `onboardingPrimeirosPassos`, que nasce **desligada**. Testes: `tests/Feature/Home/PrimeirosPassosContratoTest.php`.

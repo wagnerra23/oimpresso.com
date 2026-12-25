@@ -74,6 +74,19 @@ final class RegistroDeAcesso
         $this->util->activityLog($sobre, $acao, null, $detalhe === [] ? [] : ['attributes' => $detalhe], false, $businessId);
     }
 
+    /** O que o cadastro era quando foi excluído. */
+    public function excluiu(Model $registro): void
+    {
+        $era = $this->abrirJson(array_filter($registro->getAttributes(), fn ($v) => $v !== null && $v !== ''));
+        unset($era['created_at'], $era['updated_at'], $era['deleted_at']);
+        foreach (array_keys($era) as $campo) {
+            if (preg_match(self::SEGREDO, (string) $campo)) {
+                $era[$campo] = 'oculto';
+            }
+        }
+        $this->util->activityLog($registro, 'excluido', null, ['old' => $era], false, (int) $registro->getAttribute('business_id') ?: null);
+    }
+
     /** Configuração da empresa: chame depois do save(), com os atributos de antes. */
     public function daEmpresa(Business $empresa, array $antes): void
     {

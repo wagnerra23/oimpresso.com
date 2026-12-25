@@ -13,6 +13,40 @@ class VariationGroupPrice extends Model
      */
     protected $guarded = ['id'];
 
+    /** Preço de tabela entra na auditoria do produto, com antes e depois. */
+    protected static function booted(): void
+    {
+        static::saved(function (self $preco): void {
+            if ($preco->wasRecentlyCreated || $preco->wasChanged(['price_inc_tax', 'price_type'])) {
+                $preco->naTrilha($preco->wasRecentlyCreated ? null : $preco->getPrevious(), $preco->getAttributes());
+            }
+        });
+        static::deleted(fn (self $preco) => $preco->naTrilha($preco->getOriginal(), null));
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $antes
+     * @param  array<string, mixed>|null  $depois
+     */
+    private function naTrilha(?array $antes, ?array $depois): void
+    {
+        $variacao = Variation::query()->withTrashed()->find($this->variation_id);
+        // A empresa vem do próprio produto: aqui não há empresa na sessão quando quem grava é uma rotina.
+        $produto = $variacao === null ? null : Product::withoutGlobalScopes()->find($variacao->product_id);
+        if ($produto === null) {
+            return;
+        }
+        $tabela = SellingPriceGroup::query()->withTrashed()->find($this->price_group_id);
+        $campo = 'preço em '.($tabela->name ?? 'tabela '.$this->price_group_id).($produto->type === 'variable' ? ' ('.$variacao->sub_sku.')' : '');
+        // Coluna que não mudou não vem no "antes": vale a de agora.
+        $texto = fn (?array $p): ?string => $p === null ? null
+            : rtrim(rtrim(number_format((float) ($p['price_inc_tax'] ?? $this->price_inc_tax), 4, '.', ''), '0'), '.')
+                .(($p['price_type'] ?? $this->price_type) === 'percentage' ? '%' : '');
+
+        app(\App\Services\Acesso\RegistroDeAcesso::class)->mudou($produto, 'preco_de_tabela_alterado',
+            [$campo => $texto($antes)], [$campo => $texto($depois)], (int) $produto->business_id);
+    }
+
     /**
      * Accessor that Calculates the price of price group of a product based on price_type of it.
      */

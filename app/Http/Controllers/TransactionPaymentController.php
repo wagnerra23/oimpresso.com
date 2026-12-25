@@ -838,7 +838,7 @@ class TransactionPaymentController extends Controller
                 }
 
                 $output = ['success' => false,
-                    'msg' => $recusado ? $e->getMessage() : 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+                    'msg' => $recusado ? $e->getMessage() : __('messages.something_went_wrong'),
                 ];
             }
         }

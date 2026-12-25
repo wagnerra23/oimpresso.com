@@ -42,6 +42,8 @@ de processo. PageHeader v3 canônico forçado (decisão Wagner 2026-06-24).
 - **Rota nova** `/perfil` (Inertia) — o legado `/user/profile` (Blade) **fica intacto** (cutover decidido depois).
 - **2026-10-27 · cutover F5:** `/user/profile` passou a redirecionar para `/perfil`, a sidebar aponta para `/perfil` e o Blade `user/profile.blade.php` foi apagado (migração do núcleo ordenada pelo [W] em 2026-10-27; o merge é o ato de cutover).
 
+- **Minhas empresas** (na mesma aba, só com a regra ligada pela empresa): ligar o login que a pessoa tem em outra empresa, trocar sem sair e ver vendido e a receber do mês, por empresa e somados.
+
 ## Non-Goals
 
 - ❌ Editar outro usuário — a tela só edita o `auth()->user()` (controller escopa por `session('user.id')`).

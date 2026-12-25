@@ -6,17 +6,25 @@ namespace App\Http\Controllers;
 
 use App\Services\Acesso\Aparelhos;
 use App\Services\Acesso\ConferenciaDeSeguranca;
+use App\Services\Acesso\ConflitosDeFuncao;
 use App\Services\Acesso\CopiaDosDados;
 use App\Services\Acesso\EnderecoDeRede;
+use App\Services\Acesso\Excluidos;
 use App\Services\Acesso\HistoricoDeEntradas;
+use App\Services\Acesso\LeituraSensivel;
 use App\Services\Acesso\LiberacaoDoSuporte;
 use App\Services\Acesso\Planilha;
 use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\QuemMudaria;
 use App\Services\Acesso\QuemPode;
 use App\Services\Acesso\RegistroDeAcesso;
 use App\Services\Acesso\RegrasDaEmpresa;
+use App\Services\Acesso\RevisaoDeAcessos;
 use App\Services\Acesso\SegundoFator;
+use App\Services\Acesso\Substituicao;
+use App\Services\Acesso\TrocaDeDono;
 use App\Services\Acesso\TrocaDeSenha;
+use App\Services\Acesso\UsoPorArea;
 use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +39,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Segurança da empresa: regras de acesso, quem está conectado, histórico de entradas e nota. Só administrador. */
 final class SegurancaController extends Controller
 {
+    /** Regras de sim ou não que a própria empresa liga; as da plataforma não entram aqui. */
+    private const CONFERENCIAS = ['conferir_leituras', 'conferir_loja', 'conferir_jana', 'conferir_funcao_de_terceiros', 'encerrar_outros_ao_trocar_senha', 'avisar_lugar_novo', 'copia_dos_dados', 'pedir_senha_de_novo', 'auditar_leitura', 'varias_empresas'];
+
     public function __construct(
         private readonly RegrasDaEmpresa $regras,
         private readonly Aparelhos $aparelhos,
@@ -54,12 +65,22 @@ final class SegurancaController extends Controller
             'entradas' => Inertia::defer(fn () => $this->historico->consulta($biz, $this->filtros($request))->paginate(30)->withQueryString(), 'uso'),
             'alertas' => Inertia::defer(fn () => $this->historico->alertas($biz), 'uso'),
             'suporte' => Inertia::defer(fn () => ['fechado' => $this->suporte->fechada($biz), 'entradas' => $this->suporte->entradas($biz)], 'uso'),
-            'copia_ligada' => CopiaDosDados::ligada(),
+            'copia_ligada' => CopiaDosDados::ligada($biz),
             'copias' => Inertia::defer(fn () => app(CopiaDosDados::class)->de($biz), 'uso'),
             // Quem pode o quê: só vem no partial reload que pergunta por uma pessoa ou por uma permissão.
             'permissoes' => Inertia::optional(fn () => collect(app(QuemPode::class)->catalogo())->map(fn ($p, $nome) => ['nome' => $nome] + $p)->values()),
             'pode' => Inertia::optional(fn () => app(QuemPode::class)->pessoa($biz, (int) $request->query('pessoa'))),
             'quem' => Inertia::optional(fn () => app(QuemPode::class)->permissao($biz, (string) $request->query('permissao'))),
+            'governanca' => Inertia::defer(fn () => [
+                'revisao' => app(RevisaoDeAcessos::class)->daEmpresa($biz),
+                'conflitos' => app(ConflitosDeFuncao::class)->daEmpresa($biz),
+                'uso' => app(UsoPorArea::class)->sugestoes($biz),
+            ], 'uso'),
+            'substitutos' => Inertia::defer(fn () => app(Substituicao::class)->daEmpresa($biz), 'uso'),
+            'dono' => app(TrocaDeDono::class)->atual($biz),
+            'sou_dono' => (int) ($request->user()->id) === (int) (app(TrocaDeDono::class)->atual($biz)['id'] ?? 0),
+            'excluidos' => Inertia::defer(fn () => app(Excluidos::class)->daEmpresa($biz), 'uso'),
+            'leituras' => Inertia::defer(fn () => LeituraSensivel::de($biz), 'uso'),
             'conferencia' => Inertia::defer(fn () => app(ConferenciaDeSeguranca::class)->da($biz), 'uso'),
         ]);
     }
@@ -77,11 +98,14 @@ final class SegurancaController extends Controller
             'senha_sem_repetir' => 'sometimes|integer|between:0,12',
             'sem_uso_dias' => ['sometimes', 'integer', Rule::when(fn ($d) => (int) $d->sem_uso_dias !== 0, 'between:15,180')],
             'suporte_pede_sim' => 'sometimes|boolean',
+            ...array_fill_keys(self::CONFERENCIAS, 'sometimes|boolean'),
         ]);
 
-        abort_if(array_key_exists('suporte_pede_sim', $dados) && $request->session()->has('acesso_plataforma_por'), 403, 'Só o administrador da empresa muda a regra do suporte.');
-
         $antes = $this->regras->de($biz);
+        foreach (['suporte_pede_sim', 'copia_dos_dados'] as $soDaEmpresa) {
+            abort_if(array_key_exists($soDaEmpresa, $dados) && (bool) $dados[$soDaEmpresa] !== (bool) $antes[$soDaEmpresa]
+                && $request->session()->has('acesso_plataforma_por'), 403, 'Só o administrador da empresa muda esta regra.');
+        }
         $depois = $this->regras->salvar($biz, $dados);
         app(RegistroDeAcesso::class)->mudou(\App\Business::findOrFail($biz), 'regra_de_acesso_alterada', $antes, $depois, $biz);
 
@@ -133,6 +157,12 @@ final class SegurancaController extends Controller
         return response()->json(['pessoas' => $this->regras->quemFicariaDeFora($biz, $dados['horario'] ?? null, $dados['redes'] ?? [])]);
     }
 
+    /** Antes de ligar as conferências: quem mudaria e o que deixaria de ver ou fazer. */
+    public function quemMudaria(Request $request): JsonResponse
+    {
+        return response()->json(['regras' => app(QuemMudaria::class)->daEmpresa($this->empresa($request))]);
+    }
+
     public function encerrar(Request $request, string $id): JsonResponse
     {
         $ok = $this->aparelhos->encerrar($this->empresa($request), $id, (int) $request->user()->id);
@@ -162,16 +192,19 @@ final class SegurancaController extends Controller
         }
 
         if (array_key_exists('valido_ate', $dados)) {
-            if ($dados['valido_ate'] !== null && $dados['valido_ate'] < now()->toDateString()
-                && ($motivo = app(ProtecaoDeConta::class)->ultimoAdministrador($alvo, $biz))) {
+            $motivo = DB::transaction(function () use ($alvo, $biz, $dados): ?string {
+                if ($dados['valido_ate'] !== null && ($motivo = app(ProtecaoDeConta::class)->unicoSemPrazo($alvo, $biz))) {
+                    return $motivo;
+                }
+                $antes = DB::table('acesso_contas')->where('user_id', $alvo->id)->value('valido_ate');
+                DB::table('acesso_contas')->updateOrInsert(['user_id' => $alvo->id], ['business_id' => $biz, 'valido_ate' => $dados['valido_ate'], 'updated_at' => now()]);
+                app(RegistroDeAcesso::class)->mudou($alvo, 'acesso_alterado', ['valido_ate' => $antes], ['valido_ate' => $dados['valido_ate']], $biz);
+
+                return null;
+            });
+            if ($motivo !== null) {
                 return response()->json(['success' => false, 'msg' => $motivo], 422);
             }
-            if ($dados['valido_ate'] !== null && $alvo->hasRole('Admin#'.$biz) && array_diff(app(ProtecaoDeConta::class)->administradoresAtivos($biz, semPrazo: true), [(int) $alvo->id]) === []) {
-                return response()->json(['success' => false, 'msg' => 'Antes, deixe outro administrador sem data para acabar: a empresa não pode ficar sem nenhum.'], 422);
-            }
-            $antes = DB::table('acesso_contas')->where('user_id', $alvo->id)->value('valido_ate');
-            DB::table('acesso_contas')->updateOrInsert(['user_id' => $alvo->id], ['business_id' => $biz, 'valido_ate' => $dados['valido_ate'], 'updated_at' => now()]);
-            app(RegistroDeAcesso::class)->mudou($alvo, 'acesso_alterado', ['valido_ate' => $antes], ['valido_ate' => $dados['valido_ate']], $biz);
         }
         if ($dados['desligar_fator'] ?? false) {
             app(SegundoFator::class)->desligar($alvo);
@@ -200,7 +233,7 @@ final class SegurancaController extends Controller
     public function pedirCopia(Request $request): JsonResponse
     {
         $biz = $this->empresa($request);
-        abort_unless(CopiaDosDados::ligada(), 404);
+        abort_unless(CopiaDosDados::ligada($biz), 404);
         abort_if($request->session()->has('acesso_plataforma_por'), 403, 'A cópia dos dados é pedida pelo administrador da empresa.');
         $senha = (string) $request->validate(['senha' => 'required|string'], ['senha.required' => 'Digite a sua senha.'])['senha'];
         /** @var User $eu */
@@ -219,7 +252,7 @@ final class SegurancaController extends Controller
     public function baixarCopia(Request $request, string $id): StreamedResponse
     {
         $biz = $this->empresa($request);
-        abort_unless(CopiaDosDados::ligada(), 404);
+        abort_unless(CopiaDosDados::ligada($biz), 404);
         abort_if($request->session()->has('acesso_plataforma_por'), 403, 'A cópia dos dados é baixada pelo administrador da empresa.');
         $caminho = app(CopiaDosDados::class)->arquivo($biz, $id) ?? abort(404, 'Esta cópia venceu. Peça outra.');
         app(RegistroDeAcesso::class)->aconteceu(\App\Business::findOrFail($biz), 'copia_baixada', $biz);
@@ -239,7 +272,7 @@ final class SegurancaController extends Controller
     private function empresa(Request $request): int
     {
         $biz = (int) $request->session()->get('user.business_id');
-        abort_unless(app(ProtecaoDeConta::class)->administra($request->user(), $biz), 403, 'Só o administrador da empresa abre a segurança.');
+        app(ProtecaoDeConta::class)->exigirAdministrador($request->user(), $biz);
 
         return $biz;
     }

@@ -71,6 +71,7 @@ module: Connector
 
 - [CheckDemo.php](../../../Modules/Connector/Http/Middleware/CheckDemo.php)
 - [LimitaChamadaSemLogin.php](../../../Modules/Connector/Http/Middleware/LimitaChamadaSemLogin.php)
+- [RepeticaoSegura.php](../../../Modules/Connector/Http/Middleware/RepeticaoSegura.php)
 
 ## Services
 

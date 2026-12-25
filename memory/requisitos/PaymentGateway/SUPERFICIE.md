@@ -233,6 +233,7 @@ module: PaymentGateway
 - [gateway-shared.ts](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_lib/gateway-shared.ts)
 - [paymentgateway.php](../../../Modules/PaymentGateway/Resources/lang/pt-BR/paymentgateway.php)
 - [paymentgateway.php](../../../Modules/PaymentGateway/Resources/lang/pt/paymentgateway.php)
+- [PastaDoCertificado.php](../../../Modules/PaymentGateway/Support/PastaDoCertificado.php)
 - [composer.json](../../../Modules/PaymentGateway/composer.json)
 - [module.json](../../../Modules/PaymentGateway/module.json)
 - [SCOPE.md](../../../memory/requisitos/PaymentGateway/SCOPE.md)

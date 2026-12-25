@@ -69,6 +69,12 @@ last_run: "2026-11-10"
 - **Teste:** `AuditoriaTelasContratoTest` ("UC-AUDI-13").
 - **Status: 🧪**
 
+## UC-AUDI-14 · Ação do suporte aparece com o nome de quem fez `[T0]`
+- **Persona:** administrador da empresa que recebeu ajuda do suporte.
+- **Aceite:** Dado alguém do suporte trabalhando na conta de um usuário meu · Quando cria, muda ou apaga um registro · Então a trilha, o detalhe, a planilha e o relatório de atividade mostram quem do suporte fez e na conta de quem · E o que o próprio usuário fez segue só com o nome dele.
+- **Teste:** `AcaoDoSuporteTest` ("UC-AUDI-14").
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste)

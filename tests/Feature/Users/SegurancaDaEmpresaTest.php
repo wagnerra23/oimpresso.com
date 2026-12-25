@@ -381,3 +381,29 @@ it('UC-SEGU-12 · a empresa vê as entradas do suporte na conta dela e libera po
     $this->putJson('/seguranca/regras', ['suporte_pede_sim' => false])->assertForbidden();
     expect($this->regras->de(98)['suporte_pede_sim'])->toBeTrue();
 });
+
+it('UC-VFMOD-09 · pelo endereço com a marca, quem precisa confirmar o acesso confirma e chega ao sistema', function () {
+    $casa = 'https://app.vivafibro.com.br';
+    $u = $this->pessoa;
+    $segredo = $this->fator->preparar($u);
+    $this->fator->ligar($u, segCodigo($u, $segredo));
+
+    segEntrar($this, $u);
+    $this->get($casa.'/users')->assertRedirect(route('acesso.passo.ver'));
+    $this->get($casa.'/acesso/confirmar')->assertOk()->assertInertia(fn ($p) => $p->component('Site/PassoDeAcesso', false)->where('passo', 'codigo'));
+    $this->post($casa.'/acesso/confirmar/codigo', ['codigo' => segCodigo($u, $segredo, 1)])->assertSessionHasNoErrors()->assertRedirect();
+    $this->get($casa.'/users')->assertOk();
+    $this->get($casa.'/perfil')->assertOk();
+
+    // senha vencida: a mesma volta, terminando na troca
+    $this->regras->salvar(98, ['senha_validade_dias' => 90]);
+    $this->travel(91)->days();
+    $this->get($casa.'/users')->assertRedirect(route('acesso.passo.ver'));
+    $this->get($casa.'/acesso/confirmar')->assertOk()->assertInertia(fn ($p) => $p->where('passo', 'senha'));
+
+    // e o administrador abre a segurança por lá
+    $this->flushSession();
+    segEntrar($this, $this->admin);
+    $this->regras->salvar(98, ['senha_validade_dias' => 0]);
+    $this->get($casa.'/seguranca')->assertOk();
+});

@@ -23,6 +23,7 @@ class PainelWebhooks
         'contrato.cancelado' => ['Contrato de mensalidade cancelado', 'O código do contrato e do plano'],
         'fatura.gerada' => ['Fatura da mensalidade gerada', 'Número, vencimento, total e situação'],
         'fatura.paga' => ['Fatura da mensalidade paga', 'Número, vencimento, total e situação'],
+        DisparadorWebhookSaida::AUDITORIA_LOTE => ['Registros de auditoria', 'Quem fez, o quê, sobre qual registro e quais campos mudaram'],
     ];
 
     private const NA_CONVERSA = ['nova' => 'começou', 'cliente_voltou' => 'reaberta pelo cliente', 'responsavel' => 'mudou de responsável'];
@@ -87,6 +88,7 @@ class PainelWebhooks
             'contrato.cancelado' => 'Contrato '.$e->recurso_id.' cancelado',
             'fatura.gerada' => 'Fatura '.$numero.' gerada',
             'fatura.paga' => 'Fatura '.$numero.' paga',
+            DisparadorWebhookSaida::AUDITORIA_LOTE => count((array) ($dados['registros'] ?? [])).' registros de auditoria',
             default => 'Venda '.$numero.' finalizada',
         };
     }

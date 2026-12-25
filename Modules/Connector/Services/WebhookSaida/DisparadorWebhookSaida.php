@@ -41,8 +41,11 @@ class DisparadorWebhookSaida
 
     public const VENDA_FINALIZADA = 'venda.finalizada';
 
+    /** Registros novos da auditoria da empresa, em lote (`auditoria:enviar`). */
+    public const AUDITORIA_LOTE = 'auditoria.lote';
+
     /** Eventos que esta versão emite. Destino só pode assinar estes. */
-    public const EVENTOS = [self::VENDA_FINALIZADA];
+    public const EVENTOS = [self::VENDA_FINALIZADA, self::AUDITORIA_LOTE];
 
     /**
      * @param  array<string, mixed>  $dados

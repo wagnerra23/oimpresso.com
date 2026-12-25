@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\Acesso\EnderecoDeRede;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Http\Request;
@@ -45,6 +46,15 @@ class RouteServiceProvider extends ServiceProvider
      */
     protected function configureRateLimiting()
     {
+        // Recuperação de senha: poucas por aparelho e um teto pelo endereço da conexão. Atrás de um
+        // intermediário não informado em `acesso.proxies` o teto é de todos, por isso é folgado.
+        foreach (['senha-pedir' => 6, 'senha-redefinir' => 10] as $nome => $vezes) {
+            RateLimiter::for($nome, fn (Request $request) => [
+                Limit::perMinutes(10, $vezes)->by($nome.'|'.$request->ip()),
+                Limit::perMinutes(10, $vezes * 10)->by($nome.'|conexao|'.EnderecoDeRede::de($request)),
+            ]);
+        }
+
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });

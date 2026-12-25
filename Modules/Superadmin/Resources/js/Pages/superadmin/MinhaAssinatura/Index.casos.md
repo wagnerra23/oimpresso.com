@@ -59,3 +59,32 @@ Status: 🧪
 o pacote não está na lista.
 
 Status: 🧪
+
+## UC-SAMA-07 · Avisar antes de o plano acabar ou o limite encher · `must`
+
+**Dado** o aviso ligado pela plataforma para a empresa e o plano ou o teste a poucos dias do fim, vencido, ou um limite perto de encher **Quando** o administrador abre
+qualquer tela **Então** o aviso aparece no menu e leva à assinatura, que mostra o uso de cada limite. Quem não administra não vê.
+
+Status: 🧪
+
+## UC-SAMA-08 · Cancelar a pedido vale até o fim do que foi pago · `must`
+
+**Dado** uma assinatura paga **Quando** o cliente pede para cancelar **Então** ela segue valendo até a data já paga e não
+renova. Cancelada por falta de pagamento, para na hora, como antes.
+
+Status: 🧪
+
+## UC-SAMA-09 · Mudar de plano no meio do período com a conta certa · `must`
+
+**Dado** um plano pago em vigor e a troca liberada pela plataforma para essa empresa (nasce desligada) **Quando** o negócio escolhe outro pacote **Então** vê o que ainda não usou do atual, quanto
+paga pelo novo e, se sobrar, quantos dias a mais ganha. O plano atual vale até a confirmação do pagamento; o novo começa nesse
+dia, por um período inteiro, e o antigo termina na véspera. Nada é cobrado sozinho e pedido repetido não duplica.
+
+Status: 🧪
+
+## UC-SAMA-10 · Baixar de plano avisa o que passa do limite · `must`
+
+**Dado** um pacote menor que o uso de hoje **Quando** o negócio confere a troca **Então** vê, antes de pedir, cada limite que já
+passou e cada módulo que deixa de ter.
+
+Status: 🧪

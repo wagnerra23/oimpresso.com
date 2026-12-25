@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands;
+
+use App\Services\Acesso\ArquivoDaAuditoria;
+use App\Services\Acesso\SeloDaAuditoria;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Cuida do registro de auditoria.
+ *
+ * - `selar`: assina as linhas até ontem. Roda sozinho toda noite.
+ * - `conferir`: refaz a conta e diz se algo foi mudado ou apagado. Só lê.
+ * - `trancar` / `destrancar`: põe ou tira a trava do banco que recusa mudar e apagar linha.
+ * - `arquivar`: passa o que é mais antigo que `acesso.guardar_auditoria_meses` para arquivo e tira do banco.
+ */
+final class AuditoriaCommand extends Command
+{
+    protected $signature = 'auditoria {acao : selar | conferir | trancar | destrancar | arquivar} {--simular : Em arquivar, só conta}';
+
+    protected $description = 'Sela, confere, tranca ou arquiva o registro de auditoria';
+
+    private const TRAVAS = [
+        'auditoria_sem_apagar' => "BEFORE DELETE ON activity_log FOR EACH ROW BEGIN IF COALESCE(@auditoria_arquivo, 0) <> 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O registro de auditoria nao se apaga.'; END IF; END",
+        'auditoria_sem_mudar' => "BEFORE UPDATE ON activity_log FOR EACH ROW BEGIN IF NOT (OLD.description <=> NEW.description AND OLD.properties <=> NEW.properties AND OLD.causer_id <=> NEW.causer_id AND OLD.subject_id <=> NEW.subject_id AND OLD.subject_type <=> NEW.subject_type AND OLD.created_at <=> NEW.created_at) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O registro de auditoria nao se altera.'; END IF; END",
+    ];
+
+    public function handle(SeloDaAuditoria $selo, ArquivoDaAuditoria $arquivo): int
+    {
+        return match ($this->argument('acao')) {
+            'selar' => $this->selar($selo),
+            'conferir' => $this->conferir($selo),
+            'trancar' => $this->trancar(true),
+            'destrancar' => $this->trancar(false),
+            'arquivar' => $this->arquivar($arquivo),
+            default => $this->naoEntendi(),
+        };
+    }
+
+    private function selar(SeloDaAuditoria $selo): int
+    {
+        $s = $selo->selar();
+        $this->line($s === null ? 'Nada novo para selar.' : 'Selado: '.$s);
+
+        return self::SUCCESS;
+    }
+
+    private function conferir(SeloDaAuditoria $selo): int
+    {
+        $r = $selo->conferir();
+        foreach ($r['problemas'] as $p) {
+            $this->error("Trecho de {$p['de']} a {$p['ate']}, selado em {$p['quando']}: tinha {$p['linhas']} linhas, tem {$p['achadas']}, e a conta não fecha.");
+        }
+        $this->line($r['ok'] ? "Auditoria íntegra em {$r['trechos']} trechos." : 'Auditoria alterada.');
+
+        return $r['ok'] ? self::SUCCESS : self::FAILURE;
+    }
+
+    private function trancar(bool $por): int
+    {
+        try {
+            foreach (self::TRAVAS as $nome => $corpo) {
+                DB::unprepared("DROP TRIGGER IF EXISTS {$nome}");
+                if ($por) {
+                    DB::unprepared("CREATE TRIGGER {$nome} {$corpo}");
+                }
+            }
+        } catch (\Illuminate\Database\QueryException $e) {
+            report($e);
+            $this->error('O banco não deixou criar a trava: falta a permissão TRIGGER para este usuário. O selo diário continua valendo.');
+
+            return self::FAILURE;
+        }
+        $this->line($por ? 'Trava ligada: o banco recusa mudar e apagar.' : 'Trava desligada.');
+
+        return self::SUCCESS;
+    }
+
+    private function arquivar(ArquivoDaAuditoria $arquivo): int
+    {
+        $r = $arquivo->arquivar((bool) $this->option('simular'));
+        $this->line($r === null ? 'Sem prazo definido em ACESSO_GUARDAR_AUDITORIA_MESES: nada sai do banco.' : "Trechos: {$r['trechos']} · linhas: {$r['linhas']}");
+
+        return self::SUCCESS;
+    }
+
+    private function naoEntendi(): int
+    {
+        $this->error('Use: selar, conferir, trancar, destrancar ou arquivar.');
+
+        return self::INVALID;
+    }
+}

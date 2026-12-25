@@ -94,6 +94,13 @@ class Kernel extends ConsoleKernel
 
         // Histórico de entradas (/seguranca): sai pelo prazo de config/acesso.php.
         $schedule->command('acesso:limpar-historico')->dailyAt('03:40')->withoutOverlapping(30)->environments(['live']);
+        // Batimento da página pública /situacao: um por minuto em que o agendador rodou.
+        $schedule->call(fn () => app(\App\Services\SituacaoDoSistema::class)->bater())->everyMinute()->name('situacao-bater')->withoutOverlapping(1)->environments(['live']);
+        // Auditoria: selo das linhas de ontem, arquivo do que passou do prazo (só com prazo definido) e
+        // entrega às empresas que mandam a auditoria para um sistema próprio.
+        $schedule->command('auditoria selar')->dailyAt('04:10')->withoutOverlapping(60)->environments(['live']);
+        $schedule->command('auditoria arquivar')->monthlyOn(2, '04:40')->withoutOverlapping(120)->environments(['live']);
+        $schedule->command('auditoria:enviar')->everyTenMinutes()->withoutOverlapping(10)->environments(['live']);
 
         // Devolução V3.2, onda 3 — crédito do cliente com validade: o que sobrou do crédito vencido
         // sai do saldo do cliente. Só créditos com validade (vale-troca não vence).
@@ -1179,6 +1186,14 @@ class Kernel extends ConsoleKernel
                     'Schedule backup:monitor FALHOU (backup ausente/stale/oversized) — investigar storage/logs/laravel.log + config/backup.php monitor_backups'
                 );
             });
+
+        // A cópia da madrugada de domingo passa pela conferência de restauração; falha avisa no sino.
+        $schedule->command('backup:ensaiar')
+            ->weeklyOn(0, '02:30')
+            ->timezone('America/Sao_Paulo')
+            ->name('backup-ensaiar-semanal')
+            ->withoutOverlapping()
+            ->environments(['live']);
 
         // ENFORCEMENT.md §2 #5 (Constituição Art. 7) — Drift detection cron.
         // Compara memory/requisitos/<X>/SCOPE.md.contains[] × filesystem real de

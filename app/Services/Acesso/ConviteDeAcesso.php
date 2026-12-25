@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\URL;
 
 /**
  * Link para a pessoa criar a própria senha. Vence em sete dias e vale uma vez só: leva o resumo da
- * senha atual, que muda quando ela é trocada. O sistema não manda mensagem; quem administra envia.
+ * senha atual, que muda quando ela é trocada. Quem administra copia o link ou
+ * manda o convite por e-mail.
  */
 final class ConviteDeAcesso
 {

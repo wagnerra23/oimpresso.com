@@ -8749,6 +8749,13 @@
       "desc": ""
     },
     {
+      "id": "component:Superadmin/RegrasDaEmpresaController",
+      "type": "component",
+      "module": "Superadmin",
+      "name": "RegrasDaEmpresaController",
+      "desc": ""
+    },
+    {
       "id": "component:Superadmin/SubscriptionController",
       "type": "component",
       "module": "Superadmin",
@@ -8775,6 +8782,13 @@
       "module": "Superadmin",
       "name": "SuperadminSubscriptionsController",
       "desc": ""
+    },
+    {
+      "id": "component:Superadmin/TrocaDePlanoController",
+      "type": "component",
+      "module": "Superadmin",
+      "name": "TrocaDePlanoController",
+      "desc": "conta e pedido de troca de plano em Minha assinatura (regra troca_de_plano, desligada)"
     },
     {
       "id": "component:Superadmin/Usuario360Controller",
@@ -15621,6 +15635,12 @@
     {
       "from": "module:Connector",
       "to": "component:Connector/Api/Crm/FollowUpController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/Api/EntradasNaLojaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -24192,6 +24212,12 @@
     },
     {
       "from": "module:Superadmin",
+      "to": "component:Superadmin/RegrasDaEmpresaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Superadmin",
       "to": "component:Superadmin/SubscriptionController",
       "type": "hasComponent",
       "source": "contains"
@@ -24211,6 +24237,12 @@
     {
       "from": "module:Superadmin",
       "to": "component:Superadmin/SuperadminSubscriptionsController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Superadmin",
+      "to": "component:Superadmin/TrocaDePlanoController",
       "type": "hasComponent",
       "source": "contains"
     },

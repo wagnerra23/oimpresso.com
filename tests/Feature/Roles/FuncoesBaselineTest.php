@@ -98,10 +98,9 @@ test('baseline: o formulário de edição abre o papel do negócio e não abre o
 
     $this->get("/roles/{$meu->id}/edit")->assertOk()->assertViewIs('role.edit');
 
-    // Hoje edit() usa find() e o null quebra no foreach: não é 200 e não mostra o papel alheio.
-    // (achado da F1, parity §4: deveria ser 404 — a F3 não muda isto sem decisão.)
+    // Função de outra empresa não existe para esta: 404, como nas outras rotas.
     $r = $this->get("/roles/{$alheio->id}/edit");
-    expect($r->status())->not->toBe(200);
+    expect($r->status())->toBe(404);
     expect($r->getContent())->not->toContain(str_replace('#'.$this->outro->id, '', $alheio->name));
 });
 
