@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 727 arquivos em 21 papéis.
+**Total mapeado:** 728 arquivos em 21 papéis.
 
 ## Controllers — 31
 
@@ -69,7 +69,7 @@ module: Financeiro
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 - [ChaveDaEmpresa.php](../../../Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php)
 
-## Services — 148
+## Services — 149
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -214,6 +214,7 @@ module: Financeiro
 - [TaxasDoCartao.php](../../../Modules/Financeiro/Services/Rotinas/TaxasDoCartao.php)
 - [TrilhaFinanceira.php](../../../Modules/Financeiro/Services/Rotinas/TrilhaFinanceira.php)
 - [SaldoDasContas.php](../../../Modules/Financeiro/Services/SaldoDasContas.php)
+- [SenhaDoContador.php](../../../Modules/Financeiro/Services/SenhaDoContador.php)
 - [SimuladorRegraRecebido.php](../../../Modules/Financeiro/Services/Simulacao/SimuladorRegraRecebido.php)
 - [SimuladorRegrasDre.php](../../../Modules/Financeiro/Services/Simulacao/SimuladorRegrasDre.php)
 - [TituloAutoService.php](../../../Modules/Financeiro/Services/TituloAutoService.php)

@@ -4,7 +4,7 @@ casos: Conciliação bancária · /financeiro/conciliacao
 irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 > ℹ️ **`last_run` 2026-08-02 → 2026-09-23 (G-6) — FIN-4a: o que mudou na tela foi só FORMA.**
@@ -356,6 +356,7 @@ arquivo não alimenta o manifesto por construção.
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 
 - 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.
+- 2026-12-25 · [CC] revalidado: a navegação de páginas do extrato passou para o componente de linha do sistema, sem mudar texto nem ação.
 
 ## UC-FCC-27 — Extrato grande: páginas e busca
 Status: 🧪 (`Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php`)

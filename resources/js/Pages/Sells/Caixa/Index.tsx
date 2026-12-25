@@ -13,7 +13,7 @@ import { Button } from '@/Components/ui/button';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { usePage, router, Deferred } from '@inertiajs/react';
 import AbasVendas from '../_components/AbasVendas';
-import { MovimentoDoCaixa } from './_MovimentoDoCaixa';
+import { MovimentoDoCaixa } from './_components/MovimentoDoCaixa';
 import { parseDecimalPtBR, formatDecimalPtBR } from '@/Lib/numberPtBR';
 import {
   Printer, CheckCircle2,

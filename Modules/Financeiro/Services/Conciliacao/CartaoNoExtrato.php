@@ -100,7 +100,7 @@ final class CartaoNoExtrato
             ->selectRaw('DATE(p.paid_on) AS dia, IF(p.is_return = 1, -p.amount, p.amount) AS valor')->get()
             // Recebido no cartão pela Visão unificada: a baixa não tem pagamento na venda. O estorno já é negativo.
             ->concat(DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')->where('b.business_id', $biz)->where('t.business_id', $biz)->where('t.tipo', 'receber')
-                ->whereNull('b.transaction_payment_id')->where('b.meio_pagamento', 'cartao_'.$tipo)->whereBetween('b.data_baixa', [$de->toDateString(), $ate->toDateString()])
+                ->whereNull('b.transaction_payment_id')->where('b.meio_pagamento', $tipo === 'debito' ? 'cartao_debito' : 'cartao_credito')->whereBetween('b.data_baixa', [$de->toDateString(), $ate->toDateString()])
                 ->selectRaw('b.data_baixa AS dia, b.valor_baixa + b.juros + b.multa - b.desconto AS valor')->get());
     }
 }
