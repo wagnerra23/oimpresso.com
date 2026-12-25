@@ -268,7 +268,7 @@ export default function UsuarioForm({ id, onFechar, onSalvo }: { id?: number; on
                 )}
                 <Campo id="usr-senha" rotulo={pedeSenha ? 'Senha *' : 'Nova senha'}>
                   <Input id="usr-senha" type="password" autoComplete="new-password" value={senha}
-                    placeholder={pedeSenha ? 'Mínimo 5 caracteres' : 'Em branco: mantém a atual'} onChange={(e) => setSenha(e.target.value)} />
+                    placeholder={pedeSenha ? 'Mínimo 8 caracteres' : 'Em branco: mantém a atual'} onChange={(e) => setSenha(e.target.value)} />
                 </Campo>
                 <Campo id="usr-confirma-senha" rotulo="Confirmar senha">
                   <Input id="usr-confirma-senha" type="password" autoComplete="new-password" value={confirma} onChange={(e) => setConfirma(e.target.value)} />

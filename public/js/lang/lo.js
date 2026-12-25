@@ -86,7 +86,7 @@ LANG = {
 'contact_id_already_exists': 'ບັດຕິດຕໍ່ມີຢູ່ແລ້ວ',
 'register': 'ລົງທະບຽນ',
 'specify_business_name': 'ກະລຸນາລະບຸຊື່ທຸລະກິດຂອງທ່ານ',
-'password_min_length': 'ລະຫັດຜ່ານຄວນມີຢ່າງໜ້ອຍ 4 ຕົວອັກສອນ',
+'password_min_length': 'ລະຫັດຜ່ານຄວນມີຢ່າງໜ້ອຍ 8 ຕົວອັກສອນ',
 'password_mismatch': 'ລະຫັດຜ່ານບໍ່ກົງກັນ',
 'invalid_username': 'ຊື່ຜູ້ໃຊ້ບໍ່ຖືກຕ້ອງ ຫຼືຜູ້ໃຊ້ມີຢູ່ແລ້ວ',
 'details': 'ລາຍລະອຽດ',

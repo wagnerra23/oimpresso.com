@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a lista que enxerga TODOS os negócios da plataforma — cross-tenant por desenho, o inverso do resto do ERP. Sem casos, a próxima sessão "conserta" isso aplicando escopo de tenant e quebra o produto. E a paginação server-side tem uma armadilha silenciosa (join 1-para-N que faz o total mentir) que só um caso pega.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-25"
 revalidacao_2026_12_22: "Lista única de Clientes ([W] 2026-12-22): Office e online separados, uso e contrato por sistema. Reescritos os UC-SANEG-02, 04 e 05 (operadora fora, filtros novos) e criados os 15 a 19; os demais não mudam."
 revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 revalidacao_2026_10_05: "O G-6 acusou stale porque o `.tsx` mudou na thread Superadmin 02: o drawer ganhou as seções que eram da página show (cadastro, locais, usuários) e o cabeçalho migrou para o PageHeader canon. Os UC-SANEG-01..08 não mudam de veredito — a lista, os filtros e as 4 seções do drawer ficaram iguais. O que a mudança acrescenta está nos UC-SANEG-09 e 10 (PR-1) e 11 a 13 (PR-2, drawer Novo negócio), novos e com teste. O bump de data é higiene do gate, não afirmação de re-execução."
@@ -151,7 +151,7 @@ Status: 🧪
 os usuários — **sem** o superadmin logado e **sem** agente de comissão, como a lista da show — e,
 em cada assinatura, pago via, transação, fim do teste e quem lançou.
 
-**E** "Definir senha" e "Entrar como" só aparecem para quem tem `user.update`, como na show.
+**E** "Definir senha" e "Entrar como" só aparecem para quem tem `user.update`, como na show. "Entrar como" pede o motivo antes de trocar de conta, e o motivo segue junto.
 Decisão [W] 2026-10-05: nada que a show mostrava some.
 
 Status: 🧪

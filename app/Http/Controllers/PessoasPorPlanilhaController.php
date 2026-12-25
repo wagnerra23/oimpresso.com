@@ -31,7 +31,7 @@ final class PessoasPorPlanilhaController extends Controller
         $autor = $request->user();
         abort_unless($autor->can('user.create') || $autor->can('user.update'), 403);
         $dados = $request->validate([
-            'linhas' => 'required|array|list|min:1|max:'.self::MAXIMO, 'linhas.*' => 'array',
+            'linhas' => 'required|array|list|min:1|max:'.self::MAXIMO, 'linhas.*' => 'array', 'linhas.*.*' => 'nullable|string|max:255',
             'linhas.*.nome' => 'nullable|string|max:255', 'linhas.*.sobrenome' => 'nullable|string|max:255',
             'linhas.*.email' => 'nullable|string|max:255', 'linhas.*.usuario' => 'nullable|string|max:100',
             'linhas.*.funcao' => 'nullable|string|max:191', 'linhas.*.acao' => 'nullable|string|max:20',

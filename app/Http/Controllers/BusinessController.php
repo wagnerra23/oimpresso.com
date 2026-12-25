@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Business;
 use App\Currency;
 use App\Notifications\TestEmailNotification;
+use App\Rules\SenhaNova;
 use App\Services\Acesso\NomeReservado;
 use App\Services\Acesso\RegistroDeAcesso;
-use App\Services\Acesso\TrocaDeSenha;
 use App\Support\BR\CasasDecimais;
 use App\System;
 use App\TaxRate;
@@ -21,6 +21,7 @@ use DateTimeZone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Permission;
 
 class BusinessController extends Controller
@@ -148,7 +149,7 @@ class BusinessController extends Controller
                             $recusar(NomeReservado::recusa());
                         }
                     }],
-                    'password' => 'required|min:'.TrocaDeSenha::MINIMO.'|max:255',
+                    'password' => ['bail', 'required', 'string', 'max:255', new SenhaNova($request->input('username'), $request->input('email'))],
                     'fy_start_month' => 'required',
                     'accounting_method' => 'required',
                 ],
@@ -165,9 +166,7 @@ class BusinessController extends Controller
                     'email.email' => __('validation.unique', ['attribute' => __('business.email')]),
                     'first_name.required' => __('validation.required', ['attribute' => __('business.first_name')]),
                     'username.required' => __('validation.required', ['attribute' => __('business.username')]),
-                    'username.min' => __('validation.min', ['attribute' => __('business.username')]),
-                    'password.required' => __('validation.required', ['attribute' => __('business.username')]),
-                    'password.min' => __('validation.min', ['attribute' => __('business.username')]),
+                    'password.required' => __('validation.required', ['attribute' => __('business.password')]),
                     'fy_start_month.required' => __('validation.required', ['attribute' => __('business.fy_start_month')]),
                     'accounting_method.required' => __('validation.required', ['attribute' => __('business.accounting_method')]),
                 ]
@@ -239,6 +238,8 @@ class BusinessController extends Controller
             ];
 
             return redirect('login')->with('status', $output);
+        } catch (ValidationException $e) {
+            throw $e; // volta para o formulário com o motivo em cada campo
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

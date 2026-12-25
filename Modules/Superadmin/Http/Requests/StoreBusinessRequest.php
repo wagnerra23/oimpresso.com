@@ -57,7 +57,7 @@ class StoreBusinessRequest extends FormRequest
             // exceção no create_user.
             'username'         => ['required', 'string', 'max:255', 'unique:users,username'],
             'email'            => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password'         => ['required', 'string', 'min:8', 'max:255'],
+            'password'         => ['bail', 'required', 'string', 'max:255', new \App\Rules\SenhaNova($this->input('username'), $this->input('email'))],
 
             // Subscription opcional
             'package_id'       => ['nullable', 'integer', 'exists:packages,id'],
@@ -76,7 +76,6 @@ class StoreBusinessRequest extends FormRequest
             'email.required'       => 'Informe o email do owner.',
             'email.email'          => 'Email inválido.',
             'password.required'    => 'Informe a senha do owner.',
-            'password.min'         => 'Senha deve ter ao menos 8 caracteres.',
             'username.unique'      => 'Esse usuário já existe.',
             'email.unique'         => 'Esse e-mail já tem conta.',
             'paid_via.required_with' => 'Diga como a assinatura foi paga.',

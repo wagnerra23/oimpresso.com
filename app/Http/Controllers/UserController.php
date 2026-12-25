@@ -246,7 +246,7 @@ class UserController extends Controller
 
         $request->validate([
             'first_name' => 'required|max:255',
-            'email' => ['required', 'email', 'max:255', $this->emailLivre($request)],
+            'email' => ['bail', 'required', 'string', 'email', 'max:255', $this->emailLivre($request)],
         ], ['email.unique' => 'Já existe um usuário com este e-mail.']);
 
         try {
@@ -312,7 +312,9 @@ class UserController extends Controller
     {
         $eu = User::where('id', $request->session()->get('user.id'))->firstOrFail();
 
-        return strcasecmp((string) $eu->email, (string) $request->input('email')) === 0
+        $email = $request->input('email');
+
+        return is_string($email) && strcasecmp((string) $eu->email, $email) === 0
             ? 'max:255'
             : \Illuminate\Validation\Rule::unique('users', 'email')->ignore($eu->id);
     }

@@ -343,6 +343,8 @@ it('formato inesperado recebe recusa clara, nunca erro do sistema', function (st
     'rede como número' => ['PUT', '/seguranca/regras', ['redes' => [10]]],
     'rede como lista' => ['PUT', '/seguranca/regras', ['redes' => [['10.0.0.1']]]],
     'linha da planilha como texto' => ['POST', '/users/planilha', ['linhas' => ['Fulano']]],
+    'linha da planilha com lista dentro' => ['POST', '/users/planilha', ['linhas' => [['nome' => ['Fulano']]]]],
+    'e-mail do perfil em lista' => ['POST', '/perfil/update', ['first_name' => 'Nome', 'email' => ['a@exemplo.test']]],
     'código em lista' => ['POST', '/perfil/segundo-fator/ligar', ['codigo' => ['1']]],
     'senha em lista' => ['POST', '/perfil/segundo-fator/preparar', ['senha' => ['1']]],
 ]);
@@ -411,4 +413,33 @@ it('mudar o limite de crédito do cliente fica na auditoria com antes e depois',
     \App\Contact::findOrFail($id)->update(['credit_limit' => 250]);
     $p = json_decode((string) DB::table('activity_log')->where('subject_type', \App\Contact::class)->where('subject_id', $id)->latest('id')->value('properties'), true);
     expect((float) $p['old']['credit_limit'])->toBe(100.0)->and((float) $p['attributes']['credit_limit'])->toBe(250.0);
+});
+
+it('cadastro de empresa nova: senha recusada volta para o formulário com o motivo, e a boa cria a conta', function () {
+    config(['constants.allow_registration' => true]);
+    $usuario = 'dono'.uniqid();
+    $corpo = fn (string $senha) => ['name' => 'Empresa '.$usuario, 'currency_id' => DB::table('currencies')->value('id'), 'country' => 'Brasil', 'state' => 'SC', 'city' => 'Tubarão',
+        'zip_code' => '88700000', 'landmark' => 'Centro', 'time_zone' => 'America/Sao_Paulo', 'surname' => '', 'first_name' => 'Dono', 'last_name' => '', 'email' => $usuario.'@exemplo.test', 'username' => $usuario,
+        'password' => $senha, 'confirm_password' => $senha, 'fy_start_month' => 1, 'accounting_method' => 'fifo', 'start_date' => '', 'mobile' => '', 'alternate_number' => '', 'website' => '', 'tax_label_1' => '', 'tax_number_1' => '', 'tax_label_2' => '', 'tax_number_2' => ''];
+    foreach (['12345' => 'pelo menos 8 caracteres', '12345678' => 'fácil de adivinhar'] as $senha => $motivo) {
+        $this->from('/business/register')->post('/business/register', $corpo((string) $senha))->assertRedirect('/business/register')->assertSessionHasErrors('password');
+        expect(session('errors')->first('password'))->toContain($motivo)->and(session()->getOldInput('name'))->toBe('Empresa '.$usuario);
+    }
+    expect(User::where('username', $usuario)->exists())->toBeFalse();
+    $this->withSession(['errors' => (new \Illuminate\Support\ViewErrorBag)->put('default', new \Illuminate\Support\MessageBag(['password' => ['Motivo da recusa.']]))])
+        ->get('/business/register')->assertOk()->assertSee('Motivo da recusa.');
+
+    $this->post('/business/register', $corpo('Senha-nova-1'))->assertSessionHasNoErrors();
+    expect(User::where('username', $usuario)->value('business_id'))->not->toBeNull();
+});
+
+it('as páginas avisam o mesmo mínimo que o servidor pede', function () {
+    $min = \App\Services\Acesso\TrocaDeSenha::MINIMO;
+    $ler = fn (string $f) => (string) file_get_contents(base_path($f));
+    expect($ler('public/js/login.js'))->toMatch('/password: \{\s*required: true,\s*minlength: '.$min.',/')
+        ->and($ler('public/js/app.js'))->toMatch('/new_password: \{\s*required: true,\s*minlength: '.$min.',/')
+        ->and($ler('Modules/Crm/Resources/views/contact_login/contact_login_js.blade.php'))->not->toMatch('/password: \{\s*(required: true,\s*)?minlength: (?!'.$min.')\d/');
+    foreach (glob(public_path('js/lang/*.js')) as $f) {
+        expect((string) preg_grep('/password_min_length/', file($f))[array_key_first(preg_grep('/password_min_length/', file($f)))])->toContain((string) $min);
+    }
 });
