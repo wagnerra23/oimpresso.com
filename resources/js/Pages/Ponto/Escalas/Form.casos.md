@@ -11,6 +11,8 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 
 # Casos de Uso & Aceite — Formulário de escala
 
+> **Cobre:** US-PONTO-013 (UC-ESCF-02 — a edição que não salvava).
+
 > **Âncora:** charter §Mission/§Goals + **achado medido nesta sessão** (2026-08-02), não
 > inferência. O SDD do módulo **não tem `CU-PONTO-*` para Escalas** — o §10 Onda 1 pede
 > literalmente *"varrer as 4 famílias de tela não auditadas (Dashboard, Colaboradores,

@@ -10,6 +10,8 @@ last_run: "2026-12-14"
 
 # Casos de Uso & Aceite — Fechamento da competência
 
+> **Cobre:** US-PONTO-015 (UC-PTF-01..07).
+
 > **Âncora:** [ADR 0413](../../../../../memory/decisions/0413-ponto-fechamento-competencia-conformidade-relatorios-legais.md)
 > (D1, D2, D4, W1, W3) + US-PONTO-015. Os UC derivam da ADR, não do código.
 >

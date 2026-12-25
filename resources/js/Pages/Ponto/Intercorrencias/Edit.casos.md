@@ -23,8 +23,8 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 > **antigas** do módulo seguem fora de escopo por decisão registrada (atacar antes os UC
 > órfãos).
 >
-> ⚖️ **Força do veredito:** lane `PHP / Pest (Ponto · MySQL)` — **advisory**: fica vermelha
-> visível, não bloqueia merge (SDD §8.1).
+> ⚖️ **Força do veredito:** lane `PHP / Pest (Ponto · MySQL)` — **required** desde 2026-08-05
+> (ADR 0369). Até 2026-12-22 esta linha dizia advisory, citando o SDD §8.1 de 2026-07-27.
 >
 > **Status:** ✅ verde na lane · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ vermelho.
 
@@ -83,7 +83,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Nota de escrita:** o assert crava **403**, e não "não é sucesso". Aqui o código importa:
   403 é "existe, mas você não pode", que é exatamente a verdade — 404 esconderia um registro
   do próprio tenant e mandaria o operador procurar um bug que não existe.
-- **Status: 🧪 sem veredito.**
+- **Status: ✅ verde na lane** — `pass` no manifesto `scripts/casos-test-results.json` (gerado 2026-12-17). Até 2026-12-22 esta linha dizia "🧪 sem veredito" e contradizia a tabela.
 
 ---
 
@@ -103,7 +103,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
   de atributo inexistente, ambos exibindo vazio/zero em silêncio).
 - **Nota de escrita:** o caso confere que o payload chega **com os valores**, não que a
   chave existe — chave presente com `null` é justamente o defeito que ele persegue.
-- **Status: 🧪 sem veredito.**
+- **Status: ✅ verde na lane** — `pass` no manifesto `scripts/casos-test-results.json` (gerado 2026-12-17). Até 2026-12-22 esta linha dizia "🧪 sem veredito" e contradizia a tabela.
 
 ---
 
@@ -124,6 +124,6 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
   global scope ativo o registro simplesmente não existe para este tenant, e um `findOrFail`
   nessas condições responde 404; mas se um dia a defesa virar um `abort(403)` explícito, a
   proteção continua correta e o caso não pode reprovar por isso.
-- **Status: 🧪 sem veredito.**
+- **Status: ✅ verde na lane** — `pass` no manifesto `scripts/casos-test-results.json` (gerado 2026-12-17). Até 2026-12-22 esta linha dizia "🧪 sem veredito" e contradizia a tabela.
 
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.

@@ -9,6 +9,8 @@ last_run: "2026-12-22"
 
 # Casos de Uso & Aceite — Ponto/Mobile/Index
 
+> **Cobre:** US-PONTO-001 (UC-REPP-01..05) · US-PONTO-020 (UC-REPP-17..23).
+
 > **Fonte dos UC:** tabela EARS §C da thread 06 do playbook do Ponto
 > (`prototipo-ui/cowork/Wagner/cowork-inbox/ponto/playbook/06-rep-p.md`) + ADR 0383 + W5. **Não** o `.tsx`.
 > **Status:** ✅ passa · 🧪 teste cita o UC e passa · ⬜ não verificado · ❌ quebrou.
