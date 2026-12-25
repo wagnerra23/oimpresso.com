@@ -124,6 +124,10 @@ class SomenteLeituraSemAssinatura
         if ($user === null || $request->routeIs(...self::LIBERADAS, ...self::CLINICAS, ...self::DO_APLICATIVO)) {
             return $next($request);
         }
+        // Na API a regra vem primeiro: desligada, o pedido segue sem consultar permissão nem banco.
+        if ($so === 'plano' && ! $this->plano?->somenteLeitura((int) $user->business_id)) {
+            return $next($request);
+        }
         // O usuário central do programa de mesa atende todas as empresas; o plano da dele não é o de quem ele atende.
         if ($user->can('superadmin') || $so === 'plano' && in_array((int) $user->getAuthIdentifier(), array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
             return $next($request);

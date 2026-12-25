@@ -470,3 +470,63 @@ final class ProdutoDeCampo
         return ['variation_id' => $var, 'location_id' => $local];
     }
 }
+
+it('UC-CVRUA-31 [T0] a tela diz de quais unidades o material pode sair, com o saldo, e já vem a da OS ou a que tem mais', function () {
+    ($this->ligar)('equipe_de_rua');
+    $produto = fn (array $x): array => $x + ['product_id' => (int) DB::table('variations')->where('id', $x['variation_id'])->value('product_id')];
+    $p = $produto(ProdutoDeCampo::criar($this->biz->id, $this->user->id, 100, 2.5));
+    DB::table('products')->where('id', $p['product_id'])->update(['name' => 'Silicone '.$s = uniqid()]);
+    $outra = \Tests\Support\EstoqueFixture::locationId($this->biz->id, 'Unidade 2 T');
+    $achar = fn () => collect(($this->como)($this->ana, 'GET', "api/equipe-de-rua/materiais?q={$s}&instalacao={$this->inst}")->assertOk()->json('data'))->sole();
+    expect($achar()['local'])->toBe($p['location_id'])->and(collect($achar()['locais'])->pluck('saldo', 'id')->only([$p['location_id'], $outra])->map(fn ($v) => (float) $v)->all())->toBe([$p['location_id'] => 100.0, $outra => 0.0]);
+    // A unidade onde a OS é feita vem escolhida, desde que tenha o material.
+    DB::table('comvis_os')->where('id', $this->os)->update(['producao_location_id' => $outra]);
+    expect($achar()['local'])->toBe($p['location_id']);
+    DB::table('variation_location_details')->insert(['product_id' => $p['product_id'], 'product_variation_id' => DB::table('variations')->where('id', $p['variation_id'])->value('product_variation_id'), 'variation_id' => $p['variation_id'], 'location_id' => $outra, 'qty_available' => 3]);
+    expect($achar()['local'])->toBe($outra);
+    ($this->como)($this->ana, 'POST', "api/instalacoes/{$this->inst}/material", ['variation_id' => $p['variation_id'], 'quantidade' => 2, 'location_id' => $p['location_id']])->assertCreated();
+    expect((float) DB::table('variation_location_details')->where('variation_id', $p['variation_id'])->where('location_id', $p['location_id'])->value('qty_available'))->toBe(98.0);
+    $alheio = $produto(ProdutoDeCampo::criar($this->outra->id, $this->user->id, 5, 1));
+    DB::table('products')->where('id', $alheio['product_id'])->update(['name' => "Silicone {$s}"]);
+    expect(collect($achar()['locais'])->pluck('id')->contains($alheio['location_id']))->toBeFalse(); // e o produto da outra não aparece: sole() acima
+});
+
+it('UC-CVRUA-32 cada ida confere a sua segurança: a de uma equipe não vale para a outra, e remarcar pede de novo', function () {
+    ($this->ligar)('equipe_de_rua', 'pendencias', 'mudar_instalacao');
+    $p = app(PendenciasDaOs::class);
+    $cone = (int) $p->criar($this->biz->id, $this->os, 'seguranca', 'Cone na calçada', null, null)->id;
+    $ida2 = ($this->instalacao)($this->biz->id, $this->os, [$this->beto->id], ['veiculo' => 'Moto', 'data_agendada' => '2026-10-20 14:00:00', 'data_fim' => '2026-10-20 16:00:00']);
+    $conferir = fn (int $ida, bool $ok) => ($this->api)('PUT', "instalacoes/{$ida}/pendencias/{$cone}", ['resolvida' => $ok])->assertOk();
+    $como = fn () => array_map(fn (int $i) => $p->daEquipe($this->biz->id, $i)[0]['resolvida'], [$this->inst, $ida2]);
+    $naOs = fn () => DB::table('comvis_os_pendencias')->where('id', $cone)->value('resolvida_em') !== null;
+    $conferir($this->inst, true);
+    expect([$como(), $naOs()])->toBe([[true, false], true]);
+    ($this->api)('POST', "instalacoes/{$ida2}/chegar")->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'Cone na calçada'));
+    ($this->api)('POST', "instalacoes/{$this->inst}/chegar")->assertOk();
+    $conferir($ida2, true);
+    ($this->api)('POST', "instalacoes/{$ida2}/chegar")->assertOk();
+    $conferir($this->inst, false);
+    expect([$como(), $naOs()])->toBe([[false, true], true]);
+    $conferir($ida2, false);
+    expect([$como(), $naOs()])->toBe([[false, false], false]);
+    // Quem cuida da OS marca na ficha: vale para todas as idas; desmarca, deixa de valer em todas.
+    ($this->api)('PUT', "pendencias/{$cone}", ['resolvida' => true])->assertOk();
+    expect($como())->toBe([true, true]);
+    ($this->api)('PUT', "pendencias/{$cone}", ['resolvida' => false])->assertOk();
+    $conferir($this->inst, true);
+    ($this->api)('PUT', "pendencias/{$cone}", ['resolvida' => false])->assertOk();
+    expect($como())->toBe([false, false]);
+    DB::table('cv_instalacoes')->where('id', $ida2)->update(['status' => 'agendada', 'chegada_em' => null]);
+    $conferir($ida2, true);
+    ($this->api)('POST', "instalacoes/{$ida2}/remarcar", ['inicio' => '2026-10-22 14:00', 'fim' => '2026-10-22 16:00', 'motivo' => 'Chuva', 'responsavel' => 'clima'])->assertOk();
+    expect([$como(), $naOs()])->toBe([[false, false], false]);
+});
+
+it('UC-CVRUA-33 trabalho em altura pede a análise de risco do dia, mesmo sem ninguém ter marcado', function () {
+    ($this->ligar)('equipe_de_rua');
+    DB::table('cv_instalacoes')->where('id', $this->inst)->update(['exige_json' => '["altura"]']);
+    expect(($this->como)($this->ana, 'GET', "instalacoes/{$this->inst}")->assertOk()->viewData('page')['props']['campo']['pede_risco'])->toBeTrue();
+    ($this->api)('POST', "instalacoes/{$this->inst}/chegar")->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'análise de risco'));
+    ($this->api)('POST', "instalacoes/{$this->inst}/ocorrencias", ['tipo' => 'risco', 'descricao' => 'Análise', 'dados' => ['itens' => ['Área isolada'], 'assinado_por' => 'Responsável T']])->assertCreated();
+    ($this->api)('POST', "instalacoes/{$this->inst}/chegar")->assertOk();
+});

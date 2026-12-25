@@ -204,7 +204,7 @@ final class AgendaInstalacao
         }
         $daVisita = DB::table('comvis_visitas')->where('business_id', $businessId)->whereIn('orcamento_id', $ids)->where('status', '!=', 'cancelada')->orderByDesc('id')->value('endereco');
 
-        return self::texto($daVisita) ?? self::texto(DB::table('comvis_orcamentos')->where('business_id', $businessId)->where('id', $orcamentoId)->value('entregar_endereco'));
+        return self::texto(EnderecoDoCliente::semFaixa($daVisita)) ?? self::texto(DB::table('comvis_orcamentos')->where('business_id', $businessId)->where('id', $orcamentoId)->value('entregar_endereco'));
     }
 
     public static function texto(?string $v): ?string

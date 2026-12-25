@@ -75,6 +75,9 @@ describe('ficha da OS', () => {
     expect(screen.getByText(/falta aprovar a arte/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Começar o trabalho/ })).toBeNull();
     rerender(<Producao {...base} segura={null} />);
+    expect(document.body.textContent).not.toContain('leva a OS para a etapa Produção'); // desligada, a etapa só muda no botão
+    rerender(<Producao {...base} segura={null} avancaSozinha />);
+    expect(document.body.textContent).toContain('leva a OS para a etapa Produção');
     expect(screen.getByRole('button', { name: /Começar o trabalho/ })).toBeTruthy();
   });
   it('UC-CVPNL-05 · desligada, o pedido é o de sempre', () => {
