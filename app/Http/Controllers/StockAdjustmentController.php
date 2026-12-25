@@ -611,6 +611,9 @@ class StockAdjustmentController extends Controller
             $business_id = $request->session()->get('user.business_id');
             $product = $this->productUtil->getDetailsFromVariation($variation_id, $business_id, $location_id);
             $product->formatted_qty_available = $this->productUtil->num_f($product->qty_available);
+            if (! app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id)) {
+                $product->setAttribute('last_purchased_price', 0);
+            }
             $type = ! empty($request->input('type')) ? $request->input('type') : 'stock_adjustment';
 
             //Get lot number dropdown if enabled

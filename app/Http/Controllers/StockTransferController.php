@@ -1073,10 +1073,14 @@ class StockTransferController extends Controller
                 ->where('type', 'purchase_transfer')
                 ->first();
 
+        $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
         $products = [];
         foreach ($sell_transfer->sell_lines as $sell_line) {
             $product = $this->productUtil->getDetailsFromVariation($sell_line->variation_id, $business_id, $sell_transfer->location_id, false);
             $product->formatted_qty_available = $this->productUtil->num_f($product->qty_available);
+            if (! $ve_custo) {
+                $product->setAttribute('last_purchased_price', 0); // quem não vê não recebe; ao salvar, o servidor preenche
+            }
             $product->sub_unit_id = $sell_line->sub_unit_id;
             $product->quantity_ordered = $sell_line->quantity;
             $product->transaction_sell_lines_id = $sell_line->id;
@@ -1104,7 +1108,7 @@ class StockTransferController extends Controller
         }
 
         return view('stock_transfer.edit')
-                ->with(compact('sell_transfer', 'purchase_transfer', 'business_locations', 'statuses', 'products'));
+                ->with(compact('sell_transfer', 'purchase_transfer', 'business_locations', 'statuses', 'products', 've_custo'));
     }
 
     /**

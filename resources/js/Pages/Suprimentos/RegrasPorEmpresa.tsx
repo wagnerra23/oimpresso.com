@@ -47,4 +47,4 @@ export default function RegrasPorEmpresa({ busca, empresas }: { busca: string; e
   );
 }
 
-Regras.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+RegrasPorEmpresa.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

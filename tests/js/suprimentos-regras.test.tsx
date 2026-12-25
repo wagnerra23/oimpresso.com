@@ -1,7 +1,13 @@
 // @covers-us US-ESTOQUE-015
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import RegrasPorEmpresa from '@/Pages/Suprimentos/RegrasPorEmpresa';
 import RegrasDaEmpresa, { type EmpresaComRegras } from '@/Pages/Suprimentos/_components/RegrasDaEmpresa';
+
+const get = vi.hoisted(() => vi.fn());
+vi.mock('@inertiajs/react', () => ({ Head: () => null, router: { get } }));
+vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
 
 const empresa = (valores: Record<string, boolean | number> = {}): EmpresaComRegras => ({
   id: 98, nome: 'Empresa Exemplo', mudou_em: null,
@@ -50,5 +56,14 @@ describe('UC-SUPRI-57 a 59 · Regras por empresa', () => {
     expect(screen.getByText('Tudo desligado')).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Achar uma regra/), { target: { value: 'mes' } });
     expect(screen.getAllByRole('switch')).toHaveLength(1);
+  });
+
+  it('UC-SUPRI-57 a tela abre dentro do menu, lista a empresa e procura outra', () => {
+    const tela = <RegrasPorEmpresa busca="" empresas={[empresa()]} />;
+    render(RegrasPorEmpresa.layout(tela));
+    expect(screen.getByRole('main').textContent).toContain('Empresa Exemplo');
+    fireEvent.change(screen.getByLabelText('Nome ou número da empresa'), { target: { value: ' 98 ' } });
+    fireEvent.submit(screen.getByRole('search'));
+    expect(get).toHaveBeenCalledWith('/suprimentos/regras', { busca: '98' }, { preserveScroll: true });
   });
 });

@@ -602,7 +602,7 @@ last_run: "2026-07-02"
 
 ## UC-EST-83 · Quem não vê custo também não o recebe na lista, no detalhe nem na impressão
 - **Fluxo:** Estoque › Transferências e Ajustes, na empresa com `custo_so_para_quem_ve`.
-- **Aceite:** Dado uma transferência e um ajuste com custo · Quando quem não tem a permissão de ver preço de compra abre a lista, abre o detalhe ou imprime · Então nem o custo nem o total chegam ao navegador. Quem tem a permissão recebe tudo, e sem a regra nada muda.
+- **Aceite:** Dado uma transferência e um ajuste com custo · Quando quem não tem a permissão de ver preço de compra abre a lista, o detalhe ou a edição (a nova e a antiga) ou imprime · Então nem o custo nem o total chegam ao navegador. Quem tem a permissão recebe tudo, e sem a regra nada muda.
 - **Contrato:** US-ESTOQUE-014.
 - **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
 - **Status: 🧪**

@@ -300,6 +300,27 @@ it('UC-EST-83 · na empresa que esconde o custo, a lista, o detalhe e a impress�
     expect($this->getJson("/stock-transfers/print/{$saida->id}")->json('receipt.html_content'))->toMatch('/40[.,]71/');
 });
 
+it('UC-EST-83 · a edição antiga da transferência também não leva o custo no código da página, e salvar por ela grava o certo', function () {
+    $permissoes = ['purchase.view', 'purchase.create', 'purchase.update'];
+    S::entrar($this, [...$permissoes, 'view_purchase_price']);
+    [$origem, $destino] = [S::local(), S::local()];
+    $p = S::produtoComSaldo($origem, 10, 13.57);
+    DB::table('variations')->where('id', $p->variationId())->update(['default_purchase_price' => 13.57, 'dpp_inc_tax' => 13.57]);
+    $saida = clfTransferir($this, $origem, $destino, $p, '3', '13.57', 'pending', 40.71);
+    $recebido = fn (): string => $this->get("/stock-transfers/{$saida->id}/edit?classico=1")->assertOk()->getContent()
+        .$this->post('/stock-adjustments/get_product_row', ['row_index' => 0, 'variation_id' => $p->variationId(), 'location_id' => $origem, 'type' => 'stock_transfer'], ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'custo_so_para_quem_ve', true);
+    expect($recebido())->toMatch('/40[.,]71/')->toMatch('/13[.,]57/');
+    S::entrar($this, $permissoes);
+    expect($recebido())->not->toMatch('/40[.,]71|13[.,]57/')->toContain($saida->ref_no);
+
+    $linha = (int) DB::table('transaction_sell_lines')->where('transaction_id', $saida->id)->value('id');
+    $corpo = S::transferencia($origem, $destino, $p, '4', 'pending');
+    $corpo['products'][0] = ['transaction_sell_lines_id' => $linha, 'unit_price' => '0'] + $corpo['products'][0];
+    $this->put("/stock-transfers/{$saida->id}", ['final_total' => '0'] + $corpo)->assertRedirect();
+    expect((float) $saida->fresh()->final_total)->toEqualWithDelta(54.28, 0.001);
+});
+
 it('UC-EST-85 · o imposto do lote viaja com a mercadoria: transferir não muda o valor do estoque nas consultas', function () {
     app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'transferencia_pelo_custo_do_lote', true);
     S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'view_purchase_price']);
