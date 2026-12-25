@@ -7,7 +7,6 @@ namespace Modules\Financeiro\Services;
 use App\Services\Loja\AcrescimoPorAtraso;
 use App\Services\Loja\CobrancaDoAtraso;
 use App\Services\Loja\LojaException;
-use App\User;
 use DomainException;
 use Modules\Financeiro\Models\Titulo;
 
@@ -129,7 +128,7 @@ final class RecebimentoComAcrescimo
      * @param  iterable<Titulo>  $titulos
      * @param  int  $cobrado  centavos de acréscimo já postos na parcela nova
      */
-    public function recusaDeNovoPrazo(iterable $titulos, string $novo, ?User $quem, string $oQue, int $cobrado = 0): ?string
+    public function recusaDeNovoPrazo(iterable $titulos, string $novo, ?\Illuminate\Contracts\Auth\Access\Authorizable $quem, string $oQue, int $cobrado = 0): ?string
     {
         if ($quem?->can(self::PERMISSAO_DISPENSAR)) {
             return null;
@@ -137,12 +136,13 @@ final class RecebimentoComAcrescimo
         $some = 0;
         $desde = '';
         foreach ($titulos as $t) {
-            $taxas = in_array($t->status, ['aberto', 'parcial'], true) ? $this->taxas($t) : null;
             $vencia = $t->vencimento->toDateString();
-            if ($taxas === null || $novo <= $vencia) {
+            $hoje = now()->toDateString();
+            $taxas = in_array($t->status, ['aberto', 'parcial'], true) && $novo > $vencia && $vencia < $hoje ? $this->taxas($t) : null;
+            if ($taxas === null) {
                 continue;
             }
-            $d = $this->devido($t, now()->toDateString(), $taxas);
+            $d = $this->devido($t, $hoje, $taxas);
             if ($d['multa'] + $d['juros'] > 0) {
                 $some += $d['multa'] + $d['juros'];
                 $desde = $desde === '' ? $vencia : min($desde, $vencia);
