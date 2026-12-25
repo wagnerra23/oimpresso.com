@@ -37,8 +37,8 @@ button{width:100%;min-height:3rem;font:inherit;font-weight:600;border:0;border-r
 <fieldset><legend>Opções</legend>@foreach($opcoes as $id => $o)<label class="opcao"><input type="radio" name="opcao" value="{{ $id }}" required><span>{{ $o['nome'] }}@if($o['detalhe'] !== '')<small>{{ $o['detalhe'] }}</small>@endif</span></label>@endforeach</fieldset>
 @endif
 @if($tipo === 'evento')
-<label class="campo">Seu nome<input name="nome" autocomplete="name" value="{{ old('nome') }}" required minlength="3" maxlength="120"></label>
-<label class="campo">Celular com DDD<input name="celular" type="tel" inputmode="tel" autocomplete="tel" value="{{ old('celular') }}" required maxlength="30"></label>
+<label class="campo">Seu nome<input name="nome" autocomplete="name" value="{{ is_string(old('nome')) ? old('nome') : '' }}" required minlength="3" maxlength="120"></label>
+<label class="campo">Celular com DDD<input name="celular" type="tel" inputmode="tel" autocomplete="tel" value="{{ is_string(old('celular')) ? old('celular') : '' }}" required maxlength="30"></label>
 @endif
 <button type="submit">{{ $botao }}</button>
 </form>

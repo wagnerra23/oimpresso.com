@@ -42,7 +42,7 @@ class Acesso extends Model
         // Encerramento do caso do escritório (US-JURIDICO-021). Exportar o caso completo usa `exportado`.
         'caso_encerrado',
         // Gestão do escritório (US-JURIDICO-030).
-        'andamento_explicado', 'caso_transferido', 'contrato_criado', 'diligencia_pedida', 'dinheiro_do_cliente', 'equipe_mudou', 'etapa_mudou', 'exito_cobrado', 'peca_aprovada', 'peca_devolvida', 'peca_para_aprovar', 'peca_protocolada', 'peca_versao', 'prazo_cancelado', 'prazo_conferido', 'sigilo_desligado', 'sigilo_ligado',
+        'andamento_explicado', 'caso_transferido', 'contrato_criado', 'diligencia_pedida', 'dinheiro_do_cliente', 'equipe_mudou', 'etapa_mudou', 'exito_cobrado', 'hora_tirada', 'despesa_tirada', 'peca_aprovada', 'peca_devolvida', 'peca_para_aprovar', 'peca_protocolada', 'peca_versao', 'prazo_cancelado', 'prazo_conferido', 'sigilo_desligado', 'sigilo_ligado',
     ];
 
     public const UPDATED_AT = null;

@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class GestaoAssociativaController extends Controller
 {
-    use ComTelaDeGestao;
+    use ComTelaDeGestao { tela as private telaDeGestao; }
 
     public const MEIOS = ['pix' => 'Pix', 'dinheiro' => 'Dinheiro', 'transferencia' => 'Transferência', 'cartao_credito' => 'Cartão'];
 
@@ -67,6 +67,13 @@ class GestaoAssociativaController extends Controller
                     $dias <= (int) $this->ajuste($r, 'mandato', 'dias') => T::selo('Faltam '.$dias.' dias: convoque a eleição', 'warning'), default => T::selo('Em dia', 'success'),
                 }, '_acoes' => $this->edita($r) ? ['mandato'] : []]], '', ['acoes' => [T::fazer('mandato', 'Informar a data', self::U.'/mandato', [T::campo('ate', 'Mandato vai até', 'data', true)])]]);
         }
+        if ($a !== null && $this->tudo($r) && $this->edita($r) && (array) $a->diretoria !== [] && ($this->ligada($r, 'corta_acesso') || $this->ligada($r, 'mandato') || $this->ligada($r, 'perfis'))) {
+            $us = app(PerfisDaAssociacao::class)->usuariosQueEntram($biz);
+            $t->tabela('cargos', 'Diretoria e quem entra no sistema', ['cargo' => 'Cargo', 'nome' => 'Nome na ata', 'usuario' => ['Usuário', 'selo']], array_map(fn ($m, $i) => ['id' => $i + 1, 'user_id' => (string) (data_get($m, 'user_id') ?? ''), 'cargo' => (string) data_get($m, 'cargo', ''), 'nome' => (string) data_get($m, 'nome', ''),
+                'usuario' => isset($us[(int) data_get($m, 'user_id', 0)]) ? T::selo($us[(int) data_get($m, 'user_id')], 'success') : T::selo('Não ligado', 'warning'), '_acoes' => ['cargo']], array_values((array) $a->diretoria), array_keys(array_values((array) $a->diretoria))), '',
+                ['ajuda' => 'Ligue o cargo ao usuário. Quando a pessoa sair da diretoria, o sistema sabe de quem é a entrada, mesmo com o nome escrito diferente.',
+                    'acoes' => [T::fazer('cargo', 'Ligar ao usuário', self::U.'/cargos/{id}', [T::campo('nome', 'Nome na ata, para conferir', 'texto', true), T::campo('user_id', 'Usuário', 'opcao', false, T::opcoes(['' => 'Nenhum'] + $us))])]]);
+        }
 
         return $t->resposta();
     }
@@ -74,18 +81,19 @@ class GestaoAssociativaController extends Controller
     public function associadosTela(Request $r): Response
     {
         $f = $r->validate(['q' => ['nullable', 'string', 'max:80'], 'situacao' => ['nullable', 'string', 'max:20'], 'cidade' => ['nullable', 'string', 'max:80'], 'interesse' => ['nullable', 'string', 'max:40'], 'categoria' => ['nullable', 'integer']]);
-        $p = $this->filtrar($this->associados($r), $f)->orderBy('contacts.name')->paginate(50, ['assoc_associadas.id', 'assoc_associadas.contact_id', 'assoc_associadas.situacao', 'entrou_em', 'desligada_em', 'categoria_id', 'desconto_pct', 'desconto_ate', 'interesses', 'contacts.name as nome', 'contacts.city as cidade'], 'pagina')->withQueryString();
+        $p = $this->filtrar($this->associados($r), $f)->orderBy('contacts.name')->paginate(50, ['assoc_associadas.id', 'assoc_associadas.business_id', 'assoc_associadas.contact_id', 'assoc_associadas.situacao', 'entrou_em', 'desligada_em', 'categoria_id', 'desconto_pct', 'desconto_ate', 'interesses', 'contacts.name as nome', 'contacts.city as cidade'], 'pagina')->withQueryString();
         $on = fn (string $x) => $this->ligada($r, $x);
         $cats = $this->categorias($r);
         $ed = $this->edita($r);
         $susp = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class)->suspensas($this->empresa($r), collect($p->items())->pluck('contact_id')->map(fn ($i) => (int) $i)->all());
+        $cobra = collect($p->items())->filter(fn (Associada $a) => $a->situacao === 'desligada' && app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class)->cobrando($a))->map(fn (Associada $a) => (int) $a->contact_id)->all();
         $linhas = collect($p->items())->map(fn (Associada $a) => ['id' => (int) $a->id, 'nome' => $a->situacao === 'ativa' ? ['texto' => (string) $a->getAttribute('nome'), 'href' => '/associacoes/associados/'.$a->id] : (string) $a->getAttribute('nome'), 'cidade' => $a->getAttribute('cidade') ?: '—',
             'categoria' => trim(($cats[(int) $a->categoria_id] ?? '—').($a->desconto_pct !== null ? ' · desconto de '.rtrim(rtrim(number_format((float) $a->desconto_pct, 2, ',', ''), '0'), ',').'%'.($a->desconto_ate !== null ? ' até '.Carbon::parse($a->desconto_ate)->format('d/m/Y') : '') : '')),
             'interesses' => implode(', ', (array) json_decode((string) ($a->getRawOriginal('interesses') ?? '[]'), true)) ?: '—', 'desde' => substr((string) $a->entrou_em, 0, 10),
-            'situacao' => match ($a->situacao) { 'ativa' => in_array((int) $a->contact_id, $susp, true) ? T::selo('Mensalidade suspensa', 'warning') : T::selo('Ativa', 'success'), 'aguardando' => T::selo('Aguardando aprovação', 'warning'), default => T::selo('Saiu') },
+            'situacao' => match ($a->situacao) { 'ativa' => in_array((int) $a->contact_id, $susp, true) ? T::selo('Mensalidade suspensa', 'warning') : T::selo('Ativa', 'success'), 'aguardando' => T::selo('Aguardando aprovação', 'warning'), default => in_array((int) $a->contact_id, $cobra, true) ? T::selo('Saiu, mensalidade ativa', 'warning') : T::selo('Saiu') },
             '_acoes' => ! $ed ? [] : match ($a->situacao) {
                 'ativa' => array_merge(['interesses', 'dependente'], $on('categorias') ? ['categoria'] : [], $on('acordos') ? ['acordo'] : [], $on('exclusao') ? ['exclusao'] : [], $this->fichas($r)->count() > 1 ? ['transferir'] : []),
-                'aguardando' => ['aprovar', 'recusar'], default => ['voltar'],
+                'aguardando' => ['aprovar', 'recusar'], default => in_array((int) $a->contact_id, $cobra, true) ? ['voltar', 'parar_mensalidade'] : ['voltar'],
             }])->all();
         $u = self::U.'/associados/{id}/';
         $query = http_build_query(array_filter($f));
@@ -97,9 +105,10 @@ class GestaoAssociativaController extends Controller
                     T::fazer('aprovar', 'Aprovar', $u.'aprovar', [], ['confirmar' => 'A pessoa passa a ser associada a partir de hoje.']), T::fazer('recusar', 'Recusar', $u.'recusar', [T::campo('motivo', 'Motivo', 'texto', true)], ['perigo' => true]),
                     T::fazer('categoria', 'Categoria e desconto', $u.'categoria', [T::campo('categoria_id', 'Categoria', 'opcao', false, T::opcoes(['' => 'Sem categoria'] + $cats)), T::campo('desconto', 'Desconto social, em %', 'percentual'), T::campo('ate', 'Vale até', 'data', false, ['ajuda' => 'Em branco vale sem data para acabar.']), T::campo('motivo', 'Motivo do desconto', 'texto', false, ['ajuda' => 'Não escreva dado de saúde aqui.'])], ['confirmar' => 'Vale para a próxima mensalidade. O que já foi lançado não muda.']),
                     T::fazer('interesses', 'Interesses', $u.'interesses', [T::campo('interesses', 'Interesses, separados por vírgula')]), T::fazer('dependente', 'Dependente', $u.'dependente', [T::campo('nome', 'Nome', 'texto', true), T::campo('parentesco', 'Parentesco', 'texto', true), T::campo('nascimento', 'Nascimento', 'data')]),
-                    T::fazer('acordo', 'Acordo de atrasados', $u.'acordo', [T::campo('parcelas', 'Em quantas parcelas', 'inteiro', true, ['padrao' => 3]), T::campo('primeira', 'Primeira parcela', 'data', true)], ['confirmar' => 'As mensalidades vencidas saem e entram as parcelas, com o mesmo total.']),
+                    $this->acaoAcordo(),
                     T::fazer('exclusao', 'Abrir exclusão', $u.'exclusao', [T::campo('motivo', 'Motivo, pelo estatuto', 'texto_longo', true)], ['perigo' => true, 'confirmar' => 'A pessoa continua associada até o fim da defesa e do recurso.']),
                     T::fazer('transferir', 'Transferir', $u.'transferir', [T::campo('associacao_id', 'Para', 'opcao', true, T::opcoes($this->fichas($r)->pluck('nome', 'id')->all()))]),
+                    T::fazer('parar_mensalidade', 'Parar a mensalidade', $u.'parar_mensalidade', [], ['confirmar' => 'Os meses seguintes deixam de ser gerados. O que já está em aberto continua no Financeiro.']),
                     T::fazer('voltar', 'Reativar', $u.'voltar', [T::campo('em', 'Volta em', 'data', true, ['padrao' => today()->toDateString()])], ['confirmar' => 'O histórico volta junto e os meses fora não são cobrados.']),
                 ]]);
         $ids = $this->associados($r)->where('assoc_associadas.situacao', 'ativa')->select('assoc_associadas.id');
@@ -162,10 +171,11 @@ class GestaoAssociativaController extends Controller
             ->filtros([T::campo('de', 'De', 'data'), T::campo('ate', 'Até', 'data')], ['de' => $de->toDateString(), 'ate' => $ate->toDateString()])
             ->numeros([['rotulo' => 'Saldo que veio de antes', 'valor' => $b['saldo_anterior'], 'formato' => 'moeda'], ['rotulo' => 'Entrou', 'valor' => $b['entradas'], 'formato' => 'moeda'], ['rotulo' => 'Saiu', 'valor' => $b['saidas'], 'formato' => 'moeda'], ['rotulo' => 'Saldo no fim', 'valor' => $b['saldo_final'], 'formato' => 'moeda', 'tom' => $b['saldo_final'] < 0 ? 'danger' : 'neutral']])
             ->tabela('origens', 'De onde veio e para onde foi', ['tipo' => 'Tipo', 'origem' => 'Origem', 'valor' => ['Valor', 'moeda']], array_map(fn ($x, $i) => ['id' => $i] + $x, $b['por_tipo'], array_keys($b['por_tipo'])), 'Nenhum pagamento no período.')
+            ->numeros($b['projetos']['recebido'] > 0 || $b['projetos']['gasto'] > 0 ? [['rotulo' => 'Entrou de projetos', 'valor' => $b['projetos']['recebido'], 'formato' => 'moeda'], ['rotulo' => 'Gasto nos projetos', 'valor' => $b['projetos']['gasto'], 'formato' => 'moeda'], ['rotulo' => 'Resta nos projetos', 'valor' => $b['projetos']['saldo'], 'formato' => 'moeda', 'tom' => $b['projetos']['saldo'] < 0 ? 'danger' : 'neutral']] : [], 'Dinheiro de projetos, em conta à parte')
             ->texto('Texto para o grupo dos associados', $contas->textoParaAssociados($a->nome, $de, $ate, $b), true);
         $at = $contas->atrasados($biz, $a->nome);
-        $t->tabela('atrasados', 'Mensalidades em atraso', ['nome' => 'Associado', 'meses' => ['Mensalidades', 'numero'], 'valor' => ['Valor', 'moeda'], 'mensagem' => 'Mensagem pronta'], array_map(fn ($x) => ['id' => $x['contact_id']] + $x, array_slice($at, 0, 200)), 'Ninguém em atraso.',
-            ['ajuda' => count($at) > 200 ? 'Os 200 com mais meses em atraso, de '.count($at).'.' : null, 'novo' => $ed && $at !== [] ? T::fazer('mensagens', 'Copiar todas as mensagens', self::U.'/atrasados/mensagens') : null]);
+        $t->tabela('atrasados', 'Mensalidades em atraso', ['nome' => 'Associado', 'meses' => ['Mensalidades', 'numero'], 'valor' => ['Valor', 'moeda'], 'mensagem' => 'Mensagem pronta'], array_map(fn ($x) => ['id' => $x['associada_id'], '_acoes' => $ed && $on('acordos') ? ['acordo'] : []] + $x, array_slice($at, 0, 200)), 'Ninguém em atraso.',
+            ['acoes' => $ed && $on('acordos') ? [$this->acaoAcordo()] : [], 'ajuda' => count($at) > 200 ? 'Os 200 com mais meses em atraso, de '.count($at).'.' : null, 'novo' => $ed && $at !== [] ? T::fazer('mensagens', 'Copiar todas as mensagens', self::U.'/atrasados/mensagens') : null]);
         if ($on('acordos')) {
             $t->tabela('acordos', 'Acordos', ['nome' => 'Associado', 'total' => ['Total', 'moeda'], 'parcelas' => ['Parcelas', 'numero'], 'situacao' => 'Situação', 'dia' => ['Feito em', 'data']], DB::table('assoc_acordos as x')->join('assoc_associadas as s', 's.id', '=', 'x.associada_id')->join('contacts as c', 'c.id', '=', 's.contact_id')->where('x.business_id', $biz)->orderByDesc('x.id')->limit(100)
                 ->get(['x.id', 'c.name as nome', 'x.total', 'x.parcelas', 'x.situacao', DB::raw('DATE(x.created_at) as dia')])->map(fn ($x) => ['total' => (float) $x->total, '_acoes' => $ed && $x->situacao === 'vigente' ? ['desfazer'] : []] + (array) $x)->all(), 'Nenhum acordo.',
@@ -184,9 +194,18 @@ class GestaoAssociativaController extends Controller
             $t->tabela('contribuicoes', 'Contribuição das filiadas', ['nome' => 'Associação', 'mes' => 'Mês', 'associados' => ['Associados', 'numero'], 'valor' => ['Valor', 'moeda'], 'vence' => ['Vence', 'data']], DB::table('assoc_contribuicoes as x')->join('assoc_associacoes as s', 's.id', '=', 'x.associacao_id')->where('x.business_id', $biz)->orderByDesc('x.id')->limit(200)
                 ->get(['x.id', 's.nome', 'x.competencia as mes', 'x.associados', 'x.valor', 'x.vence_em as vence'])->map(fn ($x) => ['valor' => (float) $x->valor] + (array) $x)->all(), 'Nenhuma contribuição lançada.', ['novo' => $ed ? T::fazer('contribuicao', 'Lançar o mês', self::U.'/contribuicoes', [T::campo('mes', 'Qualquer dia do mês', 'data', true, ['padrao' => today()->toDateString()])], ['confirmar' => 'Lança uma por associação filiada no Financeiro. Repetir não duplica.']) : null]);
         }
+        $c = $a->transparencia_codigo;
+        if (! $on('transparencia') && $c !== null) {
+            $t->texto('Página de transparência', 'Fora do ar, porque a função está desligada. Se ligar de novo, ela volta no mesmo endereço, a não ser que você feche aqui.');
+            $ed && $t->formulario('Fechar a página', T::fazer('transparencia', 'Fechar', self::U.'/transparencia', [], ['confirmar' => 'O endereço deixa de valer de vez.']));
+        }
         if ($on('transparencia')) {
-            $c = $a->transparencia_codigo;
             $t->texto('Página de transparência', $c !== null ? route('associacoes.transparencia', $c) : 'Fechada. Mostra diretoria, parcerias com o poder público e contas aprovadas pelo conselho.', $c !== null);
+            $ps = $contas->parcerias($biz);
+            $ps !== [] && $t->tabela('parcerias', 'Parcerias que aparecem na página', ['titulo' => 'Parceria', 'instrumento' => 'Instrumento', 'falta' => ['O que falta', 'selo']], array_map(fn ($x) => ['falta' => $x['faltam'] === [] ? T::selo('Completa', 'success') : T::selo('Falta '.implode(', ', $x['faltam']), 'warning'), '_acoes' => $ed ? ['parceria'] : []] + $x['form'] + $x, $ps), '', [
+                'ajuda' => 'A Lei 13.019/2014, art. 11, pede cada um destes itens.', 'acoes' => [T::fazer('parceria', 'Completar', self::U.'/parcerias/{id}', [T::campo('assinado_em', 'Assinada em', 'data'),
+                    T::campo('prestacao_analise_ate', 'Prazo do órgão para analisar a prestação', 'data'), T::campo('prestacao_resultado', 'Resultado da análise', 'opcao', false, T::opcoes(['' => 'Ainda sem resultado'] + \Modules\Captacao\Services\ExecucaoDoProjeto::RESULTADOS)), T::campo('prestacao_analisada_em', 'Resultado em', 'data'),
+                    T::campo('equipe_total', 'Total pago à equipe com o dinheiro da parceria', 'moeda', false, ['ajuda' => 'Escreva 0 se ninguém da equipe é pago pela parceria.']), T::campo('equipe', 'Funções e quanto cada uma recebe', 'texto_longo', false, ['ajuda' => 'Uma por linha, assim: Coordenação; 2500,00. Sem nome de pessoa.'])])]]);
             $ed && $t->formulario($c !== null ? 'Fechar a página' : 'Publicar a página', T::fazer('transparencia', $c !== null ? 'Fechar' : 'Publicar', self::U.'/transparencia', [], ['confirmar' => $c !== null ? 'O endereço deixa de funcionar.' : 'Qualquer pessoa com o endereço vai ver.']));
         }
 
@@ -395,6 +414,20 @@ class GestaoAssociativaController extends Controller
     private function tudo(Request $r): bool
     {
         return $this->acesso->associacoesVisiveis($this->pessoa($r)) === null;
+    }
+
+    /** @return array<string, mixed> */
+    private function acaoAcordo(): array
+    {
+        return T::fazer('acordo', 'Acordo de atrasados', self::U.'/associados/{id}/acordo', [T::campo('parcelas', 'Em quantas parcelas', 'inteiro', true, ['padrao' => 3]), T::campo('primeira', 'Primeira parcela', 'data', true)], ['confirmar' => 'As mensalidades vencidas saem e entram as parcelas, com o mesmo total.']);
+    }
+
+    /** O perfil da pessoa decide também cada botão: o que aparece na tela, funciona. */
+    protected function tela(Request $r, string $titulo, array $abas, string $ativa, string $descricao = ''): T
+    {
+        $p = app(PerfisDaAssociacao::class);
+
+        return $this->telaDeGestao($r, $titulo, $abas, $ativa, $descricao)->so(fn (string $url) => ! $p->barra($this->pessoa($r), $this->como($r, $url)));
     }
 
     private function podeTesouraria(Request $r): bool

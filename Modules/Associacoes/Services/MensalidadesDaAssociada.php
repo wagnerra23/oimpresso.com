@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Services;
 
+use App\Services\Funcoes\FuncoesDaEmpresa;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -391,11 +392,11 @@ final class MensalidadesDaAssociada
     }
 
     /**
-     * "Marcar como pago": quita no Financeiro os títulos de mensalidade ABERTOS da associada que já
-     * venceram ou vencem até o fim deste mês, com uma baixa (`fin_titulo_baixas`) em cada um — o mesmo
-     * registro da baixa da Visão Unificada do Financeiro (quitação total, conta ativa da empresa).
-     * O mês que vem fica em aberto; só quando nada mais está devido a baixa vale como adiantamento da
-     * próxima mensalidade, e só dela. Nenhuma marca local: quem diz que está pago é o Financeiro.
+     * "Marcar como pago": quita no Financeiro os títulos de mensalidade ABERTOS da associada, com uma
+     * baixa (`fin_titulo_baixas`) em cada um — o mesmo registro da baixa da Visão Unificada do
+     * Financeiro (quitação total, conta ativa da empresa). Com a função "pagar_so_devido" ligada, só o
+     * que já venceu ou vence até o fim deste mês; o mês que vem fica em aberto e só é quitado, sozinho,
+     * quando nada mais está devido. Nenhuma marca local: quem diz que está pago é o Financeiro.
      *
      * @return array{titulos: int, valor: float}
      */
@@ -408,9 +409,11 @@ final class MensalidadesDaAssociada
         if ($abertos->isEmpty()) {
             return ['titulos' => 0, 'valor' => 0.0];
         }
-        $fimDoMes = Carbon::today()->endOfMonth()->toDateString();
-        $devidos = $abertos->filter(fn ($t) => substr((string) $t->vencimento, 0, 10) <= $fimDoMes)->values();
-        $abertos = $devidos->isNotEmpty() ? $devidos : $abertos->take(1);
+        if (app(FuncoesDaEmpresa::class)->ligada($biz, 'associacoes', 'pagar_so_devido')) {
+            $fimDoMes = Carbon::today()->endOfMonth()->toDateString();
+            $devidos = $abertos->filter(fn ($t) => substr((string) $t->vencimento, 0, 10) <= $fimDoMes)->values();
+            $abertos = $devidos->isNotEmpty() ? $devidos : $abertos->take(1);
+        }
         // US-ASSOC-032: a baixa cai na "Conta que recebe" da regra da mensalidade; sem ela, a regra
         // antiga (a primeira conta da empresa, a de boleto antes).
         $contaId = $this->contaQueRecebe($biz, (int) $associada->associacao_id);
@@ -575,6 +578,13 @@ final class MensalidadesDaAssociada
         }
 
         return ['assinaturas' => $n, 'em_aberto' => $emAberto];
+    }
+
+    /** Tem assinatura de mensalidade que ainda gera cobrança? */
+    public function cobrando(Associada $associada): bool
+    {
+        return $this->temTabelas() && Subscription::query()->where('business_id', (int) $associada->business_id)->where('contact_id', (int) $associada->contact_id)
+            ->whereIn('status', ['active', 'past_due', 'trialing'])->whereIn('plan_id', $this->planosDeMensalidade((int) $associada->business_id))->exists();
     }
 
     /** A única assinatura de mensalidade da associada está suspensa? */

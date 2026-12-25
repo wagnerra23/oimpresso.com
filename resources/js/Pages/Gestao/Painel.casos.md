@@ -5,7 +5,7 @@ irmaos: Painel.charter.md (lei) · Painel.tsx (tela)
 tecnica: Caso de uso = o que a pessoa precisa conseguir + critério de aceite que o teste confere
 por_que: dinheiro cobrado duas vezes, prazo perdido ou prontuário aberto para quem não devia são prejuízo de verdade para a clínica, a associação e o escritório.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-030, US-NUT-013]
 ---
 
@@ -157,6 +157,41 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-28`.
 - **Status: 🧪**
 
+## UC-CLIGES-29 · Repasse segue o que ficou recebido · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então repasse segue o que ficou recebido: estorno desconta, receber de novo não dobra, baixa direta no Financeiro conta.
+- **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-29`.
+- **Status: 🧪**
+
+## UC-CLIGES-30 · Aviso em cima da hora conta como falta sem aviso; com a antecedência da clínica, não · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então aviso em cima da hora conta como falta sem aviso; com a antecedência da clínica, não.
+- **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-30`.
+- **Status: 🧪**
+
+## UC-CLIGES-31 · Só com a série ligada o feriado nacional também é pulado · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então só com a série ligada o feriado nacional também é pulado.
+- **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-31`.
+- **Status: 🧪**
+
+## UC-CLIGES-32 · A IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante.
+- **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-32`.
+- **Status: 🧪**
+
+## UC-CLIGES-33 · O termo aceito e a entrada no vídeo aparecem no prontuário · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então o termo aceito e a entrada no vídeo aparecem no prontuário.
+- **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-33`.
+- **Status: 🧪**
+
+## UC-CLIGES-34 · Importar traz também o histórico, cifrado, só leitura e sem repetir · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então importar traz também o histórico, cifrado, só leitura e sem repetir.
+- **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-34`.
+- **Status: 🧪**
+
+## UC-CLIGES-35 · Marcar sem profissional não repete a mesma consulta, e a busca acha por celular e CPF · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então marcar sem profissional não repete a mesma consulta, e a busca acha por celular e CPF.
+- **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-35`.
+- **Status: 🧪**
+
 # Fisioterapia · `/fisio/gestao/*` · US-FISIO-120
 
 ## UC-FGES-01 · Atendimento realizado gasta uma sessão, uma vez só; desligado, não gasta · `must`
@@ -192,6 +227,16 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 ## UC-FGES-07 · Com a cifra ligada o registro novo fica ilegível no banco e o antigo continua legível · `must`
 - **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então com a cifra ligada o registro novo fica ilegível no banco e o antigo continua legível.
 - **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-07`.
+- **Status: 🧪**
+
+## UC-FGES-09 · Com a cifra ligada, pré-anamnese, laudo biopsicossocial e documento emitido também ficam ilegíveis no banco · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então com a cifra ligada, pré-anamnese, laudo biopsicossocial e documento emitido também ficam ilegíveis no banco.
+- **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-09`.
+- **Status: 🧪**
+
+## UC-FGES-10 · Baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada.
+- **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-10`.
 - **Status: 🧪**
 
 ## UC-FGES-08 · Abrir a ficha fica registrado; quem só lê não liga função; a 99 não alcança · `must`
@@ -384,6 +429,41 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 ## UC-ASSOCV-37 · Pix ou boleto pago dá baixa sozinho na mensalidade certa, uma vez, mesmo com o aviso do banco repetido · `must`
 - **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então Pix ou boleto pago dá baixa sozinho na mensalidade certa, uma vez, mesmo com o aviso do banco repetido.
 - **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-37`.
+- **Status: 🧪**
+
+## UC-ASSOCV-38 · Sem ligar as funções, desligar e marcar como pago continuam como sempre foram, e a tela avisa da cobrança · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então sem ligar as funções, desligar e marcar como pago continuam como sempre foram, e a tela avisa da cobrança.
+- **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-38`.
+- **Status: 🧪**
+
+## UC-ASSOCV-39 · Acordo não entra por cima de mensalidade que acabou de ser paga · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então acordo não entra por cima de mensalidade que acabou de ser paga.
+- **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-39`.
+- **Status: 🧪**
+
+## UC-ASSOCV-40 · Quem saiu da diretoria é achado pelo cargo, e nome parecido vira aviso, nunca corte · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então quem saiu da diretoria é achado pelo cargo, e nome parecido vira aviso, nunca corte.
+- **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-40`.
+- **Status: 🧪**
+
+## UC-ASSOCV-41 · Em cada perfil, todo botão que aparece funciona, e acordo de dinheiro é só da tesouraria · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então em cada perfil, todo botão que aparece funciona, e acordo de dinheiro é só da tesouraria.
+- **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-41`.
+- **Status: 🧪**
+
+## UC-ASSOCV-42 · Transparência traz cada item da lei, diz o que falta e sai do ar com a função · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então transparência traz cada item da lei, diz o que falta e sai do ar com a função.
+- **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-42`.
+- **Status: 🧪**
+
+## UC-ASSOCV-43 · Dinheiro de projeto fica fora do saldo da associação, com o que entrou e o que gastou · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então dinheiro de projeto fica fora do saldo da associação, com o que entrou e o que gastou.
+- **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-43`.
+- **Status: 🧪**
+
+## UC-ASSOCV-44 · Evento fora do ar com a função desligada, e pedido torto não derruba a página · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então evento fora do ar com a função desligada, e pedido torto não derruba a página.
+- **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-44`.
 - **Status: 🧪**
 
 # Captação · `/captacao/gestao/*` · US-CAPT-020
@@ -645,6 +725,46 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-39`.
 - **Status: 🧪**
 
+## UC-JURG-40 · "Novo caso" da lista também confere o conflito, quando a função está ligada · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então "Novo caso" da lista também confere o conflito, quando a função está ligada.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-40`.
+- **Status: 🧪**
+
+## UC-JURG-41 · Quem saiu não recebe prazo nem aviso, mesmo sendo o substituto de alguém · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então quem saiu não recebe prazo nem aviso, mesmo sendo o substituto de alguém.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-41`.
+- **Status: 🧪**
+
+## UC-JURG-42 · Estagiário na equipe do caso não cumpre prazo nem encerra aquele caso, e nos outros continua como era · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então estagiário na equipe do caso não cumpre prazo nem encerra aquele caso, e nos outros continua como era.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-42`.
+- **Status: 🧪**
+
+## UC-JURG-43 · Caso não vai para quem está na barreira do cliente · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então caso não vai para quem está na barreira do cliente.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-43`.
+- **Status: 🧪**
+
+## UC-JURG-44 · Clique repetido em hora, despesa e dinheiro do cliente grava uma vez, e o errado se corrige sem apagar · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então clique repetido em hora, despesa e dinheiro do cliente grava uma vez, e o errado se corrige sem apagar.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-44`.
+- **Status: 🧪**
+
+## UC-JURG-45 · Honorário cancelado no Financeiro não gasta o limite do êxito, e hora ou despesa volta a poder ser cobrada · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então honorário cancelado no Financeiro não gasta o limite do êxito, e hora ou despesa volta a poder ser cobrada.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-45`.
+- **Status: 🧪**
+
+## UC-JURG-46 · Prazo criminal corre em dias corridos, com a pausa do fim do ano e as exceções, e prazo em dobro dobra · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então prazo criminal corre em dias corridos, com a pausa do fim do ano e as exceções, e prazo em dobro dobra.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-46`.
+- **Status: 🧪**
+
+## UC-JURG-47 · Com unidades, o caso novo nasce na unidade de quem abre, e pedido torto não derruba a tela · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então com unidades, o caso novo nasce na unidade de quem abre, e pedido torto não derruba a tela.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-47`.
+- **Status: 🧪**
+
 # Cliques ao mesmo tempo · `todas` · US-CLIN-010
 
 ## UC-JUNTOS-01 · Clínica · `must`
@@ -660,6 +780,11 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 ## UC-JUNTOS-03 · Associação · `must`
 - **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então associação: quatro cliques em Gerar mensalidade cobram uma vez.
 - **Teste:** `CliquesJuntosTest`: `UC-JUNTOS-03`.
+- **Status: 🧪**
+
+## UC-JUNTOS-05 · Associação · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então associação: acordo e pagamento na mesma hora, a mensalidade segue um caminho só.
+- **Teste:** `CliquesJuntosTest`: `UC-JUNTOS-05`.
 - **Status: 🧪**
 
 ## UC-JUNTOS-04 · Escritório · `must`

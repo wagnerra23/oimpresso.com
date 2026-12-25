@@ -97,11 +97,21 @@ class EscritorioController extends Controller
         $dados = $request->validate([
             'contact_id' => ['required', 'integer', Rule::exists('contacts', 'id')->where('business_id', $biz)->whereIn('type', ['customer', 'both'])],
             'beneficio_alvo' => ['required', Rule::in(array_keys((array) config('juridico.beneficios_alvo')))],
+            'ciente' => ['nullable', 'boolean'],
         ], [], ['contact_id' => 'cliente', 'beneficio_alvo' => 'benefício pretendido']);
 
         $advogado = $this->acesso->advogadoDo($request->user());
         if ($advogado === null) {
             return back()->withErrors(['contact_id' => 'Cadastre o seu registro na OAB antes de abrir um caso.']);
+        }
+
+        $conflitos = [];
+        if (app(\App\Services\Funcoes\FuncoesDaEmpresa::class)->ligada($biz, 'juridico', 'conflito')) {
+            $cli = \Illuminate\Support\Facades\DB::table('contacts')->where('business_id', $biz)->where('id', (int) $dados['contact_id'])->first(['name', 'cpf_cnpj', 'tax_number']);
+            $conflitos = app(\Modules\Juridico\Services\Escritorio\ProcessosDoCaso::class)->conflitos($biz, (string) $cli?->name, $cli?->cpf_cnpj ?: $cli?->tax_number);
+            if ($conflitos !== [] && ! $request->boolean('ciente')) {
+                return back()->withErrors(['ciente' => 'Possível conflito de interesse: '.implode('; ', array_map(fn ($c) => $c['nome'].' '.$c['onde'], $conflitos)).'. Confira antes de abrir.']);
+            }
         }
 
         $caso = Caso::create([
@@ -114,7 +124,10 @@ class EscritorioController extends Controller
             'situacao' => 'novo',
         ]);
 
-        $this->registro->doCaso($caso, $request->user(), 'caso_aberto', ['beneficio_alvo' => $caso->beneficio_alvo]);
+        $unidade = app(\Modules\Juridico\Services\Escritorio\EquipeDoEscritorio::class)->unidadeDoNovo($biz, $request->user());
+        $unidade !== null && $caso->forceFill(['unidade_id' => $unidade])->save();
+
+        $this->registro->doCaso($caso, $request->user(), 'caso_aberto', ['beneficio_alvo' => $caso->beneficio_alvo] + ($conflitos !== [] ? ['conflito_conferido' => true] : []));
 
         return redirect()->route('juridico.escritorio.casos.show', $caso->id);
     }

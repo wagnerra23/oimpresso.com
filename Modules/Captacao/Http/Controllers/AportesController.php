@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Captacao\Http\Controllers;
 
 use App\Contact;
+use App\Support\Telas\EnvioRepetido;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -59,6 +60,15 @@ class AportesController extends Controller
         $dados = $request->validate($this->regras($request), $this->mensagens());
         $horas = $dados['natureza'] === 'horas_voluntarias';
 
+        $volta = redirect()->to('/captacao/aportes?projeto='.(int) $dados['projeto_id']);
+        $feito = EnvioRepetido::umaVez($request, fn () => $this->lancar($request, $dados, $horas), true);
+
+        return $feito === null ? $volta->with('warning', EnvioRepetido::AVISO.' Se são dois aportes iguais, escreva algo diferente na descrição.') : $volta->with('success', 'Aporte lançado.');
+    }
+
+    /** @param  array<string, mixed>  $dados */
+    private function lancar(Request $request, array $dados, bool $horas): Aporte
+    {
         $aporte = Aporte::query()->create([
             'business_id' => $this->empresa($request),
             'projeto_id' => (int) $dados['projeto_id'],
@@ -73,7 +83,7 @@ class AportesController extends Controller
         // US-CAPT-005: quem escuta (título no Financeiro, atrás de flag) relê o aporte pela empresa.
         AporteLancado::dispatch((int) $aporte->business_id, (int) $aporte->id, (int) $request->user()->id);
 
-        return redirect()->to('/captacao/aportes?projeto='.(int) $dados['projeto_id'])->with('success', 'Aporte lançado.');
+        return $aporte;
     }
 
     /** Não apaga: tira da lista com motivo, quem e quando (D4). Remover de novo não mexe em nada. */

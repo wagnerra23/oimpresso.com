@@ -64,7 +64,7 @@ class EscritorioGestaoController extends Controller
         'provas_vistas' => 'Viu as provas',
         'caso_encerrado' => 'Encerrou o caso', 'caso_transferido' => 'Passou o caso para outra pessoa', 'equipe_mudou' => 'Mudou a equipe do caso', 'etapa_mudou' => 'Mudou a etapa',
         'sigilo_ligado' => 'Marcou como sigiloso', 'sigilo_desligado' => 'Tirou o sigilo', 'prazo_conferido' => 'Conferiu prazo', 'prazo_cancelado' => 'Cancelou prazo', 'andamento_explicado' => 'Explicou o andamento ao cliente',
-        'contrato_criado' => 'Gravou contrato de honorário', 'exito_cobrado' => 'Cobrou êxito', 'dinheiro_do_cliente' => 'Lançou dinheiro do cliente', 'peca_versao' => 'Gravou versão da peça', 'peca_para_aprovar' => 'Pediu aprovação da peça',
+        'contrato_criado' => 'Gravou contrato de honorário', 'exito_cobrado' => 'Cobrou êxito', 'hora_tirada' => 'Tirou hora das contas', 'despesa_tirada' => 'Tirou despesa das contas', 'dinheiro_do_cliente' => 'Lançou dinheiro do cliente', 'peca_versao' => 'Gravou versão da peça', 'peca_para_aprovar' => 'Pediu aprovação da peça',
         'peca_aprovada' => 'Aprovou a peça', 'peca_devolvida' => 'Devolveu a peça', 'peca_protocolada' => 'Protocolou a peça', 'diligencia_pedida' => 'Pediu diligência',
     ];
 

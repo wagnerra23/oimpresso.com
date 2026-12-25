@@ -21,6 +21,8 @@ final class TelaDeGestao
     /** @var array<string, mixed> */
     private array $tela;
 
+    private ?Closure $abre = null;
+
     private function __construct(string $titulo, string $descricao)
     {
         $this->tela = ['titulo' => $titulo, 'descricao' => $descricao, 'abas' => [], 'voltar' => null, 'acoes' => [], 'blocos' => []];
@@ -57,7 +59,7 @@ final class TelaDeGestao
     /** @param  list<array<string, mixed>>  $itens */
     public function numeros(array $itens, ?string $titulo = null): self
     {
-        return $this->bloco(['tipo' => 'numeros', 'titulo' => $titulo, 'itens' => $itens]);
+        return $itens === [] ? $this : $this->bloco(['tipo' => 'numeros', 'titulo' => $titulo, 'itens' => $itens]);
     }
 
     /**
@@ -104,9 +106,56 @@ final class TelaDeGestao
         return $this->bloco(['tipo' => 'texto', 'titulo' => $titulo, 'texto' => $texto, 'copiar' => $copiar, 'link' => $link]);
     }
 
+    /**
+     * Tira da tela botão, baixa e link cujo endereço a pessoa não abre: o que aparece, funciona.
+     *
+     * @param  Closure(string): bool  $abre
+     */
+    public function so(Closure $abre): self
+    {
+        $this->abre = $abre;
+
+        return $this;
+    }
+
     public function resposta(): Response
     {
-        return Inertia::render('Gestao/Painel', ['tela' => $this->tela]);
+        return Inertia::render('Gestao/Painel', ['tela' => $this->abre === null ? $this->tela : $this->filtrada($this->abre)]);
+    }
+
+    /** @return array<string, mixed> */
+    private function filtrada(Closure $abre): array
+    {
+        $ok = fn (mixed $x, string $campo) => ! is_array($x) || ! isset($x[$campo]) || ! str_starts_with((string) $x[$campo], '/') || $abre(str_replace('{id}', '1', (string) $x[$campo]));
+        $tela = $this->tela;
+        $tela['acoes'] = array_values(array_filter($tela['acoes'], fn ($a) => $ok($a, 'url')));
+        foreach ($tela['blocos'] as $i => $b) {
+            if (! $ok($b['acao'] ?? null, 'url')) {
+                unset($tela['blocos'][$i]);
+
+                continue;
+            }
+            foreach (['novo' => 'url', 'baixar' => 'href'] as $k => $campo) {
+                if (! $ok($b[$k] ?? null, $campo)) {
+                    unset($b[$k]);
+                }
+            }
+            if (($b['tipo'] ?? '') === 'tabela') {
+                $fora = array_column(array_filter($b['acoes'] ?? [], fn ($a) => ! $ok($a, 'url')), 'chave');
+                $b['acoes'] = array_values(array_filter($b['acoes'] ?? [], fn ($a) => $ok($a, 'url')));
+                $b['linhas'] = array_map(function (array $l) use ($fora, $ok) {
+                    if (isset($l['_acoes'])) {
+                        $l['_acoes'] = array_values(array_diff($l['_acoes'], $fora));
+                    }
+
+                    return array_map(fn ($v) => $ok($v, 'href') ? $v : ($v['texto'] ?? ''), $l);
+                }, $b['linhas']);
+            }
+            $tela['blocos'][$i] = $b;
+        }
+        $tela['blocos'] = array_values($tela['blocos']);
+
+        return $tela;
     }
 
     /** @param  array<string, mixed>  $extra */

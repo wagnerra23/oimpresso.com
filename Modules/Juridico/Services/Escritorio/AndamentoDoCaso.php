@@ -65,7 +65,7 @@ final class AndamentoDoCaso
             $this->registro->doCaso($c, $quem, 'etapa_mudou', ['de' => $de, 'para' => $etapa]);
             $n = 0;
             if ($this->funcoes->ligada((int) $c->business_id, 'juridico', 'proximo_passo')) {
-                $resp = $this->equipe->hoje((int) $c->business_id, $this->equipe->responsavel($c));
+                $resp = $this->equipe->hoje((int) $c->business_id, $this->equipe->responsavel($c), null, (int) $c->contact_id);
                 foreach (DB::table('jr_passos')->where('business_id', (int) $c->business_id)->where('etapa', $etapa)->whereIn('area', ['', (string) $c->area])->orderBy('id')->get() as $p) {
                     $dia = $this->calc->vencimento(now()->toImmutable(), max(1, (int) $p->dias), 'uteis');
                     $n += DB::table('jr_compromissos')->insertOrIgnore(['business_id' => (int) $c->business_id, 'caso_id' => $c->id, 'tipo' => 'tarefa', 'titulo' => $p->titulo, 'inicio' => $dia->setTime(9, 0), 'responsavel_id' => $resp, 'chave' => 'passo:'.$c->id.':'.$p->id,
@@ -88,7 +88,8 @@ final class AndamentoDoCaso
         }
         $resp = $d['responsavel_id'] ?? ($c !== null ? $this->equipe->responsavel($c) : $autorId);
         $resp !== null && $this->equipe->daCasa($businessId, $resp);
-        $quem = $this->equipe->hoje($businessId, $resp, $d['inicio']);
+        $resp !== null && $c !== null && $this->equipe->recusarBarrado($c, $resp);
+        $quem = $this->equipe->hoje($businessId, $resp, $d['inicio'], $c !== null ? (int) $c->contact_id : null);
         if ($quem !== null && in_array($d['tipo'], ['audiencia', 'pericia'], true)
             && DB::table('jr_compromissos')->where('business_id', $businessId)->where('responsavel_id', $quem)->whereNull('cancelado_em')->whereIn('tipo', ['audiencia', 'pericia'])->whereBetween('inicio', [$d['inicio']->copy()->subMinutes(59), $d['inicio']->copy()->addMinutes(59)])->exists()) {
             throw new DomainException('Quem cuida já tem audiência ou perícia neste horário.');

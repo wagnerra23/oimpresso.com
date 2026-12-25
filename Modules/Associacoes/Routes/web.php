@@ -427,7 +427,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('funcoes/{funcao}', [$faz, 'funcao'])->where('funcao', '[a-z_]+')->name('funcoes.definir');
         Route::post('perfis', [$faz, 'perfis'])->name('perfis');
         Route::post('mandato', [$faz, 'mandato'])->name('mandato');
-        Route::post('associados/{id}/{acao}', [$faz, 'associado'])->whereNumber('id')->whereIn('acao', ['aprovar', 'recusar', 'categoria', 'interesses', 'dependente', 'acordo', 'exclusao', 'transferir', 'voltar'])->name('associado');
+        Route::post('associados/{id}/{acao}', [$faz, 'associado'])->whereNumber('id')->whereIn('acao', ['aprovar', 'recusar', 'categoria', 'interesses', 'dependente', 'acordo', 'exclusao', 'transferir', 'voltar', 'parar_mensalidade'])->name('associado');
+        Route::post('cargos/{id}', [$faz, 'cargo'])->whereNumber('id')->name('cargo');
+        Route::post('parcerias/{id}', [$faz, 'parceria'])->whereNumber('id')->name('parceria');
         Route::post('dependentes/{id}/encerrar', [$faz, 'dependente'])->whereNumber('id')->name('dependente');
         Route::post('exclusoes/{id}/{etapa}', [$faz, 'exclusao'])->whereNumber('id')->whereIn('etapa', ['defesa', 'decidir', 'recurso', 'concluir'])->name('exclusao');
         Route::post('categorias/{id?}', [$faz, 'categoria'])->whereNumber('id')->name('categoria');

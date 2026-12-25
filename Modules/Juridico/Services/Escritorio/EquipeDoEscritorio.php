@@ -53,29 +53,65 @@ final class EquipeDoEscritorio
     }
 
     /** O papel vale pelo que foi dado à pessoa: o Admin não vira estagiário por poder tudo. */
-    public function estagiario(Authenticatable $u): bool
+    public function estagiario(Authenticatable $u, ?int $casoId = null): bool
     {
-        return $u instanceof User && ! $u->hasRole('Admin#'.$u->business_id) && $u->checkPermissionTo(self::ESTAGIARIO, 'web');
+        if (! $u instanceof User || $u->hasRole('Admin#'.$u->business_id)) {
+            return false;
+        }
+
+        // Na equipe do caso o papel vale só nele, para quem não é gestor.
+        return $u->checkPermissionTo(self::ESTAGIARIO, 'web')
+            || ($casoId !== null && ! $this->gestor($u) && DB::table('jr_equipes')->where('caso_id', $casoId)->where('user_id', (int) $u->id)->where('papel', 'estagiario')->exists());
     }
 
-    public function recusarEstagiario(Authenticatable $u): void
+    public function recusarEstagiario(Authenticatable $u, ?int $casoId = null): void
     {
-        abort_if($this->estagiario($u), 403, 'O estagiário prepara. Quem encerra prazo, caso e cobrança é o advogado.');
+        abort_if($this->estagiario($u, $casoId), 403, 'O estagiário prepara. Quem encerra prazo, caso e cobrança é o advogado.');
     }
 
-    /** Quem responde hoje no lugar da pessoa ausente (segue até dois substitutos). */
-    public function hoje(int $businessId, ?int $userId, ?Carbon $dia = null): ?int
+    /**
+     * Quem responde hoje no lugar da pessoa ausente (segue até dois substitutos). Substituto que já não entra no
+     * sistema, ou que está na barreira do cliente, não recebe: fica com quem estava.
+     */
+    public function hoje(int $businessId, ?int $userId, ?Carbon $dia = null, ?int $clienteId = null): ?int
     {
         $dia = ($dia ?? today())->toDateString();
         for ($i = 0; $userId !== null && $i < 3; $i++) {
             $s = DB::table('jr_ausencias')->where('business_id', $businessId)->where('user_id', $userId)->where('de', '<=', $dia)->where('ate', '>=', $dia)->orderByDesc('id')->value('substituto_id');
-            if ($s === null) {
+            if ($s === null || ! DB::table('users')->where('business_id', $businessId)->where('id', $s)->whereNull('deleted_at')->where('allow_login', 1)->where('status', 'active')->exists() || ($clienteId !== null && $this->barrado($businessId, (int) $s, $clienteId))) {
                 break;
             }
             $userId = (int) $s;
         }
 
         return $userId;
+    }
+
+    public function barrado(int $businessId, int $userId, int $clienteId): bool
+    {
+        return DB::table('jr_barreiras')->where('business_id', $businessId)->where('user_id', $userId)->where('contact_id', $clienteId)->whereNull('encerrada_em')->exists();
+    }
+
+    /** Caso, prazo e compromisso não vão para quem não pode abrir os casos do cliente. */
+    public function recusarBarrado(Caso $c, int $userId): void
+    {
+        if ($this->barrado((int) $c->business_id, $userId, (int) $c->contact_id)) {
+            throw new DomainException('Esta pessoa está na barreira deste cliente e não abre o caso. Escolha outra.');
+        }
+    }
+
+    /** A unidade em que o caso novo nasce: a escolhida ou a de quem abre. Null sem a função. */
+    public function unidadeDoNovo(int $businessId, Authenticatable $quem, ?int $escolhida = null): ?int
+    {
+        if (! $this->funcoes->ligada($businessId, 'juridico', 'unidades')) {
+            return null;
+        }
+        if ($escolhida !== null) {
+            return DB::table('jr_unidades')->where('business_id', $businessId)->where('ativa', true)->where('id', $escolhida)->exists() ? $escolhida : throw new DomainException('Escolha uma unidade do escritório.');
+        }
+        $id = DB::table('jr_unidade_pessoas as p')->join('jr_unidades as u', 'u.id', '=', 'p.unidade_id')->where('u.business_id', $businessId)->where('u.ativa', true)->where('p.user_id', (int) $quem->getAuthIdentifier())->orderBy('u.id')->value('u.id');
+
+        return $id !== null ? (int) $id : null;
     }
 
     public function responsavel(Caso $c): ?int
@@ -92,6 +128,7 @@ final class EquipeDoEscritorio
         if (! in_array($papel, ['responsavel', 'advogado', 'estagiario'], true) || ($percentual !== null && ($percentual < 0 || $percentual > 100))) {
             throw new DomainException('Confira o papel e a parte do honorário (0 a 100).');
         }
+        $this->recusarBarrado($c, $userId);
         DB::transaction(function () use ($c, $userId, $papel, $percentual, $quem) {
             Caso::query()->whereKey($c->id)->lockForUpdate()->first(['id']);
             if ($papel === 'responsavel') {
@@ -143,7 +180,14 @@ final class EquipeDoEscritorio
             $deles = Advogado::query()->where('user_id', $sai)->pluck('id');
             $ids = Caso::query()->where('business_id', $businessId)->where('origem', Caso::ORIGEM_ESCRITORIO)->where('situacao', '!=', 'encerrado')
                 ->where(fn ($q) => $q->whereIn('advogado_id', $deles)->orWhereIn('id', DB::table('jr_equipes')->where('user_id', $sai)->where('papel', 'responsavel')->select('caso_id')))->lockForUpdate()->pluck('id');
+            if (($n = Caso::query()->whereIn('id', $ids)->whereIn('contact_id', DB::table('jr_barreiras')->where('business_id', $businessId)->where('user_id', $entra)->whereNull('encerrada_em')->select('contact_id'))->count()) > 0) {
+                throw new DomainException('Quem recebe está na barreira do cliente de '.($n === 1 ? '1 caso' : $n.' casos').'. Passe '.($n === 1 ? 'esse caso' : 'esses casos').' antes para outra pessoa, na equipe de cada caso.');
+            }
             Caso::query()->whereIn('id', $ids)->whereIn('advogado_id', $deles)->update(['advogado_id' => $perfil->id]);
+            // Quem sai deixa de ser substituto: a ausência dos outros passa para quem recebe, e a dele acaba.
+            $hoje = today()->toDateString();
+            DB::table('jr_ausencias')->where('business_id', $businessId)->where('ate', '>=', $hoje)->where(fn ($q) => $q->where('user_id', $sai)->orWhere(fn ($w) => $w->where('substituto_id', $sai)->where('user_id', $entra)))->update(['ate' => today()->subDay()->toDateString(), 'updated_at' => now()]);
+            DB::table('jr_ausencias')->where('business_id', $businessId)->where('ate', '>=', $hoje)->where('substituto_id', $sai)->update(['substituto_id' => $entra, 'updated_at' => now()]);
             foreach (DB::table('jr_equipes')->where('business_id', $businessId)->where('user_id', $sai)->whereIn('caso_id', $ids)->get() as $e) {
                 // Quem recebe pode já estar na equipe: fica uma linha só, com o maior papel e a soma das partes.
                 $ja = DB::table('jr_equipes')->where('caso_id', $e->caso_id)->where('user_id', $entra)->first();

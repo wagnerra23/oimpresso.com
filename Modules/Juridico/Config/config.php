@@ -150,6 +150,9 @@ return [
     'tipos_prazo' => [
         'processual' => ['rotulo' => 'Processual', 'contagem' => 'uteis'],
         'administrativo' => ['rotulo' => 'Administrativo', 'contagem' => 'corridos'],
+        // CPP, arts. 798 e 798-A: dias corridos, com a mesma pausa de 20/12 a 20/01, que não vale para réu preso, Lei Maria da Penha e medida urgente.
+        'criminal' => ['rotulo' => 'Criminal', 'contagem' => 'penais'],
+        'criminal_sem_pausa' => ['rotulo' => 'Criminal: réu preso, Maria da Penha ou urgente', 'contagem' => 'penais_ja'],
     ],
     'feriados_nacionais' => ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'],
     // Prazo que a caixa de casos destaca como próximo.
@@ -205,6 +208,7 @@ return [
     'funcoes' => [
         'diario' => ['grupo' => 'Processo', 'rotulo' => 'Buscar publicações pela OAB', 'ajuda' => 'Todo dia busca no Diário Eletrônico Nacional. Cada publicação fica na lista até alguém tratar.'],
         'tribunal' => ['grupo' => 'Processo', 'rotulo' => 'Buscar andamento no tribunal', 'ajuda' => 'Traz os movimentos da base pública do CNJ, sem repetir. Precisa da chave configurada.'],
+        'conflito' => ['grupo' => 'Processo', 'rotulo' => 'Conferir conflito ao abrir o caso', 'ajuda' => 'No "Novo caso" da lista, avisa quando o cliente é parte contrária em outro caso. Só abre depois de alguém marcar que conferiu.'],
         'proximo_passo' => ['grupo' => 'Processo', 'rotulo' => 'Próximo passo automático', 'ajuda' => 'Ao mudar a etapa, cria as tarefas que você definiu, para quem cuida do caso.'],
         'dupla_conferencia' => ['grupo' => 'Prazo', 'rotulo' => 'Duas pessoas em cada prazo', 'ajuda' => 'O prazo só pode ser cumprido depois que outra pessoa conferir a data.'],
         'comprovante' => ['grupo' => 'Prazo', 'rotulo' => 'Exigir comprovante', 'ajuda' => 'Cumprir o prazo pede o número do protocolo ou o arquivo.'],

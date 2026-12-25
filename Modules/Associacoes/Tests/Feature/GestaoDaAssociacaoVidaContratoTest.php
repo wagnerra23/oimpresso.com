@@ -134,6 +134,7 @@ it('UC-ASSOCV-03 · cadastro pelo link espera a diretoria quando a aprovação e
 });
 
 it('UC-ASSOCV-04 · desligar para a cobrança dos meses seguintes', function () {
+    ($this->ligar)('sair_sem_cobranca');
     $x = ($this->assoc)();
     $this->m->gerar($x);
     $this->post("/associacoes/associadas/{$x->id}/desligar", ['desligada_em' => now()->toDateString()])->assertSessionHasNoErrors();
@@ -167,6 +168,7 @@ it('UC-ASSOCV-06 · suspensa volta a cobrar quando a diretoria retoma', function
 });
 
 it('UC-ASSOCV-07 · marcar como pago quita o que já está devido e deixa o mês que vem em aberto', function () {
+    ($this->ligar)('pagar_so_devido');
     $x = ($this->assoc)();
     $this->m->gerar($x);
     $this->travelTo(Carbon::parse('2027-03-25 09:00:00'));
@@ -618,4 +620,149 @@ it('UC-ASSOCV-37 · Pix ou boleto pago dá baixa sozinho na mensalidade certa, u
         ->and(DB::table('fin_titulos')->where('id', $alvo->id)->value('status'))->toBe('quitado')
         ->and(($this->titulos)($x)->where('status', 'aberto')->count())->toBe($t->where('status', 'aberto')->count() - 1)
         ->and($this->m->situacoes($this->b, [(int) $x->contact_id])[(int) $x->contact_id]['meses'])->toBe($t->where('vencimento', '<', now()->toDateString())->count() - 1);
+});
+
+it('UC-ASSOCV-38 · sem ligar as funções, desligar e marcar como pago continuam como sempre foram, e a tela avisa da cobrança', function () {
+    $x = ($this->assoc)();
+    ($this->atrasar)($x, 2);
+    $this->travelTo(now()->copy()->addMonth()->startOfMonth());
+    $this->m->pagar($x, (int) $this->u->id);
+    expect(($this->titulos)($x)->whereIn('status', ['aberto', 'parcial']))->toBeEmpty();
+    $this->from('/associacoes/associadas')->post("/associacoes/associadas/{$x->id}/desligar", ['desligada_em' => now()->toDateString()])->assertSessionHas('warning');
+    expect($this->m->cobrando($x->fresh()))->toBeTrue();
+    $l = collect(($this->bloco)('/associacoes/gestao/associados?situacao=desligada', 'associados')['linhas'])->firstWhere('id', $x->id);
+    expect($l['_acoes'])->toContain('parar_mensalidade');
+    ($this->acao)("associados/{$x->id}/parar_mensalidade")->assertSessionHasNoErrors();
+    expect($this->m->cobrando($x->fresh()))->toBeFalse();
+});
+
+it('UC-ASSOCV-39 · acordo não entra por cima de mensalidade que acabou de ser paga', function () {
+    $x = ($this->assoc)();
+    ($this->atrasar)($x, 2);
+    ($this->ligar)('acordos');
+    // O Financeiro recusa o cancelamento quando já há recebimento: o acordo inteiro volta atrás.
+    app()->instance(Modules\Financeiro\Contracts\CancelaTituloDaOrigem::class, new class implements Modules\Financeiro\Contracts\CancelaTituloDaOrigem
+    {
+        public function cancelarDaOrigem(int $businessId, string $origemTipo, int $origemId, string $motivo, ?int $autorId = null, ?int $parcelaNumero = null): string
+        {
+            return self::RECEBIDO;
+        }
+
+        public function reabrirDaOrigem(int $businessId, string $origemTipo, int $origemId, float $valor, ?int $autorId = null, ?int $parcelaNumero = null): bool
+        {
+            return false;
+        }
+    });
+    $antes = ($this->titulos)($x)->count();
+    ($this->acao)("associados/{$x->id}/acordo", ['parcelas' => 2, 'primeira' => now()->addDays(5)->toDateString()])->assertSessionHasErrors();
+    expect(DB::table('assoc_acordos')->where('associada_id', $x->id)->count())->toBe(0)->and(($this->titulos)($x)->count())->toBe($antes);
+});
+
+it('UC-ASSOCV-40 · quem saiu da diretoria é achado pelo cargo, e nome parecido vira aviso, nunca corte', function () {
+    ($this->ligar)('corta_acesso');
+    $sai = $this->usuarioComPermissoes($this->perms, $this->t98);
+    DB::table('users')->where('id', $sai->id)->update(['first_name' => 'Joana', 'last_name' => 'Prado', 'allow_login' => 1]);
+    $entra = fn () => (int) DB::table('users')->where('id', $sai->id)->value('allow_login');
+    $trocar = fn (array $m) => $this->from('/associacoes/documentos')->post("/associacoes/{$this->a->id}/diretoria/membros", ['membros' => $m]);
+    $trocar([['cargo' => 'Tesoureira', 'nome' => 'Joana Maria Prado']])->assertSessionHasNoErrors();
+    // Sem ligação, o nome só parecido não corta: avisa e diz quem pode ser.
+    $trocar([['cargo' => 'Tesoureira', 'nome' => 'Nova Pessoa']])->assertSessionHas('warning', fn ($w) => str_contains((string) $w, 'Joana Maria Prado (pode ser o usuário') && str_contains((string) $w, 'Joana Prado'));
+    expect($entra())->toBe(1);
+    $trocar([['cargo' => 'Tesoureira', 'nome' => 'Joana Maria Prado'], ['cargo' => 'Presidente', 'nome' => 'Pessoa Que Fica']]);
+    ($this->acao)('cargos/1', ['nome' => 'Outra Pessoa', 'user_id' => $sai->id])->assertSessionHasErrors();
+    ($this->acao)('cargos/1', ['nome' => 'Joana Maria Prado', 'user_id' => $this->usuarioComPermissoes($this->perms, $this->t99)->id])->assertSessionHasErrors();
+    ($this->acao)('cargos/1', ['nome' => 'Joana Maria Prado', 'user_id' => $sai->id])->assertSessionHasNoErrors();
+    // Gravar a mesma pessoa em outro cargo guarda a ligação; sair corta quem está ligado.
+    $trocar([['cargo' => 'Conselheira', 'nome' => 'Joana Maria Prado'], ['cargo' => 'Presidente', 'nome' => 'Pessoa Que Fica']]);
+    expect($entra())->toBe(1)->and((int) $this->a->fresh()->diretoria[0]['user_id'])->toBe((int) $sai->id);
+    $trocar([['cargo' => 'Presidente', 'nome' => 'Pessoa Que Fica']])->assertSessionHas('success', fn ($s) => str_contains((string) $s, 'Joana Prado'));
+    expect($entra())->toBe(0);
+});
+
+it('UC-ASSOCV-41 · em cada perfil, todo botão que aparece funciona, e acordo de dinheiro é só da tesouraria', function () {
+    foreach (['perfis', 'categorias', 'exclusao', 'acordos', 'doacoes', 'conselho', 'transparencia', 'votacao', 'convocacao', 'eventos', 'voluntarios', 'mandato', 'contribuicao'] as $f) {
+        ($this->ligar)($f);
+    }
+    $x = ($this->assoc)();
+    ($this->atrasar)($x, 2);
+    ($this->assembleia)(['data' => now()->addDays(20)]);
+    ($this->acao)('perfis')->assertSessionHasNoErrors();
+    $vistos = [];
+    foreach (['Secretaria', 'Tesouraria', 'Projetos', 'Saúde'] as $nome) {
+        $papel = Spatie\Permission\Models\Role::query()->where('business_id', $this->b)->where('name', 'Associação '.$nome.'#'.$this->b)->firstOrFail();
+        $u = $this->usuarioComPermissoes([], $this->t98);
+        $u->assignRole($papel);
+        ($this->entrar)($u->fresh());
+        $p = app(PerfisDaAssociacao::class);
+        foreach (($this->tela)('/associacoes/gestao')['abas'] as $aba) {
+            $tela = ($this->tela)($aba['href']);
+            $urls = [];
+            array_walk_recursive($tela['blocos'], function ($v, $k) use (&$urls) {
+                in_array($k, ['url', 'href'], true) && is_string($v) && str_starts_with($v, '/') && $urls[] = str_replace('{id}', '1', $v);
+            });
+            foreach ($urls as $url) {
+                $q = Illuminate\Http\Request::create($url);
+                $q->setLaravelSession(session()->driver());
+                expect($p->barra($u->fresh(), $q))->toBeFalse("{$nome} vê {$url} e não abre");
+            }
+            $vistos[$nome] = array_merge($vistos[$nome] ?? [], $urls);
+        }
+    }
+    expect($vistos['Tesouraria'])->toContain('/associacoes/gestao/associados/1/acordo', '/associacoes/gestao/pareceres', '/associacoes/gestao/doadores')
+        ->and($vistos['Secretaria'])->toContain('/associacoes/gestao/categorias', '/associacoes/gestao/votacoes')->not->toContain('/associacoes/gestao/associados/1/acordo');
+    $sec = $this->usuarioComPermissoes([], $this->t98);
+    $sec->assignRole('Associação Secretaria#'.$this->b);
+    ($this->entrar)($sec->fresh());
+    ($this->acao)("associados/{$x->id}/acordo", ['parcelas' => 2, 'primeira' => now()->addDays(5)->toDateString()])->assertForbidden();
+    expect(DB::table('assoc_acordos')->where('associada_id', $x->id)->count())->toBe(0);
+});
+
+it('UC-ASSOCV-42 · transparência traz cada item da lei, diz o que falta e sai do ar com a função', function () {
+    ($this->ligar)('transparencia');
+    // SUPERADMIN: fixture gravada direto na empresa do teste.
+    $p = Modules\Captacao\Entities\Projeto::withoutGlobalScopes()->create(['business_id' => $this->b, 'titulo' => 'Oficinas Fixture', 'objetivo' => 'Aulas de artesanato', 'proponente_nome' => 'Associação Fixture', 'instrumento' => 'fomento', 'numero_termo' => '12/2026', 'situacao' => 'execucao', 'valor_aprovado' => 5000, 'execucao_inicio' => '2026-06-01', 'execucao_fim' => '2027-12-31', 'prestacao_contas_ate' => '2028-03-31', 'created_by' => $this->u->id]);
+    ($this->acao)('transparencia')->assertSessionHasNoErrors();
+    $url = route('associacoes.transparencia', $this->a->fresh()->transparencia_codigo);
+    $this->get($url)->assertOk()->assertSee('não informada');
+    expect(($this->bloco)('/associacoes/gestao/contas', 'parcerias')['linhas'][0]['falta']['texto'])->toContain('data da assinatura')->toContain('equipe');
+    ($this->acao)("parcerias/{$p->id}", ['prestacao_resultado' => 'regular'])->assertSessionHasErrors();
+    ($this->acao)("parcerias/{$p->id}", ['equipe_total' => 3000, 'equipe' => 'sem valor'])->assertSessionHasErrors();
+    $p->forceFill(['prestacao_entregue_em' => '2027-02-10'])->save();
+    ($this->acao)("parcerias/{$p->id}", ['assinado_em' => '2026-05-20', 'prestacao_analise_ate' => '2027-07-10', 'prestacao_resultado' => 'ressalvas', 'prestacao_analisada_em' => '2027-03-01', 'equipe_total' => 3000, 'equipe' => "Coordenação; 1.000,00\nOficineira; 500,50"])->assertSessionHasNoErrors();
+    $this->get($url)->assertOk()->assertSee('20/05/2026')->assertSee('10/07/2027')->assertSee('aprovada com ressalvas em 01/03/2027')->assertSee('Oficineira')->assertSee('500,50')->assertSee('3.000,00');
+    app(FuncoesDaEmpresa::class)->definir($this->b, 'associacoes', 'transparencia', false, [], (int) $this->u->id);
+    $this->get($url)->assertNotFound();
+    ($this->acao)('transparencia')->assertSessionHasNoErrors();
+    expect($this->a->fresh()->transparencia_codigo)->toBeNull();
+    ($this->acao)('transparencia')->assertNotFound();
+});
+
+it('UC-ASSOCV-43 · dinheiro de projeto fica fora do saldo da associação, com o que entrou e o que gastou', function () {
+    // SUPERADMIN: fixture gravada direto na empresa do teste.
+    $p = Modules\Captacao\Entities\Projeto::withoutGlobalScopes()->create(['business_id' => $this->b, 'titulo' => 'Projeto Fixture', 'proponente_nome' => 'Associação Fixture', 'situacao' => 'execucao', 'created_by' => $this->u->id]);
+    $s = app(ContasDaAssociacao::class);
+    $antes = $s->balancete($this->b, now()->copy()->startOfMonth(), now()->copy());
+    $aporte = ['projeto_id' => $p->id, 'natureza' => 'financeiro', 'valor' => 1000, 'recebido_em' => now()->toDateString()];
+    ($this->entrar)($this->usuarioComPermissoes([...$this->perms, 'captacao.access', 'captacao.editar'], $this->t98));
+    foreach (range(1, 6) as $i) {
+        $this->from('/captacao/aportes')->post('/captacao/aportes', $aporte)->assertRedirect();
+    }
+    expect(DB::table('captacao_aportes')->where('projeto_id', $p->id)->count())->toBe(1);
+    DB::table('captacao_comprovantes')->insert(['business_id' => $this->b, 'projeto_id' => $p->id, 'descricao' => 'Material', 'numero_nota' => '1', 'fornecedor' => 'Loja Fixture', 'valor' => 400, 'pago_em' => now()->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
+    $b = $s->balancete($this->b, now()->copy()->startOfMonth(), now()->copy());
+    expect($b['saldo_final'])->toBe($antes['saldo_final'])->and(round($b['projetos']['saldo'] - $antes['projetos']['saldo'], 2))->toBe(600.0)
+        ->and($s->textoParaAssociados('Fixture', now()->copy()->startOfMonth(), now()->copy(), $b))->toContain('conta à parte');
+});
+
+it('UC-ASSOCV-44 · evento fora do ar com a função desligada, e pedido torto não derruba a página', function () {
+    ($this->ligar)('eventos');
+    ($this->acao)('eventos', ['titulo' => 'Encontro Fixture', 'inicio' => now()->addDays(10)->format('Y-m-d H:i'), 'vagas' => 5])->assertSessionHasNoErrors();
+    $url = '/a/evento/'.DB::table('assoc_eventos')->where('business_id', $this->b)->latest('id')->value('codigo');
+    $this->from($url)->post($url, ['nome' => ['a', 'b'], 'celular' => ['x']])->assertRedirect($url);
+    $this->get($url)->assertOk()->assertSee('Encontro Fixture');
+    ($this->ligar)('voluntarios');
+    ($this->acao)('voluntarios', ['nome' => ['a'], 'atividade' => ['b']])->assertSessionHasErrors();
+    app(FuncoesDaEmpresa::class)->definir($this->b, 'associacoes', 'eventos', false, [], (int) $this->u->id);
+    $this->get($url)->assertDontSee('Encontro Fixture');
+    $this->post($url, ['nome' => 'Pessoa Fixture', 'celular' => '48999990000'])->assertStatus(409); // número fictício de teste # pii-allowlist
 });

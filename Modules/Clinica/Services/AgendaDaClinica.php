@@ -64,6 +64,13 @@ final class AgendaDaClinica
                 $pacienteId = $this->pacientes->cadastrar($businessId, (int) $quem->id, $nome, $d['paciente_celular'] ?? null);
             }
             $this->exigirResponsavel($businessId, $pacienteId);
+            if ($prof === null) {
+                // Sem profissional não há agenda para travar: a ficha do paciente segura os cliques repetidos.
+                DB::table('contacts')->where('id', $pacienteId)->lockForUpdate()->value('id');
+                if (Consulta::query()->where('business_id', $businessId)->where('contact_id', $pacienteId)->whereNull('profissional_user_id')->where('inicio', $inicio)->where('situacao', Consulta::MARCADA)->exists()) {
+                    throw ValidationException::withMessages(['hora' => 'Este paciente já está marcado neste horário.']);
+                }
+            }
 
             $c = Consulta::query()->create([
                 'business_id' => $businessId, 'contact_id' => $pacienteId, 'profissional_user_id' => $prof,

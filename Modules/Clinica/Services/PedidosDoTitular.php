@@ -8,6 +8,7 @@ use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Pedido do titular dos dados (LGPD, art. 18) e relatório de quem abriu o prontuário. A declaração
@@ -62,11 +63,33 @@ final class PedidosDoTitular
         DB::table('clinica_acessos')->insert(['business_id' => $businessId, 'contact_id' => $contactId, 'user_id' => $userId, 'acao' => $acao, 'origem' => $origem, 'created_at' => now()]);
     }
 
-    /** @return \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, object> */
+    /** Registro próprio de cada profissão: tabela → [como chega ao paciente, área]. */
+    private const DE_CADA_AREA = [
+        'med_acessos' => ['paciente', 'medicina'], 'psi_acessos' => ['paciente', 'psicologia'],
+        'lc_acessos' => ['plano', 'linha_cuidado'], 'ss_auditoria' => ['plano', 'servico_social'],
+    ];
+
+    /**
+     * Tudo o que foi aberto, baixado ou gravado no prontuário, em todas as profissões, do mais novo ao mais antigo.
+     *
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, object>
+     */
     public function acessos(int $businessId, Carbon $de, Carbon $ate, ?int $contactId = null, ?int $userId = null, int $porPagina = 50)
     {
-        return DB::table('clinica_acessos as a')->join('contacts as c', 'c.id', '=', 'a.contact_id')->leftJoin('users as u', 'u.id', '=', 'a.user_id')->where('a.business_id', $businessId)
-            ->whereBetween('a.created_at', [$de->copy()->startOfDay(), $ate->copy()->endOfDay()])->when($contactId, fn ($q) => $q->where('a.contact_id', $contactId))->when($userId, fn ($q) => $q->where('a.user_id', $userId))
-            ->orderByDesc('a.id')->paginate($porPagina, ['a.id', 'a.acao', 'a.origem', 'a.created_at', 'c.name as paciente', 'u.first_name', 'u.last_name']);
+        $corta = fn ($q, string $contato) => $q->where('a.business_id', $businessId)->whereBetween('a.created_at', [$de->copy()->startOfDay(), $ate->copy()->endOfDay()])
+            ->when($contactId, fn ($w) => $w->where($contato, $contactId))->when($userId, fn ($w) => $w->where('a.user_id', $userId));
+        $todos = $corta(DB::table('clinica_acessos as a'), 'a.contact_id')->select(['a.id', 'a.contact_id', 'a.user_id', 'a.acao', 'a.origem', 'a.created_at']);
+        foreach (self::DE_CADA_AREA as $tabela => [$por, $area]) {
+            if (! Schema::hasTable($tabela)) {
+                continue;
+            }
+            $q = DB::table($tabela.' as a');
+            $por === 'plano' && $q->join('lc_planos as pl', 'pl.id', '=', 'a.plano_id');
+            $q->join('np_pacientes as np', 'np.id', '=', $por === 'plano' ? 'pl.paciente_id' : 'a.paciente_id');
+            $todos->unionAll($corta($q, 'np.contact_id')->select(['a.id', 'np.contact_id', 'a.user_id', DB::raw("REPLACE(a.acao, '_', ' ') as acao"), DB::raw("'{$area}' as origem"), 'a.created_at']));
+        }
+
+        return DB::query()->fromSub($todos, 'a')->join('contacts as c', 'c.id', '=', 'a.contact_id')->leftJoin('users as u', 'u.id', '=', 'a.user_id')->where('c.business_id', $businessId)
+            ->orderByDesc('a.created_at')->orderBy('a.origem')->orderByDesc('a.id')->paginate($porPagina, ['a.id', 'a.acao', 'a.origem', 'a.created_at', 'c.name as paciente', 'u.first_name', 'u.last_name']);
     }
 }

@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $mensalidade_dia
  * @property int|null $mensalidade_conta_id
  * @property bool $mensalidade_auto
- * @property array<int, array{cargo: string, nome: string}>|null $diretoria
+ * @property array<int, array{cargo?: string, nome?: string, user_id?: int}>|null $diretoria
  * @property string|null $mandato_ate
  * @property string|null $transparencia_codigo
  */
@@ -71,7 +71,7 @@ class Associacao extends Model
         'mensalidade_dia' => 'integer',
         'mensalidade_conta_id' => 'integer',
         'mensalidade_auto' => 'boolean',
-        // ADR 0470: diretoria vigente [{cargo, nome}], confirmada pela ata (forceFill, não é fillable).
+        // ADR 0470: diretoria vigente [{cargo, nome, user_id?}], confirmada pela ata (forceFill, não é fillable).
         'diretoria' => 'array',
     ];
 

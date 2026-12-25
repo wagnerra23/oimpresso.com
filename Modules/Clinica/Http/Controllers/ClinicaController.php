@@ -114,6 +114,8 @@ class ClinicaController extends Controller
             'paciente' => ['id' => (int) $contato->id, 'nome' => (string) $contato->name],
             'atendimentos' => $this->atendimentos->doPaciente($user, $biz, (int) $contato->id),
             'compartilhado' => $user->can('clinica.compartilhado.ver') ? $leitura->painel($biz, (int) $user->id, (int) $contato->id) : null,
+            'historico' => app(\Modules\Clinica\Services\ImportacaoDePacientes::class)->doPaciente($biz, (int) $contato->id),
+            'videos' => app(\Modules\Clinica\Services\TeleconsultaDaClinica::class)->doPaciente($biz, (int) $contato->id),
             'escrita' => [
                 'pode' => $bloqueio === null,
                 'motivo' => $bloqueio,

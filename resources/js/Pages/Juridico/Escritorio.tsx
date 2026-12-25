@@ -16,6 +16,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import { Inline, Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Badge } from '@/Components/ui/badge';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
@@ -95,7 +96,7 @@ const COLUNAS: ColumnDef<CasoDoEscritorio, unknown>[] = [
 function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[]; clientes?: Cliente[]; temPerfilOab: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [busca, setBusca] = useState('');
-  const form = useForm({ contact_id: '', beneficio_alvo: '' });
+  const form = useForm({ contact_id: '', beneficio_alvo: '', ciente: false });
 
   const abrir = (v: boolean) => {
     setAberto(v);
@@ -103,7 +104,7 @@ function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[];
   };
 
   const procurar = () => {
-    form.setData('contact_id', '');
+    form.setData((d) => ({ ...d, contact_id: '', ciente: false }));
     router.reload({ only: ['clientes'], data: { cliente: busca } });
   };
 
@@ -144,7 +145,7 @@ function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[];
                   </Button>
                 </Inline>
                 <Label htmlFor="novo-caso-cliente">Cliente</Label>
-                <Select value={form.data.contact_id} onValueChange={(v) => form.setData('contact_id', v)}>
+                <Select value={form.data.contact_id} onValueChange={(v) => form.setData((d) => ({ ...d, contact_id: v, ciente: false }))}>
                   <SelectTrigger id="novo-caso-cliente" aria-label="Cliente">
                     <SelectValue placeholder={clientes === undefined ? 'Carregando clientes…' : clientes.length === 0 ? 'Nenhum cliente com este nome' : 'Escolha o cliente'} />
                   </SelectTrigger>
@@ -174,6 +175,15 @@ function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[];
                 </Select>
                 {form.errors.beneficio_alvo && <p className="mt-1 text-xs text-destructive">{form.errors.beneficio_alvo}</p>}
               </div>
+              {(form.errors.ciente || form.data.ciente) && (
+                <div role="alert">
+                  {form.errors.ciente && <p className="mb-2 text-sm text-destructive">{form.errors.ciente}</p>}
+                  <Inline gap={2} align="center" className="min-h-11">
+                    <Checkbox id="novo-caso-ciente" checked={form.data.ciente} onCheckedChange={(v) => form.setData('ciente', v === true)} />
+                    <Label htmlFor="novo-caso-ciente">Conferi e posso atender este cliente</Label>
+                  </Inline>
+                </div>
+              )}
             </Stack>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => abrir(false)}>

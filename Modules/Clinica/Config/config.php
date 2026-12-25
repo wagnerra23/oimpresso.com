@@ -95,6 +95,25 @@ return [
         'ia_evolucao' => ['grupo' => 'Atendimento', 'rotulo' => 'Rascunho da evolução por IA', 'ajuda' => 'Transforma o ditado ou as anotações em rascunho. Só vale depois que o profissional revisa. Nome, CPF e telefone não saem do sistema.'],
     ],
 
+    /*
+     * Endereços do prontuário que entram no registro de acesso ({@see \Modules\Clinica\Http\Middleware\RegistraAcessoAoProntuario}):
+     * prefixo → [tabela que leva ao paciente, área, o que foi aberto]. O mais específico vem primeiro.
+     */
+    'acessos' => ['rotas' => [
+        'fisio/agenda/atendimentos/{id}/preparo' => ['fisio_appointments', 'fisio', 'o preparo da consulta'],
+        'fisio/documentos-clinica/{documento}' => ['fisio_issued_documents', 'fisio', 'documento da clínica'],
+        'fisio/recepcao/documentos/{documento}' => ['fisio_issued_documents', 'recepcao', 'documento da clínica'],
+        'fisio/documentos/{documento}' => ['fisio_patient_documents', 'fisio', 'documento do paciente'],
+        'fisio/laudos-bps/{laudo}' => ['fisio_laudos_bps', 'fisio', 'o laudo biopsicossocial'],
+        'fisio/programas/{id}' => ['fisio_programs', 'fisio', 'o programa de exercícios'],
+        'fisio/prontuario/{id}' => ['fisio_patients', 'fisio', 'o prontuário portátil'],
+        'fisio/pacientes/{id}' => ['fisio_patients', 'fisio', 'a ficha'],
+        'nutricao/planos/{id}' => ['lc_planos', 'nutricao', 'o prontuário'],
+        'terapia-ocupacional/planos/{id}' => ['lc_planos', 'terapia_ocupacional', 'o prontuário'],
+        'educacao-fisica/planos/{id}' => ['lc_planos', 'educacao_fisica', 'o prontuário'],
+        'servico-social/casos/{plano}' => ['lc_planos', 'servico_social', 'o caso'],
+    ]],
+
     // IA do rascunho. Sem provedor aqui, vale o padrão da plataforma, e ele precisa estar na lista.
     'ia' => ['provider' => null, 'model' => null, 'provedores_sem_treino' => ['anthropic', 'openai']],
 

@@ -115,9 +115,9 @@ class GestaoController extends Controller
             ->tabela('dia', $dia->format('d/m/Y'), ['hora' => 'Hora', 'paciente' => 'Paciente', 'aviso' => ['Aviso', 'selo'], 'quem' => 'Quem atende', 'servico' => 'Serviço', 'pagamento' => 'Pagamento', 'valor' => ['Falta receber', 'moeda'], 'situacao' => ['Situação', 'selo']],
                 $saida, 'Nenhuma consulta neste dia.', ['novo' => T::fazer('marcar', 'Marcar consulta', '/clinica/gestao/consultas', $this->camposDaConsulta($biz, $dia, $on['series'])), 'acoes' => [
                     T::fazer('atender', 'Atendida', $u.'atender', [], ['confirmar' => 'Marcar como atendida?']),
-                    T::fazer('faltar', 'Faltou', $u.'faltar', [T::campo('avisou', 'Avisou com antecedência', 'sim_nao')]),
+                    T::fazer('faltar', 'Faltou', $u.'faltar', [T::campo('avisou', 'O paciente avisou', 'sim_nao'), T::campo('horas_antes', 'Quantas horas antes', 'inteiro', false, ['ajuda' => 'Aviso com menos de '.$this->funcoes->ajuste($biz, 'clinica', 'faltas', 'horas_aviso').' horas conta como falta sem aviso.'])]),
                     T::fazer('remarcar', 'Remarcar', $u.'remarcar', [T::campo('dia', 'Novo dia', 'data', true, ['padrao' => $dia->toDateString()]), T::campo('hora', 'Nova hora', 'hora', true), T::campo('motivo', 'Motivo')]),
-                    T::fazer('cancelar', 'Cancelar', $u.'cancelar', [T::campo('motivo', 'Motivo')], ['perigo' => true]),
+                    T::fazer('cancelar', 'Cancelar', $u.'cancelar', array_merge([T::campo('motivo', 'Motivo')], $on['faltas'] ? [T::campo('pediu', 'Quem cancelou', 'opcao', true, ['padrao' => 'clinica', 'ajuda' => 'Se foi o paciente, em cima da hora, vale a regra de falta.'] + T::opcoes(['clinica' => 'A clínica', 'paciente' => 'O paciente']))] : []), ['perigo' => true]),
                     T::fazer('receber', 'Receber', $u.'receber', [T::campo('valor', 'Valor recebido', 'moeda', true), T::campo('meio', 'Forma de pagamento', 'opcao', true, ['padrao' => 'pix'] + T::opcoes(self::MEIOS))]),
                     T::fazer('guia', 'Abrir guia', $u.'guia', [T::campo('carteira', 'Número da carteira', 'texto', true), T::campo('autorizacao', 'Número da autorização', 'texto', false, ['ajuda' => 'Se ainda não tem, deixe em branco e preencha depois.'])]),
                     T::fazer('autorizar', 'Autorização', $u.'autorizar', [T::campo('autorizacao', 'Número da autorização', 'texto', true)]),
@@ -145,7 +145,7 @@ class GestaoController extends Controller
         if ($gere && $this->funcoes->ligada($biz, 'clinica', 'repasse')) {
             $linhas = $rep->doPeriodo($biz, $de, $ate);
             $equipe = $this->equipe($biz);
-            $tela->tabela('repasses', 'Repasse ao profissional', ['profissional' => 'Profissional', 'paciente' => 'Paciente', 'inicio' => ['Consulta', 'data_hora'], 'base' => ['Recebido', 'moeda'], 'regra' => 'Regra', 'valor' => ['Repasse', 'moeda'], 'situacao' => 'Situação'],
+            $tela->tabela('repasses', 'Repasse ao profissional', ['profissional' => 'Profissional', 'paciente' => 'Paciente', 'inicio' => ['Consulta', 'data_hora'], 'base' => ['Recebido', 'moeda'], 'regra' => 'Regra', 'valor' => ['Repasse', 'moeda'], 'diferenca' => ['Acerto', 'moeda'], 'situacao' => 'Situação'],
                 array_map(fn ($l) => $l + ['_acoes' => $l['situacao'] === 'a conferir' ? ['conferir'] : []], $linhas), 'Nenhum repasse no período.', [
                     'acoes' => [T::fazer('conferir', 'Conferi', '/clinica/gestao/repasses/{id}/conferir')],
                     'novo' => T::fazer('pagar', 'Marcar como pago', '/clinica/gestao/repasses/pagar', [T::campo('user_id', 'Profissional', 'opcao', true, T::opcoes($equipe)), T::campo('de', 'De', 'data', true, ['padrao' => $de->toDateString()]), T::campo('ate', 'Até', 'data', true, ['padrao' => $ate->toDateString()])],
@@ -280,7 +280,7 @@ class GestaoController extends Controller
                     'novo' => T::fazer('bloqueio', 'Bloquear', '/clinica/gestao/bloqueios', [T::campo('user_id', 'Quem', 'opcao', false, T::opcoes(['' => 'A clínica toda'] + $equipe)), T::campo('tipo', 'Tipo', 'opcao', true, ['padrao' => 'feriado'] + T::opcoes(['feriado' => 'Feriado', 'ferias' => 'Férias', 'intervalo' => 'Intervalo', 'outro' => 'Outro'])),
                         T::campo('inicio', 'De', 'data_hora', true), T::campo('fim', 'Até', 'data_hora', true), T::campo('motivo', 'Motivo')]), 'acoes' => [T::fazer('desbloquear', 'Tirar', '/clinica/gestao/bloqueios/{id}/tirar', [], ['confirmar' => 'Este horário volta a aceitar consulta.'])]]);
         $tela->formulario('Trazer pacientes de outro sistema', T::fazer('importar', 'Enviar arquivo', '/clinica/gestao/pacientes/importar', [T::campo('arquivo', 'Planilha CSV', 'arquivo', true, ['aceita' => '.csv,.txt']), T::campo('confirmar', 'Gravar de verdade', 'sim_nao', false, ['ajuda' => 'Desligado, só mostra a prévia.'])]),
-            'A primeira linha tem os nomes das colunas: nome, celular, nascimento, cpf, email. Quem já existe não entra de novo.');
+            'A primeira linha tem os nomes das colunas: nome, celular, nascimento, cpf, email. Para trazer o histórico, use também data do atendimento, evolução, profissional e conselho, uma linha por atendimento. O que já existe não entra de novo.');
         if ($uni) {
             $tela->tabela('unidades', 'Unidades', ['nome' => 'Unidade', 'endereco' => 'Endereço'], DB::table('clinica_unidades')->where('business_id', $biz)->orderBy('nome')->get(['id', 'nome', 'endereco'])->map(fn ($x) => (array) $x)->all(), 'Nenhuma unidade.', ['novo' => T::fazer('unidade', 'Nova unidade', '/clinica/gestao/unidades', [T::campo('nome', 'Nome', 'texto', true), T::campo('endereco', 'Endereço')])]);
         }
@@ -315,8 +315,8 @@ class GestaoController extends Controller
                     'novo' => T::fazer('pedido', 'Registrar pedido', '/clinica/gestao/privacidade/pedidos', [T::campo('paciente_id', 'Paciente', 'busca', true, ['busca' => '/clinica/gestao/pacientes.json']), T::campo('tipo', 'O que pediu', 'opcao', true, T::opcoes(PedidosDoTitular::TIPOS)), T::campo('pedido_em', 'Quando pediu', 'data', true, ['padrao' => now()->toDateString()]), T::campo('texto', 'Detalhe', 'texto_longo')]),
                     'acoes' => [T::fazer('responder', 'Responder', '/clinica/gestao/privacidade/pedidos/{id}', [T::campo('resposta', 'O que foi feito', 'texto_longo', true)])]])
             ->filtros([T::campo('de', 'De', 'data'), T::campo('ate', 'Até', 'data'), T::campo('pessoa', 'Quem abriu', 'opcao', false, T::opcoes(['' => 'Todos'] + $this->equipe($biz)))], ['de' => $de->toDateString(), 'ate' => $ate->toDateString(), 'pessoa' => (string) $r->query('pessoa', '')])
-            ->tabela('acessos', 'Quem abriu prontuário', ['quando' => ['Quando', 'data_hora'], 'quem' => 'Quem', 'paciente' => 'Paciente', 'acao' => 'O que fez'],
-                array_map(fn ($x) => ['id' => (int) $x->id, 'quando' => (string) $x->created_at, 'quem' => trim($x->first_name.' '.$x->last_name) ?: 'paciente', 'paciente' => $x->paciente, 'acao' => $x->acao], $a->items()), 'Nenhuma abertura no período.', ['paginacao' => T::paginacao($a)])
+            ->tabela('acessos', 'Quem abriu prontuário', ['quando' => ['Quando', 'data_hora'], 'quem' => 'Quem', 'paciente' => 'Paciente', 'area' => 'Área', 'acao' => 'O que fez'],
+                array_map(fn ($x) => ['id' => $x->origem.$x->id, 'area' => self::AREAS[$x->origem] ?? $x->origem, 'quando' => (string) $x->created_at, 'quem' => trim($x->first_name.' '.$x->last_name) ?: 'paciente', 'paciente' => $x->paciente, 'acao' => $x->acao], $a->items()), 'Nenhuma abertura no período.', ['paginacao' => T::paginacao($a)])
             ->resposta();
     }
 
@@ -336,11 +336,20 @@ class GestaoController extends Controller
             return response()->json([]);
         }
 
-        return response()->json(DB::table('contacts')->where('business_id', $biz)->whereNull('deleted_at')->where('type', '!=', 'supplier')->where('name', 'like', '%'.addcslashes($q, '%_\\').'%')->orderBy('name')->limit(12)->get(['id', 'name', 'mobile'])
+        $num = (string) preg_replace('/\D/', '', $q);
+        $limpo = fn (string $c) => DB::raw("REPLACE(REPLACE(REPLACE(REPLACE(REPLACE({$c}, '.', ''), '-', ''), ' ', ''), '(', ''), ')', '')");
+
+        return response()->json(DB::table('contacts')->where('business_id', $biz)->whereNull('deleted_at')->where('type', '!=', 'supplier')
+            ->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes($q, '%_\\').'%')
+                ->when(strlen($num) >= 4, fn ($x) => $x->orWhere($limpo('mobile'), 'like', '%'.$num.'%')->orWhere($limpo('cpf_cnpj'), 'like', $num.'%')->orWhere($limpo('tax_number'), 'like', $num.'%')))
+            ->orderBy('name')->limit(12)->get(['id', 'name', 'mobile'])
             ->map(fn ($p) => ['valor' => (string) $p->id, 'rotulo' => $p->name.($p->mobile ? ' · final '.substr(preg_replace('/\D/', '', $p->mobile), -4) : '')]));
     }
 
     public const MEIOS = ['dinheiro' => 'Dinheiro', 'pix' => 'Pix', 'cartao_debito' => 'Cartão de débito', 'cartao_credito' => 'Cartão de crédito', 'transferencia' => 'Transferência'];
+
+    private const AREAS = ['clinica' => 'Clínica', 'fisio' => 'Fisioterapia', 'recepcao' => 'Recepção', 'nutricao' => 'Nutrição', 'terapia_ocupacional' => 'Terapia ocupacional', 'educacao_fisica' => 'Educação física',
+        'servico_social' => 'Serviço social', 'medicina' => 'Medicina', 'psicologia' => 'Psicologia', 'linha_cuidado' => 'Linha de cuidado'];
 
     private const TURNOS = ['todos' => 'Qualquer turno', 'manha' => 'Manhã', 'tarde' => 'Tarde', 'noite' => 'Noite'];
 

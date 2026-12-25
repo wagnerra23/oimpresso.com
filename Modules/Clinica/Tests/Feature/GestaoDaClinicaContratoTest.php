@@ -154,7 +154,7 @@ it('UC-CLIGES-08 · falta sem aviso cobra pela regra; com aviso, não cobra; a a
     $a = ($this->marcar)($p, '2027-03-08', '09:00', ['servico_id' => $s]);
     $b = ($this->marcar)($p, '2027-03-08', '11:00', ['servico_id' => $s]);
     ($this->acao)("consultas/{$a->id}/faltar", ['avisou' => false])->assertSessionHasNoErrors();
-    ($this->acao)("consultas/{$b->id}/faltar", ['avisou' => true])->assertSessionHasNoErrors();
+    ($this->acao)("consultas/{$b->id}/faltar", ['avisou' => true, 'horas_antes' => 24])->assertSessionHasNoErrors();
     expect((float) ($this->titulo)((int) $a->id)->valor_total)->toBe(75.01)->and(($this->titulo)((int) $b->id))->toBeNull()
         ->and(app(PainelDaClinica::class)->alertas($this->biz, [$p])[$p]['faltas'])->toBe(1);
 });
@@ -505,3 +505,111 @@ it('UC-CLIGES-28 · cadastrar ao marcar não repete quem já existe, e nome dife
         ->and($novo('José Fictício Prado', '48990009999'))->not->toBe($id)
         ->and($novo('Sem Celular Fictício', null))->not->toBe($novo('Sem Celular Fictício', null));
 });
+
+it('UC-CLIGES-29 · repasse segue o que ficou recebido: estorno desconta, receber de novo não dobra, baixa direta no Financeiro conta', function () {
+    foreach (['financeiro', 'repasse'] as $f) {
+        ($this->ligar)($f);
+    }
+    $rep = app(RepassesDaClinica::class);
+    $lista = fn () => $rep->doPeriodo($this->biz, now()->startOfMonth(), now()->endOfMonth());
+    ($this->acao)('repasses/regras', ['user_id' => $this->rt->id, 'servico_id' => '', 'tipo' => 'percentual', 'valor' => 40]);
+    $c = ($this->marcar)(($this->paciente)(), '2027-03-08', '09:00', ['servico_id' => ($this->servico)(200)]);
+    ($this->acao)("consultas/{$c->id}/atender");
+    ($this->acao)("consultas/{$c->id}/receber", ['valor' => 200, 'meio' => 'pix', '_chave' => 'a']);
+    expect($lista()[0]['valor'])->toBe(80.0);
+    $estornar = function () use ($c) {
+        $t = ($this->titulo)((int) $c->id);
+        $b = (array) DB::table('fin_titulo_baixas')->where('titulo_id', $t->id)->whereNull('estorno_de_id')->orderByDesc('id')->first();
+        DB::table('fin_titulo_baixas')->insert(['estorno_de_id' => $b['id'], 'idempotency_key' => (string) \Illuminate\Support\Str::uuid()] + array_diff_key($b, ['id' => 1]));
+        DB::table('fin_titulos')->where('id', $t->id)->update(['valor_aberto' => $t->valor_total, 'status' => 'aberto']);
+    };
+    $estornar();
+    expect($lista())->toBe([]);
+    ($this->acao)("consultas/{$c->id}/receber", ['valor' => 200, 'meio' => 'pix', '_chave' => 'b'])->assertSessionHasNoErrors();
+    $l = $lista();
+    expect($l)->toHaveCount(1)->and($l[0]['base'])->toBe(200.0)->and($l[0]['valor'])->toBe(80.0);
+    // Pago e depois estornado: aparece o desconto, que entra no próximo pagamento.
+    $rep->conferir($this->biz, (int) $this->rt->id, [$l[0]['id']]);
+    expect($rep->pagar($this->biz, (int) $this->rt->id, (int) $this->rt->id, now()->startOfMonth(), now()->endOfMonth())['valor'])->toBe(80.0);
+    $estornar();
+    expect($lista()[0]['diferenca'])->toBe(-80.0)->and($lista()[0]['situacao'])->toBe('a conferir');
+    $d = ($this->marcar)(($this->paciente)('Outra Fixture'), '2027-03-08', '11:00', ['servico_id' => ($this->servico)(300)]);
+    ($this->acao)("consultas/{$d->id}/atender");
+    ($this->acao)("consultas/{$d->id}/receber", ['valor' => 300, 'meio' => 'pix', '_chave' => 'c']);
+    $rep->conferir($this->biz, (int) $this->rt->id, array_column($lista(), 'id'));
+    expect($rep->pagar($this->biz, (int) $this->rt->id, (int) $this->rt->id, now()->startOfMonth(), now()->endOfMonth())['valor'])->toBe(40.0)
+        ->and(array_unique(array_column($lista(), 'situacao')))->toBe(['pago']);
+});
+
+it('UC-CLIGES-30 · aviso em cima da hora conta como falta sem aviso; com a antecedência da clínica, não', function () {
+    ($this->ligar)('financeiro');
+    ($this->ligar)('faltas', ['cobrar' => 'inteira', 'horas_aviso' => 48]);
+    $s = ($this->servico)(100);
+    $c = fn (string $dia, string $hora) => ($this->marcar)(($this->paciente)(), $dia, $hora, ['servico_id' => $s]);
+    [$a, $b, $tarde, $cedo, $clinica] = [$c('2027-03-08', '09:30'), $c('2027-03-08', '11:00'), $c('2027-03-09', '09:00'), $c('2027-03-12', '09:00'), $c('2027-03-09', '11:00')];
+    ($this->acao)("consultas/{$a->id}/faltar", ['avisou' => true])->assertSessionHasNoErrors();
+    ($this->acao)("consultas/{$b->id}/faltar", ['avisou' => true, 'horas_antes' => 72])->assertSessionHasNoErrors();
+    ($this->acao)("consultas/{$tarde->id}/cancelar", ['pediu' => 'paciente'])->assertSessionHasNoErrors();
+    ($this->acao)("consultas/{$cedo->id}/cancelar", ['pediu' => 'paciente'])->assertSessionHasNoErrors();
+    ($this->acao)("consultas/{$clinica->id}/cancelar", ['pediu' => 'clinica'])->assertSessionHasNoErrors();
+    $valor = fn ($x) => ($t = ($this->titulo)((int) $x->id)) ? (float) $t->valor_total : null;
+    expect(array_map($valor, [$a, $b, $tarde, $cedo, $clinica]))->toBe([100.0, null, 100.0, null, null])
+        ->and($tarde->fresh()->situacao)->toBe('faltou')->and($cedo->fresh()->situacao)->toBe('cancelada')->and($clinica->fresh()->situacao)->toBe('cancelada');
+});
+
+it('UC-CLIGES-31 · só com a série ligada o feriado nacional também é pulado', function () {
+    ($this->ligar)('series');
+    $r = app(\Modules\Clinica\Services\SeriesDaClinica::class)->marcar($this->rt, $this->biz, ['paciente_id' => ($this->paciente)(), 'dia' => '2027-04-07', 'hora' => '09:00', 'profissional_user_id' => (int) $this->rt->id], 4);
+    expect(array_column($r['puladas'], 'dia'))->toBe(['2027-04-21'])->and(array_map(fn ($c) => $c->inicio->toDateString(), $r['marcadas']))->toBe(['2027-04-07', '2027-04-14', '2027-04-28', '2027-05-05']);
+});
+
+it('UC-CLIGES-32 · a IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante', function () {
+    $p = ($this->paciente)('Joana de Sá Fixture', ['mobile' => '(48) 99000-1122']);
+    DB::table('clinica_responsaveis')->insert(['business_id' => $this->biz, 'contact_id' => $p, 'nome' => 'Otília Fixture Brum', 'parentesco' => 'mãe', 'created_by' => $this->rt->id, 'created_at' => now(), 'updated_at' => now()]);
+    $limpo = app(RascunhoPorIa::class)->semIdentificacao($this->biz, $p, 'Sra. Sá veio com a filha Clotilde Brandão e com Otília. Fone 9 9000 1122, recado 48 9 9111 2233 ou 3622 1100. RG 4.555.666 e CPF 529 982 247 25. '
+        .'Maria Aparecida, vizinha, ajuda. Dor lombar caiu de 7 para 4, fez 3 séries de 12, PA 120 por 80. Está sã e salva. Síndrome de Down no irmão.'); // número fictício de teste # pii-allowlist
+    expect($limpo)->not->toMatch('/Sá\b|Clotilde|Brandão|Otília|Brum|9000|1122|9111|2233|4\.555|982|Maria|Aparecida/u')
+        ->and($limpo)->toContain('caiu de 7 para 4')->toContain('3 séries de 12')->toContain('PA 120 por 80')->toContain('sã e salva')->toContain('Síndrome de Down');
+});
+
+it('UC-CLIGES-33 · o termo aceito e a entrada no vídeo aparecem no prontuário', function () {
+    ($this->ligar)('teleconsulta');
+    $p = ($this->paciente)();
+    $c = ($this->marcar)($p, '2027-03-08', '08:20');
+    $v = app(\Modules\Clinica\Services\TeleconsultaDaClinica::class);
+    $link = $v->preparar($this->biz, (int) $this->rt->id, (int) $c->id, 'https://sala.exemplo.test/abc')['link'];
+    $h = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())];
+    $ver = fn () => $this->get("/clinica/pacientes/{$p}", $h)->assertOk()->json('props.videos');
+    expect($ver())->toBe([]);
+    $v->entrar(basename($link), true);
+    $x = $ver();
+    expect($x)->toHaveCount(1)->and($x[0]['termo_versao'])->toBe(config('clinica.teleconsulta_termo.versao'))->and($x[0]['termo_aceito_em'])->toStartWith('2027-03-08 08:00')->and($x[0]['entrou_em'])->toStartWith('2027-03-08')
+        ->and($x[0]['profissional'])->toBe(trim($this->rt->first_name.' '.$this->rt->last_name));
+});
+
+it('UC-CLIGES-34 · importar traz também o histórico, cifrado, só leitura e sem repetir', function () {
+    $csv = "nome;celular;data do atendimento;evolução;profissional;conselho\nHist Fixture;48991112222;05/01/2025;\"Primeira linha antiga\nsegunda linha\";Dra. Antiga;CREFITO 1\nHist Fixture;48991112222;12/01/2025;Retorno antigo;Dra. Antiga;CREFITO 1\nHist Fixture;48991112222;;Sem data;;\n"; // números fictícios de teste # pii-allowlist
+    $enviar = fn (bool $ok) => ($this->acao)('pacientes/importar', ['arquivo' => UploadedFile::fake()->createWithContent('h.csv', $csv), 'confirmar' => $ok]);
+    $enviar(false);
+    expect(DB::table('clinica_historicos')->where('business_id', $this->biz)->count())->toBe(0)->and(session('status.msg'))->toContain('1 pacientes novos')->toContain('2 atendimentos antigos');
+    $enviar(true);
+    $enviar(true);
+    $p = (int) DB::table('contacts')->where('business_id', $this->biz)->where('name', 'Hist Fixture')->value('id');
+    expect(DB::table('clinica_historicos')->where('contact_id', $p)->count())->toBe(2)->and((string) DB::table('clinica_historicos')->where('contact_id', $p)->value('texto'))->not->toContain('antig');
+    $h = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())];
+    $lido = $this->get("/clinica/pacientes/{$p}", $h)->assertOk()->json('props.historico');
+    expect(array_column($lido, 'data'))->toBe(['2025-01-12', '2025-01-05'])->and($lido[1]['texto'])->toBe("Primeira linha antiga\nsegunda linha")->and($lido[1]['conselho'])->toBe('CREFITO 1');
+});
+
+it('UC-CLIGES-35 · marcar sem profissional não repete a mesma consulta, e a busca acha por celular e CPF', function () {
+    $p = ($this->paciente)('Busca Fixture', ['mobile' => '(48) 99123-4567', 'cpf_cnpj' => '529.982.247-25']); // número fictício de teste # pii-allowlist
+    $marcar = fn () => $this->from('/clinica/gestao/dia')->post('/clinica/gestao/consultas', ['paciente_id' => $p, 'dia' => '2027-03-08', 'hora' => '15:00']);
+    $marcar()->assertSessionHasNoErrors();
+    $marcar()->assertSessionHasErrors();
+    expect(Consulta::query()->where('business_id', $this->biz)->where('contact_id', $p)->count())->toBe(1);
+    foreach (['99123-4567', '529982', 'busca f'] as $q) {
+        expect(array_column($this->getJson('/clinica/gestao/pacientes.json?q='.urlencode($q))->json(), 'valor'))->toContain((string) $p);
+    }
+    ($this->acao)('repasses/pagar', ['user_id' => $this->rt->id, 'de' => ['x'], 'ate' => ['y']])->assertSessionHasErrors();
+});
+

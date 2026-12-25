@@ -685,7 +685,9 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 **Objetivo:** a diretoria cuida de quem entra e sai, decide em assembleia e presta contas pelo mesmo lugar.
 
 **DoD:**
-- quem se desliga deixa de ser cobrado, e quem volta não paga os meses fora;
+- com a função ligada, quem se desliga deixa de ser cobrado; sem ela, a tela avisa que a cobrança segue; quem volta não paga os meses fora;
+- acordo de atrasados nunca convive com a mensalidade paga: ou entra um, ou o outro;
+- página de transparência com cada item da Lei 13.019/2014, art. 11, e o que ainda falta informar;
 - voto secreto: a associação vê que a pessoa votou, não em quem, e cada um confere o próprio recibo;
 - exclusão de associado passa por motivo, defesa e recurso (Código Civil, art. 57);
 - cada função nasce desligada e a empresa liga em Gestão › Funções; desligada, a rota responde 404;

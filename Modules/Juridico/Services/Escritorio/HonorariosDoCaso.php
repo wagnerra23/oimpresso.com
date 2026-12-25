@@ -109,11 +109,10 @@ final class HonorariosDoCaso
             if ($recebido <= 0 || $sucumbencia < 0 || $dia->isFuture()) {
                 throw new DomainException('Informe quanto o cliente recebeu e o dia, até hoje.');
             }
-            $chave = "exito:{$k->id}:".$dia->toDateString().':'.(int) round($recebido * 100);
-            if (DB::table('jr_cobrancas')->where('business_id', (int) $c->business_id)->where('chave', $chave)->exists()) {
-                throw new DomainException('Este recebimento já foi lançado.');
-            }
-            $ja = (float) DB::table('jr_cobrancas')->where('contrato_id', $k->id)->sum('valor');
+            $chave = $this->chaveLivre((int) $c->business_id, "exito:{$k->id}:".$dia->toDateString().':'.(int) round($recebido * 100)) ?? throw new DomainException('Este recebimento já foi lançado.');
+            // Conta cancelada no Financeiro não gasta o limite do contrato.
+            $fora = $this->canceladas((int) $c->business_id, (int) $c->id);
+            $ja = (float) DB::table('jr_cobrancas')->where('contrato_id', $k->id)->whereNotIn('id', $fora)->sum('valor');
             $v = self::calcularExito($recebido, (float) $k->percentual, $k->teto !== null ? (float) $k->teto : null, $ja);
             if (round($v + $sucumbencia, 2) > round($recebido, 2)) {
                 throw new DomainException('O êxito com a sucumbência passa do que o cliente recebeu. O Código de Ética da OAB (art. 50) não permite.');
@@ -133,7 +132,7 @@ final class HonorariosDoCaso
         if ($minutos < 1 || $minutos > 1440 || $dia->isFuture() || trim($oQue) === '') {
             throw new DomainException('Informe o dia (até hoje), o tempo e o que foi feito.');
         }
-        if ((int) DB::table('jr_horas')->where('business_id', (int) $c->business_id)->where('user_id', $userId)->where('dia', $dia->toDateString())->sum('minutos') + $minutos > 1440) {
+        if ((int) DB::table('jr_horas')->where('business_id', (int) $c->business_id)->where('user_id', $userId)->whereNull('tirada_em')->where('dia', $dia->toDateString())->sum('minutos') + $minutos > 1440) {
             throw new DomainException('As horas desta pessoa no dia passam de 24.');
         }
 
@@ -146,13 +145,14 @@ final class HonorariosDoCaso
         return DB::transaction(function () use ($c, $ate, $vence, $quem) {
             Caso::query()->whereKey($c->id)->lockForUpdate()->first(['id']);
             $k = DB::table('jr_contratos')->where('caso_id', $c->id)->where('tipo', 'hora')->orderByDesc('id')->first() ?? throw new DomainException('Este caso não tem contrato por hora.');
-            $h = DB::table('jr_horas')->where('caso_id', $c->id)->where('cobravel', true)->whereNull('cobranca_id')->where('dia', '<=', $ate->toDateString())->lockForUpdate()->get(['id', 'minutos']);
+            $this->soltarDasCanceladas($c, 'jr_horas');
+            $h = DB::table('jr_horas')->where('caso_id', $c->id)->where('cobravel', true)->whereNull('cobranca_id')->whereNull('tirada_em')->where('dia', '<=', $ate->toDateString())->lockForUpdate()->get(['id', 'minutos']);
             $min = (int) $h->sum('minutos');
             if ($min === 0) {
                 throw new DomainException('Não há horas para cobrar.');
             }
             $cent = (int) round(((float) $k->valor) * 100 * $min / 60);
-            $id = $this->cobrar($c, (int) $k->id, 'horas', 'horas:'.$k->id.':'.$h->max('id'), 'Honorário por hora: '.intdiv($min, 60).'h'.str_pad((string) ($min % 60), 2, '0', STR_PAD_LEFT), $cent, $vence, $quem);
+            $id = $this->cobrar($c, (int) $k->id, 'horas', $this->chaveLivre((int) $c->business_id, 'horas:'.$k->id.':'.$h->max('id')) ?? throw new DomainException('Estas horas já foram cobradas.'), 'Honorário por hora: '.intdiv($min, 60).'h'.str_pad((string) ($min % 60), 2, '0', STR_PAD_LEFT), $cent, $vence, $quem);
             DB::table('jr_horas')->whereIn('id', $h->pluck('id'))->update(['cobranca_id' => $id, 'updated_at' => now()]);
 
             return ['minutos' => $min, 'valor' => $cent / 100];
@@ -172,16 +172,60 @@ final class HonorariosDoCaso
     public function cobrarDespesas(Caso $c, Carbon $vence, Authenticatable $quem): float
     {
         return DB::transaction(function () use ($c, $vence, $quem) {
-            $l = DB::table('jr_despesas')->where('caso_id', $c->id)->where('reembolsavel', true)->whereNull('cobranca_id')->lockForUpdate()->get(['id', 'valor']);
+            $this->soltarDasCanceladas($c, 'jr_despesas');
+            $l = DB::table('jr_despesas')->where('caso_id', $c->id)->where('reembolsavel', true)->whereNull('cobranca_id')->whereNull('tirada_em')->lockForUpdate()->get(['id', 'valor']);
             $cent = $l->sum(fn ($x) => (int) round(((float) $x->valor) * 100));
             if ($cent <= 0) {
                 throw new DomainException('Não há despesa a reembolsar.');
             }
-            $id = $this->cobrar($c, null, 'despesa', 'despesa:'.$c->id.':'.$l->max('id'), 'Reembolso de '.$l->count().' despesas do caso', $cent, $vence, $quem);
+            $id = $this->cobrar($c, null, 'despesa', $this->chaveLivre((int) $c->business_id, 'despesa:'.$c->id.':'.$l->max('id')) ?? throw new DomainException('Estas despesas já foram cobradas.'), 'Reembolso de '.$l->count().' despesas do caso', $cent, $vence, $quem);
             DB::table('jr_despesas')->whereIn('id', $l->pluck('id'))->update(['cobranca_id' => $id, 'updated_at' => now()]);
 
             return $cent / 100;
         });
+    }
+
+    /** Hora ou despesa lançada errado sai das contas e fica na lista, com quem, quando e por quê. Já cobrada não sai. */
+    public function tirar(Caso $c, string $tabela, int $id, string $motivo, Authenticatable $quem): void
+    {
+        abort_unless(in_array($tabela, ['jr_horas', 'jr_despesas'], true), 404);
+        DB::transaction(function () use ($c, $tabela, $id, $motivo, $quem) {
+            $x = DB::table($tabela)->where('caso_id', $c->id)->where('id', $id)->lockForUpdate()->first() ?? throw new DomainException('Lançamento não encontrado neste caso.');
+            if ($x->tirada_em !== null) {
+                throw new DomainException('Este lançamento já foi tirado.');
+            }
+            if ($x->cobranca_id !== null) {
+                throw new DomainException('Já está em uma conta do cliente. Cancele a conta no Financeiro antes.');
+            }
+            DB::table($tabela)->where('id', $id)->update(['tirada_em' => now(), 'tirada_por' => (int) $quem->getAuthIdentifier(), 'tirada_motivo' => mb_substr(trim($motivo), 0, 191), 'updated_at' => now()]);
+            $this->registro->doCaso($c, $quem, $tabela === 'jr_horas' ? 'hora_tirada' : 'despesa_tirada', ['id' => $id]);
+        });
+    }
+
+    /** Contas do caso canceladas no Financeiro. @return list<int> */
+    private function canceladas(int $businessId, int $casoId): array
+    {
+        return $this->titulos($businessId, [$casoId])->where('t.status', 'cancelado')->pluck('k.id')->map(fn ($i) => (int) $i)->all();
+    }
+
+    /** O que estava numa conta cancelada no Financeiro volta a poder ser cobrado. */
+    private function soltarDasCanceladas(Caso $c, string $tabela): void
+    {
+        $fora = $this->canceladas((int) $c->business_id, (int) $c->id);
+        $fora !== [] && DB::table($tabela)->where('caso_id', $c->id)->whereIn('cobranca_id', $fora)->update(['cobranca_id' => null, 'updated_at' => now()]);
+    }
+
+    /** A chave, ou a próxima quando a conta anterior foi cancelada no Financeiro. Null: já existe conta valendo. */
+    private function chaveLivre(int $businessId, string $chave): ?string
+    {
+        $l = DB::table('jr_cobrancas')->where('business_id', $businessId)->where(fn ($q) => $q->where('chave', $chave)->orWhere('chave', 'like', $chave.':r%'))->get(['id', 'caso_id']);
+        foreach ($l as $k) {
+            if (! in_array((int) $k->id, $this->canceladas($businessId, (int) $k->caso_id), true)) {
+                return null;
+            }
+        }
+
+        return $l->isEmpty() ? $chave : $chave.':r'.$l->count();
     }
 
     public function saldoDoCliente(int $casoId): float
@@ -211,6 +255,38 @@ final class HonorariosDoCaso
         });
     }
 
+    /** Lançamento errado do dinheiro do cliente: entra a linha contrária, com o motivo. Nada se apaga. */
+    public function estornarCustodia(Caso $c, int $id, string $motivo, Authenticatable $quem): float
+    {
+        return DB::transaction(function () use ($c, $id, $motivo, $quem) {
+            Caso::query()->whereKey($c->id)->lockForUpdate()->first(['id']);
+            $x = DB::table('jr_custodia')->where('caso_id', $c->id)->where('id', $id)->first() ?? throw new DomainException('Lançamento não encontrado neste caso.');
+            if ($x->estorno_de_id !== null || DB::table('jr_custodia')->where('estorno_de_id', $id)->exists()) {
+                throw new DomainException('Este lançamento já foi estornado.');
+            }
+            if ($x->tipo === 'entrada' && round((float) $x->valor, 2) > $this->saldoDoCliente((int) $c->id)) {
+                throw new DomainException('Parte deste dinheiro já saiu. Estorne primeiro a saída.');
+            }
+            if ($x->tipo === 'honorario' && ! $this->honorarioDevolvido($c, (float) $x->valor)) {
+                throw new DomainException('Este valor pagou uma conta. Estorne antes o recebimento no Financeiro.');
+            }
+            DB::table('jr_custodia')->insert(['business_id' => (int) $c->business_id, 'caso_id' => $c->id, 'tipo' => $x->tipo, 'valor' => -1 * (float) $x->valor, 'dia' => today()->toDateString(), 'descricao' => mb_substr('Estorno de '.Carbon::parse($x->dia)->format('d/m/Y').': '.trim($motivo), 0, 191), 'estorno_de_id' => $id, 'created_by' => (int) $quem->getAuthIdentifier(), 'created_at' => now()]);
+            $this->registro->doCaso($c, $quem, 'dinheiro_do_cliente', ['tipo' => 'estorno', 'de' => $id]);
+
+            return $this->saldoDoCliente((int) $c->id);
+        });
+    }
+
+    /** Há, no Financeiro, um recebimento deste valor pago com o dinheiro do cliente que foi estornado e ainda não voltou para cá? */
+    private function honorarioDevolvido(Caso $c, float $valor): bool
+    {
+        $la = DB::table('fin_titulo_baixas as b')->where('b.business_id', (int) $c->business_id)->where('b.idempotency_key', 'like', '%custodia:'.$c->id.':%')->where('b.valor_baixa', round($valor, 2))->whereNull('b.estorno_de_id')
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('fin_titulo_baixas as x')->whereColumn('x.estorno_de_id', 'b.id'))->count();
+        $ca = DB::table('jr_custodia as e')->join('jr_custodia as o', 'o.id', '=', 'e.estorno_de_id')->where('e.caso_id', $c->id)->where('o.tipo', 'honorario')->where('o.valor', round($valor, 2))->count();
+
+        return $la > $ca;
+    }
+
     /** Prestação de contas para entregar ao cliente. */
     public function prestacao(Caso $c): string
     {
@@ -221,7 +297,7 @@ final class HonorariosDoCaso
             throw new DomainException('Não há dinheiro do cliente neste caso.');
         }
 
-        return "Prestação de contas\n".$l->map(fn ($x) => Carbon::parse($x->dia)->format('d/m/Y').' · '.$rot[$x->tipo].' · '.$x->descricao.' · '.($x->tipo === 'entrada' ? '' : '-').$r($x->valor))->implode("\n")."\nSaldo: ".$r($this->saldoDoCliente((int) $c->id));
+        return "Prestação de contas\n".$l->map(fn ($x) => Carbon::parse($x->dia)->format('d/m/Y').' · '.$rot[$x->tipo].' · '.$x->descricao.' · '.$r(($x->tipo === 'entrada' ? 1 : -1) * (float) $x->valor))->implode("\n")."\nSaldo: ".$r($this->saldoDoCliente((int) $c->id));
     }
 
     /**
@@ -252,8 +328,8 @@ final class HonorariosDoCaso
     {
         $rec = $this->recebido($businessId, $casos);
         $ab = $this->titulos($businessId, $casos)->whereIn('t.status', ['aberto', 'parcial'])->where('k.tipo', '!=', 'despesa')->groupBy('k.caso_id')->pluck(DB::raw('SUM(t.valor_aberto) as v'), 'k.caso_id');
-        $desp = DB::table('jr_despesas')->where('business_id', $businessId)->whereIn('caso_id', $casos)->where('reembolsavel', false)->groupBy('caso_id')->pluck(DB::raw('SUM(valor) as v'), 'caso_id');
-        $h = DB::table('jr_horas')->where('business_id', $businessId)->whereIn('caso_id', $casos)->groupBy('caso_id')->pluck(DB::raw('SUM(minutos) as v'), 'caso_id');
+        $desp = DB::table('jr_despesas')->where('business_id', $businessId)->whereIn('caso_id', $casos)->where('reembolsavel', false)->whereNull('tirada_em')->groupBy('caso_id')->pluck(DB::raw('SUM(valor) as v'), 'caso_id');
+        $h = DB::table('jr_horas')->where('business_id', $businessId)->whereIn('caso_id', $casos)->whereNull('tirada_em')->groupBy('caso_id')->pluck(DB::raw('SUM(minutos) as v'), 'caso_id');
         $out = [];
         foreach ($casos as $id) {
             $r = $rec[$id] ?? 0;

@@ -20,10 +20,11 @@ final class ContasDaAssociacao
 {
     public function __construct(private readonly MensalidadesDaAssociada $mensalidades) {}
 
-    /** @return array{entradas: float, saidas: float, saldo: float, saldo_anterior: float, saldo_final: float, por_tipo: list<array{tipo: string, origem: string, valor: float}>} */
+    /** @return array{projetos: array{recebido: float, gasto: float, saldo: float}, entradas: float, saidas: float, saldo: float, saldo_anterior: float, saldo_final: float, por_tipo: list<array{tipo: string, origem: string, valor: float}>} */
     public function balancete(int $businessId, Carbon $de, Carbon $ate): array
     {
         $base = fn () => DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')->where('b.business_id', $businessId)->where('t.business_id', $businessId)->whereNull('b.estorno_de_id')
+            ->where(fn ($q) => $q->whereNull('t.origem_chave')->orWhere('t.origem_chave', 'not like', 'captacao_aporte:%')) // projeto tem conta à parte
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('fin_titulo_baixas as x')->whereColumn('x.estorno_de_id', 'b.id'));
         $linhas = $base()->whereBetween('b.data_baixa', [$de->toDateString(), $ate->toDateString()])
             ->groupBy('t.tipo', DB::raw("SUBSTRING_INDEX(COALESCE(t.origem_chave, 'manual'), ':', 1)"))->get(['t.tipo', DB::raw("SUBSTRING_INDEX(COALESCE(t.origem_chave, 'manual'), ':', 1) as origem"), DB::raw('SUM(b.valor_baixa) as v')]);
@@ -33,12 +34,12 @@ final class ContasDaAssociacao
         $e = $soma($linhas, 'receber');
         $s = $soma($linhas, 'pagar');
 
-        return ['entradas' => (float) ($e / 100), 'saidas' => (float) ($s / 100), 'saldo' => (float) (($e - $s) / 100), 'saldo_anterior' => (float) ($ant / 100), 'saldo_final' => (float) (($ant + $e - $s) / 100),
+        return ['projetos' => $this->dinheiroDeProjetos($businessId, $ate), 'entradas' => (float) ($e / 100), 'saidas' => (float) ($s / 100), 'saldo' => (float) (($e - $s) / 100), 'saldo_anterior' => (float) ($ant / 100), 'saldo_final' => (float) (($ant + $e - $s) / 100),
             'por_tipo' => $linhas->map(fn ($l) => ['tipo' => $l->tipo === 'receber' ? 'entrada' : 'saída', 'origem' => self::ORIGENS[$l->origem] ?? 'Outros lançamentos', 'valor' => (float) $l->v])
                 ->groupBy(fn ($l) => $l['tipo'].'|'.$l['origem'])->map(fn ($g) => ['valor' => round($g->sum('valor'), 2)] + $g->first())->sortBy('tipo')->values()->all()];
     }
 
-    private const ORIGENS = ['recurring' => 'Mensalidades', 'assoc_acordo' => 'Acordos de mensalidade', 'assoc_doacao' => 'Doações', 'assoc_contribuicao' => 'Contribuição das filiadas', 'captacao_aporte' => 'Projetos e parcerias'];
+    private const ORIGENS = ['recurring' => 'Mensalidades', 'assoc_acordo' => 'Acordos de mensalidade', 'assoc_doacao' => 'Doações', 'assoc_contribuicao' => 'Contribuição das filiadas'];
 
     /** Texto curto para o grupo dos associados. Só totais: nenhum nome de quem deve. */
     public function textoParaAssociados(string $associacao, Carbon $de, Carbon $ate, array $b): string
@@ -52,6 +53,9 @@ final class ContasDaAssociacao
             }
         }
         $l[] = 'Saldo no fim: '.$r($b['saldo_final']);
+        if (($b['projetos']['recebido'] ?? 0) > 0) {
+            array_push($l, '', 'Dinheiro de projetos, em conta à parte: entrou '.$r($b['projetos']['recebido']).', gastou '.$r($b['projetos']['gasto']).', resta '.$r($b['projetos']['saldo']));
+        }
 
         return implode("\n", $l);
     }
@@ -80,16 +84,17 @@ final class ContasDaAssociacao
             'proximos' => array_map(fn ($i) => ['mes' => $mes->copy()->addMonths($i)->format('Y-m'), 'previsto' => $mensal / 100], [1, 2, 3])];
     }
 
-    /** @return list<array{contact_id: int, nome: string, meses: int, valor: float, mensagem: string}> a mensagem é para a diretoria enviar */
+    /** @return list<array{contact_id: int, associada_id: int, nome: string, meses: int, valor: float, mensagem: string}> a mensagem é para a diretoria enviar */
     public function atrasados(int $businessId, string $associacao): array
     {
         $nomes = DB::table('assoc_associadas as a')->join('contacts as c', 'c.id', '=', 'a.contact_id')->where('a.business_id', $businessId)->where('a.situacao', 'ativa')->pluck('c.name', 'a.contact_id');
+        $ids = DB::table('assoc_associadas')->where('business_id', $businessId)->where('situacao', 'ativa')->pluck('id', 'contact_id');
         $out = [];
         foreach ($this->mensalidades->titulosDeMensalidade($businessId, $nomes->keys()->map(fn ($k) => (int) $k)->all())
             ->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true) && substr((string) $t->vencimento, 0, 10) < today()->toDateString())->groupBy('cliente_id') as $id => $g) {
             $v = $g->sum(fn ($t) => (int) round(((float) $t->valor_aberto) * 100)) / 100;
             $nome = (string) $nomes[$id];
-            $out[] = ['contact_id' => (int) $id, 'nome' => $nome, 'meses' => $g->count(), 'valor' => $v,
+            $out[] = ['contact_id' => (int) $id, 'associada_id' => (int) $ids[$id], 'nome' => $nome, 'meses' => $g->count(), 'valor' => $v,
                 'mensagem' => 'Olá, '.Str::before($nome, ' ').'! Aqui é da '.$associacao.'. '.($g->count() === 1 ? 'Ficou 1 mensalidade em aberto' : 'Ficaram '.$g->count().' mensalidades em aberto').', no total de '.number_format($v, 2, ',', '.').'. Se já pagou, me avise. Se precisar, dá para fazer em parcelas.'];
         }
         usort($out, fn ($a, $b) => $b['meses'] <=> $a['meses'] ?: strcmp($a['nome'], $b['nome']));
@@ -149,7 +154,7 @@ final class ContasDaAssociacao
     /**
      * O que a organização que tem parceria com o poder público divulga (Lei 13.019/2014, art. 11):
      * data, termo e órgão; nome e CNPJ da organização; objeto; valor total e liberado; situação da
-     * prestação de contas; equipe paga pela parceria entra pela planilha da associação.
+     * prestação de contas, com prazo de análise e resultado; equipe paga pela parceria, por função.
      *
      * @return array<string, mixed>|null
      */
@@ -161,15 +166,61 @@ final class ContasDaAssociacao
             return null;
         }
         $biz = (int) $a->business_id;
-        // SUPERADMIN: página pública sem sessão; a empresa é a da associação que publicou.
-        $parcerias = class_exists(\Modules\Captacao\Entities\Projeto::class) && DB::getSchemaBuilder()->hasTable('captacao_projetos') ? \Modules\Captacao\Entities\Projeto::withoutGlobalScopes()->from('captacao_projetos as p')->leftJoin('captacao_fontes as f', 'f.id', '=', 'p.fonte_id')->where('p.business_id', $biz)->whereNotNull('p.numero_termo')->toBase()
-            ->orderByDesc('p.execucao_inicio')->get(['p.id', 'p.titulo', 'p.objetivo', 'p.instrumento', 'p.numero_termo', 'f.orgao', 'f.nome as fonte', 'p.valor_aprovado', 'p.execucao_inicio', 'p.execucao_fim', 'p.prestacao_contas_ate', 'p.prestacao_entregue_em', 'p.situacao'])
-            ->map(fn ($p) => ['titulo' => $p->titulo, 'objeto' => $p->objetivo, 'instrumento' => trim($p->instrumento.' '.$p->numero_termo), 'orgao' => $p->orgao ?? $p->fonte, 'valor' => (float) $p->valor_aprovado,
-                'liberado' => (float) \Modules\Captacao\Entities\Aporte::withoutGlobalScopes()->where('business_id', $biz)->where('projeto_id', $p->id)->whereNull('removido_em')->where('natureza', 'financeiro')->sum('valor') /* SUPERADMIN: mesma empresa da página. */, 'inicio' => $p->execucao_inicio, 'fim' => $p->execucao_fim,
-                'prestacao' => $p->prestacao_entregue_em !== null ? 'entregue em '.Carbon::parse($p->prestacao_entregue_em)->format('d/m/Y') : ($p->prestacao_contas_ate !== null ? 'prazo até '.Carbon::parse($p->prestacao_contas_ate)->format('d/m/Y') : 'em execução')])->all() : [];
+        if (! app(\App\Services\Funcoes\FuncoesDaEmpresa::class)->ligada($biz, 'associacoes', 'transparencia')) {
+            return null; // função desligada: a página sai do ar com ela
+        }
+        $parcerias = $this->parcerias($biz);
         $pareceres = DB::table('assoc_pareceres')->where('business_id', $biz)->where('associacao_id', $a->id)->whereNotNull('concluido_em')->orderByDesc('ate')->limit(5)->get()
             ->map(fn ($p) => ['periodo' => Carbon::parse($p->de)->format('d/m/Y').' a '.Carbon::parse($p->ate)->format('d/m/Y'), 'conclusao' => ['aprovar' => 'aprovadas', 'ressalvas' => 'aprovadas com ressalvas', 'reprovar' => 'não aprovadas'][$p->conclusao], 'contas' => json_decode((string) $p->contas, true)])->all();
 
         return ['nome' => $a->nome, 'cnpj' => $a->cnpj, 'cidade' => $a->cidade, 'diretoria' => array_map(fn ($d) => ['cargo' => (string) data_get($d, 'cargo', ''), 'nome' => (string) data_get($d, 'nome', '')], (array) $a->diretoria), 'mandato_ate' => $a->mandato_ate, 'parcerias' => $parcerias, 'pareceres' => $pareceres];
+    }
+
+    /**
+     * As parcerias com termo, com cada item do art. 11 da Lei 13.019/2014 e o que ainda falta informar.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function parcerias(int $biz): array
+    {
+        if (! class_exists(\Modules\Captacao\Entities\Projeto::class) || ! DB::getSchemaBuilder()->hasColumn('captacao_projetos', 'assinado_em')) {
+            return [];
+        }
+        $dia = fn (?string $d) => $d !== null ? Carbon::parse($d)->format('d/m/Y') : null;
+
+        // SUPERADMIN: a página pública não tem sessão; a empresa é a da associação que publicou.
+        return \Modules\Captacao\Entities\Projeto::withoutGlobalScopes()->from('captacao_projetos as p')->leftJoin('captacao_fontes as f', 'f.id', '=', 'p.fonte_id')->where('p.business_id', $biz)->whereNotNull('p.numero_termo')->toBase()
+            ->orderByDesc('p.execucao_inicio')->get(['p.*', 'f.orgao', 'f.nome as fonte'])->map(function ($p) use ($biz, $dia) {
+                $resultado = $p->prestacao_resultado !== null ? \Modules\Captacao\Services\ExecucaoDoProjeto::RESULTADOS[$p->prestacao_resultado] ?? null : null;
+                $equipe = $p->equipe_publica !== null ? json_decode((string) $p->equipe_publica, true) : null;
+                $faltam = array_keys(array_filter(['data da assinatura' => $p->assinado_em === null, 'órgão' => ($p->orgao ?? $p->fonte) === null, 'objeto' => trim((string) $p->objetivo) === '', 'prazo da prestação' => $p->prestacao_contas_ate === null && $p->prestacao_entregue_em === null,
+                    'prazo da análise' => $p->prestacao_entregue_em !== null && $p->prestacao_analise_ate === null && $resultado === null, 'equipe' => $equipe === null]));
+
+                return ['id' => (int) $p->id, 'titulo' => $p->titulo, 'objeto' => $p->objetivo, 'instrumento' => trim($p->instrumento.' '.$p->numero_termo), 'orgao' => $p->orgao ?? $p->fonte, 'assinado_em' => $p->assinado_em, 'valor' => (float) $p->valor_aprovado,
+                    'liberado' => (float) \Modules\Captacao\Entities\Aporte::withoutGlobalScopes()->where('business_id', $biz)->where('projeto_id', $p->id)->whereNull('removido_em')->where('natureza', 'financeiro')->sum('valor') /* SUPERADMIN: mesma empresa da página. */, 'inicio' => $p->execucao_inicio, 'fim' => $p->execucao_fim,
+                    'prestacao' => $p->prestacao_entregue_em !== null ? 'entregue em '.$dia($p->prestacao_entregue_em) : ($p->prestacao_contas_ate !== null ? 'prazo até '.$dia($p->prestacao_contas_ate) : 'prazo não informado'),
+                    'prestacao_prevista' => $p->prestacao_contas_ate, 'analise_ate' => $p->prestacao_analise_ate, 'resultado' => $resultado === null ? ($p->prestacao_entregue_em !== null ? 'em análise' : 'ainda sem análise') : $resultado.($p->prestacao_analisada_em !== null ? ' em '.$dia($p->prestacao_analisada_em) : ''),
+                    'equipe' => $equipe, 'faltam' => $faltam,
+                    'form' => ['assinado_em' => $p->assinado_em, 'prestacao_analise_ate' => $p->prestacao_analise_ate, 'prestacao_resultado' => $p->prestacao_resultado, 'prestacao_analisada_em' => $p->prestacao_analisada_em, 'equipe_total' => $equipe['total'] ?? null,
+                        'equipe_texto' => null, 'equipe' => implode("\n", array_map(fn ($e) => $e['funcao'].'; '.number_format((float) $e['valor'], 2, ',', ''), $equipe['funcoes'] ?? []))]];
+            })->values()->all();
+    }
+
+    /**
+     * Dinheiro de projeto fica à parte (Lei 13.019/2014, art. 51): o que entrou pelos aportes, o que já foi
+     * gasto com comprovante e o que resta, até o dia. Não entra no saldo da associação.
+     *
+     * @return array{recebido: float, gasto: float, saldo: float}
+     */
+    public function dinheiroDeProjetos(int $businessId, Carbon $ate): array
+    {
+        if (! class_exists(\Modules\Captacao\Entities\Comprovante::class) || ! DB::getSchemaBuilder()->hasTable('captacao_comprovantes')) {
+            return ['recebido' => 0.0, 'gasto' => 0.0, 'saldo' => 0.0];
+        }
+        // SUPERADMIN: a empresa vem escrita em cada consulta.
+        $r = round((float) \Modules\Captacao\Entities\Aporte::withoutGlobalScopes()->where('business_id', $businessId)->where('natureza', 'financeiro')->whereNull('removido_em')->where('recebido_em', '<=', $ate->toDateString())->sum('valor'), 2);
+        $g = round((float) \Modules\Captacao\Entities\Comprovante::withoutGlobalScopes()->where('business_id', $businessId)->whereNull('removido_em')->where('pago_em', '<=', $ate->toDateString())->sum('valor'), 2);
+
+        return ['recebido' => $r, 'gasto' => $g, 'saldo' => round($r - $g, 2)];
     }
 }

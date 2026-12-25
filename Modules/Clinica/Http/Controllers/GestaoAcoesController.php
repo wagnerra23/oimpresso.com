@@ -60,9 +60,9 @@ class GestaoAcoesController extends Controller
 
         return $this->fazer(function () use ($biz, $u, $d, $n, $agenda, $series, $r) {
             if ((int) ($n['sessoes'] ?? 1) < 2) {
-                $agenda->marcar($u, $biz, $d);
+                $c = $agenda->marcar($u, $biz, $d);
 
-                return 'Consulta marcada.';
+                return 'Consulta marcada.'.($this->semNascimento($biz, (int) $c->contact_id) ? ' O cadastro está sem data de nascimento: se for menor, informe a data e o responsável.' : '');
             }
             $s = $series->marcar($u, $biz, $d, (int) $n['sessoes'], (int) ($n['semanas'] ?? 1));
             if ($s['puladas'] !== []) {
@@ -80,7 +80,7 @@ class GestaoAcoesController extends Controller
         return $this->fazer(fn () => match ($acao) {
             'atender' => $this->atender($u, $biz, $id),
             'faltar' => (function () use ($r, $u, $biz, $id) {
-                $f = app(DesfechoDaConsulta::class)->faltar($u, $biz, $id, $r->boolean('avisou'));
+                $f = app(DesfechoDaConsulta::class)->faltar($u, $biz, $id, $r->boolean('avisou'), $r->filled('horas_antes') ? $r->integer('horas_antes') : null);
 
                 return $f['valor'] > 0 ? 'Falta registrada e cobrada, pela regra da clínica.' : 'Falta registrada.';
             })(),
@@ -100,9 +100,26 @@ class GestaoAcoesController extends Controller
             'cancelar-serie' => app(SeriesDaClinica::class)->cancelarRestante($u, $biz, $id, $this->motivo($r)).' consultas canceladas.',
             'remarcar' => $this->com('Consulta remarcada.', fn () => app(AgendaDaClinica::class)->remarcar($biz, $id, $r->validate(['dia' => ['required', 'date_format:Y-m-d'], 'hora' => ['required', 'date_format:H:i']],
                 ['dia.*' => 'Escolha o novo dia.', 'hora.*' => 'Escolha a nova hora.']), $u, $this->motivo($r))),
-            'cancelar' => $this->com('Consulta cancelada.', fn () => app(AgendaDaClinica::class)->cancelar($biz, $id, $u, $this->motivo($r))),
+            'cancelar' => (function () use ($r, $u, $biz, $id) {
+                if ($r->input('pediu') !== 'paciente') {
+                    app(AgendaDaClinica::class)->cancelar($biz, $id, $u, $this->motivo($r));
+
+                    return 'Consulta cancelada.';
+                }
+                $x = app(DesfechoDaConsulta::class)->cancelarPeloPaciente($u, $biz, $id, $this->motivo($r));
+
+                return $x['consulta']->situacao === Consulta::CANCELADA ? 'Consulta cancelada.' : 'Cancelou em cima da hora: ficou como falta'.($x['valor'] > 0 ? ', cobrada pela regra da clínica.' : '.');
+            })(),
             default => abort(404),
         });
+    }
+
+    /** Sem a data de nascimento o sistema não sabe se é menor: avisa em vez de deixar passar calado. */
+    private function semNascimento(int $biz, int $contactId): bool
+    {
+        return $this->funcoes->ligada($biz, 'clinica', 'responsavel')
+            && DB::table('contacts')->where('business_id', $biz)->where('id', $contactId)->whereNull('dob')->exists()
+            && ! DB::table('clinica_responsaveis')->where('business_id', $biz)->where('contact_id', $contactId)->whereNull('encerrado_em')->exists();
     }
 
     private function atender(User $u, int $biz, int $id): string
@@ -131,7 +148,7 @@ class GestaoAcoesController extends Controller
     public function pagarRepasse(Request $r, RepassesDaClinica $rep): RedirectResponse
     {
         [$biz, $u] = $this->exigir($r, 'gestao');
-        $d = $r->validate(['user_id' => ['required', 'integer'], 'de' => ['required', 'date_format:Y-m-d'], 'ate' => ['required', 'date_format:Y-m-d', 'after_or_equal:de']], ['ate.after_or_equal' => 'O fim vem depois do começo.']);
+        $d = $r->validate(['user_id' => ['required', 'integer'], 'de' => ['bail', 'required', 'string', 'date_format:Y-m-d'], 'ate' => ['bail', 'required', 'string', 'date_format:Y-m-d', 'after_or_equal:de']], ['ate.after_or_equal' => 'O fim vem depois do começo.']);
 
         return $this->fazer(function () use ($rep, $biz, $u, $d) {
             $p = $rep->pagar($biz, (int) $u->id, (int) $d['user_id'], Carbon::parse($d['de']), Carbon::parse($d['ate']));
@@ -472,12 +489,12 @@ class GestaoAcoesController extends Controller
         $r->validate(['arquivo' => ['required', 'file', 'max:4096', 'extensions:csv,txt']], ['arquivo.*' => 'Escolha um arquivo CSV de até 4 MB.']);
 
         return $this->fazer(function () use ($r, $biz, $u, $imp) {
-            $x = $imp->processar($biz, (int) $u->id, (string) file_get_contents($r->file('arquivo')->getRealPath()), $r->boolean('confirmar'));
+            $x = $imp->processar($biz, (int) $u->id, (string) file_get_contents($r->file('arquivo')->getRealPath()), $r->boolean('confirmar'), $r->file('arquivo')->getClientOriginalName());
             if ($x['erros'] !== []) {
                 $this->texto($r, 'Linhas com problema', implode("\n", array_slice($x['erros'], 0, 100)));
             }
 
-            return ($r->boolean('confirmar') ? 'Importados ' : 'Prévia, nada gravado: ').$x['novos'].' pacientes novos, '.$x['repetidos'].' já existiam, '.count($x['erros']).' com problema.';
+            return ($r->boolean('confirmar') ? 'Importados ' : 'Prévia, nada gravado: ').$x['novos'].' pacientes novos, '.$x['repetidos'].' já existiam, '.($x['historicos'] + $x['historicos_repetidos'] > 0 ? $x['historicos'].' atendimentos antigos, '.$x['historicos_repetidos'].' repetidos, ' : '').count($x['erros']).' com problema.';
         });
     }
 

@@ -190,8 +190,8 @@ final class ConveniosDaClinica
         return DB::transaction(function () use ($businessId, $autor, $loteId, $meio) {
             $r = app(RecebeTituloDaOrigem::class)->receberDaOrigem($businessId, self::ORIGEM_LOTE, $loteId, null, $meio, (int) $autor->id, 'lote:'.$loteId, null, null, 'Pagamento do convênio');
             if (! $r['repetido']) {
-                foreach (DB::table('clinica_guias')->where('business_id', $businessId)->where('lote_id', $loteId)->where('valor_pago', '>', 0)->get(['consulta_id', 'valor_pago']) as $g) {
-                    $this->repasses->doRecebimento(Consulta::query()->where('business_id', $businessId)->findOrFail((int) $g->consulta_id), (float) $g->valor_pago, $meio);
+                foreach (DB::table('clinica_guias')->where('business_id', $businessId)->where('lote_id', $loteId)->where('valor_pago', '>', 0)->pluck('consulta_id') as $consulta) {
+                    $this->repasses->daConsulta($businessId, (int) $consulta);
                 }
             }
 

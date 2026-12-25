@@ -67,10 +67,13 @@ trait ComTelaDeGestao
         });
     }
 
-    /** @param  Closure(): string  $fn  grava e devolve a mensagem de volta */
-    protected function fazer(Closure $fn): RedirectResponse
+    /**
+     * @param  Closure(): string  $fn  grava e devolve a mensagem de volta
+     * @param  bool  $lancamento  lançamento sem outra trava: a cópia do mesmo pedido em segundos também não repete
+     */
+    protected function fazer(Closure $fn, bool $lancamento = false): RedirectResponse
     {
-        return back()->with('status', ['success' => 1, 'msg' => TelaDeGestao::tentar($fn)]);
+        return back()->with('status', ['success' => 1, 'msg' => EnvioRepetido::umaVez(request(), fn () => TelaDeGestao::tentar($fn), $lancamento) ?? EnvioRepetido::AVISO]);
     }
 
     /** Texto que a pessoa copia e envia. O sistema não envia nada. */
@@ -101,6 +104,14 @@ trait ComTelaDeGestao
     protected function data(mixed $v, Carbon $padrao): Carbon
     {
         return is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) === 1 && Carbon::hasFormat($v, 'Y-m-d') ? Carbon::parse($v) : $padrao->copy()->startOfDay();
+    }
+
+    /** Texto do pedido. Lista no lugar de texto é pedido torto: vale vazio, e a regra do campo recusa sem erro 500. */
+    protected function escrito(Request $r, string $campo): string
+    {
+        $v = $r->input($campo);
+
+        return is_scalar($v) ? (string) $v : '';
     }
 
     protected function numero(mixed $v): ?int

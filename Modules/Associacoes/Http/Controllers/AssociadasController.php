@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\Contact;
 use App\Support\Busca\FiltroDePessoa;
 use App\Support\Busca\LimiteDeBusca;
@@ -301,14 +302,17 @@ class AssociadasController extends Controller
         /** @var Associada $associada */
         $associada = $query->findOrFail($id);
 
-        // Sair encerra a cobrança junto: ou os dois acontecem, ou nenhum. Repetir o desligamento
-        // também encerra, para quem foi desligada antes de a cobrança parar sozinha.
-        $cobranca = DB::transaction(function () use ($associada, $dados) {
+        // Com a função "sair_sem_cobranca" ligada, sair encerra a cobrança junto: ou os dois acontecem, ou
+        // nenhum. Desligada (o padrão), nada muda na cobrança e a tela avisa que ela continua.
+        $para = app(FuncoesDaEmpresa::class)->ligada((int) $associada->business_id, 'associacoes', 'sair_sem_cobranca');
+        $cobranca = DB::transaction(function () use ($associada, $dados, $para) {
             if ($associada->situacao !== 'desligada') {
                 $associada->fill(['situacao' => 'desligada', 'desligada_em' => $dados['desligada_em']])->save();
             }
 
-            return app(MensalidadesDaAssociada::class)->encerrar($associada);
+            $m = app(MensalidadesDaAssociada::class);
+
+            return $para ? $m->encerrar($associada) : ['assinaturas' => 0, 'em_aberto' => 0, 'segue' => $m->cobrando($associada)];
         });
         // O link já não abre para desligada (PortalAssociadaService::resolver); o aparelho lembrado
         // cai junto, para não voltar sozinho se ela for religada (UC-AMB-21).
@@ -317,6 +321,10 @@ class AssociadasController extends Controller
         $resposta = back()->with('success', $cobranca['assinaturas'] > 0
             ? 'Associado desligado e mensalidade encerrada. O cadastro continua guardado.'
             : 'Associado desligado. O cadastro continua guardado.');
+
+        if ($cobranca['segue'] ?? false) {
+            return $resposta->with('warning', 'A mensalidade continua sendo gerada. Para parar, use "Parar a mensalidade" em Gestão, Associados.');
+        }
 
         return $cobranca['em_aberto'] > 0
             ? $resposta->with('warning', $cobranca['em_aberto'] === 1

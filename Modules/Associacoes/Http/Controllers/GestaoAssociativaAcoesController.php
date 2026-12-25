@@ -72,6 +72,31 @@ class GestaoAssociativaAcoesController extends Controller
         });
     }
 
+    /** Liga um cargo da diretoria ao usuário da pessoa. O nome vai junto para não gravar na linha errada. */
+    public function cargo(Request $r, int $id): RedirectResponse
+    {
+        $this->exigir($r, null, true);
+        $d = $r->validate(['nome' => ['required', 'string', 'max:191'], 'user_id' => ['nullable', 'integer']]);
+
+        return $this->fazer(function () use ($r, $d, $id) {
+            $a = $this->ficha($r);
+            $dir = array_values((array) $a->diretoria);
+            if (! isset($dir[$id - 1]) || mb_strtolower(trim((string) data_get($dir[$id - 1], 'nome'))) !== mb_strtolower(trim($d['nome']))) {
+                throw new DomainException('Escreva o nome como está na lista. Se a diretoria mudou, atualize a tela.');
+            }
+            $us = app(PerfisDaAssociacao::class)->usuariosQueEntram($this->empresa($r));
+            if (($d['user_id'] ?? null) !== null && ! isset($us[(int) $d['user_id']])) {
+                throw new DomainException('Escolha um usuário desta empresa que ainda entra no sistema.');
+            }
+            $antes = $dir[$id - 1]['user_id'] ?? null;
+            $dir[$id - 1] = array_filter(['user_id' => isset($d['user_id']) ? (int) $d['user_id'] : null] + $dir[$id - 1], fn ($v) => $v !== null);
+            $a->forceFill(['diretoria' => $dir])->saveQuietly();
+            Trilha::registrar($this->empresa($r), (int) $a->id, 'associacao', (int) $a->id, 'cargo_ligado', ['user_id' => $antes], ['cargo' => (string) data_get($dir[$id - 1], 'cargo'), 'user_id' => $dir[$id - 1]['user_id'] ?? null]);
+
+            return 'Cargo ligado ao usuário.';
+        });
+    }
+
     public function associado(Request $r, int $id, string $acao): RedirectResponse
     {
         $this->exigir($r, ['categoria' => 'categorias', 'acordo' => 'acordos', 'exclusao' => 'exclusao', 'aprovar' => null][$acao] ?? null);
@@ -81,12 +106,12 @@ class GestaoAssociativaAcoesController extends Controller
 
         return $this->fazer(fn () => match ($acao) {
             'aprovar' => $this->aprovar($a, true),
-            'recusar' => $this->aprovar($a, false, (string) $r->string('motivo')),
+            'recusar' => $this->aprovar($a, false, $this->escrito($r, 'motivo')),
             'categoria' => $this->com('Categoria e desconto gravados. Valem para a próxima mensalidade.', function () use ($r, $a) {
                 $d = $r->validate(['categoria_id' => ['nullable', 'integer'], 'desconto' => ['nullable', 'numeric'], 'ate' => ['nullable', 'date_format:Y-m-d'], 'motivo' => ['nullable', 'string', 'max:160']]);
                 app(CategoriasEValores::class)->definir($a, isset($d['categoria_id']) ? (int) $d['categoria_id'] : null, isset($d['desconto']) ? (float) $d['desconto'] : null, $d['ate'] ?? null, $d['motivo'] ?? null);
             }),
-            'interesses' => $this->com('Interesses gravados.', fn () => $a->forceFill(['interesses' => json_encode(array_values(array_unique(array_filter(array_map(fn ($x) => mb_substr(mb_strtolower(trim($x)), 0, 40), explode(',', (string) $r->string('interesses')))))), JSON_UNESCAPED_UNICODE)])->save()),
+            'interesses' => $this->com('Interesses gravados.', fn () => $a->forceFill(['interesses' => json_encode(array_values(array_unique(array_filter(array_map(fn ($x) => mb_substr(mb_strtolower(trim($x)), 0, 40), explode(',', $this->escrito($r, 'interesses')))))), JSON_UNESCAPED_UNICODE)])->save()),
             'dependente' => $this->com('Dependente gravado.', function () use ($r, $a, $biz) {
                 $d = $r->validate(['nome' => ['required', 'string', 'min:3', 'max:120'], 'parentesco' => ['required', 'string', 'max:40'], 'nascimento' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today']]);
                 if (DB::table('assoc_dependentes')->where('associada_id', $a->id)->whereNull('encerrado_em')->where('nome', $d['nome'])->exists()) {
@@ -100,11 +125,19 @@ class GestaoAssociativaAcoesController extends Controller
 
                 return 'Acordo feito: '.number_format($x['total'], 2, ',', '.').' em '.count($x['parcelas']).($x['parcelas'] === array_unique($x['parcelas']) && count($x['parcelas']) > 1 ? ' parcelas.' : ' de '.number_format($x['parcelas'][0], 2, ',', '.').'.');
             })(),
-            'exclusao' => $this->com('Processo aberto. Comunique a pessoa e registre a defesa.', fn () => app(VidaDoAssociado::class)->abrirExclusao($a, $autor, (string) $r->string('motivo'), (int) $this->ajuste($r, 'exclusao', 'dias_defesa'))),
+            'exclusao' => $this->com('Processo aberto. Comunique a pessoa e registre a defesa.', fn () => app(VidaDoAssociado::class)->abrirExclusao($a, $autor, $this->escrito($r, 'motivo'), (int) $this->ajuste($r, 'exclusao', 'dias_defesa'))),
             'transferir' => (function () use ($r, $a) {
                 $c = app(VidaDoAssociado::class)->transferir($a, $this->ficha($r, (int) $r->integer('associacao_id')));
 
                 return 'Transferida. A cobrança antiga parou'.($c['em_aberto'] > 0 ? '; '.$c['em_aberto'].' em aberto continuam para receber' : '').'. Gere a mensalidade na nova associação.';
+            })(),
+            'parar_mensalidade' => (function () use ($a) {
+                if ($a->situacao !== 'desligada') {
+                    throw new DomainException('Quem está ativo usa "Suspender", em Mensalidades.');
+                }
+                $x = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class)->encerrar($a);
+
+                return $x['assinaturas'] === 0 ? 'A mensalidade já estava parada.' : 'Mensalidade parada.'.($x['em_aberto'] > 0 ? ' '.$x['em_aberto'].' em aberto continuam no Financeiro.' : '');
             })(),
             'voltar' => $this->com('Reativada, com o histórico. Gere a mensalidade para voltar a cobrar.', fn () => app(VidaDoAssociado::class)->voltar($a, $this->data($r->input('em'), today()))),
             default => abort(404),
@@ -132,13 +165,13 @@ class GestaoAssociativaAcoesController extends Controller
         $p = DB::table('assoc_exclusoes')->where('business_id', $biz)->where('id', $id)->first();
         abort_if($p === null, 404);
         $this->associada($r, (int) $p->associada_id);
-        $t = (string) $r->string('texto');
+        $t = $this->escrito($r, 'texto');
 
         return $this->fazer(fn () => match ($etapa) {
             'defesa' => $this->com('Defesa registrada.', fn () => $v->registrarDefesa($biz, $id, $t)),
-            'decidir' => $this->com('Decisão registrada.', fn () => $v->decidir($biz, $id, (string) $r->string('decisao'), $t, (int) $this->ajuste($r, 'exclusao', 'dias_recurso'))),
+            'decidir' => $this->com('Decisão registrada.', fn () => $v->decidir($biz, $id, $this->escrito($r, 'decisao'), $t, (int) $this->ajuste($r, 'exclusao', 'dias_recurso'))),
             'recurso' => $this->com('Recurso registrado. Quem decide é a assembleia.', fn () => $v->registrarRecurso($biz, $id, $t)),
-            'concluir' => $v->concluir($biz, $id, $r->string('recurso')->toString() ?: null),
+            'concluir' => $v->concluir($biz, $id, $this->escrito($r, 'recurso') ?: null),
             default => abort(404),
         });
     }
@@ -196,13 +229,26 @@ class GestaoAssociativaAcoesController extends Controller
 
     public function transparencia(Request $r, ContasDaAssociacao $c): RedirectResponse
     {
-        $this->exigir($r, 'transparencia', true);
+        $a = $this->ficha($r);
+        // Tirar do ar funciona mesmo com a função desligada; publicar, só com ela ligada.
+        $this->exigir($r, $a->transparencia_codigo === null ? 'transparencia' : null, true);
 
-        return $this->fazer(function () use ($r, $c) {
-            $a = $this->ficha($r);
+        return $this->fazer(function () use ($a, $c) {
 
             return $c->publicarTransparencia($a, $a->transparencia_codigo === null) !== null ? 'Página publicada.' : 'Página fechada.';
         });
+    }
+
+    /** O que falta da parceria para a página de transparência (Lei 13.019/2014, art. 11). */
+    public function parceria(Request $r, int $id): RedirectResponse
+    {
+        $this->exigir($r, 'transparencia', true);
+        abort_unless(class_exists(\Modules\Captacao\Entities\Projeto::class), 404);
+        $p = \Modules\Captacao\Entities\Projeto::query()->where('business_id', $this->empresa($r))->whereNotNull('numero_termo')->findOrFail($id);
+        $d = $r->validate(['assinado_em' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'], 'prestacao_analise_ate' => ['nullable', 'date_format:Y-m-d'], 'prestacao_resultado' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(\Modules\Captacao\Services\ExecucaoDoProjeto::RESULTADOS))],
+            'prestacao_analisada_em' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'], 'equipe_total' => ['nullable', 'numeric', 'min:0', 'max:999999999999'], 'equipe' => ['nullable', 'string', 'max:4000']]);
+
+        return $this->fazer(fn () => $this->com('Parceria completada.', fn () => app(\Modules\Captacao\Services\ExecucaoDoProjeto::class)->definirDadosPublicos($p, $d)));
     }
 
     public function instalar(Request $r, int $id, AssembleiasDaAssociacao $s): RedirectResponse
@@ -319,7 +365,7 @@ class GestaoAssociativaAcoesController extends Controller
         $biz = $this->empresa($r);
         $autor = (int) $this->pessoa($r)->id;
         if ($id === null) {
-            return $this->fazer(fn () => $this->pronto($r, 'Link do termo', $s->cadastrar($this->ficha($r, $this->numero($r->input('associacao_id'))), $autor, (string) $r->string('nome'), (string) $r->string('atividade'))['link']));
+            return $this->fazer(fn () => $this->pronto($r, 'Link do termo', $s->cadastrar($this->ficha($r, $this->numero($r->input('associacao_id'))), $autor, $this->escrito($r, 'nome'), $this->escrito($r, 'atividade'))['link']));
         }
         $v = DB::table('assoc_voluntarios')->where('business_id', $biz)->where('id', $id)->value('associacao_id');
         abort_if($v === null, 404);

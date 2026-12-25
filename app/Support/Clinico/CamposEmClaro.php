@@ -164,6 +164,8 @@ final class CamposEmClaro
             'jr_barreiras.motivo' => 'o motivo de uma pessoa da equipe não ver um cliente',
             'jr_cobrancas.descricao' => 'a descrição de honorários, despesas e valores do cliente',
             'jr_custodia.descricao' => 'a descrição de honorários, despesas e valores do cliente',
+            'jr_despesas.tirada_motivo' => 'por que uma despesa ou hora lançada errado saiu das contas',
+            'jr_horas.tirada_motivo' => 'por que uma despesa ou hora lançada errado saiu das contas',
             'jr_despesas.descricao' => 'a descrição de honorários, despesas e valores do cliente',
         ],
         'Dados de saúde estruturados' => [
@@ -222,6 +224,7 @@ final class CamposEmClaro
         'clinica_pedidos_titular.pedido' => [\Modules\Clinica\Services\PedidosDoTitular::class, 'Clínica — o pedido do titular dos dados e a resposta'],
         'clinica_pedidos_titular.resposta' => [\Modules\Clinica\Services\PedidosDoTitular::class, 'Clínica — o pedido do titular dos dados e a resposta'],
         'clinica_satisfacao.comentario' => [\Modules\Clinica\Services\SatisfacaoDaClinica::class, 'Clínica — o comentário da pesquisa de satisfação'],
+        'clinica_historicos.texto' => [\Modules\Clinica\Services\ImportacaoDePacientes::class, 'Clínica — o histórico trazido de outro sistema'],
         'jr_cadastros.dados' => [\Modules\Juridico\Services\Escritorio\LinksDoEscritorio::class, 'Jurídico — o que a pessoa escreve no pré-cadastro'],
         'jr_partes.documento' => [\Modules\Juridico\Services\Escritorio\ProcessosDoCaso::class, 'Jurídico — o CPF ou CNPJ das partes do processo'],
         'jr_peca_versoes.texto' => [\Modules\Juridico\Services\Escritorio\PecasDoEscritorio::class, 'Jurídico — o texto das peças'],

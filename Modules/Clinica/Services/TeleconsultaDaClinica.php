@@ -38,6 +38,16 @@ final class TeleconsultaDaClinica
         return ['link' => $link, 'mensagem' => 'Sua consulta por vídeo é em '.$c->inicio->format('d/m').' às '.$c->inicio->format('H:i').'. Entre por aqui na hora: '.$link];
     }
 
+    /** @return list<array{id: int, inicio: string, profissional: ?string, termo_versao: ?string, termo_aceito_em: ?string, entrou_em: ?string}> as consultas por vídeo, para o prontuário */
+    public function doPaciente(int $businessId, int $contactId): array
+    {
+        return DB::table('clinica_teleconsultas as t')->join('clinica_consultas as c', 'c.id', '=', 't.consulta_id')->leftJoin('users as u', 'u.id', '=', 'c.profissional_user_id')
+            ->where('t.business_id', $businessId)->where('c.contact_id', $contactId)->whereNotNull('t.termo_aceito_em')->orderByDesc('c.inicio')->limit(100)
+            ->get(['t.id', 'c.inicio', 'u.first_name', 'u.last_name', 't.termo_versao', 't.termo_aceito_em', 't.entrou_em'])
+            ->map(fn ($t) => ['id' => (int) $t->id, 'inicio' => (string) $t->inicio, 'profissional' => $t->first_name !== null ? trim($t->first_name.' '.$t->last_name) : null,
+                'termo_versao' => $t->termo_versao, 'termo_aceito_em' => $t->termo_aceito_em, 'entrou_em' => $t->entrou_em])->all();
+    }
+
     /** Vale de 30 minutos antes até 2 horas depois do fim da consulta. */
     public function sala(string $token): ?object
     {

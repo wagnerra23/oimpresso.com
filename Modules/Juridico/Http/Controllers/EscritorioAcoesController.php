@@ -48,7 +48,7 @@ class EscritorioAcoesController extends Controller
     public function relatorio(Request $r, PainelDoEscritorio $s): RedirectResponse
     {
         $this->gestor($r);
-        $d = $r->validate(['contact_id' => ['required', 'integer', $this->cliente($r)], 'de' => ['required', 'date_format:Y-m-d'], 'ate' => ['required', 'date_format:Y-m-d', 'after_or_equal:de']]);
+        $d = $r->validate(['contact_id' => ['required', 'integer', $this->cliente($r)], 'de' => ['bail', 'required', 'string', 'date_format:Y-m-d'], 'ate' => ['bail', 'required', 'string', 'date_format:Y-m-d', $this->depoisDe($r, 'de')]]);
 
         return $this->fazer(fn () => $this->pronto($r, 'Relatório', $s->relatorioDoCliente($this->empresa($r), (int) $d['contact_id'], Carbon::parse($d['de']), Carbon::parse($d['ate']))));
     }
@@ -56,10 +56,11 @@ class EscritorioAcoesController extends Controller
     public function abrirCaso(Request $r, ProcessosDoCaso $s, PublicacoesDoDiario $pub): RedirectResponse
     {
         $d = $r->validate(['contact_id' => ['required', 'integer', $this->cliente($r)], 'titulo' => ['required', 'string', 'max:191'], 'area' => ['required', 'string'], 'numero' => ['nullable', 'string', 'max:40'], 'vara' => ['nullable', 'string', 'max:120'],
-            'contraria' => ['nullable', 'string', 'max:191'], 'documento_contraria' => ['nullable', 'string', 'max:20'], 'valor_causa' => ['nullable', 'numeric', 'min:0'], 'ciente' => ['nullable', 'boolean']]);
+            'contraria' => ['nullable', 'string', 'max:191'], 'documento_contraria' => ['nullable', 'string', 'max:20'], 'valor_causa' => ['nullable', 'numeric', 'min:0'], 'ciente' => ['nullable', 'boolean'], 'unidade_id' => ['nullable', 'integer']]);
         $this->equipe->recusarEstagiario($this->pessoa($r));
         $c = T::tentar(function () use ($r, $s, $d, $pub) {
-            $c = $s->abrir($this->empresa($r), $this->pessoa($r), $this->advogado($r), ['contact_id' => (int) $d['contact_id'], 'valor_causa' => isset($d['valor_causa']) ? (float) $d['valor_causa'] : null] + $d, $r->boolean('ciente'));
+            $c = $s->abrir($this->empresa($r), $this->pessoa($r), $this->advogado($r), ['contact_id' => (int) $d['contact_id'], 'valor_causa' => isset($d['valor_causa']) ? (float) $d['valor_causa'] : null,
+                'unidade_id' => $this->equipe->unidadeDoNovo($this->empresa($r), $this->pessoa($r), isset($d['unidade_id']) ? (int) $d['unidade_id'] : null)] + $d, $r->boolean('ciente'));
             foreach (DB::table('jr_processos')->where('caso_id', $c->id)->pluck('numero') as $n) {
                 $pub->ligar($this->empresa($r), $n, (int) $c->id);
             }
@@ -99,7 +100,7 @@ class EscritorioAcoesController extends Controller
         $caso = DB::table('jr_publicacoes')->where('business_id', $this->empresa($r))->where('id', $id)->first(['caso_id']) ?? abort(404);
         $caso->caso_id !== null && $this->acesso->casoDoEscritorioOuFalha((int) $caso->caso_id);
 
-        return $this->fazer(fn () => $s->tratar($this->empresa($r), $id, $this->naoEstagiario($r), ['acao' => $acao] + $this->tratamento($r)));
+        return $this->fazer(fn () => $s->tratar($this->empresa($r), $id, $this->naoEstagiario($r, $caso->caso_id !== null ? (int) $caso->caso_id : null), ['acao' => $acao] + $this->tratamento($r)));
     }
 
     public function tratarLote(Request $r, PublicacoesDoDiario $s): RedirectResponse
@@ -127,13 +128,14 @@ class EscritorioAcoesController extends Controller
         $r->validate(['protocolo' => ['nullable', 'string', 'max:80'], 'arquivo' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png'], 'motivo' => ['nullable', 'string', 'max:255'], 'user_id' => [$acao === 'passar' ? 'required' : 'nullable', 'integer']], ['arquivo.*' => 'O comprovante é PDF, JPG ou PNG de até 10 MB.']);
 
         return $this->fazer(fn () => match ($acao) {
-            'conferir' => $this->com('Data conferida.', fn () => $s->conferir($c, $p, $this->naoEstagiario($r))),
-            'cumprir' => $this->com('Prazo cumprido.', fn () => $s->cumprir($c, $p, $this->pessoa($r), $r->string('protocolo')->trim()->toString() ?: null, $r->file('arquivo'))),
+            'conferir' => $this->com('Data conferida.', fn () => $s->conferir($c, $p, $this->pessoa($r))),
+            'cumprir' => $this->com('Prazo cumprido.', fn () => $s->cumprir($c, $p, $this->pessoa($r), trim($this->escrito($r, 'protocolo')) ?: null, $r->file('arquivo'))),
             'cancelar' => $this->com('Prazo cancelado. O motivo ficou registrado.', fn () => $s->cancelar($c, $p, $this->pessoa($r), (string) $r->input('motivo'))),
-            'passar' => $this->com('Prazo passado.', function () use ($r, $p) {
-                $this->naoEstagiario($r);
+            'passar' => $this->com('Prazo passado.', function () use ($r, $p, $c) {
+                $this->naoEstagiario($r, (int) $c->id);
                 $this->equipe->daCasa($this->empresa($r), $r->integer('user_id'));
-                $p->forceFill(['responsavel_id' => $this->equipe->hoje($this->empresa($r), $r->integer('user_id'))])->save();
+                $this->equipe->recusarBarrado($c, $r->integer('user_id'));
+                $p->forceFill(['responsavel_id' => $this->equipe->hoje($this->empresa($r), $r->integer('user_id'), null, (int) $c->contact_id)])->save();
             }),
             default => abort(404),
         });
@@ -251,7 +253,7 @@ class EscritorioAcoesController extends Controller
     public function feriado(Request $r): RedirectResponse
     {
         $this->gestor($r);
-        $d = $r->validate(['dia' => ['required', 'date_format:Y-m-d'], 'ate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:dia'], 'nome' => ['required', 'string', 'max:120'], 'tribunal' => ['nullable', 'string', 'max:12']]);
+        $d = $r->validate(['dia' => ['bail', 'required', 'string', 'date_format:Y-m-d'], 'ate' => ['bail', 'nullable', 'string', 'date_format:Y-m-d', $this->depoisDe($r, 'dia')], 'nome' => ['required', 'string', 'max:120'], 'tribunal' => ['nullable', 'string', 'max:12']]);
 
         return $this->fazer(function () use ($r, $d) {
             $de = Carbon::parse($d['dia']);
@@ -417,9 +419,9 @@ class EscritorioAcoesController extends Controller
     public function criarPrazo(Request $r, int $id, PrazosDoEscritorio $s): RedirectResponse
     {
         $c = $this->caso($id);
-        $d = $r->validate(['tipo' => ['required', 'string'], 'descricao' => ['required', 'string', 'max:160'], 'inicio' => ['required', 'date_format:Y-m-d'], 'dias' => ['required', 'integer', 'min:1', 'max:3650'], 'responsavel_id' => ['nullable', 'integer']]);
+        $d = $r->validate(['tipo' => ['required', 'string'], 'descricao' => ['required', 'string', 'max:160'], 'inicio' => ['required', 'date_format:Y-m-d'], 'dias' => ['required', 'integer', 'min:1', 'max:1800'], 'responsavel_id' => ['nullable', 'integer'], 'em_dobro' => ['nullable', 'boolean']]);
 
-        return $this->fazer(fn () => 'Prazo criado: vence em '.$s->criar($c, ['dias' => (int) $d['dias'], 'responsavel_id' => isset($d['responsavel_id']) ? (int) $d['responsavel_id'] : null] + $d, $this->pessoa($r))->vence_em->format('d/m/Y').'.');
+        return $this->fazer(fn () => 'Prazo criado: vence em '.$s->criar($c, ['dias' => (int) $d['dias'] * ($r->boolean('em_dobro') ? 2 : 1), 'descricao' => $r->boolean('em_dobro') ? mb_substr($d['descricao'], 0, 145).' (em dobro)' : $d['descricao'], 'responsavel_id' => isset($d['responsavel_id']) ? (int) $d['responsavel_id'] : null] + $d, $this->pessoa($r))->vence_em->format('d/m/Y').'.');
     }
 
     public function portal(Request $r, int $id, LinksDoEscritorio $s): RedirectResponse
@@ -429,7 +431,7 @@ class EscritorioAcoesController extends Controller
         $d = $r->validate(['acao' => ['required', Rule::in(['gerar', 'fechar'])]]);
 
         return $this->fazer(function () use ($r, $c, $s, $d) {
-            $this->naoEstagiario($r);
+            $this->naoEstagiario($r, (int) $c->id);
             if ($d['acao'] === 'fechar') {
                 return $s->revogar($this->empresa($r), 'cliente', (int) $c->id) > 0 ? 'Link fechado.' : 'Não havia link aberto.';
             }
@@ -468,10 +470,10 @@ class EscritorioAcoesController extends Controller
     /** Honorário, hora, despesa e dinheiro do cliente. */
     public function financeiro(Request $r, int $id, string $acao, HonorariosDoCaso $s, ?int $x = null): RedirectResponse
     {
-        $this->exigirLigada($r, in_array($acao, ['custodia', 'prestacao'], true) ? 'dinheiro_do_cliente' : 'honorarios');
+        $this->exigirLigada($r, in_array($acao, ['custodia', 'custodia-estornar', 'prestacao'], true) ? 'dinheiro_do_cliente' : 'honorarios');
         $c = $this->caso($id);
         // Hora e despesa quem trabalha no caso lança; contrato, cobrança e dinheiro do cliente são do gestor ou do responsável.
-        in_array($acao, ['hora', 'despesa'], true) || $this->mandaNoCaso($r, $c);
+        in_array($acao, ['hora', 'despesa', 'hora-tirar', 'despesa-tirar'], true) || $this->mandaNoCaso($r, $c);
         $u = $this->pessoa($r);
         $dia = ['required', 'date_format:Y-m-d'];
         $valor = ['required', 'numeric', 'min:0.01', 'max:99999999'];
@@ -479,7 +481,8 @@ class EscritorioAcoesController extends Controller
             'contrato' => ['tipo' => ['required', 'string'], 'valor' => ['nullable', 'numeric', 'min:0', 'max:99999999'], 'parcelas' => ['nullable', 'integer'], 'dia' => ['nullable', 'integer'], 'percentual' => ['nullable', 'numeric'], 'teto' => ['nullable', 'numeric', 'min:0'], 'inicio' => $dia],
             'contrato-encerrar' => ['fim' => $dia], 'exito' => ['recebido' => $valor, 'sucumbencia' => ['nullable', 'numeric', 'min:0'], 'dia' => $dia], 'hora' => ['dia' => $dia, 'minutos' => ['required', 'integer', 'min:1', 'max:1440'], 'o_que' => ['required', 'string', 'max:191']],
             'fechar-horas' => ['ate' => $dia, 'vence' => $dia], 'despesa' => ['descricao' => ['required', 'string', 'max:191'], 'valor' => $valor, 'dia' => $dia], 'cobrar-despesas' => ['vence' => $dia],
-            'custodia' => ['tipo' => ['required', 'string'], 'valor' => $valor, 'dia' => $dia, 'descricao' => ['required', 'string', 'max:191'], 'cobranca_id' => ['nullable', 'integer']], default => [],
+            'custodia' => ['tipo' => ['required', 'string'], 'valor' => $valor, 'dia' => $dia, 'descricao' => ['required', 'string', 'max:191'], 'cobranca_id' => ['nullable', 'integer']],
+            'hora-tirar', 'despesa-tirar', 'custodia-estornar' => ['motivo' => ['required', 'string', 'min:5', 'max:191']], default => [],
         });
         $f = fn ($v) => number_format((float) $v, 2, ',', '.');
 
@@ -504,11 +507,16 @@ class EscritorioAcoesController extends Controller
                 case 'despesa': $s->despesa($c, $d['descricao'], (float) $d['valor'], Carbon::parse($d['dia']), $r->boolean('reembolsavel'), (int) $u->id);
 
                     return 'Despesa lançada.';
+                case 'hora-tirar':
+                case 'despesa-tirar': $s->tirar($c, $acao === 'hora-tirar' ? 'jr_horas' : 'jr_despesas', (int) $x, $d['motivo'], $u);
+
+                    return 'Tirado da conta. Continua na lista, com o motivo.';
+                case 'custodia-estornar': return 'Estornado. Guardado do cliente: '.$f($s->estornarCustodia($c, (int) $x, $d['motivo'], $u)).'.';
                 case 'cobrar-despesas': return 'Conta de '.$f($s->cobrarDespesas($c, Carbon::parse($d['vence']), $u)).' lançada no Financeiro.';
                 case 'custodia': return 'Lançado. Guardado do cliente: '.$f($s->custodia($c, $d['tipo'], (float) $d['valor'], Carbon::parse($d['dia']), $d['descricao'], $u, isset($d['cobranca_id']) ? (int) $d['cobranca_id'] : null)).'.';
                 default: return $this->pronto($r, 'Prestação de contas', $s->prestacao($c));
             }
-        });
+        }, in_array($acao, ['hora', 'despesa', 'custodia'], true));
     }
 
     public function peca(Request $r, int $id, string $acao, PecasDoEscritorio $s, ?int $x = null): RedirectResponse
@@ -542,7 +550,7 @@ class EscritorioAcoesController extends Controller
         $d = $r->validate(['correspondente' => ['required', 'string', 'max:160'], 'pedido' => ['required', 'string', 'max:3000'], 'ate' => ['required', 'date_format:Y-m-d'], 'valor' => ['nullable', 'numeric', 'min:0']]);
 
         return $this->fazer(function () use ($r, $c, $s, $d) {
-            $x = $s->diligencia($c, $d['correspondente'], $d['pedido'], Carbon::parse($d['ate']), isset($d['valor']) ? (float) $d['valor'] : null, $this->naoEstagiario($r));
+            $x = $s->diligencia($c, $d['correspondente'], $d['pedido'], Carbon::parse($d['ate']), isset($d['valor']) ? (float) $d['valor'] : null, $this->naoEstagiario($r, (int) $c->id));
 
             return $this->pronto($r, 'Link da diligência', 'Diligência até '.Carbon::parse($d['ate'])->format('d/m/Y').". O pedido e a entrega ficam neste link:\n".$x['link']);
         });
@@ -553,10 +561,16 @@ class EscritorioAcoesController extends Controller
         $this->exigirLigada($r, 'correspondente');
         $c = $this->caso($id);
 
-        return $this->fazer(fn () => 'Contas aceitas: '.number_format($s->aceitarDiligencia($c, $x, $this->naoEstagiario($r), $r->boolean('reembolsavel')), 2, ',', '.').' no custo do caso.');
+        return $this->fazer(fn () => 'Contas aceitas: '.number_format($s->aceitarDiligencia($c, $x, $this->naoEstagiario($r, (int) $c->id), $r->boolean('reembolsavel')), 2, ',', '.').' no custo do caso.');
     }
 
     // ------------------------------------------------------------------
+
+    /** "Depois de" só quando a outra data veio escrita: lista no lugar dela é recusada, sem erro 500. */
+    private function depoisDe(Request $r, string $campo): string
+    {
+        return is_string($r->input($campo)) ? 'after_or_equal:'.$campo : 'string';
+    }
 
     private function caso(int $id): Caso
     {
@@ -581,12 +595,12 @@ class EscritorioAcoesController extends Controller
     private function mandaNoCaso(Request $r, Caso $c): void
     {
         $u = $this->pessoa($r);
-        abort_unless(! $this->equipe->estagiario($u) && ($this->equipe->gestor($u) || $this->equipe->responsavel($c) === (int) $u->id), 403);
+        abort_unless(! $this->equipe->estagiario($u, (int) $c->id) && ($this->equipe->gestor($u) || $this->equipe->responsavel($c) === (int) $u->id), 403);
     }
 
-    private function naoEstagiario(Request $r): \App\User
+    private function naoEstagiario(Request $r, ?int $casoId = null): \App\User
     {
-        $this->equipe->recusarEstagiario($this->pessoa($r));
+        $this->equipe->recusarEstagiario($this->pessoa($r), $casoId);
 
         return $this->pessoa($r);
     }

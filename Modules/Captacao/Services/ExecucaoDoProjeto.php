@@ -167,6 +167,40 @@ final class ExecucaoDoProjeto
         $p->forceFill(['conta_id' => $contaId])->save();
     }
 
+    /** Resultado da análise da prestação (Lei 13.019/2014, art. 72). */
+    public const RESULTADOS = ['regular' => 'aprovada', 'ressalvas' => 'aprovada com ressalvas', 'irregular' => 'rejeitada'];
+
+    /**
+     * O que a lei manda divulgar e o projeto ainda não guardava (Lei 13.019/2014, art. 11).
+     *
+     * @param  array{assinado_em?: ?string, prestacao_analise_ate?: ?string, prestacao_resultado?: ?string, prestacao_analisada_em?: ?string, equipe_total?: mixed, equipe?: ?string}  $d
+     */
+    public function definirDadosPublicos(Projeto $p, array $d): void
+    {
+        if (($d['prestacao_resultado'] ?? null) !== null && $p->prestacao_entregue_em === null) {
+            throw new DomainException('Registre primeiro a entrega da prestação de contas.');
+        }
+        $funcoes = [];
+        foreach (preg_split('/\R/u', trim((string) ($d['equipe'] ?? ''))) ?: [] as $l) {
+            if (trim($l) === '') {
+                continue;
+            }
+            if (preg_match('/^(.{2,80}?)\s*;\s*(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?$/u', trim($l), $m) !== 1) {
+                throw new DomainException('Escreva cada função assim: Coordenação; 2500,00. Não entendi: '.mb_substr(trim($l), 0, 60));
+            }
+            $funcoes[] = ['funcao' => $m[1], 'valor' => (float) (str_replace('.', '', $m[2]).'.'.($m[3] ?? '0'))];
+        }
+        $total = isset($d['equipe_total']) ? round((float) $d['equipe_total'], 2) : null;
+        if ($funcoes !== [] && ! ($total > 0)) {
+            throw new DomainException('Informe também o total pago à equipe.');
+        }
+        if ($total > 0 && $funcoes === []) {
+            throw new DomainException('Informe as funções da equipe e quanto cada uma recebe.');
+        }
+        $p->forceFill(['assinado_em' => $d['assinado_em'] ?? null, 'prestacao_analise_ate' => $d['prestacao_analise_ate'] ?? null, 'prestacao_resultado' => $d['prestacao_resultado'] ?? null, 'prestacao_analisada_em' => $d['prestacao_analisada_em'] ?? null,
+            'equipe_publica' => $total === null ? null : json_encode(['total' => $total, 'funcoes' => $funcoes], JSON_UNESCAPED_UNICODE)])->save();
+    }
+
     /** Aportes do projeto recebidos em outra conta. @return list<array{valor: float, dia: string}> */
     public function foraDaConta(Projeto $p): array
     {

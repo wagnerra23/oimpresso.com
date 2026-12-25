@@ -5,7 +5,7 @@
 // Só `php artisan` e `composer` são de mentira; o conferidor de migrations roda no PHP real.
 // Roda: node scripts/governance/deploy-volta.test.mjs
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -23,7 +23,7 @@ const COLUNA_NOVA = `<?php return new class { public function up(): void {
 const TIRA_COLUNA = `<?php return new class { public function up(): void {
   Schema::table('vendas', function (Blueprint $t) { $t->dropColumn('obs'); }); } };`;
 
-async function cenario({ quebra, migration, lockMuda, rota500, passageira } = {}) {
+async function cenario({ quebra, migration, lockMuda, rota500, passageira, recente } = {}) {
   const raiz = mkdtempSync(join(tmpdir(), 'volta-'));
   const origem = join(raiz, 'origem.git'); const dev = join(raiz, 'dev'); const srv = join(raiz, 'servidor'); const casa = join(raiz, 'home');
   mkdirSync(casa);
@@ -38,6 +38,11 @@ async function cenario({ quebra, migration, lockMuda, rota500, passageira } = {}
   execFileSync('git', ['clone', '-q', origem, srv], { stdio: 'ignore' });
   // o que o git não tem: bundles, vendor, chaves, sessão
   grava(srv, 'public/build-inertia/manifest.json', manifest('A')); grava(srv, 'public/build-inertia/assets/app-A.js', 'A');
+  // build no ar com 5 dias, que a poda de 3 dias leva; e o resto de um deploy ainda mais velho
+  grava(srv, 'public/build-inertia/assets/app-VELHO.js', 'V');
+  const dias = (f, n) => { const t = Date.now() / 1000 - n * 86400; utimesSync(join(srv, 'public/build-inertia', f), t, t); };
+  dias('assets/app-VELHO.js', 6);
+  if (!recente) { dias('manifest.json', 5); dias('assets/app-A.js', 5); }
   grava(srv, 'public/css/tailwind.css', 'css-A'); grava(srv, 'vendor/autoload.php', 'lock-A');
   grava(srv, 'storage/oauth-private.key', 'chave'); chmodSync(join(srv, 'storage/oauth-private.key'), 0o660);
   grava(srv, 'storage/framework/sessions/abc', 'sessao'); grava(srv, 'storage/app/opcache_reset_token', 'tok');
@@ -96,7 +101,7 @@ if [ "$1" = install ]; then cat composer.lock > vendor/autoload.php; fi
   const artefato = join(raiz, 'manifest-novo.json'); writeFileSync(artefato, manifest('B'));
   // publica como o deploy: grava por cima e poda o que tem mais de 3 dias
   writeFileSync(join(srv, 'public/build-inertia/manifest.json'), manifest('B')); grava(srv, 'public/build-inertia/assets/app-B.js', 'B');
-  rmSync(join(srv, 'public/build-inertia/assets/app-A.js')); writeFileSync(join(srv, 'public/css/tailwind.css'), 'css-B');
+  execFileSync('find', [join(srv, 'public/build-inertia/assets'), '-type', 'f', '-mtime', '+3', '-delete']); writeFileSync(join(srv, 'public/css/tailwind.css'), 'css-B');
   chmodSync(join(srv, 'storage/oauth-private.key'), 0o775);
 
   const volta = async (env = {}) => {
@@ -116,12 +121,21 @@ const le = (c, f) => readFileSync(join(c.srv, f), 'utf8');
 { // 1. código novo não boota: a volta devolve código, bundles e modo da chave, e não toca em sessão
   const c = await cenario({ quebra: true });
   check('ponto de volta devolve o commit no ar', c.ponto.out.trim() === c.A, c.ponto.out);
+  const guardados = readdirSync(join(c.raiz, 'home/deploy-volta/build-inertia/assets'));
+  check('ponto de volta guarda só os assets do build no ar', guardados.join() === 'app-A.js', guardados.join());
   const r = await c.volta(); const l = await c.login();
   check('RELEASE: código que não boota → volta feita e /login 200', r.volta === 'feita' && r.head === c.A && l.code === 200, r.out);
   check('RELEASE: o /login serve o bundle anterior, que a poda tinha apagado', l.html.includes('app-A.js') && existsSync(join(c.srv, 'public/build-inertia/assets/app-A.js')) && le(c, 'public/css/tailwind.css') === 'css-A');
   check('RELEASE: chunk do deploy que falhou continua servido a quem já abriu a tela', existsSync(join(c.srv, 'public/build-inertia/assets/app-B.js')));
   check('RELEASE: sessão e chave intactas, chave de volta em 660', le(c, 'storage/framework/sessions/abc') === 'sessao' && (execFileSync('stat', ['-c', '%a', join(c.srv, 'storage/oauth-private.key')], { encoding: 'utf8' }).trim() === '660'));
   check('RELEASE: o banco não é revertido e o composer não reinstala sem o lock mudar', !/migrate/.test(c.log()) && !/composer install/.test(c.log()));
+  await c.fecha();
+}
+{ // 1b. build recente: a poda não alcança os assets, então nada é guardado e a volta serve igual
+  const c = await cenario({ quebra: true, recente: true });
+  const guardados = readdirSync(join(c.raiz, 'home/deploy-volta/build-inertia/assets'));
+  const r = await c.volta(); const l = await c.login();
+  check('RELEASE: build de menos de 2 dias → não copia asset, e a volta serve o bundle anterior', guardados.length === 0 && r.volta === 'feita' && l.html.includes('app-A.js') && existsSync(join(c.srv, 'public/build-inertia/assets/app-A.js')), r.out);
   await c.fecha();
 }
 { // 2. lock mudou

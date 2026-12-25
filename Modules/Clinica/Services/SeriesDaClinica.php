@@ -38,7 +38,15 @@ final class SeriesDaClinica
             $marcadas = [];
             $puladas = [];
             // Até o dobro das semanas pedidas: um bloqueio longo não vira repetição sem fim.
+            // Série pula feriado nacional mesmo sem a função de horários; com ela, vale o que a clínica escolheu.
+            $pulaFeriado = ! $this->funcoes->ligada($businessId, 'clinica', 'horarios');
             for ($i = 0; count($marcadas) < $sessoes && $i < $sessoes * 2 + 8; $i++) {
+                if ($pulaFeriado && HorariosDaClinica::feriadoNacional($dia)) {
+                    $puladas[] = ['dia' => $dia->toDateString(), 'motivo' => 'Neste dia é feriado nacional.'];
+                    $dia->addWeeks($semanas);
+
+                    continue;
+                }
                 try {
                     $c = $this->agenda->marcar($quem, $businessId, ['dia' => $dia->toDateString(), 'serie' => $serie] + $d);
                     $d = ['paciente_id' => (int) $c->contact_id] + array_diff_key($d, ['paciente_nome' => 1, 'paciente_celular' => 1]);

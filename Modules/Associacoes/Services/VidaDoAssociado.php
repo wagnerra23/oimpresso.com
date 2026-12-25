@@ -33,6 +33,8 @@ final class VidaDoAssociado
 
         return DB::transaction(function () use ($a, $em, $associacaoId) {
             $saida = $a->desligada_em?->toDateString();
+            // Cobrança que seguiu durante a saída para aqui: a nova começa quando a diretoria gerar.
+            $this->mensalidades->cobrando($a) && $this->mensalidades->encerrar($a, 'Reativada na associação');
             $a->forceFill(['situacao' => 'ativa', 'entrou_em' => $em->toDateString(), 'desligada_em' => null] + ($associacaoId !== null ? ['associacao_id' => $associacaoId] : []))->save();
             Trilha::registrar((int) $a->business_id, (int) $a->associacao_id, 'associado', (int) $a->id, 'voltou', ['saiu_em' => $saida], ['voltou_em' => $em->toDateString()]);
 

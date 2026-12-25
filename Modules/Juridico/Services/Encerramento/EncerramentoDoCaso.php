@@ -39,8 +39,9 @@ final class EncerramentoDoCaso
         if ($caso->situacao === 'encerrado') {
             throw ValidationException::withMessages(['resultado' => 'Este caso já está encerrado.']);
         }
-        app(\Modules\Juridico\Services\Escritorio\EquipeDoEscritorio::class)->recusarEstagiario($user);
-        $guardado = app(\Modules\Juridico\Services\Escritorio\HonorariosDoCaso::class)->saldoDoCliente((int) $caso->id);
+        app(\Modules\Juridico\Services\Escritorio\EquipeDoEscritorio::class)->recusarEstagiario($user, (int) $caso->id);
+        // Só para quem usa a função: sem ela, encerrar continua como sempre foi.
+        $guardado = app(\App\Services\Funcoes\FuncoesDaEmpresa::class)->ligada((int) $caso->business_id, 'juridico', 'dinheiro_do_cliente') ? app(\Modules\Juridico\Services\Escritorio\HonorariosDoCaso::class)->saldoDoCliente((int) $caso->id) : 0.0;
         if ($guardado > 0) {
             throw ValidationException::withMessages(['resultado' => 'Ainda há '.number_format($guardado, 2, ',', '.').' do cliente guardado neste caso. Repasse e preste contas antes de encerrar.']);
         }

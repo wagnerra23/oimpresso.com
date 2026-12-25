@@ -59,7 +59,7 @@ class PrazosController extends Controller
             'created_by' => (int) $user->getAuthIdentifier(),
         ]);
         if ($caso->origem === \Modules\Juridico\Entities\Caso::ORIGEM_ESCRITORIO) {
-            $prazo->forceFill(['responsavel_id' => $this->equipe->hoje((int) $caso->business_id, $this->equipe->responsavel($caso))])->save();
+            $prazo->forceFill(['responsavel_id' => $this->equipe->hoje((int) $caso->business_id, $this->equipe->responsavel($caso), null, (int) $caso->contact_id)])->save();
         }
         $this->registro->doCaso($caso, $user, 'prazo_criado', ['prazo_id' => $prazo->id] + ($aviso !== null ? ['aviso_associado' => $aviso] : []));
 

@@ -86,11 +86,14 @@ class ImpostosController extends Controller
                 foreach (['FGTS', 'DCTF', 'INSS', 'DAS', 'Simples Nacional'] as $termo) {
                     $q->orWhere('cliente_descricao', 'like', "%{$termo}%");
                 }
+                $q->orWhereNotNull('metadata->guia');
             })
             ->when($dasLancado, fn ($q) => $q->where('id', '!=', $dasLancado->id))
             ->orderByDesc('vencimento')
-            ->limit(24)
-            ->get(['id', 'numero', 'cliente_descricao', 'valor_total', 'valor_aberto', 'vencimento', 'competencia_mes', 'status']);
+            ->get(['id', 'numero', 'cliente_descricao', 'valor_total', 'valor_aberto', 'vencimento', 'competencia_mes', 'status', 'metadata'])
+            // O LIKE só peneira: "das" está em "Bebidas" e em "Casa das Tintas". Quem decide é ehGuia().
+            ->filter(fn (Titulo $t) => $this->ehGuia($t))
+            ->take(24);
 
         foreach ($historico as $t) {
             $guias[] = [
@@ -185,9 +188,17 @@ class ImpostosController extends Controller
 
         $vencimento = (clone $start)->addMonthNoOverflow()->setDay(20)->toDateString();
 
-        $titulo = DB::transaction(function () use ($businessId, $userId, $comp, $guiaKey, $valor, $vencimento) {
+        // A guia é conferida de novo DEPOIS da trava na linha da empresa: dois cliques ao mesmo tempo entram
+        // um de cada vez e o segundo já encontra a guia do primeiro. Sem `origem_chave` de propósito: ela impediria
+        // pagar a guia em partes (Titulo::bloqueioDeBaixaParcial) e relançar depois de cancelar.
+        [$titulo, $nova] = DB::transaction(function () use ($businessId, $userId, $comp, $guiaKey, $valor, $vencimento) {
+            DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
+            if ($existente = $this->tituloDaGuia($businessId, $guiaKey)) {
+                return [$existente, false];
+            }
+
             // US-FIN-085: número R-/P- com lock e padrões do título vêm do LancamentoDeTitulo (mesma receita de antes).
-            return app(LancamentoDeTitulo::class)->criar([
+            return [app(LancamentoDeTitulo::class)->criar([
                 'business_id' => $businessId,
                 'tipo' => 'pagar',
                 'status' => 'aberto',
@@ -207,8 +218,12 @@ class ImpostosController extends Controller
                 ],
                 'created_by' => $userId,
                 'updated_by' => $userId,
-            ]);
+            ]), true];
         });
+
+        if (! $nova) {
+            return back()->with('success', "Guia já lançada como {$titulo->numero}.");
+        }
 
         TituloCriado::dispatch($titulo);
 
@@ -217,14 +232,13 @@ class ImpostosController extends Controller
 
     /**
      * Receita RECEBIDA no período — base do DAS (regime caixa). Espelha o card
-     * "Recebido" do kpisCore: baixas sem estorno, título receber não-cancelado,
+     * "Recebido" do kpisCore: baixas sem a linha do estorno e sem a baixa estornada, título receber não-cancelado,
      * valor real (valor_baixa + juros + multa - desconto). A perda não é receita
      * recebida (TituloBaixa::semPerda).
      */
     private function receitaRecebidaMes(int $businessId, Carbon $start, Carbon $end): float
     {
-        return (float) TituloBaixa::semPerda(TituloBaixa::where('business_id', $businessId))
-            ->whereNull('estorno_de_id')
+        return (float) TituloBaixa::semPerda(TituloBaixa::semEstornadas(TituloBaixa::where('business_id', $businessId)))
             ->whereBetween('data_baixa', [$start->toDateString(), $end->toDateString()])
             ->whereHas('titulo', fn ($t) => $t->where('tipo', 'receber')->where('status', '!=', 'cancelado'))
             ->selectRaw('COALESCE(SUM(valor_baixa + juros + multa - desconto), 0) as total')
@@ -239,6 +253,22 @@ class ImpostosController extends Controller
             ->where('status', '!=', 'cancelado')
             ->where('metadata->guia', $guiaKey)
             ->first();
+    }
+
+    /**
+     * O título é guia de imposto? Lançado por esta tela (metadata.guia) ou com o nome da guia como
+     * PALAVRA. "DAS" sozinho também é artigo ("CASA DAS TINTAS"): só vale no começo do texto (aceita
+     * "Guia" ou "Pagamento" antes) e seguido de nada, número, pontuação ou palavra de guia.
+     */
+    private function ehGuia(Titulo $t): bool
+    {
+        if (! empty(($t->metadata ?? [])['guia'] ?? null)) {
+            return true;
+        }
+        $texto = trim((string) $t->cliente_descricao);
+
+        return preg_match('/\b(?:FGTS|DCTF(?:\s*-?\s*Web)?|INSS|Simples\s+Nacional)\b/iu', $texto) === 1
+            || preg_match('/^(?:(?:guia|pagamento|pagto|pgto|imposto)\s+(?:d[aeo]\s+)?)?DAS(?:$|\s*[^\p{L}\s]|\s+(?:MEI|Simples|ref(?:er\p{L}*)?|comp(?:et\p{L}*)?|mensal|parcela(?:mento)?|janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\b)/iu', $texto) === 1;
     }
 
     private function compLabel(string $comp): string

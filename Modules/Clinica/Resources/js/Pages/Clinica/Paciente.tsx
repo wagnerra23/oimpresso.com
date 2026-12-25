@@ -37,9 +37,16 @@ interface Props {
   rascunho?: Rascunho | null;
   modelos?: { id: number; titulo: string; corpo: string }[];
   ia?: boolean;
+  /** Trazido de outro sistema: só leitura. */
+  historico?: { id: number; data: string; profissional: string | null; conselho: string | null; texto: string }[];
+  /** Consultas por vídeo com o termo aceito. */
+  videos?: { id: number; inicio: string; profissional: string | null; termo_versao: string | null; termo_aceito_em: string; entrou_em: string | null }[];
 }
 
 interface Rascunho { evolucao: string; nota_privada: string; salvo_em: string; versao?: string }
+
+/** "2027-03-08 09:45:00" → "08/03/2027 às 09:45". */
+const hora = (s: string) => `${dataBr(s)} às ${s.slice(11, 16)}`;
 
 /** Espera uma pausa na digitação antes de salvar o rascunho. */
 const PAUSA_MS = 1200;
@@ -69,7 +76,7 @@ function Secao({ titulo, itens }: { titulo: string; itens: Fhir[] | null }) {
   );
 }
 
-export default function ClinicaPaciente({ paciente, atendimentos: iniciais, compartilhado, escrita, pode_aceitar, rascunho = null, modelos = [], ia = false }: Props) {
+export default function ClinicaPaciente({ paciente, atendimentos: iniciais, compartilhado, escrita, pode_aceitar, rascunho = null, modelos = [], ia = false, historico = [], videos = [] }: Props) {
   const [atendimentos, setAtendimentos] = useState(iniciais);
   const [evolucao, setEvolucao] = useState(rascunho?.evolucao ?? '');
   const [nota, setNota] = useState(rascunho?.nota_privada ?? '');
@@ -226,6 +233,35 @@ export default function ClinicaPaciente({ paciente, atendimentos: iniciais, comp
             </ul>
           )}
         </section>
+
+        {videos.length > 0 && (
+          <section aria-labelledby="h-video" data-contract="videos">
+            <h2 id="h-video" className="text-lg font-semibold">Consultas por vídeo</h2>
+            <ul className="mt-2 flex flex-col gap-2">
+              {videos.map((v) => (
+                <li key={v.id} className="rounded-lg border border-border p-3">
+                  <p>{hora(v.inicio)}{v.profissional && ` · ${v.profissional}`}</p>
+                  <p className="text-muted-foreground">Termo {v.termo_versao} aceito em {hora(v.termo_aceito_em)}{v.entrou_em && ` · entrou na sala em ${hora(v.entrou_em)}`}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {historico.length > 0 && (
+          <section aria-labelledby="h-antigo" data-contract="historico-importado">
+            <h2 id="h-antigo" className="text-lg font-semibold">Trazido de outro sistema</h2>
+            <p className="mt-1 text-muted-foreground">Só leitura. A autoria é a que estava no sistema antigo.</p>
+            <ul className="mt-2 flex flex-col gap-2">
+              {historico.map((h) => (
+                <li key={h.id} className="rounded-lg border border-border p-3">
+                  <p className="text-muted-foreground">{[dataBr(h.data), h.profissional, h.conselho].filter(Boolean).join(' · ')}</p>
+                  <p className="mt-1 whitespace-pre-line text-base">{h.texto}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </Stack>
     </div>
   );

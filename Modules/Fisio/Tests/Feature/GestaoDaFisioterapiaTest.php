@@ -119,6 +119,26 @@ it('UC-FGES-07 · com a cifra ligada o registro novo fica ilegível no banco e o
         ->and($novo->fresh()->body)->toBe(['conduta' => 'Texto Fixture'])->and($antigo->fresh()->body)->toBe(['conduta' => 'Texto Fixture']);
 });
 
+it('UC-FGES-09 · com a cifra ligada, pré-anamnese, laudo biopsicossocial e documento emitido também ficam ilegíveis no banco', function () {
+    ($this->ligar)('cifrar');
+    $base = ['business_id' => $this->b, 'patient_id' => $this->p->id];
+    foreach ([['fisio_pre_anamneses', 'body', \Modules\Fisio\Entities\PreAnamnese::class, ['channel' => 'portal']], ['fisio_laudos_bps', 'dados', \Modules\Fisio\Entities\LaudoBiopsicossocial::class, ['modelo' => 'ses_sc', 'created_by' => $this->u->id]],
+        ['fisio_issued_documents', 'conteudo', \Modules\Fisio\Entities\DocumentoEmitido::class, ['kind' => 'declaracao', 'issued_by' => $this->u->id]]] as [$tabela, $coluna, $model, $o]) {
+        $x = $model::withoutGlobalScopes()->create([$coluna => ['queixa' => 'Texto Fixture']] + $base + $o); // SUPERADMIN: fixture na empresa do teste.
+        expect((string) DB::table($tabela)->where('id', $x->id)->value($coluna))->not->toContain('Fixture')->toContain('_c')
+            ->and($model::withoutGlobalScopes()->find($x->id)->{$coluna})->toBe(['queixa' => 'Texto Fixture']); // SUPERADMIN: idem.
+    }
+});
+
+it('UC-FGES-10 · baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada', function () {
+    $a = ($this->marcar)(2, 9);
+    $this->get("/fisio/agenda/atendimentos/{$a->id}/preparo")->assertSuccessful();
+    $this->get("/fisio/pacientes/{$this->p->id}/prontuario.pdf")->assertOk();
+    $this->get('/fisio/pacientes/999999999')->assertNotFound();
+    $l = collect(app(\Modules\Clinica\Services\PedidosDoTitular::class)->acessos($this->b, now(), now(), (int) $this->p->contact_id)->items());
+    expect($l->pluck('acao')->sort()->values()->all())->toBe(['abriu o preparo da consulta', 'baixou a ficha (prontuario)'])->and($l->pluck('origem')->unique()->all())->toBe(['fisio']);
+});
+
 it('UC-FGES-08 · abrir a ficha fica registrado; quem só lê não liga função; a 99 não alcança', function () {
     $this->get("/fisio/pacientes/{$this->p->id}")->assertOk();
     expect(DB::table('clinica_acessos')->where('business_id', $this->b)->where('contact_id', $this->p->contact_id)->where('user_id', $this->u->id)->where('origem', 'fisio')->count())->toBe(1);

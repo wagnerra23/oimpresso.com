@@ -10,12 +10,12 @@ use Illuminate\Support\Facades\Schema;
  * espera, satisfação, material, teleconsulta e pedidos do titular. Tudo com business_id e FK (ADR 0093).
  * Nenhum dado existente muda: as colunas novas da agenda nascem vazias.
  *
- * Só inclusão no banco (trigger): `clinica_consulta_eventos`, `clinica_acessos` e
- * `clinica_material_movimentos`.
+ * Só inclusão no banco (trigger): `clinica_consulta_eventos`, `clinica_acessos`,
+ * `clinica_material_movimentos` e `clinica_historicos`.
  */
 return new class extends Migration
 {
-    private const SO_INCLUSAO = ['clinica_consulta_eventos', 'clinica_acessos', 'clinica_material_movimentos'];
+    private const SO_INCLUSAO = ['clinica_consulta_eventos', 'clinica_acessos', 'clinica_material_movimentos', 'clinica_historicos'];
 
     public function up(): void
     {
@@ -113,7 +113,10 @@ return new class extends Migration
             $t->unsignedInteger('user_id');
             $t->decimal('base', 12, 2);
             $t->string('regra', 60);
+            $t->string('regra_tipo', 12)->comment('percentual|valor, como era no primeiro recebimento');
+            $t->decimal('regra_valor', 12, 2);
             $t->decimal('valor', 12, 2);
+            $t->decimal('valor_pago', 12, 2)->nullable()->comment('o que já foi pago; diferente de valor = há acerto');
             $t->string('meio', 20)->nullable();
             $t->date('recebido_em');
             $t->timestamp('conferido_em')->nullable();
@@ -285,11 +288,24 @@ return new class extends Migration
         $this->criar('clinica_acessos', function (Blueprint $t) {
             $t->unsignedInteger('contact_id');
             $t->unsignedInteger('user_id')->nullable();
-            $t->string('acao', 40);
+            $t->string('acao', 80);
             $t->string('origem', 20)->default('clinica');
             $t->timestamp('created_at')->useCurrent();
             $t->index(['business_id', 'contact_id', 'created_at'], 'clinica_aces_biz_pac_idx');
             $t->index(['business_id', 'created_at'], 'clinica_aces_biz_quando_idx');
+        });
+        $this->criar('clinica_historicos', function (Blueprint $t) {
+            $t->unsignedInteger('contact_id');
+            $t->date('data');
+            $t->string('profissional', 120)->nullable()->comment('como estava no sistema antigo');
+            $t->string('conselho', 40)->nullable();
+            $t->text('texto')->comment('cifrado');
+            $t->char('hash', 64);
+            $t->string('arquivo', 120)->nullable();
+            $t->unsignedInteger('created_by');
+            $t->timestamp('created_at')->useCurrent();
+            $t->unique(['business_id', 'contact_id', 'hash'], 'clinica_hist_uq');
+            $t->foreign('contact_id')->references('id')->on('contacts');
         });
         $this->criar('clinica_marcacoes', function (Blueprint $t) {
             $t->unsignedInteger('contact_id')->nullable();
@@ -318,7 +334,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['clinica_marcacoes', 'clinica_acessos', 'clinica_pedidos_titular', 'clinica_teleconsultas', 'clinica_modelos', 'clinica_servico_materiais',
+        foreach (['clinica_marcacoes', 'clinica_historicos', 'clinica_acessos', 'clinica_pedidos_titular', 'clinica_teleconsultas', 'clinica_modelos', 'clinica_servico_materiais',
             'clinica_material_movimentos', 'clinica_material_lotes', 'clinica_materiais', 'clinica_satisfacao', 'clinica_ofertas', 'clinica_espera', 'clinica_guias',
             'clinica_lotes', 'clinica_convenio_precos', 'clinica_convenios', 'clinica_repasses', 'clinica_repasse_regras', 'clinica_responsaveis', 'clinica_bloqueios',
             'clinica_horarios', 'clinica_consulta_eventos'] as $t) {

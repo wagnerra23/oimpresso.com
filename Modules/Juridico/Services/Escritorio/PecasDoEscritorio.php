@@ -85,7 +85,7 @@ final class PecasDoEscritorio
     /** Aprova ou devolve a última versão. Com a aprovação ligada, quem escreveu não aprova a própria peça. */
     public function decidir(Caso $c, int $pecaId, bool $aprova, ?string $obs, Authenticatable $quem): void
     {
-        $this->equipe->recusarEstagiario($quem);
+        $this->equipe->recusarEstagiario($quem, (int) $c->id);
         DB::transaction(function () use ($c, $pecaId, $aprova, $obs, $quem) {
             $this->peca($c, $pecaId);
             $v = $this->ultima($pecaId);
@@ -105,7 +105,7 @@ final class PecasDoEscritorio
 
     public function protocolar(Caso $c, int $pecaId, string $protocolo, Authenticatable $quem): void
     {
-        $this->equipe->recusarEstagiario($quem);
+        $this->equipe->recusarEstagiario($quem, (int) $c->id);
         DB::transaction(function () use ($c, $pecaId, $protocolo, $quem) {
             $p = $this->peca($c, $pecaId);
             $v = $this->ultima($pecaId);

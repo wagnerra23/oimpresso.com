@@ -61,6 +61,6 @@ Route::prefix('casos/{id}/gestao')->whereNumber(['id', 'x', 'd', 'prazo'])->name
     Route::post('diligencia-aceitar/{x}', [A::class, 'aceitarDiligencia'])->name('diligencia.aceitar');
     Route::post('peca', [A::class, 'peca'])->defaults('acao', 'nova')->name('peca');
     Route::post('peca-{acao}/{x}', [A::class, 'peca'])->whereIn('acao', ['ver', 'versao', 'ia', 'pedir', 'aprovar', 'devolver', 'protocolar'])->name('peca.acao');
-    Route::post('{acao}/{x}', [A::class, 'financeiro'])->whereIn('acao', ['contrato-encerrar'])->name('contrato.encerrar');
+    Route::post('{acao}/{x}', [A::class, 'financeiro'])->whereNumber('x')->whereIn('acao', ['contrato-encerrar', 'hora-tirar', 'despesa-tirar', 'custodia-estornar'])->name('contrato.encerrar');
     Route::post('{acao}', [A::class, 'financeiro'])->whereIn('acao', ['contrato', 'exito', 'hora', 'fechar-horas', 'despesa', 'cobrar-despesas', 'custodia', 'prestacao'])->name('financeiro');
 });

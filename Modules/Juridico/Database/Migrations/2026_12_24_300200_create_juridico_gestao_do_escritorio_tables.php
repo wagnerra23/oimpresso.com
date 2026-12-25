@@ -168,6 +168,9 @@ return new class extends Migration
             $t->unsignedBigInteger('cobranca_id')->nullable();
             $t->unsignedBigInteger('diligencia_id')->nullable()->unique();
             $t->unsignedInteger('created_by')->nullable();
+            $t->timestamp('tirada_em')->nullable();
+            $t->unsignedInteger('tirada_por')->nullable();
+            $t->string('tirada_motivo', 191)->nullable();
             $t->timestamps();
             $t->foreign('caso_id')->references('id')->on('jr_casos');
         });
@@ -177,6 +180,7 @@ return new class extends Migration
             $t->decimal('valor', 14, 2);
             $t->date('dia');
             $t->string('descricao', 191);
+            $t->unsignedBigInteger('estorno_de_id')->nullable()->unique()->comment('a linha que esta desfaz; o valor entra negativo');
             $t->unsignedInteger('created_by');
             $t->timestamp('created_at')->useCurrent();
             $t->foreign('caso_id')->references('id')->on('jr_casos');
@@ -189,6 +193,9 @@ return new class extends Migration
             $t->string('o_que', 191);
             $t->boolean('cobravel')->default(true);
             $t->unsignedBigInteger('cobranca_id')->nullable();
+            $t->timestamp('tirada_em')->nullable();
+            $t->unsignedInteger('tirada_por')->nullable();
+            $t->string('tirada_motivo', 191)->nullable();
             $t->timestamps();
             $t->index(['caso_id', 'cobranca_id'], 'jr_horas_idx');
             $t->foreign('caso_id')->references('id')->on('jr_casos');

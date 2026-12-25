@@ -139,7 +139,8 @@ celular; axe sem violação séria nos dois temas. Casos: `Pacientes.casos.md` (
 
 **DoD:**
 - consulta atendida cobra uma vez, mesmo com clique repetido, e desfazer cancela a cobrança;
-- abertura de prontuário fica gravada em tabela só de inclusão;
+- abertura de prontuário de qualquer profissão fica gravada em tabela só de inclusão;
+- o repasse segue o que foi recebido: estorno desconta, receber de novo não dobra;
 - o mesmo paciente aberto em duas janelas não perde o texto de nenhuma;
 - cada função nasce desligada e a empresa liga em Gestão › Funções; desligada, a rota responde 404;
 - tudo por `business_id`, provado na empresa 98 contra a 99;

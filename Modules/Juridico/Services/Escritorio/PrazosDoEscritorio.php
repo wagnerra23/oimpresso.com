@@ -42,10 +42,11 @@ final class PrazosDoEscritorio
         $biz = (int) $c->business_id;
         $resp = $d['responsavel_id'] ?? $this->equipe->responsavel($c);
         $resp !== null && $this->equipe->daCasa($biz, $resp);
+        $resp !== null && $this->equipe->recusarBarrado($c, $resp);
         $p = Prazo::query()->create(['business_id' => $biz, 'caso_id' => $c->id, 'tipo' => $d['tipo'], 'descricao' => mb_substr(trim($d['descricao']), 0, 160), 'inicio' => $d['inicio'], 'dias' => $d['dias'], 'contagem' => $contagem,
             'vence_em' => $this->calc->vencimento(CarbonImmutable::parse($d['inicio']), $d['dias'], $contagem, $this->feriados($biz, $d['tribunal'] ?? $this->tribunalDo($c)))->toDateString(),
             'created_by' => $quem !== null ? (int) $quem->getAuthIdentifier() : null]);
-        $p->forceFill(['responsavel_id' => $this->equipe->hoje($biz, $resp)])->save();
+        $p->forceFill(['responsavel_id' => $this->equipe->hoje($biz, $resp, null, (int) $c->contact_id)])->save();
         $this->registro->doCaso($c, $quem, 'prazo_criado', ['prazo_id' => $p->id]);
 
         return $p;
@@ -54,7 +55,7 @@ final class PrazosDoEscritorio
     /** Outra pessoa confere a data. Quem lançou não confere o próprio prazo. */
     public function conferir(Caso $c, Prazo $p, Authenticatable $quem): void
     {
-        $this->equipe->recusarEstagiario($quem);
+        $this->equipe->recusarEstagiario($quem, (int) $c->id);
         if ((int) $p->created_by === (int) $quem->getAuthIdentifier()) {
             throw new DomainException('Quem lançou não confere. Peça a outra pessoa.');
         }
@@ -66,7 +67,7 @@ final class PrazosDoEscritorio
 
     public function cumprir(Caso $c, Prazo $p, Authenticatable $quem, ?string $protocolo = null, ?UploadedFile $arquivo = null): void
     {
-        $this->equipe->recusarEstagiario($quem);
+        $this->equipe->recusarEstagiario($quem, (int) $c->id);
         if ($p->cumprido_em !== null) {
             return;
         }
@@ -85,7 +86,7 @@ final class PrazosDoEscritorio
     /** Prazo lançado errado sai das listas e dos avisos, com quem, quando e por quê. Não se apaga. */
     public function cancelar(Caso $c, Prazo $p, Authenticatable $quem, string $motivo): void
     {
-        $this->equipe->recusarEstagiario($quem);
+        $this->equipe->recusarEstagiario($quem, (int) $c->id);
         if ($p->cumprido_em !== null) {
             throw new DomainException('Prazo cumprido não se cancela.');
         }
@@ -118,7 +119,7 @@ final class PrazosDoEscritorio
         $casos = Caso::withoutGlobalScopes()->where('business_id', $businessId)->where('origem', Caso::ORIGEM_ESCRITORIO)->where('situacao', '!=', 'encerrado')->whereIn('id', $l->pluck('caso_id')->unique())->get()->keyBy('id'); // SUPERADMIN: idem.
         foreach ($l as $p) {
             $c = $casos->get($p->caso_id);
-            $quem = $c === null ? null : $this->equipe->hoje($businessId, $p->responsavel_id ?? $this->equipe->responsavel($c));
+            $quem = $c === null ? null : $this->equipe->hoje($businessId, $p->responsavel_id ?? $this->equipe->responsavel($c), null, (int) $c->contact_id);
             $u = $quem === null ? null : User::query()->where('business_id', $businessId)->find($quem);
             $chave = 'prazo:'.$p->id.':'.today()->toDateString();
             if ($u === null || $u->notifications()->where('type', PrazoDoEscritorio::class)->where('data->chave', $chave)->exists()) {

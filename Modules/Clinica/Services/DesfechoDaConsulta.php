@@ -65,33 +65,73 @@ final class DesfechoDaConsulta
     }
 
     /**
-     * Falta. Avisou = `true` nunca cobra. Sem a resposta, vale o que a agenda sabe: sem aviso.
+     * Falta. Aviso só vale com a antecedência que a clínica definiu; em cima da hora conta como falta sem
+     * aviso. `$horasAntes` é o que o paciente deu; sem ela, um aviso registrado antes da consulta usa a hora de agora.
      *
      * @return array{consulta: Consulta, valor: float}
      */
-    public function faltar(User $quem, int $businessId, int $id, bool $avisou = false): array
+    public function faltar(User $quem, int $businessId, int $id, bool $avisou = false, ?int $horasAntes = null): array
     {
         $this->funcoes->exigir($businessId, 'clinica', 'faltas');
 
-        return DB::transaction(function () use ($quem, $businessId, $id, $avisou) {
+        return DB::transaction(function () use ($quem, $businessId, $id, $avisou, $horasAntes) {
             $c = $this->abertaParaDesfecho($businessId, $id);
+            $avisou = $avisou && $this->avisoValeu($c, $horasAntes);
             $c->update(['situacao' => Consulta::FALTOU, 'falta_avisada' => $avisou, 'desfecho_em' => now(), 'desfecho_por' => (int) $quem->id]);
-            $this->agenda->registrar($c, 'faltou', (int) $quem->id, $avisou ? 'avisou antes' : 'não avisou');
-            $regra = (string) $this->funcoes->ajuste($businessId, 'clinica', 'faltas', 'cobrar');
-            $centavos = (int) round($this->valorDoServico($c) * 100);
-            $valor = match (true) {
-                $avisou || $regra === 'nao' || $c->convenio_id !== null => 0,
-                $regra === 'metade' => (int) round($centavos / 2),
-                default => $centavos,
-            } / 100;
-            if ($valor > 0 && $this->funcoes->ligada($businessId, 'clinica', 'financeiro')) {
-                $this->cobrar($c, $valor, (int) $quem->id, 'Falta sem aviso em '.$c->inicio->format('d/m/Y'));
-            } else {
-                $valor = 0.0;
-            }
+            $this->agenda->registrar($c, 'faltou', (int) $quem->id, $avisou ? 'avisou antes' : 'sem aviso a tempo');
 
-            return ['consulta' => $c, 'valor' => $valor];
+            return ['consulta' => $c, 'valor' => $avisou ? 0.0 : $this->cobrarFalta($c, (int) $quem->id, 'Falta sem aviso em ')];
         });
+    }
+
+    /**
+     * Cancela a pedido do paciente. Em cima da hora, com a regra de falta ligada, vale o mesmo que faltar sem
+     * aviso: conta como falta e cobra o que a clínica definiu. Cancelamento da clínica nunca cobra.
+     *
+     * @return array{consulta: Consulta, valor: float}
+     */
+    public function cancelarPeloPaciente(User $quem, int $businessId, int $id, ?string $motivo = null): array
+    {
+        return DB::transaction(function () use ($quem, $businessId, $id, $motivo) {
+            /** @var Consulta $c */
+            $c = Consulta::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($id);
+            if ($c->situacao !== Consulta::MARCADA || ! $this->funcoes->ligada($businessId, 'clinica', 'faltas') || $this->avisoValeu($c, null)) {
+                return ['consulta' => $this->agenda->cancelar($businessId, $id, $quem, $motivo), 'valor' => 0.0];
+            }
+            $c->update(['situacao' => Consulta::FALTOU, 'falta_avisada' => false, 'desfecho_em' => now(), 'desfecho_por' => (int) $quem->id]);
+            $this->agenda->registrar($c, 'faltou', (int) $quem->id, trim('cancelou em cima da hora. '.$motivo));
+
+            return ['consulta' => $c, 'valor' => $this->cobrarFalta($c, (int) $quem->id, 'Cancelamento em cima da hora em ')];
+        });
+    }
+
+    private function avisoValeu(Consulta $c, ?int $horasAntes): bool
+    {
+        $minimo = (int) $this->funcoes->ajuste((int) $c->business_id, 'clinica', 'faltas', 'horas_aviso');
+        if ($horasAntes !== null) {
+            return $horasAntes >= $minimo;
+        }
+
+        // Depois da hora e sem dizer quando foi, vale a palavra de quem registrou.
+        return $c->inicio->isPast() || now()->diffInMinutes($c->inicio) >= $minimo * 60;
+    }
+
+    private function cobrarFalta(Consulta $c, int $autorId, string $texto): float
+    {
+        $biz = (int) $c->business_id;
+        $regra = (string) $this->funcoes->ajuste($biz, 'clinica', 'faltas', 'cobrar');
+        $centavos = (int) round($this->valorDoServico($c) * 100);
+        $valor = match (true) {
+            $regra === 'nao' || $c->convenio_id !== null => 0,
+            $regra === 'metade' => (int) round($centavos / 2),
+            default => $centavos,
+        } / 100;
+        if ($valor <= 0 || ! $this->funcoes->ligada($biz, 'clinica', 'financeiro')) {
+            return 0.0;
+        }
+        $this->cobrar($c, $valor, $autorId, $texto.$c->inicio->format('d/m/Y'));
+
+        return $valor;
     }
 
     /** Marcou errado: volta a "marcada". Com dinheiro já recebido ou guia já enviada, não volta. */
@@ -137,7 +177,7 @@ final class DesfechoDaConsulta
             $r = app(RecebeTituloDaOrigem::class)->receberDaOrigem($businessId, self::ORIGEM, $id, $valor, $meio, (int) $quem->id,
                 $chave ?? 'consulta:'.$id, null, null, 'Recebido na agenda da clínica');
             if (! $r['repetido']) {
-                $this->repasses->doRecebimento($c, $r['recebido'], $meio);
+                $this->repasses->daConsulta($businessId, $id);
                 $this->agenda->registrar($c, 'paga', (int) $quem->id);
             }
 

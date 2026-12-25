@@ -755,3 +755,140 @@ it('UC-JURG-39 · exportar o caso leva processo, partes, andamento, dinheiro e t
     expect($nomes)->toContain('processos.csv', 'partes.csv', 'contratos.csv', 'cobrancas.csv')->and($z->getFromName('partes.csv'))->toContain('Réu Fixture')->and(collect($nomes)->contains(fn ($n) => str_ends_with($n, '-inicial-v1.txt')))->toBeTrue();
     unlink($caminho);
 });
+
+it('UC-JURG-40 · "Novo caso" da lista também confere o conflito, quando a função está ligada', function () {
+    ($this->ok)('gestao/casos', ['contact_id' => ($this->cliente)('Alfa Fixture'), 'titulo' => 'Cobrança', 'area' => 'civel', 'contraria' => 'Beta Fixture']);
+    $b = ($this->cliente)('BETA  Fixture');
+    $d = ['contact_id' => $b, 'beneficio_alvo' => array_key_first((array) config('juridico.beneficios_alvo'))];
+    $n = fn () => Caso::query()->where('contact_id', $b)->count();
+    $this->from('/juridico/escritorio')->post('/juridico/escritorio/casos', $d)->assertSessionHasNoErrors();
+    expect($n())->toBe(1);
+    ($this->ligar)('conflito');
+    $this->from('/juridico/escritorio')->post('/juridico/escritorio/casos', $d)->assertSessionHasErrors('ciente');
+    expect($n())->toBe(1)->and(session('errors')->first('ciente'))->toContain('parte contrária')->not->toContain('Cobrança');
+    $this->from('/juridico/escritorio')->post('/juridico/escritorio/casos', $d + ['ciente' => true])->assertSessionHasNoErrors();
+    expect($n())->toBe(2);
+});
+
+it('UC-JURG-41 · quem saiu não recebe prazo nem aviso, mesmo sendo o substituto de alguém', function () {
+    $w = $this->usuarioComPermissoes([JUR::PERMISSAO], $this->t98);
+    J::advogado($w, '40003');
+    $c = ($this->caso)(['advogado_id' => $this->advV->id]);
+    ($this->ok)('gestao/equipe/ausencias', ['user_id' => $this->v->id, 'substituto_id' => $w->id, 'de' => '2027-03-01', 'ate' => '2027-03-31']);
+    expect((int) ($this->prazo)($c)->responsavel_id)->toBe((int) $w->id);
+    ($this->ok)('gestao/equipe/saida', ['sai' => $w->id, 'entra' => $this->u->id]);
+    expect((int) ($this->prazo)($c)->responsavel_id)->toBe((int) $this->u->id)->and((int) DB::table('jr_ausencias')->where('user_id', $this->v->id)->value('substituto_id'))->toBe((int) $this->u->id);
+    // Acesso cortado em Usuários, sem passar pela saída: o prazo fica com quem estava.
+    DB::table('jr_ausencias')->where('user_id', $this->v->id)->update(['substituto_id' => $w->id]);
+    expect((int) ($this->prazo)($c)->responsavel_id)->toBe((int) $this->v->id);
+});
+
+it('UC-JURG-42 · estagiário na equipe do caso não cumpre prazo nem encerra aquele caso, e nos outros continua como era', function () {
+    $c = ($this->caso)();
+    $outro = ($this->caso)(['advogado_id' => $this->advV->id]);
+    [$p, $q] = [($this->prazo)($c), ($this->prazo)($outro)];
+    ($this->ok)("casos/{$c->id}/gestao/equipe", ['user_id' => $this->v->id, 'papel' => 'estagiario']);
+    J::como($this, $this->v);
+    foreach (['cumprir', 'cancelar', 'conferir', 'passar'] as $a) {
+        ($this->acao)("gestao/prazos/{$p->id}/{$a}", ['motivo' => 'motivo qualquer', 'user_id' => $this->u->id])->assertForbidden();
+    }
+    $this->post("/juridico/casos/{$c->id}/prazos/{$p->id}/cumprir")->assertForbidden();
+    $this->post("/juridico/escritorio/casos/{$c->id}/encerrar", ['resultado' => array_key_first((array) config('juridico.resultados_caso'))])->assertForbidden();
+    expect(($this->linhas)("casos/{$c->id}/gestao?parte=prazos", 'prazos')[0]['_acoes'])->toBe([])->and($c->refresh()->situacao)->not->toBe('encerrado');
+    ($this->ok)("gestao/prazos/{$q->id}/cumprir", ['protocolo' => 'P-1']);
+    expect($q->refresh()->protocolo)->toBe('P-1');
+});
+
+it('UC-JURG-43 · caso não vai para quem está na barreira do cliente', function () {
+    $c = ($this->caso)(['advogado_id' => $this->advV->id]);
+    $p = ($this->prazo)($c, [], $this->u);
+    ($this->ok)('gestao/equipe/barreiras', ['contact_id' => $c->contact_id, 'pessoas' => [$this->u->id], 'motivo' => 'Parente da parte']);
+    // Quem administra é outra pessoa: a de sempre está na barreira.
+    $g = $this->usuarioComPermissoes([JUR::PERMISSAO, EquipeDoEscritorio::GESTOR], $this->t98);
+    J::como($this, $g);
+    ($this->acao)('gestao/equipe/saida', ['sai' => $this->v->id, 'entra' => $this->u->id])->assertSessionHasErrors();
+    ($this->acao)("casos/{$c->id}/gestao/equipe", ['user_id' => $this->u->id, 'papel' => 'responsavel'])->assertSessionHasErrors();
+    ($this->acao)("gestao/prazos/{$p->id}/passar", ['user_id' => $this->u->id])->assertSessionHasErrors();
+    expect((int) $c->refresh()->advogado_id)->toBe((int) $this->advV->id)->and((int) DB::table('users')->where('id', $this->v->id)->value('allow_login'))->toBe(1);
+});
+
+it('UC-JURG-44 · clique repetido em hora, despesa e dinheiro do cliente grava uma vez, e o errado se corrige sem apagar', function () {
+    ($this->ligar)('honorarios');
+    ($this->ligar)('dinheiro_do_cliente');
+    $c = ($this->caso)();
+    $u = "casos/{$c->id}/gestao/";
+    foreach (range(1, 6) as $i) {
+        ($this->ok)($u.'hora', ['dia' => '2027-03-05', 'minutos' => 60, 'o_que' => 'Estudo', 'cobravel' => 1, '_chave' => 'a1']);
+        ($this->ok)($u.'despesa', ['descricao' => 'Cópias', 'valor' => 40, 'dia' => '2027-03-05', 'reembolsavel' => 0]);
+        ($this->ok)($u.'custodia', ['tipo' => 'entrada', 'valor' => 500, 'dia' => '2027-03-05', 'descricao' => 'Alvará', '_chave' => 'c1']);
+    }
+    // Outra abertura do formulário é outro lançamento.
+    ($this->ok)($u.'hora', ['dia' => '2027-03-05', 'minutos' => 60, 'o_que' => 'Estudo', 'cobravel' => 1, '_chave' => 'a2']);
+    $h = DB::table('jr_horas')->where('caso_id', $c->id)->pluck('id');
+    $e = (int) DB::table('jr_custodia')->where('caso_id', $c->id)->value('id');
+    expect($h)->toHaveCount(2)->and(DB::table('jr_despesas')->where('caso_id', $c->id)->count())->toBe(1)->and(DB::table('jr_custodia')->where('caso_id', $c->id)->count())->toBe(1);
+    ($this->acao)($u."hora-tirar/{$h[0]}", ['motivo' => ''])->assertSessionHasErrors();
+    ($this->ok)($u."hora-tirar/{$h[0]}", ['motivo' => 'Lançada duas vezes']);
+    ($this->ok)($u.'despesa-tirar/'.DB::table('jr_despesas')->where('caso_id', $c->id)->value('id'), ['motivo' => 'Era de outro caso']);
+    $r = app(HonorariosDoCaso::class)->resultados($this->b, [(int) $c->id])[(int) $c->id];
+    expect($r['horas'])->toEqual(1)->and($r['despesas'])->toEqual(0);
+    // Dinheiro do cliente: a linha contrária zera, uma vez só, e a entrada já repassada não se estorna.
+    ($this->ok)($u.'custodia', ['tipo' => 'repasse', 'valor' => 200, 'dia' => '2027-03-06', 'descricao' => 'Transferência']);
+    ($this->acao)($u."custodia-estornar/{$e}", ['motivo' => 'Valor errado'])->assertSessionHasErrors();
+    $s = (int) DB::table('jr_custodia')->where('caso_id', $c->id)->where('tipo', 'repasse')->value('id');
+    ($this->ok)($u."custodia-estornar/{$s}", ['motivo' => 'Não foi feito']);
+    ($this->acao)($u."custodia-estornar/{$s}", ['motivo' => 'Não foi feito mesmo'])->assertSessionHasErrors();
+    ($this->ok)($u."custodia-estornar/{$e}", ['motivo' => 'Valor errado']);
+    expect(app(HonorariosDoCaso::class)->saldoDoCliente((int) $c->id))->toEqual(0)->and(DB::table('jr_custodia')->where('caso_id', $c->id)->count())->toBe(4);
+    ($this->ok)($u.'prestacao');
+    expect(($this->textos)())->toContain('Estorno de 05/03/2027')->toContain('Saldo: 0,00');
+});
+
+it('UC-JURG-45 · honorário cancelado no Financeiro não gasta o limite do êxito, e hora ou despesa volta a poder ser cobrada', function () {
+    ($this->ligar)('honorarios');
+    $c = ($this->caso)();
+    $u = "casos/{$c->id}/gestao/";
+    ($this->ok)($u.'contrato', ['tipo' => 'exito', 'percentual' => 30, 'teto' => 300, 'inicio' => '2027-01-01']);
+    ($this->ok)($u.'exito', ['recebido' => 1000, 'dia' => '2027-03-01']);
+    ($this->acao)($u.'exito', ['recebido' => 500, 'dia' => '2027-03-02'])->assertSessionHasErrors();
+    app(Modules\Financeiro\Contracts\CancelaTituloDaOrigem::class)->cancelarDaOrigem($this->b, HonorariosDoCaso::ORIGEM, (int) DB::table('jr_cobrancas')->where('caso_id', $c->id)->value('id'), 'lançado errado', (int) $this->u->id);
+    ($this->ok)($u.'exito', ['recebido' => 1000, 'dia' => '2027-03-01']);
+    ($this->acao)($u.'exito', ['recebido' => 1000, 'dia' => '2027-03-01'])->assertSessionHasErrors();
+    expect(($this->titulos)()->where('status', 'aberto')->pluck('valor_total')->map(fn ($v) => (float) $v)->all())->toBe([300.0]);
+    ($this->ok)($u.'despesa', ['descricao' => 'Custas', 'valor' => 80, 'dia' => '2027-03-05', 'reembolsavel' => 1]);
+    ($this->ok)($u.'cobrar-despesas', ['vence' => '2027-03-20']);
+    app(Modules\Financeiro\Contracts\CancelaTituloDaOrigem::class)->cancelarDaOrigem($this->b, HonorariosDoCaso::ORIGEM, (int) DB::table('jr_cobrancas')->where('caso_id', $c->id)->where('tipo', 'despesa')->value('id'), 'data errada', (int) $this->u->id);
+    ($this->ok)($u.'cobrar-despesas', ['vence' => '2027-03-25']);
+    expect(DB::table('jr_cobrancas')->where('caso_id', $c->id)->where('tipo', 'despesa')->count())->toBe(2);
+});
+
+it('UC-JURG-46 · prazo criminal corre em dias corridos, com a pausa do fim do ano e as exceções, e prazo em dobro dobra', function () {
+    $calc = app(Modules\Juridico\Services\CalculadoraDePrazo::class);
+    $v = fn (string $i, int $d, string $t) => $calc->vencimento(\Carbon\CarbonImmutable::parse($i), $d, $t)->toDateString();
+    // Intimação na sexta, 5/3/2027: começa na segunda (Súmula 310) e cinco dias corridos vencem na sexta.
+    expect($v('2027-03-05', 5, 'penais'))->toBe('2027-03-12')
+        // Venceria no domingo, 14/3: passa para a segunda.
+        ->and($v('2027-03-09', 5, 'penais'))->toBe('2027-03-15')
+        // De 20/12 a 20/01 não corre: 17, 18 e 19/12 contam, segue em 21 e 22/01 e, sendo sábado, vence na segunda.
+        ->and($v('2027-12-16', 5, 'penais'))->toBe('2028-01-24')
+        ->and($v('2027-12-16', 5, 'penais_ja'))->toBe('2027-12-21');
+    $c = ($this->caso)();
+    ($this->ok)("casos/{$c->id}/gestao/prazo", ['tipo' => 'processual', 'descricao' => 'Contestação da Fazenda', 'inicio' => '2027-03-08', 'dias' => 15, 'em_dobro' => 1]);
+    $p = Modules\Juridico\Entities\Prazo::query()->where('caso_id', $c->id)->latest('id')->first();
+    expect((int) $p->dias)->toBe(30)->and($p->descricao)->toContain('em dobro');
+});
+
+it('UC-JURG-47 · com unidades, o caso novo nasce na unidade de quem abre, e pedido torto não derruba a tela', function () {
+    ($this->ligar)('unidades');
+    ($this->ok)('gestao/equipe/unidades', ['nome' => 'Cível']);
+    $un = (int) DB::table('jr_unidades')->where('business_id', $this->b)->value('id');
+    ($this->ok)("gestao/equipe/unidades/{$un}/pessoas", ['pessoas' => [$this->v->id]]);
+    ($this->ok)('gestao/casos', ['contact_id' => $k = ($this->cliente)('Do gestor'), 'titulo' => 'A', 'area' => 'civel', 'unidade_id' => $un]);
+    J::como($this, $this->v);
+    ($this->ok)('gestao/casos', ['contact_id' => $k2 = ($this->cliente)('Da unidade'), 'titulo' => 'B', 'area' => 'civel']);
+    $this->post('/juridico/escritorio/casos', ['contact_id' => $k3 = ($this->cliente)('Pela lista'), 'beneficio_alvo' => array_key_first((array) config('juridico.beneficios_alvo'))])->assertSessionHasNoErrors();
+    expect(Caso::query()->whereIn('contact_id', [$k, $k2, $k3])->pluck('unidade_id')->map(fn ($i) => (int) $i)->unique()->all())->toBe([$un]);
+    J::como($this, $this->u);
+    ($this->acao)('gestao/relatorio', ['contact_id' => $k, 'de' => ['a'], 'ate' => ['b']])->assertSessionHasErrors();
+    ($this->acao)('gestao/cadastros/feriados', ['dia' => ['a'], 'ate' => '2027-03-10', 'nome' => ['x']])->assertSessionHasErrors();
+});

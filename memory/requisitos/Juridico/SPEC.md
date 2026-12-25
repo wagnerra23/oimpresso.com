@@ -503,7 +503,10 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 **DoD:**
 - prazo conta feriado do estado e do tribunal; errado, é cancelado com motivo e não apagado (CPC, arts. 219, 220 e 224);
+- prazo criminal em dias corridos, com a pausa de 20/12 a 20/01 e as exceções dela (CPP, arts. 798 e 798-A);
+- quem saiu do escritório, ou está na barreira do cliente, não recebe caso, prazo nem aviso;
 - caso sigiloso, barreira e unidade valem em lista, busca, calendário e auditoria;
+- lançamento errado se corrige com motivo (hora, despesa e dinheiro do cliente), sem apagar;
 - êxito com sucumbência não passa do que o cliente recebeu e honorário não vai a protesto (Código de Ética da OAB, arts. 50 e 52);
 - dinheiro do cliente fica fora das contas do escritório, em tabela só de inclusão, e o caso só encerra com o saldo zerado;
 - consulta ao Diário Eletrônico e ao DataJud só com a função ligada; a chave do DataJud vem do ambiente e não tem padrão.

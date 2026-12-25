@@ -12,6 +12,15 @@ return new class extends Migration
         if (! Schema::hasColumn('captacao_projetos', 'conta_id')) {
             Schema::table('captacao_projetos', fn (Blueprint $t) => $t->unsignedInteger('conta_id')->nullable()->comment('conta bancária só deste projeto (fin_contas_bancarias)'));
         }
+        if (! Schema::hasColumn('captacao_projetos', 'assinado_em')) {
+            Schema::table('captacao_projetos', function (Blueprint $t) {
+                $t->date('assinado_em')->nullable()->comment('assinatura do termo (Lei 13.019/2014, art. 11)');
+                $t->date('prestacao_analise_ate')->nullable();
+                $t->string('prestacao_resultado', 12)->nullable()->comment('regular|ressalvas|irregular');
+                $t->date('prestacao_analisada_em')->nullable();
+                $t->json('equipe_publica')->nullable()->comment('{total, funcoes: [{funcao, valor}]}, sem nome de pessoa');
+            });
+        }
         if (! Schema::hasColumn('captacao_comprovantes', 'rateio_id')) {
             Schema::table('captacao_comprovantes', fn (Blueprint $t) => $t->unsignedBigInteger('rateio_id')->nullable()->index());
         }
@@ -64,7 +73,7 @@ return new class extends Migration
             Schema::dropIfExists($t);
         }
         Schema::table('captacao_comprovantes', fn (Blueprint $t) => $t->dropColumn('rateio_id'));
-        Schema::table('captacao_projetos', fn (Blueprint $t) => $t->dropColumn('conta_id'));
+        Schema::table('captacao_projetos', fn (Blueprint $t) => $t->dropColumn(['conta_id', 'assinado_em', 'prestacao_analise_ate', 'prestacao_resultado', 'prestacao_analisada_em', 'equipe_publica']));
     }
 
     private function criar(string $tabela, Closure $colunas): void

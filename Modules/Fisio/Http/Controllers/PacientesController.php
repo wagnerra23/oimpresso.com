@@ -17,7 +17,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Clinica\Services\PedidosDoTitular;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Questionnaire;
 use Modules\Fisio\Entities\Record;
@@ -142,9 +141,6 @@ class PacientesController extends Controller
     {
         $paciente = $this->paciente($id)->loadMissing(['contact:id,name,mobile', 'responsavel:id,first_name,last_name,username']);
         $evolucao = null;
-        if (class_exists(PedidosDoTitular::class)) {
-            PedidosDoTitular::registrarAcesso((int) $paciente->business_id, (int) $paciente->contact_id, (int) $request->user()->id, 'abriu a ficha', 'fisio');
-        }
 
         // Comum a todas as abas: o cabeçalho e a coluna fixa (perfil, responsável, link do portal).
         $props = [

@@ -31,7 +31,7 @@ final class EventosDaAssociacao
     public function doCodigo(string $codigo): ?object
     {
         $e = DB::table('assoc_eventos as e')->join('assoc_associacoes as a', 'a.id', '=', 'e.associacao_id')->where('e.codigo', $codigo)->whereNull('e.cancelado_em')->where('e.inicio', '>', now())->first(['e.*', 'a.nome as associacao', 'a.situacao as da']);
-        if ($e === null || $e->da === 'desligada') {
+        if ($e === null || $e->da === 'desligada' || ! app(\App\Services\Funcoes\FuncoesDaEmpresa::class)->ligada((int) $e->business_id, 'associacoes', 'eventos')) {
             return null;
         }
         $e->ocupadas = DB::table('assoc_evento_inscricoes')->where('evento_id', $e->id)->whereIn('situacao', ['inscrita', 'presente'])->count();

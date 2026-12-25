@@ -49,12 +49,17 @@ final class AcordosDeAtraso
             if ($devidos->isEmpty()) {
                 throw new DomainException('Não há mensalidade atrasada para fazer acordo.');
             }
-            $chaves = DB::table('fin_titulos')->whereIn('id', $devidos->pluck('id'))->lockForUpdate()->pluck('origem_chave', 'id');
+            // Relê com a trava: quem pagou enquanto a tela estava aberta já não deve, e o acordo não pode cobrar de novo.
+            $presos = DB::table('fin_titulos')->where('business_id', $biz)->whereIn('id', $devidos->pluck('id'))->orderBy('id')->lockForUpdate()->get(['id', 'origem_chave', 'status', 'valor_aberto', 'valor_total'])->keyBy('id');
+            $devidos = $devidos->map(fn ($t) => $presos->get($t->id))->filter(fn ($t) => $t !== null && in_array($t->status, ['aberto', 'parcial'], true) && (float) $t->valor_aberto > 0)->values();
+            if ($devidos->isEmpty()) {
+                throw new DomainException('As mensalidades atrasadas acabaram de ser pagas. Não há o que parcelar.');
+            }
             $origens = [];
             $centavos = 0;
             foreach ($devidos as $t) {
                 $centavos += (int) round(((float) $t->valor_aberto) * 100);
-                $origens[] = ['fatura' => (int) explode(':', (string) $chaves[$t->id])[1], 'aberto' => (float) $t->valor_aberto, 'total' => (float) $t->valor_total];
+                $origens[] = ['fatura' => (int) explode(':', (string) $t->origem_chave)[1], 'aberto' => (float) $t->valor_aberto, 'total' => (float) $t->valor_total];
             }
             if ($devidos->contains(fn ($t) => (float) $t->valor_aberto !== (float) $t->valor_total)) {
                 throw new DomainException('Há mensalidade paga em parte. Receba ou acerte essa antes do acordo.');
@@ -65,7 +70,10 @@ final class AcordosDeAtraso
             $id = (int) DB::table('assoc_acordos')->insertGetId(['business_id' => $biz, 'associada_id' => $a->id, 'total' => $centavos / 100, 'parcelas' => $parcelas, 'origens' => json_encode($origens),
                 'created_by' => $autorId, 'created_at' => now(), 'updated_at' => now()]);
             foreach ($origens as $o) {
-                $this->cancela->cancelarDaOrigem($biz, 'recurring', $o['fatura'], 'entrou no acordo '.$id, $autorId);
+                // Sem o cancelamento a pessoa ficaria devendo a mensalidade e a parcela: ou sai tudo, ou nada.
+                if ($this->cancela->cancelarDaOrigem($biz, 'recurring', $o['fatura'], 'entrou no acordo '.$id, $autorId) !== CancelaTituloDaOrigem::CANCELADO) {
+                    throw new DomainException('Uma das mensalidades recebeu pagamento agora. Atualize a tela e faça o acordo de novo.');
+                }
             }
             $valores = self::dividir($centavos / 100, $parcelas);
             foreach ($valores as $i => $v) {
@@ -75,7 +83,7 @@ final class AcordosDeAtraso
             Trilha::registrar($biz, (int) $a->associacao_id, 'associado', (int) $a->id, 'acordo', ['mensalidades' => $origens], ['total' => $centavos / 100, 'parcelas' => $valores], $autorId);
 
             return ['id' => $id, 'total' => $centavos / 100, 'parcelas' => $valores];
-        });
+        }, 3);
     }
 
     /** Quem parou de pagar: as parcelas abertas saem e a dívida que resta volta nas mensalidades, da mais antiga à mais nova. */

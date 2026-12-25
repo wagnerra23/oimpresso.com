@@ -127,9 +127,9 @@ class GestaoCaptacaoController extends Controller
             }),
             'frequencia' => $this->frequencia($r, $p, (int) $u->id),
             'rascunho' => (function () use ($r, $p, $u) {
-                $parte = (string) $r->string('parte');
+                $parte = $this->escrito($r, 'parte');
 
-                return $this->pronto($r, 'Rascunho para revisar: '.(RascunhoDoProjeto::PARTES[$parte] ?? ''), app(RascunhoDoProjeto::class)->escrever($p, $u, $parte, (string) $r->string('dados')));
+                return $this->pronto($r, 'Rascunho para revisar: '.(RascunhoDoProjeto::PARTES[$parte] ?? ''), app(RascunhoDoProjeto::class)->escrever($p, $u, $parte, $this->escrito($r, 'dados')));
             })(),
         });
     }
@@ -141,7 +141,7 @@ class GestaoCaptacaoController extends Controller
         $this->pertence('captacao_remanejamentos', $this->empresa($r), $id);
 
         return $this->fazer(function () use ($r, $id, $decisao) {
-            $this->s->decidirRemanejamento($this->empresa($r), $id, $this->pessoa($r), $decisao === 'aprovar', $r->string('orgao')->toString() ?: null);
+            $this->s->decidirRemanejamento($this->empresa($r), $id, $this->pessoa($r), $decisao === 'aprovar', $this->escrito($r, 'orgao') ?: null);
 
             return $decisao === 'aprovar' ? 'Remanejamento aprovado. O plano mudou e o total ficou igual.' : 'Remanejamento recusado.';
         });

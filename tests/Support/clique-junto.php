@@ -21,6 +21,13 @@ $fazer = match ($caso) {
 
         return fn () => $s->gerar($a);
     },
+    // Metade faz o acordo, metade marca como pago: a mensalidade só pode seguir um dos dois caminhos.
+    'acordo_ou_pago' => function () use ($d) {
+        // SUPERADMIN: idem.
+        $a = Modules\Associacoes\Entities\Associada::withoutGlobalScopes()->findOrFail($d['id']);
+
+        return $d['i'] % 2 === 0 ? fn () => app(Modules\Associacoes\Services\AcordosDeAtraso::class)->fazer($a, $d['user'], 2, today()->addDays(5)) : fn () => app(Modules\Associacoes\Services\MensalidadesDaAssociada::class)->pagar($a, $d['user']);
+    },
     'fisio' => function () use ($d) {
         $s = app(Modules\Fisio\Services\Agenda\AgendaService::class);
 

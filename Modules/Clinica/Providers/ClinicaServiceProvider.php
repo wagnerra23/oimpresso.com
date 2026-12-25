@@ -13,6 +13,8 @@ class ClinicaServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../Config/config.php', 'clinica');
         $this->loadViewsFrom(__DIR__.'/../Resources/views', 'clinica');
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+        // Pelo kernel, que é quem monta o grupo: direto no roteador a lista dele passaria por cima.
+        $this->callAfterResolving(\Illuminate\Contracts\Http\Kernel::class, static fn ($k) => $k->appendMiddlewareToGroup('web', \Modules\Clinica\Http\Middleware\RegistraAcessoAoProntuario::class));
         // ADR 0485 D4 (etapa 2): as consultas da recepção aparecem em "Minhas consultas" do app do paciente.
         $this->app->booted(static function () {
             $lista = (array) config('nucleopaciente.portal_agendas', []);
