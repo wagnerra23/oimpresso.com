@@ -3044,6 +3044,8 @@ class SellController extends Controller
                     })->values()->toArray(),
                     // UC-VSHOW-28: itens de venda importada cujo produto não existe mais, só como texto (decisão [W] 2026-12-15, 2A).
                     'itens_texto' => $this->itensSoTextoDaVenda($sell),
+                    // UC-VSHOW-32: mão de obra, serviço de terceiro e outros valores que somam no total sem ser produto.
+                    'valores_a_parte' => \App\Services\Sells\ValoresAParteDaVenda::de($sell),
                     // UC-FLX-34: custo guardado × custo de hoje no orçamento aberto (nulo fora dele).
                     'custo' => $this->custoDoOrcamento($sell),
                     // US-PROD-024: margem da venda finalizada pelo custo médio do momento da venda (nulo sem flag ou sem view_purchase_price).

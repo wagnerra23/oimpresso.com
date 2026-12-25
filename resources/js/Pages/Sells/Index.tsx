@@ -61,6 +61,7 @@ import SellsTabelaUnificada, {
 } from './_components/SellsTabelaUnificada';
 import SellsTotalBar from './_components/SellsTotalBar';
 import SellsCheatSheet, { SELLS_INDEX_SHORTCUTS } from './_components/SellsCheatSheet';
+import { enderecoDaOs } from './_components/enderecoDaOs';
 // Insights Jana SAIU desta tela (Jana V2 canon). Até 2026-05 era tab embutida aqui via
 // `viewMode === 'insights'` + SellsInsightsView — componente hoje deletado. O destino foi
 // /ia/dashboard, que a onda 3 da US-COPI-148 (2026-08-07) tornou 301 → /ia.
@@ -1692,16 +1693,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           onRowClick={(id, ri) => { setFocusIdx(ri); setOpenSaleId(id); }}
           onPaySuccess={() => setRefetchToken((t) => t + 1)}
           onPickOs={(osRef) => {
-            // Cross-módulo Onda 3 + extensão ServiceOrderObserver 2026-05-25:
-            // Roteia por prefix do os_ref pra evitar levar SO-NNNN pra Repair
-            // (que só conhece JobSheet · resultaria em kanban vazio).
-            //   OS-{id}  → Modules/Repair/JobSheet         → /repair/producao-oficina
-            //   SO-{id}  → Modules/OficinaAuto/ServiceOrder → /oficina-auto/ordens-servico/board (ADR 0265)
-            const isOficinaAuto = osRef.startsWith('SO-');
-            const targetPath = isOficinaAuto
-              ? '/oficina-auto/ordens-servico/board'
-              : '/repair/producao-oficina';
-            window.location.href = `${targetPath}?os=${encodeURIComponent(osRef)}`;
+            window.location.href = enderecoDaOs(osRef);
           }}
         />
 

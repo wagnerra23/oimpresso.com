@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-25"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): o link da OS na coluna Origem abre a própria OS da oficina (UC-VSHOW-32, em `Show.casos.md`), e não mais o quadro. Lista, filtros e totais não mudam. -->
+
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): a gaveta (`SaleSheet.tsx`), com a chave `cupom_de_presente` ligada, o menu Imprimir ganha "Cupom de presente" (UC-TROCP-03, em `SellReturn/Presente.casos.md`).
      Desligada, o menu é o de antes. Nenhum UC muda de texto ou de status. -->
 
