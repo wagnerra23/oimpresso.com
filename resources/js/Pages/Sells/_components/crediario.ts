@@ -50,7 +50,7 @@ export function dividirComSobraNaUltima(centavos: number, n: number): number[] {
   return Array.from({ length: partes }, (_, i) => (i === partes - 1 ? centavos - base * (partes - 1) : base));
 }
 
-export const emReais = (centavos: number): string => (centavos / 100).toFixed(2);
+const emReais = (centavos: number): string => (centavos / 100).toFixed(2);
 
 export function montarParcelas(
   faltaCentavos: number,
