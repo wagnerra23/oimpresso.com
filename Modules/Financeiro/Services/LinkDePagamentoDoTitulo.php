@@ -14,6 +14,7 @@ use Modules\Financeiro\Models\Titulo;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
+use Modules\PaymentGateway\Models\Cobranca;
 
 /**
  * Link para o cliente pagar um título a receber (US-FIN-081).
@@ -27,8 +28,10 @@ use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
  * `PaymentGatewayContract` do "Gerar boleto" do Unificado, com `origem_type = fin_titulo`: quando o
  * banco avisa o pagamento, `OnCobrancaPagaCreateFinanceiroTitulo` dá baixa neste título.
  *
- * Valor: o saldo em aberto do título, como está gravado (`valor_aberto`). Nada é recalculado aqui;
- * juros e multa de atraso não entram nesta versão.
+ * Valor: o saldo em aberto do título (`valor_aberto`). Com a chave da loja `juros_no_crediario` ligada, a parcela vencida
+ * soma a multa e os juros do dia (UC-VLOJ-629), a mesma conta da baixa no Financeiro. Eles vão anotados na cobrança
+ * (`CobrancaAbertaDoTitulo::ACRESCIMO`), e a baixa automática os separa do principal. No dia seguinte o valor é outro: a
+ * cobrança que este link emitiu antes é cancelada no banco e sai uma nova.
  *
  * Tier 0 (ADR 0093): o token resolve a empresa; tudo depois filtra pelo `business_id` do link.
  */
@@ -36,12 +39,16 @@ final class LinkDePagamentoDoTitulo
 {
     public const METODOS = ['pix', 'boleto'];
 
+    /** Começo da chave de idempotência do que este link emite. */
+    private const CHAVE = 'fintitulo-link-';
+
     /** Menor valor aceito pelo gateway para gerar o link, em centavos. */
     public const VALOR_MINIMO_CENTAVOS = 100;
 
     public function __construct(
         private readonly PaymentGatewayContract $gateway,
         private readonly MeioDePagarDoTitulo $meio,
+        private readonly RecebimentoComAcrescimo $acrescimo,
     ) {}
 
     /** Ligado no servidor para todas, ou pela empresa na chave da loja `link_de_pagamento` (UC-VLOJ-376). */
@@ -64,6 +71,7 @@ final class LinkDePagamentoDoTitulo
 
         return ['celular' => $c->mobile ?? null, 'mensagem' => 'Oi'.($nome !== '' ? ', '.$nome : '').'! Aqui é da '.DB::table('business')->where('id', $businessId)->value('name')
             .'. A parcela de R$ '.number_format((float) $t?->valor_aberto, 2, ',', '.').($t?->vencimento ? ', com vencimento em '.Carbon::parse($t->vencimento)->format('d/m/Y').',' : '')
+            .(($d = $this->acrescimo->hoje($businessId, $tituloId)) === null ? '' : ' está em R$ '.number_format($d['total'], 2, ',', '.').' hoje, com multa e juros, e')
             ." pode ser paga por Pix ou boleto neste link:\n{$url}"];
     }
 
@@ -120,13 +128,18 @@ final class LinkDePagamentoDoTitulo
             return null;
         }
 
-        return [
+        $biz = (int) $link->business_id;
+        $meio = $this->desatualizada($biz, (int) $titulo->id) === null ? $this->meio->de($biz, $titulo) : null;
+        // Boleto que a própria empresa emitiu cobra o que está nele: o acréscimo só aparece no que este link cobra.
+        $acrescimo = $meio === null || $this->doLink($biz, (int) $titulo->id) !== null ? $this->acrescimo->hoje($biz, (int) $titulo->id) : null;
+
+        return ($acrescimo === null ? [] : ['acrescimo' => $acrescimo]) + [
             'empresa'      => (string) DB::table('business')->where('id', $link->business_id)->value('name'),
             'numero'       => (string) $titulo->numero,
             'vencimento'   => $titulo->vencimento,
             'valor_aberto' => round((float) $titulo->valor_aberto, 2),
             'situacao'     => $this->situacao($link, $titulo),
-            'meio'         => $this->meio->de((int) $link->business_id, $titulo),
+            'meio'         => $meio,
         ];
     }
 
@@ -151,15 +164,17 @@ final class LinkDePagamentoDoTitulo
         }
         $biz = (int) $link->business_id;
 
-        $existente = $this->meio->de($biz, $titulo);
+        $velha = $this->desatualizada($biz, (int) $titulo->id);
+        $existente = $velha === null ? $this->meio->de($biz, $titulo) : null;
         if ($existente !== null) {
             return $existente;
         }
+        $devido = $this->acrescimo->hoje($biz, (int) $titulo->id);
         if (app(CobrancaAbertaDoTitulo::class)->comValorAntigo($biz, (int) $titulo->id) !== null) {
             throw new \DomainException('A cobrança deste título está com o valor antigo. Peça à empresa uma nova.');
         }
 
-        $valorCentavos = (int) round(((float) $titulo->valor_aberto) * 100);
+        $valorCentavos = (int) round(($devido['total'] ?? (float) $titulo->valor_aberto) * 100);
         if ($valorCentavos < self::VALOR_MINIMO_CENTAVOS) {
             throw new \DomainException(sprintf(
                 'O valor em aberto é menor que o mínimo de %s. Fale com a empresa.',
@@ -170,6 +185,14 @@ final class LinkDePagamentoDoTitulo
         $account = $conta ? Account::query()->where('business_id', $biz)->find($conta->getAttribute('account_id')) : null;
         if ($account === null) {
             throw new \DomainException('A empresa ainda não ativou o pagamento on-line. Fale com ela.');
+        }
+        if ($velha !== null) {
+            try {
+                $this->gateway->for($account)->cancelar($velha, 'Valor atualizado com a multa e os juros do dia');
+            } catch (\Throwable $e) { // com a antiga ainda pagável no banco, emitir outra cobraria duas vezes
+                report($e);
+                throw new \DomainException('Não deu para atualizar o valor agora. Tente de novo em alguns minutos.');
+            }
         }
 
         // Vencimento nunca no passado: o banco exige hoje ou depois (mesma regra do "Gerar boleto").
@@ -183,7 +206,7 @@ final class LinkDePagamentoDoTitulo
             valorCentavos: $valorCentavos,
             vencimento: new \DateTimeImmutable($venc->toDateString()),
             descricao: 'Título ' . $titulo->numero,
-            idempotencyKey: "fintitulo-link-{$metodo}-{$titulo->id}-{$valorCentavos}".app(CobrancaAbertaDoTitulo::class)->sufixoDaChave($biz, (int) $titulo->id),
+            idempotencyKey: self::CHAVE."{$metodo}-{$titulo->id}-{$valorCentavos}".app(CobrancaAbertaDoTitulo::class)->sufixoDaChave($biz, (int) $titulo->id),
             origemType: 'fin_titulo',
             origemId: (int) $titulo->id,
             meta: [
@@ -205,11 +228,36 @@ final class LinkDePagamentoDoTitulo
             throw new \DomainException('Não deu para gerar a cobrança agora. Tente de novo em alguns minutos.');
         }
 
+        if ($devido !== null) {
+            // SUPERADMIN: página pública, sem sessão; a cobrança acabou de sair e é lida pela empresa do link.
+            $nova = Cobranca::withoutGlobalScopes()->where('business_id', $biz)->find($res->cobrancaId);
+            $nova?->update(['payload_gateway' => [CobrancaAbertaDoTitulo::ACRESCIMO => ['multa' => (int) round($devido['multa'] * 100),
+                'juros' => (int) round($devido['juros'] * 100), 'em' => now()->toDateString()]] + (array) $nova->getAttribute('payload_gateway')]);
+        }
+
         return [
             'linha_digitavel' => $res->linhaDigitavel,
             'pix_copia_cola'  => $res->pixEmv,
             'boleto_url'      => $res->boletoPdfUrl,
         ];
+    }
+
+    /** A cobrança que este link emitiu e que não vale mais o que a parcela deve hoje; nula se está certa ou se não há. */
+    private function desatualizada(int $businessId, int $tituloId): ?Cobranca
+    {
+        $c = $this->doLink($businessId, $tituloId);
+        $devido = $c === null ? null : $this->acrescimo->hoje($businessId, $tituloId);
+
+        return $c === null || array_sum(CobrancaAbertaDoTitulo::acrescimo($c)) === (int) round((($devido['multa'] ?? 0) + ($devido['juros'] ?? 0)) * 100) ? null : $c;
+    }
+
+    /** A cobrança ainda pagável que este link emitiu para o principal de agora. */
+    private function doLink(int $businessId, int $tituloId): ?Cobranca
+    {
+        $abertas = app(CobrancaAbertaDoTitulo::class);
+
+        return $abertas->abertas($businessId, $tituloId)->first(fn (Cobranca $c) => str_starts_with((string) $c->getAttribute('idempotency_key'), self::CHAVE)
+            && (int) $c->getAttribute('origem_id') === $tituloId && $abertas->cobraOValorDe($c, $businessId, $tituloId));
     }
 
     /** O título tem link de pagamento (usado pelo listener da baixa fora da empresa dona do SaaS). */

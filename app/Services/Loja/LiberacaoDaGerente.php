@@ -162,7 +162,7 @@ final class LiberacaoDaGerente
     private function soODesconto(array $input): array
     {
         $n = fn (mixed $v) => round((float) $this->util->num_uf($v ?? 0), 4); // @phpstan-ignore argument.type
-        $numeros = ['quantity', 'unit_price', 'unit_price_inc_tax', 'line_discount_amount'];
+        $numeros = ['quantity', 'unit_price', 'unit_price_inc_tax', 'line_discount_amount', 'item_tax'];
         $itens = [];
         foreach (array_filter((array) ($input['products'] ?? []), 'is_array') as $item) {
             $linha = array_intersect_key($item, array_flip(['variation_id', 'line_discount_type', 'discount_id', 'sub_unit_id', 'product_unit_id', 'base_unit_multiplier']));
@@ -177,7 +177,9 @@ final class LiberacaoDaGerente
             ksort($linha);
             $itens[] = $linha;
         }
-        $venda = array_intersect_key($input, array_flip(['location_id', 'contact_id', 'discount_type', 'origem_tela']));
+        $venda = array_intersect_key($input, array_flip(['location_id', 'contact_id', 'discount_type', 'origem_tela', 'price_group', 'default_price_group']));
+        // Material por medida tem preço próprio: só importa quais linhas são.
+        $venda['producao_linhas'] = array_map(fn ($l) => ! empty($l), array_values((array) ($input['producao_linhas'] ?? [])));
         foreach (['discount_amount', 'rp_redeemed_amount', 'final_total'] as $campo) {
             if (array_key_exists($campo, $input)) {
                 $venda[$campo] = $n($input[$campo]);

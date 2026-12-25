@@ -19,16 +19,20 @@ use Illuminate\Support\Facades\Log;
  *  - Total: o que a tela manda não pode ser menor que a soma dos itens com os descontos declarados. Só
  *    olha para baixo: frete, despesas e imposto aumentam o total e não entram na conta.
  *  - Teto de desconto: `users.max_sales_discount_percent`, o mesmo que a tela mostra. Mede o desconto do total; com a
- *    regra da loja `desconto_do_item_no_limite`, mede item + total sobre o valor cheio (UC-VLOJ-50 a 54).
+ *    regra da loja `desconto_do_item_no_limite`, mede item + total sobre o valor cheio (UC-VLOJ-50 a 54), e o preço
+ *    digitado abaixo do preço da peça conta como desconto (UC-VLOJ-634 a 639).
+ *  - Com a mesma regra da loja, quem não tem permissão de mudar preço não vende abaixo do preço da peça.
  *  - Preço e desconto do item sem a permissão de editar: SÓ com `sells.alcada_preco_no_servidor` ligada
  *    (padrão desligada). A tela da venda direta deixa mudar o preço sem a permissão, então recusar aqui
- *    mudaria o dia a dia de quem vende. Desligada, registra no log quantas vendas seriam recusadas.
+ *    mudaria o dia a dia de quem vende. Desligada (e sem a regra da loja), registra no log quantas vendas seriam recusadas.
  *
  * Só RECUSA: não calcula nem grava valor. Lê os números com o mesmo `num_uf` de quem grava.
  */
 final class AlcadaDaVenda
 {
     private const LIMITE = 'Desconto acima do seu limite de ';
+
+    private const ABAIXO = 'Seu perfil não pode vender abaixo do preço de tabela.';
 
     private const EDITA_PRECO = ['edit_product_price_from_sale_screen', 'edit_product_price_from_pos_screen'];
 
@@ -38,7 +42,14 @@ final class AlcadaDaVenda
         private readonly TransactionUtil $util,
         private readonly RegrasDaLoja $regras,
         private readonly PromocaoNoCaixa $promocao,
+        private readonly PrecoDaPecaNaVenda $precos,
     ) {}
+
+    /** A tela da venda nova deixa digitar o preço? Sem a regra da loja, deixa para todos, como sempre foi. */
+    public function podeDigitarPreco(User $usuario, int $businessId): bool
+    {
+        return ! $this->regras->ligada($businessId, 'desconto_do_item_no_limite') || $usuario->canAny(self::EDITA_PRECO);
+    }
 
     /** A recusa é a do limite de desconto? É a única que a gerente pode liberar (App\Services\Loja\LiberacaoDaGerente). */
     public static function ehLimiteDeDesconto(string $recusa): bool
@@ -74,9 +85,14 @@ final class AlcadaDaVenda
         $igualAoGravado = $antes !== null && (string) $antes->discount_type === $tipo
             && abs((float) $antes->discount_amount - $valor) < 0.005;
         $promocoes = $this->promocao->naVenda($businessId, $input);
-        $passou = $teto > 0 && $this->regras->ligada($businessId, 'desconto_do_item_no_limite')
-            ? ! ($igualAoGravado && $this->itensComoGravados($businessId, $antes, $itens))
-                && $this->descontoAcimaDoTeto($itens, $input, $promocoes, $teto, $antes === null)
+        $regraDaLoja = $this->regras->ligada($businessId, 'desconto_do_item_no_limite');
+        $precos = $regraDaLoja ? $this->precos->precos($businessId, $itens, $input, $promocoes, $antes, $this->n(...)) : [];
+        if ($regraDaLoja && ! $usuario->canAny(self::EDITA_PRECO) && $this->abaixoDoPreco($businessId, $itens, $precos, $antes)) {
+            return self::ABAIXO;
+        }
+        $passou = $teto > 0 && $regraDaLoja
+            ? ! ($igualAoGravado && $this->itensComoGravados($businessId, $antes, $itens, $precos))
+                && $this->descontoAcimaDoTeto($itens, $input, $promocoes, $teto, $antes === null, $precos)
             : $teto > 0 && ! $igualAoGravado && $desconto > $subtotal * $teto / 100 + 0.01;
         if ($passou) {
             return self::LIMITE.rtrim(rtrim(number_format($teto, 2, ',', '.'), '0'), ',').'%.';
@@ -98,13 +114,14 @@ final class AlcadaDaVenda
      * @param  list<array<string, mixed>>  $itens
      * @param  array<string, mixed>  $input
      * @param  array<int, array{id: int, nome: string, tipo: string, valor: float, preco: float}>  $promocoes
+     * @param  array<int, float>  $precos  de `PrecoDaPecaNaVenda`: digitar abaixo dele é dar desconto
      */
-    private function descontoAcimaDoTeto(array $itens, array $input, array $promocoes, float $teto, bool $vendaNova): bool
+    private function descontoAcimaDoTeto(array $itens, array $input, array $promocoes, float $teto, bool $vendaNova, array $precos): bool
     {
         $cheio = 0.0;
         $nosItens = 0.0;
         $folga = 0.01;
-        foreach ($itens as $item) {
+        foreach ($itens as $i => $item) {
             $qtd = abs($this->n($item['quantity'] ?? 0));
             $preco = $this->n($item['unit_price'] ?? $item['unit_price_inc_tax'] ?? 0);
             $declarado = $this->n($item['line_discount_amount'] ?? 0);
@@ -118,8 +135,9 @@ final class AlcadaDaVenda
             // Só a Create manda `discount` na venda nova sem `origem_tela`, com o preço final ainda cheio.
             $daLinhaInteira = $vendaNova && $emReais && empty($input['origem_tela']) && array_key_exists('discount', $item)
                 && $this->n($item['unit_price_inc_tax'] ?? 0) >= $preco - 0.005;
-            $cheio += $qtd * $preco;
-            $nosItens += $daLinhaInteira ? min($declarado, $qtd * $preco) : $qtd * max(0.0, $preco - $liquido);
+            $baixou = max(0.0, ($precos[$i] ?? 0.0) - $preco); // preço digitado abaixo do preço da peça
+            $cheio += $qtd * ($preco + $baixou);
+            $nosItens += $qtd * $baixou + ($daLinhaInteira ? min($declarado, $qtd * $preco) : $qtd * max(0.0, $preco - $liquido));
             $folga += $qtd * 0.005; // preço unitário arredondado a 2 casas na tela
         }
         $valor = $this->n($input['discount_amount'] ?? 0);
@@ -129,30 +147,76 @@ final class AlcadaDaVenda
     }
 
     /**
+     * Algum item sai abaixo do preço da peça, sem ser por desconto declarado? O que já estava na venda por esse preço continua.
+     *
+     * @param  list<array<string, mixed>>  $itens
+     * @param  array<int, float>  $precos
+     */
+    private function abaixoDoPreco(int $businessId, array $itens, array $precos, ?Transaction $antes): bool
+    {
+        $gravadas = $antes === null ? collect() : $this->gravadas($businessId, $antes);
+        foreach ($itens as $i => $item) {
+            if (! isset($precos[$i])) {
+                continue;
+            }
+            $mult = self::multiplicador($item);
+            $linha = $gravadas->get((int) ($item['transaction_sell_lines_id'] ?? 0));
+            $digitado = $this->n($item['unit_price'] ?? $item['unit_price_inc_tax'] ?? 0);
+            $piso = min($precos[$i], $linha === null ? $precos[$i] : (float) $linha->unit_price_before_discount * $mult);
+            $desconto = $this->n($item['line_discount_amount'] ?? 0);
+            $declarado = ($item['line_discount_type'] ?? '') === 'percentage' ? $digitado * (100 - $desconto) / 100 : $digitado - $desconto;
+            $final = min($declarado, $linha === null ? $declarado : (float) $linha->unit_price_inc_tax * $mult);
+            if ($digitado < $piso - 0.01 || $this->n($item['unit_price_inc_tax'] ?? $digitado) < $final - 0.02) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return \Illuminate\Support\Collection<int, \stdClass> linhas da venda como estão gravadas, por id */
+    private function gravadas(int $businessId, Transaction $antes): \Illuminate\Support\Collection
+    {
+        return DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')
+            ->where('t.business_id', $businessId)->where('t.id', $antes->id)
+            ->get(['l.id', 'l.quantity', 'l.unit_price_before_discount', 'l.unit_price_inc_tax', 'l.line_discount_amount', 'l.line_discount_type'])->keyBy('id');
+    }
+
+    /**
      * Todos os itens já estavam nesta venda com o mesmo preço e o mesmo desconto? Então quem edita não deu desconto novo
      * (o do gerente, por exemplo) e pode salvar.
      *
+     * Peça a mais numa linha com desconto, ou peça a menos numa venda com desconto em reais no total, aumenta o desconto: mede tudo.
+     *
      * @param  list<array<string, mixed>>  $itens
+     * @param  array<int, float>  $precos
      */
-    private function itensComoGravados(int $businessId, ?Transaction $antes, array $itens): bool
+    private function itensComoGravados(int $businessId, ?Transaction $antes, array $itens, array $precos): bool
     {
         if ($antes === null) {
             return false;
         }
-        $gravadas = DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')
-            ->where('t.business_id', $businessId)->where('t.id', $antes->id)
-            ->get(['l.id', 'l.unit_price_before_discount', 'l.line_discount_amount', 'l.line_discount_type'])->keyBy('id');
-        foreach ($itens as $item) {
+        $gravadas = $this->gravadas($businessId, $antes);
+        $somaAntes = $gravadas->sum(fn ($l) => (float) $l->quantity * (float) $l->unit_price_inc_tax);
+        $soma = array_sum(array_map(fn ($i) => $this->n($i['quantity'] ?? 0) * $this->precoLiquido($i), $itens));
+        if ((string) $antes->discount_type === 'fixed' && (float) $antes->discount_amount > 0 && $soma < $somaAntes - 0.01) {
+            return false;
+        }
+        foreach ($itens as $i => $item) {
             $linha = $gravadas->get((int) ($item['transaction_sell_lines_id'] ?? 0));
             $desconto = $this->n($item['line_discount_amount'] ?? 0);
-            $mult = $this->multiplicador($item);
+            $mult = self::multiplicador($item);
             if ($linha === null) {
-                // Item novo sem desconto não muda nada; com desconto, mede tudo.
-                if ($desconto > 0 || $this->precoLiquido($item) < $this->n($item['unit_price'] ?? 0) - 0.005) {
+                // Item novo sem desconto e pelo preço da peça não muda nada; senão, mede tudo.
+                if ($desconto > 0 || $this->precoLiquido($item) < max($this->n($item['unit_price'] ?? 0), $precos[$i] ?? 0.0) - 0.01) {
                     return false;
                 }
 
                 continue;
+            }
+            $comDesconto = $desconto > 0 || (float) $linha->unit_price_before_discount * $mult < ($precos[$i] ?? 0.0) - 0.01;
+            if ($comDesconto && $this->n($item['quantity'] ?? 0) * $mult > (float) $linha->quantity + 0.0001) {
+                return false;
             }
             $emReais = ($item['line_discount_type'] ?? '') !== 'percentage';
             if (abs($desconto / ($emReais ? $mult : 1) - (float) $linha->line_discount_amount) > 0.005
@@ -192,7 +256,7 @@ final class AlcadaDaVenda
 
         foreach ($itens as $i => $item) {
             $linha = $gravadas->get((int) ($item['transaction_sell_lines_id'] ?? 0));
-            $mult = $this->multiplicador($item);
+            $mult = self::multiplicador($item);
             $promocao = $promocoes[(int) ($item['variation_id'] ?? 0)] ?? null;
             $daPromocao = $confereId
                 ? $promocao !== null && $this->promocao->descontoEhDaPromocao($item, $promocao, $this->n(...))
@@ -220,7 +284,7 @@ final class AlcadaDaVenda
                 $pisos[] = min((float) $linha->unit_price_before_discount, (float) $linha->unit_price_inc_tax);
             }
             if ($pisos !== [] && $pedido < min($pisos) * (1 + min(0.0, $grupo) / 100) - 0.01) {
-                return 'Seu perfil não pode vender abaixo do preço de tabela.';
+                return self::ABAIXO;
             }
         }
 
@@ -262,7 +326,7 @@ final class AlcadaDaVenda
     }
 
     /** @param array<string, mixed> $item */
-    private function multiplicador(array $item): float
+    public static function multiplicador(array $item): float
     {
         return ! empty($item['sub_unit_id']) && $item['sub_unit_id'] != ($item['product_unit_id'] ?? null) && ! empty($item['base_unit_multiplier'])
             ? (float) $item['base_unit_multiplier'] : 1.0;

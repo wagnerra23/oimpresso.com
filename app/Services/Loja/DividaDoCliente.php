@@ -106,6 +106,25 @@ final class DividaDoCliente
     }
 
     /**
+     * As parcelas de acordo em aberto (renegociação ou agrupamento). A dívida das vendas trocadas está nelas, e não nas
+     * vendas: por isso não têm `venda`, e quem recebe dá a baixa no título (UC-VLOJ-631).
+     *
+     * @return list<array{venda: null, valor: int, vencimento: string, titulo: int, pago_ate: string|null, acordo: string}>
+     */
+    public function acordos(int $businessId, int $contactId): array
+    {
+        if (! $this->temFinanceiro()) {
+            return [];
+        }
+
+        return array_values($this->titulosDaCliente($businessId, $contactId, 'receber')->where('origem_chave', 'like', 'agrupamento:%')
+            ->orderBy('vencimento')->orderBy('id')->get(['id', 'numero', 'valor_aberto', 'vencimento', 'metadata'])
+            ->map(fn (object $t) => ['venda' => null, 'valor' => self::centavos($t->valor_aberto), 'vencimento' => substr((string) $t->vencimento, 0, 10), 'titulo' => (int) $t->id,
+                'pago_ate' => self::pagoAte($t->metadata), 'acordo' => (string) (((array) json_decode((string) $t->metadata, true))['descricao'] ?? "Parcela {$t->numero}")])
+            ->filter(fn (array $p) => $p['valor'] > 0)->all());
+    }
+
+    /**
      * O que está vencido antes de `$limite`: parcelas das vendas e qualquer outra conta a receber da cliente.
      *
      * @return array{valor: int, desde: string}|null

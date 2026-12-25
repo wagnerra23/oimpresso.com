@@ -21,11 +21,11 @@ final class PainelDasRegras
     /** grupo => chave => nome curto */
     private const GRUPOS = [
         'Venda e caixa' => [
-            'condicional' => 'Condicional (provar em casa)', 'lista_da_vez' => 'Lista da vez', 'tabela_por_loja' => 'Tabela de preço por loja',
+            'condicional' => 'Condicional (provar em casa)', 'nota_da_condicional' => 'Nota da condicional', 'lista_da_vez' => 'Lista da vez', 'tabela_por_loja' => 'Tabela de preço por loja',
             'conferir_loja_ao_gravar' => 'Gravar só na loja da pessoa', 'desconto_do_item_no_limite' => 'Desconto do item no limite da vendedora',
             'pedido_por_grade' => 'Pedido pela grade e preço por quantidade', 'reserva_com_sinal' => 'Reservar com sinal',
             'ajuste_de_peca' => 'Ajuste e bainha', 'compra_da_funcionaria' => 'Compra da funcionária', 'venda_sem_internet' => 'Vender sem internet',
-            'pix_confirmado_no_caixa' => 'Pix confirmado no caixa', 'resposta_sugerida' => 'Resposta sugerida (IA)',
+            'pix_confirmado_no_caixa' => 'Pix confirmado no caixa', 'autoatendimento' => 'Autoatendimento', 'resposta_sugerida' => 'Resposta sugerida (IA)',
         ],
         'Promoção e vales' => [
             'promocao_no_caixa' => 'Promoção no caixa', 'leve_pague' => 'Leve e pague', 'cupom' => 'Cupom de desconto',
@@ -53,7 +53,7 @@ final class PainelDasRegras
             'entrada_xml' => 'Entrada pelo XML da nota', 'markup_na_compra' => 'Preço sugerido na compra', 'pack_na_compra' => 'Pack de fábrica',
             'alcada_na_compra' => 'Alçada da compra', 'consignado_do_fornecedor' => 'Consignado do fornecedor',
             'distribuir_compra' => 'Dividir a compra entre as lojas', 'qualidade_no_recebimento' => 'Qualidade no recebimento',
-            'orcamento_de_compra' => 'Orçamento de compra', 'previsao_de_compra' => 'Previsão de compra',
+            'orcamento_de_compra' => 'Orçamento de compra', 'previsao_de_compra' => 'Previsão de compra', 'tendencia_por_foto' => 'Tendência pelas fotos (IA)',
             'texto_da_peca_com_ia' => 'Texto da peça (IA)', 'peca_pela_foto' => 'Peça pela foto (IA)', 'compra_pela_foto' => 'Compra pela foto (IA)',
             'foto_da_peca' => 'Arrumar a foto da peça', 'faccao' => 'Confecção própria e facção',
         ],
@@ -65,8 +65,9 @@ final class PainelDasRegras
             'venda_dividida' => 'Venda dividida', 'fora_do_padrao' => 'Fora do padrão', 'resumo_da_loja' => 'Resumo da loja',
         ],
         'Rede e internet' => [
-            'receber_conferindo' => 'Receber transferência conferindo', 'peca_de_outra_loja' => 'Peça de outra loja',
-            'fechamento_da_rede' => 'Fechamento de todas as lojas', 'grupos_de_lojas' => 'Grupos de lojas', 'comparar_lojas' => 'Comparar lojas',
+            'receber_conferindo' => 'Receber transferência conferindo', 'transferencia_com_nota' => 'Transferência com nota',
+            'acerto_entre_lojas' => 'Acerto entre lojas', 'peca_de_outra_loja' => 'Peça de outra loja',
+            'fechamento_da_rede' => 'Fechamento de todas as lojas', 'grupos_de_lojas' => 'Grupos de lojas', 'franquia' => 'Franquias e royalties', 'comparar_lojas' => 'Comparar lojas',
             'pedido_online' => 'Pedido do WhatsApp e do catálogo', 'pedido_do_site_na_loja' => 'Pedido do site na loja',
             'estoque_de_seguranca' => 'Estoque de segurança na internet', 'saldo_no_mercado_livre' => 'Saldo no Mercado Livre',
             'repasse_do_marketplace' => 'Conferir repasse do marketplace', 'entradas_na_loja' => 'Entradas e conversão por hora',
@@ -89,6 +90,7 @@ final class PainelDasRegras
     /** Só faz efeito com uma destas chaves ligada. */
     private const PRECISA_DE = [
         'inventario_rfid' => ['contagem_de_estoque'],
+        'nota_da_condicional' => ['condicional'],
         'juros_no_crediario' => ['crediario_multa_pct', 'crediario_juros_mes_pct'],
         'crediario_multa_pct' => ['juros_no_crediario'],
         'crediario_juros_mes_pct' => ['juros_no_crediario'],

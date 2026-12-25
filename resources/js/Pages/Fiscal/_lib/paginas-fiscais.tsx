@@ -17,7 +17,7 @@
 // endereço de `botao-fiscal.ts`, `chip-filtro.ts` e `fiscal-helpers.ts`. Extensão
 // `.tsx` porque os ícones da sub-nav são JSX.
 
-import { Archive, Calculator, FileText, Percent, Receipt, RefreshCw, Shield, ShieldAlert, Truck } from 'lucide-react';
+import { Archive, Calculator, FileText, Percent, Send, Receipt, RefreshCw, Shield, ShieldAlert, Truck } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 export interface FxPage {
@@ -58,6 +58,8 @@ export const FX_PAGES: FxPage[] = [
   // US-FISCAL-029: tela atrás de flag por empresa (404 desligada), por isso `soComMenu`. Fica sem
   // atalho numérico: dar um dígito a ela mudaria o atalho das abas seguintes para todas as empresas.
   { id: 'transporte',      label: 'MDF-e · CT-e',   icon: <Truck size={13} aria-hidden="true"/>,      short: '',  url: '/fiscal/transporte', soComMenu: true },
+  // UC-VLOJ-658: só com `nota_da_condicional` ou `transferencia_com_nota` ligada. Sem atalho, pelo mesmo motivo.
+  { id: 'rascunhos',       label: 'Notas a transmitir', icon: <Send size={13} aria-hidden="true"/>, short: '',  url: '/fiscal/rascunhos', soComMenu: true },
   { id: 'fiscal_eventos',  label: 'Eventos',        icon: <RefreshCw size={13} aria-hidden="true"/>,  short: '4', url: '/fiscal/eventos' },
   { id: 'dfe',             label: 'Manifesto DF-e', icon: <ShieldAlert size={13} aria-hidden="true"/>,short: '5', url: '/fiscal/dfe' },
   { id: 'fiscal_config',   label: 'Certificado',    icon: <Shield size={13} aria-hidden="true"/>,     short: '6', url: '/fiscal/config' },

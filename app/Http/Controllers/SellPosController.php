@@ -1840,6 +1840,16 @@ class SellPosController extends Controller
                     return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
                 }
 
+                // UC-VLOJ-627: receber parcela vencida pela edição da venda pularia a multa e os juros da loja.
+                $mandaPagamento = $request->has('payment') || !$request->boolean('calcular_total_no_servidor');
+                $recusaDoAtraso = $mandaPagamento && ($input['status'] ?? '') === 'final' && empty($input['is_credit_sale']) && (!$is_direct_sale || auth()->user()->can('sell.payments'))
+                    ? app(\App\Services\Loja\CobrancaDoAtraso::class)->recusaNaVenda($transaction_before, (array) ($input['payment'] ?? []), fn ($v) => (float) $this->transactionUtil->num_uf($v)) : null;
+                if ($recusaDoAtraso !== null) {
+                    $output = ['success' => 0, 'msg' => $recusaDoAtraso];
+
+                    return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
+                }
+
                 // UC-VLOJ-08: orçamento que vira venda a prazo passa pela mesma conferência da venda nova.
                 $atraso = $transaction_before->type == 'sell' && $transaction_before->status === 'draft'
                     ? app(\App\Services\Loja\BloqueioPorAtraso::class)->recusa((int) $request->session()->get('user.business_id'), $input) : null;
@@ -2245,10 +2255,13 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
+                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
                     ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
         }
+
+        // Recusada cedo, a edição chega aqui sem ter gravado nada: o destino sai da venda como estava, ou da lista (antes, erro 500).
+        $transaction ??= $transaction_before ?? null;
 
         // Recusa na tela React: volta para a edição com o motivo, e o que a pessoa digitou continua lá.
         if ($inertia && empty($output['success'])) {
@@ -2258,7 +2271,7 @@ class SellPosController extends Controller
         if (!$is_direct_sale && !$da_tela_v3) {
             return $output;
         } else {
-            if ($input['status'] == 'draft') {
+            if (($input['status'] ?? '') == 'draft') {
                 if (isset($input['is_quotation']) && $input['is_quotation'] == 1) {
                     return $this->depoisDeGravarOrcamento($request, (int) ($transaction->id ?? 0), $output);
                 } else {
@@ -2273,7 +2286,7 @@ class SellPosController extends Controller
                         ->with('status', $output);
                 }
 
-                if ($transaction->type == 'sales_order') {
+                if ($transaction?->type == 'sales_order') {
                     return redirect()
                         ->action([\App\Http\Controllers\SalesOrderController::class, 'index'])
                         ->with('status', $output);
@@ -2325,7 +2338,7 @@ class SellPosController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>|void
      */
     public function destroy($id)
     {
@@ -2338,6 +2351,11 @@ class SellPosController extends Controller
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');
+                // UC-VLOJ-641: apagar devolve a peça à loja da venda e apaga os pagamentos dela.
+                $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'excluir venda', $id);
+                if ($lojaAlheia !== null) {
+                    return ['success' => false, 'msg' => $lojaAlheia];
+                }
                 //Begin transaction
                 DB::beginTransaction();
 

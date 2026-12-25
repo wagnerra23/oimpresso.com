@@ -876,12 +876,20 @@ class TransactionUtil extends Util
             $prefix_type = 'purchase_payment';
         }
         // Com adiantamento na lista, o saldo é lido com trava: o mesmo sinal não paga duas vendas (US-FIN-096).
+        $com_saldo = collect($payments)->contains(fn ($p) => ($p['method'] ?? null) === 'advance');
+        if ($com_saldo) {
+            app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->vencerDoCliente((int) $transaction->business_id, (int) $transaction->contact_id);
+        }
         $contact_balance = Contact::where('id', $transaction->contact_id)
-            ->when(collect($payments)->contains(fn ($p) => ($p['method'] ?? null) === 'advance'), fn ($q) => $q->lockForUpdate())
+            ->when($com_saldo, fn ($q) => $q->lockForUpdate())
             ->value('balance');
         // Soma das linhas "Adiantamento" novas desta gravação. Cada linha passava sozinha contra o
         // saldo, então duas linhas que juntas passavam do saldo eram aceitas (UC-SADI-03).
         $advance_somado = 0.0;
+        if ($com_saldo) {
+            // As linhas editadas primeiro: o saldo que elas devolvem ou usam vale para as novas (UC-VLOJ-645).
+            $payments = collect($payments)->sortBy(fn ($p) => empty($p['payment_id']) ? 1 : 0)->values()->all();
+        }
         $denominations = [];
         foreach ($payments as $payment) {
             //Check if transaction_sell_lines_id is set.
@@ -891,6 +899,7 @@ class TransactionUtil extends Util
             } else {
                 $payment_amount = $uf_data ? $this->num_uf($payment['amount']) : $payment['amount'];
                 if ($payment['method'] == 'advance') {
+                    $contact_balance = $edit_ids === [0] ? $contact_balance : Contact::where('id', $transaction->contact_id)->lockForUpdate()->value('balance');
                     $advance_somado += (float) $payment_amount;
                     // Em centavos, para 0,1 + 0,2 não passar de 0,30 por arredondamento de float.
                     if (round($advance_somado * 100) > round((float) $contact_balance * 100)) {
@@ -1038,7 +1047,12 @@ class TransactionUtil extends Util
 
         \App\Account::exigirDaEmpresa($payment['account_id'] ?? null, $transaction->business_id);
 
+        $paga_com_saldo = $this->acertarSaldoAoEditar($tp, $payment, (string) $transaction_type);
         $tp->update($payment);
+        if ($paga_com_saldo) {
+            $this->updateContactBalance($tp->payment_for, $tp->valorRecebido(), 'deduct');
+            app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->consumir($tp);
+        }
 
         if (! empty($denominations)) {
             $this->updateCashDenominations($tp, $denominations);
@@ -1048,6 +1062,42 @@ class TransactionUtil extends Util
         event(new TransactionPaymentUpdated($tp, $transaction->type));
 
         return true;
+    }
+
+    /**
+     * UC-VLOJ-645: a linha editada que era, ou passa a ser, paga com o saldo do cliente. Antes o saldo não mudava: trocar dinheiro
+     * por crédito quitava a venda de graça, e apagar o pagamento depois criava crédito do nada. O que a linha usava volta ao saldo
+     * aqui; o que ela passa a usar é conferido aqui e sai logo depois de gravar (devolve true).
+     *
+     * @param  array<string, mixed>  $novo  já com `amount` em número
+     */
+    private function acertarSaldoAoEditar(TransactionPayment $tp, array $novo, string $tipo): bool
+    {
+        $forma = (string) ($tp->getAttributes()['method'] ?? ''); // crua: a lista de formas do banco não traz `advance`
+        $era = $forma === 'advance';
+        $vira = (string) ($novo['method'] ?? $forma) === 'advance';
+        $mudou = $era !== $vira || abs((float) $novo['amount'] - (float) $tp->amount) >= 0.005;
+        if (! $mudou || (! $era && ! $vira) || $tp->is_return || ! in_array($tipo, ['sell', 'purchase'], true)) {
+            return false;
+        }
+        if (\App\Services\Loja\ValePresente::ehUso($tp)) {
+            throw new \App\Services\Loja\LojaException('Pagamento com vale-presente não muda por aqui: apague o pagamento, que o saldo volta ao vale, e receba de novo.');
+        }
+        $credito = app(\App\Domain\Devolucao\Services\CreditoDoCliente::class);
+        if ($era) {
+            $this->updateContactBalance($tp->payment_for, $tp->valorRecebido(), 'add');
+            $credito->desfazerUsos($tp);
+        }
+        if ($vira) {
+            $credito->vencerDoCliente((int) $tp->business_id, (int) $tp->payment_for);
+            $saldo = (float) Contact::where('business_id', $tp->business_id)->whereKey($tp->payment_for)->lockForUpdate()->value('balance');
+            $usa = (float) $novo['amount'] + (float) $tp->acrescimo_multa + (float) $tp->acrescimo_juros;
+            if (round($usa * 100) > round($saldo * 100)) {
+                throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+            }
+        }
+
+        return $vira;
     }
 
     /**
@@ -6548,7 +6598,8 @@ class TransactionUtil extends Util
             $em = \Carbon::parse($inputs['paid_on'])->toDateString();
             $plano = app(\App\Services\Loja\RecebimentoDaDivida::class)->plano((int) $business_id, (int) $contact_id, (float) $recebido, $em,
                 \App\Services\Loja\CobrancaDoAtraso::dispensa($request, (int) $business_id));
-            $acrescimo = \App\Services\Loja\CobrancaDoAtraso::campos($plano['partes'], $em, $inputs['note'] ?? null);
+            $inputs['note'] = \App\Services\Loja\CobrancaDoAtraso::juntarNota($inputs['note'] ?? null, $plano['nota']); // UC-VLOJ-630
+            $acrescimo = \App\Services\Loja\CobrancaDoAtraso::campos($plano['partes'], $em, $inputs['note']);
             if ($acrescimo !== null) {
                 $inputs = ['amount' => $acrescimo['amount'] + $plano['sobra'] / 100] + $acrescimo + $inputs;
             }

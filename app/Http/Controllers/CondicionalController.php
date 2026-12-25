@@ -8,8 +8,10 @@ use App\Domain\Devolucao\Models\ConsignacaoRemessa;
 use App\Domain\Devolucao\Services\ConsignacaoDaVenda;
 use App\Domain\Devolucao\Services\VendaDoAcerto;
 use App\Services\Loja\Condicional;
+use App\Services\Loja\NotaDaCondicional;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +32,7 @@ class CondicionalController extends ConsignacaoController
         ConsignacaoDaVenda $consignacao,
         VendaDoAcerto $venda,
         private readonly Condicional $condicional,
+        private readonly NotaDaCondicional $notas,
     ) {
         parent::__construct($consignacao, $venda);
     }
@@ -47,6 +50,67 @@ class CondicionalController extends ConsignacaoController
     protected function formas(): array
     {
         return array_merge(self::FORMAS, ['credito' => 'Crédito do cliente']);
+    }
+
+    // UC-VLOJ-650 a 657 (chave `nota_da_condicional`): a nota acompanha a peça, sempre em rascunho. Só depois de a operação gravar, e
+    // sem poder derrubá-la: falta de cadastro fiscal vira aviso na gaveta.
+
+    public function store(Request $request): JsonResponse
+    {
+        return $this->comNota($request, parent::store($request), fn (array $r) => (int) $r['remessa']['id']);
+    }
+
+    public function cancelarRemessa(Request $request, int $remessa): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        $this->exigir('sell.delete');
+        $this->remessaVisivel($biz, $remessa);
+        $trava = $this->notas->travaDaSaida($biz, $remessa);
+
+        return $trava !== null ? response()->json(['mensagem' => $trava], 422) : $this->comNota($request, parent::cancelarRemessa($request, $remessa), fn () => $remessa);
+    }
+
+    public function fecharAcerto(Request $request, int $remessa): JsonResponse
+    {
+        return $this->comNota($request, parent::fecharAcerto($request, $remessa), fn () => $remessa);
+    }
+
+    public function cancelarAcerto(Request $request, int $ocorrencia): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        $this->exigir('sell.delete');
+        $remessa = (int) DB::table('devolucao_ocorrencias')->where('business_id', $biz)->where('id', $ocorrencia)->value('consignacao_remessa_id');
+        $trava = $remessa === 0 ? null : $this->notas->travaDoAcerto($biz, $ocorrencia);
+        if ($trava !== null) {
+            $this->remessaVisivel($biz, $remessa);
+
+            return response()->json(['mensagem' => $trava], 422);
+        }
+
+        return $this->comNota($request, parent::cancelarAcerto($request, $ocorrencia), fn () => $remessa);
+    }
+
+    /** "Preparar nota": a condicional que saiu antes da chave, ou a que faltava cadastro. */
+    public function nota(Request $request, int $remessa): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        $this->exigir('sell.create');
+        abort_unless($this->notas->ligada($biz), 404);
+        $this->remessaVisivel($biz, $remessa);
+        $this->notas->acompanhar($biz, $remessa, (int) auth()->id());
+
+        return response()->json($this->notas->daCondicional($biz, $remessa));
+    }
+
+    /** @param  callable(array<string, mixed>): int  $remessa */
+    private function comNota(Request $request, JsonResponse $resposta, callable $remessa): JsonResponse
+    {
+        $biz = (int) $request->session()->get('user.business_id');
+        if ($resposta->isSuccessful() && $this->notas->ligada($biz)) {
+            $this->notas->acompanhar($biz, $remessa((array) $resposta->getData(true)), (int) auth()->id());
+        }
+
+        return $resposta;
     }
 
     /** Comprovante para o cliente assinar: ?papel=80 (bobina) ou a4 (padrão). */
@@ -89,7 +153,15 @@ class CondicionalController extends ConsignacaoController
                 ->map(fn (string $nome, int $id) => ['id' => $id, 'nome' => $nome])->values()->all(),
             'prazo_padrao' => Carbon::today()->addDays($this->condicional->prazoPadrao($businessId))->toDateString(),
             'hoje' => Carbon::today()->toDateString(),
-        ];
+        ] + ($this->notas->ligada($businessId) ? ['notasVencendo' => fn () => $this->notas->vencendo($businessId, $this->lojasPermitidas($businessId))] : []);
+    }
+
+    /** @return list<int>|null nulo = todas */
+    private function lojasPermitidas(int $businessId): ?array
+    {
+        $permitidas = auth()->user()->permitted_locations($businessId);
+
+        return $permitidas === 'all' ? null : array_values(array_map('intval', (array) $permitidas));
     }
 
     protected function extrasDoAcerto(): array
@@ -161,6 +233,10 @@ class CondicionalController extends ConsignacaoController
                 ? $this->condicional->lembrete((string) ($extra->name ?: $r['revendedor']), (string) $extra->empresa, $r['numero'], $extra->devolver_ate, $detalhe['itens'])
                 : null,
         ];
+
+        if ($this->notas->ligada($businessId)) {
+            $detalhe['fiscal'] = $this->notas->daCondicional($businessId, $remessaId) + ['abrir' => (bool) auth()->user()->can('fiscal.nfe.view')];
+        }
 
         return $detalhe;
     }

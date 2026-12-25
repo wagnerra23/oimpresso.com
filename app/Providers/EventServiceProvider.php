@@ -30,6 +30,11 @@ class EventServiceProvider extends ServiceProvider
             \App\Listeners\SoltarPixDoCaixa::class,
         ],
 
+        // UC-VLOJ-660: a nota em rascunho acompanha a transferência entre CNPJs (chave `transferencia_com_nota`).
+        \App\Events\StockTransferCreatedOrModified::class => [
+            \App\Listeners\AcompanharNotaDaTransferencia::class,
+        ],
+
         // Agendador: anota o que começou e recupera a rotina que perdeu o minuto.
         \Illuminate\Console\Events\ScheduledTaskStarting::class => [RegistroDaAgenda::class.'@iniciou'],
         \Illuminate\Console\Events\ScheduledTaskFinished::class => [RegistroDaAgenda::class.'@terminou'],

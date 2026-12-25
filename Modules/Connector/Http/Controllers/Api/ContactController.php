@@ -732,9 +732,12 @@ class ContactController extends ApiController
     {
         $this->exigirPermissao('sell.payments', 'purchase.payments');
 
+        $abriu = false;
         try {
-            DB::beginTransaction();
             $this->exigirDaEmpresa((int) Auth::user()->business_id, 'accounts', $request->input('account_id'), 'account_id');
+            // Nada é lido entre abrir a transação e a fila do payContact: dois envios juntos não recebem duas vezes (UC-VLOJ-623).
+            DB::beginTransaction();
+            $abriu = true;
 
             $payment = $this->transactionUtil->payContact($request, false);
 
@@ -742,7 +745,9 @@ class ContactController extends ApiController
 
             return new CommonResource($payment);
         } catch (\Exception $e) {
-            DB::rollBack();
+            if ($abriu) {
+                DB::rollBack();
+            }
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             return $this->otherExceptions($e);

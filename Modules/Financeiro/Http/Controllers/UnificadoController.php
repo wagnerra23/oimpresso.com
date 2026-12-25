@@ -1019,10 +1019,12 @@ class UnificadoController extends Controller
             if ($aberto < 0.005) {
                 return back()->with('error', 'Este lançamento não tem valor em aberto.');
             }
+            $pelaData = null;
             if ($taxas !== null) {
                 // Primeiro multa e juros, depois o principal; o que não cabe é recusado, nunca cortado.
                 try {
                     $extra = $comAcrescimo->repartir($titulo, $informado === null ? null : (float) $informado, $dataBaixa, $taxas, $dispensar);
+                    $pelaData = $comAcrescimo->pelaData($titulo, $extra['principal'], $dataBaixa, $taxas);
                 } catch (\DomainException $e) {
                     throw ValidationException::withMessages(['valor_baixa' => $e->getMessage()]);
                 }
@@ -1031,6 +1033,7 @@ class UnificadoController extends Controller
                 $valor = $informado === null ? $aberto : min((float) $informado, $aberto);
             }
             $notaDispensa = $extra['dispensado'] > 0 ? ' · multa e juros dispensados: R$ '.number_format($extra['dispensado'] / 100, 2, ',', '.') : '';
+            $notaDispensa .= $pelaData === null ? '' : ' · '.$pelaData;
             $restante = round($aberto - $valor, 2);
             $parcial = $restante > 0.001;
             if ($parcial && ($inteiro = $titulo->bloqueioDeBaixaParcial()) !== null) {

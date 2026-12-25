@@ -13,6 +13,7 @@ use Modules\Fiscal\Http\Controllers\InstallController;
 use Modules\Fiscal\Http\Controllers\NfeCockpitController;
 use Modules\Fiscal\Http\Controllers\NfseCockpitController;
 use Modules\Fiscal\Http\Controllers\PaletteSearchController;
+use Modules\Fiscal\Http\Controllers\RascunhosController;
 use Modules\Fiscal\Http\Controllers\SpedController;
 use Modules\Fiscal\Http\Middleware\FiscalLiberado;
 
@@ -101,6 +102,14 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->middleware('throttle:20,1')->name('transporte.mdfe');
         Route::post('/transporte/cte', [TransporteController::class, 'storeCte'])
             ->middleware('throttle:20,1')->name('transporte.cte');
+
+        // Notas a transmitir (UC-VLOJ-658, 659 e 666): o que a condicional e a transferência deixaram em rascunho. Só o clique
+        // da pessoa transmite. Sem `nota_da_condicional` nem `transferencia_com_nota` ligada na empresa: 404.
+        Route::get('/rascunhos', [RascunhosController::class, 'index'])->name('rascunhos');
+        Route::get('/rascunhos/{id}', [RascunhosController::class, 'ver'])->whereNumber('id')->name('rascunhos.ver');
+        Route::post('/rascunhos/{id}/credito', [RascunhosController::class, 'credito'])->whereNumber('id')->middleware('throttle:30,1')->name('rascunhos.credito');
+        Route::post('/rascunhos/{id}/descartar', [RascunhosController::class, 'descartar'])->whereNumber('id')->middleware('throttle:30,1')->name('rascunhos.descartar');
+        Route::post('/rascunhos/{id}/transmitir', [RascunhosController::class, 'transmitir'])->whereNumber('id')->middleware('throttle:30,1')->name('rascunhos.transmitir');
 
         // ─── PR #8 Wave: SPED Fiscal EFD-ICMS/IPI ────────────────────────
         // Download TXT layout CONFAZ v3.1.1 (perfil A) por ano+mês.
