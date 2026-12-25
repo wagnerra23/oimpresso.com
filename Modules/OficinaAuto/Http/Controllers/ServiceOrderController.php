@@ -21,6 +21,7 @@ use Modules\OficinaAuto\Services\EtapasDaOs;
 use Modules\OficinaAuto\Services\FormularioDaOs;
 use Modules\OficinaAuto\Services\ListaDeOrdens;
 use Modules\OficinaAuto\Services\SituacaoNoPatio;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /**
  * ServiceOrderController — CRUD de Ordens de Serviço (Modules/OficinaAuto V0).
@@ -835,10 +836,13 @@ class ServiceOrderController extends Controller
         // D8 Security Wave 15: Policy multi-tenant + FormRequest validation.
         $this->authorize('update', $order);
 
-        if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
-            app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
-        }
-        $order->update($request->validated());
+        DB::transaction(function () use ($request, $order): void {
+            UmaPorVez::conferir($order); // outra pessoa pode ter concluído ou cancelado entre abrir esta requisição e gravar
+            if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
+                app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
+            }
+            $order->update($request->validated());
+        });
 
         return redirect('/oficina-auto/ordens-servico/' . $order->id)
             ->with('status', ['success' => 1, 'msg' => 'OS atualizada.']);
@@ -883,13 +887,16 @@ class ServiceOrderController extends Controller
 
         // Carimba o gate: pending (requested_at) + zera decisão anterior (caso reenvio
         // pós-declined → volta pra pending). status → orcamento (Observer envia WhatsApp).
-        $order->forceFill([
-            'status'                => 'orcamento',
-            'approval_requested_at' => now(),
-            'approval_link_sent_at' => null,
-            'approval_decided_at'   => null,
-            'approval_decision'     => null,
-        ])->save();
+        DB::transaction(function () use ($order): void {
+            UmaPorVez::conferir($order);
+            $order->forceFill([
+                'status'                => 'orcamento',
+                'approval_requested_at' => now(),
+                'approval_link_sent_at' => null,
+                'approval_decided_at'   => null,
+                'approval_decision'     => null,
+            ])->save();
+        });
 
         if ($jaEmOrcamento) {
             \Illuminate\Support\Facades\Cache::forget("oficina:approval_dispatched:{$order->id}");

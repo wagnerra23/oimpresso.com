@@ -121,7 +121,7 @@ passa — como tem de ser._
 > (são de layout/estado client). Ficam como contrato visual, cobertos por smoke real / visreg.
 
 - ⬜ **Modo FOCO** (sem `JanaSubNav` de ghosts) — header só breadcrumb + título + "Voltar ao chat".
-- ⬜ **Estados da CTA** `idle → Ativando… → Pro ativo · 14 dias grátis` (mock client-side).
+- ⬜ **CTA honesta**: `Ativar Jana Pro` avisa que a ativação é feita pela equipe e que nada foi cobrado nem ativado.
 - ⬜ **Atalhos de teclado** `⌘/Ctrl+Enter` ativa · `Esc` volta ao chat.
 - ⬜ **Cabe em 1280px** (Larissa) sem rolar muito; comparação + preço + confiança visíveis.
 - ⬜ **Tokens canon** `bg-primary` roxo (ADR 0190), `text-success`, zero `blue-*`/emoji.

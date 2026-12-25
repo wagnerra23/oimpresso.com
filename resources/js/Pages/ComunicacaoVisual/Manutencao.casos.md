@@ -127,3 +127,40 @@ Status: 🧪
 Teste: `ManutencaoContratoTest`.
 
 Status: 🧪
+
+## Depois do percurso de 24/12
+
+### UC-CVMAN-15 · Cliente sem OS também tem ida marcada · `must`
+
+**Dado** o chamado de cliente que não tem OS aqui, como a visita do contrato **Quando** marco a ida **Então** ela entra na agenda e no dia da pessoa, sem virar OS; o chamado só fecha com o que foi feito. Horário depois do prazo combinado avisa.
+Teste: `ManutencaoContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMAN-16 · Ida cancelada libera marcar outra · `must`
+
+**Dada** a ida cancelada **Então** o chamado aceita nova data. **Quando** cancelo o chamado **Então** a pessoa fica livre no horário.
+Teste: `ManutencaoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMAN-17 · Contrato novo não nasce atrasado · `must`
+
+**Dado** o contrato cadastrado depois do dia da visita **Então** o prazo conta do cadastro; o que já existia e não teve a visita atrasa de verdade.
+Teste: `ManutencaoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMAN-18 · Valor por mês e serviço da lista · `must` `[V0]`
+
+**Então** o contrato mostra quanto cobra por mês, separado dos serviços com preço. **Quando** abro o chamado **Então** o serviço vem da lista do contrato daquele cliente, e a tela explica quando não há garantia cadastrada.
+Teste: `ManutencaoContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMAN-19 · O chamado acompanha a OS que nasceu dele · `must` `[V0]`
+
+**Dado** o chamado que virou orçamento e OS **Quando** a OS é entregue **Então** o chamado diz isso e oferece fechar. No link e no PDF, o serviço do chamado sai por unidade, sem metro quadrado.
+Teste: `ManutencaoContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪

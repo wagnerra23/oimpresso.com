@@ -1,4 +1,5 @@
 // As funções da oficina dentro do detalhe da OS. Cada seção só existe com a função dela ligada na empresa.
+import { Link } from '@inertiajs/react';
 import { MoreHorizontal } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -17,6 +18,13 @@ import { dia, diaHora, reais, sim, type RecursosDaOs } from './tipos';
 
 type Fato = [rotulo: string, valor: ReactNode, alerta?: boolean];
 interface Props { os: DetalheOs; d: RecursosDaOs; abrir: (a: Acao) => void }
+
+/** Por que o gasto com a mão de obra ficou fora do lucro, e o que fazer. */
+const SEM_MAO_DE_OBRA = {
+  equipe: '',
+  custo: '. Informe o custo da hora da equipe em Gestão, Ajustes, Peças',
+  tempo: '. Marque o tempo gasto na mão de obra desta OS',
+};
 
 function Fatos({ fatos }: { fatos: Array<Fato | null | false> }) {
   const conhecidos = fatos.filter((f): f is Fato => Array.isArray(f) && f[1] !== null && f[1] !== undefined && f[1] !== '');
@@ -113,6 +121,8 @@ export function SecoesDoServico({ os, d, abrir }: Props) {
   const f = d.ficha;
   const pronta = os.status === 'concluida';
   const encerrada = os.status === 'entregue' || os.status === 'cancelada';
+  const teste = d.eventos.filter((e) => e.tipo === 'teste_de_rua').sort((x, y) => y.id - x.id)[0];
+  const retornos = d.eventos.filter((e) => e.tipo === 'retorno');
   const conversas = d.eventos.filter((e) => e.tipo === 'conversa').length;
   const contrato = on('frota') && d.aprovacao !== undefined && d.aprovacao !== 'sem_contrato';
   const espera = d.parada ? ([['aprovação', d.parada.aprovacao], ['peça', d.parada.peca], ['box', d.parada.box]] as const).filter(([, h]) => h >= 1) : [];
@@ -152,7 +162,7 @@ export function SecoesDoServico({ os, d, abrir }: Props) {
       {contrato || (d.planos ?? []).length > 0 ? (
         <Secao titulo="Frota e manutenção">
           <Fatos fatos={[
-            contrato && ['Aprovação', { dispensada: 'Dentro do limite', pendente: 'Falta o gestor aprovar', aprovada: 'Aprovada', sem_limite: 'Sem limite', sem_contrato: '' }[d.aprovacao ?? 'sem_contrato'], d.aprovacao === 'pendente'],
+            contrato && ['Aprovação', { dispensada: 'Dentro do limite', pendente: 'Falta o gestor aprovar', aprovada: 'Aprovada', sem_limite: 'Sempre pede aprovação', sem_contrato: '' }[d.aprovacao ?? 'sem_contrato'], d.aprovacao === 'pendente'],
             contrato && ['Pedido do cliente', f.pedido_cliente || 'Não informado'],
             espera.length > 0 && ['Parado por', espera.map(([n, h]) => `${n}: ${h.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} h`).join(', ')],
             d.contestada === true && ['Contestação', 'Em aberto, fora da fatura', true],
@@ -183,6 +193,7 @@ export function SecoesDoServico({ os, d, abrir }: Props) {
           <Fatos fatos={[
             ['Deixado por', f.deixado_por], ['Retirado por', f.retirado_por], ['Retirada autorizada por', f.retirada_autorizada_por], ['Objetos no carro', f.objetos_deixados],
             ['Qualidade', f.qualidade_em ? `Conferida por ${d.nomes.pessoas[f.qualidade_por ?? 0] ?? 'alguém'} em ${diaHora(f.qualidade_em)}` : null],
+            ['Teste de rua', teste ? `${Number(teste.dados.rodou).toLocaleString('pt-BR')} km em ${diaHora(teste.created_at)}` : null],
             ['Cliente avisado', f.pronto_avisado_em ? diaHora(f.pronto_avisado_em) : null],
             d.ve_valores && typeof d.falta_receber === 'number' && d.falta_receber > 0 && ['Falta receber', reais(d.falta_receber), true],
           ]} />
@@ -213,6 +224,17 @@ export function SecoesDoServico({ os, d, abrir }: Props) {
               ))}
             </ul>
           ) : <p className="mb-3 text-muted-foreground">Nenhum item com garantia.</p>}
+          {retornos.length > 0 ? (
+            <ul className="mb-3">
+              {retornos.map((e) => (
+                <li key={e.id} className="py-1 text-foreground">
+                  Voltou em {diaHora(e.created_at)}:{' '}
+                  <Link href={`/oficina-auto/ordens-servico/${String(e.dados.os)}`} className="font-medium text-primary underline-offset-2 hover:underline">OS #{String(e.dados.os)}</Link>
+                  {e.dados.tipo === 'garantia' ? ', na garantia' : ', serviço cobrado'}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <Botoes abrir={abrir} acoes={[['O carro voltou', a.retorno]]} />
         </Secao>
       ) : null}
@@ -277,9 +299,15 @@ export function SecoesDaCobranca({ os, d, abrir }: Props) {
           <Fatos fatos={[
             ['Receita', reais(l.receita)], l.pecas > 0 && ['Peças', reais(-l.pecas)], l.terceiros > 0 && ['Serviço de fora', reais(-l.terceiros)], l.mao_de_obra > 0 && ['Horas da equipe', reais(-l.mao_de_obra)],
             l.cartao > 0 && ['Taxa do cartão', reais(-l.cartao)], l.comissao > 0 && ['Comissão', reais(-l.comissao)], l.recuperado > 0 && ['Devolvido pelo fornecedor', reais(l.recuperado)],
-            ['Lucro', <b key="l" className={cn('text-base font-semibold', l.lucro < 0 && 'text-destructive-fg')}>{reais(l.lucro)}{l.margem_pct === null ? '' : ` (${l.margem_pct.toLocaleString('pt-BR')}%)`}</b>],
+            // Faltando gasto, isto ainda não é o lucro: sem percentual e sem destaque.
+            l.sem_custo.length > 0 || l.falta_na_mao_de_obra ? ['Sobra até aqui', reais(l.lucro)] : ['Lucro', <b key="l" className={cn('text-base font-semibold', l.lucro < 0 && 'text-destructive-fg')}>{reais(l.lucro)}{l.margem_pct === null ? '' : ` (${l.margem_pct.toLocaleString('pt-BR')}%)`}</b>],
           ]} />
-          {l.sem_custo.length > 0 ? <p className="text-xs text-warning-fg">Sem custo informado, o lucro real é menor: {l.sem_custo.join(', ')}.</p> : null}
+          {l.sem_custo.length > 0 ? <p className="text-xs text-warning-fg">Sem custo informado, o lucro real é menor: {[...new Set(l.sem_custo)].join(', ')}.</p> : null}
+          {l.falta_na_mao_de_obra ? (
+            <p className="text-xs text-warning-fg">
+              O gasto com a mão de obra não entrou nesta conta{SEM_MAO_DE_OBRA[l.falta_na_mao_de_obra]}.
+            </p>
+          ) : null}
         </Secao>
       ) : null}
 

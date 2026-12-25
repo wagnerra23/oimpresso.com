@@ -2074,6 +2074,7 @@ Como empresa que compra de fornecedor, quero que a NF-e que chega pela SEFAZ e a
 - [x] Upload grava com `origem=upload`, sem NSU — UC-NFENT-02
 - [x] Nota emitida para outro CNPJ é recusada e nada é gravado (Tier 0, ADR 0093) — UC-NFENT-03
 - [x] A mesma chave não entra duas vezes na empresa — UC-NFENT-04
+- [x] A nota que a busca na SEFAZ só tinha em resumo é completada pelo XML enviado, sem virar outra nota — UC-NFENT-06
 - [x] Atrás da flag `nfebrasil.entrada_xml_enabled`, desligada por padrão — UC-NFENT-05
 - [ ] Rota e tela de envio do arquivo (fase 4, tela de conferência)
 

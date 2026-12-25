@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class CampoDaInstalacao
 {
-    public function __construct(private readonly RecursosDaGrafica $recursos, private readonly FotosDeCampo $fotos, private readonly ExtrasNoLocal $extras) {}
+    public function __construct(private readonly RecursosDaGrafica $recursos, private readonly FotosDeCampo $fotos, private readonly ExtrasNoLocal $extras, private readonly PendenciasDaOs $pendencias) {}
 
     /**
      * O que será instalado, para quem está no local: peças, medidas, material e arte, sem preço nenhum. Não depende de
@@ -36,13 +36,18 @@ final class CampoDaInstalacao
     }
 
     /** @return array<string, mixed>|null */
-    public function montar(int $businessId, int $id, bool $veValor): ?array
+    public function montar(int $businessId, int $id, bool $veValor, bool $podeAcertar = false): ?array
     {
         $ligado = $this->recursos->daEmpresa($businessId);
-        if (! $ligado['equipe_de_rua'] && ! $ligado['extras_no_local']) {
+        if (! $ligado['equipe_de_rua'] && ! $ligado['extras_no_local'] && ! $ligado['pendencias']) {
             return null;
         }
         $i = DB::table('cv_instalacoes')->where('business_id', $businessId)->where('id', $id)->first(['os_id', 'chegada_em', 'saida_em', 'minutos_no_local', 'exige_json', 'ida']);
+        // Segurança e carga travam a chegada: quem está no local precisa ver e conferir daqui (UC-CVRUA-25).
+        $conferir = $i->os_id === null ? [] : $this->pendencias->daEquipe($businessId, (int) $i->os_id);
+        if (! $ligado['equipe_de_rua'] && ! $ligado['extras_no_local'] && $conferir === []) {
+            return null;
+        }
         $iso = fn ($v) => $v === null ? null : Carbon::parse($v)->toIso8601String();
         $rua = $ligado['equipe_de_rua'] && $i->os_id !== null;
         $ocorrencias = ! $rua ? collect() : DB::table('comvis_ocorrencias')->where('business_id', $businessId)->where('instalacao_id', $id)->orderBy('id')->get();
@@ -53,6 +58,8 @@ final class CampoDaInstalacao
             'extras_no_local' => $ligado['extras_no_local'] && $i->os_id !== null,
             'ida' => $i->ida, 'chegada_em' => $iso($i->chegada_em), 'saida_em' => $iso($i->saida_em), 'minutos_no_local' => (int) $i->minutos_no_local,
             'pede_risco' => in_array('risco', json_decode((string) $i->exige_json, true) ?: [], true),
+            'risco_hoje' => $ocorrencias->contains(fn ($o) => $o->tipo === 'risco' && Carbon::parse($o->created_at)->gte(Carbon::today())),
+            'pendencias' => $conferir, 'pode_acertar' => $podeAcertar && $rua,
             'ocorrencias' => $ocorrencias->map(fn ($o) => ['id' => (int) $o->id, 'tipo' => $o->tipo, 'descricao' => $o->descricao, 'responsavel' => $o->responsavel, 'acerto' => $o->acerto,
                 'custo' => $veValor ? (float) $o->custo : null, 'resolvida' => $o->resolvida_em !== null, 'quando' => $iso($o->created_at), 'dados' => json_decode((string) $o->dados_json, true) ?: null,
                 'fotos' => ($fotos[(int) $o->id] ?? collect())->values()->all()])->all(),

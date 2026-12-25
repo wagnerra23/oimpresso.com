@@ -16,17 +16,15 @@ use Modules\ComunicacaoVisual\Entities\Os;
  * Serviço a mais pedido no local (US-COMVIS-065): a equipe só faz depois do sim do cliente pelo link. O sim vira uma
  * linha de cobrança da OS, que entra na venda como serviço; esperando ou recusado, nada é cobrado.
  *
- * Só o sha256 do token fica no banco, e a empresa vem dele. Vale 48 horas. Tier 0 (ADR 0093).
+ * Só o sha256 do token fica no banco, e a empresa vem dele. Vale 48 horas. Link perdido se gera de novo, e o antigo deixa de
+ * valer; pedido que não vai mais acontecer se cancela, com o nome de quem cancelou. Tier 0 (ADR 0093).
  */
 final class ExtrasNoLocal
 {
     /** @return array{id: int, link: string, expira_em: string} o link só aparece aqui */
     public function pedir(int $businessId, int $osId, ?int $instalacaoId, string $descricao, string|int|float $valor, ?int $userId): array
     {
-        $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->first(['id', 'numero', 'transaction_id', 'status_etapa']) ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
-        if ($os->transaction_id !== null || in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já foi encerrada: faça outro orçamento.");
-        }
+        $this->exigirAberta($businessId, $osId);
         $valor = round((float) $valor, 2);
         if (trim($descricao) === '' || $valor <= 0 || $valor > 9999999) {
             throw new \DomainException('Diga o serviço e o valor.');
@@ -39,6 +37,56 @@ final class ExtrasNoLocal
             'token_hash' => hash('sha256', $token), 'expira_em' => now()->addHours(48), 'situacao' => 'esperando', 'user_id' => $userId]);
 
         return ['id' => (int) $e->id, 'link' => url("/extra-cv/{$token}"), 'expira_em' => $e->expira_em->toIso8601String()];
+    }
+
+    /** O link se perdeu ou venceu: sai outro para o mesmo pedido, e o de antes deixa de abrir. @return array{id: int, link: string, expira_em: string} */
+    public function novoLink(int $businessId, int $id): array
+    {
+        return DB::transaction(function () use ($businessId, $id) {
+            $e = $this->esperando($businessId, $id);
+            $this->exigirAberta($businessId, (int) $e->os_id);
+            $token = Str::random(48);
+            $e->forceFill(['token_hash' => hash('sha256', $token), 'expira_em' => now()->addHours(48)])->save();
+
+            return ['id' => (int) $e->id, 'link' => url("/extra-cv/{$token}"), 'expira_em' => $e->expira_em->toIso8601String()];
+        });
+    }
+
+    public function cancelar(int $businessId, int $id, ?int $userId): ExtraNoLocal
+    {
+        return DB::transaction(function () use ($businessId, $id, $userId) {
+            $e = $this->esperando($businessId, $id);
+            $quem = DB::table('users')->where('business_id', $businessId)->where('id', $userId)->first(['first_name', 'last_name']);
+            $e->forceFill(['situacao' => 'cancelado', 'decidido_por' => $quem === null ? null : mb_substr(trim($quem->first_name.' '.$quem->last_name), 0, 120), 'decidido_em' => now()])->save();
+
+            return $e;
+        });
+    }
+
+    /** Nulo = pedido que não é desta empresa, ou feito fora de uma instalação. */
+    public function instalacaoDoPedido(int $businessId, int $id): ?int
+    {
+        $i = DB::table('comvis_extras')->where('business_id', $businessId)->where('id', $id)->value('instalacao_id');
+
+        return $i === null ? null : (int) $i;
+    }
+
+    private function esperando(int $businessId, int $id): ExtraNoLocal
+    {
+        $e = ExtraNoLocal::query()->where('comvis_extras.business_id', $businessId)->whereKey($id)->lockForUpdate()->first() ?? throw (new ModelNotFoundException)->setModel(ExtraNoLocal::class, [$id]);
+        if ($e->situacao !== 'esperando') {
+            throw new \DomainException($e->situacao === 'cancelado' ? 'Este pedido já foi cancelado.' : 'O cliente já respondeu este pedido.');
+        }
+
+        return $e;
+    }
+
+    private function exigirAberta(int $businessId, int $osId): void
+    {
+        $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->first(['id', 'numero', 'transaction_id', 'status_etapa']) ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
+        if ($os->transaction_id !== null || in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
+            throw new \DomainException('A '.NumeroDaOs::com($os->numero).' já foi encerrada: faça outro orçamento.');
+        }
     }
 
     /** O que o cliente vê. Nulo = token que não existe. @return array{empresa: string, os: string, descricao: string, valor: float, situacao: string}|null */
@@ -62,7 +110,7 @@ final class ExtrasNoLocal
         DB::transaction(function () use ($token, $aceita, $nome, $ip) {
             $e = $this->doToken($token, true) ?? throw new \DomainException('Este link não existe.');
             if ($e->situacao !== 'esperando') {
-                throw new \DomainException('Este pedido já foi respondido.');
+                throw new \DomainException($e->situacao === 'cancelado' ? 'A empresa cancelou este pedido.' : 'Este pedido já foi respondido.');
             }
             if ($e->expira_em->isPast()) {
                 throw new \DomainException('Este link venceu. Peça outro à empresa.');

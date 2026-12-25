@@ -14,6 +14,7 @@ use Modules\OficinaAuto\Http\Requests\StoreServiceOrderItemRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateServiceOrderItemRequest;
 use Modules\OficinaAuto\Services\AprovacaoDosItens;
 use Modules\OficinaAuto\Services\ServiceOrderItemService;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /**
  * Wave 1.3 US-OFICINA-027 — HTTP layer pra `oficina_service_order_items`.
@@ -38,8 +39,6 @@ use Modules\OficinaAuto\Services\ServiceOrderItemService;
  */
 class ServiceOrderItemController extends Controller
 {
-    private const MSG_FECHADA = 'Esta OS já foi concluída ou cancelada: a venda e o estoque dela já foram lançados. Abra outra OS para o serviço a mais.';
-
     public function __construct(
         private readonly ServiceOrderItemService $service,
         private readonly AprovacaoDosItens $aprovacao,
@@ -55,18 +54,18 @@ class ServiceOrderItemController extends Controller
     {
         // Policy sameTenant — defesa em profundidade (Service ainda rechecará).
         $this->authorize('update', $order);
-        abort_if($order->itensFechados(), 422, self::MSG_FECHADA);
+        abort_if($order->itensFechados(), 422, UmaPorVez::FECHADA);
 
         $businessId = (int) ($request->user()->business_id ?? 0);
-        $this->aprovacao->antesDeMudar($order);
-
+        $item = null;
         try {
-            $item = $this->service->addItem($businessId, $order->id, $this->semPrecoDeQuemNaoVe($request->validated()));
+            // UC-OBD-17: item novo depois do sim do cliente pede outro sim. O envio segue no botão da tela.
+            $novoSim = $this->mudando($order, function () use (&$item, $businessId, $order, $request): void {
+                $item = $this->service->addItem($businessId, $order->id, $this->semPrecoDeQuemNaoVe($request->validated()));
+            });
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
-        // UC-OBD-17: item novo depois do sim do cliente pede outro sim. O envio segue no botão da tela.
-        $novoSim = $this->aprovacao->depoisDeMudar($order);
 
         return response()->json([
             'precisa_nova_aprovacao' => $novoSim,
@@ -92,7 +91,7 @@ class ServiceOrderItemController extends Controller
         ServiceOrderItem $item,
     ): JsonResponse {
         $this->authorize('update', $order);
-        abort_if($order->itensFechados(), 422, self::MSG_FECHADA);
+        abort_if($order->itensFechados(), 422, UmaPorVez::FECHADA);
 
         // Tier 0 hardening: garante que o item pertence à OS da URL (não só ao biz).
         // Sem isso, biz=164 poderia editar item da OS #1 passando como /ordens-servico/2/items/1.
@@ -101,9 +100,7 @@ class ServiceOrderItemController extends Controller
             app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
         }
 
-        $this->aprovacao->antesDeMudar($order);
-        $item->fill($this->semPrecoDeQuemNaoVe($request->validated()))->save();
-        $novoSim = $this->aprovacao->depoisDeMudar($order);
+        $novoSim = $this->mudando($order, fn () => $item->fill($this->semPrecoDeQuemNaoVe($request->validated()))->save());
 
         return response()->json([
             'precisa_nova_aprovacao' => $novoSim,
@@ -125,15 +122,24 @@ class ServiceOrderItemController extends Controller
     public function destroy(Request $request, ServiceOrder $order, ServiceOrderItem $item): JsonResponse
     {
         $this->authorize('update', $order);
-        abort_if($order->itensFechados(), 422, self::MSG_FECHADA);
+        abort_if($order->itensFechados(), 422, UmaPorVez::FECHADA);
 
         abort_unless($item->service_order_id === $order->id, 404);
 
-        $this->aprovacao->antesDeMudar($order);
-        $item->delete();
-        $novoSim = $this->aprovacao->depoisDeMudar($order);
+        $novoSim = $this->mudando($order, fn () => $item->delete());
 
         return response()->json(['deleted' => true, 'id' => $item->id, 'precisa_nova_aprovacao' => $novoSim]);
+    }
+
+    /** Muda o item com a OS travada e aberta. Devolve true quando falta novo sim do cliente. */
+    private function mudando(ServiceOrder $order, \Closure $mudar): bool
+    {
+        return UmaPorVez::comAbertaTravada($order, function () use ($order, $mudar): bool {
+            $this->aprovacao->antesDeMudar($order);
+            $mudar();
+
+            return $this->aprovacao->depoisDeMudar($order);
+        });
     }
 
     /**

@@ -41,6 +41,7 @@ class Kernel extends HttpKernel
             // "fail loud not silent" — fallbacks WARN/ERROR têm rastreabilidade
             // automática. Posicionado APÓS StartSession (precisa session ativa).
             \App\Http\Middleware\LogContextMiddleware::class,
+            \App\Http\Middleware\EncerraOutrosAcessos::class,
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
@@ -55,6 +56,7 @@ class Kernel extends HttpKernel
             // ADR 0475 (U1-01): empresa num espaço (ex.: associação) não abre Vendas, Fiscal, Estoque
             // nem Produção pelo endereço; /home leva ao início do espaço. Regra em config/espacos.php.
             \App\Http\Middleware\RespeitaEspacoDaEmpresa::class,
+            \App\Http\Middleware\RegistraExportacao::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             // PR C1 (ADR 0476 D3 · C1-07): empresa VivaFibro com teste encerrado ou mensalidade
             // vencida grava só o que é clínico; o resto fica em só leitura (403 com aviso). GET nunca é barrado;
@@ -88,10 +90,11 @@ class Kernel extends HttpKernel
         'envio.unico' => \App\Http\Middleware\EnvioUnico::class,
         'filtro.simples' => \App\Http\Middleware\FiltroSimples::class,
         'periodo.fechado' => \App\Http\Middleware\PeriodoFechado::class,
+        'um.por.vez' => \App\Http\Middleware\UmPorVez::class,
         'auth' => \App\Http\Middleware\Authenticate::class,
         'confere.leitura' => \App\Http\Middleware\ConfereLeitura::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
-        'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,
+        'auth.session' => \App\Http\Middleware\EncerraOutrosAcessos::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
         'can' => \Illuminate\Auth\Middleware\Authorize::class,
         'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,

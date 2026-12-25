@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\Acesso\ModelosDeFuncao;
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Routing\Route;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Passport\Passport;
+use Spatie\Permission\Models\Permission;
 use Tests\Support\EmpresaVizinha;
 use Tests\Support\EstoqueFixture;
 
@@ -20,14 +22,14 @@ uses(DatabaseTransactions::class);
  * Rota nova que grava sem conferir permissão deixa este teste vermelho: confira a permissão no controller,
  * não some a rota aqui.
  */
-const TABELAS_DE_REGISTRO = ['sessions', 'cache', 'activity_log', 'oauth_access_tokens', 'users', 'licenca_log', 'error_groups', 'notifications', 'voz_sinais'];
+const TABELAS_DE_REGISTRO = ['sessions', 'cache', 'activity_log', 'oauth_access_tokens', 'users', 'licenca_log', 'error_groups', 'notifications', 'voz_sinais', 'acesso_aparelhos', 'acesso_entradas'];
 const SO_O_QUE_E_DA_PESSOA = [ // o comando filtra pelo dono (created_by, user_id, comment_by)
     'DELETE essentials/todo/{todo}',
     'DELETE essentials/todo/delete-comment/{id}',
     'DELETE essentials/reminder/{reminder}',
 ];
 
-it('usuário sem nenhuma permissão não muda dinheiro, estoque nem cadastro da própria empresa', function () {
+it('quem não tem permissão de gravar não muda dinheiro, estoque nem cadastro da própria empresa', function (array $permissoes) {
     if (! EstoqueFixture::schemaReady()) {
         $this->markTestSkipped('Precisa do banco MySQL da lane.');
     }
@@ -41,6 +43,9 @@ it('usuário sem nenhuma permissão não muda dinheiro, estoque nem cadastro da 
     expect($empresa->semear())->toBeGreaterThan(300);
     $id = EmpresaVizinha::ID;
     $pessoa = User::factory()->create(['business_id' => EmpresaVizinha::EMPRESA, 'user_type' => 'user', 'allow_login' => 1]);
+    foreach ($permissoes as $p) {
+        $pessoa->givePermissionTo(Permission::findOrCreate($p, 'web'));
+    }
 
     $escritas = [];
     DB::listen(function ($q) use (&$escritas) {
@@ -82,4 +87,7 @@ it('usuário sem nenhuma permissão não muda dinheiro, estoque nem cadastro da 
         }
     }
     expect($abertas)->toBe([]);
-});
+})->with([
+    'sem nenhuma permissão' => [[]],
+    'modelo só de consulta' => fn () => collect(ModelosDeFuncao::todos())->firstWhere('chave', 'contador')['permissoes'],
+]);

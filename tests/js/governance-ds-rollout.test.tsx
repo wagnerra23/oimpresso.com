@@ -107,12 +107,13 @@ describe('DS Rollout · o placar (Ledger)', () => {
 });
 
 describe('DS Rollout · o censo e a conformidade da própria tela', () => {
-  it('UC-DSR-02 · ds-ledger.mjs --json mede o piloto Produto como fora em tokens e primitivos', () => {
+  it('UC-DSR-02 · ds-ledger.mjs --json mede o piloto Produto: sem cor crua, ainda fora nos primitivos', () => {
     const out = execFileSync('node', ['scripts/ds-ledger.mjs', '--json'], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
     const census = JSON.parse(out);
     const produto = census.ledger.find((r: any) => r.screen === 'Produto');
     expect(produto, 'linha Produto ausente do censo').toBeTruthy();
-    expect(produto.cells.tokens).toBe('no');
+    // Zerou em 25/12/2026, com a edição em massa na tela nova. Voltou a 'no'? Alguém pôs cor crua no Produto.
+    expect(produto.cells.tokens).toBe('yes');
     expect(produto.cells.primitivos).toBe('no');
     // e o censo nunca mede probe/dark (UC-DSR-03 do lado do gerador)
     expect(census.ledger.filter((r: any) => !r.reference).every((r: any) => r.cells.probe === 'na' && r.cells.dark === 'na')).toBe(true);
