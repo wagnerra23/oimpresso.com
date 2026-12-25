@@ -64,7 +64,7 @@ export interface PecaOs {
   acabamentos: string[];
 }
 export interface ArquivoOs { id: number; nome: string; url: string }
-export interface InstalacaoOs { id: number; inicio: string | null; fim: string | null; veiculo: string | null; status: string }
+export interface InstalacaoOs { id: number; inicio: string | null; fim: string | null; veiculo: string | null; status: string; /** Equipe ou terceirizado. */ quem?: string | null; /** Só na que espera nova data. */ faltou?: string | null }
 export interface ApontamentoOs {
   id: number;
   operador: string | null;
@@ -458,10 +458,12 @@ export default function Ordem({
                             {inst.fim ? ` até ${inst.fim.slice(11, 16)}` : ''}
                           </span>
                           {inst.veiculo && <span className="text-muted-foreground">· {inst.veiculo}</span>}
+                          {inst.quem && <span className="text-muted-foreground">· {inst.quem}</span>}
                           <Badge variant={tom}>{rotulo}</Badge>
                           <Button type="button" variant="ghost" size="sm" className="ml-auto" asChild>
                             <Link href={`/comunicacao-visual/instalacoes/${inst.id}`}>Abrir</Link>
                           </Button>
+                          {inst.faltou && <p className="basis-full text-muted-foreground">{inst.faltou}</p>}
                           {mudancas?.ligado.mudar_instalacao && podeAgendar && !encerrada && !['concluida', 'cancelada'].includes(inst.status) && (
                             <MudarInstalacao inst={inst} veValor={podeVerOrcamento} ocupado={ocupado} agir={agir} enviar={enviar} />
                           )}

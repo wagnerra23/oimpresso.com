@@ -139,7 +139,7 @@ describe('Atenção do dia', () => {
 
   it('UC-CVTER-01 o documento vencido do terceirizado aparece em vermelho, e o serviço feito mostra o que falta pagar', () => {
     render(<Terceirizados os={[]} terceirizados={[{ id: 1, contato_id: null, nome: 'Instala T', cidade: null, telefone: null, valor_servico: '100.00', ativo: true, documentos: [{ nome: 'NR-35', validade: '2026-01-01', vencido: true }], a_pagar: '100.00', servicos: [{ id: 9, os: '1', dia: '2026-10-10T09:00:00', status: 'concluida', valor: '100.00' }] }]} />);
-    expect(screen.getByText('NR-35 até 01/01/2026')).toBeTruthy();
+    expect(screen.getByText('NR-35 venceu em 01/01/2026')).toBeTruthy();
     expect(screen.getByText(/A pagar/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Já paguei' })).toBeTruthy();
   });

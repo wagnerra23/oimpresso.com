@@ -120,6 +120,18 @@ it('UC-CVAG-09 · a visita técnica ocupa a pessoa na semana, com a função lig
     expect($ids())->toBe([$minha]);
 });
 
+it('UC-CVAG-10 · a lista de OS e os blocos da semana dizem de quem é o serviço, e a ida de manutenção aparece sem a função de visita', function () {
+    $cli = DB::table('contacts')->insertGetId(['business_id' => $this->biz->id, 'type' => 'customer', 'name' => 'Padaria Exemplo', 'mobile' => '48 90000-0000', 'created_by' => $this->a->id, 'created_at' => now(), 'updated_at' => now()]);
+    $orc = DB::table('comvis_orcamentos')->insertGetId(['business_id' => $this->biz->id, 'numero' => 'AG'.substr(uniqid(), -9), 'contato_id' => $cli, 'data_emissao' => '2026-10-10', 'status' => 'aprovado', 'subtotal' => 1, 'total' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('comvis_os')->where('id', $this->os)->update(['orcamento_id' => $orc]);
+    $ida = DB::table('comvis_visitas')->insertGetId(['business_id' => $this->biz->id, 'contato_id' => $cli, 'tipo' => 'manutencao', 'tecnico_id' => $this->a->id, 'inicio' => '2026-10-21 13:00:00', 'fim' => '2026-10-21 14:00:00', 'status' => 'agendada', 'created_at' => now(), 'updated_at' => now()]);
+    $user = $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz);
+    app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->definir($this->biz->id, 'manutencao', true, null);
+    expect(collect(cvAgendaPagina($this, $user)['props']['os'])->firstWhere('id', $this->os)['cliente'])->toBe('Padaria Exemplo')
+        ->and(collect(cvAgendaPagina($this, $user, [], 'instalacoes')['props']['instalacoes'])->firstWhere('id', $this->naSemana)['cliente'])->toBe('Padaria Exemplo')
+        ->and(cvAgendaPagina($this, $user, [], 'visitas')['props']['visitas'][0])->toMatchArray(['id' => $ida, 'cliente' => 'Padaria Exemplo', 'manutencao' => true]);
+});
+
 it('UC-CVAG-02 · equipe e OS do formulário são só desta empresa, e OS concluída fica fora', function () {
     $pagina = cvAgendaPagina($this, $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz));
 

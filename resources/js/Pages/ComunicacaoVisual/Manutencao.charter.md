@@ -17,7 +17,7 @@ Atendimento e coordenador, depois que a obra foi entregue. Monitor 1280px.
 ## Objetivo desta página
 
 1. **Chamados** com prazo, o estourado em cima.
-2. **Resolver** sem cobrar na garantia, ou virar orçamento.
+2. **Resolver** sem cobrar na garantia, ou virar orçamento. Com OS, a volta é uma instalação dela; sem OS, uma ida na agenda.
 3. **Contratos** com a visita do período e a lista do mês que o cliente confere.
 
 Contrato comportamental: [`Manutencao.casos.md`](Manutencao.casos.md).

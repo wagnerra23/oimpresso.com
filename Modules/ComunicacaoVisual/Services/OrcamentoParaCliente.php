@@ -35,7 +35,10 @@ final class OrcamentoParaCliente
 
         $itens = DB::table('comvis_orcamento_itens')->where('business_id', $businessId)->where('orcamento_id', $orc->id)
             ->orderBy('ordem')->orderBy('id')
-            ->get(['descricao', 'largura_m', 'altura_m', 'quantidade', 'subtotal', 'valor_acabamentos', 'acabamentos_json', 'preco_origem']);
+            ->get(['descricao', 'largura_m', 'altura_m', 'quantidade', 'subtotal', 'valor_acabamentos', 'acabamentos_json', 'preco_origem', 'material_id']);
+        // Serviço de manutenção não tem medida: a conta usa 1 × 1, e o cliente não pode ler metro quadrado numa troca de fonte.
+        $daManutencao = DB::table('comvis_chamados')->where('business_id', $businessId)->where('orcamento_id', $orc->id)->exists() || DB::table('comvis_medicoes')->where('business_id', $businessId)->where('orcamento_id', $orc->id)->exists();
+        $semMedida = fn (object $i): bool => $i->preco_origem === 'peca' || ($daManutencao && $i->material_id === null && (float) $i->largura_m === 1.0 && (float) $i->altura_m === 1.0);
 
         $cliente = $orc->contato_id
             ? DB::table('contacts')->where('business_id', $businessId)->where('id', $orc->contato_id)
@@ -57,7 +60,7 @@ final class OrcamentoParaCliente
                 'subtotal'          => (float) $i->subtotal,
                 'valor_acabamentos' => (float) ($i->valor_acabamentos ?? 0),
                 'acabamentos'       => self::acabamentos($i->acabamentos_json),
-            ] + ($i->preco_origem !== 'peca' ? [] : ['por_peca' => true]))->all(),
+            ] + ($semMedida($i) ? ['por_peca' => true] : []))->all(),
             'subtotal'         => (float) $orc->subtotal,
             'desconto'         => (float) $orc->desconto,
             'acabamentos'      => (float) ($orc->acabamentos ?? 0),

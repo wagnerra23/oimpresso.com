@@ -240,7 +240,7 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar, cam
         {servico && (servico.itens.length > 0 || servico.arquivos.length > 0 || servico.observacoes) && <OQueInstalar servico={servico} />}
         <AvisoDaFila esperando={fila.esperando} recusa={fila.recusa} sessaoVenceu={fila.sessaoVenceu} onMandar={() => void fila.esvaziar()} />
         {ia && comprovante.foto_depois && <CompararFoto instalacaoId={instalacao.id} />}
-        {campo && <NoLocal id={instalacao.id} campo={campo} pode={podeRegistrar && !fechada} />}
+        {campo && <NoLocal id={instalacao.id} campo={campo} pode={podeRegistrar && !fechada} telefone={instalacao.telefone} />}
 
         <Card data-contract="checklist">
           <CardHeader>

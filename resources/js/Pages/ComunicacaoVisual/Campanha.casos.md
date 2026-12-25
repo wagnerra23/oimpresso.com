@@ -127,3 +127,33 @@ Status: 🧪
 Teste: `RedeDeLojasContratoTest`.
 
 Status: 🧪
+
+## Depois do percurso de 24/12
+
+### UC-CVRED-18 · Nova loja sem planilha · `must` `[V0]`
+
+**Quando** cadastro uma loja na tela **Então** ela entra com o modelo, com itens próprios ou para medir depois, com o mesmo preço que teria pela planilha; nome repetido na campanha é recusado.
+Teste: `RedeDeLojasContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRED-19 · O modelo de planilha volta inteiro · `must`
+
+**Quando** baixo o modelo, preencho e envio **Então** todas as colunas são reconhecidas e as lojas de exemplo não entram.
+Teste: `RedeDeLojasContratoTest`.
+
+Status: 🧪
+
+### UC-CVRED-20 · Trocar a arte guarda o arquivo · `must`
+
+**Quando** troco a arte **Então** a tela diz antes quais lojas recebem a versão nova, pede confirmação e guarda o arquivo da versão; ele não vira a foto padrão da campanha.
+Teste: `RedeDeLojasContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRED-21 · Sem loja, sem link · `should`
+
+**Dada** a campanha sem nenhuma loja **Então** ela não oferece link do cliente, etiqueta nem relatório, e mostra os dois caminhos de cadastrar. O modelo de loja só se salva com as medidas.
+Teste: `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪

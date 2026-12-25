@@ -22,7 +22,7 @@ livre na semana e agendar a próxima fachada sem mandar duas equipes ao mesmo te
 2. **Agendar** — escolher a OS, o dia, início e fim, a equipe e o veículo, e enviar pela API
    `POST /comunicacao-visual/api/os/{os}/instalacao`. Vinda da ficha da OS (`?os={id}`), a OS já vem escolhida;
    OS de outra empresa ou encerrada é ignorada (Ordem.casos.md UC-CVOSF-05).
-3. **Bloqueio visível** — quando a API recusa por falta de janela, o alerta "Sem janela — não agendado" mostra
+3. **Bloqueio visível** — quando a API recusa por falta de janela, o alerta "Horário ocupado: não agendado" mostra
    com quem e quando o horário conflita, e nada é gravado.
 4. **Abrir a instalação** — cada instalação da grade leva a `/comunicacao-visual/instalacoes/{id}`
    ([`Instalacao.charter.md`](Instalacao.charter.md)), onde ficam as fotos, a assinatura e o concluir.

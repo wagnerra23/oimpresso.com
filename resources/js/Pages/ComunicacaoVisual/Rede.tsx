@@ -31,7 +31,7 @@ export default function Rede({ campanhas, podeMudar, clientes }: Props) {
         <Card data-contract="campanhas">
           <CardHeader><CardTitle>Campanhas</CardTitle></CardHeader>
           <CardContent>
-            {campanhas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma campanha ainda. Crie a primeira e traga as lojas pela planilha do cliente.</p> : (
+            {campanhas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma campanha ainda. Crie a primeira e cadastre as lojas uma por uma ou pela planilha do cliente.</p> : (
               <ul className="divide-y divide-border">
                 {campanhas.map((c) => (
                   <li key={c.id}><Link href={`/comunicacao-visual/rede/${c.id}`} className="block rounded-md px-2 py-3 hover:bg-muted"><Inline wrap gap={2}><span className="font-medium">{c.nome}</span><span className="text-sm text-muted-foreground">{c.cliente}</span><span className="ml-auto text-sm tabular-nums">{c.lojas} lojas{c.prazo ? ` · até ${dataDoIso(c.prazo)}` : ''}</span></Inline></Link></li>

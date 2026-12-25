@@ -134,3 +134,33 @@ Status: 🧪
 Teste: `VisitaTecnicaContratoTest`.
 
 Status: 🧪
+
+## Depois do percurso de 24/12
+
+### UC-CVVIS-21 · Medida lançada a mais sai com o motivo · `must` `[V0]`
+
+**Dado** uma medida que não vale **Quando** retiro e escrevo o porquê **Então** ela não vai ao orçamento e fica no histórico com quem tirou; medida que já está no orçamento não se retira.
+Teste: `VisitaTecnicaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVIS-22 · A faixa da rua não vira complemento · `must`
+
+**Dado** um CEP cujo complemento é só a faixa da rua ("até 477/478", "lado ímpar") **Quando** busco o CEP ou traço a rota de quem já tem a faixa no cadastro **Então** ela não entra no endereço; complemento de verdade, como bloco e sala, fica.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVVIS-23 · A taxa recebida diz como veio · `must` `[V0]`
+
+**Quando** marco a taxa como recebida **Então** escolho a forma, e ficam a forma, quem marcou e quando, uma vez só; o abatimento no orçamento segue o mesmo. A tela diz que o dinheiro se lança no Financeiro.
+Teste: `VisitaTecnicaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVIS-24 · A visita se lê depois de feita · `must`
+
+**Quando** salvo as respostas **Então** a tela confirma. **Dada** a visita concluída **Então** quem monta o orçamento lê as respostas em texto. Há o caminho de volta para a semana da visita.
+Teste: `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪

@@ -34,6 +34,7 @@ export function PlanilhaDeLojas({ campanhaId, campos, comIa }: { campanhaId: num
           <Upload size={15} aria-hidden /> Trazer a planilha das lojas
           <input type="file" accept=".xlsx,.xls,.csv,.ods" className="sr-only" aria-label="Trazer a planilha das lojas" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) ler(f); }} />
         </label>
+        <a className="inline-flex min-h-9 items-center text-sm text-primary underline-offset-2 hover:underline" href="/comunicacao-visual/rede/planilha-modelo">Baixar o modelo de planilha</a>
         {lida && comIa && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={sugerir}>Achar as colunas com IA</Button>}
       </Inline>
       <Recusa erro={erro} />

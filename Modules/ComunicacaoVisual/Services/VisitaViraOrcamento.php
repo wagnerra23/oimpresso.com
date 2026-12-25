@@ -78,7 +78,7 @@ final class VisitaViraOrcamento
     private function preparar(int $businessId, Visita $v): array
     {
         /** @var Collection<int, VisitaMedida> $medidas */
-        $medidas = VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->whereNull('substituida_por')->orderBy('id')->get();
+        $medidas = VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->queValem()->orderBy('id')->get();
         if ($medidas->isEmpty()) {
             throw new \DomainException('A visita não tem medida.');
         }
@@ -135,7 +135,7 @@ final class VisitaViraOrcamento
     /** Regravar troca os ids das peças: as medidas passam a apontar para as novas, na mesma ordem. */
     private function religarPecas(int $businessId, Visita $v, Orcamento $orc): void
     {
-        $medidas = VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->whereNull('substituida_por')->orderBy('id')->get();
+        $medidas = VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->queValem()->orderBy('id')->get();
         $ids = OrcamentoItem::query()->where('comvis_orcamento_itens.business_id', $businessId)->where('orcamento_id', $orc->id)->orderBy('ordem')->orderBy('id')->get(['id', 'descricao', 'largura_m', 'altura_m', 'quantidade'])->all();
         foreach ($medidas as $m) {
             foreach ($ids as $k => $i) {
