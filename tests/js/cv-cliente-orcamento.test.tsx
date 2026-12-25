@@ -63,7 +63,7 @@ describe('Calculadora CV · cliente do orçamento', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'escolher cliente' }));
     fireEvent.change(screen.getByLabelText('Preço por metro quadrado'), { target: { value: '60' } });
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     fireEvent.click(await screen.findByRole('button', { name: /Salvar orçamento/ }));
 
     await waitFor(() => expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(2));
@@ -135,7 +135,7 @@ describe('Calculadora CV · quem pediu pela internet', () => {
     globalThis.fetch = vi.fn((u: string) => Promise.resolve(resposta(200, String(u).endsWith('/calcular') ? { subtotal: 120, total: 120, itens: [] } : []))) as unknown as typeof fetch;
     const contas = () => (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(([u]) => String(u).endsWith('/calcular'));
     render(<Index podeCriar orcamento={orcamento(null)} recentes={[]} regrasDePreco={{ tipos: {}, regras: [], modelos: [] }} />);
-    fireEvent.click(screen.getByRole('button', { name: /Conferir/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect(contas()).toHaveLength(1));
     fireEvent.click(screen.getByRole('button', { name: 'escolher cliente' }));
     await waitFor(() => expect(contas()).toHaveLength(2), { timeout: 2000 });

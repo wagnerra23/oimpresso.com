@@ -121,7 +121,7 @@ it('UC-CVMGR-04 entregar a outro e pedido de compra do cliente saem no documento
 it('UC-CVMGR-05 [V0] orçamento grande espera duas aprovações de pessoas diferentes, para aquele total', function () {
     $orc = ($this->orcar)($this->biz->id); // 1.000
     $fin = $this->usuarioComPermissoes(['financeiro.access'], $this->biz);
-    $ambos = $this->usuarioComPermissoes(['financeiro.access', 'comvis.material.manage'], $this->biz);
+    $ambos = $this->usuarioComPermissoes(['financeiro.access', 'comvis.material.manage', 'comvis.orcamento.view'], $this->biz);
     $aceite = app(AceiteDoOrcamento::class);
     ($this->ligar)('aprovacao_dupla');
     $aceite->gerar($this->biz->id, $orc->id); // sem limite definido, nada muda
@@ -134,6 +134,9 @@ it('UC-CVMGR-05 [V0] orçamento grande espera duas aprovações de pessoas difer
     ($this->api)('POST', "orcamentos/{$orc->id}/aprovacoes", ['papel' => 'financeiro'])->assertForbidden();
     ($this->api)('POST', "orcamentos/{$orc->id}/aprovacoes", ['papel' => 'comercial'], $ambos)->assertOk()->assertJson(['faltam' => ['financeiro']]);
     ($this->api)('POST', "orcamentos/{$orc->id}/aprovacoes", ['papel' => 'financeiro'], $ambos)->assertStatus(422); // a mesma pessoa
+    $linha = fn ($u) => collect(($this->api)('GET', 'orcamentos', [], $u)->assertOk()->json())->firstWhere('id', $orc->id);
+    $nome = trim($ambos->first_name.' '.$ambos->last_name);
+    expect($linha($ambos)['aprovaram'])->toBe([['papel' => 'comercial', 'nome' => $nome, 'eu' => true]])->and($linha($this->user)['aprovaram'])->toBe([['papel' => 'comercial', 'nome' => $nome, 'eu' => false]]);
     ($this->api)('POST', "orcamentos/{$orc->id}/aprovacoes", ['papel' => 'financeiro'], $fin)->assertOk()->assertJson(['faltam' => []]);
     $aceite->gerar($this->biz->id, $orc->id);
     DB::table('comvis_orcamentos')->where('id', $orc->id)->update(['total' => 1200]);

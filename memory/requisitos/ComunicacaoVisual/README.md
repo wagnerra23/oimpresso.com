@@ -53,7 +53,7 @@ Fora do módulo: telas em `resources/js/Pages/ComunicacaoVisual/` (Index, Agenda
 ### 3.1 Atender pedido novo
 1. Cliente liga: "Preciso de 2 lonas 3m × 1,5m com bastões"
 2. Vendedora abre `/comunicacao-visual`, escolhe o material no catálogo e digita as medidas
-3. "Conferir no servidor" devolve área, mínimo por peça, perda, emenda e acabamentos; o total oficial é o do servidor
+3. "Conferir" devolve área, mínimo por peça, perda, emenda e acabamentos; o total oficial é o do servidor
 4. Salva o orçamento e anexa a arte
 5. "Link para o cliente" gera o link de aceite e abre o WhatsApp da própria vendedora com a mensagem pronta
 

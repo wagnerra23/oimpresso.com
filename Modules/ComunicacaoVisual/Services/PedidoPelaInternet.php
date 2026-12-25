@@ -82,23 +82,30 @@ final class PedidoPelaInternet
         return trim('Pedido pela internet de '.trim($nome).', telefone '.trim($telefone).'. '.trim((string) $recado));
     }
 
+    /** Lê o que `anotar` guardou na observação do orçamento. @return array{nome: string, telefone: string, recado: string|null}|null */
+    public static function lerAnotado(?string $observacoes): ?array
+    {
+        return preg_match('/^Pedido pela internet de (.+?), telefone ([0-9+()\-\s]+)\.(.*)$/su', (string) $observacoes, $m) !== 1 ? null
+            : ['nome' => $m[1], 'telefone' => trim($m[2]), 'recado' => trim($m[3]) ?: null];
+    }
+
     /**
-     * Quem pediu, lido do que `anotar` guardou na observação do orçamento, e o cliente que já tem esse telefone.
+     * Quem pediu, e o cliente que já tem esse telefone.
      *
      * @return array{nome: string, telefone: string, recado: string|null, ja_cliente: array{id: int, nome: string, celular: string|null}|null}|null
      */
     public static function quemPediu(int $businessId, ?string $observacoes): ?array
     {
-        if (preg_match('/^Pedido pela internet de (.+?), telefone ([0-9+()\-\s]+)\.(.*)$/su', (string) $observacoes, $m) !== 1) {
+        $quem = self::lerAnotado($observacoes);
+        if ($quem === null) {
             return null;
         }
         $digitos = fn (?string $t) => substr((string) preg_replace('/\D/', '', (string) $t), -8);
-        $fim = $digitos($m[2]);
+        $fim = $digitos($quem['telefone']);
         $cliente = strlen($fim) < 8 ? null : DB::table('contacts')->where('business_id', $businessId)->whereNull('deleted_at')->whereIn('type', ['customer', 'both'])
             ->where('mobile', 'like', '%'.substr($fim, -4))->limit(200)->get(['id', 'name', 'mobile'])->first(fn ($c) => $digitos($c->mobile) === $fim);
 
-        return ['nome' => $m[1], 'telefone' => trim($m[2]), 'recado' => trim($m[3]) ?: null,
-            'ja_cliente' => $cliente === null ? null : ['id' => (int) $cliente->id, 'nome' => (string) $cliente->name, 'celular' => $cliente->mobile]];
+        return $quem + ['ja_cliente' => $cliente === null ? null : ['id' => (int) $cliente->id, 'nome' => (string) $cliente->name, 'celular' => $cliente->mobile]];
     }
 
     /** @param array<string, mixed> $loja @param list<array<string, mixed>> $itens @return array<string, mixed> */

@@ -30,6 +30,16 @@ final class DuasAprovacoes
         return ['precisa' => $precisa, 'limite' => $limite === null ? null : (float) $limite, 'feitas' => $feitas, 'faltam' => $precisa ? array_values(array_diff(array_keys(self::PAPEIS), array_keys($feitas))) : []];
     }
 
+    /** O que a tela mostra: o que falta e quem já deu. @return array{faltam: list<string>, feitas: list<array{papel: string, nome: string, eu: bool}>} */
+    public function paraTela(int $businessId, Orcamento $orc, ?int $userId): array
+    {
+        $s = $this->situacao($businessId, $orc);
+        $nomes = $s['feitas'] === [] ? [] : DB::table('users')->where('business_id', $businessId)->whereIn('id', $s['feitas'])->get(['id', 'first_name', 'last_name'])
+            ->mapWithKeys(fn ($u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)])->all();
+
+        return ['faltam' => $s['faltam'], 'feitas' => array_map(fn (string $papel, int $id) => ['papel' => $papel, 'nome' => $nomes[$id] ?? 'outra pessoa', 'eu' => $id === $userId], array_keys($s['feitas']), $s['feitas'])];
+    }
+
     public function conferir(int $businessId, Orcamento $orc): void
     {
         if (($faltam = $this->situacao($businessId, $orc)['faltam']) !== []) {

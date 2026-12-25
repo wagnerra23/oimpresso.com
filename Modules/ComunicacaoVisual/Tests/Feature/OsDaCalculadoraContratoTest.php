@@ -9,6 +9,8 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\Os;
+use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController;
+use Modules\ComunicacaoVisual\Services\AceiteDoOrcamento;
 use Modules\ComunicacaoVisual\Services\BaixaDeMaterial;
 use Modules\ComunicacaoVisual\Services\CancelarOs;
 use Modules\ComunicacaoVisual\Services\FilaDaProducao;
@@ -16,6 +18,7 @@ use Modules\ComunicacaoVisual\Services\Jana\EtapaDaOsAoLado;
 use Modules\ComunicacaoVisual\Services\LucroDaGrafica;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
+use Modules\ComunicacaoVisual\Services\OrcamentoParaCliente;
 use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
 use Modules\ComunicacaoVisual\Services\OsViraVenda;
 use Modules\ComunicacaoVisual\Services\PosCalculoDaOs;
@@ -108,6 +111,32 @@ it('UC-CVLIB-01 [V0] sem arte aprovada e sinal pago a OS não produz; com os doi
     // Parou de 20 a 23/10: três dias a mais no prazo da OS e no da peça.
     expect([$os->refresh()->parada_desde, Carbon::parse($os->data_prazo)->toDateString(), Carbon::parse($os->itens()->orderBy('id')->first()->data_prazo)->toDateString()])->toBe([null, '2026-11-02', '2026-10-31']);
     ($this->etapa)($os, 'producao')->assertOk();
+});
+
+it('UC-CVACEP-13 · UC-CVACEP-14 [V0] o link diz o sinal e as parcelas antes, e o que falta depois do aceite', function () {
+    $cliente = $this->cliente();
+    $o = ($this->orcar)($cliente);
+    $ver = fn (string $token) => app(AceiteDoOrcamento::class)->paraCliente($token);
+    $link = fn () => app(AceiteDoOrcamento::class)->gerar($this->biz->id, $o->id)['token'];
+    expect($ver($link()))->toMatchArray(['sinal_pct' => 0.0, 'parcelas_dias' => [], 'data_prazo' => '2026-10-30', 'proximos' => null]); // funções desligadas
+
+    $this->ligar('liberar_producao', 'saldo_da_os');
+    $this->api('PUT', 'recursos/liberar_producao/ajustes', ['sinal_pct' => 40])->assertOk();
+    DB::table('comvis_orcamentos')->where('id', $o->id)->update(['parcelas_dias' => '30,60']);
+    $token = $link();
+    // Conta à mão: 40% de 900,00 = 360,00.
+    expect($ver($token))->toMatchArray(['sinal_pct' => 40.0, 'sinal_valor' => 360.0, 'parcelas_dias' => [30, 60]]);
+    $pdf = view(OrcamentoParaCliente::VIEW, OrcamentoParaCliente::montar($this->biz->id, $o->id) + ['gerado_em' => 'x'])->render();
+    expect($pdf)->toContain('Sinal de 40% para começar')->toContain('360,00')->toContain('30, 60 dias depois da entrega');
+
+    $this->semLogin();
+    $this->post("/orcamento-cv/{$token}/aceitar", ['quem' => 'Bia Souza'])->assertSessionHasNoErrors();
+    expect($ver($token)['proximos'])->toBe(['arte' => true, 'sinal' => ['pct' => 40.0, 'valor' => 360.0]]);
+    $os = (int) DB::table('comvis_os')->where('orcamento_id', $o->id)->value('id');
+    $this->api('POST', "os/{$os}/arte-aprovada", ['quem' => 'Bia'])->assertOk();
+    expect($ver($token)['proximos'])->toBe(['arte' => false, 'sinal' => ['pct' => 40.0, 'valor' => 360.0]]);
+    // UC-CVACEP-12: a gráfica vê quem aceitou.
+    expect(OrcamentoController::paraTela($this->biz->id, $o->id)['aceite'])->toBe(['por' => 'Bia Souza', 'em' => '2026-10-20']);
 });
 
 it('UC-CVLIB-02 [V0] o sinal do cadastro do cliente vale antes; zero dispensa, e sem o registro de pagamento só a arte conta', function () {

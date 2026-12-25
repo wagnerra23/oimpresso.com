@@ -44,13 +44,16 @@ export function RegrasNaPeca({ id, peca, temMaterial, regras, conta, editavel, m
     <div data-contract="regras-item" className="col-span-2 md:col-span-12">
       <Inline wrap gap={4}>
         {porPeca.length > 0 && (
-          <Select value={peca.regra_peca_id ? String(porPeca.find((r) => r.id === peca.regra_peca_id)?.id ?? porPeca.find((r) => r.nome === regras.regras.find((x) => x.id === peca.regra_peca_id)?.nome)?.id ?? '') : 'm2'} disabled={!editavel} onValueChange={(v) => mudar({ regra_peca_id: v === 'm2' ? null : Number(v) })}>
-            <SelectTrigger aria-label="Como cobra esta peça" className="h-8 w-56"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="m2">Cobra por m²</SelectItem>
-              {porPeca.map((r) => <SelectItem key={r.id} value={String(r.id)}>{r.nome}{r.tipo === 'letra' ? ', por letra' : ` ${brl(r.valor)}`}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Inline gap={2} className="max-w-full">
+            <Label htmlFor={`cobra-${id}`} className="shrink-0 text-xs font-normal text-muted-foreground">Como cobra</Label>
+            <Select value={peca.regra_peca_id ? String(porPeca.find((r) => r.id === peca.regra_peca_id)?.id ?? porPeca.find((r) => r.nome === regras.regras.find((x) => x.id === peca.regra_peca_id)?.nome)?.id ?? '') : 'm2'} disabled={!editavel} onValueChange={(v) => mudar({ regra_peca_id: v === 'm2' ? null : Number(v) })}>
+              <SelectTrigger id={`cobra-${id}`} aria-label="Como cobra esta peça" className="h-8 w-56! min-w-0"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="m2">Cobra por m²</SelectItem>
+                {porPeca.map((r) => <SelectItem key={r.id} value={String(r.id)}>{r.nome}{r.tipo === 'letra' ? ', por letra' : ` ${brl(r.valor)}`}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Inline>
         )}
         {temMaterial && !peca.regra_peca_id && (
           <>

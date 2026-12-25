@@ -94,7 +94,7 @@ describe('Calculadora CV · acabamentos, instalação e entrega', () => {
     expect(total).toContain('Acabamentos');
     expect(total).toContain(reais('72,00'));
 
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect(fetchMock().mock.calls.length).toBe(1));
     const corpo = JSON.parse(fetchMock().mock.calls[0][1].body);
     expect(corpo.itens[0].acabamentos).toEqual([{ acabamento_id: 7, quantidade: 8 }]);
@@ -110,7 +110,7 @@ describe('Calculadora CV · acabamentos, instalação e entrega', () => {
     // Valor à mão: perímetro 2 × (1 + 1) × 1 = 4 m × 3,00 por metro = 12,00; total 60 + 12 = 72,00.
     expect(semEspaco(container.querySelector('[data-contract="total"]')?.textContent)).toContain(reais('72,00'));
 
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect(fetchMock().mock.calls.length).toBe(1));
     expect(JSON.parse(fetchMock().mock.calls[0][1].body).itens[0].acabamentos).toEqual([{ acabamento_id: 8 }]);
   });
@@ -127,7 +127,7 @@ describe('Calculadora CV · acabamentos, instalação e entrega', () => {
     // Valor à mão: 60 + 80 + 25 + 10 = 175,00.
     expect(semEspaco(container.querySelector('[data-contract="total"]')?.textContent)).toContain(reais('175,00'));
 
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect(fetchMock().mock.calls.length).toBe(1));
     const corpo = JSON.parse(fetchMock().mock.calls[0][1].body);
     expect([corpo.custo_instalacao, corpo.custo_entrega, corpo.extras]).toEqual([80, 25, 10]);
@@ -145,7 +145,7 @@ describe('Calculadora CV · acabamentos, instalação e entrega', () => {
     expect(semEspaco(container.querySelector('[data-contract="total"]')?.textContent)).toContain(reais('189,00'));
 
     fireEvent.change(screen.getByLabelText('Descrição da peça'), { target: { value: 'Lona fachada nova' } });
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     fireEvent.click(await screen.findByRole('button', { name: /Salvar alterações/ }));
 
     await waitFor(() => expect(fetchMock().mock.calls.length).toBe(2));
@@ -165,7 +165,7 @@ describe('Calculadora CV · acabamentos, instalação e entrega', () => {
     render(<Index podeCriar bizName="Gráfica Teste" recentes={[]} />);
 
     fireEvent.change(screen.getByLabelText('Preço por metro quadrado'), { target: { value: '60' } });
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
 
     const linha = await screen.findByText(/Emenda \(solda\)/);
     expect(semEspaco(linha.textContent)).toContain('1,1m²');
@@ -202,7 +202,7 @@ describe('Calculadora CV · o acabamento acompanha a peça', () => {
     // Conta à mão: 315 + 96 + 24 = 435,00.
     expect(total()).toContain(reais('435,00'));
     expect(document.querySelector('[data-contract="acabamento-nao-bate"]')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Conferir/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect(fetchMock().mock.calls.some(([u]) => String(u).endsWith('/calcular'))).toBe(true));
     const corpo = JSON.parse(fetchMock().mock.calls.find(([u]) => String(u).endsWith('/calcular'))![1].body);
     expect(corpo.itens[0].acabamentos).toEqual([{ acabamento_id: 8, metros: 24 }, { acabamento_id: 7, quantidade: 24 }]);
@@ -230,7 +230,7 @@ describe('Calculadora CV · o acabamento acompanha a peça', () => {
     // Conta à mão: volta de 8 m ÷ 0,50 = 16 por faixa × 2 = 32 × 1,00; 6 m² × 35 = 210 → 242,00.
     expect(campo('Quantidade de Ilhós')).toBe('32');
     expect(total()).toContain(reais('242,00'));
-    fireEvent.click(screen.getByRole('button', { name: /Conferir/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect(fetchMock().mock.calls.some(([u]) => String(u).endsWith('/calcular'))).toBe(true));
     expect(JSON.parse(fetchMock().mock.calls.find(([u]) => String(u).endsWith('/calcular'))![1].body).itens[0].acabamentos).toEqual([{ acabamento_id: 7, quantidade: 32 }]);
   });
@@ -299,9 +299,9 @@ describe('Orçamento CV · PDF', () => {
 
     const texto = semEspaco(container.textContent);
     expect(texto).toContain('+Ilhós:' + reais('12,00'));
-    // A peça mostra material + acabamentos (60 + 24); a linha Acabamentos fecha a soma com o total.
-    expect(texto).toContain(reais('84,00'));
-    expect(texto).toContain('Acabamentos' + reais('24,00'));
+    // A peça mostra material + acabamentos (60 + 24), e a primeira linha da soma repete esse valor: o acabamento não aparece
+    // uma segunda vez embaixo, como se fosse cobrado de novo. 84 + 80 + 25 = 189,00.
+    expect(texto).toContain('Peçascomacabamento' + reais('84,00') + 'Instalação' + reais('80,00') + 'Entrega' + reais('25,00') + 'Total' + reais('189,00'));
     expect(screen.getByRole('link', { name: /Baixar em PDF/ }).getAttribute('href')).toBe(`/orcamento-cv/${token}/pdf`);
   });
 });

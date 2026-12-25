@@ -208,7 +208,7 @@ e marcar ✅ sem ela é `status:unverified` (G-7).
 ## UC-CV-01 · O total oficial é o do servidor, não o da tela · `must` `[V0]`
 
 - **Persona:** Larissa-equivalente, no balcão — ela vê um número na tela e promete esse preço ao cliente.
-- **Aceite:** Dado um orçamento montado na calculadora · Quando ela clica "Conferir no servidor" ·
+- **Aceite:** Dado um orçamento montado na calculadora · Quando ela clica "Conferir" ·
   Então o total exibido como oficial é o **recalculado no backend**
   (`area = round(l × a × qtd, 3)` · `subtotal = round(area × preço, 2)` ·
   `total = round(subtotal − desconto + extras + instalação + entrega, 2)`, tudo `HALF_UP`),
@@ -1460,7 +1460,7 @@ Status: 🧪
 ## UC-CVACB-04 · O cliente vê os acabamentos de cada peça e as linhas fecham o total · `must` `[V0]` `[T0]`
 
 **Dado** um orçamento com acabamentos **Quando** o cliente abre o link (ou o PDF) **Então** cada peça mostra os
-acabamentos com o valor, e Subtotal das peças + Acabamentos + Instalação + Entrega + Outros − Desconto = Total
+acabamentos com o valor e o valor da peça já com eles, e Peças com acabamento + Instalação + Entrega + Outros − Desconto = Total
 gravado. Antes, a página do cliente não tinha a linha de acabamentos e a conta não fechava. Nada de custo,
 margem ou observação interna; orçamento de outra empresa não monta.
 
@@ -1548,7 +1548,7 @@ Status: ⬜ — medição na primeira rodada do CI.
 
 ## UC-CVSAL-10 · O reaberto mostra o que está gravado · `must` `[V0]`
 
-**Dado** um orçamento de 591,00 com pedido mínimo de 1.000,00 já salvo **Quando** reabro sem mexer **Então** a tela mostra 1.000,00, o mesmo do PDF, da lista e da OS, e não a prévia sem as regras. Aprovado ou perdido não oferece "Conferir no servidor", e o perdido mostra o motivo na lista.
+**Dado** um orçamento de 591,00 com pedido mínimo de 1.000,00 já salvo **Quando** reabro sem mexer **Então** a tela mostra 1.000,00, o mesmo do PDF, da lista e da OS, e não a prévia sem as regras. Aprovado ou perdido não oferece "Conferir", e o perdido mostra o motivo na lista.
 Teste: `tests/js/cv-salvar-confere.test.tsx` · `RegrasDePrecoContratoTest` (UC-CVREG-16) · `VersoesDoOrcamentoContratoTest`.
 
 Status: 🧪
@@ -1883,5 +1883,47 @@ Status: 🧪
 
 **Dado** as regras de preço ligadas e a conta já conferida **Quando** escolho outro cliente **Então** a tela confere de novo, porque ele pode ter preço de contrato.
 Teste: `tests/js/cv-cliente-orcamento.test.tsx`.
+
+Status: 🧪
+
+### UC-CVOS-12 · Aprovar travado diz o que falta · `must`
+
+**Dado** um orçamento sem cliente, ou que ainda espera a aprovação do comercial ou do financeiro **Quando** abro **Então** "Aprovar e criar OS" fica travado e a tela diz o motivo e quem já aprovou, antes do clique. Quando a outra pessoa aprova, o botão libera sem recarregar a página. Sem cliente o link ainda pode ser gerado; faltando aprovação, não.
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx` · `CombinadoMediaEGrandeContratoTest`.
+
+Status: 🧪
+
+### UC-CVOS-13 · A OS criada abre daqui, e a versão nova diz que muda a OS · `must`
+
+**Dado** um orçamento aprovado **Quando** a OS nasce **Então** aparece "Abrir a OS" com o número, e a lista ao lado muda para aprovado. **Dado** a versão 2 de um pedido que já tem OS **Então** o botão é "Aprovar e mudar a OS" e o aviso diz "atualizada com a versão 2", não "criada".
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVER-06 · A versão nova já nasce com os arquivos da OS · `must`
+
+**Dado** uma OS com arte anexada **Quando** abro uma versão nova **Então** a arte já está nela, inclusive a que foi anexada direto na OS. Aprovar não repete o arquivo na OS, e tirar da versão não apaga o arquivo que a OS usa.
+Teste: `VersoesDoOrcamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-16 · O cliente não vê a receita da estrutura · `must`
+
+**Dado** uma fachada com quantas barras comprar e a sobra **Quando** o cliente abre o link ou o PDF **Então** ele vê o nome da estrutura e o valor, sem barras nem sobra; a gráfica continua vendo tudo.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVSAL-11 · A lista mostra o cliente e acha qualquer orçamento · `must`
+
+**Dado** muitos orçamentos salvos **Quando** abro a lista **Então** cada cartão mostra cliente, número, opção, versão, situação, valor e o link da OS, e cabe em tela estreita. **Quando** busco por cliente ou número **Então** o servidor procura em todos os da empresa, não só nos últimos, e nunca nos de outra. O perdido diz o motivo em português.
+Teste: `OrcamentoSalvarReabrirContratoTest` · `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪
+
+### UC-CVARQ-08 · Arte grande entra até 50 MB · `must`
+
+**Dado** uma arte de 49 MB **Quando** anexo **Então** ela entra; acima de 50 MB a tela e o servidor recusam dizendo o limite. Vários arquivos vão um por vez, para um grande não derrubar os outros.
+Teste: `OrcamentoArquivosContratoTest` · `tests/js/cv-aprovar-e-lista.test.tsx`.
 
 Status: 🧪

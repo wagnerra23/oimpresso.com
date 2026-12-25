@@ -38,7 +38,7 @@ final class RecursosDaGrafica
         'rota_do_dia' => ['Rota do dia', 'Entregas e instalações do dia, por horário e com o endereço.'],
         'andamento_link' => ['Link de andamento', 'O cliente vê em que etapa está o pedido, sem valor nem dado pessoal.'],
         'combinado_cliente' => ['Combinado com o cliente', 'Quem pode aprovar, padrão de cor com prova, multa por atraso, quem recebe e o pedido de compra.'],
-        'aprovacao_dupla' => ['Duas aprovações', 'Acima do valor escolhido, o orçamento espera o comercial e o financeiro.'],
+        'aprovacao_dupla' => ['Duas aprovações', 'Acima do valor escolhido, o orçamento espera o comercial e o financeiro, uma pessoa para cada.'],
         'laudo' => ['Laudo de qualidade', 'Registra a conferência da OS e gera o laudo para mandar com o lote.'],
         'dado_variavel' => ['Dado variável', 'Confere nome, número ou código repetido e separa só os que falharam para reimprimir.'],
         'manutencao_maquina' => ['Manutenção da máquina', 'A máquina parada para manutenção não recebe etapa naquele horário.'],

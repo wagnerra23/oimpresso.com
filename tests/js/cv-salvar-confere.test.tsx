@@ -2,7 +2,7 @@
  * Calculadora da CV — "Salvar orçamento" confere no servidor antes de gravar (UC-CVSAL-07).
  *
  * Âncora: atrito T4 da medição por tarefa (USABILIDADE-POR-TAREFA.md §10, 2026-12-14): "Salvar
- * orçamento está desabilitado antes de Conferir no servidor — clique a mais obrigatório". O valor não
+ * orçamento está desabilitado antes de Conferir — clique a mais obrigatório". O valor não
  * muda: o mesmo payload vai a /calcular e a /orcamentos, e o servidor calcula os dois com o mesmo
  * OrcamentoCalculator. O teste prova que o payload salvo é idêntico ao conferido.
  */
@@ -70,7 +70,7 @@ describe('Calculadora CV · Salvar confere antes', () => {
     render(<Index podeCriar bizName="Gráfica Teste" recentes={[]} />);
 
     fireEvent.change(screen.getByLabelText('Preço por metro quadrado'), { target: { value: '60' } });
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect((globalThis.fetch as unknown as Fetch).mock.calls.length).toBe(1));
     fireEvent.click(await screen.findByRole('button', { name: /Salvar orçamento/ }));
 
@@ -90,6 +90,6 @@ describe('Calculadora CV · Salvar confere antes', () => {
     expect(total).toContain('1.000,00');
     expect(total).toContain('591,00');
     expect(total).toContain('OS-2026-00001criada');
-    expect(screen.queryByRole('button', { name: /Conferir no servidor/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Conferir$/ })).toBeNull();
   });
 });

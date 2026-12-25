@@ -45,7 +45,7 @@ describe('calculadora', () => {
     expect(['regras-item', 'regras-orcamento', 'montar-modelo'].filter((b) => contrato(b))).toEqual([]);
     await new Promise((r) => setTimeout(r, 700));
     expect(f).not.toHaveBeenCalled(); // sem a função, só confere quando a pessoa pede
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect(f).toHaveBeenCalledTimes(1));
     const p = JSON.parse(f.mock.calls[0]![1].body);
     expect(Object.keys(p)).not.toContain('regra_urgencia_id');
@@ -80,7 +80,7 @@ describe('calculadora', () => {
     const orcamento = { id: 5, numero: 'ORC-5', status: 'rascunho', data_validade: null, desconto: 0, extras: 0, custo_instalacao: 0, custo_entrega: 0, observacoes: null, total: 0,
       itens: [{ material_id: null, descricao: 'Letras', largura_m: 0.3, altura_m: 0.3, quantidade: 9, preco_unitario_m2: 0, regra_peca_id: 11, acabamentos: [] }] };
     render(<Index podeCriar materiais={MATERIAIS} recentes={[]} regrasDePreco={{ ...REGRAS, regras: [letra(11, 10, 50), letra(12, 40, 90)] }} orcamento={orcamento as never} />);
-    expect(screen.getByRole('button', { name: /Conferir no servidor/ }).hasAttribute('disabled')).toBe(false); // antes ficava preso
+    expect(screen.getByRole('button', { name: /^Conferir$/ }).hasAttribute('disabled')).toBe(false); // antes ficava preso
     expect(contrato('total')?.textContent).toMatch(/R\$\s450,00/); // 9 letras de 30 cm × 50
     expect(screen.getByText('por peça')).toBeTruthy();
     expect(screen.getByLabelText('Preço por metro quadrado').hasAttribute('disabled')).toBe(true);

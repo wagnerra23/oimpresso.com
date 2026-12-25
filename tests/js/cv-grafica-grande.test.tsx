@@ -63,13 +63,16 @@ describe('painel da gráfica grande', () => {
     render(<Empenhos ocupado={false} agir={agir} d={{ clientes: [], materiais: [], lista: [{ id: 1, numero: '2026NE1', orgao: 'Prefeitura', vale_ate: '2026-12-31', vencido: false, itens: [{ material_id: 3, material: 'Lona', m2: 30, usado: 20, saldo: 10, preco_m2: 45 }] }] }} />);
     expect(contrato('empenhos')?.textContent).toContain('saldo 10 de 30 m²');
     cleanup();
-    const funcoes = { empenhos: [{ id: 1, numero: '2026NE1', contato_id: 9 }] };
-    const base = { id: 7, numero: 'ORC-7', status: 'rascunho', funcoes } as never;
+    const funcoes = { empenhos: [{ id: 1, numero: '2026NE1', contato_id: 9, vale_ate: '2027-03-31', saldo: 5.5 }] };
+    const base = { id: 7, numero: 'ORC-7', aberto: true, funcoes } as never;
     render(<AcoesDoOrcamento {...(base as object as Parameters<typeof AcoesDoOrcamento>[0])} clienteId={8} />);
     expect(screen.queryByLabelText('Empenho do ORC-7')).toBeNull();
     cleanup();
     render(<AcoesDoOrcamento {...(base as object as Parameters<typeof AcoesDoOrcamento>[0])} clienteId={9} empenho={1} />);
-    expect(screen.getByLabelText('Empenho do ORC-7').textContent).toContain('2026NE1');
+    expect(screen.getByLabelText('Empenho do ORC-7').textContent).toBe('Empenho 2026NE1, saldo 5,5 m², até 31/03/2027');
+    cleanup();
+    render(<AcoesDoOrcamento {...(base as object as Parameters<typeof AcoesDoOrcamento>[0])} aberto={false} clienteId={9} empenho={1} />);
+    expect(screen.queryByLabelText('Empenho do ORC-7')).toBeNull(); // decidido não troca de empenho
   });
 
   it('UC-CVPED-01 · a gráfica escolhe os materiais e cria o link', async () => {
