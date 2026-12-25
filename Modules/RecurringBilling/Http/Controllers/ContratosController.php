@@ -184,12 +184,12 @@ class ContratosController extends Controller
                 'uso' => ($l = $this->contratos->registrarUso($biz, $id, $d['mes'], (int) $d['quantidade'], $eu)) === null ? 'Dentro do limite: nada a cobrar.' : 'Excedente lançado: '.$reais($l->valor_centavos).'.',
                 'trocar' => implode(' ', $this->frasesDaTroca($this->contratos->trocar($biz, $id, $d, $eu))),
                 'dia' => implode(' ', $this->frasesDoDia($this->contratos->mudarDia($biz, $id, (int) $d['dia'], $eu))),
-                'combinar' => $this->contratos->combinar($biz, $id, $d, $eu) !== null ? 'Contrato atualizado.' : '',
+                'combinar' => $this->feito(fn () => $this->contratos->combinar($biz, $id, $d, $eu), 'Contrato atualizado.'),
                 'agendar_valor' => $this->contratos->agendarValor($biz, $id, $d['a_partir_de'], (int) $d['valor_centavos'], $eu),
                 'cancelar_no_fim' => 'Cancela em '.Carbon::parse($this->contratos->cancelarNoFim($biz, $id, $d['churn_reason'], $eu, $d['multa'] ?? null))->format('d/m/Y').', no fim do período já cobrado.',
-                'desistir_do_cancelamento' => $this->contratos->desistirDoCancelamento($biz, $id, $eu) ?? 'Cancelamento desfeito: o contrato segue.',
+                'desistir_do_cancelamento' => $this->feito(fn () => $this->contratos->desistirDoCancelamento($biz, $id, $eu), 'Cancelamento desfeito: o contrato segue.'),
                 'reabrir' => 'Contrato reaberto. Próxima cobrança em '.Carbon::parse($this->contratos->reabrir($biz, $id, $d['proxima'], $eu)->next_due_date)->format('d/m/Y').'.',
-                'oferta' => $this->contratos->ofertaParaFicar($biz, $id, $d['oferta'], (bool) $d['aceita'], isset($d['percentual']) ? (float) $d['percentual'] : null, $d['vezes'] ?? null, $eu) ?? 'Oferta registrada.',
+                'oferta' => $this->feito(fn () => $this->contratos->ofertaParaFicar($biz, $id, $d['oferta'], (bool) $d['aceita'], isset($d['percentual']) ? (float) $d['percentual'] : null, $d['vezes'] ?? null, $eu), 'Oferta registrada.'),
             };
 
             return ['msg' => $mensagem];
@@ -428,19 +428,26 @@ class ContratosController extends Controller
     {
         $reais = ContratoDaMensalidade::reais(...);
 
-        return array_values(array_filter([
+        return array_filter([
             "A mensalidade passa de {$reais($r['antes'])} para {$reais($r['depois'])}, a partir da fatura de ".Carbon::parse($r['proxima_fatura'])->format('d/m/Y').'.',
             $r['acerto'] === 0 ? null : ($r['acerto'] > 0 ? 'Essa fatura cobra mais ' : 'Essa fatura abate ').$reais(abs($r['acerto']))." pelos {$r['dias_restantes']} dias que faltam de {$r['dias_do_ciclo']}.",
-        ]));
+        ]);
+    }
+
+    private function feito(\Closure $acao, string $frase): string
+    {
+        $acao();
+
+        return $frase;
     }
 
     /** @return list<string> */
     private function frasesDoDia(array $r): array
     {
-        return array_values(array_filter([
+        return array_filter([
             'A próxima cobrança passa de '.Carbon::parse($r['de'])->format('d/m/Y').' para '.Carbon::parse($r['para'])->format('d/m/Y').'.',
             $r['acerto'] === 0 ? null : ($r['acerto'] > 0 ? 'Ela cobra ' : 'Ela abate ').ContratoDaMensalidade::reais(abs($r['acerto'])).' por '.abs($r['dias']).' dias a '.($r['dias'] > 0 ? 'mais.' : 'menos.'),
-        ]));
+        ]);
     }
 
     private function doContrato(int $biz, int $id, int $lancamento, \Closure $fazer, string $mensagem): string

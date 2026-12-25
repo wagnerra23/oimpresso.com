@@ -121,7 +121,7 @@ final class PlanilhaDeContratos
         if ($o === 'contratos') {
             yield ['contrato', 'cliente', 'documento', 'plano', 'situacao', 'valor', 'ciclo', 'inicio', 'proxima_cobranca', 'fim', 'licencas', 'forma'];
             foreach (Subscription::query()->where('business_id', $businessId)->with(['plan', 'contact'])->orderBy('id')->lazyById(500) as $s) {
-                yield array_map(self::celula(...), [$s->id, $s->contact?->name, $s->contact?->tax_number, $s->plan?->name, $s->status, self::numero($contratos->mensalidade($s)),
+                yield array_map(self::celula(...), [$s->id, $s->contact?->name, $s->contact?->tax_number ?: $s->contact?->cpf_cnpj, $s->plan?->name, $s->status, self::numero($contratos->mensalidade($s)),
                     CicloDaAssinatura::de($s), $s->start_date?->format('d/m/Y'), $s->next_due_date?->format('d/m/Y'), $s->vigencia_fim?->format('d/m/Y'), $s->licencas_contratadas, $s->payment_method]);
             }
 
@@ -129,7 +129,7 @@ final class PlanilhaDeContratos
         }
         yield ['fatura', 'contrato', 'cliente', 'documento', 'vencimento', 'valor', 'situacao', 'pago_em'];
         foreach (Invoice::query()->where('business_id', $businessId)->with('contact')->orderBy('id')->lazyById(500) as $f) {
-            yield array_map(self::celula(...), [$f->numero_documento, $f->subscription_id, $f->contact?->name, $f->contact?->tax_number, $f->vencimento?->format('d/m/Y'),
+            yield array_map(self::celula(...), [$f->numero_documento, $f->subscription_id, $f->contact?->name, $f->contact?->tax_number ?: $f->contact?->cpf_cnpj, $f->vencimento?->format('d/m/Y'),
                 self::numero((int) round((float) $f->valor * 100)), $f->status, $f->pago_em?->format('d/m/Y')]);
         }
     }

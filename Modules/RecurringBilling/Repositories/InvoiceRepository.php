@@ -225,6 +225,7 @@ class InvoiceRepository
         return $this->base($businessId)->whereKey($id)->first();
     }
 
+    /** @return Builder<Invoice> */
     private function base(int $businessId): Builder
     {
         return Invoice::query()->where('business_id', $businessId);
@@ -233,7 +234,9 @@ class InvoiceRepository
     /**
      * Filtros canônicos da Page Inertia Faturas (Onda 7).
      *
+     * @param  Builder<Invoice>  $q
      * @param  array<string, mixed>  $filtros
+     * @return Builder<Invoice>
      */
     private function aplicarFiltrosIndex(Builder $q, array $filtros): Builder
     {

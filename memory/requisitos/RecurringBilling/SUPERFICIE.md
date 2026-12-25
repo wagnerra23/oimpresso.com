@@ -14,27 +14,31 @@ module: RecurringBilling
 >
 > **O que isto é:** o inventário completo das raízes `Modules/RecurringBilling/**` + `resources/js/Pages/RecurringBilling/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 253 arquivos em 20 papéis.
+**Total mapeado:** 306 arquivos em 20 papéis.
 
-## Controllers — 12
+## Controllers — 15
 
 - [AsaasWebhookController.php](../../../Modules/RecurringBilling/Http/Controllers/AsaasWebhookController.php)
 - [ExigePermissaoRb.php](../../../Modules/RecurringBilling/Http/Controllers/Concerns/ExigePermissaoRb.php)
+- [LeTexto.php](../../../Modules/RecurringBilling/Http/Controllers/Concerns/LeTexto.php)
 - [ConfiguracoesController.php](../../../Modules/RecurringBilling/Http/Controllers/ConfiguracoesController.php)
+- [ContratosController.php](../../../Modules/RecurringBilling/Http/Controllers/ContratosController.php)
 - [DataController.php](../../../Modules/RecurringBilling/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/RecurringBilling/Http/Controllers/InstallController.php)
 - [InterWebhookController.php](../../../Modules/RecurringBilling/Http/Controllers/InterWebhookController.php)
 - [InvoiceController.php](../../../Modules/RecurringBilling/Http/Controllers/InvoiceController.php)
 - [PlanController.php](../../../Modules/RecurringBilling/Http/Controllers/PlanController.php)
+- [PortalDaMensalidadeController.php](../../../Modules/RecurringBilling/Http/Controllers/Publico/PortalDaMensalidadeController.php)
 - [RecurringBillingController.php](../../../Modules/RecurringBilling/Http/Controllers/RecurringBillingController.php)
 - [SubscriptionEventController.php](../../../Modules/RecurringBilling/Http/Controllers/SubscriptionEventController.php)
 - [SubscriptionFavoriteController.php](../../../Modules/RecurringBilling/Http/Controllers/SubscriptionFavoriteController.php)
 - [SubscriptionNoteController.php](../../../Modules/RecurringBilling/Http/Controllers/SubscriptionNoteController.php)
 
-## Requests (validação) — 7
+## Requests (validação) — 8
 
 - [CancelInvoiceRequest.php](../../../Modules/RecurringBilling/Http/Requests/CancelInvoiceRequest.php)
 - [CancelSubscriptionRequest.php](../../../Modules/RecurringBilling/Http/Requests/CancelSubscriptionRequest.php)
+- [BarraSemPermissao.php](../../../Modules/RecurringBilling/Http/Requests/Concerns/BarraSemPermissao.php)
 - [PauseSubscriptionRequest.php](../../../Modules/RecurringBilling/Http/Requests/PauseSubscriptionRequest.php)
 - [StoreAssinaturaRequest.php](../../../Modules/RecurringBilling/Http/Requests/StoreAssinaturaRequest.php)
 - [StorePlanRequest.php](../../../Modules/RecurringBilling/Http/Requests/StorePlanRequest.php)
@@ -45,8 +49,9 @@ module: RecurringBilling
 
 - [RecurringBillingLiberado.php](../../../Modules/RecurringBilling/Http/Middleware/RecurringBillingLiberado.php)
 
-## Services — 30
+## Services — 45
 
+- [AcordoDeDivida.php](../../../Modules/RecurringBilling/Services/AcordoDeDivida.php)
 - [AssinaturaCobrancaService.php](../../../Modules/RecurringBilling/Services/AssinaturaCobrancaService.php)
 - [AssinaturaService.php](../../../Modules/RecurringBilling/Services/AssinaturaService.php)
 - [AssinaturasDoContato.php](../../../Modules/RecurringBilling/Services/AssinaturasDoContato.php)
@@ -58,31 +63,49 @@ module: RecurringBilling
 - [SicrediStatementDriver.php](../../../Modules/RecurringBilling/Services/Banking/Drivers/SicrediStatementDriver.php)
 - [InterBankingClient.php](../../../Modules/RecurringBilling/Services/Banking/InterBankingClient.php)
 - [StatementPersister.php](../../../Modules/RecurringBilling/Services/Banking/StatementPersister.php)
+- [BloqueioPorAtraso.php](../../../Modules/RecurringBilling/Services/BloqueioPorAtraso.php)
 - [BoletoDaFatura.php](../../../Modules/RecurringBilling/Services/BoletoDaFatura.php)
 - [CartaoSalvoService.php](../../../Modules/RecurringBilling/Services/CartaoSalvoService.php)
 - [Centavos.php](../../../Modules/RecurringBilling/Services/Centavos.php)
 - [CobradorPixAutomatico.php](../../../Modules/RecurringBilling/Services/CobradorPixAutomatico.php)
 - [CobrancaNoGateway.php](../../../Modules/RecurringBilling/Services/CobrancaNoGateway.php)
+- [ContratoDaMensalidade.php](../../../Modules/RecurringBilling/Services/ContratoDaMensalidade.php)
+- [CrescimentoDaCarteira.php](../../../Modules/RecurringBilling/Services/CrescimentoDaCarteira.php)
 - [EmpresaDeCobranca.php](../../../Modules/RecurringBilling/Services/EmpresaDeCobranca.php)
+- [FaturaEmAberto.php](../../../Modules/RecurringBilling/Services/FaturaEmAberto.php)
+- [FaturaEncerrada.php](../../../Modules/RecurringBilling/Services/FaturaEncerrada.php)
+- [FuncoesDaMensalidade.php](../../../Modules/RecurringBilling/Services/FuncoesDaMensalidade.php)
 - [GatewayBackfillService.php](../../../Modules/RecurringBilling/Services/GatewayBackfillService.php)
+- [IaDaCarteira.php](../../../Modules/RecurringBilling/Services/IaDaCarteira.php)
+- [IndicesDeReajuste.php](../../../Modules/RecurringBilling/Services/IndicesDeReajuste.php)
 - [InvoiceGeneratorService.php](../../../Modules/RecurringBilling/Services/InvoiceGeneratorService.php)
 - [AssinaturaNovaDaJana.php](../../../Modules/RecurringBilling/Services/Jana/AssinaturaNovaDaJana.php)
 - [MensalidadesAoLado.php](../../../Modules/RecurringBilling/Services/Jana/MensalidadesAoLado.php)
 - [MandatoPixAutomatico.php](../../../Modules/RecurringBilling/Services/MandatoPixAutomatico.php)
+- [MensagensDoContrato.php](../../../Modules/RecurringBilling/Services/MensagensDoContrato.php)
 - [MensalidadePagaSemNotaSinal.php](../../../Modules/RecurringBilling/Services/Motor/MensalidadePagaSemNotaSinal.php)
 - [MensalidadeSemBoletoSinal.php](../../../Modules/RecurringBilling/Services/Motor/MensalidadeSemBoletoSinal.php)
 - [NotaDaAssinatura.php](../../../Modules/RecurringBilling/Services/NotaDaAssinatura.php)
 - [NotaDaFatura.php](../../../Modules/RecurringBilling/Services/NotaDaFatura.php)
+- [NumerosDosContratos.php](../../../Modules/RecurringBilling/Services/NumerosDosContratos.php)
 - [PainelDasMensalidades.php](../../../Modules/RecurringBilling/Services/PainelDasMensalidades.php)
+- [PlanilhaDeContratos.php](../../../Modules/RecurringBilling/Services/PlanilhaDeContratos.php)
+- [ReajusteDosContratos.php](../../../Modules/RecurringBilling/Services/ReajusteDosContratos.php)
 - [RegistrosDaCobrancaRecorrente.php](../../../Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php)
 - [RetencaoDaFatura.php](../../../Modules/RecurringBilling/Services/RetencaoDaFatura.php)
+- [RotinaDosContratos.php](../../../Modules/RecurringBilling/Services/RotinaDosContratos.php)
 - [TituloDaFatura.php](../../../Modules/RecurringBilling/Services/TituloDaFatura.php)
+- [ValorDaFatura.php](../../../Modules/RecurringBilling/Services/ValorDaFatura.php)
 
-## Models / Entities — 8
+## Models / Entities — 12
 
+- [Acordo.php](../../../Modules/RecurringBilling/Models/Acordo.php)
+- [Bloqueio.php](../../../Modules/RecurringBilling/Models/Bloqueio.php)
 - [CartaoSalvo.php](../../../Modules/RecurringBilling/Models/CartaoSalvo.php)
 - [ChargeAttempt.php](../../../Modules/RecurringBilling/Models/ChargeAttempt.php)
+- [Cupom.php](../../../Modules/RecurringBilling/Models/Cupom.php)
 - [Invoice.php](../../../Modules/RecurringBilling/Models/Invoice.php)
+- [Lancamento.php](../../../Modules/RecurringBilling/Models/Lancamento.php)
 - [Plan.php](../../../Modules/RecurringBilling/Models/Plan.php)
 - [Subscription.php](../../../Modules/RecurringBilling/Models/Subscription.php)
 - [SubscriptionEvent.php](../../../Modules/RecurringBilling/Models/SubscriptionEvent.php)
@@ -102,28 +125,34 @@ module: RecurringBilling
 - [SyncBankBalancesJob.php](../../../Modules/RecurringBilling/Jobs/SyncBankBalancesJob.php)
 - [SyncBankStatementsJob.php](../../../Modules/RecurringBilling/Jobs/SyncBankStatementsJob.php)
 
-## Events / Listeners — 7
+## Events / Listeners — 9
 
 - [AssinaturaAtualizada.php](../../../Modules/RecurringBilling/Events/AssinaturaAtualizada.php)
 - [FaturaCancelada.php](../../../Modules/RecurringBilling/Events/FaturaCancelada.php)
+- [FaturaVencimentoMudou.php](../../../Modules/RecurringBilling/Events/FaturaVencimentoMudou.php)
 - [InvoicePaid.php](../../../Modules/RecurringBilling/Events/InvoicePaid.php)
 - [AtualizarMandatoDaAssinatura.php](../../../Modules/RecurringBilling/Listeners/AtualizarMandatoDaAssinatura.php)
 - [MarcarFaturaPagaDaCobranca.php](../../../Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php)
 - [MarcarFaturaPagaDoTitulo.php](../../../Modules/RecurringBilling/Listeners/MarcarFaturaPagaDoTitulo.php)
 - [SalvarCartaoDaCobrancaPaga.php](../../../Modules/RecurringBilling/Listeners/SalvarCartaoDaCobrancaPaga.php)
+- [SeguirFaturaNoContrato.php](../../../Modules/RecurringBilling/Listeners/SeguirFaturaNoContrato.php)
 
-## Console / Commands — 11
+## Console / Commands — 15
 
+- [AtualizarIndicesCommand.php](../../../Modules/RecurringBilling/Console/Commands/AtualizarIndicesCommand.php)
 - [BackfillCachedFieldsCommand.php](../../../Modules/RecurringBilling/Console/Commands/BackfillCachedFieldsCommand.php)
 - [BackfillGatewayCommand.php](../../../Modules/RecurringBilling/Console/Commands/BackfillGatewayCommand.php)
 - [CobrarPixAutomaticoCommand.php](../../../Modules/RecurringBilling/Console/Commands/CobrarPixAutomaticoCommand.php)
 - [ConferirAssinaturasCommand.php](../../../Modules/RecurringBilling/Console/Commands/ConferirAssinaturasCommand.php)
 - [ConfigurarNfseCobrancaCommand.php](../../../Modules/RecurringBilling/Console/Commands/ConfigurarNfseCobrancaCommand.php)
+- [ContratosDoDiaCommand.php](../../../Modules/RecurringBilling/Console/Commands/ContratosDoDiaCommand.php)
 - [CriarEmpresaDeCobrancaCommand.php](../../../Modules/RecurringBilling/Console/Commands/CriarEmpresaDeCobrancaCommand.php)
 - [EmitirBoletosDaFaturaCommand.php](../../../Modules/RecurringBilling/Console/Commands/EmitirBoletosDaFaturaCommand.php)
+- [FuncoesCommand.php](../../../Modules/RecurringBilling/Console/Commands/FuncoesCommand.php)
 - [GenerateInvoicesCommand.php](../../../Modules/RecurringBilling/Console/Commands/GenerateInvoicesCommand.php)
 - [LancarAssinaturasLegadoCommand.php](../../../Modules/RecurringBilling/Console/Commands/LancarAssinaturasLegadoCommand.php)
 - [RecurringHealthCommand.php](../../../Modules/RecurringBilling/Console/Commands/RecurringHealthCommand.php)
+- [RegrasNovasCommand.php](../../../Modules/RecurringBilling/Console/Commands/RegrasNovasCommand.php)
 - [SyncBankBalancesCommand.php](../../../Modules/RecurringBilling/Console/Commands/SyncBankBalancesCommand.php)
 
 ## Providers — 2
@@ -136,7 +165,7 @@ module: RecurringBilling
 - [api.php](../../../Modules/RecurringBilling/Routes/api.php)
 - [web.php](../../../Modules/RecurringBilling/Routes/web.php)
 
-## Migrations (schema) — 16
+## Migrations (schema) — 17
 
 - [2026_05_06_000001_create_rb_boleto_credentials_table.php](../../../Modules/RecurringBilling/Database/Migrations/2026_05_06_000001_create_rb_boleto_credentials_table.php)
 - [2026_05_06_000002_add_conta_bancaria_fk_to_rb_boleto_credentials.php](../../../Modules/RecurringBilling/Database/Migrations/2026_05_06_000002_add_conta_bancaria_fk_to_rb_boleto_credentials.php)
@@ -154,6 +183,7 @@ module: RecurringBilling
 - [2026_11_23_100000_rb_contact_plan_fk_restrict.php](../../../Modules/RecurringBilling/Database/Migrations/2026_11_23_100000_rb_contact_plan_fk_restrict.php)
 - [2026_11_24_120000_drop_rb_boleto_credentials.php](../../../Modules/RecurringBilling/Database/Migrations/2026_11_24_120000_drop_rb_boleto_credentials.php)
 - [2026_12_21_180000_add_licencas_contratadas_rb_subscriptions.php](../../../Modules/RecurringBilling/Database/Migrations/2026_12_21_180000_add_licencas_contratadas_rb_subscriptions.php)
+- [2026_12_24_180000_contrato_da_mensalidade.php](../../../Modules/RecurringBilling/Database/Migrations/2026_12_24_180000_contrato_da_mensalidade.php)
 
 ## Seeders — 2
 
@@ -165,21 +195,26 @@ module: RecurringBilling
 - [config.php](../../../Modules/RecurringBilling/Config/config.php)
 - [retention.php](../../../Modules/RecurringBilling/Config/retention.php)
 
-## Telas (Inertia/React) — 6
+## Telas (Inertia/React) — 8
 
 - [Index.tsx](../../../resources/js/Pages/RecurringBilling/Configuracoes/Index.tsx)
+- [Index.tsx](../../../resources/js/Pages/RecurringBilling/Contratos/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/RecurringBilling/Faturas/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/RecurringBilling/Index.tsx)
 - [Create.tsx](../../../resources/js/Pages/RecurringBilling/Planos/Create.tsx)
 - [Edit.tsx](../../../resources/js/Pages/RecurringBilling/Planos/Edit.tsx)
 - [Index.tsx](../../../resources/js/Pages/RecurringBilling/Planos/Index.tsx)
+- [Index.tsx](../../../resources/js/Pages/RecurringBilling/Portal/Index.tsx)
 
-## Componentes / apoio de tela — 15
+## Componentes / apoio de tela — 18
 
+- [AcaoDialog.tsx](../../../resources/js/Pages/RecurringBilling/_components/AcaoDialog.tsx)
+- [CampoCliente.tsx](../../../resources/js/Pages/RecurringBilling/_components/CampoCliente.tsx)
 - [CancelarAssinaturaDialog.tsx](../../../resources/js/Pages/RecurringBilling/_components/CancelarAssinaturaDialog.tsx)
 - [CartaoRecorrenteBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/CartaoRecorrenteBloco.tsx)
 - [CheatSheet.tsx](../../../resources/js/Pages/RecurringBilling/_components/CheatSheet.tsx)
 - [CmdPalette.tsx](../../../resources/js/Pages/RecurringBilling/_components/CmdPalette.tsx)
+- [ContratoBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/ContratoBloco.tsx)
 - [FiltroChip.tsx](../../../resources/js/Pages/RecurringBilling/_components/FiltroChip.tsx)
 - [HistoricoPagamentos.tsx](../../../resources/js/Pages/RecurringBilling/_components/HistoricoPagamentos.tsx)
 - [JanaPanel.tsx](../../../resources/js/Pages/RecurringBilling/_components/JanaPanel.tsx)
@@ -192,32 +227,38 @@ module: RecurringBilling
 - [TourOnboarding.tsx](../../../resources/js/Pages/RecurringBilling/_components/TourOnboarding.tsx)
 - [TroubleshooterOverlay.tsx](../../../resources/js/Pages/RecurringBilling/_components/TroubleshooterOverlay.tsx)
 
-## Charters (lei da tela) — 6
+## Charters (lei da tela) — 8
 
 - [Index.charter.md](../../../resources/js/Pages/RecurringBilling/Configuracoes/Index.charter.md)
+- [Index.charter.md](../../../resources/js/Pages/RecurringBilling/Contratos/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/RecurringBilling/Faturas/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/RecurringBilling/Index.charter.md)
 - [Create.charter.md](../../../resources/js/Pages/RecurringBilling/Planos/Create.charter.md)
 - [Edit.charter.md](../../../resources/js/Pages/RecurringBilling/Planos/Edit.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/RecurringBilling/Planos/Index.charter.md)
+- [Index.charter.md](../../../resources/js/Pages/RecurringBilling/Portal/Index.charter.md)
 
-## Casos (contrato UC) — 6
+## Casos (contrato UC) — 8
 
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Configuracoes/Index.casos.md)
+- [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Contratos/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Faturas/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Index.casos.md)
 - [Create.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Create.casos.md)
 - [Edit.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Edit.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Index.casos.md)
+- [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Portal/Index.casos.md)
 
-## Testes (Pest) — 74
+## Testes (Pest) — 84
 
-- 73 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
+- 82 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
+- 1 em [Modules/RecurringBilling/Tests/Feature/Concerns/](../../../Modules/RecurringBilling/Tests/Feature/Concerns)
 - 1 em [Modules/RecurringBilling/Tests/Support/](../../../Modules/RecurringBilling/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 39
+## Demais arquivos (manifestos, docs, assets e misc) — 43
 
+- [ConselheiroDaCarteiraAgent.php](../../../Modules/RecurringBilling/Ai/Agents/ConselheiroDaCarteiraAgent.php)
 - [.gitkeep](../../../Modules/RecurringBilling/Config/.gitkeep)
 - [.gitkeep](../../../Modules/RecurringBilling/Console/.gitkeep)
 - [BankStatementDriverContract.php](../../../Modules/RecurringBilling/Contracts/BankStatementDriverContract.php)
@@ -245,11 +286,14 @@ module: RecurringBilling
 - [.gitkeep](../../../Modules/RecurringBilling/Routes/.gitkeep)
 - [CicloDaAssinatura.php](../../../Modules/RecurringBilling/Support/CicloDaAssinatura.php)
 - [DiaDoVencimento.php](../../../Modules/RecurringBilling/Support/DiaDoVencimento.php)
+- [DocumentoDoCliente.php](../../../Modules/RecurringBilling/Support/DocumentoDoCliente.php)
 - [.gitkeep](../../../Modules/RecurringBilling/Tests/Feature/.gitkeep)
 - [.gitkeep](../../../Modules/RecurringBilling/Tests/Unit/.gitkeep)
 - [composer.json](../../../Modules/RecurringBilling/composer.json)
 - [module.json](../../../Modules/RecurringBilling/module.json)
 - [SCOPE.md](../../../memory/requisitos/RecurringBilling/SCOPE.md)
+- [acoesDoContrato.ts](../../../resources/js/Pages/RecurringBilling/_components/acoesDoContrato.ts)
+- [contrato.ts](../../../resources/js/Pages/RecurringBilling/_components/contrato.ts)
 - [historico.ts](../../../resources/js/Pages/RecurringBilling/_components/historico.ts)
 - [kpis.ts](../../../resources/js/Pages/RecurringBilling/_components/kpis.ts)
 - [notaFiscal.ts](../../../resources/js/Pages/RecurringBilling/_components/notaFiscal.ts)

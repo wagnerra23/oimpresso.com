@@ -24,6 +24,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *
  * Triggered events:
  *   - InvoicePaid (status=paid) — listener em NfeBrasil emite NFe (US-RB-044)
+ *
+ * @property-read \App\Contact|null $contact
  */
 class Invoice extends Model
 {

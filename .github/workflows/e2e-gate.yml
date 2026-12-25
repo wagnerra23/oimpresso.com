@@ -263,6 +263,8 @@ jobs:
           # C3-07 (ADR 0472): profissional da empresa 1 convidada por uma 2ª associação, com plano e
           # CRN conferido lá (e2e/c3-profissional-associacoes.spec.ts). Sem as tabelas lc_*, nada.
           php artisan db:seed --class=Database\\Seeders\\VisregProfissionaisC3Seeder --force
+          # Empresa fictícia 94 com contratos de mensalidade (e2e/mensalidade-telas.spec.ts). Empresa própria.
+          php artisan db:seed --class=Database\\Seeders\\VisregMensalidadeSeeder --force
           # SEM vínculo manual de roles mecanico#1/gerente#1 (hack removido — ADR 0265
           # fio usável): a permission module-level oficinaauto.service_order.update
           # (coberta pelo Gate::before do Admin#1) destrava as transições FSM via
@@ -334,6 +336,16 @@ jobs:
         with:
           name: u2-grade-telas
           path: test-results/u2-grade/
+      # As telas dos contratos da mensalidade no celular e no computador, a cada run.
+      - name: Upload grade de telas da mensalidade
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mensalidade-grade-telas
+          path: test-results/mensalidade-grade/
+          if-no-files-found: ignore
+          retention-days: 14
+
       # PR E1 (E1-10): a grade de telas do "Encantar e vender" (celular e computador) que o spec grava a cada run.
       - name: Upload grade de telas do E1 (E1-10)
         if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Services\TituloDaMensalidade;
 use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Lancamento;
+use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
 
 /**
@@ -88,7 +89,8 @@ final class FaturaEncerrada
             $espera = $modo === 'credito' && $this->funcoes->ligada($businessId, 'segunda_aprovacao');
             $feita = ['em' => now()->toDateString(), 'centavos' => $centavos, 'modo' => $modo, 'motivo' => $motivo, 'por' => $usuario, 'envio' => $envio, 'espera' => $espera];
             if ($modo === 'credito') {
-                if ($f->subscription === null || $f->subscription->status === 'canceled') {
+                $contrato = Subscription::query()->where('business_id', $businessId)->find($f->subscription_id);
+                if ($contrato === null || $contrato->status === 'canceled') {
                     throw new DomainException('O contrato não tem próxima fatura para receber o crédito. Devolva em dinheiro.');
                 }
                 $feita['lancamento'] = (int) Lancamento::create(['business_id' => $businessId, 'subscription_id' => $f->subscription_id, 'tipo' => 'credito', 'descricao' => "Devolução da fatura {$f->numero_documento}",
@@ -112,7 +114,7 @@ final class FaturaEncerrada
 
     private function travar(int $businessId, int $id): Invoice
     {
-        return Invoice::query()->where('business_id', $businessId)->with('subscription')->lockForUpdate()->find($id) ?? throw new DomainException('Fatura não encontrada.');
+        return Invoice::query()->where('business_id', $businessId)->lockForUpdate()->find($id) ?? throw new DomainException('Fatura não encontrada.');
     }
 
     private function registrar(Invoice $f, string $texto, int $usuario): void

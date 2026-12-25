@@ -7,6 +7,7 @@ namespace Modules\RecurringBilling\Http\Presenters;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Modules\RecurringBilling\Models\ChargeAttempt;
+use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
 use Modules\RecurringBilling\Services\CobradorPixAutomatico;
@@ -265,7 +266,7 @@ class SubscriptionIndexPresenter
         $contadas = $sub->getAttribute('faturas_vencidas_count');
 
         return $contadas !== null ? (int) $contadas
-            : $sub->invoices()->where('business_id', $sub->getAttribute('business_id'))->emAtraso()->count();
+            : Invoice::query()->where('subscription_id', $sub->getKey())->where('business_id', $sub->getAttribute('business_id'))->emAtraso()->count();
     }
 
     private static function lastAttemptCount(Subscription $sub): int

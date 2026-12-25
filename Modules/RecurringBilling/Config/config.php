@@ -11,7 +11,7 @@ return [
     // Default OFF. Ligar é decisão [W] — mexe em valor (cobra o cliente).
     'cobrar_pix_automatico' => env('RB_COBRAR_PIX_AUTOMATICO', false),
     // US-RB-073: quantas recusas seguidas antes de parar de tentar a mesma fatura.
-    'tentativas_maximas' => (int) env('RB_TENTATIVAS_MAXIMAS', 3),
+    'tentativas_maximas' => 3,
     // US-RB-011 (reaberta [W] 2026-10-27): fatura paga no cartão guarda o TOKEN do cartão (nunca o
     // número) e liga à assinatura. Default OFF; não mexe em valor.
     'salvar_cartao' => env('RB_SALVAR_CARTAO', false),

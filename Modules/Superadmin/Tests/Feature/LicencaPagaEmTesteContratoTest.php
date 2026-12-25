@@ -36,9 +36,9 @@ it('UC-SAASS-20 · empresa nova em teste usa os módulos do pacote até o fim do
     $antiga = ($this->licenca)(['regras_novas' => null]);
     $tem = fn (): bool => (int) (Subscription::active_subscription($this->biz)?->package_details['recurringbilling_module'] ?? 0) === 1;
     expect($tem())->toBeFalse();
-    config(['superadmin.teste_com_modulos' => true]);
+    config(['superadmin_licencas.teste_com_modulos' => true]);
     expect($tem())->toBeTrue();
-    config(['superadmin.teste_com_modulos' => false]);
+    config(['superadmin_licencas.teste_com_modulos' => false]);
     $antiga->delete();
     ($this->licenca)([]);
     expect($tem())->toBeTrue();

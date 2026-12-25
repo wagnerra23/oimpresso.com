@@ -29,6 +29,33 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *
  * @property int|null $licencas_contratadas licenças do Office Impresso contratadas (decisão [W] 2026-12-21); null = não informado
  * @property bool|null $preco_proprio a fatura sai pelo valor do contrato; null = contrato de antes da regra, segue o plano
+ *
+ * @property int|null $plan_id
+ * @property-read Plan|null $plan
+ * @property-read \App\Contact|null $contact
+ * @property \Illuminate\Support\Carbon $next_due_date
+ * @property \Illuminate\Support\Carbon|null $paused_until
+ * @property \Illuminate\Support\Carbon|null $trial_ends_at
+ * @property \Illuminate\Support\Carbon|null $vigencia_fim
+ * @property string|null $renovacao
+ * @property int|null $vigencia_meses
+ * @property \Illuminate\Support\Carbon|null $fidelidade_ate
+ * @property string|null $multa_fidelidade_percentual
+ * @property \Illuminate\Support\Carbon|null $cancelar_em
+ * @property int|null $preco_por_licenca_centavos
+ * @property string|null $reajuste_indice
+ * @property \Illuminate\Support\Carbon|null $reajuste_em
+ * @property string|null $reajuste_percentual
+ * @property string|null $reajuste_teto
+ * @property int|null $pagador_contact_id
+ * @property int|null $contrato_principal_id
+ * @property string|null $pedido_do_cliente
+ * @property int|null $vendedor_id
+ * @property string|null $comissao_percentual
+ * @property int|null $revenda_contact_id
+ * @property string|null $repasse_percentual
+ * @property string|null $nivel_atendimento
+ * @property string|null $envio_chave
  */
 class Subscription extends Model
 {

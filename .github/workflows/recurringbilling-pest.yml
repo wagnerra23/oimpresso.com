@@ -148,11 +148,18 @@ jobs:
             --log-junit test-results/pest-recurringbilling-junit.xml \
             Modules/RecurringBilling/Tests/Feature/AssinaturaNegociadaSchemaRealContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php \
+            Modules/RecurringBilling/Tests/Feature/AtrasoEAcordoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CartaoRecorrenteDrawerContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CarteiraIndexHttpContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CobrarPixAutomaticoContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/ContatoNaoApagaFaturaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/ContratoDaMensalidadeContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/DiaDoVencimentoEPausaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php \
@@ -164,7 +171,10 @@ jobs:
             Modules/RecurringBilling/Tests/Feature/MandatoPixAutomaticoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/MensalidadeComNfsePontaAPontaTest.php \
             Modules/RecurringBilling/Tests/Feature/NotaDaAssinaturaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/NumerosDosContratosContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/ReajusteDosContratosContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php \
+            Modules/RecurringBilling/Tests/Feature/RegrasNovasDaMensalidadeContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/RetencaoDaMensalidadeContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/TrocaFormaPagamentoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/WebhookPixAutomaticoContratoTest.php \

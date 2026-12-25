@@ -132,7 +132,7 @@ class Subscription extends Model
         $s = self::where('business_id', $businessId)->where('status', 'waiting')->whereNull('start_date')
             ->whereDate('trial_end_date', '>=', $hoje)->orderByDesc('id')->first();
 
-        return $s !== null && $s->segueAsRegrasNovas('superadmin.teste_com_modulos') ? $s : null;
+        return $s !== null && $s->segueAsRegrasNovas('superadmin_licencas.teste_com_modulos') ? $s : null;
     }
 
     /** Licença criada depois da decisão, ou qualquer uma com a chave ligada. Sem a coluna, vale só a chave. */

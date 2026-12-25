@@ -9,7 +9,28 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 
-/** US-RB-072 — ver a migration `2026_12_24_180000_contrato_da_mensalidade`. Tier 0: business_id em toda linha. */
+/**
+ * US-RB-072 — ver a migration `2026_12_24_180000_contrato_da_mensalidade`. Tier 0: business_id em toda linha.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $subscription_id
+ * @property string $tipo
+ * @property string $descricao
+ * @property int $valor_centavos
+ * @property string|null $percentual
+ * @property int|null $vezes
+ * @property int $usadas
+ * @property int $consumido_centavos
+ * @property \Illuminate\Support\Carbon|null $a_partir_de
+ * @property \Illuminate\Support\Carbon|null $encerrado_em
+ * @property bool $aguarda_aprovacao
+ * @property int|null $aprovado_por
+ * @property string|null $origem
+ * @property int|null $created_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ */
 class Lancamento extends Model
 {
     use HasBusinessScope;
@@ -27,7 +48,7 @@ class Lancamento extends Model
      * Itens e descontos que valem em toda fatura, sem prazo: fazem parte da receita mensal do contrato.
      *
      * @param  array<int>  $contratos
-     * @return Collection<int, Collection<int, self>> chave = contrato
+     * @return Collection<int|string, \Illuminate\Database\Eloquent\Collection<int, self>> chave = contrato
      */
     public static function permanentes(int $businessId, array $contratos): Collection
     {
