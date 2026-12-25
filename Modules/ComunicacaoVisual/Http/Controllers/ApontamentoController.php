@@ -61,7 +61,7 @@ class ApontamentoController extends Controller
         ]);
 
         $query = Apontamento::with(['os', 'orcamentoItem', 'operador:id,first_name,last_name'])
-            ->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'comvis_apontamentos.os_id', (int) $request->user()->business_id))
+            ->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'comvis_apontamentos.os_id', (int) $request->user()?->business_id))
             ->orderByDesc('iniciado_em');
 
         if ($request->filled('os_id')) {
