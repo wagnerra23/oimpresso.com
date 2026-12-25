@@ -1,0 +1,14 @@
+{
+  "_doc": "As chaves que a tela Editar produto manda ao salvar SEM mexer em nada (Edit.tsx). O Vitest produto-editar-nada-muda.test.tsx confere que a tela manda exatamente estas; o Pest EditarProdutoNadaMudaTest monta o envio com elas e prova que nenhuma coluna muda.",
+  "sempre": [
+    "alert_quantity", "barcode_type", "brand_id", "category_id", "enable_sr_no", "expiry_period", "expiry_period_type",
+    "name", "origem_mercadoria", "product_description", "product_locations", "sku", "sub_category_id", "sub_unit_ids",
+    "tax", "tax_type", "unit_id", "warranty_id", "weight",
+    "peso_liquido", "largura_cm", "altura_cm", "comprimento_cm",
+    "product_custom_field1", "product_custom_field2", "product_custom_field3", "product_custom_field4", "product_custom_field5",
+    "product_custom_field6", "product_custom_field7", "product_custom_field8", "product_custom_field9", "product_custom_field10",
+    "product_custom_field11", "product_custom_field12", "product_custom_field13", "product_custom_field14", "product_custom_field15",
+    "product_custom_field16", "product_custom_field17", "product_custom_field18", "product_custom_field19", "product_custom_field20"
+  ],
+  "com_estoque_e_endereco": ["local_padrao_id", "product_racks_update"]
+}

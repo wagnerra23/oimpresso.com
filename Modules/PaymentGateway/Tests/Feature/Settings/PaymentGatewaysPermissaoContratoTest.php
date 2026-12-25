@@ -200,3 +200,40 @@ it('UC-PGSET-08 [T0] retorno CNAB sem a permissão devolve 403, não grava uploa
         ->assertRedirect();
     expect($contar())->toBe(1);
 });
+
+it('UC-PGCNAB-25 [T0] quem só troca arquivos com o banco abre o retorno e envia, mas não vê nem muda os gateways', function () {
+    Storage::fake('local');
+    Queue::fake();
+    $cred = pgpermCriar($this->tenant->id);
+    $soArquivos = $this->usuarioComPermissoes(['paymentgateway.arquivos.trocar'], $this->tenant);
+    $contar = fn () => DB::table('cnab_retorno_uploads')->where('payment_gateway_credential_id', $cred->id)->count();
+
+    // Sem nenhuma das duas permissões, a página do retorno também recusa.
+    $this->actingAs($this->semPermissao)->withSession($this->sessao)
+        ->get("/settings/payment-gateways/{$cred->id}/cnab-retorno")->assertForbidden();
+
+    $this->actingAs($soArquivos)->withSession($this->sessao)
+        ->get("/settings/payment-gateways/{$cred->id}/cnab-retorno")->assertOk();
+    $this->actingAs($soArquivos)->withSession($this->sessao)
+        ->post("/settings/payment-gateways/{$cred->id}/cnab-retorno", [
+            'arquivo' => UploadedFile::fake()->createWithContent('retorno-ficticio.ret', "linha ficticia\n"),
+        ])->assertRedirect();
+    expect($contar())->toBe(1);
+
+    $this->actingAs($soArquivos)->withSession($this->sessao)
+        ->get('/settings/payment-gateways')->assertForbidden();
+    $this->actingAs($soArquivos)->withSession($this->sessao)
+        ->putJson("/settings/payment-gateways/{$cred->id}", ['nome_display' => 'trocado', 'config_json' => ['api_key' => 'valor-ficticio']])
+        ->assertForbidden();
+    $this->actingAs($soArquivos)->withSession($this->sessao)
+        ->deleteJson("/settings/payment-gateways/{$cred->id}")->assertForbidden();
+    expect(pgpermLer($cred->id)->nome_display)->toBe($cred->nome_display);
+});
+
+it('UC-PGCNAB-25 a permissão de trocar arquivos nasce sem nenhum papel', function () {
+    $id = DB::table('permissions')->where('name', 'paymentgateway.arquivos.trocar')->where('guard_name', 'web')->value('id');
+    expect($id)->not->toBeNull();
+    // Só a migração: papéis que recebem depois são escolha de cada empresa. Nos dois tenants de teste, ninguém tem.
+    expect(DB::table('role_has_permissions')->where('permission_id', $id)
+        ->whereIn('role_id', DB::table('roles')->whereIn('business_id', [98, 99])->pluck('id'))->count())->toBe(0);
+});

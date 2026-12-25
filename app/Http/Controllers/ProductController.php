@@ -34,7 +34,7 @@ class ProductController extends Controller
      * Chave por empresa (GrowthBook, default OFF): com ela ligada, /products/create abre o cadastro
      * React em toda entrada, inclusive o "Novo produto" da /products. [F] 2026-10-16.
      */
-    private const FLAG_CADASTRO_REACT = 'useV2ProdutoCadastro';
+    public const FLAG_CADASTRO_REACT = 'useV2ProdutoCadastro';
 
     /**
      * Novo e Editar abrem a tela React? Visita Inertia: sempre (ela não aceita HTML de volta). GET de
@@ -102,7 +102,7 @@ class ProductController extends Controller
         }
         $business_id = request()->session()->get('user.business_id');
         $selling_price_group_count = SellingPriceGroup::countSellingPriceGroups($business_id);
-        $is_woocommerce = $this->moduleUtil->isModuleInstalled('Woocommerce');
+        $is_woocommerce = $this->lojaVirtualLigada((int) $business_id);
 
         // O menu abre a Page React; `?classico=1` mantém o Blade (molde `UnitController@index`).
         // Histórico: em 2026-10-07 o cutover pelo menu · thread 01 (#9094, D1 [W]) ligou a Page de
@@ -373,6 +373,13 @@ class ProductController extends Controller
                 'is_woocommerce',
                 'is_admin'
             ));
+    }
+
+    /** UC-PIDX-62: o módulo instalado não basta; sem o endereço da loja, ícone, coluna, filtro e ações da loja virtual não têm o que dizer. */
+    private function lojaVirtualLigada(int $business_id): bool
+    {
+        return $this->moduleUtil->isModuleInstalled('Woocommerce')
+            && trim((string) (json_decode((string) DB::table('business')->where('id', $business_id)->value('woocommerce_api_settings'), true)['woocommerce_app_url'] ?? '')) !== '';
     }
 
     /**
@@ -1500,6 +1507,28 @@ class ProductController extends Controller
         ];
     }
 
+    /**
+     * UC-PCAD-42 · UC-PEDIT-40: os campos do cadastro que dependem da empresa ou de um módulo, nas mesmas
+     * condições do Blade: segunda unidade, imagem obrigatória, "não sincronizar com a loja" (WooCommerce no
+     * pacote) e modelo do aparelho (Reparos no pacote).
+     *
+     * @param  array<string, mixed>|null  $ajustes
+     * @param  array<string, mixed>  $partes  de `product_form_part`
+     * @param  array<string, mixed>  $topo  de `get_product_screen_top_view`
+     * @return array{segundaUnidade: bool, imagemObrigatoria: bool, lojaVirtual: bool, modelosDeAparelho: array<int, string>|object|null}
+     */
+    private function camposOpcionaisDaTela(?array $ajustes, array $partes, array $topo): array
+    {
+        $modelos = $topo['Repair']['view_data']['device_models'] ?? null;
+
+        return [
+            'segundaUnidade' => ! empty($ajustes['enable_secondary_unit']),
+            'imagemObrigatoria' => ! empty($ajustes['is_product_image_required']),
+            'lojaVirtual' => ! empty($partes['Woocommerce']),
+            'modelosDeAparelho' => $modelos !== null ? (object) collect($modelos)->all() : null,
+        ];
+    }
+
     private function moduloFiscalNoPacote(int $business_id): bool
     {
         return auth()->user()?->can('superadmin')
@@ -2571,6 +2600,9 @@ class ProductController extends Controller
                 // UC-PCAD-25 · UC-PCAD-26: subcategorias e sub-unidades, só se a empresa as usa.
                 'subcategoriasPorCategoria' => $this->subcategoriasPorCategoria((int) $business_id),
                 'subUnidadesPorUnidade' => $this->subUnidadesPorUnidade((int) $business_id),
+                ...$this->camposOpcionaisDaTela($common_settings, $module_form_parts, $pos_module_data),
+                // UC-PCAD-42: a unidade que a empresa escolheu como padrão, como o Blade.
+                'unidadePadrao' => (int) session('business.default_unit') ?: null,
                 // UC-PCAD-32: os modelos de variação da empresa (Cadastros → Variações), com os valores.
                 'modelosVariacao' => $this->modelosDeVariacao((int) $business_id),
                 'categories' => $categories,
@@ -2609,6 +2641,15 @@ class ProductController extends Controller
                     // UC-PCAD-26 · UC-PCAD-27: duplicar leva as sub-unidades e o IMEI, como o Blade.
                     'sub_unit_ids' => array_map('intval', (array) ($duplicate_product->sub_unit_ids ?? [])),
                     'enable_sr_no' => (int) $duplicate_product->enable_sr_no,
+                    // UC-PCAD-42: o resto do que a cópia do Blade leva.
+                    'enable_stock' => (int) $duplicate_product->enable_stock,
+                    'not_for_selling' => (int) $duplicate_product->not_for_selling,
+                    'secondary_unit_id' => $duplicate_product->secondary_unit_id,
+                    'preparation_time_in_minutes' => $duplicate_product->preparation_time_in_minutes,
+                    'woocommerce_disable_sync' => (int) $duplicate_product->getAttribute('woocommerce_disable_sync'),
+                    'expiry_period' => $duplicate_product->expiry_period !== null ? (float) $duplicate_product->expiry_period : null,
+                    'expiry_period_type' => $duplicate_product->expiry_period_type,
+                    'campos_personalizados' => $this->valoresCamposPersonalizados($duplicate_product),
                     // UC-PCAD-40: duplicar o variável leva a grade, como o Blade.
                     'grade' => $this->gradeParaDuplicar($duplicate_product),
                 ] : null,
@@ -3707,7 +3748,14 @@ class ProductController extends Controller
                     // updated_at é gravado no fuso da empresa (middleware Timezone) e lido no mesmo fuso,
                     // então sai como está, sem o +3h do format_date. Formato pt-BR fixo.
                     'ultimaAlteracao' => $product->updated_at ? $product->updated_at->format('d/m/Y H:i') : null,
-                    'alertQuantity' => $alert_quantity,
+                    // Número, e não o texto formatado: a caixa é numérica e "10,00" abria vazia (UC-PEDIT-40).
+                    'alertQuantity' => $product->getAttribute('alert_quantity') !== null ? (float) $product->getAttribute('alert_quantity') : null,
+                    // UC-PEDIT-40: campos do Blade que só vão no envio quando a pessoa mexe.
+                    'notForSelling' => (bool) $product->not_for_selling,
+                    'secondaryUnitId' => $product->secondary_unit_id,
+                    'preparationTime' => $product->preparation_time_in_minutes,
+                    'woocommerceDisableSync' => (bool) $product->getAttribute('woocommerce_disable_sync'),
+                    'repairModelId' => $product->getAttribute('repair_model_id'),
                     'weight' => $product->weight,
                     'productDescription' => $product->product_description,
                     'productLocations' => $product->product_locations->pluck('id')->all(),
@@ -3732,6 +3780,10 @@ class ProductController extends Controller
                 // UC-PEDIT-28: o "+" de unidade e de marca, com a permissão de cada cadastro (como o Blade).
                 'podeCriarUnidade' => auth()->user()->can('unit.create'),
                 'podeCriarMarca' => auth()->user()->can('brand.create'),
+                ...$this->camposOpcionaisDaTela($common_settings, $module_form_parts, $pos_module_data),
+                // UC-PEDIT-40: a validade, nas mesmas condições do Blade (escondida com a validade lançada na compra).
+                'enableExpiry' => session('business.enable_product_expiry') == 1,
+                'expiryType' => (string) session('business.expiry_type'),
                 // UC-PEDIT-25 · UC-PEDIT-26: subcategorias e sub-unidades, só se a empresa as usa.
                 'subcategoriasPorCategoria' => $this->subcategoriasPorCategoria((int) $business_id),
                 'subUnidadesPorUnidade' => $this->subUnidadesPorUnidade((int) $business_id),
@@ -3834,8 +3886,12 @@ class ProductController extends Controller
 
             $module_form_fields = $this->moduleUtil->getModuleFormField('product_form_fields');
             if (! empty($module_form_fields)) {
+                // UC-PEDIT-40: ausência preserva, como nas outras chaves. A caixa do Blade declara o desligamento
+                // com o hidden 0; a tela React só manda quando a pessoa mexe.
                 foreach ($module_form_fields as $column) {
-                    $product->$column = $request->input($column);
+                    if ($request->has($column)) {
+                        $product->$column = $request->input($column);
+                    }
                 }
             }
 
@@ -3846,7 +3902,9 @@ class ProductController extends Controller
             $product->tax = $product_details['tax'];
             $product->barcode_type = $product_details['barcode_type'];
             $product->sku = $product_details['sku'];
-            $product->alert_quantity = ! empty($product_details['alert_quantity']) ? $this->productUtil->num_uf($product_details['alert_quantity']) : $product_details['alert_quantity'];
+            if ($request->has('alert_quantity')) { // UC-PEDIT-42: ausência preserva; vazio tira o mínimo
+                $product->alert_quantity = ! empty($product_details['alert_quantity']) ? $this->productUtil->num_uf($product_details['alert_quantity']) : $product_details['alert_quantity'];
+            }
             $product->tax_type = $product_details['tax_type'];
             $product->weight = $product_details['weight'];
             // Origem da mercadoria: só muda quando o formulário manda (o Blade não manda e não
@@ -3922,7 +3980,10 @@ class ProductController extends Controller
                 $product->preparation_time_in_minutes = $product_details['preparation_time_in_minutes'];
             }
             $product->warranty_id = ! empty($request->input('warranty_id')) ? $request->input('warranty_id') : null;
-            $product->secondary_unit_id = ! empty($request->input('secondary_unit_id')) ? $request->input('secondary_unit_id') : null;
+            // UC-PEDIT-40: ausência preserva. O Blade também não manda o campo quando a empresa não usa a segunda unidade.
+            if ($request->has('secondary_unit_id')) {
+                $product->secondary_unit_id = ! empty($request->input('secondary_unit_id')) ? $request->input('secondary_unit_id') : null;
+            }
 
             // UC-PEDIT-05 `[V0]` — AR-PROD-051/056 + REGRA MESTRE (memory/proibicoes.md, eixo
             // ESTOQUE): editar a ficha do produto NÃO é o gesto que liga/desliga o controle de
@@ -4082,6 +4143,12 @@ class ProductController extends Controller
                 $variation->sell_price_inc_tax = $this->productUtil->num_uf($request->input('selling_price_inc_tax'));
                 $variation->combo_variations = $combo_variations;
                 $variation->save();
+            }
+
+            // UC-PEDIT-41: o SKU do simples e do kit mora também na variação, que é onde a venda procura. A tela
+            // React só manda a variação quando o preço muda; trocar só o SKU deixava a venda achando o antigo.
+            if (in_array($product->type, ['single', 'combo'], true) && $product->sku !== $alvo->sku) {
+                Variation::where('product_id', $product->id)->update(['sub_sku' => $product->sku]);
             }
 
             // Endereço por local, locais novos e locais tirados (CU-PROD-20), já validados.
