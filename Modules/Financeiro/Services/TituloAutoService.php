@@ -1098,7 +1098,7 @@ class TituloAutoService implements RecebeParcelaDoAcordo
             $baixa = TituloBaixa::query()->withoutGlobalScope(BusinessScopeImpl::class)->create([
                 'business_id' => $biz, 'titulo_id' => $titulo->id, 'conta_bancaria_id' => $conta?->id, 'valor_baixa' => (float) $pagamento->amount,
                 'juros' => (float) ($pagamento->getAttributes()['acrescimo_juros'] ?? 0), 'multa' => (float) ($pagamento->getAttributes()['acrescimo_multa'] ?? 0),
-                'data_baixa' => Carbon::parse($pagamento->paid_on, config('app.timezone'))->toDateString(), 'meio_pagamento' => $this->mapearMeioPagamento($pagamento->method),
+                'data_baixa' => Carbon::parse($pagamento->paid_on, config('app.timezone'))->toDateString(), 'meio_pagamento' => MeioDaFormaDePagamento::de($biz, $pagamento->method),
                 'idempotency_key' => $this->idempotencyKeyParaBaixa($biz, $pagamento), 'transaction_payment_id' => $pagamento->id,
                 'observacoes' => $pagamento->note ?: null, 'created_by' => $pagamento->created_by ?? 1,
             ]);
