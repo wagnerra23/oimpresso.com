@@ -166,6 +166,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 ## Componentes / apoio de tela
 
 - [MovimentoDoCaixa.tsx](../../../resources/js/Pages/Sells/Caixa/_components/MovimentoDoCaixa.tsx)
+- [NotasDaCondicional.tsx](../../../resources/js/Pages/Sells/Consignacao/_components/NotasDaCondicional.tsx)
 - [RodapeDoPos.tsx](../../../resources/js/Pages/Sells/Pos/_components/RodapeDoPos.tsx)
 - [AnexosDaRemessa.tsx](../../../resources/js/Pages/Sells/Shipments/_components/AnexosDaRemessa.tsx)
 - [EditarRemessaSheet.tsx](../../../resources/js/Pages/Sells/Shipments/_components/EditarRemessaSheet.tsx)

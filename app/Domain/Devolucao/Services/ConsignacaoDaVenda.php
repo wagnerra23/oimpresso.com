@@ -74,7 +74,7 @@ final class ConsignacaoDaVenda
 
     /**
      * @param  array{contact_id:int, location_id:int, rota?:?string, com_nota?:bool, observacao?:?string,
-     *               tipo?:string, devolver_ate?:?string, vendedora_id?:?int, chave?:?string,
+     *               tipo?:string, devolver_ate?:?string, vendedora_id?:?int, chave?:?string, sem_cadastro?:bool,
      *               itens: list<array{variation_id:int, quantidade:float, preco_unitario:float}>}  $dados
      */
     public function criarRemessa(int $businessId, array $dados, int $userId): ConsignacaoRemessa
@@ -82,7 +82,7 @@ final class ConsignacaoDaVenda
         $tipo = (string) ($dados['tipo'] ?? ConsignacaoRemessa::TIPO_CONSIGNACAO);
         $condicional = in_array($tipo, [ConsignacaoRemessa::TIPO_CONDICIONAL, ConsignacaoRemessa::TIPO_RESERVA], true);
         $p = ConsignacaoRemessa::palavras($tipo);
-        $this->conferirQuemLeva($businessId, (int) $dados['contact_id'], $tipo);
+        $this->conferirQuemLeva($businessId, (int) $dados['contact_id'], $tipo, ! empty($dados['sem_cadastro']));
         $this->conferirLocal($businessId, (int) $dados['location_id']);
         $itens = $this->conferirItens($businessId, (int) $dados['location_id'], $dados['itens'], $p['documento']);
         $chave = self::texto($dados['chave'] ?? null, 64);
@@ -204,7 +204,7 @@ final class ConsignacaoDaVenda
      *
      * @param  array{itens: list<array{item_id:int, vendeu:float, volta:float}>, deposito_location_id?:?int,
      *               observacao?:?string, forma?:?string, vencimento?:?string, emitir_nfe?:bool, chave?:?string,
-     *               venda?:array{abater?:float, frete?:float, endereco?:?string, envio?:?string}}  $dados
+     *               venda?:array{abater?:float, frete?:float, endereco?:?string, envio?:?string, sem_caixa?:bool}}  $dados
      */
     public function fecharAcerto(int $businessId, int $remessaId, array $dados, int $userId): DevolucaoOcorrencia
     {
@@ -540,14 +540,15 @@ final class ConsignacaoDaVenda
 
     // ── Conferências ─────────────────────────────────────────────────────────────────────────
 
-    private function conferirQuemLeva(int $businessId, int $contatoId, string $tipo): void
+    private function conferirQuemLeva(int $businessId, int $contatoId, string $tipo, bool $semCadastro = false): void
     {
         $c = DB::table('contacts')->where('business_id', $businessId)->where('id', $contatoId)
             ->whereIn('type', ['customer', 'both'])->whereNull('deleted_at')->first(['is_default']);
         if ($c === null) {
             throw new ConsignacaoRecusada(ucfirst(ConsignacaoRemessa::palavras($tipo)['quem']).' não encontrado.');
         }
-        if ((int) $c->is_default === 1) {
+        // Pedido do terminal de autoatendimento: a peça está com o cliente dentro da loja, por minutos, e ele pode não se identificar.
+        if ((int) $c->is_default === 1 && ! $semCadastro) {
             throw new ConsignacaoRecusada(match ($tipo) {
                 ConsignacaoRemessa::TIPO_CONDICIONAL => 'Consumidor final não leva condicional. Escolha o cliente cadastrado.',
                 ConsignacaoRemessa::TIPO_RESERVA => 'Consumidor final não reserva peça. Escolha ou cadastre o cliente.',

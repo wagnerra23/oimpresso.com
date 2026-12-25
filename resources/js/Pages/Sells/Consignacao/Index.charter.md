@@ -35,6 +35,7 @@ Mandar mercadoria em consignação ao revendedor e saber, a qualquer hora, o que
 - G3 Lista com abas por estado (aberta, encerrada, cancelada, todas), KPIs (remessas abertas, em poder, valor em poder, acertado no mês) e gaveta com itens (saiu, já acertado, em poder) e acertos.
 - G4 "Fazer acerto" (tela do acerto), "Cancelar acerto" com motivo e "Cancelar remessa" sem acerto (o estoque volta).
 - G5 Condicional da loja (`/vendas/condicionais`, chave `condicional` da empresa, `tipo=condicional`): a mesma tela com textos de cliente, prazo, vendedora, aba e contador de vencidas, leitor na saída, comprovante para assinar (80 mm e A4) e lembrete para copiar ou abrir no WhatsApp. Liga sem a consignação e não abre a consignação.
+- G6 Nota da condicional (chave `nota_da_condicional`, só na condicional): a gaveta mostra a nota da saída e a de cada acerto, em rascunho, o que falta e "Preparar nota"; a lista avisa a peça fora perto dos 60 dias do ICMS suspenso. Quem transmite é a pessoa, em Fiscal › Notas a transmitir.
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)

@@ -14,10 +14,15 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import EmptyState from '@/Components/shared/EmptyState';
 import { Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
+import NotaDaOperacao from '../_shared/NotaDaOperacao';
+import type { Nota } from '../_shared/nota';
 import { dia, primeiroErro, qtd } from '../_shared/texto';
 import { faltaNaContagem, type Linha } from './_components/contagem';
 
-export interface Chegando { id: number; ref: string; data: string; origem: string; destino: string; linhas: Linha[] }
+export interface Chegando { id: number; ref: string; data: string; origem: string; destino: string; linhas: Linha[];
+  /** Com a chave `transferencia_com_nota`, entre CNPJs diferentes (UC-VLOJ-664). */
+  nota?: Nota;
+}
 export interface Falta {
   id: number; ref: string; produto: string; grade: string; sku: string; origem: string; destino: string; enviada: number; recebida: number; falta: number;
   decisao: 'origem' | 'perda' | 'chegou' | null; motivo: string; quem: string | null; quando: string;
@@ -113,6 +118,7 @@ export default function Recebimento({ chegando, faltas, motivos, podeDecidir }: 
           </SheetHeader>
           {aberta && (
             <Stack gap={3} align="stretch" className="px-4">
+              {aberta.nota && <NotaDaOperacao titulo="Nota desta transferência" nota={aberta.nota} verValor={false} />}
               <Button variant="outline" size="sm" onClick={() => setContadas(Object.fromEntries(aberta.linhas.map((l) => [l.linha, String(l.enviada)])))}>Contei e chegou tudo</Button>
               {aberta.linhas.map((l) => (
                 <Inline key={l.linha} gap={3} justify="between">
@@ -131,9 +137,9 @@ export default function Recebimento({ chegando, faltas, motivos, podeDecidir }: 
             <Button variant="outline" onClick={() => setAberta(null)}>Voltar</Button>
             <Button
               disabled={ocupado || falta === null}
-              onClick={() => aberta && void enviar<{ recebidas: number; faltas: number }>(`/loja/receber-transferencias/${aberta.id}`,
+              onClick={() => aberta && void enviar<{ recebidas: number; faltas: number; nota?: string }>(`/loja/receber-transferencias/${aberta.id}`,
                 { linhas: aberta.linhas.map((l) => ({ linha: l.linha, chegou: (contadas[l.linha] ?? '').replace(',', '.') })) },
-                (d) => `${aberta.ref}: ${qtd(d.recebidas)} peças entraram no estoque${d.faltas > 0 ? ` e ${qtd(d.faltas)} ficaram como falta` : ''}.`)}
+                (d) => `${aberta.ref}: ${qtd(d.recebidas)} peças entraram no estoque${d.faltas > 0 ? ` e ${qtd(d.faltas)} ficaram como falta` : ''}.${d.nota ? ` ${d.nota}` : ''}`)}
             >
               {ocupado ? 'Gravando…' : 'Receber'}
             </Button>

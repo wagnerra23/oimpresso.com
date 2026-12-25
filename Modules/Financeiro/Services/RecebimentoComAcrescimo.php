@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services;
 
 use App\Services\Loja\AcrescimoPorAtraso;
+use App\Services\Loja\CobrancaDoAtraso;
+use App\Services\Loja\LojaException;
 use DomainException;
 use Modules\Financeiro\Models\Titulo;
 
@@ -44,6 +46,22 @@ final class RecebimentoComAcrescimo
     }
 
     /**
+     * O que o título deve hoje além do principal, em reais; nulo se nada (chave desligada, em dia ou só juros de zero).
+     *
+     * @return array{dias: int, multa: float, juros: float, total: float}|null
+     */
+    public function hoje(int $businessId, int $tituloId): ?array
+    {
+        // SUPERADMIN: também roda na página pública do link, sem sessão; o business_id de quem chama filtra.
+        $t = Titulo::withoutGlobalScopes()->where('business_id', $businessId)->whereNull('deleted_at')->find($tituloId);
+        $taxas = $t === null || ! in_array($t->status, ['aberto', 'parcial'], true) ? null : $this->taxas($t);
+        $d = $taxas === null ? null : $this->devido($t, now()->toDateString(), $taxas);
+
+        return $d === null || $d['multa'] + $d['juros'] === 0 ? null
+            : ['dias' => $d['dias'], 'multa' => $d['multa'] / 100, 'juros' => $d['juros'] / 100, 'total' => (self::centavos($t->valor_aberto) + $d['multa'] + $d['juros']) / 100];
+    }
+
+    /**
      * @param  array{multa_pct: float, juros_mes_pct: float}  $taxas
      * @return array{principal: int, multa: int, juros: int, dispensado: int} centavos
      *
@@ -78,6 +96,29 @@ final class RecebimentoComAcrescimo
         }
 
         return $r + ['dispensado' => $dispensar ? $acrescimo : 0];
+    }
+
+    /**
+     * Data anterior a hoje que deixa a multa e os juros menores: pede a permissão de dispensar, como na ficha e na venda
+     * (UC-VLOJ-630). Devolve o que escrever na observação da baixa, ou nulo.
+     *
+     * @param  array{multa_pct: float, juros_mes_pct: float}  $taxas
+     *
+     * @throws DomainException
+     */
+    public function pelaData(Titulo $titulo, int $principal, string $em, array $taxas): ?string
+    {
+        $hoje = now()->toDateString();
+        if ($em >= $hoje) {
+            return null;
+        }
+        $soma = fn (array $d): int => $d['multa'] + $d['juros'];
+        $tira = max(0, $soma($this->devido($titulo, $hoje, $taxas)) - $soma($this->devido($titulo, $em, $taxas)));
+        try {
+            return CobrancaDoAtraso::exigirPelaData((int) round($tira * $principal / max(1, self::centavos($titulo->valor_aberto))), $em);
+        } catch (LojaException $e) {
+            throw new DomainException($e->getMessage());
+        }
     }
 
     /** Baixa em partes: o que sobra já pagou multa e juros até `$em`; o pedaço recebido guarda como era antes. */

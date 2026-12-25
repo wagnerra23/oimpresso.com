@@ -27,6 +27,8 @@ final class OQueSeguraAChave
         'reserva_com_sinal' => ['loja_pedidos', 'reserva ou pedido em aberto', 'reservas ou pedidos em aberto'],
         'pedido_online' => ['loja_pedidos', 'reserva ou pedido em aberto', 'reservas ou pedidos em aberto'],
         'consignado_do_fornecedor' => ['loja_consignado_acertos', 'consignado do fornecedor sem acerto final', 'consignados do fornecedor sem acerto final'],
+        'autoatendimento' => ['loja_auto_pedidos', 'pedido do autoatendimento esperando pagamento', 'pedidos do autoatendimento esperando pagamento'],
+        'franquia' => ['loja_franquia_pedidos', 'pedido de franqueado em aberto', 'pedidos de franqueado em aberto'],
         'faccao' => ['loja_faccao_ordens', 'ordem na facção', 'ordens na facção'],
         'devolucao_pelo_correio' => ['loja_devolucoes_correio', 'devolução pelo correio em aberto', 'devoluções pelo correio em aberto'],
     ];
@@ -78,6 +80,8 @@ final class OQueSeguraAChave
             // A tela é uma só para as duas chaves: enquanto a outra estiver ligada, ninguém fica sem onde terminar.
             'reserva_com_sinal' => empty($ligadas['pedido_online']) ? $this->pedidosAbertos($onde()) : 0,
             'pedido_online' => empty($ligadas['reserva_com_sinal']) ? $this->pedidosAbertos($onde()) : 0,
+            'autoatendimento' => $onde()->where('situacao', 'aguardando')->count(),
+            'franquia' => $onde()->whereIn('situacao', ['enviado', 'aprovado', 'separado'])->count(),
             'faccao' => $onde()->where('situacao', 'na_faccao')->count(),
             'consignado_do_fornecedor' => $this->consignado->abertos($businessId),
             default => $onde()->where( // devolucao_pelo_correio
@@ -87,6 +91,6 @@ final class OQueSeguraAChave
 
     private function pedidosAbertos(Builder $pedidos): int
     {
-        return $pedidos->whereIn('etapa', ['reservado', 'separado', 'saiu'])->count();
+        return $pedidos->whereIn('etapa', ['reservado', 'separado', 'saiu'])->where('origem', '<>', PedidosDaLoja::DO_TERMINAL)->count();
     }
 }
