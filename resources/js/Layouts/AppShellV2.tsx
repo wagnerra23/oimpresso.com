@@ -345,8 +345,8 @@ export default function AppShellV2({
   // Números das abas que a tela aberta informa; trocar de tela limpa.
   const [numerosDasAbas, setNumerosDasAbas] = useState<{ tela: string; numeros: Record<string, number | string> }>({ tela: '', numeros: {} });
   const abasNoShell = useMemo<AbasNoShell>(() => (menuNovo
-    ? { enderecos: enderecosDoMenu(menuNovo), anotar: (numeros) => setNumerosDasAbas({ tela: page.component, numeros }) }
-    : SEM_ABAS_NO_SHELL), [menuNovo, page.component]);
+    ? { enderecos: enderecosDoMenu(menuNovo), tela: page.url, anotar: (numeros) => setNumerosDasAbas({ tela: page.component, numeros }) }
+    : SEM_ABAS_NO_SHELL), [menuNovo, page.component, page.url]);
   const [telasOpen, setTelasOpen] = useState(false);
   const chaveDoMenu = shellProps?.menu_novo_chave ?? null;
   const userMenuItems = [
@@ -528,8 +528,17 @@ export default function AppShellV2({
         else toggleSidebarMode();
       }
     }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Fica por último na fila a cada tecla: a tela que se registrou depois (Vendas) responde antes, e não abrem duas buscas.
+    const porUltimo = () => {
+      window.removeEventListener('keydown', onKey);
+      window.addEventListener('keydown', onKey);
+    };
+    porUltimo();
+    window.addEventListener('keydown', porUltimo, true);
+    return () => {
+      window.removeEventListener('keydown', porUltimo, true);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [toggleSidebarMode, toggleSidebarHidden, espaco, menuNovo]);
 
   // Activeconv-id fallback se a página não fornecer (controlado externamente)

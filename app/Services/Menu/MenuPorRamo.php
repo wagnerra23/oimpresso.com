@@ -257,6 +257,9 @@ final class MenuPorRamo
         if (! empty($def['mais'])) {
             $saida['mais'] = true;
         }
+        if (! empty($def['busca'])) {
+            $saida['busca'] = $def['busca'];
+        }
         // Uma tela só na segunda linha é a própria aba.
         if (count($dentro) > 1 || ($dentro !== [] && $propria !== null)) {
             $saida['dentro'] = $dentro;

@@ -15,6 +15,7 @@
 | Tela: ['Nome', '/endereco' ou null, ...]
 |   mais   vai no botão Mais              dentro  segunda linha de abas (endereço null = abre a primeira)
 |   antes  outros nomes para a busca (os do menu de hoje entram sozinhos)
+|   busca  palavras que a pessoa digita e não estão no nome
 |   abas_na_tela  a tela já desenha as abas de `dentro`: elas só entram na busca
 |   prova  endereço de hoje que a prova   junto   endereço publicado que prova o módulo
 |   pede   permissão a mais, para tela sem `prova` e para a que o menu de hoje mostra a quem a rota barra.
@@ -210,7 +211,7 @@ return [
             ['Novo lead', '/crm/leads/create'],
         ]],
         'vendas' => ['nome' => 'Vendas', 'icone' => 'shopping-cart', 'telas' => [
-            ['Todas as vendas', '/sells'],
+            ['Todas as vendas', '/sells', 'busca' => ['recibo', 'histórico de vendas']],
             ['Vendas do PDV', '/pos'],
             ['Orçamentos', '/sells/quotations'],
             ['Rascunhos', '/sells/drafts'],
@@ -384,13 +385,13 @@ return [
             ['Nova ordem de produção', '/manufacturing/production/create'],
         ]],
         'caixa' => ['nome' => 'Caixa', 'icone' => 'wallet', 'telas' => [
-            ['Caixa', '/financeiro/caixa'],
+            ['Caixa', '/financeiro/caixa', 'busca' => ['sangria', 'suprimento', 'fechar o caixa']],
             ['Caixa do dia', '/vendas/caixa', 'junto' => '/sells', 'pede' => ['direct_sell.view|view_own_sell_only|view_commission_agent_sell']],
             ['Fechamento do dia', '/loja/fechamento'],
         ]],
         'financeiro' => ['nome' => 'Financeiro', 'icone' => 'circle-dollar-sign', 'telas' => [
-            ['Lançamentos', '/financeiro/unificado'],
-            ['Cobrança', '/financeiro/cobranca'],
+            ['Lançamentos', '/financeiro/unificado', 'busca' => ['contas a pagar', 'contas a receber']],
+            ['Cobrança', '/financeiro/cobranca', 'busca' => ['boleto', 'pix', 'inadimplente']],
             ['Despesas', '/expenses', 'junto' => '/financeiro/unificado', 'pede' => ['all_expense.access|view_own_expense', 'chave:useV2FinanceiroDespesas']],
             ['Relatórios', null, 'dentro' => [
                 ['Fluxo de caixa', '/financeiro/fluxo'],
@@ -403,7 +404,7 @@ return [
             ['Plano de contas', '/financeiro/plano-contas', 'mais' => true],
             ['Categorias', '/financeiro/categorias', 'mais' => true],
             ['Categorias de despesa', '/expense-categories', 'junto' => '/financeiro/unificado', 'pede' => ['expense.add|expense.edit', 'chave:useV2FinanceiroDespesas'], 'mais' => true],
-            ['Meios de recebimento', '/settings/payment-gateways', 'pede' => ['business_settings.access'], 'mais' => true],
+            ['Meios de recebimento', '/settings/payment-gateways', 'busca' => ['boleto', 'pix', 'gateway'], 'pede' => ['business_settings.access'], 'mais' => true],
             ['Contador', '/financeiro/configuracoes/contador', 'mais' => true],
             ['Conferir cobranças', '/forja/motor/conferencia', 'mais' => true],
         ], 'acoes' => [
@@ -412,11 +413,11 @@ return [
         'banco' => ['nome' => 'Banco', 'icone' => 'landmark', 'telas' => [
             ['Extrato', '/financeiro/extrato'],
             ['Conciliação', '/financeiro/conciliacao'],
-            ['Contas bancárias', '/financeiro/contas-bancarias'],
+            ['Contas bancárias', '/financeiro/contas-bancarias', 'busca' => ['boleto', 'conta corrente']],
         ]],
         'cobranca_recorrente' => ['nome' => 'Cobrança recorrente', 'icone' => 'repeat', 'telas' => [
             ['Assinaturas', '/recurring-billing'],
-            ['Faturas', '/recurring-billing/faturas'],
+            ['Faturas', '/recurring-billing/faturas', 'busca' => ['boleto', 'mensalidade']],
             ['Contratos', '/recurring-billing/contratos'],
             ['Planos', '/recurring-billing/planos'],
             ['Configurações', '/recurring-billing/configuracoes'],
@@ -425,7 +426,7 @@ return [
         ]],
         'fiscal' => ['nome' => 'Fiscal', 'icone' => 'file-text', 'telas' => [
             ['Notas fiscais', '/fiscal'],
-            ['NF-e e NFC-e', '/fiscal/nfe'],
+            ['NF-e e NFC-e', '/fiscal/nfe', 'busca' => ['nota fiscal', 'cupom']],
             ['NFS-e', '/fiscal/nfse'],
             ['MDF-e e CT-e', '/fiscal/transporte'],
             ['A transmitir', '/fiscal/rascunhos'],
@@ -560,7 +561,7 @@ return [
             ['Planilhas', '/spreadsheet/sheets'],
         ]],
         'usuarios' => ['nome' => 'Usuários', 'icone' => 'user-cog', 'telas' => [
-            ['Usuários', '/users', 'pede' => ['user.view|user.create']],
+            ['Usuários', '/users', 'busca' => ['funcionário', 'vendedor', 'senha', 'permissão'], 'pede' => ['user.view|user.create']],
             ['Funções e permissões', '/roles'],
             ['Comissionados', '/sales-commission-agents'],
             ['Segurança', '/seguranca'],

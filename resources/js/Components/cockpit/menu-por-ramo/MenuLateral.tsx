@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChevronDown, Search, Undo2 } from 'lucide-react';
 import { Icon } from '@/Components/Icon';
+import { Inline } from '@/Components/layout';
 import { enderecoDo, type GrupoDoMenu, type LugarDoMenu, type MenuNovo, type OndeEstou } from './menu';
 
 /** Grupos que nascem abertos; os outros abrem no clique e o navegador lembra. */
@@ -80,15 +81,13 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, atalho = true,
   }
   return (
     <div className="sb-menu-grouped">
-      <button
-        type="button"
-        className="mb-2 flex h-9 w-full shrink-0 items-center gap-2.5 rounded-md border border-[var(--sb-border)] bg-[var(--sb-bg-2)] px-2.5 text-left text-[13px] text-[var(--sb-text)] hover:text-[var(--sb-text-hi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11"
-        onClick={onBuscar}
-      >
-        <Search size={15} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate">Buscar tela ou ação</span>
-        {atalho && !umPorVez && <kbd className="shrink-0 font-mono text-[10.5px]">Ctrl K</kbd>}
-      </button>
+      <Inline asChild className="mb-2 h-9 w-full shrink-0 gap-2.5 rounded-md border border-[var(--sb-border)] bg-[var(--sb-bg-2)] px-2.5 text-left text-[13px] text-[var(--sb-text)] hover:text-[var(--sb-text-hi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11">
+        <button type="button" onClick={onBuscar}>
+          <Search size={15} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate">Buscar tela ou ação</span>
+          {atalho && !umPorVez && <kbd className="shrink-0 font-mono text-[10.5px]">Ctrl K</kbd>}
+        </button>
+      </Inline>
       <div className="sb-shortcuts">
         {menu.topo.map((l) => <Linha key={l.chave} lugar={l} atual={eAtual(l)} numero={numeros[l.chave]} topo alta={umPorVez} />)}
       </div>
@@ -118,14 +117,12 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, atalho = true,
 /** Volta ao menu anterior, ou dele para o novo: sempre à vista, no fim do menu. */
 export function TrocarDeMenu({ rotulo, onClick }: { rotulo: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      className="mt-3 flex h-9 w-full shrink-0 items-center gap-2.5 rounded-md border-t border-[var(--sb-border)] px-2.5 text-left text-xs text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-text-hi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11"
-      onClick={onClick}
-    >
-      <Undo2 size={14} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1 truncate">{rotulo}</span>
-    </button>
+    <Inline asChild className="mt-3 h-9 w-full shrink-0 gap-2.5 rounded-md border-t border-[var(--sb-border)] px-2.5 text-left text-xs text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-text-hi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11">
+      <button type="button" onClick={onClick}>
+        <Undo2 size={14} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate">{rotulo}</span>
+      </button>
+    </Inline>
   );
 }
 
