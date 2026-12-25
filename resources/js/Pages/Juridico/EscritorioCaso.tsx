@@ -31,6 +31,7 @@ interface Caso {
   beneficio: string;
   situacao: string;
   encerrado: boolean;
+  previdenciario?: boolean;
 }
 
 interface Aba {
@@ -181,14 +182,14 @@ export default function JuridicoEscritorioCaso(props: Props) {
                 {painel ? <VisaoGeral caso={caso} painel={painel} /> : <></>}
               </Deferred>
               <SecaoPrazos casoId={caso.id} prazos={props.prazos ?? []} tipos={props.tipos_prazo ?? []} />
-              <SecaoCnis
+              {(caso.previdenciario !== false || (props.cnis?.itens?.length ?? 0) > 0) && <SecaoCnis
                 casoId={caso.id}
                 paginaUrl={`/juridico/escritorio/casos/${caso.id}`}
                 parte={props.cnis}
                 pode
                 destinos={props.destinos ?? []}
                 simulacao={props.simulacao ?? null}
-              />
+              />}
               <SecaoDocumentos casoId={caso.id} documentos={props.documentos ?? []} modelos={props.modelos ?? []} poderesPadrao={props.poderes_padrao ?? ''} />
               <SecaoEncerramento casoId={caso.id} encerrado={caso.encerrado} resultados={props.resultados ?? []} />
             </Stack>

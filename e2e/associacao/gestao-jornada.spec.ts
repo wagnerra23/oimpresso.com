@@ -134,12 +134,12 @@ test('UC-ASSOCG-01 · UC-ASSOCG-10 · a diretoria convoca, a associada diz "Vou 
   await form.getByLabel('Publicação do edital').fill(dia(-2));
   await form.getByLabel('Local', { exact: true }).fill(local);
   await form.getByLabel('2 · Pauta (um assunto por linha)').fill('Contas do ano\nEleição da diretoria');
-  await expect(form.getByLabel('Mostrar no portal da associada')).toBeChecked();
+  await expect(form.getByLabel('Mostrar no portal do associado')).toBeChecked();
   await form.getByRole('button', { name: 'Convocar', exact: true }).click();
 
   await page.waitForURL(/[?&]ver=\d+/);
   const ver = new URL(page.url()).searchParams.get('ver');
-  await expect(page.locator('[data-contract="chaves-convocacao"]').getByText('No portal da associada')).toBeVisible();
+  await expect(page.locator('[data-contract="chaves-convocacao"]').getByText('No portal do associado')).toBeVisible();
 
   const { ctx, cel } = await associadaEntra(browser, assembleia.token, assembleia.pin);
   const reuniao = cel.locator('[data-contract="assoc-membro-assembleia"]');

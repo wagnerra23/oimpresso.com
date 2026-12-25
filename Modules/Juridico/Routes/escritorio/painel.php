@@ -52,6 +52,7 @@ Route::prefix('gestao')->name('painel.')->group(function () {
 Route::prefix('casos/{id}/gestao')->whereNumber(['id', 'x', 'd', 'prazo'])->name('painel.caso.')->group(function () {
     Route::get('/', [P::class, 'caso'])->name('show');
     Route::get('prazo/{prazo}/comprovante', [P::class, 'comprovante'])->name('comprovante');
+    Route::get('peca-texto/{x}', [P::class, 'textoDaPeca'])->name('peca.texto');
     Route::get('diligencia/{d}/arquivo', [P::class, 'arquivoDaDiligencia'])->name('diligencia.arquivo');
     foreach (['mover' => 'mover', 'processo' => 'processo', 'parte' => 'parte', 'andamento' => 'andamento', 'prazo' => 'criarPrazo', 'portal' => 'portal', 'equipe' => 'equipeDoCaso', 'dados' => 'dados', 'sigilo' => 'sigilo', 'diligencia' => 'diligencia'] as $u => $m) {
         Route::post($u, [A::class, $m])->name($u);

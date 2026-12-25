@@ -70,7 +70,7 @@ export default function Lembretes({ pode_editar, canais, lembretes, envio_ligado
     <div data-screen-label="Associação · Lembretes">
 
       <div data-contract="cabecalho">
-        <AssociacaoHeader active="mensalidades" title="Lembretes automáticos" subtitle="Quando e como a associada é lembrada da mensalidade e das assembleias" />
+        <AssociacaoHeader active="mensalidades" title="Lembretes automáticos" subtitle="Quando e como o associado é lembrado da mensalidade e das assembleias" />
       </div>
       {/* US-ASSOC-032 (canvas AssocVazios · sem permissão): os lembretes são configuração da diretoria. */}
       {!pode_editar ? <VazioSemPermissao descricao="Os lembretes são configurados pela diretoria. Peça à presidente para liberar o acesso em Configurações › Usuários." /> : (

@@ -785,6 +785,17 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-49`.
 - **Status: 🧪**
 
+## UC-JURG-50 · O conflito vê cliente sem caso e quem espera resposta, e o aviso não sai em verde · `must`
+- **Aceite:** Dado um cliente aceito que ainda não tem caso, ou uma pessoa que pediu atendimento · Quando o escritório confere o nome ou o CPF · Então a tela diz quem é e em que situação está, num aviso de atenção que fica na tela, não numa confirmação verde; o mesmo ao incluir a parte contrária e ao aceitar um pré-cadastro. Sem nada encontrado, a mensagem é neutra. O da empresa vizinha nunca aparece.
+- **Regressão que defende:** "Nada encontrado" para quem já é cliente; aviso de possível conflito com sinal de certo.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-50` · `tests/js/gestao-painel.test.tsx` · `tests/js/flash-toast.test.ts`.
+- **Status: 🧪**
+
+## UC-JURG-51 · A peça continua de onde parou e o caso só mostra o que é dele · `must`
+- **Aceite:** Dado um caso com documento gerado e peça gravada · Quando a pessoa pede nova versão · Então o texto anterior já vem escrito, e o de outra empresa não abre; procuração e contrato trazem o nome do cliente; o quadro do CNIS só aparece no caso previdenciário.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-51` · `tests/js/gestao-painel.test.tsx`.
+- **Status: 🧪**
+
 # Cliques ao mesmo tempo · `todas` · US-CLIN-010
 
 ## UC-JUNTOS-01 · Clínica · `must`

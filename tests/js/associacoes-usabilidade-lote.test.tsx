@@ -76,4 +76,18 @@ describe('Associação · lote de usabilidade', () => {
     expect(container.querySelectorAll('th[scope="col"]').length).toBe(7);
     expect(screen.getByRole('rowheader', { name: /Associação Ficticia/ })).toBeTruthy();
   });
+
+  it('UC-PAINEL-12 a prontidão diz o nome do documento e conta no singular', () => {
+    const prontidao = [{ associacao_id: 1, associacao: 'Associação Ficticia', tem: [], oportunidades: [
+      { chave: 'a', titulo: 'Pedido A', pode: false, falta: ['ata_diretoria'], a_partir_de: null },
+      { chave: 'b', titulo: 'Pedido B', pode: false, falta: ['ata_diretoria', 'estatuto'], a_partir_de: null },
+    ] }];
+    const ficha = { id: 1, nome: 'Associação Ficticia', cidade: 'Cidade Ficticia', uf: 'SC', documentos: [], diretoria: [], contas: [], regra: { valor: 30, dia: 10, conta_id: null, auto: false }, atalhos: { assembleias: [], projetos: [] }, kpis: { ativas: 1, recebido_mes: 0, previsto_mes: 30, em_aberto: 30, inadimplentes: 1, proxima_assembleia: null } };
+    const { container } = render(<Painel {...({ alcance: 'associacao', documentosProntidao: { ata_diretoria: 'Ata da diretoria', estatuto: 'Estatuto' }, prazoAtaDias: 30, prontidao, ficha } as unknown as Parameters<typeof Painel>[0])} />);
+    const texto = container.querySelector('[data-contract="prontidao"]')?.textContent ?? '';
+    expect(texto).toContain('Falta 1');
+    expect(texto).toContain('Faltam 2');
+    expect(texto).toContain('Falta: Ata da diretoria, Estatuto');
+    expect(container.textContent).not.toContain('ata_diretoria');
+  });
 });

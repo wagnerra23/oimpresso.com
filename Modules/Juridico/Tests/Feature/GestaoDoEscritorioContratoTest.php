@@ -968,3 +968,74 @@ it('UC-JURG-49 · no caso do escritório, contrato e petição falam de cliente 
     $assoc = (new Caso)->forceFill(['origem' => Caso::ORIGEM_ASSOCIACAO]);
     expect($m::para($assoc))->toBe(array_diff_key($m::CAMPOS, ['peticao_geral' => 1]))->and($m::poderesPadrao($assoc))->toBe($m::PODERES_PADRAO);
 });
+
+it('UC-JURG-50 · o conflito vê cliente sem caso e quem espera resposta, e o aviso não sai como se estivesse tudo certo', function () {
+    ($this->ligar)('pre_cadastro');
+    $confere = function (string $contraria, ?string $doc = null) {
+        ($this->ok)('gestao/conflito', ['cliente' => 'Quem Chegou Agora', 'contraria' => $contraria, 'documento_contraria' => $doc]);
+
+        return session('status');
+    };
+    $livre = $confere('Dora Fixture Sá');
+    expect($livre['msg'])->toContain('Nada encontrado')->and($livre['aviso'])->toBeFalse()->and(session('juridico_textos'))->toBeNull();
+    // Mandou o pré-cadastro: o sigilo já vale, antes de alguém aceitar.
+    ($this->ok)('gestao/pre-cadastros/link');
+    $this->post(($this->link)(), ['nome' => 'Dora Fixture  Sá', 'celular' => '48900001111', 'documento' => '52998224725', 'relato' => 'Quero saber dos meus direitos.'])->assertOk(); // número fictício de teste # pii-allowlist
+    expect($confere('dora fixture sa')['msg'])->toContain('espera resposta em Pré-cadastros');
+    // Aceita, vira cliente e ainda não tem caso.
+    ($this->ok)('gestao/pre-cadastros/'.DB::table('jr_cadastros')->where('business_id', $this->b)->value('id').'/aceitar');
+    foreach ([['DORA FIXTURE SA', null], ['D. F. Sá', '529.982.247-25']] as [$nome, $doc]) { // número fictício de teste # pii-allowlist
+        $s = $confere($nome, $doc);
+        expect($s['msg'])->toContain('ainda sem caso')->and($s['aviso'])->toBeTrue()->and(session('juridico_textos.0.tom'))->toBe('warning');
+    }
+    // A tela recebe o aviso como aviso, e o texto fica nela.
+    $v = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $confere('Dora Fixture Sá');
+    $p = $this->get('/juridico/escritorio/gestao', ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $v])->assertOk()->json('props');
+    $this->flushHeaders();
+    expect($p['flash']['success'])->toBeNull()->and($p['flash']['warning'])->toContain('ainda sem caso')->and($p['flash']['id'])->not->toBeEmpty()
+        ->and(collect($p['tela']['blocos'])->firstWhere('tom', 'warning')['titulo'])->toBe('Possível conflito de interesse');
+    // Abrir caso contra ela pede a conferência; a empresa vizinha não entra na conta.
+    ($this->acao)('gestao/casos', ['contact_id' => ($this->cliente)('Outra Fixture'), 'titulo' => 'Ação', 'area' => 'civel', 'contraria' => 'Dora Fixture Sá'])->assertSessionHasErrors();
+    DB::table('contacts')->insert(['business_id' => (int) $this->t99->id, 'type' => 'customer', 'name' => 'Vizinha Fixture', 'mobile' => '', 'contact_status' => 'active', 'created_by' => $this->u->id, 'created_at' => now(), 'updated_at' => now()]);
+    expect($confere('Vizinha Fixture')['msg'])->toContain('Nada encontrado');
+});
+
+it('UC-JURG-50 · aceitar quem é parte contrária em outro caso cadastra e avisa', function () {
+    ($this->ligar)('pre_cadastro');
+    ($this->ok)('gestao/casos', ['contact_id' => ($this->cliente)('Alfa Fixture'), 'titulo' => 'Cobrança', 'area' => 'civel', 'contraria' => 'Beta Fixture']);
+    ($this->ok)('gestao/pre-cadastros/link');
+    $this->post(($this->link)(), ['nome' => 'Beta Fixture', 'celular' => '48900001111', 'relato' => 'Recebi uma cobrança e quero me defender.'])->assertOk();
+    ($this->ok)('gestao/pre-cadastros/'.DB::table('jr_cadastros')->where('business_id', $this->b)->value('id').'/aceitar');
+    expect(session('status'))->toMatchArray(['aviso' => true])->and(session('status.msg'))->toContain('parte contrária em outro caso')->not->toContain('Cobrança');
+});
+
+it('UC-JURG-51 · nova versão parte do texto anterior, e o do vizinho não abre', function () {
+    $c = ($this->caso)();
+    ($this->ok)("casos/{$c->id}/gestao/peca", ['titulo' => 'Inicial', 'texto' => 'Primeiro texto Fixture']);
+    $p = (int) DB::table('jr_pecas')->where('caso_id', $c->id)->value('id');
+    ($this->ok)("casos/{$c->id}/gestao/peca-versao/{$p}", ['texto' => 'Segundo texto Fixture']);
+    $url = "/juridico/escritorio/casos/{$c->id}/gestao/peca-texto/{$p}";
+    $this->getJson($url)->assertOk()->assertExactJson(['valor' => 'Segundo texto Fixture']);
+    $acao = collect(collect(($this->tela)("casos/{$c->id}/gestao?parte=pecas")['blocos'])->firstWhere('id', 'pecas')['acoes'])->firstWhere('chave', 'versao');
+    expect(str_replace('{id}', (string) $p, $acao['campos'][0]['carrega']))->toBe($url);
+    $this->getJson('/juridico/escritorio/casos/'.($this->caso)()->id."/gestao/peca-texto/{$p}")->assertNotFound();
+    $w = $this->usuarioComPermissoes([JUR::PERMISSAO, EquipeDoEscritorio::GESTOR], $this->t99);
+    J::como($this, $w);
+    J::advogado($w, '40009');
+    $this->getJson($url)->assertNotFound();
+});
+
+it('UC-JURG-51 · procuração e contrato vêm com o nome do cliente, e o CNIS só aparece no caso previdenciário', function () {
+    $v = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $props = function (Caso $c) use ($v) {
+        $r = $this->get("/juridico/escritorio/casos/{$c->id}", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => $v])->assertOk()->json('props');
+        $this->flushHeaders();
+
+        return $r;
+    };
+    $p = $props(($this->caso)([], 'Dora Fixture'));
+    $m = collect($p['modelos'])->keyBy('valor');
+    expect($p['caso']['previdenciario'])->toBeFalse()->and($m['procuracao']['sugestao']['outorgante_nome'])->toBe('Dora Fixture')->and($m['contrato_honorarios']['sugestao']['outorgante_nome'])->toBe('Dora Fixture');
+    expect($props(($this->caso)(['area' => 'previdenciario']))['caso']['previdenciario'])->toBeTrue();
+});

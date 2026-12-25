@@ -33,8 +33,9 @@ final class ProcessosDoCaso
     }
 
     /**
-     * Mesma pessoa dos dois lados. Procura a parte contrária nova entre os clientes e as partes, e o cliente
-     * novo entre as partes contrárias. Diz onde está o conflito, sem mostrar o caso.
+     * Mesma pessoa dos dois lados. Procura a parte contrária nova entre os clientes (com ou sem caso aberto, e
+     * quem pediu atendimento) e as partes, e o cliente novo entre as partes contrárias. Diz onde está o
+     * conflito, sem mostrar o caso.
      *
      * @return list<array{nome: string, onde: string}>
      */
@@ -47,15 +48,49 @@ final class ProcessosDoCaso
             $out[] = ['nome' => $cliente, 'onde' => 'é parte contrária em outro caso do escritório'];
         }
         if (trim($contraria) !== '') {
-            $doc = (string) preg_replace('/\D/', '', (string) $docContraria);
-            $cli = DB::table('contacts as c')->join('jr_casos as k', fn ($j) => $j->on('k.contact_id', '=', 'c.id')->on('k.business_id', '=', 'c.business_id'))->where('c.business_id', $businessId)->when($foraDoCaso, fn ($q) => $q->where('k.id', '!=', $foraDoCaso))
-                ->where(fn ($q) => $q->where('c.name', trim($contraria))->when(strlen($doc) >= 11, fn ($w) => $w->orWhereRaw("REPLACE(REPLACE(REPLACE(COALESCE(c.cpf_cnpj, c.tax_number, ''), '.', ''), '-', ''), '/', '') = ?", [$doc])))->exists();
-            if ($cli || $partes($contraria, self::hashDoDocumento($docContraria), 'cliente')) {
-                $out[] = ['nome' => $contraria, 'onde' => 'é cliente do escritório'];
+            $onde = $partes($contraria, self::hashDoDocumento($docContraria), 'cliente') ? 'é cliente do escritório' : $this->comoCliente($businessId, $contraria, $docContraria, $foraDoCaso);
+            if ($onde !== null) {
+                $out[] = ['nome' => $contraria, 'onde' => $onde];
             }
         }
 
         return $out;
+    }
+
+    /** @param  list<array{nome: string, onde: string}>  $l */
+    public static function emFrase(array $l): string
+    {
+        return implode('; ', array_map(fn (array $c) => $c['nome'].' '.$c['onde'], $l));
+    }
+
+    /** Esta pessoa já é cliente, já foi aceita ou pediu atendimento? O sigilo começa no primeiro contato, não no caso aberto. */
+    private function comoCliente(int $businessId, string $nome, ?string $doc, ?int $foraDoCaso): ?string
+    {
+        $chave = self::chave($nome);
+        $doc = strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', (string) $doc));
+        $doc = strlen($doc) >= 11 ? $doc : null;
+        // O banco acha quem tem a primeira palavra do nome ou o documento; o nome inteiro é comparado aqui, sem acento nem espaço a mais.
+        $ids = DB::table('contacts')->where('business_id', $businessId)->whereNull('deleted_at')->whereIn('type', ['customer', 'both'])
+            ->where(fn ($q) => $q->where('name', 'like', '%'.addcslashes(Str::before(trim($nome), ' '), '%_\\').'%')
+                ->when($doc !== null, fn ($w) => $w->orWhereRaw("UPPER(REPLACE(REPLACE(REPLACE(COALESCE(NULLIF(cpf_cnpj, ''), tax_number, ''), '.', ''), '-', ''), '/', '')) = ?", [$doc])))
+            ->get(['id', 'name', 'cpf_cnpj', 'tax_number'])
+            ->filter(fn ($c) => self::chave((string) $c->name) === $chave || ($doc !== null && strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($c->cpf_cnpj ?: $c->tax_number))) === $doc))
+            ->pluck('id')->map(fn ($i) => (int) $i)->all();
+        if ($foraDoCaso !== null) {
+            // O cliente deste mesmo caso não é achado como se fosse de outro.
+            $ids = array_values(array_diff($ids, [(int) DB::table('jr_casos')->where('business_id', $businessId)->where('id', $foraDoCaso)->value('contact_id')]));
+        }
+        if ($ids !== []) {
+            return DB::table('jr_casos')->where('business_id', $businessId)->whereIn('contact_id', $ids)->exists() ? 'é cliente do escritório' : 'está no cadastro de clientes, ainda sem caso';
+        }
+        foreach (DB::table('jr_cadastros')->where('business_id', $businessId)->where('situacao', 'novo')->orderByDesc('id')->limit(500)->pluck('dados') as $x) {
+            $d = (array) json_decode(Crypt::decryptString((string) $x), true);
+            if (self::chave((string) ($d['nome'] ?? '')) === $chave || ($doc !== null && strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($d['documento'] ?? ''))) === $doc)) {
+                return 'pediu atendimento e espera resposta em Pré-cadastros';
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -72,7 +107,7 @@ final class ProcessosDoCaso
         $doc = $cli->cpf_cnpj ?: $cli->tax_number;
         $conf = $this->conflitos($businessId, (string) $cli->name, $doc, (string) ($d['contraria'] ?? ''), $d['documento_contraria'] ?? null);
         if ($conf !== [] && ! $ciente) {
-            throw new DomainException('Possível conflito de interesse: '.implode('; ', array_map(fn ($c) => $c['nome'].' '.$c['onde'], $conf)).'. Confira antes e marque que conferiu.');
+            throw new DomainException('Possível conflito de interesse: '.self::emFrase($conf).'. Confira antes e marque que conferiu.');
         }
 
         return DB::transaction(function () use ($businessId, $quem, $adv, $d, $cli, $doc, $conf) {

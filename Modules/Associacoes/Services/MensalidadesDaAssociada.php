@@ -60,7 +60,7 @@ final class MensalidadesDaAssociada
     /**
      * Cria (ou reaproveita) plano e assinatura e lança no Financeiro a mensalidade que vence.
      *
-     * @return array{assinatura_id: int, vencimento: string, titulos: int}
+     * @return array{assinatura_id: int, vencimento: string, titulos: int, novos: int}
      */
     public function gerar(Associada $associada): array
     {
@@ -69,7 +69,7 @@ final class MensalidadesDaAssociada
         $associacao = Associacao::query()->where('business_id', $biz)->findOrFail((int) $associada->associacao_id);
 
         if ($associada->situacao !== 'ativa') {
-            throw new DomainException('Associada desligada não gera mensalidade.');
+            throw new DomainException('Associado desligado não gera mensalidade.');
         }
         if ($this->suspensa($associada)) {
             throw new DomainException(self::AVISO_SUSPENSA);
@@ -91,6 +91,7 @@ final class MensalidadesDaAssociada
             // Um pedido por vez na associação: dois "Gerar" ao mesmo tempo não criam dois planos, duas
             // assinaturas nem dois títulos do mesmo mês. A trava vem antes de qualquer leitura.
             Associacao::query()->where('business_id', $biz)->whereKey((int) $associacao->id)->lockForUpdate()->first(['id']);
+            $antes = $this->titulosDeMensalidade($biz, [(int) $associada->contact_id])->count();
             $plano = $this->plano($associacao, $valor);
             $assinatura = $this->assinatura($associada, $associacao, $plano, $valor);
 
@@ -109,18 +110,26 @@ final class MensalidadesDaAssociada
 
             $nome = (string) DB::table('contacts')->where('business_id', $biz)->where('id', (int) $associada->contact_id)->value('name');
             $titulos = 0;
+            $aVencer = null;
             Invoice::query()->where('business_id', $biz)->where('subscription_id', (int) $assinatura->id)
                 ->whereIn('status', ['open', 'overdue'])->orderBy('vencimento')->get()
-                ->each(function (Invoice $fatura) use ($associacao, $nome, &$titulos) {
+                ->each(function (Invoice $fatura) use ($associacao, $nome, &$titulos, &$aVencer) {
                     if ($this->lancarTituloDaMensalidadeIgnorandoFlag($fatura, $associacao, $nome) !== null) {
                         $titulos++;
+                    }
+                    $dia = Carbon::parse($fatura->getAttribute('vencimento'))->toDateString();
+                    if ($aVencer === null && $dia >= Carbon::today()->toDateString()) {
+                        $aVencer = $dia;
                     }
                 });
 
             return [
                 'assinatura_id' => (int) $assinatura->id,
-                'vencimento' => Carbon::parse($assinatura->fresh()?->next_due_date ?? $assinatura->next_due_date)->toDateString(),
+                // O que já está em aberto vence antes da próxima cobrança da assinatura.
+                'vencimento' => $aVencer ?? Carbon::parse($assinatura->fresh()?->next_due_date ?? $assinatura->next_due_date)->toDateString(),
                 'titulos' => $titulos,
+                // A Cobrança Recorrente pode ter lançado o título ao gerar a fatura: conta pela diferença.
+                'novos' => max(0, $this->titulosDeMensalidade($biz, [(int) $associada->contact_id])->count() - $antes),
             ];
         });
     }
@@ -548,7 +557,7 @@ final class MensalidadesDaAssociada
      * ativa ganha a assinatura da mensalidade na hora. Desligada (ou sem valor), não faz nada (null).
      * Regra recusada (sem Financeiro etc.) sobe como DomainException para quem chamou avisar.
      *
-     * @return array{assinatura_id: int, vencimento: string, titulos: int}|null
+     * @return array{assinatura_id: int, vencimento: string, titulos: int, novos: int}|null
      */
     public function gerarSeAutomatica(Associada $associada): ?array
     {
@@ -579,7 +588,7 @@ final class MensalidadesDaAssociada
     public function retomar(Associada $associada): int
     {
         if ($associada->situacao !== 'ativa') {
-            throw new DomainException('Associada desligada não retoma a mensalidade.');
+            throw new DomainException('Associado desligado não retoma a mensalidade.');
         }
         $biz = (int) $associada->business_id;
         $n = 0;

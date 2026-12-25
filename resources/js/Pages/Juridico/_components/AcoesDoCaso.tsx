@@ -184,7 +184,7 @@ function SimuladorDoCaso({ paginaUrl, vinculos, simulacao }: { paginaUrl: string
   return (
     <Stack gap={3} data-contract="simulador-lc142">
       <h3 className="text-sm font-medium">Simulador LC 142 (do Direitos) sobre este CNIS</h3>
-      <p className="text-xs text-muted-foreground">Marque os vínculos em que o associado já tinha a deficiência. O grau é definido pela avaliação do INSS: o simulador mostra os três. Só tempo, sem valor de benefício.</p>
+      <p className="text-xs text-muted-foreground">Marque os vínculos em que a pessoa já tinha a deficiência. O grau é definido pela avaliação do INSS: o simulador mostra os três. Só tempo, sem valor de benefício.</p>
       <Stack gap={3} asChild>
         <form onSubmit={simular}>
           <Stack gap={1} role="group" aria-label="Vínculos com deficiência">

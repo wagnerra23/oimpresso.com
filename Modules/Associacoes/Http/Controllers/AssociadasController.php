@@ -99,7 +99,7 @@ class AssociadasController extends Controller
             throw ValidationException::withMessages(['mensalidade' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Mensalidade gerada. Próximo vencimento: '.\Illuminate\Support\Carbon::parse($r['vencimento'])->format('d/m/Y').'.');
+        return back()->with('success', ($r['novos'] > 0 || $r['titulos'] === 0 ? 'Mensalidade gerada.' : 'A mensalidade do período já estava gerada.').' Próximo vencimento: '.\Illuminate\Support\Carbon::parse($r['vencimento'])->format('d/m/Y').'.');
     }
 
     /**
@@ -222,7 +222,7 @@ class AssociadasController extends Controller
         // ADR 0464: associação que aderiu cadastra os seus na empresa dela, não na federação.
         if (Associacao::query()->whereKey((int) $dados['associacao_id'])->whereNotNull('empresa_id')->exists()) {
             throw ValidationException::withMessages([
-                'associacao_id' => 'Esta associação já tem empresa própria: as associadas são cadastradas lá, pela equipe dela.',
+                'associacao_id' => 'Esta associação já tem empresa própria: os associados são cadastrados lá, pela equipe dela.',
             ]);
         }
 

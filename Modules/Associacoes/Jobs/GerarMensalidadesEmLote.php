@@ -25,14 +25,16 @@ class GerarMensalidadesEmLote implements ShouldQueue
     /** @param  list<int>  $ids */
     public function __construct(public int $businessId, public array $ids) {}
 
-    /** @return array{geradas: int, suspensas: int, recusas: array<string, int>} */
+    /** @return array{geradas: int, ja_tinham: int, suspensas: int, recusas: array<string, int>} */
     public function handle(MensalidadesDaAssociada $m): array
     {
-        $r = ['geradas' => 0, 'suspensas' => 0, 'recusas' => []];
+        $r = ['geradas' => 0, 'ja_tinham' => 0, 'suspensas' => 0, 'recusas' => []];
         // SUPERADMIN: na fila não há sessão; a empresa vai no pedido e filtra a consulta.
         foreach (Associada::withoutGlobalScopes()->where('business_id', $this->businessId)->whereIn('id', $this->ids)->where('situacao', 'ativa')->orderBy('id')->get() as $a) {
             try {
-                $r['geradas'] += $m->gerar($a)['titulos'] > 0 ? 1 : 0;
+                $g = $m->gerar($a);
+                $r['geradas'] += $g['novos'] > 0 ? 1 : 0;
+                $r['ja_tinham'] += $g['novos'] === 0 && $g['titulos'] > 0 ? 1 : 0;
             } catch (DomainException $e) {
                 if (in_array($e->getMessage(), [MensalidadesDaAssociada::AVISO_SUSPENSA, MensalidadesDaAssociada::AVISO_ISENTA], true)) {
                     $r['suspensas'] += $e->getMessage() === MensalidadesDaAssociada::AVISO_SUSPENSA ? 1 : 0;

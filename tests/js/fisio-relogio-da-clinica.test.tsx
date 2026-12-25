@@ -15,7 +15,7 @@ import { relogioDaEmpresa } from '@/Lib/datetime-br';
 import SemanaHoras from '../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/SemanaHoras';
 import { topo } from '../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/semana';
 import { quando } from '../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/agendaPortal';
-import { NovoRegistro, Perfil } from '../../Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show';
+import { LinhaDoTempo, NovoRegistro, Perfil } from '../../Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show';
 
 const INICIO = '2026-12-25T14:00:00-03:00';
 const NOITE = '2026-12-25T22:30:00-03:00';
@@ -87,5 +87,15 @@ describe('UC-FPS-56 · o que a ficha já sabe entra escrito', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
       expect(ultimoEnvio()?.dados).toEqual({ main_complaint: '', sessions_per_week: 3 });
     });
+  });
+});
+
+describe('UC-FPS-57 · a avaliação assinada mostra cada parte na sua linha', () => {
+  it('UC-FPS-57 a quebra de linha gravada aparece na leitura', () => {
+    const r = { id: 1, kind: 'avaliacao', body: { historia_doenca: 'Piora à noite.\nDor agora (0–10): 6' }, signed_at: '2026-12-25T14:00:00Z', assinado_por: 'Profissional Ficticio', signed_crefito: '1-F', amends_id: null };
+    render(<LinhaDoTempo registros={[r] as never} podeEditar={false} onCorrigir={vi.fn()} />);
+    const dd = screen.getByText(/Dor agora/);
+    expect(dd.textContent).toContain('noite.\nDor agora');
+    expect(dd.className).toContain('whitespace-pre-line');
   });
 });

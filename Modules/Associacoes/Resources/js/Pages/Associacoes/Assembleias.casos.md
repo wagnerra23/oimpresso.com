@@ -109,7 +109,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 - **Status: 🧪**
 
 ## UC-ASSOCG-12 · mostrar no portal [T0] · `must`
-- **Aceite:** Dado "Mostrar no portal da associada" desligado · Então a assembleia não aparece no portal e o "Vou participar" dela responde 404; ligada (padrão), aparece.
+- **Aceite:** Dado "Mostrar no portal do associado" desligado · Então a assembleia não aparece no portal e o "Vou participar" dela responde 404; ligada (padrão), aparece.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-12` (US-ASSOC-032).
 - **Status: 🧪**
 

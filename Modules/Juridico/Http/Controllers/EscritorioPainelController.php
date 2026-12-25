@@ -61,7 +61,7 @@ class EscritorioPainelController extends Controller
         $this->equipe->estagiario($this->pessoa($r)) || $t->acao(T::fazer('caso', 'Novo caso', self::U.'/casos', array_merge([T::campo('contact_id', 'Cliente', 'busca', true, ['busca' => self::U.'/clientes.json']), T::campo('titulo', 'Nome do caso', 'texto', true), T::campo('area', 'Área', 'opcao', true, T::opcoes((array) config('juridico.areas'))), T::campo('numero', 'Número do processo, se já houver'), T::campo('vara', 'Vara')], $partes,
             [T::campo('valor_causa', 'Valor da causa', 'moeda'), T::campo('ciente', 'Conferi o possível conflito de interesse', 'sim_nao', false, ['ajuda' => 'Marque só se o sistema avisar e você já tiver conferido.'])],
             $this->ligada($r, 'unidades') ? [T::campo('unidade_id', 'Unidade', 'opcao', false, T::opcoes(['' => 'A de quem abre'] + DB::table('jr_unidades')->where('business_id', $biz)->where('ativa', true)->pluck('nome', 'id')->all()))] : [])));
-        $t->acao(T::fazer('conflito', 'Conferir conflito', self::U.'/conflito', array_merge([T::campo('cliente', 'Quem quer contratar', 'texto', true), T::campo('documento', 'CPF ou CNPJ')], $partes)));
+        $t->acao(T::fazer('conflito', 'Conferir conflito', self::U.'/conflito', array_merge([T::campo('cliente', 'Quem quer contratar', 'texto', true), T::campo('documento', 'CPF ou CNPJ')], $partes), ['confirmar' => 'Nome escrito de outro jeito não aparece: confira também pelo CPF ou CNPJ.']));
         if ($this->ligada($r, 'parado')) {
             $l = $this->painel->parados($dias)->orderByRaw('COALESCE(jr_casos.etapa_em, jr_casos.created_at)')->limit(100)->get();
             $nomes = $this->clientes($biz, $l);
@@ -228,6 +228,15 @@ class EscritorioPainelController extends Controller
                 ->map(fn ($x) => ['id' => $x['id'], 'quando' => $x['quando'], 'nome' => $x['nome'], 'arquivos' => $x['n'], '_acoes' => array_map(fn ($i) => 'arquivo'.$i, range(0, $x['n'] - 1))])->values()->all(), 'Nenhum documento de pré-cadastro aceito.', ['acoes' => $baixar])->resposta();
     }
 
+    /** O texto da última versão, para a próxima começar dele. */
+    public function textoDaPeca(int $id, int $x, \Modules\Juridico\Services\Escritorio\PecasDoEscritorio $s): \Illuminate\Http\JsonResponse
+    {
+        $c = $this->acesso->casoDoEscritorioOuFalha($id);
+        abort_unless(DB::table('jr_pecas')->where('caso_id', $c->id)->where('id', $x)->exists(), 404);
+
+        return response()->json(['valor' => $s->texto($c, $x)])->header('Cache-Control', 'no-store, private');
+    }
+
     public function arquivoDoCadastro(Request $r, int $id, int $n): StreamedResponse
     {
         $this->exigirLigada($r, 'pre_cadastro');
@@ -363,7 +372,7 @@ class EscritorioPainelController extends Controller
                 'situacao' => $p->protocolada_em !== null ? T::selo('Protocolada', 'success') : ['rascunho' => T::selo($v?->origem === 'ia' ? 'Rascunho da IA: falta aceitar' : 'Rascunho', $v?->origem === 'ia' ? 'warning' : 'neutral'), 'pedida' => T::selo('Falta aprovar', 'warning'), 'aprovada' => T::selo('Aprovada', 'success'), 'devolvida' => T::selo('Devolvida', 'danger')][$v->situacao ?? 'rascunho'],
                 '_acoes' => array_merge(['ver'], $p->protocolada_em !== null ? [] : array_merge(['versao'], $ia ? ['ia'] : [], ($v->situacao ?? '') !== 'aprovada' ? ['pedir'] : [], $est ? [] : array_merge(($v->situacao ?? '') !== 'aprovada' ? ['aprovar', 'devolver'] : [], ['protocolar'])))];
         })->all(), 'Nenhuma peça.', ['novo' => T::fazer('peca', 'Nova peça', $u.'/peca', [T::campo('titulo', 'Nome', 'texto', true), T::campo('texto', 'Texto', 'texto_longo', true)]), 'acoes' => [
-            T::fazer('ver', 'Ver o texto', $u.'/peca-ver/{id}', [T::campo('versao', 'Versão', 'inteiro', false, ['ajuda' => 'Em branco mostra a última.'])]), T::fazer('versao', 'Nova versão', $u.'/peca-versao/{id}', [T::campo('texto', 'Texto', 'texto_longo', true)], ['confirmar' => 'A versão anterior fica guardada.']),
+            T::fazer('ver', 'Ver o texto', $u.'/peca-ver/{id}', [T::campo('versao', 'Versão', 'inteiro', false, ['ajuda' => 'Em branco mostra a última.'])]), T::fazer('versao', 'Nova versão', $u.'/peca-versao/{id}', [T::campo('texto', 'Texto', 'texto_longo', true, ['carrega' => $u.'/peca-texto/{id}'])], ['confirmar' => 'A versão anterior fica guardada.']),
             T::fazer('ia', 'Rascunho por IA', $u.'/peca-ia/{id}', [T::campo('pedido', 'O que a peça precisa defender', 'texto_longo', true), T::campo('colado', 'Fatos e fundamentos que ela pode usar', 'texto_longo')], ['confirmar' => 'Sai como rascunho, com a fonte de cada fato. Só vale depois que um advogado aceitar.']),
             T::fazer('pedir', 'Pedir aprovação', $u.'/peca-pedir/{id}'), T::fazer('aprovar', 'Aceitar o texto', $u.'/peca-aprovar/{id}', [], ['confirmar' => 'Você leu e responde por este texto.']), T::fazer('devolver', 'Devolver', $u.'/peca-devolver/{id}', [T::campo('obs', 'O que mudar', 'texto_longo', true)]), T::fazer('protocolar', 'Protocolada', $u.'/peca-protocolar/{id}', [T::campo('protocolo', 'Número do protocolo', 'texto', true)])]]);
     }

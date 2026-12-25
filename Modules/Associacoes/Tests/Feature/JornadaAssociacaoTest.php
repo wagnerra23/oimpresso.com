@@ -115,7 +115,7 @@ it('UC-ASSJOR-01 · do cadastro pelo QR à mensalidade recebida e à prestação
     $regra(8);
     $this->post('/associacoes/associadas', ['associacao_id' => $ficha->id, 'entrou_em' => '2027-01-05', 'novo_contato' => ['nome' => 'José Exemplo', 'telefone' => '48998760002', 'cidade' => 'Cidade Exemplo'],
         'consentimentos' => ['associada' => true, 'whatsapp' => true]])->assertSessionHasNoErrors();
-    $this->post('/associacoes/mensalidades/gerar')->assertSessionHas('success', 'Mensalidade gerada para 1 associada.');
+    $this->post('/associacoes/mensalidades/gerar')->assertSessionHas('success', 'Mensalidade gerada para 1 associado.');
 
     // O projeto, com plano de 300,00, o dinheiro que entrou e a primeira despesa.
     $this->post('/captacao/projetos', ['titulo' => 'Oficinas de Movimento', 'proponente_nome' => 'Associação Demonstração', 'tipo' => 'edital_municipal', 'valor_aprovado' => 300, 'execucao_inicio' => '2027-01-10', 'execucao_fim' => '2027-06-30'])->assertSessionHasNoErrors();
@@ -196,7 +196,7 @@ it('UC-ASSJOR-01 · do cadastro pelo QR à mensalidade recebida e à prestação
     jorAssocEntrar($this, $this->diretoria);
     $baixar = fn () => $this->post('/associacoes/mensalidades/lote', ['acao' => 'pagar', 'associadas' => [$rosa]]);
     $baixar()->assertSessionHas('success', 'Recebimento registrado no Financeiro: 1 título, R$ '.number_format(30, 2, ',', '.').'.');
-    $baixar()->assertSessionHas('success', 'Nenhuma mensalidade em aberto nas associadas selecionadas.');
+    $baixar()->assertSessionHas('success', 'Nenhuma mensalidade em aberto nos associados selecionados.');
     $baixas = DB::table('fin_titulo_baixas')->where('business_id', $this->b98)->where('titulo_id', $titulo)->get();
     expect($baixas)->toHaveCount(1)
         ->and(jorAssocCentavos($baixas[0]->valor_baixa))->toBe(3000)

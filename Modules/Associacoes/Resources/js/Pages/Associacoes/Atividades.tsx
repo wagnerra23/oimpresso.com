@@ -82,7 +82,7 @@ export default function Atividades(props: Props) {
         <AssociacaoHeader
           active="atividades"
           title="Atividades da associação"
-          subtitle={painel ? `${painel.resumo.atividades} realizadas em ${ano} · ${painel.resumo.participacoes} participações${painel.resumo.sem_lista ? ` · ${painel.resumo.sem_lista} sem lista de presença` : ''}` : `Atividades de ${ano}`}
+          subtitle={painel ? `${painel.resumo.atividades} ${painel.resumo.atividades === 1 ? 'realizada' : 'realizadas'} em ${ano} · ${painel.resumo.participacoes} ${painel.resumo.participacoes === 1 ? 'participação' : 'participações'}${painel.resumo.sem_lista ? ` · ${painel.resumo.sem_lista} sem lista de presença` : ''}` : `Atividades de ${ano}`}
           badges={{ atividades: painel?.resumo.atividades ?? null }}
           actions={
             <Inline gap={2} wrap>
@@ -325,7 +325,7 @@ function FormAtividade({ props, atividade, onClose }: { props: Props; atividade:
                 {erro('presentes')}
               </Stack>
               <Stack gap={1}>
-                <Label htmlFor="ativ-assoc">Associadas entre os presentes</Label>
+                <Label htmlFor="ativ-assoc">Associados entre os presentes</Label>
                 <Input id="ativ-assoc" type="number" min={0} value={form.data.associadas_presentes ?? ''} onChange={(e) => form.setData('associadas_presentes', e.target.value === '' ? null : Number(e.target.value))} />
                 {erro('associadas_presentes')}
               </Stack>

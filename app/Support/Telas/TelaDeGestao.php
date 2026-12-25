@@ -106,6 +106,12 @@ final class TelaDeGestao
         return $this->bloco(['tipo' => 'texto', 'titulo' => $titulo, 'texto' => $texto, 'copiar' => $copiar, 'link' => $link]);
     }
 
+    /** O que a pessoa acabou de pedir: texto para copiar ou aviso. A tela vai até ele. */
+    public function novidade(string $titulo, string $texto, ?string $tom = null): self
+    {
+        return $this->bloco(['tipo' => 'texto', 'titulo' => $titulo, 'texto' => $texto, 'copiar' => $tom === null, 'link' => null, 'tom' => $tom, 'novo' => true]);
+    }
+
     /**
      * Tira da tela botão, baixa e link cujo endereço a pessoa não abre: o que aparece, funciona.
      *

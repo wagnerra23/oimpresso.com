@@ -43,6 +43,8 @@ class PecasDoCaso
         $requerimento = $pedido !== null && ($pedido['protocolo'] ?? '') !== '' ? 'Requerimento nº '.$pedido['protocolo'].$decisao : '';
 
         return [
+            'procuracao' => ['outorgante_nome' => $nome],
+            'contrato_honorarios' => ['outorgante_nome' => $nome],
             'requerimento_inss' => [
                 'requerente_nome' => $nome,
                 'beneficio' => $beneficio,
