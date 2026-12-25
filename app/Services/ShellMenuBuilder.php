@@ -73,7 +73,8 @@ class ShellMenuBuilder
     public function porRamo(Request $request): ?array
     {
         $pessoa = $request->user();
-        if (! $pessoa instanceof \App\User || RecorteDaMarca::doHost($request->getHost()) !== null) {
+        // Sem sessão é layout renderizado fora de um pedido (comando, job): segue o menu de sempre.
+        if (! $pessoa instanceof \App\User || ! $request->hasSession() || RecorteDaMarca::doHost($request->getHost()) !== null) {
             return null;
         }
         // No primeiro pedido depois do login a sessão ainda não tem empresa.
