@@ -18,7 +18,7 @@ final class LojasPermitidas
         }
         $lojas = $quem->permitted_locations((int) $quem->business_id);
 
-        return $lojas === 'all' ? null : array_values(array_map('intval', (array) $lojas));
+        return $lojas === 'all' ? null : array_map('intval', (array) $lojas);
     }
 
     /**
