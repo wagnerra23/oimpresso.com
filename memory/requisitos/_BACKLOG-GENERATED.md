@@ -29,7 +29,7 @@
 | [`Ponto`](#ponto) | 25 | 0 | 4 | 0 | 21 |
 | [`Compras`](#compras) | 21 | 2 | 0 | 0 | 18 |
 | [`Connector`](#connector) | 21 | 0 | 0 | 0 | 20 |
-| [`Forja`](#forja) | 21 | 0 | 3 | 0 | 7 |
+| [`Forja`](#forja) | 21 | 0 | 2 | 0 | 8 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Essentials`](#essentials) | 17 | 0 | 0 | 0 | 17 |
@@ -1184,11 +1184,11 @@
 ### review
 
 - **US-FORJA-016** — Motor de decisão — o gerente escreve do jeito do dono _(`p1` · @[W])_
-- **US-FORJA-030** — Desenvolvimento da empresa de software, do pedido do cliente à volta para ele _(`p1` · @[W])_
 - **US-TR-309** — Triage — lista de tasks órfãs _(`p1` · @wagner)_
 
 ### todo
 
+- **US-FORJA-030** — Desenvolvimento da empresa de software, do pedido do cliente à volta para ele _(`p1` · @[W])_
 - **US-TR-308** — Chips de ADRs/SPECs relacionados (memory-linked) _(`p2` · @wagner)_
 - **US-TR-304** — Inbox — lista de não-lidas
 - **US-TR-305** — Inbox — marcar lido (individual + todas)

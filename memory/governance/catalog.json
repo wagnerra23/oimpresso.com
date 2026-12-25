@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1514,
-    "edges": 2048,
+    "nodes": 1533,
+    "edges": 2067,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 944,
+      "component": 963,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 953,
+      "hasComponent": 972,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -3415,6 +3415,13 @@
       "desc": "congela o custo previsto da linha de orçamento no dia (UC-FLX-33 · US-SELL-067)"
     },
     {
+      "id": "component:ComunicacaoVisual/\"SaldoController\"  # Saldo de material da gráfica",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "\"SaldoController\"  # Saldo de material da gráfica",
+      "desc": ""
+    },
+    {
       "id": "component:ComunicacaoVisual/AgendaController",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -4136,6 +4143,13 @@
       "desc": ""
     },
     {
+      "id": "component:Crm/\"AjustesDeVendasController\"  # Funções de venda por empresa, tabela e formulário do site",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"AjustesDeVendasController\"  # Funções de venda por empresa, tabela e formulário do site",
+      "desc": ""
+    },
+    {
       "id": "component:Crm/\"CapturaLeadController\"       # Captura pública de lead com origem/UTM no funil",
       "type": "component",
       "module": "Crm",
@@ -4185,11 +4199,81 @@
       "desc": "múltiplos endereços do cliente (PR1, drift do check-scope)"
     },
     {
+      "id": "component:Crm/\"ContratoController\"  # Contrato da venda, assinado e mensalidade",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"ContratoController\"  # Contrato da venda, assinado e mensalidade",
+      "desc": ""
+    },
+    {
       "id": "component:Crm/\"FunilController\"            # Funil de vendas em kanban /crm/funil",
       "type": "component",
       "module": "Crm",
       "name": "\"FunilController\"            # Funil de vendas em kanban /crm/funil",
       "desc": "sai da depreciação pela ADR 0441"
+    },
+    {
+      "id": "component:Crm/\"ImplantacaoController\"  # Implantação por fases",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"ImplantacaoController\"  # Implantação por fases",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"ImplantacaoPublicaController\"  # Implantação vista pelo cliente",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"ImplantacaoPublicaController\"  # Implantação vista pelo cliente",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"MigracaoController\"  # Fila de migração",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"MigracaoController\"  # Fila de migração",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"NegocioController\"  # Página do negócio",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"NegocioController\"  # Página do negócio",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"OfertaController\"  # Proposta com itens",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"OfertaController\"  # Proposta com itens",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"OfertaPublicaController\"  # Aceite pelo link",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"OfertaPublicaController\"  # Aceite pelo link",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"PainelDeVendasController\"  # Painel e relatórios de venda",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"PainelDeVendasController\"  # Painel e relatórios de venda",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"VendasApiController\"  # Vendas por integração",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"VendasApiController\"  # Vendas por integração",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"VendasController\"  # Base dos controllers de venda",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"VendasController\"  # Base dos controllers de venda",
+      "desc": ""
     },
     {
       "id": "component:Crm/CallLogController",
@@ -5548,6 +5632,27 @@
       "module": "Fisio",
       "name": "VendaDoPacoteObserver",
       "desc": "liga a venda do núcleo ao pacote pelo id; venda cancelada tira a sobra do saldo, sem tocar no Financeiro (US-FISIO-022)"
+    },
+    {
+      "id": "component:Forja/\"LadoDoClienteController\"  # Novidades, nota e plano para o cliente",
+      "type": "component",
+      "module": "Forja",
+      "name": "\"LadoDoClienteController\"  # Novidades, nota e plano para o cliente",
+      "desc": ""
+    },
+    {
+      "id": "component:Forja/\"PainelController\"  # Funções da equipe de desenvolvimento",
+      "type": "component",
+      "module": "Forja",
+      "name": "\"PainelController\"  # Funções da equipe de desenvolvimento",
+      "desc": ""
+    },
+    {
+      "id": "component:Forja/\"TarefasController\"  # Criar e mudar tarefa pela tela",
+      "type": "component",
+      "module": "Forja",
+      "name": "\"TarefasController\"  # Criar e mudar tarefa pela tela",
+      "desc": ""
     },
     {
       "id": "component:Forja/⚠️ MOVIDO, NÃO FUNDIDO: as abas triagem/backlog/quadro/changelog sobrepõem Triage/Backlog/Board/Activity deste módulo. Fundir = deletar uma implementação = decisão [W], separada desta deprecação",
@@ -8782,6 +8887,34 @@
       "module": "VozDoCliente",
       "name": "SinalController",
       "desc": "grava o sinal (store), mostra a Entrada (index) e aceita, fecha e reabre o chamado"
+    },
+    {
+      "id": "component:Whatsapp/\"AjudaController\"  # Artigos de ajuda públicos",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"AjudaController\"  # Artigos de ajuda públicos",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"CanalSocialWebhookController\"  # Entrada de canal social",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"CanalSocialWebhookController\"  # Entrada de canal social",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"ConversaAtendimentoController\"  # Atendimento da conversa",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"ConversaAtendimentoController\"  # Atendimento da conversa",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"PainelAtendimentoController\"  # Painel do atendimento",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"PainelAtendimentoController\"  # Painel do atendimento",
+      "desc": ""
     },
     {
       "id": "component:Whatsapp/Admin/BotMenuController",
@@ -14710,6 +14843,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/\"SaldoController\"  # Saldo de material da gráfica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/AgendaController",
       "type": "hasComponent",
       "source": "contains"
@@ -15666,6 +15805,12 @@
     },
     {
       "from": "module:Crm",
+      "to": "component:Crm/\"AjustesDeVendasController\"  # Funções de venda por empresa, tabela e formulário do site",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
       "to": "component:Crm/\"CapturaLeadController\"       # Captura pública de lead com origem/UTM no funil",
       "type": "hasComponent",
       "source": "contains"
@@ -15708,7 +15853,67 @@
     },
     {
       "from": "module:Crm",
+      "to": "component:Crm/\"ContratoController\"  # Contrato da venda, assinado e mensalidade",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
       "to": "component:Crm/\"FunilController\"            # Funil de vendas em kanban /crm/funil",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"ImplantacaoController\"  # Implantação por fases",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"ImplantacaoPublicaController\"  # Implantação vista pelo cliente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"MigracaoController\"  # Fila de migração",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"NegocioController\"  # Página do negócio",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"OfertaController\"  # Proposta com itens",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"OfertaPublicaController\"  # Aceite pelo link",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"PainelDeVendasController\"  # Painel e relatórios de venda",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"VendasApiController\"  # Vendas por integração",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"VendasController\"  # Base dos controllers de venda",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17659,6 +17864,24 @@
       "to": "adr:0080",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/\"LadoDoClienteController\"  # Novidades, nota e plano para o cliente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/\"PainelController\"  # Funções da equipe de desenvolvimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/\"TarefasController\"  # Criar e mudar tarefa pela tela",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Forja",
@@ -24299,6 +24522,30 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "OS / Kanban de reparo"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"AjudaController\"  # Artigos de ajuda públicos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"CanalSocialWebhookController\"  # Entrada de canal social",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"ConversaAtendimentoController\"  # Atendimento da conversa",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"PainelAtendimentoController\"  # Painel do atendimento",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Whatsapp",

@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 728 arquivos em 19 papéis.
+**Total mapeado:** 729 arquivos em 19 papéis.
 
 ## Controllers — 15
 
@@ -48,7 +48,7 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 120
+## Services — 121
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
@@ -158,6 +158,7 @@ module: Jana
 - [AutoSummarizerService.php](../../../Modules/Jana/Services/Summarizer/AutoSummarizerService.php)
 - [SummaryResult.php](../../../Modules/Jana/Services/Summarizer/SummaryResult.php)
 - [CycleRefResolver.php](../../../Modules/Jana/Services/TaskRegistry/CycleRefResolver.php)
+- [EsperaDoDono.php](../../../Modules/Jana/Services/TaskRegistry/EsperaDoDono.php)
 - [ExtrasDaTarefa.php](../../../Modules/Jana/Services/TaskRegistry/ExtrasDaTarefa.php)
 - [GitTaskLinkerService.php](../../../Modules/Jana/Services/TaskRegistry/GitTaskLinkerService.php)
 - [HitlEscalationService.php](../../../Modules/Jana/Services/TaskRegistry/HitlEscalationService.php)
