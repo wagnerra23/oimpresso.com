@@ -197,7 +197,8 @@ it('UC-CVFIC-04 [V0] entregar com saldo pergunta quanto falta, não barra, e a e
     expect(DB::table('comvis_os')->where('id', $os)->value('status_etapa'))->toBe('entrega');
     $entregar(['mesmo_assim' => true])->assertOk();
     $linha = fn (bool $ve) => collect(app(MudancasDaFicha::class)->montar($this->biz->id, $os, $ve, false)['historico'])->firstWhere('tipo', 'seguiu_com_aviso');
-    expect($linha(true)['detalhe'])->toBe('faltavam R$ '.'165,50')->and(json_encode($linha(false)))->not->toContain('165');
+    expect($linha(true)['detalhe'])->toBe('faltavam R$ '.'165,50')
+        ->and(json_encode(['id' => 0, 'quando' => null] + $linha(false)))->not->toContain('165'); // o número da linha e a hora podem ter 165 por acaso
 
     $paga = $this->novaOs('entrega', $this->cli);
     ($this->pagar)(1000, [], $paga)->assertCreated();
