@@ -25,10 +25,10 @@ use Modules\ComunicacaoVisual\Services\VisitaViraOrcamento;
  *
  *   GET  /comunicacao-visual/visitas?dia=AAAA-MM-DD   lista da semana, feitas sem orçamento e o formulário
  *   GET  /comunicacao-visual/visitas/{id}             a visita no celular: roteiro, medidas e fotos
- *   POST …/api/visitas · …/{id}/remarcar|ausente|cancelar|concluir|taxa-paga|orcamento · PUT …/{id}/respostas · POST …/{id}/medidas
+ *   POST …/api/visitas · …/{id}/remarcar|ausente|cancelar|concluir|taxa-paga|taxa-desfazer|orcamento · PUT …/{id}/respostas · POST …/{id}/medidas · …/medidas/{medida}/retirar
  *
  * Marcar é de quem cria orçamento ou cuida da OS. Quem só tem `comvis.campo` abre e preenche as visitas dele; as outras
- * respondem 404. Tier 0 (ADR 0093): a empresa vem da sessão.
+ * respondem 404. A ida de um chamado sem OS (tipo manutencao) abre com a função Manutenção. Tier 0 (ADR 0093): a empresa vem da sessão.
  */
 class VisitaController extends Controller
 {
@@ -63,7 +63,7 @@ class VisitaController extends Controller
                 ->map(fn ($o) => ['id' => (int) $o->id, 'numero' => (string) $o->numero])->all(),
             'visitas' => Inertia::defer(fn () => $base()->where('v.inicio', '>=', $de)->where('v.inicio', '<', $de->copy()->addWeek())->orderBy('v.inicio')->orderBy('v.id')->get()->map($this->linha(...))->all()),
             // Visita feita que ninguém transformou em orçamento, e a que espera nova data: o que precisa de alguém.
-            'paradas' => Inertia::defer(fn () => $base()->where(fn ($q) => $q->where(fn ($f) => $f->where('v.status', 'feita')->whereNull('v.orcamento_id'))->orWhere('v.status', 'ausente'))
+            'paradas' => Inertia::defer(fn () => $base()->where(fn ($q) => $q->where(fn ($f) => $f->where('v.status', 'feita')->where('v.tipo', '!=', RoteiroDaVisita::MANUTENCAO)->whereNull('v.orcamento_id'))->orWhere('v.status', 'ausente'))
                 ->orderBy('v.inicio')->limit(50)->get()->map($this->linha(...))->all()),
         ]);
     }
@@ -76,16 +76,21 @@ class VisitaController extends Controller
         $orc = $v->orcamento_id === null ? null : DB::table('comvis_orcamentos')->where('business_id', $biz)->where('id', $v->orcamento_id)->first(['id', 'numero', 'status']);
 
         return Inertia::render('ComunicacaoVisual/Visita', [
-            'visita' => ['id' => (int) $v->id, 'tipo' => $v->tipo, 'tipo_nome' => RoteiroDaVisita::TIPOS[$v->tipo] ?? $v->tipo, 'status' => $v->status, 'inicio' => $v->inicio->toIso8601String(), 'fim' => $v->fim->toIso8601String(),
+            'visita' => ['id' => (int) $v->id, 'tipo' => $v->tipo, 'tipo_nome' => RoteiroDaVisita::nome($v->tipo), 'status' => $v->status, 'inicio' => $v->inicio->toIso8601String(), 'fim' => $v->fim->toIso8601String(),
                 'endereco' => $v->endereco, 'contato' => $v->contato_local, 'telefone' => $v->telefone_local, 'tecnico' => $nomes[$v->tecnico_id] ?? null, 'relatorio' => $v->relatorio,
                 'taxa' => $this->pode(self::COORDENA) && (float) $v->taxa > 0 ? ['valor' => (float) $v->taxa, 'paga' => $v->taxa_paga_em !== null, 'abatida' => $v->taxa_abatida_em !== null] : null,
                 'cliente' => $v->contato_id === null ? null : DB::table('contacts')->where('business_id', $biz)->where('id', $v->contato_id)->value('name')],
+            'formasDaTaxa' => VisitaTecnica::FORMAS_DA_TAXA,
+            // A ida de manutenção leva o pedido do cliente para quem vai ao local.
+            'chamado' => $v->tipo !== RoteiroDaVisita::MANUTENCAO ? null : (($k = DB::table('comvis_chamados')->where('business_id', $biz)->where('visita_id', $id)->first(['id', 'descricao', 'servico', 'quem', 'telefone', 'prazo_em'])) === null ? null
+                : ['id' => (int) $k->id, 'descricao' => (string) $k->descricao, 'servico' => $k->servico, 'quem' => $k->quem, 'prazo_em' => $k->prazo_em === null ? null : Carbon::parse($k->prazo_em)->toIso8601String()]),
             'ia' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'ia_da_rua'), 'simular' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'simular_arte'),
             'perguntas' => RoteiroDaVisita::perguntas($v->tipo),
             'respostas' => (object) ($v->respostas_json ?? []),
             'medidas' => VisitaMedida::query()->where('comvis_visita_medidas.business_id', $biz)->where('visita_id', $id)->orderBy('id')->get()->map(fn (VisitaMedida $m) => [
                 'id' => (int) $m->id, 'descricao' => $m->descricao, 'largura_m' => (float) $m->largura_m, 'altura_m' => (float) $m->altura_m, 'quantidade' => $m->quantidade, 'observacoes' => $m->observacoes,
-                'material_id' => $m->material_id, 'orcamento_item_id' => $m->orcamento_item_id, 'substituida_por' => $m->substituida_por, 'quem' => $nomes[$m->user_id] ?? null, 'quando' => $m->created_at?->toIso8601String()])->all(),
+                'material_id' => $m->material_id, 'orcamento_item_id' => $m->orcamento_item_id, 'substituida_por' => $m->substituida_por, 'quem' => $nomes[$m->user_id] ?? null, 'quando' => $m->created_at?->toIso8601String(),
+                'retirada' => $m->retirada_em === null ? null : ['motivo' => $m->retirada_motivo, 'quem' => $nomes[$m->retirada_por] ?? null, 'em' => $m->retirada_em->toIso8601String()]])->all(),
             'fotos' => $fotos->listar($biz, 'visita', [$id]),
             'historico' => array_map(fn (array $h) => ['o_que' => $h['o_que'], 'motivo' => $h['motivo'], 'em' => $h['em'], 'quem' => $nomes[$h['user_id'] ?? 0] ?? null], $v->historico_json ?? []),
             'materiais' => DB::table('comvis_materiais')->where('business_id', $biz)->where('ativo', 1)->whereNull('deleted_at')->orderBy('nome')->get(['id', 'nome'])->map(fn ($m) => ['id' => (int) $m->id, 'nome' => (string) $m->nome])->all(),
@@ -110,7 +115,7 @@ class VisitaController extends Controller
 
     public function remarcar(Request $request, int $id): JsonResponse
     {
-        $biz = $this->entrar('visitas', self::COORDENA);
+        $biz = $this->entrar($this->funcao($id), self::COORDENA);
         $d = $request->validate(['inicio' => ['required', 'date'], 'fim' => ['required', 'date'], 'motivo' => ['required', 'string', 'max:500']], ['motivo.required' => 'Conte o motivo.']);
 
         return $this->tentar(fn () => $this->formato($this->visitas->remarcar($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['motivo'], (int) auth()->id())));
@@ -125,7 +130,7 @@ class VisitaController extends Controller
 
     public function cancelar(Request $request, int $id): JsonResponse
     {
-        $biz = $this->entrar('visitas', self::COORDENA);
+        $biz = $this->entrar($this->funcao($id), self::COORDENA);
 
         return $this->tentar(fn () => $this->formato($this->visitas->cancelar($biz, $id, $this->motivo($request), (int) auth()->id())));
     }
@@ -149,6 +154,15 @@ class VisitaController extends Controller
         return $this->tentar(fn () => ['id' => (int) $this->visitas->medir($biz, $id, array_filter($d, fn ($x) => $x !== null), $corrige, (int) auth()->id())->id], 201);
     }
 
+    /** Medida lançada a mais: sai da conta, com o motivo, e fica no histórico. */
+    public function retirarMedida(Request $request, int $id, int $medida): JsonResponse
+    {
+        $biz = $this->abrir($id);
+        $motivo = $request->validate(['motivo' => ['required', 'string', 'max:255']], ['motivo.required' => 'Conte por que a medida sai.'])['motivo'];
+
+        return $this->tentar(fn () => ['id' => (int) $this->visitas->retirarMedida($biz, $id, $medida, $motivo, (int) auth()->id())->id]);
+    }
+
     public function concluir(Request $request, int $id): JsonResponse
     {
         $biz = $this->abrir($id);
@@ -157,11 +171,19 @@ class VisitaController extends Controller
         return $this->tentar(fn () => $this->formato($this->visitas->concluir($biz, $id, $relatorio)));
     }
 
-    public function taxaPaga(int $id): JsonResponse
+    public function taxaPaga(Request $request, int $id): JsonResponse
+    {
+        $biz = $this->entrar('visitas', self::COORDENA);
+        $forma = $request->validate(['forma' => ['nullable', Rule::in(array_keys(VisitaTecnica::FORMAS_DA_TAXA))]], ['forma.in' => 'Escolha como a taxa foi recebida.'])['forma'] ?? null;
+
+        return $this->tentar(fn () => $this->formato($this->visitas->taxaPaga($biz, $id, $forma, (int) auth()->id())));
+    }
+
+    public function taxaNaoPaga(int $id): JsonResponse
     {
         $biz = $this->entrar('visitas', self::COORDENA);
 
-        return $this->tentar(fn () => $this->formato($this->visitas->taxaPaga($biz, $id)));
+        return $this->tentar(fn () => $this->formato($this->visitas->taxaNaoPaga($biz, $id, (int) auth()->id())));
     }
 
     public function previa(int $id, VisitaViraOrcamento $orcar): JsonResponse
@@ -185,13 +207,19 @@ class VisitaController extends Controller
     /** Coordenação abre qualquer visita; quem é só da rua, as dele. */
     private function abrir(int $id): int
     {
-        $biz = $this->entrar('visitas', [...self::COORDENA, 'comvis.os.view', 'comvis.campo']);
+        $biz = $this->entrar($this->funcao($id), [...self::COORDENA, 'comvis.os.view', 'comvis.campo']);
         $so = $this->soDele();
         if ($so !== null && ! Visita::query()->where('comvis_visitas.business_id', $biz)->whereKey($id)->where('tecnico_id', $so)->exists()) {
             abort(404, 'Visita não encontrada.');
         }
 
         return $biz;
+    }
+
+    /** A ida de um chamado abre com a função Manutenção, mesmo sem a de visita técnica. */
+    private function funcao(int $id): string
+    {
+        return DB::table('comvis_visitas')->where('business_id', $this->biz())->where('id', $id)->value('tipo') === RoteiroDaVisita::MANUTENCAO ? 'manutencao' : 'visitas';
     }
 
     private function soDele(): ?int
@@ -213,7 +241,7 @@ class VisitaController extends Controller
     /** @return array<string, mixed> */
     private function linha(object $v): array
     {
-        return ['id' => (int) $v->id, 'tipo' => RoteiroDaVisita::TIPOS[$v->tipo] ?? $v->tipo, 'inicio' => Carbon::parse($v->inicio)->toIso8601String(), 'fim' => Carbon::parse($v->fim)->toIso8601String(), 'endereco' => $v->endereco,
+        return ['id' => (int) $v->id, 'tipo' => RoteiroDaVisita::nome((string) $v->tipo), 'inicio' => Carbon::parse($v->inicio)->toIso8601String(), 'fim' => Carbon::parse($v->fim)->toIso8601String(), 'endereco' => $v->endereco,
             'status' => $v->status, 'tecnico' => trim($v->first_name.' '.$v->last_name), 'cliente' => $v->cliente, 'orcamento' => $v->orcamento];
     }
 }

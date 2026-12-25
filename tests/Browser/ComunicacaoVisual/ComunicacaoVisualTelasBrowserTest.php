@@ -174,6 +174,8 @@ it('UC-CVACEP-03 · aceitar pela página mostra a confirmação e vira OS com o 
         ->resize(390, 780)
         ->assertSee(CVB_ITEM)
         ->press('Aceitar orçamento')
+        ->fill('#quem', 'Cliente de Teste')
+        ->press('Confirmar o aceite')
         ->assertSee('Resposta enviada')
         ->assertDontSee('Pedir ajuste')
         ->assertNoAccessibilityIssues(level: 1);

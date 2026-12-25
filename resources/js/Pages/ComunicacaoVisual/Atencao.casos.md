@@ -5,7 +5,7 @@ irmaos: Atencao.charter.md (lei) · Atencao.tsx (código)
 tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Dado/Quando/Então)
 por_que: quem descobre às 9h que a peça não está pronta já mandou a equipe.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
@@ -205,5 +205,19 @@ Status: 🧪
 
 **Dado** a foto e a arte escolhidas **Quando** puxo os cantos e salvo **Então** a imagem sai com a arte no lugar e o aviso de simulação.
 Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-07 · Entregue com saldo, e o valor nos avisos de dinheiro · `must` `[V0]`
+
+**Dado** a OS entregue nos últimos 60 dias e ainda com saldo **Então** ela aparece na atenção do dia. Este aviso e o de devolver ou cobrar dizem o valor só para quem vê orçamento.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVFIC-08 · Chamado, serviço a mais e dano · `should` `[T0]`
+
+**Então** aparecem o chamado que vence até amanhã, o serviço a mais sem resposta do cliente e o dano sem acerto; nada da vizinha.
+Teste: `SaldoDaOsContratoTest`.
 
 Status: 🧪

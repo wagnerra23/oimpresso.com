@@ -80,7 +80,7 @@ describe('Calculadora CV · link para o cliente', () => {
     await screen.findByLabelText(/Link para o cliente aceitar o ORC-2026-00005/);
 
     fireEvent.change(screen.getByLabelText('Largura em metros'), { target: { value: '4' } });
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     fireEvent.click(await screen.findByRole('button', { name: /Salvar alterações/ }));
 
     await waitFor(() => expect(screen.queryByLabelText(/Link para o cliente aceitar/)).toBeNull());

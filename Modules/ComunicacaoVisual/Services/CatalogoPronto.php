@@ -128,7 +128,7 @@ final class CatalogoPronto
                 $r['materiais'] += $linha['id'] === null ? 1 : 0;
 
                 [$produtoId, $motivo] = $podeCriarProduto
-                    ? $this->produto($businessId, $autor, $linha['nome'], $preco)
+                    ? $this->produto($businessId, $autor, $linha['nome'], $preco, (float) $linha['preco_custo_m2'])
                     : [null, 'Seu acesso não cria produto: peça a quem cuida do cadastro para ligar os materiais.'];
                 if ($produtoId === null) {
                     $r['sem_produto'][] = $linha['nome'];
@@ -170,11 +170,12 @@ final class CatalogoPronto
     }
 
     /**
-     * O produto da venda: o que já existe com esse nome em m² e livre, ou um novo.
+     * O produto da venda: o que já existe com esse nome em m² e livre, ou um novo, com o custo do material. O que já existe
+     * não tem preço nem custo mexido.
      *
      * @return array{0: int|null, 1: string|null} [id, por que não deu]
      */
-    private function produto(int $businessId, int $autor, string $nome, float $preco): array
+    private function produto(int $businessId, int $autor, string $nome, float $preco, float $custo): array
     {
         $existentes = DB::table('products as p')->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
             ->where('p.business_id', $businessId)->whereRaw('LOWER(p.name) = ?', [$this->chave($nome)])
@@ -191,7 +192,7 @@ final class CatalogoPronto
         if (! $this->modulos->isQuotaAvailable('products', $businessId)) {
             return [null, 'O pacote da empresa chegou ao limite de produtos.'];
         }
-        $produto = $this->novo->criar($businessId, $autor, $nome, null, $this->unidadeM2($businessId, $autor), $preco, 'exclusive');
+        $produto = $this->novo->criar($businessId, $autor, $nome, null, $this->unidadeM2($businessId, $autor), $preco, 'exclusive', $custo);
         // Mercadoria ou serviço é decisão do contador (D-NATUREZA): entra na fila dele, como no faturamento da OS.
         if (NaturezaFiscalService::disponivel()) {
             app(NaturezaFiscalService::class)->marcarPendente($businessId, (int) $produto->id);

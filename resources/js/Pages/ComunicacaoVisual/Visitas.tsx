@@ -127,7 +127,9 @@ function Escolha({ id, rotulo, valor, onMudar, opcoes, vazio }: { id: string; ro
 }
 
 export function Marcar({ semana, tipos, tecnicos, clientes, orcamentos }: Pick<Props, 'semana' | 'tipos' | 'tecnicos' | 'clientes' | 'orcamentos'>) {
-  const vazio = { tipo: '', tecnico: '', cliente: '', orcamento: '', dia: semana, de: '09:00', ate: '10:00', endereco: '', taxa: '' };
+  // A semana aberta é a de hoje ou passada: o dia começa em hoje, que é o primeiro que a API aceita.
+  const hoje = new Date().toLocaleDateString('sv-SE');
+  const vazio = { tipo: '', tecnico: '', cliente: '', orcamento: '', dia: semana < hoje ? hoje : semana, de: '09:00', ate: '10:00', endereco: '', taxa: '' };
   const [f, setF] = useState(vazio);
   const { ocupado, erro, agir, setErro } = useAcao(['visitas', 'paradas']);
   const [ok, setOk] = useState(false);
@@ -153,7 +155,7 @@ export function Marcar({ semana, tipos, tecnicos, clientes, orcamentos }: Pick<P
             <Escolha id="vis-cliente" rotulo="Cliente" valor={f.cliente} onMudar={muda('cliente')} opcoes={clientes.map((c) => [String(c.id), c.nome])} vazio="Escolha o cliente" />
             {orcamentos.length > 0 && <Escolha id="vis-orcamento" rotulo="Orçamento, se já existe" valor={f.orcamento} onMudar={muda('orcamento')} opcoes={orcamentos.map((o) => [String(o.id), o.numero])} vazio="Nenhum" />}
             <Escolha id="vis-tecnico" rotulo="Quem vai" valor={f.tecnico} onMudar={muda('tecnico')} opcoes={tecnicos.map((t) => [String(t.id), t.nome || `Pessoa ${t.id}`])} vazio="Escolha a pessoa" />
-            <CampoRotulado id="vis-dia" rotulo="Dia"><Input id="vis-dia" type="date" required value={f.dia} onChange={(e) => muda('dia')(e.target.value)} /></CampoRotulado>
+            <CampoRotulado id="vis-dia" rotulo="Dia"><Input id="vis-dia" type="date" required min={hoje} value={f.dia} onChange={(e) => muda('dia')(e.target.value)} /></CampoRotulado>
             <Grid cols={2} gap={2}>
               <CampoRotulado id="vis-de" rotulo="Início"><Input id="vis-de" type="time" required value={f.de} onChange={(e) => muda('de')(e.target.value)} /></CampoRotulado>
               <CampoRotulado id="vis-ate" rotulo="Fim"><Input id="vis-ate" type="time" required value={f.ate} onChange={(e) => muda('ate')(e.target.value)} /></CampoRotulado>

@@ -936,6 +936,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/products/list', [ProductController::class, 'getProducts']);
     Route::get('/products/list-no-variation', [ProductController::class, 'getProductsWithoutVariations']);
     Route::post('/products/bulk-edit', [ProductController::class, 'bulkEdit']);
+    // Recarregar a tela do lote (que abre por POST) volta para a lista, e não para "produto bulk-edit".
+    Route::get('/products/bulk-edit', [ProductController::class, 'bulkEdit']);
+    Route::get('/products/bulk-update', [ProductController::class, 'bulkEdit']);
     Route::post('/products/bulk-update', [ProductController::class, 'bulkUpdate']);
     Route::post('/products/bulk-update-location', [ProductController::class, 'updateProductLocation']);
     // UC-PIDX-43: o mesmo NCM em vários produtos selecionados na consulta de produto.
@@ -982,6 +985,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/draft-dt', [SellController::class, 'getDraftDatables']);
     // US-SELL-008 — Sells/Index.tsx Inertia endpoints (lista JSON + drawer detail).
     Route::get('/sells-list-json', [SellController::class, 'inertiaList']);
+    Route::get('/sells/pos-clientes', [SellController::class, 'posClientes']); // busca do filtro Cliente em /pos
     Route::get('/sells/{id}/sheet-data', [SellController::class, 'sheetData']);
     // Onda 6 (ADR 0192 A1 KB-9.75) — Caixa do dia Inertia em rota nova.
     // COEXISTE com /cash-register/* Blade legacy (decisão Wagner 2026-05-25 ~15h).

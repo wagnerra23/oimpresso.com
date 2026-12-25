@@ -121,7 +121,7 @@ it('UC-CVMGR-04 entregar a outro e pedido de compra do cliente saem no documento
 it('UC-CVMGR-05 [V0] orçamento grande espera duas aprovações de pessoas diferentes, para aquele total', function () {
     $orc = ($this->orcar)($this->biz->id); // 1.000
     $fin = $this->usuarioComPermissoes(['financeiro.access'], $this->biz);
-    $ambos = $this->usuarioComPermissoes(['financeiro.access', 'comvis.material.manage'], $this->biz);
+    $ambos = $this->usuarioComPermissoes(['financeiro.access', 'comvis.material.manage', 'comvis.orcamento.view'], $this->biz);
     $aceite = app(AceiteDoOrcamento::class);
     ($this->ligar)('aprovacao_dupla');
     $aceite->gerar($this->biz->id, $orc->id); // sem limite definido, nada muda
@@ -134,12 +134,27 @@ it('UC-CVMGR-05 [V0] orçamento grande espera duas aprovações de pessoas difer
     ($this->api)('POST', "orcamentos/{$orc->id}/aprovacoes", ['papel' => 'financeiro'])->assertForbidden();
     ($this->api)('POST', "orcamentos/{$orc->id}/aprovacoes", ['papel' => 'comercial'], $ambos)->assertOk()->assertJson(['faltam' => ['financeiro']]);
     ($this->api)('POST', "orcamentos/{$orc->id}/aprovacoes", ['papel' => 'financeiro'], $ambos)->assertStatus(422); // a mesma pessoa
+    $linha = fn ($u) => collect(($this->api)('GET', 'orcamentos', [], $u)->assertOk()->json())->firstWhere('id', $orc->id);
+    $nome = trim($ambos->first_name.' '.$ambos->last_name);
+    expect($linha($ambos)['aprovaram'])->toBe([['papel' => 'comercial', 'nome' => $nome, 'eu' => true]])->and($linha($this->user)['aprovaram'])->toBe([['papel' => 'comercial', 'nome' => $nome, 'eu' => false]]);
     ($this->api)('POST', "orcamentos/{$orc->id}/aprovacoes", ['papel' => 'financeiro'], $fin)->assertOk()->assertJson(['faltam' => []]);
     $aceite->gerar($this->biz->id, $orc->id);
     DB::table('comvis_orcamentos')->where('id', $orc->id)->update(['total' => 1200]);
     expect(fn () => $aceite->gerar($this->biz->id, $orc->id))->toThrow(DomainException::class); // mudou o valor, aprova de novo
     DB::table('comvis_orcamentos')->where('id', $orc->id)->update(['total' => 1000]);
     expect(($this->os)($orc)->id)->toBeGreaterThan(0);
+});
+
+it('UC-CVMAT-08 a função de duas aprovações avisa, antes de ligar, quando só uma pessoa pode aprovar', function () {
+    $aviso = fn () => collect(app(RecursosDaGrafica::class)->paraTela($this->biz->id))->firstWhere('recurso', 'aprovacao_dupla')['aviso'];
+    DB::table('users')->where('business_id', $this->biz->id)->update(['status' => 'inactive']);
+    $dono = $this->usuarioComPermissoes(['financeiro.access', 'comvis.material.manage'], $this->biz);
+    $this->usuarioComPermissoes(['financeiro.access'], $this->outra); // de outra empresa não conta
+    expect($aviso())->toContain('só uma pessoa da empresa pode aprovar');
+    $segunda = $this->usuarioComPermissoes(['financeiro.access'], $this->biz);
+    expect($aviso())->toBeNull();
+    DB::table('users')->where('id', $segunda->id)->update(['allow_login' => 0]);
+    expect($aviso())->not->toBeNull();
 });
 
 it('UC-CVMGR-06 dado variável: acha vazio e repetido, e devolve só os que falharam', function () {
@@ -184,6 +199,19 @@ it('UC-CVAND-01 o cliente vê a etapa pelo link, sem valor, nome nem endereço',
             ->where('andamento.passos', [['nome' => 'Arte', 'situacao' => 'feito'], ['nome' => 'Impressão', 'situacao' => 'agora'], ['nome' => 'Acabamento', 'situacao' => 'depois'], ['nome' => 'Pronto', 'situacao' => 'depois'], ['nome' => 'Entregue', 'situacao' => 'depois']]));
     $props = json_encode($r->viewData('page')['props']['andamento']);
     expect($props)->not->toContain('Agência Teste')->not->toContain('1000')->not->toContain('valor');
+});
+
+it('UC-CVAND-03 entrega em partes: o cliente vê quantas peças já saíram', function () {
+    $os = ($this->os)(($this->orcar)($this->biz->id));
+    ($this->ligar)('andamento_link', 'entregas');
+    $path = parse_url(($this->api)('POST', "os/{$os->id}/andamento")->json('url'), PHP_URL_PATH);
+    $peca = $os->itens[0];
+    DB::table('comvis_os')->where('id', $os->id)->update(['status_etapa' => 'entrega']);
+    DB::table('comvis_os_itens')->where('id', $peca->id)->update(['quantidade' => 5]);
+    $pecas = fn () => $this->get($path)->assertOk()->viewData('page')['props']['andamento']['pecas'];
+    expect($pecas()[0])->toMatchArray(['quantidade' => 5, 'entregue' => 0]);
+    app(\Modules\ComunicacaoVisual\Services\EntregasDaOs::class)->registrar($this->biz->id, $os->id, 'entrega', [$peca->id => 2], 'Rita', 1, null, null);
+    expect($pecas()[0])->toMatchArray(['quantidade' => 5, 'entregue' => 2])->and(json_encode($pecas()))->not->toContain('Rita');
 });
 
 it('UC-CVAND-02 código errado, OS cancelada, função desligada e link velho respondem 404', function () {

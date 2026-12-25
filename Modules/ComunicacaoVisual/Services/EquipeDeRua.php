@@ -178,10 +178,11 @@ final class EquipeDeRua
                 'endereco' => (json_decode((string) $i->endereco_json, true)['texto'] ?? null) ?: EnderecoDoCliente::linha($i), 'pessoas' => self::ids($i->equipe_user_ids_json), 'veiculo' => $i->veiculo, 'situacao' => $i->status,
                 'chegada' => $i->chegada_em, 'saida' => $i->saida_em, 'href' => "/comunicacao-visual/instalacoes/{$i->id}"]);
         $visitas = DB::table('comvis_visitas as v')->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))
+            ->leftJoin('comvis_chamados as k', fn ($j) => $j->on('k.visita_id', '=', 'v.id')->on('k.business_id', '=', 'v.business_id'))
             ->where('v.business_id', $businessId)->whereIn('v.status', ['agendada', 'feita'])->where('v.inicio', '<', $ate)->where('v.fim', '>', $de)
             ->when($userId !== null, fn ($q) => $q->where('v.tecnico_id', $userId))
-            ->get(['v.id', 'v.tipo', 'v.inicio', 'v.fim', 'v.tecnico_id', 'v.endereco', 'v.contato_local', 'v.telefone_local', 'v.status', 'c.name as cliente'])
-            ->map(fn ($v) => ['tipo' => 'visita', 'id' => (int) $v->id, 'titulo' => 'Visita: '.(RoteiroDaVisita::TIPOS[$v->tipo] ?? $v->tipo), 'inicio' => $v->inicio, 'fim' => $v->fim,
+            ->get(['v.id', 'v.tipo', 'v.inicio', 'v.fim', 'v.tecnico_id', 'v.endereco', 'v.contato_local', 'v.telefone_local', 'v.status', 'c.name as cliente', 'k.descricao as pedido'])
+            ->map(fn ($v) => ['tipo' => 'visita', 'id' => (int) $v->id, 'titulo' => $v->tipo === RoteiroDaVisita::MANUTENCAO ? 'Manutenção'.($v->pedido ? ': '.$v->pedido : '') : 'Visita: '.RoteiroDaVisita::nome($v->tipo), 'inicio' => $v->inicio, 'fim' => $v->fim,
                 'cliente' => $v->contato_local ?: $v->cliente, 'telefone' => $v->telefone_local, 'endereco' => $v->endereco, 'pessoas' => [(int) $v->tecnico_id], 'veiculo' => null, 'situacao' => $v->status,
                 'chegada' => null, 'saida' => null, 'href' => "/comunicacao-visual/visitas/{$v->id}"]);
         $nomes = DB::table('users')->where('business_id', $businessId)->whereIn('id', $instalacoes->concat($visitas)->pluck('pessoas')->flatten()->unique()->all())->get(['id', 'first_name', 'last_name'])
