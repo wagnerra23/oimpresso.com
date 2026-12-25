@@ -2979,7 +2979,8 @@ class SellPosController extends Controller
     {
         $pos_settings = empty($transaction->business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($transaction->business->pos_settings, true);
 
-        $razorpay_payment_id = $request->razorpay_payment_id;
+        $razorpay_payment_id = $this->codigoDaPagina($request->input('razorpay_payment_id'));
+        \App\Support\Pagamento\RazorpayComPrazo::ligar();
         $razorpay_api = new Api($pos_settings['razor_pay_key_id'], $pos_settings['razor_pay_key_secret']);
         $payment = $razorpay_api->payment->fetch($razorpay_payment_id)->capture(['amount' => (int) round($total_payable * 100)]); // Captures a payment
 
@@ -2993,6 +2994,13 @@ class SellPosController extends Controller
         }
     }
 
+    /** O código que a página da operadora devolve: letras, números e sublinhado. */
+    private function codigoDaPagina(mixed $codigo): string
+    {
+        return is_string($codigo) && preg_match('/\A[A-Za-z0-9_]{1,255}\z/', $codigo) === 1 ? $codigo
+            : throw new \InvalidArgumentException('Link de pagamento: código da operadora fora do formato.');
+    }
+
     /** Moedas que a Stripe recebe inteiras, sem multiplicar por cem. A página do link usa a mesma lista. */
     public const MOEDAS_SEM_CENTAVOS = ['bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf'];
 
@@ -3000,6 +3008,7 @@ class SellPosController extends Controller
     {
         $pos_settings = empty($transaction->business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($transaction->business->pos_settings, true);
 
+        $cartao = $this->codigoDaPagina($request->input('stripeToken'));
         Stripe::setApiKey($pos_settings['stripe_secret_key']);
         // A venda fica travada durante a cobrança: a operadora responde logo ou desiste, antes de a fila do banco estourar.
         \Stripe\HttpClient\CurlClient::instance()->setTimeout(20)->setConnectTimeout(10);
@@ -3016,9 +3025,9 @@ class SellPosController extends Controller
         $charge = Charge::create([
             'amount' => (int) round($total_payable * (in_array($moeda, self::MOEDAS_SEM_CENTAVOS, true) ? 1 : 100)),
             'currency' => $moeda,
-            'source' => $request->stripeToken,
+            'source' => $cartao,
             'metadata' => $metadata,
-        ], ['idempotency_key' => 'venda-' . $transaction->id . '-' . $request->stripeToken]);
+        ], ['idempotency_key' => 'venda-' . $transaction->id . '-' . hash('sha256', $cartao)]);
 
         return $charge->id;
     }
@@ -3038,13 +3047,44 @@ class SellPosController extends Controller
         $financeiro::temTitulos(); // antes da transação: é leitura comum
         $payment_id = null;
 
+        // Um envio por venda de cada vez, até o fim: o segundo (duas abas, dois toques) espera o primeiro, encontra a venda
+        // paga e não cobra o cartão de novo, mesmo que a gravação do primeiro precise ser repetida.
+        $vez = DB::connection()->getDriverName() === 'mysql' ? 'link-' . sha1(DB::getDatabaseName() . $transaction->id) : null;
+        if ($vez !== null && (int) DB::selectOne('SELECT GET_LOCK(?, 45) AS ok', [$vez], false)->ok !== 1) {
+            return redirect($payment_link)->with('status', ['success' => 0, 'msg' => 'Outro pagamento desta venda está em andamento. Espere um minuto e abra o link de novo. Nada foi cobrado agora.']);
+        }
+
+        $gravar = function (float $valor) use ($financeiro, $transaction, $request, &$payment_id): void {
+            $financeiro->travar((int) $transaction->business_id, (int) $transaction->id); // agora os títulos, que o pagamento vai baixar
+            if (TransactionPayment::where('transaction_id', $transaction->id)->where('note', $payment_id)->exists()) {
+                return; // a primeira tentativa entrou, e só a resposta do banco se perdeu
+            }
+            $ref_count = $this->transactionUtil->setAndGetReferenceCount('sell_payment', $transaction->business_id);
+
+            TransactionPayment::create([
+                'paid_on' => \Carbon::now()->toDateTimeString(),
+                'transaction_id' => $transaction->id,
+                'amount' => $valor,
+                'payment_for' => $transaction->contact_id,
+                'method' => 'cash',
+                'note' => $payment_id,
+                'paid_through_link' => 1,
+                'gateway' => $request->gateway,
+                'business_id' => $transaction->business_id,
+                'payment_ref_no' => $this->transactionUtil->generateReferenceNumber('sell_payment', $ref_count, $transaction->business_id),
+            ]);
+
+            $antes = $transaction->replicate();
+            $transaction->payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+            $this->transactionUtil->activityLog($transaction, 'payment_edited', $antes);
+        };
+
         try {
-            // A venda fica travada do "quanto falta" até o pagamento gravado. O segundo envio (duas abas, dois toques)
-            // espera o primeiro, encontra a venda paga e não cobra o cartão de novo.
+            // A linha da venda fica travada do "quanto falta" até o pagamento gravado: quem recebe no caixa ou no
+            // Financeiro espera. Os títulos não: ver `travarConta()`.
             DB::beginTransaction();
-            $financeiro->travar((int) $transaction->business_id, (int) $transaction->id);
+            $financeiro->travarConta((int) $transaction->business_id, (int) $transaction->id);
             $transaction->refresh();
-            $transaction_before = $transaction->replicate();
 
             // O que ainda falta, contando o que o Financeiro já recebeu: a venda recebida lá não é cobrada de novo no cartão.
             $total_payable = $financeiro->falta((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) / 100;
@@ -3064,29 +3104,15 @@ class SellPosController extends Controller
             $payment_id = $this->$pay_function($transaction, $total_payable, $request);
 
             if (!empty($payment_id)) {
-                $ref_count = $this->transactionUtil->setAndGetReferenceCount('sell_payment', $transaction->business_id);
-                $payment_ref_no = $this->transactionUtil->generateReferenceNumber('sell_payment', $ref_count, $transaction->business_id);
-
-                $data = [
-                    'paid_on' => \Carbon::now()->toDateTimeString(),
-                    'transaction_id' => $transaction->id,
-                    'amount' => $total_payable,
-                    'payment_for' => $transaction->contact_id,
-                    'method' => 'cash',
-                    'note' => $payment_id,
-                    'paid_through_link' => 1,
-                    'gateway' => $request->gateway,
-                    'business_id' => $transaction->business_id,
-                    'payment_ref_no' => $payment_ref_no,
-                ];
-
-                TransactionPayment::create($data);
-
-                $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
-                $transaction->payment_status = $payment_status;
-
-                $this->transactionUtil->activityLog($transaction, 'payment_edited', $transaction_before);
-                DB::commit();
+                try {
+                    $gravar($total_payable);
+                    DB::commit();
+                } catch (\Throwable $e) {
+                    // O cartão já foi cobrado: um impasse ou uma espera no banco não pode deixar o pagamento de fora.
+                    DB::rollBack();
+                    \Log::warning('Link de pagamento: gravando de novo o que o cartão já pagou', ['transaction_id' => (int) $transaction->id, 'motivo' => $e->getMessage()]);
+                    DB::transaction(fn () => $gravar($total_payable), 3);
+                }
 
                 $output = [
                     'success' => 1,
@@ -3110,8 +3136,12 @@ class SellPosController extends Controller
                 // O cartão foi cobrado e o pagamento não entrou na venda: quem paga não pode tentar de novo.
                 \Log::critical('Link de pagamento: cobrança feita e não lançada na venda', ['business_id' => (int) $transaction->business_id, 'transaction_id' => (int) $transaction->id, 'gateway' => $request->gateway, 'cobranca' => $payment_id]);
                 $output['msg'] = 'O cartão foi cobrado, mas o pagamento ainda não entrou na venda. Não pague de novo: fale com a loja e informe o código ' . $payment_id . '.';
-            } elseif ($e instanceof \Stripe\Exception\ApiConnectionException) {
+            } elseif ($e instanceof \Stripe\Exception\ApiConnectionException || $e instanceof \WpOrg\Requests\Exception) {
                 $output['msg'] = 'A operadora do cartão não respondeu. Antes de tentar de novo, veja no aplicativo do cartão se a cobrança apareceu.';
+            }
+        } finally {
+            if ($vez !== null) {
+                DB::selectOne('SELECT RELEASE_LOCK(?) AS ok', [$vez], false);
             }
         }
 

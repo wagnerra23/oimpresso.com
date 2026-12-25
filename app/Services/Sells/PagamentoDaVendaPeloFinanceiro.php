@@ -456,7 +456,7 @@ final class PagamentoDaVendaPeloFinanceiro
         if (DB::connection()->getDriverName() !== 'mysql') {
             return; // o sqlite dos testes não tem trava de linha
         }
-        DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->value('id');
+        $this->travarConta($businessId, $transactionId);
         if (! self::temTitulos()) {
             return;
         }
@@ -467,6 +467,18 @@ final class PagamentoDaVendaPeloFinanceiro
             $vistos = array_merge($vistos, $fronteira);
             $fronteira = array_values(array_diff(DB::table('fin_titulos')->where('business_id', $businessId)
                 ->whereIn('titulo_pai_id', $fronteira)->orderBy('id')->lockForUpdate()->pluck('id')->all(), $vistos));
+        }
+    }
+
+    /**
+     * Só a linha da conta, sem os títulos: para quem vai esperar uma resposta de fora com ela travada. Título travado
+     * segura a numeração do próximo, e com ela toda venda, compra e despesa nova da empresa. Por isso quem recebe no
+     * Financeiro passa por aqui ANTES de travar o título: espera a cobrança do cartão acabar e lê o que sobrou.
+     */
+    public function travarConta(int $businessId, int $transactionId): void
+    {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->value('id');
         }
     }
 

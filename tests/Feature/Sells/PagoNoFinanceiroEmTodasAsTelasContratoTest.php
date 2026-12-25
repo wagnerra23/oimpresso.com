@@ -261,7 +261,52 @@ it('UC-SH-23 · a cobrança vai em centavos inteiros e com a chave de repetiçã
     }
     expect($pedidos)->toHaveCount(1)
         ->and($pedidos[0][3]['amount'])->toBe(1999)
-        ->and(implode("\n", $pedidos[0][2]))->toContain("Idempotency-Key: venda-{$venda->id}-tok_ficticio");
+        ->and(implode("\n", $pedidos[0][2]))->toContain("Idempotency-Key: venda-{$venda->id}-".hash('sha256', 'tok_ficticio'));
+});
+
+it('UC-SH-23 · código de cartão fora do formato não chega à operadora', function (string $operadora, string $campo) {
+    $venda = $this->transacao('sell', 100.0, ['invoice_token' => app(\App\Utils\Util::class)->generateToken()]);
+    DB::table('business')->where('id', $this->biz)->update(['pos_settings' => json_encode(['enable_payment_link' => 1, 'stripe_public_key' => 'teste', 'stripe_secret_key' => 'teste',
+        'razor_pay_key_id' => 'teste', 'razor_pay_key_secret' => 'teste'])]);
+    $http = Mockery::mock(\Stripe\HttpClient\ClientInterface::class);
+    $http->shouldNotReceive('request');
+    \Stripe\ApiRequestor::setHttpClient($http);
+    try {
+        foreach (['', 'tok ficticio', 'tok/ficticio', ['tok']] as $codigo) {
+            $this->post('/confirm-payment/'.$venda->invoice_token, ['gateway' => $operadora, $campo => $codigo])->assertSessionHas('status.success', 0);
+        }
+    } finally {
+        \Stripe\ApiRequestor::setHttpClient(\Stripe\HttpClient\CurlClient::instance());
+    }
+    expect(DB::table('transaction_payments')->where('transaction_id', $venda->id)->exists())->toBeFalse();
+})->with([['stripe', 'stripeToken'], ['razorpay', 'razorpay_payment_id']]);
+
+it('UC-SH-23 · cartão cobrado e a primeira gravação falha: grava de novo, uma vez, sem cobrar outra', function () {
+    $venda = $this->transacao('sell', 100.0, ['invoice_token' => app(\App\Utils\Util::class)->generateToken()]);
+    DB::table('business')->where('id', $this->biz)->update(['pos_settings' => json_encode(['enable_payment_link' => 1, 'stripe_public_key' => 'teste', 'stripe_secret_key' => 'teste'])]);
+    $cartao = Mockery::mock(\App\Http\Controllers\SellPosController::class, array_map(app(...), array_map(
+        fn (ReflectionParameter $p) => $p->getType()->getName(), (new ReflectionMethod(\App\Http\Controllers\SellPosController::class, '__construct'))->getParameters()
+    )))->makePartial();
+    $cartao->shouldReceive('pay_stripe')->once()->andReturn('ch_ficticia');
+    app()->instance(\App\Http\Controllers\SellPosController::class, $cartao);
+    $vezes = 0;
+    \App\TransactionPayment::creating(function () use (&$vezes): void {
+        if (++$vezes === 1) {
+            throw new RuntimeException('impasse');
+        }
+    });
+
+    $this->post('/confirm-payment/'.$venda->invoice_token, ['gateway' => 'stripe', 'stripeToken' => 'x'])->assertSessionHas('status.success', 1);
+    expect($this->pago($venda))->toBe(100.0)->and($this->familia($venda))->toBe(['aberto' => 0.0, 'baixado' => 100.0])
+        ->and(DB::table('transactions')->where('id', $venda->id)->value('payment_status'))->toBe('paid');
+});
+
+it('UC-SH-23 · a espera pela Razorpay é limitada a 20 segundos por chamada', function () {
+    \App\Support\Pagamento\RazorpayComPrazo::ligar();
+    $usado = new ReflectionMethod(\WpOrg\Requests\Requests::class, 'get_transport_class');
+    $prazo = new ReflectionMethod(\App\Support\Pagamento\RazorpayComPrazo::class, 'comPrazo');
+    expect($usado->invoke(null, [\WpOrg\Requests\Capability::SSL => true]))->toBe(\App\Support\Pagamento\RazorpayComPrazo::class)
+        ->and($prazo->invoke(null, ['timeout' => 60, 'auth' => 'x']))->toBe(['timeout' => 20, 'auth' => 'x']);
 });
 
 it('UC-SCAIXA-24 · o dia fecha com venda recebida em parte no Financeiro e com devolução abatida', function () {

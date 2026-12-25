@@ -5,9 +5,12 @@ declare(strict_types=1);
 use App\Http\Controllers\SellPosController;
 use App\Utils\Util;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\CenarioDoDinheiro;
 use Tests\Support\DadosGravados;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\TelasJuntas;
+
+uses(CenarioDoDinheiro::class);
 
 /**
  * UC-SH-23 — o cliente abre o link em duas telas e paga nas duas: o cartão é cobrado uma vez. Processos de verdade, com
@@ -19,7 +22,8 @@ beforeEach(function () {
     }
     $this->gravados = new DadosGravados();
     $this->biz = (int) $this->seededTenant()->id;
-    $this->eram = DB::table('business')->where('id', $this->biz)->value('pos_settings');
+    $this->eram = (array) DB::table('business')->where('id', $this->biz)->first(['pos_settings', 'date_format', 'time_format', 'currency_id']);
+    $this->moedaEra = (array) DB::table('currencies')->where('id', $this->eram['currency_id'])->first(['thousand_separator', 'decimal_separator']);
     DB::table('business')->where('id', $this->biz)->update(['pos_settings' => json_encode(['enable_payment_link' => 1, 'stripe_public_key' => 'teste', 'stripe_secret_key' => 'teste'])]);
     $this->autor = (int) DB::table('business')->where('id', $this->biz)->value('owner_id');
     $this->local = EstoqueFixture::locationId($this->biz, '-LNK-'.uniqid());
@@ -31,7 +35,8 @@ beforeEach(function () {
 
 afterEach(function () {
     if (isset($this->gravados)) {
-        DB::table('business')->where('id', $this->biz)->update(['pos_settings' => $this->eram]);
+        DB::table('business')->where('id', $this->biz)->update($this->eram);
+        DB::table('currencies')->where('id', $this->eram['currency_id'])->update($this->moedaEra);
         $this->gravados->apagar();
         unlink($this->cobrancas);
     }
@@ -61,4 +66,51 @@ it('UC-SH-23 [V0] · três envios do link no mesmo instante cobram o cartão uma
         ->and(file($this->cobrancas, FILE_IGNORE_NEW_LINES))->toBe(['60'])
         ->and(DB::table('transaction_payments')->where('transaction_id', $venda->id)->pluck('amount')->map(fn ($v) => (float) $v)->all())->toBe([60.0])
         ->and(DB::table('transactions')->where('id', $venda->id)->value('payment_status'))->toBe('paid');
+});
+
+it('UC-SH-23 [V0] · enquanto a operadora responde, venda nova grava na hora, e quem recebe a mesma venda no Financeiro espera', function () {
+    $this->prepararDinheiro();
+    $token = app(Util::class)->generateToken();
+    $venda = $this->transacao('sell', 60.0, ['invoice_token' => $token]);
+    $titulo = (int) $this->tituloDe($venda)->id;
+    $chave = 'NOVA-'.substr(uniqid(), -8);
+
+    $erros = TelasJuntas::abrir(4, function (int $n) use ($token, $titulo, $chave) {
+        if ($n === 1) {
+            $cartao = Mockery::mock(SellPosController::class, array_map(app(...), array_map(
+                fn (ReflectionParameter $p) => $p->getType()->getName(), (new ReflectionMethod(SellPosController::class, '__construct'))->getParameters()
+            )))->makePartial();
+            $cartao->shouldReceive('pay_stripe')->andReturnUsing(function ($t, $valor) {
+                file_put_contents($this->cobrancas, $valor.PHP_EOL, FILE_APPEND | LOCK_EX);
+                sleep(4); // a operadora demora
+
+                return 'ch_lenta';
+            });
+            app()->instance(SellPosController::class, $cartao);
+            $this->post('/confirm-payment/'.$token, ['gateway' => 'stripe', 'stripeToken' => 'lenta'])->assertSessionHas('status.success', 1);
+
+            return;
+        }
+        for ($i = 0; filesize($this->cobrancas) === 0 && $i < 5000; $i++) {
+            usleep(1000);
+            clearstatcache();
+        }
+        $inicio = microtime(true);
+        match ($n) {
+            2 => $this->transacao('sell', 30.0, ['invoice_no' => $chave]),
+            3 => $this->baixarTitulo($titulo),
+            4 => $this->como()->post('/financeiro/unificado/bulk', ['action' => 'baixar', 'ids' => [$titulo]]),
+        };
+        $levou = microtime(true) - $inicio;
+        if ($n === 2 ? $levou > 2.5 : $levou < 2) {
+            throw new RuntimeException("tela {$n} levou ".round($levou, 1).' s');
+        }
+    });
+
+    $nova = \App\Transaction::where('business_id', $this->biz)->where('invoice_no', $chave)->sole();
+    expect($erros)->toBe([])
+        ->and($this->tituloDe($nova))->not->toBeNull()
+        ->and(file($this->cobrancas, FILE_IGNORE_NEW_LINES))->toBe(['60'])
+        ->and($this->pago($venda))->toBe(60.0)
+        ->and($this->familia($venda))->toBe(['aberto' => 0.0, 'baixado' => 60.0]);
 });
