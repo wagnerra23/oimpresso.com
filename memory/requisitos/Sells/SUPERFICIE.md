@@ -15,7 +15,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 >
 > **O que isto é:** o módulo `Sells` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Sells/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`transactions`, `transaction_sell_lines`, `transaction_payments`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 269 arquivos em 9 papéis.
+**Total mapeado:** 275 arquivos em 9 papéis.
 
 ## Controllers — 6
 
@@ -165,10 +165,13 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.tsx](../../../resources/js/Pages/Sells/Show.tsx)
 - [Subscriptions.tsx](../../../resources/js/Pages/Sells/Subscriptions.tsx)
 
-## Componentes / apoio de tela — 65
+## Componentes / apoio de tela — 69
 
+- [RodapeDoPos.tsx](../../../resources/js/Pages/Sells/Pos/_components/RodapeDoPos.tsx)
+- [AnexosDaRemessa.tsx](../../../resources/js/Pages/Sells/Shipments/_components/AnexosDaRemessa.tsx)
 - [EditarRemessaSheet.tsx](../../../resources/js/Pages/Sells/Shipments/_components/EditarRemessaSheet.tsx)
 - [FiltroCliente.tsx](../../../resources/js/Pages/Sells/Shipments/_components/FiltroCliente.tsx)
+- [HistoricoDaRemessa.tsx](../../../resources/js/Pages/Sells/Shipments/_components/HistoricoDaRemessa.tsx)
 - [AbasVendas.tsx](../../../resources/js/Pages/Sells/_components/AbasVendas.tsx)
 - [AvisoBuscaForaDaVisao.tsx](../../../resources/js/Pages/Sells/_components/AvisoBuscaForaDaVisao.tsx)
 - [BotaoAcoesLinha.tsx](../../../resources/js/Pages/Sells/_components/BotaoAcoesLinha.tsx)
@@ -178,6 +181,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [CommissionSplitEditor.tsx](../../../resources/js/Pages/Sells/_components/CommissionSplitEditor.tsx)
 - [CriarOsButton.tsx](../../../resources/js/Pages/Sells/_components/CriarOsButton.tsx)
 - [CustomerSearchAutocomplete.tsx](../../../resources/js/Pages/Sells/_components/CustomerSearchAutocomplete.tsx)
+- [FiltrosDaLista.tsx](../../../resources/js/Pages/Sells/_components/FiltrosDaLista.tsx)
 - [FiscalSection.tsx](../../../resources/js/Pages/Sells/_components/FiscalSection.tsx)
 - [FsmActionPanel.tsx](../../../resources/js/Pages/Sells/_components/FsmActionPanel.tsx)
 - [ListaSimplesApoio.tsx](../../../resources/js/Pages/Sells/_components/ListaSimplesApoio.tsx)
@@ -265,12 +269,13 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.casos.md](../../../resources/js/Pages/Sells/Show.casos.md)
 - [Subscriptions.casos.md](../../../resources/js/Pages/Sells/Subscriptions.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 45
+## Demais arquivos (manifestos, docs, assets e misc) — 47
 
 - [consignacao.ts](../../../resources/js/Pages/Sells/Consignacao/_components/consignacao.ts)
 - [Create.design-spec.json](../../../resources/js/Pages/Sells/Create.design-spec.json)
 - [Create.review.md](../../../resources/js/Pages/Sells/Create.review.md)
 - [Index.review.md](../../../resources/js/Pages/Sells/Index.review.md)
+- [pos.ts](../../../resources/js/Pages/Sells/Pos/_components/pos.ts)
 - [PaymentRow.test-pending.md](../../../resources/js/Pages/Sells/_components/PaymentRow.test-pending.md)
 - [abasVendasDados.ts](../../../resources/js/Pages/Sells/_components/abasVendasDados.ts)
 - [adiantamentoSugerido.ts](../../../resources/js/Pages/Sells/_components/adiantamentoSugerido.ts)
@@ -283,6 +288,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [listaSimplesHooks.ts](../../../resources/js/Pages/Sells/_components/listaSimplesHooks.ts)
 - [metodosRapidos.ts](../../../resources/js/Pages/Sells/_components/metodosRapidos.ts)
 - [naturezaLancamento.ts](../../../resources/js/Pages/Sells/_components/naturezaLancamento.ts)
+- [periodoDaLista.ts](../../../resources/js/Pages/Sells/_components/periodoDaLista.ts)
 - [prazoPagamento.ts](../../../resources/js/Pages/Sells/_components/prazoPagamento.ts)
 - [precoDaBusca.ts](../../../resources/js/Pages/Sells/_components/precoDaBusca.ts)
 - [rascunhoJanaVenda.ts](../../../resources/js/Pages/Sells/_components/rascunhoJanaVenda.ts)
