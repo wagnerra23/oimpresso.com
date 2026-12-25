@@ -15,7 +15,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { BotaoDeFoto, CampoRotulado, Recusa } from './campo';
 import { LinkPronto } from './Formulario';
-import { API, brl, chamar, ddmm, hora, medidaDigitada, useAcao } from '../_lib/campo';
+import { API, ate3Casas, brl, chamar, ddmm, hora, medidaDigitada, useAcao } from '../_lib/campo';
 
 interface Ocorrencia { id: number; tipo: string; descricao: string; responsavel: string | null; acerto: string | null; custo: number | null; resolvida: boolean; quando: string; dados: Record<string, unknown> | null; fotos: { id: number; url: string }[] }
 interface Extra { id: number; descricao: string; valor: number | null; situacao: string; decidido_por: string | null }
@@ -97,7 +97,7 @@ export function NoLocal({ id, campo, pode, telefone = null }: { id: number; camp
                 <li key={o.id} className="py-2">
                   <Inline wrap gap={2}><b>{NOME[o.tipo] ?? o.tipo}</b><span className="text-xs text-muted-foreground">{ddmm(o.quando)} {hora(o.quando)}</span>{o.tipo === 'dano' && <Badge variant={o.resolvida ? 'success' : 'warning'} className="ml-auto">{o.resolvida ? 'Acertado' : 'Em aberto'}</Badge>}{o.dados?.desfeito_em != null && <Badge variant="neutral" className="ml-auto">Desfeito, voltou ao estoque</Badge>}{pode && o.tipo === 'material' && o.dados?.desfeito_em == null && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${api}/material/${o.id}/desfazer`, {}))}>Foi engano, devolver</Button>}</Inline>
                   <span>{o.descricao}</span>
-                  <span className="block text-xs text-muted-foreground">{[o.responsavel && DE_QUEM[o.responsavel], o.custo ? brl(o.custo) : null, o.acerto, ...Object.entries(o.dados ?? {}).filter(([k]) => ['clima', 'assinado_por', 'quantidade'].includes(k)).map(([, v]) => String(v)), o.dados?.avanco_pct != null ? `${String(o.dados.avanco_pct)}% pronto` : null].filter(Boolean).join(' · ')}</span>
+                  <span className="block text-xs text-muted-foreground">{[o.responsavel && DE_QUEM[o.responsavel], o.custo ? brl(o.custo) : null, o.acerto, ...Object.entries(o.dados ?? {}).filter(([k]) => ['clima', 'assinado_por'].includes(k)).map(([, v]) => String(v)), o.dados?.quantidade != null ? [ate3Casas(Number(o.dados.quantidade)), o.dados.unidade].filter(Boolean).join(' ') : null, o.dados?.local ? `saiu de ${String(o.dados.local)}` : null, o.dados?.avanco_pct != null ? `${String(o.dados.avanco_pct)}% pronto` : null].filter(Boolean).join(' · ')}</span>
                   {o.fotos.length > 0 && <Inline wrap gap={2} className="mt-1">{o.fotos.map((f) => <a key={f.id} href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt={`Foto: ${o.descricao}`} className="h-16 w-16 rounded object-cover" loading="lazy" /></a>)}</Inline>}
                   {o.tipo === 'dano' && !o.resolvida && campo.pode_acertar && acerto?.id !== o.id && <Button type="button" size="sm" variant="outline" className="mt-1 mr-2 h-10" onClick={() => setAcerto({ id: o.id, texto: o.acerto ?? '' })}>Marcar como acertado</Button>}
                   {acerto?.id === o.id && (

@@ -49,7 +49,7 @@ export function EmpenhoDoCliente({ id, numero, empenhos = [], clienteId, empenho
   };
   return (
     <Inline wrap gap={2} data-contract={avisa ? 'empenho-ao-aprovar' : undefined} className={avisa ? 'basis-full sm:justify-end' : undefined}>
-      {avisa && empenho === null && <span className="text-xs text-warning-fg">Este cliente tem empenho. Escolha qual vale, ou aprove sem empenho.</span>}
+      {avisa && empenho === null && <span className="text-xs text-warning-fg">{doCliente.length > 2 ? `Este cliente tem ${doCliente.length} empenhos.` : `Este cliente tem o ${doCliente.map((e) => rotuloDoEmpenho(e).replace(/^E/, 'e')).join(' e o ')}.`} Escolha qual vale, ou aprove sem empenho.</span>}
       <Select value={empenho === null ? 'nenhum' : String(empenho)} disabled={ocupado} onValueChange={(v) => void mudar(v)}>
         <SelectTrigger aria-label={`Empenho do ${numero}${avisa ? ', para aprovar' : ''}`} className="w-auto! max-w-full"><SelectValue /></SelectTrigger>
         <SelectContent><SelectItem value="nenhum">Sem empenho</SelectItem>{doCliente.map((e) => <SelectItem key={e.id} value={String(e.id)}>{rotuloDoEmpenho(e)}</SelectItem>)}</SelectContent>
