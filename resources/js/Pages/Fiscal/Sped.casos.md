@@ -5,7 +5,7 @@ irmaos: Sped.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 ---
 
 > **Revalidação `last_run` 2026-12-02 — régua sem texto vermelho (#11771):** a régua deixou a variante
@@ -177,11 +177,12 @@ Dado nenhuma configuração explícita · Quando o app lê `fiscal.sped_simples_
 **Pronto quando:** default true, chave no arquivo canônico, e o Controller referencia a flag.
 
 ## UC-FSPED-11 — O COD_VER do 0000 é o do leiaute do ano do período
-Status: 🧪 (`SpedEstruturaLeiauteTest::UC-FSPED-11` — 2 casos, rodam sem banco · `SpedControllerTest::UC-FSPED-11` — o cabeçalho do download)
-Dado uma competência de 2025 ou de 2026 · Quando o gerador monta o `0000` · Então `COD_VER` é `019` e
-`020`, respectivamente — a tabela 3.1.1 da **NT 2025.001 v1.0**, e o cabeçalho `X-Sped-Layout-Version`
-do download declara o mesmo valor. Ano sem leiaute mapeado (2027, leiaute 021 da NT 2026.001) é
-**recusado**, não gerado com a versão de outro ano. Âncora: NT 2025.001 §3.1.1.
+Status: 🧪 (`SpedEstruturaLeiauteTest::UC-FSPED-11` — 3 casos, rodam sem banco · `SpedControllerTest::UC-FSPED-11` — o cabeçalho do download)
+Dado uma competência de 2025, 2026 ou 2027 · Quando o gerador monta o `0000` · Então `COD_VER` é `019`,
+`020` e `021`, respectivamente — a tabela 3.1.1 da **NT 2026.001 v1.0**, e o cabeçalho `X-Sped-Layout-Version`
+do download declara o mesmo valor. Os campos novos do 021 ficam em registros que o
+gerador não escreve, e o teste reprova se um deles entrar sem o campo. Ano sem leiaute mapeado (2028) é
+**recusado**, não gerado com a versão de outro ano. Âncora: NT 2026.001 §3.1.1.
 **Pronto quando:** o código sai por período, e não fixo em `018` (que só vale para 2024), no arquivo e no cabeçalho.
 
 ## UC-FSPED-12 — Os 10 blocos obrigatórios saem, na ordem do Guia Prático
@@ -226,6 +227,14 @@ seguinte. Dado o mesmo mês sem ICMS (Simples, sem motor) · Então o `E110` sai
 Status: 🧪 (`SpedBlocosNoArquivoTest::UC-FSPED-17`)
 Dado qualquer competência · Então `H001` = 1, `H990` = 2 e nenhum `H005`/`H010`. O inventário real (declaração
 de 31/12) depende da integração com o Estoque e segue fora deste caso.
+
+## UC-FSPED-18 — As notas do mês batem com o SPED antes de entregar
+
+Status: 🧪 (`ConferenciaDasNotasTest::UC-FSPED-18`)
+
+**Dado** as notas de um mês **Quando** se pede "Conferir com as notas" **Então** o sistema gera o SPED sem baixar, compara
+cada nota com o registro C100 (valor, base, ICMS, ST, IPI, PIS e Cofins, lidos do XML autorizado) e lista a nota e o campo
+que não batem, a que falta e a cancelada fora do arquivo. Só da empresa; exige `fiscal.sped.export`. Não libera o download.
 
 ## UC-FSF1-03 — Competência em aberto é recusada antes de qualquer query
 Status: 🧪 (`SpedOndaF1Test` — 10 casos: 4 sobre a guarda do Service + 6 sobre a régua da tela. **14 passed (182 assertions)** medidos no CT 100 em 2026-09-03; o manifesto do G-7 é alimentado pelas lanes de CI, não por rodada local — daí 🧪 e não ✅)

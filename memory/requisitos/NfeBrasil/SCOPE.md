@@ -55,6 +55,7 @@ not_contains:
   - "Regra do pacote fiscal_module nas rotas /nfe-brasil/* (middleware FiscalLiberado → FiscalPacote, lote 3.3 da auditoria, decisão [W] B-03 2026-11-10) → Modules/Fiscal"
   - "Schema nfse_emissoes → Modules/NFSe (dono em produção); a migration daqui tem guard hasTable"
   - "SPED Fiscal/EFD → Modules/Fiscal"
+  - "Parcelas em aberto da venda para a duplicata da NF-e (ParcelasEmAbertoDaVenda, usado por ComplementosDaNota) → Modules/Financeiro"
   - "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091) → Modules/PaymentGateway"
 trust_required: L3
 owner: wagner

@@ -81,5 +81,8 @@ final readonly class TributoCalculado
         // Null = item sem IBS/CBS.
         /** @var array{base:float|null,p_uf:float,p_mun:float,p_cbs:float,red:float,v_uf:float,v_mun:float}|null */
         public ?array  $ibs_cbs = null,
+        // Crédito de ICMS que o cliente toma do Simples (CSOSN 101 e 201), em percentual (2.56 = 2,56%):
+        // o da natureza, senão o da empresa. Null = nenhum informado.
+        public ?float  $credito_simples = null,
     ) {}
 }

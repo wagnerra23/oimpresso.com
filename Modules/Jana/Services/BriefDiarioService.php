@@ -377,8 +377,10 @@ class BriefDiarioService
                 return $this->emptySource('module_not_installed', ['module' => 'NfeBrasil']);
             }
 
+            $comTeste = Schema::hasColumn('nfe_emissoes', 'metadata');
             $base = DB::table('nfe_emissoes')
                 ->where('business_id', $this->businessId)
+                ->when($comTeste, fn ($q) => $q->whereNull('metadata->teste')) // nota do roteiro de teste não conta
                 ->where('created_at', '>=', now()->subDays(30));
 
             $totalEmitidas = (clone $base)->where('cstat', 100)->count();
@@ -387,6 +389,7 @@ class BriefDiarioService
 
             $rejeicoesPorCstat = DB::table('nfe_emissoes')
                 ->where('business_id', $this->businessId)
+                ->when($comTeste, fn ($q) => $q->whereNull('metadata->teste')) // nota do roteiro de teste não conta
                 ->where('created_at', '>=', now()->subDays(30))
                 ->where('cstat', '!=', 100)
                 ->whereNotNull('cstat')
