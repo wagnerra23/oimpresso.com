@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
+import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
@@ -110,6 +111,8 @@ export interface PurchaseCreatePageProps {
   default_purchase_status: PurchaseStatus | null;
   payment_types: Record<string, string>;
   currency: CurrencyDetails;
+  /** Último câmbio usado; nulo na empresa que compra só na moeda dela ou sem a regra `cambio_na_compra`. */
+  cambio?: number | null;
   customer_groups: OptionMap;
   accounts: OptionMap;
   default_datetime: string;
@@ -169,6 +172,7 @@ function PurchaseCreate({
   order_statuses,
   default_purchase_status,
   currency,
+  cambio = null,
   permissions,
   default_datetime,
   common_settings,
@@ -218,7 +222,7 @@ function PurchaseCreate({
     tax_amount: 0,
     shipping_charges: 0,
     additional_notes: '' as string,
-    exchange_rate: 1,
+    exchange_rate: cambio ?? 1,
     total_before_tax: 0,
     final_total: 0,
     purchases: [] as PurchaseLineDraft[],
@@ -251,7 +255,10 @@ function PurchaseCreate({
   // Compra em parcelas (chave `parcelas_na_compra`); sem a prop, a tela é a de sempre.
   const [parcelas, setParcelas] = useState(() => estadoInicial(parcelas_compra));
   const [erroParcelas, setErroParcelas] = useState<string | null>(null);
-  const aParcelar = totais.final - (parcelas_compra?.pago ?? 0);
+  // O servidor grava tudo na moeda da empresa: valor digitado vezes o câmbio. A nota do fornecedor já vem em reais.
+  const outraMoeda = cambio !== null && !notaNova;
+  const totalNaEmpresa = totais.final * (outraMoeda ? form.data.exchange_rate || 0 : 1);
+  const aParcelar = totalNaEmpresa - (parcelas_compra?.pago ?? 0);
 
   const removerLinha = (idx: number) => {
     setLinhas((prev) => prev.filter((_, i) => i !== idx));
@@ -481,6 +488,10 @@ function PurchaseCreate({
       setErroItens('Há item sem produto do cadastro. Escolha o produto na busca e remova a linha.');
       return;
     }
+    if (outraMoeda && !(form.data.exchange_rate > 0)) {
+      setErroItens(`Informe o câmbio: quanto vale 1 ${currency.symbol} em reais.`);
+      return;
+    }
     setErroItens(null);
     const problema = parcelas_compra?.tem_paga ? null : problemaNasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date);
     setErroParcelas(problema);
@@ -492,6 +503,7 @@ function PurchaseCreate({
       ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
       purchases: linhas.map((l) => ({ ...linhaDaCompraParaServidor(l), purchase_line_tax_id: l.tax_id ?? '' })),
       ...valoresDaCompraParaServidor(dados, totais),
+      ...(outraMoeda ? {} : { exchange_rate: 1 }),
       // UC-PURCRE-22: salvar a compra que a Jana preencheu fecha o rascunho dela.
       ...(jana ? { rascunho: jana.id } : {}),
       ...(notaNova ? dadosDaNota(notaNova, dados) : {}),
@@ -907,6 +919,13 @@ function PurchaseCreate({
                 />
               </div>
             </div>
+            {outraMoeda && (
+              <div>
+                <Label htmlFor="exchange_rate">Câmbio: quanto vale 1 {currency.symbol} em reais</Label>
+                <NumericInputPtBR id="exchange_rate" className="mt-1 h-9 text-[13px] tabular-nums" value={form.data.exchange_rate} precision={3} onChange={(v) => form.setData('exchange_rate', v)} />
+                <p className="mt-1 text-xs text-muted-foreground">Digite preços, frete e desconto em {currency.symbol}. O estoque e o custo ficam em reais.</p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -929,8 +948,11 @@ function PurchaseCreate({
             )}
             <div className="flex justify-between border-t border-border pt-2 mt-2">
               <span className="font-semibold">Total final</span>
-              <span className="tabular-nums font-semibold text-[15px]">{brl(totais.final)}</span>
+              <span className="tabular-nums font-semibold text-[15px]">{!outraMoeda ? brl(totais.final) : `${currency.symbol} ${totais.final.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</span>
             </div>
+            {outraMoeda && (
+              <Inline justify="between" className="text-muted-foreground"><span>Em reais</span><span className="tabular-nums">{brl(totalNaEmpresa)}</span></Inline>
+            )}
             {form.errors.final_total && <p className="text-destructive text-[11px] mt-1">{form.errors.final_total}</p>}
             {permissions.view_purchase_price === false && (
               <p className="text-muted-foreground text-[11px] mt-2">Você não tem permissão pra ver preços de compra.</p>

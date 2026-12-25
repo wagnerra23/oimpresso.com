@@ -159,9 +159,15 @@ class AcoesController extends Controller
         }
         $venda = $this->vendaDaNota($businessId, $nota);
 
+        // A vez vem antes da transação: quem devolve ou exclui esta venda espera, em vez de os dois se travarem.
+        $fila = app(\App\Services\Estoque\Vez::class);
+        $vez = ["documento:{$businessId}:{$venda->id}"];
+        if (! $fila->pegar($vez)) {
+            return [false, "A venda #{$venda->id} não foi cancelada: outra pessoa está gravando nela. Espere um instante e cancele a venda pela tela de Vendas."];
+        }
         try {
             app(\App\Domain\Fsm\Services\ExecuteStageActionService::class)
-                ->execute($venda, 'cancelar_venda', auth()->user(), ['motivo' => $motivo]);
+                ->execute($venda->refresh(), 'cancelar_venda', auth()->user(), ['motivo' => $motivo]);
         } catch (\Throwable $e) {
             Log::warning('Fiscal.acoes.cancelarNfe: venda não cancelada', [
                 'business_id' => $businessId, 'transaction_id' => $venda->id, 'error' => $e->getMessage(),
@@ -170,6 +176,8 @@ class AcoesController extends Controller
             report($e);
 
             return [false, "A venda #{$venda->id} não foi cancelada. O erro foi registrado; tente de novo ou fale com o suporte."];
+        } finally {
+            $fila->soltar($vez);
         }
 
         return [true, "Venda #{$venda->id} cancelada."];

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Console\Commands\Suprimentos;
 
 use App\Business;
+use App\Services\Suprimentos\AntesDeLigarRegra;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
+use DomainException;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 
@@ -27,7 +29,7 @@ final class RegrasDeSuprimentosCommand extends Command
 
     protected $description = 'Mostra, liga e desliga as regras de compra, estoque e fabricação de uma empresa. Sem opção, só mostra.';
 
-    public function handle(RegrasDeSuprimentos $regras): int
+    public function handle(RegrasDeSuprimentos $regras, AntesDeLigarRegra $antes): int
     {
         $empresa = (int) $this->argument('empresa');
         if (! Business::whereKey($empresa)->exists()) {
@@ -38,12 +40,12 @@ final class RegrasDeSuprimentosCommand extends Command
         try {
             if ($ligar = $this->option('ligar')) {
                 $valor = $this->option('valor');
-                $regras->definir($empresa, (string) $ligar, is_numeric($valor) ? max(0, (int) $valor) : true);
+                $antes->mudar($empresa, (string) $ligar, is_numeric($valor) ? max(0, (int) $valor) : true, null);
             }
             if ($desligar = $this->option('desligar')) {
-                $regras->definir($empresa, (string) $desligar, null);
+                $antes->mudar($empresa, (string) $desligar, null, null);
             }
-        } catch (InvalidArgumentException $e) {
+        } catch (DomainException|InvalidArgumentException $e) {
             $this->error($e->getMessage());
 
             return self::FAILURE;

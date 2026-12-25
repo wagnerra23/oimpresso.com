@@ -4581,7 +4581,7 @@ class SellController extends Controller
             return null;
         }
         $custoMedio = app(\App\Contracts\Compras\CustoMedio::class);
-        if (! $custoMedio->ligado()) {
+        if (! $custoMedio->ligado((int) $sell->business_id)) {
             return null;
         }
 
