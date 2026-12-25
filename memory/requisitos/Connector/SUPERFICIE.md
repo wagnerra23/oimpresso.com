@@ -14,7 +14,7 @@ module: Connector
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Connector/**` + `resources/js/Pages/Connector/**` + `resources/js/Pages/Api/**` (namespaces Inertia `Connector`, `Api`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Connector` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 148 arquivos em 19 papéis.
+**Total mapeado:** 149 arquivos em 19 papéis.
 
 ## Controllers — 30
 
@@ -93,8 +93,9 @@ module: Connector
 
 - [EnviarWebhookSaidaJob.php](../../../Modules/Connector/Jobs/EnviarWebhookSaidaJob.php)
 
-## Events / Listeners — 1
+## Events / Listeners — 2
 
+- [ConversaParaWebhookSaida.php](../../../Modules/Connector/Listeners/ConversaParaWebhookSaida.php)
 - [VendaFinalizadaParaWebhookSaida.php](../../../Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php)
 
 ## Console / Commands — 1
