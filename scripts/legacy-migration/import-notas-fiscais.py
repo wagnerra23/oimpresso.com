@@ -251,25 +251,11 @@ def map_nota_to_emissao(
     motivo = normalize_str(nf.get("NF_MOTIVO_STATUS")) or normalize_str(nf.get("MOTIVO_CANCELAMENTO"))
 
     # transaction_id via CODVENDA lookup (transactions.ref_no — populado por import-vendas.py)
-    transaction_id = None
-    if cod_venda is not None:
-        cv = str(cod_venda).strip()
-        if cv in transaction_lookup:
-            transaction_id = transaction_lookup[cv]
-        elif "-" in cv:
-            base = cv.split("-")[0]
-            if base in transaction_lookup:
-                transaction_id = transaction_lookup[base]
+    cv = str(cod_venda).strip() if cod_venda is not None else None
+    transaction_id = transaction_lookup.get(cv)
 
     # Valor total via lookup VENDA (NOTA_FISCAL historicamente não tem coluna)
-    valor_total = 0.0
-    if cod_venda is not None:
-        cv = str(cod_venda).strip()
-        if cv in valor_total_lookup:
-            valor_total = valor_total_lookup[cv]
-        elif "-" in cv:
-            base = cv.split("-")[0]
-            valor_total = valor_total_lookup.get(base, 0.0)
+    valor_total = valor_total_lookup.get(cv, 0.0)
     # Fallback: coluna direta (versões novas)
     if valor_total == 0.0:
         for col in ("VALOR_TOTAL", "VALOR_NF"):
@@ -398,6 +384,7 @@ def main() -> int:
         # Lookups MySQL — transactions (via ref_no=CODVENDA) + valor venda
         transaction_lookup: dict[str, int] = {}
         valor_total_lookup: dict[str, float] = {}
+        compras: set[int] = set()
 
         if args.target in ("local", "prod"):
             if pymysql is None:
@@ -412,18 +399,18 @@ def main() -> int:
             try:
                 with tmp_con.cursor() as cur:
                     cur.execute(
+                        # Só venda, pelo número exato (UC-MIG-NFE-01): no Delphi, venda e compra têm
+                        # numeração própria, e "100-1" e "100-2" são vendas diferentes.
                         "SELECT id, ref_no, final_total FROM transactions "
-                        "WHERE business_id=%s AND ref_no IS NOT NULL",
+                        "WHERE business_id=%s AND ref_no IS NOT NULL AND type='sell'",
                         (args.target_business,),
                     )
                     for r in cur.fetchall():
                         ref = str(r["ref_no"])
                         transaction_lookup[ref] = int(r["id"])
                         valor_total_lookup[ref] = float(r["final_total"] or 0)
-                        if "-" in ref:
-                            base = ref.split("-")[0]
-                            transaction_lookup.setdefault(base, int(r["id"]))
-                            valor_total_lookup.setdefault(base, float(r["final_total"] or 0))
+                    cur.execute("SELECT id FROM transactions WHERE business_id=%s AND type='purchase'", (args.target_business,))
+                    compras = {int(r["id"]) for r in cur.fetchall()}
             finally:
                 tmp_con.close()
             print(f"[Transactions lookup] {len(transaction_lookup)} entries")
@@ -508,7 +495,7 @@ def main() -> int:
                 with con.cursor() as wcur:
                     # Idempotência canônica: UK (business_id, modelo, serie, numero)
                     wcur.execute(
-                        "SELECT id FROM nfe_emissoes "
+                        "SELECT id, transaction_id FROM nfe_emissoes "
                         "WHERE business_id=%s AND modelo=%s AND serie=%s AND numero=%s LIMIT 1",
                         (args.target_business, data["modelo"], data["serie"], data["numero"]),
                     )
@@ -524,6 +511,21 @@ def main() -> int:
                             "emitido_em": data["emitido_em"],
                             "metadata": data["metadata"],
                         }
+                        # Nota carregada antes da venda, ou ligada a uma compra por carga antiga: liga agora.
+                        # Ligação certa não muda, e o banco aceita uma nota por venda.
+                        atual, venda = existing["transaction_id"], data["transaction_id"]
+                        if (atual is None or int(atual) in compras) and atual != venda:
+                            ocupada = None
+                            if venda is not None:
+                                wcur.execute(
+                                    "SELECT id FROM nfe_emissoes WHERE business_id=%s AND transaction_id=%s LIMIT 1",
+                                    (args.target_business, venda),
+                                )
+                                ocupada = wcur.fetchone()
+                            if ocupada:
+                                stats["skip_by_kind"]["venda_ja_tem_nota"] = stats["skip_by_kind"].get("venda_ja_tem_nota", 0) + 1
+                            else:
+                                update_fields["transaction_id"] = venda
                         # Promoção de status: autorizada > cancelada > denegada > pendente > rejeitada
                         # Não rebaixar status (race conditions entre re-runs)
                         set_clause = ", ".join(f"{k}=%s" for k in update_fields)

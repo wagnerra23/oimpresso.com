@@ -197,6 +197,11 @@ def derive_subtype(venda_row: dict) -> str | None:
     return None
 
 
+def data_vazia(d) -> bool:
+    """Nula ou a data zero do Delphi (30/12/1899)."""
+    return d is None or (isinstance(d, str) and d.startswith("1899")) or (hasattr(d, "year") and d.year < 1990)
+
+
 def map_venda_to_transaction(
     venda: dict,
     business_id: int,
@@ -270,8 +275,11 @@ def map_venda_to_transaction(
         "essentials_duration": 0,  # decimal NOT NULL — campo HR não-usado em Sells
     }
     # transaction_date NOT NULL — fallback se Delphi tiver null/zero date 1899
-    td = data["transaction_date"]
-    if td is None or (isinstance(td, str) and td.startswith("1899")) or (hasattr(td, "year") and td.year < 1990):
+    # Sem emissão vale o faturamento. Sem os dois entra com o dia da carga, e a recarga não mexe nela.
+    sem_data = data_vazia(data["transaction_date"])
+    if sem_data and not data_vazia(venda.get("DT_FATURAMENTO")):
+        data["transaction_date"], sem_data = venda["DT_FATURAMENTO"], False
+    if sem_data:
         data["transaction_date"] = datetime.utcnow()
 
     # Audit metadata
@@ -286,6 +294,7 @@ def map_venda_to_transaction(
     audit = {
         "legacy_source": LEGACY_SOURCE,
         "legacy_id": legacy_id,
+        "sem_data": sem_data,
         "has_vehicle": has_vehicle,
         "vehicle_id_resolved": vehicle_id,
         "placa_fk_delphi": placa_fk,
@@ -568,6 +577,7 @@ def main() -> int:
                     venda, args.target_business, vehicle_lookup, contact_lookup, args.created_by
                 )
                 audit_records.append(audit)
+                stats["sem_data"] = stats.get("sem_data", 0) + int(audit["sem_data"])
 
                 if audit["has_vehicle"]:
                     stats["com_vehicle"] += 1
@@ -614,6 +624,7 @@ def main() -> int:
                             update_fields = {
                                 k: v for k, v in data_filtered.items()
                                 if k not in ("business_id", "type", "ref_no", "created_by")
+                                and not (k == "transaction_date" and audit["sem_data"])
                             }
                             set_clause = ", ".join(f"{k}=%s" for k in update_fields)
                             wcur.execute(
@@ -716,6 +727,7 @@ def main() -> int:
     print(f"  placa órfã        : {stats['placa_orfa']}")
     print(f"  Inserts dry/local : {stats['inserts']}")
     print(f"  Updates           : {stats['updates']}")
+    print(f"  Sem data nenhuma  : {stats.get('sem_data', 0)}")
     print(f"  Skipped(no_contact): {stats['skipped_no_contact']}")
     print(f"  Errors            : {stats['errors']}")
     print(f"\nFinalizado (v{IMPORTER_VERSION}, target={args.target})")

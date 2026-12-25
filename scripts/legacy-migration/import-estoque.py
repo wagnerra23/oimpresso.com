@@ -299,7 +299,9 @@ def main() -> int:
         if args.filter_principal_s and "PRINCIPAL" in cols_existentes:
             where_parts.append("P.PRINCIPAL = 'S'")
         if delta_active and delta_since is not None:
-            where_parts.append("P.DT_ALTERACAO > ?")
+            # O saldo é a soma das linhas do produto: mudou uma, vêm todas dele. Só a que mudou
+            # gravaria o saldo dela no lugar do total.
+            where_parts.append("P.CODPRODUTO IN (SELECT M.CODPRODUTO FROM PRODUTO_ESTOQUE M WHERE M.DT_ALTERACAO > ?)")
             params.append(sc.format_firebird_timestamp(delta_since))
         where_clause = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
 
@@ -343,6 +345,9 @@ def main() -> int:
                 print(f"  ... lidos {stats['lidos']}")
 
         cur.close()
+        if args.limit and stats["lidos"] >= args.limit and estoque_agregado:
+            # O corte pode cair no meio de um produto: o último sai, em vez de entrar com parte do saldo.
+            estoque_agregado.pop(cod_produto, None)
         print(f"[Agregação] {len(estoque_agregado)} CODPRODUTO únicos com estoque")
 
         # MySQL writer pra UPDATE

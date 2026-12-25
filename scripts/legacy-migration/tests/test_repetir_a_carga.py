@@ -11,6 +11,7 @@ import sys
 import tempfile
 import types
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -35,6 +36,12 @@ class CursorMySQL(Cursor):
             chave = "nfe_emissoes_biz_tx_unique" if "transaction_id" in str(e) else str(e)
             raise ErroDeChave(1062, f"Duplicate entry for key '{chave}'") from e
 
+    def _linha(self, r):
+        d = super()._linha(r)
+        if d and isinstance(d.get("last_sync_at"), str):  # o pymysql devolve data, não texto
+            d["last_sync_at"] = datetime.fromisoformat(d["last_sync_at"])
+        return d
+
 
 class MySQL(Banco):
     """Traduz o que o SQLite não aceita: GREATEST e o UPDATE com JOIN do import-estoque."""
@@ -43,6 +50,8 @@ class MySQL(Banco):
         super().__init__(mysql=True)
 
     def traduz(self, sql):
+        if sql.startswith("SHOW TABLES LIKE"):
+            sql = "SELECT name FROM sqlite_master WHERE type = 'table' AND name = " + sql.rsplit(" ", 1)[1]
         sql = re.sub(r"\bGREATEST\(", "MAX(", sql)
         m = re.fullmatch(r"UPDATE (\w+) (\w+) INNER JOIN (\w+ \w+) ON (.+?) SET (.+) WHERE (.+)", sql)
         if m:
@@ -155,6 +164,37 @@ class Clientes(Base):
             self.assertEqual([r["legacy_id"] for r in self.nossa("contacts")], ["7", "PES:2", DOC_C])
         self.assertEqual(self.vizinha("contacts"), self.antes_vizinha)
 
+    def test_quem_ganhou_documento_no_delphi_continua_sendo_o_mesmo_cliente(self):
+        self.pessoas()
+        self.carregar(self.PESSOAS)
+        antes = self.nossa("contacts")
+        self.delphi.ver(f"UPDATE PESSOAS SET CNPJCPF = '{DOC_C}' WHERE CODIGO = '2'")
+        saida = self.carregar(self.PESSOAS)
+        self.assertRegex(saida, r"ganhou_documento\s+1\b")
+        com_documento = {**antes[1], "legacy_id": DOC_C, "tax_number": DOC_C, "cpf_cnpj": DOC_C}
+        self.assertEqual(self.nossa("contacts"), [antes[0], com_documento])
+        self.carregar(self.PESSOAS)
+        self.vendas()
+        self.carregar(self.VENDA)  # a venda acha o mesmo cliente pelo documento
+        self.assertEqual([r["id"] for r in self.nossa("contacts")], [r["id"] for r in antes])
+        self.assertEqual(self.vizinha("contacts"), self.antes_vizinha)
+
+    def test_documento_digitado_diferente_e_cadastro_ja_em_dobro_so_avisam(self):
+        self.pessoas()
+        self.carregar(self.PESSOAS)
+        self.oi.ver(f"UPDATE contacts SET tax_number = '{DOC_B}' WHERE business_id = {BIZ} AND legacy_id = 'PES:2'")
+        antes = self.nossa("contacts")
+        self.delphi.ver(f"UPDATE PESSOAS SET CNPJCPF = '{DOC_C}' WHERE CODIGO = '2'")
+        self.assertRegex(self.carregar(self.PESSOAS), r"conferir:documento_diferente\s+1\b")
+        self.assertEqual(self.nossa("contacts"), antes)
+
+        self.gravar("contacts", business_id=BIZ, type="customer", name="Repetido de carga antiga", mobile="", created_by=1,
+                    legacy_id=DOC_C, tax_number=DOC_C)
+        antes = self.nossa("contacts")
+        self.assertRegex(self.carregar(self.PESSOAS), r"conferir:cadastro_em_dobro\s+1\b")
+        self.assertEqual(self.nossa("contacts"), antes)
+        self.assertEqual(self.vizinha("contacts"), self.antes_vizinha)
+
     def test_cliente_da_venda_repetido_nao_duplica_e_o_que_mudou_atualiza(self):
         self.vendas()
         self.carregar(self.VENDA)
@@ -212,6 +252,19 @@ class Vendas(Base):
         self.assertEqual(self.vizinha("transactions"), antes_vizinha)
 
 
+    def test_venda_sem_data_nao_muda_de_dia_a_cada_carga(self):
+        self.gravar("contacts", id=6, business_id=BIZ, type="customer", mobile="", created_by=1, is_default=1)
+        self.delphi.tabela("VENDA", ["CODIGO", "DT_EMISSAO", "DT_FATURAMENTO", "RAZAOSOCIAL", "TOTAL"], [
+            ("1-1", None, None, "Balcão", 10), ("2-1", "1899-12-30", "2026-11-09", "Balcão", 20)])
+        self.assertRegex(self.carregar("import-vendas.py"), r"Sem data nenhuma  : 1\n")
+        # Como se a primeira carga tivesse sido em outro dia.
+        self.oi.ver(f"UPDATE transactions SET transaction_date = '2026-11-20 08:00:00' WHERE business_id = {BIZ} AND ref_no = '1-1'")
+        self.delphi.ver("UPDATE VENDA SET TOTAL = 15 WHERE CODIGO = '1-1'")
+        self.carregar("import-vendas.py")
+        self.assertEqual(self.oi.ver("SELECT ref_no, transaction_date, final_total FROM transactions ORDER BY id"),
+                         [("1-1", "2026-11-20 08:00:00", 15.0), ("2-1", "2026-11-09", 20.0)])
+
+
 class Estoque(Base):
     TABELAS = ("products", "variations", "variation_location_details")
     LOCAL = 7
@@ -256,6 +309,31 @@ class Estoque(Base):
         self.assertEqual(self.saldos(VIZINHA), antes_vizinha)
 
 
+    def test_so_as_mudancas_e_carga_cortada_gravam_o_saldo_do_produto_inteiro(self):
+        for pid, codigo in ((10, "LONA"), (11, "TINTA")):
+            self.oi.ver("INSERT INTO products (id, business_id, officeimpresso_codigo, name, sku, tax_type, created_by) "
+                        f"VALUES ({pid}, {BIZ}, '{codigo}', 'Produto Fictício', '{codigo}', 'exclusive', 1)")
+            self.gravar("variations", id=pid * 10, product_id=pid, product_variation_id=pid, name="DUMMY")
+        self.oi.tabela("sync_checkpoint", ["id INTEGER PRIMARY KEY", "business_id", "sync_type", "last_sync_at", "last_status",
+                                           "rows_processed", "last_codigo_processed", "error_msg", "created_at", "updated_at"])
+        self.delphi.tabela("PRODUTO_ESTOQUE", ["CODIGO", "CODPRODUTO", "ESTOQUE", "DT_ALTERACAO"], [
+            (1, "LONA", 3, "2026-01-01 00:00:00"), (2, "LONA", 4, "2026-01-01 00:00:00"),
+            (3, "TINTA", 2, "2026-01-01 00:00:00")])
+
+        def saldos():
+            return {r["product_id"]: r["qty_available"] for r in self.saldos(BIZ)}
+
+        self.carregar("import-estoque.py", "--location-default", str(self.LOCAL), "--limit", "1")
+        self.assertEqual(saldos(), {})  # leu uma das duas linhas da LONA: não grava 3 no lugar de 7
+        self.carregar("import-estoque.py", "--location-default", str(self.LOCAL), "--delta-since-last-sync")
+        self.assertEqual(saldos(), {10: 7.0, 11: 2.0})
+
+        self.delphi.ver("UPDATE PRODUTO_ESTOQUE SET ESTOQUE = 5, DT_ALTERACAO = '2099-01-01 00:00:00' WHERE CODIGO = 2")
+        saida = self.carregar("import-estoque.py", "--location-default", str(self.LOCAL), "--delta-since-last-sync")
+        self.assertEqual(saldos(), {10: 8.0, 11: 2.0})
+        self.assertIn("1 CODPRODUTO únicos", saida)  # a TINTA não mudou e nem é lida
+
+
 class Notas(Base):
     TABELAS = ("transactions", "nfe_emissoes")
     COLS = ["CODIGO", "CODVENDA", "NF_NUMERO", "NF_SERIE", "TIPO", "NF_CSTAT", "NF_DT_CANCELAMENTO", "VALOR_TOTAL"]
@@ -295,6 +373,32 @@ class Notas(Base):
         self.assertEqual([depois[0], depois[2]], [primeira[0], primeira[2]])
         self.assertEqual(self.resumo()[1::2], [("55", "2", 100, "cancelada", 20.0, None),
                                                ("55", "1", 102, "autorizada", 50.0, None)])
+        self.assertEqual(self.vizinha("nfe_emissoes"), self.antes_vizinha)
+
+    def test_nota_liga_so_na_venda_de_numero_exato_e_se_liga_quando_a_venda_chega(self):
+        # Compra com o número da venda, e uma venda irmã ("7-1") que não é a "7-2" da nota.
+        fixo = {"business_id": BIZ, "status": "final", "transaction_date": "2026-11-01", "created_by": 1, "essentials_duration": 0}
+        self.gravar("transactions", id=50, type="purchase", ref_no="1-1", final_total=888, **fixo)
+        self.gravar("transactions", id=51, type="sell", ref_no="7-1", final_total=70, **fixo)
+        self.delphi.tabela("NOTA_FISCAL", self.COLS, [
+            (1, "1-1", 100, "1", "NFe", 100, None, None), (2, "7-2", 101, "1", "NFe", 100, None, 72)])
+        self.carregar("import-notas-fiscais.py")
+        self.assertEqual(self.resumo(), [("55", "1", 100, "autorizada", 100.0, 40), ("55", "1", 101, "autorizada", 72.0, None)])
+
+        # A venda chega depois; a outra nota estava presa à compra por uma carga antiga.
+        self.gravar("transactions", id=52, type="sell", ref_no="7-2", final_total=75, **fixo)
+        self.oi.ver(f"UPDATE nfe_emissoes SET transaction_id = 50 WHERE business_id = {BIZ} AND numero = 100")
+        for _ in range(2):
+            self.carregar("import-notas-fiscais.py")
+            self.assertEqual(self.resumo(), [("55", "1", 100, "autorizada", 100.0, 40), ("55", "1", 101, "autorizada", 75.0, 52)])
+
+        # Ligação feita no oimpresso não é trocada, e venda que já tem nota não ganha a segunda.
+        self.gravar("transactions", id=53, type="sell_return", ref_no="D-1", final_total=5, **fixo)
+        self.oi.ver(f"UPDATE nfe_emissoes SET transaction_id = 53 WHERE business_id = {BIZ} AND numero = 100")
+        self.gravar("nfe_emissoes", business_id=BIZ, modelo="55", serie="1", numero=102, status="autorizada", valor_total=1)
+        self.delphi.ver("INSERT INTO NOTA_FISCAL VALUES (3, '7-2', 102, '1', 'NFe', 100, NULL, NULL)")
+        self.assertRegex(self.carregar("import-notas-fiscais.py"), r"venda_ja_tem_nota\s+: 1\n")
+        self.assertEqual([r[5] for r in self.resumo()], [53, 52, None])
         self.assertEqual(self.vizinha("nfe_emissoes"), self.antes_vizinha)
 
     def test_segunda_nota_da_mesma_venda_e_recusada_igual_nas_duas_rodadas(self):

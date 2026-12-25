@@ -35,6 +35,14 @@ O `migrar-tudo.py` roda, nesta ordem:
 5. Financeiro e notas fiscais.
 6. Complementos: enriquecimentos, estoque e, por último, **compras**.
 
+## Cliente
+
+| UC | Regra | Teste | |
+|---|---|---|---|
+| UC-MIG-CLI-01 | Carregar o cadastro de novo não duplica nem sobrescreve cliente | `test_repetir_a_carga.py::test_cadastro_repetido_nao_duplica_e_so_entra_o_novo` · `test_cadastro_que_entrou_por_outra_carga_e_achado_pelo_documento` | ✅ |
+| UC-MIG-CLI-02 | Quem entrou sem documento (`PES:<CODIGO>`) e ganhou CPF ou CNPJ no Delphi continua sendo o mesmo cliente, agora com o documento | `test_repetir_a_carga.py::test_quem_ganhou_documento_no_delphi_continua_sendo_o_mesmo_cliente` | ✅ |
+| UC-MIG-CLI-03 | Documento digitado diferente no oimpresso, ou cadastro já em dobro, só é avisado no relatório (`conferir:`): a carga não junta nem troca | `test_repetir_a_carga.py::test_documento_digitado_diferente_e_cadastro_ja_em_dobro_so_avisam` | ✅ |
+
 ## Cadastro de produto
 
 | UC | Regra | Teste | |
@@ -51,6 +59,7 @@ O `migrar-tudo.py` roda, nesta ordem:
 | UC-MIG-PRD-10 | Na recarga, o tipo corrigido e o aviso conferido ficam como estão | `test_produto_tipos.py::test_recarga_respeita_correcao_e_conferencia` · `TipoNaCriacao::test_recarga_nao_troca_o_tipo_que_alguem_corrigiu` (#12524) | ✅ / 🟡 |
 | UC-MIG-PRD-11 | A troca de código registrada no Delphi (`HISTORICO`) vira "código anterior", seguindo a corrente A→B→C. Código antigo não vira produto | `test_produto_tipos.py::test_troca_de_codigo_segue_a_corrente` | ✅ |
 | UC-MIG-PRD-12 | O saldo inicial é o **saldo atual** de `PRODUTO_ESTOQUE`, não a soma dos movimentos antigos. Saldo zero não desliga o controle ligado à mão | `test_saldo_custo.py::test_saldo_vem_de_produto_estoque_somando_as_linhas` · `test_saldo_zero_na_recarga_nao_desliga_o_controle_ligado_a_mao` · `test_sem_nenhuma_fonte_de_saldo_o_gravado_nao_vira_zero` | ✅ |
+| UC-MIG-PRD-17 | A carga só das mudanças (`--delta-since-last-sync`) soma **todas** as linhas do produto que mudou, e a carga cortada por `--limit` não grava produto pela metade | `test_repetir_a_carga.py::test_so_as_mudancas_e_carga_cortada_gravam_o_saldo_do_produto_inteiro` | ✅ |
 | UC-MIG-PRD-13 | O custo vem de `CUSTO`, mesmo zerado. Banco antigo sem `CUSTO` segue a ordem anterior | `test_saldo_custo.py::test_custo_vem_de_CUSTO_mesmo_zerado` · `test_banco_antigo_sem_CUSTO_segue_a_ordem_de_antes` | ✅ |
 | UC-MIG-PRD-14 | O código do produto no fornecedor só grava o vínculo sem dúvida e avisa o resto. Com código repetido e um só ativo, fica o ativo. A recarga respeita o que foi corrigido | `test_produto_fornecedor.py` (4 testes) | ✅ |
 | UC-MIG-PRD-15 | Fórmula, Composição e Personalizado **com** lista de materiais viram receita na Fabricação | — | ❌ |
@@ -94,18 +103,19 @@ O `migrar-tudo.py` roda, nesta ordem:
 | UC-MIG-VND-05 | Uma medida que não confere com a quantidade não é gravada, só contada | `test_import_venda_itens.py::test_medida_que_nao_confere_com_a_quantidade_nao_e_gravada_e_e_contada` | ✅ |
 | UC-MIG-VND-06 | O mesmo produto em duas linhas reserva a soma das duas no estoque | `tests/Feature/Estoque/ReservaDaVendaContratoTest.php` ("o mesmo produto em duas linhas reserva a soma…") | ✅ |
 | UC-MIG-VND-07 | O código trocado (regra 5) liga o item ao produto novo quando a troca está registrada. Sem registro, fica só o texto | `test_import_venda_itens.py::test_produto_que_nao_existe_mais_fica_so_como_texto` (PS1 → produto 11 pela troca; PS2 sem troca vai para o texto) | ✅ |
-| UC-MIG-VND-08 | O cabeçalho da venda (`import-vendas`) entra como está, de forma idempotente por `ref_no` | — | ❌ |
+| UC-MIG-VND-08 | O cabeçalho da venda (`import-vendas`) entra como está, de forma idempotente por `ref_no` | `test_repetir_a_carga.py::test_venda_repetida_nao_duplica_e_o_que_mudou_atualiza` | ✅ |
 | UC-MIG-VND-09 | Quantidade zero no Delphi vem **zero**, contada no relatório. Antes virava 1 e inventava uma unidade vendida | `test_import_venda_itens.py::test_quantidade_zero_vai_como_esta_e_e_contada` (#12528) | 🟡 |
 | UC-MIG-VND-10 | O item se liga à venda **só pelo número exato** (`VENDA.CODIGO = VENDA_PRODUTO.CODVENDA`). Item cuja venda não foi importada é pulado e listado; nunca cai na venda de número parecido (`1-2` → `1`) | `test_import_venda_itens.py::test_item_sem_a_venda_dele_nao_cai_na_venda_de_codigo_parecido` (#12529) | 🟡 |
-| UC-MIG-VND-11 | Venda e nota de entrada têm numeração própria no Delphi: o mesmo número existe nas duas. O item de venda só vai para **venda** (`type='sell'`), e o cabeçalho da venda nunca atualiza uma compra | `test_import_venda_itens.py::test_compra_com_o_mesmo_numero_nao_recebe_item_de_venda` (#12530); o lado do `import-vendas` não tem teste | 🟡 |
+| UC-MIG-VND-11 | Venda e nota de entrada têm numeração própria no Delphi: o mesmo número existe nas duas. O item de venda só vai para **venda** (`type='sell'`), e o cabeçalho da venda nunca atualiza uma compra | `test_import_venda_itens.py::test_compra_com_o_mesmo_numero_nao_recebe_item_de_venda` (#12530); o lado do `import-vendas`: `test_repetir_a_carga.py::test_venda_repetida_nao_duplica_e_o_que_mudou_atualiza` | 🟡 |
 | UC-MIG-VND-12 | Preencher **só as vendas sem nenhum item** (`--so-vendas-sem-itens`): as que já têm item nem são visitadas, e o dry-run lê o banco para contar o que de fato entraria | `test_import_venda_itens.py::test_so_vendas_sem_itens_nao_toca_venda_que_ja_tem_item` · `test_so_vendas_sem_itens_no_dry_run_le_o_banco_e_nao_grava` (#12535) | 🟡 |
+| UC-MIG-VND-13 | Venda sem data de emissão usa a de faturamento. Sem as duas, entra com o dia da carga, é contada no relatório, e carregar de novo não muda o dia dela | `test_repetir_a_carga.py::test_venda_sem_data_nao_muda_de_dia_a_cada_carga` | ✅ |
 
 ## Financeiro e notas fiscais
 
 | UC | Regra | Teste | |
 |---|---|---|---|
 | UC-MIG-FIN-01 | O título do Financeiro se liga à transação pelo número exato **e pelo tipo certo** (a receber → venda; a pagar → compra), sem cortar o "-N". Hoje `import-financeiro.py` busca só pelo número e ainda tenta sem o sufixo. Antes de filtrar, confirmar de onde vem o `CODPEDIDO` do título a pagar | — | ❌ |
-| UC-MIG-NFE-01 | A NF-e se liga à venda pelo número exato e por `type='sell'`. Hoje `import-notas-fiscais.py` busca só pelo número | — | ❌ |
+| UC-MIG-NFE-01 | A NF-e se liga à venda pelo número exato e por `type='sell'`. Nota carregada antes da venda, ou presa a uma compra por carga antiga, é ligada na carga seguinte; a ligação feita no oimpresso não é trocada | `test_repetir_a_carga.py::test_nota_liga_so_na_venda_de_numero_exato_e_se_liga_quando_a_venda_chega` | ✅ |
 
 ## Conferência e correção depois da carga
 
@@ -122,10 +132,8 @@ A carga de junho do 164 pendurou itens de venda em compras de mesmo número, por
 
 ## O que falta provar
 
-- **Ligar os testes Python ao CI.** Hoje eles só rodam à mão. Um importador quebrado chega ao `main` com CI verde.
 - **UC-MIG-PRD-15:** receita na Fabricação a partir da lista de materiais.
 - **UC-MIG-CMP-07 e 08:** US-COM-035 e US-COPI-153.
 - **UC-MIG-CMP-09:** decisão do [W] sobre as notas que não são compra. CMP-10 e CMP-11 vêm depois dela.
-- **UC-MIG-VND-08 e o lado `import-vendas` do VND-11:** o cabeçalho da venda não tem teste.
-- **UC-MIG-FIN-01 e UC-MIG-NFE-01:** a mesma busca sem tipo, no Financeiro e nas notas fiscais.
+- **UC-MIG-FIN-01:** a mesma busca sem tipo, no Financeiro.
 - **UC-MIG-POS-05 e 06:** a conferência depois da carga e o dry-run que lê o banco.
