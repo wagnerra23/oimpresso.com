@@ -117,7 +117,11 @@ class AgrupamentoDeTitulos
             throw new InvalidArgumentException('Vencimento inválido.');
         }
 
-        $grupo = DB::transaction(function () use ($businessId, $ids, $userId, $vencimento) {
+        $trava = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        $origens = $trava->origensDosTitulos($businessId, $ids);
+        $grupo = DB::transaction(function () use ($trava, $origens, $businessId, $ids, $userId, $vencimento) {
+            // A venda primeiro: se o cliente está pagando no cartão pelo link, espera, e a parcela já paga não entra no grupo.
+            array_map(fn (int $conta) => $trava->travarConta($businessId, $conta), $origens);
             // SUPERADMIN: business_id explícito (rotina chamada também fora da sessão, nos testes)
             $titulos = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
                 ->where('business_id', $businessId)
