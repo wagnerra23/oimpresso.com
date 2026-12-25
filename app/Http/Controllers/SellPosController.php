@@ -2933,12 +2933,12 @@ class SellPosController extends Controller
      */
     public function invoicePayment($token)
     {
-        $transaction = Transaction::where('invoice_token', $token)->with(['business', 'contact', 'location'])->first();
+        $transaction = Transaction::where('invoice_token', $token)->with(['business', 'contact', 'location'])->firstOrFail();
         $business = $transaction->business;
         $business_details = $this->businessUtil->getDetails($business->id);
         $pos_settings = empty($business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business->pos_settings, true);
 
-        if (!empty($transaction) && $transaction->status == 'final' && !empty($pos_settings['enable_payment_link'])) {
+        if ($transaction->status == 'final' && !empty($pos_settings['enable_payment_link'])) {
             $title = $transaction->business->name . ' | ' . $transaction->invoice_no;
             $paid_amount = $this->transactionUtil->getTotalPaid($transaction->id);
             $total_payable = $transaction->final_total - $paid_amount;
@@ -2993,14 +2993,19 @@ class SellPosController extends Controller
         return $charge->id;
     }
 
-    public function confirmPayment($id, Request $request)
+    /**
+     * Recebe o pagamento feito na página `/pay/{token}`. A venda vem do mesmo link da página.
+     */
+    public function confirmPayment(string $token, Request $request)
     {
+        $transaction = Transaction::where('invoice_token', $token)->where('type', 'sell')->where('status', 'final')
+            ->with(['business'])->firstOrFail();
+        $pos_settings = json_decode((string) \App\Business::whereKey($transaction->business_id)->value('pos_settings'), true);
+        abort_if(empty($pos_settings['enable_payment_link']) || ! in_array($request->input('gateway'), ['razorpay', 'stripe'], true), 404);
+        $payment_link = route('invoice_payment', ['token' => $token]);
+
         try {
-            $transaction = Transaction::with(['business'])->find($id);
-
             $transaction_before = $transaction->replicate();
-
-            $payment_link = $this->transactionUtil->getInvoicePaymentLink($transaction->id, $transaction->business_id);
 
             $paid_amount = $this->transactionUtil->getTotalPaid($transaction->id);
             $total_payable = $transaction->final_total - $paid_amount;
