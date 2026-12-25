@@ -105,11 +105,24 @@ class ApontamentoTracker
             }
         }
 
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($os, $osId, $operadorId, $orcamentoItemId, $maquina, $m2Orcado, $opts) {
+            // UC-CVFIC-10: a máquina começou, a OS está em produção. Parada por outro motivo só anda quando alguém a soltar.
+            if ($os->status_etapa === 'arte' && $os->parada_desde === null) {
+                $os->forceFill(['status_etapa' => 'producao'])->save();
+            }
+
+            return $this->criar($os, $osId, $operadorId, $orcamentoItemId, $maquina, $m2Orcado, $opts);
+        });
+    }
+
+    /** @param array<string, mixed> $opts */
+    private function criar(Os $os, int $osId, int $operadorId, ?int $orcamentoItemId, ?string $maquina, ?float $m2Orcado, array $opts): Apontamento
+    {
         return Apontamento::create([
             'os_id'             => $osId,
             'operador_id'       => $operadorId,
             'orcamento_item_id' => $orcamentoItemId,
-            'maquina'           => $maquina,
+            'maquina'           => $this->doCadastro((int) $os->business_id, $maquina),
             'iniciado_em'       => now(),
             'finalizado_em'     => null,
             'duracao_segundos'  => null,
@@ -118,6 +131,17 @@ class ApontamentoTracker
             'drift_percent'     => null,
             'observacoes'       => $opts['observacoes'] ?? null,
         ]);
+    }
+
+    /** "plotter1" e "Plotter 1" são a mesma máquina: vale o nome do cadastro. Sem cadastro, fica o que a pessoa escreveu. */
+    private function doCadastro(int $businessId, ?string $maquina): ?string
+    {
+        $chave = fn (string $n) => preg_replace('/[^a-z0-9]/', '', \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($n)));
+        if ($maquina === null || ! app()->bound(\App\Contracts\Producao\ParadaDeMaquina::class)) {
+            return $maquina;
+        }
+
+        return collect(app(\App\Contracts\Producao\ParadaDeMaquina::class)->maquinas($businessId))->first(fn (array $m) => $chave($m['nome']) === $chave($maquina))['nome'] ?? $maquina;
     }
 
     /**

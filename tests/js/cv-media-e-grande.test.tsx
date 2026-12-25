@@ -73,24 +73,24 @@ describe('ficha da OS', () => {
     const base = { os: { ...os, etapa: 'arte' }, itens: [], apontamentos: [], meu: null, podeApontar: true, ocupado: false, agir: vi.fn() };
     const { rerender } = render(<Producao {...base} segura="A OS-5 ainda não pode ir para a produção: falta aprovar a arte." />);
     expect(screen.getByText(/falta aprovar a arte/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Iniciar produção/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Começar o trabalho/ })).toBeNull();
     rerender(<Producao {...base} segura={null} />);
-    expect(screen.getByRole('button', { name: /Iniciar produção/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Começar o trabalho/ })).toBeTruthy();
   });
   it('UC-CVPNL-05 · desligada, o pedido é o de sempre', () => {
     const f = responde({});
     abrir([]);
     expect(screen.queryByLabelText(/m² perdidos/)).toBeNull();
     fireEvent.change(screen.getByLabelText('m² produzidos'), { target: { value: '3,5' } });
-    fireEvent.click(screen.getByRole('button', { name: /Finalizar produção/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Terminar o trabalho/ }));
     expect(JSON.parse(f.mock.calls[0]![1].body)).toEqual({ m2_produzido: '3.5', observacoes: null });
   });
   it('UC-CVPNL-05 · ligada, perda sem motivo não deixa finalizar', () => {
     abrir(['Cor errada']);
     fireEvent.change(screen.getByLabelText('m² produzidos'), { target: { value: '3' } });
-    expect((screen.getByRole('button', { name: /Finalizar produção/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: /Terminar o trabalho/ }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.change(screen.getByLabelText(/m² perdidos/), { target: { value: '1' } });
-    expect((screen.getByRole('button', { name: /Finalizar produção/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Terminar o trabalho/ }) as HTMLButtonElement).disabled).toBe(true);
   });
   it('UC-CVPNL-05 · a perda de uma impressão não passa para a próxima', () => {
     const f = responde({});
@@ -102,10 +102,10 @@ describe('ficha da OS', () => {
     fireEvent.change(screen.getByLabelText(/m² perdidos/), { target: { value: '1' } });
     fireEvent.change(screen.getByLabelText(/Lote da bobina/), { target: { value: 'L-1' } });
     rerender(<Producao {...base} meu={null} />);
-    fireEvent.click(screen.getByRole('button', { name: /Iniciar produção/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Começar o trabalho/ }));
     rerender(<Producao {...base} meu={{ ...meu, id: 10 }} />);
     fireEvent.change(screen.getByLabelText('m² produzidos'), { target: { value: '3' } });
-    fireEvent.click(screen.getByRole('button', { name: /Finalizar produção/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Terminar o trabalho/ }));
     const ultima = f.mock.calls.at(-1)!;
     expect(ultima[0]).toContain('/10/finalizar');
     expect(JSON.parse(ultima[1].body)).toMatchObject({ m2_produzido: '3', m2_refugo: null, refugo_motivo: null, lote: null });

@@ -16,8 +16,10 @@ import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Recusa } from './_components/campo';
-import { Inline } from '@/Components/layout';
+import { ETAPAS, paradaHa, perguntaDeSeguir, ROTULO_ETAPA, rotuloAcao, useTelaEstreita } from './_lib/etapa';
+import { Inline, Stack } from '@/Components/layout';
 
 export interface OrdemRow {
   id: number;
@@ -33,6 +35,10 @@ export interface OrdemRow {
   prateleira?: string | null;
   /** UC-CVDIA-01: dias parada esperando o cliente (null = andando). */
   parada_ha_dias?: number | null;
+  /** Por que a próxima etapa seria recusada: a lista diz e leva à ficha, em vez de oferecer o botão. */
+  segura?: string | null;
+  /** O orçamento cobrou instalação: o destaque é instalar, não entregar no balcão. */
+  vai_instalar?: boolean;
 }
 
 interface Filtros {
@@ -53,23 +59,9 @@ interface Props {
   ordens?: OrdemRow[];
 }
 
-const ETAPAS: Array<[string, string]> = [
-  ['arte', 'Arte'],
-  ['producao', 'Produção'],
-  ['finalizando', 'Acabamento'],
-  ['entrega', 'Pronta para entrega'],
-  ['instalacao', 'Instalação'],
-  ['concluida', 'Entregue'],
-  ['cancelada', 'Cancelada'],
-];
 /** A partir de quantos dias a peça pronta e não retirada chama atenção. */
 const DIAS_ESPERANDO = 7;
-const ROTULO: Record<string, string> = Object.fromEntries(ETAPAS);
-
-/** Rótulo do botão que leva a OS para a etapa `para`. */
-function rotuloAcao(para: string): string {
-  return para === 'concluida' ? 'Marcar entregue' : para === 'entrega' ? 'Marcar pronta para entrega' : `Mandar para ${ROTULO[para] ?? para}`;
-}
+const SEM_OS = 'Nenhuma OS nesta etapa. A OS nasce quando um orçamento é aprovado.';
 
 function dataBr(iso: string | null): string {
   if (!iso) return '—';
@@ -86,6 +78,9 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, 
   const [movendo, setMovendo] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const porPrazo = filtros.ordem === 'prazo';
+  const estreita = useTelaEstreita();
+  const tamanho = estreita ? 'default' : 'sm'; // no celular o dedo precisa de alvo maior
+  const { pedir, dialogo } = useConfirmarAcao();
 
   function filtrar(etapa: string | null, todas = false, atrasadas = false, ordem: 'prazo' | 'recentes' = porPrazo ? 'prazo' : 'recentes') {
     const query: Record<string, string> = {};
@@ -100,7 +95,7 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, 
     filtrar(filtros.etapa, filtros.todas, !!filtros.atrasadas, porPrazo ? 'recentes' : 'prazo');
   }
 
-  async function avancar(os: OrdemRow, para: string) {
+  async function avancar(os: OrdemRow, para: string, mesmoAssim = false) {
     setMovendo(os.id);
     setErro(null);
     try {
@@ -113,9 +108,13 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, 
           'X-CSRF-TOKEN': csrf,
           'X-Requested-With': 'XMLHttpRequest',
         },
-        body: JSON.stringify({ etapa: para }),
+        body: JSON.stringify({ etapa: para, ...(mesmoAssim ? { mesmo_assim: true } : {}) }),
       });
       const data = await res.json().catch(() => null);
+      if (!res.ok && data?.confirmar === true) { // falta receber ou refazer algo: a pessoa decide (UC-CVFIC-04)
+        pedir(perguntaDeSeguir(para, data.message, () => void avancar(os, para, true)));
+        return;
+      }
       if (!res.ok) throw new Error(data?.message || `Não consegui mudar a etapa agora (erro ${res.status}).`);
       router.reload({ only: ['ordens', 'contagem'] });
     } catch (e) {
@@ -125,81 +124,65 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, 
     }
   }
 
-  const colunas: ColumnDef<OrdemRow>[] = [
-    {
-      // UC-CVOSF-01: o número abre a ficha da OS (peças, arquivos, produção, instalação).
-      accessorKey: 'numero',
-      header: 'OS',
-      meta: { mono: true },
-      cell: ({ row }) => (
-        <Link href={`/comunicacao-visual/ordens/${row.original.id}`} className="text-primary underline-offset-2 hover:underline">
-          {row.original.numero}
-        </Link>
-      ),
-    },
-    { id: 'cliente', header: 'Cliente', cell: ({ row }) => row.original.cliente ?? '—' },
-    { id: 'orcamento', header: 'Orçamento', meta: { mono: true }, cell: ({ row }) => row.original.orcamento ?? 'Avulsa' },
-    {
-      id: 'etapa',
-      header: 'Etapa',
-      cell: ({ row }) => (
-        <Inline gap={1} wrap>
-          <Badge variant={row.original.etapa === 'concluida' ? 'success' : row.original.etapa === 'cancelada' ? 'neutral' : 'info'}>
-            {ROTULO[row.original.etapa] ?? row.original.etapa}
-          </Badge>
-          {row.original.pronta_ha_dias != null && row.original.pronta_ha_dias > 0 && (
-            <Badge variant={row.original.pronta_ha_dias >= DIAS_ESPERANDO ? 'warning' : 'neutral'} data-testid={`espera-${row.original.id}`}>
-              Esperando há {row.original.pronta_ha_dias} {row.original.pronta_ha_dias === 1 ? 'dia' : 'dias'}
-            </Badge>
-          )}
-          {row.original.parada_ha_dias != null && (
-            <Badge variant={row.original.parada_ha_dias > DIAS_ESPERANDO ? 'warning' : 'neutral'}>
-              Parada pelo cliente há {row.original.parada_ha_dias} {row.original.parada_ha_dias === 1 ? 'dia' : 'dias'}
-            </Badge>
-          )}
-          {row.original.prateleira && <span className="text-xs text-muted-foreground">Prateleira {row.original.prateleira}</span>}
+  const numero = (os: OrdemRow) => (
+    <Link href={`/comunicacao-visual/ordens/${os.id}`} className="whitespace-nowrap text-primary underline-offset-2 hover:underline">
+      {os.numero}
+    </Link>
+  );
+  const situacao = (os: OrdemRow) => (
+    <Inline gap={1} wrap>
+      <Badge variant={os.etapa === 'concluida' ? 'success' : os.etapa === 'cancelada' ? 'neutral' : 'info'}>{ROTULO_ETAPA[os.etapa] ?? os.etapa}</Badge>
+      {os.pronta_ha_dias != null && os.pronta_ha_dias > 0 && (
+        <Badge variant={os.pronta_ha_dias >= DIAS_ESPERANDO ? 'warning' : 'neutral'} data-testid={`espera-${os.id}`}>
+          Esperando há {os.pronta_ha_dias} {os.pronta_ha_dias === 1 ? 'dia' : 'dias'}
+        </Badge>
+      )}
+      {os.parada_ha_dias != null && <Badge variant={os.parada_ha_dias > DIAS_ESPERANDO ? 'warning' : 'neutral'}>Parada pelo cliente {paradaHa(os.parada_ha_dias)}</Badge>}
+      {os.prateleira && <span className="text-xs text-muted-foreground">Prateleira {os.prateleira}</span>}
+    </Inline>
+  );
+  const prazo = (os: OrdemRow) =>
+    os.concluida_em ? (
+      dataBr(os.concluida_em)
+    ) : (
+      <Inline gap={1}>
+        <span>{dataBr(os.prazo)}</span>
+        {estaAtrasada(os, hoje) && <Badge variant="danger" data-testid={`atrasada-${os.id}`}>Atrasada</Badge>}
+      </Inline>
+    );
+  // Uma ação em destaque por OS: com instalação vendida, é instalar.
+  const acoes = (os: OrdemRow) => {
+    if (!podeAvancar || os.proximas.length === 0) return null;
+    if (os.segura) {
+      return (
+        <Inline gap={2} wrap>
+          <span className="text-sm text-muted-foreground">{os.segura}</span>
+          <Button type="button" size={tamanho} variant="outline" asChild>
+            <Link href={`/comunicacao-visual/ordens/${os.id}`}>Resolver</Link>
+          </Button>
         </Inline>
-      ),
-    },
-    {
-      id: 'data',
-      header: 'Prazo / entregue',
-      meta: { mono: true },
-      cell: ({ row }) =>
-        row.original.concluida_em ? (
-          dataBr(row.original.concluida_em)
-        ) : (
-          <Inline gap={1}>
-            <span>{dataBr(row.original.prazo)}</span>
-            {estaAtrasada(row.original, hoje) && (
-              <Badge variant="danger" data-testid={`atrasada-${row.original.id}`}>
-                Atrasada
-              </Badge>
-            )}
-          </Inline>
-        ),
-    },
-    {
-      id: 'acoes',
-      header: '',
-      cell: ({ row }) =>
-        podeAvancar && row.original.proximas.length > 0 ? (
-          <Inline gap={1}>
-            {row.original.proximas.map((para) => (
-              <Button
-                key={para}
-                type="button"
-                size="sm"
-                variant={para === 'concluida' ? 'default' : 'outline'}
-                disabled={movendo === row.original.id}
-                onClick={() => avancar(row.original, para)}
-              >
-                {rotuloAcao(para)}
-              </Button>
-            ))}
-          </Inline>
-        ) : null,
-    },
+      );
+    }
+    const destaque = os.vai_instalar && os.proximas.includes('instalacao') ? 'instalacao' : 'concluida';
+    return (
+      <Inline gap={1} wrap>
+        {os.proximas.map((para) => (
+          <Button key={para} type="button" size={tamanho} variant={para === destaque ? 'default' : 'outline'} disabled={movendo === os.id} onClick={() => void avancar(os, para)}>
+            {rotuloAcao(para)}
+          </Button>
+        ))}
+      </Inline>
+    );
+  };
+
+  const colunas: ColumnDef<OrdemRow>[] = [
+    // UC-CVOSF-01: o número abre a ficha da OS (peças, arquivos, produção, instalação).
+    { accessorKey: 'numero', header: 'OS', meta: { mono: true }, cell: ({ row }) => numero(row.original) },
+    { id: 'cliente', header: 'Cliente', cell: ({ row }) => row.original.cliente ?? '—' },
+    { id: 'orcamento', header: 'Orçamento', meta: { mono: true }, cell: ({ row }) => <span className="whitespace-nowrap">{row.original.orcamento ?? 'Avulsa'}</span> },
+    { id: 'etapa', header: 'Etapa', cell: ({ row }) => situacao(row.original) },
+    { id: 'data', header: 'Prazo / entregue', meta: { mono: true }, cell: ({ row }) => prazo(row.original) },
+    { id: 'acoes', header: '', cell: ({ row }) => acoes(row.original) },
   ];
 
   const ativo = filtros.etapa ?? (filtros.atrasadas ? 'atrasadas' : filtros.todas ? 'todas' : 'abertas');
@@ -254,16 +237,31 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, 
         </div>
 
         <Recusa erro={erro} contrato="erro" />
+        {dialogo}
 
         <div data-contract="lista">
           <Deferred data="ordens" fallback={<Skeleton className="h-48 w-full" />}>
-            <DataTable
-              caption="Ordens de serviço da gráfica"
-              columns={colunas}
-              data={ordens ?? []}
-              showSearch={false}
-              emptyMessage="Nenhuma OS nesta etapa. A OS nasce quando um orçamento é aprovado."
-            />
+            {estreita ? (
+              // No celular cada OS é um cartão: prazo e botão à vista, sem rolar de lado (UC-CVFIC-16).
+              (ordens ?? []).length === 0 ? <p className="text-sm text-muted-foreground">{SEM_OS}</p> : (
+                <Stack asChild gap={3}>
+                  <ul aria-label="Ordens de serviço da gráfica">
+                    {(ordens ?? []).map((os) => (
+                      <li key={os.id} className="rounded-lg border border-border bg-card p-4">
+                        <Stack gap={2}>
+                          <Inline justify="between" gap={2} className="font-mono text-sm">{numero(os)}{prazo(os)}</Inline>
+                          <span className="font-medium">{os.cliente ?? 'Cliente não informado'}</span>
+                          {situacao(os)}
+                          {acoes(os)}
+                        </Stack>
+                      </li>
+                    ))}
+                  </ul>
+                </Stack>
+              )
+            ) : (
+              <DataTable caption="Ordens de serviço da gráfica" columns={colunas} data={ordens ?? []} showSearch={false} emptyMessage={SEM_OS} />
+            )}
           </Deferred>
           <p className="mt-3 text-xs text-muted-foreground">
             A OS nasce em <Link href="/comunicacao-visual" className="underline">Orçamento</Link> ao aprovar; a instalação é

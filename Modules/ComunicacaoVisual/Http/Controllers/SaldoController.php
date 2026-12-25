@@ -54,6 +54,6 @@ class SaldoController extends Controller
     {
         $biz = $this->entrar('saldo_da_os', self::VALOR);
 
-        return $this->tentar(fn () => ['id' => (int) $this->saldo->desfazer($biz, $id)->id]);
+        return $this->tentar(fn () => ['id' => (int) $this->saldo->desfazer($biz, $id, (int) auth()->id())->id]);
     }
 }

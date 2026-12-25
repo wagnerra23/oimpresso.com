@@ -93,8 +93,10 @@ describe('Veículo na ficha da OS', () => {
     fireEvent.click(screen.getByText('Sem bolhas'));
     expect(devolver).toHaveProperty('disabled', true);
     fireEvent.click(screen.getByText('Limpo'));
+    expect(devolver).toHaveProperty('disabled', true); // o cliente não assinou a vistoria: só devolve ciente (UC-CVFIC-12)
+    fireEvent.click(screen.getByText(/Devolver mesmo assim/));
     fireEvent.click(devolver);
-    await waitFor(() => expect(corpo(2)[2]).toEqual({ devolvida_a: 'Cliente E', conferido: ['a', 'b'], cuidados: 'Não lave' }));
+    await waitFor(() => expect(corpo(2)[2]).toEqual({ devolvida_a: 'Cliente E', conferido: ['a', 'b'], cuidados: 'Não lave', sem_vistoria: true }));
   });
 
   it('UC-CVENV-08 · o mapa mostra os painéis numerados e onde cada um começa', async () => {

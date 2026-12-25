@@ -44,6 +44,10 @@ class MudancaDaOs extends Model
         'arte_reaberta' => 'Arte voltou para aprovação',
         'documento_alterado' => 'Documento com nova validade',
         'pendencia_apagada' => 'Saiu de "Antes de instalar"',
+        'arquivo_mudou' => 'Arquivo da OS mudou',
+        'seguiu_com_aviso' => 'Seguiu mesmo com aviso',
+        'recebimento_desfeito' => 'Recebimento desfeito',
+        'instalacao_marcada' => 'Instalação marcada',
         'pedido_alterado' => 'Pedido alterado com novo aceite',
     ];
 

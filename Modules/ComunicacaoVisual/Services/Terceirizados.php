@@ -60,6 +60,7 @@ final class Terceirizados
             self::exigirQuePossa($businessId, $p, $inicio, $fim);
             $i = Instalacao::create(['business_id' => $businessId, 'os_id' => $osId, 'equipe_user_ids_json' => [], 'data_agendada' => $inicio, 'data_fim' => $fim, 'status' => 'agendada',
                 'parceiro_id' => $p->id, 'parceiro_valor' => round((float) ($valor ?? $p->valor_servico), 2)]);
+            AgendaInstalacao::anotarMarcada($i, $p->nome);
 
             return ['id' => (int) $i->id, 'link' => $this->links->gerar($businessId, 'parceiro', (int) $i->id, max(7, (int) now()->diffInDays($fim, true) + 7), $userId)];
         });
