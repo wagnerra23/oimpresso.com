@@ -1,0 +1,55 @@
+{
+  "_nota": "Contrato de tela (US-CRM-109, US-CRM-110, US-CRM-111). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
+  "tela": "Crm/Implantacoes/Ficha",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-03-Detalhe.md",
+  "alvo": [
+    "Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Ficha.tsx",
+    "Modules/Crm/Resources/js/Pages/Crm/Implantacoes/_components/Registros.tsx",
+    "Modules/Crm/Resources/js/Pages/Crm/_components/Aulas.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "ficha-topo",
+      "copy": []
+    },
+    {
+      "id": "ficha-acoes",
+      "copy": []
+    },
+    {
+      "id": "ficha-tarefas",
+      "copy": []
+    },
+    {
+      "id": "ficha-prometido",
+      "copy": []
+    },
+    {
+      "id": "ficha-horas",
+      "copy": []
+    },
+    {
+      "id": "ficha-saude",
+      "copy": []
+    },
+    {
+      "id": "ficha-rede",
+      "copy": []
+    },
+    {
+      "id": "ficha-registros",
+      "copy": []
+    },
+    {
+      "id": "ficha-aulas",
+      "copy": []
+    },
+    {
+      "id": "aulas",
+      "copy": []
+    }
+  ],
+  "_pendente_w": [
+    "COPY DE CADA SEÇÃO — vazia de propósito; copy literal é decisão [W]."
+  ]
+}

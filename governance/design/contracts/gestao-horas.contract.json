@@ -1,0 +1,27 @@
+{
+  "_nota": "Contrato de tela de Gestao/Horas. Sem protótipo Cowork: segue o Padrão de Tela PT-01.",
+  "tela": "Gestao/Horas",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md",
+  "alvo": [
+    "resources/js/Pages/Gestao/Horas.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Horas por cliente"
+      ]
+    },
+    {
+      "id": "filtros",
+      "copy": []
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "filtros"
+  ],
+  "_pendente_w": [
+    "COPY das outras seções é decisão [W]."
+  ]
+}

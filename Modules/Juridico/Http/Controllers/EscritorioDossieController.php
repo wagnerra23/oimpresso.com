@@ -57,7 +57,7 @@ class EscritorioDossieController extends Controller
             ->mapWithKeys(fn (User $u) => [(int) $u->id => trim(implode(' ', array_filter([$u->surname, $u->first_name, $u->last_name])))]);
 
         return Inertia::render('Juridico/EscritorioDossie', [
-            'aviso' => (string) config('juridico.aviso_oab'),
+            'aviso' => (string) config('juridico.aviso_escritorio'),
             'caso' => ['id' => (int) $caso->id],
             // Mesma montagem do PDF, sem o caminho dos arquivos.
             'previa' => Inertia::defer(function () use ($caso) {

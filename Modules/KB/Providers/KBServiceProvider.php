@@ -176,6 +176,7 @@ class KBServiceProvider extends ServiceProvider
             \Modules\KB\Services\KbBgeRerankerService::class,
             fn () => \Modules\KB\Services\KbBgeRerankerService::makeDefault()
         );
+        $this->app->bind(\App\Contracts\Artigos\ArtigosDaBase::class, \Modules\KB\Services\ArtigosParaOAtendimento::class);
     }
 
     /**

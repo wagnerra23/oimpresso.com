@@ -209,3 +209,14 @@ test('string sem PII retorna idêntica', function () {
 test('detect em string vazia retorna array vazio', function () {
     expect($this->redactor->detect(''))->toBe([]);
 });
+
+it('UC-CXU-71 · telefone e CPF escritos com espaços também não vão para a IA', function (string $texto, string $tipo) {
+    expect(app(PiiRedactor::class)->redact("liga no {$texto} por favor"))->toBe("liga no [REDACTED:{$tipo}] por favor");
+})->with([
+    ['(47) 98888 7777', 'PHONE'], ['47 98888 7777', 'PHONE'], ['47 9 8888 7777', 'PHONE'], ['55 47 98888 7777', 'PHONE'],
+    ['529 982 247 25', 'CPF'], ['11 222 333 0001 81', 'CNPJ'], // pii-allowlist (números de exemplo, dígito verificador público)
+]);
+
+it('números separados por espaço que não são telefone nem CPF ficam como estão', function (string $texto) {
+    expect(app(PiiRedactor::class)->redact($texto))->toBe($texto);
+})->with(['medidas 100 200 300 40', 'pedido 30 1234 5678', 'cartela 2024 1234 5678 9012']);

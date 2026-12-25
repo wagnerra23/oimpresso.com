@@ -34,7 +34,9 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
 import { cn } from '@/Lib/utils';
-import type { ConvTag, QueueAdminItem } from './helpers';
+import { Checkbox } from '@/Components/ui/checkbox';
+import { Escolher } from './Escolher';
+import type { AssigneeItem, ConvTag, QueueAdminItem, RegrasDaFila } from './helpers';
 
 interface Props {
   open: boolean;
@@ -42,12 +44,16 @@ interface Props {
   queues: QueueAdminItem[];
   availableTags: ConvTag[];
   canManage: boolean;
+  /** Quem pode atender (US-WA-335). */
+  equipe?: AssigneeItem[];
 }
 
 const DIST_LABELS: Record<string, string> = {
   manual: 'Manual',
-  round_robin: 'Round-robin (em breve)',
-  sticky: 'Sticky (em breve)',
+  round_robin: 'Uma vez para cada um',
+  menor_carga: 'Quem tem menos conversas abertas',
+  conhecimento: 'Quem conhece o assunto (tag)',
+  sticky: 'Fica com quem atendeu antes',
 };
 
 interface FormState {
@@ -57,11 +63,13 @@ interface FormState {
   sla_minutes: string;
   dist: string;
   trigger_tags: string[];
+  members: number[];
+  regras: RegrasDaFila;
 }
 
-const EMPTY_FORM: FormState = { id: null, label: '', hue: 220, sla_minutes: '', dist: 'manual', trigger_tags: [] };
+const EMPTY_FORM: FormState = { id: null, label: '', hue: 220, sla_minutes: '', dist: 'manual', trigger_tags: [], members: [], regras: {} };
 
-export default function QueuesSheet({ open, onOpenChange, queues, availableTags, canManage }: Props) {
+export default function QueuesSheet({ open, onOpenChange, queues, availableTags, canManage, equipe = [] }: Props) {
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmar, dialogoConfirmacao] = useConfirmarAcao();
@@ -77,6 +85,8 @@ export default function QueuesSheet({ open, onOpenChange, queues, availableTags,
       sla_minutes: form.sla_minutes !== '' ? Number(form.sla_minutes) : null,
       dist: form.dist,
       trigger_tags: form.trigger_tags,
+      members: form.members,
+      regras: form.regras as never,
     };
     const opts = {
       preserveScroll: true,
@@ -127,7 +137,7 @@ export default function QueuesSheet({ open, onOpenChange, queues, availableTags,
           <SheetTitle>Filas de atendimento</SheetTitle>
           <SheetDescription>
             Conversas entram na fila pela heurística de tags-gatilho. SLA alimenta
-            os indicadores da lista. Distribuição automática é etapa futura.
+            os indicadores da lista. A distribuição só age se estiver ligada no Painel.
           </SheetDescription>
         </SheetHeader>
 
@@ -175,6 +185,8 @@ export default function QueuesSheet({ open, onOpenChange, queues, availableTags,
                         sla_minutes: q.sla_minutes !== null ? String(q.sla_minutes) : '',
                         dist: q.dist,
                         trigger_tags: q.trigger_tags,
+                        members: q.members ?? [],
+                        regras: Array.isArray(q.regras) ? {} : (q.regras ?? {}),
                       })}
                       className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted"
                       title={`Editar fila ${q.label}`}
@@ -297,9 +309,53 @@ export default function QueuesSheet({ open, onOpenChange, queues, availableTags,
                   </SelectContent>
                 </Select>
                 <small className="text-[10px] text-muted-foreground">
-                  Round-robin/sticky são capturados agora e ativam quando o roteamento automático existir (ADR 0267).
+                  Recebe quem está na fila, vê o canal e está presente. Sem ninguém livre, a conversa espera na fila.
                 </small>
               </Stack>
+
+              <Stack gap={1}>
+                <Label className="text-[11px]">Quem atende</Label>
+                <Inline gap={1} wrap>
+                  {equipe.map(p => {
+                    const dentro = form.members.includes(p.id);
+                    return (
+                      <button key={p.id} type="button" aria-pressed={dentro} data-testid={`caixa-unif-queue-form-membro-${p.id}`}
+                        onClick={() => setForm({ ...form, members: dentro ? form.members.filter(m => m !== p.id) : [...form.members, p.id] })}
+                        className={cn('inline-flex items-center h-6 px-2 rounded-full border text-[10.5px] font-medium transition-colors', dentro ? 'bg-primary/10 border-primary text-primary' : 'bg-card border-border text-muted-foreground hover:text-foreground')}>
+                        {p.name}
+                      </button>
+                    );
+                  })}
+                </Inline>
+                {form.dist === 'conhecimento' && form.members.map(m => (
+                  <Inline key={m} gap={1} wrap align="center">
+                    <small className="text-[10.5px] text-muted-foreground">{equipe.find(p => p.id === m)?.name} conhece:</small>
+                    {availableTags.map(t => {
+                      const antes = form.regras.conhecimento?.[m] ?? [];
+                      const sabe = antes.includes(t.slug);
+                      return (
+                        <button key={t.id} type="button" aria-pressed={sabe} className={cn('h-5 px-1.5 rounded-full border text-[10px]', sabe ? 'bg-primary/10 border-primary text-primary' : 'border-border text-muted-foreground')}
+                          onClick={() => setForm({ ...form, regras: { ...form.regras, conhecimento: { ...form.regras.conhecimento, [m]: sabe ? antes.filter(x => x !== t.slug) : [...antes, t.slug] } } })}>{t.label}</button>
+                      );
+                    })}
+                  </Inline>
+                ))}
+              </Stack>
+
+              <Inline gap={3} align="end">
+                <Stack gap={1} className="flex-1">
+                  <Label htmlFor="queue-limite" className="text-[11px]">Conversas por pessoa</Label>
+                  <Input id="queue-limite" type="number" min={0} placeholder="sem limite" value={form.regras.limite ?? ''} onChange={e => setForm({ ...form, regras: { ...form.regras, limite: e.target.value === '' ? null : Number(e.target.value) } })} />
+                </Stack>
+                <Stack gap={1} className="flex-1">
+                  <Label className="text-[11px]">Supervisor</Label>
+                  <Escolher valor={form.regras.supervisor_id ?? null} onMudar={v => setForm({ ...form, regras: { ...form.regras, supervisor_id: v ? Number(v) : null } })} vazio="O da empresa" rotulo="Supervisor" opcoes={equipe.map(p => ({ id: p.id, nome: p.name }))} />
+                </Stack>
+              </Inline>
+              <Inline gap={2} align="center">
+                <Checkbox id="queue-plantao" checked={form.regras.plantao ?? false} onCheckedChange={v => setForm({ ...form, regras: { ...form.regras, plantao: v === true } })} />
+                <Label htmlFor="queue-plantao" className="text-[11.5px]">Plantão: o prazo conta dia e noite, sem parar no feriado</Label>
+              </Inline>
 
               <Stack gap={1}>
                 <Label className="text-[11px]">Tags-gatilho</Label>

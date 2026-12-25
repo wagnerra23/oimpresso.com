@@ -87,7 +87,7 @@ export default function ResumoDaLoja({ filtros, lojas, resumo, tamanhos, comTama
             <Grid fit="sm" gap={3}>
               <KpiCard label="Vendido" value={brl(resumo.vendido)} description={resumo.devolvido > 0 ? `Já sem ${brl(resumo.devolvido)} devolvidos` : undefined} />
               <KpiCard label="Vendas" value={String(resumo.vendas)} />
-              <KpiCard label="Ticket médio" value={resumo.ticket === null ? 'Sem vendas' : brl(resumo.ticket)} />
+              <KpiCard label="Ticket médio" value={resumo.ticket === null ? 'Sem vendas' : brl(resumo.ticket)} description={resumo.devolvido > 0 ? 'Antes das devoluções' : undefined} />
               <KpiCard label="Mesmo dia da semana passada" value={brl(resumo.antes)} description={resumo.variacao === null ? undefined : `${resumo.variacao >= 0 ? '+' : ''}${qtd(resumo.variacao)}%`} />
             </Grid>
             <Grid fit="sm" gap={4}>

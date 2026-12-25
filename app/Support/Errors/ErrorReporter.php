@@ -44,7 +44,7 @@ class ErrorReporter
         $group = $this->grouper->record($c, [
             'exception' => get_class($e),
             'local'     => basename($e->getFile()).':'.$e->getLine(),
-        ]);
+        ] + ($this->classifier->semEmpresa() ? ['sem_empresa' => true] : []));
 
         // Só o S0 interrompe humano — rate-limited; o alerta carrega o contador do grupo.
         if ($c->severity->interrompeHumano()) {

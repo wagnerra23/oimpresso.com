@@ -67,6 +67,7 @@ final class RegrasDaLoja
         'ajuste_de_peca' => 'Manda a peça vendida para a costureira, com prazo e valor (ou cortesia), e mostra os prontos com o aviso escrito.',
         'reserva_com_sinal' => 'Guarda a peça para o cliente com sinal e prazo; vira venda abatendo o sinal, ou volta ao estoque (número: dias de prazo sugeridos).',
         'pedido_online' => 'Pedido do WhatsApp, do Instagram ou do catálogo com peça reservada, entrega ou retirada, até entregue.',
+        'devolver_na_hora' => 'Na devolução de venda já paga, a cliente pode levar o dinheiro na hora: sai do caixa de quem recebe a peça, até o que entrou em dinheiro, Pix ou cartão.',
         'troca_de_outra_loja' => 'Quem atende em uma loja acha pelo número a venda feita em outra e recebe a troca: a peça entra na loja que recebeu.',
         'texto_da_peca_com_ia' => 'A IA escreve a descrição da peça e a legenda do post, pela foto e pelo cadastro, para você revisar. Conta no limite de IA.',
         'peca_pela_foto' => 'No cadastro de peça, a IA sugere nome, categoria e descrição pela foto. Preço e grade são seus. Conta no limite de IA.',

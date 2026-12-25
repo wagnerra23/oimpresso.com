@@ -17,6 +17,7 @@ use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
 use Modules\Jana\Ai\Tools\Compra\CompraPelaConversaTool;
 use Modules\Jana\Ai\Tools\Compra\EstoqueAcabandoTool;
 use Modules\Jana\Ai\Tools\Caixa\CaixaNaConversaTool;
+use Modules\Jana\Ai\Tools\Gestao\GestaoNaConversaTool;
 use Modules\Jana\Ai\Tools\Loja\PecasDaLojaTool;
 use Modules\Jana\Ai\Tools\Mensalidades\MensalidadesNaConversaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
@@ -227,6 +228,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $mensalidades;
         }
 
+        $gestao = $this->toolDaGestao($businessId);
+        if ($gestao !== null) {
+            $tools[] = $gestao;
+        }
+
         $pecas = $this->toolDasPecas($businessId);
         if ($pecas !== null) {
             $tools[] = $pecas;
@@ -400,6 +406,25 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
     }
 
     /**
+     * Lucro, o que mudou no mês, metas e ponto esquecido, com a conta das telas de Gestão. Só na empresa que
+     * ligou alguma dessas funções; a permissão de cada assunto é conferida para a pessoa da conversa.
+     */
+    protected function toolDaGestao(int $businessId): ?GestaoNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return GestaoNaConversaTool::disponivel($businessId) ? new GestaoNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
      * UC-VLOJ-577 — "o que mais vendeu no fim de semana, por tamanho?" com a conta da tela Mais vendidas. Com a chave da
      * tela ligada na empresa e usuário na conversa; a permissão e as lojas da pessoa são conferidas a cada pergunta.
      */
@@ -490,6 +515,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temCaixa = false;
         $temCompra = false;
         $temMensalidades = false;
+        $temGestao = false;
         $temPecas = false;
         $temRua = false;
         foreach ($tools as $tool) {
@@ -507,6 +533,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temCompra = true;
             } elseif ($tool instanceof MensalidadesNaConversaTool) {
                 $temMensalidades = true;
+            } elseif ($tool instanceof GestaoNaConversaTool) {
+                $temGestao = true;
             } elseif ($tool instanceof PecasDaLojaTool) {
                 $temPecas = true;
             } elseif ($tool instanceof RuaNaConversaTool) {
@@ -584,6 +612,18 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             use a ferramenta do caixa e responda aqui, com os números que ela devolver: o saldo, o que entra e o que sai no
             prazo e o dia mais apertado. Não abra a tela do caixa para isso; abra ao lado só se a pessoa pedir para abrir
             ou mostrar o caixa. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-PDON-11 — só quando a tool da gestão foi de fato declarada (usuário + função ligada na empresa).
+        if ($temGestao) {
+            $partes[] = <<<PROMPT
+            A GESTÃO DA EMPRESA (responda na conversa, só leitura):
+            Quando a pessoa perguntar quanto lucrou, com que cliente ganha ou perde, por que o mês está diferente do
+            anterior, como estão as vendas ou as metas, ou quem esqueceu de bater o ponto, use a ferramenta da gestão e
+            responda com os números que ela devolver, sem refazer a conta. Ao explicar o que mudou no mês, cite os
+            lançamentos que vieram; não invente motivo. No ponto esquecido, mostre a justificativa sugerida: quem pede
+            o ajuste é a pessoa e quem aprova é o gestor. Se a ferramenta disser que não consegue ver, repasse isso.
             PROMPT;
         }
 

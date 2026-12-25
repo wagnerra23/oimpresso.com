@@ -16,6 +16,8 @@ return [
 
     // Aviso que acompanha a caixa de casos, os documentos gerados e a exportação.
     'aviso_oab' => 'A análise do caso e a orientação jurídica são do advogado. O sistema não indica advogado, não avalia profissionais, não promete resultado e não trata de honorários: isso é combinado entre o associado e o advogado escolhido por ele.',
+    // Nas telas do escritório, que tem o próprio cliente e o próprio contrato de honorários.
+    'aviso_escritorio' => 'A análise do caso e a orientação jurídica são do advogado. O sistema não promete resultado.',
 
     // Finalidade gravada em toda autorização (LGPD art. 7º I e art. 11 II a: consentimento específico).
     'finalidade' => 'Análise e condução, pelo advogado escolhido, do pedido de benefício ou da ação ligada à fibromialgia.',

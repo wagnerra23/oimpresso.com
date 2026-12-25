@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-INFRA-002
+// @covers-us US-WA-335
 // Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15, UC-VOZ-18, UC-VOZ-19, UC-VOZ-21, UC-VOZ-22, UC-VOZ-23, UC-VOZ-24, UC-VOZ-25 (VozDoCliente/Caixa.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -354,4 +355,22 @@ test('UC-VOZ-25 ninguém age em chamado de outra empresa nem sem permissão', fu
 
     expect(DB::table('voz_sinais')->whereIn('id', [$alheio, $meu])->pluck('status')->unique()->all())->toBe(['pending']);
     expect(DB::table('mcp_tasks')->where('task_id', 'like', 'CHAM-%')->count())->toBe(0);
+});
+
+test('UC-VOZ-41 o chamado mostra até quando responder, pela gravidade, só na empresa que ligou', function () {
+    vozEntrar($this, ['vozdocliente.triar']);
+    vozSinal($this->business->id, 'não consigo vender', 'pending', 5, 'Ana', 4);
+    vozSinal($this->business->id, 'cor errada', 'pending', 5, 'Ana', 1);
+    $prazos = function () {
+        $r = collect(vozLista($this)->json('props.sinais.itens'))->whereIn('texto', ['não consigo vender', 'cor errada']);
+
+        return $r->pluck('responder_ate', 'texto')->all();
+    };
+    expect($prazos())->toBe(['não consigo vender' => null, 'cor errada' => null]);
+
+    $recursos = app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class);
+    $recursos->definir($this->business->id, ['prazo_do_chamado']);
+    $com = $prazos();
+    expect(\Illuminate\Support\Carbon::parse($com['não consigo vender'])->diffInMinutes(now()))->toBeGreaterThan(55)->toBeLessThan(65) // abriu há 5 h, prazo de 4 h
+        ->and($com['cor errada'])->toBeNull(); // gravidade sem prazo combinado
 });

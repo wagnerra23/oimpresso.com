@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\VozDoCliente\Http\Controllers;
 
 use App\Contracts\Arquivos\AnexosDoApp;
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use App\User;
 use Closure;
 use DomainException;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Modules\VozDoCliente\Entities\Sinal;
 use Modules\VozDoCliente\Entities\SinalMovimento;
 use Modules\VozDoCliente\Services\FotosDoChamado;
@@ -33,15 +35,49 @@ class MeusChamadosController extends Controller
         $conversas = SinalMovimento::query()->where('business_id', $this->empresa())
             ->whereIn('sinal_id', $chamados->pluck('id'))->orderBy('id')->get()->groupBy('sinal_id');
 
+        $doTrabalho = $this->doTrabalho($chamados);
+
         return response()->json([
-            'chamados' => $chamados->map(fn (Sinal $s) => $this->paraTela($s, $conversas->get($s->id, collect())))->values(),
+            'chamados' => $chamados->map(fn (Sinal $s) => $this->paraTela($s, $conversas->get($s->id, collect())) + $doTrabalho[$s->id])->values(),
         ]);
+    }
+
+    /**
+     * O prazo prometido e a nota, só com as chaves ligadas para esta empresa (US-FORJA-030). O chamado
+     * junto de outro lê a tarefa do original, sem dizer qual é.
+     *
+     * @param  Collection<int, Sinal>  $chamados
+     * @return array<int, array{prazo: ?string, avaliar: ?string, nota: ?int}>
+     */
+    private function doTrabalho(Collection $chamados): array
+    {
+        $prazo = Recursos::ligado('cliente_prazo', $this->empresa());
+        $nota = Recursos::ligado('cliente_nota', $this->empresa());
+        $vazio = ['prazo' => null, 'avaliar' => null, 'nota' => null];
+        if (! $prazo && ! $nota) {
+            return $chamados->mapWithKeys(fn (Sinal $s): array => [$s->id => $vazio])->all();
+        }
+        // SUPERADMIN: o original pode ser de outra empresa; daqui só sai a data.
+        $originais = Sinal::withoutGlobalScope('business_id')->whereIn('id', $chamados->pluck('igual_a')->filter())->pluck('triado_para_us', 'id');
+        $tarefa = $chamados->mapWithKeys(fn (Sinal $s): array => [$s->id => $s->triado_para_us ?? $originais[$s->getAttribute('igual_a')] ?? null]);
+        $datas = $prazo ? DB::table('mcp_task_extras')->whereIn('task_id', $tarefa->filter())->pluck('prazo_cliente', 'task_id') : collect();
+        $prontas = $nota ? DB::table('mcp_tasks')->whereIn('task_id', $tarefa->filter())->where('status', 'done')->pluck('task_id')->flip() : collect();
+        $dadas = $nota ? DB::table('forja_dev_avaliacoes')->where('user_id', (int) auth()->id())->whereIn('task_id', $prontas->keys())->pluck('nota', 'task_id') : collect();
+
+        return $chamados->mapWithKeys(fn (Sinal $s): array => [$s->id => [
+            'prazo'   => $s->status === Sinal::STATUS_FECHADO && $s->getAttribute('igual_a') === null ? null : ($datas[$tarefa[$s->id]] ?? null),
+            'avaliar' => $s->status === Sinal::STATUS_FECHADO && $prontas->has($tarefa[$s->id]) ? $tarefa[$s->id] : null,
+            'nota'    => isset($dadas[$tarefa[$s->id]]) ? (int) $dadas[$tarefa[$s->id]] : null,
+        ]])->all();
     }
 
     /** A pessoa leu as respostas. A pergunta sem resposta continua avisando. */
     public function lidos(): JsonResponse
     {
-        $this->meus()->where('tem_novidade', true)->where('status', Sinal::STATUS_FECHADO)->update(['tem_novidade' => false]);
+        // O prazo novo chega com o chamado aberto: lido, também para de avisar.
+        $this->meus()->where('tem_novidade', true)
+            ->where(fn ($q) => $q->where('status', Sinal::STATUS_FECHADO)->orWhereNull('vez')->orWhere('vez', '!=', TriarChamado::VEZ_DA_PESSOA))
+            ->update(['tem_novidade' => false]);
 
         return response()->json(['ok' => true]);
     }

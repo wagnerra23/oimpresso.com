@@ -498,3 +498,9 @@ Orçamento da OS 501 de Transportes Alfa espera resposta há 3 dias, R$ 1.200,75
 # boletos fictícios do teste da tela. Nenhum é valor de cliente.
 boleto de menos de R$ 2,50
 2 boleto(s), R$ 762,45
+
+# ── Loja de roupa, quarto pacote (2026-12-25) ────────────────────────────────
+# Valores inventados dos testes de tela (excluir recebimento e fechamento do dia). Nenhum é valor de cliente.
+valor="R$ 40,00" forma="Dinheiro"
+Excluir o recebimento de R$ 40,00
+10 vendas, R$ 1.433,33 vendidos, R$ 913,33 recebidos.

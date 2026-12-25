@@ -85,7 +85,9 @@ class GestaoController extends Controller
         $alertas = $painel->alertas($biz, $linhas->pluck('contact_id')->map(fn ($i) => (int) $i)->unique()->values()->all());
         $f = fn (string $x) => $this->funcoes->ligada($biz, 'clinica', $x);
         $on = array_combine($t = ['faltas', 'financeiro', 'convenios', 'teleconsulta', 'satisfacao', 'espera', 'series'], array_map($f, $t));
-        $saida = $linhas->map(function ($c) use ($cobrancas, $alertas, $on, $user) {
+        // Vaga já aceita por alguém da lista de espera não se oferece de novo.
+        $aceitas = $on['espera'] ? DB::table('clinica_ofertas')->where('business_id', $biz)->whereIn('consulta_id', $linhas->pluck('id'))->where('situacao', 'aceita')->pluck('consulta_id')->flip()->all() : [];
+        $saida = $linhas->map(function ($c) use ($cobrancas, $alertas, $on, $user, $aceitas) {
             $a = [];
             $pagar = $cobrancas[$c->id] ?? null;
             if ($c->situacao === Consulta::MARCADA) {
@@ -93,7 +95,7 @@ class GestaoController extends Controller
                     $on['convenios'] && $c->convenio_id !== null ? [$c->guia_id === null ? 'guia' : 'autorizar'] : []);
             } elseif (in_array($c->situacao, [Consulta::ATENDIDA, Consulta::FALTOU], true)) {
                 $a = array_merge(['desfazer'], $on['satisfacao'] && $c->situacao === Consulta::ATENDIDA ? ['pesquisa'] : []);
-            } elseif ($on['espera'] && Carbon::parse($c->inicio)->isFuture()) {
+            } elseif ($on['espera'] && ! isset($aceitas[$c->id]) && Carbon::parse($c->inicio)->isFuture()) {
                 $a = ['oferecer'];
             }
             if ($pagar !== null && $pagar['aberto'] > 0 && $user->can('clinica.financeiro')) {
@@ -273,7 +275,7 @@ class GestaoController extends Controller
                     'acoes' => [T::fazer('servico-editar', 'Editar', '/clinica/gestao/servicos/{id}', $c, ['confirmar' => 'O novo valor vale para as próximas consultas atendidas.'])]])
             ->tabela('horarios', 'Horário da equipe', ['quem' => 'Pessoa', 'dia' => 'Dia', 'de' => 'Das', 'ate' => 'Até'], DB::table('clinica_horarios as h')->join('users as u', 'u.id', '=', 'h.user_id')->where('h.business_id', $biz)->orderBy('u.first_name')->orderBy('h.dia_semana')->orderBy('h.inicio')
                 ->get(['h.id', 'u.first_name', 'u.last_name', 'h.dia_semana', 'h.inicio', 'h.fim'])->map(fn ($h) => ['id' => (int) $h->id, 'quem' => trim($h->first_name.' '.$h->last_name), 'dia' => $semana[$h->dia_semana], 'de' => substr($h->inicio, 0, 5), 'ate' => substr($h->fim, 0, 5)])->all(), 'Ninguém com horário cadastrado.', [
-                    'novo' => T::fazer('horario', 'Definir horário', '/clinica/gestao/horarios', [T::campo('user_id', 'Pessoa', 'opcao', true, T::opcoes($equipe)), T::campo('dias', 'Dias', 'varios', true, T::opcoes($semana)), T::campo('manha_de', 'Manhã, das', 'hora'), T::campo('manha_ate', 'até', 'hora'), T::campo('tarde_de', 'Tarde, das', 'hora'), T::campo('tarde_ate', 'até', 'hora')],
+                    'novo' => T::fazer('horario', 'Definir horário', '/clinica/gestao/horarios', [T::campo('user_id', 'Pessoa', 'opcao', true, self::semEquipe($equipe) + T::opcoes($equipe)), T::campo('dias', 'Dias', 'varios', true, T::opcoes($semana)), T::campo('manha_de', 'Manhã, das', 'hora'), T::campo('manha_ate', 'até', 'hora'), T::campo('tarde_de', 'Tarde, das', 'hora'), T::campo('tarde_ate', 'até', 'hora')],
                         ['confirmar' => 'Troca o horário desta pessoa nos dias marcados.'])])
             ->tabela('bloqueios', 'Feriado, férias e intervalo', ['quem' => 'Quem', 'tipo' => 'Tipo', 'inicio' => ['De', 'data_hora'], 'fim' => ['Até', 'data_hora'], 'motivo' => 'Motivo'], DB::table('clinica_bloqueios as b')->leftJoin('users as u', 'u.id', '=', 'b.user_id')->where('b.business_id', $biz)->where('b.fim', '>=', now())->orderBy('b.inicio')
                 ->get(['b.id', 'u.first_name', 'b.tipo', 'b.inicio', 'b.fim', 'b.motivo'])->map(fn ($b) => ['id' => (int) $b->id, 'quem' => $b->first_name ?? 'A clínica toda', 'tipo' => ['ferias' => 'férias'][$b->tipo] ?? $b->tipo, 'inicio' => $b->inicio, 'fim' => $b->fim, 'motivo' => $b->motivo, '_acoes' => ['desbloquear']])->all(), 'Nenhum bloqueio à frente.', [
@@ -367,7 +369,7 @@ class GestaoController extends Controller
         return array_values(array_filter([
             $paciente ? T::campo('paciente_id', 'Paciente', 'busca', true, ['busca' => '/clinica/gestao/pacientes.json']) : null,
             T::campo('servico_id', 'Serviço', 'opcao', false, T::opcoes(['' => 'Sem serviço'] + $this->lista($biz, 'clinica_servicos'))),
-            T::campo('profissional_user_id', 'Quem atende', 'opcao', false, T::opcoes(['' => 'A definir'] + $this->equipe($biz))),
+            T::campo('profissional_user_id', 'Quem atende', 'opcao', false, self::semEquipe($e = $this->equipe($biz)) + T::opcoes(['' => 'A definir'] + $e)),
             T::campo('dia', 'Dia', 'data', true, ['padrao' => $dia->toDateString()]), T::campo('hora', 'Hora', 'hora', true),
             $f('unidades') ? T::campo('unidade_id', 'Unidade', 'opcao', false, T::opcoes(['' => 'Sem unidade'] + $this->lista($biz, 'clinica_unidades'))) : null,
             $f('salas') ? T::campo('sala_id', 'Sala', 'opcao', false, T::opcoes(['' => 'Sem sala'] + $this->lista($biz, 'clinica_salas'))) : null,
@@ -387,6 +389,17 @@ class GestaoController extends Controller
     private function equipe(int $biz): array
     {
         return collect(app(AgendaDaClinica::class)->profissionais($biz))->pluck('nome', 'id')->all();
+    }
+
+    /**
+     * A lista sai da Equipe: vazia, a tela diz onde pôr as pessoas.
+     *
+     * @param  array<int, string>  $equipe
+     * @return array{ajuda?: string}
+     */
+    private static function semEquipe(array $equipe): array
+    {
+        return $equipe === [] ? ['ajuda' => 'Ninguém na equipe ainda. Ponha quem atende em Clínica › Equipe.'] : [];
     }
 
     private function tela(Request $r, string $titulo, string $aba, string $descricao = ''): T

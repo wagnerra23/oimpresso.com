@@ -39,6 +39,8 @@ on:
       - 'tests/Unit/NfeCertStatusSharedPropTest.php'
       - 'app/Http/Middleware/TrimStrings.php'
       - 'app/Support/BR/Cnpj.php'
+      - 'app/Support/BR/CodigoDaCidade.php'
+      - 'resources/dados/municipios-ibge.php'
       - 'app/Rules/BR/CpfCnpj.php'
       - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'
       - 'app/Domain/Fsm/SideEffects/EmitirNovaAposCancelamento.php'
@@ -85,6 +87,8 @@ jobs:
               - 'tests/Unit/NfeCertStatusSharedPropTest.php'
               - 'app/Http/Middleware/TrimStrings.php'
               - 'app/Support/BR/Cnpj.php'
+              - 'app/Support/BR/CodigoDaCidade.php'
+              - 'resources/dados/municipios-ibge.php'
               - 'app/Rules/BR/CpfCnpj.php'
               - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'
               - 'app/Domain/Fsm/SideEffects/EmitirNovaAposCancelamento.php'
@@ -382,6 +386,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/CertificadoLegadoSemFallbackContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/CertificadoPfxLegadoTest.php \
             Modules/NfeBrasil/Tests/Feature/CertificadoServiceTest.php \
+            Modules/NfeBrasil/Tests/Feature/CidadeDaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/CnpjAlfanumericoTest.php \
             Modules/NfeBrasil/Tests/Feature/CoerenciaFiscalAvisoTest.php \
             Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php \

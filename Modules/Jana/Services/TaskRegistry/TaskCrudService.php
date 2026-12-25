@@ -81,6 +81,13 @@ class TaskCrudService
             'acceptance_ref',
         ];
         $events = [];
+        $regras = app(RegrasDaTarefa::class);
+        $regras->conferirTexto($fields['title'] ?? null, $fields['description'] ?? null, $fields['acceptance_ref'] ?? null, ...self::textosNovos($fields['custom_fields'] ?? null, $task->custom_fields));
+        $regras->conferirPapel(array_keys(array_filter(
+            array_intersect_key($fields, array_flip($allowed)),
+            fn (mixed $v, string $c): bool => $this->stringValue($task->$c ?? null) !== $this->stringValue($v),
+            ARRAY_FILTER_USE_BOTH,
+        )), (string) $task->status);
 
         // A5 (ADR 0278 Fase 2) — instrumenta o SINAL de mutação CLAIM-LESS: o mutador
         // (principal do TOKEN, não o $author auto-declarado/spoofável) não segura o lease
@@ -91,7 +98,7 @@ class TaskCrudService
             $lease = app(\Modules\Jana\Services\WorkLease\WorkLeaseService::class)->activeLeaseFor($taskId);
             $leaseHolder = $lease ? data_get($lease, 'human_principal') : null;
             if ($leaseHolder !== $principal) {
-                $events[] = McpTaskEvent::log(
+                $events[] = EventoDaTarefa::log(
                     taskId: $task->task_id,
                     eventType: 'field_updated',
                     author: $author,
@@ -103,6 +110,12 @@ class TaskCrudService
         foreach ($fields as $field => $newVal) {
             if (! in_array($field, $allowed, true)) {
                 throw new \RuntimeException("Campo '{$field}' não pode ser atualizado via tasks-update. Permitidos: " . implode(', ', $allowed));
+            }
+
+            // O banco troca valor desconhecido por vazio, sem erro: a prioridade sumiria.
+            $aceitos = ['priority' => McpTask::PRIORITIES, 'type' => McpTask::TYPES][$field] ?? null;
+            if ($aceitos !== null && $newVal !== null && $newVal !== '' && ! in_array($newVal, $aceitos, true)) {
+                throw new \RuntimeException("Valor '{$newVal}' não existe em {$field}. Use: " . implode(', ', $aceitos) . '.');
             }
 
             $oldVal = $this->stringValue($task->$field ?? null);
@@ -153,9 +166,15 @@ class TaskCrudService
                 if ($newVal === 'doing' && ! $task->started_at) {
                     $task->started_at = now();
                 }
-                if (in_array($newVal, ['done', 'cancelled'], true) && ! $task->completed_at) {
-                    $task->completed_at = now();
+                // Reabrir apaga o término: o próximo grava a data nova, e o tempo do pedido à
+                // entrega conta até a entrega de verdade.
+                if (in_array($newVal, McpTask::CLOSED_STATUSES, true)) {
+                    $task->completed_at ??= now();
+                } else {
+                    $task->completed_at = null;
                 }
+
+                $regras->conferirSituacao($task, $toStatus, $fields, $author);
 
                 // Fase 2 (ADR 0278) — consumer SOFT: fechar (done) sem prova de DoD
                 // vira evento de AVISO auditável. NÃO throw — o hard-gate é a Fase 3
@@ -163,7 +182,7 @@ class TaskCrudService
                 if ($newVal === 'done'
                     && empty($fields['acceptance_ref'])
                     && empty($task->getAttribute('acceptance_ref'))) {
-                    $events[] = McpTaskEvent::log(
+                    $events[] = EventoDaTarefa::log(
                         taskId: $task->task_id,
                         eventType: 'field_updated',
                         author: $author,
@@ -172,15 +191,23 @@ class TaskCrudService
                 }
             }
 
+            if ($field === 'owner') {
+                $regras->conferirQuemRecebe($task, $newStr ?: null);
+            }
+            if (in_array($field, ['title', 'description'], true)) {
+                $regras->textoMudou($task, $author);
+            }
+
             $task->$field = $newVal === '' ? null : $newVal;
 
-            $events[] = McpTaskEvent::log(
+            $events[] = EventoDaTarefa::log(
                 taskId: $task->task_id,
                 eventType: $eventType,
                 from: $oldVal ?: null,
                 to: $newStr ?: null,
                 author: $author,
                 note: "Campo '{$field}' atualizado via tasks-update",
+                textoAntes: $oldVal,
             );
 
             // Inbox notification pra owner se mudou
@@ -248,6 +275,8 @@ class TaskCrudService
     {
         $task = $this->findTaskOrFail($taskId);
         $body = trim($body);
+        app(RegrasDaTarefa::class)->conferirPapel([]);
+        app(RegrasDaTarefa::class)->conferirTexto($body);
 
         $comment = McpTaskComment::create([
             'task_id' => $task->task_id,
@@ -255,7 +284,7 @@ class TaskCrudService
             'body' => $body,
         ]);
 
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             taskId: $task->task_id,
             eventType: 'commented',
             author: $author,
@@ -263,7 +292,7 @@ class TaskCrudService
         );
 
         // Detecta @mentions (formato @username) e gera notificações
-        if (preg_match_all('/@([a-z][a-z0-9_-]+)/i', $body, $mm)) {
+        if (preg_match_all('/(?<![\w.@-])@([a-z](?:[a-z0-9._-]*[a-z0-9])?)/i', $body, $mm)) {
             foreach (array_unique($mm[1]) as $mentioned) {
                 $userId = $this->resolveUserIdByUsername(strtolower($mentioned));
                 if ($userId) {
@@ -317,6 +346,8 @@ class TaskCrudService
         if ($title === '') {
             throw new \RuntimeException("Campo 'title' é obrigatório.");
         }
+        app(RegrasDaTarefa::class)->conferirPapel([]);
+        app(RegrasDaTarefa::class)->conferirTexto($title, isset($data['description']) ? (string) $data['description'] : null);
 
         $project = $projectKey ? McpProject::where('key', $projectKey)->first() : null;
 
@@ -370,7 +401,7 @@ class TaskCrudService
         );
 
         if ($dep->wasRecentlyCreated) {
-            McpTaskEvent::log(
+            EventoDaTarefa::log(
                 taskId: $task->task_id,
                 eventType: 'field_updated',
                 author: $author,
@@ -504,7 +535,7 @@ class TaskCrudService
         // sincroniza. Mesmo contrato do createAdHoc() logo abaixo.
         $written = false;
 
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             taskId: $taskId,
             eventType: 'created',
             author: $data['author'] ?? 'system',
@@ -552,9 +583,10 @@ class TaskCrudService
             'parsed_at' => now(),
         ];
 
+        app(RegrasDaTarefa::class)->conferirQuemRecebe(new McpTask($payload), $payload['owner']);
         $task = McpTask::create($payload);
 
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             taskId: $taskId,
             eventType: 'created',
             author: $data['author'] ?? 'system',
@@ -659,6 +691,18 @@ class TaskCrudService
         return 0;
     }
 
+    /**
+     * O motivo de cancelar e os outros textos livres guardados na tarefa: só os que esta mudança traz.
+     *
+     * @return list<string>
+     */
+    private static function textosNovos(mixed $novos, mixed $antes): array
+    {
+        $textos = static fn (mixed $v): array => is_array($v) ? array_values(array_filter(\Illuminate\Support\Arr::flatten($v), is_string(...))) : [];
+
+        return array_values(array_diff($textos($novos), $textos($antes)));
+    }
+
     protected function stringValue(mixed $v): string
     {
         if ($v === null || $v === false) return '';
@@ -669,12 +713,7 @@ class TaskCrudService
 
     protected function resolveUserIdByUsername(?string $username): ?int
     {
-        if (! $username) return null;
-        $id = DB::table('users')
-            ->where(DB::raw('LOWER(username)'), strtolower($username))
-            ->orWhere(DB::raw('LOWER(first_name)'), strtolower($username))
-            ->value('id');
-        return $id ? (int) $id : null;
+        return app(PessoaDaTarefa::class)->id($username);
     }
 
     protected function maybeNotifyAssignment(McpTask $task, string $actor): void
