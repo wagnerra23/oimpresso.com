@@ -56,7 +56,7 @@ export type ChaveOrdem = 'transaction_date' | 'invoice_no' | 'customer_name' | '
 
 export const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
-export const SITUACOES: Record<string, string> = {
+export const SITUACOES_DO_POS: Record<string, string> = {
   paid: 'Pago', due: 'Devido', partial: 'Parcial', overdue: 'Vencido', 'partial-overdue': 'Parcial vencido',
 };
 
@@ -82,7 +82,7 @@ export function colunasDoPos(empresa: ColunasDaEmpresa, envios: Record<string, s
     { rotulo: 'Cliente', ordem: 'customer_name', texto: (r) => [r.customer_name, r.customer_secondary].filter(Boolean).join(', ') },
     { rotulo: 'Contato', texto: (r) => r.pos?.contato ?? '' },
     { rotulo: 'Local', texto: (r) => r.location_name ?? '' },
-    { rotulo: 'Status do pagamento', ordem: 'payment_status', texto: (r) => SITUACOES[situacaoDe(r)] ?? situacaoDe(r) },
+    { rotulo: 'Status do pagamento', ordem: 'payment_status', texto: (r) => SITUACOES_DO_POS[situacaoDe(r)] ?? situacaoDe(r) },
     { rotulo: 'Forma de pagamento', texto: (r) => r.pos?.forma ?? r.payment_method_label ?? '' },
     { rotulo: 'Valor total', ordem: 'final_total', numero: true, texto: (r) => brl.format(r.final_total) },
     { rotulo: 'Total pago', numero: true, texto: (r) => brl.format(r.total_paid) },

@@ -40,7 +40,7 @@ import { SEM_PERIODO, type Periodo } from '../_components/periodoDaLista';
 import EditarRemessaSheet from '../Shipments/_components/EditarRemessaSheet';
 import FiltroCliente, { type ClienteOpcao } from '../Shipments/_components/FiltroCliente';
 import RodapeDoPos from './_components/RodapeDoPos';
-import { SITUACOES, brl, colunasDoPos, rotulosDe, saldoDe, situacaoDe, type ChaveOrdem, type Coluna, type ColunasDaEmpresa, type Meta, type PosRow, type Totals } from './_components/pos';
+import { SITUACOES_DO_POS, brl, colunasDoPos, rotulosDe, saldoDe, situacaoDe, type ChaveOrdem, type Coluna, type ColunasDaEmpresa, type Meta, type PosRow, type Totals } from './_components/pos';
 
 export interface SellsPosIndexProps {
   permissions: {
@@ -59,7 +59,7 @@ export interface SellsPosIndexProps {
   hoje: string;
 }
 
-const SITUACOES_DO_FILTRO: Opcao[] = ['paid', 'due', 'partial', 'overdue'].map((id) => ({ id, nome: SITUACOES[id] ?? id }));
+const SITUACOES_DO_FILTRO: Opcao[] = ['paid', 'due', 'partial', 'overdue'].map((id) => ({ id, nome: SITUACOES_DO_POS[id] ?? id }));
 const POR_PAGINA = ['25', '50', '100', '200'];
 const URLS_DA_REMESSA = { edit: '/sells/edit-shipping/', update: '/sells/update-shipping/', anexar: '/attach-medias-to-model', excluirAnexo: '/delete-media/' };
 const JSON_AJAX = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
@@ -279,7 +279,7 @@ export default function SellsPosIndex({ permissions, urls, filtros, colunas, rem
                           <span className="break-words font-medium">{r.customer_name ?? 'Sem cliente'}</span>
                           <span className="text-xs text-muted-foreground">{cols[0]?.texto(r)} · <span className="font-mono">{r.invoice_no}</span></span>
                           <Inline gap={2} wrap>
-                            <StatusBadge kind="payment" value={r.is_overdue ? 'overdue' : r.payment_status} label={SITUACOES[situacaoDe(r)]} />
+                            <StatusBadge kind="payment" value={r.is_overdue ? 'overdue' : r.payment_status} label={SITUACOES_DO_POS[situacaoDe(r)]} />
                             <span className="text-xs text-muted-foreground">{[r.pos?.forma, r.location_name, r.pos?.tipo_servico].filter(Boolean).join(' · ')}</span>
                           </Inline>
                         </Stack>

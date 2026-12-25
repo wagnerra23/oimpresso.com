@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
-import { SITUACOES, brl, type Contagem, type Meta, type Totals } from './pos';
+import { SITUACOES_DO_POS, brl, type Contagem, type Meta, type Totals } from './pos';
 
 function Contagens({ titulo, itens, rotulo }: { titulo: string; itens: Contagem[] | undefined; rotulo: (c: Contagem) => string }): ReactNode {
   if (!itens?.length) return null;
@@ -30,7 +30,7 @@ export default function RodapeDoPos({ totals, meta, page, onPagina }: { totals: 
         </span>
         <span className="text-xs text-muted-foreground">soma de todas as páginas do filtro</span>
       </Inline>
-      <Contagens titulo="Por situação" itens={totals?.por_situacao} rotulo={(c) => SITUACOES[c.chave] ?? c.chave} />
+      <Contagens titulo="Por situação" itens={totals?.por_situacao} rotulo={(c) => SITUACOES_DO_POS[c.chave] ?? c.chave} />
       <Contagens titulo="Por forma de pagamento" itens={totals?.por_forma} rotulo={(c) => c.rotulo ?? c.chave} />
       <Contagens titulo="Por tipo de serviço" itens={totals?.por_servico} rotulo={(c) => c.rotulo ?? c.chave} />
       <Inline gap={2} className="ml-auto text-xs text-muted-foreground">

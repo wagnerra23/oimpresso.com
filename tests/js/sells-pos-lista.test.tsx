@@ -31,6 +31,7 @@ const props: SellsPosIndexProps = {
   filtros: { locais: [{ id: '3', nome: 'Matriz' }], vendedores: [{ id: '5', nome: 'Ana' }], comissionados: [], garcons: [], tipos_servico: [{ id: '8', nome: 'Entrega' }], envios: [{ id: 'packed', nome: 'Embalado' }] },
   colunas: { tipo_servico: true, mesa: false, garcom: false, campo_servico: null }, remessa: { customLabels: {}, camposObrigatorios: [] }, hoje: '2026-12-25',
 }
+const reais = (n: number) => `R$ ${n.toFixed(2).replace('.', ',')}`
 let pedidos: URL[] = []
 beforeEach(() => {
   pedidos = []
@@ -71,7 +72,7 @@ describe('Lista do POS', () => {
     expect(texto('Por situação')).toBe('Por situação:Parcial vencido 1')
     expect(texto('Por forma de pagamento')).toContain('Várias formas 1')
     expect(texto('Por tipo de serviço')).toContain('Entrega 1')
-    expect(document.querySelector('[data-contract="rodape"]')!.textContent!.replace(/\u00a0/g, ' ')).toContain('Total: R$ 200,00 · pago R$ 50,00 · em aberto R$ 150,00 · devolução a acertar R$ 12,50')
+    expect(document.querySelector('[data-contract="rodape"]')!.textContent!.replace(/\u00a0/g, ' ')).toContain(`Total: ${reais(200)} · pago ${reais(50)} · em aberto ${reais(150)} · devolução a acertar ${reais(12.5)}`)
   })
 
   it('UC-POS-11 · a tabela tem as colunas da antiga e só mostra as dos módulos ligados', async () => {
@@ -80,7 +81,7 @@ describe('Lista do POS', () => {
     expect(cabecalhos).toEqual(['Ação', 'Data', 'Nº da fatura', 'Cliente', 'Contato', 'Local', 'Status do pagamento', 'Forma de pagamento', 'Valor total', 'Total pago', 'Saldo devedor',
       'Devolução a acertar', 'Status de envio', 'Itens', 'Tipo de serviço', 'Adicionado por', 'Observação da venda', 'Observação da equipe', 'Detalhes de envio'])
     const linhaDaTela = within(screen.getByRole('table')).getAllByRole('row')[1].textContent!.replace(/\u00a0/g, ' ')
-    for (const trecho of ['24/12/2026 21:40', 'Com devolução', 'Assinatura', '48 99999-0000', 'Parcial vencido', 'R$ 150,00', 'Embalado', 'Entregar pela lateral']) expect(linhaDaTela).toContain(trecho)
+    for (const trecho of ['24/12/2026 21:40', 'Com devolução', 'Assinatura', '48 99999-0000', 'Parcial vencido', reais(150), 'Embalado', 'Entregar pela lateral']) expect(linhaDaTela).toContain(trecho)
   })
 
   it('UC-POS-13 · quem só abre o POS vê o motivo no lugar da lista, e nada é buscado', async () => {
