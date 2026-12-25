@@ -1011,6 +1011,25 @@ class TituloAutoService
             $valor = (float) $tp->amount;
             $entrou = ($origem === 'venda') !== $troco;
 
+            // US-FIN-104: a parte paga com o vale da devolução quita a conta e não é dinheiro novo: baixa própria, sem conta nem caixa.
+            $vale = $troco ? 0.0 : app(CreditoDeDevolucao::class)->parteDoPagamento($tp);
+            $soVale = $valor - $vale < 0.005;
+            $baixaDoVale = $vale <= 0 ? null : TituloBaixa::query()->withoutGlobalScope(BusinessScopeImpl::class)->create([
+                'business_id' => $tx->business_id, 'titulo_id' => $titulo->id, 'conta_bancaria_id' => null, 'valor_baixa' => $vale,
+                'data_baixa' => Carbon::parse($tp->paid_on ?: now(), config('app.timezone'))->toDateString(), 'meio_pagamento' => TituloBaixa::MEIO_VALE,
+                // Tudo no vale: a multa e os juros do atraso ficam nesta baixa, que é a única.
+                'juros' => $soVale ? (float) ($tp->getAttributes()['acrescimo_juros'] ?? 0) : 0, 'multa' => $soVale ? (float) ($tp->getAttributes()['acrescimo_multa'] ?? 0) : 0,
+                'idempotency_key' => $this->idempotencyKeyParaBaixa($tx->business_id, $tp), 'transaction_payment_id' => $tp->id,
+                'observacoes' => $tp->note ?: null, 'created_by' => $tp->created_by ?? $tx->created_by ?? 1,
+            ]);
+            $valor = round($valor - $vale, 4);
+            if ($baixaDoVale !== null && $valor < 0.005) {
+                $this->recalcularTitulo($titulo);
+                $this->reaplicarPlanoDepoisDaBaixa($titulo);
+
+                return $baixaDoVale;
+            }
+
             // SUPERADMIN: Observer TransactionPayment registrarPagamento — INSERT TituloBaixa com business_id da Transaction
             $baixa = TituloBaixa::query()
                 ->withoutGlobalScope(BusinessScopeImpl::class)
@@ -1051,7 +1070,7 @@ class TituloAutoService
                     'business_id' => $tx->business_id,
                     'conta_bancaria_id' => $contaBancaria?->id,
                     'tipo' => $entrou ? 'entrada' : 'saida',
-                    'valor' => $tp->valorRecebido(),
+                    'valor' => round($tp->valorRecebido() - $vale, 4), // o vale não é dinheiro novo
                     'data' => $baixa->data_baixa,
                     'saldo_apos' => 0, // Snapshot real é responsabilidade de service de saldo (futuro)
                     'origem_tipo' => 'titulo_baixa',
@@ -1087,6 +1106,18 @@ class TituloAutoService
             return null;
         }
 
+        // Pagamento com vale e dinheiro juntos tem duas baixas: as duas voltam.
+        $ultimo = null;
+        while (($estorno = $this->estornarBaixaDoPagamento($tp)) !== null) {
+            $ultimo = $estorno;
+        }
+
+        return $ultimo;
+    }
+
+    /** Estorna uma baixa ativa do pagamento; null quando não há mais nenhuma. */
+    private function estornarBaixaDoPagamento(TransactionPayment $tp): ?TituloBaixa
+    {
         return DB::transaction(function () use ($tp) {
             // Busca a baixa "ativa" pra esse TP — não-estorno e ainda não estornada.
             $original = $this->baixaAtivaPorTp((int) $tp->business_id, $tp);

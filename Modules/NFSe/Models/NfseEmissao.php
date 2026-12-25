@@ -32,7 +32,7 @@ class NfseEmissao extends Model
         'retencao_federal_sujeito', 'valor_ret_pis', 'valor_ret_cofins', 'valor_ret_csll',
         'status', 'provider_protocolo', 'provider_codigo_verificacao',
         'pdf_url', 'xml_envio', 'xml_retorno', 'erro_mensagem',
-        'idempotency_key', 'recurring_invoice_id', 'transaction_id',
+        'idempotency_key', 'recurring_invoice_id', 'transaction_id', 'substitui_id',
     ];
 
     protected $casts = [

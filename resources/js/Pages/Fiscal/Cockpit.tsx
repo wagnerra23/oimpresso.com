@@ -70,6 +70,7 @@ interface NotaRow {
   serie: string | null;
   when: string;
   emittedAtIso?: string | null;
+  prazoMinutos?: number | null;
   cliente: string;
   doc: string;
   uf: string;
@@ -126,6 +127,7 @@ interface SavedViewCounts {
 interface SefazStatus {
   uf: string;
   operacional: boolean;
+  tom?: 'ok' | 'warn' | 'bad';
   label: string;
 }
 
@@ -137,7 +139,7 @@ interface CockpitProps {
   savedViewCounts: SavedViewCounts;
   sefazStatus: SefazStatus;
   // Onda 2 — drawers do header (Eventos + Enviar p/ contabilidade)
-  eventosMock?: EventoFiscal[];
+  eventosSemana?: EventoFiscal[];
   // CU-FISC-16 — procedência por superfície, declarada em CockpitController::procedencia().
   procedencia?: MapaProcedencia;
   // Atalho para a seção Naturezas de operação da Tributação; null = sem flag ou sem permissão.
@@ -165,7 +167,7 @@ function isAuthorized(n: NotaRow): boolean {
 const SAVED_VIEWS: Array<{ id: Exclude<ViewId, 'custom'>; label: string; tipo: TipoFilter; status: StatusFilter; tone?: 'ok' | 'warn' | 'bad' }> = [
   { id: 'todas',       label: 'Todas',                tipo: 'todos', status: 'todos' },
   { id: 'resolver',    label: 'Pra resolver hoje',    tipo: 'todos', status: 'rejeitadas',  tone: 'bad' },
-  { id: 'janela24',    label: 'Janela 24h aberta',    tipo: 'todos', status: 'cancelaveis', tone: 'warn' },
+  { id: 'janela24',    label: 'Dá para cancelar',    tipo: 'todos', status: 'cancelaveis', tone: 'warn' },
   { id: 'processando', label: 'Aguardando SEFAZ',     tipo: 'todos', status: 'processando' },
   { id: 'nfse',        label: 'Só serviço (NFS-e)',   tipo: 'NFS-e', status: 'todos' },
   { id: 'nfce',        label: 'Só balcão (NFC-e)',    tipo: 'NFC-e', status: 'todos' },
@@ -199,6 +201,7 @@ function mapToNotaDrawerData(n: NotaRow): NotaDrawerData {
     venda: n.venda,
     when: n.when,
     emittedAtIso: n.emittedAtIso ?? null,
+    prazoMinutos: n.prazoMinutos ?? null,
     value: n.value,
     itens: n.itens,
     boleto: n.boleto,
@@ -236,7 +239,7 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
 
 export default function Cockpit({
   kpis, sparklines, alerts, notas, savedViewCounts, sefazStatus,
-  eventosMock = [],
+  eventosSemana = [],
   procedencia,
   naturezasUrl = null,
 }: CockpitProps) {
@@ -389,7 +392,7 @@ export default function Cockpit({
         title="Notas Fiscais"
         crumb={crumb}
         env={sefazStatus.label}
-        envTone={sefazStatus.operacional ? 'ok' : 'bad'}
+        envTone={sefazStatus.tom ?? (sefazStatus.operacional ? 'ok' : 'bad')}
         envSelo={<SeloProcedencia mapa={procedencia} chave="sefaz" />}
         procedencia={procedencia}
         // Contagens nas abas, como o `FxSubnav` do protótipo: notas por modelo, eventos e
@@ -397,7 +400,7 @@ export default function Cockpit({
         counts={{
           nfe: notas.filter((n) => n.kind === 'nfe').length,
           nfse: notas.filter((n) => n.kind === 'nfse').length,
-          fiscal_eventos: eventosMock.length,
+          fiscal_eventos: eventosSemana.length,
           dfe: kpis.dfeAguardando,
         }}
         cheats={[
@@ -410,8 +413,8 @@ export default function Cockpit({
             <Button type="button" variant="cowork-ghost" onClick={() => setEventosOpen(true)}>
               <RefreshCw size={12} /> Eventos
               <SeloProcedencia mapa={procedencia} chave="eventos" />
-              {eventosMock.length > 0 && (
-                <span className="ml-1 text-[10px] font-bold text-muted-foreground">{eventosMock.length}</span>
+              {eventosSemana.length > 0 && (
+                <span className="ml-1 text-[10px] font-bold text-muted-foreground">{eventosSemana.length}</span>
               )}
             </Button>
             {naturezasUrl && (
@@ -527,7 +530,7 @@ export default function Cockpit({
               <SelectItem value="todos">Todos status · {notas.length}</SelectItem>
               <SelectItem value="autorizadas">Autorizadas · {notas.filter(isAuthorized).length}</SelectItem>
               <SelectItem value="rejeitadas">Rejeitadas · {notas.filter(isRejected).length}</SelectItem>
-              <SelectItem value="cancelaveis">Janela 24h · {notas.filter((n) => n.kind === 'nfe' && n.prazoCancel != null).length}</SelectItem>
+              <SelectItem value="cancelaveis">Dá para cancelar · {notas.filter((n) => n.kind === 'nfe' && n.prazoCancel != null).length}</SelectItem>
               <SelectItem value="processando">Processando · {notas.filter(isProcessing).length}</SelectItem>
             </SelectContent>
           </Select>
@@ -840,7 +843,7 @@ export default function Cockpit({
       {/* Drawer Eventos (chip 'Eventos' do header — Onda 2 D) */}
       <EventosDrawer
         open={eventosOpen}
-        eventos={eventosMock}
+        eventos={eventosSemana}
         onClose={() => setEventosOpen(false)}
       />
 

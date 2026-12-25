@@ -54,7 +54,7 @@ describe('UC-FNFE-90 · visões salvas da lista de NF-e', () => {
     expect(chips()).toEqual([
       { texto: 'Todas 12', ativo: true },
       { texto: 'Pra resolver hoje 2', ativo: false },
-      { texto: 'Janela 24h aberta 3', ativo: false },
+      { texto: 'Dá para cancelar 3', ativo: false },
       { texto: 'Aguardando SEFAZ 1', ativo: false },
       { texto: 'Só balcão (NFC-e) 4', ativo: false },
     ]);

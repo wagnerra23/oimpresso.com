@@ -46,7 +46,8 @@ describe('Update Titulo — Backend Laravel (endpoint)', function () {
         $src = file_get_contents(FIN_UPDATE_CONTROLLER);
         expect($src)->toContain("session('user.business_id')");
         // Isolamento por tenant: Titulo escopado pelo business antes do findOrFail
-        expect($src)->toContain("Titulo::where('business_id', \$businessId)->findOrFail(\$id)");
+        expect($src)->toContain("\$this->titulos(\$businessId)->findOrFail(\$id)");
+        expect($src)->toContain("limitar(Titulo::where('business_id', \$businessId), \$businessId");
     });
 
     it('Routes/web.php registra PUT /unificado/{id} + name', function () {
