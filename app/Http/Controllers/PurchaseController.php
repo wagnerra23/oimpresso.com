@@ -124,7 +124,7 @@ class PurchaseController extends Controller
                 $purchases->where('transactions.created_by', request()->session()->get('user.id'));
             }
 
-            return Datatables::of($purchases)
+            return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $purchases, 'amount_paid'))
                 ->addColumn('action', function ($row) {
                     $html = '<div class="btn-group">
                             <button type="button" class="btn-modal tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-info tw-w-max dropdown-toggle" 
@@ -214,8 +214,8 @@ class PurchaseController extends Controller
                         return (string) view('sell.partials.payment_status', ['payment_status' => $payment_status, 'id' => $row->id, 'for_purchase' => true]);
                     }
                 )
-                ->addColumn('payment_due', function ($row) use ($business_id) {
-                    $due = $row->final_total - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row, 'amount_paid');
+                ->addColumn('payment_due', function ($row) {
+                    $due = $row->final_total - $row->amount_paid;
                     $due_html = '<strong>'.__('lang_v1.purchase').':</strong> <span class="payment_due" data-orig-value="'.$due.'">'.$this->transactionUtil->num_f($due, true).'</span>';
 
                     if (! empty($row->return_exists)) {

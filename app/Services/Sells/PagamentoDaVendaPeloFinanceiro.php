@@ -240,16 +240,17 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
-     * `pagoNaTela()` para a linha de uma lista antiga (DataTables), que se monta uma a uma. Só pergunta ao Financeiro
-     * quando a situação diz "pago" (inteiro ou em parte) e o núcleo não explica: a lista comprida não vira uma consulta por linha.
+     * `completarPago()` numa lista antiga (DataTables), que lê a página dentro dela: a consulta já devolve as linhas com
+     * o pago certo, em poucas consultas por página, e nenhuma por linha.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>  $consulta
+     * @return \Illuminate\Database\Eloquent\Builder<\App\Transaction>
      */
-    public function pagoDaLinha(int $businessId, \App\Transaction $linha, string $campo = 'total_paid'): float
+    public function naConsulta(int $businessId, \Illuminate\Database\Eloquent\Builder $consulta, string $campo = 'total_paid'): \Illuminate\Database\Eloquent\Builder
     {
-        $nucleo = (float) $linha->getAttribute($campo);
-        $situacao = $linha->getAttribute('payment_status');
-
-        return $situacao === null || in_array($situacao, ['paid', 'partial'], true)
-            ? $this->pagoNaTela($businessId, (int) $linha->getAttribute('id'), $nucleo, (float) $linha->getAttribute('final_total')) : $nucleo;
+        return $consulta->afterQuery(function ($linhas) use ($businessId, $campo): void {
+            $this->completarPago($businessId, $linhas, $campo);
+        });
     }
 
     /**
@@ -850,8 +851,11 @@ final class PagamentoDaVendaPeloFinanceiro
 
     private function pagoNoNucleo(int $businessId, int $transactionId): int
     {
-        $pago = DB::table('transaction_payments')->where('business_id', $businessId)->where('transaction_id', $transactionId)
-            ->selectRaw('COALESCE(SUM(IF(is_return = 0, amount, -1 * amount)), 0) AS pago')->value('pago');
+        // Pela venda, e não pela empresa do pagamento: linha antiga tem `business_id` vazio, e sumir com ela cobraria de novo
+        // (o mesmo pago de `TransactionUtil::getTotalPaid`).
+        $pago = DB::table('transaction_payments as p')->join('transactions as t', 't.id', '=', 'p.transaction_id')
+            ->where('t.business_id', $businessId)->where('p.transaction_id', $transactionId)
+            ->selectRaw('COALESCE(SUM(IF(p.is_return = 0, p.amount, -1 * p.amount)), 0) AS pago')->value('pago');
 
         return self::centavos($pago);
     }

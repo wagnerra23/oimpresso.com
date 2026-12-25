@@ -536,9 +536,9 @@ class ContactController extends ApiController
 
         $query = $this->contactUtil->getContactQuery($business_id, 'both', $contact_ids);
         $contacts = $query->get();
+        $this->contactUtil->completarComOFinanceiro((int) $business_id, $contacts);
 
         foreach ($contacts as $key => $value) {
-            $value = $this->contactUtil->comOFinanceiro((int) $business_id, $value);
             $contacts[$key]->purchase_due = $value->total_purchase - $value->purchase_paid;
             $contacts[$key]->sell_due = $value->total_invoice - $value->invoice_received;
             $contacts[$key]->purchase_return_due = $value->total_purchase_return - $value->purchase_return_paid;

@@ -69,7 +69,7 @@ class SellController extends Controller
 
             $sells->groupBy('transactions.id');
 
-            return Datatables::of($sells)
+            return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $sells))
                     ->addColumn(
                         'action',
                         function ($row) {
@@ -103,11 +103,7 @@ class SellController extends Controller
                 )
                 ->editColumn(
                     'total_paid',
-                    function ($row) use ($business_id) {
-                        $pago = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row);
-
-                        return '<span class="display_currency total-paid" data-currency_symbol="true" data-orig-value="'.$pago.'">'.$pago.'</span>';
-                    }
+                    '<span class="display_currency total-paid" data-currency_symbol="true" data-orig-value="{{$total_paid}}">{{$total_paid}}</span>'
                 )
                 ->editColumn(
                     'total_before_tax',
@@ -151,8 +147,8 @@ class SellController extends Controller
                     'types_of_service_name',
                     '<span class="service-type-label" data-orig-value="{{$types_of_service_name}}" data-status-name="{{$types_of_service_name}}">{{$types_of_service_name}}</span>'
                 )
-                ->addColumn('total_remaining', function ($row) use ($business_id) {
-                    $total_remaining = $row->final_total - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row);
+                ->addColumn('total_remaining', function ($row) {
+                    $total_remaining = $row->final_total - $row->total_paid;
                     $total_remaining_html = '<span class="display_currency payment_due" data-currency_symbol="true" data-orig-value="'.$total_remaining.'">'.$total_remaining.'</span>';
 
                     return $total_remaining_html;

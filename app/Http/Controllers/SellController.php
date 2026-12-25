@@ -365,9 +365,8 @@ class SellController extends Controller
                 $sells->addSelect('transactions.is_recurring', 'transactions.recur_parent_id');
             }
             $sales_order_statuses = Transaction::sales_order_statuses();
-            // Só a venda que diz "pago" sem pagamento que explique pergunta ao Financeiro (UC-SH-21).
-            $pagoNaTela = fn ($row): float => app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoDaLinha((int) $business_id, $row);
-            $datatable = Datatables::of($sells)
+            // O recebido no Financeiro entra no `total_paid` da página inteira de uma vez (UC-SH-21).
+            $datatable = Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $sells))
                 ->addColumn(
                     'action',
                     function ($row) use ($only_shipments, $is_admin, $sale_type) {
@@ -492,11 +491,7 @@ class SellController extends Controller
                 )
                 ->editColumn(
                     'total_paid',
-                    function ($row) use ($pagoNaTela) {
-                        $pago = $pagoNaTela($row);
-
-                        return '<span class="total-paid" data-orig-value="'.$pago.'">'.$this->transactionUtil->num_f($pago, true).'</span>';
-                    }
+                    '<span class="total-paid" data-orig-value="{{$total_paid}}">@format_currency($total_paid)</span>'
                 )
                 ->editColumn(
                     'total_before_tax',
@@ -527,8 +522,8 @@ class SellController extends Controller
                     'types_of_service_name',
                     '<span class="service-type-label" data-orig-value="{{$types_of_service_name}}" data-status-name="{{$types_of_service_name}}">{{$types_of_service_name}}</span>'
                 )
-                ->addColumn('total_remaining', function ($row) use ($pagoNaTela) {
-                    $total_remaining = $row->final_total - $pagoNaTela($row);
+                ->addColumn('total_remaining', function ($row) {
+                    $total_remaining = $row->final_total - $row->total_paid;
                     $total_remaining_html = '<span class="payment_due" data-orig-value="'.$total_remaining.'">'.$this->transactionUtil->num_f($total_remaining, true).'</span>';
 
                     return $total_remaining_html;

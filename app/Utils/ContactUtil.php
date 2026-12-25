@@ -93,30 +93,29 @@ class ContactUtil extends Util
             return null;
         }
 
-        return $this->comOFinanceiro((int) $business_id, $contact);
+        $this->completarComOFinanceiro((int) $business_id, collect([$contact]));
+
+        return $contact;
     }
 
     /**
-     * Soma ao recebido e ao pago do contato o que só o Financeiro tem (UC-SH-21), no mesmo lugar para a ficha, as
-     * listas e a API: `invoice_received` e `purchase_paid`, quando a consulta os trouxe.
+     * Soma ao recebido e ao pago de cada contato o que só o Financeiro tem (UC-SH-21), no mesmo lugar para a ficha, as
+     * listas e a API: `invoice_received` e `purchase_paid`, quando a consulta os trouxe. Numa vez para todos.
      *
-     * @template T of object
-     *
-     * @param  T  $contato
-     * @return T
+     * @param  \Illuminate\Support\Collection<int, Contact>  $contatos
      */
-    public function comOFinanceiro(int $business_id, object $contato): object
+    public function completarComOFinanceiro(int $business_id, \Illuminate\Support\Collection $contatos): void
     {
-        $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
-        $contas = fn (string $tipo) => Transaction::where('transactions.business_id', $business_id)->where('transactions.contact_id', $contato->id)
-            ->where('transactions.type', $tipo)->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final'));
-        foreach (['invoice_received' => ['sell', 'total_invoice'], 'purchase_paid' => ['purchase', 'total_purchase']] as $campo => [$tipo, $total]) {
-            if ((float) ($contato->{$total} ?? 0) > (float) ($contato->{$campo} ?? 0)) {
-                $contato->{$campo} = (float) ($contato->{$campo} ?? 0) + $financeiro->recebidoSoNoFinanceiro($business_id, $contas($tipo));
+        foreach (['invoice_received' => 'sell', 'purchase_paid' => 'purchase'] as $campo => $tipo) {
+            $porContato = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorContato($business_id,
+                Transaction::where('transactions.business_id', $business_id)->whereIn('transactions.contact_id', $contatos->pluck('id')->all())
+                    ->where('transactions.type', $tipo)->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final')));
+            foreach ($contatos as $contato) {
+                if (! empty($porContato[(int) $contato->id])) {
+                    $contato->setAttribute($campo, (float) $contato->getAttribute($campo) + $porContato[(int) $contato->id]);
+                }
             }
         }
-
-        return $contato;
     }
 
     public function createNewContact($input)

@@ -1530,12 +1530,11 @@ class ContactController extends Controller
                 ->where('uc.user_id', request()->input('assigned_to'));
         }
 
-        return Datatables::of($contact)
+        return Datatables::of($contact->afterQuery(fn ($linhas) => $this->contactUtil->completarComOFinanceiro((int) $business_id, $linhas)))
             ->addColumn('address', '{{implode(", ", array_filter([$address_line_1, $address_line_2, $city, $state, $country, $zip_code]))}}')
             ->addColumn(
                 'due',
-                function ($row) use ($business_id) {
-                    $row = $this->contactUtil->comOFinanceiro((int) $business_id, clone $row);
+                function ($row) {
                     $due = $row->total_purchase - $row->purchase_paid - $row->total_ledger_discount;
 
                     return '<span class="contact_due" data-orig-value="'.$due.'" data-highlight=false>'.$this->transactionUtil->num_f($due, true).'</span>';
@@ -1761,12 +1760,11 @@ class ContactController extends Controller
             $query->where('contacts.contact_status', request()->input('contact_status'));
         }
 
-        $contacts = Datatables::of($query)
+        $contacts = Datatables::of($query->afterQuery(fn ($linhas) => $this->contactUtil->completarComOFinanceiro((int) $business_id, $linhas)))
             ->addColumn('address', '{{implode(", ", array_filter([$address_line_1, $address_line_2, $city, $state, $country, $zip_code]))}}')
             ->addColumn(
                 'due',
-                function ($row) use ($business_id) {
-                    $row = $this->contactUtil->comOFinanceiro((int) $business_id, clone $row);
+                function ($row) {
                     $due = $row->total_invoice - $row->invoice_received - $row->total_ledger_discount;
 
                     return '<span class="contact_due" data-orig-value="'.$due.'" data-highlight=true>'.$this->transactionUtil->num_f($due, true).'</span>';

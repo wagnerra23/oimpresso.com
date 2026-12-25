@@ -153,6 +153,42 @@ it('UC-SH-21 · a despesa paga no Financeiro sai do devido da lista de despesas'
     expect($daqui)->toHaveCount(6)->and(($this->somar)($daqui, 'payment_due'))->toBe(185.0);
 });
 
+it('UC-SH-21 · lista antiga comprida não faz uma consulta por linha', function (string $tipo, string $url) {
+    $this->contato = $this->novoContato($tipo === 'sell' ? 'customer' : 'supplier');
+    $abrir = function () use ($url): array {
+        $this->como()->get($url.$this->contato.'&length=100', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk(); // aquece caches
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $linhas = ($this->listaAntiga)($url.$this->contato.'&length=100');
+        $n = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return [count($linhas), $n];
+    };
+    $recebida = function () use ($tipo): void {
+        $conta = $this->transacao($tipo, 60.0);
+        $this->baixarTitulo((int) $this->tituloDe($conta)->id, ['valor_baixa' => '60'])->assertSessionHasNoErrors();
+    };
+    $recebida();
+    $recebida();
+    [$linhas, $comDuas] = $abrir();
+    expect($linhas)->toBe(2);
+    foreach (range(1, 18) as $_) {
+        $recebida();
+    }
+    [$linhas, $comVinte] = $abrir();
+    expect($linhas)->toBe(20)->and($comVinte - $comDuas)->toBeLessThanOrEqual(2);
+})->with([['sell', '/sells?customer_id='], ['purchase', '/purchases?supplier_id=']]);
+
+it('UC-SH-21 · pagamento antigo sem empresa gravada conta no que falta: o link cobra 60,00, e não 100,00', function () {
+    $venda = $this->transacao('sell', 100.0);
+    DB::table('transaction_payments')->insert(['transaction_id' => $venda->id, 'business_id' => null, 'amount' => 40, 'method' => 'cash',
+        'is_return' => 0, 'paid_on' => now(), 'payment_ref_no' => 'CDD-'.uniqid(), 'created_at' => now(), 'updated_at' => now()]);
+    $servico = app(PagamentoDaVendaPeloFinanceiro::class);
+    expect($servico->falta($this->biz, (int) $venda->id, 100.0))->toBe(6000)
+        ->and($servico->falta((int) $this->seededSupportClientTenant()->id, (int) $venda->id, 100.0))->toBe(10000); // a vizinha não lê o pagamento daqui
+});
+
 it('UC-SH-21 [T0] · o que a empresa vizinha recebeu no Financeiro não entra na conta daqui', function () {
     ($this->seisContas)('sell');
     $servico = app(PagamentoDaVendaPeloFinanceiro::class);
