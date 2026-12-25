@@ -201,7 +201,10 @@ class TituloAutoService implements RecebeParcelaDoAcordo
             };
             $crossLink = sprintf('#%s-%d', $crossLinkPrefix, $tx->id);
             $descricaoSugerida = $contactName ? "{$contactName} · {$crossLink}" : $crossLink;
-            $clienteDescricaoFinal = ($existing && ! empty($existing->cliente_descricao))
+            // Trocou o fornecedor (ou o cliente): o nome que o sistema escreveu acompanha, e quem aprova lê o certo. O escrito à mão fica.
+            $nomeDoSistema = $existing && (int) $existing->cliente_id !== (int) $tx->contact_id && str_ends_with((string) $existing->cliente_descricao, $crossLink)
+                && app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->ligado((int) $tx->business_id, 'pessoa_da_origem');
+            $clienteDescricaoFinal = ($existing && ! empty($existing->cliente_descricao) && ! $nomeDoSistema)
                 ? $existing->cliente_descricao
                 : $descricaoSugerida;
 

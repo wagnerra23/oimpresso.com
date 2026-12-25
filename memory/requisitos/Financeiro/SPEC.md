@@ -2801,6 +2801,48 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.
 
 
+### US-FIN-107 · O que a quinta avaliação reprovou — **P0**
+
+> owner: — · priority: p0 · status: done · type: story
+
+**Implementado em:** `app/Services/Pessoas/LojasDaPessoa.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Rotinas/Medicao.php` · `app/Services/Sells/TurnoDoCaixa.php` · `app/Services/Loja/RecebimentoDaDivida.php` · `Modules/Financeiro/Http/Controllers/UnificadoController.php` · `Modules/Financeiro/Http/Controllers/Api/FinanceiroLancamentoAcoesController.php` · `Modules/Financeiro/Services/TituloAutoService.php` · `Modules/Financeiro/Services/CartaoParceladoDoTitulo.php` · `Modules/Financeiro/Services/Rotinas/CobrarNoCartao.php` · `Modules/Financeiro/Jobs/CobrarNoCartaoJob.php` · `Modules/Financeiro/Services/Rotinas/Negativar.php` · `Modules/Financeiro/Services/Rotinas/CentrosDeCusto.php` · `Modules/Financeiro/Jobs/NegativarNoAsaasJob.php` · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ReprovadosDaQuintaAvaliacaoContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nada já gravado muda.
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Com `crediario`: recebidos 40,00 de 100,00, desfeitos na Visão Unificada, e 100,00 recebidos na venda | venda paga e 40,00 ainda a cobrar | nada em aberto |
+| Com `contratos`: contrato de 1.000,00, medição de 600,00, 500,00 pagos e o resto excluído | dava para medir mais 1.000,00 | falta medir 500,00 |
+| Com `gaveta_completa` e `crediario`: 100,00 recebidos em dinheiro | o caixa espera 200,00 | 100,00 |
+| Com `gaveta_completa` e multa da loja: 102,00 recebidos | o caixa espera 100,00 | 102,00 |
+| Com `juros_no_crediario`: parcela vencida de 100,00 recebida no app | quitava por 100,00, sem multa e sem aviso | o app pede 102,00; dispensar exige a permissão |
+| Com `trilha`: um aviso do banco no instante de um recebimento no caixa | um dos dois era recusado em parte das vezes | os dois entram |
+| Com `por_loja`: cliente deve 100,00 na loja A e 7.777,77 na B, pessoa só da loja A | via e recebia 7.877,77 | vê e recebe 100,00; com o crediário da loja, a dívida inteira |
+
+**Funções novas, desligadas por empresa:**
+
+| Função | Quem usa | Regra |
+|---|---|---|
+| `cartao_parcelado` | cobra uma conta a receber no cartão, de 1 a 12 vezes | o cliente digita o cartão na página do Asaas; aqui não passa número de cartão. Parcela mínima de 5,00. O endereço da página fica na conta e na tela, e nada é enviado ao cliente. Aprovada a compra, a conta é recebida inteira, uma vez, pela soma das parcelas |
+| `pessoa_da_origem` | trocar o fornecedor da compra, ou o cliente da venda, atualiza a conta dela | muda a pessoa e o nome que o sistema escreveu; o nome escrito à mão fica, e nenhum valor muda |
+| `negativacao` | pede ao Asaas a negativação de um boleto vencido | só da conta separada por uma pessoa e aprovada por outra em `protesto`, depois do prazo dado ao cliente (10 dias, se não disser outro). Paga ou cancelada a conta, a retirada é pedida sozinha; dada como perda, não |
+
+Nos dois, sem resposta do Asaas, pedir de novo procura antes o que já existe lá: não sai cobrança nem negativação em dobro. As taxas do Asaas, o prazo de repasse de cada parcela e a liberação da negativação na conta são do contrato da empresa com ele.
+
+Nada desta história muda para quem não ligou função, da loja ou do Financeiro.
+
+**Aceite:**
+- [x] Só a garantia excluída volta sozinha; com a medição excluída, volta junto com ela.
+- [x] Criar pelo app em mês fechado é recusado com o motivo.
+- [x] O gráfico de saldo não aparece para quem só vê a própria loja.
+- [x] Trilha: o registro entra no fim da transação; o que foi desfeito não vira registro.
+- [x] Cartão: as três parcelas avisam, e a conta de 100,00 é recebida uma vez, por 100,00.
+- [x] Centros de custo: criar, mudar o nome e tirar de uso pela tela; antes não havia onde cadastrar, e dividir uma conta entre centros ficava sem opção.
+- [x] Negativação: ainda no prazo, sem aprovação, com cadastro incompleto ou já paga, não sai.
+- [x] Multi-tenant Tier 0: a empresa é sempre a da pessoa.
+
 ### US-FIN-106 · O que a avaliação de 24/12/2026 reprovou — **P0**
 
 > owner: — · priority: p0 · status: done · type: story

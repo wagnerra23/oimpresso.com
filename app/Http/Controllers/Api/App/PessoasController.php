@@ -490,7 +490,8 @@ class PessoasController extends Controller
                     ->where('t.business_id', (int) $user->business_id)
                     ->where('t.type', 'sell')
                     ->where('t.status', 'final')
-                    ->whereIn('t.payment_status', ['due', 'partial']);
+                    ->whereIn('t.payment_status', ['due', 'partial'])
+                    ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t'));
             });
         }
 
