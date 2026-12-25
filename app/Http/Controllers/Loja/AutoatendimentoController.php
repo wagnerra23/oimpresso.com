@@ -147,8 +147,7 @@ class AutoatendimentoController extends Controller
     private function com(object $t, callable $fazer): mixed
     {
         if (! empty($t->time_zone)) {
-            config(['app.timezone' => $t->time_zone]);
-            date_default_timezone_set((string) $t->time_zone);
+            \App\Http\Middleware\Timezone::usar((string) $t->time_zone);
         }
 
         return app(ContextoEmpresa::class)->comEmpresa((int) $t->business_id, $fazer);

@@ -17,7 +17,7 @@ import type { Franqueado } from './franquia';
 
 interface Grade { product_id: number; nome: string; mode: '2d' | 'matrix-1d' | 'single'; rows: GradeRow[]; cols: GradeCol[]; cellVariationMap: Record<string, number>; precos: Record<string, number> }
 
-export default function NovoPedido({ franqueados, onFechar, onFeito }: { franqueados: Franqueado[]; onFechar: () => void; onFeito: (id: number) => void }) {
+export default function PedidoNovoDaFranquia({ franqueados, onFechar, onFeito }: { franqueados: Franqueado[]; onFechar: () => void; onFeito: (id: number) => void }) {
   const [quem, setQuem] = useState<string | null>(franqueados.length === 1 ? String(franqueados[0]!.id) : null);
   const f = franqueados.find((x) => String(x.id) === quem) ?? null;
   const destinos = f ? [...f.lojas, ...(f.de_fora ? [{ id: 0, nome: 'Loja de fora do sistema' }] : [])] : [];

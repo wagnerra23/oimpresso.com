@@ -14,7 +14,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
 import { brl, primeiroErro } from '../_shared/texto';
 import FormTerminal from './_components/FormTerminal';
-import { amostra, SITUACAO, type Agora, type PedidoAberto, type Terminal } from './_components/painel';
+import { amostra, SITUACAO_DO_TERMINAL, type Agora, type PedidoAberto, type Terminal } from './_components/painel';
 import ReceberPedido from './_components/ReceberPedido';
 
 export interface PainelProps {
@@ -71,7 +71,7 @@ export default function AutoatendimentoPainel({ lojas, codigo, terminais, agora,
             <ul className="divide-y divide-border">
               {terminais.map((t) => (
                 <li key={t.id} className="py-3"><Inline gap={2} justify="between" wrap>
-                  <Stack gap={0} align="start"><Inline gap={2} wrap><strong className="text-sm">{t.nome}</strong><Badge variant={t.situacao === 'no_ar' ? 'success' : t.situacao === 'sem_sinal' ? 'danger' : 'neutral'}>{SITUACAO[t.situacao]}</Badge></Inline><span className="text-xs text-muted-foreground">{t.loja}, {amostra(t.conferir_a_cada)}, {t.minutos} min para pagar{t.sacola ? `, sacola: ${t.sacola}` : ''}</span></Stack>
+                  <Stack gap={0} align="start"><Inline gap={2} wrap><strong className="text-sm">{t.nome}</strong><Badge variant={t.situacao === 'no_ar' ? 'success' : t.situacao === 'sem_sinal' ? 'danger' : 'neutral'}>{SITUACAO_DO_TERMINAL[t.situacao]}</Badge></Inline><span className="text-xs text-muted-foreground">{t.loja}, {amostra(t.conferir_a_cada)}, {t.minutos} min para pagar{t.sacola ? `, sacola: ${t.sacola}` : ''}</span></Stack>
                   {permissoes.liga && <Inline gap={2} wrap><Button size="sm" variant="outline" onClick={() => setForm(t)}>Mudar</Button><Button size="sm" variant="outline" onClick={() => void mandar(`terminais/${t.id}/codigo`)}>{t.situacao === 'desligado' ? 'Ligar de novo' : 'Trocar de aparelho'}</Button>{t.situacao !== 'desligado' && <Button size="sm" variant="ghost" aria-label={`Desligar ${t.nome}`} onClick={() => void mandar(`terminais/${t.id}/revogar`)}>Desligar</Button>}</Inline>}
                 </Inline></li>
               ))}

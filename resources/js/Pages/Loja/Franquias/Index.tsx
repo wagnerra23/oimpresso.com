@@ -15,8 +15,8 @@ import { Inline, Stack } from '@/Components/layout';
 import { brl, dia } from '../_shared/texto';
 import ContaDoFranqueado from './_components/ContaDoFranqueado';
 import Contrato from './_components/Contrato';
-import { nomeDoMes, pct, type ContaDoMes, type Franqueado, type PedidoAberto, type PedidoNaLista } from './_components/franquia';
-import NovoPedido from './_components/NovoPedido';
+import { mesDaFranquia, taxaDaFranquia, type ContaDoMes, type Franqueado, type PedidoAberto, type PedidoNaLista } from './_components/franquia';
+import PedidoNovoDaFranquia from './_components/PedidoNovoDaFranquia';
 import PedidoDaFranquia from './_components/PedidoDaFranquia';
 
 export interface FranquiasProps {
@@ -50,7 +50,7 @@ export default function Franquias({ rede, mes, mesAtual, hoje, franqueados, cont
                   <Stack gap={1}><Label htmlFor="fr-mes">Mês</Label><Input id="fr-mes" type="month" max={mesAtual} defaultValue={mes} key={mes} onChange={(e) => { if (/^20\d{2}-\d{2}$/.test(e.target.value) && e.target.value !== mes) ir({ mes: e.target.value }); }} /></Stack>
                   {fundoDoAno !== null && <span className="text-sm text-muted-foreground">Fundo de propaganda fechado em {mes.slice(0, 4)}: {brl(fundoDoAno)}</span>}
                 </Inline>
-                {mes >= mesAtual && <p className="text-sm text-muted-foreground">{nomeDoMes(mes)} ainda não acabou: os números são de até agora.</p>}
+                {mes >= mesAtual && <p className="text-sm text-muted-foreground">{mesDaFranquia(mes)} ainda não acabou: os números são de até agora.</p>}
                 {contas.length === 0 ? <Card><CardContent className="py-4"><EmptyState icon="calendar" title="Nenhum contrato valendo neste mês" description="Escolha outro mês, ou confira quando o contrato começa." /></CardContent></Card>
                   : contas.map((c) => <ContaDoFranqueado key={`${c.franqueado_id}-${mes}-${c.fechado?.id ?? 0}-${c.relatorio?.vendas ?? ''}-${c.relatorio?.devolucoes ?? ''}`} conta={c} mes={mes} rede={rede} deFora={!!franqueados.find((f) => f.id === c.franqueado_id)?.de_fora} onMudou={() => router.reload()} />)}
               </Stack>
@@ -76,7 +76,7 @@ export default function Franquias({ rede, mes, mesAtual, hoje, franqueados, cont
                 {franqueados.map((f) => (
                   <li key={f.id} className="py-3"><Inline gap={3} justify="between" wrap>
                     <Stack gap={0} align="start"><strong className="text-sm">{f.nome}</strong><span className="text-xs text-muted-foreground">{[...f.lojas.map((l) => l.nome), ...(f.de_fora ? ['loja de fora'] : [])].join(', ')}</span>
-                      <span className="text-xs text-muted-foreground">Royalties {pct(f.royalties_pct ?? 0)}, fundo {pct(f.fundo_pct ?? 0)}, mínimo {brl(f.minimo ?? 0)}, vence dia {f.dia_vencimento}, desde {dia(f.inicio ?? '')}{f.fim ? ` até ${dia(f.fim)}` : ''}</span></Stack>
+                      <span className="text-xs text-muted-foreground">Royalties {taxaDaFranquia(f.royalties_pct ?? 0)}, fundo {taxaDaFranquia(f.fundo_pct ?? 0)}, mínimo {brl(f.minimo ?? 0)}, vence dia {f.dia_vencimento}, desde {dia(f.inicio ?? '')}{f.fim ? ` até ${dia(f.fim)}` : ''}</span></Stack>
                     <Button size="sm" variant="outline" aria-label={`Mudar o contrato de ${f.nome}`} onClick={() => setContrato(f)}>Mudar</Button>
                   </Inline></li>
                 ))}
@@ -86,7 +86,7 @@ export default function Franquias({ rede, mes, mesAtual, hoje, franqueados, cont
         )}
       </Stack>
       {contrato && <Contrato franqueado={contrato === 'novo' ? null : contrato} todos={franqueados} lojas={lojas} tabelas={tabelas} hoje={hoje} onFechar={() => setContrato(null)} onGravou={() => { setContrato(null); router.reload(); }} />}
-      {pedindo && <NovoPedido franqueados={franqueados} onFechar={() => setPedindo(false)} onFeito={(id) => { setPedindo(false); setAba('pedidos'); ir({ ver: id }); }} />}
+      {pedindo && <PedidoNovoDaFranquia franqueados={franqueados} onFechar={() => setPedindo(false)} onFeito={(id) => { setPedindo(false); setAba('pedidos'); ir({ ver: id }); }} />}
       {aberto && <PedidoDaFranquia key={`${aberto.id}-${aberto.situacao}`} pedido={aberto} franqueado={franqueados.find((f) => f.id === aberto.franqueado_id)} rede={rede} podePedir={podePedir} lojas={lojas} situacoes={situacoes} hoje={hoje} onFechar={() => ir({})} onMudou={() => router.reload()} />}
     </>
   );

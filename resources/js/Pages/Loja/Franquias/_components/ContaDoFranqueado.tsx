@@ -10,7 +10,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
 import Tabela from '../../_shared/Tabela';
 import { brl, dia, primeiroErro } from '../../_shared/texto';
-import { CONTA, nomeDoMes, pct, type ContaDoMes } from './franquia';
+import { CONTA, mesDaFranquia, taxaDaFranquia, type ContaDoMes } from './franquia';
 
 export default function ContaDoFranqueado({ conta: c, mes, rede, deFora, onMudou }: { conta: ContaDoMes; mes: string; rede: boolean; deFora: boolean; onMudou: () => void }) {
   const [erro, setErro] = useState('');
@@ -40,14 +40,14 @@ export default function ContaDoFranqueado({ conta: c, mes, rede, deFora, onMudou
         {c.partes.length > 0 && <Tabela legenda={`Vendas de ${c.nome}`} chave={(p) => p.de} linhas={c.partes} colunas={[{ titulo: 'De onde', ver: (p) => p.de }, { titulo: 'Vendas', ver: (p) => brl(p.vendas), numero: true }, { titulo: 'Devoluções', ver: (p) => brl(p.devolucoes), numero: true }]} />}
         <ul className="text-sm">
           <li><Inline justify="between" gap={2}><span>Vendas menos devoluções</span><span className="tabular-nums">{brl(c.base)}</span></Inline></li>
-          <li><Inline justify="between" gap={2}><span>{c.pelo_minimo ? `Royalties: mínimo do contrato (${pct(c.royalties_pct)} daria menos)` : `Royalties, ${pct(c.royalties_pct)}`}</span><span className="tabular-nums">{brl(c.royalties)}</span></Inline></li>
-          <li><Inline justify="between" gap={2}><span>Fundo de propaganda, {pct(c.fundo_pct)}</span><span className="tabular-nums">{brl(c.fundo)}</span></Inline></li>
+          <li><Inline justify="between" gap={2}><span>{c.pelo_minimo ? `Royalties: mínimo do contrato (${taxaDaFranquia(c.royalties_pct)} daria menos)` : `Royalties, ${taxaDaFranquia(c.royalties_pct)}`}</span><span className="tabular-nums">{brl(c.royalties)}</span></Inline></li>
+          <li><Inline justify="between" gap={2}><span>Fundo de propaganda, {taxaDaFranquia(c.fundo_pct)}</span><span className="tabular-nums">{brl(c.fundo)}</span></Inline></li>
           <li className="font-medium"><Inline justify="between" gap={2}><span>{c.fechado ? 'Cobrança' : 'A cobrar'}, vence em {dia(c.vencimento)}</span><span className="tabular-nums">{brl(c.total)}</span></Inline></li>
         </ul>
         {c.fechado && c.fechado.mudou !== 0 && <p role="alert" className="text-sm">Depois do fechamento, a venda deste mês mudou {brl(c.fechado.mudou)}. A cobrança continua a mesma{rede ? '; para refazer, desfaça o fechamento' : ''}.</p>}
         {rede && deFora && !c.fechado && (
           <Stack gap={2} align="stretch" className="rounded-md border border-border p-3">
-            <span className="text-sm font-medium">Venda da loja de fora em {nomeDoMes(mes)}</span>
+            <span className="text-sm font-medium">Venda da loja de fora em {mesDaFranquia(mes)}</span>
             <Inline gap={2} wrap align="end">
               <Stack gap={1}><Label htmlFor={`fr-v${c.franqueado_id}`}>Vendas (R$)</Label><NumericInputPtBR id={`fr-v${c.franqueado_id}`} className="w-36" precision={2} value={vendas} onChange={setVendas} /></Stack>
               <Stack gap={1}><Label htmlFor={`fr-d${c.franqueado_id}`}>Devoluções (R$)</Label><NumericInputPtBR id={`fr-d${c.franqueado_id}`} className="w-36" precision={2} value={devolucoes} onChange={setDevolucoes} /></Stack>
@@ -60,7 +60,7 @@ export default function ContaDoFranqueado({ conta: c, mes, rede, deFora, onMudou
         {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         {rede && c.pode_fechar && (passo === 'fechar' ? (
           <Inline gap={2} wrap><span className="text-sm">Congelar a conta e lançar {brl(c.total)} a receber de {c.nome}?</span><Button size="sm" disabled={ocupado} onClick={() => void mandar(`${c.franqueado_id}/fechar`, { mes })}>Sim, fechar</Button><Button size="sm" variant="ghost" onClick={() => setPasso(null)}>Ainda não</Button></Inline>
-        ) : <Inline><Button size="sm" onClick={() => setPasso('fechar')}>Fechar {nomeDoMes(mes)}</Button></Inline>)}
+        ) : <Inline><Button size="sm" onClick={() => setPasso('fechar')}>Fechar {mesDaFranquia(mes)}</Button></Inline>)}
         {rede && c.fechado && !['quitado', 'parcial'].includes(c.fechado.conta ?? '') && (passo === 'desfazer' ? (
           <Stack gap={2} align="stretch"><Label htmlFor={`fr-m${c.franqueado_id}`}>Por que desfazer (a cobrança é cancelada)</Label><Input id={`fr-m${c.franqueado_id}`} maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} /><Inline gap={2}><Button size="sm" variant="destructive" disabled={ocupado || motivo.trim().length < 3} onClick={() => void mandar(`fechamentos/${c.fechado!.id}/desfazer`, { motivo })}>Desfazer o fechamento</Button><Button size="sm" variant="ghost" onClick={() => setPasso(null)}>Voltar</Button></Inline></Stack>
         ) : <Inline><Button size="sm" variant="outline" onClick={() => setPasso('desfazer')}>Desfazer</Button></Inline>)}

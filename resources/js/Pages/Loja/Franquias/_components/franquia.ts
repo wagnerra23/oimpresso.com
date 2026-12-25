@@ -14,8 +14,8 @@ export interface ItemDoPedido { id: number; nome: string; sku: string; pedida: n
 export interface PedidoAberto { id: number; franqueado_id: number; situacao: string; total: number; observacao: string | null; motivo: string | null; de_fora: boolean; origem_id: number | null; venda_id: number | null; transferencia_id: number | null; conta: string | null; itens: ItemDoPedido[] }
 
 export const CONTA: Record<string, string> = { aberto: 'A receber', parcial: 'Paga em parte', quitado: 'Paga', cancelado: 'Cobrança cancelada no Financeiro' };
-export const nomeDoMes = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-export const pct = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+export const mesDaFranquia = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+export const taxaDaFranquia = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
 
 /** De onde partem as quantidades de cada passo: aprovar parte do pedido, separar parte do aprovado e do que a loja tem. */
 export function quantidadesDoPasso(itens: ItemDoPedido[], passo: 'aprovar' | 'separar', origem: string | null): Record<number, number> {
