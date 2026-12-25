@@ -75,6 +75,12 @@ class ConfigDefaultController extends Controller
         // (CoerenciaFiscalDoItem); o cálculo da nota não lê esta chave.
         $tributacao['substituto_tributario'] = (bool) ($data['substituto_tributario'] ?? false);
 
+        $atual = NfeBusinessConfig::where('business_id', $businessId)->first();
+        $credito = array_key_exists('credito_simples', $data) ? $data['credito_simples'] : ($atual?->tributacao_default['credito_simples'] ?? null);
+        if ((float) $credito > 0) {
+            $tributacao['credito_simples'] = (float) $credito;
+        }
+
         $valores = [
             'regime'             => $data['regime'],
             'tributacao_default' => $tributacao,
@@ -85,7 +91,7 @@ class ConfigDefaultController extends Controller
             $valores['reforma_tributaria_modo'] = $data['reforma_tributaria_modo'];
         }
 
-        $antes = NfeBusinessConfig::where('business_id', $businessId)->value('reforma_tributaria_modo') ?: 'legacy';
+        $antes = $atual?->reforma_tributaria_modo ?: 'legacy';
 
         NfeBusinessConfig::updateOrCreate(['business_id' => $businessId], $valores);
 

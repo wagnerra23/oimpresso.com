@@ -207,6 +207,21 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
+     * O Financeiro está instalado? Chamar ANTES de abrir a transação que vai `travar()`: esta pergunta é uma leitura
+     * comum, e feita entre as duas travas fixava a foto do banco antes de o outro pedido gravar. Aí o "quanto falta"
+     * vinha velho e a venda recebia de novo o que o Financeiro acabou de baixar (US-FIN-102).
+     */
+    public static function temTitulos(): bool
+    {
+        $tem = self::$temTitulos || Schema::hasTable('fin_titulos');
+        self::$temTitulos = $tem && DB::connection()->getDriverName() === 'mysql'; // no sqlite dos testes a tabela vai e volta
+
+        return $tem;
+    }
+
+    private static bool $temTitulos = false;
+
+    /**
      * Trava a conta e os títulos dela, nesta ordem, para o "quanto falta" ser lido já com o que outro pedido gravou.
      * A baixa do Financeiro trava o título e solta antes de mexer na conta, então as duas entram em fila sem impasse.
      * Chamar dentro da transação e ANTES de qualquer leitura comum: é ela que fixa a foto do banco.
@@ -214,7 +229,7 @@ final class PagamentoDaVendaPeloFinanceiro
     public function travar(int $businessId, int $transactionId): void
     {
         DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->value('id');
-        if (! Schema::hasTable('fin_titulos')) {
+        if (! self::temTitulos()) {
             return;
         }
         $vistos = [];
@@ -373,6 +388,10 @@ final class PagamentoDaVendaPeloFinanceiro
         $titulos = DB::table('fin_titulos')->where('business_id', $businessId)->whereNull('deleted_at')->where('status', '!=', 'cancelado')
             ->where('origem_chave', 'like', self::CHAVE_DO_GRUPO.$grupo.':%')->pluck('valor_total', 'id');
         $varias = $titulos->isNotEmpty();
+        if ($varias && $parcela !== null && ! $titulos->has($parcela)) {
+            // Na rotina Renegociar a primeira parcela é a própria conta do grupo, sem `:` na chave (US-FIN-100).
+            $titulos->put((int) $parcela, DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $parcela)->value('valor_total'));
+        }
         $ids = $varias ? $titulos->keys()->map(fn ($id) => (int) $id)->all() : ($parcela === null ? [] : [(int) $parcela]);
         if ($ids === []) {
             return $soma;

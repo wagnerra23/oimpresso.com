@@ -32,6 +32,9 @@ interface OrdemDaAprovacao {
   /** null = OS fora do fluxo de etapas */
   etapa: string | null;
   resposta: 'none' | 'pending' | 'approved' | 'declined';
+  /** Quando alguém pediu a aprovação; o link pode não ter saído. */
+  pedido_em: string | null;
+  /** Quando o WhatsApp aceitou o link. */
   enviado_em: string | null;
   link_vencido: boolean;
   /** sem celular nem fixo: o link por WhatsApp não chega ao cliente */
@@ -58,6 +61,8 @@ function situacao(o: OrdemDaAprovacao): { txt: string; tom: Tom; nota?: string }
   if (o.resposta === 'approved') return { txt: 'Aprovado', tom: 'pos' };
   if (o.resposta === 'declined') return { txt: 'Recusado', tom: 'neg' };
   const semTelefone = o.sem_telefone ? 'Cliente sem telefone' : undefined;
+  // Pedido feito não é link enviado: só conta o que o WhatsApp aceitou.
+  if (o.resposta === 'pending' && !o.enviado_em && !semTelefone) return { txt: 'Envio do link não confirmado', tom: 'warn' };
   if (o.resposta === 'none' || !o.enviado_em) return { txt: 'Link ainda não enviado', tom: 'warn', nota: semTelefone };
   const n = diasDesde(o.enviado_em);
   return {
@@ -163,7 +168,7 @@ export default function Aprovacoes({ pode_agir, aprovacoes }: Props) {
     const jaFoi = reenviados.has(os.id) && os.resposta === 'pending';
     return (
       <Button size="sm" variant="outline" disabled={jaFoi || enviando !== null} onClick={() => void enviarLink(os.id)}>
-        {jaFoi ? 'Pedido enviado' : os.resposta === 'none' ? 'Enviar link' : 'Reenviar link'}
+        {jaFoi ? 'Pedido enviado' : os.resposta === 'none' || !os.enviado_em ? 'Enviar link' : 'Reenviar link'}
       </Button>
     );
   };
