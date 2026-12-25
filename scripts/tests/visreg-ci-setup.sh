@@ -61,6 +61,11 @@ MWART_CLIENTE_INDEX=true
 # Escopo: ambiente do runner do visreg. Não toca produção.
 MWART_REPAIR_INDEX=true
 MWART_REPAIR_JOB_SHEET_INDEX=true
+# MWART_REPAIR_DASHBOARD_INDEX=true: mesma razão, 2026-12-22 — o DashboardController só renderiza a
+# Page Inertia sob mwartEnabled('repair_dashboard_index'). Sem ela o E2E do painel
+# (tests/Browser/Repair/DashboardIndexTest.php) abriria o Blade. Nenhum teste de browser usa o
+# Blade do painel (git grep "repair/dashboard" tests/Browser = 0 antes deste PR).
+MWART_REPAIR_DASHBOARD_INDEX=true
 # VISREG_FREEZE_CLOCK: congela `new Date()`/`Date.now()` DO NAVEGADOR no mesmo
 # instante que as suítes passam pro Carbon::setTestNow (PixelBaselineTest:78 e
 # irmãs). Sem isso, tela que renderiza "agora" no browser (JanaAreaHeader.tsx:80,

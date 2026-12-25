@@ -6,8 +6,10 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "a lista vem do mesmo endpoint do Blade" e "OS de outro negócio não aparece" valem em qualquer troca do motor da tabela
 owner: wagner
 autor: "[CL] 2026-09-30"
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-22 (G-6): a tela mudou em 22/12 (status pelo nome puro). Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
 # Casos de Uso & Aceite — Lista de OS
 
@@ -145,6 +147,19 @@ last_run: "2026-12-21"
 - **Teste:** `RepairJobSheetIndexContratoTest` · `tests/js/repair-jobsheet-lista.test.tsx`
 - **Status: 🧪**
 
+## UC-JSIDX-12 · A lista carrega no navegador e cabe em 1280
+- **Persona:** atendente que abre a lista num monitor de 1280.
+- **Aceite:** Dado um usuário autenticado do negócio · Quando abre `/repair/job-sheet` em 1280 e em 1440 · Então a lista sai do carregando e termina em tabela ou em vazio (nunca no estado de erro), as quatro abas Pendentes, Concluídas, Entrega vencida e Todas aparecem, não há scroll horizontal e não há erro de console.
+- **Regressão que defende:** o endpoint compartilhado com o Blade quebrando só dentro do navegador (os testes de Feature não executam o `fetch` da tela).
+- **Teste:** `tests/Browser/Repair/JobSheetIndexTest.php`
+- **Status: ⬜** _(Pest Browser é só CI; o step nasce advisory em `visual-regression.yml`)_
+
+## UC-JSIDX-13 · A lista não tem violação axe CRITICAL
+- **Persona:** atendente com leitor de tela.
+- **Aceite:** Dado a lista montada · Quando roda o axe · Então zero violação CRITICAL (`assertNoAccessibilityIssues(level: 0)`, o mesmo piso do UC-RPOE-05).
+- **Teste:** `tests/Browser/Repair/JobSheetIndexTest.php`
+- **Status: ⬜**
+
 ---
 
 ## Ainda sem teste (prosa, sem id)
@@ -164,3 +179,4 @@ last_run: "2026-12-21"
 | 07 | `RepairJobSheetIndexContratoTest` | recorte (abas) — decisão [W] 2026-10-02 |
 | 09, 10 | `tests/js/repair-jobsheet-lista.test.tsx` | busca local e recuperação de erro |
 | 11 | `RepairJobSheetIndexContratoTest` + `tests/js/repair-jobsheet-lista.test.tsx` | link da OS e status legível |
+| 12, 13 | `tests/Browser/Repair/JobSheetIndexTest.php` | render no navegador e axe |

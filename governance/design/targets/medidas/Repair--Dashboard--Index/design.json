@@ -1,7 +1,69 @@
 {
-  "url": "http://127.0.0.1:53594/oimpresso.com.html",
+  "url": "http://127.0.0.1:33327/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 87,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 798,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
   "theme": "dark",
-  "assinatura": "OI WR REPAIR · Matriz + 1 filial · 14 folhas · 11 pendentes Assistência técnica administrador Atualizado 09:42 ⌕ Buscar Adicionar folha Painel Produção 11 Folhas de OS 14 Reparos 5 Status 9 Modelos 6 Portal do cliente Configurações 1 folha(s) com entrega vencida Prazo de entrega é o que o cliente ouviu no balcão — vencido sem aviso, ele liga antes de você. Ver as atrasadas Folhas pendentes 11 abertas 2 sem técnico atribuído Concluídas 3 prontas, entregues e devolvidas Entrega vencida 1 folha pendente com data no passado Ticket médio R$ 1.528,33 custo estimado das folhas com orçamento Folhas por status Recebido no balcão 2 Em diagnóstico 2 Orçamento enviado 2 Aguardando peça 2 Em reparo 2 Em teste final 1 Pronto p/ retirada 1 Entregue 1 Sem reparo (devolvido) 1 Folhas por técnico Anderson Prado 3 Bruna Sales 3 Rafael Uchoa 3 Não atribuído 2 Marcas em alta Equipamentos em alta Modelos em alta",
+  "assinatura": "OI WR Ver como o cliente vê Consulta da OS pelo cliente REPAIR · Matriz + 1 filial · 14 folhas · 11 pendentes Assistência técnica administrador Atualizado 09:42 ⌕ Buscar Adicionar folha Painel Bancada 11 Folhas de OS 14 Reparos 14 Status 9 Modelos 6 Portal do cliente Configurações 1 folha(s) com entrega vencida Prazo de entrega é o que o cliente ouviu no balcão — vencido sem aviso, ele liga antes de você. Ver as atrasadas Folhas pendentes 11 abertas 2 sem técnico atribuído Concluídas 3 prontas, entregues e devolvidas Entrega vencida 1 folha pendente com data no passado Ticket médio R$ 1.528,33 custo estimado das folhas com orçamento Folhas por status Recebido no balcão 2 Em diagnóstico 2 Orçamento enviado 2 Aguardando peça 2 Em reparo 2 Em teste final 1 Pronto p/ retirada 1 Entregue 1 Sem reparo (devolvido) 1 Folhas por técnico Anderson Prado 3 Bruna Sales 3 Rafael Uchoa 3 Não atribuído 2 Marcas em alta Equipamentos em alta Modelos em alta Indicadores da OS últimos 90 dias Retorno em garantia 7,4% 2 de 27 OS entregues voltaram Paradas além do prazo 7 OS no fluxo com entrega vencida Etapa mais lenta 4d Aguardando peças Tempo médio por etapa Recebido pra diagnóstico 6,5h Em diagnóstico 19,2h Diagnosticado — aguardando aprovação 2d 5h Aguardando peças 4d Em execução 14,1h Concluído — aguardando retirada 1d 7h Paradas além do prazo, por etapa Aguardando peças 4 Diagnosticado — aguardando aprovação 2 Em execução 1 Produtividade por técnico Anderson Prado média 2d 13h 14 Bruna Lacerda média 3d 3h 11 Sem técnico média 5d 2 OS que chegaram a \"concluído\" na janela. A média vai da abertura da OS até a conclusão.",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 81.5
+  },
   "roles": {
     "kpi": {
       "count": 0,
@@ -24,6 +86,7 @@
         "atalhoTopo": {
           "seletor": ".sb-menu > .sb-item",
           "n": 0,
+          "ocultos": 0,
           "css": null,
           "caixa": null,
           "icone": null
@@ -31,6 +94,7 @@
         "itemGrupo": {
           "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
           "n": 0,
+          "ocultos": 0,
           "css": null,
           "caixa": null,
           "icone": null
@@ -38,6 +102,7 @@
         "grupoHeader": {
           "seletor": ".sb-group-h",
           "n": 0,
+          "ocultos": 0,
           "css": null,
           "caixa": null,
           "icone": null
@@ -45,8 +110,9 @@
         "containerMenu": {
           "seletor": ".sb-menu",
           "n": 1,
+          "ocultos": 0,
           "css": {
-            "height": "525px",
+            "height": "609px",
             "minHeight": "0px",
             "padding": "4px 0px",
             "margin": "0px",
@@ -71,16 +137,23 @@
           },
           "caixa": {
             "w": 55,
-            "h": 525
+            "h": 609
           },
           "icone": {
             "w": 18,
             "h": 18,
             "strokeWidth": "1.6px"
-          }
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
         }
       },
       "atalhos": []
-    }
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
   }
 }

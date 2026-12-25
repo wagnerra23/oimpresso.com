@@ -49,8 +49,13 @@ function w3b6CreateBootstrap(): array
         'user.business_id' => $business->id,
         'user.id' => $user->id,
         'business.id' => $business->id,
-        'business.currency_symbol' => 'R$',
-        'business' => ['id' => $business->id, 'name' => $business->name, 'currency_symbol' => 'R$'],
+        // O login real sempre grava estas chaves; o controller (`isModuleEnabled`) e o layout Blade leem sem guarda.
+        'business' => [
+            'id' => $business->id, 'name' => $business->name, 'currency_symbol' => 'R$',
+            'enabled_modules' => [], 'currency_symbol_placement' => 'before',
+            'date_format' => 'd/m/Y', 'time_format' => 24, 'time_zone' => 'America/Sao_Paulo',
+        ],
+        'currency' => ['code' => 'BRL', 'symbol' => 'R$', 'thousand_separator' => '.', 'decimal_separator' => ','],
         'is_admin' => true,
     ]);
     return [$business, $user];

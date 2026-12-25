@@ -15,6 +15,7 @@ mwart_pattern_reuse:
   blueprint_screenshot_approval: "SYNC_LOG (pendente)"
   derived_screens: [AddParts]
   divergence_from_blueprint: "form add-peças não existe no blueprint OS (assumido fluxo POS) — reuso parcial header+stats apenas"
+related_runbook: memory/requisitos/Repair/RUNBOOK-jobsheet-add-parts.md
 ---
 
 # Page Charter — /repair/job-sheet/add-parts/{id}

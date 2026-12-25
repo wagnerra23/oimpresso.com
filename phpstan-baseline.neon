@@ -9893,30 +9893,6 @@ parameters:
 			path: Modules/Repair/Http/Controllers/RepairSettingsController.php
 
 		-
-			message: '#^Access to an undefined property Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:\$repairUtil\.$#'
-			identifier: property.notFound
-			count: 3
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
-			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
-			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
-			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
 			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:index\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1

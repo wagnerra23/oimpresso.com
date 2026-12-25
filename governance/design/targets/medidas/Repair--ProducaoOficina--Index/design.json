@@ -1,7 +1,69 @@
 {
-  "url": "http://127.0.0.1:53594/oimpresso.com.html",
+  "url": "http://127.0.0.1:43075/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 87,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 738,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
   "theme": "dark",
-  "assinatura": "OI WR REPAIR · Matriz + 1 filial · 14 folhas · 11 pendentes Assistência técnica administrador Atualizado 09:42 ⌕ Buscar Adicionar folha Painel Produção 11 Folhas de OS 14 Reparos 5 Status 9 Modelos 6 Portal do cliente Configurações 1 folha(s) com entrega vencida Prazo de entrega é o que o cliente ouviu no balcão — vencido sem aviso, ele liga antes de você. Ver as atrasadas Folhas pendentes 11 abertas 2 sem técnico atribuído Concluídas 3 prontas, entregues e devolvidas Entrega vencida 1 folha pendente com data no passado Ticket médio R$ 1.528,33 custo estimado das folhas com orçamento Folhas por status Recebido no balcão 2 Em diagnóstico 2 Orçamento enviado 2 Aguardando peça 2 Em reparo 2 Em teste final 1 Pronto p/ retirada 1 Entregue 1 Sem reparo (devolvido) 1 Folhas por técnico Anderson Prado 3 Bruna Sales 3 Rafael Uchoa 3 Não atribuído 2 Marcas em alta Equipamentos em alta Modelos em alta",
+  "assinatura": "OI WR REPAIR · Matriz + 1 filial · 14 folhas · 11 pendentes Assistência técnica administrador Atualizado 09:42 ⌕ Buscar Adicionar folha Painel Bancada 11 Folhas de OS 14 Reparos 14 Status 9 Modelos 6 Portal do cliente Configurações Kanban derivado do status, não um campo novo A coluna vem de repair_statuses.sort_order + is_completed_status (KanbanProductionService). Mover o card grava o status padrão daquela coluna. 14 OS · 1 aguardando aprovação Recepção 2 JS-2026-0418 P2 Roland GR2-540 · Não reconhece crop mark Comunicação Rota Livre 🗓 27/08/2026 JS-2026-0417 P3 Dell Latitude 5440 · Não liga Gráfica Martinho ME 🗓 26/08/2026 Diagnóstico 4 JS-2026-0412 P1 Epson SureColor S60600 · Falha de tinta magenta Studio Vento Sul @ Anderson Prado 🗓 25/08/2026 JS-2026-0410 P2 Dell Latitude 5440 · Superaquecimento Eduardo Pessoa @ Bruna Sales 🗓 25/08/2026 JS-2026-0405 P0 HP Latex 315 · Aquecedor traseiro sem potência Comunicação Rota Livre @ Rafael Uchoa 🗓 24/08/2026 JS-2026-0402 P2 Mimaki CJV150-75 · Corte integrado desalinhado Sinalize Já Ltda @ Anderson Prado 🗓 28/08/2026 Aguardando peças 2 JS-2026-0398 P0 Brother GTX-600 · Canal branco entupido 🔒 blocked Ateliê Casa Forte @ Bruna Sales ⚠ 23/08/2026 JS-2026-0394 P2 Roland GR2-540 · Motor de tração travando 🔒 blocked Gráfica Martinho ME @ Rafael Uchoa 🗓 26/08/2026 Em execução 3 JS-2026-0390 P1 Epson SureColor S60600 · Encoder sujo Studio Vento Sul @ Anderson Prado 🗓 24/08/2026 JS-2026-0386 P3 Dell Latitude 5440 · Teclado com teclas mortas Sinalize Já Ltda @ Bruna Sales 🗓 25/08/2026 JS-2026-0380 P1 Mimaki CJV150-75 · Capping station ressecada Ateliê Casa Forte @ Rafael Uchoa 🗓 24/08/2026 Pronto 3 JS-2026-0371 P2 Roland GR2-540 · Lâmina não desce Comunicação Rota Livre @ Anderson Prado 🗓 22/08/2026 JS-2026-0364 P3 Dell Latitude 5440 · Bateria não carrega Eduardo Pessoa @ Bruna Sales 🗓 18/08/2026 JS-2026-0357 P2 HP Latex 315 · Placa principal em curto Sinalize Já Ltda @ Rafael Uchoa 🗓 14/08/2026",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 36
+  },
   "roles": {
     "kpi": {
       "count": 0,
@@ -24,6 +86,7 @@
         "atalhoTopo": {
           "seletor": ".sb-menu > .sb-item",
           "n": 0,
+          "ocultos": 0,
           "css": null,
           "caixa": null,
           "icone": null
@@ -31,6 +94,7 @@
         "itemGrupo": {
           "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
           "n": 0,
+          "ocultos": 0,
           "css": null,
           "caixa": null,
           "icone": null
@@ -38,6 +102,7 @@
         "grupoHeader": {
           "seletor": ".sb-group-h",
           "n": 0,
+          "ocultos": 0,
           "css": null,
           "caixa": null,
           "icone": null
@@ -45,8 +110,9 @@
         "containerMenu": {
           "seletor": ".sb-menu",
           "n": 1,
+          "ocultos": 0,
           "css": {
-            "height": "525px",
+            "height": "609px",
             "minHeight": "0px",
             "padding": "4px 0px",
             "margin": "0px",
@@ -71,16 +137,23 @@
           },
           "caixa": {
             "w": 55,
-            "h": 525
+            "h": 609
           },
           "icone": {
             "w": 18,
             "h": 18,
             "strokeWidth": "1.6px"
-          }
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
         }
       },
       "atalhos": []
-    }
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
   }
 }

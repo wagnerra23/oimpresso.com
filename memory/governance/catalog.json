@@ -601,6 +601,13 @@
       "exists": true
     },
     {
+      "id": "adr:0192",
+      "type": "adr",
+      "num": "0192",
+      "slug": "0192-auto-faturar-os-venda-jobsheet-observer",
+      "exists": true
+    },
+    {
       "id": "adr:0194",
       "type": "adr",
       "num": "0194",
@@ -8375,7 +8382,7 @@
       "type": "component",
       "module": "Repair",
       "name": "CustomerRepairStatusController",
-      "desc": ""
+      "desc": "só redireciona /repair-status ao /consulta-os"
     },
     {
       "id": "component:Repair/DashboardController",
@@ -8399,6 +8406,13 @@
       "desc": ""
     },
     {
+      "id": "component:Repair/IndicadoresOsService",
+      "type": "component",
+      "module": "Repair",
+      "name": "IndicadoresOsService",
+      "desc": "indicadores da OS lidos do sale_stage_history"
+    },
+    {
       "id": "component:Repair/InstallController",
       "type": "component",
       "module": "Repair",
@@ -8411,6 +8425,27 @@
       "module": "Repair",
       "name": "JobSheetController",
       "desc": ""
+    },
+    {
+      "id": "component:Repair/JobSheetObserver",
+      "type": "component",
+      "module": "Repair",
+      "name": "JobSheetObserver",
+      "desc": "dispara VendaDaOs quando o status legado vira concluído"
+    },
+    {
+      "id": "component:Repair/KanbanProductionService",
+      "type": "component",
+      "module": "Repair",
+      "name": "KanbanProductionService",
+      "desc": "status da empresa → 5 colunas do Kanban"
+    },
+    {
+      "id": "component:Repair/OsDeGarantiaDaDevolucao",
+      "type": "component",
+      "module": "Repair",
+      "name": "OsDeGarantiaDaDevolucao",
+      "desc": "OS de garantia pedida pela devolução de venda"
     },
     {
       "id": "component:Repair/ProducaoOficinaController",
@@ -8441,11 +8476,25 @@
       "desc": ""
     },
     {
+      "id": "component:Repair/RepairStatusChanged",
+      "type": "component",
+      "module": "Repair",
+      "name": "RepairStatusChanged",
+      "desc": "evento da troca de status, ouvido pelo Whatsapp"
+    },
+    {
       "id": "component:Repair/RepairStatusController",
       "type": "component",
       "module": "Repair",
       "name": "RepairStatusController",
       "desc": ""
+    },
+    {
+      "id": "component:Repair/VendaDaOs",
+      "type": "component",
+      "module": "Repair",
+      "name": "VendaDaOs",
+      "desc": "venda da OS concluída (serviço + peças, baixa de estoque) e estorno ao reabrir"
     },
     {
       "id": "component:Restaurante/BookingController",
@@ -9828,7 +9877,7 @@
       "id": "module:Repair",
       "type": "module",
       "module": "Repair",
-      "purpose": "Ciclo de vida da ordem de serviço (recepção, diagnóstico, execução, entrega) sobre transactions.sub_type=repair e job_sheets, com FSM, Kanban de produção e faturamento derivado. Infraestrutura de OS compartilhada entre verticais.",
+      "purpose": "Ordem de serviço de assistência técnica (aparelho, número de série, defeito, técnico, prazo) em repair_job_sheets, com status legado, etapas FSM, Kanban de produção e a venda de reparo (transactions.sub_type=repair) que a OS gera ao concluir.",
       "trust": "L3",
       "owner": "wagner",
       "permission_prefix": "repair.*",
@@ -23384,45 +23433,73 @@
     },
     {
       "from": "module:Repair",
-      "to": "module:Forja",
+      "to": "module:ConsultaOs",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "MCP server admin"
+      "note": "Portal público de consulta de OS"
     },
     {
       "from": "module:Repair",
-      "to": "module:Forja",
+      "to": "module:Financeiro",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "Tasks Jira-style"
+      "note": "Título a receber e baixa"
     },
     {
       "from": "module:Repair",
-      "to": "module:KB",
+      "to": "module:OficinaAuto",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "Conhecimento canônico (ADRs, sessions)"
+      "note": "OS de oficina de veículo (placa, veículo, DVI, aprovação por PIN)"
     },
     {
       "from": "module:Repair",
-      "to": "module:Forja",
-      "type": "dependsOn",
-      "source": "delegatesTo",
-      "note": "MCP server admin"
+      "to": "module:Producao",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "OS por item do pedido de venda"
     },
     {
       "from": "module:Repair",
-      "to": "module:Forja",
-      "type": "dependsOn",
-      "source": "delegatesTo",
-      "note": "Tasks Jira-style"
+      "to": "module:Whatsapp",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Mensagem ao cliente no WhatsApp"
     },
     {
       "from": "module:Repair",
-      "to": "module:KB",
+      "to": "module:ConsultaOs",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "Conhecimento canônico (ADRs, sessions)"
+      "note": "Portal público de consulta de OS"
+    },
+    {
+      "from": "module:Repair",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Título a receber e baixa"
+    },
+    {
+      "from": "module:Repair",
+      "to": "module:OficinaAuto",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "OS de oficina de veículo (placa, veículo, DVI, aprovação por PIN)"
+    },
+    {
+      "from": "module:Repair",
+      "to": "module:Producao",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "OS por item do pedido de venda"
+    },
+    {
+      "from": "module:Repair",
+      "to": "module:Whatsapp",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Mensagem ao cliente no WhatsApp"
     },
     {
       "from": "module:Repair",
@@ -23433,6 +23510,18 @@
     {
       "from": "module:Repair",
       "to": "adr:0080",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Repair",
+      "to": "adr:0143",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Repair",
+      "to": "adr:0192",
       "type": "governedByAdr",
       "source": "related_adrs"
     },
@@ -23462,6 +23551,12 @@
     },
     {
       "from": "module:Repair",
+      "to": "component:Repair/IndicadoresOsService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Repair",
       "to": "component:Repair/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -23469,6 +23564,24 @@
     {
       "from": "module:Repair",
       "to": "component:Repair/JobSheetController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Repair",
+      "to": "component:Repair/JobSheetObserver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Repair",
+      "to": "component:Repair/KanbanProductionService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Repair",
+      "to": "component:Repair/OsDeGarantiaDaDevolucao",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23498,7 +23611,19 @@
     },
     {
       "from": "module:Repair",
+      "to": "component:Repair/RepairStatusChanged",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Repair",
       "to": "component:Repair/RepairStatusController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Repair",
+      "to": "component:Repair/VendaDaOs",
       "type": "hasComponent",
       "source": "contains"
     },

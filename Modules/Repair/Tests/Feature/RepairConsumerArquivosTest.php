@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Arquivos\Entities\Arquivo;
 use Modules\Repair\Entities\JobSheet;
+use Modules\Repair\Tests\Support\JobSheetFixtures;
 
 uses(Tests\TestCase::class);
 
@@ -63,6 +64,8 @@ function repairCriarJobSheet(int $businessId, int $userId): JobSheet
 {
     $js = new JobSheet([
         'business_id'  => $businessId,
+        'contact_id'   => JobSheetFixtures::cliente($businessId, $userId, 'TEST-ARQ029'),
+        'serial_no'    => '',
         'created_by'   => $userId,
         'job_sheet_no' => 'TEST-ARQ029-' . uniqid(),
         'service_type' => 'carry_in',
@@ -98,6 +101,7 @@ afterEach(function () {
                 ->whereIn('id', $ids)
                 ->delete();
         }
+        DB::table('contacts')->where('name', 'TEST-ARQ029')->delete();
     } catch (\Throwable) {
         // ignora — env pode não ter tabelas
     }

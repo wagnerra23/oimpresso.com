@@ -9,6 +9,8 @@ autor: "[C] 2026-09-04"
 last_run: "2026-12-23"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-22 (G-6): a tela mudou em 07/12 (resumo de erros no topo, #12028). Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
+
 # Casos de Uso & Aceite — Configurações do Repair
 
 > **Revalidação 2026-12-23 (lote 1.3 do Repair, `last_run`).** As três telas de configuração passam a

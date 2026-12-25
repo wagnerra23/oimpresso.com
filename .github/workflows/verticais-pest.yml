@@ -1627,6 +1627,17 @@ jobs:
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php \
+            Modules/Repair/Tests/Feature/JobSheetObserverTest.php \
+            Modules/Repair/Tests/Feature/OsDeGarantiaDaDevolucaoTest.php \
+            Modules/Repair/Tests/Feature/ProducaoOficinaTest.php \
+            Modules/Repair/Tests/Feature/ProducaoOficinaVendaDerivadaExpandedTest.php \
+            Modules/Repair/Tests/Feature/RepairConsumerArquivosTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetAddPartsTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetCreateTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetEditTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetShowTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6RepairShowTest.php \
+            tests/Unit/MultiTenant/RepairScopeTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsFalhaVisivelTest.php \
             Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php \

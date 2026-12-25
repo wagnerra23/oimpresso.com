@@ -8,7 +8,7 @@
 | Item | Estado |
 |---|---|
 | Blade legacy | `Modules/Repair/Resources/views/repair/index.blade.php` |
-| Inertia branch | `RepairController::index()` linha ~448 (já existia em flag MWART-0001 — esta wave VALIDA/EXPANDE) |
+| Inertia branch | `RepairController::index()` linha 76 (conferido em `5adfe4dbe8`, 2026-12-22; o número muda com o arquivo, procure pelo nome do método) (já existia em flag MWART-0001 — esta wave VALIDA/EXPANDE) |
 | Flag | `MWART_REPAIR_INDEX` (já existente) |
 | .tsx | `resources/js/Pages/Repair/Index.tsx` (já existente, Sprint 2/MWART-0001) |
 

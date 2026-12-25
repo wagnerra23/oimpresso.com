@@ -17,6 +17,7 @@ related_adrs: [94, 101, 114, 121, 93, 192]
 # oficina-page.jsx é o kanban de VEÍCULO da OficinaAuto → ancora em ServiceOrders/Board (parent OficinaAuto).
 # C não é duplicata de A; o detector latcheava aqui por causa deste anchor errado.
 tier: A
+related_runbook: memory/requisitos/Repair/RUNBOOK-producao-oficina.md
 ---
 
 # Page Charter — /repair/producao-oficina

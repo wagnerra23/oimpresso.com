@@ -20,3 +20,11 @@ gerado_em: 2026-09-06
 | Permissões deste papel | Nenhum painel de permissões; a UI só reflete o gate do Controller (Index.charter.md:43; UC-RSET-04) | Nada — fora do charter. O painel do mockup (repair-page.jsx:407-419; `PERMISSOES`／`PAPEIS` em repair-data.jsx:137-161) é o simulador de papel do protótipo; permissões por papel se gerenciam em `/roles/{id}/edit` (Camada 3, proibicoes.md). |
 | Salvar | 2 botões, um por endpoint, com a nota de permissão (Index.tsx:346-353, 437-441) | Nada — paridade com o botão + nota do mockup (repair-page.jsx:421-422); os dois botões são o contrato dos dois endpoints (Anti-hook l.51). |
 | Atalhos para telas próprias | Seção com links "Status de OS" e "Modelos de dispositivo" (Index.tsx:445-457) | Nada — paridade com as abas do shell do mockup (repair-page.jsx:709-718); é Goal do charter (l.34) e Non-Goal de duplicar (l.41). |
+
+---
+
+## Revalidação 2026-12-22 (auditoria do Repair, lote 5.2)
+
+- Sem mudança: todas as linhas seguem "Nada". **Forma não medida** — o charter declara `related_prototype: n/a` e a tela não tem medida.
+
+Inventário completo, com `arquivo:linha` e a coluna de forma medida: [6telas-index-visual-comparison.md §7](6telas-index-visual-comparison.md). As medidas de 2026-09-18 em `governance/design/targets/medidas/Repair--*` usavam o mesmo `design.json` para as 6 telas e não valem.
