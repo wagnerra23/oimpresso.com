@@ -376,7 +376,7 @@ it('UC-CVRUA-26 licença vencida não trava para sempre: renova, tira com rastro
     $id = $doc('Digitada errada', '2020-01-01');
     ($this->api)('DELETE', "pendencias/{$id}")->assertOk();
     expect(DB::table('comvis_os_pendencias')->where('id', $id)->exists())->toBeFalse()
-        ->and(DB::table('comvis_os_mudancas')->where('os_id', $this->os)->orderBy('id')->get(['tipo', 'motivo', 'user_id'])->map(fn ($m) => (array) $m)->all())->toBe([
+        ->and(DB::table('comvis_os_mudancas')->where('os_id', $this->os)->where('tipo', '!=', 'instalacao_marcada')->orderBy('id')->get(['tipo', 'motivo', 'user_id'])->map(fn ($m) => (array) $m)->all())->toBe([
             ['tipo' => 'documento_alterado', 'motivo' => 'Licença da prefeitura: valia até 26/10/2026, agora vale até 31/01/2027', 'user_id' => $this->user->id],
             ['tipo' => 'pendencia_apagada', 'motivo' => 'Digitada errada (de documento), valia até 01/01/2020, em aberto', 'user_id' => $this->user->id]]);
     ($this->como)($this->ana, 'DELETE', "api/pendencias/{$velha}")->assertForbidden();

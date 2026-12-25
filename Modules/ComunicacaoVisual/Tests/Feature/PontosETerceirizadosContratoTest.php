@@ -235,7 +235,7 @@ it('UC-CVTER-10 mudar o dia confere documento e horário de novo e mantém o lin
     $this->api('POST', "{$rota}/desmarcar", ['motivo' => 'x'])->assertStatus(422);
     $this->semLogin();
     $this->get($link)->assertNotFound();
-    expect(DB::table('comvis_os_mudancas')->where('os_id', $os)->orderBy('id')->pluck('tipo')->all())->toBe(['instalacao_remarcada', 'instalacao_remarcada', 'instalacao_cancelada']);
+    expect(DB::table('comvis_os_mudancas')->where('os_id', $os)->orderBy('id')->pluck('tipo')->all())->toBe(['instalacao_marcada', 'instalacao_remarcada', 'instalacao_remarcada', 'instalacao_cancelada']);
     $daEquipe = $this->novaInstalacao($os, [$this->user->id]);
     $this->api('POST', "terceirizados/servicos/{$daEquipe}/desmarcar", ['motivo' => 'x'])->assertNotFound(); // só serviço de terceirizado
 });

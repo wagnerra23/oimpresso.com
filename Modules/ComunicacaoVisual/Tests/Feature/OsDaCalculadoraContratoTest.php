@@ -134,7 +134,7 @@ it('UC-CVACEP-13 · UC-CVACEP-14 [V0] o link diz o sinal e as parcelas antes, e 
     $this->post("/orcamento-cv/{$token}/aceitar", ['quem' => 'Bia Souza'])->assertSessionHasNoErrors();
     expect($ver($token)['proximos'])->toBe(['arte' => true, 'sinal' => ['pct' => 40.0, 'valor' => 360.0]]);
     $os = (int) DB::table('comvis_os')->where('orcamento_id', $o->id)->value('id');
-    $this->api('POST', "os/{$os}/arte-aprovada", ['quem' => 'Bia'])->assertOk();
+    $this->api('POST', "os/{$os}/arte-aprovada", ['quem' => 'Bia', 'fora' => 'Aprovou pelo WhatsApp'])->assertOk();
     expect($ver($token)['proximos'])->toBe(['arte' => false, 'sinal' => ['pct' => 40.0, 'valor' => 360.0]]);
     // UC-CVACEP-12: a gráfica vê quem aceitou.
     expect(OrcamentoController::paraTela($this->biz->id, $o->id)['aceite'])->toBe(['por' => 'Bia Souza', 'em' => '2026-10-20']);
