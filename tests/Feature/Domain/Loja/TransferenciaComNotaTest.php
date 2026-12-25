@@ -108,7 +108,7 @@ it('UC-VLOJ-660 · a transferência sai e a nota de transferência nasce em rasc
 
     // Na tela da loja, a nota certa; preparar de novo não faz outra.
     $linha = ($this->naTela)($id);
-    expect([$linha['nota']['situacao'], $linha['nota']['cfop'], $linha['cnpj_origem'], $linha['cnpj_destino']])->toBe(['pronta', '5152', '11.222.333/0002-62', '11.222.333/0003-43']);
+    expect([$linha['nota']['situacao'], $linha['nota']['cfop'], $linha['cnpj_origem'], $linha['cnpj_destino']])->toBe(['pronta', '5152', '11.222.333/0002-62', '11.222.333/0003-43']); // pii-allowlist (documento fictício)
     $this->postJson("/loja/notas-de-transferencia/{$id}")->assertOk()->assertJsonPath('nota.situacao', 'pronta');
     expect(($this->rascunho)($id))->toHaveCount(1);
 });

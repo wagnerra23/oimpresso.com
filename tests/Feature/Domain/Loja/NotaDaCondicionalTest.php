@@ -148,7 +148,7 @@ it('UC-VLOJ-655 · sem módulo, sem pacote ou sem cadastro fiscal a condicional 
         'módulo' => app()->bind(RascunhosDeNota::class, SemRascunhosDeNota::class),
         'pacote' => Fiscal::pacote([$this->biz => false]),
         'tributação' => DB::table('nfe_business_configs')->where('business_id', $this->biz)->delete(),
-        'CNPJ' => DB::table('business')->where('id', $this->biz)->update(['cnpj' => '00.000.000/0000-00']),
+        'CNPJ' => DB::table('business')->where('id', $this->biz)->update(['cnpj' => '00.000.000/0000-00']), // pii-allowlist (documento fictício)
     };
     $id = ($this->sair)();
     expect(EstoqueFixture::currentStock($this->peca, 0, $this->loja))->toBe(2.0)->and(($this->rascunho)('condicional_saida', $id))->toBeNull();

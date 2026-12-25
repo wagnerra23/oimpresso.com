@@ -34,7 +34,7 @@ export interface FxPage {
   soComMenu?: boolean;
 }
 
-// 10 sub-páginas do Fiscal (transporte e DAS só onde a tela está ligada) — PR #1 só implementa "nfe" (segunda).
+// 11 sub-páginas do Fiscal (transporte, notas a transmitir e DAS só onde a tela está ligada) — PR #1 só implementa "nfe" (segunda).
 // Restantes apontam pra "#" e ficam disabled visualmente até serem entregues.
 // RÓTULOS E ORDEM SEGUEM O PROTÓTIPO (eixo FORMA · ADR UI-0029: protótipo soberano).
 // Fonte: `prototipo-ui/cowork/Wagner/fiscal-page.jsx` → `FX_TABS` — conferido em 2026-09-09

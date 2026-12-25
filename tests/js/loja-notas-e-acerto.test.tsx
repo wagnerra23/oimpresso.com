@@ -32,7 +32,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); reload.mockReset(); visit.mo
 const nota = (m: Partial<Nota> = {}): Nota => ({ situacao: 'pronta', texto: 'Pronta para você transmitir no Fiscal.', numero: null, emitida_em: null, valor: 65, cfop: '5152', pendencias: [], avisos: [], conferencia: null, ...m });
 
 describe('Notas de transferência', () => {
-  const t = (m: Partial<Transferencia>): Transferencia => ({ id: 1, ref: 'TR-1', data: '2026-12-20', chegou: false, origem: 'Loja A', cnpj_origem: '11.222.333/0002-62', destino: 'Loja B', cnpj_destino: '11.222.333/0003-43', nota: nota(), ...m });
+  const t = (m: Partial<Transferencia>): Transferencia => ({ id: 1, ref: 'TR-1', data: '2026-12-20', chegou: false, origem: 'Loja A', cnpj_origem: '11.222.333/0002-62', destino: 'Loja B', cnpj_destino: '11.222.333/0003-43', nota: nota(), ...m }); // pii-allowlist (documento fictício)
 
   it('UC-NTRAN-01 · mostra a nota de cada uma, o que falta e por que não tem; só oferece preparar onde adianta', async () => {
     const f = responde({ nota: nota() });
@@ -137,7 +137,7 @@ describe('Acerto entre lojas', () => {
     acertos: [{ id: 8, de: '2026-11-01', ate: '2026-11-30', quem: 'Bia', quando: '2026-12-01', operacoes: 4, desfaz: true }, { id: 7, de: '2026-10-01', ate: '2026-10-31', quem: null, quando: '2026-11-01', operacoes: 1, desfaz: false }],
     resumo: { pares: [{ id: 'x|y', deve: 'Loja A', recebe: 'Loja B', valor: 30, linhas: [{ tipo: 'troca', dia: '2026-12-20', documento: 'Crédito pela troca da venda 10', deve: 'Loja A', recebe: 'Loja B', valor: 80, depois: false },
       { tipo: 'credito', dia: '2026-12-21', documento: 'Crédito usado na venda 11', deve: 'Loja B', recebe: 'Loja A', valor: 50, depois: true }] }],
-      lojas: [{ nome: 'Loja B', cnpj: '11.222.333/0003-43', saldo: 30 }, { nome: 'Loja A', cnpj: '11.222.333/0002-62', saldo: -30 }], soma: 0, escondidas: 1, umCnpjSo: false, tipos: { troca: 'Troca ou devolução', credito: 'Crédito de troca usado' } }, ...m });
+      lojas: [{ nome: 'Loja B', cnpj: '11.222.333/0003-43', saldo: 30 }, { nome: 'Loja A', cnpj: '11.222.333/0002-62', saldo: -30 }], soma: 0, escondidas: 1, umCnpjSo: false, tipos: { troca: 'Troca ou devolução', credito: 'Crédito de troca usado' } }, ...m }); // pii-allowlist (documento fictício)
 
   it('UC-ACELJ-01 · acertar mostra o que vai fechar, pede confirmação e manda os números que a pessoa viu', async () => {
     const f = responde({ id: 9 });
