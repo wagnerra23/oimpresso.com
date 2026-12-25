@@ -114,6 +114,7 @@ module: Fisio
 - [RegraProgressao.php](../../../Modules/Fisio/Services/Fibromialgia/RegraProgressao.php)
 - [FilaFiscalDoDia.php](../../../Modules/Fisio/Services/Fiscal/FilaFiscalDoDia.php)
 - [LoteReceitaSaude.php](../../../Modules/Fisio/Services/Fiscal/LoteReceitaSaude.php)
+- [RecebidosPeloFinanceiro.php](../../../Modules/Fisio/Services/Fiscal/RecebidosPeloFinanceiro.php)
 - [FisioAcesso.php](../../../Modules/Fisio/Services/FisioAcesso.php)
 - [FolhaPrograma.php](../../../Modules/Fisio/Services/FolhaPrograma.php)
 - [IdentidadeClinica.php](../../../Modules/Fisio/Services/IdentidadeClinica.php)
@@ -204,6 +205,7 @@ module: Fisio
 - [Questionnaire.php](../../../Modules/Fisio/Entities/Questionnaire.php)
 - [QuestionnaireRequest.php](../../../Modules/Fisio/Entities/QuestionnaireRequest.php)
 - [ReciboSaude.php](../../../Modules/Fisio/Entities/ReciboSaude.php)
+- [ReciboSaudeDaBaixa.php](../../../Modules/Fisio/Entities/ReciboSaudeDaBaixa.php)
 - [Record.php](../../../Modules/Fisio/Entities/Record.php)
 - [ScheduleBlock.php](../../../Modules/Fisio/Entities/ScheduleBlock.php)
 - [Study.php](../../../Modules/Fisio/Entities/Study.php)
@@ -288,6 +290,7 @@ module: Fisio
 - [2026_12_03_100001_create_fisio_escalas_e_jornada.php](../../../Modules/Fisio/Database/Migrations/2026_12_03_100001_create_fisio_escalas_e_jornada.php)
 - [2026_12_04_000002_copia_pacientes_para_o_nucleo.php](../../../Modules/Fisio/Database/Migrations/2026_12_04_000002_copia_pacientes_para_o_nucleo.php)
 - [2026_12_04_100001_token_e_consentimento_apontam_para_o_paciente_do_nucleo.php](../../../Modules/Fisio/Database/Migrations/2026_12_04_100001_token_e_consentimento_apontam_para_o_paciente_do_nucleo.php)
+- [2026_12_25_000100_create_fisio_health_receipts_baixas.php](../../../Modules/Fisio/Database/Migrations/2026_12_25_000100_create_fisio_health_receipts_baixas.php)
 
 ## Seeders
 

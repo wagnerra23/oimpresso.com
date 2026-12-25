@@ -910,3 +910,23 @@ it('UC-JURG-48 · o mesmo prazo enviado duas vezes seguidas entra uma vez, e no 
     $t = ($this->titulos)()->last();
     expect($t->cliente_descricao)->toBe('Cliente Fixture Prazo')->and((string) json_decode($t->metadata, true)['descricao'])->not->toBe('')->not->toBe('Cliente Fixture Prazo');
 });
+
+it('UC-JURG-49 · no caso do escritório, contrato e petição falam de cliente e da ação certa; o da associação não muda', function () {
+    $c = ($this->caso)(['area' => 'civel'], 'Cliente Fixture Peça');
+    $m = Modules\Juridico\Services\ModelosJuridicos::class;
+    expect(array_keys($m::para($c)))->toBe(['procuracao', 'contrato_honorarios', 'peticao_geral'])
+        ->and(json_encode($m::para($c), JSON_UNESCAPED_UNICODE))->not->toContain('associado')->not->toContain('INSS')
+        ->and($m::poderesPadrao($c))->not->toContain('INSS');
+    $texto = fn (string $modelo) => (string) Modules\Juridico\Entities\Documento::query()->where('caso_id', $c->id)->where('modelo', $modelo)->latest('id')->value('texto');
+    $this->post("/juridico/casos/{$c->id}/documentos", ['modelo' => 'contrato_honorarios', 'campos' => ['outorgante_nome' => 'Cliente Fixture Peça', 'outorgante_qualificacao' => 'brasileira', 'objeto' => 'ação de cobrança', 'honorarios' => 'como combinado', 'cidade' => 'Tubarão']])->assertSessionHasNoErrors();
+    expect($texto('contrato_honorarios'))->not->toContain('ASSOCIAÇÃO')->toContain('CLÁUSULA 4 — FORO')->not->toContain('CLÁUSULA 5')->not->toContain("\n\n\n");
+    $p = ['juizo' => 'Vara Cível', 'autor_nome' => 'Cliente Fixture Peça', 'autor_qualificacao' => 'brasileira', 'acao' => 'Ação de cobrança', 'reu' => 'Construtora Fixture, com endereço na Rua Fictícia', 'fatos' => 'f', 'direito' => 'd', 'provas' => 'p', 'pedidos' => 'x', 'valor_causa' => 'mil reais', 'cidade' => 'Tubarão'];
+    $this->post("/juridico/casos/{$c->id}/documentos", ['modelo' => 'peticao_geral', 'campos' => $p])->assertSessionHasNoErrors();
+    expect($texto('peticao_geral'))->toContain('vem propor AÇÃO DE COBRANÇA em face de Construtora Fixture')->not->toContain('SEGURO SOCIAL');
+    $this->post("/juridico/casos/{$c->id}/documentos", ['modelo' => 'recurso_crps', 'campos' => ['cidade' => 'x']])->assertSessionHasErrors('modelo');
+    // Previdenciário no escritório segue com as peças do INSS, agora com "cliente".
+    $prev = ($this->caso)(['area' => 'previdenciario']);
+    expect($m::para($prev))->toHaveKeys(['requerimento_inss', 'recurso_crps', 'peticao_inicial'])->and($m::para($prev)['peticao_inicial']['autor_nome'])->toBe('Nome completo do cliente (autor)');
+    $assoc = (new Caso)->forceFill(['origem' => Caso::ORIGEM_ASSOCIACAO]);
+    expect($m::para($assoc))->toBe(array_diff_key($m::CAMPOS, ['peticao_geral' => 1]))->and($m::poderesPadrao($assoc))->toBe($m::PODERES_PADRAO);
+});

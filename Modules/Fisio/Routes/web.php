@@ -223,6 +223,7 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         // US-FISIO-024: lote do Receita Saúde (CSV do manual v2.1). POST: leva o CPF do profissional.
         Route::post('fiscal/lote-receita-saude', [FiscalController::class, 'lote'])->name('fiscal.lote-receita-saude');
         Route::post('fiscal/recibos/{payment}/enviado', [FiscalController::class, 'marcarEnviado'])->whereNumber('payment')->name('fiscal.recibos.enviado');
+        Route::post('fiscal/recibos/baixa/{baixa}/enviado', [FiscalController::class, 'marcarBaixa'])->whereNumber('baixa')->name('fiscal.recibos.baixa');
 
         // Exportação do prontuário em PDF (UC-FPS-19..20). Leitura: basta `fisio.access`; a exportação fica no activity_log.
         Route::get('pacientes/{id}/prontuario.pdf', [ProntuarioPdfController::class, 'show'])->whereNumber('id')->name('pacientes.prontuario.pdf');

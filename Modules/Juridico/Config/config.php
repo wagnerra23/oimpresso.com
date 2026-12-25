@@ -135,6 +135,7 @@ return [
         'requerimento_inss' => ['rotulo' => 'Requerimento ao INSS', 'versao' => '1.0', 'assinantes' => ['advogado']],
         'recurso_crps' => ['rotulo' => 'Recurso ao CRPS', 'versao' => '1.0', 'assinantes' => ['advogado']],
         'peticao_inicial' => ['rotulo' => 'Petição inicial', 'versao' => '1.0', 'assinantes' => ['advogado']],
+        'peticao_geral' => ['rotulo' => 'Petição inicial (outras ações)', 'versao' => '1.0', 'assinantes' => ['advogado']],
     ],
 
     /*

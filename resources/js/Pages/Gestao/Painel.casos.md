@@ -775,6 +775,11 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-48`.
 - **Status: 🧪**
 
+## UC-JURG-49 · No caso do escritório, contrato e petição falam de cliente e da ação certa; o da associação não muda · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então no caso do escritório, contrato e petição falam de cliente e da ação certa; o da associação não muda.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-49`.
+- **Status: 🧪**
+
 # Cliques ao mesmo tempo · `todas` · US-CLIN-010
 
 ## UC-JUNTOS-01 · Clínica · `must`
