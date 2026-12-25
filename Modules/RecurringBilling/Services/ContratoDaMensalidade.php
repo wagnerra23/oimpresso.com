@@ -169,7 +169,7 @@ final class ContratoDaMensalidade
         $fim = Carbon::parse($sub->next_due_date)->startOfDay();
         $dias = CicloDaAssinatura::dias($sub);
         // No dia do cliente: quem vence no 31 e está em 28/02 teve o ciclo começando em 31/01, e não em 28/01.
-        $inicio = $dias !== null ? $fim->copy()->subDays($dias) : CicloDaAssinatura::avancar($fim, -CicloDaAssinatura::meses(CicloDaAssinatura::de($sub)), DiaDoVencimento::de($sub));
+        $inicio = $dias !== null ? $fim->copy()->subDays($dias) : CicloDaAssinatura::avancar($fim, -CicloDaAssinatura::meses(CicloDaAssinatura::cobrado($sub)), DiaDoVencimento::de($sub));
         $total = (int) $inicio->diffInDays($fim);
         // Só o ciclo que já foi faturado tem acerto: contrato que ainda não teve fatura troca sem conta nenhuma.
         $faturada = $this->ultimaFatura($sub, $inicio);
@@ -240,7 +240,7 @@ final class ContratoDaMensalidade
      * Trocar o dia de vencimento. A próxima cobrança vai para o novo dia, sem pular mês: se o dia já passou neste mês,
      * vai para o seguinte. Com `proporcional`, os dias a mais são cobrados e os a menos creditados.
      *
-     * @return array{de: string, para: string, dias: int, acerto: int}
+     * @return array{de: string, para: string, dias: int, acerto: int, desfaz?: int}  `desfaz`: o que as trocas de antes tinham lançado e deixa de valer
      */
     public function simularDia(int $businessId, int $subId, int $dia, ?Carbon $hoje = null): array
     {
@@ -254,14 +254,15 @@ final class ContratoDaMensalidade
         }
         $atual = Carbon::parse($sub->next_due_date)->startOfDay();
         $hoje = ($hoje ?? Carbon::today())->copy()->startOfDay();
-        // Em teste grátis, a primeira cobrança não vem antes do fim dele: o dia pedido vale no mês seguinte.
-        $piso = $sub->status === 'trialing' && $sub->trial_ends_at?->gt($hoje) ? $sub->trial_ends_at->copy()->startOfDay() : $hoje;
+        // Em teste grátis, a primeira cobrança não vem antes do fim dele: o dia pedido vale no mês seguinte. Pausado no meio, volta ao teste.
+        $noTeste = $sub->status === 'trialing' || ($sub->status === 'paused' && $this->funcoes->ligada($businessId, 'teste_gratis'));
+        $piso = $noTeste && $sub->trial_ends_at?->gt($hoje) ? $sub->trial_ends_at->copy()->startOfDay() : $hoje;
         $novo = $atual->copy()->day(min($dia, $atual->daysInMonth));
         if ($novo->lt($piso)) {
             $novo = CicloDaAssinatura::avancar($novo, 1, $dia);
         }
         $dias = (int) $atual->diffInDays($novo, false);
-        $meses = CicloDaAssinatura::meses(CicloDaAssinatura::de($sub));
+        $meses = CicloDaAssinatura::meses(CicloDaAssinatura::cobrado($sub));
         $cheia = $this->mensalidade($sub);
         $faturada = $this->ultimaFatura($sub, CicloDaAssinatura::avancar($atual, -$meses, DiaDoVencimento::de($sub)));
         // Com desconto na fatura, o dia custa o que o cliente paga por ele. Item e desconto em reais não são por dia.
@@ -273,9 +274,22 @@ final class ContratoDaMensalidade
             || CicloDaAssinatura::avancar(Carbon::parse($sub->start_date), $meses, $sub->start_date->day)->gte($atual);
         $antesDaPrimeira = $comecouAqui && $novo->lte(Carbon::parse($sub->metadata['primeira_combinada'] ?? $atual)->startOfDay()->addMonthNoOverflow())
             && ! Invoice::withTrashed()->where('business_id', $businessId)->where('subscription_id', $sub->id)->exists();
+        // Voltou para dentro do que é só data: os dias que uma troca de antes tinha lançado não são mais devidos.
+        $desfaz = $antesDaPrimeira ? (int) $this->acertosDoDia($sub)->get()->sum(fn (Lancamento $l) => $l->tipo === 'credito' ? -$l->valor_centavos : $l->valor_centavos) : 0;
 
         return ['de' => $atual->toDateString(), 'para' => $novo->toDateString(), 'dias' => $dias,
-            'acerto' => ! $antesDaPrimeira && $this->funcoes->ligada($businessId, 'proporcional') ? (int) round($porDia * $dias) : 0];
+            'acerto' => ! $antesDaPrimeira && $this->funcoes->ligada($businessId, 'proporcional') ? (int) round($porDia * $dias) : 0] + ($desfaz !== 0 ? ['desfaz' => $desfaz] : []);
+    }
+
+    /**
+     * Acertos ainda sem uso de quem nunca teve fatura: sem ciclo faturado, só a troca do dia lança algum.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Lancamento>
+     */
+    private function acertosDoDia(Subscription $sub): \Illuminate\Database\Eloquent\Builder
+    {
+        return Lancamento::query()->where('business_id', $sub->business_id)->where('subscription_id', $sub->id)->where('origem', 'like', 'acerto:%')
+            ->whereNull('encerrado_em')->where('usadas', 0)->where('consumido_centavos', 0);
     }
 
     private function soComPercentual(int $mensalidade, Invoice $fatura): int
@@ -287,7 +301,7 @@ final class ContratoDaMensalidade
         return max(0, $mensalidade - (int) $abate);
     }
 
-    /** @return array{de: string, para: string, dias: int, acerto: int} */
+    /** @return array{de: string, para: string, dias: int, acerto: int, desfaz?: int} */
     public function mudarDia(int $businessId, int $subId, int $dia, ?int $usuario = null, ?Carbon $hoje = null): array
     {
         $this->exigir($businessId, 'proporcional');
@@ -306,7 +320,11 @@ final class ContratoDaMensalidade
                     'descricao' => sprintf('Mudança do vencimento para o dia %d: %d dias a %s', $dia, abs($r['dias']), $r['dias'] > 0 ? 'mais' : 'menos'),
                     'valor_centavos' => abs($r['acerto']), 'vezes' => $r['acerto'] > 0 ? 1 : null, 'origem' => 'acerto:'.Str::uuid(), 'created_by' => $usuario]);
             }
-            $this->registrar($sub, sprintf('Vencimento passou para o dia %d. Próxima cobrança: %s.', $dia, Carbon::parse($r['para'])->format('d/m/Y')),
+            if (isset($r['desfaz'])) {
+                $this->acertosDoDia($sub)->update(['encerrado_em' => now()]);
+            }
+            $this->registrar($sub, sprintf('Vencimento passou para o dia %d. Próxima cobrança: %s.%s', $dia, Carbon::parse($r['para'])->format('d/m/Y'),
+                isset($r['desfaz']) ? ' O acerto de '.self::reais(abs($r['desfaz'])).' da troca anterior deixou de valer.' : ''),
                 SubscriptionEvent::KIND_STATUS, $usuario);
 
             return $r;
@@ -637,6 +655,24 @@ final class ContratoDaMensalidade
                 ? 'Lance como desconto: ele vale depois que outra pessoa aprovar.' : 'Ligue "Itens e descontos" em Contratos, aba Funções, e lance como desconto: ele vale depois que outra pessoa aprovar.'));
         }
         $sub->metadata = ['valor_cheio' => $cheia] + (array) $sub->metadata;
+    }
+
+    /**
+     * Nascer abaixo do plano é desconto como outro qualquer: passa pelo mesmo limite sem aprovação. Noutro prazo, compara o preço
+     * do plano trazido para ele: trimestral de um plano mensal vale três vezes o plano. "A cada tantos dias" cobra no prazo do plano.
+     *
+     * @return array<string, mixed>  o que o contrato novo guarda da conferência
+     */
+    public function conferirCriacao(int $businessId, ?Plan $plano, int $centavos, string $ciclo): array
+    {
+        if ($plano === null) {
+            return [];
+        }
+        $rascunho = new Subscription(['business_id' => $businessId, 'plan_id' => $plano->id, 'metadata' => []]);
+        $vezes = $plano->ciclo === 'custom' ? 1.0 : CicloDaAssinatura::meses($ciclo) / CicloDaAssinatura::meses((string) $plano->ciclo);
+        $this->conferirBaixa($rascunho, (int) round((float) $plano->valor * 100), $centavos, $vezes);
+
+        return (array) $rascunho->metadata;
     }
 
     /** Com a saída marcada não sai mais fatura: não haveria onde cobrar nem creditar a diferença. */

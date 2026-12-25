@@ -750,6 +750,13 @@ Status: 🧪
 - **Regressão que defende:** tela lenta com mil contratos.
 - **Status: 🧪**
 
+## UC-RBSUB-45 · Contrato de antes com prazo diferente do plano · `must` `[V0]`
+- **Aceite:** Dado um contrato com um prazo gravado e o plano com outro, Quando a fatura sai pelo plano, Então a aba Números, a previsão e a fatura única usam o prazo do plano.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-45`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** anual somado todo mês na previsão, ou cobrado de novo no mês seguinte dentro da fatura da matriz.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

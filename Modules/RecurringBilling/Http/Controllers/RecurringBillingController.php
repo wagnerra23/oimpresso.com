@@ -194,20 +194,14 @@ class RecurringBillingController extends Controller
             ? Carbon::today()->addDays((int) $plan->trial_days)->toDateString() : null;
         $primeira = $fimDoTeste !== null ? max($fimDoTeste, Carbon::parse($data['data_proxima_cobranca'])->toDateString()) : $data['data_proxima_cobranca'];
 
-        // Nascer abaixo do plano é desconto como outro qualquer: passa pelo mesmo limite sem aprovação. Noutro prazo, compara o preço
-        // do plano trazido para ele: trimestral de um plano mensal vale três vezes o plano. "A cada tantos dias" cobra no prazo do plano.
-        $rascunho = new Subscription(['business_id' => $businessId, 'plan_id' => $plan?->id, 'metadata' => []]);
-        if ($plan !== null) {
-            $vezes = $plan->ciclo === 'custom' ? 1.0 : CicloDaAssinatura::meses($data['ciclo']) / CicloDaAssinatura::meses(CicloDaAssinatura::daTela((string) $plan->ciclo));
-            try {
-                app(ContratoDaMensalidade::class)->conferirBaixa($rascunho, (int) round((float) $plan->valor * 100), (int) round((float) $data['valor'] * 100), $vezes);
-            } catch (\DomainException $e) {
-                throw ValidationException::withMessages(['valor' => $e->getMessage()]);
-            }
+        try {
+            $conferido = app(ContratoDaMensalidade::class)->conferirCriacao($businessId, $plan, (int) round((float) $data['valor'] * 100), $data['ciclo']);
+        } catch (\DomainException $e) {
+            throw ValidationException::withMessages(['valor' => $e->getMessage()]);
         }
 
         // O contrato e a primeira linha do histórico entram juntos, ou nenhum entra.
-        $sub = DB::transaction(function () use ($businessId, $plan, $data, $fimDoTeste, $primeira, $rascunho, $chave, $request): Subscription {
+        $sub = DB::transaction(function () use ($businessId, $plan, $data, $fimDoTeste, $primeira, $conferido, $chave, $request): Subscription {
             $sub = Subscription::create([
                 'business_id'         => $businessId,
                 'plan_id'             => $plan?->id,
@@ -224,7 +218,7 @@ class RecurringBillingController extends Controller
                     'gateway'     => $data['gateway'] ?? 'inter',
                     'descricao'   => $data['descricao'] ?? null,
                     'created_via' => 'recurring-billing.store',
-                ] + (array) $rascunho->metadata, $data['nota'] ?? null),
+                ] + $conferido, $data['nota'] ?? null),
             ] + ($chave === null ? [] : ['envio_chave' => $chave]) + ($fimDoTeste === null ? [] : ['trial_ends_at' => $fimDoTeste])
               + Subscription::reajusteDeContratoNovo(Carbon::today()->toDateString()));
 

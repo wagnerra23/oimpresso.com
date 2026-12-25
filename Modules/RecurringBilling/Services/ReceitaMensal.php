@@ -46,10 +46,8 @@ final class ReceitaMensal
 
         $regras = self::regras();
 
-        // Contrato que sai pelo preço do plano também sai no prazo do plano.
-        return $contratos->map(fn (Subscription $s, $k) => self::peloPlano($s, $regras) && CicloDaAssinatura::dias($s) === null
-            ? (float) ($valor[$k] / 100 / CicloDaAssinatura::meses(CicloDaAssinatura::daTela((string) $s->plan?->getAttribute('ciclo'))))
-            : CicloDaAssinatura::porMes($s, $valor[$k] / 100))->toBase();
+        return $contratos->map(fn (Subscription $s, $k) => CicloDaAssinatura::porMes($s, $valor[$k] / 100, ! self::peloPlano($s, $regras),
+            CicloDaAssinatura::diasDoPlano($s) !== null && $regras($s, 'ciclo_em_dias')))->toBase();
     }
 
     /**
@@ -100,7 +98,7 @@ final class ReceitaMensal
     {
         $porLicenca = (int) $s->getAttribute('licencas_contratadas') > 0 ? app(ValorDaFatura::class)->porLicenca($s, $regras($s, 'licencas')) : null;
 
-        return $porLicenca ?? (int) round(100 * (self::peloPlano($s, $regras) ? (float) $s->plan?->getAttribute('valor') : InvoiceGeneratorService::efetivo($s)[0]));
+        return $porLicenca ?? (int) round(100 * (self::peloPlano($s, $regras) ? (float) $s->plan?->getAttribute('valor') : InvoiceGeneratorService::valorDaTela($s)));
     }
 
     /** Contrato de antes, com valor ou prazo gravado diferente do plano, numa empresa que não ligou `valor_do_contrato`: vale o plano. */
@@ -149,12 +147,11 @@ final class ReceitaMensal
             if ($proxima[$k] === null || $s->status !== 'active' || ($principal === null && ! in_array((int) $s->getKey(), $comFilial, false))) {
                 continue;
             }
-            $ciclo = (string) CicloDaAssinatura::doPlano(CicloDaAssinatura::de($s));
             if ($principal !== null) {
-                if ($valores->vaiNaDoPrincipal($s, $ciclo)) {
+                if ($valores->vaiNaDoPrincipal($s)) {
                     $junto[$k] = ['principal' => (int) $principal];
                 }
-            } elseif (($filiais = $valores->contratosJuntos($s, $ciclo))->isNotEmpty()) {
+            } elseif (($filiais = $valores->contratosJuntos($s))->isNotEmpty()) {
                 $junto[$k] = ['contratos' => $filiais->count() + 1, 'total' => $proxima[$k] + (int) array_sum(self::proximaFatura($filiais))];
             }
         }

@@ -165,6 +165,61 @@ it('UC-RBCTR-90 · trocar o dia de quem está em teste grátis vale depois do fi
     expect($this->contratos()->simularDia($this->biz, $depois->id, 15)['para'])->toBe('2031-01-15');
 });
 
+it('UC-RBCTR-91 · voltar atrás na troca do dia, antes da primeira fatura, tira o que a troca tinha lançado', function () {
+    $this->ligar(['proporcional', 'itens']);
+    $s = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-01-20']);
+    $outro = $this->contrato();
+    DB::table('rb_lancamentos')->insert(['business_id' => $this->biz, 'subscription_id' => $outro->id, 'tipo' => 'unico', 'origem' => 'acerto:x', 'descricao' => 'Ficticio', 'valor_centavos' => 500, 'vezes' => 1, 'usadas' => 0, 'consumido_centavos' => 0, 'aguarda_aprovacao' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $this->contratos()->lancar($this->biz, $s->id, ['tipo' => 'unico', 'descricao' => 'Implantacao ficticia', 'valor_centavos' => 1000], $this->usuario);
+    $muda = fn (int $dia) => $this->contratos()->mudarDia($this->biz, $s->id, $dia);
+    expect($muda(5))->toBe(['de' => '2031-01-20', 'para' => '2031-02-05', 'dias' => 16, 'acerto' => 0])
+        ->and($muda(28))->toBe(['de' => '2031-02-05', 'para' => '2031-02-28', 'dias' => 23, 'acerto' => 7667])
+        ->and($muda(25)['acerto'])->toBe(-1000);
+    $volta = $this->contratos()->simularDia($this->biz, $s->id, 5);
+    expect($volta)->toBe(['de' => '2031-02-25', 'para' => '2031-02-05', 'dias' => -20, 'acerto' => 0, 'desfaz' => 6667])->and($muda(5))->toBe($volta)
+        ->and(DB::table('rb_subscription_events')->where('subscription_id', $s->id)->orderByDesc('id')->value('body'))->toContain('66,67 da troca anterior deixou de valer');
+    $this->gerar('2031-02-05');
+    expect($this->faturas($s))->toBe([['2031-02-05', '110.00']])
+        ->and(DB::table('rb_lancamentos')->where('subscription_id', $outro->id)->value('encerrado_em'))->toBeNull();
+});
+
+it('UC-RBCTR-92 · pausado no meio do teste grátis, o dia trocado também vale depois do fim dele', function () {
+    $this->ligar(['proporcional', 'teste_gratis']);
+    $s = $this->contrato(['status' => 'paused', 'start_date' => '2031-01-10', 'trial_ends_at' => '2031-01-25', 'next_due_date' => '2031-01-25', 'billing_anchor_date' => '2031-01-25']);
+    expect($this->contratos()->mudarDia($this->biz, $s->id, 15)['para'])->toBe('2031-02-15');
+    app(\Modules\RecurringBilling\Services\AssinaturaService::class)->retomar($this->biz, $s->id);
+    foreach (['2031-01-25', '2031-02-15', '2031-03-15'] as $d) {
+        Carbon::setTestNow("{$d} 03:00:00");
+        app(RotinaDosContratos::class)->rodar($this->biz, Carbon::today());
+        $this->gerar($d);
+    }
+    expect($this->faturas($s))->toBe([['2031-02-15', '100.00'], ['2031-03-15', '100.00']]);
+});
+
+it('UC-RBCTR-92 · quem ficou parado e volta numa data nova pode mudar o dia sem pagar por isso', function () {
+    $this->ligar(['proporcional']);
+    $s = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-01-20']);
+    $this->contratos()->mudarDia($this->biz, $s->id, 25);
+    $s->fresh()->update(['status' => 'paused']);
+    Carbon::setTestNow('2031-05-01 09:00:00');
+    app(\Modules\RecurringBilling\Services\AssinaturaService::class)->retomar($this->biz, $s->id);
+    expect($this->contratos()->mudarDia($this->biz, $s->id, 28))->toBe(['de' => '2031-05-25', 'para' => '2031-05-28', 'dias' => 3, 'acerto' => 0]);
+});
+
+it('UC-RBCTR-93 · a planilha não cria contrato abaixo do limite de desconto do plano, e diz por quê', function () {
+    $this->ligar(['segunda_aprovacao'], ['desconto_sem_aprovacao' => 10]);
+    $this->plano(['name' => 'Plano da planilha', 'valor' => '350.00']);
+    $this->cliente(['name' => 'Ana Ficticia']);
+    $csv = "cliente;plano;valor;ciclo;vencimento\n".implode("\n", array_map(fn ($l) => "Ana Ficticia;{$l};20/02/2031",
+        ['Plano da planilha;50,00;mensal', 'Plano da planilha;50,00;mensal', 'Plano da planilha;350,00;trimestral', 'Plano da planilha;320,00;mensal', 'Plano da planilha;1050,00;trimestral', ';50,00;mensal']));
+    $p = app(\Modules\RecurringBilling\Services\PlanilhaDeContratos::class);
+    $r = $p->importar($this->biz, $csv, true);
+    expect(array_column($r['linhas'], 'situacao'))->toBe(['erro', 'erro', 'erro', 'ok', 'ok', 'ok'])->and($r['criadas'])->toBe(3)
+        ->and($r['linhas'][0]['motivo'])->toContain('passa do limite sem aprovação')->and($r['linhas'][2]['motivo'])->toContain('1.050,00')
+        ->and((int) Subscription::query()->where('business_id', $this->biz)->where('metadata->valor', '320.00')->sole()->metadata['valor_cheio'])->toBe(35000)
+        ->and(array_column($p->importar($this->biz, $csv, true)['linhas'], 'situacao'))->toBe(['erro', 'erro', 'erro', 'repetida', 'repetida', 'repetida']);
+});
+
 it('UC-RBCTR-87 · a primeira cobrança combinada para longe também só muda de data, mas empurrar além de um mês cobra os dias', function () {
     $this->ligar(['proporcional']);
     $longe = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-02-25']);

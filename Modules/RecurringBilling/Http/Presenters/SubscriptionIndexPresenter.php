@@ -197,8 +197,7 @@ class SubscriptionIndexPresenter
         }
         $ativos = $subs->where('status', 'active')->keyBy(fn ($s) => (int) $s->getKey());
 
-        return $filiais->filter(fn ($s) => ($p = $ativos->get((int) $s->contrato_principal_id)) !== null
-            && CicloDaAssinatura::doPlano(CicloDaAssinatura::de($p)) === CicloDaAssinatura::doPlano(CicloDaAssinatura::de($s)))->count();
+        return $filiais->filter(fn ($s) => ($p = $ativos->get((int) $s->contrato_principal_id)) !== null && CicloDaAssinatura::mesmoPrazo($p, $s))->count();
     }
 
     /**

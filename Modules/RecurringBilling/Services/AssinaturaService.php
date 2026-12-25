@@ -255,12 +255,18 @@ class AssinaturaService
                 $novoVencimento = max($novoVencimento, Carbon::parse($sub->getAttribute('trial_ends_at'))->toDateString());
             }
 
+            // Quem ficou parado e volta numa data nova combina a primeira cobrança de novo: o mês livre para mudar o dia conta dela.
+            $meta = ContratosParados::liberar((array) $sub->metadata);
+            if ($novoVencimento !== $anterior) {
+                unset($meta['primeira_combinada']);
+            }
+
             $sub->update([
                 'status'        => $noTeste ? 'trialing' : 'active',
                 'paused_at'     => null,
                 'paused_until'  => null,
                 'next_due_date' => $novoVencimento,
-                'metadata'      => ContratosParados::liberar((array) $sub->metadata),
+                'metadata'      => $meta,
             ]);
 
             Log::info('rb.assinatura.retomada', [

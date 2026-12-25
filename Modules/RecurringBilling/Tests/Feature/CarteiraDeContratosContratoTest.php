@@ -247,6 +247,27 @@ it('UC-RBSUB-42 · contrato de antes que sai pelo preço do plano mostra o preç
     expect([$this->faturas($antigo)[0][1], $this->faturas($prazo)[0][1], $this->faturas($novo)[0][1]])->toBe(['120.00', '1200.00', '100.00']);
 });
 
+it('UC-RBSUB-45 · contrato de antes em plano anual entra um doze avos por mês também na aba Números, e uma vez por ano na previsão', function () {
+    $s = $this->contrato(['plan_id' => $this->plano(['valor' => '1200.00', 'ciclo' => 'yearly']), 'metadata' => json_encode(['valor' => '1200.00', 'ciclo' => 'mensal'])]);
+    $n = app(\Modules\RecurringBilling\Services\NumerosDosContratos::class);
+    expect($n->porMes($s))->toBe(10000)->and(array_sum($n->previsao($this->biz, Carbon::today())))->toBe(120000)->and(($this->kpis)()['mrr'])->toBe(100.0);
+});
+
+it('UC-RBSUB-45 · fatura única junta pelo prazo em que se cobra, não pelo gravado: a anual não entra na mensal, e a tela diz o mesmo', function () {
+    $this->ligar(['fatura_unica', 'ciclo_em_dias']);
+    $matriz = $this->contrato();
+    $anual = $this->contrato(['contrato_principal_id' => $matriz->id, 'plan_id' => $this->plano(['valor' => '1200.00', 'ciclo' => 'yearly']), 'metadata' => json_encode(['valor' => '1200.00', 'ciclo' => 'mensal'])]);
+    $dias = $this->contrato(['contrato_principal_id' => $matriz->id, 'plan_id' => $this->plano(['valor' => '50.00', 'ciclo' => 'custom', 'ciclo_dias' => 45]), 'metadata' => json_encode(['valor' => '50.00', 'ciclo' => 'mensal'])]);
+    $junta = $this->contrato(['contrato_principal_id' => $matriz->id, 'metadata' => json_encode(['valor' => '100.00', 'ciclo' => 'anual'])]);
+    expect(SubscriptionIndexPresenter::computeKpis(app(SubscriptionRepository::class)->allForKpis($this->biz))['next_charge_count'])->toBe(3);
+    $l = collect(($this->linhas)()->json('props.subscriptions.data'))->keyBy('id')->map(fn ($s) => $s['fatura_junta']);
+    expect($l[$matriz->id])->toEqual(['contratos' => 2, 'total' => 200])->and($l[$anual->id])->toBeNull()->and($l[$dias->id])->toBeNull()->and($l[$junta->id])->toBe(['principal' => $matriz->id]);
+    $this->gerar('2031-01-20');
+    $this->gerar('2031-02-20');
+    expect($this->faturas($anual))->toBe([['2031-01-20', '1200.00']])->and($this->faturas($matriz))->toBe([['2031-01-20', '200.00'], ['2031-02-20', '200.00']])
+        ->and($this->faturas($dias))->toBe([['2031-01-20', '50.00']]);
+});
+
 it('UC-RBSUB-43 · fatura única conta uma cobrança e a lateral mostra o total; fatura toda coberta por desconto não ocupa o cartão', function () {
     $this->ligar(['fatura_unica', 'itens']);
     $matriz = $this->contrato();
@@ -277,6 +298,11 @@ it('UC-RBSUB-44 · a carteira por licença lê a função da empresa uma vez, n�
     $dois = $conta();
     foreach (range(1, 6) as $_) { $this->contrato(['licencas_contratadas' => 2, 'preco_por_licenca_centavos' => 5000]); }
     expect($conta())->toBe($dois);
+    $emDias = $this->plano(['ciclo' => 'custom', 'ciclo_dias' => 45]);
+    $this->contrato(['plan_id' => $emDias]);
+    $um = $conta();
+    foreach (range(1, 6) as $_) { $this->contrato(['plan_id' => $emDias]); }
+    expect($conta())->toBe($um);
 });
 
 it('UC-RBSUB-31 · criado em 31/01 vence em 28/02, não em março', function () {
