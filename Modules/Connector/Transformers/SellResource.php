@@ -17,7 +17,7 @@ class SellResource extends JsonResource
     {
         $array = parent::toArray($request);
 
-        foreach ($array['sell_lines'] ?? [] as $key => $value) { // devolução vem sem os itens
+        foreach ($array['sell_lines'] as $key => $value) {
             //check if mapping exists
             if (isset($value['sell_line_purchase_lines'])) {
                 $purchase_lines = [];
