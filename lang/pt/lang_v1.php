@@ -308,7 +308,7 @@ return [
     'card_transaction_details' => 'Detalhes da transação do cartão',
     'client_tax_label' => 'Etiqueta do número de imposto do cliente',
     'cat_code_label' => 'categoria ou rótulo de código HSN',
-    'list_sell_return' => 'lista de devolução',
+    'list_sell_return' => 'Lista de devoluções',
     'sell_return' => 'Venda o retorno',
     'layout_credit_note' => 'Nota de crédito / detalhes do retorno de vendas',
     'cn_heading' => 'Título',

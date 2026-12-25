@@ -10,6 +10,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Button } from '@/Components/ui/button';
+import { Stack } from '@/Components/layout';
 import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { usePage, router, Deferred } from '@inertiajs/react';
 import AbasVendas from '../_components/AbasVendas';
@@ -521,7 +522,7 @@ function ConferenciaFisica({ turno, podeFechar }: { turno: Turno | null; podeFec
           </tr>
         </tbody>
       </table>
-      <div className="grid justify-items-start gap-1.5 px-4 pb-4 pt-3 [&_textarea]:w-full">
+      <Stack gap={2} align="start" className="px-4 pb-4 pt-3 [&_textarea]:w-full">
       <label htmlFor="vc-nota" className="vc-muted">
         Observação de fechamento{precisaNota ? ' (obrigatória: há diferença)' : ''}
       </label>
@@ -538,7 +539,7 @@ function ConferenciaFisica({ turno, podeFechar }: { turno: Turno | null; podeFec
       ) : (
         <p className="vc-empty">Fechar o caixa exige a permissão de fechar caixa.</p>
       )}
-      </div>
+      </Stack>
     </>
   );
 }
@@ -556,7 +557,8 @@ function AbrirTurno({ locais }: { locais: { id: number; nome: string }[] }) {
     router.post('/cash-register', { amount: formatDecimalPtBR(parseDecimalPtBR(troco) ?? 0), location_id: local }, { onFinish: () => setEnviando(false) });
   };
   return (
-    <form onSubmit={abrir} className="grid justify-items-start gap-1.5 px-4 pb-4 pt-3 [&_textarea]:w-full" aria-label="Abrir caixa">
+    <Stack asChild gap={2} align="start" className="px-4 pb-4 pt-3">
+    <form onSubmit={abrir} aria-label="Abrir caixa">
       <label htmlFor="vc-troco">Quanto há de troco na gaveta?</label>
       <input id="vc-troco" className="vc-date" inputMode="decimal" placeholder="0,00" autoFocus value={troco} onChange={e => setTroco(e.target.value)} />
       {locais.length > 1 && (
@@ -572,6 +574,7 @@ function AbrirTurno({ locais }: { locais: { id: number; nome: string }[] }) {
         {enviando ? 'Abrindo…' : 'Abrir caixa e vender'}
       </Button>
     </form>
+    </Stack>
   );
 }
 

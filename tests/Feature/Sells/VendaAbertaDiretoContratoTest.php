@@ -70,6 +70,10 @@ it('UC-VSHOW-31 · a venda manda a nota da linha, que diz as peças da OS', func
     $detalhe = $this->actingAs($user)->withSession(['user.business_id' => $this->biz->id, 'business.id' => $this->biz->id, 'user.id' => $user->id])
         ->get("/sells/{$venda}", ['X-Inertia' => 'true', 'X-Inertia-Version' => $versao, 'X-Inertia-Partial-Component' => 'Sells/Show', 'X-Inertia-Partial-Data' => 'detail'])->assertOk()->json('props.detail');
     expect($detalhe['lines'][0]['note'])->toBe("Banner = 8,00\nAdesivo = 2,00");
+    // Código que só serve para faturar a OS não aparece para quem lê a venda.
+    $sku = new ReflectionMethod(\App\Http\Controllers\SellController::class, 'skuParaMostrar');
+    expect($sku->invoke(app(\App\Http\Controllers\SellController::class), 'CV-MATERIAL'))->toBe('')
+        ->and($sku->invoke(app(\App\Http\Controllers\SellController::class), 'PAST-01'))->toBe('PAST-01');
 });
 
 it('o menu lê os módulos instalados de uma vez só, com a mesma resposta de perguntar um a um', function () {

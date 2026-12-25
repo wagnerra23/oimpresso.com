@@ -14,7 +14,7 @@ module: OficinaAuto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/OficinaAuto/**` + `resources/js/Pages/OficinaAuto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 380 arquivos em 19 papéis.
+**Total mapeado:** 383 arquivos em 19 papéis.
 
 ## Controllers — 22
 
@@ -232,7 +232,7 @@ module: OficinaAuto
 - [Index.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.tsx)
 
-## Componentes / apoio de tela — 53
+## Componentes / apoio de tela — 55
 
 - [DragConfirmDialog.tsx](../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DragConfirmDialog.tsx)
 - [DviInlineEditor.tsx](../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor.tsx)
@@ -245,6 +245,7 @@ module: OficinaAuto
 - [CobrancaOficina.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/CobrancaOficina.tsx)
 - [EntryCheckinFields.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/EntryCheckinFields.tsx)
 - [FiscalSplitCard.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/FiscalSplitCard.tsx)
+- [LinkEmMaos.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/LinkEmMaos.tsx)
 - [ServiceOrderFsmActionPanel.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderFsmActionPanel.tsx)
 - [ServiceOrderItemFormSheet.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderItemFormSheet.tsx)
 - [ServiceOrderItemRow.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderItemRow.tsx)
@@ -271,6 +272,7 @@ module: OficinaAuto
 - [Quilometragem.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/formulario/Quilometragem.tsx)
 - [RelatoDoCliente.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/formulario/RelatoDoCliente.tsx)
 - [partes.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/formulario/partes.tsx)
+- [DonoEModelo.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/DonoEModelo.tsx)
 - [RetornoConsultaPlaca.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/RetornoConsultaPlaca.tsx)
 - [TabelaDeVeiculos.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/TabelaDeVeiculos.tsx)
 - [ConfirmarAcaoDialog.tsx](../../../resources/js/Pages/OficinaAuto/_components/ConfirmarAcaoDialog.tsx)
@@ -328,10 +330,10 @@ module: OficinaAuto
 - [Index.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.casos.md)
 
-## Testes (Pest) — 81
+## Testes (Pest) — 82
 
 - 68 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
-- 13 em [Modules/OficinaAuto/Tests/Feature/Casos/](../../../Modules/OficinaAuto/Tests/Feature/Casos)
+- 14 em [Modules/OficinaAuto/Tests/Feature/Casos/](../../../Modules/OficinaAuto/Tests/Feature/Casos)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 38

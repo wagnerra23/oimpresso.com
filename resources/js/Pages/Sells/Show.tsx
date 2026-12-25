@@ -1086,7 +1086,7 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
         <div className="flex items-center gap-2 px-5 py-3 border-b border-border bg-muted/30">
           <h2 className="font-semibold text-sm">Histórico</h2>
           <span className="ml-auto text-xs text-muted-foreground">
-            Todos os eventos (FSM, pagamentos, atividades)
+            Etapas, pagamentos e anotações
           </span>
         </div>
         <div className="px-5 py-4">

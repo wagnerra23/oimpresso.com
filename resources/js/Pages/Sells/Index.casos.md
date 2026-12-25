@@ -1016,3 +1016,10 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-22`.
 - **Regressão que defende:** a hora da venda somando um dia ao prazo (31d) depois do meio-dia.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-23 · Pagamento em duas formas não parece compra em duas vezes `[V0]` `[must]`
+- **Fonte:** avaliação da demonstração da loja de roupa, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma venda paga parte em dinheiro e parte no cartão · Quando abro a lista · Então leio "Cartão e mais 1" e "2 pagamentos", nunca "Cartão 2×".
+- **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-23`.
+- **Regressão que defende:** a lista contava pagamentos e mostrava como parcelas do cartão.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

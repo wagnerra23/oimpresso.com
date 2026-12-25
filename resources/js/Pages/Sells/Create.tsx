@@ -303,7 +303,9 @@ export default function SellsCreate(props: SellsCreatePageProps) {
 
   // A recusa do servidor (ex.: desconto acima do limite) some quando a pessoa corrige a venda.
   useEffect(() => {
-    if (Object.keys(errors).length > 0) clearErrors();
+    if (Object.keys(errors).length === 0) return;
+    clearErrors();
+    toast.dismiss('venda-recusada');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando a venda muda
   }, [data]);
 
@@ -858,7 +860,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
         // redirecionar pra lista — assim o carrinho fica intacto e o operador
         // corrige sem perder a venda. Mostramos o motivo em toast (8s).
         if (errs.venda) {
-          toast.error(errs.venda, { duration: 8000 });
+          toast.error(errs.venda, { id: 'venda-recusada', duration: 8000 });
         }
         // Erro POR ITEM (estoque/compra: chave 'item.{variation_id}') → rola
         // pra seção de Produtos, onde a linha já fica contornada em vermelho.

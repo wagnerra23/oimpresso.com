@@ -725,7 +725,7 @@ class SellController extends Controller
             'cheque' => ['label' => 'Cheque', 'icon' => 'cheque', 'clearing' => 'compensação'],
             'bank_transfer' => ['label' => 'Transferência', 'icon' => 'transfer', 'clearing' => 'D+0'],
             'other' => ['label' => 'Outro', 'icon' => 'other', 'clearing' => '—'],
-            'advance' => ['label' => 'Vale ou crédito do cliente', 'icon' => 'advance', 'clearing' => '—'],
+            'advance' => ['label' => 'Adiantamento (vale ou crédito)', 'icon' => 'advance', 'clearing' => '—'],
         ];
 
         // Agregações do dia: deferidas (RUNBOOK-caixa §3). As 4 props saem do MESMO
@@ -774,6 +774,12 @@ class SellController extends Controller
             // (fica fora do `only:` do onChangeDate). Defer: agrega cash_register_transactions.
             'turno' => \Inertia\Inertia::defer(fn () => $this->buildCaixaTurnoPayload($business_id, $openCashRegister(), $payMethodLabels)),
         ]);
+    }
+
+    /** Os dois produtos que só servem para faturar a OS da comunicação visual têm código interno: some da venda. */
+    private function skuParaMostrar(?string $sku): string
+    {
+        return in_array($sku, array_filter((array) config('comunicacao-visual.faturamento'), 'is_string'), true) ? '' : (string) $sku;
     }
 
     /**
@@ -1477,6 +1483,7 @@ class SellController extends Controller
                 // US-SELL-COWORK — pagamento: método dominante (último registrado) + número de parcelas (count > 0 amount).
                 \DB::raw('(SELECT method FROM transaction_payments tp_m WHERE tp_m.transaction_id = transactions.id AND tp_m.is_return = 0 ORDER BY tp_m.id DESC LIMIT 1) as last_payment_method'),
                 \DB::raw('(SELECT COUNT(*) FROM transaction_payments tp_i WHERE tp_i.transaction_id = transactions.id AND tp_i.is_return = 0 AND tp_i.amount > 0) as installments_count'),
+                \DB::raw('(SELECT COUNT(DISTINCT tp_f.method) FROM transaction_payments tp_f WHERE tp_f.transaction_id = transactions.id AND tp_f.is_return = 0 AND tp_f.amount > 0) as payment_methods_count'),
                 // Indicador "venda com devolução" — restaura a setinha de retorno que existia
                 // no Blade legado (SellController@index → return_exists, fa-undo) e sumiu no
                 // rewrite Cowork #1032 (incidente 2026-07-03, biz=4 ROTA LIVRE). Critério
@@ -1679,6 +1686,8 @@ class SellController extends Controller
 
                     'payment_method_label' => $paymentMethodLabel,
                     'installments' => (int) ($r->installments_count ?? 0),
+                    // Pago em mais de uma forma: a lista diz isso, em vez de mostrar só a última.
+                    'payment_methods_count' => (int) ($r->payment_methods_count ?? 0),
 
                     // ADR 0192 — Integração Vendas × Oficina (A1 KB-9.75).
                     // Frontend Sells/Index Onda 3 renderiza VdSource pill (Balcão/Oficina/Online)
@@ -2029,7 +2038,7 @@ class SellController extends Controller
             'lines' => $sale->sell_lines->map(fn($l) => [
                 'id' => $l->id,
                 'product_name' => $l->product?->name,
-                'product_sku' => $l->product?->sku,
+                'product_sku' => $this->skuParaMostrar($l->product?->sku),
                 'quantity' => (float) $l->quantity,
                 'unit_price' => (float) $l->unit_price_inc_tax,
                 'discount' => (float) $l->line_discount_amount,
@@ -2877,7 +2886,7 @@ class SellController extends Controller
                         return [
                             'id' => (int) $line->id,
                             'product_name' => optional($line->product)->name ?? '',
-                            'product_sku' => optional($line->variations)->sub_sku ?? '',
+                            'product_sku' => $this->skuParaMostrar(optional($line->variations)->sub_sku),
                             'quantity' => (float) $line->quantity,
                             'unit_price' => (float) $line->unit_price,
                             'discount' => (float) ($line->line_discount_amount ?? 0),

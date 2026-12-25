@@ -404,3 +404,9 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Regressão que defende:** "Tudo certo para entregar" seguido de recusa; foto guardada no disco privado e mostrada quebrada.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php`
 - **Status: 🧪**
+
+## UC-OSH-39 · Mudou de etapa, some o botão da etapa anterior
+- **Aceite:** Dado uma OS em execução · Quando concluo o serviço · Então "Concluir serviço" some na hora e ficam só as ações da etapa nova.
+- **Regressão que defende:** por alguns segundos, "Concluir serviço" seguia ao lado de "Entregar ao cliente" com o serviço já concluído.
+- **Teste:** `tests/js/oficina-etapa-anterior.test.tsx`
+- **Status: 🧪**
