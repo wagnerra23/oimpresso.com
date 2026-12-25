@@ -154,7 +154,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
   const extra = esperandoCliente ? (
     <Button type="button" size="sm" variant="outline" disabled={enviando} onClick={pedirAprovacao}>
       {enviando ? <Loader2 size={13} className="animate-spin" aria-hidden /> : null}
-      Reenviar link ao cliente
+      {data.approval?.link_enviado_em ? 'Reenviar link ao cliente' : 'Enviar link ao cliente'}
     </Button>
   ) : temCobranca && aba !== 'aprovacao' ? (
     <Button type="button" size="sm" variant="outline" onClick={() => setAba('aprovacao')}>
@@ -211,6 +211,12 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
             <Inline>
               {data.vehicle ? <PlacaVeiculo placa={data.vehicle.plate} /> : null}
               <span className="text-xs tabular-nums text-muted-foreground">OS #{data.id}</span>
+              {data.status === 'cancelada' || data.current_stage?.key === 'cancelado' ? <span className="text-xs font-semibold text-destructive-fg">Cancelada</span> : null}
+              {recursos?.retorno_de ? (
+                <Link href={`/oficina-auto/ordens-servico/${recursos.retorno_de.os}`} className="text-xs text-primary underline-offset-2 hover:underline">
+                  Retorno da OS #{recursos.retorno_de.os}{recursos.retorno_de.tipo === 'garantia' ? ', na garantia' : ''}
+                </Link>
+              ) : null}
             </Inline>
             <h2 className="mt-1.5 text-xl font-semibold leading-tight tracking-tight text-foreground">
               {data.vehicle?.nome ?? 'Veículo'}

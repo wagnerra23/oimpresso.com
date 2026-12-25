@@ -65,7 +65,7 @@ describe('OS · cobrança', () => {
     comGate({ cliente: null, valor: 660 }, [{ key: 'cliente', label: 'Cliente informado na OS', type: 'auto', ok: false, blocking: true }])
     const travado = await screen.findByRole<HTMLButtonElement>('button', { name: 'Concluir serviço' })
     expect(travado.disabled).toBe(true)
-    expect(screen.getByRole('heading', { name: 'Falta 1 item para concluir serviço' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Falta 1 item para concluir o serviço' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /mesmo assim/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Informar o cliente/ }).getAttribute('href')).toBe('/oficina-auto/ordens-servico/7/edit')
     cleanup()
