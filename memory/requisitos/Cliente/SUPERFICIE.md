@@ -15,9 +15,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 >
 > **O que isto é:** o módulo `Cliente` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Cliente/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`contacts`, `customer_groups`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 428 arquivos em 18 papéis.
-
-## Controllers — 30
+## Controllers
 
 - [CallLogController.php](../../../Modules/Crm/Http/Controllers/CallLogController.php)
 - [CampaignController.php](../../../Modules/Crm/Http/Controllers/CampaignController.php)
@@ -50,7 +48,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [SellController.php](../../../Modules/Crm/Http/Controllers/SellController.php)
 - [ContactController.php](../../../app/Http/Controllers/ContactController.php)
 
-## Requests (validação) — 16
+## Requests (validação)
 
 - [DeleteProposalRequest.php](../../../Modules/Crm/Http/Requests/DeleteProposalRequest.php)
 - [IndexLeadRequest.php](../../../Modules/Crm/Http/Requests/IndexLeadRequest.php)
@@ -69,12 +67,12 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [UpdateProposalRequest.php](../../../Modules/Crm/Http/Requests/UpdateProposalRequest.php)
 - [UpdateScheduleRequest.php](../../../Modules/Crm/Http/Requests/UpdateScheduleRequest.php)
 
-## Middleware — 2
+## Middleware
 
 - [CheckContactLogin.php](../../../Modules/Crm/Http/Middleware/CheckContactLogin.php)
 - [ContactSidebarMenu.php](../../../Modules/Crm/Http/Middleware/ContactSidebarMenu.php)
 
-## Services — 16
+## Services
 
 - [AgendaDeTarefasDoCrm.php](../../../Modules/Crm/Services/AgendaDeTarefasDoCrm.php)
 - [BrLookupService.php](../../../Modules/Crm/Services/BrLookupService.php)
@@ -93,7 +91,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [ProposalService.php](../../../Modules/Crm/Services/ProposalService.php)
 - [ScheduleService.php](../../../Modules/Crm/Services/ScheduleService.php)
 
-## Models / Entities — 16
+## Models / Entities
 
 - [Campaign.php](../../../Modules/Crm/Entities/Campaign.php)
 - [CrmCallLog.php](../../../Modules/Crm/Entities/CrmCallLog.php)
@@ -112,7 +110,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [Contact.php](../../../app/Contact.php)
 - [CustomerGroup.php](../../../app/CustomerGroup.php)
 
-## Console / Commands — 5
+## Console / Commands
 
 - [CriarFormularioCapturaCommand.php](../../../Modules/Crm/Console/Commands/CriarFormularioCapturaCommand.php)
 - [CrmHealthCommand.php](../../../Modules/Crm/Console/Commands/CrmHealthCommand.php)
@@ -120,17 +118,17 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [CreateRecursiveFollowup.php](../../../Modules/Crm/Console/CreateRecursiveFollowup.php)
 - [SendScheduleNotification.php](../../../Modules/Crm/Console/SendScheduleNotification.php)
 
-## Providers — 2
+## Providers
 
 - [CrmServiceProvider.php](../../../Modules/Crm/Providers/CrmServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Crm/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Crm/Routes/api.php)
 - [web.php](../../../Modules/Crm/Routes/web.php)
 
-## Migrations (schema) — 30
+## Migrations (schema)
 
 - [2020_03_19_130231_add_contact_id_to_users_table.php](../../../Modules/Crm/Database/Migrations/2020_03_19_130231_add_contact_id_to_users_table.php)
 - [2020_03_27_133605_create_schedules_table.php](../../../Modules/Crm/Database/Migrations/2020_03_27_133605_create_schedules_table.php)
@@ -163,16 +161,16 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [2026_10_27_120000_add_chamado_garantia_sla_to_crm_schedules.php](../../../Modules/Crm/Database/Migrations/2026_10_27_120000_add_chamado_garantia_sla_to_crm_schedules.php)
 - [2026_10_27_120000_add_origem_utm_e_formularios_captura_crm.php](../../../Modules/Crm/Database/Migrations/2026_10_27_120000_add_origem_utm_e_formularios_captura_crm.php)
 
-## Seeders — 1
+## Seeders
 
 - [CrmDatabaseSeeder.php](../../../Modules/Crm/Database/Seeders/CrmDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Crm/Config/config.php)
 - [retention.php](../../../Modules/Crm/Config/retention.php)
 
-## Views (Blade) — 82
+## Views (Blade)
 
 - [create.blade.php](../../../Modules/Crm/Resources/views/booking/create.blade.php)
 - [index.blade.php](../../../Modules/Crm/Resources/views/booking/index.blade.php)
@@ -257,7 +255,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [subscriptions.blade.php](../../../resources/views/contact/partials/subscriptions.blade.php)
 - [show.blade.php](../../../resources/views/contact/show.blade.php)
 
-## Telas (Inertia/React) — 23
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Campanhas/Index.tsx)
@@ -283,7 +281,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [Map.tsx](../../../resources/js/Pages/Cliente/Map.tsx)
 - [Show.tsx](../../../resources/js/Pages/Cliente/Show.tsx)
 
-## Componentes / apoio de tela — 50
+## Componentes / apoio de tela
 
 - [DrawerAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/DrawerAcompanhamento.tsx)
 - [FormAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/FormAcompanhamento.tsx)
@@ -316,6 +314,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [IdentificacaoTab.tsx](../../../resources/js/Pages/Cliente/_drawer/IdentificacaoTab.tsx)
 - [OssTab.tsx](../../../resources/js/Pages/Cliente/_drawer/OssTab.tsx)
 - [PlacasMainTab.tsx](../../../resources/js/Pages/Cliente/_drawer/PlacasMainTab.tsx)
+- [TamanhosDaCliente.tsx](../../../resources/js/Pages/Cliente/_drawer/TamanhosDaCliente.tsx)
 - [ClienteForm.tsx](../../../resources/js/Pages/Cliente/_form/ClienteForm.tsx)
 - [ClienteRail.tsx](../../../resources/js/Pages/Cliente/_form/ClienteRail.tsx)
 - [DadosFiscaisBRSection.tsx](../../../resources/js/Pages/Cliente/_form/DadosFiscaisBRSection.tsx)
@@ -324,19 +323,22 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [ActionsMenu.tsx](../../../resources/js/Pages/Cliente/_show/ActionsMenu.tsx)
 - [ActivitiesTab.tsx](../../../resources/js/Pages/Cliente/_show/ActivitiesTab.tsx)
 - [AddDiscountModal.tsx](../../../resources/js/Pages/Cliente/_show/AddDiscountModal.tsx)
+- [AutorizadosCrediario.tsx](../../../resources/js/Pages/Cliente/_show/AutorizadosCrediario.tsx)
 - [ContactPicker.tsx](../../../resources/js/Pages/Cliente/_show/ContactPicker.tsx)
+- [DadosPessoaisDoCliente.tsx](../../../resources/js/Pages/Cliente/_show/DadosPessoaisDoCliente.tsx)
 - [DocumentsTab.tsx](../../../resources/js/Pages/Cliente/_show/DocumentsTab.tsx)
 - [LedgerTab.tsx](../../../resources/js/Pages/Cliente/_show/LedgerTab.tsx)
 - [MensalidadesRecorrencia.tsx](../../../resources/js/Pages/Cliente/_show/MensalidadesRecorrencia.tsx)
 - [PaymentsTab.tsx](../../../resources/js/Pages/Cliente/_show/PaymentsTab.tsx)
 - [PessoasContatoTab.tsx](../../../resources/js/Pages/Cliente/_show/PessoasContatoTab.tsx)
+- [ReceberDividaDialog.tsx](../../../resources/js/Pages/Cliente/_show/ReceberDividaDialog.tsx)
 - [RewardPointsTab.tsx](../../../resources/js/Pages/Cliente/_show/RewardPointsTab.tsx)
 - [RiscoClienteCard.tsx](../../../resources/js/Pages/Cliente/_show/RiscoClienteCard.tsx)
 - [SalesTab.tsx](../../../resources/js/Pages/Cliente/_show/SalesTab.tsx)
 - [SubscriptionsTab.tsx](../../../resources/js/Pages/Cliente/_show/SubscriptionsTab.tsx)
 - [VehiclesTab.tsx](../../../resources/js/Pages/Cliente/_show/VehiclesTab.tsx)
 
-## Charters (lei da tela) — 23
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Campanhas/Index.charter.md)
@@ -362,7 +364,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [Map.charter.md](../../../resources/js/Pages/Cliente/Map.charter.md)
 - [Show.charter.md](../../../resources/js/Pages/Cliente/Show.charter.md)
 
-## Casos (contrato UC) — 23
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Campanhas/Index.casos.md)
@@ -388,12 +390,12 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [Map.casos.md](../../../resources/js/Pages/Cliente/Map.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Cliente/Show.casos.md)
 
-## Testes (Pest) — 51
+## Testes (Pest)
 
-- 51 em [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
+- [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 54
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [ClienteProximaAcaoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteProximaAcaoAgent.php)
 - [ClienteResumoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteResumoAgent.php)

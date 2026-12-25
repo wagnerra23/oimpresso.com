@@ -32,6 +32,9 @@ use Modules\RecurringBilling\Events\InvoicePaid;
  */
 final class BaixarTituloDaFaturaRecorrente
 {
+    /** Começo da observação da baixa: por ela o saldo da conta sabe que o crédito já veio pelo aviso do banco. */
+    public const OBSERVACAO = 'Auto-baixa fatura recorrente #';
+
     public function handle(InvoicePaid $event): void
     {
         try {
@@ -125,7 +128,7 @@ final class BaixarTituloDaFaturaRecorrente
                 'meio_pagamento'    => $meio,
                 'idempotency_key'   => $idemKey,
                 'cobranca_id'       => $cobranca?->id,
-                'observacoes'       => 'Auto-baixa fatura recorrente #'.$faturaId,
+                'observacoes'       => self::OBSERVACAO.$faturaId,
                 'created_by'        => $autor,
             ]);
 

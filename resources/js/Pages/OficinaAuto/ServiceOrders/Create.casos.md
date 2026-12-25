@@ -182,3 +182,8 @@ related_cu: [CU-OFI-04, CU-OFI-07, CU-OFI-15, CU-OFI-19]
 - **Aceite:** Dado que a empresa ligou a função · Quando escolhe o veículo ou o cliente · Então vê dívida vencida, garantia, serviço recusado antes e revisão vencida, sem ser impedido de abrir · E km menor que o da última visita é recusado até marcar que conferiu o painel · E na empresa sem função ligada a tela não pede nada a mais.
 - **Teste:** `tests/js/oficina-recursos.test.tsx` + `Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php` + `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php`
 - **Status: 🧪**
+
+## UC-OCR-20 · Cliente novo sem sair da OS
+- **Aceite:** Dado a Nova OS (ou a edição, antes de faturar) · Quando toca em "Cadastrar cliente novo" · Então cadastra na gaveta e volta com ele escolhido, sem perder o que já preencheu.
+- **Teste:** `tests/js/oficina-percurso-demonstracao.test.tsx`
+- **Status: 🧪**

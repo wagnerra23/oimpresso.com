@@ -448,6 +448,10 @@ class PurchaseController extends Controller
         $user = auth()->user();
 
         return Inertia::render('Purchase/Create', [
+            // Compra em parcelas (null com a chave `parcelas_na_compra` desligada).
+            'parcelas_compra' => app(\App\Services\Loja\ParcelasDaCompra::class)->props((int) $business_id),
+            // Packs de fábrica para abrir na grade (vazio com a chave `pack_na_compra` desligada).
+            'packs' => app(\App\Services\Loja\PacksDaLoja::class)->paraEscolher((int) $business_id),
             'business_locations' => $business_locations,
             'taxes' => $taxes->map(fn ($t) => [
                 'id' => $t->id,
@@ -733,6 +737,8 @@ class PurchaseController extends Controller
 
             //update payment status
             $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+            // Uma conta a pagar por parcela (chave `parcelas_na_compra`; desligada, não faz nada).
+            app(\App\Services\Loja\ParcelasDaCompra::class)->naCriacao($transaction, $request->input('parcelas_compra'));
 
             if (! empty($transaction->purchase_order_ids)) {
                 $this->transactionUtil->updatePurchaseOrderStatus($transaction->purchase_order_ids);
@@ -765,6 +771,10 @@ class PurchaseController extends Controller
             $output = ['success' => 0,
                 'msg' => __('messages.something_went_wrong'),
             ];
+            // Parcelas que não fecham: a pessoa volta para a compra que digitou, com o motivo.
+            if ($e instanceof \App\Services\Sells\PlanoDeParcelasInvalido) {
+                return back()->withErrors(['parcelas_compra' => $e->getMessage()])->with('status', ['success' => 0, 'msg' => $e->getMessage()]); // @phpstan-ignore return.type
+            }
         }
 
         return redirect('purchases')->with('status', $output);
@@ -958,6 +968,8 @@ class PurchaseController extends Controller
             'precos_propostos' => Inertia::defer(fn () => app()->bound(\App\Contracts\Compras\PropostasDePreco::class)
                 ? app(\App\Contracts\Compras\PropostasDePreco::class)->daCompra((int) $purchase->business_id, (int) $purchase->id)
                 : null),
+            // Markup da loja, em %, para sugerir o preço de venda (null = chave `markup_na_compra` desligada ou compra por receber).
+            'markup_na_compra' => $purchase->status === 'received' ? app(\App\Services\Loja\RegrasDaLoja::class)->valor((int) $purchase->business_id, \App\Services\Loja\MarkupNaCompra::REGRA) : null,
             'permissions' => [
                 'update' => $user->can('purchase.update'),
                 'delete' => $user->can('purchase.delete'),
@@ -1053,6 +1065,12 @@ class PurchaseController extends Controller
         //Check if subscribed or not
         if (! $this->moduleUtil->isSubscribed($business_id)) {
             return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\PurchaseController::class, 'index']));
+        }
+
+        // Consignado do fornecedor: editar aqui recalcularia o total e criaria a dívida que ele não tem.
+        $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava(Transaction::where('business_id', $business_id)->find($id));
+        if ($trava !== null) {
+            return back()->with('status', ['success' => 0, 'msg' => $trava]); // @phpstan-ignore return.type
         }
 
         //Check if the transaction can be edited or not.
@@ -1185,49 +1203,60 @@ class PurchaseController extends Controller
         $currency_details
     ) {
         $user = auth()->user();
+        // US-COM-037: a tela mostra e devolve na unidade em que o item foi comprado e na moeda da compra; quem multiplica
+        // é o update(). O edit() já converteu a linha para a unidade dela.
+        $cambio = \App\Services\Compras\EdicaoDaCompra::cambio($purchase);
+        $naMoeda = fn ($valor): float => (float) ($valor ?? 0) / $cambio;
 
-        $purchaseLines = $purchase->purchase_lines->map(function ($line) {
+        $purchaseLines = $purchase->purchase_lines->map(function ($line) use ($business_id, $naMoeda) {
             $product = $line->product;
-            $variation = $line->variations;
+            $unidade = \App\Services\Compras\EdicaoDaCompra::unidade($line, $business_id);
 
             return [
                 'id' => $line->id,
                 'product_name' => $product?->name ?? '',
                 'product_id' => $line->product_id,
                 'variation_id' => $line->variation_id,
-                'unit_id' => $product?->unit_id,
-                'unit_name' => $product?->unit?->short_name ?? 'un',
+                'product_unit_id' => $product?->unit_id,
+                'sub_unit_id' => $unidade?->id,
+                'unit_name' => $unidade->short_name ?? $product?->unit?->short_name ?? 'un',
                 'quantity' => (float) $line->quantity,
-                'pp_without_discount' => (float) ($line->pp_without_discount ?? 0),
+                'pp_without_discount' => $naMoeda($line->pp_without_discount),
                 'discount_percent' => (float) ($line->discount_percent ?? 0),
-                'item_tax' => (float) ($line->item_tax ?? 0),
+                'item_tax' => $naMoeda($line->item_tax),
                 'tax_id' => $line->tax_id,
-                'purchase_price' => (float) ($line->purchase_price ?? 0),
-                'purchase_price_inc_tax' => (float) ($line->purchase_price_inc_tax ?? 0),
+                'purchase_price' => $naMoeda($line->purchase_price),
+                'purchase_price_inc_tax' => $naMoeda($line->purchase_price_inc_tax),
             ];
         })->values();
 
         return Inertia::render('Purchase/Edit', [
+            // Compra em parcelas (null com a chave `parcelas_na_compra` desligada).
+            'parcelas_compra' => app(\App\Services\Loja\ParcelasDaCompra::class)->props((int) $business_id, (int) $purchase->id),
             'purchase' => [
                 'id' => $purchase->id,
                 'ref_no' => $purchase->ref_no ?? '',
                 'status' => $purchase->status,
                 'contact_id' => $purchase->contact_id,
                 'contact_name' => $purchase->contact?->name ?? '',
-                'transaction_date' => optional($purchase->transaction_date)->format('Y-m-d H:i:s'),
+                // A data vem do banco como texto: `optional(...)->format()` devolvia nulo e o campo abria vazio.
+                'transaction_date' => (string) $purchase->getRawOriginal('transaction_date'),
                 'location_id' => $purchase->location_id,
                 'discount_type' => $purchase->discount_type ?? 'fixed',
-                'discount_amount' => (float) ($purchase->discount_amount ?? 0),
+                'discount_amount' => $purchase->discount_type === 'percentage' ? (float) $purchase->discount_amount : $naMoeda($purchase->discount_amount),
                 'tax_id' => $purchase->tax_id,
-                'tax_amount' => (float) ($purchase->tax_amount ?? 0),
-                'shipping_charges' => (float) ($purchase->shipping_charges ?? 0),
+                'tax_amount' => $naMoeda($purchase->tax_amount),
+                'shipping_charges' => $naMoeda($purchase->shipping_charges),
                 // As 4 posições, sempre: a tela devolve cada uma no salvar, senão o update() as zera
                 // (UC-PUREDT-09).
-                'additional_expenses' => $this->despesasAdicionaisDaCompra($purchase, false),
+                'additional_expenses' => array_map(
+                    fn (array $d): array => ['value' => $naMoeda($d['value'] ?? 0)] + $d,
+                    $this->despesasAdicionaisDaCompra($purchase, false)
+                ),
                 'additional_notes' => $purchase->additional_notes,
-                'exchange_rate' => (float) ($purchase->exchange_rate ?? 1),
-                'total_before_tax' => (float) ($purchase->total_before_tax ?? 0),
-                'final_total' => (float) ($purchase->final_total ?? 0),
+                'exchange_rate' => $cambio,
+                'total_before_tax' => $naMoeda($purchase->total_before_tax),
+                'final_total' => $naMoeda($purchase->final_total),
                 'purchase_lines' => $purchaseLines,
             ],
             'business_locations' => $business_locations,
@@ -1274,11 +1303,17 @@ class PurchaseController extends Controller
         $this->assertPurchaseLinesBelongTo($request, (int) $id);
         $this->assertPurchaseOrderRefsBelongTo($request); // US-COM-029
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
+        // UC-VLOJ-22: a edição não troca a loja da compra; o que vale é a loja dela.
+        $empresa = (int) $request->session()->get('user.business_id');
+        $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava(Transaction::where('business_id', $empresa)->find($id));
+        abort_if($trava !== null, 422, (string) $trava);
 
         $business_id = (int) request()->session()->get('user.business_id');
         // Só compra desta empresa (US-ESTOQUE-006): sem o tipo, o id de uma venda entrava aqui e a venda era
         // regravada como compra. Fora do try: outra empresa ou outro tipo é 404.
         $atual = Transaction::where('business_id', $business_id)->where('type', 'purchase')->findOrFail($id);
+        // US-COM-037: o que a tela não mandou fica como está gravado (unidade, câmbio, lote, validade, pedido, campos próprios).
+        $request->merge(app(\App\Services\Compras\EdicaoDaCompra::class)->completar($atual, $request->all()));
         $porta = app(PortaDoMovimento::class);
         $porta->filial($business_id, $atual->location_id);
         if ($request->has('contact_id')) { // sem o campo, a edição mantém o fornecedor gravado
@@ -1376,6 +1411,8 @@ class PurchaseController extends Controller
             //Update transaction payment status
             $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id);
             $transaction->payment_status = $payment_status;
+            // Parcelas da compra: sem parcela paga, refaz; com parcela paga, recusa mudar (chave `parcelas_na_compra`).
+            app(\App\Services\Loja\ParcelasDaCompra::class)->naEdicao($transaction, $request->has('parcelas_compra'), $request->input('parcelas_compra'));
 
             $purchases = $request->input('purchases');
 
@@ -1412,8 +1449,9 @@ class PurchaseController extends Controller
             $output = ['success' => 0,
                 'msg' => $e->getMessage(),
             ];
+            $erros = $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido ? ['parcelas_compra' => $e->getMessage()] : [];
 
-            return back()->with('status', $output);
+            return back()->withErrors($erros)->with('status', $output);
         }
 
         return redirect('purchases')->with('status', $output);
@@ -1455,6 +1493,12 @@ class PurchaseController extends Controller
                                 ->where('type', 'purchase')
                                 ->with(['purchase_lines'])
                                 ->firstOrFail();
+
+                // Consignado que já vendeu, devolveu ou foi acertado não some por aqui.
+                $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($transaction, true);
+                if ($trava !== null) {
+                    return ['success' => false, 'msg' => $trava]; // @phpstan-ignore return.type (o destroy devolve lista ao JSON desde sempre)
+                }
 
                 //Check if lot numbers from the purchase is selected in sale
                 if (request()->session()->get('business.enable_lot_number') == 1 && $this->transactionUtil->isLotUsed($transaction)) {

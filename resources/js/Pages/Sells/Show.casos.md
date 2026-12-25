@@ -8,6 +8,15 @@ owner: wagner
 last_run: "2026-12-25"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela juntou o crediário da loja com o prazo de cancelar da SEFAZ. Os cinco testes de contrato da tela
+     (SellsShow*ContratoTest, UC-VSHOW-01 a 08, 17, 22 a 26 e 28) foram reexecutados e passam. Nenhum UC muda de texto. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário. A venda em parcelas mostra as parcelas, quem retirou e imprime carnê e promissória
+     (UC-VLOJ-133 e 137). Venda sem parcelas fica igual. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): esta tela, com a chave `cupom_de_presente` ligada, o menu Imprimir ganha "Cupom de presente" (UC-TROCP-03, em `SellReturn/Presente.casos.md`).
+     Desligada, o menu é o de antes. Nenhum UC muda de texto ou de status. -->
+
 <!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: desde 11/12 a tela ganhou só as linhas de item sem cadastro da venda importada (UC-VSHOW-28); os totais e os pagamentos seguem iguais. Nenhum UC desta tela muda
 de texto ou de status. Os casos novos do QA são do servidor e nascem com teste próprio. -->
 
@@ -142,6 +151,13 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 - **Âncora:** decisão [W] 2026-12-15, "2A" (`memory/decisions/proposals/2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md`).
 - **Teste:** `tests/Feature/Sells/SellsShowItensTextoContratoTest.php` — `UC-VSHOW-28`.
 - **Status: 🧪** — roda na lane `sells-pest`.
+
+## UC-VSHOW-41 · Antes de emitir a NF-e, a prévia é o XML de verdade e avisa o que conferir · `must`
+
+Status: 🧪 (nasce sem run). Até 2026-12-24 o segundo passo da janela mostrava um XML inventado na tela.
+**Dado** uma venda fechada, **quando** avanço para a prévia, **então** o XML vem do mesmo código da emissão, sem gastar número
+nem enviar, e a janela avisa nota do mesmo cliente e valor nos últimos 7 dias, nota já autorizada e preço 5 vezes acima ou abaixo do cadastro.
+- **Teste:** `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — `UC-VSHOW-41`.
 
 ## UC-VSHOW-08 · O orçamento aberto mostra se o custo mudou desde que foi feito
 - **Persona:** Wagner — *"o que é negociado nunca é o que é empregado"*: ao reabrir um orçamento, quer ver com que custo ele foi calculado e quanto da margem sobrou com o custo de hoje.
@@ -309,7 +325,7 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 - **Status: 🧪** — roda na lane `sells-pest`.
 
 ## UC-VCAN-11 · Nota fora do prazo recusa o cancelamento e a venda fica como estava `[must]`
-- **Aceite:** Dado uma NF-e com mais de 168 horas ou NFC-e com mais de 24 horas · Quando a venda é cancelada · Então a recusa diz o prazo, a venda segue `final`, o estoque não volta e nenhum job sai.
+- **Aceite:** Dado uma NF-e ou NFC-e depois do prazo que a SEFAZ do estado aceita (24 horas e 30 minutos, salvo o estado com prazo próprio em `nfebrasil.prazo_cancelamento`) · Quando a venda é cancelada · Então a recusa diz o prazo, a venda segue `final`, o estoque não volta e nenhum job sai.
 - **Teste:** `tests/Feature/Sells/CancelamentoDaVendaContratoTest.php` — `UC-VCAN-11`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 

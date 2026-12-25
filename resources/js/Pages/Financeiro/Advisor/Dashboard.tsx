@@ -28,6 +28,7 @@ interface ClienteCard {
   has_consent: boolean;
   url_unificado: string;
   url_relatorios: string;
+  url_cliente?: string | null;
 }
 
 interface Props {
@@ -180,6 +181,14 @@ function Dashboard({ advisor, clientes, total_clientes }: Props) {
                     )}
 
                     <div className="flex flex-wrap gap-2">
+                      {c.url_cliente ? (
+                        <Button asChild variant="default" size="sm">
+                          <Link href={c.url_cliente} aria-label={`Resultado do mês de ${c.business_name}`}>
+                            <Icon name="file-text" size={16} />
+                            Resultado do mês
+                          </Link>
+                        </Button>
+                      ) : (<>
                       {c.can_view_unificado && (
                         <Button asChild variant="default" size="sm">
                           <Link href={c.url_unificado} aria-label={`Visão Unificada de ${c.business_name}`}>
@@ -196,6 +205,7 @@ function Dashboard({ advisor, clientes, total_clientes }: Props) {
                           </Link>
                         </Button>
                       )}
+                      </>)}
                       {!c.can_view_unificado && !c.can_view_reports && (
                         <p className="m-0 text-xs text-muted-foreground">
                           O cliente ainda não liberou nenhuma visão. Peça para ele marcar Visão Unificada

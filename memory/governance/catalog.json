@@ -24,34 +24,6 @@
     "supersedesPartially",
     "supersededBy"
   ],
-  "stats": {
-    "modules": 53,
-    "nodes": 1517,
-    "edges": 2053,
-    "by_node_type": {
-      "module": 64,
-      "table": 185,
-      "adr": 185,
-      "component": 947,
-      "api": 136
-    },
-    "by_edge_type": {
-      "ownsTable": 156,
-      "ownsLegacyView": 13,
-      "consumesTable": 30,
-      "providesApi": 140,
-      "charteredByAdr": 30,
-      "governedByAdr": 105,
-      "hasComponent": 956,
-      "dependsOn": 261,
-      "delegatesTo": 207,
-      "migratesTo": 1,
-      "supersedes": 27,
-      "supersedesPartially": 96,
-      "supersededBy": 31
-    },
-    "dangling": 0
-  },
   "nodes": [
     {
       "id": "adr:0002",
@@ -4696,6 +4668,13 @@
       "desc": "Onda 31 US-FIN-037 grant/revoke acesso contador parceiro (biz-side, consent LGPD)"
     },
     {
+      "id": "component:Financeiro/Api/CobrancaPorIntegracaoController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "Api/CobrancaPorIntegracaoController",
+      "desc": "criar e consultar conta a receber por outro sistema, com a chave da empresa (US-FIN-102, função chave_de_integracao, desligada por empresa)"
+    },
+    {
       "id": "component:Financeiro/Api/FinanceiroAnexosController",
       "type": "component",
       "module": "Financeiro",
@@ -4843,6 +4822,13 @@
       "desc": ""
     },
     {
+      "id": "component:Financeiro/MovimentoDoCaixaController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "MovimentoDoCaixaController",
+      "desc": "entrada, sangria e retirada na gaveta aberta e aprovação do fechamento (US-FIN-099, funções caixa_movimentos e caixa_conferencia, desligadas por empresa)"
+    },
+    {
       "id": "component:Financeiro/PagamentoSemDestinoController",
       "type": "component",
       "module": "Financeiro",
@@ -4890,6 +4876,13 @@
       "module": "Financeiro",
       "name": "ResyncFromCoreCommand",
       "desc": "financeiro:resync-from-core re-espelha valor_total inflado (num_uf) com --apply; modo --aberto só leitura lista títulos parciais com aberto divergente das baixas (US-FIN-073)"
+    },
+    {
+      "id": "component:Financeiro/RotinasController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "RotinasController",
+      "desc": "/financeiro/rotinas: lista, prévia e gravação das rotinas e consultas (US-FIN-100 a 105), cada uma desligada por empresa"
     },
     {
       "id": "component:Financeiro/TituloAutoService",
@@ -4946,6 +4939,13 @@
       "module": "Fiscal",
       "name": "ContabilidadeController",
       "desc": "pacote mensal de XML ao contador (UC-FNFE-94): resumo da gaveta, ZIP e envio por e-mail sobre o PacoteXmlContadorService do NfeBrasil (US-NFE-073)"
+    },
+    {
+      "id": "component:Fiscal/CorrecaoDaRecusaController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "CorrecaoDaRecusaController",
+      "desc": "prévia e correção da inscrição do cliente na NF-e recusada, com reenvio (função corrigir_recusa, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/DasController",
@@ -5009,6 +5009,20 @@
       "module": "Fiscal",
       "name": "NfseCockpitController",
       "desc": "sub-página 3 (NFS-e modelo 56 nacional NT 2024-001)"
+    },
+    {
+      "id": "component:Fiscal/NotasDeTesteController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "NotasDeTesteController",
+      "desc": "roteiro de notas de teste, só na homologação (função notas_de_teste, desligada por empresa)"
+    },
+    {
+      "id": "component:Fiscal/OperacoesController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "OperacoesController",
+      "desc": "nota sem venda: remessa, retorno, consignação, transferência, complemento e estorno sobre os Services do NfeBrasil (função operacoes, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/PaletteSearchController",
@@ -15063,6 +15077,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/SaldoController + Services/SaldoDaOs",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Services/AgendaInstalacao",
       "type": "hasComponent",
       "source": "contains"
@@ -16459,6 +16479,12 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/Api/CobrancaPorIntegracaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/Api/FinanceiroAnexosController",
       "type": "hasComponent",
       "source": "contains"
@@ -16585,6 +16611,12 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/MovimentoDoCaixaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/PagamentoSemDestinoController",
       "type": "hasComponent",
       "source": "contains"
@@ -16622,6 +16654,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/ResyncFromCoreCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/RotinasController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16819,6 +16857,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/CorrecaoDaRecusaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/DasController",
       "type": "hasComponent",
       "source": "contains"
@@ -16868,6 +16912,18 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/NfseCockpitController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/NotasDeTesteController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/OperacoesController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20544,6 +20600,13 @@
     },
     {
       "from": "module:NfeBrasil",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Parcelas em aberto da venda para a duplicata da NF-e (ParcelasEmAbertoDaVenda, usado por ComplementosDaNota)"
+    },
+    {
+      "from": "module:NfeBrasil",
       "to": "module:Fiscal",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -20597,6 +20660,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Parcelas em aberto da venda para a duplicata da NF-e (ParcelasEmAbertoDaVenda, usado por ComplementosDaNota)"
     },
     {
       "from": "module:NfeBrasil",

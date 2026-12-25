@@ -48,7 +48,7 @@ final class CoerenciaFiscalDoItem
 
         if ($crt === 3 && $csosn !== null && $cst === null) {
             $avisos[] = "Regime Normal usa CST, mas a operação está com CSOSN {$csosn}.";
-        } elseif (($crt === 1 || $crt === 2) && $cst !== null && $csosn === null) {
+        } elseif (in_array($crt, [1, 2, 4], true) && $cst !== null && $csosn === null) {
             $avisos[] = "Simples Nacional usa CSOSN, mas a operação está com CST {$cst}.";
         }
 

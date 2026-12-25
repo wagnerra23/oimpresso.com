@@ -4,7 +4,7 @@ irmaos: Create.charter.md (lei) · Create.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o ajuste baixa saldo; o formulário não pode oferecer filial de outra empresa nem abrir para quem não pode lançar.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-24"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -54,6 +54,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Fonte:** checklist de formulário (salvar bloqueado sem motivo escrito é defeito) do agente `screen-qa-specialist`. Só lê os booleanos que já desativam o botão — nenhuma regra nova, nenhum valor recalculado.
 - **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-AJCRT-06 · UC-TRCRT-09 · …')` (exercita o componente `Pages/Estoque/_components/PendenciasDoFormulario`).
 - **Status: 🧪**
+
+## UC-AJCRT-07 · O motivo do ajuste, opcional
+- **Persona:** quem dá baixa de perda
+- **Aceite:** Dado o formulário · Quando escolhe perda, furto, avaria, uso interno ou outro, ou não escolhe · Então o ajuste grava com o motivo ou sem ele; estoque e valor não mudam por causa dele, e motivo fora da lista é recusado antes de baixar
+- **Teste:** `tests/js/stock-adjustment-motivo.test.tsx` · `tests/Feature/Domain/Loja/MotivoDoAjusteTest.php`
+- **Regressão que defende:** não saber quanto se perde por furto
+- **Status: ⬜** (contrato nasce neste PR)
 
 ## Backlog
 - [BACKLOG] `store()` não confere se `location_id` é do business da sessão; a filial chega do formulário e vai direto para `decreaseProductQuantity`. Grava quantidade: decisão [W].

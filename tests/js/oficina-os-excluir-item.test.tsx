@@ -188,8 +188,8 @@ describe('OS · excluir item', () => {
     expect(screen.getByRole('button', { name: 'Adicionar primeiro item' })).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: /Aprovação/ }))
     expect(screen.getByText(/orçamento ainda não foi enviado/)).toBeTruthy()
-    // Sem vistoria não há o que o cliente aprovar.
-    expect((screen.getByRole('button', { name: 'Pedir aprovação' }) as HTMLButtonElement).disabled).toBe(true)
+    // O cliente aprova os itens da OS: com item lançado dá para pedir, mesmo sem vistoria (UC-OSH-38).
+    expect((screen.getByRole('button', { name: 'Pedir aprovação' }) as HTMLButtonElement).disabled).toBe(false)
     expect(screen.queryByText('Barulho no freio')).toBeNull()
   })
 

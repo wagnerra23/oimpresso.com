@@ -201,7 +201,8 @@ beforeEach(function () {
     // PRÉ-CONDIÇÃO: os dois papéis são empresas DISTINTAS (senão o [T0] é tautológico).
     expect($this->outroBizId)->not->toBe($this->bizId);
 
-    $this->user = scaixaUsuario($this->bizId, ['direct_sell.view']);
+    // Acesso a todas as lojas: a tela segue a loja do usuário desde UC-VLOJ-32 (o recorte está em CaixaPorLojaTest).
+    $this->user = scaixaUsuario($this->bizId, ['direct_sell.view', 'access_all_locations']);
     $uid = $this->user->id;
 
     $this->v1 = scaixaVenda($this->bizId, $uid, SCAIXA_DIA, 100.00);
@@ -306,7 +307,7 @@ it('UC-SCAIXA-05 [V0] por forma de pagamento conta vendas e soma valor sem o tro
     expect($cartao['label'])->toBe('Cartão');
 });
 
-it('UC-SCAIXA-21 [V0] [T0] a venda a prazo aparece como a receber e as formas fecham com o faturado', function () {
+it('UC-SCAIXA-24 [V0] [T0] a venda a prazo aparece como a receber e as formas fecham com o faturado', function () {
     // Fiado de 120,00 com 20,00 de entrada: faltam 100,00. A venda fiada da vizinha (99) não entra.
     $fiado = scaixaVenda($this->bizId, $this->user->id, SCAIXA_DIA, 120.00);
     scaixaPagamento($fiado, $this->bizId, $this->user->id, 20.00, 'custom_pay_1');
@@ -319,7 +320,7 @@ it('UC-SCAIXA-21 [V0] [T0] a venda a prazo aparece como a receber e as formas fe
         ->and(scaixaLinha($p['porFormaPagamento'], 'key', 'custom_pay_1')['label'])->toBe('Pix da loja');
 });
 
-it('UC-SCAIXA-22 [T0] o turno abre na própria tela, com as lojas da pessoa', function () {
+it('UC-SCAIXA-25 [T0] o turno abre na própria tela, com as lojas da pessoa', function () {
     expect(scaixaPagina($this)['props']['permissions']['open'])->toBeFalse();
 
     $vendedora = scaixaUsuario($this->bizId, ['direct_sell.view', 'sell.create', 'access_all_locations']);

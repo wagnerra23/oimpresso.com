@@ -29,7 +29,7 @@ import type {
 
 /** Os campos que já mostram o próprio erro embaixo. O erro de qualquer outro sai no aviso do topo. */
 const COM_ERRO_NO_CAMPO: readonly string[] = [
-  'name', 'sku', 'unit_id', 'tipo_item', 'ncm', 'cest', 'origem_mercadoria',
+  'name', 'sku', 'unit_id', 'tipo_item', 'colecao', 'estacao', 'ncm', 'cest', 'origem_mercadoria',
   'peso_liquido', 'largura_cm', 'altura_cm', 'comprimento_cm', 'politica_preco', 'margem_alvo_pct',
 ] satisfies (keyof ErrosProduto)[];
 

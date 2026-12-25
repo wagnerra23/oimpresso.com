@@ -22,6 +22,7 @@ use App\Services\Sells\PreviaFinanceiraDevolucao;
 use App\Services\Sells\ValeTrocaException;
 use App\Services\Sells\ValeTrocaService;
 use App\Scopes\ScopeByBusiness;
+use App\Services\Loja\TrocaDeOutraLoja;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\Utils\TransactionUtil;
@@ -144,7 +145,9 @@ class DevolucaoVendaController extends Controller
 
         $permitidos = auth()->user()->permitted_locations($businessId);
         if ($permitidos !== 'all') {
-            $query->whereIn('v.location_id', $permitidos);
+            // UC-VLOJ-406: a troca da venda de outra loja continua à vista de quem a registrou.
+            $deOutraLoja = app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, TrocaDeOutraLoja::CHAVE);
+            $query->where(fn ($q) => $q->whereIn('v.location_id', $permitidos)->when($deOutraLoja, fn ($w) => $w->orWhere('o.created_by', (int) auth()->id())));
         }
         if ($this->soAsProprias()) {
             $query->where('o.created_by', (int) auth()->id());
@@ -729,6 +732,8 @@ class DevolucaoVendaController extends Controller
             'cliente' => $contato === null ? null : ($contato->supplier_business_name ?: $contato->name),
             'local' => $local,
             'location_id' => (int) $venda->location_id,
+            // UC-VLOJ-405: venda de loja que não é da pessoa; a peça entra na loja dela. Nulo = como sempre.
+            'local_que_recebe' => app(TrocaDeOutraLoja::class)->lojaQueRecebe($businessId, $venda),
             'imposto' => $imposto === null ? null : ['nome' => (string) $imposto->name, 'percentual' => (float) $imposto->amount],
             // US-VEST-021: vale-troca só para cliente cadastrado; o saldo do Cliente padrão seria de todos.
             'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $venda->contact_id),
@@ -893,6 +898,7 @@ class DevolucaoVendaController extends Controller
         $businessId = $this->empresa($request);
         $origem = $this->vendaDoUsuario($businessId, $venda);
         $dados = $this->validarPedido($request);
+        $dados['itens'] = $this->naLojaQueRecebe($businessId, $origem, $dados['itens']);
 
         // Onda 5: "Pedir aprovação" salva o rascunho e marca o pedido para quem aprova.
         $pedirAprovacao = $request->boolean('pedir_aprovacao');
@@ -926,6 +932,7 @@ class DevolucaoVendaController extends Controller
         $businessId = $this->empresa($request);
         $origem = $this->vendaDoUsuario($businessId, $venda);
         $dados = $this->validarPedido($request);
+        $dados['itens'] = $this->naLojaQueRecebe($businessId, $origem, $dados['itens']);
         // Onda 4: sem item "Devolver" não há mercadoria a esperar; a ocorrência efetiva na hora.
         $temDevolver = collect($dados['itens'])->contains(fn (array $i) => $i['resolucao'] === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER);
         $receberAgora = ! $temDevolver || $request->boolean('receber_agora', true);
@@ -1655,6 +1662,20 @@ class DevolucaoVendaController extends Controller
         ];
     }
 
+    /**
+     * UC-VLOJ-405: troca do que foi comprado em outra loja entra no estoque de quem recebeu, nunca no da outra.
+     *
+     * @param  list<array<string, mixed>>  $itens
+     * @return list<array<string, mixed>>
+     */
+    private function naLojaQueRecebe(int $businessId, Transaction $origem, array $itens): array
+    {
+        $loja = app(TrocaDeOutraLoja::class)->lojaQueRecebe($businessId, $origem);
+
+        return $loja === null ? $itens : array_map(fn (array $i) => empty($i['destino_location_id']) && ($i['destino_tipo'] ?? '') !== DevolucaoOcorrenciaItem::DESTINO_PERDA
+            ? ['destino_tipo' => DevolucaoOcorrenciaItem::DESTINO_ESTOQUE, 'destino_location_id' => $loja] + $i : $i, $itens);
+    }
+
     /** @param  callable(): DevolucaoOcorrencia  $acao */
     private function responder(callable $acao, string $mensagem): JsonResponse
     {
@@ -1722,7 +1743,8 @@ class DevolucaoVendaController extends Controller
             ->where('status', 'final')
             ->where('id', $vendaId);
         $permitidos = auth()->user()->permitted_locations($businessId);
-        if ($permitidos !== 'all') {
+        // UC-VLOJ-405: a venda de outra loja que a pessoa achou pelo número (chave `troca_de_outra_loja`).
+        if ($permitidos !== 'all' && ! app(TrocaDeOutraLoja::class)->liberada($businessId, $vendaId)) {
             $query->whereIn('location_id', $permitidos);
         }
 

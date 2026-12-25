@@ -47,10 +47,13 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
+import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './_components/VendaNoCrediario';
 import VdNextActionPanel from './_components/VdNextActionPanel';
 import FsmActionPanel from './_components/FsmActionPanel';
 import VdNfeEmitModal, { type NfeEmitVenda } from './_components/VdNfeEmitModal';
 import VdNfseEmitModal, { type NfseEmitVenda } from './_components/VdNfseEmitModal';
+import MandarAjustar from './_components/MandarAjustar';
+import ImprimirCupomDePresente from './_components/ImprimirCupomDePresente';
 import SaleReciboPrint80mm from './_components/SaleReciboPrint80mm';
 import SaleOrcamentoA4 from './_components/SaleOrcamentoA4';
 import SellsCheatSheet, { SELLS_SHOW_SHORTCUTS } from './_components/SellsCheatSheet';
@@ -215,6 +218,12 @@ export interface SellsShowPageProps {
   detail?: ShowDetail;  // deferred
   permissions: { edit: boolean; delete: boolean; print: boolean };
   urls: { edit: string; destroy: string; print: string; sheet_data: string; back: string };
+  /** Crediário (chave `crediario`): papel das parcelas e quem retirou. null = desligada ou sem parcelas. */
+  crediario?: VendaNoCrediario | null;
+  /** Endereço do cupom de presente (chave `cupom_de_presente`). null = desligada ou venda não finalizada. */
+  cupomDePresente?: string | null;
+  /** Endereço de Ajuste e bainha com esta venda (chave `ajuste_de_peca`). null = desligada ou venda não finalizada. */
+  ajusteDaPeca?: string | null;
 }
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = {
@@ -436,6 +445,7 @@ export default function SellsShow(props: SellsShowPageProps) {
                   </span>
                 )}
               </p>
+              <QuemRetirou crediario={props.crediario} />
             </div>
           </div>
 
@@ -464,9 +474,12 @@ export default function SellsShow(props: SellsShowPageProps) {
                   <DropdownMenuItem onSelect={() => handleCoworkPrint('orcamento-a4')}>
                     Orçamento A4
                   </DropdownMenuItem>
+                  <ImprimirCrediario crediario={props.crediario} />
+                  <ImprimirCupomDePresente url={props.cupomDePresente} />
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            <MandarAjustar url={props.ajusteDaPeca} />
             {permissions.edit && (
               <Button variant="default" size="sm" asChild>
                 <Link href={urls.edit}>

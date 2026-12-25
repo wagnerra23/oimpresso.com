@@ -5,6 +5,10 @@ export interface VariacaoEncontrada {
   type?: string;
   variation?: string;
   sub_sku?: string;
+  /** Preço de venda com imposto, o que o caixa cobra. */
+  selling_price?: number | string | null;
+  /** Preço da tabela da loja, quando a busca leva `price_group`. */
+  variation_group_price?: number | string | null;
 }
 
 // `DUMMY` é o nome da variação de produto sem grade no UltimatePOS.

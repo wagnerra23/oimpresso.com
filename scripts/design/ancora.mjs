@@ -884,7 +884,8 @@ async function listAll(repoRoot, asJson = false) {
       console.log(`${(fm.page || relative(repoRoot, cf)).padEnd(40)} → ${source || '⚠️ sem protótipo declarado'}${rotulo}${naEclipsado ? `   [+ ${corte}]` : ''}${naoAbre}${marcaAux}`);
     }
   }
-  if (asJson) console.log(JSON.stringify(rows, null, 2));
+  // Espera o pipe esvaziar: com process.exit() logo depois, a lista passava de ~200 KB e chegava cortada ao design-coverage.
+  if (asJson) await new Promise((ok) => process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`, ok));
 }
 
 async function selftest() {
