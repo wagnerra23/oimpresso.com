@@ -29,15 +29,16 @@ class OsArquivoController extends Controller
     public function store(Request $request, int $os): JsonResponse
     {
         $this->exigirPermissao(self::PERMISSOES);
-        $maxKb = (int) floor(((int) config('constants.document_size_limit', 5000000)) / 1024);
+        $maxMb = (int) config('comunicacao-visual.arte_max_mb', 50);
         $formatos = OrcamentoArquivoController::EXTENSOES;
         $d = $request->validate([
             'arquivos' => ['required', 'array', 'min:1', 'max:10'],
-            'arquivos.*' => ['file', 'max:'.$maxKb, 'extensions:'.implode(',', $formatos)],
+            'arquivos.*' => ['file', 'max:'.$maxMb * 1024, 'extensions:'.implode(',', $formatos)],
             'troca' => ['nullable', 'integer', 'min:1'],
         ], [
             'arquivos.required' => 'Escolha ao menos um arquivo.', 'arquivos.max' => 'Envie no máximo 10 arquivos de cada vez.',
-            'arquivos.*.max' => 'Cada arquivo pode ter no máximo '.round($maxKb / 1024, 1).' MB.',
+            'arquivos.*.max' => "Cada arquivo pode ter no máximo {$maxMb} MB. Para arte maior, exporte em PDF.",
+            'arquivos.*.uploaded' => "O arquivo não chegou inteiro. Confira se tem até {$maxMb} MB e tente de novo.",
             'arquivos.*.extensions' => 'Formato não aceito. Use: '.implode(', ', $formatos).'. Arte em SVG: exporte em PDF.',
         ]);
         $biz = $this->biz();

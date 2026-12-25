@@ -157,8 +157,8 @@ final class AtencaoDoDia
         }
         if ($this->recursos->ligado($businessId, 'terceirizados')) {
             foreach (DB::table('comvis_parceiros')->where('business_id', $businessId)->where('ativo', true)->get(['nome', 'documentos_json']) as $p) {
-                foreach (json_decode((string) $p->documentos_json, true) ?: [] as $d) {
-                    ($d['validade'] ?? '9999') <= $ate('parceiro') && $junta($d['validade'], "O documento {$d['nome']} de {$p->nome}", 'Peça o novo: vencido, não dá para escalar.', '/comunicacao-visual/terceirizados');
+                foreach (json_decode((string) $p->documentos_json, true) ?: [] as $doc => $validade) { // nome => validade, como Terceirizados grava
+                    $validade <= $ate('parceiro') && $junta((string) $validade, "O documento {$doc} de {$p->nome}", 'Peça o novo: vencido, não dá para escalar.', '/comunicacao-visual/terceirizados');
                 }
             }
         }

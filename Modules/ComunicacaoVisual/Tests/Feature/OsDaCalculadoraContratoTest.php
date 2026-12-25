@@ -466,7 +466,7 @@ it('UC-CVFIC-01 [T0] a arte chega, troca e sai depois que o orçamento virou OS;
     foreach (['virus.exe', 'arte.svg'] as $ruim) {
         $mandar(['arquivos' => [Illuminate\Http\UploadedFile::fake()->create($ruim, 10)]])->assertStatus(422);
     }
-    $mandar(['arquivos' => [Illuminate\Http\UploadedFile::fake()->create('grande.pdf', 6000)]])->assertStatus(422);
+    $mandar(['arquivos' => [Illuminate\Http\UploadedFile::fake()->create('grande.pdf', 50 * 1024 + 1)]])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, '50 MB'));
     $alheia = $this->novaOs('arte', null, [], $this->outra->id);
     $deles = $this->por('media', ['business_id' => $this->outra->id, 'file_name' => '1_1_deles.pdf', 'model_type' => Os::class, 'model_id' => $alheia]);
     $mandar(['arquivos' => [$this->imagem()]], $alheia)->assertNotFound();

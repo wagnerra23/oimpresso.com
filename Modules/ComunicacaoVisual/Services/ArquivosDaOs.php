@@ -29,7 +29,7 @@ final class ArquivosDaOs
             $antigo = $troca === null ? null : $this->arquivo($businessId, $osId, $troca);
             $nomes = [];
             foreach ($arquivos as $arquivo) {
-                $nome = Media::uploadFile($arquivo) ?? throw new \DomainException('Não consegui gravar '.$arquivo->getClientOriginalName().'. Confira o nome e o tamanho.');
+                $nome = Media::uploadFile($arquivo, (int) config('comunicacao-visual.arte_max_mb', 50) * 1024 * 1024) ?? throw new \DomainException('Não consegui gravar '.$arquivo->getClientOriginalName().'. Confira o nome e o tamanho.');
                 $nomes[] = Media::create(['business_id' => $businessId, 'file_name' => $nome, 'uploaded_by' => $userId, 'model_type' => Os::class, 'model_id' => $osId])->display_name;
             }
             $this->mudou($os, $antigo === null ? 'Entrou '.implode(', ', $nomes) : "Saiu {$antigo->display_name}, entrou ".implode(', ', $nomes), $userId);

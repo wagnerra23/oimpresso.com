@@ -27,10 +27,16 @@ export function ArquivosDaOs({ osId, arquivos, m, aprovada, podeAnexar, podeRevi
 }) {
   const url = `${API}/os/${osId}/arquivos`;
   const mandar = (f: File[], troca?: number) => {
-    const corpo = new FormData();
-    f.forEach((x) => corpo.append('arquivos[]', x));
-    if (troca) corpo.append('troca', String(troca));
-    agir(() => chamar('POST', url, corpo));
+    // Um envio por arquivo: juntos, passariam do tamanho que o servidor recebe de uma vez.
+    agir(async () => {
+      for (const [i, x] of f.entries()) {
+        if (x.size > MAIOR_ARQUIVO) throw new Error(`${x.name} tem mais de 50 MB. Exporte em PDF ou diminua a arte.`);
+        const corpo = new FormData();
+        corpo.append('arquivos[]', x);
+        if (troca && i === 0) corpo.append('troca', String(troca));
+        await chamar('POST', url, corpo);
+      }
+    });
   };
   const volta = aprovada ? ' A arte está aprovada e volta a esperar a aprovação do cliente.' : '';
 
