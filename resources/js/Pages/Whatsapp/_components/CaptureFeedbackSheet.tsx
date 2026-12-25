@@ -276,7 +276,7 @@ export default function CaptureFeedbackSheet({ open, onOpenChange, input, onSave
               <Input
                 value={personaSlug}
                 onChange={(e) => setPersonaSlug(e.target.value)}
-                placeholder="kamila-martinho"
+                placeholder="ana-financeiro"
                 disabled={saving}
               />
             </div>
@@ -285,7 +285,7 @@ export default function CaptureFeedbackSheet({ open, onOpenChange, input, onSave
               <Input
                 value={clienteSlug}
                 onChange={(e) => setClienteSlug(e.target.value)}
-                placeholder="martinho-cacambas"
+                placeholder="oficina-exemplo"
                 disabled={saving}
               />
             </div>

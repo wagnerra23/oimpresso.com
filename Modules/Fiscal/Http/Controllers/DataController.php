@@ -127,10 +127,7 @@ class DataController extends Controller
 
         //   /fiscal/transporte → TransporteController::index → fiscal.access + flag da empresa
         //     (US-FISCAL-029; desligada → 404, então a aba também some)
-        $ver_transporte = (bool) app(FeatureFlagService::class)->isOn(
-            TransporteController::FLAG,
-            ['business_id' => (int) session('user.business_id')]
-        );
+        $ver_transporte = TransporteController::ligadoPara((int) session('user.business_id'));
 
         $ver_sped = $pode('fiscal.sped.export');
 

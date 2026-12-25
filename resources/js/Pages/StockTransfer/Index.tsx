@@ -47,7 +47,7 @@ interface TransferRow {
   location_to: string;
   status: TransferStatus;
   shipping_charges: number;
-  final_total: number;
+  final_total: number | null; // nulo: a empresa esconde o custo de quem não vê preço de compra
   additional_notes: string | null;
   /** Peça em trânsito fora do saldo: a origem já baixou, o destino ainda não somou (UC-VLOJ-744). */
   saiu_da_origem?: boolean;
@@ -327,7 +327,7 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
                     {permissions.view_purchase_price ? brl(r.shipping_charges) : '—'}
                   </td>
                   <td className="px-2 text-right tabular-nums font-medium">
-                    {permissions.view_purchase_price ? brl(r.final_total) : '—'}
+                    {permissions.view_purchase_price && r.final_total !== null ? brl(r.final_total) : '—'}
                   </td>
                   <td className="pl-2 pr-4 text-right">
                     <div className="inline-flex gap-1">

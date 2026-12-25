@@ -253,3 +253,189 @@ it('UC-SH-19 · o que foi pago no núcleo não conta duas vezes', function () {
     expect($this->situacao->sincronizar($this->biz, $paga))->toBe('paid')
         ->and(ppfPagamentosDaVenda($this->biz, $paga))->toBe(['linhas' => 1, 'soma' => 60.0]);
 });
+
+/** O que cada tela da venda diz de pago e de falta, pelas rotas reais. */
+function ppfNasTelas($t, User $user, int $vendaId): array
+{
+    $abrir = function (string $url) use ($t, $user) {
+        session()->forget(['user', 'business']);
+
+        return $t->actingAs($user)->get($url)->assertOk();
+    };
+    $linha = collect($abrir('/sells-list-json?per_page=100')->json('data'))->firstWhere('id', $vendaId);
+    $pagina = null;
+    $abrir("/sells/{$vendaId}")->assertInertia(function ($p) use (&$pagina) {
+        $pagina = $p->toArray()['props']['headline']['total_paid'];
+
+        return $p->component('Sells/Show');
+    });
+
+    return ['lista' => (float) $linha['total_paid'], 'gaveta' => (float) $abrir("/sells/{$vendaId}/sheet-data")->json('total_paid'), 'pagina' => (float) $pagina];
+}
+
+it('UC-SH-21 · a venda recebida no Financeiro mostra o valor pago em toda tela e sai do "a receber"', function () {
+    $quem = ppfUsuario($this->biz, ['direct_sell.view', 'direct_sell.access', 'sell.view', 'view_own_sell_only', 'access_all_locations', 'financeiro.contas_receber.view', 'financeiro.contas_receber.baixar']);
+    DB::table('transactions')->where('id', $this->venda)->update(['created_by' => $quem->id]);
+    $aReceber = fn (): float => round((float) app(TransactionUtil::class)->getSellTotals($this->biz, null, null, null, $quem->id)['invoice_due'], 2);
+
+    expect(ppfNasTelas($this, $quem, $this->venda))->toBe(['lista' => 0.0, 'gaveta' => 0.0, 'pagina' => 0.0])
+        ->and($aReceber())->toBe(60.0);
+
+    // 25,00 de 60,00: falta 35,00.
+    ppfBaixar($this, $quem, $this->titulo, '25.00')->assertSessionHasNoErrors()->assertRedirect();
+    expect(ppfNasTelas($this, $quem, $this->venda))->toBe(['lista' => 25.0, 'gaveta' => 25.0, 'pagina' => 25.0])
+        ->and($aReceber())->toBe(35.0);
+
+    // O resto: nada falta, e nenhum pagamento foi inventado na venda.
+    ppfBaixar($this, $quem, $this->titulo, '35.00')->assertSessionHasNoErrors()->assertRedirect();
+    expect(ppfNasTelas($this, $quem, $this->venda))->toBe(['lista' => 60.0, 'gaveta' => 60.0, 'pagina' => 60.0])
+        ->and($aReceber())->toBe(0.0)
+        ->and(ppfPagamentosDaVenda($this->biz, $this->venda)['linhas'])->toBe(0);
+});
+
+it('UC-SH-21 · o pago no caixa não conta duas vezes, e baixa sem dinheiro não vira pago', function () {
+    // 20,00 no caixa, que o observer espelha como baixa do título: pago 20,00, não 40,00.
+    $tp = (int) DB::table('transaction_payments')->insertGetId([
+        'business_id' => $this->biz, 'transaction_id' => $this->venda, 'amount' => 20.0, 'is_return' => 0, 'method' => 'cash',
+        'paid_on' => now(), 'created_by' => $this->dono, 'payment_ref_no' => 'PPF-'.uniqid(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    ppfBaixa($this->biz, $this->titulo, $this->dono, 20.0, ['transaction_payment_id' => $tp, 'idempotency_key' => 'tp_'.$tp]);
+    DB::table('transactions')->where('id', $this->venda)->update(['payment_status' => 'partial']);
+    expect($this->situacao->pago($this->biz, $this->venda, 20.0))->toBe(20.0);
+
+    // Perda de 40,00: quita o título, mas o cliente não pagou.
+    ppfBaixa($this->biz, $this->titulo, $this->dono, 40.0, ['meio_pagamento' => 'perda']);
+    expect($this->situacao->pago($this->biz, $this->venda, 20.0))->toBe(20.0);
+
+    $vendas = fn (int $biz) => \App\Transaction::where('transactions.business_id', $biz)->where('transactions.id', $this->venda);
+    expect($this->situacao->recebidoSoNoFinanceiro($this->biz, $vendas($this->biz)))->toBe(0.0);
+
+    // 15,00 em Pix no Financeiro: esses, sim, entram. E a outra empresa não os vê [T0].
+    ppfBaixa($this->biz, $this->titulo, $this->dono, 15.0);
+    expect($this->situacao->pago($this->biz, $this->venda, 20.0))->toBe(35.0)
+        ->and($this->situacao->recebidoSoNoFinanceiro($this->biz, $vendas($this->biz)))->toBe(15.0)
+        ->and($this->situacao->pago($this->outra, $this->venda, 20.0))->toBe(20.0)
+        ->and($this->situacao->recebidoSoNoFinanceiro($this->outra, $vendas($this->biz)))->toBe(0.0);
+});
+
+it('UC-SH-21 · a lista, a Caixa do dia, a Visão geral e o relatório somam o mesmo "a receber" dos títulos do Financeiro', function () {
+    // Devolução que abate a parcela da venda (a outra forma cria conta a pagar e não mexe no que a venda deve).
+    config(['financeiro.devolucao_a_pagar_desde' => '2999-01-01']);
+    $dia = '2031-05-10';
+    $quem = ppfUsuario($this->biz, ['direct_sell.view', 'direct_sell.access', 'sell.view', 'access_all_locations', 'dashboard.data',
+        'purchase_n_sell_report.view', 'financeiro.contas_receber.view', 'financeiro.contas_receber.baixar']);
+    $loja = DB::table('business_locations')->where('business_id', $this->biz)->value('id');
+    $vender = fn (float $total) => \App\Transaction::create(['business_id' => $this->biz, 'location_id' => $loja, 'type' => 'sell', 'status' => 'final',
+        'payment_status' => 'due', 'invoice_no' => 'PPF-'.uniqid(), 'transaction_date' => $dia.' 10:00:00', 'total_before_tax' => $total,
+        'final_total' => $total, 'created_by' => $quem->id]);
+    $titulo = fn ($venda) => (int) DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem', 'venda')->where('origem_id', $venda->id)
+        ->where('status', '!=', 'cancelado')->orderBy('id')->value('id');
+    $noCaixa = function ($venda, float $valor) use ($quem): void {
+        \App\TransactionPayment::create(['business_id' => $this->biz, 'transaction_id' => $venda->id, 'amount' => $valor, 'method' => 'cash', 'is_return' => 0,
+            'paid_on' => now(), 'created_by' => $quem->id, 'payment_ref_no' => 'PPF-'.uniqid()]);
+        app(TransactionUtil::class)->updatePaymentStatus($venda->id, (float) $venda->final_total);
+    };
+    $noFinanceiro = function ($venda, string $valor) use ($quem, $titulo): void {
+        ppfBaixar($this, $quem, $titulo($venda), $valor)->assertSessionHasNoErrors()->assertRedirect();
+        expect(session('error'))->toBeNull();
+    };
+
+    $noCaixa($vender(100.0), 100.0);                                    // à vista:        falta  0,00
+    $noFinanceiro($vender(60.0), '25.00');                              // parcial:        falta 35,00
+    $noFinanceiro($vender(40.0), '40.00');                              // recebida:       falta  0,00
+    $estornada = $vender(80.0);
+    $noFinanceiro($estornada, '80.00');
+    app(\Modules\Financeiro\Services\Recursos\DesfazerBaixa::class)->desfazer($this->biz, $titulo($estornada), 'teste', $quem->id); // falta 80,00
+    $mista = $vender(90.0);
+    $noCaixa($mista, 30.0);
+    $noFinanceiro($mista, '40.00');                                     // caixa e Pix:    falta 20,00
+    $devolvida = $vender(50.0);                                         // devolvida em 20: a venda diz 50,00 e o título, 30,00
+    \App\Transaction::create(['business_id' => $this->biz, 'location_id' => $loja, 'type' => 'sell_return', 'status' => 'final', 'payment_status' => 'due',
+        'invoice_no' => 'PPFR-'.uniqid(), 'transaction_date' => $dia.' 11:00:00', 'total_before_tax' => 20.0, 'final_total' => 20.0,
+        'return_parent_id' => $devolvida->id, 'created_by' => $quem->id]);
+
+    $falta = 0.0 + 35.0 + 0.0 + 80.0 + 20.0 + 50.0; // 185,00, à mão
+    $abrir = function (string $url, array $cabecalho = []) use ($quem) {
+        session()->forget(['user', 'business']);
+
+        return $this->actingAs($quem)->get($url, $cabecalho)->assertOk();
+    };
+    $props = function (string $url) use ($abrir): array {
+        $lidas = [];
+        $abrir($url)->assertInertia(function ($p) use (&$lidas) {
+            $lidas = $p->toArray()['props'];
+
+            return $p;
+        });
+
+        return $lidas;
+    };
+
+    $lista = $abrir("/sells-list-json?per_page=100&date_from={$dia}&date_to={$dia}")->json();
+    expect(count($lista['data']))->toBe(6)
+        ->and(round((float) $lista['totals']['sum_due'], 2))->toBe($falta)
+        ->and(round(collect($lista['data'])->sum(fn ($v) => max(0, $v['final_total'] - $v['total_paid'])), 2))->toBe($falta);
+    expect(round((float) $props("/home?from={$dia}&to={$dia}")['totals']['invoice_due'], 2))->toBe($falta);
+    $relatorio = $abrir("/reports/purchase-sell?start_date={$dia}&end_date={$dia}", ['X-Requested-With' => 'XMLHttpRequest'])->json();
+    expect(round((float) $relatorio['sell']['invoice_due'], 2))->toBe($falta);
+    $pagina = $this->actingAs($quem)->get("/vendas/caixa?date={$dia}")->assertOk();
+    $pagina->assertInertia(fn ($p) => $p->loadDeferredProps('dia', fn ($d) => $d->where('aReceberDia', fn ($v) => round((float) $v, 2) === $falta)));
+
+    // O outro caminho: os títulos em aberto dessas vendas. Só a devolução separa os dois, no valor dela.
+    $vendas = \App\Transaction::where('business_id', $this->biz)->where('type', 'sell')->whereDate('transaction_date', $dia)->pluck('id');
+    $aberto = round((float) DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem', 'venda')->whereIn('origem_id', $vendas)
+        ->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto'), 2);
+    expect($aberto)->toBe(165.0)->and($aberto + (float) $relatorio['total_sell_return'])->toBe($falta);
+});
+
+it('UC-SH-21 · o recibo, a fatura, a mensagem e a ficha do cliente descontam o que entrou pelo Financeiro', function () {
+    $quem = ppfUsuario($this->biz, ['direct_sell.view', 'direct_sell.access', 'sell.view', 'print_invoice', 'access_all_locations',
+        'financeiro.contas_receber.view', 'financeiro.contas_receber.baixar']);
+    $cliente = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'type' => 'customer', 'name' => 'Cliente Exemplo',
+        'mobile' => '0', 'contact_id' => 'PPF'.uniqid(), 'created_by' => $quem->id, 'created_at' => now(), 'updated_at' => now()]);
+    $loja = (int) DB::table('business_locations')->where('business_id', $this->biz)->value('id');
+    $vender = function (float $total) use ($quem, $cliente, $loja): \App\Transaction {
+        $id = ppfVenda($this->biz, (int) $quem->id, $total);
+        DB::table('transactions')->where('id', $id)->update(['contact_id' => $cliente, 'location_id' => $loja, 'invoice_token' => 'ppf'.uniqid()]);
+
+        return \App\Transaction::findOrFail($id);
+    };
+    $parcial = $vender(60.0);
+    ppfBaixar($this, $quem, ppfTitulo($this->biz, (int) $parcial->id, (int) $quem->id), '25.00')->assertSessionHasNoErrors(); // falta 35,00
+    $cheia = $vender(80.0);
+    ppfBaixar($this, $quem, ppfTitulo($this->biz, (int) $cheia->id, (int) $quem->id, 80.0, 80.0), '80.00')->assertSessionHasNoErrors(); // falta 0,00
+
+    // Recibo impresso: pago 25,00, falta 35,00, e a linha do recebimento.
+    $util = app(TransactionUtil::class);
+    $layout = \App\InvoiceLayout::where('business_id', $this->biz)->first() ?? \App\InvoiceLayout::findOrFail(DB::table('invoice_layouts')->insertGetId(
+        ['business_id' => $this->biz, 'name' => 'PPF', 'paid_label' => 'Pago', 'total_due_label' => 'Falta', 'is_default' => 1, 'created_at' => now(), 'updated_at' => now()]));
+    $layout->show_payments = 1;
+    $recibo = function (\App\Transaction $v) use ($util, $layout, $loja): array {
+        $negocio = app(\App\Utils\BusinessUtil::class)->getDetails($this->biz);
+
+        return (array) $util->getReceiptDetails($v->id, $loja, $layout, $negocio, \App\BusinessLocation::findOrFail($loja), 'browser');
+    };
+    session()->forget(['user', 'business']);
+    $this->actingAs($quem)->get('/sells');
+    $numero = fn ($texto) => $util->num_uf(preg_replace('/[^\d.,-]/', '', (string) $texto));
+    $r = $recibo($parcial);
+    expect($numero($r['total_paid']))->toBe(25.0)->and($numero($r['total_due']))->toBe(35.0)
+        ->and(collect($r['payments'])->pluck('method')->all())->toBe(['Recebido'])
+        ->and($numero($r['payments'][0]['amount']))->toBe(25.0);
+    $r = $recibo($cheia);
+    expect($numero($r['total_paid']))->toBe(80.0)->and((float) $r['total_due'])->toBe(0.0);
+
+    // Mensagem ao cliente, dívida total e lista de pessoas: só os 35,00.
+    $texto = $util->replaceTags($this->biz, ['sms_body' => 'Pago {paid_amount} falta {due_amount}'], $parcial->refresh())['sms_body'];
+    expect(preg_match_all('/[\d.,]*\d/', $texto, $n))->toBe(2)
+        ->and($util->num_uf($n[0][0]))->toBe(25.0)->and($util->num_uf($n[0][1]))->toBe(35.0);
+    expect(round((float) $util->getContactDue($cliente, $this->biz), 2))->toBe(35.0)
+        ->and(\App\Services\Pessoas\PessoaVendas::saldosAbertos($this->biz, [$cliente]))->toBe([$cliente => 35.0]);
+
+    // Link de pagamento: a venda já recebida não é cobrada de novo, e nada é lançado.
+    $antes = DB::table('transaction_payments')->where('transaction_id', $cheia->id)->count();
+    DB::table('business')->where('id', $this->biz)->update(['pos_settings' => json_encode(['enable_payment_link' => 1])]);
+    $this->post("/confirm-payment/{$cheia->invoice_token}", ['gateway' => 'stripe', 'stripeToken' => 'x'])->assertRedirect()
+        ->assertSessionHas('status', fn ($s) => $s['success'] === 0 && str_contains($s['msg'], 'já está paga'));
+    expect(DB::table('transaction_payments')->where('transaction_id', $cheia->id)->count())->toBe($antes);
+});

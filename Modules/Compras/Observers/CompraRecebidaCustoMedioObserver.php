@@ -19,8 +19,8 @@ use Modules\Compras\Services\CustoMedioMovel;
  * compra ainda não existem e o estoque ainda não subiu.
  *
  * Desligado pela flag `compras.custo_medio_movel`: cancelamento com a flag desligada não estorna.
- * Nunca derruba a compra: erro vai para o log. Editar uma compra já recebida (mudar quantidade ou
- * preço) não refaz o médio — limite declarado.
+ * Nunca derruba a compra: erro vai para o log. Vale também para a devolução ao fornecedor. A edição que
+ * não muda o total da compra não passa por aqui: quem avisa é `ProductUtil::createOrUpdatePurchaseLines`.
  */
 final class CompraRecebidaCustoMedioObserver
 {
@@ -31,15 +31,7 @@ final class CompraRecebidaCustoMedioObserver
 
     public function updated(Transaction $tx): void
     {
-        if (! $tx->wasChanged('status')) {
-            return;
-        }
-        if ($tx->getOriginal('status') === 'received') {
-            $this->talvezEstornar($tx);
-
-            return;
-        }
-        $this->talvezRegistrar($tx);
+        $this->talvezRegistrar($tx, ! $tx->wasChanged('status') || $tx->status !== 'received');
     }
 
     public function deleted(Transaction $tx): void
@@ -47,29 +39,29 @@ final class CompraRecebidaCustoMedioObserver
         $this->talvezEstornar($tx);
     }
 
-    private function talvezRegistrar(Transaction $tx): void
+    private function talvezRegistrar(Transaction $tx, bool $soSeJaConta = false): void
     {
-        if ($tx->type !== 'purchase' || $tx->status !== 'received') {
+        if (! in_array($tx->type, ['purchase', 'purchase_return'], true)) {
             return;
         }
         $id = (int) $tx->id;
-        $this->depoisDoCommit($id, fn (CustoMedioMovel $s) => $s->registrarEntrada($id));
+        $this->depoisDoCommit((int) $tx->business_id, $id, fn (CustoMedioMovel $s) => $s->sincronizar($id, $soSeJaConta));
     }
 
     private function talvezEstornar(Transaction $tx): void
     {
-        if ($tx->type !== 'purchase') {
+        if (! in_array($tx->type, ['purchase', 'purchase_return'], true)) {
             return;
         }
         $id = (int) $tx->id;
         $biz = (int) $tx->business_id;
-        $this->depoisDoCommit($id, fn (CustoMedioMovel $s) => $s->estornarEntrada($biz, $id));
+        $this->depoisDoCommit($biz, $id, fn (CustoMedioMovel $s) => $s->estornarEntrada($biz, $id));
     }
 
-    private function depoisDoCommit(int $id, callable $acao): void
+    private function depoisDoCommit(int $empresa, int $id, callable $acao): void
     {
         $servico = app(CustoMedioMovel::class);
-        if (! $servico->ligado()) {
+        if (! $servico->ligado($empresa)) {
             return;
         }
 

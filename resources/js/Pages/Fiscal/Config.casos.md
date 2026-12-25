@@ -5,7 +5,7 @@ irmaos: Config.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24: card Funções da nota (UC-FCFG-24) e Notas de teste na SEFAZ (UC-FCFG-25 a 28). Anterior: revalidado em 2026-12-21: a tela ganhou a alíquota do Simples da NFS-e (UC-FCFG-22, #12848), a série RPS que abre com 1 e o aviso de erro no topo do card (UC-FCFG-23, #12870); os outros UC não mudaram. UC-FCFG-01 a 20, 22 e 23 passaram no Pest do #12870 (runs 50825455359 e 50825455834); UC-FCFG-21 e a parte de vitest do 23, em vitest local. Anterior: revalidado em 2026-12-06 (UX Fiscal): upload do certificado ganhou aria-invalid/aria-describedby e role=alert no erro; texto da ajuda da senha em português; nenhum UC cita esses atributos. Anterior: 2026-12-01: a aba Ambiente ganhou o card da classificação RTC da NFS-e (cTribNac, NBS, CST, cClassTrib, cIndOp); UC-FCFG-20 nasce com NfseClassificacaoRtcTest, veredito da lane NFSe MySQL pendente do CI. UC-FCFG-13/14 relidos: o formulário de ambiente e prestador não mudou. Anterior: revalidado em 2026-11-24: título 'Certificado e configuração fiscal', como no protótipo (era 'Certificado & configuração'). O botão 'Substituir certificado' do formulário de upload ficou: o protótipo não tem esse formulário, logo é o protótipo que está atrás (PROTÓTIPO ATRASADO). Anterior: 2026-11-23: a tela ganhou a conferência do arquivo ao escolher (extensão + 100 KB), o aviso com o motivo real do erro e o status/selo 'expirado'; UC-FCFG-19 nasce com UploadCertificadoRequestTest, veredito da lane NfeBrasil pendente do CI. UC-FCFG-01..18 relidos: UC-FCFG-17 trata o tom da validade, não o texto do status; nenhum cita o campo de arquivo nem o aviso. 2026-11-19: UC-FCFG-17/18 (validade do certificado e painel) entraram pelo #11249 e não citam o card de envio. o card Envio de documentos passa a ter escolha por empresa (UC-FCFG-16, ConfigControllerTest, veredito da lane NfeBrasil MySQL pendente do CI); UC-FCFG-05 segue valendo para a empresa sem escolha. A aba Séries (UC-FCFG-15, #11187) veio do main. UC-FCFG-01..04 e 06..14 relidos: nenhum cita o card de envio nem a aba Séries. 2026-11-18: a tela ganhou o bloco NFS-e (ambiente + prestador) da aba Ambiente; UC-FCFG-13/14 nascem com NfseConfiguracaoContratoTest, veredito da lane NFSe PENDENTE. UC-FCFG-01..12 não foram re-executados (backend deles não mudou). 2026-10-21: UC-FCFG-10 nasceu com ContingenciaModoTest, 12 passed no CT 100"
 related_us: [US-FISCAL-009]
 ---
@@ -100,6 +100,7 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 | UC-FCFG-26 | a trava recusa, antes de enviar, conexão ou XML de produção, nota de venda e série em uso | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
 | UC-FCFG-27 | nota de teste não aparece em lista, total, SPED nem numeração | `[must]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
 | UC-FCFG-28 | o card só existe com a função ligada e a permissão do ambiente; o passo mostra a resposta da SEFAZ | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` · `fiscal-notas-de-teste.test.tsx` | 🧪 |
+| UC-FCFG-29 | Outro sistema é avisado quando a nota muda, sem nome nem valor, e uma vez só | `[must]` `[T0]` | função `aviso_nota` · LGPD, art. 6º | `OutroSistemaTest` | 🧪 |
 
 ---
 
@@ -405,6 +406,14 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
 
 ---
 
+## UC-FCFG-29 — Outro sistema é avisado quando a nota muda, sem nome nem valor, e uma vez só `[must]` `[T0]`
+
+**Dado** o endereço da empresa e a função ligada **Quando** a nota é autorizada, recusada ou cancelada **Então** o aviso sai assinado, sem dado do cliente, e não repete.
+
+- **Contrato:** função `aviso_nota` · LGPD, art. 6º
+- **Teste:** `OutroSistemaTest` — `UC-FCFG-29 · …`.
+- **Status:** 🧪
+
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
 
 - [~~BACKLOG~~ · feito em 2026-11-19 → UC-FCFG-17] ~~A validade do certificado aparece com três tons de urgência~~ — vencido, perto de vencer (até 30 dias) e tranquilo. _O cálculo existe no Controller; sem teste dos limiares._
@@ -431,7 +440,7 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
   natureza, guardada por empresa. A apuração do DAS pelo Anexo (US-FISCAL-030, PR #10021), quando
   existir, entra como sugestão e conferência; se vale a DAS digitada ou a calculada é decisão do [W]
   (a proposta é a DAS). Hoje o Financeiro estima o DAS com 6% fixo (`ImpostosController::DAS_RATE`).
-  Pedido da Art Laser; US-PROD-032.
+  Pedido de cliente; US-PROD-032.
 
 ## Como rodar a suíte
 

@@ -15,6 +15,7 @@ use Modules\Fiscal\Http\Controllers\NfeCockpitController;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Services\NfeService;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Spatie\Activitylog\Models\Activity;
 
@@ -37,7 +38,7 @@ class NotaDetalheService
     }
 
     /**
-     * @return array{itens: list<array<string,mixed>>, itensOrigem: string|null, eventos: list<array<string,mixed>>, auditoria: list<array<string,string>>, cliente: array<string,mixed>|null, cobranca: array<string,mixed>|null}
+     * @return array{itens: list<array<string,mixed>>, itensOrigem: string|null, eventos: list<array<string,mixed>>, auditoria: list<array<string,string>>, cliente: array<string,mixed>|null, cobranca: array<string,mixed>|null, guias: list<array<string,mixed>>}
      */
     public function detalhe(NfeEmissao $nota): array
     {
@@ -50,7 +51,19 @@ class NotaDetalheService
             'auditoria'   => $this->auditoria($nota),
             'cliente'     => $this->cliente($nota),
             'cobranca'    => $this->cobranca($nota),
+            'guias'       => $this->guias($nota),
         ];
+    }
+
+    /** Imposto que a nota deve a outro estado, com a função ligada. @return list<array<string,mixed>> */
+    protected function guias(NfeEmissao $nota): array
+    {
+        if (! FuncoesDoFiscal::ligada((int) $nota->business_id, 'gnre')) {
+            return [];
+        }
+
+        return array_map(fn (array $g): array => ['nome' => "{$g['nome']} de {$g['uf']}", 'valor' => ($g['centavos'] + $g['fundo']) / 100, 'vencimento' => date('d/m/Y', (int) strtotime($g['vencimento'])),
+            'href' => $g['no_portal'] ? "/fiscal/nfe/{$nota->id}/gnre" : null], app(GuiaDeOutroEstado::class)->daNota($nota));
     }
 
     /**

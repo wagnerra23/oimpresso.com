@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Modules\NfeBrasil\Jobs\BuscarDfesRecebidosJob;
 use Modules\NfeBrasil\Services\Manifestacao\DistribuicaoDfeService;
 
@@ -14,7 +16,14 @@ uses(Tests\TestCase::class);
  */
 
 it('handle delega ao DistribuicaoDfeService::puxarLote com businessId', function () {
-    $businessId = 1;
+    $businessId = Tests\TestCase::SEEDED_TENANT_ID;
+    // Depois das notas, o job lê se a empresa ligou o CT-e do frete. Sem banco semeado, a tabela vazia diz que não.
+    if (! Schema::hasTable('business')) {
+        Schema::create('business', function (Blueprint $t) {
+            $t->id();
+            $t->json('common_settings')->nullable();
+        });
+    }
 
     // Guarda o argumento recebido: o assert final mede a chamada, em vez de
     // um expect(true) decorativo que passaria mesmo sem o mock ser chamado.

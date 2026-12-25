@@ -11,7 +11,9 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\Manifestacao\DistribuicaoDfeService;
+use Modules\NfeBrasil\Services\Transporte\CteDoFrete;
 
 /**
  * US-NFE-051 · Job que dispara DistribuicaoDfeService::puxarLote por business.
@@ -43,6 +45,21 @@ class BuscarDfesRecebidosJob implements ShouldQueue
             'business_id' => $this->businessId,
             'resultado'   => $resultado,
         ]);
+
+        $this->buscarFretes();
+    }
+
+    /** CT-e do frete, só na empresa que ligou. A falha dele não repete a busca das notas, que já terminou. */
+    private function buscarFretes(): void
+    {
+        if (! FuncoesDoFiscal::ligada($this->businessId, 'cte_do_frete')) {
+            return;
+        }
+        try {
+            app(CteDoFrete::class)->buscar($this->businessId);
+        } catch (\RuntimeException $e) {
+            Log::warning('BuscarDfesRecebidosJob: CT-e do frete não veio', ['business_id' => $this->businessId, 'erro' => $e->getMessage()]);
+        }
     }
 
     public function failed(\Throwable $exception): void

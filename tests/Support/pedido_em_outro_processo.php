@@ -21,6 +21,7 @@ if (! $app->environment('testing')) {
 }
 
 $pedido = json_decode((string) $argv[1], true, 512, JSON_THROW_ON_ERROR);
+config($pedido['config'] ?? []); // o que o teste ligou só para ele, como uma tela nova
 $user = User::findOrFail($pedido['user']);
 $business = Business::findOrFail($user->business_id);
 $business->date_format = 'd/m/Y';

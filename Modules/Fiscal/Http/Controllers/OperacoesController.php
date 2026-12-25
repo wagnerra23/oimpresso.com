@@ -112,11 +112,16 @@ class OperacoesController extends Controller
             'location_id'        => ['nullable', 'integer'],
             'origem_id'          => ['nullable', 'integer'],
             'observacao'         => ['nullable', 'string', 'max:500'],
+            'fabricado'          => ['nullable', 'boolean'],
+            'extra'              => ['nullable', 'array', 'max:20'],
+            'extra.*'            => ['nullable', 'string', 'max:60'],
             'itens'              => ['nullable', 'array', 'max:200'],
             'itens.*.n_item'     => ['nullable', 'integer', 'min:1'],
             'itens.*.product_id' => ['nullable', 'integer'],
             'itens.*.quantidade' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'itens.*.valor'      => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'itens.*.extra'      => ['nullable', 'array', 'max:20'],
+            'itens.*.extra.*'    => ['nullable', 'string', 'max:60'],
         ]);
     }
 }
