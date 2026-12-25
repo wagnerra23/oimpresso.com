@@ -165,7 +165,6 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-connector-junit.xml \
-            Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php \
             Modules/Connector/Tests/Feature/ApiClientsPanelTest.php \
             Modules/Connector/Tests/Feature/ApiExcecaoSemVazamentoTest.php \
             Modules/Connector/Tests/Feature/AuthApiTest.php \
@@ -191,6 +190,7 @@ jobs:
             Modules/Connector/Tests/Feature/Wave18SaturationTest.php \
             Modules/Connector/Tests/Feature/Wave23ConnectorSaturationTest.php \
             Modules/Connector/Tests/Feature/Wave28PolishTest.php \
+            Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php \
             tests/Feature/Connector/DelphiOImpressoContractTest.php \
             --colors=always
 

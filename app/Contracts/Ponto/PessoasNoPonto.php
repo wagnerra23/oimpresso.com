@@ -29,7 +29,7 @@ interface PessoasNoPonto
      * Marcações por pessoa e dia da jornada.
      *
      * @param  array<int, ?int>  $escalas  id no ponto => escala
-     * @return array<int, array<string, Collection<int, object>>>
+     * @return array<int, array<string, Collection<int, object{id: string, tipo: string, momento: \Carbon\CarbonImmutable}>>>
      */
     public function marcacoesPorDia(int $businessId, array $escalas, CarbonInterface $inicio, CarbonInterface $fim): array;
 }

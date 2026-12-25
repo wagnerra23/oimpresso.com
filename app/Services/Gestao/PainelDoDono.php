@@ -330,9 +330,9 @@ final class PainelDoDono
     public function feriasVencendo(User $u, CarbonImmutable $hoje): array
     {
         $ids = $this->equipe->visiveis($u);
+        $vencendo = $this->ponto->feriasVencendo((int) $u->business_id, Carbon::parse($hoje->toDateString()));
 
-        return collect($this->ponto->feriasVencendo((int) $u->business_id, Carbon::parse($hoje->toDateString())))
-            ->when($ids !== null, fn ($c) => $c->whereIn('user_id', $ids))->values()->all();
+        return $ids === null ? $vencendo : array_values(array_filter($vencendo, fn ($f) => in_array($f['user_id'], $ids, true)));
     }
 
     // ---- resumo da semana e do mês --------------------------------------------------------------
