@@ -317,3 +317,73 @@ it('UC-SH-21 · o pago no caixa não conta duas vezes, e baixa sem dinheiro não
         ->and($this->situacao->pago($this->outra, $this->venda, 20.0))->toBe(20.0)
         ->and($this->situacao->recebidoSoNoFinanceiro($this->outra, $vendas($this->biz)))->toBe(0.0);
 });
+
+it('UC-SH-21 · a lista, a Caixa do dia, a Visão geral e o relatório somam o mesmo "a receber" dos títulos do Financeiro', function () {
+    // Devolução que abate a parcela da venda (a outra forma cria conta a pagar e não mexe no que a venda deve).
+    config(['financeiro.devolucao_a_pagar_desde' => '2999-01-01']);
+    $dia = '2031-05-10';
+    $quem = ppfUsuario($this->biz, ['direct_sell.view', 'direct_sell.access', 'sell.view', 'access_all_locations', 'dashboard.data',
+        'purchase_n_sell_report.view', 'financeiro.contas_receber.view', 'financeiro.contas_receber.baixar']);
+    $loja = DB::table('business_locations')->where('business_id', $this->biz)->value('id');
+    $vender = fn (float $total) => \App\Transaction::create(['business_id' => $this->biz, 'location_id' => $loja, 'type' => 'sell', 'status' => 'final',
+        'payment_status' => 'due', 'invoice_no' => 'PPF-'.uniqid(), 'transaction_date' => $dia.' 10:00:00', 'total_before_tax' => $total,
+        'final_total' => $total, 'created_by' => $quem->id]);
+    $titulo = fn ($venda) => (int) DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem', 'venda')->where('origem_id', $venda->id)
+        ->where('status', '!=', 'cancelado')->orderBy('id')->value('id');
+    $noCaixa = function ($venda, float $valor) use ($quem): void {
+        \App\TransactionPayment::create(['business_id' => $this->biz, 'transaction_id' => $venda->id, 'amount' => $valor, 'method' => 'cash', 'is_return' => 0,
+            'paid_on' => now(), 'created_by' => $quem->id, 'payment_ref_no' => 'PPF-'.uniqid()]);
+        app(TransactionUtil::class)->updatePaymentStatus($venda->id, (float) $venda->final_total);
+    };
+    $noFinanceiro = function ($venda, string $valor) use ($quem, $titulo): void {
+        ppfBaixar($this, $quem, $titulo($venda), $valor)->assertSessionHasNoErrors()->assertRedirect();
+        expect(session('error'))->toBeNull();
+    };
+
+    $noCaixa($vender(100.0), 100.0);                                    // à vista:        falta  0,00
+    $noFinanceiro($vender(60.0), '25.00');                              // parcial:        falta 35,00
+    $noFinanceiro($vender(40.0), '40.00');                              // recebida:       falta  0,00
+    $estornada = $vender(80.0);
+    $noFinanceiro($estornada, '80.00');
+    app(\Modules\Financeiro\Services\Recursos\DesfazerBaixa::class)->desfazer($this->biz, $titulo($estornada), 'teste', $quem->id); // falta 80,00
+    $mista = $vender(90.0);
+    $noCaixa($mista, 30.0);
+    $noFinanceiro($mista, '40.00');                                     // caixa e Pix:    falta 20,00
+    $devolvida = $vender(50.0);                                         // devolvida em 20: a venda diz 50,00 e o título, 30,00
+    \App\Transaction::create(['business_id' => $this->biz, 'location_id' => $loja, 'type' => 'sell_return', 'status' => 'final', 'payment_status' => 'due',
+        'invoice_no' => 'PPFR-'.uniqid(), 'transaction_date' => $dia.' 11:00:00', 'total_before_tax' => 20.0, 'final_total' => 20.0,
+        'return_parent_id' => $devolvida->id, 'created_by' => $quem->id]);
+
+    $falta = 0.0 + 35.0 + 0.0 + 80.0 + 20.0 + 50.0; // 185,00, à mão
+    $abrir = function (string $url, array $cabecalho = []) use ($quem) {
+        session()->forget(['user', 'business']);
+
+        return $this->actingAs($quem)->get($url, $cabecalho)->assertOk();
+    };
+    $props = function (string $url) use ($abrir): array {
+        $lidas = [];
+        $abrir($url)->assertInertia(function ($p) use (&$lidas) {
+            $lidas = $p->toArray()['props'];
+
+            return $p;
+        });
+
+        return $lidas;
+    };
+
+    $lista = $abrir("/sells-list-json?per_page=100&date_from={$dia}&date_to={$dia}")->json();
+    expect(count($lista['data']))->toBe(6)
+        ->and(round((float) $lista['totals']['sum_due'], 2))->toBe($falta)
+        ->and(round(collect($lista['data'])->sum(fn ($v) => max(0, $v['final_total'] - $v['total_paid'])), 2))->toBe($falta);
+    expect(round((float) $props("/home?from={$dia}&to={$dia}")['totals']['invoice_due'], 2))->toBe($falta);
+    $relatorio = $abrir("/reports/purchase-sell?start_date={$dia}&end_date={$dia}", ['X-Requested-With' => 'XMLHttpRequest'])->json();
+    expect(round((float) $relatorio['sell']['invoice_due'], 2))->toBe($falta);
+    $pagina = $this->actingAs($quem)->get("/vendas/caixa?date={$dia}")->assertOk();
+    $pagina->assertInertia(fn ($p) => $p->loadDeferredProps('dia', fn ($d) => $d->where('aReceberDia', fn ($v) => round((float) $v, 2) === $falta)));
+
+    // O outro caminho: os títulos em aberto dessas vendas. Só a devolução separa os dois, no valor dela.
+    $vendas = \App\Transaction::where('business_id', $this->biz)->where('type', 'sell')->whereDate('transaction_date', $dia)->pluck('id');
+    $aberto = round((float) DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem', 'venda')->whereIn('origem_id', $vendas)
+        ->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto'), 2);
+    expect($aberto)->toBe(165.0)->and($aberto + (float) $relatorio['total_sell_return'])->toBe($falta);
+});

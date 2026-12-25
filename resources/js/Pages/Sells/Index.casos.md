@@ -935,10 +935,10 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 
 ## UC-SH-21 · Venda recebida no Financeiro mostra o valor pago em toda tela, e sai do "a receber" `[V0]` `[T0]` `[must]`
 - **Persona:** quem recebeu pelo Financeiro e abre a venda, a lista ou a Visão geral.
-- **Aceite:** Dado a venda de 60,00 recebida no Financeiro em 25,00 · Então a lista, a gaveta e a página da venda mostram pago 25,00 e falta 35,00, e o "a receber" conta 35,00 · Quando entram os outros 35,00 · Então pago 60,00, falta 0,00, "a receber" 0,00 e a venda segue sem pagamento inventado · Dado 20,00 pagos no caixa · Então contam uma vez só · E perda e compensação não viram pago · E outra empresa não vê nada.
+- **Aceite:** Dado a venda de 60,00 recebida no Financeiro em 25,00 · Então a lista, a gaveta e a página da venda mostram pago 25,00 e falta 35,00, e o "a receber" conta 35,00 · Quando entram os outros 35,00 · Então pago 60,00, falta 0,00, "a receber" 0,00 e a venda segue sem pagamento inventado · Dado 20,00 pagos no caixa · Então contam uma vez só · E perda e compensação não viram pago · E outra empresa não vê nada. · Dado um dia com venda à vista, parcial, recebida, com recebimento desfeito, paga metade no caixa e devolvida em parte · Então a lista (rodapé e linhas), a Caixa do dia, a Visão geral e o relatório de compras e vendas dão o mesmo "a receber", igual aos títulos abertos do Financeiro mais a devolução que abateu a parcela (a devolução tem linha própria nessas telas).
 - **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::pagos()` (o maior entre o núcleo e o Financeiro, a mesma conta da situação do UC-SH-19) e `recebidoSoNoFinanceiro()`, usado pelo rodapé da lista, pela Caixa do dia e por `TransactionUtil::getSellTotals`.
 - **Origem:** ensaio nas telas em 2026-12-25: a venda dizia "Pago" e "Falta" o total ao mesmo tempo.
-- **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os dois `UC-SH-21 …`.
+- **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os três `UC-SH-21 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-20 · A venda abre ao lado da conversa da Jana, sem o menu e cabendo em 576px `[must]`

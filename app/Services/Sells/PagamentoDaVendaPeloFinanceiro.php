@@ -243,7 +243,12 @@ final class PagamentoDaVendaPeloFinanceiro
         }
         $noNucleo = '(SELECT COALESCE(SUM(IF(rf.is_return = 1, -1 * rf.amount, rf.amount)), 0) FROM transaction_payments AS rf WHERE rf.transaction_id = transactions.id)';
         $extra = 0;
-        (clone $vendas)->reorder()->where('transactions.business_id', $businessId)
+        // Quem chama pode ter lido um total antes (`first()` deixa `limit 1` na consulta): aqui valem todas as vendas do filtro.
+        $todas = (clone $vendas)->reorder();
+        $consulta = $todas instanceof \Illuminate\Database\Eloquent\Builder ? $todas->getQuery() : $todas;
+        $consulta->limit = null;
+        $consulta->offset = null;
+        $todas->where('transactions.business_id', $businessId)
             ->whereIn('transactions.payment_status', ['paid', 'partial'])
             ->whereRaw("transactions.final_total > {$noNucleo}")
             ->select(['transactions.id', 'transactions.final_total'])->selectRaw("{$noNucleo} AS no_nucleo")
