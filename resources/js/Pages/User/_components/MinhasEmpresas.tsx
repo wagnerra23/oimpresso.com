@@ -4,7 +4,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Skeleton } from '@/Components/ui/skeleton';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 
 interface Linha { empresa: string; business_id: number; vendido: number | null; a_receber: number | null; motivo: string | null }
 interface Situacao {
@@ -65,13 +65,13 @@ export function MinhasEmpresas() {
       {s?.outras.length ? (
         <ul className="divide-y rounded-md border">
           {s.outras.map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
+            <Inline key={e.id} asChild wrap justify="between" className="p-3"><li>
               <div className="min-w-0"><p className="truncate text-sm font-medium">{e.empresa}</p><p className="text-xs text-muted-foreground">{e.usuario}</p></div>
               <Inline gap={2}>
                 <Button type="button" size="sm" onClick={() => router.post(`/minhas-empresas/${e.business_id}/entrar`)}>Entrar</Button>
                 <Button type="button" size="sm" variant="outline" disabled={ocupado} aria-label={`Desligar ${e.empresa}`} onClick={() => void desligar(e.id)}>Desligar</Button>
               </Inline>
-            </li>
+            </li></Inline>
           ))}
         </ul>
       ) : null}
@@ -98,10 +98,10 @@ export function MinhasEmpresas() {
       <form onSubmit={(e) => void ligar(e)}>
         <Stack gap={3}>
           <p className="text-sm">Tem login em outra empresa? Ligue aqui e troque sem sair. A outra empresa também precisa ter liberado.</p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <Grid fit="sm" gap={3}>
             <div className="space-y-1"><Label htmlFor="outra-usuario">Usuário da outra empresa</Label><Input id="outra-usuario" autoComplete="off" value={usuario} onChange={(e) => setUsuario(e.target.value)} /></div>
             <div className="space-y-1"><Label htmlFor="outra-senha">Senha dele</Label><Input id="outra-senha" type="password" autoComplete="off" value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
-          </div>
+          </Grid>
           {erro ? <p role="alert" className="text-sm text-destructive">{erro}</p> : null}
           <div><Button type="submit" size="sm" variant="outline" disabled={ocupado || !usuario || !senha}>Ligar login</Button></div>
         </Stack>

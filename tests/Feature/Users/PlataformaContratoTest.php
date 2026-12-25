@@ -188,7 +188,7 @@ it('UC-CONN-42 repetir a mesma gravação com a chave não duplica', function ()
     expect(DB::table('contacts')->where('business_id', 98)->where('name', $nome)->count())->toBe(2);
 });
 
-it('UC-CONN-41 e 43 limite por empresa, e o uso de cada credencial', function () {
+it('UC-CONN-41 e UC-CONN-43 limite por empresa, e o uso de cada credencial', function () {
     config(['connector.por_minuto_empresa' => 60, 'connector.delphi_master_user_ids' => []]);
     $token = TokenPassport::emitir($this->admin);
     $chamar = function () use ($token) {
