@@ -25,6 +25,7 @@ beforeEach(function () {
     }
     Cache::flush();
     $this->seededTenant();
+    $this->seededSupportClientTenant();
     $this->withoutVite();
     foreach (['view_own_sell_only', 'direct_sell.access', 'access_all_locations', 'financeiro.dashboard.view', 'financeiro.contas_receber.view', 'financeiro.contas_pagar.view', 'financeiro.relatorios.view', 'financeiro.relatorios.share'] as $p) {
         Permission::findOrCreate($p, 'web');

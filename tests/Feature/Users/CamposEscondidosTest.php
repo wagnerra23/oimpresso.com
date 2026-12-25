@@ -27,6 +27,7 @@ beforeEach(function () {
     }
     Cache::flush();
     $this->seededTenant();
+    $this->seededSupportClientTenant();
     $this->withoutVite();
     $permissoes = ['customer.view', 'customer.create', 'customer.update', 'supplier.view', 'supplier.update', 'access_all_locations', 'user.view', 'user.update'];
     foreach ($permissoes as $p) {
