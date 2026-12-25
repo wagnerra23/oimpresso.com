@@ -15,34 +15,35 @@ name: Browser E2E (Pest 4 Browser)
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+    # `labeled`/`unlabeled` saíram em 2026-12-24: qualquer etiqueta repetia a suíte inteira no
+    # mesmo envio. Pedir de novo é a etiqueta `testar-telas` (telas-a-pedido.yml).
+    types: [opened, synchronize, reopened, ready_for_review]
+  # Chamado por telas-a-pedido.yml quando alguém põe a etiqueta `testar-telas` no PR.
+  workflow_call:
+  # Uma vez por dia no main: reenvio que não muda tela não repete a suíte (telas-no-envio.mjs),
+  # e a soma dos PRs só aparece aqui. Vermelho agendado é cobrado pelo cron-watchdog.
+  schedule:
+    - cron: '23 6 * * *'
   # Dispatch manual re-roda os testes de browser num ref (sem modo update de baseline).
   workflow_dispatch:
 
 permissions:
   contents: read
   pull-requests: write
+  actions: read # telas-no-envio.mjs procura o último envio deste PR em que a suíte passou
 
 concurrency:
   group: visual-regression-${{ github.ref }}
-  # cancel-in-progress SÓ em `synchronize` (novo commit → o run anterior está num SHA velho
-  # e vira lixo: cancelar é a economia real). NUNCA em `opened`/`labeled`/`unlabeled`/`reopened`:
-  # esses disparam no MESMO head SHA, e com `cancel-in-progress: true` um cancelava o outro,
-  # deixando um check-run `visual-regression` = `cancelled` no head SHA. A branch protection
-  # (enforce_admins) lê o `cancelled` como bloqueio — mesmo com o sibling `success` — e trava o
-  # merge com "Required status check "visual-regression" is cancelled" (gh pr checks mostra "pass").
-  # VETOR REAL (medido 2026-07-17): o fluxo de governança rotula PRs de ADR/docs ~1-4s após abrir
-  # (#4456/#4467, label `adr-legacy-schema-migration`) → `opened`+`labeled` no mesmo SHA → deadlock.
-  # Workaround manual era `gh run rerun` do run cancelado. `synchronize` traz SHA novo, então o run
-  # cancelado fica no SHA velho (não-head) e não bloqueia — a economia de custo do push-sobre-push
-  # segue idêntica. Este é o ÚNICO workflow com `labeled`/`unlabeled` + concurrency (e2e/ci/casos/
-  # dominio usam os types default sem `labeled`, imunes ao race). Não desligar o cancel cegamente.
+  # SÓ em `synchronize`: o envio novo torna o anterior velho, e cancelar é a economia. Nos
+  # eventos do MESMO envio (reabrir, sair do rascunho, etiqueta) não cancela: em 2026-07-17
+  # `opened` + `labeled` no mesmo SHA deixavam um check `cancelled` no head.
   cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 jobs:
   visual-regression:
-    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
-    if: ${{ !github.event.pull_request.draft }}
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review) ou
+    # quando alguém pede (`labeled` só chega por telas-a-pedido.yml).
+    if: ${{ !github.event.pull_request.draft || github.event.action == 'labeled' }}
     runs-on: ubuntu-24.04
     # 25 -> 45 min (2026-12-23, [W]). Medido nas 60 execuções concluídas mais recentes: a suíte
     # inteira que passa leva até 1465s (24m25s) contra o teto de 1500s, e 4 foram cortadas no teto
@@ -112,20 +113,28 @@ jobs:
           fi
           node scripts/governance/ui-impact.mjs --base="$DIFF_BASE" --head=HEAD --github-output="$GITHUB_OUTPUT"
 
-      # Fonte única do "roda o pesado?": dispatch = sempre true (modo update);
-      # pull_request = decisão estruturada do ui-impact.mjs.
+      - name: Este envio precisa repetir as telas?
+        id: envio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/governance/telas-no-envio.mjs --suite=navegador
+
+      # Fonte única do "roda o pesado?": dispatch e agendado = sempre true; pull_request = o
+      # ui-impact.mjs vê impacto visual no PR E o telas-no-envio.mjs vê o que medir neste envio.
       - name: Modo de execução (ui efetivo)
         id: mode
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "ui=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ steps.envio.outputs.rodar }}" = "false" ]; then
+            echo "ui=false" >> "$GITHUB_OUTPUT"
           else
             echo "ui=${{ steps.impact.outputs.visual_required }}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Skip-as-pass (nada de UI mudou)
+      - name: Skip-as-pass (nada de UI mudou, ou nenhuma tela mudou neste envio)
         if: steps.mode.outputs.ui == 'false'
-        run: echo "✅ Sem mudanças de UI/Browser tests — skip-as-pass (required-ready, padrão ADR 0271 onda 2)."
+        run: echo "Pulado, não mediu. Sem impacto visual no PR, ou sem tela mudada desde o envio em que a suíte passou (motivo no passo anterior)."
 
       - name: Setup PHP
         if: steps.mode.outputs.ui == 'true'
@@ -1474,6 +1483,19 @@ jobs:
           path: tests/Browser/Screenshots/
           retention-days: 7
 
+      # Só com a suíte verde. É o que deixa o próximo reenvio sem tela mudada pular (telas-no-envio.mjs).
+      - name: Marcar este envio como testado
+        if: success() && steps.mode.outputs.ui == 'true' && github.event_name == 'pull_request'
+        run: echo "$GITHUB_RUN_ID" > /tmp/telas-ok.txt
+      - name: Guardar a marca
+        if: success() && steps.mode.outputs.ui == 'true' && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.envio.outputs.marca }}
+          path: /tmp/telas-ok.txt
+          overwrite: true
+          retention-days: 14
+
       # A NARRATIVA é escolhida pelo ui-impact.mjs (dono da semântica scope↔uncovered, a mesma
       # do canário) e NOMEIA o step que reprovou. Antes o corpo saía só de `uncovered_screens`
       # não-vazio, ignorando o scope — e em `global` isso quase nunca é vazio, então toda falha
@@ -1537,7 +1559,7 @@ jobs:
   tema-escuro-producao:
     name: tema-escuro · Pages de produção vs baseline
     # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
-    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    if: ${{ github.event_name != 'workflow_dispatch' && (!github.event.pull_request.draft || github.event.action == 'labeled') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -1559,12 +1581,20 @@ jobs:
           lfs: true
           fetch-depth: 100
 
+      - name: Este envio precisa repetir as telas?
+        id: envio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/governance/telas-no-envio.mjs --suite=tema-escuro
+
       - name: O PR toca Pages, CSS ou a sonda?
         id: toca
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; echo "agendado no main — mede"; exit 0; fi
+          if [ "${{ steps.envio.outputs.rodar }}" = "false" ]; then echo "run=false" >> "$GITHUB_OUTPUT"; echo "sem tela mudada desde o envio que passou — pula (não mediu)"; exit 0; fi
           # merge ref: o que o PR muda é HEAD^1..HEAD (mesmo motivo do "Classificar impacto").
           if [ "$(git rev-list --count --no-walk --merges HEAD)" = "1" ]; then BASE="$(git rev-parse HEAD^1)"; else BASE="$BASE_SHA"; git fetch --no-tags --depth=100 origin "$BASE"; fi
           alvo='^((Modules/[^/]+/)?[Rr]esources/(js/Pages|css)/|scripts/design/tema-escuro-|tests/Browser/TemaEscuro/|scripts/tests/visreg-ci-setup[.]sh)'
@@ -1672,4 +1702,17 @@ jobs:
             storage/tema-escuro/
             storage/tema-escuro-veredito.json
           if-no-files-found: warn
+          retention-days: 14
+
+      # Só com a suíte verde. É o que deixa o próximo reenvio sem tela mudada pular (telas-no-envio.mjs).
+      - name: Marcar este envio como testado
+        if: success() && steps.toca.outputs.run == 'true' && github.event_name == 'pull_request'
+        run: echo "$GITHUB_RUN_ID" > /tmp/telas-ok.txt
+      - name: Guardar a marca
+        if: success() && steps.toca.outputs.run == 'true' && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.envio.outputs.marca }}
+          path: /tmp/telas-ok.txt
+          overwrite: true
           retention-days: 14

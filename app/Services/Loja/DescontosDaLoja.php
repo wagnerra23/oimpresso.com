@@ -45,7 +45,7 @@ final class DescontosDaLoja
      *
      * @param  array<array-key, mixed>  $input  o pedido da venda (`products`, `location_id`, `price_group`, `discount_type`…)
      * @param  callable(mixed): float  $numero  o `num_uf` de quem grava
-     * @return array{leve_pague: array{desconto: float, campanhas: list<array<string, mixed>>}, cupom: array{ok: bool, id: ?int, codigo: string, motivo: ?string, mensagem: ?string, desconto: float, valor_cheio: float}|null, subtotal: float, pagos: array<int, int>, manual: float}
+     * @return array{leve_pague: array{desconto: float, campanhas: list<array<string, mixed>>}, cupom: array{ok: bool, id: ?int, codigo: string, motivo: ?string, mensagem: ?string, desconto: float, valor_cheio: float}|null, subtotal: float, pagos: array<int, int>, manual: float, promocao: float}
      */
     public function calcular(int $businessId, array $input, callable $numero): array
     {
@@ -66,6 +66,8 @@ final class DescontosDaLoja
             'cupom' => $this->doCupom($businessId, $input, $semPromocao / 100, ($semPromocao - $depois) / 100, max(0.0, $depois / 100 - $manual)),
             'subtotal' => $depois / 100,
             'pagos' => $r['linhas'],
+            // O que a promoção cadastrada já tinha baixado nas peças da campanha: vai no registro, para não parecer desconto da vendedora.
+            'promocao' => array_sum(array_map(fn (array $l) => $l['cheio'] - $l['pago'], array_intersect_key($linhas, $r['linhas']))) / 100,
             'manual' => $manual,
         ];
     }
@@ -75,7 +77,7 @@ final class DescontosDaLoja
      *
      * @param  array<array-key, mixed>  $input
      * @param  callable(mixed): float  $numero
-     * @return array{recusa: ?string, input: array<array-key, mixed>, paraAlcada: array<array-key, mixed>, usos: list<array<string, mixed>>, cupom: array{id: int, desconto: float}|null}
+     * @return array{recusa: ?string, input: array<array-key, mixed>, paraAlcada: array<array-key, mixed>, usos: list<array<string, mixed>>, promocao?: float, cupom: array{id: int, desconto: float}|null}
      */
     public function naVenda(int $businessId, array $input, callable $numero): array
     {
@@ -125,21 +127,22 @@ final class DescontosDaLoja
                 - ($r['subtotal'] - $r['manual'] - ($cupom['desconto'] ?? 0.0)), 2);
         }
 
-        return ['recusa' => null, 'input' => $novo, 'paraAlcada' => $paraAlcada, 'usos' => $r['leve_pague']['campanhas'],
+        return ['recusa' => null, 'input' => $novo, 'paraAlcada' => $paraAlcada, 'usos' => $r['leve_pague']['campanhas'], 'promocao' => $r['promocao'],
             'cupom' => $cupom === null ? null : ['id' => (int) $cupom['id'], 'desconto' => $cupom['desconto']]];
     }
 
     /**
      * Grava o que a venda usou. Roda dentro da transação da venda: cupom que esgotou no meio do caminho desfaz tudo.
      *
-     * @param  array{usos: list<array<string, mixed>>, cupom: array{id: int, desconto: float}|null, ...}  $aplicado
+     * @param  array{usos: list<array<string, mixed>>, promocao?: float, cupom: array{id: int, desconto: float}|null, ...}  $aplicado
      */
     public function registrar(Transaction $venda, array $aplicado): void
     {
         $agora = ['created_at' => now(), 'updated_at' => now()];
-        foreach ($aplicado['usos'] as $u) {
+        foreach ($aplicado['usos'] as $n => $u) { // a promoção é da venda: vai na primeira linha
             DB::table('leve_pague_vendas')->insert($agora + ['business_id' => $venda->business_id, 'campanha_id' => $u['id'],
-                'transaction_id' => $venda->id, 'pecas' => $u['pecas'], 'gratis' => $u['gratis'], 'desconto' => $u['desconto']]);
+                'transaction_id' => $venda->id, 'pecas' => $u['pecas'], 'gratis' => $u['gratis'], 'desconto' => $u['desconto']]
+                + ($n === 0 && ($aplicado['promocao'] ?? 0) > 0 ? ['promocao' => $aplicado['promocao']] : []));
         }
         if ($aplicado['cupom'] !== null) {
             $this->cupom->gastarNaVenda((int) $venda->business_id, $aplicado['cupom']['id'], (int) $venda->id, $aplicado['cupom']['desconto']);

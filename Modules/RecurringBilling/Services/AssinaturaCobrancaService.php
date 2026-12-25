@@ -305,6 +305,18 @@ class AssinaturaCobrancaService
         $mudouCiclo = $ciclo !== null && CicloDaAssinatura::daTela((string) $ciclo) !== $cicloAtual;
         $mudouForma = $formaPagamento !== null && $formaPagamento !== $formaAtual;
 
+        if ($mudouValor || $mudouCiclo) {
+            try {
+                $contratos = app(ContratoDaMensalidade::class);
+                // Cobrar o mesmo valor em mais meses também é baixar: compara no prazo novo.
+                $vezes = $mudouCiclo ? CicloDaAssinatura::meses((string) $ciclo) / CicloDaAssinatura::meses($cicloAtual) : 1;
+                $contratos->conferirBaixa($subscription, $contratos->mensalidade($subscription), (int) round(($valor ?? $valorAtual) * 100), $vezes);
+                $metadata = $subscription->metadata ?? [];
+            } catch (\DomainException $e) {
+                return ['ok' => false, 'error' => $e->getMessage(), 'http_status' => 422, 'subscription' => $subscription];
+            }
+        }
+
         if (! $mudouValor && ! $mudouCiclo && ! $mudouForma) {
             return [
                 'ok' => true,

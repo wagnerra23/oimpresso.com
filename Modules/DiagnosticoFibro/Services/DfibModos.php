@@ -79,7 +79,7 @@ class DfibModos
     {
         // O docblock legado de active_subscription() devolve um tipo inexistente; o real é first().
         /** @var \Modules\Superadmin\Entities\Subscription|null $assinatura */
-        $assinatura = \Modules\Superadmin\Entities\Subscription::active_subscription($biz);
+        $assinatura = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($biz);
 
         return $assinatura !== null && (float) $assinatura->package_price > 0;
     }

@@ -167,6 +167,17 @@ it('UC-OOS-02 · a busca acha por placa, veículo, serviço e número, dentro da
     }
 });
 
+it('UC-OOS-03 · retorno em garantia soma zero e está orçado; só a OS sem item está a orçar', function () {
+    $garantia = ordensOs('031', 'em_diagnostico');
+    ordensItem($garantia, 0);
+    $semItem = ordensOs('032', 'em_diagnostico');
+    ordensItem($semItem, 50)->delete();
+
+    $linhas = ordensLista('abertas', PLACA_ORDENS . '03')['linhas']->keyBy('id');
+    expect($linhas[$garantia->id])->toMatchArray(['total' => 0.0, 'tem_itens' => true]);
+    expect($linhas[$semItem->id])->toMatchArray(['total' => 0.0, 'tem_itens' => false]);
+});
+
 it('UC-OOS-03 · o total soma o filtro inteiro e bate com a soma OS por OS', function () {
     $termo = 'soma' . uniqid();
     $criadas = [];

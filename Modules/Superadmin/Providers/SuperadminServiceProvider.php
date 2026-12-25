@@ -13,7 +13,6 @@ use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Events\CobrancaVencida;
 use Modules\Superadmin\Console\SubscriptionExpiryAlert;
 use Modules\Superadmin\Console\SuperadminHealthCommand;
-use Modules\Superadmin\Entities\Subscription;
 use Modules\Superadmin\Entities\SuperadminFrontendPage;
 use Modules\Superadmin\Listeners\OnCobrancaPagaUpdateSubscription;
 use Modules\Superadmin\Listeners\OnCobrancaVencidaBloqueaSubscription;
@@ -50,6 +49,7 @@ class SuperadminServiceProvider extends ServiceProvider
     {
         $this->registerTranslations();
         $this->registerConfig();
+        \Modules\Superadmin\Services\LicencaDaEmpresa::marcarAsNovas();
         $this->registerViews();
         $this->registerFactories();
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
@@ -76,7 +76,7 @@ class SuperadminServiceProvider extends ServiceProvider
             $module_util = new \App\Utils\ModuleUtil();
             $is_installed = $module_util->isSuperadminInstalled();
             if ($is_installed) {
-                $__subscription = Subscription::active_subscription($business_id);
+                $__subscription = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($business_id);
             } else {
                 $__subscription = null;
             }

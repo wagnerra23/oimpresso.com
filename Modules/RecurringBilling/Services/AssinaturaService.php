@@ -137,7 +137,7 @@ class AssinaturaService
                     'conta_bancaria_id'   => $payload['conta_bancaria_id'] ?? null,
                     'payment_method'      => $payload['payment_method'] ?? 'boleto',
                     'metadata'            => $payload['metadata'] ?? [],
-                ]);
+                ] + Subscription::reajusteDeContratoNovo((string) $startDate));
             });
         } catch (\Throwable $e) {
             return [
@@ -253,6 +253,7 @@ class AssinaturaService
                 'paused_at'     => null,
                 'paused_until'  => null,
                 'next_due_date' => $novoVencimento,
+                'metadata'      => ContratosParados::liberar((array) $sub->metadata),
             ]);
 
             Log::info('rb.assinatura.retomada', [
@@ -275,7 +276,7 @@ class AssinaturaService
 
     /**
      * US-FIN-097 — "pausada até" uma data que já chegou: volta pela mesma regra do botão Reativar, sem cobrar os
-     * meses parados. Só nas empresas de `recurringbilling_pausas.retomar_business_ids` (vazia = nenhuma): quem
+     * meses parados. Só nas empresas de `recurringbilling_pausas.retomar_business_ids` ou com a função `volta_da_pausa`: quem
      * está esquecido na pausa passa a ser cobrado. Antes de ligar, `rb:conferir-assinaturas` lista quem volta.
      *
      * @return array{retomadas:int, erros:int}
@@ -283,7 +284,8 @@ class AssinaturaService
     public function retomarVencidas(int $businessId): array
     {
         $r = ['retomadas' => 0, 'erros' => 0];
-        if (! in_array($businessId, array_map('intval', (array) config('recurringbilling_pausas.retomar_business_ids', [])), true)) {
+        if (! in_array($businessId, array_map('intval', (array) config('recurringbilling_pausas.retomar_business_ids', [])), true)
+            && ! app(FuncoesDaMensalidade::class)->ligada($businessId, 'volta_da_pausa')) {
             return $r;
         }
 
@@ -377,10 +379,11 @@ class AssinaturaService
         $baseCarbon = Carbon::parse($base);
 
         return match ($ciclo) {
-            'mensal'     => $baseCarbon->copy()->addMonth()->toDateString(),
-            'trimestral' => $baseCarbon->copy()->addMonths(3)->toDateString(),
-            'semestral'  => $baseCarbon->copy()->addMonths(6)->toDateString(),
-            'anual'      => $baseCarbon->copy()->addYear()->toDateString(),
+            // Sem estourar o mês: 31/01 + 1 mês é 28/02, e não 03/03.
+            'mensal'     => $baseCarbon->copy()->addMonthNoOverflow()->toDateString(),
+            'trimestral' => $baseCarbon->copy()->addMonthsNoOverflow(3)->toDateString(),
+            'semestral'  => $baseCarbon->copy()->addMonthsNoOverflow(6)->toDateString(),
+            'anual'      => $baseCarbon->copy()->addYearNoOverflow()->toDateString(),
             default      => $baseCarbon->toDateString(),
         };
     }

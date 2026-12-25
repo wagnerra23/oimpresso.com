@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Cobre UC-PBULK-12 a UC-PBULK-17 (resources/js/Pages/Produto/BulkEdit.casos.md) — G-2 rastreabilidade caso↔teste.
+// Cobre UC-PBULK-12 a UC-PBULK-18 (resources/js/Pages/Produto/BulkEdit.casos.md) — G-2 rastreabilidade caso↔teste.
 
 use App\User;
 use App\Variation;
@@ -133,7 +133,7 @@ function emnadaAbrir(object $t, array $ids): array
     return $t->withHeaders(emnadaVisita())->postJson('/products/bulk-edit', ['selected_products' => implode(',', $ids)])->assertOk()->json('props');
 }
 
-/** O envio do BulkEdit.tsx quando ninguém mexe: o `useForm` com o que o servidor entregou. */
+/** O envio com o produto inteiro, da tela aberta antes do UC-PBULK-18: o servidor continua aceitando. */
 function emnadaEnvio(array $props): array
 {
     $produtos = [];
@@ -340,4 +340,75 @@ it('UC-PBULK-17 · acrescentar um produto à lista aberta traz a mesma linha, s�
 
     $alheio = EstoqueFixture::singleProduct($this->vizinho);
     $this->getJson("/products/get-product-to-edit/{$alheio->productId}")->assertNotFound();
+});
+
+/*
+ * Ana abre dois produtos; Bia muda categoria, marca, imposto (18% → 10%) e locais deles; Ana muda um preço num só e salva.
+ * Conta à mão: compra 20 com o imposto de agora, 10% → 22,00; lucro (12,6987 − 20) ÷ 20 = −36,5065%. A venda fica como a Bia deixou.
+ */
+it('UC-PBULK-18 · o que outra pessoa mudou depois de a tela abrir continua lá, nos dois produtos [V0]', function () {
+    [$a, $b] = [($this->cheio)('single'), ($this->cheio)('variable')];
+    $ids = [$a->productId, $b->productId];
+    emnadaAbrir($this, $ids); // Ana
+
+    $uid = (int) $this->user->id;
+    $novoLocal = EstoqueFixture::locationId($this->biz, '-EMNOVO');
+    $categoria = emnadaCadastro('categories', $this->biz, $uid, ['parent_id' => 0, 'category_type' => 'product']);
+    DB::table('products')->whereIn('id', $ids)->update([ // Bia
+        'category_id' => $categoria, 'sub_category_id' => null, 'brand_id' => emnadaCadastro('brands', $this->biz, $uid), 'tax' => emnadaCadastro('tax_rates', $this->biz, $uid, ['amount' => 10]),
+    ]);
+    foreach ($ids as $id) {
+        DB::table('product_locations')->insert(['product_id' => $id, 'location_id' => $novoLocal]);
+    }
+    DB::table('variations')->whereIn('product_id', $ids)->update(['sell_price_inc_tax' => 13.9686]);
+    $antes = emnadaRetrato($ids);
+
+    emnadaSalvar($this, ['so_mexidos' => true, 'lote' => implode(',', $ids), 'products' => [
+        $a->productId => ['variations' => [$a->variationId(0) => ['default_purchase_price' => 20]]],
+    ]])->assertRedirect('products');
+
+    expect(session('status.success'))->toBe(1, (string) session('status.msg'))
+        ->and(emnadaMudou($antes, emnadaRetrato($ids)))->toEqual(['variations.default_purchase_price' => 20.0, 'variations.dpp_inc_tax' => 22.0, 'variations.profit_percent' => -36.5065]);
+});
+
+it('UC-PBULK-18 · mudar só o imposto refaz o preço com imposto de todas as variações, e nada mais [V0]', function () {
+    $p = ($this->cheio)('variable');
+    $antes = emnadaRetrato([$p->productId]);
+    $dez = emnadaCadastro('tax_rates', $this->biz, (int) $this->user->id, ['amount' => 10]);
+
+    emnadaSalvar($this, ['so_mexidos' => true, 'products' => [$p->productId => ['tax' => $dez]]])->assertRedirect('products');
+
+    // 10,1234 × 1,1 = 11,13574 → 11,1357; 12,6987 × 1,1 = 13,96857 → 13,9686.
+    expect(emnadaMudou($antes, emnadaRetrato([$p->productId])))->toEqual(['products.tax' => (float) $dez, 'variations.dpp_inc_tax' => 11.1357, 'variations.sell_price_inc_tax' => 13.9686]);
+    expect(DB::table('variations')->where('product_id', $p->productId)->pluck('sell_price_inc_tax')->map(fn ($v) => (float) $v)->all())->toBe([13.9686, 13.9686, 13.9686]);
+});
+
+it('UC-PBULK-18 · marcar e desmarcar local mexe só nele; tirar o imposto e a marca grava vazio', function () {
+    $p = ($this->cheio)('single');
+    $locais = fn (): array => DB::table('product_locations')->where('product_id', $p->productId)->orderBy('location_id')->pluck('location_id')->all();
+    [$visivel, $oculto, $novo] = [EstoqueFixture::locationId($this->biz, '-EM'), EstoqueFixture::locationId($this->biz, '-EMOFF'), EstoqueFixture::locationId($this->biz, '-EMNOVO')];
+    $antes = emnadaRetrato([$p->productId]);
+    $enviar = fn (array $linha) => emnadaSalvar($this, ['so_mexidos' => true, 'products' => [$p->productId => $linha]])->assertRedirect('products');
+
+    $enviar(['locais_novos' => [$novo]]);
+    expect($locais())->toEqualCanonicalizing([$visivel, $oculto, $novo]);
+    $enviar(['locais_tirados' => [$novo, $oculto]]); // o oculto a tela não lista: não sai
+    expect($locais())->toEqualCanonicalizing([$visivel, $oculto])->and(emnadaRetrato([$p->productId]))->toEqual($antes);
+
+    $enviar(['tax' => null, 'brand_id' => null]);
+    expect((array) DB::table('products')->where('id', $p->productId)->first(['tax', 'brand_id']))->toBe(['tax' => null, 'brand_id' => null])
+        ->and((float) DB::table('variations')->where('product_id', $p->productId)->value('sell_price_inc_tax'))->toBe(12.6987);
+});
+
+it('UC-PBULK-18 · local de outra empresa é recusado, e a tela volta com todos os produtos que estavam abertos [T0]', function () {
+    [$a, $b] = [($this->cheio)('single'), ($this->cheio)('single')];
+    $ids = [$a->productId, $b->productId];
+    $antes = emnadaRetrato($ids);
+
+    $r = emnadaSalvar($this, ['so_mexidos' => true, 'lote' => implode(',', $ids), 'products' => [
+        $a->productId => ['locais_novos' => [EstoqueFixture::locationId($this->vizinho, '-EM')]],
+    ]])->assertOk();
+
+    expect($r->json('props.recusa'))->toContain('Nada foi gravado')->and(array_column($r->json('props.products'), 'id'))->toEqualCanonicalizing($ids)
+        ->and(emnadaRetrato($ids))->toEqual($antes);
 });

@@ -7,6 +7,7 @@ use App\Transaction;
 use App\Services\Loja\CarneImpresso;
 use App\Services\Loja\Crediario;
 use App\Services\Loja\RegrasDaLoja;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -557,6 +558,10 @@ class UnificadoController extends Controller
         $this->autorizarTitulo($request, $titulo);
         $request->assertValorMutavel($titulo);
         $request->assertPlanoCoerente($titulo);
+        $prazo = app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo([$titulo], $request->date('vencimento')->toDateString(), $request->user(), 'Mudar o vencimento'); // UC-VLOJ-782
+        if ($prazo !== null) {
+            throw ValidationException::withMessages(['vencimento' => $prazo]);
+        }
 
         $payload = [
             'cliente_descricao' => $request->input('cliente_descricao'),
@@ -712,6 +717,10 @@ class UnificadoController extends Controller
                 abort_unless($this->podeAgrupar($request), 403, 'Sem permissão para agrupar parcelas.');
                 $vencimento = isset($payload['vencimento']) && is_string($payload['vencimento']) && $payload['vencimento'] !== ''
                     ? $payload['vencimento'] : null;
+                $prazo = $vencimento === null ? null : app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo($titulos, $vencimento, $request->user(), 'Agrupar com esse vencimento'); // UC-VLOJ-782
+                if ($prazo !== null) {
+                    throw ValidationException::withMessages(['ids' => $prazo]);
+                }
                 try {
                     $grupo = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
                         ->agrupar($businessId, $ids, (int) $request->user()->id, $vencimento);
@@ -1161,9 +1170,16 @@ class UnificadoController extends Controller
             ['motivo.*' => 'Escreva o motivo (de 3 a 200 letras).'],
         )['motivo']);
 
+        $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+        $origens = $trava->origensDoTitulo($businessId, $id);
+        PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
         try {
-            DB::transaction(function () use ($businessId, $id, $estorno, $request, $motivo): void {
-                $estorno->estornar(Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($id), $request->user(), 'via Visão Unificada', $motivo);
+            DB::transaction(function () use ($businessId, $id, $estorno, $request, $motivo, $trava, $origens): void {
+                array_map(fn (int $venda) => $trava->travar($businessId, $venda), $origens); // a mesma ordem de quem recebe na venda
+                $t = Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($id);
+                MesFechado::pagando(fn () => $estorno->estornar($t, $request->user(), 'via Visão Unificada', $motivo));
+                // O pedaço de um recebimento em partes volta para a conta de onde saiu; solto, seria cobrado de novo.
+                app(BaixaManual::class)->juntarAoOriginal($t->refresh(), (int) $request->user()->id);
             });
         } catch (\DomainException $e) {
             throw ValidationException::withMessages(['motivo' => $e->getMessage()]);
@@ -1594,6 +1610,10 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
         if ($businessId <= 0) {
             return response()->json(['points' => [], 'saldo_atual' => 0.0], 400);
+        }
+
+        if (app(\App\Contracts\Financeiro\TitulosDaPessoa::class)->limitada($businessId, $request->user())) {
+            return response()->json(['points' => [], 'saldo_atual' => 0.0]); // soma todas as lojas: não é de quem só vê a própria (US-FIN-107)
         }
 
         $hoje = now()->startOfDay();
@@ -2073,6 +2093,11 @@ class UnificadoController extends Controller
         // Só na loja da pessoa: conta de outra loja não entra no acordo (US-FIN-102).
         abort_if($titulos->count() < Titulo::where('business_id', $businessId)->whereIn('id', $d['ids'])->count(), 404);
         $titulos->each(fn (Titulo $t) => $this->autorizarTitulo($request, $t));
+        // UC-VLOJ-782: o acordo sem a multa e os juros devidos também é dispensar.
+        $prazo = app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo($titulos, $d['primeiro'], $request->user(), 'Este acordo', RecebimentoComAcrescimo::centavos($d['acrescimo'] ?? 0));
+        if ($prazo !== null) {
+            throw ValidationException::withMessages(['acrescimo' => $prazo]);
+        }
 
         try {
             $acordo = $renegociacao->renegociar($businessId, $d['ids'], (int) $request->user()->id, [

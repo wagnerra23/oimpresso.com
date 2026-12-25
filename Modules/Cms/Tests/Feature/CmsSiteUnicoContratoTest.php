@@ -8,6 +8,8 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Modules\Cms\Entities\CmsPage;
+use Modules\Cms\Entities\CmsSiteDetail;
+use Spatie\Activitylog\Models\Activity;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -74,4 +76,56 @@ it('o Cms não anuncia eliminação automática por prazo', function () {
     expect($manifesto['name'])->toBe('Cms')
         ->and(array_keys($manifesto))->not->toContain('retention_days')
         ->and(array_keys($manifesto))->not->toContain('retention_config');
+});
+
+/** Linhas da trilha de um registro, na ordem em que foram gravadas. */
+function cmsUnicoTrilha(\Illuminate\Database\Eloquent\Model $registro): \Illuminate\Support\Collection
+{
+    return Activity::where('subject_type', $registro::class)->where('subject_id', $registro->getKey())->orderBy('id')->get();
+}
+
+it('criar, editar e excluir página deixam na auditoria quem fez e o que mudou, sem o texto', function () {
+    $dono = cmsUnicoSuperadmin();
+    $this->actingAs($dono);
+    $dados = ['type' => 'testimonial', 'title' => 'Fulana Auditada', 'content' => 'fone (48) 99999-1234'];
+
+    $this->post('/cms/cms-page', $dados + ['is_enabled' => 1])->assertSessionHasNoErrors();
+    $pagina = CmsPage::where('title', 'Fulana Auditada')->firstOrFail();
+
+    // Salvar sem mudar nada não vira registro; mudar o texto e despublicar vira um só.
+    $this->put('/cms/cms-page/'.$pagina->id, $dados + ['is_enabled' => 1])->assertSessionHasNoErrors();
+    $this->put('/cms/cms-page/'.$pagina->id, ['content' => 'texto novo, a@exemplo.test'] + $dados)->assertSessionHasNoErrors();
+    $this->delete('/cms/cms-page/'.$pagina->id.'?type=testimonial', [], ['X-Requested-With' => 'XMLHttpRequest'])->assertJson(['success' => true]);
+
+    $trilha = cmsUnicoTrilha($pagina);
+    expect($trilha->pluck('event')->all())->toBe(['created', 'updated', 'deleted']);
+    expect($trilha->pluck('causer_id')->unique()->all())->toBe([$dono->id]);
+
+    $edicao = $trilha[1]->properties;
+    expect($edicao['campos'])->toContain('content', 'is_enabled')->not->toContain('title', 'type');
+    expect((int) $edicao['old']['is_enabled'])->toBe(1);
+    expect((int) $edicao['attributes']['is_enabled'])->toBe(0);
+    expect($trilha[2]->properties['registro']['type'])->toBe('testimonial');
+
+    foreach (['Fulana', '99999-1234', 'a@exemplo.test'] as $pessoal) {
+        expect(str_contains($trilha->toJson(JSON_UNESCAPED_UNICODE), $pessoal))->toBeFalse("dado pessoal na auditoria: {$pessoal}");
+    }
+});
+
+it('mudar uma configuração do site deixa na auditoria a chave e quem mudou, sem o valor', function () {
+    $dono = cmsUnicoSuperadmin();
+    CmsSiteDetail::createOrUpdateSiteDetails(['notifiable_email' => 'antes@exemplo.test']);
+    $config = CmsSiteDetail::where('site_key', 'notifiable_email')->firstOrFail();
+    $antes = cmsUnicoTrilha($config)->count();
+
+    $this->actingAs($dono)->post('/cms/site-details', ['notifiable_email' => 'depois@exemplo.test'])->assertSessionHasNoErrors();
+    expect(CmsSiteDetail::getValue('notifiable_email'))->toBe('depois@exemplo.test');
+
+    $novas = cmsUnicoTrilha($config)->slice($antes)->values();
+    expect($novas)->toHaveCount(1);
+    expect($novas[0]->event)->toBe('updated');
+    expect($novas[0]->causer_id)->toBe($dono->id);
+    expect($novas[0]->properties['campos'])->toBe(['site_value']);
+    expect($novas[0]->properties['registro'])->toBe(['site_key' => 'notifiable_email']);
+    expect(str_contains($novas->toJson(), 'exemplo.test'))->toBeFalse('e-mail na auditoria');
 });

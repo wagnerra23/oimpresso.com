@@ -76,7 +76,7 @@
                     <div class="spacer"></div>
                     <div class="spacer"></div>
                     <div class="width-50 text-center f-left">
-                        <form action="{{route('confirm_payment', ['id' => $transaction->id])}}" method="POST">
+                        <form action="{{route('confirm_payment', ['token' => $transaction->invoice_token])}}" method="POST">
                             <input type="hidden" name="gateway" value="razorpay">
                                 <!-- Note that the amount is in paise -->
                             <script
@@ -96,7 +96,7 @@
                             @endphp
 
                             <div class="width-50 text-center f-left">
-                                <form action="{{route('confirm_payment', ['id' => $transaction->id])}}" method="POST">
+                                <form action="{{route('confirm_payment', ['token' => $transaction->invoice_token])}}" method="POST">
                                     {{ csrf_field() }}
                                     <input type="hidden" name="gateway" value="stripe">
                                     <script

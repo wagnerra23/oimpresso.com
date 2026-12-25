@@ -661,7 +661,7 @@ Route::middleware(['setData'])->group(function () {
         ->middleware('throttle:30,1')
         ->name('invoice_payment');
     // /confirm-payment — manipula pagamento; throttle:10,1 mais conservador.
-    Route::post('/confirm-payment/{id}', [SellPosController::class, 'confirmPayment'])
+    Route::post('/confirm-payment/{token}', [SellPosController::class, 'confirmPayment'])
         ->middleware('throttle:10,1')
         ->name('confirm_payment');
 
@@ -1205,6 +1205,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('group-taxes', GroupTaxController::class);
 
     Route::get('/barcodes/set_default/{id}', [BarcodeController::class, 'setDefault']);
+    Route::post('/barcodes/modelos-prontos', [BarcodeController::class, 'modelosProntos']); // UC-VLOJ-711
     Route::resource('barcodes', BarcodeController::class)->except(['create', 'show', 'edit']);
 
     //Invoice schemes..
@@ -1391,6 +1392,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/', 'index')->name('loja.regras');
         Route::post('/', 'definir');
         Route::post('/desfazer', 'desfazer');
+        Route::post('/ligar-pecas', 'ligarPecas');
     });
 
     // UC-VLOJ-330 a 333 — dividir a compra entre as lojas (chave `distribuir_compra`; desligada: 404).

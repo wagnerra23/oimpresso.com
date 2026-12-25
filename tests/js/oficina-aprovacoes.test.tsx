@@ -90,9 +90,10 @@ describe('Aprovações', () => {
   it('UC-OAS-03 · com pendência abre a OS; pronto, confirma, muda a etapa e só então envia o link', async () => {
     const chamada = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
     vi.stubGlobal('fetch', chamada);
-    tela({ a_enviar: [os({ id: 1, etapa: 'em_diagnostico', resposta: 'none', falta: ['a', 'b'], total: 0 }), os({ id: 2, etapa: 'em_diagnostico', resposta: 'none' })] });
+    tela({ a_enviar: [os({ id: 1, etapa: 'em_diagnostico', resposta: 'none', falta: ['a', 'b'], total: 0 }), os({ id: 2, etapa: 'em_diagnostico', resposta: 'none' }), os({ id: 3, etapa: 'em_diagnostico', resposta: 'none', total: 0, tem_itens: true })] });
     expect(linha(1).getByText('Faltam 2 itens')).toBeTruthy();
     expect(linha(1).getByText('a orçar')).toBeTruthy();
+    expect(linha(3).queryByText('a orçar')).toBeNull(); // retorno em garantia
 
     fireEvent.click(linha(2).getByRole('button', { name: 'Enviar orçamento' }));
     expect(chamada).not.toHaveBeenCalled();

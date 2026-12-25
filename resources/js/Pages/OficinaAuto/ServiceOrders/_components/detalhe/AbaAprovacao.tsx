@@ -14,6 +14,8 @@ interface Props {
 }
 
 export default function AbaAprovacao({ os, enviando, onEnviar, emMaos = null }: Props) {
+  // Cancelada sem venda não cobra nem emite nota: falar disso só confunde.
+  const nadaACobrar = os.status === 'cancelada' && !os.venda_derivada && (os.cobranca?.situacao ?? 'sem_venda') === 'sem_venda';
   return (
     <>
       <ApprovalGateCard
@@ -25,7 +27,7 @@ export default function AbaAprovacao({ os, enviando, onEnviar, emMaos = null }: 
         onEnviar={onEnviar}
         emMaos={emMaos}
       />
-      {os.cobranca ? (
+      {os.cobranca && !nadaACobrar ? (
         <section className="border-b border-border/60 py-5" data-contract="os-cobranca">
           <CobrancaOficina cobranca={os.cobranca} />
         </section>
@@ -36,7 +38,7 @@ export default function AbaAprovacao({ os, enviando, onEnviar, emMaos = null }: 
           <VendaDerivadaCard venda={os.venda_derivada} />
         </div>
       )}
-      <FiscalSplitCard items={os.items ?? []} faturada={os.cobranca?.concluida ?? false} />
+      {nadaACobrar ? null : <FiscalSplitCard items={os.items ?? []} faturada={os.cobranca?.concluida ?? false} />}
     </>
   );
 }

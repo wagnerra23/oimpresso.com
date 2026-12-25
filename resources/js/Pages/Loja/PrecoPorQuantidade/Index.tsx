@@ -39,9 +39,9 @@ export default function PrecoPorQuantidade({ faixas }: { faixas: Faixa[] }) {
               {lista.map((f, i) => (
                 <Inline key={i} gap={2} wrap className="text-sm" data-contract="faixa-de-preco">
                   <span>A partir de</span>
-                  <NumericInputPtBR aria-label={`Peças da faixa ${i + 1}`} className="w-24" precision={0} value={f.minimo} onChange={(n) => muda(i, { minimo: n })} />
+                  <NumericInputPtBR aria-label={`Peças da faixa ${i + 1}`} className="w-24!" precision={0} value={f.minimo} onChange={(n) => muda(i, { minimo: n })} />
                   <span>peças,</span>
-                  <NumericInputPtBR aria-label={`Desconto da faixa ${i + 1}, em %`} className="w-24" precision={2} value={f.pct} onChange={(n) => muda(i, { pct: n })} />
+                  <NumericInputPtBR aria-label={`Desconto da faixa ${i + 1}, em %`} className="w-24!" precision={2} value={f.pct} onChange={(n) => muda(i, { pct: n })} />
                   <span>% a menos</span>
                   <span className="text-muted-foreground">(peça de {brl(100)} sai por {brl(Math.round((100 - f.pct) * 100) / 100)})</span>
                   <Button size="sm" variant="ghost" aria-label={`Tirar a faixa de ${qtd(f.minimo)} peças`} onClick={() => { setAviso(null); setLista(lista.filter((_, j) => j !== i)); }}>Tirar</Button>

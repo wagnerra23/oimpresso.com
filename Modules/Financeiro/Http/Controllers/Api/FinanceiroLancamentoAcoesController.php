@@ -429,6 +429,10 @@ class FinanceiroLancamentoAcoesController extends Controller
                 $campos['forma_pagamento'] = 'Forma de pagamento não aceita.';
             }
         }
+        $prazo = app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo([$t], $d['vencimento'], $user, 'Mudar o vencimento'); // UC-VLOJ-782
+        if ($prazo !== null) {
+            $campos['vencimento'] ??= $prazo;
+        }
         if ($campos !== []) {
             return $this->invalido($campos);
         }
