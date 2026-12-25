@@ -203,6 +203,10 @@ it('UC-SHELL-20 · o que o menu de hoje mostra a quem a rota barra não entra no
     ['oficinaauto.service_order.view', '/oficina-auto/ordens-servico/create', 'oficinaauto.service_order.create'],
     ['oficinaauto.service_order.view', '/oficina-auto/veiculos', 'oficinaauto.vehicle.view'],
     ['asset.view', '/asset/asset-maintenance', 'asset.view_all_maintenance'],
+    ['asset.view_all_maintenance', '/asset/assets', 'asset.view'],
+    ['jana.chat', '/ia/alertas', 'jana.access'],
+    ['oficinaauto.access', '/oficina-auto/ordens-servico/board', 'oficinaauto.service_order.view'],
+    ['job_sheet.view_all', '/pos/create?sub_type=repair', 'repair.create'],
 ]);
 
 it('UC-SHELL-20 · tela que o menu de hoje não publica só entra com a permissão da rota dela', function () {

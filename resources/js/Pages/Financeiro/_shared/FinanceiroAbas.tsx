@@ -33,17 +33,11 @@ import {
 } from '@/Components/ui/dropdown-menu';
 import { cn } from '@/Lib/utils';
 import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
-import PageHeaderTabs, { type PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import FinanceiroSubNav, { type FinanceiroSubNavProps } from './FinanceiroSubNav';
 import {
   FIN_LARGURA_BARRA_1280, LARGURA_CONFIGURAR, abaDaTela, abasDaBarra, configurarDaBarra, ehConfiguracao,
   financeiroAbasQueCabem, telasDoGrupo, type FinMenuEntry,
 } from './financeiroMenu';
-
-/** Menu por ramo: as ações que ficavam no `⋯` das abas, ao lado do botão principal. Fora dele, nada. */
-export function AcoesDaTela({ itens }: { itens: PageHeaderOverflowItem[] }) {
-  return useAbasNoShell() && itens.length > 0 ? <PageHeaderTabs className="shrink-0" extraOverflowItems={itens} rotuloDoMais="Mais ações" /> : null;
-}
 
 export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<FinanceiroSubNavProps, 'active' | 'extraOverflowItems'>) {
   const ref = useRef<HTMLDivElement>(null);

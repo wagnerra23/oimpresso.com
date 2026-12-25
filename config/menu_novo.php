@@ -46,7 +46,7 @@ return [
             ['chave' => 'servico', 'nome' => 'Serviço', 'icone' => 'life-buoy', 'cor' => 8, 'lugares' => ['chamados_do_servico', 'equipe'], 'ramo' => 1],
             ['chave' => 'saude', 'nome' => 'Saúde', 'icone' => 'heart-pulse', 'cor' => 340, 'lugares' => []],
             ['chave' => 'restaurante', 'nome' => 'Restaurante', 'icone' => 'utensils', 'cor' => 30, 'lugares' => []],
-            ['chave' => 'producao', 'nome' => 'Produção', 'icone' => 'factory', 'cor' => 8, 'lugares' => ['ordens_de_servico', 'producao', 'instalacao', 'pontos', 'fabricacao']],
+            ['chave' => 'producao', 'nome' => 'Produção', 'icone' => 'factory', 'cor' => 8, 'lugares' => ['ordens_de_servico', 'producao', 'instalacao', 'pontos', 'fabricacao', 'assistencia']],
             ['chave' => 'financas', 'nome' => 'Finanças', 'icone' => 'wallet', 'cor' => 145, 'lugares' => ['caixa', 'financeiro', 'banco', 'cobranca_recorrente']],
             ['chave' => 'fiscal', 'nome' => 'Fiscal', 'icone' => 'file-text', 'cor' => 175, 'lugares' => ['fiscal']],
             ['chave' => 'estoque', 'nome' => 'Estoque', 'icone' => 'package', 'cor' => 315, 'lugares' => ['compras', 'colecao', 'movimentacoes', 'controle_do_estoque', 'patrimonio']],
@@ -92,7 +92,7 @@ return [
     // Item do menu de hoje sem lugar aqui: primeiro trecho do endereço => grupo. Sem linha, vale o grupo do item; sem
     // grupo, Sistema.
     'sobras' => [
-        'repair' => 'producao', 'modules' => 'restaurante', 'bookings' => 'restaurante',
+        'modules' => 'restaurante', 'bookings' => 'restaurante',
         'pacientes' => 'saude', 'medicina' => 'saude', 'psicologia' => 'saude', 'nutricao' => 'saude',
         'educacao-fisica' => 'saude', 'servico-social' => 'saude', 'terapia-ocupacional' => 'saude', 'linha-cuidado' => 'saude',
         'expenses' => 'financas', 'expense-categories' => 'financas', 'account' => 'financas',
@@ -137,15 +137,15 @@ return [
 
     'lugares' => [
         'jana' => ['nome' => 'Jana', 'icone' => 'sparkles', 'telas' => [
-            ['Conversa', '/ia/unica', 'ou' => '/ia/conversa', 'busca' => ['conversas anteriores', 'assistente', 'ia']],
-            ['Painel', '/ia?classico=1'],
-            ['Alertas', '/ia/alertas'],
-            ['Ações', '/ia/acoes'],
+            ['Conversa', '/ia/unica', 'pede' => ['jana.access'], 'ou' => '/ia/conversa', 'busca' => ['conversas anteriores', 'assistente', 'ia']],
+            ['Painel', '/ia?classico=1', 'pede' => ['jana.access']],
+            ['Alertas', '/ia/alertas', 'pede' => ['jana.access']],
+            ['Ações', '/ia/acoes', 'pede' => ['jana.access']],
             ['Aprovações', '/forja/aprovacoes'],
             ['Decisões', '/forja/motor'],
-            ['Memória', '/ia/memoria', 'mais' => true],
-            ['Metas', '/ia/metas', 'mais' => true],
-            ['Conectar meu Claude', '/ia/conectar-claude', 'mais' => true],
+            ['Memória', '/ia/memoria', 'pede' => ['jana.access'], 'mais' => true],
+            ['Metas', '/ia/metas', 'pede' => ['jana.access'], 'mais' => true],
+            ['Conectar meu Claude', '/ia/conectar-claude', 'pede' => ['jana.access'], 'mais' => true],
             ['Jana Pro', '/ia/pro', 'junto' => '/ia/unica', 'pede' => ['jana.access'], 'mais' => true],
         ]],
         'visao_geral' => ['nome' => 'Visão geral', 'icone' => 'home', 'telas' => [
@@ -296,16 +296,16 @@ return [
             ['Franquias', '/loja/franquias'],
         ]],
         'patio' => ['nome' => 'Pátio', 'icone' => 'columns-3', 'telas' => [
-            ['Pátio', '/oficina-auto/ordens-servico/board'],
+            ['Pátio', '/oficina-auto/ordens-servico/board', 'pede' => ['oficinaauto.service_order.view']],
         ]],
         'os_da_oficina' => ['nome' => 'Ordens de serviço', 'icone' => 'clipboard-list', 'telas' => [
-            ['Ordens', '/oficina-auto/ordens-servico', 'busca' => ['ordem de serviço']],
-            ['Aprovações', '/oficina-auto/aprovacoes'],
+            ['Ordens', '/oficina-auto/ordens-servico', 'pede' => ['oficinaauto.service_order.view'], 'busca' => ['ordem de serviço']],
+            ['Aprovações', '/oficina-auto/aprovacoes', 'pede' => ['oficinaauto.service_order.view']],
         ], 'acoes' => [
             ['Nova OS', '/oficina-auto/ordens-servico/create', 'pede' => ['oficinaauto.service_order.create'], 'busca' => ['ordem de serviço']],
         ]],
         'agenda_da_oficina' => ['nome' => 'Agenda', 'icone' => 'calendar-days', 'telas' => [
-            ['Agenda', '/oficina-auto/agenda'],
+            ['Agenda', '/oficina-auto/agenda', 'pede' => ['oficinaauto.service_order.view']],
         ]],
         'veiculos' => ['nome' => 'Veículos', 'icone' => 'car', 'telas' => [
             ['Veículos', '/oficina-auto/veiculos', 'pede' => ['oficinaauto.vehicle.view'], 'busca' => ['placa', 'carro']],
@@ -386,6 +386,17 @@ return [
             ['Configurações', '/manufacturing/settings'],
         ], 'acoes' => [
             ['Nova ordem de produção', '/manufacturing/production/create'],
+        ]],
+        'assistencia' => ['nome' => 'Assistência técnica', 'icone' => 'wrench', 'telas' => [
+            ['Painel', '/repair/dashboard'],
+            ['Bancada', '/repair/producao-oficina'],
+            ['Folhas de OS', '/repair/job-sheet', 'busca' => ['ordem de serviço']],
+            ['Reparos', '/repair/repair'],
+            ['Status', '/repair/status'],
+            ['Modelos', '/repair/device-models'],
+            ['Configurações', '/repair/repair-settings', 'mais' => true],
+        ], 'acoes' => [
+            ['Nova OS', '/pos/create?sub_type=repair', 'pede' => ['sell.create|repair.create'], 'busca' => ['ordem de serviço']],
         ]],
         'caixa' => ['nome' => 'Caixa', 'icone' => 'wallet', 'telas' => [
             ['Caixa do turno', '/financeiro/caixa', 'busca' => ['sangria', 'suprimento', 'fechar o caixa']],
@@ -488,7 +499,7 @@ return [
         ]],
         'patrimonio' => ['nome' => 'Patrimônio', 'icone' => 'archive', 'telas' => [
             ['Painel', '/asset/dashboard'],
-            ['Bens', '/asset/assets'],
+            ['Bens', '/asset/assets', 'pede' => ['asset.view']],
             ['Alocações', '/asset/allocation'],
             ['Manutenções', '/asset/asset-maintenance', 'pede' => ['asset.view_all_maintenance|asset.view_own_maintenance']],
             ['Vida do bem', '/asset/vida'],
