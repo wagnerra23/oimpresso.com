@@ -1450,7 +1450,7 @@ Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-119 · …`; função `operacoes
 
 Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-120 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
 
-**Dado** a função ligada na empresa, **quando** abro "Nota sem venda", **então** busco cliente, produto e nota só da minha empresa, vejo a prévia sem gastar número e só emito com permissão; com a função desligada nada disso existe.
+**Dado** a função ligada na empresa, **quando** abro "Nota sem venda", **então** busco cliente, produto e nota só da minha empresa, vejo a prévia sem gastar número e só emito com permissão; produto posto por engano sai da lista; com a função desligada nada disso existe.
 
 ## UC-FNFE-121 · O sistema acha sozinho os números que pularam · `must`
 

@@ -17,7 +17,7 @@ import TerminarAtendimento, { type Terminado } from './_components/TerminarAtend
 import ResultadoDoPeriodo, { type Resultado } from './_components/ResultadoDoPeriodo';
 
 export interface NaFila { user_id: number; nome: string; situacao: 'fila' | 'atendendo' | 'pausa'; desde: string; preferencia: boolean }
-export interface VendaDeHoje { id: number; numero: string; hora: string; total: number; vendedora: number | null }
+export interface VendaDeHoje { id: number; numero: string; hora: string; total: number; vendedora: number | null; /** Quando entrou no sistema. */ lancada?: string }
 export interface ListaDaVezProps {
   loja: number; lojas: Record<string, string>; eu: number; fila: NaFila[]; vendas: VendaDeHoje[]; vendedoras: { id: number; nome: string }[];
   motivos: Record<string, string>; periodo: { de: string; ate: string }; resultado: Resultado | null;

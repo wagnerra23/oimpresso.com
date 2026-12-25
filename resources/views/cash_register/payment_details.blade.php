@@ -183,6 +183,13 @@
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_sale }}</span>
         </td>
       </tr>
+      @if(round((float) ($register_details->total_sem_venda ?? 0), 2) != 0)
+      {{-- UC-VLOJ-716: está na gaveta e nas formas acima, mas não é venda --}}
+      <tr>
+        <td>Vale-presente, sinal e crédito (não é venda):</td>
+        <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_sem_venda }}</span></td>
+      </tr>
+      @endif
       <tr class="danger">
         <th>
           @lang('cash_register.total_refund')
@@ -238,7 +245,7 @@
           @lang('lang_v1.credit_sales'):
         </th>
         <td>
-          <b><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_sales - $register_details->total_sale }}</span></b>
+          <b><span class="display_currency" data-currency_symbol="true">{{ round($details['transaction_details']->total_sales - $register_details->total_sale, 2) }}</span></b>
         </td>
       </tr>
       <tr class="success">

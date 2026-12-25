@@ -1,4 +1,4 @@
-// Remessas em React (UC-REM-09, 10, 11 e 13 · resources/js/Pages/Sells/Shipments/Index.casos.md).
+// Remessas em React (UC-REM-09, 10, 11, 13 e 15 · resources/js/Pages/Sells/Shipments/Index.casos.md).
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -31,15 +31,17 @@ const gravada = {
 }
 let pedidos: Array<{ url: string; metodo: string; corpo: unknown }> = []
 let anexos = gravada.documentos
+let daLinha: Record<string, string> = {}
 beforeEach(() => {
   pedidos = []
   anexos = gravada.documentos
+  daLinha = {}
   Object.values(avisar).forEach((f) => f.mockClear())
   vi.stubGlobal('fetch', vi.fn(async (url: string, o?: RequestInit) => {
     pedidos.push({ url: String(url), metodo: o?.method ?? 'GET', corpo: o?.body })
     const resposta = String(url).startsWith('/sells/edit-shipping') ? { ...gravada, documentos: anexos }
       : String(url).startsWith('/sells?') ? { recordsFiltered: 1, data: [{ DT_RowId: 31, data_hora: '2026-12-24 21:40:00', invoice_no_text: 'BAL-7', conatct_name: 'Padaria Sol', waiter: ' Rui  Lima ',
-        payment_status: '<a data-orig-value="partial-overdue"><span>x</span></a>', shipping_status: '<span>Pedido</span>', documento: null }] }
+        payment_status: '<a data-orig-value="partial-overdue"><span>x</span></a>', shipping_status: '<span>Pedido</span>', documento: null, ...daLinha }] }
       : { success: 1 }
     return new Response(JSON.stringify(resposta))
   }))
@@ -99,4 +101,17 @@ it('UC-REM-10 e UC-REM-13 · a linha tem o id da venda, a hora gravada, o parcia
   const editar = await screen.findByRole('menuitem', { name: 'Editar remessa e anexos' })
   await act(async () => { fireEvent.click(editar) })
   await waitFor(() => expect(pedidos.at(-1)!.url).toBe('/sells/edit-shipping/31'))
+})
+
+it('UC-REM-15 · nome com & ou apóstrofo aparece como foi escrito, e a situação com & é reconhecida', async () => {
+  // O servidor escapa toda coluna de texto: é assim que o JSON chega.
+  daLinha = {
+    conatct_name: 'D&#039;Ávila &amp; Filhos', business_location: 'Loja &quot;Centro&quot;', delivery_person: 'João D&#039;Arc',
+    shipping_details: 'Caixa &lt;frágil&gt; &amp; pesada', shipping_status: '<span>Corte &amp; Envio</span>',
+  }
+  render(<ShipmentsIndex shippingStatuses={{ ...status, corte: 'Corte & Envio' }} customLabels={{}} camposObrigatorios={[]} colunaGarcom hoje="2026-12-25" urls={urls}
+    filters={{ businessLocations: {}, salesRepresentative: {}, deliveryPersons: {}, serviceStaffs: {} }} permissions={{ print: true, view_sell: true }} />)
+  const lido = (await screen.findByRole('table')).textContent
+  for (const certo of ["D'Ávila & Filhos", 'Loja "Centro"', "João D'Arc", 'Caixa <frágil> & pesada', 'Corte & Envio']) expect(lido).toContain(certo)
+  expect(lido).not.toMatch(/&(amp|quot|lt|gt|#\d+);/)
 })

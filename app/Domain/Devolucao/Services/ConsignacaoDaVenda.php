@@ -70,6 +70,33 @@ final class ConsignacaoDaVenda
         return $empresas === [] || in_array($businessId, $empresas, true);
     }
 
+    /**
+     * Uma saída, um acerto ou um cancelamento por vez na empresa, dentro de uma transação (UC-VLOJ-783). Sem a fila, dois ao mesmo
+     * tempo se travavam na numeração e no estoque, e um deles recebia erro 500. A fila é um nome no banco, e não a linha da
+     * empresa: a venda comum precisa dessa linha para gravar e se travaria com a gente (UC-VLOJ-784). Entra antes de abrir a
+     * transação, então quem espera já lê o número e o saldo que o outro gravou. Se ainda assim o banco recusar por trava, repete.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $fazer
+     * @return T
+     */
+    public static function umPorVez(int $businessId, \Closure $fazer): mixed
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            return DB::transaction($fazer, 3);
+        }
+        $fila = substr('remessa:'.$businessId.':'.DB::getDatabaseName(), 0, 64);
+        $entrou = (int) (DB::selectOne('SELECT GET_LOCK(?, 20) AS ok', [$fila], false)->ok ?? 0) === 1;
+        try {
+            return DB::transaction($fazer, 3);
+        } finally {
+            if ($entrou) {
+                DB::selectOne('SELECT RELEASE_LOCK(?) AS ok', [$fila], false);
+            }
+        }
+    }
+
     // ── Remessa ──────────────────────────────────────────────────────────────────────────────
 
     /**
@@ -89,7 +116,7 @@ final class ConsignacaoDaVenda
         $prazo = $condicional ? $this->condicional->prazo($dados['devolver_ate'] ?? null, $p['documento']) : null;
         $vendedora = $condicional ? $this->condicional->conferirVendedora($businessId, $dados['vendedora_id'] ?? null) : null;
 
-        return DB::transaction(function () use ($businessId, $dados, $itens, $userId, $tipo, $condicional, $p, $chave, $prazo, $vendedora) {
+        return self::umPorVez($businessId, function () use ($businessId, $dados, $itens, $userId, $tipo, $condicional, $p, $chave, $prazo, $vendedora) {
             $sequencial = 1 + (int) ConsignacaoRemessa::withoutGlobalScope(ScopeByBusiness::class)
                 ->where('business_id', $businessId)
                 ->lockForUpdate()
@@ -177,7 +204,7 @@ final class ConsignacaoDaVenda
     /** Cancela a remessa sem acerto valendo: a mercadoria volta inteira à loja. */
     public function cancelarRemessa(int $businessId, int $remessaId): ConsignacaoRemessa
     {
-        return DB::transaction(function () use ($businessId, $remessaId) {
+        return self::umPorVez($businessId, function () use ($businessId, $remessaId) {
             $remessa = $this->remessa($businessId, $remessaId, true);
             $documento = ConsignacaoRemessa::palavras($remessa->tipo)['documento'];
             if ($remessa->estado === ConsignacaoRemessa::ESTADO_CANCELADA) {
@@ -208,7 +235,7 @@ final class ConsignacaoDaVenda
      */
     public function fecharAcerto(int $businessId, int $remessaId, array $dados, int $userId): DevolucaoOcorrencia
     {
-        return DB::transaction(function () use ($businessId, $remessaId, $dados, $userId) {
+        return self::umPorVez($businessId, function () use ($businessId, $remessaId, $dados, $userId) {
             $remessa = $this->remessa($businessId, $remessaId, true);
             $p = ConsignacaoRemessa::palavras($remessa->tipo);
             $chave = self::texto($dados['chave'] ?? null, 64);

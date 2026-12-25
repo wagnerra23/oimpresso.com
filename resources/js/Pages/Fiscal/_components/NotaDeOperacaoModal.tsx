@@ -31,7 +31,6 @@ function Busca({ tipo, rotulo, aoEscolher }: { tipo: 'contato' | 'produto' | 'no
   const [q, setQ] = useState('');
   const [achados, setAchados] = useState<Achado[] | null>(null);
   const buscar = async () => {
-    if (!q.trim()) return;
     const r = await fetch(`/fiscal/nfe/operacoes?tipo=${tipo}&q=${encodeURIComponent(q)}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
     setAchados(r.ok ? await r.json() : []);
   };
@@ -49,7 +48,7 @@ function Busca({ tipo, rotulo, aoEscolher }: { tipo: 'contato' | 'produto' | 'no
       </Inline>
       {achados?.length === 0 && <p className="text-sm text-muted-foreground">Nada encontrado.</p>}
       {achados?.map((a) => (
-        <Button key={a.id} type="button" variant="ghost" className="justify-start" onClick={() => { aoEscolher(a); setAchados(null); setQ(''); }}>
+        <Button key={a.id} type="button" variant="ghost" className="h-auto w-full justify-start whitespace-normal text-left" onClick={() => { aoEscolher(a); setAchados(null); setQ(''); }}>
           {a.nome} <span className="text-muted-foreground">{a.detalhe}</span>
         </Button>
       ))}
@@ -183,7 +182,12 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
 
           {!estorno && linhas.map((l, i) => (
             <Inline key={`${l.n_item ?? 'p'}-${l.product_id ?? i}-${i}`} gap={2} align="end" wrap>
-              <span className="flex-1 text-sm">{l.nome}</span>
+              <span className="min-w-0 flex-1 text-sm">
+                {l.nome}
+                {!op?.origem && (
+                  <Button type="button" variant="link" aria-label={`Tirar ${l.nome}`} onClick={() => mudar(() => setLinhas((ls) => ls.filter((_, j) => j !== i)))}>Tirar</Button>
+                )}
+              </span>
               {!complemento && (
                 <div className="w-24">
                   <Label htmlFor={`op-q-${i}`}>Quantidade</Label>

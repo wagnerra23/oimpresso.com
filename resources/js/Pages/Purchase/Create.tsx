@@ -591,6 +591,7 @@ function PurchaseCreate({
             <div>
               <Label htmlFor="contact_id">Fornecedor *</Label>
               <SupplierCombobox
+                podeCadastrar={permissions.create_supplier}
                 value={form.data.contact_id ? { id: Number(form.data.contact_id), label: form.data.contact_name } : null}
                 onChange={(s) => form.setData({ ...form.data, contact_id: s ? String(s.id) : '', contact_name: s?.label ?? '' })}
                 disabled={form.processing}

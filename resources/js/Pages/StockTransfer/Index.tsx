@@ -49,6 +49,8 @@ interface TransferRow {
   shipping_charges: number;
   final_total: number;
   additional_notes: string | null;
+  /** Peça em trânsito fora do saldo: a origem já baixou, o destino ainda não somou (UC-VLOJ-744). */
+  saiu_da_origem?: boolean;
 }
 
 interface Filters {
@@ -263,7 +265,9 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
 
       {/* Legenda dos estados de linha — o `info` da Toolbar do protótipo, literal. */}
       <p className="mt-2 px-1 text-[11.5px] text-muted-foreground">
-        Pendente e em trânsito só reservam. Concluída e finalizada movem o saldo (R-XFER-005).
+        {rows.some((r) => r.saiu_da_origem)
+          ? 'Pendente só reserva. Em trânsito já baixa a origem e soma no destino ao receber. Concluída move o saldo das duas.'
+          : 'Pendente e em trânsito só reservam. Concluída e finalizada movem o saldo (R-XFER-005).'}
       </p>
 
       <Card className="mt-3" data-contract="est-tr-tabela">
@@ -315,7 +319,9 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
                   <td className="px-2 text-[12px]">
                     {mexeuNoSaldo(r.status)
                       ? <span className="font-medium">Sim</span>
-                      : <span className="text-muted-foreground">Não</span>}
+                      : r.saiu_da_origem
+                        ? <span className="font-medium">Saiu da origem, falta entrar no destino</span>
+                        : <span className="text-muted-foreground">Não</span>}
                   </td>
                   <td className="px-2 text-right tabular-nums text-muted-foreground">
                     {permissions.view_purchase_price ? brl(r.shipping_charges) : '—'}
@@ -386,7 +392,9 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
               A transferência {alvoExclusao?.ref_no} será excluída
               {alvoExclusao && mexeuNoSaldo(alvoExclusao.status)
                 ? ', e o saldo movido entre os locais volta ao estado anterior.'
-                : '. Ela ainda não movimentou saldo.'}
+                : alvoExclusao?.saiu_da_origem
+                  ? ', e o que saiu da origem volta para o saldo dela.'
+                  : '. Ela ainda não movimentou saldo.'}
               {' '}Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
