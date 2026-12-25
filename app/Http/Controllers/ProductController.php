@@ -524,7 +524,19 @@ class ProductController extends Controller
         // linha (`abaixo_do_alerta` em `buildProdutoListaPaginada`): estoque gerenciado, alerta definido
         // e estoque somado nos locais permitidos ≤ alerta. HAVING porque o estoque é o SUM do grupo.
         // Só a lista React manda; o DataTable do Blade não.
-        if (! empty($f['abaixo_do_alerta'])) {
+        // UC-VLOJ-34: com a chave `alerta_por_tamanho`, basta um tamanho no alerta (a soma escondia o P zerado).
+        if (! empty($f['abaixo_do_alerta']) && $this->alertaPorTamanho($business_id)) {
+            $products->where('products.enable_stock', 1)->whereNotNull('products.alert_quantity')
+                ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('variations as va')
+                    ->leftJoin('variation_location_details as vl', function ($join) use ($permitted_locations) {
+                        $join->on('vl.variation_id', '=', 'va.id');
+                        if ($permitted_locations != 'all') {
+                            $join->whereIn('vl.location_id', $permitted_locations);
+                        }
+                    })
+                    ->whereColumn('va.product_id', 'products.id')->whereNull('va.deleted_at')
+                    ->groupBy('va.id')->havingRaw('COALESCE(SUM(vl.qty_available), 0) <= products.alert_quantity'));
+        } elseif (! empty($f['abaixo_do_alerta'])) {
             $products->havingRaw('products.enable_stock = 1 AND products.alert_quantity IS NOT NULL AND COALESCE(SUM(vld.qty_available), 0) <= products.alert_quantity');
         }
 
@@ -1640,6 +1652,12 @@ class ProductController extends Controller
         });
     }
 
+    /** O aviso de estoque baixo olha cada variação, e não a soma do produto (chave `alerta_por_tamanho`, UC-VLOJ-34). */
+    private function alertaPorTamanho(int $business_id): bool
+    {
+        return app(\App\Services\Loja\RegrasDaLoja::class)->ligada($business_id, 'alerta_por_tamanho');
+    }
+
     /**
      * Indicadores do topo da lista (protótipo `produto-blade.jsx`, vista `lista`, `kpi`) sobre o
      * catálogo INTEIRO — como no protótipo, não seguem os filtros da tela.
@@ -1661,6 +1679,11 @@ class ProductController extends Controller
             ->selectRaw('SUM(l.enable_stock = 1 AND l.alert_quantity IS NOT NULL AND COALESCE(l.current_stock, 0) <= l.alert_quantity) as abaixo_do_alerta')
             ->first();
 
+        // UC-VLOJ-34: por tamanho, o número é o das linhas que o filtro devolve (a mesma consulta).
+        $abaixo = $this->alertaPorTamanho($business_id)
+            ? DB::query()->fromSub($this->consultaListaProdutos($business_id, ['abaixo_do_alerta' => true], $is_woocommerce)->toBase(), 'a')->count()
+            : (int) ($contagem->abaixo_do_alerta ?? 0);
+
         $podeVerValor = auth()->user()->can('stock_report.view') && auth()->user()->can('view_product_stock_value');
         $valor = $podeVerValor ? $this->valorDoEstoquePeloCusto($business_id, $recalcular) : null;
 
@@ -1668,7 +1691,7 @@ class ProductController extends Controller
             'total' => (int) ($contagem->total ?? 0),
             'variaveis' => (int) ($contagem->variaveis ?? 0),
             'composicoes' => (int) ($contagem->composicoes ?? 0),
-            'abaixo_do_alerta' => (int) ($contagem->abaixo_do_alerta ?? 0),
+            'abaixo_do_alerta' => $abaixo,
             'inativos' => (int) ($contagem->inativos ?? 0),
             'valor_custo' => $valor === null ? null : $valor['valor'],
             'valor_calculado_em' => $valor === null ? null : $valor['em'],
@@ -1867,7 +1890,8 @@ class ProductController extends Controller
         // UC-PIDX-39 (CV2): a unidade maior em que o material também é contado (ex.: Rolo = 80 m²).
         $embalagens = $this->embalagensDosProdutos($business_id, $pagina->getCollection());
 
-        $pagina->through(function ($row) use ($podeVerCusto, $podeVerPreco, $is_woocommerce, $propostas, $requisicoes, $naturezas, $saldosDasVariacoes, $separados, $embalagens, $aConferir) {
+        $porTamanho = $this->alertaPorTamanho($business_id); // UC-VLOJ-34
+        $pagina->through(function ($row) use ($porTamanho, $podeVerCusto, $podeVerPreco, $is_woocommerce, $propostas, $requisicoes, $naturezas, $saldosDasVariacoes, $separados, $embalagens, $aConferir) {
             $controla = (bool) $row->enable_stock;
             $estoque = $controla ? (float) ($row->current_stock ?? 0) : null;
             $alerta = $row->alert_quantity === null ? null : (float) $row->alert_quantity;
@@ -1911,6 +1935,10 @@ class ProductController extends Controller
             }
             if (isset($saldosDasVariacoes[(int) $row->id])) {
                 $linha['saldo_variacoes'] = $saldosDasVariacoes[(int) $row->id];
+                if ($porTamanho && $alerta !== null) {
+                    $linha['tamanhos_no_alerta'] = array_values(array_filter($linha['saldo_variacoes'], fn (array $v): bool => $v['saldo'] <= $alerta));
+                    $linha['abaixo_do_alerta'] = $linha['tamanhos_no_alerta'] !== [];
+                }
             }
             if ($estoque !== null && isset($embalagens[(int) $row->id])) {
                 $linha['embalagem'] = $embalagens[(int) $row->id];
@@ -2322,7 +2350,8 @@ class ProductController extends Controller
         $temValor = false;
         foreach ($linhas as $linha) {
             $modelo = is_array($linha) ? (int) ($linha['variation_template_id'] ?? 0) : 0;
-            if ($modelo <= 0) {
+            // UC-VLOJ-170: a grade gerada pode vir só com o nome do modelo "Tamanho e cor".
+            if ($modelo <= 0 && ! app(\App\Services\Loja\GradeCruzada::class)->aceitaSemModelo($business_id, $linha)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['product_variation' => 'Escolha o modelo da variação.']);
             }
             $valores = is_array($linha['variations'] ?? null) ? $linha['variations'] : [];
@@ -2642,6 +2671,12 @@ class ProductController extends Controller
                 'margemMinima' => $this->margemMinimaDaEmpresa((int) $business_id),
                 // O botão "Salvar e adicionar estoque inicial" do rodapé, como o @can do create.blade.php.
                 'podeEstoqueInicial' => (bool) auth()->user()?->can('product.opening_stock'),
+                // UC-VLOJ-160: coleção e estação da peça (chave `colecao`; desligada, a prop não vai).
+                ...app(\App\Services\Loja\ColecaoDaPeca::class)->paraOCadastro((int) $business_id, $duplicate_product),
+                // UC-VLOJ-170: gerador de grade cor × tamanho (chave `grade_cruzada`; desligada, a prop não vai).
+                ...app(\App\Services\Loja\GradeCruzada::class)->paraOCadastro((int) $business_id),
+                // UC-VLOJ-457: a IA sugere pela foto (chave `peca_pela_foto`; desligada, a prop não vai).
+                ...(app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'peca_pela_foto') ? ['pecaPelaFoto' => true] : []),
             ]);
         }
 
@@ -3211,6 +3246,7 @@ class ProductController extends Controller
         $this->validarPoliticaDePreco($request);
         $this->recusarNumeroMalFormado($request);
         $this->validarSkuDigitado($request, $business_id);
+        app(\App\Services\Loja\ColecaoDaPeca::class)->validar($request, $business_id); // UC-VLOJ-160
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -3259,6 +3295,8 @@ class ProductController extends Controller
             if ($request->filled('politica_preco')) {
                 $product_details = array_merge($product_details, $this->politicaDePrecoDoEnvio($request));
             }
+            // UC-VLOJ-160: coleção e estação, só com a chave ligada e só o que veio.
+            $product_details = array_merge($product_details, app(\App\Services\Loja\ColecaoDaPeca::class)->doPedido($request, (int) $business_id));
 
             if (! empty($request->input('sub_category_id'))) {
                 $product_details['sub_category_id'] = $request->input('sub_category_id');
@@ -3775,6 +3813,8 @@ class ProductController extends Controller
                 'margemMinima' => $this->margemMinimaDaEmpresa((int) $business_id),
                 // CU-PROD-22 (opção A): card "Produção", só leitura. Lê o banco, então vem depois.
                 'producao' => Inertia::defer(fn () => $this->producaoDoProduto((int) $business_id, $product, $naturezaFiscal)),
+                // UC-VLOJ-160: coleção e estação da peça (chave `colecao`; desligada, a prop não vai).
+                ...app(\App\Services\Loja\ColecaoDaPeca::class)->paraOCadastro((int) $business_id, $product),
             ]);
         }
 
@@ -3830,6 +3870,7 @@ class ProductController extends Controller
         if (trim((string) $request->input('sku')) !== trim((string) $alvo->sku)) {
             $this->validarSkuDigitado($request, (int) $business_id, (int) $id);
         }
+        app(\App\Services\Loja\ColecaoDaPeca::class)->validar($request, (int) $business_id); // UC-VLOJ-160
         // CU-PROD-20 (#10765): o retrato dos locais antes da edição, para o histórico.
         $armazenagemAntes = $this->armazenagemAtual((int) $business_id, (int) $id);
 
@@ -3902,6 +3943,10 @@ class ProductController extends Controller
                 foreach ($this->politicaDePrecoDoEnvio($request) as $coluna => $valor) {
                     $product->setAttribute($coluna, $valor);
                 }
+            }
+            // UC-VLOJ-160: coleção e estação só mudam quando vêm (e com a chave ligada).
+            foreach (app(\App\Services\Loja\ColecaoDaPeca::class)->doPedido($request, (int) $business_id) as $coluna => $valor) {
+                $product->setAttribute($coluna, $valor);
             }
             $product->product_custom_field1 = $product_details['product_custom_field1'] ?? '';
             $product->product_custom_field2 = $product_details['product_custom_field2'] ?? '';
@@ -4434,6 +4479,10 @@ class ProductController extends Controller
             }
 
             $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty);
+
+            // Promoção de Descontos no preço do caixa (regra da loja `promocao_no_caixa`; desligada, nada muda).
+            app(\App\Services\Loja\PromocaoNoCaixa::class)->naBusca(
+                (int) $business_id, $result, (int) $location_id, (int) $price_group_id, (int) request()->input('contact_id'));
 
             return json_encode($result);
         }

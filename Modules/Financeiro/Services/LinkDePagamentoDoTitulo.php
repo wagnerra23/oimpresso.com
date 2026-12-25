@@ -44,9 +44,35 @@ final class LinkDePagamentoDoTitulo
         private readonly MeioDePagarDoTitulo $meio,
     ) {}
 
-    public static function ligado(): bool
+    /** Ligado no servidor para todas, ou pela empresa na chave da loja `link_de_pagamento` (UC-VLOJ-376). */
+    public static function ligado(?int $businessId = null): bool
     {
-        return (bool) config('financeiro.link_pagamento.enabled', false);
+        return (bool) config('financeiro.link_pagamento.enabled', false)
+            || ($businessId !== null && app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'link_de_pagamento'));
+    }
+
+    /**
+     * Texto pronto para a pessoa mandar ao cliente, com o celular do cadastro. Nada é enviado aqui.
+     *
+     * @return array{mensagem: string, celular: ?string}
+     */
+    public function mensagem(int $businessId, int $tituloId, string $url): array
+    {
+        $t = $this->titulo($businessId, $tituloId);
+        $c = $t?->cliente_id ? DB::table('contacts')->where('business_id', $businessId)->where('id', $t->cliente_id)->first(['name', 'mobile']) : null;
+        $nome = explode(' ', trim((string) ($c->name ?? $t?->cliente_descricao)))[0];
+
+        return ['celular' => $c->mobile ?? null, 'mensagem' => 'Oi'.($nome !== '' ? ', '.$nome : '').'! Aqui é da '.DB::table('business')->where('id', $businessId)->value('name')
+            .'. A parcela de R$ '.number_format((float) $t?->valor_aberto, 2, ',', '.').($t?->vencimento ? ', com vencimento em '.Carbon::parse($t->vencimento)->format('d/m/Y').',' : '')
+            ." pode ser paga por Pix ou boleto neste link:\n{$url}"];
+    }
+
+    /** Empresa dona do link: quem abre a página pública não tem sessão. Nulo para token desconhecido. */
+    public function empresaDo(string $token): ?int
+    {
+        $link = $this->link($token);
+
+        return $link === null ? null : (int) $link->business_id;
     }
 
     /**

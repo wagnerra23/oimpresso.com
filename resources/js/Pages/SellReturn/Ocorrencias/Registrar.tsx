@@ -88,6 +88,7 @@ interface Venda {
   cliente: string | null;
   local: string | null;
   location_id: number;
+    local_que_recebe?: number | null; // UC-VLOJ-405: a venda é de outra loja; a peça entra nesta
   imposto: { nome: string; percentual: number } | null;
   desconto_sugerido: { tipo: 'fixed' | 'percentage'; valor: number };
   /** O desconto geral da venda (2026-12-23): a devolução devolve o valor pago; ilegível = número gravado fora de 0–100%. */
@@ -263,12 +264,14 @@ function jaVoltou(l: Linha): string | null {
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
 
 export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro, abatimento, refacao, causas, troca, aprovacao, inspecao }: Props) {
-  const localDaVenda = `loc:${venda.location_id}`;
+  // UC-VLOJ-405: venda de outra loja da rede; a peça entra na loja de quem está recebendo.
+  const recebeAqui = venda.local_que_recebe ?? null;
+  const localDaVenda = `loc:${recebeAqui ?? venda.location_id}`;
   const destinoDoMotivo = (codigo: string): string => {
     const m = motivos.find((x) => x.codigo === codigo);
     if (!m) return localDaVenda;
     if (m.destino_tipo === 'perda') return PERDA;
-    return m.destino_location_id ? `loc:${m.destino_location_id}` : localDaVenda;
+    return m.destino_location_id && recebeAqui === null ? `loc:${m.destino_location_id}` : localDaVenda;
   };
 
   const parteVazia = (linha: number): ParteForm => ({
@@ -624,7 +627,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     ...locais.map((l) => ({ valor: `loc:${l.id}`, rotulo: l.id === venda.location_id ? `${l.nome} (local da venda)` : l.nome })),
     { valor: PERDA, rotulo: 'Perdas' },
   ];
-  if (!locais.some((l) => l.id === venda.location_id)) {
+  if (recebeAqui === null && !locais.some((l) => l.id === venda.location_id)) {
     opcoesDestino.unshift({ valor: localDaVenda, rotulo: `${venda.local ?? 'Local da venda'} (local da venda)` });
   }
   const nomeDestino = (valor: string) => opcoesDestino.find((o) => o.valor === valor)?.rotulo ?? '—';

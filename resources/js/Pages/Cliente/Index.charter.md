@@ -82,11 +82,13 @@ Listagem densa de clientes com drawer lateral 760px abrindo ao clicar em qualque
 ## Goals (Drawer 760px — 6 tabs principais + chips Placas/IA)
 
 - **Header drawer**: avatar grande, toggle PF/PJ, nome + "Pessoa jurídica · cadastrado há Xd", badge Ativo/Inativo/Bloqueado, botões "Imprimir ficha" + "Falar com a Jana →" (= `/ia/chat?context=cliente:{id}` — a rota canônica; `/jana/*` só existe como 301)
-- **Tab Identificação**: Razão social/Nome, Fantasia (PJ), CNPJ + "Buscar CNPJ" (BrasilAPI proxy server-side), IE (PJ), Contato principal (PJ), Cargo (PJ), CPF/Nascimento/RG (PF) — máscaras + mod 11 + autosave on blur
+- **Tab Identificação**: Razão social/Nome, Fantasia (PJ), CNPJ + "Buscar CNPJ" (BrasilAPI proxy server-side), IE (PJ), Contato principal (PJ), Cargo (PJ), CPF/Nascimento/RG e tamanhos que veste, opcionais (PF) — máscaras + mod 11 + autosave on blur
 - **Tab Contato**: tel/tel2 (máscara `(00) 0 0000-0000`), email (regex), site, canal preferido (radio: whatsapp/email/telefone/presencial) — autosave on blur
 - **Tab Endereço**: CEP + ViaCEP proxy server-side ao blur autopreenche, endereço/número/complemento/bairro/cidade/UF — autosave on blur
 - **Tab Comercial**: limite crédito, prazo padrão (dias), tabela preço (padrao/varejo/atacado/parceiro), pgto padrão (pix/boleto/cartão/dinheiro/transferência), desconto % no boleto pago até o vencimento (P-086, `boleto_desconto_pontualidade_pct`), tabela própria do cliente que vale no lugar da do grupo (P-087, `selling_price_group_id`), obs comercial textarea — autosave on blur
 - **Tab Classificação**: segmento (radio: varejo/atacado/agência/corporativo/evento/governo), tags multi-select (9 valores), status (ativo/inativo/bloqueado), VIP toggle — autosave on blur
+- **Dados pessoais** (aba Operações › Auditoria, chave `dados_do_cliente`, `_show/DadosPessoaisDoCliente`): o que o cliente aceita receber, com data e por onde respondeu, e o pedido de apagar os dados. Apagar guarda as vendas, não tem volta e espera a conta em aberto ser acertada (UC-VLOJ-379 a 382)
+- **Quem pode comprar** (aba Operações › Pessoas, chave `crediario`, `_show/AutorizadosCrediario`): nome, parentesco e só os 4 últimos dígitos do documento de quem compra em nome da cliente (UC-VLOJ-136 a 138)
 - **Tab Operações** (`OssTab`): barra horizontal de sub-abas (G-16, 2026-12-02) com `_drawer/ExtratoResumoTab` (Extrato na forma do protótipo — resumo + "Abrir extrato completo"; G-17, 2026-12-16; o `_show/LedgerTab` segue só na ficha antiga), `_show/SalesTab`, `PaymentsTab`, `DocumentsTab`, `PessoasContatoTab`, `SubscriptionsTab`, `RewardPointsTab` + **Auditoria** (`_drawer/AuditoriaTab` — integrada 2026-06-13). `ActivitiesTab` removido (duplicava Auditoria — mesma fonte Spatie)
 - **Chip IA**: 4 cards da Jana (Resumo relacionamento / Reavaliar segmento+tags / Próxima ação / Score risco determinístico) — default ON pra todos (sem gate quota)
 - **Sub-aba Auditoria** (em Operações): timeline Spatie ActivityLog v4.8 com 6+ tipos eventos — `forSubject(Contact $contact)` filtrado por business_id. Wagner 2026-06-13: saiu do chip (virou sub-aba de Operações) + **botão "Exportar log" removido** (acesso LGPD Art.18 pela própria timeline; rota `/auditoria/export` mantida no backend)
@@ -324,3 +326,9 @@ Sem backfill (nenhum cadastro existente é "Outros"). Migration Wave 30 (importe
 ### Refs v11
 
 - UC-CIDX-16 em `Index.casos.md` · teste `tests/Feature/Cliente/ClienteExcluidosTest.php`.
+
+## 2026-12-24 · Receber pagamento na ficha (append-only)
+
+- "Receber pagamento" abre uma janela na própria ficha (`_show/ReceberDividaDialog.tsx`), na gaveta e na ficha completa; antes o menu abria a tela antiga numa página em branco.
+- Com `juros_no_crediario` ligada, a janela mostra principal, multa e juros e propõe o total; dispensar só com `financeiro.juros.dispensar`. Desligada, propõe a dívida e nada mais muda.
+- Cada tentativa leva uma chave: clique duplo ou rede que cai não recebe duas vezes. Regras do servidor: UC-VLOJ-590 a 596 e 605.

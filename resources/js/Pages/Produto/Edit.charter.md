@@ -80,3 +80,4 @@ it('Controller cross-tenant retorna 404')
 | 2026-05-15 | [W2-C] | Charter criado em Wave 2 B4 Produto. |
 | 2026-12-25 | [W+C] | Controle de estoque, não para venda, segunda unidade, preparo, validade, loja virtual e modelo do aparelho entram no Editar; salvar sem mexer não muda nenhuma coluna (UC-PEDIT-40). |
 | 2026-11-25 | [W+C] | Non-Goal de variações estreitado: sub-SKU e preço das variações gravadas entram no Editar (UC-PEDIT-32); acrescentar, tirar e renomear valor seguem fora. |
+| 2026-12-24 | [W+C] | Coleção e estação no Editar, só com a chave de loja `colecao` (UC-VLOJ-160). |
