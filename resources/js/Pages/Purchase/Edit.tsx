@@ -25,6 +25,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { gravarPorCima } from '@/Lib/mesma-versao';
 import { Plus, Trash2, Search, ShoppingCart, ArrowLeft, Save } from 'lucide-react';
 import {
   camposDespesasAdicionais,
@@ -102,6 +103,8 @@ interface PurchaseEditPayload {
 }
 
 export interface PurchaseEditPageProps {
+  /** UC-PUREDT-20 — impressão da compra como foi aberta. */
+  versao?: string;
   purchase: PurchaseEditPayload;
   business_locations: OptionMap;
   taxes: TaxRate[];
@@ -142,6 +145,7 @@ function PurchaseEdit({
   currency,
   permissions,
   parcelas_compra = null,
+  versao,
 }: PurchaseEditPageProps) {
   const [busca, setBusca] = useState('');
   const [erroItens, setErroItens] = useState<string | null>(null);
@@ -237,8 +241,8 @@ function PurchaseEdit({
     );
   };
 
-  const enviar = (e: React.FormEvent) => {
-    e.preventDefault();
+  const enviar = (e?: React.FormEvent, porCima = false) => {
+    e?.preventDefault();
     if (linhas.length === 0) {
       setErroItens('A compra precisa de ao menos um item.');
       return;
@@ -267,10 +271,14 @@ function PurchaseEdit({
       ...camposDespesasAdicionais(despesas),
       ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
       ...valoresDaCompraParaServidor(dados, totais, CASAS_DA_EDICAO),
+      ...(versao ? { _versao: versao } : {}),
+      ...(porCima ? { _por_cima: 1 } : {}),
     }));
     form.post(`/purchases/${purchase.id}`, {
       forceFormData: true,
       preserveScroll: true,
+      // UC-PUREDT-20 — outra pessoa mudou a compra com esta tela aberta: pergunta antes de gravar por cima.
+      onError: (erros) => { if (gravarPorCima(erros as Record<string, string>)) enviar(undefined, true); },
     });
   };
 

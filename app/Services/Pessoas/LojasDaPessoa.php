@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Services\Pessoas;
 
 use App\Contracts\Financeiro\TitulosDaPessoa;
+use App\Services\Acesso\LojasPermitidas;
+use App\Services\Loja\RegrasDaLoja;
 use App\User;
 
 /**
  * Dívida de cliente e fornecedor só da própria loja (US-FIN-107, função `por_loja` do Financeiro). Condição SQL sobre
  * `transactions`: quem só tem acesso a algumas lojas vê e recebe só as vendas e compras delas. O saldo de abertura do cadastro
- * é da empresa e continua à vista. Com a função desligada, ou com acesso a todas as lojas, a condição não limita nada.
+ * é da empresa e continua à vista. A regra `conferir_loja` (Segurança) limita do mesmo jeito. Com as duas desligadas, ou com
+ * acesso a todas as lojas, a condição não limita nada.
  *
  * Com o crediário da loja ligado o cliente paga em qualquer loja: aí a dívida inteira aparece e pode ser recebida.
  */
@@ -46,6 +49,12 @@ final class LojasDaPessoa
     {
         $quem = auth()->user();
 
-        return $quem instanceof User && app()->bound(TitulosDaPessoa::class) ? app(TitulosDaPessoa::class)->lojasDaDivida((int) $quem->business_id, $quem) : null;
+        if (! $quem instanceof User) {
+            return null;
+        }
+        $daFuncao = app()->bound(TitulosDaPessoa::class) ? app(TitulosDaPessoa::class)->lojasDaDivida((int) $quem->business_id, $quem) : null;
+        $daRegra = $daFuncao === null && ! app(RegrasDaLoja::class)->ligada((int) $quem->business_id, 'crediario') ? LojasPermitidas::de($quem) : null;
+
+        return $daFuncao ?? ($daRegra === null ? null : [0, ...$daRegra]);
     }
 }

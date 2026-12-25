@@ -9,7 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Inline, Stack } from '@/Components/layout';
 import { enviar, type Pessoa, type Resposta } from './tipos';
 
-interface Previa { funcoes: { nome: string; situacao: 'nova' | 'ja_existe'; permissoes: number; fora: number }[]; regras: number }
+const SITUACAO = {
+  nova: (n: number) => `nova, com ${n} permissões`,
+  ja_existe: () => 'já existe, fica como está',
+  recusada: () => 'não entra, porque a empresa separa essas tarefas',
+};
+interface Previa { funcoes: { nome: string; situacao: 'nova' | 'ja_existe' | 'recusada'; permissoes: number; fora: number; junta?: string[] }[]; regras: number }
 
 export function DonoEFuncoes({ dono, souDono, pessoas }: { dono: { id: number; nome: string } | null; souDono: boolean; pessoas: Pessoa[] }) {
   const [novo, setNovo] = useState('');
@@ -68,7 +73,7 @@ export function DonoEFuncoes({ dono, souDono, pessoas }: { dono: { id: number; n
         </Inline>
         {previa ? (
           <Stack gap={3} className="rounded-md bg-muted/50 p-3 text-sm">
-            <ul className="space-y-1">{previa.funcoes.map((f) => <li key={f.nome}><b>{f.nome}</b>: {f.situacao === 'nova' ? `nova, com ${f.permissoes} permissões` : 'já existe, fica como está'}{f.situacao === 'nova' && f.fora ? ` (${f.fora} não existem aqui)` : ''}</li>)}</ul>
+            <ul className="space-y-1">{previa.funcoes.map((f) => <li key={f.nome}><b>{f.nome}</b>: {SITUACAO[f.situacao](f.permissoes)}{f.situacao === 'nova' && f.fora ? ` (${f.fora} não existem aqui)` : ''}{f.situacao !== 'ja_existe' && f.junta?.length ? `. Junta tarefas que convém separar: ${f.junta.join('; ').toLowerCase()}` : ''}</li>)}</ul>
             {previa.regras ? <Inline gap={2}><Checkbox id="com-regras" checked={comRegras} onCheckedChange={(v) => setComRegras(v === true)} /><Label htmlFor="com-regras" className="font-normal">Trazer também as regras de senha e de conferência</Label></Inline> : null}
             <div><Button size="sm" disabled={novas === 0 && !comRegras} onClick={() => void importar()}>{novas === 1 ? 'Criar 1 função' : `Criar ${novas} funções`}</Button></div>
           </Stack>

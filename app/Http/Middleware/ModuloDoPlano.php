@@ -20,11 +20,12 @@ final class ModuloDoPlano
 {
     /** Pasta do módulo => chave no pacote. Módulo com porta própria (Compras, Vestuário...) fica com a dele. */
     public const MODULOS = [
-        'AssetManagement' => 'assetmanagement_module', 'Crm' => 'crm_module', 'Essentials' => 'essentials_module',
-        'Financeiro' => 'financeiro_module', 'Fiscal' => 'fiscal_module', 'KB' => 'kb_module',
+        'AssetManagement' => 'assetmanagement_module', 'Auditoria' => 'auditoria_module', 'Connector' => 'connector_module', 'Crm' => 'crm_module', 'Essentials' => 'essentials_module',
+        'Financeiro' => 'financeiro_module', 'Fiscal' => 'fiscal_module', 'Governance' => 'governance_module', 'Jana' => 'jana_module', 'KB' => 'kb_module',
         'Manufacturing' => 'manufacturing_module', 'NFSe' => 'nfse_module', 'OficinaAuto' => 'oficina_auto_module',
-        'Ponto' => 'ponto_module', 'Producao' => 'producao_module', 'ProductCatalogue' => 'productcatalogue_module',
-        'Repair' => 'repair_module', 'Spreadsheet' => 'spreadsheet_module', 'Whatsapp' => 'whatsapp_module',
+        'PaymentGateway' => 'paymentgateway_module', 'Ponto' => 'ponto_module', 'Producao' => 'producao_module', 'ProductCatalogue' => 'productcatalogue_module',
+        'RecurringBilling' => 'recurringbilling_module', 'Repair' => 'repair_module', 'Spreadsheet' => 'spreadsheet_module',
+        'VozDoCliente' => 'vozdocliente_module', 'Whatsapp' => 'whatsapp_module',
         'Woocommerce' => 'woocommerce_module',
     ];
 
@@ -33,7 +34,11 @@ final class ModuloDoPlano
     public function handle(Request $request, Closure $next): Response
     {
         $pessoa = $request->user();
-        $empresa = $request->hasSession() ? (int) $request->session()->get('user.business_id') : 0;
+        // Na API não há sessão: vale a empresa da credencial. O programa de mesa instalado segue sempre.
+        if ($request->routeIs('connector.delphi.*') || in_array((int) $pessoa?->getAuthIdentifier(), array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
+            return $next($request);
+        }
+        $empresa = (int) ($request->hasSession() ? $request->session()->get('user.business_id') : $pessoa?->business_id);
         $chave = $this->chaveDa($request);
         if ($chave === null || $pessoa === null || $empresa < 1 || $this->regras->vale('conferir_modulos_do_plano', $empresa) === false
             || $this->modulos->hasThePermissionInSubscription($empresa, $chave)) {
@@ -41,11 +46,11 @@ final class ModuloDoPlano
         }
 
         $aviso = 'Este módulo não faz parte do plano da empresa.';
-        if ($request->header('X-Inertia') || ! $request->expectsJson() && $request->isMethod('GET')) {
+        if ($request->hasSession() && ($request->header('X-Inertia') || ! $request->expectsJson() && $request->isMethod('GET'))) {
             return redirect('/home', $request->isMethod('GET') ? 302 : 303)->with('status', ['success' => 0, 'msg' => $aviso]);
         }
 
-        return $request->expectsJson() ? response()->json(['message' => $aviso], 403) : response($aviso, 403);
+        return $request->expectsJson() || ! $request->hasSession() ? response()->json(['message' => $aviso], 403) : response($aviso, 403);
     }
 
     private function chaveDa(Request $request): ?string

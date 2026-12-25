@@ -67,3 +67,20 @@ it('@format_date faz fallback pra config constants.default_date_format', functio
 
     expect($rendered)->toBe('2026-01-15');
 });
+
+/** O mesmo modelo, já compilado e guardado, mostrado a duas empresas: 12 horas primeiro e 24 depois, e o contrário. */
+it('a hora segue o formato de cada empresa, mesmo com a tela já compilada por outra', function (string $modelo, string $em12, string $em24) {
+    // O deslocamento de fuso da diretiva é histórico e fica (ADR 0066): o esperado usa a mesma conta de hora.
+    $hora = \Carbon\Carbon::createFromTimestamp(strtotime('2099-03-10 15:07:00'));
+    // Comentário único: cada rodada nasce sem cópia compilada, na ordem que for.
+    foreach ([[12, 24], [24, 12]] as $ordem) {
+        $tela = '{{-- '.uniqid('', true).' --}}'.$modelo;
+        foreach ($ordem as $formato) {
+            session(['business' => ['date_format' => 'd/m/Y', 'time_format' => $formato]]);
+            expect(trim(Blade::render($tela, ['quando' => '2099-03-10 15:07:00'])))->toBe($hora->format($formato === 12 ? $em12 : $em24));
+        }
+    }
+})->with([
+    'data e hora' => ['{{ @format_datetime($quando) }}', 'd/m/Y h:i A', 'd/m/Y H:i'],
+    'só a hora' => ['{{ @format_time($quando) }}', 'h:i A', 'H:i'],
+]);

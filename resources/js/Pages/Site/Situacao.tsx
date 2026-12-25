@@ -16,6 +16,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Inline, Stack } from '@/Components/layout';
+import { RegrasDaPlataforma, type RegraDaPlataforma } from './_components/RegrasDaPlataforma';
 
 interface Aviso { id: number; titulo: string; texto: string | null; comecou_em: string; resolvido_em: string | null }
 interface Props {
@@ -26,6 +27,7 @@ interface Props {
   conferido_em: string;
   equipe: boolean;
   ensaio: { perda_horas: number; parada_horas: number; ultimo: { quando: string; ok: boolean; restaurou: boolean; segundos: number; copia_de: string | null } | null } | null;
+  regras: RegraDaPlataforma[] | null;
 }
 
 function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -52,7 +54,7 @@ function NovoAviso() {
   );
 }
 
-function Situacao({ tudo_certo, partes, avisos, dias, conferido_em, equipe, ensaio }: Props) {
+function Situacao({ tudo_certo, partes, avisos, dias, conferido_em, equipe, ensaio, regras }: Props) {
   const contados = dias.filter((d) => d.pct !== null);
   const media = contados.length ? contados.reduce((s, d) => s + (d.pct ?? 0), 0) / contados.length : null;
 
@@ -93,6 +95,7 @@ function Situacao({ tudo_certo, partes, avisos, dias, conferido_em, equipe, ensa
         </Bloco>
 
         {equipe ? <Bloco titulo="Publicar aviso"><NovoAviso /></Bloco> : null}
+        {regras ? <Bloco titulo="Regras do sistema inteiro (só a equipe vê)"><RegrasDaPlataforma regras={regras} /></Bloco> : null}
         {ensaio ? (
           <Bloco titulo="Cópia de segurança (só a equipe vê)">
             <p className="text-sm">Combinado: perder no máximo {ensaio.perda_horas} horas de dados e voltar em até {ensaio.parada_horas} horas.</p>

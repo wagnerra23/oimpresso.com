@@ -45,7 +45,7 @@ final class Substituicao
             app(ProtecaoDeConta::class)->administra($titular, $businessId) => 'Administrador não é substituído. Dê a função a outra pessoa, se for o caso.',
             app(ProtecaoDeConta::class)->administra($substituto, $businessId) => 'Quem administra a empresa já pode tudo.',
             $ate < now()->toDateString() || $ate > now()->addDays(self::MAXIMO_DIAS)->toDateString() => 'A data vai de hoje a '.self::MAXIMO_DIAS.' dias.',
-            default => null,
+            default => app(ConflitosDeFuncao::class)->recusaDoSubstituto($businessId, $substituto, $titular),
         };
         if ($motivo !== null) {
             return $motivo;

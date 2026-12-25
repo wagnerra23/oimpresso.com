@@ -270,7 +270,8 @@ class RoleController extends Controller
 
                 $permissions = $this->__somenteDoCatalogo($permissions);
 
-                $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), null, $permissions, (int) $business_id);
+                $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), null, $permissions, (int) $business_id)
+                    ?? app(ConflitosDeFuncao::class)->recusa((int) $business_id, $permissions);
                 if ($motivo === null) {
                     $this->__createPermissionIfNotExists($permissions);
 
@@ -409,7 +410,8 @@ class RoleController extends Controller
                     $permissions = $this->__somenteDoCatalogo($permissions);
                     $permissions = $this->__preservaNaoOfertadas($permissions, $role);
 
-                    $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), $role, $permissions, (int) $business_id);
+                    $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), $role, $permissions, (int) $business_id)
+                        ?? app(ConflitosDeFuncao::class)->recusa((int) $business_id, $permissions, $role->permissions->pluck('name')->all());
                     if ($motivo === null) {
                         $this->__createPermissionIfNotExists($permissions);
 

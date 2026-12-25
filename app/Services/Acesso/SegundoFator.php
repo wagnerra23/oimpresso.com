@@ -30,6 +30,11 @@ final class SegundoFator
         return $this->conta($u)?->fator_ligado_em !== null;
     }
 
+    public function ligadoEm(User $u): ?string
+    {
+        return $this->conta($u)?->fator_ligado_em;
+    }
+
     /** A empresa exige desta pessoa, mesmo que ela ainda não tenha configurado? */
     public function exigido(User $u): bool
     {

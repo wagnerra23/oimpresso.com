@@ -26,6 +26,7 @@ Qualquer pessoa descobre, sem entrar, se o sistema está funcionando e desde qua
 - O que responde agora: sistema, banco, tarefas automáticas e fila.
 - Avisos que a equipe publica, com começo e fim, e a faixa dentro do sistema enquanto estão abertos.
 - Últimos 30 dias, pela contagem de um batimento por minuto.
+- Para a equipe da plataforma, no fim da página: publicar aviso, ver o último ensaio da cópia e mudar as regras que valem para o sistema inteiro.
 
 ## Non-Goals
 

@@ -1255,6 +1255,7 @@ class PurchaseController extends Controller
         })->values();
 
         return Inertia::render('Purchase/Edit', [
+            'versao' => \App\Support\MesmaVersao::doLancamento($business_id, (int) $purchase->id), // UC-PUREDT-20
             // Compra em parcelas (null com a chave `parcelas_na_compra` desligada).
             'parcelas_compra' => app(\App\Services\Loja\ParcelasDaCompra::class)->props((int) $business_id, (int) $purchase->id),
             'purchase' => [
@@ -1319,6 +1320,9 @@ class PurchaseController extends Controller
         if (! auth()->user()->can('purchase.update')) {
             abort(403, 'Unauthorized action.');
         }
+
+        // UC-PUREDT-20: outra pessoa editou esta compra com a tela aberta.
+        \App\Support\MesmaVersao::conferirLancamento($request, (int) $request->session()->get('user.business_id'), (int) $id);
 
         // Tier 0 (ADR 0093) — mesmo gate do store(): variação forjada de outro negócio, e
         // `purchase_line_id` de linha que não é desta compra (createOrUpdatePurchaseLines faz

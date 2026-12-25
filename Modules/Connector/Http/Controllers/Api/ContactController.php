@@ -296,7 +296,7 @@ class ContactController extends ApiController
         $business_id = $user->business_id;
         $type = request()->get('type', null);
 
-        $query = Contact::where('business_id', $business_id);
+        $query = Contact::where('business_id', $business_id)->tap(\App\Services\Acesso\ContatosVisiveis::limite($user));
 
         if ($type == 'supplier') {
             $query->onlySuppliers();
@@ -547,7 +547,7 @@ class ContactController extends ApiController
         $contact_ids = explode(',', $contact_ids);
 
         $query = $this->contactUtil->getContactQuery($business_id, 'both', $contact_ids);
-        $contacts = $query->get();
+        $contacts = $query->tap(\App\Services\Acesso\ContatosVisiveis::limite($user))->get();
         $this->contactUtil->completarComOFinanceiro((int) $business_id, $contacts);
 
         foreach ($contacts as $key => $value) {

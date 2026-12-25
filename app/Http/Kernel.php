@@ -105,6 +105,7 @@ class Kernel extends HttpKernel
         'auth' => \App\Http\Middleware\Authenticate::class,
         'gestao' => \App\Http\Middleware\FuncaoDaGestaoLigada::class,
         'confere.leitura' => \App\Http\Middleware\ConfereLeitura::class,
+        'loja.permitida' => \App\Http\Middleware\LojaPermitida::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'auth.session' => \App\Http\Middleware\EncerraOutrosAcessos::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
