@@ -70,7 +70,14 @@ final class CartaoParceladoDoTitulo
         if ($credencial === null || $core === null) {
             return self::nao('Esta conta não está ligada ao Asaas. Configure em Gateways de pagamento.');
         }
+        $c = null;
         try {
+            // Um pedido de antes, desta conta ou da parte de onde ela saiu, pode ter chegado ao Asaas sem a resposta voltar.
+            foreach ($this->cobrancas->cartoesSemResposta($biz, (int) $t->id) as $antes) {
+                if ((int) $antes->origem_id !== (int) $t->id && $gateway->conferirCartaoSemResposta($antes)) {
+                    return self::nao('Já existe uma cobrança desta dívida no Asaas, de um pedido que tinha ficado sem resposta. Para trocar, cancele em Cobrança antes.');
+                }
+            }
             $c = $this->conta($t, $parcelas);
             $numero = (string) $t->getAttribute('numero');
             $r = $gateway->comCredencial($credencial)->cobrarCartaoNaPagina(new EmitirCobrancaInput(
@@ -79,8 +86,8 @@ final class CartaoParceladoDoTitulo
                 valorCentavos: $c['valor'],
                 vencimento: new \DateTimeImmutable($t->vencimento->greaterThan(now()) ? $t->vencimento->toDateString() : now()->toDateString()),
                 descricao: ($numero !== '' ? "Título {$numero}" : 'Cobrança').", cartão em {$parcelas}x",
-                // O valor e as vezes fazem parte da chave: outra escolha é outro pedido.
-                idempotencyKey: "fintitulo-{$t->id}-cartao{$parcelas}x{$c['valor']}".$this->cobrancas->sufixoDaChave($biz, (int) $t->id),
+                // Uma chave por dívida, sem o valor nem as vezes: dois pedidos diferentes nunca viram duas cobranças.
+                idempotencyKey: $chave = "fintitulo-{$t->id}-cartao".$this->cobrancas->sufixoDaChave($biz, (int) $t->id),
                 origemType: 'fin_titulo',
                 origemId: (int) $t->id,
                 meta: ['payer_name' => $t->cliente_descricao, 'payer_cpf_cnpj' => ((array) $t->metadata)['cliente_documento'] ?? null, 'payer_email' => ((array) $t->metadata)['cliente_email'] ?? null] + DivisaoDoRecebimento::meta($biz),
@@ -91,13 +98,17 @@ final class CartaoParceladoDoTitulo
             return self::nao($e->recusado() ? 'O Asaas recusou'.($e->motivo !== null ? ': '.rtrim($e->motivo, '. ') : '').'.' : 'O Asaas não respondeu. Peça de novo: se a cobrança já existir lá, é ela que volta.');
         } catch (PaymentGatewayException $e) {
             return self::nao($e->getMessage());
+        } finally {
+            // Pago o cartão, o acréscimo entra como juros, e não como sobra do cliente. Vale também para o que ficou sem resposta.
+            if ($c !== null && isset($chave)) {
+                Cobranca::query()->where('business_id', $biz)->where('idempotency_key', $chave)->where('valor_centavos', $c['valor'])->update(['acrescimo_centavos' => $c['acrescimo']]);
+            }
         }
-        if ($c['acrescimo'] > 0) {
-            // Pago o cartão, o acréscimo entra como juros, e não como sobra do cliente.
-            Cobranca::query()->where('business_id', $biz)->whereKey($r->cobrancaId)->update(['acrescimo_centavos' => $c['acrescimo']]);
-        }
+        // O que existe lá, e não o que se pediu: a que já estava aprovada não se troca.
+        $vezes = (int) ($r->payloadGateway['parcelas'] ?? $parcelas);
+        $valor = (int) ($r->payloadGateway['total_centavos'] ?? $c['valor']);
 
-        return ['ok' => true, 'pagina' => $r->boletoPdfUrl, 'mensagem' => 'Cobrança no cartão em '.$parcelas.'x de R$ '.number_format($c['valor'] / 100, 2, ',', '.').' pronta.'
+        return ['ok' => true, 'pagina' => $r->boletoPdfUrl, 'mensagem' => ($vezes === $parcelas && $valor === $c['valor'] ? 'Cobrança no cartão em ' : 'O Asaas já tinha uma cobrança desta conta, e é ela que vale: cartão em ').$vezes.'x de R$ '.number_format($valor / 100, 2, ',', '.').' pronta.'
             .($r->boletoPdfUrl !== null ? ' Página para o cliente pagar: '.$r->boletoPdfUrl : ' O Asaas não mandou o endereço da página: abra a cobrança no site dele.')];
     }
 
