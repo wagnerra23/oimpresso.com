@@ -26,6 +26,7 @@ final class OnCobrancaPagaDevolvidaRegistraPendencia
             if ($cobranca === null) {
                 return;
             }
+            // SUPERADMIN: a mesma empresa, na chave do firstOrNew.
             $pendencia = PagamentoSemDestino::withoutGlobalScopes()->lockForUpdate()
                 ->firstOrNew(['business_id' => $biz, 'cobranca_id' => $event->cobrancaId]);
             if ($pendencia->motivo === PagamentoSemDestino::MOTIVO_DEVOLVIDO_PELO_BANCO) {

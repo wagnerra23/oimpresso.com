@@ -25,6 +25,9 @@ final class ClienteEmAtraso
         if (($input['status'] ?? 'final') !== 'final' || ($input['type'] ?? '') === 'sales_order' || ($antes !== null && $antes->status === 'final') || empty($input['contact_id'])) {
             return null;
         }
+        if (! \Illuminate\Support\Facades\Schema::hasTable('fin_recursos')) {
+            return null; // código novo no ar, migração ainda não rodou
+        }
         $regra = DB::table('fin_recursos')->where('business_id', $businessId)->where('recurso', 'bloqueio_atraso')->where('ligado', true)->value('opcoes');
         $dias = (int) (((array) json_decode((string) $regra, true))['dias'] ?? 0);
         if ($dias <= 0 || $this->pagaNaHora($input)) {

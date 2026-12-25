@@ -19,6 +19,9 @@ final class ConciliarSozinhoCommand extends Command
     public function handle(ConciliacaoComBaixa $conciliacao): int
     {
         $falhou = false;
+        if (! \Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::instalado()) {
+            return self::SUCCESS;
+        }
         foreach (DB::table('fin_recursos')->whereIn('recurso', ['baixa_automatica', 'regras_extrato'])->where('ligado', true)->get(['business_id', 'recurso'])->groupBy('business_id') as $biz => $ligadas) {
             try {
                 $baixas = $ligadas->contains('recurso', 'baixa_automatica') ? $conciliacao->automatica((int) $biz) : 0;

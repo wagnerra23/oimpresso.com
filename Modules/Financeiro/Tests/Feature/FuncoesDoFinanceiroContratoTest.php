@@ -98,7 +98,7 @@ it('US-FIN-099 · o comando liga e desliga por empresa, e a vizinha não muda', 
     expect($r->ligado($this->biz, 'perda'))->toBeFalse();
 });
 
-it('US-FIN-099 · UC-FUNI-29 · juros, multa e desconto na baixa ficam separados do valor da conta', function () {
+it('US-FIN-099 · UC-FUNI-40 · juros, multa e desconto na baixa ficam separados do valor da conta', function () {
     ffiLigar($this, 'acrescimos_na_baixa');
     $t = ffiTitulo($this, 'receber', 100);
     // À mão: 100,00 + 3,50 de juros + 2,00 de multa − 1,25 de desconto = 104,25 no banco, e a conta zera.
@@ -365,7 +365,7 @@ it('US-FIN-099 · a categoria sugerida é a da maioria, e com pouco histórico n
         ->and($pedir('Uma vez FFI'))->toBeNull()->and($pedir('Da vizinha FFI'))->toBeNull();
 });
 
-it('US-FIN-099 · UC-FUNI-31 · lançamento repetido avisa antes de gravar, e a pessoa pode confirmar', function () {
+it('US-FIN-099 · UC-FUNI-41 · lançamento repetido avisa antes de gravar, e a pessoa pode confirmar', function () {
     $novo = fn (array $extra = []) => $this->como()->post('/financeiro/unificado', $extra + ['tipo' => 'pagar', 'cliente_descricao' => 'Aluguel FFI', 'valor_total' => 900.5,
         'vencimento' => '2031-04-10', 'idempotency_key' => (string) Str::uuid()]);
     $quantos = fn () => DB::table('fin_titulos')->where('business_id', $this->biz)->where('cliente_descricao', 'Aluguel FFI')->count();
