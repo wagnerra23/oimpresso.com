@@ -533,10 +533,31 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 - **Regressão que defende:** dois reajustes no mesmo ano.
 - **Status: 🧪**
 
+## UC-RBCTR-83 · Quem desiste no teste não vira cliente · `must` `[V0]`
+- **Aceite:** Dado testes grátis que desistiram, Quando olho tempo médio, permanência, custo de trazer cliente e motivos, Então eles não contam como cliente nem somam valor perdido. Quem segue depois do teste entra no dia em que passa a pagar.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-83`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** custo por cliente dividido por quem nunca pagou.
+- **Status: 🧪**
+
+## UC-RBCTR-84 · Quem sai e volta · `must` `[V0]`
+- **Aceite:** Dado um cliente que saiu e voltou meses depois, pelo mesmo contrato ou por outro, Quando olho a permanência, Então os meses em que esteve fora continuam sem ele, e o motivo da saída segue na conta.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-84`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** passado que muda quando o cliente volta.
+- **Status: 🧪**
+
+## UC-RBCTR-85 · Previsão com o valor já combinado · `must` `[V0]`
+- **Aceite:** Dado um valor combinado para uma data, no contrato ou por licença, Quando olho a previsão, Então ele vale da fatura daquele dia em diante, igual ao que a rotina cobra.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-85`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** previsão menor que a fatura.
+- **Status: 🧪**
+
 ---
 
 ## Refs
 
 - Charter (lei): [`Index.charter.md`](Index.charter.md)
-- Símbolos: `ContratosController` · `ContratoDaMensalidade` · `ValorDaFatura` · `AcordoDeDivida` · `BloqueioPorAtraso` · `NumerosDosContratos`
+- Símbolos: `ContratosController` · `ContratoDaMensalidade` · `ValorDaFatura` · `AcordoDeDivida` · `BloqueioPorAtraso` · `NumerosDosContratos` · `ClientesDaCarteira` · `ReceitaMensal`
 - Gate: `scripts/casos-coverage-guard.mjs` ([ADR 0264](../../../../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md))

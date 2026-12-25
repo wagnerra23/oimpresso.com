@@ -12,6 +12,7 @@ use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
 use Modules\RecurringBilling\Services\CobradorPixAutomatico;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
+use Modules\RecurringBilling\Services\ReceitaMensal;
 
 /**
  * Presenter — Subscription → DTO consumido por Pages/RecurringBilling/Index.tsx.
@@ -192,14 +193,16 @@ class SubscriptionIndexPresenter
         $start = $now->copy()->startOfMonth();
 
         $active = $subs->filter(fn ($s) => in_array($s->status, ['active', 'trialing', 'past_due'], true));
-        // Quem está em teste grátis ainda não paga: não é receita.
-        $mrr = $active->reject(fn ($s) => $s->status === 'trialing')->sum(fn ($s) => self::monthlyEquivalent($s));
+        // Quem está em teste grátis ainda não paga: não é receita. Cortesia (vale zero) também não.
+        $porMes = ReceitaMensal::porMes($active->reject(fn ($s) => $s->status === 'trialing'));
+        $mrr = $porMes->sum();
 
-        $churnMonth = $subs->filter(fn ($s) => $s->status === 'canceled' && $s->canceled_at?->gte($start))->count();
-        // Cancelamento do mês sobre quem podia cancelar nele: os que chegaram ao dia 1º sem estar cancelados.
-        $noInicioDoMes = $subs->reject(fn ($s) => $s->status === 'trialing'
-            || ($s->status === 'canceled' && ($s->canceled_at === null || $s->canceled_at->lt($start))))->count();
-        $churnRate = $noInicioDoMes > 0 ? round(($churnMonth / $noInicioDoMes) * 100, 1) : 0.0;
+        // Quem desiste no teste grátis nunca foi cliente: não é cancelamento.
+        $saiu = fn ($s) => $s->status === 'canceled' && ! $s->desistiuNoTeste() && $s->canceled_at?->gte($start);
+        // A taxa é sobre quem podia sair: os que já eram clientes no dia 1º e não estavam cancelados.
+        $noInicioDoMes = $subs->filter(fn ($s) => $s->status !== 'trialing' && ($s->status !== 'canceled' || $saiu($s)) && ! self::entrouDepois($s, $start));
+        $churnMonth = $subs->filter($saiu)->count();
+        $churnRate = $noInicioDoMes->isNotEmpty() ? round(($noInicioDoMes->filter($saiu)->count() / $noInicioDoMes->count()) * 100, 1) : 0.0;
 
         $tomorrow = $now->copy()->addDay()->toDateString();
         $nextCharges = $active->filter(fn ($s) => optional($s->next_due_date)->toDateString() === $tomorrow);
@@ -215,11 +218,12 @@ class SubscriptionIndexPresenter
             'churn_count'       => $churnMonth,
             'churn_rate'        => $churnRate,
             'next_charge_when'  => $nextCharges->isNotEmpty() ? 'amanhã' : 'sem cobrança próxima',
-            'next_charge_value' => round($nextCharges->sum(fn ($s) => self::nextValueCents($s)), 2),
+            'next_charge_value' => round(ReceitaMensal::porPeriodo($nextCharges)->sum() / 100, 2),
             'next_charge_count' => $nextCharges->count(),
             'failed_count'      => $failed,
             'retrying_count'    => $retrying,
             'active_count'      => $active->count(),
+            'paying_count'      => $porMes->filter(fn ($v) => $v > 0)->count(),
             'paused_count'      => $subs->where('status', 'paused')->count(),
             'total_ltv'         => round($subs->sum('total_revenue_cached'), 2),
             // Filtro em linha (2026-12-10 [W]): contagem por status visual pros chips —
@@ -289,9 +293,10 @@ class SubscriptionIndexPresenter
         return (float) ($meta['valor'] ?? $sub->plan?->valor ?? 0);
     }
 
-    private static function monthlyEquivalent(Subscription $sub): float
+    /** Virou cliente depois desta data: começou depois, ou ainda estava no teste grátis. */
+    private static function entrouDepois(Subscription $sub, Carbon $data): bool
     {
-        return CicloDaAssinatura::porMes($sub, self::nextValueCents($sub));
+        return $sub->start_date?->gt($data) || $sub->trial_ends_at?->gt($data);
     }
 
     private static function translateCycle(string $cycle): string

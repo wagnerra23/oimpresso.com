@@ -28,6 +28,7 @@ use Modules\RecurringBilling\Services\ContratoDaMensalidade;
 use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Services\MandatoPixAutomatico;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
+use Modules\RecurringBilling\Services\ReceitaMensal;
 use Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana;
 use App\Services\Jana\RascunhosAoLado;
 use Modules\RecurringBilling\Support\DocumentoDoCliente;
@@ -103,10 +104,15 @@ class RecurringBillingController extends Controller
                     $itens->pluck('id')->map(fn ($id) => (int) $id)->all(),
                     $hoje,
                 );
+                [$porPeriodo, $porMes] = [ReceitaMensal::porPeriodo($itens), ReceitaMensal::porMes($itens)];
 
                 return [
                     'data' => $itens
-                        ->map(fn ($sub) => SubscriptionIndexPresenter::toDrawerPayload($sub) + [
+                        ->map(fn ($sub, $k) => SubscriptionIndexPresenter::toDrawerPayload($sub) + [
+                            // O que o contrato cobra com licenças, itens e descontos; `next_value` é só o valor combinado, que se edita.
+                            'cobra' => $porPeriodo[$k] / 100,
+                            // O que entra na receita do mês: pausado, cancelado e em teste não trazem nada.
+                            'por_mes' => in_array($sub->status, ['active', 'past_due'], true) ? round($porMes[$k], 2) : 0.0,
                             'historico' => SubscriptionIndexPresenter::historico12Meses($faturas->get($sub->id, collect()), $hoje),
                         ])
                         ->values()
