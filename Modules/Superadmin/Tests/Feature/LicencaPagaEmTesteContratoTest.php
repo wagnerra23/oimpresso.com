@@ -34,7 +34,7 @@ afterEach(fn () => Carbon::setTestNow());
 
 it('UC-SAASS-20 · empresa nova em teste usa os módulos do pacote até o fim do teste; a de antes, só com a chave', function () {
     $antiga = ($this->licenca)(['regras_novas' => null]);
-    $tem = fn (): bool => (int) (Subscription::active_subscription($this->biz)?->package_details['recurringbilling_module'] ?? 0) === 1;
+    $tem = fn (): bool => (int) (\Modules\Superadmin\Services\LicencaDaEmpresa::vigente($this->biz)?->package_details['recurringbilling_module'] ?? 0) === 1;
     expect($tem())->toBeFalse();
     config(['superadmin_licencas.teste_com_modulos' => true]);
     expect($tem())->toBeTrue();
@@ -81,4 +81,24 @@ it('UC-SAASS-22 · dois pagamentos diferentes no mesmo instante dão dois perío
     });
     ($this->paga)($s->fresh(), 9999403);
     expect($outro)->toBeTrue()->and(($this->fim)())->toBe('2031-04-12');
+});
+
+// @covers-us US-RB-075
+it('UC-SAASS-23 · empresa em teste vende, cadastra e vê o período: o limite do plano conta desde o início do teste', function () {
+    $s = ($this->licenca)(['package_details' => ['name' => 'Ficticio', 'location_count' => 50, 'user_count' => 500, 'product_count' => 1, 'invoice_count' => 1]]);
+    DB::table('system')->updateOrInsert(['key' => 'superadmin_version'], ['value' => '1.0']);
+    $util = new \App\Utils\ModuleUtil();
+    foreach (['locations', 'users', 'products', 'invoices'] as $tipo) {
+        expect($util->isQuotaAvailable($tipo, $this->biz))->toBeTrue($tipo);
+    }
+    expect($util->isQuotaAvailable('products', $this->biz, 1))->toBeFalse();
+    $vigente = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($this->biz);
+    expect($util->getResourceCount($this->biz, $vigente))->toBeArray()
+        ->and([$vigente->start_date->toDateString(), $vigente->end_date->toDateString()])->toBe(['2031-01-10', '2031-01-25']);
+
+    // As datas são só para contar e mostrar: gravar outra coisa na licença não a transforma em paga.
+    $vigente->package_details = ['name' => 'Ficticio', 'novo_module' => 1];
+    $vigente->save();
+    $gravada = DB::table('subscriptions')->find($s->id);
+    expect([$gravada->start_date, $gravada->end_date, $gravada->status])->toBe([null, null, 'waiting'])->and($gravada->package_details)->toContain('novo_module');
 });

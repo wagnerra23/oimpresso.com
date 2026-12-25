@@ -69,7 +69,7 @@ final class OnCobrancaPagaUpdateSubscription
         }
 
         $renova = $subscription->status === 'approved';
-        if ($renova && (! $subscription->segueAsRegrasNovas('superadmin_licencas.renovar_com_pagamento') || $this->jaContou($subscription, $event->cobrancaId))) {
+        if ($renova && (! \Modules\Superadmin\Services\LicencaDaEmpresa::segueAsRegrasNovas($subscription, 'superadmin_licencas.renovar_com_pagamento') || $this->jaContou($subscription, $event->cobrancaId))) {
             return;
         }
 

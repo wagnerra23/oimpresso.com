@@ -43,6 +43,7 @@ module: Superadmin
 ## Services
 
 - [BusinessAuditService.php](../../../Modules/Superadmin/Services/BusinessAuditService.php)
+- [LicencaDaEmpresa.php](../../../Modules/Superadmin/Services/LicencaDaEmpresa.php)
 - [PackageManagerService.php](../../../Modules/Superadmin/Services/PackageManagerService.php)
 - [SubscriptionLifecycleService.php](../../../Modules/Superadmin/Services/SubscriptionLifecycleService.php)
 - [SuperadminDashboardService.php](../../../Modules/Superadmin/Services/SuperadminDashboardService.php)

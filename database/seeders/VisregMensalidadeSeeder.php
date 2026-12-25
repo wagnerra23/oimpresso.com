@@ -23,12 +23,22 @@ class VisregMensalidadeSeeder extends Seeder
 
     public const USER = 91001;
 
+    private const NOME = 'Assinaturas Modelo (fictícia)';
+
     public function run(): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException(static::class.': seeder de fixture NAO roda em producao.');
         }
-        if (! FuncoesDaMensalidade::esquemaPronto() || DB::table('business')->where('id', self::BIZ)->exists()) {
+        if (! FuncoesDaMensalidade::esquemaPronto()) {
+            return;
+        }
+        $nome = DB::table('business')->where('id', self::BIZ)->value('name');
+        if ($nome !== null) {
+            if ($nome !== self::NOME) {
+                throw new RuntimeException('A empresa '.self::BIZ.' já é de outro seeder: escolha outro número.');
+            }
+
             return;
         }
         $this->empresa();
@@ -64,7 +74,7 @@ class VisregMensalidadeSeeder extends Seeder
     {
         DB::statement('SET FOREIGN_KEY_CHECKS = 0');
         try {
-            DB::table('business')->insert(['id' => self::BIZ, 'name' => 'Assinaturas Modelo (fictícia)', 'currency_id' => DB::table('currencies')->min('id') ?: 1, 'owner_id' => self::USER, 'time_zone' => 'America/Sao_Paulo']);
+            DB::table('business')->insert(['id' => self::BIZ, 'name' => self::NOME, 'currency_id' => DB::table('currencies')->min('id') ?: 1, 'owner_id' => self::USER, 'time_zone' => 'America/Sao_Paulo']);
             DB::table('users')->insert(['id' => self::USER, 'user_type' => 'user', 'surname' => '', 'first_name' => 'Dona', 'last_name' => 'Modelo', 'username' => 'visreg_mensalidade', 'email' => 'visreg-mensalidade@example.test',
                 'password' => Hash::make(bin2hex(random_bytes(12))), 'language' => 'pt', 'business_id' => self::BIZ, 'status' => 'active', 'allow_login' => 1]);
         } finally {

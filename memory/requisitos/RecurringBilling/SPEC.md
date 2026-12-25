@@ -1510,7 +1510,7 @@ Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga p
 
 > owner: — · priority: p1 · estimate: 2h · type: story
 
-**Implementado em:** `Modules/Superadmin/Entities/Subscription.php` (`emTeste`), `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` (`renovar`) (UC-SAASS-20, UC-SAASS-21)
+**Implementado em:** `Modules/Superadmin/Services/LicencaDaEmpresa.php` (`vigente`, `comOPeriodoDoTeste`), `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` (`renovar`) (UC-SAASS-20, UC-SAASS-21, UC-SAASS-23)
 
 **Testado em:** `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`
 
