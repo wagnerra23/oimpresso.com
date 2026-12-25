@@ -246,7 +246,7 @@ Status: 🧪
 
 ## UC-CONN-41 · Limite de chamadas por empresa · `must` `[T0]`
 
-**Dado** `acesso.conector_por_minuto_empresa` definido e uma empresa com várias integrações **Quando** a soma passa do limite por minuto **Então** ela
+**Dado** o limite por empresa definido nas regras do sistema inteiro e uma empresa com várias integrações **Quando** a soma passa do limite por minuto **Então** ela
 recebe 429 com quanto esperar, e as outras empresas seguem normais. O programa de mesa fica de fora.
 
 Status: 🧪

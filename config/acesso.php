@@ -61,6 +61,9 @@ return [
     // vê e exporta tudo, e volta a gravar ao pagar).
     'avisar_plano' => (bool) env('ACESSO_AVISAR_PLANO', false),
     'troca_de_plano' => (bool) env('ACESSO_TROCA_DE_PLANO', false),
+    // O administrador da empresa cadastra os sistemas dela que recebem aviso (Segurança › Avisos a outros sistemas).
+    'avisos_proprios' => (bool) env('ACESSO_AVISOS_PROPRIOS', false),
+
     'somente_leitura_vencido' => (bool) env('ACESSO_SOMENTE_LEITURA_VENCIDO', false),
 
     // Conector: chamadas por minuto somadas de todas as pessoas da empresa. 0 = sem esse limite.

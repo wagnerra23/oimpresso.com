@@ -363,6 +363,13 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** procurar no escuro o que se perdeu.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
 
+## UC-SEDIT-40 · Outra pessoa mudou a venda enquanto a tela estava aberta `[V0]`
+- **Persona:** duas pessoas do balcão com a mesma venda aberta.
+- **Aceite:** Dado que outra pessoa salvou a venda ou um item dela depois que eu abri · Quando salvo · Então sou avisado e nada é gravado · E, se eu confirmar, a minha vale · E pagamento ou etapa que andou no meio não conta · E a tela aberta antes desta publicação salva como sempre.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-40`.
+- **Regressão que defende:** quem salva por último apagava, sem saber, o que o outro mudou.
+- **Status: 🧪**
+
 ## Trilha do tempo
 - 2026-12-25 · [CC] +UC-SEDIT-24, 25 e 26: o servidor mantém o que o envio não traz, o orçamento continua orçamento, e a medida por empresa. `last_run` → 2026-12-25 (G-6).
 - 2026-12-24 · [CC] +UC-CARNED-01 e 02: venda com carnê pede para refazer as parcelas quando o total muda, e a recusa mostra o motivo. Servidor em UC-VLOJ-597 a 603. `last_run` 2026-12-17 → 2026-12-24 (G-6).

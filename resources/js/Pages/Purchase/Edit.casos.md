@@ -109,6 +109,7 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 | UC-PUREDT-13 | A tela que já estava aberta antes da publicação salva certo | must `[V0]` | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
 | UC-PUREDT-14 | Campo ausente mantém o gravado; campo vazio limpa | must `[V0]` | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
 | UC-PUREDT-15 | O comando só de leitura lista as compras com sinal do defeito | should | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
+| UC-PUREDT-20 | Outra pessoa mudou a compra enquanto a tela estava aberta | must `[V0]` | US-USER-004 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
 
 ---
 
@@ -318,6 +319,14 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 - **Persona:** quem cuida da plataforma, no servidor.
 - **Aceite:** `php artisan compras:conferir-edicoes` mostra, por empresa, as compras editadas desde 17/10/2026 com sinal de unidade,
   câmbio, pedido ou data trocados, sem nome nem dinheiro, e não altera nada. Compra editada sem sinal não aparece.
+- **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php)
+- **Status: 🧪 comportamento · na lane**
+
+## UC-PUREDT-20 · Outra pessoa mudou a compra enquanto a tela estava aberta · `must` `[V0]`
+
+- **Persona:** duas pessoas lançando a mesma nota.
+- **Aceite:** Dado que outra pessoa salvou a compra ou um item dela depois que eu abri · Quando salvo · Então sou avisado e nada
+  é gravado · E, se eu confirmar, a minha vale · E o formulário antigo salva como sempre.
 - **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php)
 - **Status: 🧪 comportamento · na lane**
 

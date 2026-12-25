@@ -3585,6 +3585,8 @@ class SellController extends Controller
 
             return Inertia::render('Sells/Edit', [
                 'saleId' => (int) $id,
+                // UC-SEDIT-40: volta ao salvar, para avisar quando outra pessoa mudou a venda no meio.
+                'versao' => \App\Support\MesmaVersao::doLancamento((int) $business_id, (int) $id),
                 'headline' => $headline,
                 'form' => Inertia::defer($formPayload),
                 'permissions' => [

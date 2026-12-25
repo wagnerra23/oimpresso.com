@@ -602,6 +602,7 @@ Route::middleware(['setData'])->group(function () {
     // Situação do sistema: pública. Publicar e encerrar aviso é da equipe da plataforma.
     Route::middleware('throttle:60,1')->get('situacao', [\App\Http\Controllers\SituacaoController::class, 'ver'])->name('situacao');
     Route::middleware('auth')->post('situacao/avisos', [\App\Http\Controllers\SituacaoController::class, 'publicar'])->name('situacao.publicar');
+    Route::middleware('auth')->put('situacao/regras', [\App\Http\Controllers\RegrasDaPlataformaController::class, 'salvar'])->name('situacao.regras');
     Route::middleware('auth')->put('situacao/avisos/{id}', [\App\Http\Controllers\SituacaoController::class, 'resolver'])->whereNumber('id')->name('situacao.resolver');
     Route::middleware('auth')->get('confirmar-senha', [\App\Http\Controllers\Auth\ConfirmarSenhaController::class, 'ver'])->name('acesso.senha.ver');
     Route::middleware('auth')->post('confirmar-senha', [\App\Http\Controllers\Auth\ConfirmarSenhaController::class, 'confirmar'])->name('acesso.senha.confirmar');

@@ -37,14 +37,45 @@ final class MesmaVersao
             ->push('lojas '.DB::table('product_locations')->where('product_id', $productId)->orderBy('location_id')->pluck('location_id')->implode(','))->all();
     }
 
+    /** O que as telas de editar venda e compra regravam. Pagamento, etapa e estoque andam sozinhos e não contam. */
+    private const DO_LANCAMENTO = ['contact_id', 'location_id', 'status', 'sub_status', 'transaction_date', 'final_total', 'discount_type', 'discount_amount', 'tax_id',
+        'shipping_charges', 'shipping_details', 'shipping_address', 'shipping_status', 'delivered_to', 'delivery_person', 'additional_notes', 'staff_note', 'commission_agent',
+        'pay_term_number', 'pay_term_type', 'invoice_no', 'ref_no', 'exchange_rate', 'custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4'];
+
+    /** Impressão da venda ou da compra com os itens dela, lida do banco. Vazio quando não é desta empresa. */
+    public static function doLancamento(int $businessId, int $id): string
+    {
+        $t = DB::table('transactions')->where('business_id', $businessId)->where('id', $id)->first([...self::DO_LANCAMENTO, 'type']);
+        if ($t === null) {
+            return '';
+        }
+        $texto = fn (object $l) => implode('|', array_map(strval(...), (array) $l));
+        $itens = $t->type === 'purchase'
+            ? DB::table('purchase_lines')->where('transaction_id', $id)->orderBy('id')->get(['id', 'variation_id', 'quantity', 'pp_without_discount', 'discount_percent', 'purchase_price_inc_tax', 'tax_id'])
+            : DB::table('transaction_sell_lines')->where('transaction_id', $id)->orderBy('id')->get(['id', 'variation_id', 'quantity', 'unit_price_before_discount', 'line_discount_type', 'line_discount_amount', 'unit_price_inc_tax', 'tax_id', 'sell_line_note']);
+
+        return substr(hash('sha256', json_encode([$texto($t), $itens->map($texto)->all()], JSON_INVALID_UTF8_SUBSTITUTE) ?: ''), 0, 24);
+    }
+
+    public static function conferirLancamento(Request $request, int $businessId, int $id): void
+    {
+        self::exigir($request, fn () => self::doLancamento($businessId, $id), 'este lançamento');
+    }
+
     /** @param  array<int|string, mixed>  $junto */
     public static function conferir(Request $request, Model $registro, array $junto = []): void
     {
+        self::exigir($request, fn () => self::de($registro, $junto), 'este cadastro');
+    }
+
+    /** @param  \Closure(): string  $agora */
+    private static function exigir(Request $request, \Closure $agora, string $oQue): void
+    {
         $aberta = $request->input('_versao');
-        if (! is_string($aberta) || $aberta === '' || $request->boolean('_por_cima') || hash_equals(self::de($registro, $junto), $aberta)) {
+        if (! is_string($aberta) || $aberta === '' || $request->boolean('_por_cima') || hash_equals($agora(), $aberta)) {
             return;
         }
 
-        throw ValidationException::withMessages(['_versao' => 'Outra pessoa mudou este cadastro depois que você abriu. Se salvar assim, a mudança dela se perde.']);
+        throw ValidationException::withMessages(['_versao' => 'Outra pessoa mudou '.$oQue.' depois que você abriu. Se salvar assim, a mudança dela se perde.']);
     }
 }

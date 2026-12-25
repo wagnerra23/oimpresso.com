@@ -18,7 +18,7 @@ final class ArquivoDaAuditoria
     /** @return array{trechos: int, linhas: int}|null null quando não há prazo */
     public function arquivar(bool $simular = false): ?array
     {
-        $meses = (int) config('acesso.guardar_auditoria_meses');
+        $meses = (int) app(RegrasDaPlataforma::class)->valor('guardar_auditoria_meses');
         if ($meses < 1) {
             return null;
         }

@@ -233,3 +233,37 @@ it('UC-PEDIT-43 mudança de preço por outra pessoa também conta', function () 
     DB::table('variations')->where('product_id', $id)->update(['sell_price_inc_tax' => 12]);
     expect(MesmaVersao::de($p->fresh(), MesmaVersao::precos($id)))->not->toBe($aberta);
 });
+
+it('UC-SITU-03 a equipe da plataforma muda as regras do sistema inteiro pela tela, e só ela', function () {
+    $regras = fn () => app(\App\Services\Acesso\RegrasDaPlataforma::class);
+    $todas = ['senha_em_todo_cadastro' => false, 'pacote_confere_dependencia' => false, 'pagina_de_situacao' => false, 'conector_por_minuto_empresa' => 0, 'guardar_auditoria_meses' => 0, 'app_versao_minima' => ''];
+    $pessoa = User::factory()->create(['business_id' => 98, 'username' => 'comum'.uniqid(), 'status' => 'active', 'allow_login' => 1]);
+    $equipe = User::factory()->create(['business_id' => 98, 'username' => 'plataforma'.uniqid(), 'status' => 'active', 'allow_login' => 1]);
+    config(['constants.administrator_usernames' => $equipe->username]);
+
+    $this->actingAs(User::findOrFail($pessoa->id))->put('/situacao/regras', ['pagina_de_situacao' => true] + $todas)->assertForbidden();
+    $this->actingAs(User::findOrFail($equipe->id));
+    $this->get('/situacao')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('regras', count($todas)));
+
+    $novas = ['senha_em_todo_cadastro' => true, 'pagina_de_situacao' => true, 'conector_por_minuto_empresa' => 90, 'guardar_auditoria_meses' => 24, 'app_versao_minima' => '2.3.0'] + $todas;
+    $this->put('/situacao/regras', $novas)->assertSessionHasNoErrors();
+    expect($regras()->valor('conector_por_minuto_empresa'))->toBe(90)->and($regras()->valor('app_versao_minima'))->toBe('2.3.0')->and($regras()->vale('pacote_confere_dependencia'))->toBeFalse()
+        ->and(app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('senha_em_todo_cadastro', 99))->toBeTrue()
+        ->and(DB::table('activity_log')->where('description', 'regra_da_plataforma_alterada')->where('causer_id', $equipe->id)->count())->toBe(1);
+    $app = \Illuminate\Http\Request::create('/api/app/inicio', server: ['HTTP_X_APP_VERSAO' => '2.2.9']);
+    expect((new \App\Http\Middleware\VersaoDoApp)->handle($app, fn () => response('ok'))->getStatusCode())->toBe(426);
+
+    foreach ([['conector_por_minuto_empresa' => 10], ['guardar_auditoria_meses' => 3], ['app_versao_minima' => 'nova']] as $ruim) {
+        $this->put('/situacao/regras', $ruim + $novas)->assertSessionHasErrors(array_key_first($ruim));
+    }
+    // O que o servidor define manda e aparece como tal.
+    config(['acesso.conector_por_minuto_empresa' => 300]);
+    expect(collect($regras()->paraATela())->firstWhere('chave', 'conector_por_minuto_empresa'))->toBe(['chave' => 'conector_por_minuto_empresa', 'valor' => 300, 'do_servidor' => true]);
+
+    auth()->logout();
+    $this->get('/situacao')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('regras', null));
+    config(['acesso.conector_por_minuto_empresa' => 0]);
+    $this->actingAs(User::findOrFail($equipe->id))->put('/situacao/regras', $todas)->assertSessionHasNoErrors();
+    auth()->logout();
+    $this->get('/situacao')->assertNotFound();
+});

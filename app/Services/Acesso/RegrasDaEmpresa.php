@@ -51,15 +51,17 @@ final class RegrasDaEmpresa
         'cota_na_equipe' => false,         // a equipe da clínica conta no limite de usuários do plano
         'avisar_plano' => false,           // o administrador vê no menu que o plano acaba ou o limite enche
         'troca_de_plano' => false,         // a empresa confere e pede a troca de plano sozinha
+        'avisos_proprios' => false,        // a empresa cadastra os sistemas dela que recebem aviso
     ];
 
     /** Regras que só a plataforma muda. */
-    public const DA_PLATAFORMA = ['encerrar_empresa_desativada', 'conferir_modulos_do_plano', 'somente_leitura_vencido', 'cota_na_equipe', 'avisar_plano', 'troca_de_plano'];
+    public const DA_PLATAFORMA = ['encerrar_empresa_desativada', 'conferir_modulos_do_plano', 'somente_leitura_vencido', 'cota_na_equipe', 'avisar_plano', 'troca_de_plano', 'avisos_proprios'];
 
     /** A regra vale para esta empresa: ligada por ela ou para todas em `config/acesso.php`. */
     public function vale(string $regra, int $businessId): bool
     {
-        return (bool) config('acesso.'.$regra) || (bool) $this->de($businessId)[$regra];
+        return (bool) config('acesso.'.$regra) || (bool) $this->de($businessId)[$regra]
+            || (array_key_exists($regra, RegrasDaPlataforma::PADRAO) && app(RegrasDaPlataforma::class)->vale($regra));
     }
 
     /** @return array<string, mixed> */
