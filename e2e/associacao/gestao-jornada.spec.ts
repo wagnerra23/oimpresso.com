@@ -134,7 +134,7 @@ test('UC-ASSOCG-01 · UC-ASSOCG-10 · a diretoria convoca, a associada diz "Vou 
   await form.getByLabel('Publicação do edital').fill(dia(-2));
   await form.getByLabel('Local', { exact: true }).fill(local);
   await form.getByLabel('2 · Pauta (um assunto por linha)').fill('Contas do ano\nEleição da diretoria');
-  await expect(form.getByLabel('Mostrar no portal do associado')).toBeChecked();
+  await expect(form.getByLabel('Mostrar no portal da associada')).toBeChecked();
   await form.getByRole('button', { name: 'Convocar', exact: true }).click();
 
   await page.waitForURL(/[?&]ver=\d+/);

@@ -99,7 +99,7 @@ class AssociadasController extends Controller
             throw ValidationException::withMessages(['mensalidade' => $e->getMessage()]);
         }
 
-        return back()->with('success', ($r['novos'] > 0 || $r['titulos'] === 0 ? 'Mensalidade gerada.' : 'A mensalidade do período já estava gerada.').' Próximo vencimento: '.\Illuminate\Support\Carbon::parse($r['vencimento'])->format('d/m/Y').'.');
+        return back()->with('success', ($r['novos'] > 0 ? 'Mensalidade gerada.' : ($r['titulos'] > 0 ? 'A mensalidade do período já estava gerada.' : 'Nenhuma mensalidade a gerar agora.')).' Próximo vencimento: '.\Illuminate\Support\Carbon::parse($r['vencimento'])->format('d/m/Y').'.');
     }
 
     /**

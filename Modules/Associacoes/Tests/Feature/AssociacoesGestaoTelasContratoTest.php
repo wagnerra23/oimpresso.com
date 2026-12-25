@@ -173,6 +173,13 @@ it('UC-ASSOCM-02 · marcar como pago registra a baixa no Financeiro e quita o t�
     $titulo = DB::table('fin_titulos')->where('business_id', $this->b98)->where('cliente_id', $a->contact_id)->where('origem_chave', 'like', 'recurring:%')->first();
     expect($titulo->status)->toBe('quitado')->and((float) $titulo->valor_aberto)->toBe(0.0)
         ->and(DB::table('fin_titulo_baixas')->where('business_id', $this->b98)->where('titulo_id', $titulo->id)->count())->toBe(1);
+
+    // Paga e gerada de novo: não diz que gerou, porque nada novo saiu (UC-ASSOCM-10).
+    $n = DB::table('fin_titulos')->where('business_id', $this->b98)->where('cliente_id', $a->contact_id)->count();
+    DB::table('rb_invoices')->where('business_id', $this->b98)->where('contact_id', $a->contact_id)->update(['status' => 'paid']);
+    $this->post("/associacoes/associadas/{$a->id}/mensalidade")->assertSessionHasNoErrors();
+    expect(session('success'))->toStartWith('Nenhuma mensalidade a gerar agora.')
+        ->and(DB::table('fin_titulos')->where('business_id', $this->b98)->where('cliente_id', $a->contact_id)->count())->toBe($n);
 });
 
 it('UC-ASSOCM-03 · suspender pausa a assinatura de mensalidade na Cobrança Recorrente', function () {

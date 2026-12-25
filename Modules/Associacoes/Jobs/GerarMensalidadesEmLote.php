@@ -34,7 +34,7 @@ class GerarMensalidadesEmLote implements ShouldQueue
             try {
                 $g = $m->gerar($a);
                 $r['geradas'] += $g['novos'] > 0 ? 1 : 0;
-                $r['ja_tinham'] += $g['novos'] === 0 && $g['titulos'] > 0 ? 1 : 0;
+                $r['ja_tinham'] += $g['novos'] === 0 ? 1 : 0;
             } catch (DomainException $e) {
                 if (in_array($e->getMessage(), [MensalidadesDaAssociada::AVISO_SUSPENSA, MensalidadesDaAssociada::AVISO_ISENTA], true)) {
                     $r['suspensas'] += $e->getMessage() === MensalidadesDaAssociada::AVISO_SUSPENSA ? 1 : 0;

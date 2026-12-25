@@ -86,7 +86,7 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 - **Status: 🧪**
 
 ## UC-ASSOCM-10 · Conta só a mensalidade nova e diz o vencimento em aberto · `must`
-- **Aceite:** Dado associados que já têm a mensalidade do período · Quando a tesouraria gera de novo, na ficha ou no lote · Então a mensagem conta só as novas, diz quantos já tinham, e "Próximo vencimento" mostra o que está em aberto, não o do mês seguinte.
+- **Aceite:** Dado associados que já têm a mensalidade do período · Quando a tesouraria gera de novo, na ficha ou no lote · Então a mensagem conta só as novas, diz quantos já tinham, e "Próximo vencimento" mostra o que está em aberto, não o do mês seguinte. Com a do período já paga, a ficha diz "Nenhuma mensalidade a gerar agora."
 - **Regressão que defende:** "Mensalidades geradas para 5" quando só uma era nova; próximo vencimento um mês depois do título que ainda vai vencer.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php`
 - **Status: 🧪**

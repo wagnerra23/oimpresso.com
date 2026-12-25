@@ -151,7 +151,7 @@ function Convocar({ associacao, associacoes, ativas, comWhatsapp, onClose }: { a
                 </Inline>
                 <Inline justify="between" align="start" gap={3}>
                   <Stack gap={0}>
-                    <Label htmlFor="conv-portal">Mostrar no portal do associado</Label>
+                    <Label htmlFor="conv-portal">Mostrar no portal da associada</Label>
                     <Text size="xs" tone="muted">Aparece em “Próxima assembleia”, com o botão Vou participar.</Text>
                   </Stack>
                   <Switch id="conv-portal" checked={form.data.mostrar_no_portal} onCheckedChange={(v) => form.setData('mostrar_no_portal', v)} />

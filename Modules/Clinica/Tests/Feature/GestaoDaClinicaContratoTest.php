@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Contracts\Ia\LimiteDeIa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\Support\Plataforma\IaSemResposta;
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Ai\Exceptions\RateLimitedException;
 use Modules\Clinica\Ai\Agents\RascunhoDaEvolucaoAgent;
 use Modules\Clinica\Entities\Consulta;
 use Modules\Clinica\Http\Controllers\GestaoAcoesController;
@@ -408,6 +410,17 @@ it('UC-CLIGES-20 · rascunho por IA: nome, CPF e telefone não saem, passa pelo 
     $this->postJson("/clinica/pacientes/{$p}/rascunho-ia", $corpo)->assertOk()->assertJson(['texto' => 'Rascunho pronto.']);
     RascunhoDaEvolucaoAgent::assertPrompted(fn ($x) => ! preg_match('/mariana|souza|529|99000/i', $x->prompt) && str_contains($x->prompt, 'de 7 para 4'));
     expect(DB::table('clinica_atendimentos')->where('contact_id', $p)->count())->toBe(0);
+});
+
+it('UC-CLIGES-20 · quando a IA não responde, a pessoa lê uma frase e as anotações continuam com ela', function () {
+    config(['clinica.ia.provider' => 'anthropic']);
+    ($this->ligar)('ia_evolucao');
+    $limite = Mockery::mock(LimiteDeIa::class);
+    $limite->shouldReceive('usar')->once()->andReturnUsing(fn ($b, $f, $fn) => $fn());
+    app()->instance(LimiteDeIa::class, $limite);
+    RascunhoDaEvolucaoAgent::fake(fn () => throw RateLimitedException::forProvider('anthropic', 429));
+    $p = ($this->paciente)('Paciente Fixture');
+    $this->postJson("/clinica/pacientes/{$p}/rascunho-ia", ['anotacoes' => 'Dor lombar melhorou de 7 para 4.'])->assertStatus(422)->assertJsonPath('errors.anotacoes.0', IaSemResposta::AVISO);
 });
 
 it('UC-CLIGES-21 · importar: a prévia não grava, repetir o arquivo não duplica e linha ruim é apontada', function () {

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\Contracts\Ia\LimiteDeIa;
+use App\Support\Plataforma\IaSemResposta;
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Ai\Exceptions\RateLimitedException;
 use Modules\Juridico\Ai\Agents\RascunhoDaPecaAgent;
 use Modules\Juridico\Entities\Caso;
 use Modules\Juridico\Entities\Prazo;
@@ -645,6 +647,21 @@ it('UC-JURG-31 · nada que identifique gente vai para a IA, e cada nome volta pa
     ($this->acao)($g."peca-aprovar/{$p}")->assertSessionHasErrors();
 });
 
+it('UC-JURG-31 · quando a IA não responde, a pessoa lê uma frase e a peça fica na versão em que estava', function () {
+    ($this->ligar)('ia_peca');
+    config(['juridico.ocr.provider' => 'anthropic']);
+    $limite = Mockery::mock(LimiteDeIa::class);
+    $limite->shouldReceive('usar')->once()->andReturnUsing(fn ($b, $o, $fn) => $fn());
+    app()->instance(LimiteDeIa::class, $limite);
+    $c = ($this->caso)([], 'Carla Fixture');
+    $g = "casos/{$c->id}/gestao/";
+    ($this->ok)($g.'peca', ['titulo' => 'Petição', 'texto' => 'Texto inicial da peça.']);
+    $p = (int) DB::table('jr_pecas')->where('caso_id', $c->id)->value('id');
+    RascunhoDaPecaAgent::fake(fn () => throw RateLimitedException::forProvider('anthropic', 429));
+    ($this->acao)($g."peca-ia/{$p}", ['pedido' => 'Pedir a revisão do contrato', 'colado' => 'Pagou todas as parcelas.'])->assertRedirect()->assertSessionHasErrors();
+    expect(session('errors')->all())->toContain(IaSemResposta::AVISO)->and(DB::table('jr_peca_versoes')->where('peca_id', $p)->count())->toBe(1);
+});
+
 it('UC-JURG-32 · cliente acompanha pelo link em palavras simples: nunca o andamento cru; link novo derruba o velho', function () {
     ($this->ligar)('portal_cliente');
     $c = ($this->caso)([], 'Rita Fixture');
@@ -982,6 +999,13 @@ it('UC-JURG-50 · o conflito vê cliente sem caso e quem espera resposta, e o av
     ($this->ok)('gestao/pre-cadastros/link');
     $this->post(($this->link)(), ['nome' => 'Dora Fixture  Sá', 'celular' => '48900001111', 'documento' => '52998224725', 'relato' => 'Quero saber dos meus direitos.'])->assertOk(); // número fictício de teste # pii-allowlist
     expect($confere('dora fixture sa')['msg'])->toContain('espera resposta em Pré-cadastros');
+    // Um pré-cadastro que não abre não derruba a conferência.
+    $link = parse_url(app(\Modules\Juridico\Services\Escritorio\LinksDoEscritorio::class)->gerar($this->b, 'cadastro', null, 15, (int) $this->u->id), PHP_URL_PATH);
+    $this->post($link, ['nome' => 'Caio Fixture', 'celular' => '48900002222', 'documento' => '', 'relato' => 'Quero marcar uma conversa.'])->assertOk(); // número fictício de teste # pii-allowlist
+    $ruim = DB::table('jr_cadastros')->where('business_id', $this->b)->max('id');
+    DB::table('jr_cadastros')->where('id', $ruim)->update(['dados' => 'não abre']);
+    expect($confere('Dora  Fixture Sá')['msg'])->toContain('espera resposta em Pré-cadastros');
+    DB::table('jr_cadastros')->where('id', $ruim)->delete();
     // Aceita, vira cliente e ainda não tem caso.
     ($this->ok)('gestao/pre-cadastros/'.DB::table('jr_cadastros')->where('business_id', $this->b)->value('id').'/aceitar');
     foreach ([['DORA FIXTURE SA', null], ['D. F. Sá', '529.982.247-25']] as [$nome, $doc]) { // número fictício de teste # pii-allowlist

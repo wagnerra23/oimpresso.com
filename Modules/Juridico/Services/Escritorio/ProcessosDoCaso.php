@@ -6,6 +6,7 @@ namespace Modules\Juridico\Services\Escritorio;
 
 use DomainException;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -84,7 +85,14 @@ final class ProcessosDoCaso
             return DB::table('jr_casos')->where('business_id', $businessId)->whereIn('contact_id', $ids)->exists() ? 'é cliente do escritório' : 'está no cadastro de clientes, ainda sem caso';
         }
         foreach (DB::table('jr_cadastros')->where('business_id', $businessId)->where('situacao', 'novo')->orderByDesc('id')->limit(500)->pluck('dados') as $x) {
-            $d = (array) json_decode(Crypt::decryptString((string) $x), true);
+            try {
+                $d = (array) json_decode(Crypt::decryptString((string) $x), true);
+            } catch (DecryptException $e) {
+                // Um pré-cadastro que não abre não derruba a conferência dos outros.
+                report($e);
+
+                continue;
+            }
             if (self::chave((string) ($d['nome'] ?? '')) === $chave || ($doc !== null && strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($d['documento'] ?? ''))) === $doc)) {
                 return 'pediu atendimento e espera resposta em Pré-cadastros';
             }

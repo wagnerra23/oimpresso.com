@@ -206,7 +206,7 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
         <Text size="sm" tone="muted">Cada linha soma os títulos de mensalidade do Financeiro da associação. Marcar como pago baixa no Financeiro o que venceu e a deste mês; suspender pausa a assinatura na Cobrança Recorrente.</Text>
       </Stack>
       {pode_editar && selecionadas.length > 0 && (
-        <BulkActionBar selectedCount={selecionadas.length} onClear={() => setSelecionadas([])} label="associados selecionados">
+        <BulkActionBar selectedCount={selecionadas.length} onClear={() => setSelecionadas([])} label={selecionadas.length === 1 ? 'associado selecionado' : 'associados selecionados'}>
           <Button size="sm" variant="ghost" onClick={() => lote('segunda_via')}>Enviar 2ª via</Button>
           <Button size="sm" variant="ghost" onClick={() => setRecebendo(true)}>Marcar como pago</Button>
           <Button size="sm" variant="ghost" asChild><a href={exportarUrl}>Exportar</a></Button>

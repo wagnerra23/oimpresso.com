@@ -67,7 +67,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 
 ## UC-PSIP-07 · Escalas com gráfico e alerta só para o autor · `must`
 - **Âncora:** SPEC US-PSI-004 (DoD: item 9 do PHQ-9 avisa só o psicólogo; HADS só com licença; nada do SATEPSI).
-- **Aceite:** Dado o psicólogo da equipe · Quando aplica o PHQ-9 com 9 itens de 0 a 3 · Então a aplicação é gravada com o escore somado pelo servidor (o escore enviado no formulário é ignorado), as respostas não aparecem em claro no banco, e o prontuário devolve o ponto no gráfico da escala. Número errado de itens, ponto acima do máximo ou escala desconhecida → erro e nada gravado. Com o item 9 acima de zero · Então a aplicação marca alerta, o log grava `alerta_risco`, e só o autor recebe o alerta: a colega autorizada vê o escore sem o alerta, e o administrador e a 99 recebem 404. O HADS é recusado enquanto a licença não for confirmada. Alterar ou apagar a aplicação lança erro.
+- **Aceite:** Dado o psicólogo da equipe · Quando aplica o PHQ-9 com 9 itens de 0 a 3 · Então a aplicação é gravada com o escore somado pelo servidor (o escore enviado no formulário é ignorado), as respostas não aparecem em claro no banco, e o prontuário devolve o ponto no gráfico da escala. Número errado de itens, ponto acima do máximo ou escala desconhecida → erro e nada gravado. Com o item 9 acima de zero · Então a aplicação marca alerta, o log grava `alerta_risco`, e só o autor recebe o alerta: a colega autorizada vê o escore sem o alerta, e o administrador e a 99 recebem 404. A mensagem de gravado diz só "Escala gravada.": o alerta fica no prontuário, não num aviso que flutua. O HADS é recusado enquanto a licença não for confirmada. Alterar ou apagar a aplicação lança erro.
 - **Teste:** `PsicologiaEscalasContratoTest` — `UC-PSIP-07`.
 - **Status: 🧪**
 
@@ -93,4 +93,5 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 ## Trilha do tempo
 - 2026-12-01 · [CC] tela nasce do PT-03 com as US-PSI-001/002/003 (lote 3 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-08 · [CC] UC-PSIP-07 escalas (US-PSI-004).
+- 2026-12-25 · [CC] UC-PSIP-07: a mensagem de gravado não repete o alerta do item 9.
 - 2026-12-08 · [CC] UC-PSIP-08 documentos da Res. CFP 06/2019 (US-PSI-005).
