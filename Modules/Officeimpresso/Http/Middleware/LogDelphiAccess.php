@@ -66,7 +66,8 @@ class LogDelphiAccess
                 ? (bool) \DB::table('licenca_computador')->where('id', $licencaId)->value('bloqueado')
                 : false;
 
-            $token = $user?->token();
+            // O Passport entrega o acesso com nomes próprios; ler `client_id` direto vinha sempre vazio.
+            $acesso = $user instanceof \App\User ? \App\Services\Acesso\TokenEmUso::de($user) : ['id' => null, 'client' => 0];
 
             // Captura preview do body pra inspecao — util pra entender novos
             // formatos que o Delphi envia. Trunca em 4KB pra nao inchar DB.
@@ -105,8 +106,8 @@ class LogDelphiAccess
                 'business_id'          => $businessId,
                 'business_location_id' => $businessLocationId,
                 'licenca_id'           => $licencaId,
-                'client_id'   => $token?->client_id ? (string) $token->client_id : null,
-                'token_hint'  => $token?->id ? substr($token->id, 0, 8) . '…' . substr($token->id, -4) : null,
+                'client_id'   => $acesso['client'] ? (string) $acesso['client'] : null,
+                'token_hint'  => $acesso['id'] ? substr($acesso['id'], 0, 8) . '…' . substr($acesso['id'], -4) : null,
                 'ip'          => $request->ip(),
                 'user_agent'  => Str::limit($request->userAgent() ?? '', 500, ''),
                 'endpoint'    => Str::limit($request->path(), 255, ''),

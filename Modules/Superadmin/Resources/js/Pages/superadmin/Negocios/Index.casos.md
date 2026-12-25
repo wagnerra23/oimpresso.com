@@ -307,3 +307,16 @@ Status: 🧪
   nome de negócio longo.
 - Permissão: admin de negócio barrado; superadmin 200.
 - Plural PT-BR: 1 negócio / 2 negócios.
+
+---
+
+## UC-SANEG-21 · Regra de acesso ligada por cliente, com o efeito à vista · `must` `[T0]`
+
+**Dado** o drawer de um cliente
+**Quando** ligo "Empresa desativada sai na hora", "Módulo fora do plano não abre pelo endereço" ou "Plano vencido fica em somente leitura"
+**Então** a regra vale só para esse cliente, o que muda para ele aparece ao lado antes de ligar, e a mudança fica registrada. Quem não é
+superadmin recebe 403.
+
+Prova: `RegrasPorEmpresaTest` e `tests/js/regras-de-acesso.test.tsx`.
+
+Status: 🧪

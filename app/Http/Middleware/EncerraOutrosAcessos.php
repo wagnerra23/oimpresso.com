@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\Acesso\RegrasDaEmpresa;
+use App\User;
 use Closure;
 use Illuminate\Session\Middleware\AuthenticateSession;
 
-/** `auth.session` do Laravel, só com `acesso.encerrar_outros_ao_trocar_senha` ligado. */
+/** `auth.session` do Laravel, só com a regra `encerrar_outros_ao_trocar_senha` ligada. */
 final class EncerraOutrosAcessos extends AuthenticateSession
 {
     public function handle($request, Closure $next)
     {
-        return config('acesso.encerrar_outros_ao_trocar_senha') ? parent::handle($request, $next) : $next($request);
+        $pessoa = $request->user();
+        $vale = $pessoa instanceof User && app(RegrasDaEmpresa::class)->vale('encerrar_outros_ao_trocar_senha', (int) $pessoa->business_id);
+
+        return $vale ? parent::handle($request, $next) : $next($request);
     }
 
     /** @return string */

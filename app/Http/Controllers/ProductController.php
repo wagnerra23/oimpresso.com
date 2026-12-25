@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Storage;
 use Yajra\DataTables\Facades\DataTables;
 use App\Events\ProductsCreatedOrModified;
 use App\Services\FeatureFlagService;
+use App\Support\MesmaVersao;
 use Inertia\Inertia;
 
 class ProductController extends Controller
@@ -3771,6 +3772,7 @@ class ProductController extends Controller
             $naturezaFiscal = $this->naturezaFiscalDoProduto((int) $business_id, (int) $id);
 
             return Inertia::render('Produto/Edit', [
+                'versao' => MesmaVersao::de($product, MesmaVersao::precos((int) $product->id)),
                 'product' => [
                     'id' => (int) $product->id,
                     'name' => (string) $product->name,
@@ -3912,6 +3914,9 @@ class ProductController extends Controller
                 ->firstOrFail();
         // UC-PIDX-45: o excluído só se edita depois de restaurar.
         abort_if($alvo->estaExcluido(), 409, Product::MSG_EXCLUIDO);
+        if ($request->filled('_versao')) {
+            MesmaVersao::conferir($request, $alvo, MesmaVersao::precos((int) $alvo->id)); // UC-PEDIT-43
+        }
 
         $this->recusarVinculoDeOutraEmpresa($request, (int) $business_id, $alvo);
         $this->exigirNomeEUnidade($request);

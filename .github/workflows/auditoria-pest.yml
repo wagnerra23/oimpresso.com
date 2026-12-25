@@ -135,6 +135,7 @@ jobs:
             Modules/Auditoria/Tests/Feature/SmokeRoutesTest.php \
             Modules/Auditoria/Tests/Feature/Wave18SaturationTest.php \
             Modules/Auditoria/Tests/Feature/Wave27SaturationTest.php \
+            tests/Feature/Auditoria/AcaoDoSuporteTest.php \
             tests/Feature/Auditoria/ActivityLogBusinessIdTenantTest.php \
             tests/Feature/Auditoria/AuditoriaAcessoGateTest.php \
             tests/Feature/Auditoria/AuditoriaDetailDeferidoContratoTest.php \
