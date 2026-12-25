@@ -416,6 +416,10 @@ it('mudar o limite de crédito do cliente fica na auditoria com antes e depois',
 });
 
 it('cadastro de empresa nova: senha recusada volta para o formulário com o motivo, e a boa cria a conta', function () {
+    // Funções que toda empresa nova ganha: o banco de teste nem sempre traz as permissões do Caixa.
+    foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $p) {
+        \Spatie\Permission\Models\Permission::findOrCreate($p, 'web');
+    }
     config(['constants.allow_registration' => true]);
     $usuario = 'dono'.uniqid();
     $corpo = fn (string $senha) => ['name' => 'Empresa '.$usuario, 'currency_id' => DB::table('currencies')->value('id'), 'country' => 'Brasil', 'state' => 'SC', 'city' => 'Tubarão',
