@@ -782,8 +782,14 @@ class SellController extends Controller
             'caixaAberto' => fn () => $openCashRegister() !== null,
             'cashRegisterId' => fn () => $openCashRegister()?->id,
             'dateSelected' => $date->format('Y-m-d'),
-            // UC-SCAIXA-25: abrir o turno nesta tela. Só as lojas que a pessoa pode usar.
-            'locais' => fn () => collect(\App\BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
+            // UC-SCAIXA-25: abrir o turno nesta tela. Só as lojas que a pessoa pode usar, começando pela do último turno dela:
+            // a venda de outra loja não entra no turno (UC-VLOJ-730), então a escolha errada custa caro.
+            'locais' => function () use ($business_id) {
+                $ultima = (int) \App\CashRegister::where('business_id', $business_id)->where('user_id', auth()->user()->id)->whereNotNull('location_id')->orderByDesc('id')->value('location_id');
+
+                return collect(\App\BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()
+                    ->sortBy(fn (array $l) => $l['id'] === $ultima ? 0 : 1)->values()->all();
+            },
             'permissions' => [
                 'view' => true, // Já passou o gate acima
                 'open' => auth()->user()->can('superadmin') || auth()->user()->can('sell.create'),
@@ -1012,6 +1018,9 @@ class SellController extends Controller
             'userId' => (int) $reg->user_id,
             'porForma' => $porForma,
             'movimentos' => $movimentos,
+            // UC-VLOJ-730: o que a pessoa recebeu em venda de outra loja; está gravado, e não é desta gaveta.
+            'foraDoTurno' => array_map(fn (array $f) => ['loja' => $f['loja'], 'forma' => $rotulo($f['forma']), 'valor' => $f['valor']],
+                app(\App\Services\Sells\TurnoDoCaixa::class)->foraDoTurno($reg)),
         ];
     }
 
@@ -2743,7 +2752,7 @@ class SellController extends Controller
             if ($acrescimo !== null) {
                 \App\Services\Loja\CobrancaDoAtraso::marcar($payment);
             }
-            app(\App\Services\Sells\TurnoDoCaixa::class)->registrarRecebimento($payment, $sale); // UC-VLOJ-596
+            app(\App\Services\Sells\DinheiroNaGaveta::class)->daConta($payment, $sale, (int) auth()->id()); // UC-VLOJ-596 e 761
 
             event(new \App\Events\TransactionPaymentAdded($payment, [
                 'transaction_type' => $sale->type,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Loja;
 
+use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\Domain\Devolucao\Services\FinanceiroDaDevolucao;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -13,7 +15,11 @@ use Illuminate\Support\Facades\DB;
  *
  * Pendências: caixa aberto, caixa que fechou com diferença, transferência no caminho, falta sem destino, peça a separar e
  * venda sem receber. Fechar o dia é uma assinatura: guarda quanto a loja tinha vendido e quem conferiu, e não mexe em
- * caixa, venda nem estoque. Venda lançada ou cancelada depois aparece como mudança.
+ * caixa, venda nem estoque. Venda lançada, cancelada ou devolvida depois aparece como mudança.
+ *
+ *   vendido  = vendas finalizadas do dia − devoluções lançadas no dia, a mesma conta do Resumo e do Comparar (UC-VLOJ-742);
+ *   recebido = pagamentos dessas vendas − o que voltou à cliente nas devoluções do dia, em dinheiro ou em crédito (o crédito conta
+ *              como recebido na venda em que ela o gasta). Devolução que só abate conta a receber não devolve nada.
  *
  * Tier 0: empresa e lojas sempre recebidas.
  */
@@ -22,8 +28,6 @@ final class FechamentoDaRede
     public const CHAVE = 'fechamento_da_rede';
 
     private const EPS = 0.005;
-
-    public function __construct(private readonly CaixaPorLoja $caixa) {}
 
     /**
      * @param  array<int, string>  $lojas  id => nome, as da pessoa
@@ -34,19 +38,27 @@ final class FechamentoDaRede
         $ids = array_keys($lojas);
         $inicio = $dia->copy()->startOfDay();
         $fim = $dia->copy()->endOfDay();
-        $vendas = array_column($this->caixa->doDia($biz, $inicio, $fim, $ids), null, 'location_id');
+        $doDia = fn (string $tipo) => DB::table('transactions as t')->where('t.business_id', $biz)->where('t.type', $tipo)->whereIn('t.location_id', $ids)
+            ->whereBetween('t.transaction_date', [$inicio, $fim])->when($tipo === 'sell', fn ($q) => $q->where('t.status', 'final'), fn ($q) => $q->where('t.status', '<>', 'cancelled'))->groupBy('t.location_id');
+        $vendas = $doDia('sell')->selectRaw('t.location_id, COUNT(*) as n, SUM(t.final_total) as total')->get()->keyBy('location_id');
+        $devolvido = $doDia('sell_return')->selectRaw('t.location_id, SUM(t.final_total) as total')->pluck('total', 'location_id');
         $pendencias = $this->pendencias($biz, $ids, $inicio, $fim);
-        $recebido = DB::table('transaction_payments as p')->join('transactions as t', 't.id', '=', 'p.transaction_id')->where('t.business_id', $biz)->where('t.type', 'sell')
-            ->where('t.status', 'final')->whereNull('t.sub_type')->whereIn('t.location_id', $ids)->whereBetween('t.transaction_date', [$inicio, $fim])->groupBy('t.location_id')
+        $recebido = $doDia('sell')->join('transaction_payments as p', 'p.transaction_id', '=', 't.id')
+            ->selectRaw('t.location_id, SUM(IF(p.is_return = 1, -1 * p.amount, p.amount)) as total')->pluck('total', 'location_id');
+        $soAbate = array_map(fn (string $opcao) => FinanceiroDaDevolucao::PREFIXOS[$opcao].'%', [DevolucaoOcorrencia::FIN_PARCELA, DevolucaoOcorrencia::FIN_COBRAR]);
+        $voltou = $doDia('sell_return')->join('transaction_payments as p', 'p.transaction_id', '=', 't.id')
+            ->whereRaw("NOT (p.method = 'other' AND (COALESCE(p.transaction_no, '') LIKE ? OR COALESCE(p.transaction_no, '') LIKE ?))", $soAbate)
             ->selectRaw('t.location_id, SUM(IF(p.is_return = 1, -1 * p.amount, p.amount)) as total')->pluck('total', 'location_id');
         $fechados = DB::table('loja_fechamentos as f')->leftJoin('users as u', 'u.id', '=', 'f.fechado_por')->where('f.business_id', $biz)->where('f.dia', $dia->toDateString())
             ->whereIn('f.location_id', $ids)->get(['f.*', 'u.first_name'])->keyBy('location_id');
 
         $saida = [];
         foreach ($lojas as $id => $nome) {
-            $v = $vendas[$id] ?? ['vendas' => 0, 'total' => 0.0];
+            $voltaram = round((float) ($devolvido[$id] ?? 0), 2);
+            $v = ['vendas' => (int) ($vendas[$id]->n ?? 0), 'total' => round((float) ($vendas[$id]->total ?? 0) - $voltaram, 2)];
             $f = $fechados[$id] ?? null;
-            $saida[] = ['id' => $id, 'loja' => $nome, 'vendas' => $v['vendas'], 'total' => $v['total'], 'recebido' => round((float) ($recebido[$id] ?? 0), 2),
+            $saida[] = ['id' => $id, 'loja' => $nome, 'vendas' => $v['vendas'], 'total' => $v['total'], 'devolvido' => $voltaram,
+                'recebido' => round((float) ($recebido[$id] ?? 0) - (float) ($voltou[$id] ?? 0), 2),
                 'pendencias' => $pendencias[$id] ?? [],
                 'fechado' => $f === null ? null : ['quem' => $f->first_name, 'quando' => (string) $f->updated_at, 'observacao' => $f->observacao, 'total' => round((float) $f->total, 2),
                     'mudou' => (int) $f->vendas !== $v['vendas'] || abs((float) $f->total - $v['total']) > self::EPS]];
@@ -117,7 +129,7 @@ final class FechamentoDaRede
         // Venda do dia que ficou sem receber (o crediário também: a gerente confere se era para ser a prazo).
         foreach (DB::table('transactions as t')->leftJoinSub(DB::table('transaction_payments')->groupBy('transaction_id')
             ->selectRaw('transaction_id, SUM(IF(is_return = 1, -1 * amount, amount)) as pago'), 'p', 'p.transaction_id', '=', 't.id')
-            ->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')->whereNull('t.sub_type')->whereIn('t.location_id', $ids)
+            ->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')->whereIn('t.location_id', $ids)
             ->whereBetween('t.transaction_date', [$inicio, $fim])->where('t.payment_status', '<>', 'paid')->orderBy('t.id')
             ->get(['t.id', 't.location_id', 't.invoice_no', DB::raw('t.final_total - COALESCE(p.pago, 0) as falta')]) as $v) {
             if ((float) $v->falta > self::EPS) {

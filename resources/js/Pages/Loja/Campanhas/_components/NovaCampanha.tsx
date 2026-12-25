@@ -47,7 +47,7 @@ export default function NovaCampanha({ opcoes, onCriada }: { opcoes: OpcoesDoSeg
 
   if (!aberta) return <Inline><Button size="sm" onClick={() => setAberta(true)}>Nova campanha</Button></Inline>;
   const dias = (id: string, rotulo: string, campo: 'comprou_dias' | 'sem_comprar_dias') => (
-    <Stack gap={1} align="start"><Label htmlFor={id}>{rotulo}</Label><NumericInputPtBR id={id} className="w-28" precision={0} value={f[campo]} onChange={(n) => muda({ [campo]: n })} /></Stack>
+    <Stack gap={1} align="start"><Label htmlFor={id}>{rotulo}</Label><NumericInputPtBR id={id} className="w-28!" precision={0} value={f[campo]} onChange={(n) => muda({ [campo]: n })} /></Stack>
   );
   return (
     <Stack gap={3} align="stretch" className="rounded-md border border-border p-4">
@@ -56,8 +56,8 @@ export default function NovaCampanha({ opcoes, onCriada }: { opcoes: OpcoesDoSeg
       <Grid fit="sm" gap={3}>
         {dias('camp-comprou', 'Comprou nos últimos (dias)', 'comprou_dias')}
         {dias('camp-parou', 'Não compra há (dias)', 'sem_comprar_dias')}
-        <Stack gap={1} align="start"><Label htmlFor="camp-gastou">Gastou pelo menos (R$)</Label><NumericInputPtBR id="camp-gastou" className="w-32" precision={2} value={f.gastou} onChange={(n) => muda({ gastou: n })} /></Stack>
-        <Stack gap={1} align="start"><Label htmlFor="camp-tamanho">Veste</Label><Input id="camp-tamanho" className="w-28" maxLength={20} placeholder="M, 42…" value={f.tamanho} onChange={(e) => muda({ tamanho: e.target.value })} /></Stack>
+        <Stack gap={1} align="start"><Label htmlFor="camp-gastou">Gastou pelo menos (R$)</Label><NumericInputPtBR id="camp-gastou" className="w-32!" precision={2} value={f.gastou} onChange={(n) => muda({ gastou: n })} /></Stack>
+        <Stack gap={1} align="start"><Label htmlFor="camp-tamanho">Veste</Label><Input id="camp-tamanho" className="w-28!" maxLength={20} placeholder="M, 42…" value={f.tamanho} onChange={(e) => muda({ tamanho: e.target.value })} /></Stack>
         <EscolhaDoFiltro rotulo="Comprou da categoria" valor={f.categoria} opcoes={opcoes.categorias} todas="Qualquer uma" mudar={(v) => muda({ categoria: v })} />
         {opcoes.colecoes.length > 0 && <EscolhaDoFiltro rotulo="Comprou da coleção" valor={f.colecao} opcoes={opcoes.colecoes.map((c) => ({ id: c, nome: c }))} todas="Qualquer uma" mudar={(v) => muda({ colecao: v })} />}
         {Object.keys(opcoes.lojas).length > 1 && <EscolhaDoFiltro rotulo="Comprou na loja" valor={f.loja} opcoes={opcoes.lojas} todas="Qualquer uma" mudar={(v) => muda({ loja: v })} />}

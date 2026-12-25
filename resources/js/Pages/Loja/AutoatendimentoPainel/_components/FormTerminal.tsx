@@ -32,8 +32,8 @@ export default function FormTerminal({ terminal, lojas, onFechar, onGravou }: { 
         <Stack gap={3} align="stretch">
           <Stack gap={1} align="stretch"><Label htmlFor="term-nome">Nome</Label><Input id="term-nome" maxLength={60} placeholder="Terminal da entrada" value={nome} onChange={(e) => setNome(e.target.value)} /></Stack>
           {!terminal && ids.length > 1 && <EscolhaDoFiltro rotulo="Loja" valor={loja} opcoes={lojas} mudar={setLoja} />}
-          <Stack gap={1} align="start"><Label htmlFor="term-amostra">Conferir 1 pedido a cada (0 = nenhum)</Label><NumericInputPtBR id="term-amostra" className="w-28" precision={0} value={amostra} onChange={setAmostra} /></Stack>
-          <Stack gap={1} align="start"><Label htmlFor="term-min">Minutos para pagar antes de soltar as peças</Label><NumericInputPtBR id="term-min" className="w-28" precision={0} value={minutos} onChange={setMinutos} /></Stack>
+          <Stack gap={1} align="start"><Label htmlFor="term-amostra">Conferir 1 pedido a cada (0 = nenhum)</Label><NumericInputPtBR id="term-amostra" className="w-28!" precision={0} value={amostra} onChange={setAmostra} /></Stack>
+          <Stack gap={1} align="start"><Label htmlFor="term-min">Minutos para pagar antes de soltar as peças</Label><NumericInputPtBR id="term-min" className="w-28!" precision={0} value={minutos} onChange={setMinutos} /></Stack>
           <Stack gap={1} align="stretch"><span className="text-sm font-medium">Sacola que o cliente pode comprar (se quiser)</span><BuscaDePeca url="/loja/autoatendimento/painel/sacolas" rotulo="Sacola" porTamanho escolhida={sacola?.nome ?? null} onEscolher={(p) => setSacola(p ? { id: p.variation_id, nome: p.nome } : null)} /></Stack>
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         </Stack>

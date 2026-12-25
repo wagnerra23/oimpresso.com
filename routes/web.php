@@ -1353,6 +1353,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/', 'index')->name('loja.regras');
         Route::post('/', 'definir');
         Route::post('/desfazer', 'desfazer');
+        Route::post('/ligar-pecas', 'ligarPecas');
     });
 
     // UC-VLOJ-330 a 333 — dividir a compra entre as lojas (chave `distribuir_compra`; desligada: 404).

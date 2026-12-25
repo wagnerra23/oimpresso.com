@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\BusinessLocation;
 use App\CashRegister;
 use App\CashRegisterTransaction;
 use App\Transaction;
@@ -26,6 +27,9 @@ use Illuminate\Support\Facades\Schema;
  *
  * Fica de fora o lançamento com data de antes do turno: aquele dinheiro não passou por esta gaveta.
  *
+ * Loja (UC-VLOJ-730 a 735): turno que tem loja só recebe a venda da loja dele. A venda da outra loja entra no turno que a
+ * pessoa tiver aberto lá; sem ele, grava normalmente e aparece como recebida fora do turno. Turno sem loja recebe de todas.
+ *
  * Tier 0 (ADR 0093): `cash_registers` não tem escopo global; aqui é sempre pela empresa da venda.
  */
 final class TurnoDoCaixa
@@ -35,7 +39,7 @@ final class TurnoDoCaixa
     /** Venda finalizada agora: lança no turno aberto da pessoa o que ela recebeu. */
     public function registrarVenda(Transaction $venda, int $userId): bool
     {
-        $turno = $this->aberto((int) $venda->business_id, $userId);
+        $turno = $this->daLoja((int) $venda->business_id, $userId, (int) $venda->location_id);
         if ($turno === null || $this->antesDoTurno($turno, $venda->transaction_date)) {
             return false;
         }
@@ -68,9 +72,15 @@ final class TurnoDoCaixa
         $sobra = empty($pagamento->transaction_id) ? (float) $pagamento->amount : 0.0;
         $forma = (string) $pagamento->getRawOriginal('method');
         foreach ($partes as $p) {
-            $tipo = (string) Transaction::where('business_id', $biz)->whereKey($p->transaction_id)->value('type');
+            $conta = Transaction::where('business_id', $biz)->whereKey($p->transaction_id)->first(['type', 'location_id']);
+            $tipo = (string) $conta?->getRawOriginal('type');
             $sobra -= $p === $pagamento ? 0.0 : (float) $p->amount;
-            if (in_array($tipo, ['sell', 'opening_balance'], true)) {
+            if ($tipo === 'sell') {
+                $daVenda = $this->daLoja($biz, $userId, (int) $conta->location_id);
+                if ($daVenda !== null && ! $this->antesDoTurno($daVenda, $pagamento->paid_on)) {
+                    $this->lancar($daVenda, (int) $p->transaction_id, $forma, 'credit', 'sell', (float) $p->amount);
+                }
+            } elseif ($tipo === 'opening_balance') {
                 $this->lancar($turno, (int) $p->transaction_id, $forma, 'credit', 'sell', (float) $p->amount);
             } elseif (in_array($tipo, self::SAI, true)) {
                 $this->lancar($turno, (int) $p->transaction_id, $forma, 'debit', 'expense', (float) $p->amount);
@@ -310,6 +320,79 @@ final class TurnoDoCaixa
         return $pagamentos;
     }
 
+    /**
+     * O turno aberto da pessoa que pode receber dinheiro de venda desta loja: o da própria loja, ou o que foi aberto sem
+     * loja. Nulo = o turno dela é de outra loja, e a gaveta de lá não viu este dinheiro.
+     */
+    public function daLoja(int $businessId, int $userId, ?int $loja): ?CashRegister
+    {
+        $abertos = CashRegister::where('business_id', $businessId)->where('user_id', $userId)->where('status', 'open')->orderBy('id')->get();
+        $doTurno = fn (CashRegister $t): int => (int) $t->getAttribute('location_id');
+
+        return $abertos->first(fn (CashRegister $t) => $doTurno($t) === (int) $loja) ?? $abertos->first(fn (CashRegister $t) => $doTurno($t) === 0 || ! $loja);
+    }
+
+    /**
+     * O mesmo para o PDV antigo, que acerta a venda no turno de quem mexe: se esse turno é de outra loja, vale o turno
+     * aberto em que a venda já está.
+     */
+    public function doPdv(Transaction $venda, int $userId): ?CashRegister
+    {
+        $biz = (int) $venda->business_id;
+
+        return $this->aberto($biz, $userId) === null ? null
+            : ($this->daLoja($biz, $userId, (int) $venda->location_id) ?? $this->turnoDoAcerto($biz, (int) $venda->id, $userId));
+    }
+
+    /**
+     * A venda foi recebida antes deste turno e não entrou em turno nenhum, porque o de quem vendeu era de outra loja? Editar
+     * não traz o dinheiro daquele dia para a gaveta de hoje. Empresa de uma loja só nunca cai aqui.
+     */
+    public function ficouFora(Transaction $venda, CashRegister $turno): bool
+    {
+        return ! empty($turno->getAttribute('location_id')) && ! $this->temMovimento((int) $venda->id)
+            && DB::table('business_locations')->where('business_id', $venda->business_id)->whereNull('deleted_at')->count() > 1
+            && DB::table('transaction_payments')->where('transaction_id', $venda->id)->where('created_at', '<', $turno->created_at)->exists();
+    }
+
+    /**
+     * A loja que o turno grava ao abrir: a escolhida, se é desta empresa; senão, a única que a pessoa pode usar. Com várias
+     * e nenhuma escolhida o turno abre sem loja, como sempre abriu.
+     */
+    public static function lojaAoAbrir(int $businessId, mixed $escolhida): ?int
+    {
+        if (is_numeric($escolhida) && BusinessLocation::where('business_id', $businessId)->whereKey((int) $escolhida)->exists()) {
+            return (int) $escolhida;
+        }
+        $lojas = collect(BusinessLocation::forDropdown($businessId))->keys();
+
+        return $lojas->count() === 1 ? (int) $lojas->first() : null;
+    }
+
+    /**
+     * O que a pessoa recebeu em venda de outra loja desde que abriu este turno, e que por isso não está nele. A tela Caixa
+     * mostra ao lado do turno: o dinheiro não some, só não é desta gaveta.
+     *
+     * @return list<array{loja: string, forma: string, valor: float}>
+     */
+    public function foraDoTurno(CashRegister $turno): array
+    {
+        $loja = (int) $turno->getAttribute('location_id');
+        if ($loja === 0) {
+            return [];
+        }
+
+        return DB::table('transaction_payments as p')->join('transactions as t', 't.id', '=', 'p.transaction_id')->join('business_locations as l', 'l.id', '=', 't.location_id')
+            ->where('t.business_id', $turno->business_id)->where('t.type', 'sell')->where('t.status', 'final')->where('t.location_id', '<>', $loja)
+            ->where('p.created_by', $turno->user_id)->where('p.created_at', '>=', $turno->created_at)->where('p.method', '<>', 'advance')
+            ->when($turno->getAttribute('closed_at'), fn ($q, $fim) => $q->where('p.created_at', '<=', $fim))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('cash_register_transactions as m')->whereColumn('m.transaction_id', 't.id'))
+            ->groupBy('l.name', 'p.method')->orderBy('l.name')->orderBy('p.method')
+            ->selectRaw('l.name as loja, p.method as forma, SUM(IF(p.is_return = 1, -1 * p.amount, p.amount)) as valor')->get()
+            ->map(fn (object $r) => ['loja' => (string) $r->loja, 'forma' => (string) $r->forma, 'valor' => round((float) $r->valor, 2)])
+            ->filter(fn (array $r) => abs($r['valor']) > self::EPS)->values()->all();
+    }
+
     private function aberto(int $businessId, int $userId): ?CashRegister
     {
         return CashRegister::where('business_id', $businessId)->where('user_id', $userId)->where('status', 'open')->first();
@@ -319,7 +402,24 @@ final class TurnoDoCaixa
     {
         return CashRegister::where('business_id', $businessId)->where('status', 'open')
             ->whereIn('id', DB::table('cash_register_transactions')->where('transaction_id', $transactionId)->select('cash_register_id'))
-            ->orderByDesc('id')->first() ?? $this->aberto($businessId, $userId);
+            ->orderByDesc('id')->first() ?? $this->deOndeEntrou($businessId, $transactionId, $userId);
+    }
+
+    /**
+     * Sem turno aberto com a venda, o acerto vai para o de quem mexe, desde que seja da loja dela ou da loja em que o
+     * dinheiro entrou (parcela recebida em outra loja, UC-VLOJ-670). A devolução sai de quem pagou, em qualquer loja.
+     */
+    private function deOndeEntrou(int $businessId, int $transactionId, int $userId): ?CashRegister
+    {
+        $venda = Transaction::where('business_id', $businessId)->whereKey($transactionId)->first(['type', 'location_id']);
+        if ($venda?->getRawOriginal('type') !== 'sell') {
+            return $this->aberto($businessId, $userId);
+        }
+        $entrou = DB::table('cash_register_transactions as m')->join('cash_registers as t', 't.id', '=', 'm.cash_register_id')->where('t.business_id', $businessId)
+            ->where('m.transaction_id', $transactionId)->whereNotNull('t.location_id')->distinct()->pluck('t.location_id');
+
+        return $this->daLoja($businessId, $userId, (int) $venda->location_id)
+            ?? CashRegister::where('business_id', $businessId)->where('user_id', $userId)->where('status', 'open')->whereIn('location_id', $entrou)->first();
     }
 
     private function antesDoTurno(CashRegister $turno, mixed $quando): bool

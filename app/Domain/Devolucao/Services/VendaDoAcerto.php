@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domain\Devolucao\Services;
 
 use App\Business;
-use App\CashRegister;
 use App\Domain\Devolucao\Exceptions\ConsignacaoRecusada;
 use App\Exceptions\AdvanceBalanceNotAvailable;
 use App\Exceptions\PurchaseSellMismatch;
@@ -151,7 +150,7 @@ final class VendaDoAcerto
         $noCaixa = false;
         // O sinal abatido não passa pela gaveta de hoje: só o que entrou agora.
         $agora = array_values(array_filter($pagamentos, fn (array $p) => $p['method'] !== 'advance'));
-        if ($agora !== [] && empty($mais['sem_caixa']) && $this->caixaAberto($businessId, $userId) !== null) {
+        if ($agora !== [] && empty($mais['sem_caixa']) && app(\App\Services\Sells\TurnoDoCaixa::class)->daLoja($businessId, $userId, $localId) !== null) {
             $this->cashRegisterUtil->addSellPayments($venda, $agora);
             $noCaixa = true;
         }
@@ -228,11 +227,6 @@ final class VendaDoAcerto
         if (empty($r['success'])) {
             throw new ConsignacaoRecusada((string) ($r['msg'] ?? 'A venda do acerto não pôde ser desfeita.'));
         }
-    }
-
-    private function caixaAberto(int $businessId, int $userId): ?CashRegister
-    {
-        return CashRegister::where('business_id', $businessId)->where('user_id', $userId)->where('status', 'open')->first();
     }
 
     private function vencimento(string $forma, ?string $vencimento): ?Carbon

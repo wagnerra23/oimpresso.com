@@ -146,7 +146,7 @@ export default function Tendencias({ leituras, aberta, maximo, dias, orcamento, 
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         <Card><CardContent className="py-4">
           <form onSubmit={(e) => { e.preventDefault(); if (nome.trim()) void criar(); }}>
-            <Stack gap={1} align="stretch"><Label htmlFor="ten-nome">Nova leitura</Label><Inline gap={2} wrap><Input id="ten-nome" className="w-72" maxLength={80} placeholder="Desfiles de inverno" value={nome} onChange={(e) => setNome(e.target.value)} /><Button type="submit" disabled={nome.trim() === ''}>Começar</Button></Inline>
+            <Stack gap={1} align="stretch"><Label htmlFor="ten-nome">Nova leitura</Label><Inline gap={2} wrap><Input id="ten-nome" className="w-72!" maxLength={80} placeholder="Desfiles de inverno" value={nome} onChange={(e) => setNome(e.target.value)} /><Button type="submit" disabled={nome.trim() === ''}>Começar</Button></Inline>
               <span className="text-xs text-muted-foreground">Até {maximo} fotos por leitura, guardadas por {dias} dias.</span>{erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}</Stack>
           </form>
         </CardContent></Card>

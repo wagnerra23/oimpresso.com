@@ -34,10 +34,10 @@ class CashRegisterUtil extends Util
      */
     public function addSellPayments($transaction, $payments)
     {
-        $user_id = auth()->user()->id;
-        $register = CashRegister::where('user_id', $user_id)
-                                ->where('status', 'open')
-                                ->first();
+        // UC-VLOJ-732: o dinheiro da venda só entra no turno da loja dela. A despesa segue no turno aberto de quem paga.
+        $turnos = app(\App\Services\Sells\TurnoDoCaixa::class);
+        $register = $transaction->type == 'expense' ? $this->getCurrentCashRegister(auth()->user()->id)
+            : $turnos->daLoja((int) $transaction->business_id, (int) auth()->user()->id, (int) $transaction->location_id);
         $payments_formatted = [];
         foreach ($payments as $payment) {
             $payment_amount = (isset($payment['is_return']) && $payment['is_return'] == 1) ? (-1 * $this->num_uf($payment['amount'])) : $this->num_uf($payment['amount']);
@@ -74,10 +74,7 @@ class CashRegisterUtil extends Util
      */
     public function updateSellPayments($status_before, $transaction, $payments)
     {
-        $user_id = auth()->user()->id;
-        $register = CashRegister::where('user_id', $user_id)
-                                ->where('status', 'open')
-                                ->first();
+        $register = app(\App\Services\Sells\TurnoDoCaixa::class)->doPdv($transaction, (int) auth()->user()->id); // UC-VLOJ-732
         //If draft -> final then add all
         //If final -> draft then refund all
         //If final -> final then update payments
@@ -85,6 +82,8 @@ class CashRegisterUtil extends Util
             $this->addSellPayments($transaction, $payments);
         } elseif ($status_before == 'final' && $transaction->status == 'draft') {
             $this->refundSell($transaction);
+        } elseif ($register !== null && app(\App\Services\Sells\TurnoDoCaixa::class)->ficouFora($transaction, $register)) {
+            return true; // recebida fora do turno, noutra loja: editar não traz o dinheiro para a gaveta de hoje
         } elseif ($status_before == 'final' && $transaction->status == 'final') {
             $prev_payments = CashRegisterTransaction::where('transaction_id', $transaction->id)
                             ->select(
@@ -163,10 +162,7 @@ class CashRegisterUtil extends Util
      */
     public function refundSell($transaction)
     {
-        $user_id = auth()->user()->id;
-        $register = CashRegister::where('user_id', $user_id)
-                                ->where('status', 'open')
-                                ->first();
+        $register = app(\App\Services\Sells\TurnoDoCaixa::class)->doPdv($transaction, (int) auth()->user()->id); // UC-VLOJ-732
 
         $total_payment = CashRegisterTransaction::where('transaction_id', $transaction->id)
                             ->select(
@@ -418,7 +414,7 @@ class CashRegisterUtil extends Util
      * Retrieves the currently opened cash register for the user
      *
      * @param $int user_id
-     * @return obj
+     * @return CashRegister|null
      */
     public function getCurrentCashRegister($user_id)
     {

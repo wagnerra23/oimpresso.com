@@ -100,7 +100,7 @@ class CashRegisterController extends Controller
                 'business_id' => $business_id,
                 'user_id' => $user_id,
                 'status' => 'open',
-                'location_id' => $request->input('location_id'),
+                'location_id' => \App\Services\Sells\TurnoDoCaixa::lojaAoAbrir((int) $business_id, $request->input('location_id')), // UC-VLOJ-733
                 'created_at' => \Carbon::now()->format('Y-m-d H:i:00'),
             ]);
             if ($ja_aberto === null && ! empty($initial_amount)) {

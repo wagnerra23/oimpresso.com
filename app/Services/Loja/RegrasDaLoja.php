@@ -106,6 +106,7 @@ final class RegrasDaLoja
         'foto_da_peca' => 'Recorta, clareia e põe fundo branco na foto da peça, no próprio navegador. Você aprova, e a original fica guardada.',
         'nota_da_condicional' => 'Prepara em rascunho a nota da peça que sai em condicional e a do que volta, e avisa do prazo de 60 dias do ICMS. Quem transmite é você, no Fiscal.',
         'transferencia_com_nota' => 'Transferência entre lojas de CNPJ diferente prepara a nota em rascunho, pelo custo, e quem recebe confere com ela. Quem transmite é você, no Fiscal.',
+        'peca_vende_onde_chegou' => 'A peça que entra numa loja por compra, transferência, contagem ou troca passa a ser achada na venda de lá, sem marcar a loja no cadastro.',
         'acerto_entre_lojas' => 'Mostra quanto uma loja deve à outra quando o vale, a troca ou a parcela de uma foi feita na outra, e fecha o período.',
     ];
 

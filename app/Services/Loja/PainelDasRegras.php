@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Loja;
 
 use App\Business;
+use App\Utils\ModuleUtil;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -66,6 +67,7 @@ final class PainelDasRegras
             'venda_dividida' => 'Venda dividida', 'fora_do_padrao' => 'Fora do padrão', 'resumo_da_loja' => 'Resumo da loja',
         ],
         'Rede e internet' => [
+            'peca_vende_onde_chegou' => 'Vender onde a peça chegou',
             'receber_conferindo' => 'Receber transferência conferindo', 'transferencia_com_nota' => 'Transferência com nota',
             'acerto_entre_lojas' => 'Acerto entre lojas', 'peca_de_outra_loja' => 'Peça de outra loja',
             'fechamento_da_rede' => 'Fechamento de todas as lojas', 'grupos_de_lojas' => 'Grupos de lojas', 'franquia' => 'Franquias e royalties', 'comparar_lojas' => 'Comparar lojas',
@@ -109,9 +111,31 @@ final class PainelDasRegras
         'metas_da_loja' => ['loja_metas', [], 'Grave a meta de cada loja em Metas do mês.', '/loja/metas'],
         'pedido_por_grade' => ['loja_faixas_de_preco', [], 'A grade já funciona. Para o preço cair com a quantidade, cadastre as faixas.', '/loja/preco-por-quantidade'],
         'fidelidade_por_nivel' => ['loja_niveis', [], 'Cadastre os níveis.', '/loja/fidelidade'],
+        'cupom' => ['sell_coupons', [], 'Cadastre o cupom em Leve e pague e cupons.', '/descontos/loja'],
+        'pack_na_compra' => ['loja_packs', [], 'Cadastre o pack: quantas peças de cada tamanho vêm na caixa.', '/loja/packs'],
+        'remarcacao_programada' => ['loja_remarcacao_faixas', [], 'Defina as faixas de dias, giro e desconto.', '/loja/remarcacao-programada'],
+        'orcamento_de_compra' => ['loja_orcamentos', [], 'Grave a verba de cada coleção.', '/loja/orcamento'],
+        'compra_da_funcionaria' => ['loja_funcionarias', [], 'Defina o desconto e o limite de cada funcionária.', '/loja/compra-da-funcionaria'],
+        'autoatendimento' => ['loja_terminais', ['revogado_em' => null], 'Cadastre o terminal da loja.', '/loja/autoatendimento/painel'],
+        'grupos_de_lojas' => ['loja_grupos', [], 'Crie o primeiro grupo de lojas.', '/loja/grupos'],
+        'aniversario_da_ficha_na_regua' => ['whatsapp_reguas_relacionamento', ['ativo' => 1], 'Ligue a mensagem de aniversário na régua de relacionamento, em Atendimento, Canais.', '/atendimento/canais'],
+        'franquia' => ['loja_franqueados', [], 'Cadastre o contrato de cada franqueado.', '/loja/franquias'],
+        'pix_confirmado_no_caixa' => ['fin_contas_bancarias', self::CONTA_DE_COBRANCA, 'Ligue a conta de cobrança do banco.', '/settings/payment-gateways'],
+        'link_de_pagamento' => ['fin_contas_bancarias', self::CONTA_DE_COBRANCA, 'Ligue a conta de cobrança do banco.', '/settings/payment-gateways'],
     ];
 
-    public function __construct(private readonly RegrasDaLoja $regras, private readonly OQueSeguraAChave $segura) {}
+    private const CONTA_DE_COBRANCA = [['deleted_at', '=', null], ['payment_gateway_credential_id', '>', 0]];
+
+    /** Telas que só existem com a regra ligada: antes disso o aviso vai sem o link, que daria 404. */
+    private const SO_LIGADA = ['/loja/', '/descontos/loja'];
+
+    /** Uma parte só funciona com este módulo no plano da empresa: módulo, o que falta sem ele (UC-VLOJ-755). */
+    private const MODULO = [
+        'faccao' => ['manufacturing_module', 'A ficha técnica, que diz quanto tecido vai em cada peça, fica no módulo Fabricação, que não está no plano. Sem ele, dá para pedir a costura, receber as peças e pagar a mão de obra, mas o tecido não sai do estoque.'],
+        'metas_da_loja' => ['essentials_module', 'A meta por vendedora e a comissão por faixa ficam no módulo Essentials (RH), que não está no plano. Sem ele, vale a meta da loja e a comissão fixa do cadastro de cada vendedora.'],
+    ];
+
+    public function __construct(private readonly RegrasDaLoja $regras, private readonly OQueSeguraAChave $segura, private readonly PecaVendeOndeChegou $chegada) {}
 
     /** @return list<array{nome: string, regras: list<array<string, mixed>>}> */
     public function grupos(int $businessId): array
@@ -219,8 +243,17 @@ final class PainelDasRegras
         return [
             'chave' => $chave, 'nome' => $nome, 'texto' => RegrasDaLoja::REGRAS[$chave], 'ligada' => (bool) $valor,
             'valor' => is_int($valor) || is_float($valor) ? $valor : null, 'numero' => self::numero($chave),
-            'avisos' => $this->avisos($businessId, $chave, $gravadas),
+            'avisos' => $this->avisos($businessId, $chave, $gravadas), 'acao' => $valor ? $this->acao($businessId, $chave) : null,
         ];
+    }
+
+    /** Um passo que a própria regra oferece, feito só no clique (UC-VLOJ-752). @return array{texto: string, rotulo: string, url: string}|null */
+    private function acao(int $businessId, string $chave): ?array
+    {
+        $n = $chave === PecaVendeOndeChegou::CHAVE ? $this->chegada->paradas($businessId) : 0;
+
+        return $n === 0 ? null : ['texto' => $n === 1 ? '1 peça já tem saldo em uma loja e não aparece na venda de lá.' : "{$n} peças já têm saldo em lojas onde não aparecem na venda (cada loja conta uma vez).",
+            'rotulo' => $n === 1 ? 'Mostrar esta peça na venda' : "Mostrar estas {$n} na venda", 'url' => '/loja/regras/ligar-pecas'];
     }
 
     /** O que falta para a regra fazer efeito, e o que saber antes de desligar. @return list<array{texto: string, url: ?string, rotulo?: string}> */
@@ -231,17 +264,36 @@ final class PainelDasRegras
         if ($precisa !== [] && array_filter(array_intersect_key($gravadas, array_flip($precisa))) === []) {
             $avisos[] = ['texto' => 'Só vale com '.implode(' ou ', array_map(fn ($c) => '"'.$this->nome($c).'"', $precisa)).' ligada.', 'url' => null];
         }
+        if (isset(self::MODULO[$chave]) && ! $this->noPlano($businessId, self::MODULO[$chave][0])) {
+            $avisos[] = ['texto' => self::MODULO[$chave][1], 'url' => null];
+        }
         if (($c = self::CADASTRO[$chave] ?? null) !== null) {
             [$tabela, $onde, $texto, $url] = $c;
             if (! DB::table($tabela)->where('business_id', $businessId)->where($onde)->exists()) {
-                $avisos[] = ['texto' => $texto, 'url' => $url];
+                $avisos[] = empty($gravadas[$chave]) && Str::startsWith($url, self::SO_LIGADA) ? ['texto' => $texto, 'url' => null, 'rotulo' => 'Depois de ligar:'] : ['texto' => $texto, 'url' => $url];
             }
+        }
+        if ($chave === 'fidelidade_por_nivel' && ! DB::table('business')->where('id', $businessId)->where('enable_rp', 1)->exists()) {
+            $avisos[] = ['texto' => 'Os pontos estão desligados: ligue em Configurações da empresa, Pontos.', 'url' => '/business/settings'];
         }
         if (! empty($gravadas[$chave]) && ($aviso = $this->segura->aviso($businessId, $chave)) !== null) {
             $avisos[] = ['texto' => $aviso, 'url' => null, 'rotulo' => 'Antes de desligar:'];
         }
 
         return $avisos;
+    }
+
+    /** O plano é o da empresa mostrada, e não o que a pessoa enxerga: o superadmin veria tudo como contratado. */
+    private function noPlano(int $businessId, string $modulo): bool
+    {
+        if (! app(ModuleUtil::class)->isSuperadminInstalled()) {
+            return true;
+        }
+        /** @var \Modules\Superadmin\Entities\Subscription|null $assinatura o docblock do dono diz Response */
+        $assinatura = \Modules\Superadmin\Entities\Subscription::active_subscription($businessId);
+        $detalhes = $assinatura?->package_details;
+
+        return is_array($detalhes) && ! empty($detalhes[$modulo]);
     }
 
     private function nome(string $chave): string
@@ -267,7 +319,7 @@ final class PainelDasRegras
             return 'desligada';
         }
         if (is_int($valor) || is_float($valor)) {
-            return rtrim(rtrim(number_format((float) $valor, 2, ',', '.'), '0'), ',').(($n = self::numero($chave)) === null ? '' : ($n['sufixo'] === '%' ? '%' : ' '.$n['sufixo']));
+            return rtrim(rtrim(number_format((float) $valor, 2, ',', '.'), '0'), ',').(($n = self::numero($chave)) === null ? '' : ($n['sufixo'] === '%' ? '%' : ' '.((float) $valor === 1.0 ? (['dias' => 'dia', 'peças' => 'peça', 'meses' => 'mês'][$n['sufixo']] ?? $n['sufixo']) : $n['sufixo'])));
         }
 
         return 'ligada';

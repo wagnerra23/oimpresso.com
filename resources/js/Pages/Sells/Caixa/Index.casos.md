@@ -11,6 +11,8 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 
 # Casos de Uso & Aceite — Caixa do dia
 
+> 2026-12-25: a venda de outra loja não entra no turno e aparece ao lado dele (UC-VLOJ-730); dia só com venda a prazo mostra "A receber" (UC-VLOJ-736).
+
 > **Fonte:** derivados do CÓDIGO atual — `SellController@inertiaCaixa` + `Sells/Caixa/Index.tsx`.
 > Decisão [W] 2026-09-23, textual: *"o caixa segue o código atual, escreve os UC da thread 04"*.
 > O charter divergia em 4 pontos (KPIs, link da OS, botão Fechar/Abrir, Imprimir Z) e foi

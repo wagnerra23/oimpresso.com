@@ -1163,7 +1163,15 @@ class UnificadoController extends Controller
 
         try {
             DB::transaction(function () use ($businessId, $id, $estorno, $request, $motivo): void {
-                $estorno->estornar(Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($id), $request->user(), 'via Visão Unificada', $motivo);
+                $t = Titulo::where('business_id', $businessId)->findOrFail($id);
+                if ($t->titulo_pai_id !== null) { // a conta original primeiro, na ordem de quem baixa em partes: dois pedidos não se travam
+                    Titulo::where('business_id', $businessId)->lockForUpdate()->find($t->titulo_pai_id);
+                }
+                // Desfazer é ato de hoje: a conta antiga reabre mesmo com o mês dela fechado, como no app.
+                MesFechado::pagando(fn () => $estorno->estornar(Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($id), $request->user(), 'via Visão Unificada', $motivo));
+                // UC-VLOJ-760: o pedaço de um recebimento em partes volta para a conta de onde saiu; solto, ele seguiria cobrável
+                // depois de a venda ser paga inteira por outra tela.
+                app(BaixaManual::class)->juntarAoOriginal(Titulo::where('business_id', $businessId)->findOrFail($id), (int) $request->user()->id);
             });
         } catch (\DomainException $e) {
             throw ValidationException::withMessages(['motivo' => $e->getMessage()]);
