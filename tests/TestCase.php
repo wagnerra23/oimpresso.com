@@ -17,6 +17,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->resetEloquentGuardableColumnsCache();
+        $this->restauraLimiteDeMemoria();
 
         // (US-GOV-018 A.2 FULLSUITE_FK_OFF removido — REVERTIDO em US-GOV-020 por net-harmful;
         //  era dead-code: a flag nunca mais é setada. Ledger §E.)
@@ -46,6 +47,22 @@ abstract class TestCase extends BaseTestCase
         \Closure::bind(static function (): void {
             static::$guardableColumns = [];
         }, null, \Illuminate\Database\Eloquent\Model::class)();
+    }
+
+    /**
+     * Devolve ao processo o limite de memória com que a lane começou.
+     *
+     * As rotinas de recorrência, pontos e lembrete fazem `ini_set('memory_limit', '512M')`. No
+     * servidor cada uma é um processo; aqui o limite ficava baixo para todos os testes seguintes.
+     */
+    protected function restauraLimiteDeMemoria(): void
+    {
+        static $inicial = null;
+        $inicial ??= (string) ini_get('memory_limit');
+
+        if (ini_get('memory_limit') !== $inicial) {
+            ini_set('memory_limit', $inicial);
+        }
     }
 
     /**
