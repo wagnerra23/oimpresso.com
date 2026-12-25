@@ -14,9 +14,9 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { ProdutoFormulario } from './_components/formulario/ProdutoFormulario';
 import { AcoesDoCadastro } from './_components/formulario/AcoesDoCadastro';
-import { tipoDeEnvio } from './_components/formulario/envio';
+import { quantidadeParaEnvio, tipoDeEnvio } from './_components/formulario/envio';
 import { camposPersonalizadosGravados, definidorDe, opcoesDe, tipoSemEditor } from './_components/formulario/tipos';
-import type { CampoDaEmpresa, OptionMap, OptionStringMap, SubUnidade } from './_components/formulario/tipos';
+import type { CampoDaEmpresa, NumeroCampoPersonalizado, OptionMap, OptionStringMap, SubUnidade } from './_components/formulario/tipos';
 import { aliquotaDoImposto, camposDePreco, precoDaCopia } from './_components/formulario/precos';
 import type { PrecoSimples } from './_components/formulario/precos';
 import { ncmDoCadastro } from './_components/formulario/ncm';
@@ -61,6 +61,15 @@ interface ProdutoDuplicate {
   type: 'single' | 'variable' | 'combo';
   sub_unit_ids?: number[];
   enable_sr_no?: number;
+  /** UC-PCAD-42: o resto do que a cópia do Blade leva. */
+  enable_stock?: number;
+  not_for_selling?: number;
+  secondary_unit_id?: number | null;
+  preparation_time_in_minutes?: number | null;
+  woocommerce_disable_sync?: number;
+  expiry_period?: number | null;
+  expiry_period_type?: string | null;
+  campos_personalizados?: Partial<Record<NumeroCampoPersonalizado, string | null>>;
   /** UC-PCAD-40: a grade do variável duplicado; null nos outros tipos. */
   grade?: GradeDoOriginal | null;
 }
@@ -103,6 +112,13 @@ export interface ProdutoCreatePageProps {
   subUnidadesPorUnidade?: Record<string, SubUnidade[]>;
   /** UC-PCAD-32: modelos de variação da empresa, com os valores. */
   modelosVariacao?: ModeloVariacao[];
+  /** UC-PCAD-42: os campos que dependem da empresa ou de um módulo, nas condições do Blade. */
+  segundaUnidade?: boolean;
+  imagemObrigatoria?: boolean;
+  lojaVirtual?: boolean;
+  modelosDeAparelho?: OptionMap | null;
+  /** A unidade que a empresa escolheu como padrão. */
+  unidadePadrao?: number | null;
   /** UC-PCAD-30: a chave do rascunho no navegador, por empresa e usuário (o servidor manda). */
   rascunho?: string;
 }
@@ -127,13 +143,13 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
     setErroGrade(null);
   };
 
-  const { data, setData, post, transform, processing, errors } = useForm({
+  const { data, setData, post, transform, processing, errors, setError } = useForm({
     name: dup?.name ?? '',
     // UC-PCAD-38: a cópia começa com o SKU em branco, como no Blade, e o servidor gera outro. Com o
     // SKU do original o salvar era recusado por SKU repetido (UC-PCAD-34).
     sku: '',
     type: (dup?.type ?? 'single') as 'single' | 'variable' | 'combo',
-    unit_id: dup?.unit_id ?? '',
+    unit_id: dup?.unit_id ?? (props.unidadePadrao && props.units[props.unidadePadrao] ? props.unidadePadrao : ''),
     brand_id: dup?.brand_id ?? '',
     category_id: dup?.category_id ?? '',
     sub_category_id: dup?.sub_category_id ?? '',
@@ -145,8 +161,8 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
     // UC-PCAD-15: o CEST só com dígitos.
     cest: cestDoCadastro(dup?.cest),
     barcode_type: dup?.barcode_type ?? props.barcodeDefault,
-    enable_stock: 1,
-    not_for_selling: 0,
+    enable_stock: dup?.enable_stock ?? 1,
+    not_for_selling: dup?.not_for_selling ?? 0,
     alert_quantity: dup?.alert_quantity ?? '',
     weight: dup?.weight ?? '',
     // UC-PCAD-16: peso líquido e dimensões, opcionais.
@@ -159,14 +175,18 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
     // Um local só: já vem marcado, como no Blade (`$default_location`). Mais de um: quem cadastra escolhe.
     product_locations: localUnico(props.businessLocations),
     warranty_id: '' as number | '',
-    expiry_period: validadeNaCompra ? '12' : '',
-    expiry_period_type: 'months',
+    expiry_period: dup?.expiry_period != null ? String(dup.expiry_period) : validadeNaCompra ? '12' : '',
+    expiry_period_type: dup?.expiry_period_type || 'months',
+    secondary_unit_id: (dup?.secondary_unit_id ?? '') as number | string,
+    preparation_time_in_minutes: (dup?.preparation_time_in_minutes ?? '') as number | string,
+    woocommerce_disable_sync: dup?.woocommerce_disable_sync ?? 0,
+    repair_model_id: '' as number | string,
     enable_sr_no: dup?.enable_sr_no ? 1 : 0,
     // UC-PCAD-29: imagem e folheto escolhidos. Com arquivo, o envio vira multipart sozinho.
     image: null as File | null,
     product_brochure: null as File | null,
     // UC-PCAD-24: os 20 campos personalizados; a tela mostra os que a empresa nomeou.
-    ...camposPersonalizadosGravados(null),
+    ...camposPersonalizadosGravados(dup?.campos_personalizados),
   });
 
   // CU-PROD-20: locais de armazenagem. Começa no local único (ou no primeiro), que é o padrão;
@@ -242,6 +262,11 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
       setErroGrade(faltaNaGrade);
       return;
     }
+    // UC-PCAD-42: a empresa que exige imagem no cadastro, como o `required` do Blade.
+    if (props.imagemObrigatoria && !data.image) {
+      setError('image', 'Escolha a imagem do produto. A empresa exige imagem no cadastro.');
+      return;
+    }
     // O botão do rodapé diz a tela seguinte (submit_type, o mesmo do Blade); sem ele, volta à lista.
     const envio = tipoDeEnvio(e);
     // O simples manda os cinco campos de preço; o variável manda a grade, com os cinco de cada valor.
@@ -259,6 +284,9 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
         ...camposDoMetodoCusto(props.metodoCusto, metodoCusto),
         ...(d.enable_stock === 1 ? camposDaArmazenagem(armazenagem) : {}),
         ...camposDaPolitica(politica),
+        alert_quantity: quantidadeParaEnvio(d.alert_quantity),
+        // O gancho do módulo Reparos só grava o modelo do aparelho com esta chave, como no Blade.
+        ...(d.repair_model_id ? { has_module_data: 1 } : {}),
       };
       return envio ? { ...comMetodo, submit_type: envio } : comMetodo;
     });

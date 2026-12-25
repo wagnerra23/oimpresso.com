@@ -19,6 +19,21 @@ const TELAS_REACT: RegExp[] = [
   /^\/products\/add-selling-prices\/\d+(\?.*)?$/,
 ];
 
+/** UC-PIDX-61: o produto do `/products?estoque_inicial={id}`, para onde o "salvar e adicionar estoque inicial" leva. */
+export function estoqueInicialDoEndereco(busca: string): number | null {
+  const id = Number(new URLSearchParams(busca).get('estoque_inicial'));
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+/** O endereço sem o `estoque_inicial`: recarregar ou voltar não abre a janela de novo. */
+export function semEstoqueInicial(endereco: string): string {
+  const [caminho = '', busca = ''] = endereco.split('?');
+  const p = new URLSearchParams(busca);
+  p.delete('estoque_inicial');
+  const resto = p.toString();
+  return resto === '' ? caminho : `${caminho}?${resto}`;
+}
+
 /** A URL abre uma tela React pronta da lista de produtos? */
 export function abreTelaReact(url: string): boolean {
   return TELAS_REACT.some((r) => r.test(url));

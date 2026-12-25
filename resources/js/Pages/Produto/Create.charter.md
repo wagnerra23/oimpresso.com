@@ -154,7 +154,7 @@ verdade — **nenhum UC os cita de propósito**.
 | **`product_racks`** (rack/row/position) | L240-249 | P1 | ✅ `UC-PCAD-22` |
 | **`module_form_part` / `pos_module_data`** (campos de módulos) | L144, L303 | P1 | ❌ falta |
 | **`type=variable`** (grade tam×cor) · **`type=combo`** (picker) | partials | P1 (já Non-Goal "Wave 3") | ⚠️ variável ✅ (`UC-PCAD-32/33`); composto ❌ (`UC-PCAD-11`, espera a D2) |
-| `secondary_unit_id` · `product_brochure` · `preparation_time_in_minutes` · quick-add unidade/marca | L71/168/297/54 | P2 | ⚠️ folheto ✅ (`UC-PCAD-29`) e cadastro rápido de unidade e marca ✅ (`UC-PCAD-28`); unidade secundária e tempo de preparo ❌ |
+| `secondary_unit_id` · `product_brochure` · `preparation_time_in_minutes` · quick-add unidade/marca | L71/168/297/54 | P2 | ⚠️ folheto ✅ (`UC-PCAD-29`) e cadastro rápido de unidade e marca ✅ (`UC-PCAD-28`); unidade secundária e tempo de preparo ✅ (`UC-PCAD-42`) |
 
 > **Nota sobre os defaults/validação:** o §Goals abaixo lista "Defaults: type='single'…" — correto
 > **sobre o form** (Blade + `useForm`). O `store()` não default nem valida server-side, **por design**
