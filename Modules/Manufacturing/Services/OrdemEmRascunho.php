@@ -14,7 +14,7 @@ use Modules\Manufacturing\Utils\ManufacturingUtil;
  * Cria a ordem de fabricação em rascunho pela receita, sem ninguém digitar (US-ESTOQUE-012). Não mexe no saldo: o insumo só
  * sai ao finalizar. Os insumos saem na proporção da receita e o custo é o de `AndamentoDaOrdem::recalcular`, o mesmo da tela.
  */
-final class OrdemEmRascunho
+final class OrdemEmRascunho implements \App\Contracts\Fabricacao\OrdemDeFabricacao
 {
     public function __construct(private readonly TransactionUtil $documentos, private readonly ManufacturingUtil $mfg, private readonly VersaoDaReceita $versao, private readonly AndamentoDaOrdem $andamento) {}
 
@@ -42,5 +42,14 @@ final class OrdemEmRascunho
         $this->andamento->recalcular($ordem, $consumo);
 
         return $ordem->refresh();
+    }
+
+    public function somarNoCusto(int $empresa, Transaction $ordem, float $valor): void
+    {
+        $consumo = Transaction::where('business_id', $empresa)->where('type', 'production_sell')->where('mfg_parent_production_purchase_id', $ordem->id)->firstOrFail();
+        $insumos = (float) DB::table('transaction_sell_lines')->where('transaction_id', $consumo->id)->sum(DB::raw('quantity * unit_price_inc_tax'));
+        $boas = (float) DB::table('purchase_lines')->where('transaction_id', $ordem->id)->sum('quantity');
+        $ordem->forceFill(['mfg_production_cost' => round(CustoPeloLoteConsumido::extra($ordem, $insumos, $boas) + $valor, 4), 'mfg_production_cost_type' => 'fixed'])->save();
+        $this->andamento->recalcular($ordem, $consumo);
     }
 }

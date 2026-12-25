@@ -25,7 +25,7 @@ use InvalidArgumentException;
  * O pedido pendente ou recusado não vira compra recebida (`bloqueiaRecebimento`). Valores comparados
  * em dez-milésimos inteiros, sem float. Tier 0: tudo pelo `$businessId` recebido.
  */
-final class AlcadaDoPedido
+final class AlcadaDoPedido implements \App\Contracts\Compras\Alcada
 {
     public const CHAVE = 'compras_alcada';
 

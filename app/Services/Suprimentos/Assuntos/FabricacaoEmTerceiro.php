@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Suprimentos\Assuntos;
 
+use App\Contracts\Fabricacao\OrdemDeFabricacao;
 use App\Services\Suprimentos\Painel\Assunto;
 use App\Services\Suprimentos\Painel\Contexto;
 use App\Services\Suprimentos\Painel\Listas;
 use App\Transaction;
 use Illuminate\Support\Facades\DB;
-use Modules\Manufacturing\Services\AndamentoDaOrdem;
-use Modules\Manufacturing\Services\CustoPeloLoteConsumido;
 
 /** Parte da ordem feita fora: o que foi, o que voltou, o que se perdeu, e o serviço somado no custo da ordem. */
 final class FabricacaoEmTerceiro extends Assunto
@@ -99,20 +98,10 @@ final class FabricacaoEmTerceiro extends Assunto
         $acabou = $soma >= $fora;
         DB::table('mfg_remessas')->where('id', $r->id)->update(['voltou' => $r->voltou + $d['quantidade'], 'perdida' => $r->perdida + $d['perdida'], 'no_custo' => $acabou && $r->valor > 0, 'updated_at' => now()]);
         if ($acabou && $r->valor > 0) {
-            $this->somarNoCusto($c->empresa, $ordem, (float) $r->valor);
+            app(OrdemDeFabricacao::class)->somarNoCusto($c->empresa, $ordem, (float) $r->valor);
         }
 
         return $acabou ? 'Voltou tudo.'.($r->valor > 0 ? ' O serviço entrou no custo da ordem.' : '') : 'Volta registrada.';
-    }
-
-    /** O custo extra da ordem passa a valor fixo: o que ela já tinha mais o serviço. */
-    private function somarNoCusto(int $empresa, Transaction $ordem, float $valor): void
-    {
-        $consumo = Transaction::where('business_id', $empresa)->where('type', 'production_sell')->where('mfg_parent_production_purchase_id', $ordem->id)->firstOrFail();
-        $insumos = (float) DB::table('transaction_sell_lines')->where('transaction_id', $consumo->id)->sum(DB::raw('quantity * unit_price_inc_tax'));
-        $boas = (float) DB::table('purchase_lines')->where('transaction_id', $ordem->id)->sum('quantity');
-        $ordem->forceFill(['mfg_production_cost' => round(CustoPeloLoteConsumido::extra($ordem, $insumos, $boas) + $valor, 4), 'mfg_production_cost_type' => 'fixed'])->save();
-        app(AndamentoDaOrdem::class)->recalcular($ordem, $consumo);
     }
 
     private function ordem(Contexto $c, int $id): Transaction

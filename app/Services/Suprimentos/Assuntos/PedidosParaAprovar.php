@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Services\Suprimentos\Assuntos;
 
+use App\Contracts\Compras\Alcada;
 use App\Services\Suprimentos\Painel\Assunto;
 use App\Services\Suprimentos\Painel\Contexto;
 use App\Services\Suprimentos\Painel\Listas;
 use App\Services\Suprimentos\TrilhaDeCompras;
 use Illuminate\Support\Facades\DB;
-use Modules\Compras\Services\AlcadaDoPedido;
 
 /**
  * Os pedidos que passaram do limite de quem fez (US-COM-032). A alçada segurava o pedido, mas não havia tela para decidir.
- * Aparece com a alçada de compras ligada; quem decide é conferido por `AlcadaDoPedido::decidir`.
+ * Aparece com a alçada de compras ligada; quem decide é conferido por `Alcada::decidir`.
  */
 final class PedidosParaAprovar extends Assunto
 {
-    public function __construct(private readonly AlcadaDoPedido $alcada, private readonly TrilhaDeCompras $trilha) {}
+    public function __construct(private readonly TrilhaDeCompras $trilha) {}
 
     public function regra(): string
     {
@@ -26,7 +26,7 @@ final class PedidosParaAprovar extends Assunto
 
     public function ligado(int $empresa, array $ligadas): bool
     {
-        return $this->alcada->config($empresa)['ativo'];
+        return app()->bound(Alcada::class) && app(Alcada::class)->config($empresa)['ativo'];
     }
 
     public function titulo(): string
@@ -62,7 +62,7 @@ final class PedidosParaAprovar extends Assunto
 
     public function linhas(Contexto $c): iterable
     {
-        $pode = fn (string $nivel): bool => $this->alcada->podeDecidir($c->usuario, $nivel);
+        $pode = fn (string $nivel): bool => app(Alcada::class)->podeDecidir($c->usuario, $nivel);
         $pode = ['gerente' => $pode('gerente'), 'diretoria' => $pode('diretoria')];
 
         return DB::table('compras_aprovacoes_pedido as a')->join('transactions as t', 't.id', '=', 'a.transaction_id')->leftJoin('contacts as f', 'f.id', '=', 't.contact_id')->leftJoin('users as u', 'u.id', '=', 'a.pedido_por')
@@ -81,7 +81,7 @@ final class PedidosParaAprovar extends Assunto
         if ($filial === null || ! $c->podeFilial((int) $filial)) {
             $this->recusar('Este pedido não existe mais. Atualize a tela.');
         }
-        $this->alcada->decidir($c->empresa, (int) $id, $c->usuario, $acao === 'aprovar', $d['motivo'] ?? null);
+        app(Alcada::class)->decidir($c->empresa, (int) $id, $c->usuario, $acao === 'aprovar', $d['motivo'] ?? null);
         $this->trilha->anotar($c->empresa, (int) $id, $acao === 'aprovar' ? 'aprovado' : 'recusado', ['motivo' => $d['motivo'] ?? null], (int) $c->usuario->id);
 
         return $acao === 'aprovar' ? 'Pedido aprovado.' : 'Pedido recusado.';

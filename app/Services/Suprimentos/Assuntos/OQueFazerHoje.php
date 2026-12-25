@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Suprimentos\Assuntos;
 
+use App\Contracts\Fabricacao\OrdemDeFabricacao;
 use App\Services\Suprimentos\MovimentoInterno;
 use App\Services\Suprimentos\Painel\Assunto;
 use App\Services\Suprimentos\Painel\Contexto;
@@ -11,7 +12,6 @@ use App\Services\Suprimentos\Painel\Listas;
 use App\Services\Suprimentos\PlanoDeEstoque;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Modules\Manufacturing\Services\OrdemEmRascunho;
 
 /** O plano em ação: cada falta vira requisição de compra ou ordem de fabricação em rascunho, uma a uma ou todas. */
 final class OQueFazerHoje extends Assunto
@@ -101,7 +101,7 @@ final class OQueFazerHoje extends Assunto
 
     private function ordem(Contexto $c, int $filial, int $variacao, float $quantidade): string
     {
-        return (string) app(OrdemEmRascunho::class)->criar($c->empresa, $filial, $variacao, $quantidade, 'Do plano de '.now()->format('d/m/Y'), (int) $c->usuario->id)->getAttribute('ref_no');
+        return (string) app(OrdemDeFabricacao::class)->criar($c->empresa, $filial, $variacao, $quantidade, 'Do plano de '.now()->format('d/m/Y'), (int) $c->usuario->id)->getAttribute('ref_no');
     }
 
     private function requisitar(Contexto $c, int $filial, array $itens): string

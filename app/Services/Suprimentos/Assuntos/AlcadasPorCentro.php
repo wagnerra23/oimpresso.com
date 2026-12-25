@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Suprimentos\Assuntos;
 
+use App\Contracts\Compras\Alcada;
 use App\Services\Suprimentos\Painel\Assunto;
 use App\Services\Suprimentos\Painel\Contexto;
 use App\Services\Suprimentos\Painel\Listas;
 use Illuminate\Support\Facades\DB;
-use Modules\Compras\Services\AlcadaDoPedido;
 
-/** Limites de aprovação por centro de custo e filial. Quem aplica é `AlcadaDoPedido`; no empate vale o limite menor. */
+/** Limites de aprovação por centro de custo e filial. Quem aplica é a `Alcada` do pedido; no empate vale o limite menor. */
 final class AlcadasPorCentro extends Assunto
 {
     public function regra(): string
@@ -64,7 +64,7 @@ final class AlcadasPorCentro extends Assunto
 
     public function linhas(Contexto $c): iterable
     {
-        $g = app(AlcadaDoPedido::class)->config($c->empresa);
+        $g = app(Alcada::class)->config($c->empresa);
         $geral = ['comprador_ate' => (float) $g['comprador_ate'], 'gerente_ate' => (float) $g['gerente_ate']];
 
         return collect([['id' => 'geral', 'centro' => $g['ativo'] ? 'Limite geral' : 'Limite geral (desligado)', 'filial' => 'Todas', 'acoes' => ['geral'], 'valores' => ['geral' => ['ativo' => $g['ativo']] + $geral]] + $geral])->concat(DB::table('compras_alcadas as a')->leftJoin('fin_centros_custo as cc', 'cc.id', '=', 'a.centro_custo_id')->leftJoin('business_locations as f', 'f.id', '=', 'a.location_id')
@@ -89,7 +89,7 @@ final class AlcadasPorCentro extends Assunto
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         if ($acao === 'geral') {
-            app(AlcadaDoPedido::class)->definir($c->empresa, $d['ativo'], number_format($d['comprador_ate'], 4, '.', ''), number_format($d['gerente_ate'], 4, '.', ''));
+            app(Alcada::class)->definir($c->empresa, $d['ativo'], number_format($d['comprador_ate'], 4, '.', ''), number_format($d['gerente_ate'], 4, '.', ''));
 
             return 'Limite geral gravado.';
         }
