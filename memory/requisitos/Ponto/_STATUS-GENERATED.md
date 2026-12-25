@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 25 |
+| US no SPEC | 26 |
 | CU no SDD | 14 |
 | Telas (.tsx) | 26 |
 | Telas com `casos.md` | 26 |
-| UC declarados | 180 |
-| UC com teste que os cita | 179 |
+| UC declarados | 188 |
+| UC com teste que os cita | 187 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -32,6 +32,7 @@ authority: generated
 | `US-PONTO-023` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — A conta do dia certa: falta, noite, folga, tolerância, 12x36 |
 | `US-PONTO-024` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Ponto batido sem internet sobe depois e vai para o gestor |
 | `US-PONTO-025` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Regra de ponto por loja |
+| `US-PONTO-026` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Conta nova do dia, prazo do banco de horas e aprovação por o |
 
 ### Backlog — NÃO é lacuna
 
@@ -58,6 +59,14 @@ authority: generated
 | UC-01 | Escalas/Form | 🧪 aguarda veredito da lane |
 | UC-02 | BancoHoras/Index | 🧪 aguarda veredito da lane |
 | UC-APUR-29 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-APUR-30 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-APUR-31 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-APUR-32 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-APUR-33 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-APUR-34 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-APUR-35 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-APUR-36 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-APUR-37 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-BHIDX-01 | BancoHoras/Index | 🧪 aguarda veredito da lane |
 | UC-BHIDX-02 | BancoHoras/Index | 🧪 aguarda veredito da lane |
 | UC-BHIDX-03 | BancoHoras/Index | 🧪 aguarda veredito da lane |

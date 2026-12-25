@@ -50,8 +50,8 @@ class StoreLeadRequest extends FormRequest
             'middle_name' => ['nullable', 'string', 'max:191'],
             'last_name' => ['nullable', 'string', 'max:191'],
             'tax_number' => ['nullable', 'string', 'max:50'],
-            // Contato novo sem telefone e sem e-mail não tem como receber retorno.
-            'mobile' => ['nullable', 'string', 'max:50', 'required_without:email', new \Modules\Crm\Rules\ContatoNaoRepetido($this)],
+            // Só na empresa que ligou: sem telefone e sem e-mail não há retorno, e o repetido é recusado. Desligado, só avisa.
+            'mobile' => ['nullable', 'string', 'max:50', ...($this->recusaRepetido() ? ['required_without_all:email,landline,alternate_number', new \Modules\Crm\Rules\ContatoNaoRepetido($this)] : [])],
             'landline' => ['nullable', 'string', 'max:50'],
             'alternate_number' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:191'],
@@ -73,8 +73,13 @@ class StoreLeadRequest extends FormRequest
         ];
     }
 
+    private function recusaRepetido(): bool
+    {
+        return app(\Modules\Crm\Services\Vendas\RecursosDeVendas::class)->ligado((int) $this->session()->get('user.business_id'), 'contato_sem_repetir');
+    }
+
     public function messages(): array
     {
-        return ['mobile.required_without' => 'Informe o telefone ou o e-mail, para dar o retorno.'];
+        return ['mobile.required_without_all' => 'Informe o telefone ou o e-mail, para dar o retorno.'];
     }
 }

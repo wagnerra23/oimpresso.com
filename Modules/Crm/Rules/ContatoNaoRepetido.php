@@ -22,21 +22,29 @@ final class ContatoNaoRepetido implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $campo = fn (string $c): ?string => is_string($this->request->input($c)) ? $this->request->input($c) : null;
-        $achado = app(ContatoRepetido::class)->achar(
-            (int) $this->request->session()->get('user.business_id'),
-            is_string($value) ? $value : null,
-            $campo('email'),
-            $campo('tax_number'),
-        );
-        if ($achado === null) {
-            return;
+        $repetido = self::aviso($this->request);
+        if ($repetido !== null) {
+            $fail($repetido);
         }
-        $user = $this->request->user();
+    }
+
+    /** O que dizer a quem está criando; nulo quando ninguém tem esse contato. Lido antes de gravar. */
+    public static function aviso(Request $request): ?string
+    {
+        $campo = fn (string $c): ?string => is_string($request->input($c)) ? $request->input($c) : null;
+        $biz = (int) $request->session()->get('user.business_id');
+        $repetidos = app(ContatoRepetido::class);
+        $achado = $repetidos->achar($biz, $campo('mobile'), $campo('email'), $campo('tax_number'))
+            ?? $repetidos->achar($biz, $campo('landline'), null)
+            ?? $repetidos->achar($biz, $campo('alternate_number'), null);
+        if ($achado === null) {
+            return null;
+        }
+        $user = $request->user();
         $ve = $user?->can('superadmin') || $user?->can('crm.access_all_leads');
         $nome = trim((string) ($achado->supplier_business_name ?: $achado->name));
-        $fail($ve && $nome !== ''
+        return $ve && $nome !== ''
             ? "Este contato já existe: {$nome}. Abra o cadastro dele em vez de criar outro."
-            : 'Já existe um contato com este telefone, e-mail ou documento na empresa.');
+            : 'Já existe um contato com este telefone, e-mail ou documento na empresa.';
     }
 }

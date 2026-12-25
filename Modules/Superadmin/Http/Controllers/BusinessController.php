@@ -537,6 +537,8 @@ class BusinessController extends BaseController
             $business_location = $request->only(['name', 'country', 'state', 'city', 'zip_code', 'landmark', 'website', 'mobile', 'alternate_number']);
             $business_location += ['landmark' => null, 'website' => null, 'mobile' => null, 'alternate_number' => null];
 
+            $documento_repetido = \Modules\Superadmin\Rules\CnpjSemEmpresa::aviso((string) $request->input('tax_number_1'));
+
             //Create the business
             $business_details['owner_id'] = $user->id;
             if ($demonstracao) {
@@ -600,7 +602,7 @@ class BusinessController extends BaseController
             }
 
             $output = ['success' => 1,
-                'msg' => __('business.business_created_succesfully'),
+                'msg' => trim(__('business.business_created_succesfully').' '.($documento_repetido !== null ? 'Atenção: '.$documento_repetido : '')),
             ];
 
             return redirect()

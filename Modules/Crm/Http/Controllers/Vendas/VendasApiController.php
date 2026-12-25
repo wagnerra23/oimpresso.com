@@ -130,9 +130,7 @@ class VendasApiController extends VendasController
     public function painel(Request $request, AtencaoDeVendas $atencao, RelatoriosDeVendas $relatorios): JsonResponse
     {
         $biz = $this->empresa('crm.funil.ver', 'negocio_completo');
-        $x = $request->validate(['de' => ['nullable', 'date'], 'ate' => ['nullable', 'date', 'after_or_equal:de']]);
-        $de = Carbon::parse($x['de'] ?? now()->startOfMonth());
-        $ate = Carbon::parse($x['ate'] ?? now());
+        [$de, $ate] = $this->periodo($request);
         $donos = $this->donos($biz);
         $numeros = app(RecursosDeVendas::class)->ligado($biz, 'metas_e_relatorios');
 

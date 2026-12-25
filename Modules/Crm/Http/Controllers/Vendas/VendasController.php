@@ -91,6 +91,16 @@ abstract class VendasController extends Controller
         return is_scalar($v) ? trim((string) $v) : '';
     }
 
+    /** @return array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon} de e até; sem nada, o mês até hoje */
+    protected function periodo(\Illuminate\Http\Request $request): array
+    {
+        // O `de` primeiro e sozinho: comparar o `ate` com uma lista no lugar da data quebraria a página.
+        $request->validate(['de' => ['nullable', 'string', 'date'], 'ate' => ['nullable', 'string', 'date']]);
+        $request->validate(['ate' => ['nullable', 'after_or_equal:de']]);
+
+        return [\Illuminate\Support\Carbon::parse($request->input('de') ?? now()->startOfMonth()), \Illuminate\Support\Carbon::parse($request->input('ate') ?? now())];
+    }
+
     /** @return list<array{value: string, label: string}> */
     protected function equipe(int $biz): array
     {

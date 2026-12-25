@@ -34,10 +34,9 @@ class AjustesDeVendasController extends VendasController
             'funcoes' => array_values(array_filter($this->recursos->paraTela($biz), fn ($r) => $r['recurso'] !== 'fila_de_migracao' || EmpresaOperadora::e($biz))),
             'funis' => $this->funil->funis($biz), 'campos' => FunilDaEmpresa::CAMPOS, 'usos' => FunilDaEmpresa::USOS,
             'ajustes' => array_map(fn ($c) => $this->ajustes->ler($biz, $c), array_combine(array_keys(AjustesDeVendas::PADRAO), array_keys(AjustesDeVendas::PADRAO))),
-            'tabela' => DB::table('crm_tabela_precos')->where('business_id', $biz)->where('ativo', true)->orderBy('tipo')->orderBy('nome')->get(['id', 'nome', 'tipo', 'preco', 'horas'])->map(fn ($t) => ['id' => (int) $t->id, 'nome' => $t->nome, 'tipo' => $t->tipo, 'preco' => (float) $t->preco, 'horas' => $t->horas !== null ? (int) $t->horas : null])->all(),
+            'tabela' => $this->tabela($biz),
             'modelos' => $this->modelos->todos($biz), 'ramos' => ModelosDeImplantacao::RAMOS, 'equipe' => $this->equipe($biz), 'quando' => RegrasDeVendas::QUANDO, 'fazer' => RegrasDeVendas::FAZER,
-            // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
-            'formularios' => FormularioCaptura::withoutGlobalScopes()->where('business_id', $biz)->orderByDesc('ativo')->orderBy('nome')->get()->map(fn (FormularioCaptura $f) => ['id' => $f->id, 'nome' => $f->nome, 'owner_user_id' => $f->owner_user_id, 'obrigado_url' => $f->obrigado_url, 'ativo' => $f->ativo, 'endereco' => url('/api/crm/captura/'.$f->chave)])->all(),
+            'formularios' => $this->formularios($biz),
             'lotes' => $this->lista->lotes($biz), 'colunas' => ImportacaoDeLista::COLUNAS, 'mes' => now()->format('Y-m'),
         ]);
     }
@@ -127,7 +126,7 @@ class AjustesDeVendasController extends VendasController
     {
         $biz = $this->empresa('crm.vendas.gerir');
 
-        return response()->json(['funcoes' => $this->recursos->daEmpresa($biz), 'ajustes' => array_map(fn ($c) => $this->ajustes->ler($biz, $c), array_combine(array_keys(AjustesDeVendas::PADRAO), array_keys(AjustesDeVendas::PADRAO))), 'funis' => $this->funil->funis($biz), 'modelos' => $this->modelos->todos($biz)]);
+        return response()->json(['funcoes' => $this->recursos->daEmpresa($biz), 'ajustes' => array_map(fn ($c) => $this->ajustes->ler($biz, $c), array_combine(array_keys(AjustesDeVendas::PADRAO), array_keys(AjustesDeVendas::PADRAO))), 'funis' => $this->funil->funis($biz), 'modelos' => $this->modelos->todos($biz), 'formularios' => $this->formularios($biz)]);
     }
 
     public function modelo(Request $request, ?int $id = null): RedirectResponse|JsonResponse
@@ -161,5 +160,29 @@ class AjustesDeVendasController extends VendasController
 
             return "{$r['tirados']} saíram".($r['ficaram'] > 0 ? " e {$r['ficaram']} ficaram, porque já foram usados." : '.');
         }, '');
+    }
+
+    /** A tabela de preços para quem monta proposta por outro sistema: o número daqui vai em `tabela_id` do item. */
+    public function precos(): JsonResponse
+    {
+        return response()->json(['data' => $this->tabela($this->empresa('crm.funil.editar', 'proposta_com_itens'))]);
+    }
+
+    public function importacoes(): JsonResponse
+    {
+        return response()->json(['data' => $this->lista->lotes($this->empresa('crm.vendas.gerir', 'importar_contatos')), 'colunas' => ImportacaoDeLista::COLUNAS]);
+    }
+
+    /** @return list<array{id: int, nome: string, tipo: string, preco: float, horas: int|null}> */
+    private function tabela(int $biz): array
+    {
+        return DB::table('crm_tabela_precos')->where('business_id', $biz)->where('ativo', true)->orderBy('tipo')->orderBy('nome')->get(['id', 'nome', 'tipo', 'preco', 'horas'])->map(fn ($t) => ['id' => (int) $t->id, 'nome' => $t->nome, 'tipo' => $t->tipo, 'preco' => (float) $t->preco, 'horas' => $t->horas !== null ? (int) $t->horas : null])->all();
+    }
+
+    /** @return list<array<string, mixed>> com o endereço que recebe quem preenche */
+    private function formularios(int $biz): array
+    {
+        // SUPERADMIN: empresa explícita na consulta; a integração chega sem sessão.
+        return FormularioCaptura::withoutGlobalScopes()->where('business_id', $biz)->orderByDesc('ativo')->orderBy('nome')->get()->map(fn (FormularioCaptura $f) => ['id' => $f->id, 'nome' => $f->nome, 'owner_user_id' => $f->owner_user_id, 'obrigado_url' => $f->obrigado_url, 'ativo' => $f->ativo, 'endereco' => url('/api/crm/captura/'.$f->chave)])->all();
     }
 }

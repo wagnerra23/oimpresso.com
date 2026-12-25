@@ -115,6 +115,18 @@ it('UC-VDINT-06 · o que a tela faz a integração faz: painel, história, anota
     $this->putJson("{$b}/ajustes/valor/comissao", ['valor' => ['pct' => 700]])->assertStatus(422);
     $this->postJson("{$b}/ajustes/precos", ['nome' => 'Plano', 'tipo' => 'mensal', 'preco' => 10])->assertOk();
     $this->postJson("{$b}/ajustes/funcao", ['recurso' => 'importar_contatos', 'ligado' => true])->assertOk();
+    // o que faltava para montar tudo por fora: número do item da tabela, endereço do formulário e a lista importada
+    $item = $this->getJson("{$b}/ajustes/precos")->assertOk()->json('data.0');
+    expect($item['nome'])->toBe('Plano')->and($item['id'])->toBeInt();
+    vdLigar('tabela_de_precos');
+    $this->postJson("{$b}/negocios/{$n}/proposta", ['titulo' => 'Pela tabela', 'valida_ate' => now()->addDays(5)->toDateString(), 'opcoes' => [['nome' => 'Única', 'itens' => [['descricao' => 'Plano', 'tipo' => 'mensal', 'quantidade' => 1, 'preco' => 10, 'tabela_id' => $item['id']]]]]])->assertOk();
+    $this->postJson("{$b}/ajustes/formularios", ['nome' => 'Site', 'owner_user_id' => $g->id, 'ativo' => true])->assertOk();
+    expect($this->getJson("{$b}/ajustes")->json('formularios.0.endereco'))->toContain('/api/crm/captura/');
+    $this->post("{$b}/importacoes", ['tipo' => 'contatos', 'origem' => 'Feira', 'arquivo' => \Illuminate\Http\UploadedFile::fake()->createWithContent('l.csv', "nome;telefone\nVisitante;48955551111\n")], ['Accept' => 'application/json'])->assertOk();
+    $lote = $this->getJson("{$b}/importacoes")->assertOk()->json('data.0.id');
+    $this->deleteJson("{$b}/importacoes/{$lote}")->assertOk()->assertJsonStructure(['message']);
+    $this->getJson("{$b}/negocios/{$n}/contrato/assinado")->assertNotFound();
+    $this->getJson("{$b}/painel?de[]=2026-01-01&ate=2026-02-01")->assertStatus(422);
     vdAjuste('capacidade', ['por_mes' => 1]);
     $imp = ['contact_id' => $novo, 'titulo' => 'Loja', 'ramo' => 'geral', 'inicio' => '2027-03-01', 'responsavel_id' => $g->id];
     $i = $this->postJson("{$b}/implantacoes", $imp)->assertOk()->json('id');

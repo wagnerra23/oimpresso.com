@@ -334,6 +334,25 @@ it('UC-APUR-17: feriado cadastrado depois refaz a conta do dia, só na empresa d
     expect($falta())->toBe(0);
 });
 
+it('UC-APUR-37: sem a conta nova, licença ou feriado depois não muda o dia gravado; com ela, o mês fechado também não muda', function (bool $contaNova) {
+    config(['pontowr2.apuracao.conta_nova' => $contaNova]);
+    $c = apurPessoa(APUR_COMERCIAL);
+    foreach (['2026-11-03', '2026-11-04'] as $dia) {
+        apurBate($c, $dia, ['10:00' => 'ENTRADA', '12:00' => 'ALMOCO_INICIO', '13:00' => 'ALMOCO_FIM', '17:00' => 'SAIDA']);
+        apurDia($c, $dia);
+    }
+    if ($contaNova) {
+        app(FechamentoService::class)->fechar((int) $c->business_id, CarbonImmutable::parse('2026-11-01'), (int) $c->user_id, true);
+    }
+    $gravado = fn () => DB::table('ponto_apuracao_dia')->where('colaborador_config_id', $c->id)->orderBy('data')->get()->toJson();
+    $antes = $gravado();
+    expect((int) json_decode($antes, true)[0]['atraso_minutos'])->toBe(120);
+
+    \Modules\Essentials\Entities\EssentialsLeave::forceCreate(['business_id' => $c->business_id, 'user_id' => $c->user_id, 'status' => 'approved', 'start_date' => '2026-11-03', 'end_date' => '2026-11-03', 'ref_no' => 'AP' . uniqid()]);
+    \Modules\Essentials\Entities\EssentialsHoliday::forceCreate(['name' => 'F', 'business_id' => $c->business_id, 'start_date' => '2026-11-04', 'end_date' => '2026-11-04']);
+    expect($gravado())->toBe($antes);
+})->with(['conta de antes, mês aberto' => false, 'conta nova, mês fechado' => true]);
+
 it('UC-APUR-18: mês fechado não muda: nova batida fica gravada, a conta não, e aprovar pedido é recusado', function () {
     $c = apurPessoa(APUR_COMERCIAL, [], ['usa_banco_horas' => true]);
     apurBate($c, '2026-11-03', APUR_DIA_CHEIO);

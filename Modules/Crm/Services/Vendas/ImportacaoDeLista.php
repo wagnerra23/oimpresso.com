@@ -211,7 +211,10 @@ final class ImportacaoDeLista
     /** "1.234,56", "1,234.56", "1234.56", com ou sem o cifrão: devolve com ponto e 2 casas; nulo quando não é número ou quando dá para ler de dois jeitos ("1,234"). */
     public static function valor(string $v): ?string
     {
-        $v = preg_replace('/[^\d.,-]/', '', $v) ?? '';
+        $v = preg_replace('/R\$|BRL|[\s\x{00A0}\x{202F}]/iu', '', $v) ?? '';
+        if (preg_match('/[^\d.,-]/', $v)) { // "1e3", "12x": não é um valor que dê para adivinhar
+            return null;
+        }
         $virgula = strrpos($v, ',');
         $ponto = strrpos($v, '.');
         if ($virgula !== false && $ponto !== false) { // o último separador é o dos centavos

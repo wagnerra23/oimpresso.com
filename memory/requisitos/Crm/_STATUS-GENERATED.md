@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 24 |
 | Telas com `casos.md` | 24 |
-| UC declarados | 246 |
-| UC com teste que os cita | 244 |
+| UC declarados | 273 |
+| UC com teste que os cita | 271 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -69,6 +69,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 |---|---|---|
 | UC-CAP-08 | Funil/Index | 🧪 aguarda veredito da lane |
 | UC-CAP-09 | Funil/Index | 🧪 aguarda veredito da lane |
+| UC-CAP-10 | VendasAjustes/Index | 🧪 aguarda veredito da lane |
 | UC-COS-52 | Portal/Painel/Index | 📝 sem_teste |
 | UC-CRMACO-01 | Acompanhamentos/Index | 🧪 aguarda veredito da lane |
 | UC-CRMACO-02 | Acompanhamentos/Index | 🧪 aguarda veredito da lane |
@@ -108,6 +109,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CRMCAM-10 | Campanhas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCAM-11 | Campanhas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCAM-12 | Campanhas/Index | 🧪 aguarda veredito da lane |
+| UC-CRMCAM-13 | Campanhas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-01 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-02 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-03 | Configuracoes/Index | 🧪 aguarda veredito da lane |
@@ -150,6 +152,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CRMLD-18 | Leads/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLD-19 | Leads/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLD-20 | Leads/Index | 🧪 aguarda veredito da lane |
+| UC-CRMLD-21 | Leads/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-01 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-02 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-03 | Logins/Index | 🧪 aguarda veredito da lane |
@@ -244,6 +247,10 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-VDCON-09 | Vendas/Index | 🧪 aguarda veredito da lane |
 | UC-VDCON-10 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDCON-11 | VendasAjustes/Index | 🧪 aguarda veredito da lane |
+| UC-VDCON-12 | VendasAjustes/Index | 🧪 aguarda veredito da lane |
+| UC-VDCON-13 | VendasAjustes/Index | 🧪 aguarda veredito da lane |
+| UC-VDCON-14 | Funil/Index | 🧪 aguarda veredito da lane |
+| UC-VDCON-15 | VendasAjustes/Index | 🧪 aguarda veredito da lane |
 | UC-VDFEC-01 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDFEC-02 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDFEC-03 | Negocio/Index | 🧪 aguarda veredito da lane |
@@ -251,6 +258,9 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-VDFEC-05 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDFEC-06 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDFEC-07 | Negocio/Index | 🧪 aguarda veredito da lane |
+| UC-VDFEC-08 | Negocio/Index | 🧪 aguarda veredito da lane |
+| UC-VDFEC-09 | Negocio/Index | 🧪 aguarda veredito da lane |
+| UC-VDFEC-10 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDIMP-01 | Implantacoes/Ficha | 🧪 aguarda veredito da lane |
 | UC-VDIMP-02 | Implantacoes/Ficha | 🧪 aguarda veredito da lane |
 | UC-VDIMP-03 | Implantacoes/Ficha | 🧪 aguarda veredito da lane |
@@ -266,11 +276,16 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-VDIMP-13 | Implantacoes/Index | 🧪 aguarda veredito da lane |
 | UC-VDIMP-14 | Implantacoes/Ficha | 🧪 aguarda veredito da lane |
 | UC-VDIMP-15 | Implantacoes/Ficha | 🧪 aguarda veredito da lane |
+| UC-VDIMP-16 | Implantacoes/Ficha | 🧪 aguarda veredito da lane |
+| UC-VDIMP-17 | Implantacoes/Ficha | 🧪 aguarda veredito da lane |
+| UC-VDIMP-18 | Implantacoes/Ficha | 🧪 aguarda veredito da lane |
 | UC-VDINT-01 | Vendas/Index | 🧪 aguarda veredito da lane |
 | UC-VDINT-02 | Vendas/Index | 🧪 aguarda veredito da lane |
 | UC-VDINT-03 | Vendas/Index | 🧪 aguarda veredito da lane |
 | UC-VDINT-04 | Vendas/Index | 🧪 aguarda veredito da lane |
 | UC-VDINT-05 | Vendas/Index | 🧪 aguarda veredito da lane |
+| UC-VDINT-06 | Funil/Index | 🧪 aguarda veredito da lane |
+| UC-VDINT-07 | Funil/Index | 🧪 aguarda veredito da lane |
 | UC-VDMIG-01 | Migracao/Index | 🧪 aguarda veredito da lane |
 | UC-VDMIG-02 | Migracao/Index | 🧪 aguarda veredito da lane |
 | UC-VDMIG-03 | Migracao/Index | 🧪 aguarda veredito da lane |
@@ -278,6 +293,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-VDMIG-05 | Migracao/Index | 🧪 aguarda veredito da lane |
 | UC-VDMIG-06 | Migracao/Index | 🧪 aguarda veredito da lane |
 | UC-VDMIG-07 | Migracao/Index | 🧪 aguarda veredito da lane |
+| UC-VDMIG-08 | Migracao/Index | 🧪 aguarda veredito da lane |
 | UC-VDNEG-01 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDNEG-02 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDNEG-03 | Negocio/Index | 🧪 aguarda veredito da lane |
@@ -291,6 +307,9 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-VDNEG-11 | Funil/Index | 🧪 aguarda veredito da lane |
 | UC-VDNEG-12 | Funil/Index | 🧪 aguarda veredito da lane |
 | UC-VDNEG-13 | Negocio/Index | 🧪 aguarda veredito da lane |
+| UC-VDNEG-14 | Negocio/Index | 🧪 aguarda veredito da lane |
+| UC-VDNEG-15 | Negocio/Index | 🧪 aguarda veredito da lane |
+| UC-VDNEG-16 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDPRO-01 | Proposta/Index | 🧪 aguarda veredito da lane |
 | UC-VDPRO-02 | PropostaPublica/Index | 🧪 aguarda veredito da lane |
 | UC-VDPRO-03 | PropostaPublica/Index | 🧪 aguarda veredito da lane |
@@ -307,12 +326,20 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-VDPRO-14 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDPRO-15 | Proposta/Index | 🧪 aguarda veredito da lane |
 | UC-VDPRO-16 | Proposta/Index | 🧪 aguarda veredito da lane |
+| UC-VDPRO-17 | PropostaPublica/Index | 🧪 aguarda veredito da lane |
+| UC-VDPRO-18 | Proposta/Index | 🧪 aguarda veredito da lane |
+| UC-VDPRO-19 | Proposta/Index | 🧪 aguarda veredito da lane |
+| UC-VDPRO-20 | Proposta/Index | 🧪 aguarda veredito da lane |
+| UC-VDPRO-21 | PropostaPublica/Index | 🧪 aguarda veredito da lane |
+| UC-VDPRO-22 | Proposta/Index | 🧪 aguarda veredito da lane |
+| UC-VDPRO-23 | Proposta/Index | 🧪 aguarda veredito da lane |
 | UC-VDREL-01 | Vendas/Index | 🧪 aguarda veredito da lane |
 | UC-VDREL-02 | Vendas/Index | 🧪 aguarda veredito da lane |
 | UC-VDREL-03 | Vendas/Index | 🧪 aguarda veredito da lane |
 | UC-VDREL-04 | Vendas/Index | 🧪 aguarda veredito da lane |
 | UC-VDREL-05 | Vendas/Index | 🧪 aguarda veredito da lane |
 | UC-VDREL-06 | Vendas/Index | 🧪 aguarda veredito da lane |
+| UC-VDREL-07 | Vendas/Index | 🧪 aguarda veredito da lane |
 
 ---
 

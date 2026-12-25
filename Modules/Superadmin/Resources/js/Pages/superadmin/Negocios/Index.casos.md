@@ -317,11 +317,11 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 ---
 
-## UC-SANEG-23 · O mesmo CNPJ não cria duas empresas · `must`
+## UC-SANEG-23 · O mesmo CNPJ em duas empresas · `must`
 
-O mesmo CNPJ não cria duas empresas, escrito de qualquer jeito, e a senha digitada não volta para a tela.
+O mesmo CNPJ em outra empresa avisa e deixa criar; com a recusa ligada não cria, escrito de qualquer jeito, e a senha digitada não volta para a tela.
 
-- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-23 · o mesmo CNPJ não cria duas empresas, escrito de qualquer jeito, e a senha digitada não volta para a tela`.
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-23 · o mesmo CNPJ em outra empresa avisa e deixa criar; com a recusa ligada não cria, escrito de qualquer jeito, e a senha digitada não volta para a tela`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
 
@@ -329,8 +329,8 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 ## UC-SANEG-24 · O documento de quem veio do programa instalado · `must`
 
-O documento de quem veio do programa instalado também barra a segunda empresa.
+O documento de quem veio do programa instalado também avisa da segunda empresa, e barra com a recusa ligada.
 
-- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-SANEG-24 · o documento de quem veio do programa instalado também barra a segunda empresa`.
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-SANEG-24 · o documento de quem veio do programa instalado também avisa da segunda empresa, e barra com a recusa ligada`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

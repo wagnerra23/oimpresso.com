@@ -198,6 +198,8 @@ final class OfertaService
     public function cancelar(int $businessId, int $id, ?string $motivo, int $userId): void
     {
         DB::transaction(function () use ($businessId, $id, $motivo, $userId) {
+            // Mesma ordem de quem edita e de quem aceita: primeiro o negócio, depois a proposta.
+            DB::table('crm_deals')->where('business_id', $businessId)->where('id', DB::table('crm_ofertas')->where('business_id', $businessId)->where('id', $id)->value('deal_id'))->lockForUpdate()->value('id');
             $o = $this->linha($businessId, $id);
             if (! in_array($o->situacao, [...self::EDITAVEIS, 'enviada'], true)) {
                 throw new \DomainException($o->situacao === 'aceita' ? 'O cliente já aceitou esta proposta.' : 'Esta proposta não vale mais.');

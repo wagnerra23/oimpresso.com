@@ -169,7 +169,12 @@ it('UC-VDPRO-21 · negócio fechado, função desligada ou proposta cancelada: o
     $aceita()->assertNotFound();
     vdLigar('proposta_com_itens');
 
+    $sql = [];
+    DB::listen(function ($q) use (&$sql) { $sql[] = $q->sql; });
     $this->actingAs($u)->post("/crm/ofertas/{$id}/cancelar", ['motivo' => 'Preço errado'])->assertSessionHasNoErrors();
+    // trava o negócio antes da proposta, como o aceite: na ordem trocada, cancelar e aceitar juntos travavam os dois
+    $travas = array_values(array_filter($sql, fn ($q) => str_contains($q, 'for update')));
+    expect($travas[0])->toContain('`crm_deals`')->and($travas[1])->toContain('`crm_ofertas`');
     $aceita()->assertSessionHasErrors(['geral' => OfertaService::AVISO['cancelada']]);
     $this->actingAs($u)->post("/crm/ofertas/{$id}/cancelar")->assertSessionHasErrors('geral');
     expect(DB::table('crm_ofertas')->where('id', $id)->value('situacao'))->toBe('cancelada')->and(app(OfertaService::class)->paraCliente($t))->not->toHaveKey('motivo');
@@ -249,7 +254,7 @@ it('UC-VDREL-07 · quem chegou no mês passado e fechou hoje conta nos ganhos po
 
 it('UC-VDCON-12 · valor em formato americano entra certo, e o que dá para ler de dois jeitos é recusado', function (string $v, ?string $certo) {
     expect(ImportacaoDeLista::valor($v))->toBe($certo);
-})->with([['1,234.56', '1234.56'], ['1.234,56', '1234.56'], ['R$ 1.234.567,8', '1234567.80'], ['1,234,567.89', '1234567.89'], ['1234.56', '1234.56'], ['0,500', '0.50'], ['1.234', '1234.00'], ['1,234', null], ['1.2,3.4', null], ['1,2,3', null]]);
+})->with([['1,234.56', '1234.56'], ['1.234,56', '1234.56'], ['R$ 1.234.567,8', '1234567.80'], ['1,234,567.89', '1234567.89'], ['1234.56', '1234.56'], ['0,500', '0.50'], ['1.234', '1234.00'], ['1,234', null], ['1.2,3.4', null], ['1e3', null], ['12x', null], ['1,2,3', null]]);
 
 it('UC-VDCON-13 · listas da empresa rodam uma por vez: a mesma planilha em dois lotes não repete ninguém', function () {
     $s = app(ImportacaoDeLista::class);
@@ -362,11 +367,19 @@ it('UC-VDCON-15 · a agenda apaga dado de contato parado só na empresa que ligo
     $velho = ['type' => 'lead', 'name' => 'Pessoa Antiga', 'mobile' => '48999991234', 'email' => 'antiga@teste.local', 'updated_at' => now()->subDays(800)];
     [$minha, $vizinha] = [vdContato($velho), vdContato($velho, 99)];
     $email = fn (int $id) => DB::table('contacts')->where('id', $id)->value('email');
+    DB::table('contacts')->where('id', $minha)->update(['city' => 'Tubarão', 'zip_code' => '88700000', 'cep' => '88700000', 'custom_field1' => 'Pessoa Antiga gosta de café']);
+    $neg = vdNegocio(vdPessoa('dono98'), ['contact_id' => $minha, 'stage' => 'perdido', 'updated_at' => now()->subDays(800)]);
+    $oferta = DB::table('crm_ofertas')->insertGetId(['business_id' => 98, 'deal_id' => $neg, 'contact_id' => $minha, 'numero' => 9901, 'situacao' => 'recusada', 'titulo' => 'Para Pessoa Antiga', 'texto' => 'Olá, Pessoa Antiga', 'opcoes' => '[]', 'valida_ate' => '2025-01-01',
+        'decidida_por' => 'Pessoa Antiga', 'decidida_ip' => '10.0.0.1', 'motivo' => 'Pessoa Antiga desistiu', 'retrato' => '{"cliente":"Pessoa Antiga"}', 'retrato_hash' => str_repeat('a', 64), 'created_at' => now(), 'updated_at' => now()]);
     $this->artisan('crm:esquecer-contatos', ['--ligadas' => true])->assertSuccessful();
     expect($email($minha))->toBe('antiga@teste.local');
     vdLigar('esquecer_contatos');
     $this->artisan('crm:esquecer-contatos', ['--ligadas' => true])->assertSuccessful();
     expect($email($minha))->toBeNull()->and($email($vizinha))->toBe('antiga@teste.local');
+    $sobra = json_encode([DB::table('contacts')->find($minha), DB::table('crm_deals')->find($neg), DB::table('crm_ofertas')->find($oferta)], JSON_UNESCAPED_UNICODE);
+    foreach (['Antiga', 'Tubarão', '88700000', '10.0.0.1'] as $dado) {
+        expect($sobra)->not->toContain($dado);
+    }
     // a agenda do módulo só entra em produção, com o CRM instalado
     config(['app.env' => 'live']);
     DB::table('system')->updateOrInsert(['key' => 'crm_version'], ['value' => '2.0']);
@@ -440,10 +453,14 @@ it('UC-PPAS-09 · cada um dos seis passos fica feito pelo dado gravado, um de ca
     expect($feitos())->toBe(['empresa', 'fiscal', 'produto', 'cliente', 'venda', 'equipe'])->and($s->estado(98)['visivel'])->toBeFalse();
 });
 
-it('UC-SANEG-24 · o documento de quem veio do programa instalado também barra a segunda empresa', function () {
+it('UC-SANEG-24 · o documento de quem veio do programa instalado também avisa da segunda empresa, e barra com a recusa ligada', function () {
+    config(['superadmin.recusar_documento_repetido' => true]);
     DB::table('business')->where('id', 99)->update(['tax_number_1' => null, 'cnpj' => '11.222.333/0001-81']); // pii-allowlist (número fictício de teste)
     $confere = fn (string $doc) => \Illuminate\Support\Facades\Validator::make(['d' => $doc], ['d' => [new \Modules\Superadmin\Rules\CnpjSemEmpresa]]);
     expect($confere('11222333000181')->fails())->toBeTrue()->and($confere('11222333000181')->errors()->first())->toContain('nº 99')->and($confere('99.888.777/0001-66')->fails())->toBeFalse(); // pii-allowlist (número fictício de teste)
+    config(['superadmin.recusar_documento_repetido' => false]);
+    expect($confere('11222333000181')->fails())->toBeFalse()->and(\Modules\Superadmin\Rules\CnpjSemEmpresa::aviso('11222333000181'))->toContain('nº 99');
+    config(['superadmin.recusar_documento_repetido' => true]);
     expect($confere('00.000.000/0000-00')->fails())->toBeFalse(); // valor padrão da coluna não é documento de ninguém · pii-allowlist
 });
 

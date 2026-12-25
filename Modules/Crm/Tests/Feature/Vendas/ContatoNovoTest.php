@@ -57,19 +57,33 @@ it('UC-CAP-09 · reconhece quem já está no cadastro com o telefone escrito de 
     expect((int) DB::table('crm_deals')->orderByDesc('id')->value('contact_id'))->toBe($c);
 })->with([['(48) 99999-2222', '48999992222', 'customer'], ['+55 48 99999-3333', '(48) 99999-3333', 'customer'], ['48999994444', '48 99999 4444', 'lead']]);
 
-it('UC-CRMLD-19 · lead sem telefone e sem e-mail é recusado, e sem permissão de leads nada é gravado', function () {
+it('UC-CRMLD-19 · com "Não repetir contato" ligado, lead sem telefone e sem e-mail é recusado; o telefone fixo basta; sem permissão de leads nada é gravado', function () {
+    vdLigar('contato_sem_repetir');
     $n = DB::table('contacts')->count();
     $this->actingAs(vdPessoa('ana', ['crm.access_all_leads']))->post('/crm/leads', ['first_name' => 'Ana'])->assertSessionHasErrors('mobile');
     $this->actingAs(vdPessoa('zeca', []))->post('/crm/leads', ['first_name' => 'Ana', 'mobile' => '48999990000'])->assertForbidden();
     expect(DB::table('contacts')->count())->toBe($n);
+    $this->actingAs(vdPessoa('bia', ['crm.access_all_leads']))->post('/crm/leads', ['first_name' => 'Fixo', 'landline' => '4833334444'])->assertSessionHasNoErrors();
+    expect(DB::table('contacts')->count())->toBe($n + 1);
 });
 
-it('UC-CRMLD-20 · o mesmo telefone duas vezes no lead avisa e não grava o segundo', function () {
+it('UC-CRMLD-20 · ligado, o mesmo telefone duas vezes no lead avisa e não grava o segundo', function () {
+    vdLigar('contato_sem_repetir');
     $n = DB::table('contacts')->where('type', 'lead')->count();
     $u = vdPessoa('ana', ['crm.access_all_leads']);
     $this->actingAs($u)->post('/crm/leads', ['first_name' => 'Ana', 'mobile' => '48999990000']);
     $this->actingAs($u)->post('/crm/leads', ['first_name' => 'Outra', 'mobile' => '(48) 99999-0000'])->assertSessionHasErrors('mobile');
     expect(DB::table('contacts')->where('type', 'lead')->count())->toBe($n + 1);
+});
+
+it('UC-CRMLD-21 · desligado, o lead sem contato ou com telefone repetido é criado como antes, e quem criou lê o aviso', function () {
+    $n = DB::table('contacts')->where('type', 'lead')->count();
+    $u = vdPessoa('ana', ['crm.access_all_leads']);
+    $cria = fn (array $x) => $this->actingAs($u)->withHeaders(['X-Inertia' => 'true'])->post('/crm/leads', $x)->assertSessionHasNoErrors()->getSession()->get('status');
+    expect($cria(['first_name' => 'Ana', 'landline' => '4833334444']))->not->toContain('Atenção')
+        ->and($cria(['first_name' => 'Bia']))->not->toContain('Atenção')
+        ->and($cria(['first_name' => 'Irmã', 'mobile' => '(48) 3333-4444']))->toContain('Atenção: Este contato já existe: Ana');
+    expect(DB::table('contacts')->where('type', 'lead')->count())->toBe($n + 3);
 });
 
 it('UC-VDCON-01 · rodízio: contatos novos do site vão um para cada, com tarefa de primeiro retorno', function () {

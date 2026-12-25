@@ -16,10 +16,10 @@ use Modules\Ponto\Jobs\ReapurarDiaJob;
  * - De madrugada (`ponto:apurar-dias`): os dois dias anteriores de todos, porque quem faltou não
  *   bate ponto e só assim a falta aparece.
  *
- * Mudança de licença ou feriado (`refazer()`) vale para todas as empresas, mas só nos dias que já
- * tinham conta: a conta gravada antes da aprovação ficou errada.
+ * Mudança de licença ou feriado (`refazer()`) vale só na empresa com a conta nova ligada, e só nos dias
+ * que já tinham conta. Na conta anterior, o dia gravado continua como está até alguém pedir a apuração.
  *
- * Mês fechado não muda: quem garante é o `ApuracaoService`.
+ * Mês fechado não muda: `refazer()` pula os dias dele, e o `ApuracaoService` confere de novo.
  */
 class ApuracaoAutomatica
 {
@@ -63,6 +63,9 @@ class ApuracaoAutomatica
      */
     public function refazer(int $businessId, ?int $userId, string $inicio, string $fim): int
     {
+        if (! $this->parametros->contaNova($businessId)) {
+            return 0;
+        }
         $dias = DB::table('ponto_apuracao_dia as a')
             ->join('ponto_colaborador_config as c', 'c.id', '=', 'a.colaborador_config_id')
             ->where('a.business_id', $businessId)
@@ -70,7 +73,8 @@ class ApuracaoAutomatica
             ->when($userId !== null, fn ($q) => $q->where('c.user_id', $userId))
             ->whereBetween('a.data', [$inicio, $fim])
             ->orderBy('a.data')
-            ->get(['a.colaborador_config_id', 'a.data']);
+            ->get(['a.colaborador_config_id', 'a.data'])
+            ->reject(fn ($d) => FechamentoService::mesFechado($businessId, CarbonImmutable::parse($d->data)));
         foreach ($dias as $d) {
             $this->despachar($businessId, (int) $d->colaborador_config_id, [CarbonImmutable::parse($d->data)]);
         }

@@ -74,9 +74,11 @@ it('UC-SANEG-21 · o comando que conta assinaturas em dobro acha a empresa e nã
     expect(json_encode($r))->not->toContain('vdemdobro');
 });
 
-it('UC-SANEG-23 · o mesmo CNPJ não cria duas empresas, escrito de qualquer jeito, e a senha digitada não volta para a tela', function () {
+it('UC-SANEG-23 · o mesmo CNPJ em outra empresa avisa e deixa criar; com a recusa ligada não cria, escrito de qualquer jeito, e a senha digitada não volta para a tela', function () {
     enPacote();
-    expect(enEmpresa('vdcnpjum', ['tax_number_1' => '11222333000181']))->not->toBeNull();
+    expect(enEmpresa('vdcnpjum', ['tax_number_1' => '11222333000181']))->not->toBeNull()->and(session('status')['msg'])->not->toContain('Atenção');
+    expect(enEmpresa('vdcnpjtres', ['tax_number_1' => '11222333000181']))->not->toBeNull()->and(session('status')['msg'])->toContain('já é da empresa vdcnpjum');
+    config(['superadmin.recusar_documento_repetido' => true]);
     expect(enEmpresa('vdcnpjdois', ['tax_number_1' => '11.222.333/0001-81']))->toBeNull(); // pii-allowlist (número fictício de teste)
     expect(session()->getOldInput('password'))->toBeNull();
 });

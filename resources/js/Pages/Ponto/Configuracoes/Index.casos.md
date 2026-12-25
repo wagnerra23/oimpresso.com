@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Reps.casos.md (a tela irmã) · RUNBOOK-config
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é um painel de compliance — o que ele afirma sobre imutabilidade e hash é o que o RH vai repetir numa fiscalização; e é a única tela do módulo que despeja a configuração do servidor no browser.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -231,4 +231,12 @@ Outros `[BACKLOG]` desta tela:
 
 - **Aceite:** Dado a conta nova desligada · Quando a empresa tenta ligar uma das duas · Então a tela recusa e explica.
 - **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-36`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-37 · Licença ou feriado lançado depois não muda dia já gravado · `must`
+
+- **Aceite:** Dado a conta nova desligada, ou ligada com o mês já fechado · Quando alguém aprova licença ou cadastra feriado numa data já apurada · Então o dia gravado fica como estava.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-37`.
 - **Status: 🧪**

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável
 por_que: aqui se decide quem vê negócio de quem e quem aprova desconto. Pessoa de outra empresa ou função ligada sem querer muda o trabalho de todos.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_nota: "2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
 related_us: [US-CRM-099, US-CRM-101, US-CRM-102, US-CRM-103, US-CRM-106, US-CRM-108, US-CRM-109, US-CRM-111]
 ---
@@ -170,7 +170,7 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 ## UC-VDCON-12 · Valor da planilha · `must`
 
-Valor em formato americano entra certo, e o que dá para ler de dois jeitos é recusado.
+Valor em formato americano entra certo, e o que dá para ler de dois jeitos é recusado, como letra no meio do número.
 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDCON-12 · valor em formato americano entra certo, e o que dá para ler de dois jeitos é recusado`.
 
@@ -200,7 +200,7 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 ## UC-VDCON-15 · Apagar dado de contato parado · `must`
 
-A agenda apaga dado de contato parado só na empresa que ligou, sem chave no servidor.
+A agenda apaga dado de contato parado só na empresa que ligou, sem chave no servidor. Vai junto o que o cadastro e a proposta guardam da pessoa: endereço, campos livres, quem respondeu, o motivo e a cópia do documento.
 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDCON-15 · a agenda apaga dado de contato parado só na empresa que ligou, sem chave no servidor`.
 

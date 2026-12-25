@@ -359,6 +359,9 @@ class LeadController extends Controller
         // Wave 15 D8 Security — authorize() + validate() centralizados em StoreLeadRequest.
         $business_id = request()->session()->get('user.business_id');
 
+        // Quem ligou "Não repetir contato" nem chega aqui: o pedido recusa. Os outros criam e leem o aviso.
+        $repetido = \Modules\Crm\Rules\ContatoNaoRepetido::aviso($request);
+
         try {
             $input = $request->only(['type', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'mobile', 'landline', 'alternate_number', 'city', 'state', 'country', 'landmark', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'crm_source', 'crm_life_stage', 'dob', 'address_line_1', 'address_line_2', 'zip_code', 'supplier_business_name', 'shipping_custom_field_details']);
 
@@ -406,7 +409,7 @@ class LeadController extends Controller
             }
 
             $output = ['success' => true,
-                'msg' => __('contact.added_success'),
+                'msg' => trim(__('contact.added_success').' '.($repetido !== null ? 'Atenção: '.$repetido : '')),
             ];
         } catch (\Exception $e) {
             // D7 LGPD: redaciona PII em mensagens de erro antes de logar (CPF/email/telefone em queries).

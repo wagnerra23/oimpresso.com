@@ -178,6 +178,11 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
     Route::put('ajustes/valor/{chave}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'ajuste'])->where('chave', '[a-z_]+')->name('ajustes.valor');
     Route::post('ajustes/funis/{id?}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'funil'])->whereNumber('id')->name('ajustes.funil');
     Route::delete('ajustes/funis/{id}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'encerrarFunil'])->whereNumber('id')->name('ajustes.funil.encerrar');
+    Route::get('ajustes/precos', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'precos'])->name('ajustes.precos');
+    Route::get('importacoes', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'importacoes'])->name('importacoes.index');
+    Route::post('importacoes', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'importar'])->middleware('throttle:20,1')->name('importacoes.store');
+    Route::delete('importacoes/{lote}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'desfazerImportacao'])->whereNumber('lote')->name('importacoes.desfazer');
+    Route::get('negocios/{id}/contrato/assinado', [\Modules\Crm\Http\Controllers\Vendas\ContratoController::class, 'baixarAssinado'])->whereNumber('id')->name('contratos.assinado.baixar');
     Route::post('ajustes/precos/{id?}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'preco'])->whereNumber('id')->name('ajustes.preco');
     Route::post('ajustes/modelos/{id?}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'modelo'])->whereNumber('id')->name('ajustes.modelo');
     Route::post('ajustes/formularios/{id?}', [\Modules\Crm\Http\Controllers\Vendas\AjustesDeVendasController::class, 'formulario'])->whereNumber('id')->name('ajustes.formulario');

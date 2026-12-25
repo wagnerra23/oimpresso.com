@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do vendedor + critério de aceite verificável (Dado/Quando/Então)
 por_que: o funil mostra valores de negócio e clientes. Errar o escopo vaza negócio de outra empresa; errar a etapa final deixa um ganho voltar a aberto e distorce a previsão.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_nota: "2026-12-24: soma e quantidade da coluna vêm do banco; o casco do sistema (menu) faltava e entrou; com funções ligadas, funis próprios, motivo da perda, vários de uma vez, planilha e WhatsApp. UCs 01 a 06 relidos contra o diff; o 06 passa a somar a etapa inteira, não só os cartões à mostra. 2026-12-14 onda F-backend: busca e filtro por responsável no servidor; KPIs seguem do funil inteiro (UC-CRMFN-06). 2026-12-14 onda F de usabilidade (só apresentação): mover recusado avisa e recarrega o quadro, erros do Novo negócio ligados ao campo, \"Criar negócio\" desativado diz o que falta, carga adiada com \"Tentar de novo\". Valor e conta não mudaram; UCs relidos contra o diff, nenhum muda. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
 ---
 
@@ -202,7 +202,7 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 ## UC-VDINT-06 · A integração faz o que a tela faz · `must`
 
-O que a tela faz a integração faz: painel, história, anotação, conversas, planilha, ajustes e migração, sempre em JSON.
+O que a tela faz a integração faz: painel, história, anotação, conversas, planilha, ajustes e migração, sempre em JSON. Também a tabela de preços com o número do item, o endereço do formulário, a lista importada e desfeita e o contrato assinado.
 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` — `UC-VDINT-06 · o que a tela faz a integração faz: painel, história, anotação, conversas, planilha, ajustes e migração, sempre em JSON`.
 
