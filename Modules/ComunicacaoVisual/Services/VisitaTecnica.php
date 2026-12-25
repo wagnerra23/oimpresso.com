@@ -18,6 +18,9 @@ use Modules\ComunicacaoVisual\Entities\VisitaMedida;
  *  agendada → feita | ausente | cancelada · ausente → agendada (remarcar)
  *
  * Medida nunca é apagada nem sobrescrita: corrigir grava outra linha e a antiga aponta para ela, com quem mediu e quando.
+ * A lançada a mais é retirada, com o motivo, e não vai ao orçamento.
+ *
+ * A ida de um chamado sem OS é uma visita do tipo `manutencao`: não mede nem vira orçamento, e conclui com o que foi feito.
  * Tier 0 (ADR 0093): tudo filtra o `$businessId`; visita, cliente, técnico e orçamento de outra empresa = não encontrado.
  */
 final class VisitaTecnica
@@ -29,7 +32,7 @@ final class VisitaTecnica
      */
     public function agendar(int $businessId, array $d, CarbonInterface $inicio, CarbonInterface $fim, ?int $userId): Visita
     {
-        if (! isset(RoteiroDaVisita::TIPOS[$d['tipo']])) {
+        if (! isset(RoteiroDaVisita::TIPOS[$d['tipo']]) && $d['tipo'] !== RoteiroDaVisita::MANUTENCAO) {
             throw new \DomainException('Escolha o tipo da visita.');
         }
         $this->janelaValida($inicio, $fim);
@@ -118,13 +121,14 @@ final class VisitaTecnica
     {
         return DB::transaction(function () use ($businessId, $visitaId, $d, $corrige, $userId) {
             $v = $this->travar($businessId, $visitaId, ['agendada', 'feita'], 'medida');
+            if ($v->tipo === RoteiroDaVisita::MANUTENCAO) {
+                throw new \DomainException('A ida de manutenção não tem medida.');
+            }
             $antiga = null;
             if ($corrige !== null) {
                 $antiga = VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->whereKey($corrige)->lockForUpdate()->first()
                     ?? throw (new ModelNotFoundException)->setModel(VisitaMedida::class, [$corrige]);
-                if ($antiga->substituida_por !== null) {
-                    throw new \DomainException('Esta medida já foi corrigida: corrija a mais nova.');
-                }
+                self::exigirQueVale($antiga);
             }
             $l = round((float) $d['largura_m'], 3);
             $a = round((float) $d['altura_m'], 3);
@@ -141,7 +145,7 @@ final class VisitaTecnica
             if ($item !== null) {
                 $v->orcamento_id !== null && DB::table('comvis_orcamento_itens')->where('business_id', $businessId)->where('orcamento_id', $v->orcamento_id)->where('id', $item)->exists()
                     || throw (new ModelNotFoundException)->setModel(VisitaMedida::class, [(int) $item]);
-                $repetida = VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->whereNull('substituida_por')
+                $repetida = VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->queValem()
                     ->where('orcamento_item_id', $item)->when($antiga, fn ($x) => $x->where('id', '!=', $antiga->id))->exists();
                 if ($repetida) {
                     throw new \DomainException('Esta peça já foi medida nesta visita: corrija a medida dela.');
@@ -160,13 +164,46 @@ final class VisitaTecnica
         });
     }
 
-    /** Conclui com ao menos uma medida e o roteiro todo respondido; diz o que falta. */
+    /** Peça lançada a mais: sai da conta e do orçamento, e continua no histórico com quem tirou e por quê. */
+    public function retirarMedida(int $businessId, int $visitaId, int $id, string $motivo, ?int $userId): VisitaMedida
+    {
+        if (trim($motivo) === '') {
+            throw new \DomainException('Conte por que a medida sai.');
+        }
+
+        return DB::transaction(function () use ($businessId, $visitaId, $id, $motivo, $userId) {
+            $v = $this->travar($businessId, $visitaId, ['agendada', 'feita'], 'medida');
+            $m = VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->whereKey($id)->lockForUpdate()->first() ?? throw (new ModelNotFoundException)->setModel(VisitaMedida::class, [$id]);
+            self::exigirQueVale($m);
+            // Já levada ao orçamento, a peça ficaria lá cobrando com a medida fora da visita.
+            if ($v->status === 'feita' && DB::table('comvis_orcamento_itens')->where('business_id', $businessId)->where('id', $m->orcamento_item_id)->where('largura_m', $m->largura_m)->where('altura_m', $m->altura_m)->where('quantidade', $m->quantidade)->exists()) {
+                throw new \DomainException('Esta medida já está no orçamento: corrija a medida aqui, ou tire a peça no orçamento.');
+            }
+            $m->forceFill(['retirada_em' => now(), 'retirada_por' => $userId, 'retirada_motivo' => mb_substr(trim($motivo), 0, 255)])->save();
+
+            return $m;
+        });
+    }
+
+    private static function exigirQueVale(VisitaMedida $m): void
+    {
+        if ($m->substituida_por !== null) {
+            throw new \DomainException('Esta medida já foi corrigida: mexa na mais nova.');
+        }
+        if ($m->retirada_em !== null) {
+            throw new \DomainException('Esta medida já foi retirada: meça a peça de novo.');
+        }
+    }
+
+    /** Conclui com ao menos uma medida e o roteiro todo respondido; diz o que falta. A de manutenção pede só o que foi feito. */
     public function concluir(int $businessId, int $id, ?string $relatorio): Visita
     {
         return DB::transaction(function () use ($businessId, $id, $relatorio) {
             $v = $this->travar($businessId, $id, ['agendada'], 'concluída');
             $falta = RoteiroDaVisita::faltam($v->tipo, $v->respostas_json ?? []);
-            if (! VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->exists()) {
+            if ($v->tipo === RoteiroDaVisita::MANUTENCAO) {
+                trim((string) $relatorio) !== '' || array_unshift($falta, 'contar o que foi feito');
+            } elseif (! VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->queValem()->exists()) {
                 array_unshift($falta, 'ao menos uma medida');
             }
             if ($falta !== []) {
@@ -179,13 +216,19 @@ final class VisitaTecnica
         });
     }
 
-    /** A taxa da visita foi recebida. O dinheiro entra no caixa como hoje; aqui fica só que ela pode ser abatida. */
-    public function taxaPaga(int $businessId, int $id): Visita
+    /** Como a taxa foi recebida: só anotação no histórico da visita. */
+    public const FORMAS_DA_TAXA = ['pix' => 'Pix', 'dinheiro' => 'Dinheiro', 'cartao' => 'Cartão', 'outra' => 'Outra forma'];
+
+    /** A taxa da visita foi recebida. O dinheiro entra no caixa como hoje; aqui fica só que ela pode ser abatida, e como veio. */
+    public function taxaPaga(int $businessId, int $id, ?string $forma = null, ?int $userId = null): Visita
     {
-        return DB::transaction(function () use ($businessId, $id) {
+        return DB::transaction(function () use ($businessId, $id, $forma, $userId) {
             $v = $this->travar($businessId, $id, ['agendada', 'ausente', 'feita'], 'alterada');
             if ((float) $v->taxa <= 0) {
                 throw new \DomainException('Esta visita não tem taxa.');
+            }
+            if ($v->taxa_paga_em === null && $forma !== null) {
+                $this->anotar($v, 'taxa_recebida', self::FORMAS_DA_TAXA[$forma] ?? throw new \DomainException('Escolha como a taxa foi recebida.'), $userId);
             }
             $v->taxa_paga_em ??= now();
             $v->save();
@@ -213,7 +256,7 @@ final class VisitaTecnica
             ->whereIn('v.status', Visita::OCUPAM)->where('v.inicio', '<', $fim)->where('v.fim', '>', $inicio)
             ->when($ignorar !== null, fn ($q) => $q->where('v.id', '!=', $ignorar))->lockForUpdate()->first(['v.inicio', 'v.fim', 'u.first_name', 'u.last_name']);
         if ($v !== null) {
-            throw new \DomainException(sprintf('Sem janela: %s já está em visita técnica, de %s a %s.', trim($v->first_name.' '.$v->last_name),
+            throw new \DomainException(sprintf('Horário ocupado: %s já está em visita técnica, de %s a %s.', trim($v->first_name.' '.$v->last_name),
                 Carbon::parse($v->inicio)->format('d/m/Y H:i'), Carbon::parse($v->fim)->format('H:i')));
         }
     }

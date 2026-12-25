@@ -74,7 +74,7 @@ it('UC-CVVIS-01 desligada, a visita não existe; ligada, marca com dia, hora e o
 it('UC-CVVIS-02 o técnico não fica em dois lugares, nem entre visitas nem com instalação', function () {
     ($this->ligar)($this->biz->id, 'visitas');
     $id = ($this->marcar)()->assertCreated()->json('id');
-    ($this->marcar)(['inicio' => '2026-10-21 09:30', 'fim' => '2026-10-21 11:00'])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_starts_with($m, 'Sem janela'));
+    ($this->marcar)(['inicio' => '2026-10-21 09:30', 'fim' => '2026-10-21 11:00'])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_starts_with($m, 'Horário ocupado'));
     ($this->marcar)(['inicio' => '2026-10-21 10:00', 'fim' => '2026-10-21 11:00'])->assertCreated(); // encostada passa
     ($this->marcar)(['tecnico_id' => $this->user->id])->assertCreated(); // outra pessoa passa
 
@@ -266,6 +266,62 @@ it('UC-CVVIS-11 visita feita sem orçamento aparece para cobrar, e some quando v
     expect($paradas())->toContain($id);
     ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk();
     expect($paradas())->not->toContain($id);
+});
+
+it('UC-CVVIS-21 [V0] medida lançada a mais sai com o motivo, não vai ao orçamento e fica no histórico', function () {
+    ($this->ligar)($this->biz->id, 'visitas');
+    $id = ($this->marcar)()->json('id');
+    $medir = fn (string $d, float $l) => ($this->api)('POST', "visitas/{$id}/medidas", ['descricao' => $d, 'largura_m' => $l, 'altura_m' => 1, 'material_id' => $this->mat])->assertCreated()->json('id');
+    [$certa, $aMais] = [$medir('Testeira', 4), $medir('Testeira de novo', 4)];
+    ($this->api)('POST', "visitas/{$id}/medidas/{$aMais}/retirar", ['motivo' => ' '])->assertStatus(422);
+    ($this->como)($this->tecnico, 'POST', "api/visitas/{$id}/medidas/{$aMais}/retirar", ['motivo' => 'Lançada duas vezes'])->assertOk();
+    ($this->api)('POST', "visitas/{$id}/medidas/{$aMais}/retirar", ['motivo' => 'x'])->assertStatus(422);
+    ($this->api)('POST', "visitas/{$id}/medidas", ['corrige' => $aMais, 'largura_m' => 2, 'altura_m' => 1])->assertStatus(422); // retirada não se corrige
+    ($this->responderTudo)($id);
+    ($this->api)('POST', "visitas/{$id}/concluir")->assertOk();
+    $r = ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->json();
+    // Conta à mão: só a testeira de 4 × 1 = 4 m² × 80 = 320. Com a repetida seriam 640.
+    expect([$r['total'], DB::table('comvis_orcamento_itens')->where('orcamento_id', $r['orcamento_id'])->count()])->toEqual(['320.00', 1]);
+    ($this->api)('POST', "visitas/{$id}/medidas/{$certa}/retirar", ['motivo' => 'x'])->assertStatus(422)->assertJsonPath('message', fn ($x) => str_contains($x, 'já está no orçamento'));
+    $m = collect(($this->como)($this->user, 'GET', "visitas/{$id}")->viewData('page')['props']['medidas'])->keyBy('id');
+    expect($m[$aMais]['retirada'])->toMatchArray(['motivo' => 'Lançada duas vezes', 'quem' => trim($this->tecnico->first_name.' '.$this->tecnico->last_name)])->and($m[$certa]['retirada'])->toBeNull();
+    // Visita só com medida retirada não conclui, e a de outra empresa não existe.
+    $so = ($this->marcar)(['inicio' => '2026-10-22 09:00', 'fim' => '2026-10-22 10:00'])->json('id');
+    ($this->responderTudo)($so);
+    $unica = ($this->api)('POST', "visitas/{$so}/medidas", ['descricao' => 'Errada', 'largura_m' => 1, 'altura_m' => 1])->json('id');
+    ($this->api)('POST', "visitas/{$so}/medidas/{$unica}/retirar", ['motivo' => 'Era de outra loja'])->assertOk();
+    ($this->api)('POST', "visitas/{$so}/concluir")->assertStatus(422)->assertJsonPath('message', fn ($x) => str_contains($x, 'ao menos uma medida'));
+    ($this->api)('POST', "visitas/{$so}/medidas/{$certa}/retirar", ['motivo' => 'x'])->assertNotFound();
+    DB::table('comvis_visitas')->where('id', $so)->update(['business_id' => $this->outra->id]);
+    ($this->api)('POST', "visitas/{$so}/medidas/{$unica}/retirar", ['motivo' => 'x'])->assertNotFound();
+});
+
+it('UC-CVVIS-22 a faixa da rua do CEP não vira complemento: nem na busca, nem na rota de quem já tem a faixa no cadastro', function () {
+    $cep = fn (string $complemento) => tap(new \Modules\Crm\Services\BrLookupService, fn () => \Illuminate\Support\Facades\Cache::put('br_lookup:cep:88701000', ['logradouro' => 'Rua X', 'complemento' => $complemento, 'bairro' => 'Centro', 'cidade' => 'Cidade Y', 'uf' => 'SC', 'ibge' => ''], 60))->lookupCep('88701-000')['complemento'];
+    foreach (['até 477/478', 'de 612 a 1510 - lado par', 'de 1047/1048 a 1865/1866', 'a partir de 1500/1501', '- lado ímpar', 'do km 12 ao km 18'] as $faixa) {
+        expect($cep($faixa))->toBe('');
+    }
+    foreach (['Bloco B', 'lote 4', 'Galpão de 2 andares'] as $certo) {
+        expect($cep($certo))->toBe($certo);
+    }
+    ($this->ligar)($this->biz->id, 'visitas');
+    DB::table('contacts')->where('id', $this->cli)->update(['address_line_2' => 'até 477/478']);
+    expect(DB::table('comvis_visitas')->where('id', ($this->marcar)()->json('id'))->value('endereco'))->toBe('Rua A, 10, Cidade B, SC');
+});
+
+it('UC-CVVIS-23 [V0] a taxa recebida guarda como veio e quem marcou, uma vez, e segue abatendo o mesmo valor', function () {
+    ($this->ligar)($this->biz->id, 'visitas');
+    $id = ($this->marcar)(['taxa' => 80])->json('id');
+    ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'cheque sem fundo'])->assertStatus(422);
+    ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'pix'])->assertOk();
+    ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'dinheiro'])->assertOk(); // já marcada: não escreve de novo
+    $h = ($this->como)($this->user, 'GET', "visitas/{$id}")->viewData('page')['props']['historico'];
+    expect(array_map(fn ($x) => [$x['o_que'], $x['motivo'], $x['quem']], $h))->toBe([['taxa_recebida', 'Pix', trim($this->user->first_name.' '.$this->user->last_name)]]);
+    ($this->api)('POST', "visitas/{$id}/medidas", ['descricao' => 'Placa', 'largura_m' => 2, 'altura_m' => 1, 'material_id' => $this->mat])->assertCreated();
+    ($this->responderTudo)($id);
+    ($this->api)('POST', "visitas/{$id}/concluir")->assertOk();
+    // Conta à mão: 2 m² × 80 = 160, menos a taxa de 80 = 80.
+    ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->assertJsonPath('total', '80.00');
 });
 
 it('UC-CVVIS-12 Tier 0: nada de outra empresa, e quem é da rua só abre as visitas dele', function () {

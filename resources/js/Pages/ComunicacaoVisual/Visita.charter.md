@@ -20,6 +20,7 @@ Técnico de medição, no celular, em pé na frente da fachada. O vendedor abre 
 2. **Perguntas** do tipo de trabalho, **medidas** com histórico e **fotos** com cotas.
 3. **Concluir** só com tudo respondido.
 4. **Mandar para o orçamento**, com o valor de antes e o de depois à vista.
+5. **Ida de manutenção** (chamado de cliente sem OS): o pedido, as fotos e o que foi feito, sem perguntas nem medidas.
 
 Contrato comportamental: [`Visita.casos.md`](Visita.casos.md).
 
