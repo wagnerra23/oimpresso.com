@@ -38,6 +38,10 @@ for (const t of TAMANHOS) {
 
     await page.getByRole('heading', { name: 'Últimos avisos' }).evaluate((h) => h.scrollIntoView({ block: 'start' }));
     await page.screenshot({ path: `${PASTA}/avisos-${t.nome}.png` });
+    await page.evaluate(() => { document.documentElement.classList.add('dark'); document.documentElement.setAttribute('data-theme', 'dark'); });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${PASTA}/escuro-${t.nome}.png` });
+    await page.evaluate(() => { document.documentElement.classList.remove('dark'); document.documentElement.setAttribute('data-theme', 'light'); });
 
     await page.getByRole('button', { name: 'Cadastrar destino' }).first().click();
     await page.getByLabel('Endereço que recebe o aviso').fill('http://sem-seguranca.example');
