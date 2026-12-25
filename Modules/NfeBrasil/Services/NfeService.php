@@ -1488,6 +1488,7 @@ class NfeService
         // `enviando` órfão) — permite cron/job retry posterior identificar.
         try {
             $xml       = $this->buildXml($business, $emissao, $dadosNfe, $emitOverride);
+            $business->leiaute = self::leiauteDoXml($xml);
             $tools     = $this->criarTools($business, $certData, $emitOverride, (string) $modelo);
             $xmlSigned = $tools->signNFe($xml);
             if ($teste) {
@@ -2164,6 +2165,7 @@ class NfeService
         if (! $business) {
             throw new RuntimeException("Business {$businessId} não encontrado.");
         }
+        $business->leiaute = self::leiauteDoXml($xmlSigned);
 
         $certData = $this->certificadoService->carregarParaSefaz($businessId);
         $tools = $this->criarTools($business, $certData, NotaDeTeste::emitente($emissao), (string) $emissao->modelo);
@@ -2292,6 +2294,17 @@ class NfeService
         return $tools;
     }
 
+    /**
+     * O leiaute em que a biblioteca confere a nota antes de assinar e de enviar. Os campos da reforma e da
+     * NT 2025.002 só existem no PL_010: conferida no PL_009, a nota do regime normal, a devolução com o item de
+     * origem e a nota de crédito eram recusadas aqui, sem chegar à SEFAZ. As outras seguem no PL_009, como antes.
+     */
+    private static function leiauteDoXml(string $xml): string
+    {
+        return preg_match('#<(IBSCBS|IBSCBSTot|DFeReferenciado|tpNFDebito|tpNFCredito|gCompraGov|vItem|vNFTot)[ >]#', $xml) === 1
+            ? 'PL_010_V1' : 'PL_009_V4';
+    }
+
     private function montarConfigSefaz(object $business, array $emitOverride): string
     {
         $cnpj       = preg_replace('/\D/', '', (string) ($emitOverride['cnpj'] ?? $business->cnpj ?? ''));
@@ -2305,7 +2318,7 @@ class NfeService
             'razaosocial' => $razao,
             'cnpj'        => $cnpj,
             'siglaUF'     => $uf,
-            'schemes'     => 'PL_009_V4',
+            'schemes'     => $business->leiaute ?? 'PL_009_V4',
             'versao'      => '4.00',
             // R-NFE-045: a sped-nfe lê `CSC`/`CSCid` (Common\Tools::addQRCode) para o QR Code da
             // NFC-e anterior à versão 3; até 2026-10-26 iam `tokenCSC`/`idCSC` vazios, que ela não
