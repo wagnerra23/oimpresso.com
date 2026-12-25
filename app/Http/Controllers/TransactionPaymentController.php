@@ -85,13 +85,14 @@ class TransactionPaymentController extends Controller
     private function gravarPagamento(Request $request, int $business_id, mixed $transaction_id, ?Transaction $conta, bool $dispensar = false): array
     {
         PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
+        $comAtraso = app(CobrancaDoAtraso::class)->ligada($business_id); // idem
         try {
             DB::beginTransaction();
 
             // US-FIN-096: trava o contato (se é adiantamento), a conta e os títulos dela, nesta ordem, antes de ler
             // quanto falta. Dois pedidos ao mesmo tempo entram em fila, e o segundo vê o que o primeiro gravou.
             // Com multa e juros a fila também começa pelo contato, como no recebimento pela ficha.
-            if (($request->input('method') == 'advance' || app(CobrancaDoAtraso::class)->ligada($business_id)) && ! empty($conta?->contact_id)) {
+            if (($request->input('method') == 'advance' || $comAtraso) && ! empty($conta?->contact_id)) {
                 Contact::whereKey($conta->contact_id)->lockForUpdate()->value('id');
             }
             $financeiro = app(PagamentoDaVendaPeloFinanceiro::class);

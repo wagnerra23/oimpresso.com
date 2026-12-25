@@ -24,7 +24,8 @@ final class CreditoDeDevolucao
         }
         $linhas = DB::table('transaction_payments as p')->join('transactions as t', 't.id', '=', 'p.transaction_id')
             ->where('p.business_id', $biz)->where('t.business_id', $biz)->where('p.payment_for', $pessoa)->where('p.method', 'advance')
-            ->where('p.id', '<', $tp->id)->orderBy('p.id')->get(['p.amount', 't.type', 'p.created_at']);
+            ->where('p.id', '<', $tp->id)->orderBy('p.id')->get(['t.type', 'p.created_at',
+                DB::raw('p.amount + COALESCE(p.acrescimo_multa, 0) + COALESCE(p.acrescimo_juros, 0) as amount')]); // multa e juros também gastam o vale
         if (! $linhas->contains(fn (object $l) => in_array($l->type, ['sell_return', 'purchase_return'], true))) {
             return 0.0;
         }
