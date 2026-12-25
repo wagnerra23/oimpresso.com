@@ -42,6 +42,7 @@ class ConferirAssinaturasCommand extends Command
         $paradas = [];
         $voltam = [];
         $voltamAoDia = [];
+        $emDias = [];
         foreach ($assinaturas as $s) {
             if ($s->plan !== null) {
                 [$valor, $ciclo] = InvoiceGeneratorService::efetivo($s);
@@ -52,6 +53,9 @@ class ConferirAssinaturasCommand extends Command
                 }
             }
             $vence = $s->next_due_date?->toDateString();
+            if (($dias = CicloDaAssinatura::diasDoPlano($s)) !== null && CicloDaAssinatura::dias($s) === null && $vence !== null) {
+                $emDias[] = [$s->id, $s->status, $dias, $vence, CicloDaAssinatura::avancar(Carbon::parse($vence), 1, DiaDoVencimento::de($s))->toDateString(), Carbon::parse($vence)->addDays($dias)->toDateString()];
+            }
             if ($s->status === 'paused' && $vence !== null && $vence < Carbon::today()->toDateString()) {
                 $paradas[] = [$s->id, $vence, self::aoReativar($s)];
             }
@@ -72,6 +76,10 @@ class ConferirAssinaturasCommand extends Command
         $this->line(sprintf('%d com valor ou ciclo diferente do plano (a fatura sai pelo plano):', count($divergem)));
         if ($divergem !== []) {
             $this->table(['assinatura', 'status', 'valor do plano', 'ciclo do plano', 'valor da tela', 'ciclo da tela'], $divergem);
+        }
+        $this->line(sprintf('%d em plano "a cada tantos dias", cobrada(s) hoje uma vez por mês (ligar ciclo_em_dias muda):', count($emDias)));
+        if ($emDias !== []) {
+            $this->table(['assinatura', 'status', 'dias do plano', 'próxima fatura', 'a seguinte hoje', 'a seguinte se ligar'], $emDias);
         }
         $this->line(sprintf('%d pausada(s) com vencimento que já passou:', count($paradas)));
         if ($paradas !== []) {

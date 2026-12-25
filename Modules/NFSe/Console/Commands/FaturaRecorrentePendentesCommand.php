@@ -10,7 +10,7 @@ use Modules\NFSe\Listeners\EmitirNfseDaFaturaRecorrente;
 /**
  * Nova tentativa da NFS-e das faturas recorrentes pagas que ficaram pendentes (sem configuração
  * de NFS-e na hora, despacho que falhou, ou job do NFSe que falhou de vez). Só roda nas empresas
- * da flag `fiscal.nfse_fatura_recorrente_business_ids`; com a lista vazia não faz nada (US-RECURRINGBILLING-004).
+ * da lista `fiscal.nfse_fatura_recorrente_business_ids` ou com a função `nota_automatica`; sem nenhuma não faz nada (US-RECURRINGBILLING-004).
  */
 class FaturaRecorrentePendentesCommand extends Command
 {
@@ -20,7 +20,7 @@ class FaturaRecorrentePendentesCommand extends Command
 
     public function handle(EmitirNfseDaFaturaRecorrente $listener): int
     {
-        foreach (array_map('intval', (array) config('fiscal.nfse_fatura_recorrente_business_ids', [])) as $biz) {
+        foreach (EmitirNfseDaFaturaRecorrente::empresas() as $biz) {
             $n = $listener->reprocessarPendentes($biz);
             $this->line("empresa {$biz}: {$n} fatura(s) reprocessada(s)");
         }
