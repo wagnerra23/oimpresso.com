@@ -1871,3 +1871,17 @@ Status: 🧪
 Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `tests/numberPtBR.test.ts`.
 
 Status: 🧪
+
+### UC-CVFAC-15 · Mais uma opção leva a visita já paga · `must` `[V0]`
+
+**Dado** um orçamento de 400,00 com 80,00 da visita paga e mais 20,00 dados pelo vendedor **Quando** crio mais uma opção, da primeira ou da segunda **Então** ela nasce com o desconto de 80,00, e só ele; "Repetir", que é pedido novo, não leva desconto. Quem tirou a taxa do desconto à mão não a vê voltar. Antes o cliente pagaria a visita duas vezes se escolhesse a outra opção.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-17 · Trocar o cliente refaz a conta · `must` `[V0]`
+
+**Dado** as regras de preço ligadas e a conta já conferida **Quando** escolho outro cliente **Então** a tela confere de novo, porque ele pode ter preço de contrato.
+Teste: `tests/js/cv-cliente-orcamento.test.tsx`.
+
+Status: 🧪

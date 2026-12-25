@@ -6,6 +6,7 @@
  * (CustomerSearchAutocomplete), trocado aqui por um dublê que entrega o mesmo `onSelect`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useEffect } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({
@@ -20,11 +21,19 @@ vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('@/Pages/Sells/_components/CustomerSearchAutocomplete', () => ({
-  default: ({ onSelect }: { onSelect: (c: { id: number; text: string; mobile: string }) => void }) => (
-    <button type="button" onClick={() => onSelect({ id: 77, text: 'Padaria Sol', mobile: '(48) 99911-2233' })}>
-      escolher cliente
-    </button>
-  ),
+  default: function Busca({ onSelect, forcedValue }: { onSelect: (c: { id: number; text: string; mobile: string }) => void; forcedValue?: { id: number; text: string; mobile: string } | null }) {
+    // O campo de verdade escolhe sozinho o cliente que chega de fora.
+    useEffect(() => { if (forcedValue) onSelect(forcedValue); }, [forcedValue]); // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+      <button type="button" onClick={() => onSelect({ id: 77, text: 'Padaria Sol', mobile: '(48) 99911-2233' })}>
+        escolher cliente
+      </button>
+    );
+  },
+}));
+vi.mock('@/Pages/Sells/_components/QuickAddCustomerSheet', () => ({
+  default: ({ open, prefillName, prefillMobile, onCreated }: { open: boolean; prefillName: string; prefillMobile: string; onCreated: (c: object) => void }) =>
+    open ? <button type="button" onClick={() => onCreated({ id: 88, text: prefillName, mobile: prefillMobile })}>gravar {prefillName} {prefillMobile}</button> : null,
 }));
 
 import Index from '@/Pages/ComunicacaoVisual/Index';
@@ -92,5 +101,44 @@ describe('Calculadora CV · cliente do orçamento', () => {
     expect(numeroWhatsApp('9991-2233')).toBeNull();
     expect(numeroWhatsApp(null)).toBeNull();
     expect(linkWhatsApp(null, 'oi')).toBe('https://wa.me/?text=oi');
+  });
+});
+
+describe('Calculadora CV · quem pediu pela internet', () => {
+  const quem = { nome: 'Ana', telefone: '(48) 98888-7766', recado: 'Com ilhós', ja_cliente: null };
+  const pedido = (x: object = {}) => ({ ...orcamento(null), quem_pediu: { ...quem, ...x } });
+  const bloco = () => document.querySelector('[data-contract="quem-pediu"]');
+
+  it('UC-CVPED-04 · mostra nome, telefone e recado, liga, chama no WhatsApp e cadastra já preenchido', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(resposta(200, { subtotal: 120, total: 120, itens: [], id: 9, numero: 'ORC-2026-00009', status: 'rascunho' })) as unknown as typeof fetch;
+    render(<Index podeCriar bizName="Gráfica Teste" orcamento={pedido() as never} recentes={[]} />);
+    expect(bloco()?.textContent).toMatch(/Ana pediu pela internet.*98888-7766.*Recado: Com ilhós/);
+    expect(screen.getByRole('link', { name: 'Ligar' }).getAttribute('href')).toBe('tel:48988887766');
+    expect(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toContain('https://wa.me/5548988887766?text=');
+    fireEvent.click(screen.getByRole('button', { name: 'Cadastrar como cliente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'gravar Ana (48) 98888-7766' }));
+    expect(screen.queryByRole('button', { name: 'Cadastrar como cliente' })).toBeNull(); // já tem cliente
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    const put = () => (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.find(([, i]) => i?.method === 'PUT');
+    await waitFor(() => expect(put()).toBeTruthy());
+    expect(JSON.parse(put()![1].body).contato_id).toBe(88);
+  });
+
+  it('UC-CVPED-04 · telefone que já é de um cliente: usa o cadastro que existe', () => {
+    render(<Index podeCriar orcamento={pedido({ ja_cliente: { id: 5, nome: 'Padaria da Ana', celular: '48988887766' } }) as never} recentes={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Usar o cadastro de Padaria da Ana' }));
+    expect(screen.queryByRole('button', { name: /Usar o cadastro/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Salvar alterações/ })).toBeTruthy();
+  });
+
+  it('UC-CVREG-17 [V0] · com regras de preço, trocar o cliente refaz a conta: ele pode ter contrato', async () => {
+    globalThis.fetch = vi.fn((u: string) => Promise.resolve(resposta(200, String(u).endsWith('/calcular') ? { subtotal: 120, total: 120, itens: [] } : []))) as unknown as typeof fetch;
+    const contas = () => (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(([u]) => String(u).endsWith('/calcular'));
+    render(<Index podeCriar orcamento={orcamento(null)} recentes={[]} regrasDePreco={{ tipos: {}, regras: [], modelos: [] }} />);
+    fireEvent.click(screen.getByRole('button', { name: /Conferir/ }));
+    await waitFor(() => expect(contas()).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'escolher cliente' }));
+    await waitFor(() => expect(contas()).toHaveLength(2), { timeout: 2000 });
+    expect(JSON.parse(contas()[1]![1].body).contato_id).toBe(77);
   });
 });

@@ -56,8 +56,12 @@ final class VersoesDoOrcamento
                 array_values(array_filter(app(EmpenhoDoGoverno::class)->listar($businessId), fn (array $e) => ! $e['vencido'])))];
     }
 
-    /** @return array{orcamento: Orcamento, antes: string, depois: string} */
-    public function repetir(int $businessId, int $id, ?int $userId = null): array
+    /**
+     * @param  float  $desconto  o que o cliente já pagou e continua valendo (a taxa da visita, numa opção da mesma proposta);
+     *                           nunca passa do total
+     * @return array{orcamento: Orcamento, antes: string, depois: string}
+     */
+    public function repetir(int $businessId, int $id, ?int $userId = null, float $desconto = 0.0): array
     {
         $o = $this->orcamento($businessId, $id);
         $itens = $this->itens($businessId, $id)->map(function (OrcamentoItem $i) use ($businessId) {
@@ -78,13 +82,17 @@ final class VersoesDoOrcamento
             ], fn ($v) => $v !== null) + ['acabamentos' => self::acabamentosEscolhidos($i), 'regras' => self::regrasEscolhidas($i)];
         })->all();
         try {
-            $calculado = $this->calculadora->calcular([
-                'data_emissao' => now()->toDateString(), 'contato_id' => $o->contato_id, 'vendedor_id' => $o->vendedor_id,
+            $calcular = fn (float $desconto) => $this->calculadora->calcular([
+                'desconto' => $desconto, 'data_emissao' => now()->toDateString(), 'contato_id' => $o->contato_id, 'vendedor_id' => $o->vendedor_id,
                 'observacoes' => $o->observacoes, 'extras' => (float) $o->extras,
                 'custo_instalacao' => (float) $o->custo_instalacao, 'custo_entrega' => (float) $o->custo_entrega, 'itens' => $itens,
                 'regra_urgencia_id' => $o->regra_urgencia_id, 'instalacao' => $o->instalacao_json['entrada'] ?? null,
                 'por_conta_cliente' => $o->por_conta_cliente,
             ], $businessId);
+            $calculado = $calcular(0.0);
+            if ($desconto > 0) {
+                $calculado = $calcular(min($desconto, (float) $calculado['total']));
+            }
         } catch (\InvalidArgumentException $e) {
             throw new \DomainException('Não deu para repetir: '.$e->getMessage());
         }

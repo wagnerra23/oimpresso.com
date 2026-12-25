@@ -47,6 +47,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { AcoesDoOrcamento, type CombinadoDoOrcamento, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
 import { comPrefixo } from './_components/rotulos';
 import { LerPedido, PrecoParecido, type PecaLida } from './_components/Automacao';
+import { QuemPediuPelaInternet, type QuemPediu } from './_components/QuemPediuPelaInternet';
 import { MedirPelaFoto } from './_components/LeiturasComIa';
 import { SimularNaFoto } from './_components/SimularNaFoto';
 import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type Regra, type RegrasDePreco } from './_components/RegrasNaCalculadora';
@@ -104,6 +105,8 @@ interface OrcamentoTela {
   os: { id: number; numero: string } | null;
   /** Cliente do orçamento (UC-CVCLI-01). Null = orçamento sem cliente. */
   cliente?: ClienteTela | null;
+  /** US-COMVIS-053: quem pediu pela internet, e o cliente que já tem esse telefone. */
+  quem_pediu?: QuemPediu | null;
   /** US-COMVIS-030: versão nova do pedido desta OS; a OS só muda quando esta versão for aprovada. */
   altera_os?: { numero: string; versao: number } | null;
   /** US-COMVIS-032: urgência e componentes da instalação escolhidos. */
@@ -491,12 +494,15 @@ export default function Index({
   const [linkCopiado, setLinkCopiado] = useState(false);
   // UC-CVCLI-02: cliente do orçamento — vai como contato_id e dá o número ao "Abrir no WhatsApp".
   const [cliente, setCliente] = useState<ClienteTela | null>(orcamento?.cliente ?? daJana?.cliente ?? null);
+  // UC-CVPED-04: cliente cadastrado ou achado fora do campo de busca; o campo passa a mostrar esse nome.
+  const [clienteDeFora, setClienteDeFora] = useState<CustomerSearchResult | null>(null);
   // UC-CVPRZ-01: prazo de entrega prometido ao cliente; vai como data_prazo e vira o prazo da OS.
   const [prazo, setPrazo] = useState<string>(prazoDaJana?.para ?? orcamento?.data_prazo ?? '');
 
   function escolherCliente(c: CustomerSearchResult | null) {
     setCliente(c ? { id: c.id, nome: c.text, celular: c.mobile ?? null } : null);
-    setAlterado(true);
+    if (regrasDePreco) mexeu(); // o cliente pode ter preço de contrato: a conta de antes não vale mais
+    else setAlterado(true);
   }
 
   function mexeu() {
@@ -1045,12 +1051,18 @@ export default function Index({
               </div>
             )}
 
+            {orcamento?.quem_pediu && salvo?.id === orcamento.id && (
+              <QuemPediuPelaInternet quem={orcamento.quem_pediu} numero={salvo.numero} empresa={bizName} semCliente={editavel && podeCriar && cliente === null}
+                usar={(c) => setClienteDeFora({ id: c.id, text: c.nome, mobile: c.celular })} />
+            )}
+
             <div className="max-w-md space-y-1">
               <Label className="text-xs">Cliente</Label>
               {editavel ? (
                 <CustomerSearchAutocomplete
                   defaultName={cliente?.nome ?? ''}
                   placeholder="Buscar cliente por nome, CPF/CNPJ ou telefone…"
+                  forcedValue={clienteDeFora}
                   onSelect={(c) => escolherCliente(c)}
                   onClear={() => escolherCliente(null)}
                 />

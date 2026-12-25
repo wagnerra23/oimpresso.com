@@ -258,6 +258,32 @@ it('UC-CVACB-08 [V0] a medida da visita leva a bainha e o ilhós junto; o númer
     expect(array_column(json_decode((string) ($this->item)($orc->id)->acabamentos_json, true), 'base'))->toEqual([24, 48, 3]);
 });
 
+it('UC-CVFAC-15 [V0] mais uma opção nasce com a taxa da visita já paga; o outro desconto e o "repetir" não levam', function () {
+    ($this->ligar)($this->biz->id, 'visitas', 'proposta_com_opcoes', 'repetir_orcamento');
+    $id = ($this->marcar)(['taxa' => 80])->json('id');
+    ($this->api)('POST', "visitas/{$id}/medidas", ['descricao' => 'Placa', 'largura_m' => 5, 'altura_m' => 1, 'material_id' => $this->mat])->assertCreated();
+    ($this->responderTudo)($id);
+    ($this->api)('POST', "visitas/{$id}/concluir")->assertOk();
+    ($this->api)('POST', "visitas/{$id}/taxa-paga")->assertOk();
+    // 5 m² × 80 = 400 − 80 da visita paga = 320. O vendedor dá mais 20 nesta: 300.
+    $orc = (int) ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->assertJsonPath('total', '320.00')->json('orcamento_id');
+    DB::table('comvis_orcamentos')->where('id', $orc)->update(['desconto' => 100, 'total' => 300]);
+    $valores = fn (int $i) => array_map('floatval', (array) DB::table('comvis_orcamentos')->where('id', $i)->first(['desconto', 'total']));
+
+    $b = (int) ($this->api)('POST', "orcamentos/{$orc}/opcoes", ['nome' => 'Com luz'])->assertCreated()->json('id');
+    // Conta à mão: 400 − 80 = 320,00. Os 20 do vendedor eram da outra opção.
+    expect($valores($b))->toBe(['desconto' => 80.0, 'total' => 320.0]);
+    $c = (int) ($this->api)('POST', "orcamentos/{$b}/opcoes", ['nome' => 'Completa'])->assertCreated()->json('id'); // a terceira sai da segunda
+    expect($valores($c))->toBe(['desconto' => 80.0, 'total' => 320.0])->and($valores($orc))->toBe(['desconto' => 100.0, 'total' => 300.0]);
+    $r = (int) ($this->api)('POST', "orcamentos/{$orc}/repetir")->assertCreated()->json('id');
+    expect($valores($r))->toBe(['desconto' => 0.0, 'total' => 400.0]); // pedido novo não leva a visita antiga
+
+    DB::table('comvis_orcamentos')->whereIn('id', [$b, $c])->update(['status' => 'recusado', 'opcao_grupo' => null]);
+    DB::table('comvis_orcamentos')->where('id', $orc)->update(['desconto' => 0, 'total' => 400]); // tirou a taxa à mão
+    $d = (int) ($this->api)('POST', "orcamentos/{$orc}/opcoes", ['nome' => 'Outra'])->assertCreated()->json('id');
+    expect($valores($d))->toBe(['desconto' => 0.0, 'total' => 400.0]);
+});
+
 it('UC-CVVIS-10 foto do local com cotas em cima, sem mudar a foto', function () {
     ($this->ligar)($this->biz->id, 'visitas');
     $id = ($this->marcar)()->json('id');

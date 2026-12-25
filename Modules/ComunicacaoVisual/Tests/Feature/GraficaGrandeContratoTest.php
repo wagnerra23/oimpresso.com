@@ -259,6 +259,25 @@ it('UC-CVPED-02 o pedido entra como rascunho para conferir, sem OS, sem venda e 
         ->and([DB::table('comvis_os')->count(), DB::table('transactions')->count()])->toBe([$os, $vendas]);
 });
 
+it('UC-CVPED-04 o orçamento mostra quem pediu e quem já é cliente com o telefone; salvar não apaga', function () {
+    ($this->ligar)('pedido_internet');
+    $path = '/pedido-cv/'.app(PedidoPelaInternet::class)->ajustar($this->biz->id, [$this->lona])['codigo'];
+    $corpo = ['itens' => [['material_id' => $this->lona, 'largura_m' => 1, 'altura_m' => 1, 'quantidade' => 1]], 'nome' => 'Ana, da Padaria', 'telefone' => '(48) 98888-7766', 'recado' => "Com ilhós.\nLigue, telefone 123.", 'total_visto' => 50];
+    DB::table('contacts')->where('id', ($this->cliente)($this->outra->id, 'De outra empresa'))->update(['mobile' => '48988887766']);
+    $numero = $this->postJson($path, $corpo)->assertCreated()->json('numero');
+    $id = (int) DB::table('comvis_orcamentos')->where('business_id', $this->biz->id)->where('numero', $numero)->value('id');
+    $quem = fn () => \Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController::paraTela($this->biz->id, $id)['quem_pediu'];
+    expect($quem())->toBe(['nome' => 'Ana, da Padaria', 'telefone' => '(48) 98888-7766', 'recado' => "Com ilhós.\nLigue, telefone 123.", 'ja_cliente' => null]);
+
+    DB::table('contacts')->where('id', $ana = ($this->cliente)($this->biz->id, 'Padaria da Ana'))->update(['mobile' => '+55 48 98888-7766']);
+    expect($quem()['ja_cliente'])->toBe(['id' => $ana, 'nome' => 'Padaria da Ana', 'celular' => '+55 48 98888-7766']);
+    // A calculadora não manda a observação: antes, salvar apagava o nome e o telefone.
+    ($this->api)('PUT', "orcamentos/{$id}", ['data_emissao' => '2026-10-20', 'contato_id' => $ana, 'itens' => [['descricao' => 'Lona', 'largura_m' => 1, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 50]]])->assertOk();
+    expect($quem()['nome'])->toBe('Ana, da Padaria');
+    $comum = ($this->orcar)($this->biz->id, [[$this->lona, 1, 50]]);
+    expect(\Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController::paraTela($this->biz->id, $comum->id)['quem_pediu'])->toBeNull();
+});
+
 it('UC-CVPED-03 robô não grava, e a empresa tem limite de pedidos por dia', function () {
     ($this->ligar)('pedido_internet');
     $path = '/pedido-cv/'.app(PedidoPelaInternet::class)->ajustar($this->biz->id, [$this->lona])['codigo'];

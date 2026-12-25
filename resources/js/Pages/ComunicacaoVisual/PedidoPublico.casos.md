@@ -18,6 +18,8 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 | UC-CVPED-01 | Preço na hora, do servidor | must `[V0]` `[T0]` | `GraficaGrandeContratoTest` | 🧪 |
 | UC-CVPED-02 | O pedido entra para conferir | must `[V0]` | `GraficaGrandeContratoTest` | 🧪 |
 | UC-CVPED-03 | Contra abuso | must | `GraficaGrandeContratoTest` | 🧪 |
+| UC-CVPED-04 | A gráfica vê quem pediu | must `[T0]` | `GraficaGrandeContratoTest` · `cv-cliente-orcamento` | 🧪 |
+| UC-CVPED-05 | O que é à parte e o resumo do pedido | should | `cv-grafica-grande` | 🧪 |
 
 ## UC-CVPED-01 · Preço na hora, do servidor · `must` `[V0]` `[T0]`
 
@@ -37,5 +39,19 @@ Status: 🧪
 
 **Dado** um robô que preenche o campo escondido **Quando** ele envia **Então** nada é gravado. Depois de 50 pedidos no dia a página pede para falar com a gráfica.
 Teste: `GraficaGrandeContratoTest`.
+
+Status: 🧪
+
+### UC-CVPED-04 · A gráfica vê quem pediu · `must` `[T0]`
+
+**Dado** um pedido que chegou pela internet **Quando** abro o orçamento **Então** vejo o nome, o telefone e o recado, com os botões de ligar, WhatsApp e "Cadastrar como cliente" já preenchido; se o telefone já é de um cliente da empresa, a tela oferece o cadastro dele. Salvar o orçamento não apaga quem pediu. Antes nada disso aparecia, e salvar apagava.
+Teste: `GraficaGrandeContratoTest` · `tests/js/cv-cliente-orcamento.test.tsx`.
+
+Status: 🧪
+
+### UC-CVPED-05 · O que é à parte e o resumo do pedido · `should`
+
+**Dado** a página do pedido **Então** ela diz que acabamento, criação da arte, entrega e instalação são à parte **Quando** envio **Então** vejo os itens, as medidas e o total que pedi, e posso fazer outro pedido.
+Teste: `tests/js/cv-grafica-grande.test.tsx`.
 
 Status: 🧪

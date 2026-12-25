@@ -102,6 +102,24 @@ describe('pedido pela internet', () => {
     expect(JSON.parse(g.mock.calls[0]![1].body)).toMatchObject({ total_visto: 300, nome: 'Fulano', site: '' });
   });
 
+  it('UC-CVPED-05 · avisa o que é à parte e, no fim, repete os itens e o total e deixa pedir de novo', async () => {
+    vi.useFakeTimers();
+    responde({ itens: [300], total: 300 });
+    render(<PedidoPublico codigo="abc" empresa="Gráfica Teste" materiais={[{ id: 3, nome: 'Lona' }]} />);
+    expect(contrato('a-parte')?.textContent).toMatch(/Acabamento .* criação da arte.* à parte/);
+    digita('Largura (m)', '2'); digita('Altura (m)', '1.5'); digita('Quantidade', '2');
+    await act(async () => { await vi.advanceTimersByTimeAsync(600); });
+    vi.useRealTimers();
+    responde({ numero: 'ORC-9' });
+    digita('Seu nome', 'Fulano'); digita('Telefone com DDD', '48 90000-0000');
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }));
+    await waitFor(() => expect(contrato('feito')).not.toBeNull());
+    expect(contrato('feito')?.textContent).toMatch(/Lona.*2 × 2 × 1,5 m.*R\$\s300,00.*Total.*R\$\s300,00.*à parte/);
+    fireEvent.click(screen.getByRole('button', { name: 'Fazer outro pedido' }));
+    expect((screen.getByLabelText('Largura (m)') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('Seu nome') as HTMLInputElement).value).toBe('Fulano');
+  });
+
   it('UC-CVPED-02 · se o preço mudou, a recusa aparece e o pedido continua na tela', async () => {
     vi.useFakeTimers();
     responde({ itens: [50], total: 50 });

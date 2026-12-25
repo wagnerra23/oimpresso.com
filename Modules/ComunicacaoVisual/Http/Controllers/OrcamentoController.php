@@ -252,6 +252,8 @@ class OrcamentoController extends Controller
             'altera_os'        => $o->os_alterada_id !== null && $os === null
                 ? ['numero' => (string) Os::query()->where('comvis_os.business_id', $businessId)->whereKey($o->os_alterada_id)->value('numero'), 'versao' => (int) $o->versao] : null,
             'os'               => $os ? ['id' => $os->id, 'numero' => $os->numero] : null,
+            // US-COMVIS-053: nome, telefone e recado de quem pediu pela internet.
+            'quem_pediu'       => $o->getAttribute('pela_internet') ? \Modules\ComunicacaoVisual\Services\PedidoPelaInternet::quemPediu($businessId, $o->observacoes) : null,
             'cliente'          => $cliente ? ['id' => (int) $cliente->id, 'nome' => (string) $cliente->name, 'celular' => $cliente->mobile] : null,
             // US-COMVIS-032: urgência e componentes da instalação escolhidos.
             'regra_urgencia_id' => $o->regra_urgencia_id,
@@ -325,6 +327,7 @@ class OrcamentoController extends Controller
             // UC-JUNICA-38: o que havia antes, para saber se só o prazo mudou (aí o Salvar tem volta).
             $antes = self::retrato($orcamento);
             $calculado['vendedor_id'] ??= $orcamento->vendedor_id;
+            $calculado['observacoes'] ??= $orcamento->observacoes; // a calculadora não manda: quem pediu pela internet não some ao salvar
             $gravado = $this->gravador->regravar($businessId, $orcamento, $calculado);
             // UC-CVACE-04: o link aberto mostra a versão antiga; o cliente não pode aceitá-la.
             $linksFechados = app(AceiteDoOrcamento::class)->fecharLinksAbertos($businessId, (int) $orcamento->id);
