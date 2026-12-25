@@ -2146,6 +2146,7 @@ class SellPosController extends Controller
                     if (!$is_direct_sale || auth()->user()->can('sell.payments')) {
                         $turno = app(\App\Services\Sells\TurnoDoCaixa::class);
                         $pago_antes = $turno->pagoPorForma($transaction);
+                        $pagamentos_antes = $turno->pagamentosDe($transaction);
                         if ($status_before != 'final' && $transaction->status == 'final') {
                             $input['payment'] = \App\Services\Sells\TurnoDoCaixa::semTroco($input['payment'], (float) $transaction->final_total, fn ($v) => $this->transactionUtil->num_uf($v));
                         }
@@ -2162,7 +2163,7 @@ class SellPosController extends Controller
                             $turno->registrarVenda($transaction, (int) $user_id);
                         } elseif ($transaction->status == 'final') {
                             // UC-SCAIXA-20: a venda que está no turno e mudou de pagamento acerta o turno.
-                            $turno->acertar($transaction, $pago_antes, (int) $user_id);
+                            $turno->acertar($transaction, $pago_antes, (int) $user_id, $pagamentos_antes);
                         }
                     }
                 }

@@ -427,12 +427,13 @@ class TransactionPaymentController extends Controller
 
             $turno = app(\App\Services\Sells\TurnoDoCaixa::class);
             $pago_antes = $turno->pagoPorForma($transaction);
+            $como_era = clone $payment;
 
             $payment->update($inputs);
 
             // UC-SCAIXA-20: a venda que está no turno do caixa acerta o turno.
             if ($transaction->type === 'sell') {
-                $turno->acertar($transaction, $pago_antes, (int) auth()->id());
+                $turno->acertar($transaction, $pago_antes, (int) auth()->id(), [$como_era]);
             }
 
             //update payment status

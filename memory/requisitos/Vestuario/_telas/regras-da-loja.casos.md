@@ -3958,3 +3958,24 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Teste:** `tests/Feature/Domain/Loja/AcertoDoAcordoEDoAdiantamentoTest.php`
 - **Regressão que defende:** mudança de caixa para quem não ligou nada, ou vazamento entre empresas
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-787 · Venda recebida em dois caixas: apagar um pagamento mexe só no caixa dele
+- **Persona:** operadora de caixa de rede
+- **Aceite:** Dado uma venda de 100,00 da loja A com 40,00 recebidos no caixa da A e 60,00 no da B, os dois abertos · Quando alguém apaga os 40,00 · Então a gaveta da A fica com 0, a da B com 60,00 e a B deve 60,00 à A; apagados os 60,00, ninguém deve
+- **Teste:** `tests/Feature/Domain/Loja/RecebidoEmDoisCaixasTest.php`
+- **Regressão que defende:** o turno mais novo pagando pelo que entrou no outro
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-788 · Mudar valor ou forma mexe só no caixa em que o pagamento entrou
+- **Persona:** gerente
+- **Aceite:** Dado 40,00 no cartão no caixa da A e 50,00 em dinheiro no da B · Quando o cartão cai para 10,00, depois vira 30,00 em dinheiro, e a venda volta a rascunho · Então a gaveta da A vai a 10,00, 30,00 e 0, e a da B só muda quando é o pagamento dela; dois pagamentos iguais no mesmo caixa, apagado um, sai um só
+- **Teste:** `tests/Feature/Domain/Loja/RecebidoEmDoisCaixasTest.php`
+- **Regressão que defende:** saída "de cartão" num caixa que só recebeu dinheiro
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-789 · Parte recebida fora do caixa não esconde a que entrou nele
+- **Persona:** operadora de caixa
+- **Aceite:** Dado uma venda com uma parte no caixa e outra fora dele · Quando apaga a do caixa · Então a gaveta zera, com ou sem as chaves; apagar a de fora não mexe na gaveta; e, com o caixa que recebeu já fechado, o dinheiro devolvido sai do turno aberto, como sempre
+- **Teste:** `tests/Feature/Domain/Loja/RecebidoEmDoisCaixasTest.php`
+- **Regressão que defende:** gaveta esperando dinheiro que já foi devolvido
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
