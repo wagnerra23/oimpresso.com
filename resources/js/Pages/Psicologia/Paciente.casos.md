@@ -5,11 +5,13 @@ irmaos: Paciente.charter.md (lei) · Paciente.tsx (tela)
 tecnica: Caso de uso = narrativa do psicólogo e da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: registro psicológico lido por quem não é o autor quebra a Res. CFP 001/2009 e o Código de Ética; texto em claro no banco vaza em backup; resumo automático para a equipe vaza o sigilo sem decisão do psicólogo; prontuário apagado quebra a guarda de 5 anos.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar PsicologiaSigiloContratoTest e PsicologiaProntuarioContratoTest."
 related_us: [US-PSI-001, US-PSI-002, US-PSI-003, US-PSI-004, US-PSI-005]
 ---
 
+<!-- REVALIDAÇÃO 2026-12-25: UC-PSIP-07, a mensagem de gravado não repete o alerta do item 9. Os testes de Modules/Psicologia rodaram
+inteiros em MySQL 8; a tela não foi percorrida no navegador. -->
 <!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
 seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-PSIP-09; os demais UCs não mudam. -->
 

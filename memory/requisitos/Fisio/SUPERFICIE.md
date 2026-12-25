@@ -176,6 +176,7 @@ module: Fisio
 - [BookingSettings.php](../../../Modules/Fisio/Entities/BookingSettings.php)
 - [CertificadoProfissional.php](../../../Modules/Fisio/Entities/CertificadoProfissional.php)
 - [Checkin.php](../../../Modules/Fisio/Entities/Checkin.php)
+- [CifraOTextoClinico.php](../../../Modules/Fisio/Entities/Concerns/CifraOTextoClinico.php)
 - [EscopoBibliotecaFisio.php](../../../Modules/Fisio/Entities/Concerns/EscopoBibliotecaFisio.php)
 - [SemExclusaoDeDadoClinico.php](../../../Modules/Fisio/Entities/Concerns/SemExclusaoDeDadoClinico.php)
 - [Consent.php](../../../Modules/Fisio/Entities/Consent.php)
@@ -291,6 +292,7 @@ module: Fisio
 - [2026_12_04_000002_copia_pacientes_para_o_nucleo.php](../../../Modules/Fisio/Database/Migrations/2026_12_04_000002_copia_pacientes_para_o_nucleo.php)
 - [2026_12_04_100001_token_e_consentimento_apontam_para_o_paciente_do_nucleo.php](../../../Modules/Fisio/Database/Migrations/2026_12_04_100001_token_e_consentimento_apontam_para_o_paciente_do_nucleo.php)
 - [2026_12_25_000100_create_fisio_health_receipts_baixas.php](../../../Modules/Fisio/Database/Migrations/2026_12_25_000100_create_fisio_health_receipts_baixas.php)
+- [2026_12_25_120000_amplia_texto_livre_da_ficha_para_a_cifra.php](../../../Modules/Fisio/Database/Migrations/2026_12_25_120000_amplia_texto_livre_da_ficha_para_a_cifra.php)
 
 ## Seeders
 
@@ -452,6 +454,7 @@ module: Fisio
 - [AssistentePesquisaAgent.php](../../../Modules/Fisio/Ai/Agents/AssistentePesquisaAgent.php)
 - [TranscricaoDocumentoAgent.php](../../../Modules/Fisio/Ai/Agents/TranscricaoDocumentoAgent.php)
 - [CorpoClinico.php](../../../Modules/Fisio/Casts/CorpoClinico.php)
+- [TextoClinico.php](../../../Modules/Fisio/Casts/TextoClinico.php)
 - [CertificadoDaEmpresa.php](../../../Modules/Fisio/Contracts/CertificadoDaEmpresa.php)
 - [CertificadoDoProfissional.php](../../../Modules/Fisio/Contracts/CertificadoDoProfissional.php)
 - [LinkDoPortal.php](../../../Modules/Fisio/Contracts/LinkDoPortal.php)
