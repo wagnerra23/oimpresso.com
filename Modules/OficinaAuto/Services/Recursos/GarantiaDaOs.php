@@ -64,6 +64,13 @@ final class GarantiaDaOs
             if (! in_array($origem->status, ['concluida', 'entregue'], true)) {
                 throw new RegraDaOficina('O retorno só abre de uma OS concluída.');
             }
+            ServiceOrder::query()->where('business_id', $origem->business_id)->lockForUpdate()->findOrFail($origem->id); // dois cliques abrem um retorno só
+            foreach ($this->ficha->eventos((int) $origem->business_id, ['service_order_id' => (int) $origem->id, 'tipo' => 'retorno']) as $e) {
+                if (array_intersect($e->dados['itens'] ?? [], $itens) !== [] && ServiceOrder::query()->where('business_id', $origem->business_id)
+                    ->whereNotIn('status', ['concluida', 'entregue', 'cancelada'])->whereKey($e->dados['os'] ?? 0)->exists()) {
+                    throw new RegraDaOficina("O retorno deste item já está aberto na OS {$e->dados['os']}.");
+                }
+            }
             $gratis = $tipo === OsDeGarantiaDaDevolucao::RETRABALHO_GARANTIA;
             $escolhidos = $this->ficha->itens($origem)->filter(fn ($p) => in_array((int) $p->item->id, $itens, true));
             if ($escolhidos->count() !== count(array_unique($itens)) || $itens === []) {

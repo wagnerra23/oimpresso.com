@@ -38,6 +38,8 @@ use Modules\OficinaAuto\Services\VehicleLookupService;
  */
 class VehicleController extends Controller
 {
+    use Concerns\LeTexto;
+
     public function index(Request $request): Response
     {
         abort_unless(
@@ -47,8 +49,8 @@ class VehicleController extends Controller
         );
 
         $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
-        $q = $request->string('q')->trim()->toString();
-        $mostrar = $request->string('mostrar')->toString();
+        $q = $this->texto($request, 'q');
+        $mostrar = $this->texto($request, 'mostrar');
         if (! in_array($mostrar, ListaDeVeiculos::FILTROS, true)) {
             $mostrar = 'todos';
         }
