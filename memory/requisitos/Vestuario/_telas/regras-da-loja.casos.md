@@ -4021,3 +4021,10 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Teste:** `tests/js/loja-quarto-pacote.test.tsx`
 - **Regressão que defende:** telas certas no valor que levavam a pessoa ao erro
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-796 · devolver o dinheiro na hora, com a saída no caixa
+- **Persona:** operadora de caixa
+- **Aceite:** Dado `devolver_na_hora` ligada e uma venda paga de 100,00 (60,00 em dinheiro e 40,00 do saldo da cliente) · Quando devolve uma peça de 50,00 e escolhe "Devolver o dinheiro agora" · Então a cliente leva 50,00, a gaveta fica com 10,00, a devolução diz 50,00 pagos e não nasce conta a pagar; da outra peça só 10,00 podem voltar em dinheiro. Venda com valor a receber não oferece, quem não tem a permissão de pagamento não conclui, a devolução paga não se cancela e, desligada, a tela segue como era
+- **Teste:** `tests/Feature/Domain/Loja/DevolverNaHoraTest.php` e `tests/js/loja-devolver-na-hora.test.tsx`
+- **Regressão que defende:** venda em dinheiro sem cliente só podia virar "Cobrar normalmente" ou uma conta a pagar para depois
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

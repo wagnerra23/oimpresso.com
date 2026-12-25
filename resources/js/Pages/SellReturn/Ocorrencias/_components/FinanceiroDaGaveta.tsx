@@ -31,6 +31,7 @@ export interface FinanceiroGaveta {
     forma: string | null;
     vencimento: string | null;
     autorizacao: string | null;
+    no_caixa?: boolean | null;
     credito: { valor: number; usado: number; vencido: number; vence_em: string; vencido_em: string | null; cancelado: boolean } | null;
     titulo: { id: number; numero: string; vencimento: string; valor: number; aberto: number; status: string } | null;
     /** 2026-12-09: "abater" pelo modelo novo — parcela a pagar para o Financeiro agrupar. */
@@ -83,6 +84,8 @@ function DetalheDaEscolha({ e }: { e: NonNullable<FinanceiroGaveta['escolha']> }
       return <span className="text-xs text-muted-foreground">Estornado na adquirente · autorização <span className="font-mono">{e.autorizacao}</span>.</span>;
     case 'vale':
       return <span className="text-xs text-muted-foreground">Vale-troca no saldo do cliente (Adiantamento, não vence).</span>;
+    case 'devolver':
+      return <span className="text-xs text-muted-foreground">Devolvido na hora, em {e.forma}{e.no_caixa ? ', e saiu do caixa de quem recebeu' : ', com o caixa fechado: não entrou em turno nenhum'}.</span>;
     case 'cobrar':
       return <span className="text-xs text-muted-foreground">Nada mudou no contas a receber.</span>;
     default:
