@@ -3433,7 +3433,8 @@ class SellController extends Controller
                         'id' => (int) $transaction->id,
                         'invoice_no' => (string) $transaction->invoice_no,
                         'transaction_date' => (string) $transaction->transaction_date,
-                        'status' => (string) $transaction->status,
+                        // UC-SEDIT-25: orçamento e proforma chegam com o próprio nome, senão salvar os vira rascunho.
+                        'status' => (string) app(\App\Services\Sells\BaseEdicaoVendaV3::class)->daVenda($transaction)['status'],
                         'contact_id' => (int) $transaction->contact_id,
                         'location_id' => (int) $transaction->location_id,
                         'final_total' => (float) $transaction->final_total,
