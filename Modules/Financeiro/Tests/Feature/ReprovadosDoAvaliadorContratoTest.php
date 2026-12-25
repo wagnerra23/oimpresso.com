@@ -510,3 +510,24 @@ it('US-FIN-106 · G25 · trilha: um lançamento novo não apaga a falta de um re
     $lancar();
     expect(raResumo($this, 'trilha-financeira', $dados, $dono)['Situação'])->toStartWith('Alterada a partir do nº');
 })->with(['a última', 'todas', 'a última e o fecho']);
+
+it('US-FIN-106 · aviso do banco: a venda trava primeiro e a leitura dos pagamentos não segura a fila das outras vendas', function () {
+    config(['paymentgateway.lancar_pagamento_na_venda' => true]);
+    $venda = $this->transacao('sell', 100);
+    $cob = (int) DB::table('cobrancas')->insertGetId(['business_id' => $this->biz, 'gateway_external_id' => uniqid('ra'), 'tipo' => 'boleto', 'status' => 'emitida', 'valor_centavos' => 10000,
+        'vencimento' => '2031-04-20', 'origem_type' => 'sale', 'origem_id' => $venda->id, 'idempotency_key' => uniqid('ra', true), 'created_at' => now(), 'updated_at' => now()]);
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    app(\Modules\PaymentGateway\Services\ReconciliarCobrancaService::class)
+        ->marcarPaga(\Modules\PaymentGateway\Models\Cobranca::withoutGlobalScopes()->findOrFail($cob), $this->biz, 10000, new DateTimeImmutable('2031-04-15'), 'boleto'); // SUPERADMIN: teste, cobrança da própria empresa 98
+    $sql = array_map(fn ($q) => strtolower($q['query']), DB::getQueryLog());
+    DB::disableQueryLog();
+
+    // Dois avisos juntos se travavam em cruz quando esta leitura segurava a tabela (LOCK IN SHARE MODE), e um não gravava.
+    $travaVenda = array_key_first(array_filter($sql, fn ($s) => str_contains($s, '`transactions`') && str_contains($s, 'for update')));
+    $lePagamento = array_key_first(array_filter($sql, fn ($s) => str_contains($s, 'transaction_payments')));
+    expect($travaVenda)->not->toBeNull()->and($lePagamento)->toBeGreaterThan($travaVenda)
+        ->and(array_filter($sql, fn ($s) => str_contains($s, 'transaction_payments') && (str_contains($s, 'share mode') || str_contains($s, 'for share'))))->toBe([])
+        ->and((float) DB::table('transaction_payments')->where('transaction_id', $venda->id)->sum('amount'))->toBe(100.0)
+        ->and($this->situacao($venda))->toBe('paid');
+});
