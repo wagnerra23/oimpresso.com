@@ -8,6 +8,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
+use Modules\Whatsapp\Entities\Channel;
 
 /**
  * Chaves das funções novas do atendimento, por empresa, em `business.common_settings`. Tudo nasce
@@ -22,8 +23,9 @@ final class RecursosDoAtendimento
 
     /** chave => o que muda para quem usa */
     public const RECURSOS = [
-        'respostas_automaticas' => 'O menu responde sozinho, nos canais em que você o ativou',
-        'pesquisa' => 'Pesquisa de satisfação sai sozinha ao resolver a conversa',
+        'respostas_automaticas' => 'O menu responde sozinho, nos canais em que você o ativou (no WhatsApp antigo ele já responde)',
+        'pesquisa' => 'Pesquisa de satisfação sai sozinha ao resolver a conversa (no WhatsApp antigo ela já sai)',
+        'reabrir_conversa' => 'Cliente que volta a escrever reabre a conversa, e a de quem saiu da empresa volta para a fila',
         'fora_do_horario' => 'Fora do expediente, o cliente recebe quando será atendido',
         'encerrar_parada' => 'Conversa sem resposta do cliente é encerrada sozinha, com aviso antes',
         'aviso_do_chamado' => 'O cliente do WhatsApp é avisado quando o chamado dele termina',
@@ -73,6 +75,21 @@ final class RecursosDoAtendimento
     public function ligado(int $businessId, string $recurso): bool
     {
         return in_array($recurso, $this->ligados($businessId), true);
+    }
+
+    /**
+     * Menu e pesquisa já saíam no canal antigo (Baileys) antes de existir chave: lá continuam como estavam,
+     * e quem decide é o menu ativo no canal. Nos outros canais, só na empresa que ligou.
+     */
+    public function respondeSozinho(int $businessId, string $recurso, ?string $tipoDoCanal): bool
+    {
+        return $tipoDoCanal === Channel::TYPE_WHATSAPP_BAILEYS || $this->ligado($businessId, $recurso);
+    }
+
+    /** Quem distribui precisa da conversa de volta na fila; e o e-mail, que é canal novo, nunca foi de outro jeito. */
+    public function reabre(int $businessId, bool $porEmail = false): bool
+    {
+        return $porEmail || $this->ligado($businessId, 'reabrir_conversa') || $this->ligado($businessId, 'distribuicao');
     }
 
     /** @return list<string> */

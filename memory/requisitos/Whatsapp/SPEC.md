@@ -2302,7 +2302,7 @@ WhatsMeow (ADR 0204). Casos de uso: UC-CXU-31, UC-CXU-34 e UC-CXU-35 em
 `Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/Index.casos.md`.
 
 **Critérios de aceite:**
-1. Mensagem do cliente reabre conversa resolvida ou arquivada; mensagem da equipe, histórico e reação não.
+1. Mensagem do cliente reabre conversa resolvida ou arquivada, na empresa que ligou `reabrir_conversa` ou a distribuição (o e-mail sempre reabre); mensagem da equipe, histórico e reação não.
 2. O filtro de fila é aplicado antes da página, com a mesma regra da etiqueta de fila mostrada na conversa.
 3. Resposta pronta sai pelo canal da conversa; se não saiu, nada muda na conversa e a tela avisa.
 

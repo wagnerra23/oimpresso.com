@@ -72,8 +72,8 @@ final class CicloDoAtendimento
     }
 
     /**
-     * A conversa é de quem saiu da empresa: volta para a fila na hora. De quem está ausente ou sem o canal: ao
-     * começar outro atendimento, a fila distribui, se a empresa ligou. Se ninguém pegou, a equipe é avisada.
+     * A conversa é de quem saiu da empresa: volta para a fila na hora, se a empresa ligou. De quem está ausente ou sem
+     * o canal: ao começar outro atendimento, a fila distribui, se a empresa ligou. Se ninguém pegou, a equipe é avisada.
      */
     private function semQuemAtenda(int $biz, int $conversaId, bool $novo): void
     {
@@ -85,10 +85,12 @@ final class CicloDoAtendimento
         }
         $pessoa = \App\User::query()->where('business_id', $biz)->find($dono);
         $saiu = $pessoa === null || $pessoa->status !== 'active';
-        if (! $saiu && ! $novo) {
+        $recursos = app(RecursosDoAtendimento::class);
+        $solta = $saiu && $recursos->reabre($biz);
+        if (! $solta && ! $novo) {
             return; // no meio de um atendimento, quem avisa é o prazo
         }
-        if ($saiu || app(RecursosDoAtendimento::class)->ligado($biz, 'distribuicao')) {
+        if ($solta || $recursos->ligado($biz, 'distribuicao')) {
             $c->forceFill(['assigned_user_id' => null])->save();
             app(Distribuicao::class)->distribuir($biz, $conversaId);
             $c->refresh();
@@ -96,7 +98,7 @@ final class CicloDoAtendimento
         if ($c->assigned_user_id === null || (int) $c->assigned_user_id === $dono) {
             $filas = app(Filas::class);
             $slug = $filas->slugDaConversa($biz, $conversaId, $c->queue_override);
-            $supervisor = $filas->regras($biz, $slug)['supervisor_id'] ?? app(RecursosDoAtendimento::class)->ajuste($biz, 'supervisor_id');
+            $supervisor = $filas->regras($biz, $slug)['supervisor_id'] ?? $recursos->ajuste($biz, 'supervisor_id');
             $membros = array_diff($filas->daEmpresa($biz)[(string) $slug]->members ?? [], [$dono]);
             app(Avisos::class)->avisar($biz, [$supervisor, ...$membros], Avisos::SEM_QUEM_ATENDA, ($c->contact_name ?: 'Um cliente').' escreveu e '.($saiu ? 'quem atendia não está mais aqui' : 'quem atende está ausente'), $conversaId);
         }
@@ -171,7 +173,9 @@ final class CicloDoAtendimento
     {
         $estado = DB::table('whatsapp_bot_menu_sessoes')->where('business_id', $biz)->where('conversation_id', $conversaId)->value('estado');
         if (in_array($estado, ['aguardando_opcao', 'aguardando_nome'], true)) {
-            return app(RecursosDoAtendimento::class)->ligado($biz, 'respostas_automaticas');
+            $tipo = DB::table('conversations')->join('channels', 'channels.id', '=', 'conversations.channel_id')->where('conversations.business_id', $biz)->where('conversations.id', $conversaId)->value('channels.type');
+
+            return app(RecursosDoAtendimento::class)->respondeSozinho($biz, 'respostas_automaticas', $tipo);
         }
         if (! config('robo_whatsapp.enabled', false)) {
             return false;

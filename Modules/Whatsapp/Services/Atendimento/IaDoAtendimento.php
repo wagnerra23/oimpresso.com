@@ -6,7 +6,6 @@ namespace Modules\Whatsapp\Services\Atendimento;
 
 use App\Contracts\Artigos\ArtigosDaBase;
 use App\Contracts\Ia\LimiteDeIa;
-use App\Support\Privacy\PiiRedactor;
 use App\User;
 use Modules\Whatsapp\Ai\Agents\InboxAssistAgent;
 use Modules\Whatsapp\Entities\Conversation;
@@ -82,7 +81,7 @@ final class IaDoAtendimento
     /** Se o redator falhar, a chamada falha junto: melhor sem IA do que com o CPF lá fora. */
     private static function limpar(string $texto): string
     {
-        return app(PiiRedactor::class)->redact((string) DadosSensiveis::esconder($texto));
+        return DadosSensiveis::paraIa($texto);
     }
 
     private function ultimoPedido(Conversation $c): string

@@ -106,6 +106,17 @@ final class RegistroDeAtendimento
     /** @param array{assunto?: ?string, solucao?: ?string, respostas?: ?array<string, mixed>} $como */
     public function encerrar(int $biz, int $conversaId, ?int $userId, array $como = []): ?int
     {
+        return DB::transaction(function () use ($biz, $conversaId, $userId, $como) {
+            // Conversa travada: dois cliques em Encerrar contam um atendimento.
+            DB::table('conversations')->where('business_id', $biz)->where('id', $conversaId)->lockForUpdate()->value('id');
+
+            return $this->encerrarTravada($biz, $conversaId, $userId, $como);
+        });
+    }
+
+    /** @param array{assunto?: ?string, solucao?: ?string, respostas?: ?array<string, mixed>} $como */
+    private function encerrarTravada(int $biz, int $conversaId, ?int $userId, array $como): ?int
+    {
         $agora = $this->horario->agora($biz);
         $a = $this->aberto($biz, $conversaId);
         if ($a === null) {

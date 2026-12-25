@@ -213,6 +213,8 @@ export interface CaixaUnifMessage {
   media_mime?: string | null;
   media_size_bytes?: number | null;
   media_filename?: string | null;
+  /** Assunto do e-mail. */
+  subject?: string | null;
   media_transcription?: string | null;
   media_download_status?: 'pending' | 'downloading' | 'success' | 'failed_permanent' | null;
 }

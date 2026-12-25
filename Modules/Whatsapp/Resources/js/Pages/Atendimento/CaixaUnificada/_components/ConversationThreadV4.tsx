@@ -520,6 +520,7 @@ export default function ConversationThreadV4({
                         )}
                       </a>
                     )}
+                    {m.subject && <b data-testid="assunto-do-email">{m.subject}</b>}
                     {/* Body texto (caption ou só texto) */}
                     {(m.body && m.body !== '[imagem]' && m.body !== '[vídeo]' && m.body !== '[áudio]' && m.body !== '[documento]') && (
                       <span>{m.body}</span>

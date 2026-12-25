@@ -403,7 +403,8 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
                 }
                 $convUpdate['status'] = $ehNota
                     ? $conversation->status
-                    : \Modules\Whatsapp\Entities\Conversation::statusQuandoOClienteEscreve($conversation->status ?? null, $msg['type'] ?? 'text');
+                    : \Modules\Whatsapp\Entities\Conversation::statusQuandoOClienteEscreve($conversation->status ?? null, $msg['type'] ?? 'text',
+                        app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->reabre($this->businessId));
             }
             \DB::table('conversations')->where('id', $convId)->update($convUpdate);
         }

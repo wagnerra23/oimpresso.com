@@ -67,7 +67,7 @@ class CsatResponseParser
         return preg_match('/avalio|dou/iu', $m[1]) === 1 || trim($m[3]) !== '' || self::soOpiniao($m[4]) ? (int) $m[2] : null;
     }
 
-    private const NOTA = '/^((?:(?:a\s+|minha\s+)*nota(?:\s+(?:é|e|eh))?|avalio(?:\s+(?:com|em))?|dou)?\s*:?)\s*([1-5])(?![0-9])(\s*\/\s*5)?(?!\s*[\/,.:]?\d)(.*)$/isu';
+    private const NOTA = '/^((?:(?:a\s+|minha\s+)*nota(?:\s+(?:é|e|eh))?|avalio(?:\s+(?:com|em))?|dou)?\s*:?)\s*([1-5])(?![0-9])(\s*\/\s*5|\s+estrelas?\b)?(?!\s*[\/,.:]?\d)(.*)$/isu';
 
     /** Elogio ou queixa sobre o atendimento que acabou. */
     private const OPINIAO = '/^(?:obrigad[oa]s?|obg|vlw|valeu|agrade\w+|ok|bom|boa|bons|boas|[óo]tim\w+|excelentes?|perfeit\w*|show|top|gost\w+|ador\w+|amei|parab[ée]ns|super|r[áa]pid\w*|[áa]ge?is?|[áa]gil|demor\w+|lent\w+|p[ée]ssim\w+|ruim|ruins|horr[íi]ve\w+|regular\w*|razo[áa]ve\w+|mediano|(?:in)?satisfeit\w+|educad\w+|atencios\w+|simp[áa]tic\w+|prestativ\w+|eficient\w+|resolvid\w+|resolveu|resolveram)$/iu';
@@ -77,7 +77,8 @@ class CsatResponseParser
 
     private static function soOpiniao(string $texto): bool
     {
-        if (str_contains($texto, '?')) {
+        // "4, não foi resolvido" é o problema que continua, não opinião.
+        if (str_contains($texto, '?') || preg_match('/\bn[ãa]o\s+(?:\w+\s+)?(?:resolv|funciono)/iu', $texto) === 1) {
             return false;
         }
         $texto = (string) preg_replace(['/\b(?:bom\s+dia|boa\s+(?:tarde|noite))\b/iu', '/\bn[ãa]o\s+(?=gost|foi|achei|recomend)/iu'], ' ', $texto);

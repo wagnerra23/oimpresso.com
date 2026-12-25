@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-24"
 ---
 
+> ⚠️ **2026-12-25 (G-6) — mudou comportamento.** O que mudava para todas as empresas virou chave: reabrir a conversa e soltar a de quem
+> saiu (UC-CXU-31, 86) só na empresa que ligou; menu e pesquisa seguem como estavam no WhatsApp antigo (UC-CXU-36, 40). O assunto do
+> e-mail aparece (UC-CXU-94) e telefone sem DDD não vai à IA (UC-CXU-71). Executado: MySQL e vitest locais. Os demais UCs não foram reexecutados.
+
 > ⚠️ **2026-12-24, segundo toque (G-6) — mudou comportamento.** Atendimento completo (US-WA-335): UC-CXU-30, 32, 33, 36 a 50, 53 a 58,
 > 60 a 65 e 70 a 84; os do painel (52, 59, 66 a 69) estão em `../Painel/Index.casos.md`. Função nova nasce desligada por empresa.
 > Executado: MySQL local `CasosDoAtendimentoTest` e vitest local. Os UCs anteriores não foram reexecutados.
@@ -315,7 +319,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-31 · Cliente que volta a escrever reabre a conversa
 - **Persona:** atendente que resolveu a conversa de manhã; à tarde o cliente escreve que o erro voltou.
-- **Aceite:** Dado uma conversa resolvida ou arquivada · Quando o cliente manda mensagem · Então ela volta a `open` e conta como não lida; resposta da equipe pelo celular, histórico reenviado e reação ("joinha") não reabrem.
+- **Aceite:** Dado a função "reabre a conversa" ligada (ou a distribuição) e uma conversa resolvida ou arquivada · Quando o cliente manda mensagem · Então ela volta a `open` e conta como não lida · Sem ligar, a situação não muda · resposta da equipe pelo celular, histórico reenviado e reação ("joinha") não reabrem.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — os casos `UC-CXU-31 · …`.
 - **Regressão que defende:** nenhuma entrada de mensagem mexia na situação. A arquivada sumia da lista e do app com o cliente esperando.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -355,9 +359,9 @@ last_run: "2026-12-24"
 - **Regressão que defende:** falha de envio marcava a conversa como respondida.
 - **Status: 🧪** — MySQL local 2026-12-24.
 
-## UC-CXU-36 · Menu e robô só respondem na empresa que ligou
+## UC-CXU-36 · Menu e robô só respondem na empresa que ligou, e no canal antigo seguem como estavam
 - **Persona:** dono que ainda não ligou nada.
-- **Aceite:** Dado menu e robô configurados · Quando a função está desligada, ou a trava de envio está ligada · Então nada sai · Ligada e com a trava aberta, o menu responde, em qualquer canal · A nota da pesquisa não recebe menu.
+- **Aceite:** Dado menu e robô configurados · Quando a função está desligada, ou a trava de envio está ligada · Então nada sai · Ligada e com a trava aberta, o menu responde, em qualquer canal · No WhatsApp antigo (Baileys), menu ativo e pesquisa já saíam sem chave e continuam saindo · A nota da pesquisa não recebe menu.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-36 · …`.
 - **Regressão que defende:** o conserto do menu não pode fazer nenhuma empresa responder sozinha.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -385,7 +389,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-40 · A pesquisa sai ao resolver e a nota é gravada
 - **Persona:** gestor que acompanha a satisfação.
-- **Aceite:** Dado a pesquisa ligada · Quando resolvo · Então ela sai pelo canal da conversa e a nota de 1 a 5 é gravada sem reabrir · Mensagem que começa com número e pede algo ("1 atendente por favor") não vira nota e volta para a fila · Nota com pedido junto grava a nota e reabre.
+- **Aceite:** Dado a pesquisa ligada · Quando resolvo · Então ela sai pelo canal da conversa e a nota de 1 a 5 ("5", "5 estrelas") é gravada sem reabrir · Mensagem que começa com número e pede algo ("1 atendente por favor", "4 não foi resolvido") não vira nota e volta para a fila · Nota com pedido junto grava a nota e reabre.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-40 · …`.
 - **Regressão que defende:** a pesquisa não saía no canal em uso.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -658,7 +662,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-86 · Cliente que volta não espera por quem não está
 - **Persona:** cliente de um atendente que saiu ou está ausente.
-- **Aceite:** Dado que o responsável saiu da empresa · Então a conversa volta para a fila na hora · Dado que está ausente · Então a fila entrega a outra pessoa, se a empresa ligou, ou a equipe é avisada.
+- **Aceite:** Dado que o responsável saiu da empresa e a função está ligada · Então a conversa volta para a fila na hora; sem ligar, fica com ele e a equipe é avisada uma vez · Dado que está ausente · Então a fila entrega a outra pessoa, se a empresa ligou, ou a equipe é avisada.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-86 · …`.
 - **Regressão que defende:** a conversa reabria com quem não ia responder, e ninguém sabia.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -700,7 +704,7 @@ last_run: "2026-12-24"
 
 ## UC-CXU-94 · O e-mail do cliente vira conversa · `[T0]`
 - **Persona:** cliente que prefere e-mail.
-- **Aceite:** Dado a função ligada e um canal de e-mail com a chave do serviço · Quando o e-mail chega assinado · Então vira conversa, ligada ao cliente do cadastro da própria empresa, com os anexos aceitos · A resposta volta no mesmo assunto e na mesma linha do e-mail do cliente · Sem assinatura certa, nada entra · Resposta automática não abre atendimento.
+- **Aceite:** Dado a função ligada e um canal de e-mail com a chave do serviço · Quando o e-mail chega assinado · Então vira conversa, ligada ao cliente do cadastro da própria empresa, com o assunto à vista e os anexos aceitos, contando uma não lida por e-mail · Dois e-mails juntos de quem nunca escreveu entram na mesma conversa · A assinatura de um pedido não serve para outro texto · A resposta volta no mesmo assunto e na mesma linha do e-mail do cliente · Sem assinatura certa, nada entra · Resposta automática não abre atendimento.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-94 · …`.
 - **Regressão que defende:** função nova; o e-mail só saía, não chegava.
 - **Status: 🧪** — MySQL e vitest locais 2026-12-24. O serviço de e-mail é simulado.

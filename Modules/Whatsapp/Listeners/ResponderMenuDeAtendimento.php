@@ -23,8 +23,8 @@ class ResponderMenuDeAtendimento
         if (app(AssistenteVirtual::class)->assume($event->message)) {
             return; // US-WA-333: o canal é do assistente virtual
         }
-        // Em qualquer canal, o menu só fala na empresa que ligou a função. O assistente tem a chave dele.
-        if (app(RecursosDoAtendimento::class)->ligado((int) $event->message->business_id, 'respostas_automaticas')) {
+        // No canal antigo o menu segue como estava; nos outros, só na empresa que ligou. O assistente tem a chave dele.
+        if (app(RecursosDoAtendimento::class)->respondeSozinho((int) $event->message->business_id, 'respostas_automaticas', $event->message->provider)) {
             app(MenuDeAtendimento::class)->processar($event->message);
         }
     }

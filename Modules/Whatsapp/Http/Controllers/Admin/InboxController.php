@@ -430,6 +430,7 @@ class InboxController extends Controller
             'provider' => $m->provider,
             'type' => $m->type,
             'body' => DadosSensiveis::paraTela((int) $m->business_id, $m->body),
+            'subject' => DadosSensiveis::paraTela((int) $m->business_id, $m->subject),
             'status' => $m->status,
             'failed_reason' => $m->failed_reason,
             'sender_kind' => $m->sender_kind,

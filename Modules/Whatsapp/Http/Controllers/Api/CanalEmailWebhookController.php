@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -55,6 +56,12 @@ class CanalEmailWebhookController extends Controller
         $texto = trim($this->texto($r, 'stripped-text')) ?: trim($this->texto($r, 'body-plain'));
         $assunto = trim((string) preg_replace('/\s+/', ' ', $this->texto($r, 'subject')));
         $id = $cabecalhos['message-id'] ?? sha1($de.$assunto.$texto.$this->texto($r, 'timestamp'));
+        // O código do pedido vale para um e-mail só: quem copiar a assinatura não manda outro texto com ela.
+        $usado = 'atendimento.email.'.$canal->id.'.'.sha1($this->texto($r, 'timestamp').$this->texto($r, 'token'));
+        $este = sha1($de.$assunto.$texto.$id);
+        if (! Cache::add($usado, $este, 2 * self::VALE_POR_SEGUNDOS) && Cache::get($usado) !== $este) {
+            return response()->json(['error' => 'invalid_signature'], 401);
+        }
         $anexos = $this->anexos($r);
         $resultado = $recebimento->receber($canal, new MensagemRecebida(
             remetenteExterno: $de, idNoProvedor: $id, texto: mb_substr($texto !== '' ? $texto : ($assunto !== '' ? $assunto : '(e-mail sem texto)'), 0, 15000),
@@ -146,7 +153,7 @@ class CanalEmailWebhookController extends Controller
         $nome = mb_substr(basename(str_replace('\\', '/', mb_scrub($a->getClientOriginalName()))), 0, 180) ?: 'anexo';
         $mime = (string) $a->getMimeType(); // pelo conteúdo, não pelo que o remetente disse
         if (! in_array($mime, Message::MEDIA_MIME_WHITELIST, true) || $a->getSize() > Message::MEDIA_MAX_SIZE_BYTES) {
-            $recebimento->receber($canal, new MensagemRecebida(remetenteExterno: $de, idNoProvedor: $id, texto: "Anexo não guardado, tipo ou tamanho não aceito: {$nome}", tipo: 'email'));
+            $recebimento->receber($canal, new MensagemRecebida(remetenteExterno: $de, idNoProvedor: $id, texto: "Anexo não guardado, tipo ou tamanho não aceito: {$nome}", tipo: 'email', eAnexo: true));
 
             return;
         }
@@ -154,7 +161,7 @@ class CanalEmailWebhookController extends Controller
         $tipo = match (true) {
             str_starts_with($mime, 'image/') => 'image', str_starts_with($mime, 'audio/') => 'audio', str_starts_with($mime, 'video/') => 'video', default => 'document',
         };
-        if ($recebimento->receber($canal, new MensagemRecebida(remetenteExterno: $de, idNoProvedor: $id, texto: null, tipo: $tipo, urlDaMidia: $caminho, mimeDaMidia: $mime)) !== 'gravada') {
+        if ($recebimento->receber($canal, new MensagemRecebida(remetenteExterno: $de, idNoProvedor: $id, texto: null, tipo: $tipo, urlDaMidia: $caminho, mimeDaMidia: $mime, eAnexo: true)) !== 'gravada') {
             return;
         }
         Storage::disk(config('whatsapp.media.disk', 'public'))->put($caminho, (string) file_get_contents($a->getRealPath()));

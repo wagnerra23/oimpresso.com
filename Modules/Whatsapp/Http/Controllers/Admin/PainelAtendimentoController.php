@@ -184,7 +184,7 @@ class PainelAtendimentoController extends Controller
         $biz = $this->biz();
         $d = $r->validate([
             'contact_id' => ['required', 'integer', Rule::exists('contacts', 'id')->where('business_id', $biz)], 'nome' => ['required', 'string', 'max:80'], 'horas_por_mes' => ['nullable', 'numeric', 'between:0,1000'],
-            'prazo_minutos' => ['nullable', 'integer', 'between:1,43200'], 'inicio' => ['required', 'date'], 'fim' => ['nullable', 'date', 'after_or_equal:inicio'],
+            'prazo_minutos' => ['nullable', 'integer', 'between:1,43200'], 'inicio' => ['bail', 'required', 'string', 'date'], 'fim' => ['bail', 'nullable', 'string', 'date', is_string($r->input('inicio')) ? 'after_or_equal:inicio' : 'date'],
         ]);
         DB::transaction(function () use ($biz, $d) {
             DB::table('whatsapp_contratos_de_suporte')->where('business_id', $biz)->where('contact_id', $d['contact_id'])->where('ativo', true)->update(['ativo' => false, 'updated_at' => now()]);

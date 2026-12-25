@@ -121,7 +121,7 @@ class ChannelRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $v): void {
-            $type = $this->input('type');
+            $type = is_string($this->input('type')) ? $this->input('type') : null;
             $identifier = $this->extractIdentifier($type);
 
             if ($identifier === null || $identifier === '') {

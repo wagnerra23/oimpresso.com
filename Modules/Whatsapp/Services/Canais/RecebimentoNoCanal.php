@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Whatsapp\Services\Canais;
 
 use App\Scopes\ScopeByBusiness;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Log;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
@@ -46,6 +47,17 @@ class RecebimentoNoCanal
 
     /** @return 'gravada'|'repetida'|'bloqueada'|'vazia'|'canal_nao_suportado' */
     public function receber(Channel $canal, MensagemRecebida $m): string
+    {
+        try {
+            return $this->gravar($canal, $m);
+        } catch (UniqueConstraintViolationException) {
+            // Dois recados juntos de cliente novo: o outro já abriu a conversa, este entra nela.
+            return $this->gravar($canal, $m);
+        }
+    }
+
+    /** @return 'gravada'|'repetida'|'bloqueada'|'vazia'|'canal_nao_suportado' */
+    private function gravar(Channel $canal, MensagemRecebida $m): string
     {
         if (! in_array($canal->type, self::TIPOS_SUPORTADOS, true)) {
             return 'canal_nao_suportado';
@@ -101,7 +113,7 @@ class RecebimentoNoCanal
             'last_message_at' => $agora,
             'last_inbound_at' => $m->enviadaPorNos ? $conversa->last_inbound_at : $agora,
             'last_outbound_at' => $m->enviadaPorNos ? $agora : $conversa->last_outbound_at,
-            'unread_count' => (int) $conversa->unread_count + ($m->enviadaPorNos ? 0 : 1),
+            'unread_count' => (int) $conversa->unread_count + ($m->enviadaPorNos || $m->eAnexo ? 0 : 1),
             'status' => $m->enviadaPorNos ? $conversa->status : $conversa->situacaoDepoisDe($m->tipo, $m->texto),
         ])->save();
 

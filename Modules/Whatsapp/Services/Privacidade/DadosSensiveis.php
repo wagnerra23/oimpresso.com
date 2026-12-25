@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Privacidade;
 
+use App\Support\Privacy\PiiRedactor;
 use Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
 
 /**
@@ -28,6 +29,12 @@ final class DadosSensiveis
         return self::senhas($texto);
     }
 
+    /** O texto que pode sair para a IA: sem cartão, senha, documento, e-mail nem telefone. */
+    public static function paraIa(string $texto): string
+    {
+        return app(PiiRedactor::class)->redact(self::semTelefone((string) self::esconder($texto)));
+    }
+
     /** O texto como a tela mostra: escondido só na empresa que ligou a função. */
     public static function paraTela(int $businessId, ?string $texto): ?string
     {
@@ -47,7 +54,20 @@ final class DadosSensiveis
         $texto = (string) preg_replace('/\b('.self::PALAVRA.')(\s+é\s+)(?!•)(?!(?:o|a|os|as|um|uma|que|muito|essa|esta|esse|este|aquela|igual|a)\b)\S{3,}/iu', '$1$2••••••', $texto);
         $texto = (string) preg_replace('/\b('.self::PALAVRA.')((?:\s+(?!(?:pedidos?|notas?|nf\S*|boletos?|vendas?|chamados?|telefones?|cnpj|cpf|os|protocolo|cliente|c[óo]digo)\b)[^\s\d•]+){0,5}\s+)'.$parece.'/iu', '$1$2••••••', $texto);
 
+        // "login admin senha admin": com o usuário ao lado, a palavra depois de "senha" é a senha, mesmo sem número.
+        $texto = (string) preg_replace('/\b((?:login|usu[áa]rio|user)\s*[:=]?\s*(?!(?:com|sem|esqueceu|perdeu|trocou|n[ãa]o|nova)\b)[^\s:=]{3,}\s*[,\/-]?\s*(?:e\s+)?(?:'.self::PALAVRA.')\s*[:=]?\s*)(?!•)\S{3,}/iu', '$1••••••', $texto);
+
         return (string) preg_replace('/(?<!\S)'.$parece.'(\s+(?:é|e|eh)\s+(?:a\s+)?(?:minha\s+|nova\s+)?(?:'.self::PALAVRA.')\b)/iu', '••••••$1', $texto);
+    }
+
+    /**
+     * Telefone sem DDD ("98888-7777", "9 8888 7777", "3333-4445") ou com zero antes do DDD. Fica aqui, e não no
+     * redator geral, porque só na conversa com o cliente um número assim é quase sempre telefone.
+     */
+    public static function semTelefone(string $texto): string
+    {
+        return (string) preg_replace_callback('/(?<![\d.,\/-])(?:\(?0?\d{2}\)?[ .-]*)?(?:9[ .-]?\d{4}[ .-]?\d{4}|[2-5]\d{3}[ .-]\d{4})(?![\d\/]|[.,]\d)/',
+            fn (array $m) => preg_match('/^(?:19|20)\d{2}[ .-](?:19|20)\d{2}$/', $m[0]) === 1 ? $m[0] : '[REDACTED:PHONE]', $texto);
     }
 
     private static function luhn(string $n): bool

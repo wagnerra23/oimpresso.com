@@ -14,8 +14,8 @@ use Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
 
 /**
  * Pesquisa de satisfação ao resolver a conversa: uma pergunta, nota de 1 a 5. A resposta é lida por
- * {@see CsatResponseParser}. Sai em qualquer canal que envia texto, só na empresa que ligou a função
- * `pesquisa` e com a trava de envio aberta para o número ({@see EnvioAutomatico}).
+ * {@see CsatResponseParser}. No canal antigo sai como sempre saiu; nos outros, só na empresa que ligou a
+ * função `pesquisa`. Em todos, com a trava de envio aberta para o número ({@see EnvioAutomatico}).
  *
  * Multi-tenant Tier 0 (ADR 0093): roda na fila, sem sessão; a empresa é a da conversa.
  */
@@ -25,17 +25,13 @@ class CsatDispatcher
 
     public function __construct(private readonly RecursosDoAtendimento $recursos, private readonly EnvioAutomatico $automatico) {}
 
-    /**
-     * @param  bool  $daEntrega  pesquisa de depois da entrega, que tem chave própria na venda; no canal antigo ela basta
-     * @return ?CsatResponse a pesquisa que espera nota, ou null se não saiu
-     */
-    public function dispatchOnResolve(Conversation $conv, int $resolvedBy, bool $daEntrega = false): ?CsatResponse
+    /** @return ?CsatResponse a pesquisa que espera nota, ou null se não saiu */
+    public function dispatchOnResolve(Conversation $conv, int $resolvedBy): ?CsatResponse
     {
         $biz = (int) $conv->business_id;
         // SUPERADMIN: fila sem sessão; empresa explícita em todas as consultas.
-        $canalAntigo = Channel::query()->withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $biz)->where('id', $conv->channel_id)
-            ->value('type') === Channel::TYPE_WHATSAPP_BAILEYS;
-        if (! $this->recursos->ligado($biz, 'pesquisa') && ! ($daEntrega && $canalAntigo)) {
+        $tipo = Channel::query()->withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $biz)->where('id', $conv->channel_id)->value('type');
+        if (! $this->recursos->respondeSozinho($biz, 'pesquisa', $tipo)) {
             return null;
         }
 

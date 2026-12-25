@@ -7,7 +7,6 @@ namespace Modules\Whatsapp\Services\BotMenu;
 use App\Contracts\Artigos\ArtigosDaBase;
 use App\Contracts\Ia\LimiteDeIa;
 use App\Contracts\Motor\AtendenteDoCliente;
-use App\Support\Privacy\PiiRedactor;
 use Illuminate\Support\Facades\DB;
 use Modules\Whatsapp\Ai\Agents\InboxAssistAgent;
 use Modules\Whatsapp\Services\Privacidade\DadosSensiveis;
@@ -66,11 +65,12 @@ final class AtendenteComArtigos implements AtendenteDoCliente
         $r = trim((string) $this->limite->usar($businessId, 'atendimento.robo', fn () => (string) $agente->prompt($agente->promptRobo($texto, $artigos))));
         // A IA diz em qual artigo se apoiou; sem isso, ou com número que não existe, não vale como resposta.
         $usado = preg_match('/^\s*ARTIGO\s+(\d+)\s*:?\s*(.+)$/su', $r, $m) === 1 ? ($artigos[(int) $m[1] - 1] ?? null) : null;
-        if ($usado === null || trim($m[2]) === '') {
+        $resposta = trim((string) preg_replace('/^[\s:.-]+/u', '', $m[2] ?? ''));
+        if ($usado === null || preg_match('/\p{L}{2}/u', $resposta) !== 1) {
             return $this->naoSei($artigos);
         }
 
-        return $this->diz('conversa', trim($m[2])."\n\nFonte: ".$usado['titulo'].$this->endereco($businessId, $usado['id'])."\nSe não resolver, escreva ATENDENTE.", null, ['artigos' => [$usado['id']]]);
+        return $this->diz('conversa', $resposta."\n\nFonte: ".$usado['titulo'].$this->endereco($businessId, $usado['id'])."\nSe não resolver, escreva ATENDENTE.", null, ['artigos' => [$usado['id']]]);
     }
 
     /** @param list<array{id: int, titulo: string}> $artigos @return array{texto: string, desfecho: 'pessoa', motivo: string|null, dados: array<string, mixed>} */
@@ -88,7 +88,7 @@ final class AtendenteComArtigos implements AtendenteDoCliente
 
     private function limpar(string $texto): string
     {
-        return app(PiiRedactor::class)->redact((string) DadosSensiveis::esconder($texto));
+        return DadosSensiveis::paraIa($texto);
     }
 
     /**
