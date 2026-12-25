@@ -6,6 +6,8 @@ namespace Modules\Financeiro\Services\Rotinas;
 
 use App\User;
 use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
+use Modules\Financeiro\Models\Titulo;
 
 /** Medição de um contrato (US-FIN-101): lança a conta da parte medida e, à parte, a garantia que fica para o fim. Não passa do saldo. */
 final class Medicao extends Rotina
@@ -32,7 +34,23 @@ final class Medicao extends Rotina
 
     private static function medido(int $contrato): int
     {
-        return self::centavos(DB::table('fin_medicoes')->where('contrato_id', $contrato)->sum('valor'));
+        // A medição cuja conta foi cancelada deixa de contar: o valor volta a faltar medir.
+        return self::centavos(DB::table('fin_medicoes as m')->join('fin_titulos as t', fn ($j) => $j->on('t.id', '=', 'm.titulo_id')->on('t.business_id', '=', 'm.business_id'))
+            ->where('m.contrato_id', $contrato)->where('t.status', '!=', 'cancelado')->whereNull('t.deleted_at')->sum('m.valor'));
+    }
+
+    /** Cancelada a conta da medição, a garantia dela, se ainda não foi paga, sai junto. */
+    public static function vigiar(): void
+    {
+        Titulo::updated(function (Titulo $t): void {
+            if (! $t->wasChanged('status') || $t->status !== 'cancelado' || empty($t->metadata['medicao']) || ! DB::table('fin_medicoes')->where('business_id', $t->business_id)->where('titulo_id', $t->id)->exists()) {
+                return;
+            }
+            // SUPERADMIN: a empresa é a da própria conta.
+            Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $t->business_id)->where('id', '!=', $t->id)->where('status', 'aberto')
+                ->where('metadata->contrato_id', $t->metadata['contrato_id'])->where('metadata->medicao', $t->metadata['medicao'])->get()
+                ->each(fn (Titulo $g) => $g->fill(['status' => 'cancelado', 'updated_by' => $t->updated_by])->save());
+        });
     }
 
     public function previa(int $biz, array $d, User $quem): array
@@ -51,7 +69,7 @@ final class Medicao extends Rotina
         [$c, $valor, $garantia, $venc, $saldo, $n] = $this->conta($biz, $d);
         $p = $this->contatoDaEmpresa($biz, $c->contato_id);
         $conta = fn (int $v, string $quando, string $oque) => $this->lancar($biz, $c->tipo, $v, (string) ($p->name ?: $p->supplier_business_name), $quando, $quem, ['cliente_id' => $p->id, 'competencia_mes' => now()->format('Y-m'),
-            'plano_conta_id' => $c->plano_conta_id, 'observacoes' => "Contrato {$c->numero}, {$oque}", 'metadata' => ['contrato_id' => (int) $c->id]]);
+            'plano_conta_id' => $c->plano_conta_id, 'observacoes' => "Contrato {$c->numero}, {$oque}", 'metadata' => ['contrato_id' => (int) $c->id, 'medicao' => $n]]);
         $t = $conta($valor - $garantia, $venc->toDateString(), "medição {$n}");
         if ($garantia > 0) {
             $conta($garantia, (string) $c->fim, "garantia da medição {$n}");

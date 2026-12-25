@@ -2801,6 +2801,40 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.
 
 
+### US-FIN-106 · O que a avaliação de 24/12/2026 reprovou — **P0**
+
+> owner: — · priority: p0 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/BaixaManual.php` · `Modules/Financeiro/Services/RateioService.php` · `Modules/Financeiro/Listeners/LancarParteDoParceiro.php` · `Modules/Financeiro/Services/Rotinas/Medicao.php` · `Modules/Financeiro/Services/Rotinas/ResultadoRecebido.php` · `Modules/Financeiro/Services/Recursos/MesFechado.php` · `Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Conciliacao/CartaoNoExtrato.php` · `Modules/Financeiro/Services/Rotinas/ConciliarCartao.php` · `Modules/Financeiro/Services/Rotinas/ComissaoPorFaixa.php` · `app/Services/Sells/ClienteEmAtraso.php` · `app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php` · `Modules/PaymentGateway/Services/ReconciliarCobrancaService.php` · `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ReprovadosDoAvaliadorContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nada já gravado muda.
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Venda de 100,00, recebidos 40,00 no Financeiro, desfeito, 100,00 recebidos na venda | venda paga e 40,00 ainda a cobrar | nada em aberto: o pedaço desfeito volta para a conta de onde saiu |
+| Conta de 90,00 dividida entre centros e editada para 120,00 | os centros somam 90,00 | somam 120,00, na mesma proporção |
+| Mês com venda 1.000,00, compra 200,00 e despesa 300,00, tudo pago | resultado pelo recebido 800,00 | 500,00 |
+| Boleto de 200,00 emitido antes de ligar a divisão com parceiro | despesa de 25,00 que não houve | nenhuma; o dividido usa o percentual da emissão |
+| Medição de 600,00 cancelada num contrato de 1.000,00 | falta medir 400,00 | 1.000,00, e a garantia dela é cancelada junto |
+| Compra de 1.000,00 com 50,00 de imposto retido e 950,00 pagos | parcial para sempre | paga |
+| Cartão de 140,00 no débito a 1,5%, depósito de 137,90 | a linha do extrato ficava esperando | conciliada, com 2,10 de taxa como despesa paga |
+
+**Para todos, sem função a ligar:**
+- Boleto da venda pago no mesmo instante em que alguém a recebe em dinheiro: a venda de 100,00 ficava com 200,00 e sem aviso. Agora fica com 100,00, e o segundo pagamento vai para "Pagamentos sem destino".
+- Baixa com data antes de 2000 ou mais de um ano à frente é recusada com aviso.
+
+**Aceite:**
+- [x] Mês fechado: cancelar em lote, trocar plano em lote e mexer direto na conta bancária são recusados.
+- [x] Alçada: subir um pagamento antigo, adiantar ao fornecedor sem conta e trocar o favorecido depois de aprovada pedem aprovação; quem pediu não aprova.
+- [x] Com contas por loja, a pessoa de uma loja só vê e mexe nas dela também pelas rotinas; as que somam a empresa toda somem para ela.
+- [x] Trilha: apagar as últimas linhas, ou todas, é acusado.
+- [x] Orçamento de cliente atrasado não vira venda a prazo.
+- [x] Boletos em lote: a conta com cobrança sai da lista, e a próxima aparece.
+- [x] Cobradores, vendedores e lojas de mesmo nome são linhas separadas.
+- [x] Multi-tenant Tier 0: toda leitura nova filtra a empresa.
+
 ### US-FIN-105 · Resultado do mês para quem decide, desligado por empresa — **P1**
 
 > owner: — · priority: p1 · status: done · type: story

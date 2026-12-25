@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 724 arquivos em 21 papéis.
+**Total mapeado:** 727 arquivos em 21 papéis.
 
 ## Controllers — 31
 
@@ -69,7 +69,7 @@ module: Financeiro
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 - [ChaveDaEmpresa.php](../../../Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php)
 
-## Services — 146
+## Services — 148
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -81,6 +81,7 @@ module: Financeiro
 - [CobrancaAbertaDoTitulo.php](../../../Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php)
 - [CobrancaDasVendas.php](../../../Modules/Financeiro/Services/CobrancaDasVendas.php)
 - [CobrancaNoFinanceiro.php](../../../Modules/Financeiro/Services/CobrancaNoFinanceiro.php)
+- [CartaoNoExtrato.php](../../../Modules/Financeiro/Services/Conciliacao/CartaoNoExtrato.php)
 - [ConciliacaoComBaixa.php](../../../Modules/Financeiro/Services/Conciliacao/ConciliacaoComBaixa.php)
 - [RegrasConciliacaoService.php](../../../Modules/Financeiro/Services/Conciliacao/RegrasConciliacaoService.php)
 - [ConferenciaDoDinheiro.php](../../../Modules/Financeiro/Services/ConferenciaDoDinheiro.php)
@@ -163,6 +164,7 @@ module: Financeiro
 - [ChequeRecebido.php](../../../Modules/Financeiro/Services/Rotinas/ChequeRecebido.php)
 - [ComissaoDoMes.php](../../../Modules/Financeiro/Services/Rotinas/ComissaoDoMes.php)
 - [ComissaoPorFaixa.php](../../../Modules/Financeiro/Services/Rotinas/ComissaoPorFaixa.php)
+- [ConciliarCartao.php](../../../Modules/Financeiro/Services/Rotinas/ConciliarCartao.php)
 - [ConferirCartao.php](../../../Modules/Financeiro/Services/Rotinas/ConferirCartao.php)
 - [ConferirComContador.php](../../../Modules/Financeiro/Services/Rotinas/ConferirComContador.php)
 - [ConfirmarDadosBancarios.php](../../../Modules/Financeiro/Services/Rotinas/ConfirmarDadosBancarios.php)
@@ -544,9 +546,9 @@ module: Financeiro
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Index.casos.md)
 - [Novo.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Novo.casos.md)
 
-## Testes (Pest) — 184
+## Testes (Pest) — 185
 
-- 176 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
+- 177 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
 - 2 em [Modules/Financeiro/Tests/Feature/Advisor/](../../../Modules/Financeiro/Tests/Feature/Advisor)
 - 1 em [Modules/Financeiro/Tests/Support/](../../../Modules/Financeiro/Tests/Support)
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)

@@ -36,6 +36,7 @@ use Modules\Financeiro\Services\Recursos\AjudaNoLancamento;
 use Modules\Financeiro\Services\Recursos\ContasReservadas;
 use Modules\Financeiro\Services\Recursos\DividaPerdida;
 use Modules\Financeiro\Services\Recursos\DesfazerBaixa;
+use Modules\Financeiro\Services\Recursos\MesFechado;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 use Modules\Financeiro\Services\Recursos\SoDinheiro;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
@@ -731,8 +732,13 @@ class UnificadoController extends Controller
                 if (! $ok) {
                     throw ValidationException::withMessages(['payload.plano_conta_id' => 'Plano de contas inválido pra este business.']);
                 }
-                $count = $this->titulos($businessId)->whereIn('id', $ids)
-                    ->update(['plano_conta_id' => $planoId, 'updated_by' => $request->user()->id]);
+                // Conta a conta, e não num UPDATE só: a trava do mês fechado e a trilha olham cada uma.
+                $count = DB::transaction(function () use ($businessId, $ids, $planoId, $request): int {
+                    $titulos = $this->titulos($businessId)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+                    $titulos->each(fn (Titulo $t) => $t->fill(['plano_conta_id' => $planoId, 'updated_by' => $request->user()->id])->save());
+
+                    return $titulos->count();
+                });
                 $auditar($count, 0.0);
 
                 return back()->with('success', "$count lançamentos movidos de plano de contas em lote.");
@@ -760,7 +766,7 @@ class UnificadoController extends Controller
                 if ($elegiveis->isNotEmpty()) {
                     // A trava se repete no UPDATE: baixa gravada entre a leitura e a escrita
                     // não deixa o título ser cancelado com pagamento.
-                    $count = $this->titulos($businessId)
+                    $count = DB::transaction(fn () => $this->titulos($businessId)
                         ->whereIn('id', $elegiveis->pluck('id')->all())
                         ->whereNotIn('status', ['quitado', 'cancelado'])
                         ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as b')
@@ -770,7 +776,11 @@ class UnificadoController extends Controller
                             ->whereNotExists(fn ($e) => $e->from('fin_titulo_baixas as e')
                                 ->where('e.business_id', $businessId)
                                 ->whereColumn('e.estorno_de_id', 'b.id')))
-                        ->update(['status' => 'cancelado', 'updated_by' => $request->user()->id]);
+                        ->orderBy('id')->lockForUpdate()->get()
+                        ->each(function (Titulo $t) use ($businessId, $request): void {
+                            app(MesFechado::class)->exigirAberto($businessId, [$t->getAttribute('competencia_mes')]);
+                            $t->fill(['status' => 'cancelado', 'updated_by' => $request->user()->id])->save();
+                        })->count());
                 }
                 $auditar($count, $total);
                 $puladosStatus = count($ids) - $livres->count();
@@ -947,6 +957,11 @@ class UnificadoController extends Controller
             return $repetida;
         }
 
+        // Um campo com lista no lugar de um valor é pedido adulterado: recusa, em vez de erro da tela.
+        $request->validate(array_fill_keys(['valor_baixa', 'meio_pagamento', 'conta_bancaria_id', 'data_baixa'], [
+            'nullable', fn (string $campo, mixed $v, \Closure $falha) => is_array($v) ? $falha('Recarregue a página e tente de novo.') : null,
+        ]));
+
         if ($titulo->status === 'quitado' || $titulo->status === 'cancelado') {
             return back()->with('error', 'Titulo ja '.$titulo->status.'. Nao pode receber baixa.');
         }
@@ -993,7 +1008,8 @@ class UnificadoController extends Controller
             $meio = 'transferencia';
         }
 
-        $request->validate(['data_baixa' => 'nullable|date'], ['data_baixa.date' => 'Informe uma data válida.']);
+        $request->validate(['data_baixa' => ['nullable', 'date', 'after_or_equal:2000-01-01', 'before_or_equal:'.now()->addYear()->toDateString()]],
+            ['data_baixa.date' => 'Informe uma data válida.', 'data_baixa.after_or_equal' => 'Confira o ano da data.', 'data_baixa.before_or_equal' => 'Confira o ano da data.']);
         $dataBaixa = $request->filled('data_baixa')
             ? $request->date('data_baixa')->toDateString()
             : now()->toDateString();
@@ -1381,8 +1397,9 @@ class UnificadoController extends Controller
     public function sugerirValor(Request $request): JsonResponse
     {
         $businessId = (int) session('user.business_id');
-        $contraparte = trim($request->string('contraparte', '')->toString());
-        $tipo = $request->string('tipo', '')->toString();
+        $texto = fn (string $campo): string => is_scalar($request->input($campo)) ? trim((string) $request->input($campo)) : '';
+        $contraparte = $texto('contraparte');
+        $tipo = $texto('tipo');
 
         if ($contraparte === '' || ! in_array($tipo, ['receber', 'pagar'], true)) {
             return response()->json(['count' => 0, 'ultimo_valor' => null, 'media_valor' => null]);
@@ -1424,7 +1441,7 @@ class UnificadoController extends Controller
     public function buscarCliente(Request $request): JsonResponse
     {
         $businessId = (int) session('user.business_id');
-        $q = trim($request->string('q', '')->toString());
+        $q = is_scalar($request->input('q')) ? trim((string) $request->input('q')) : '';
 
         if (mb_strlen($q) < 2) {
             return response()->json(['contacts' => []]);
@@ -1584,7 +1601,7 @@ class UnificadoController extends Controller
             $lifecycleRaw = [];
         }
         $lifecycle = array_values(array_unique(array_filter(
-            array_map('strval', $lifecycleRaw),
+            array_map('strval', array_filter($lifecycleRaw, 'is_scalar')),
             fn ($x) => in_array($x, $lifecycleValidos, true)
         )));
 
@@ -2415,7 +2432,7 @@ class UnificadoController extends Controller
         }
 
         // forceFill: aprovacao_status não está no $fillable do Titulo; update() a descartava.
-        $titulo->forceFill(['aprovacao_status' => 'pendente'])->save();
+        $titulo->pedirAprovacao((int) $request->user()->id)->save();
 
         return back()->with('success', 'Título marcado pra aprovação.');
     }

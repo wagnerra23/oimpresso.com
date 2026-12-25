@@ -18,6 +18,12 @@ final class ContasDaLoja
     {
     }
 
+    /** A pessoa só enxerga parte das lojas: o que soma a empresa inteira não é dela. */
+    public function limitada(int $businessId, ?User $quem): bool
+    {
+        return $quem !== null && $this->recursos->ligado($businessId, 'por_loja') && $quem->permitted_locations($businessId) !== 'all';
+    }
+
     /**
      * @param  Builder<Titulo>  $q
      * @return Builder<Titulo>

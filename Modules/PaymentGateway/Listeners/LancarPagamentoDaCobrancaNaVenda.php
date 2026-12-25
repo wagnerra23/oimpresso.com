@@ -193,9 +193,11 @@ final class LancarPagamentoDaCobrancaNaVenda
                     $desconto = $this->descontoDePontualidade($cob, min($naVenda, $falta, (int) $cob->valor_centavos), $lancado, $event);
                 }
             }
+            // Lê o que está gravado agora, e não a foto do começo da transação: outro pagamento pode ter entrado no meio.
+            $agora = DB::connection()->getDriverName() === 'mysql' ? ' LOCK IN SHARE MODE' : '';
             $cabe = (bool) DB::selectOne(
                 'SELECT (t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, -tp.amount)) FROM transaction_payments tp
-                    WHERE tp.transaction_id = t.id AND tp.business_id = t.business_id), 0)) >= CAST(? AS DECIMAL(22,4)) AS cabe
+                    WHERE tp.transaction_id = t.id AND tp.business_id = t.business_id'.$agora.'), 0)) >= CAST(? AS DECIMAL(22,4)) AS cabe
                  FROM transactions t WHERE t.id = ? AND t.business_id = ?',
                 [$valor, $venda->id, $biz],
             )->cabe;

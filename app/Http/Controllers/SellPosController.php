@@ -3410,6 +3410,12 @@ class SellPosController extends Controller
                     ->with('status', $output);
             }
 
+            // US-FIN-101: a mesma trava da venda nova, só na empresa que ligou.
+            $atraso = app(\App\Services\Sells\ClienteEmAtraso::class)->recusaDaConversao($transaction);
+            if ($atraso !== null) {
+                return redirect()->back()->with('status', ['success' => 0, 'msg' => $atraso]);
+            }
+
             DB::beginTransaction();
             //Check if there is a open register, if no then redirect to Create Register screen.
             if (!$is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {

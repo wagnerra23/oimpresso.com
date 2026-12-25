@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services\Recursos;
 
+use App\AccountTransaction;
 use App\Transaction;
 use App\TransactionPayment;
 use Illuminate\Database\Eloquent\Model;
@@ -86,9 +87,27 @@ final class MesFechado
         $vigia(TituloBaixa::class, 'data_baixa', ['valor_baixa', 'juros', 'multa', 'desconto']);
         $vigia(Transaction::class, 'transaction_date', ['final_total', 'status', 'type'], fn (Transaction $t) => in_array($t->type, ['sell', 'purchase', 'expense', 'sell_return', 'purchase_return'], true));
         $vigia(TransactionPayment::class, 'paid_on', ['amount', 'method']);
+
+        // Depósito, retirada e transferência direto na conta: a linha não guarda a empresa, quem guarda é a conta.
+        $daConta = function (AccountTransaction $m, bool $sempre): void {
+            if (auth()->guest() || (! $sempre && $m->exists && ! self::mudou($m, ['amount', 'type', 'operation_date']))) {
+                return;
+            }
+            $biz = (int) DB::table('accounts')->where('id', $m->getAttribute('account_id'))->value('business_id');
+            if ($biz > 0) {
+                app(self::class)->exigirAberto($biz, [$m->getRawOriginal('operation_date'), $m->getAttributes()['operation_date'] ?? now()->toDateString()]);
+            }
+        };
+        AccountTransaction::saving(fn (AccountTransaction $m) => $daConta($m, false));
+        AccountTransaction::deleting(fn (AccountTransaction $m) => $daConta($m, true));
     }
 
     private static bool $pagando = false;
+
+    public static function estaPagando(): bool
+    {
+        return self::$pagando;
+    }
 
     /** A baixa em partes tira do título o que foi pago: é pagamento de hoje, não mudança da conta antiga. */
     public static function pagando(\Closure $fazer): mixed

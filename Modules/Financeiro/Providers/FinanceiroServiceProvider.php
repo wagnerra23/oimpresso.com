@@ -115,6 +115,8 @@ class FinanceiroServiceProvider extends ServiceProvider
         \Modules\Financeiro\Services\Recursos\AlcadaDePagamento::vigiar(); // US-FIN-101
         \Modules\Financeiro\Services\Recursos\Trilha::vigiar();
         \Modules\Financeiro\Services\Recursos\SaldoPelaBaixa::vigiar(); // US-FIN-104
+        \Modules\Financeiro\Services\RateioService::vigiar(); // US-FIN-100: a divisão acompanha o valor
+        \Modules\Financeiro\Services\Rotinas\Medicao::vigiar();
         \App\Transaction::observe(\Modules\Financeiro\Observers\TransactionObserver::class);
         \App\TransactionPayment::observe(\Modules\Financeiro\Observers\TransactionPaymentObserver::class);
         // ADR 0183 — observa cash_registers pra detectar fechamento e disparar event

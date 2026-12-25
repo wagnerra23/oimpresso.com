@@ -204,7 +204,7 @@ class FinanceiroLancamentoAcoesController extends Controller
                 return $this->estado('Este pagamento já foi aprovado.');
             }
             // forceFill: as colunas de aprovação ficam fora do $fillable de propósito.
-            $t->forceFill(['aprovacao_status' => 'pendente', 'aprovado_by' => null, 'aprovado_at' => null, 'aprovacao_motivo' => null])->save();
+            $t->pedirAprovacao((int) $user->id)->save();
             $this->historico($t, $user, 'Aprovação pedida');
 
             return null;
@@ -715,6 +715,7 @@ class FinanceiroLancamentoAcoesController extends Controller
      */
     private function cancelar(Titulo $t, User $user, ?string $motivo): void
     {
+        app(\Modules\Financeiro\Services\Recursos\MesFechado::class)->exigirAberto((int) $t->business_id, [$t->getAttribute('competencia_mes')]);
         $meta = (array) ($t->metadata ?? []);
         $meta['motivo_exclusao'] = $motivo;
         $meta['status_antes_exclusao'] = (string) $t->status;

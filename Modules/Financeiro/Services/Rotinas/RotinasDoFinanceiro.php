@@ -6,6 +6,7 @@ namespace Modules\Financeiro\Services\Rotinas;
 
 use App\User;
 use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Services\Recursos\ContasDaLoja;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 
 /** As rotinas que existem, quais a pessoa vê e a gravação de uma: uma vez por envio, e só o que a prévia mostrou (US-FIN-100). */
@@ -17,7 +18,7 @@ final class RotinasDoFinanceiro
         ChequeRecebido::class, ChequeDestino::class, Promessa::class, Reajuste::class, ComissaoDoMes::class,
         Orcamento::class, FecharMes::class, ReabrirMes::class, Emprestimo::class, Aplicacao::class, Antecipacao::class,
         DefinirCobrador::class, BloqueioPorAtraso::class, Alcada::class, DadosBancarios::class, ConfirmarDadosBancarios::class, LoteDePagamentos::class,
-        BoletosEmLote::class, TaxasDoCartao::class, ConferirCartao::class, RegraDoExtrato::class, ContaEmMoeda::class, AtualizarCambio::class,
+        BoletosEmLote::class, TaxasDoCartao::class, ConferirCartao::class, ConciliarCartao::class, RegraDoExtrato::class, ContaEmMoeda::class, AtualizarCambio::class,
         NovoContrato::class, Medicao::class, Protesto::class, ConvidarEmpresa::class, AceitarConvite::class,
         PausarLembretes::class, ComissaoPorFaixa::class, DevolverPix::class, BoletosRecebidos::class, BancoDeReserva::class, DividirRecebimento::class,
         ExportarContas::class, ChaveDeIntegracao::class, AcessoDoContador::class, AvisoDoDia::class,
@@ -26,7 +27,13 @@ final class RotinasDoFinanceiro
         ResultadoMesAMes::class, AbrirLinhaDoResultado::class, ConferirComContador::class, MesFechadoContraAgora::class, ReguaPorGrupo::class, ReservarConta::class,
     ];
 
-    public function __construct(private readonly RecursosDoFinanceiro $recursos)
+    /** As que só mexem em contas escolhidas na lista, e a lista respeita a loja. As outras somam ou mostram a empresa toda. */
+    private const DA_LOJA = [
+        Renegociar::class, ReterImposto::class, Reembolso::class, DividirEntreCentros::class, ChequeRecebido::class, Promessa::class, Antecipacao::class,
+        LoteDePagamentos::class, BoletosEmLote::class, Protesto::class,
+    ];
+
+    public function __construct(private readonly RecursosDoFinanceiro $recursos, private readonly ContasDaLoja $lojas)
     {
     }
 
@@ -35,7 +42,7 @@ final class RotinasDoFinanceiro
     {
         $ligadas = $this->recursos->daEmpresa($biz);
         $saida = [];
-        foreach (self::TODAS as $classe) {
+        foreach ($this->lojas->limitada($biz, $quem) ? self::DA_LOJA : self::TODAS as $classe) {
             $r = app($classe);
             if (($ligadas[$r->chave()] ?? false) && collect($r->permissoes())->contains(fn (string $p) => $quem->can($p))) {
                 $saida[self::nomeCurto($classe)] = $r;
@@ -79,9 +86,10 @@ final class RotinasDoFinanceiro
     }
 
     /** @return list<array{resumo: string, quem: string, quando: string}> */
-    public function historico(int $biz, string $nome): array
+    public function historico(int $biz, string $nome, ?User $quem = null): array
     {
         return DB::table('fin_rotinas_feitas as f')->leftJoin('users as u', 'u.id', '=', 'f.user_id')->where('f.business_id', $biz)->where('f.rotina', $nome)
+            ->when($this->lojas->limitada($biz, $quem), fn ($q) => $q->where('f.user_id', $quem?->id))
             ->orderByDesc('f.id')->limit(10)->get(['f.resumo', 'u.first_name', 'f.created_at'])
             ->map(fn ($f) => ['resumo' => (string) $f->resumo, 'quem' => (string) $f->first_name, 'quando' => \Carbon\Carbon::parse($f->created_at)->format('d/m/Y H:i')])->all();
     }

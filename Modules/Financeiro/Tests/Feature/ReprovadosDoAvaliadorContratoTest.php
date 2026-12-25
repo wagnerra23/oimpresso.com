@@ -1,0 +1,360 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__.'/../Support/rotinas.php';
+
+use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo;
+use Modules\Financeiro\Services\LancamentoDeTitulo;
+use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
+use Modules\PaymentGateway\Events\CobrancaPaga;
+use Tests\Support\CenarioDoDinheiro;
+
+/**
+ * US-FIN-106 — o que a avaliação de 24/12/2026 reprovou: dinheiro que saía errado, controle que dava para contornar e
+ * função que parava na metade. Empresa 98, fictícia; a vizinha é a 99. Banco simulado.
+ *
+ * @covers-us US-FIN-106
+ */
+uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
+
+beforeEach(function () {
+    $this->travelTo('2031-04-15 10:00:00');
+    $this->prepararDinheiro();
+    $this->conta = (int) DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->orderByDesc('id')->value('id');
+    $this->viz = (int) $this->seededSupportClientTenant()->id;
+});
+afterEach(fn () => $this->travelBack());
+
+function raPessoa(object $t, array $permissoes = []): User
+{
+    return $t->usuarioComPermissoes(['financeiro.dashboard.view', 'business_settings.access', 'financeiro.titulo.aprovar', 'access_all_locations', ...$permissoes], $t->seededTenant());
+}
+
+/** @return array<string, string> */
+function raResumo(object $t, string $rotina, array $dados = [], $quem = null): array
+{
+    return array_column(rfPrevia($t, $rotina, $dados, $quem)->assertOk()->json('resumo'), 1, 0);
+}
+
+function raEmAberto(object $t, $venda): float
+{
+    $raiz = (int) $t->tituloDe($venda)->id;
+
+    return round((float) DB::table('fin_titulos')->where('business_id', $t->biz)->whereIn('status', ['aberto', 'parcial'])->where(fn ($q) => $q->where('id', $raiz)->orWhere('titulo_pai_id', $raiz))->sum('valor_aberto'), 2);
+}
+
+it('US-FIN-106 · P11 · recebi 40 de 100, desfiz e recebi 100 na venda: não sobra nada a cobrar', function (bool $d2) {
+    \Modules\Financeiro\Services\RegrasDreDaEmpresa::definir($this->biz, 'd2', $d2);
+    rfLigar($this, 'estornar_na_tela');
+    $venda = $this->transacao('sell', 100);
+    $id = (int) $this->tituloDe($venda)->id;
+    $this->baixarTitulo($id, ['valor_baixa' => 40, 'conta_bancaria_id' => $this->conta])->assertSessionHas('success');
+    $pedaco = (int) DB::table('fin_titulos')->where('titulo_pai_id', $id)->value('id');
+    expect(rfT($id)->aberto)->toBe(60.0)->and($this->situacao($venda))->toBe('partial');
+
+    $this->como()->post("/financeiro/unificado/{$pedaco}/estornar", ['motivo' => 'Conta errada'])->assertSessionHas('success');
+    expect(rfT($id)->total)->toBe(100.0)->and(rfT($id)->aberto)->toBe(100.0)->and(rfT($id)->status)->toBe('aberto')
+        ->and(rfT($pedaco)->status)->toBe('cancelado')->and(raEmAberto($this, $venda))->toBe(100.0)->and($this->situacao($venda))->toBe('due')
+        ->and(DB::table('fin_titulo_baixas')->where('titulo_id', $pedaco)->count())->toBe(2); // nada se apaga
+
+    $this->pagarNaOrigem($venda, '100,00')->assertRedirect();
+    expect($this->situacao($venda))->toBe('paid')->and(raEmAberto($this, $venda))->toBe(0.0);
+})->with([false, true]);
+
+it('US-FIN-106 · P11 · desfazer a parte depois que o resto entrou deixa em aberto só ela, e a venda recebe', function () {
+    \Modules\Financeiro\Services\RegrasDreDaEmpresa::definir($this->biz, 'd2', true);
+    rfLigar($this, 'estornar_na_tela', 'centros_de_custo');
+    $venda = $this->transacao('sell', 100);
+    $id = (int) $this->tituloDe($venda)->id;
+    [$a, $b] = array_map(fn (string $n) => (int) DB::table('fin_centros_custo')->insertGetId(['business_id' => $this->biz, 'codigo' => $n.uniqid(), 'nome' => $n, 'ativo' => true, 'created_at' => now(), 'updated_at' => now()]), ['A', 'B']);
+    app(\Modules\Financeiro\Services\RateioService::class)->salvar(Titulo::findOrFail($id), $this->biz, 'percentual', [['centro_custo_id' => $a, 'percentual' => '70'], ['centro_custo_id' => $b, 'percentual' => '30']]);
+    $this->baixarTitulo($id, ['valor_baixa' => 40, 'conta_bancaria_id' => $this->conta])->assertSessionHas('success');
+    $pedaco = (int) DB::table('fin_titulos')->where('titulo_pai_id', $id)->value('id');
+    $this->pagarNaOrigem($venda, '60,00')->assertRedirect();
+    expect($this->situacao($venda))->toBe('paid');
+
+    $this->como()->post("/financeiro/unificado/{$pedaco}/estornar", ['motivo' => 'Conta errada'])->assertSessionHas('success');
+    expect(raEmAberto($this, $venda))->toBe(40.0)->and($this->situacao($venda))->toBe('partial')
+        ->and(DB::table('fin_titulo_rateios')->where('titulo_id', $id)->orderBy('id')->pluck('valor')->map(fn ($v) => (float) $v)->all())->toBe([70.0, 30.0]);
+    $this->pagarNaOrigem($venda, '40,00')->assertRedirect();
+    expect(raEmAberto($this, $venda))->toBe(0.0)->and($this->situacao($venda))->toBe('paid');
+});
+
+it('US-FIN-106 · M01 · G19 · a conta dividida muda de 90 para 120 e os centros acompanham', function () {
+    rfLigar($this, 'centros_de_custo', 'resultado_por_centro');
+    $plano = rfPlano($this, 'despesa');
+    $id = rfTitulo($this, 'pagar', 90, ['plano_conta_id' => $plano]);
+    [$a, $b] = array_map(fn (string $n) => (int) DB::table('fin_centros_custo')->insertGetId(['business_id' => $this->biz, 'codigo' => $n.uniqid(), 'nome' => 'RA '.$n, 'ativo' => true, 'created_at' => now(), 'updated_at' => now()]), ['A', 'B']);
+    app(\Modules\Financeiro\Services\RateioService::class)->salvar(Titulo::findOrFail($id), $this->biz, 'percentual', [['centro_custo_id' => $a, 'percentual' => '66.6667'], ['centro_custo_id' => $b, 'percentual' => '33.3333']]);
+    $this->eu->assignRole(Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Admin#'.$this->biz, 'guard_name' => 'web'], ['business_id' => $this->biz])); // de quem não é dono, o valor espera confirmação
+    $this->como()->put("/financeiro/unificado/{$id}", ['cliente_descricao' => 'Pessoa RF', 'vencimento' => '2031-04-10', 'plano_conta_id' => $plano, 'valor_total' => 120])->assertSessionHasNoErrors();
+    expect(rfT($id)->total)->toBe(120.0)->and(DB::table('fin_titulo_rateios')->where('titulo_id', $id)->orderBy('id')->pluck('valor')->map(fn ($v) => (float) $v)->all())->toBe([80.0, 40.0]);
+    $gasto = collect(rfPrevia($this, 'resultado-por-centro', ['mes' => '2031-04', 'por' => 'centro'])->json('linhas'))->whereIn('0', ['RA A', 'RA B'])->pluck('2')->all();
+    expect($gasto)->toBe(['R$ 80,00', 'R$ 40,00']);
+});
+
+it('US-FIN-106 · M53 · a despesa paga em Despesas entra no resultado pelo recebido', function () {
+    rfLigar($this, 'resultado_recebido');
+    $antes = raResumo($this, 'resultado-recebido', ['mes' => '2031-04'])['Resultado pelo recebido'];
+    $n = fn (string $v) => (float) strtr($v, ['R$ ' => '', '.' => '', ',' => '.']);
+    $this->pagarNaOrigem($this->transacao('sell', 1000), '1000,00')->assertRedirect();
+    $this->pagarNaOrigem($this->transacao('purchase', 200), '200,00')->assertRedirect();
+    $this->pagarNaOrigem($this->transacao('expense', 300), '300,00')->assertRedirect();
+    expect(round($n(raResumo($this, 'resultado-recebido', ['mes' => '2031-04'])['Resultado pelo recebido']) - $n($antes), 2))->toBe(500.0);
+});
+
+it('US-FIN-106 · G12 · só a cobrança que foi ao banco dividida gera a parte do parceiro, pela divisão dela', function () {
+    rfLigar($this, 'dividir_recebimento');
+    rfFazer($this, 'dividir-recebimento', ['parceiro' => 'Parceiro RA', 'carteira' => '11111111-2222-3333-4444-555555555555', 'percentual' => 12.5], raPessoa($this))->assertSessionHas('success');
+    $core = (int) DB::table('fin_contas_bancarias')->where('id', $this->conta)->value('account_id');
+    $cred = Modules\PaymentGateway\Models\PaymentGatewayCredential::query()->create(['business_id' => $this->biz, 'gateway_key' => 'asaas', 'ambiente' => 'sandbox', 'config_json' => ['api_key' => 'x'], 'conta_bancaria_id' => $core, 'ativo' => true]);
+    $cobrar = fn (?array $payload) => (int) DB::table('cobrancas')->insertGetId(['business_id' => $this->biz, 'payment_gateway_credential_id' => $cred->id, 'tipo' => 'boleto', 'status' => 'paga', 'valor_centavos' => 20000, 'vencimento' => '2031-04-10',
+        'idempotency_key' => 'ra-'.uniqid(), 'payload_gateway' => $payload === null ? null : json_encode($payload), 'created_at' => now(), 'updated_at' => now()]);
+    $parte = function (int $cob): array {
+        $aviso = new CobrancaPaga($cob, $this->biz, 20000, new DateTimeImmutable('2031-04-14'), 'boleto', new DateTimeImmutable('2031-04-14'));
+        app(Modules\Financeiro\Listeners\LancarParteDoParceiro::class)->handle($aviso);
+
+        return DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem_chave', "divisao:{$cob}")->pluck('valor_total')->map(fn ($v) => (float) $v)->all();
+    };
+    expect($parte($cobrar(null)))->toBe([])->and($parte($cobrar(['id' => 'pay_1'])))->toBe([])
+        ->and($parte($cobrar(['split' => [['walletId' => 'w', 'percentualValue' => 10]]])))->toBe([20.0]); // a regra de hoje é 12,5: vale a da emissão
+});
+
+it('US-FIN-106 · G06 · medição cancelada volta a faltar medir, e a garantia dela sai junto', function () {
+    rfLigar($this, 'contratos');
+    $f = $this->novoContato('supplier');
+    rfFazer($this, 'novo-contrato', ['numero' => 'CT-RA', 'tipo' => 'pagar', 'pessoa' => $f, 'objeto' => 'Obra', 'valor' => 1000, 'retencao' => 5, 'fim' => '2031-12-31'])->assertSessionHas('success');
+    $c = (int) DB::table('fin_contratos')->where('numero', 'CT-RA')->value('id');
+    $medir = fn (float $v) => rfFazer($this, 'medicao', ['contrato' => $c, 'valor' => $v, 'vencimento' => '2031-05-10'])->assertSessionHas('success');
+    $medir(600);
+    $t = (int) DB::table('fin_medicoes')->where('contrato_id', $c)->value('titulo_id');
+    $this->como()->post('/financeiro/unificado/bulk', ['action' => 'cancelar', 'ids' => [$t]])->assertSessionHas('success');
+    expect(DB::table('fin_titulos')->where('cliente_id', $f)->pluck('status')->all())->toBe(['cancelado', 'cancelado'])
+        ->and(raResumo($this, 'medicao', ['contrato' => $c, 'valor' => 1000, 'vencimento' => '2031-06-10'])['Falta depois'])->toBe('R$ 0,00');
+    $medir(600);
+    expect(DB::table('fin_medicoes')->where('contrato_id', $c)->orderBy('id')->pluck('numero')->map(fn ($n) => (int) $n)->all())->toBe([1, 2]);
+});
+
+it('US-FIN-106 · M59 · mês fechado: cancelar e trocar o plano em lote, e mexer direto na conta, são recusados', function () {
+    rfLigar($this, 'fechar_mes');
+    [$receita, $outra] = [rfPlano($this, 'receita'), rfPlano($this, 'receita', 'Outro RA')];
+    $t = rfTitulo($this, 'receber', 1500, ['competencia_mes' => '2031-03', 'emissao' => '2031-03-10', 'plano_conta_id' => $receita]);
+    rfFazer($this, 'fechar-mes', ['mes' => '2031-03'])->assertSessionHas('success');
+    $lote = fn (string $acao, array $p = []) => $this->como()->post('/financeiro/unificado/bulk', ['action' => $acao, 'ids' => [$t], 'payload' => $p]);
+    $lote('cancelar')->assertSessionHasErrors('mes_fechado');
+    $lote('plano_conta', ['plano_conta_id' => $outra])->assertSessionHasErrors('mes_fechado');
+    expect(rfT($t)->status)->toBe('aberto')->and((int) DB::table('fin_titulos')->where('id', $t)->value('plano_conta_id'))->toBe($receita);
+    $conta = (int) DB::table('fin_contas_bancarias')->where('id', $this->conta)->value('account_id');
+    $depositar = fn (string $dia) => App\AccountTransaction::createAccountTransaction(['amount' => 50, 'account_id' => $conta, 'type' => 'credit', 'sub_type' => 'deposit', 'operation_date' => $dia, 'created_by' => $this->eu->id]);
+    $this->como();
+    expect(fn () => $depositar('2031-03-20 10:00:00'))->toThrow(ValidationException::class)->and($depositar('2031-04-14 10:00:00')->exists)->toBeTrue();
+    $abril = rfTitulo($this, 'receber', 10);
+    $this->como()->post('/financeiro/unificado/bulk', ['action' => 'cancelar', 'ids' => [$abril]])->assertSessionHas('success');
+    expect(rfT($abril)->status)->toBe('cancelado');
+});
+
+it('US-FIN-106 · G01 · alçada: subir um pagamento antigo e adiantar sem conta também pedem aprovação', function () {
+    $compra = $this->transacao('purchase', 900);
+    $pg = App\TransactionPayment::create(['transaction_id' => $compra->id, 'business_id' => $this->biz, 'amount' => 1, 'method' => 'cash', 'paid_on' => now(), 'created_by' => $this->eu->id]);
+    app(RecursosDoFinanceiro::class)->definir($this->biz, 'alcada', true, $this->eu->id, ['limite' => 1000]);
+    $compra->fresh()->update(['final_total' => 5000]);
+    $this->como();
+    expect(DB::table('fin_titulos')->where('origem', 'compra')->where('origem_id', $compra->id)->value('aprovacao_status'))->toBe('pendente')
+        ->and(fn () => $pg->fresh()->update(['amount' => 5000]))->toThrow(ValidationException::class);
+    $pg->fresh()->update(['note' => 'só o texto']); // o resto do pagamento segue editável
+    $f = $this->novoContato('supplier');
+    $adiantar = fn (string $v) => $this->como()->post('/payments/pay-contact-due', ['contact_id' => $f, 'due_payment_type' => 'purchase', 'amount' => $v, 'method' => 'cash', 'paid_on' => now()->format('d/m/Y H:i')]);
+    $adiantar('7000,00');
+    expect(DB::table('transaction_payments')->where('payment_for', $f)->count())->toBe(0);
+    $adiantar('100,00');
+    expect(DB::table('transaction_payments')->where('payment_for', $f)->count())->toBe(1);
+});
+
+it('US-FIN-106 · G02 · alçada: quem pediu a aprovação não aprova, nem quem trocou o favorecido depois', function () {
+    app(RecursosDoFinanceiro::class)->definir($this->biz, 'alcada', true, $this->eu->id, ['limite' => 1000]);
+    [$a, $c] = [raPessoa($this, ['financeiro.contas_pagar.view', 'financeiro.lancamentos.create']), raPessoa($this)];
+    $f = $this->novoContato('supplier');
+    $t = (int) app(LancamentoDeTitulo::class)->criar(['business_id' => $this->biz, 'tipo' => 'pagar', 'valor_total' => 500, 'cliente_descricao' => 'RA', 'cliente_id' => $f, 'vencimento' => '2031-04-30', 'created_by' => $this->eu->id])->id;
+    $this->como($a)->post("/financeiro/unificado/{$t}/solicitar-aprovacao")->assertSessionHas('success');
+    $aprovar = app(AprovacaoDePagamentoDoTitulo::class);
+    expect($aprovar->aprovarComo($this->biz, $t, $a)['motivo'])->toBe(AprovacaoDePagamentoDoTitulo::PROPRIA_CONTA)->and($aprovar->aprovarComo($this->biz, $t, $c)['aprovado'])->toBeTrue();
+    $this->actingAs($c);
+    Titulo::findOrFail($t)->fill(['cliente_id' => $this->novoContato('supplier')])->save();
+    expect(DB::table('fin_titulos')->where('id', $t)->value('aprovacao_status'))->toBe('pendente')
+        ->and($aprovar->aprovarComo($this->biz, $t, $c)['aprovado'])->toBeFalse()->and($aprovar->aprovarComo($this->biz, $t, raPessoa($this))['aprovado'])->toBeTrue();
+});
+
+it('US-FIN-106 · G24 · quem só tem uma loja não vê nem mexe em conta da outra pelas rotinas', function () {
+    $la = Tests\Support\EstoqueFixture::locationId($this->biz, '-RA-'.uniqid());
+    [$daqui, $deLa] = [(int) $this->tituloDe($this->transacao('sell', 100))->id, (int) $this->tituloDe($this->transacao('sell', 7777.77, ['location_id' => $la]))->id];
+    Spatie\Permission\Models\Permission::findOrCreate("location.{$this->local}", 'web');
+    $da = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.contas_receber.view', 'financeiro.contas_receber.baixar'], $this->seededTenant());
+    $da->givePermissionTo("location.{$this->local}");
+    rfLigar($this, 'por_loja', 'promessas', 'antecipar', 'devedores', 'saldo_diario');
+    $opcoes = function (User $quem, string $rotina): array {
+        $v = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+        $p = $this->como($quem)->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $v])->get('/financeiro/rotinas?r='.$rotina)->assertOk()->json('props');
+        $this->flushHeaders();
+
+        return ['ids' => collect($p['aberta']['campos'] ?? [])->flatMap(fn ($c) => array_column($c['opcoes'] ?? [], 'id'))->all(), 'rotinas' => array_column($p['rotinas'], 'nome')];
+    };
+    expect($opcoes($da, 'promessa')['ids'])->toContain($daqui)->not->toContain($deLa)->and($opcoes($this->eu, 'promessa')['ids'])->toContain($deLa)
+        ->and($opcoes($da, 'promessa')['rotinas'])->not->toContain('devedores')->not->toContain('saldo-por-dia')->and($opcoes($this->eu, 'promessa')['rotinas'])->toContain('devedores');
+    rfPrevia($this, 'promessa', ['titulos' => [$deLa], 'para' => '2031-04-20'], $da)->assertStatus(422);
+    rfPrevia($this, 'devedores', ['por' => 'pessoa'], $da)->assertNotFound();
+    rfPrevia($this, 'devedores', ['por' => 'pessoa'])->assertOk();
+});
+
+it('US-FIN-106 · G25 · trilha: apagar as últimas linhas, ou todas, é acusado, e o lote fica registrado', function () {
+    $dono = raPessoa($this);
+    rfLigar($this, 'trilha');
+    [$a, $b] = [rfTitulo($this, 'receber', 10), rfTitulo($this, 'receber', 20)];
+    $this->como()->post('/financeiro/unificado/bulk', ['action' => 'cancelar', 'ids' => [$a, $b]])->assertSessionHas('success');
+    $dados = ['de' => '2031-04-15', 'ate' => '2031-04-15'];
+    expect(raResumo($this, 'trilha-financeira', $dados, $dono))->toBe(['Registros guardados' => '2', 'Situação' => 'Inteira']);
+    app(RecursosDoFinanceiro::class)->definir($this->biz, 'trilha', false);
+    rfLigar($this, 'trilha'); // desligar e ligar não perde o fim guardado
+    expect(raResumo($this, 'trilha-financeira', $dados, $dono)['Situação'])->toBe('Inteira');
+    DB::table('fin_trilha')->where('business_id', $this->biz)->where('ordem', 2)->delete();
+    expect(raResumo($this, 'trilha-financeira', $dados, $dono)['Situação'])->toBe('Alterada a partir do nº 2');
+    DB::table('fin_trilha')->where('business_id', $this->biz)->delete();
+    expect(raResumo($this, 'trilha-financeira', $dados, $dono)['Situação'])->toBe('Alterada a partir do nº 1');
+});
+
+it('US-FIN-106 · M12 · orçamento de cliente atrasado não vira venda a prazo; pago, vira', function () {
+    app(RecursosDoFinanceiro::class)->definir($this->biz, 'bloqueio_atraso', true, $this->eu->id, ['dias' => 15]);
+    rfTitulo($this, 'receber', 40, ['cliente_id' => $this->contato, 'vencimento' => '2031-03-01']);
+    $orcamento = $this->transacao('sell', 100, ['status' => 'draft', 'sub_status' => 'quotation', 'is_direct_sale' => 1]);
+    $this->como()->get("/sells/convert-to-draft/{$orcamento->id}")->assertSessionHas('status', fn ($s) => str_contains((string) $s['msg'], 'conta vencida'));
+    expect(DB::table('transactions')->where('id', $orcamento->id)->value('status'))->toBe('draft');
+    DB::table('transaction_payments')->insert(['transaction_id' => $orcamento->id, 'business_id' => $this->biz, 'amount' => 100, 'method' => 'cash', 'is_return' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    expect(app(App\Services\Sells\ClienteEmAtraso::class)->recusaDaConversao($orcamento->fresh()))->toBeNull();
+});
+
+it('US-FIN-106 · G13 · boletos em lote: quem já tem cobrança sai da lista e a próxima aparece', function () {
+    rfLigar($this, 'boletos_em_lote');
+    DB::table('fin_contas_bancarias')->where('id', $this->conta)->update(['ativo_para_boleto' => true]);
+    $venda = $this->transacao('sell', 30);
+    [$com, $sem, $daVenda] = [rfTitulo($this, 'receber', 10, ['vencimento' => '2001-01-01']), rfTitulo($this, 'receber', 20, ['vencimento' => '2001-01-02']), (int) $this->tituloDe($venda)->id];
+    $core = (int) DB::table('fin_contas_bancarias')->where('id', $this->conta)->value('account_id');
+    $cred = Modules\PaymentGateway\Models\PaymentGatewayCredential::query()->create(['business_id' => $this->biz, 'gateway_key' => 'asaas', 'ambiente' => 'sandbox', 'config_json' => ['api_key' => 'x'], 'conta_bancaria_id' => $core, 'ativo' => true]);
+    foreach ([['fin_titulo', $com], ['sale', $venda->id]] as [$tipo, $id]) {
+        DB::table('cobrancas')->insert(['business_id' => $this->biz, 'payment_gateway_credential_id' => $cred->id, 'tipo' => 'boleto', 'status' => 'emitida', 'valor_centavos' => 1000, 'vencimento' => '2031-04-20', 'origem_type' => $tipo, 'origem_id' => $id,
+            'idempotency_key' => 'ra-'.uniqid(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $lista = array_column(app(\Modules\Financeiro\Services\Rotinas\BoletosEmLote::class)->campos($this->biz)[0]['opcoes'], 'id');
+    expect($lista)->toContain($sem)->not->toContain($com)->not->toContain($daVenda);
+});
+
+it('US-FIN-106 · G15 · dois cobradores com o mesmo primeiro nome são duas linhas, cada um com a sua meta', function () {
+    rfLigar($this, 'devedores');
+    foreach ([['Silva', 100, 500], ['Souza', 40, 900]] as [$sobrenome, $deve, $meta]) {
+        $u = raPessoa($this);
+        DB::table('users')->where('id', $u->id)->update(['first_name' => 'Maria', 'last_name' => $sobrenome]);
+        $c = $this->novoContato('customer');
+        DB::table('fin_cobradores')->insert(['business_id' => $this->biz, 'cliente_id' => $c, 'user_id' => $u->id, 'meta' => $meta, 'created_at' => now(), 'updated_at' => now()]);
+        rfTitulo($this, 'receber', $deve, ['cliente_id' => $c, 'vencimento' => '2031-03-01']);
+    }
+    $linhas = collect(rfPrevia($this, 'devedores', ['por' => 'cobrador'])->assertOk()->json('linhas'))->filter(fn ($l) => str_starts_with($l[0], 'Maria S'))->values();
+    expect($linhas->map(fn ($l) => [$l[0], $l[1], $l[7]])->all())->toBe([['Maria Silva', 'R$ 100,00', 'R$ 500,00 (0%)'], ['Maria Souza', 'R$ 40,00', 'R$ 900,00 (0%)']]);
+});
+
+it('US-FIN-106 · M19 · o depósito do cartão que fecha fica conciliado e a taxa vira despesa, uma vez; reabrir desfaz', function () {
+    rfLigar($this, 'cartao', 'conciliar_baixando');
+    app(RecursosDoFinanceiro::class)->definir($this->biz, 'cartao', true, $this->eu->id, ['taxa_debito' => 1.5, 'dias_debito' => 1, 'taxa_credito' => 3, 'dias_credito' => 30]);
+    // Débito de 100,00 na venda e 40,00 pelo Financeiro no dia 9: 98,50 + 39,40 = 137,90 no dia 10. Sexta e sábado caem juntos na segunda.
+    $v = $this->transacao('sell', 300);
+    foreach ([[100, '2031-04-09 15:00:00'], [50, '2031-04-11 15:00:00'], [30, '2031-04-12 15:00:00']] as [$valor, $dia]) {
+        DB::table('transaction_payments')->insert(['transaction_id' => $v->id, 'business_id' => $this->biz, 'amount' => $valor, 'method' => 'card', 'card_type' => 'debit', 'paid_on' => $dia, 'created_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $t = rfTitulo($this, 'receber', 40);
+    $this->baixarTitulo($t, ['meio_pagamento' => 'cartao_debito', 'data_baixa' => '2031-04-09', 'conta_bancaria_id' => $this->conta])->assertSessionHas('success');
+    $linha = fn (string $id, string $dia, float $valor) => (int) DB::table('fin_bank_statement_lines')->insertGetId(['business_id' => $this->biz, 'conta_bancaria_id' => $this->conta, 'fitid' => $id, 'data_movimento' => $dia, 'descricao' => 'DEP OPERADORA RA', 'valor' => $valor, 'tipo' => 'credit', 'status' => 'pendente',
+        'source_file' => 'ra.ofx', 'uploaded_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
+    [$a, $b] = [$linha('RA1', '2031-04-10', 137.90), $linha('RA2', '2031-04-14', 78.80)];
+    $dados = ['mes' => '2031-04', 'conta' => $this->conta, 'texto' => 'OPERADORA RA'];
+    expect(raResumo($this, 'conciliar-cartao', $dados))->toBe(['Depósitos que fecham' => '2', 'Taxa a lançar' => 'R$ 3,30']);
+    rfFazer($this, 'conciliar-cartao', $dados)->assertSessionHas('success');
+    $taxas = fn () => DB::table('fin_titulos')->where('business_id', $this->biz)->where('cliente_descricao', 'Taxa do cartão: OPERADORA RA')->where('status', 'quitado')->orderBy('id')->pluck('valor_total')->map(fn ($v) => (float) $v)->all();
+    expect($taxas())->toBe([2.1, 1.2])->and(DB::table('fin_bank_statement_lines')->whereIn('id', [$a, $b])->pluck('status')->unique()->all())->toBe(['conciliado'])
+        ->and(raResumo($this, 'conciliar-cartao', $dados)['Depósitos que fecham'])->toBe('0');
+    app(\Modules\Financeiro\Services\Conciliacao\ConciliacaoComBaixa::class)->desfazer($this->biz, 'ofx', $a, (int) $this->eu->id);
+    expect($taxas())->toBe([1.2]);
+});
+
+it('US-FIN-106 · G18 · o parceiro ganha sobre o recebido dos clientes que indicou, uma vez no mês', function () {
+    rfLigar($this, 'comissao_do_mes', 'comissao_por_faixa');
+    [$parceiro, $indicado] = [$this->novoContato('supplier'), $this->novoContato('customer')];
+    DB::table('contacts')->where('id', $parceiro)->update(['name' => 'Parceiro RA']);
+    $regra = ['ate1' => 1000, 'pct1' => 2, 'ate2' => 5000, 'pct2' => 3, 'pct3' => 4, 'parceiro' => $parceiro, 'pct_parceiro' => 5];
+    $dono = raPessoa($this, ['financeiro.lancamentos.create']);
+    rfPrevia($this, 'comissao-por-faixa', $regra, $dono)->assertStatus(422); // sem dizer os clientes
+    rfFazer($this, 'comissao-por-faixa', $regra + ['clientes' => [$indicado]], $dono)->assertSessionHas('success');
+    foreach ([[$indicado, 800], [$this->contato, 5000]] as [$cliente, $valor]) {
+        $t = rfTitulo($this, 'receber', $valor, ['cliente_id' => $cliente, 'status' => 'quitado', 'valor_aberto' => 0]);
+        DB::table('fin_titulo_baixas')->insert(['business_id' => $this->biz, 'titulo_id' => $t, 'conta_bancaria_id' => $this->conta, 'valor_baixa' => $valor, 'juros' => 0, 'multa' => 0, 'desconto' => 0, 'data_baixa' => '2031-03-20',
+            'meio_pagamento' => 'pix', 'idempotency_key' => (string) Illuminate\Support\Str::uuid(), 'created_by' => $this->eu->id, 'created_at' => now()]);
+    }
+    $dados = ['mes' => '2031-03', 'vencimento' => '2031-04-20'];
+    $l = collect(rfPrevia($this, 'comissao-do-mes', $dados, $dono)->assertOk()->json('linhas'))->firstWhere('0', 'Parceiro RA (parceiro)');
+    expect($l)->toBe(['Parceiro RA (parceiro)', 'R$ 800,00', '5,00%', 'R$ 40,00', 'A lançar']);
+    rfFazer($this, 'comissao-do-mes', $dados, $dono)->assertSessionHas('success');
+    expect(collect(rfPrevia($this, 'comissao-do-mes', $dados, $dono)->json('linhas'))->firstWhere('0', 'Parceiro RA (parceiro)')[4])->toBe('Já lançada');
+});
+
+it('US-FIN-106 · data com ano errado e lista no lugar de valor são recusadas com aviso, sem gravar', function () {
+    rfLigar($this, 'promessas');
+    $t = rfTitulo($this, 'receber', 50);
+    foreach (['1900-01-01', '2099-12-31'] as $dia) {
+        $this->baixarTitulo($t, ['data_baixa' => $dia])->assertSessionHasErrors('data_baixa');
+    }
+    foreach (['valor_baixa', 'meio_pagamento', 'conta_bancaria_id', 'data_baixa'] as $campo) {
+        $this->baixarTitulo($t, [$campo => ['x']])->assertSessionHasErrors($campo);
+    }
+    expect(rfT($t)->aberto)->toBe(50.0);
+    $this->como()->getJson('/financeiro/unificado/sugerir-valor?contraparte[]=a&tipo[]=b')->assertOk();
+    $this->como()->getJson('/financeiro/unificado/buscar-cliente?q[]=a')->assertOk();
+    $this->como()->get('/financeiro/unificado?lifecycle[][x]=ar')->assertOk();
+    rfPrevia($this, 'promessa', ['titulos' => [$t], 'para' => ['2031-04-20']])->assertStatus(422);
+    rfPrevia($this, 'promessa', ['titulos' => [[$t]], 'para' => '2031-04-20'])->assertStatus(422);
+});
+
+it('US-FIN-106 · compra com imposto retido fica paga quando o fornecedor recebe o resto', function () {
+    rfLigar($this, 'reter_imposto');
+    $compra = $this->transacao('purchase', 1000);
+    $id = (int) $this->tituloDe($compra)->id;
+    $campos = collect(app(\Modules\Financeiro\Services\Rotinas\ReterImposto::class)->campos($this->biz))->keyBy('nome');
+    rfFazer($this, 'reter-imposto', ['titulo' => $id, 'imposto' => $campos['imposto']['opcoes'][0]['id'] ?? 'ISS', 'percentual' => 5, 'vencimento' => '2031-05-20'])->assertSessionHas('success');
+    expect(rfT($id)->aberto)->toBe(950.0);
+    $this->pagarNaOrigem($compra, '950,00')->assertRedirect();
+    expect($this->situacao($compra))->toBe('paid')->and(rfT($id)->aberto)->toBe(0.0);
+});
+
+it('US-FIN-106 · cheque maior que o que falta avisa a sobra; tarifa que veio por arquivo e pelo banco entra uma vez', function () {
+    rfLigar($this, 'cheques', 'regras_extrato');
+    $t = rfTitulo($this, 'receber', 200, ['valor_aberto' => 50, 'status' => 'parcial']);
+    $cheque = DB::table('fin_cheques')->insertGetId(['business_id' => $this->biz, 'titulo_id' => $t, 'banco' => '001', 'numero' => 'RA1', 'emitente' => 'RA', 'valor' => 200, 'bom_para' => '2031-04-10', 'situacao' => 'em_maos', 'created_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
+    $dados = ['cheque' => $cheque, 'acao' => 'depositar', 'data' => '2031-04-15', 'conta' => $this->conta];
+    expect(rfPrevia($this, 'cheque-destino', $dados)->assertOk()->json('avisos.0'))->toContain('R$ 150,00 a mais');
+
+    $plano = rfPlano($this, 'despesa');
+    $base = ['business_id' => $this->biz, 'conta_bancaria_id' => $this->conta, 'descricao' => 'TARIFA RA MENSAL', 'created_at' => now(), 'updated_at' => now()];
+    $arquivo = fn (string $id) => DB::table('fin_bank_statement_lines')->insert($base + ['fitid' => $id, 'data_movimento' => '2031-04-10', 'valor' => -39.9, 'tipo' => 'fee', 'status' => 'pendente', 'source_file' => 'ra.ofx', 'uploaded_by' => $this->eu->id]);
+    $arquivo('T1');
+    $banco = fn (string $id) => DB::table('fin_extrato_lancamentos')->insert($base + ['data' => '2031-04-10', 'valor' => 39.9, 'tipo' => 'D', 'origem' => 'api', 'raw_payload' => '{}', 'idempotency_key' => $id]);
+    $banco('ra-b1-'.uniqid());
+    rfFazer($this, 'regra-do-extrato', ['texto' => 'tarifa ra', 'lado' => 'pagar', 'descricao' => 'Tarifa RA', 'plano' => $plano])->assertSessionHas('success');
+    $lancadas = fn () => DB::table('fin_titulos')->where('business_id', $this->biz)->where('cliente_descricao', 'Tarifa RA')->count();
+    expect($lancadas())->toBe(1);
+    \Modules\Financeiro\Services\Rotinas\RegraDoExtrato::aplicar($this->biz);
+    expect($lancadas())->toBe(1);
+    $banco('ra-b2-'.uniqid()); // a segunda de verdade no banco entra
+    \Modules\Financeiro\Services\Rotinas\RegraDoExtrato::aplicar($this->biz);
+    expect($lancadas())->toBe(2);
+});

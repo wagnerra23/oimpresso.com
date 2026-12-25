@@ -53,6 +53,8 @@ final class PagamentoDaVendaPeloFinanceiro
      */
     public const MEIOS_SEM_DINHEIRO = ['compensacao', 'perda'];
 
+    private const MEIO = "IF(b.meio_pagamento = 'compensacao' AND b.observacoes LIKE '% retido', 'retido', b.meio_pagamento)";
+
     /** Mesmo limite de "restantes" do DevolucaoVendaTituloService. */
     private const NIVEIS = 12;
 
@@ -243,6 +245,23 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
+     * A venda por trás de uma cobrança, para o aviso do banco travá-la antes de ler quanto falta (US-FIN-103). Perguntar
+     * ANTES de abrir a transação: é leitura comum.
+     */
+    public function vendaDaCobranca(int $businessId, ?string $origemTipo, mixed $origemId): ?int
+    {
+        $venda = match (true) {
+            ! $origemId => null,
+            $origemTipo === 'sale' => (int) $origemId,
+            $origemTipo === 'fin_titulo' && self::temTitulos() => $this->origensDoTitulo($businessId, (int) $origemId)[0] ?? null,
+            default => null,
+        };
+        self::temTitulos();
+
+        return $venda;
+    }
+
+    /**
      * O agrupamento vivo em que a conta está, para dizer onde receber: o número do grupo e o da parcela dele (null
      * quando tudo se compensou). null = não está agrupada.
      *
@@ -331,8 +350,9 @@ final class PagamentoDaVendaPeloFinanceiro
             ->leftJoin('transaction_payments as tp', fn ($j) => $j->on('tp.id', '=', 'b.transaction_payment_id')->on('tp.business_id', '=', 'b.business_id'))
             // Editar a venda já apagou pagamentos em massa, sem evento: a baixa daquele pagamento ficou, mas o dinheiro não.
             ->where(fn ($q) => $q->whereNull('b.transaction_payment_id')->orWhereNotNull('tp.id'))
-            ->groupBy('b.titulo_id', 'b.transaction_payment_id', 'tp.is_return', 'b.meio_pagamento')
-            ->selectRaw('b.titulo_id, b.meio_pagamento AS meio, IF(tp.is_return = 1, -ABS(SUM(b.valor_baixa)), SUM(b.valor_baixa)) AS soma')
+            // O imposto retido do fornecedor quita a parte dele: a empresa paga à Receita, e a compra não fica devendo.
+            ->groupBy('b.titulo_id', 'b.transaction_payment_id', 'tp.is_return', 'meio')
+            ->selectRaw('b.titulo_id, '.self::MEIO.' AS meio, IF(tp.is_return = 1, -ABS(SUM(b.valor_baixa)), SUM(b.valor_baixa)) AS soma')
             ->get()->map(fn ($r) => ['titulo' => (int) $r->titulo_id, 'meio' => (string) $r->meio, 'valor' => self::centavos($r->soma)])->all());
     }
 

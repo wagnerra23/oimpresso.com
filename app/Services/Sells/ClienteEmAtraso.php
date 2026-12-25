@@ -25,12 +25,26 @@ final class ClienteEmAtraso
         if (($input['status'] ?? 'final') !== 'final' || ($input['type'] ?? '') === 'sales_order' || ($antes !== null && $antes->status === 'final') || empty($input['contact_id'])) {
             return null;
         }
+
+        return $this->pagaNaHora($input) ? null : $this->atraso($businessId, (int) $input['contact_id']);
+    }
+
+    /** O orçamento virando venda: o que já entrou é o que está gravado nele. */
+    public function recusaDaConversao(Transaction $venda): ?string
+    {
+        $pago = (float) DB::table('transaction_payments')->where('transaction_id', $venda->id)->selectRaw('SUM(IF(is_return = 1, -amount, amount)) AS v')->value('v');
+
+        return $venda->contact_id === null || (float) $venda->final_total <= $pago + 0.004 ? null : $this->atraso((int) $venda->business_id, (int) $venda->contact_id);
+    }
+
+    private function atraso(int $businessId, int $contato): ?string
+    {
         $regra = DB::table('fin_recursos')->where('business_id', $businessId)->where('recurso', 'bloqueio_atraso')->where('ligado', true)->value('opcoes');
         $dias = (int) (((array) json_decode((string) $regra, true))['dias'] ?? 0);
-        if ($dias <= 0 || $this->pagaNaHora($input)) {
+        if ($dias <= 0) {
             return null;
         }
-        $vencida = DB::table('fin_titulos')->where('business_id', $businessId)->where('cliente_id', (int) $input['contact_id'])->where('tipo', 'receber')
+        $vencida = DB::table('fin_titulos')->where('business_id', $businessId)->where('cliente_id', $contato)->where('tipo', 'receber')
             ->whereIn('status', ['aberto', 'parcial'])->whereNull('deleted_at')->where('valor_aberto', '>=', 0.01)->min('vencimento');
         $atraso = $vencida === null ? 0 : (int) \Carbon\CarbonImmutable::parse($vencida)->startOfDay()->diffInDays(now()->startOfDay(), false);
 

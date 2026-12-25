@@ -83,7 +83,7 @@ it('US-FIN-101 · quem deve: por pessoa e por cobrador, com índice de atraso e 
         ->and(rgResumo($this, 'devedores', ['por' => 'pessoa']))->toMatchArray(['Total vencido' => 'R$ 500,00', 'Total em aberto' => 'R$ 600,00', 'Índice de atraso' => '83,3%']);
 
     $cobrador = rgOutro($this);
-    DB::table('users')->where('id', $cobrador->id)->update(['first_name' => 'Cobra RG']);
+    DB::table('users')->where('id', $cobrador->id)->update(['first_name' => 'Cobra RG', 'last_name' => null]);
     rfFazer($this, 'definir-cobrador', ['cobrador' => $cobrador->id, 'meta' => 400, 'clientes' => [$bia]])->assertSessionHas('success');
     DB::table('fin_titulos')->where('id', $daBia)->update(['valor_aberto' => 100, 'status' => 'parcial']);
     rgBaixa($this, $daBia, 100, '2031-04-15');

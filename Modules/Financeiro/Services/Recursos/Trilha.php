@@ -28,7 +28,9 @@ final class Trilha
             $ultima = DB::table('fin_trilha')->where('business_id', $biz)->orderByDesc('ordem')->first(['ordem', 'marca']);
             $l = ['business_id' => $biz, 'ordem' => (int) ($ultima->ordem ?? 0) + 1, 'oque' => $oque, 'dados' => (string) json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'user_id' => auth()->id(), 'quando' => now()->format('Y-m-d H:i:s.u'), 'anterior' => (string) ($ultima->marca ?? self::INICIO)];
-            DB::table('fin_trilha')->insert($l + ['marca' => self::marca($l), 'created_at' => now(), 'updated_at' => now()]);
+            $marca = self::marca($l);
+            DB::table('fin_trilha')->insert($l + ['marca' => $marca, 'created_at' => now(), 'updated_at' => now()]);
+            $this->fechar($biz, $l['ordem'], $marca);
         });
     }
 
@@ -45,12 +47,27 @@ final class Trilha
             $anterior = $l->marca;
         }
 
-        return ['registros' => $ordem, 'quebra' => null];
+        // Apagar do fim não quebra a corrente: quem acusa é a última marca, guardada à parte e assinada com a chave do servidor.
+        $fim = app(RecursosDoFinanceiro::class)->opcoes($biz, 'trilha')['fim'] ?? null;
+        $inteira = $fim === null ? $ordem === 0 : (int) $fim['ordem'] === $ordem && $fim['marca'] === $anterior && hash_equals(self::selo($biz, $ordem, $anterior), (string) $fim['selo']);
+
+        return ['registros' => $ordem, 'quebra' => $inteira ? null : $ordem + 1];
+    }
+
+    private function fechar(int $biz, int $ordem, string $marca): void
+    {
+        DB::table('fin_recursos')->where('business_id', $biz)->where('recurso', 'trilha')
+            ->update(['opcoes' => json_encode(['fim' => ['ordem' => $ordem, 'marca' => $marca, 'selo' => self::selo($biz, $ordem, $marca)]] + app(RecursosDoFinanceiro::class)->opcoes($biz, 'trilha')), 'updated_at' => now()]);
+    }
+
+    private static function selo(int $biz, int $ordem, string $marca): string
+    {
+        return hash_hmac('sha256', "{$biz}|{$ordem}|{$marca}", (string) config('app.key'));
     }
 
     public static function vigiar(): void
     {
-        $campos = ['numero', 'tipo', 'status', 'cliente_descricao', 'valor_total', 'valor_aberto', 'vencimento', 'aprovacao_status', 'valor_baixa', 'juros', 'multa', 'desconto', 'data_baixa', 'meio_pagamento', 'titulo_id', 'estorno_de_id'];
+        $campos = ['numero', 'tipo', 'status', 'plano_conta_id', 'competencia_mes', 'cliente_descricao', 'valor_total', 'valor_aberto', 'vencimento', 'aprovacao_status', 'valor_baixa', 'juros', 'multa', 'desconto', 'data_baixa', 'meio_pagamento', 'titulo_id', 'estorno_de_id'];
         $registrar = function (string $modelo, string $nome) use ($campos): void {
             $modelo::created(fn (Model $m) => app(self::class)->gravar((int) $m->getAttribute('business_id'), "{$nome} criada", ['id' => $m->getKey()] + array_intersect_key($m->getAttributes(), array_flip($campos))));
             $modelo::updated(function (Model $m) use ($nome, $campos): void {
