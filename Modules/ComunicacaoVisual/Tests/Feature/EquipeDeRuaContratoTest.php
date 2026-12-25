@@ -262,7 +262,7 @@ it('UC-CVRUA-10 sem treinamento em dia a pessoa não é escalada, nem ao remarca
     ($this->ligar)('treinamentos', 'mudar_instalacao');
     $agendar()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'não tem treinamento'));
     ($this->api)('PUT', 'treinamentos', ['user_id' => $this->ana->id, 'tipo' => 'altura', 'validade' => '2026-10-27'])->assertOk();
-    $agendar()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'vencimento em 27/10/2026'));
+    $agendar()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'vence em 27/10/2026'));
     ($this->api)('PUT', 'treinamentos', ['user_id' => $this->ana->id, 'tipo' => 'altura', 'validade' => '2026-10-28'])->assertOk();
     $id = $agendar()->assertCreated()->json('id');
     $agendar(['inicio' => '2026-10-29 09:00', 'fim' => '2026-10-29 11:00', 'exige' => []])->assertCreated(); // não exige: passa
@@ -328,6 +328,111 @@ it('UC-CVRUA-18 licença, ART e autorização guardam número, responsável, arq
     expect((array) DB::table('comvis_os_pendencias')->where('id', $doc)->first(['numero', 'responsavel']))->toBe(['numero' => 'A-12', 'responsavel' => 'Eng. Exemplo']);
     DB::table('comvis_os_pendencias')->where('id', $doc)->update(['business_id' => $this->outra->id]);
     ($this->api)('GET', "pendencias/{$doc}/arquivo")->assertNotFound();
+});
+
+it('UC-CVRUA-25 quem está no local confere segurança e carga na tela da instalação, e fica quem e quando', function () {
+    ($this->ligar)('equipe_de_rua', 'pendencias');
+    $criar = fn (string $tipo, string $o) => (int) app(PendenciasDaOs::class)->criar($this->biz->id, $this->os, $tipo, $o, null, null)->id;
+    [$epi, $local] = [$criar('seguranca', 'Cinto e capacete'), $criar('local', 'Ponto de energia')];
+    $tela = fn () => ($this->como)($this->ana, 'GET', "instalacoes/{$this->inst}")->assertOk()->viewData('page')['props']['campo']['pendencias'];
+    expect(array_column($tela(), 'descricao'))->toBe(['Cinto e capacete']); // o do local é de quem cuida da OS
+    ($this->como)($this->ana, 'POST', "api/instalacoes/{$this->inst}/chegar")->assertStatus(422);
+    ($this->como)($this->ana, 'PUT', "api/instalacoes/{$this->inst}/pendencias/{$local}", ['resolvida' => true])->assertNotFound();
+    ($this->como)($this->ana, 'PUT', "api/instalacoes/{$this->inst}/pendencias/{$epi}", ['resolvida' => true])->assertOk()->assertJsonPath('resolvida', true);
+    expect($tela()[0])->toMatchArray(['resolvida' => true, 'por' => trim($this->ana->first_name.' '.$this->ana->last_name)])->and(substr((string) $tela()[0]['em'], 0, 16))->toBe('2026-10-20T08:00');
+    ($this->como)($this->ana, 'POST', "api/instalacoes/{$this->inst}/chegar")->assertOk();
+    // Só a função de pendências ligada: a lista continua lá, porque concluir também depende dela.
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'equipe_de_rua', false, null);
+    expect(array_column($tela(), 'id'))->toBe([$epi]);
+    // Outra instalação, outra equipe e outra empresa não chegam nesta linha.
+    $deOutros = ($this->instalacao)($this->biz->id, ($this->novaOs)($this->biz->id), [$this->beto->id]);
+    ($this->api)('PUT', "instalacoes/{$deOutros}/pendencias/{$epi}", ['resolvida' => false])->assertNotFound();
+    ($this->como)($this->ana, 'PUT', "api/instalacoes/{$deOutros}/pendencias/{$epi}", ['resolvida' => false])->assertNotFound();
+    DB::table('comvis_os_pendencias')->where('id', $epi)->update(['business_id' => $this->outra->id]);
+    ($this->api)('PUT', "instalacoes/{$this->inst}/pendencias/{$epi}", ['resolvida' => false])->assertNotFound();
+});
+
+it('UC-CVRUA-26 licença vencida não trava para sempre: renova, tira com rastro, ou inclui a nova ao lado', function () {
+    ($this->ligar)('pendencias');
+    $agendar = fn () => ($this->api)('POST', "os/{$this->os}/instalacao", ['inicio' => '2026-10-28 09:00', 'fim' => '2026-10-28 11:00', 'equipe' => [$this->user->id]]);
+    $doc = fn (string $nome, string $ate) => (int) ($this->api)('POST', "os/{$this->os}/pendencias", ['tipo' => 'documento', 'descricao' => $nome, 'validade' => $ate])->assertCreated()->json('id');
+    $ok = fn (int $id, array $x = []) => ($this->api)('PUT', "pendencias/{$id}", $x + ['resolvida' => true])->assertOk();
+    $ok($velha = $doc('Licença da prefeitura', '2026-10-26'));
+    $quando = DB::table('comvis_os_pendencias')->where('id', $velha)->value('resolvida_em');
+    $agendar()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'vence em 26/10/2026') && str_contains($m, 'Antes de instalar'));
+    // A renovada, com o mesmo nome, cobre o dia; aberta ela trava, conferida libera, e a vencida deixa de contar.
+    $nova = $doc('licenca da Prefeitura', '2027-10-26');
+    $agendar()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'falta resolver: licenca da Prefeitura') && ! str_contains($m, 'vence'));
+    $ok($nova);
+    $agendar()->assertCreated();
+    // Documento de outro nome não cobre a licença.
+    DB::table('comvis_os_pendencias')->where('id', $nova)->update(['descricao' => 'ART']);
+    $outra = fn () => ($this->api)('POST', "os/{$this->os}/instalacao", ['inicio' => '2026-10-28 13:00', 'fim' => '2026-10-28 14:00', 'equipe' => [$this->user->id]]);
+    $outra()->assertStatus(422);
+    // Trocar a data da própria linha: continua conferida por quem conferiu, e o que mudou fica escrito.
+    $ok($velha, ['validade' => '2027-01-31']);
+    expect(DB::table('comvis_os_pendencias')->where('id', $velha)->value('resolvida_em'))->toBe($quando);
+    $outra()->assertCreated();
+    $id = $doc('Digitada errada', '2020-01-01');
+    ($this->api)('DELETE', "pendencias/{$id}")->assertOk();
+    expect(DB::table('comvis_os_pendencias')->where('id', $id)->exists())->toBeFalse()
+        ->and(DB::table('comvis_os_mudancas')->where('os_id', $this->os)->orderBy('id')->get(['tipo', 'motivo', 'user_id'])->map(fn ($m) => (array) $m)->all())->toBe([
+            ['tipo' => 'documento_alterado', 'motivo' => 'Licença da prefeitura: valia até 26/10/2026, agora vale até 31/01/2027', 'user_id' => $this->user->id],
+            ['tipo' => 'pendencia_apagada', 'motivo' => 'Digitada errada (de documento), valia até 01/01/2020, em aberto', 'user_id' => $this->user->id]]);
+    ($this->como)($this->ana, 'DELETE', "api/pendencias/{$velha}")->assertForbidden();
+    DB::table('comvis_os_pendencias')->where('id', $velha)->update(['business_id' => $this->outra->id]);
+    ($this->api)('DELETE', "pendencias/{$velha}")->assertNotFound();
+});
+
+it('UC-CVRUA-27 [V0] link do serviço a mais perdido se gera de novo, o antigo não abre, e o pedido cancelado não é cobrado', function () {
+    ($this->ligar)('extras_no_local');
+    $e = ($this->como)($this->ana, 'POST', "api/instalacoes/{$this->inst}/extras", ['descricao' => 'Trocar disjuntor', 'valor' => 120.5])->assertCreated()->json();
+    Carbon::setTestNow('2026-10-23 08:00:00'); // o primeiro venceu
+    $novo = ($this->como)($this->ana, 'POST', "api/extras/{$e['id']}/link")->assertOk()->json('link');
+    [$antes, $agora] = [parse_url((string) $e['link'], PHP_URL_PATH), parse_url((string) $novo, PHP_URL_PATH)];
+    auth()->logout();
+    $this->flushSession();
+    $this->get($antes)->assertNotFound();
+    $this->post($agora, ['aceita' => 1, 'nome' => 'Cliente T'])->assertSessionHasNoErrors();
+    $linhas = fn () => (new ReflectionMethod(OsViraVenda::class, 'visitasACobrar'))->invoke(app(OsViraVenda::class), $this->biz->id, $this->os);
+    expect(array_column($linhas(), 'valor'))->toBe(['120.50'])->and(DB::table('comvis_extras')->where('os_id', $this->os)->count())->toBe(1); // o mesmo pedido, cobrado uma vez
+    ($this->api)('POST', "extras/{$e['id']}/link")->assertStatus(422); // já respondido
+    ($this->api)('POST', "extras/{$e['id']}/cancelar")->assertStatus(422);
+    $x = ($this->api)('POST', "instalacoes/{$this->inst}/extras", ['descricao' => 'Pintar parede', 'valor' => 300])->assertCreated()->json();
+    ($this->api)('POST', "extras/{$x['id']}/cancelar")->assertOk()->assertJsonPath('situacao', 'cancelado');
+    expect(DB::table('comvis_extras')->where('id', $x['id'])->value('decidido_por'))->toBe(trim($this->user->first_name.' '.$this->user->last_name));
+    auth()->logout();
+    $this->flushSession();
+    $publico = parse_url((string) $x['link'], PHP_URL_PATH);
+    expect($this->get($publico)->assertOk()->viewData('page')['props']['extra']['situacao'])->toBe('cancelado');
+    $this->post($publico, ['aceita' => 1, 'nome' => 'Cliente T'])->assertSessionHasErrors('decisao');
+    expect(array_column($linhas(), 'valor'))->toBe(['120.50']);
+    // Quem é da rua só mexe no pedido da equipe dele; o de outra empresa não existe.
+    $deOutros = ($this->instalacao)($this->biz->id, $this->os, [$this->beto->id]);
+    $z = ($this->api)('POST', "instalacoes/{$deOutros}/extras", ['descricao' => 'Outro', 'valor' => 10])->assertCreated()->json('id');
+    ($this->como)($this->ana, 'POST', "api/extras/{$z}/cancelar")->assertNotFound();
+    DB::table('comvis_extras')->where('id', $z)->update(['business_id' => $this->outra->id]);
+    ($this->api)('POST', "extras/{$z}/cancelar")->assertNotFound();
+});
+
+it('UC-CVRUA-29 a recusa por treinamento diz de quem, quando venceu e onde cadastrar', function () {
+    ($this->ligar)('treinamentos');
+    $agendar = fn () => ($this->api)('POST', "os/{$this->os}/instalacao", ['inicio' => '2026-10-28 09:00', 'fim' => '2026-10-28 11:00', 'equipe' => [$this->ana->id], 'exige' => ['altura']])->assertStatus(422)->json('message');
+    $nome = trim($this->ana->first_name.' '.$this->ana->last_name);
+    expect($agendar())->toBe("{$nome} não tem treinamento de trabalho em altura (NR-35). Cadastre em Dia da equipe, no cartão Treinamentos.");
+    ($this->api)('PUT', 'treinamentos', ['user_id' => $this->ana->id, 'tipo' => 'altura', 'validade' => '2026-10-10'])->assertOk();
+    expect($agendar())->toBe("O treinamento de trabalho em altura (NR-35) de {$nome} venceu em 10/10/2026. Cadastre em Dia da equipe, no cartão Treinamentos.");
+});
+
+it('UC-CVRUA-30 a ficha da OS diz quem vai em cada instalação e o que faltou na que espera nova data', function () {
+    ($this->ligar)('mudar_instalacao');
+    Carbon::setTestNow('2026-10-20 13:00:00');
+    ($this->api)('POST', "instalacoes/{$this->inst}/nao-deu", ['instalou_parte' => true, 'motivo' => 'Letra M da lateral', 'responsavel' => 'grafica'])->assertOk();
+    $p = DB::table('comvis_parceiros')->insertGetId(['business_id' => $this->biz->id, 'nome' => 'Instala T', 'ativo' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    ($this->instalacao)($this->biz->id, $this->os, [], ['parceiro_id' => $p, 'data_agendada' => '2026-10-22 09:00:00', 'data_fim' => '2026-10-22 12:00:00']);
+    $i = ($this->como)($this->user, 'GET', "ordens/{$this->os}")->assertOk()->viewData('page')['props']['instalacoes'];
+    expect($i[0]['quem'])->toContain(trim($this->ana->first_name.' '.$this->ana->last_name))->and($i[0]['faltou'])->toBe('Uma parte já foi instalada. Falta: Letra M da lateral')
+        ->and([$i[1]['quem'], $i[1]['faltou']])->toBe(['Instala T (terceirizado)', null]);
 });
 
 it('UC-CVRUA-13 Tier 0: instalação, ocorrência e foto de outra empresa não existem', function () {

@@ -148,22 +148,34 @@ class FichaDaOs
             ->values()->all();
     }
 
-    /** @return list<array<string, mixed>> */
+    /** Quem vai (equipe ou terceirizado) e, na que espera nova data, o que ficou faltando. @return list<array<string, mixed>> */
     private function instalacoes(int $businessId, int $osId, \Closure $hora): array
     {
-        return DB::table('cv_instalacoes')
-            ->where('business_id', $businessId)
-            ->where('os_id', $osId)
-            ->whereNull('deleted_at')
-            ->orderBy('data_agendada')
-            ->get(['id', 'data_agendada', 'data_fim', 'veiculo', 'status'])
-            ->map(fn ($i) => [
+        $linhas = DB::table('cv_instalacoes as i')
+            ->leftJoin('comvis_parceiros as p', fn ($j) => $j->on('p.id', '=', 'i.parceiro_id')->on('p.business_id', '=', 'i.business_id'))
+            ->where('i.business_id', $businessId)
+            ->where('i.os_id', $osId)
+            ->whereNull('i.deleted_at')
+            ->orderBy('i.data_agendada')
+            ->get(['i.id', 'i.data_agendada', 'i.data_fim', 'i.veiculo', 'i.status', 'i.equipe_user_ids_json', 'p.nome as terceirizado']);
+        $equipe = fn (object $i): array => array_map('intval', json_decode((string) $i->equipe_user_ids_json, true) ?: []);
+        $nomes = DB::table('users')->where('business_id', $businessId)->whereIn('id', $linhas->flatMap($equipe)->unique())->get(['id', 'first_name', 'last_name'])
+            ->mapWithKeys(fn ($u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)]);
+        $faltou = DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $osId)->whereIn('tipo', ['instalacao_incompleta', 'visita_improdutiva'])->orderBy('id')->get(['instalacao_id', 'tipo', 'motivo'])->keyBy('instalacao_id');
+
+        return $linhas->map(function ($i) use ($hora, $equipe, $nomes, $faltou) {
+            $f = $i->status === \Modules\ComunicacaoVisual\Entities\Instalacao::A_REMARCAR ? $faltou->get($i->id) : null;
+
+            return [
                 'id' => (int) $i->id,
                 'inicio' => $hora($i->data_agendada),
                 'fim' => $hora($i->data_fim),
                 'veiculo' => $i->veiculo,
                 'status' => (string) $i->status,
-            ])->values()->all();
+                'quem' => $i->terceirizado !== null ? "{$i->terceirizado} (terceirizado)" : (implode(', ', array_filter(array_map(fn (int $u) => $nomes[$u] ?? null, $equipe($i)))) ?: null),
+                'faltou' => $f === null ? null : ($f->tipo === 'instalacao_incompleta' ? 'Uma parte já foi instalada. Falta: ' : 'A equipe foi e não instalou: ').$f->motivo,
+            ];
+        })->values()->all();
     }
 
     /** @return list<array<string, mixed>> */

@@ -1,5 +1,5 @@
 /** Peças pequenas dos formulários de manutenção, rede, pontos e terceirizados. */
-import { type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -69,12 +69,18 @@ export function Texto({ id, rotulo, valor, onMudar, tipo = 'text', ...x }: { id:
   return <CampoRotulado id={id} rotulo={rotulo}><Input id={id} type={tipo} value={valor} onChange={(e) => onMudar(e.target.value)} {...x} /></CampoRotulado>;
 }
 
-/** O link só aparece aqui: a empresa copia e manda por onde quiser. */
-export function LinkPronto({ link, para }: { link: string; para: string }) {
+/** O link só aparece aqui: a empresa copia ou abre a conversa com ele escrito. O sistema não envia. */
+export function LinkPronto({ link, para, whatsapp, children }: { link: string; para: string; whatsapp?: { telefone: string | null | undefined; texto: string }; children?: ReactNode }) {
+  const [copiou, setCopiou] = useState(false);
   return (
     <Stack gap={1} className="rounded-md border border-border bg-muted/30 p-3" role="status">
       <span className="text-sm">Link para {para}. Copie agora: ele não aparece de novo.</span>
-      <Inline gap={2}><Input readOnly aria-label={`Link para ${para}`} value={link} onFocus={(e) => e.target.select()} /><Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard?.writeText(link)}>Copiar</Button></Inline>
+      <Input readOnly aria-label={`Link para ${para}`} value={link} onFocus={(e) => e.target.select()} />
+      <Inline wrap gap={2}>
+        <Button type="button" size="sm" variant="outline" className="min-h-9" onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopiou(true))}>{copiou ? 'Copiado' : 'Copiar'}</Button>
+        {whatsapp && <Button asChild size="sm" variant="outline" className="min-h-9"><a href={linkWhatsApp(whatsapp.telefone, `${whatsapp.texto} ${link}`)} target="_blank" rel="noreferrer">Mandar no WhatsApp</a></Button>}
+        {children}
+      </Inline>
     </Stack>
   );
 }

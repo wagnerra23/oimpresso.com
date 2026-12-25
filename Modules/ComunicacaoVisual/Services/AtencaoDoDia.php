@@ -80,7 +80,7 @@ final class AtencaoDoDia
             try {
                 app(TreinamentosDaEquipe::class)->exigir($businessId, array_map('intval', json_decode((string) $i->equipe_user_ids_json, true) ?: []), json_decode((string) $i->exige_json, true) ?: [], Carbon::parse($i->data_fim ?? $i->data_agendada));
             } catch (\DomainException $e) {
-                $causas[] = lcfirst(rtrim($e->getMessage(), '.'));
+                $causas[] = lcfirst(rtrim(explode('. Cadastre', $e->getMessage())[0], '.')); // onde cadastrar já é o link do aviso de treinamento
             }
             // Produção com folga não é ameaça: só avisa na véspera, ou até 3 dias antes quando ainda nem saiu da arte.
             $dias = (int) $hoje->diffInDays($inicio->copy()->startOfDay());

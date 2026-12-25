@@ -11,9 +11,9 @@ import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
 import { comPrefixo } from './_components/rotulos';
 
-export interface PropsExtra { token: string; extra: { empresa: string; os: string; descricao: string; valor: number; situacao: 'esperando' | 'aceito' | 'recusado' | 'vencido' } }
+export interface PropsExtra { token: string; extra: { empresa: string; os: string; descricao: string; valor: number; situacao: 'esperando' | 'aceito' | 'recusado' | 'vencido' | 'cancelado' } }
 
-const RESPOSTA = { aceito: 'Você aceitou este serviço. A equipe já pode fazer.', recusado: 'Você recusou este serviço. Nada será cobrado.', vencido: 'Este link venceu. Peça outro à empresa.' };
+const RESPOSTA = { aceito: 'Você aceitou este serviço. A equipe já pode fazer.', recusado: 'Você recusou este serviço. Nada será cobrado.', vencido: 'Este link venceu. Peça outro à empresa.', cancelado: 'A empresa cancelou este pedido. Nada será cobrado.' };
 
 export default function ExtraPublico({ token, extra }: PropsExtra) {
   const { errors } = usePage<{ errors: Record<string, string> }>().props;

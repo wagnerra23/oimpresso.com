@@ -29,6 +29,9 @@ e deixar o comprovante da instalação sem voltar ao escritório.
 5. **Recusa visível** — quando a API recusa (instalação concluída, arquivo que não é imagem, assinatura já
    colhida, item faltando), o alerta "Não gravado" mostra a mensagem dela.
 
+Com a equipe de rua ou "Antes de instalar" ligada, em cima vêm, nesta ordem: o que conferir antes de começar, a
+análise de risco, a chegada e, já no local, material, dano e serviço a mais com o link do cliente.
+
 Contrato comportamental: [`Instalacao.casos.md`](Instalacao.casos.md).
 
 ## Fora desta versão

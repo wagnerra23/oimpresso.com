@@ -190,6 +190,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::get('frota', [AtencaoController::class, 'frota'])->name('comunicacao-visual.frota');
         Route::get('rede', [RedeController::class, 'index'])->name('comunicacao-visual.rede');
         Route::get('rede/{id}', [RedeController::class, 'show'])->whereNumber('id')->name('comunicacao-visual.campanha');
+        Route::get('rede/planilha-modelo', [RedeController::class, 'planilhaModelo'])->name('comunicacao-visual.rede.planilha-modelo');
         Route::get('rede/{id}/etiquetas', [RedeController::class, 'etiquetas'])->whereNumber('id')->name('comunicacao-visual.campanha.etiquetas');
         Route::get('rede/{id}/relatorio', [RedeController::class, 'relatorio'])->whereNumber('id')->name('comunicacao-visual.campanha.relatorio');
         Route::get('pontos', [PontoController::class, 'index'])->name('comunicacao-visual.pontos');
@@ -301,6 +302,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('os/{os}/prateleira', [OsMudancaController::class, 'prateleira'])->whereNumber('os')->name('comvis.api.os.prateleira');
         Route::post('os/{os}/pendencias', [OsMudancaController::class, 'pendencia'])->whereNumber('os')->name('comvis.api.os.pendencias');
         Route::put('pendencias/{id}', [OsMudancaController::class, 'resolverPendencia'])->whereNumber('id')->name('comvis.api.pendencias.resolver');
+        Route::delete('pendencias/{id}', [OsMudancaController::class, 'apagarPendencia'])->whereNumber('id')->name('comvis.api.pendencias.apagar');
         Route::post('pendencias/{id}/arquivo', [OsMudancaController::class, 'arquivoDoDocumento'])->whereNumber('id')->name('comvis.api.pendencias.arquivo');
         Route::get('pendencias/{id}/arquivo', [OsMudancaController::class, 'verDocumento'])->whereNumber('id')->name('comvis.api.pendencias.ver');
         Route::post('os/{os}/parar', [OsDiaADiaController::class, 'parar'])->whereNumber('os')->name('comvis.api.os.parar');
@@ -353,16 +355,20 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('visitas/{id}/cancelar', [VisitaController::class, 'cancelar'])->whereNumber('id')->name('comvis.api.visitas.cancelar');
         Route::put('visitas/{id}/respostas', [VisitaController::class, 'responder'])->whereNumber('id')->name('comvis.api.visitas.responder');
         Route::post('visitas/{id}/medidas', [VisitaController::class, 'medir'])->whereNumber('id')->name('comvis.api.visitas.medir');
+        Route::post('visitas/{id}/medidas/{medida}/retirar', [VisitaController::class, 'retirarMedida'])->whereNumber(['id', 'medida'])->name('comvis.api.visitas.retirar');
         Route::post('visitas/{id}/concluir', [VisitaController::class, 'concluir'])->whereNumber('id')->name('comvis.api.visitas.concluir');
         Route::post('visitas/{id}/taxa-paga', [VisitaController::class, 'taxaPaga'])->whereNumber('id')->name('comvis.api.visitas.taxaPaga');
         Route::get('visitas/{id}/orcamento', [VisitaController::class, 'previa'])->whereNumber('id')->name('comvis.api.visitas.previa');
         Route::post('visitas/{id}/orcamento', [VisitaController::class, 'orcar'])->whereNumber('id')->name('comvis.api.visitas.orcar');
         Route::post('instalacoes/{id}/chegar', [EquipeDeRuaController::class, 'chegar'])->whereNumber('id')->name('comvis.api.campo.chegar');
         Route::post('instalacoes/{id}/sair', [EquipeDeRuaController::class, 'sair'])->whereNumber('id')->name('comvis.api.campo.sair');
+        Route::put('instalacoes/{id}/pendencias/{pendencia}', [EquipeDeRuaController::class, 'conferir'])->whereNumber(['id', 'pendencia'])->name('comvis.api.campo.conferir');
         Route::post('instalacoes/{id}/ocorrencias', [EquipeDeRuaController::class, 'ocorrencia'])->whereNumber('id')->name('comvis.api.campo.ocorrencia');
         Route::post('instalacoes/{id}/material', [EquipeDeRuaController::class, 'material'])->whereNumber('id')->name('comvis.api.campo.material');
         Route::post('instalacoes/{id}/material/{ocorrencia}/desfazer', [EquipeDeRuaController::class, 'desfazerMaterial'])->whereNumber(['id', 'ocorrencia'])->name('comvis.api.campo.material.desfazer');
         Route::post('instalacoes/{id}/extras', [EquipeDeRuaController::class, 'extra'])->whereNumber('id')->name('comvis.api.campo.extra');
+        Route::post('extras/{id}/link', [EquipeDeRuaController::class, 'novoLinkDoExtra'])->whereNumber('id')->name('comvis.api.campo.extra.link');
+        Route::post('extras/{id}/cancelar', [EquipeDeRuaController::class, 'cancelarExtra'])->whereNumber('id')->name('comvis.api.campo.extra.cancelar');
         Route::get('veiculos', [EnvelopamentoController::class, 'index'])->name('comvis.api.veiculos.index');
         Route::get('paineis', [EnvelopamentoController::class, 'paineis'])->name('comvis.api.veiculos.paineis');
         Route::put('veiculos/{id}', [EnvelopamentoController::class, 'anotar'])->whereNumber('id')->name('comvis.api.veiculos.anotar');
@@ -392,6 +398,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('os/{os}/historico', [TerceirizadoController::class, 'historico'])->whereNumber('os')->name('comvis.api.os.historico.historico');
         Route::post('campanhas', [RedeController::class, 'store'])->name('comvis.api.campanhas.store');
         Route::put('campanhas/{id}', [RedeController::class, 'update'])->whereNumber('id')->name('comvis.api.campanhas.update');
+        Route::post('campanhas/{id}/lojas', [RedeController::class, 'novaLoja'])->whereNumber('id')->name('comvis.api.campanhas.lojas');
         Route::post('campanhas/{id}/planilha', [RedeController::class, 'ler'])->whereNumber('id')->name('comvis.api.campanhas.planilha.ler');
         Route::post('campanhas/{id}/importar', [RedeController::class, 'importar'])->whereNumber('id')->name('comvis.api.campanhas.importar.importar');
         // Sugestão de agenda, obra com várias equipes e leituras com IA (US-COMVIS-076 a 078)
@@ -431,6 +438,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('os/{os}/devolucoes', [SaldoController::class, 'devolver'])->whereNumber('os')->name('comvis.api.os.devolucoes');
         Route::post('recebimentos/{id}/desfazer', [SaldoController::class, 'desfazer'])->whereNumber('id')->name('comvis.api.recebimentos.desfazer');
         Route::post('terceirizados/servicos/{id}/financeiro', [TerceirizadoController::class, 'financeiro'])->whereNumber('id')->name('comvis.api.terceirizados.servico.financeiro');
+        Route::post('terceirizados/servicos/{id}/remarcar', [TerceirizadoController::class, 'mudarDia'])->whereNumber('id')->name('comvis.api.terceirizados.servicos.remarcar');
+        Route::post('terceirizados/servicos/{id}/desmarcar', [TerceirizadoController::class, 'desmarcar'])->whereNumber('id')->name('comvis.api.terceirizados.servicos.desmarcar');
         Route::post('terceirizados/servicos/{id}/pago', [TerceirizadoController::class, 'pago'])->whereNumber('id')->name('comvis.api.terceirizados.servicos.pago.pago');
         Route::post('campanhas/{id}/{acao}', [RedeController::class, 'acao'])->whereNumber('id')->whereIn('acao', ['liberar', 'cancelar', 'arte', 'medir', 'onda', 'agendar', 'faturar'])->name('comvis.api.campanhas.acao');
         Route::get('tipos-instalacao', [TipoInstalacaoController::class, 'index'])->name('comvis.api.tipos-instalacao.index');

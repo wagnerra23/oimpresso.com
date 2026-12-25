@@ -515,6 +515,22 @@ Teste: `FaturaPorEntregaContratoTest`.
 
 Status: 🧪
 
+## Depois do percurso de 24/12
+
+### UC-CVRUA-26 · Licença vencida não trava a obra para sempre · `must`
+
+**Dado** um documento vencido em "Antes de instalar" **Quando** coloco a validade nova na linha, incluo a renovada com o mesmo nome ou tiro o item **Então** a equipe volta a poder registrar a chegada; o que foi renovado ou tirado, por quem e quando, fica em "O que mudou". Os campos têm o nome à vista e a tela diz o que cada item segura.
+Teste: `EquipeDeRuaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRUA-30 · A instalação diz quem vai e o que faltou · `should`
+
+**Quando** abro a ficha da OS **Então** cada instalação mostra a equipe e o veículo, e a que ficou com retorno diz o que faltou.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
 ## UC-CVAUT-07 · A IA revisa o texto da arte · `should` `[T0]`
 
 **Dado** uma arte em imagem ou PDF na OS **Quando** peço a revisão **Então** a IA aponta o trecho, a correção e o motivo; o mesmo arquivo não é pago duas vezes, e no limite de IA do mês a tela diz isso. Arquivo de outra empresa responde 404.

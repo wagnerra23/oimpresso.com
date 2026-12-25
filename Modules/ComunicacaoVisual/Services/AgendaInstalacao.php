@@ -130,7 +130,7 @@ final class AgendaInstalacao
             if ($motivo !== null) {
                 $numero = $outra->os_id ? DB::table('comvis_os')->where('id', $outra->os_id)->value('numero') : null;
                 throw new \DomainException(sprintf(
-                    'Sem janela: %s na instalação #%d%s, de %s a %s.',
+                    'Horário ocupado: %s na instalação #%d%s, de %s a %s.',
                     $motivo,
                     $outra->id,
                     $numero ? " (".NumeroDaOs::com($numero).")" : '',
@@ -146,6 +146,8 @@ final class AgendaInstalacao
     {
         $linhas = DB::table('cv_instalacoes as i')
             ->leftJoin('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->where('o.business_id', $businessId))
+            ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+            ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
             ->where('i.business_id', $businessId)
             ->whereNull('i.deleted_at')
             ->where('i.status', '!=', 'cancelada')
@@ -153,7 +155,7 @@ final class AgendaInstalacao
             ->where('i.data_agendada', '<', $ate)
             ->where('i.data_fim', '>', $de)
             ->orderBy('i.data_agendada')
-            ->get(['i.id', 'i.os_id', 'o.numero as os_numero', 'i.data_agendada', 'i.data_fim', 'i.equipe_user_ids_json', 'i.veiculo', 'i.status']);
+            ->get(['i.id', 'i.os_id', 'o.numero as os_numero', 'c.name as cliente', 'i.data_agendada', 'i.data_fim', 'i.equipe_user_ids_json', 'i.veiculo', 'i.status']);
 
         $ids = $linhas->flatMap(fn ($l) => json_decode((string) $l->equipe_user_ids_json, true) ?: [])->unique()->all();
         $nomes = DB::table('users')->where('business_id', $businessId)->whereIn('id', $ids)
@@ -167,6 +169,7 @@ final class AgendaInstalacao
                 'id' => (int) $l->id,
                 'os_id' => $l->os_id !== null ? (int) $l->os_id : null,
                 'os_numero' => $l->os_numero,
+                'cliente' => $l->cliente,
                 'inicio' => Carbon::parse($l->data_agendada)->toIso8601String(),
                 'fim' => Carbon::parse($l->data_fim)->toIso8601String(),
                 'equipe' => array_map(fn ($id) => ['id' => $id, 'nome' => $nomes[$id] ?? null], $equipe),

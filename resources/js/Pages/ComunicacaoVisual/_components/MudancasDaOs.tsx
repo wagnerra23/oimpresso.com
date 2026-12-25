@@ -73,7 +73,7 @@ export interface Mudancas {
   dados_variaveis?: { id: number; descricao: string; total: number; falhou: { linha: number; valor: string }[] }[] | null;
   unidades?: { atual: number | null; opcoes: { id: number; nome: string }[] } | null;
   faturado?: { entrega_id: number; venda_id: number; valor: number }[] | null;
-  pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean; numero?: string | null; responsavel?: string | null; horario?: string | null; arquivo?: boolean }[];
+  pendencias: { id: number; tipo: string; descricao: string; validade: string | null; resolvida: boolean; numero?: string | null; responsavel?: string | null; horario?: string | null; hora_de?: string | null; hora_ate?: string | null; resolvida_por?: string | null; resolvida_em?: string | null; arquivo?: boolean }[];
 }
 export type Agir = (fn: () => Promise<unknown>) => void;
 export type Enviar = (url: string, corpo: Record<string, unknown>, metodo?: string) => Promise<unknown>;
@@ -396,12 +396,28 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
 
 const TIPO_PENDENCIA: Record<string, string> = { local: 'Local do cliente', documento: 'Documento', seguranca: 'Segurança', carga: 'Carga' };
 
+const DOC_VAZIO = { validade: '', numero: '', responsavel: '', hora_de: '', hora_ate: '' };
+type DadosDoDocumento = typeof DOC_VAZIO;
+
+function CamposDoDocumento({ id, doc, mudar }: { id: string; doc: DadosDoDocumento; mudar: (d: DadosDoDocumento) => void }) {
+  const campo = (k: keyof DadosDoDocumento, rotulo: string, x: { type?: string; maxLength?: number; placeholder?: string }) => (
+    <Stack gap={1}><Label htmlFor={`${id}-${k}`}>{rotulo}</Label><Input id={`${id}-${k}`} value={doc[k]} onChange={(e) => mudar({ ...doc, [k]: e.target.value })} {...x} /></Stack>
+  );
+  return (
+    <Grid fit="sm" gap={3}>
+      {campo('validade', 'Vale até', { type: 'date' })}{campo('numero', 'Número', { maxLength: 60 })}{campo('responsavel', 'Responsável técnico', { maxLength: 120 })}
+      {campo('hora_de', 'Só permite trabalhar das', { type: 'time' })}{campo('hora_ate', 'até as', { type: 'time' })}
+    </Grid>
+  );
+}
+
 export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
   const [tipo, setTipo] = useState('local');
   const [texto, setTexto] = useState('');
-  const [validade, setValidade] = useState('');
-  const [doc, setDoc] = useState({ numero: '', responsavel: '', hora_de: '', hora_ate: '' });
-  const campoDoc = (k: keyof typeof doc, rotulo: string, x: { type?: string; className: string; maxLength?: number }) => <Input aria-label={rotulo} placeholder={rotulo} value={doc[k]} onChange={(e) => setDoc({ ...doc, [k]: e.target.value })} {...x} />;
+  const [doc, setDoc] = useState(DOC_VAZIO);
+  const [mexer, setMexer] = useState<{ id: number; o_que: 'editar' | 'apagar'; doc: DadosDoDocumento } | null>(null);
+  const hoje = new Date().toLocaleDateString('sv-SE');
+  const doCampo = (d: DadosDoDocumento) => ({ ...d, validade: d.validade || null });
   return (
     <Card data-contract="pendencias">
       <CardHeader>
@@ -409,43 +425,69 @@ export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco)
       </CardHeader>
       <CardContent>
         <Stack gap={3}>
-          <p className="text-sm text-muted-foreground">Local e documento travam o agendamento. Segurança e carga travam a conclusão da instalação.</p>
+          <p className="text-sm text-muted-foreground">Local e documento em aberto não deixam agendar. Segurança e carga não deixam a equipe registrar a chegada nem concluir: quem está na obra confere pela tela da instalação.</p>
           {m.pendencias.length > 0 && (
             <ul className="divide-y divide-border">
-              {m.pendencias.map((p) => (
-                <Inline asChild wrap gap={2} key={p.id}>
-                  <li className="py-2 text-sm">
-                    <Checkbox id={`p-${p.id}`} checked={p.resolvida} disabled={!podeMudar || ocupado} onCheckedChange={(v) => agir(async () => { await enviar(`${API}/pendencias/${p.id}`, { resolvida: v === true }, 'PUT'); })} />
-                    <Label htmlFor={`p-${p.id}`} className={p.resolvida ? 'text-muted-foreground line-through' : 'text-foreground'}>{p.descricao}</Label>
-                    <Badge variant="outline">{TIPO_PENDENCIA[p.tipo]}</Badge>
-                    {p.validade && <span className="text-xs text-muted-foreground">vale até {dia(p.validade)}</span>}
-                    {[p.numero && `nº ${p.numero}`, p.responsavel, p.horario && `das ${p.horario}`].filter(Boolean).map((t) => <span key={String(t)} className="text-xs text-muted-foreground">{t}</span>)}
-                    {p.arquivo && <a className="text-xs underline" href={`${API}/pendencias/${p.id}/arquivo`} target="_blank" rel="noreferrer">Abrir o arquivo</a>}
-                    {podeMudar && p.tipo === 'documento' && (
-                      <Label className="cursor-pointer text-xs underline">{p.arquivo ? 'Trocar o arquivo' : 'Anexar o arquivo'}
-                        <Input type="file" accept="application/pdf,image/*" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const corpo = new FormData(); corpo.append('arquivo', f); agir(async () => { await chamar('POST', `${API}/pendencias/${p.id}/arquivo`, corpo); }); }} />
-                      </Label>
+              {m.pendencias.map((p) => {
+                const vencido = p.tipo === 'documento' && p.validade !== null && p.validade < hoje;
+                const aberto = mexer?.id === p.id ? mexer : null;
+                return (
+                  <li key={p.id} className="py-2 text-sm" data-pendencia={p.id}>
+                    <Inline wrap gap={2}>
+                      <Checkbox id={`p-${p.id}`} checked={p.resolvida} disabled={!podeMudar || ocupado} onCheckedChange={(v) => agir(async () => { await enviar(`${API}/pendencias/${p.id}`, { resolvida: v === true }, 'PUT'); })} />
+                      <Label htmlFor={`p-${p.id}`} className={p.resolvida ? 'text-muted-foreground line-through' : 'text-foreground'}>{p.descricao}</Label>
+                      <Badge variant="outline">{TIPO_PENDENCIA[p.tipo]}</Badge>
+                      {p.validade && (vencido ? <Badge variant="destructive">Venceu em {dia(p.validade)}</Badge> : <span className="text-xs text-muted-foreground">vale até {dia(p.validade)}</span>)}
+                      {podeMudar && !aberto && (
+                        <Inline gap={1} className="ml-auto">
+                          {p.tipo === 'documento' && <Button type="button" size="sm" variant={vencido ? 'outline' : 'ghost'} onClick={() => setMexer({ id: p.id, o_que: 'editar', doc: { validade: p.validade ?? '', numero: p.numero ?? '', responsavel: p.responsavel ?? '', hora_de: p.hora_de ?? '', hora_ate: p.hora_ate ?? '' } })}>{vencido ? 'Renovar' : 'Editar'}</Button>}
+                          <Button type="button" size="sm" variant="ghost" aria-label={`Tirar ${p.descricao}`} onClick={() => setMexer({ id: p.id, o_que: 'apagar', doc: DOC_VAZIO })}>Tirar</Button>
+                        </Inline>
+                      )}
+                    </Inline>
+                    <Inline wrap gap={2} className="pl-6 text-xs text-muted-foreground">
+                      {[p.numero && `nº ${p.numero}`, p.responsavel, p.horario && `das ${p.horario}`, p.resolvida && p.resolvida_por && `conferido por ${p.resolvida_por}${p.resolvida_em ? ` em ${dia(p.resolvida_em)}` : ''}`].filter(Boolean).map((t) => <span key={String(t)}>{t}</span>)}
+                      {p.arquivo && <a className="underline" href={`${API}/pendencias/${p.id}/arquivo`} target="_blank" rel="noreferrer">Abrir o arquivo</a>}
+                      {podeMudar && p.tipo === 'documento' && (
+                        <Label className="inline-flex min-h-9 cursor-pointer items-center text-xs underline">{p.arquivo ? 'Trocar o arquivo' : 'Anexar o arquivo'}
+                          <Input type="file" accept="application/pdf,image/*" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const corpo = new FormData(); corpo.append('arquivo', f); agir(async () => { await chamar('POST', `${API}/pendencias/${p.id}/arquivo`, corpo); }); }} />
+                        </Label>
+                      )}
+                    </Inline>
+                    {aberto && (
+                      <Stack asChild gap={3} className="mt-2 rounded-lg border bg-muted/30 p-4">
+                        <form aria-label={aberto.o_que === 'editar' ? `Editar ${p.descricao}` : `Tirar ${p.descricao}`} onSubmit={(e) => { e.preventDefault(); agir(async () => {
+                          if (aberto.o_que === 'editar') await enviar(`${API}/pendencias/${p.id}`, { resolvida: p.resolvida, ...doCampo(aberto.doc) }, 'PUT');
+                          else await enviar(`${API}/pendencias/${p.id}`, {}, 'DELETE');
+                          setMexer(null);
+                        }); }}>
+                          {aberto.o_que === 'editar' ? <CamposDoDocumento id={`pe-${p.id}`} doc={aberto.doc} mudar={(d) => setMexer({ ...aberto, doc: d })} />
+                            : <p>A linha sai daqui e deixa de travar a instalação. O que ela dizia, seu nome e a hora ficam em "O que mudou".</p>}
+                          <Inline gap={2}><Button type="submit" size="sm" disabled={ocupado}>{aberto.o_que === 'editar' ? 'Salvar o documento' : 'Tirar da lista'}</Button><Button type="button" size="sm" variant="ghost" onClick={() => setMexer(null)}>Voltar</Button></Inline>
+                        </form>
+                      </Stack>
                     )}
                   </li>
-                </Inline>
-              ))}
+                );
+              })}
             </ul>
           )}
           {podeMudar && (
-            <Inline asChild wrap gap={2}>
-              <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/pendencias`, { tipo, descricao: texto, validade: tipo === 'documento' && validade ? validade : null, ...(tipo === 'documento' ? doc : {}) }); setTexto(''); setValidade(''); setDoc({ numero: '', responsavel: '', hora_de: '', hora_ate: '' }); }); }}>
-                <Select value={tipo} onValueChange={setTipo}>
-                  <SelectTrigger aria-label="Tipo de pendência" className="w-44"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(TIPO_PENDENCIA).map(([k, v]) => (<SelectItem key={k} value={k}>{v}</SelectItem>))}
-                  </SelectContent>
-                </Select>
-                <Input aria-label="O que falta" placeholder="O que falta" value={texto} maxLength={255} className="min-w-48 flex-1 w-auto!" onChange={(e) => setTexto(e.target.value)} />
-                {tipo === 'documento' && <Input aria-label="Vale até" type="date" value={validade} className="w-40!" onChange={(e) => setValidade(e.target.value)} />}
-                {tipo === 'documento' && <>{campoDoc('numero', 'Número', { className: 'w-36', maxLength: 60 })}{campoDoc('responsavel', 'Responsável técnico', { className: 'w-48', maxLength: 120 })}{campoDoc('hora_de', 'Permitido das', { className: 'w-28', type: 'time' })}{campoDoc('hora_ate', 'Permitido até', { className: 'w-28', type: 'time' })}</>}
-                <Button type="submit" size="sm" variant="outline" disabled={ocupado || texto.trim() === ''}>Adicionar</Button>
+            <Stack asChild gap={3}>
+              <form aria-label="Incluir pendência" onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/pendencias`, { tipo, descricao: texto, ...(tipo === 'documento' ? doCampo(doc) : { validade: null }) }); setTexto(''); setDoc(DOC_VAZIO); }); }}>
+                <Inline wrap gap={2}>
+                  <Select value={tipo} onValueChange={setTipo}>
+                    <SelectTrigger aria-label="Tipo de pendência" className="w-44"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(TIPO_PENDENCIA).map(([k, v]) => (<SelectItem key={k} value={k}>{v}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                  <Input aria-label="O que falta" placeholder={tipo === 'documento' ? 'Licença da prefeitura' : 'O que falta'} value={texto} maxLength={255} className="min-w-48 flex-1 w-auto!" onChange={(e) => setTexto(e.target.value)} />
+                </Inline>
+                {tipo === 'documento' && <CamposDoDocumento id="pn" doc={doc} mudar={setDoc} />}
+                <div><Button type="submit" size="sm" variant="outline" disabled={ocupado || texto.trim() === ''}>Adicionar</Button></div>
               </form>
-            </Inline>
+            </Stack>
           )}
         </Stack>
       </CardContent>
