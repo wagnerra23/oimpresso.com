@@ -7,12 +7,14 @@ export function Escolher({ valor, onMudar, opcoes, vazio, rotulo, className }: {
   valor: string | number | null; onMudar: (valor: string) => void; opcoes: { id: string | number; nome: string }[]; vazio: string; rotulo: string; className?: string;
 }) {
   return (
-    <Select value={valor === null || valor === '' ? NADA : String(valor)} onValueChange={v => onMudar(v === NADA ? '' : v)}>
-      <SelectTrigger className={className} aria-label={rotulo}><SelectValue /></SelectTrigger>
-      <SelectContent>
-        <SelectItem value={NADA}>{vazio}</SelectItem>
-        {opcoes.map(o => <SelectItem key={o.id} value={String(o.id)}>{o.nome}</SelectItem>)}
-      </SelectContent>
-    </Select>
+    <div className={className}>
+      <Select value={valor === null || valor === '' ? NADA : String(valor)} onValueChange={v => onMudar(v === NADA ? '' : v)}>
+        <SelectTrigger className="w-full" aria-label={rotulo}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NADA}>{vazio}</SelectItem>
+          {opcoes.map(o => <SelectItem key={o.id} value={String(o.id)}>{o.nome}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

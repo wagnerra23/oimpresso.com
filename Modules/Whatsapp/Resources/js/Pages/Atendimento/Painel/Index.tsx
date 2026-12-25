@@ -4,7 +4,6 @@
 //   permissao: whatsapp.settings.manage
 import { useEffect, useState, type ReactNode } from 'react';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Headset } from 'lucide-react';
 import { toast } from 'sonner';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -50,6 +49,9 @@ interface Props {
 const POR: { value: Por; label: string }[] = [
   { value: 'fila', label: 'Fila' }, { value: 'assunto', label: 'Assunto' }, { value: 'responsavel_id', label: 'Atendente' }, { value: 'contact_id', label: 'Cliente' },
 ];
+// `min-w-0`: sem isso a tabela de um cartão alarga a coluna e a página passa da tela no celular.
+const DOIS = 'grid gap-4 lg:grid-cols-2 [&>*]:min-w-0';
+const TABELA = 'w-full text-sm sm:min-w-[26rem] [&_td]:pr-3 [&_th]:pr-3 [&_th]:align-bottom [&_tr>*:last-child]:pr-0';
 const pct = (n: number | null) => (n === null ? '—' : `${n.toLocaleString('pt-BR')}%`);
 const antes = (texto: string) => `Período anterior: ${texto}`;
 
@@ -99,30 +101,31 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
   }
 
   return (
-    <div className="mx-auto max-w-7xl p-4 space-y-4 sm:p-6">
+    <>
       <Head title="Painel do atendimento" />
       <PageHeader
-        leading={<Headset className="h-5 w-5 text-primary" aria-hidden="true" />}
         title="Painel do atendimento"
         subtitle="Quem espera agora, como foi o período e o que está ligado."
         actions={(
-          <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); ver({}); }}>
-            <Input type="date" className="w-36" value={periodo.de} max={periodo.ate} onChange={e => setPeriodo({ ...periodo, de: e.target.value })} aria-label="De" />
-            <Input type="date" className="w-36" value={periodo.ate} min={periodo.de} onChange={e => setPeriodo({ ...periodo, ate: e.target.value })} aria-label="Até" />
+          <form className="flex flex-wrap items-center gap-2" data-contract="painel-periodo" onSubmit={e => { e.preventDefault(); ver({}); }}>
+            <div className="w-36"><Input type="date" value={periodo.de} max={periodo.ate} onChange={e => setPeriodo({ ...periodo, de: e.target.value })} aria-label="De" /></div>
+            <span className="text-sm text-muted-foreground max-sm:hidden" aria-hidden>a</span>
+            <div className="w-36"><Input type="date" value={periodo.ate} min={periodo.de} onChange={e => setPeriodo({ ...periodo, ate: e.target.value })} aria-label="Até" /></div>
             <Button type="submit" variant="outline">Ver</Button>
-            <Button asChild variant="ghost"><a href={route('atendimento.caixa-unificada.index')}>Voltar às conversas</a></Button>
             <Button asChild variant="outline"><a href={route('atendimento.painel.exportar', { de, ate })}>Exportar</a></Button>
+            <Button asChild variant="ghost"><a href={route('atendimento.caixa-unificada.index')}>Voltar às conversas</a></Button>
           </form>
         )}
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <Stack gap={4} className="px-4 pb-7 pt-4 sm:px-6" data-contract="painel-corpo">
+      <div className={DOIS}>
         <Bloco titulo="Agora, por fila">
           {agora.filas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma fila cadastrada.</p> : (
-            <div className="overflow-x-auto"><table className="w-full min-w-[26rem] text-sm" data-testid="painel-filas">
-              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1 font-medium">Fila</th><th className="font-medium">Esperando</th><th className="font-medium">Em atendimento</th><th className="font-medium">Fora do prazo</th><th className="font-medium">Mais antigo</th></tr></thead>
+            <div className="overflow-x-auto"><table className={TABELA} data-testid="painel-filas">
+              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1 font-medium">Fila</th><th className="font-medium">Esperando</th><th className="font-medium">Em atendimento</th><th className="font-medium">Fora do prazo</th><th className="font-medium max-sm:hidden">Mais antigo</th></tr></thead>
               <tbody>{agora.filas.map(f => (
-                <tr key={f.fila} className="border-t"><td className="py-1.5">{f.nome}</td><td className={f.esperando > 0 ? 'font-semibold' : ''}>{f.esperando}</td><td>{f.em_atendimento}</td><td className={f.estourados > 0 ? 'font-semibold text-destructive' : ''}>{f.estourados}</td><td>{horaCurta(f.mais_antigo) || '—'}</td></tr>
+                <tr key={f.fila} className="border-t"><td className="py-1.5">{f.nome}{f.mais_antigo && <span className="block text-xs text-muted-foreground sm:hidden">Mais antigo: {horaCurta(f.mais_antigo)}</span>}</td><td className={f.esperando > 0 ? 'font-semibold' : ''}>{f.esperando}</td><td>{f.em_atendimento}</td><td className={f.estourados > 0 ? 'font-semibold text-destructive' : ''}>{f.estourados}</td><td className="max-sm:hidden">{horaCurta(f.mais_antigo) || '—'}</td></tr>
               ))}</tbody>
             </table></div>
           )}
@@ -143,7 +146,7 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
 
       <Deferred data="numeros" fallback={<Skeleton className="h-28 w-full" />}>
         <>{numeros && (
-          <KpiGrid cols={4}>
+          <KpiGrid cols={4} className="max-sm:grid-cols-2">
             <KpiCard label="Atendimentos" value={numeros.agora.abertos} description={antes(String(numeros.antes.abertos))} />
             <KpiCard label="Primeira resposta" value={duracao(numeros.agora.primeira_resposta_s)} description={antes(duracao(numeros.antes.primeira_resposta_s))} />
             <KpiCard label="Respondidos no prazo" value={pct(numeros.agora.prazo_cumprido_pct)} description={antes(pct(numeros.antes.prazo_cumprido_pct))} />
@@ -155,7 +158,7 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
       <Bloco titulo="Onde estão os atendimentos" acao={<Segmented value={por} onValueChange={v => v && ver({ por: v as Por })} options={POR} />}>
         <Deferred data="tabela" fallback={<Skeleton className="h-24 w-full" />}>
           <>{!tabela?.length ? <EmptyState icon="inbox" title="Nenhum atendimento no período" description="Os atendimentos passam a ser contados a partir desta versão." /> : (
-            <div className="overflow-x-auto"><table className="w-full min-w-[26rem] text-sm" data-testid="painel-tabela">
+            <div className="overflow-x-auto"><table className={TABELA} data-testid="painel-tabela">
               <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1 font-medium">{POR.find(p => p.value === por)?.label}</th><th className="font-medium">Abertos</th><th className="font-medium">Resolvidos</th><th className="font-medium">Primeira resposta</th><th className="font-medium">No prazo</th></tr></thead>
               <tbody>{tabela.map(l => <tr key={String(l.chave)} className="border-t"><td className="py-1.5">{l.nome}</td><td>{l.abertos}</td><td>{l.resolvidos}</td><td>{duracao(l.resposta_s)}</td><td>{pct(l.prazo_cumprido_pct)}</td></tr>)}</tbody>
             </table></div>
@@ -163,7 +166,7 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
         </Deferred>
       </Bloco>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className={DOIS}>
         <Bloco titulo="Clientes que pedem atenção">
           <Deferred data="emRisco" fallback={<Skeleton className="h-24 w-full" />}>
             <>{!emRisco?.length ? <p className="text-sm text-muted-foreground">Nenhum sinal agora.</p> : (
@@ -218,7 +221,8 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
       </Bloco>
 
       <Bloco titulo="O que está ligado"><Ajustes funcoes={funcoes} ajustes={ajustes} equipe={equipe} envioTravado={envioTravado} canais={canais} /></Bloco>
-    </div>
+      </Stack>
+    </>
   );
 }
 
