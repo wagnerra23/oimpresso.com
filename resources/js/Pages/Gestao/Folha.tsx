@@ -8,7 +8,7 @@ import { Button } from '@/Components/ui/button';
 import { Inline } from '@/Components/layout';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { brl, diaMesAno, enviar, horas, mesPorExtenso, porcento } from './_components/formatos';
-import { Bloco, CorpoDaGestao, FormularioDaGestao, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, TrocaMes } from './_components/gestao';
+import { Bloco, CorpoDaGestao, Formulario, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, TrocaMes } from './_components/gestao';
 
 type Unidade = 'valor' | 'min' | 'dias';
 type Pessoa = { user_id: number; nome: string; matricula: string; setor: string | null } & Record<string, number | string | null>;
@@ -49,7 +49,7 @@ export default function Folha({ mes, resumo, campos, rubricas, custo, config, au
           <Inline gap={2} wrap>
             <Button asChild size="sm" variant="outline"><a href={`/gestao/folha/csv/resumo?mes=${mes}`}>Baixar planilha</a></Button>
             <Button asChild size="sm" variant="outline"><a href={`/gestao/folha/csv/rubricas?mes=${mes}`}>Baixar por rubrica</a></Button>
-            <FormularioDaGestao botao="Códigos do contador" titulo="Códigos das rubricas" descricao="O código que o seu contador usa para cada coluna. Coluna sem código não sai no arquivo por rubrica." url="/gestao/folha/rubricas"
+            <Formulario botao="Códigos do contador" titulo="Códigos das rubricas" descricao="O código que o seu contador usa para cada coluna. Coluna sem código não sai no arquivo por rubrica." url="/gestao/folha/rubricas"
               campos={Object.entries(campos).map(([k, c]) => ({ nome: k, rotulo: c[0], inicial: rubricas[k] ?? '', opcional: true }))} arruma={(v) => ({ codigos: v })} />
             {pode_fechar && !resumo.fechado_em && <Button type="button" size="sm" onClick={() => pedir({ titulo: `Fechar ${mesPorExtenso(mes)}?`, descricao: 'O resumo fica gravado como está. O que mudar depois aparece como diferença.', rotuloConfirmar: 'Fechar o mês', onConfirmar: () => enviar('/gestao/folha/fechar', { mes }) })}>Fechar o mês</Button>}
           </Inline>
@@ -81,7 +81,7 @@ export default function Folha({ mes, resumo, campos, rubricas, custo, config, au
         </Bloco>
 
         <Bloco titulo="E se eu contratar ou reajustar?" ancora="simulacao" acao={
-          <FormularioDaGestao botao="Simular" titulo="Simular custo de pessoal" descricao="Nada é gravado." enviar="Ver o efeito" url="/gestao/folha" metodo="post" campos={[
+          <Formulario botao="Simular" titulo="Simular custo de pessoal" descricao="Nada é gravado." enviar="Ver o efeito" url="/gestao/folha" metodo="post" campos={[
             { nome: 'sim_salario', rotulo: 'Salário de quem entra', tipo: 'numero', opcional: true }, { nome: 'sim_quantas', rotulo: 'Quantas pessoas', tipo: 'numero', opcional: true }, { nome: 'sim_reajuste', rotulo: 'Reajuste de todos (%)', tipo: 'numero', opcional: true }]}
             aoEnviar={(v) => router.get('/gestao/folha', { mes, ...v } as never, { preserveScroll: true })} />
         }>
