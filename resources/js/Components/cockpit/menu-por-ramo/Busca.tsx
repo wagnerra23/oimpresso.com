@@ -27,7 +27,7 @@ export default function Busca({ menu, open, onOpenChange, onEquipe }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden p-0 max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none" data-contract="busca-de-telas">
+      <DialogContent className="overflow-hidden p-0 md:top-[14vh] md:translate-y-0 max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none" data-contract="busca-de-telas">
         <DialogHeader className="sr-only">
           <DialogTitle>Buscar tela ou ação</DialogTitle>
           <DialogDescription>Digite o nome da tela, novo ou antigo.</DialogDescription>
