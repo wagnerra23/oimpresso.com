@@ -2,7 +2,7 @@
 
 import { falar } from '@/Lib/chamados';
 
-export const reais = (centavos: number) =>
+export const centavosEmReais = (centavos: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(centavos / 100);
 
 /** '2031-01-20' → '20/01/2031', sem passar por Date (fuso). */

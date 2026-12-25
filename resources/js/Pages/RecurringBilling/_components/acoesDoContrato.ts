@@ -2,7 +2,7 @@
 // (`ContratosController::REGRAS`); aqui é só o formulário.
 
 import { MOTIVOS_DE_CANCELAMENTO } from './CancelarAssinaturaDialog';
-import { reais, type Acao, type Valores } from './contrato';
+import { centavosEmReais, type Acao, type Valores } from './contrato';
 
 export interface PlanoDoContrato { id: number; nome: string; centavos: number; ciclo: string }
 
@@ -16,7 +16,7 @@ export function acoesDoContrato(planos: PlanoDoContrato[], gente: GenteDoContrat
       chave: 'trocar', funcao: 'proporcional', titulo: 'Trocar plano ou licenças', previa: true, confirmar: 'Trocar',
       texto: 'Os dias que faltam do mês já cobrado são acertados na próxima fatura.',
       campos: [
-        { nome: 'plan_id', rotulo: 'Plano novo', tipo: 'escolha', opcoes: planos.map((p) => [String(p.id), `${p.nome}, ${reais(p.centavos)}`]) },
+        { nome: 'plan_id', rotulo: 'Plano novo', tipo: 'escolha', opcoes: planos.map((p) => [String(p.id), `${p.nome}, ${centavosEmReais(p.centavos)}`]) },
         { nome: 'licencas', rotulo: 'Licenças', tipo: 'numero' },
         { nome: 'valor_centavos', rotulo: 'Valor combinado', tipo: 'dinheiro', dica: 'Deixe zerado para usar o preço do plano.' },
       ],
@@ -76,7 +76,7 @@ export function acoesDoContrato(planos: PlanoDoContrato[], gente: GenteDoContrat
       texto: 'O cliente usa até o fim do que já foi cobrado, e nenhuma fatura nova sai. Dá para desfazer até lá.',
       campos: [{ nome: 'churn_reason', rotulo: 'Motivo', tipo: 'escolha', obrigatorio: true, opcoes: MOTIVOS_DE_CANCELAMENTO.map(([v, r]) => [v, r]) },
         ...((gente.multa_fidelidade ?? 0) > 0 ? [{ nome: 'multa', rotulo: 'Multa de fidelidade', tipo: 'escolha' as const, obrigatorio: true, opcoes: [['cobrar', 'Cobrar'], ['dispensar', 'Dispensar']] as Array<[string, string]>,
-          dica: `Sair hoje custa ${reais(gente.multa_fidelidade!)}. A fatura sai no dia em que o contrato encerra, pelo que faltar até lá.` }] : [])],
+          dica: `Sair hoje custa ${centavosEmReais(gente.multa_fidelidade!)}. A fatura sai no dia em que o contrato encerra, pelo que faltar até lá.` }] : [])],
     },
     desistir_do_cancelamento: {
       chave: 'desistir_do_cancelamento', funcao: 'vigencia', titulo: 'Desfazer o cancelamento', confirmar: 'Desfazer', texto: 'O contrato segue como antes.', campos: [],

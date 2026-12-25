@@ -206,8 +206,8 @@ module: RecurringBilling
 
 ## Componentes / apoio de tela
 
-- [AcaoDialog.tsx](../../../resources/js/Pages/RecurringBilling/_components/AcaoDialog.tsx)
-- [CampoCliente.tsx](../../../resources/js/Pages/RecurringBilling/_components/CampoCliente.tsx)
+- [AcaoDoContratoDialog.tsx](../../../resources/js/Pages/RecurringBilling/_components/AcaoDoContratoDialog.tsx)
+- [BuscaDoCliente.tsx](../../../resources/js/Pages/RecurringBilling/_components/BuscaDoCliente.tsx)
 - [CancelarAssinaturaDialog.tsx](../../../resources/js/Pages/RecurringBilling/_components/CancelarAssinaturaDialog.tsx)
 - [CartaoRecorrenteBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/CartaoRecorrenteBloco.tsx)
 - [CheatSheet.tsx](../../../resources/js/Pages/RecurringBilling/_components/CheatSheet.tsx)

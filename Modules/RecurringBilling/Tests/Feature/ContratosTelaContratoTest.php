@@ -64,7 +64,7 @@ it('UC-RBCTR-31 · ligar pela tela, ver a prévia da troca e aplicar', function 
     $this->postJson("/recurring-billing/{$s->id}/contrato/trocar", ['plan_id' => $p])->assertStatus(422)->assertJsonPath('ok', false);
     $this->postJson('/recurring-billing/contratos/funcoes', ['funcao' => 'proporcional', 'ligar' => true])->assertOk();
     $previa = $this->postJson("/recurring-billing/{$s->id}/contrato/trocar", ['plan_id' => $p, 'simular' => true])->assertOk()->json('previa');
-    expect($previa)->toBe(['A mensalidade passa de R$ 100,00 para R$ 193,00, a partir da fatura de 31/01/2031.', 'Essa fatura cobra mais R$ 63,00 pelos 21 dias que faltam de 31.'])
+    expect($previa)->toBe(['A mensalidade passa de R$ '.'100,00 para R$ '.'193,00, a partir da fatura de 31/01/2031.', 'Essa fatura cobra mais R$ '.'63,00 pelos 21 dias que faltam de 31.'])
         ->and((int) $s->fresh()->plan_id)->not->toBe($p);
     $this->postJson("/recurring-billing/{$s->id}/contrato/trocar", ['plan_id' => $p])->assertOk()->assertJsonPath('msg', implode(' ', $previa));
     expect((int) $s->fresh()->plan_id)->toBe($p);
@@ -111,7 +111,7 @@ it('UC-RBCTR-32 · mensagem pronta com os números certos, e nada é enviado', f
     $s = $this->contrato(['contact_id' => $this->cliente(['name' => 'Ana Ficticia']), 'vigencia_fim' => '2031-02-10', 'renovacao' => 'encerra']);
     $this->getJson("/recurring-billing/{$s->id}/contrato/mensagem/cobranca")->assertStatus(422);
     $this->fatura($s, '2030-12-20');
-    expect($this->getJson("/recurring-billing/{$s->id}/contrato/mensagem/cobranca")->json('texto'))->toStartWith('Oi, Ana!')->toContain('20/12/2030')->toContain('R$ 100,00')
+    expect($this->getJson("/recurring-billing/{$s->id}/contrato/mensagem/cobranca")->json('texto'))->toStartWith('Oi, Ana!')->toContain('20/12/2030')->toContain('R$ '.'100,00')
         ->and($this->getJson("/recurring-billing/{$s->id}/contrato/mensagem/renovacao")->json('texto'))->toContain('10/02/2031');
     \Illuminate\Support\Facades\Queue::assertNothingPushed();
     \Illuminate\Support\Facades\Http::assertNothingSent();

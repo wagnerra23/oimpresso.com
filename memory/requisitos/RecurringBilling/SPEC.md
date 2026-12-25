@@ -1440,7 +1440,7 @@ Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho 
 
 > owner: — · priority: p1 · estimate: 24h · type: story
 
-**Implementado em:** `Modules/RecurringBilling/Services/ContratoDaMensalidade.php`, `ValorDaFatura.php`, `FaturaEmAberto.php`, `AcordoDeDivida.php`, `BloqueioPorAtraso.php`, `NumerosDosContratos.php`, `ReajusteDosContratos.php`, `IndicesDeReajuste.php`, `RotinaDosContratos.php` · telas `resources/js/Pages/RecurringBilling/Contratos/Index.tsx` e `_components/ContratoBloco.tsx` (UC-RBCTR-01 a 41)
+**Implementado em:** `Modules/RecurringBilling/Services/ContratoDaMensalidade.php`, `ValorDaFatura.php`, `FaturaEmAberto.php`, `AcordoDeDivida.php`, `BloqueioPorAtraso.php`, `NumerosDosContratos.php`, `ReajusteDosContratos.php`, `IndicesDeReajuste.php`, `RotinaDosContratos.php` · telas `resources/js/Pages/RecurringBilling/Contratos/Index.tsx` e `resources/js/Pages/RecurringBilling/_components/ContratoBloco.tsx` (UC-RBCTR-01 a 41)
 
 **Testado em:** `Modules/RecurringBilling/Tests/Feature/AtrasoEAcordoContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/ContratoDaMensalidadeContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/NumerosDosContratosContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/ReajusteDosContratosContratoTest.php`
 

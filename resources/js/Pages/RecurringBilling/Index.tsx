@@ -22,7 +22,7 @@ import { printSubDetail, installPrintStyles } from './_components/printExtractSt
 import { FiltroChip, FiltroSep, type ChipTom } from './_components/FiltroChip';
 import { ticketMedio, precisamDeAcao } from './_components/kpis';
 import ContratoBloco from './_components/ContratoBloco';
-import AcaoDialog from './_components/AcaoDialog';
+import AcaoDoContratoDialog from './_components/AcaoDoContratoDialog';
 import CancelarAssinaturaDialog from './_components/CancelarAssinaturaDialog';
 import type { Acao } from './_components/contrato';
 import HistoricoPagamentos from './_components/HistoricoPagamentos';
@@ -1013,7 +1013,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
         />
       )}
       {pausando && (
-        <AcaoDialog acao={PAUSAR} url={`${sub.id}/pausar`} onClose={() => setPausando(false)} onFeito={() => router.reload({ only: ['subscriptions', 'kpis'] })} />
+        <AcaoDoContratoDialog acao={PAUSAR} url={`${sub.id}/pausar`} onClose={() => setPausando(false)} onFeito={() => router.reload({ only: ['subscriptions', 'kpis'] })} />
       )}
       {/* Header — Onda 13 v9,75 add botão PDF (print extrato) */}
       <div className="flex items-start gap-3 border-b border-border pb-3">

@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import AcaoDialog from './AcaoDialog';
+import AcaoDoContratoDialog from './AcaoDoContratoDialog';
 import { acoesDoContrato, type PlanoDoContrato } from './acoesDoContrato';
-import { chamar, dia, reais, type Acao, type Valores } from './contrato';
+import { chamar, dia, centavosEmReais, type Acao, type Valores } from './contrato';
 
 interface Lancamento { id: number; tipo: 'item' | 'unico' | 'desconto' | 'credito'; descricao: string; centavos: number; percentual: number | null; restam: number | null; espera: boolean }
 
@@ -85,11 +85,11 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
   }
 
   const linhas: Array<[string, string | null]> = [
-    ['Mensalidade', reais(c.mensalidade)],
+    ['Mensalidade', centavosEmReais(c.mensalidade)],
     ['Licenças', c.licencas === null ? null : String(c.licencas)],
     ['Teste grátis até', dia(c.teste_ate) || null],
     ['Vai até', c.vigencia_fim && `${dia(c.vigencia_fim)}, ${c.renovacao === 'automatica' ? 'renova sozinho' : c.renovacao === 'encerra' ? 'não renova' : 'sem renovação definida'}`],
-    ['Fidelidade até', c.fidelidade_ate && `${dia(c.fidelidade_ate)}${c.multa_fidelidade > 0 ? `, sair hoje custa ${reais(c.multa_fidelidade)}` : ''}`],
+    ['Fidelidade até', c.fidelidade_ate && `${dia(c.fidelidade_ate)}${c.multa_fidelidade > 0 ? `, sair hoje custa ${centavosEmReais(c.multa_fidelidade)}` : ''}`],
     ['Reajuste', c.reajuste_em && `${dia(c.reajuste_em)}${c.reajuste_indice === 'ipca' ? ', IPCA' : c.reajuste_indice === 'igpm' ? ', IGP-M' : c.reajuste_percentual ? `, ${String(c.reajuste_percentual).replace('.', ',')}%` : ''}${c.reajuste_teto ? `, teto de ${String(c.reajuste_teto).replace('.', ',')}%` : ''}`],
     ['Cancela em', dia(c.cancelar_em) || null],
     ['Quem paga', c.pagador],
@@ -114,7 +114,7 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
           {c.valores_futuros.map((f) => (
             <div key={f.a_partir_de} className="contents">
               <dt className="text-muted-foreground">Desde {dia(f.a_partir_de)}</dt>
-              <dd className="text-foreground">{reais(f.valor_centavos)}{f.por_licenca ? ' por licença' : ''}</dd>
+              <dd className="text-foreground">{centavosEmReais(f.valor_centavos)}{f.por_licenca ? ' por licença' : ''}</dd>
             </div>
           ))}
         </dl></Grid>
@@ -129,7 +129,7 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
                     <span className="text-muted-foreground"> · {TIPO[l.tipo]}{l.restam !== null && l.restam > 1 ? `, ${l.restam} faturas` : ''}{l.espera ? ', espera aprovação' : ''}</span>
                   </span>
                   <Inline gap={2} className="shrink-0">
-                    <span className="font-mono tabular-nums">{l.tipo === 'desconto' || l.tipo === 'credito' ? '-' : ''}{l.percentual !== null ? `${String(l.percentual).replace('.', ',')}%` : reais(l.centavos)}</span>
+                    <span className="font-mono tabular-nums">{l.tipo === 'desconto' || l.tipo === 'credito' ? '-' : ''}{l.percentual !== null ? `${String(l.percentual).replace('.', ',')}%` : centavosEmReais(l.centavos)}</span>
                     {l.espera && <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => void lancamento('aprovar', l.id)}>Aprovar</Button>}
                     <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" aria-label={`Encerrar ${l.descricao}`} onClick={() => void lancamento('encerrar_lancamento', l.id)}>Encerrar</Button>
                   </Inline>
@@ -179,7 +179,7 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
         )}
       </Stack>
       {acao && (
-        <AcaoDialog acao={acao.acao} iniciais={acao.iniciais} url={`${subId}/contrato/${acao.acao.chave}`} onClose={() => setAcao(null)} onFeito={feito} />
+        <AcaoDoContratoDialog acao={acao.acao} iniciais={acao.iniciais} url={`${subId}/contrato/${acao.acao.chave}`} onClose={() => setAcao(null)} onFeito={feito} />
       )}
     </section>
   );

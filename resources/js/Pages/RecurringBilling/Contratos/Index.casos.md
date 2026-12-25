@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: contrato é dinheiro todo mês — um erro aqui se repete em toda fatura.
 owner: wagner
-last_run: "2026-12-24"
-last_run_ci: "2026-12-24 (PR do contrato da mensalidade) — Pest EXECUTADO em MySQL 8 e vitest EXECUTADO, os dois fora da CI; o Status segue 🧪 até o manifesto G-7."
+last_run: "2026-12-25"
+last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO em MySQL 8 e vitest EXECUTADO, os dois fora da CI; o Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-12-24 (PR do contrato da mensalidade) — Pest EXECUTADO em MySQL 8 e vitest EXECUTADO, os dois fora da CI; o Status segue 🧪 até o manifesto G-7."
 ---
 
 # Casos de Uso & Aceite — Contratos (`/recurring-billing/contratos`)

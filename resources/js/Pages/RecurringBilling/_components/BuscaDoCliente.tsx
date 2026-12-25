@@ -9,7 +9,7 @@ import { chamar } from './contrato';
 
 interface Achado { id: number; name: string | null }
 
-export default function CampoCliente({ id, valor, nome, onChange }: { id: string; valor: number | null; nome: string | null; onChange: (v: number | null) => void }) {
+export default function BuscaDoCliente({ id, valor, nome, onChange }: { id: string; valor: number | null; nome: string | null; onChange: (v: number | null) => void }) {
   const [busca, setBusca] = useState('');
   const [achados, setAchados] = useState<Achado[] | null>(null);
   const [rotulo, setRotulo] = useState(nome);

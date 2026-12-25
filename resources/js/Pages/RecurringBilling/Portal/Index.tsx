@@ -8,7 +8,7 @@ import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Container, Inline, Stack } from '@/Components/layout';
-import { dia, reais } from '../_components/contrato';
+import { dia, centavosEmReais } from '../_components/contrato';
 
 interface Contrato { id: number; plano: string; centavos: number; ciclo: string | null; proxima: string | null; licencas: number | null; forma: string; pausado: boolean; ate: string | null }
 interface Fatura { id: number; numero: string; vencimento: string; centavos: number; situacao: 'aberta' | 'vencida' | 'paga'; linhas: Array<{ descricao: string; centavos: number }>; boleto: { pdf: string | null; linha: string | null } | null; nota: { numero: string | null; pdf: string | null } | null }
@@ -87,7 +87,7 @@ export default function PortalDaMensalidade(props: Props) {
                 <div>
                   <h2 className="font-semibold text-foreground">{c.plano}</h2>
                   <p className="text-sm text-muted-foreground">
-                    {reais(c.centavos)}{c.ciclo ? `, ${c.ciclo}` : ''}{c.licencas ? `, ${c.licencas} ${c.licencas === 1 ? 'licença' : 'licenças'}` : ''}
+                    {centavosEmReais(c.centavos)}{c.ciclo ? `, ${c.ciclo}` : ''}{c.licencas ? `, ${c.licencas} ${c.licencas === 1 ? 'licença' : 'licenças'}` : ''}
                     {c.ate ? `. Termina em ${dia(c.ate)}.` : c.pausado ? '. Pausado.' : c.proxima ? `. Próxima cobrança em ${dia(c.proxima)}.` : ''}
                   </p>
                 </div>
@@ -108,13 +108,13 @@ export default function PortalDaMensalidade(props: Props) {
                       <div className="text-xs text-muted-foreground">{f.numero}</div>
                     </div>
                     <div className="text-right">
-                      <div className="font-mono text-sm tabular-nums text-foreground">{reais(f.centavos)}</div>
+                      <div className="font-mono text-sm tabular-nums text-foreground">{centavosEmReais(f.centavos)}</div>
                       <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${COR[f.situacao]}`}>{ROTULO[f.situacao]}</span>
                     </div>
                   </Inline>
                   {f.linhas.length > 0 && (
                     <ul className="mt-1 text-xs text-muted-foreground">
-                      {f.linhas.map((l, i) => <li key={i}>{l.descricao}: {reais(l.centavos)}</li>)}
+                      {f.linhas.map((l, i) => <li key={i}>{l.descricao}: {centavosEmReais(l.centavos)}</li>)}
                     </ul>
                   )}
                   {f.nota && (

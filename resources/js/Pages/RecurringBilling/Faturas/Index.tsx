@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { Button } from '@/Components/ui/button';
-import AcaoDialog from '../_components/AcaoDialog';
+import AcaoDoContratoDialog from '../_components/AcaoDoContratoDialog';
 import {
   AlertCircle,
   Ban,
@@ -883,7 +883,7 @@ export default function FaturasIndex(props: PageProps) {
       )}
 
       {encerrar && (
-        <AcaoDialog
+        <AcaoDoContratoDialog
           acao={encerrar.como === 'perda' ? {
             chave: 'perda', titulo: 'Dar como perda', confirmar: 'Dar como perda', perigosa: true,
             texto: `${numeroDe(encerrar.inv)} · ${encerrar.inv.cliente_nome} · ${BRL(encerrar.inv.valor)}. A cobrança é cancelada no banco e a conta sai do que há a receber, sem contar como recebida.`,
@@ -904,7 +904,7 @@ export default function FaturasIndex(props: PageProps) {
       )}
 
       {adiar && (
-        <AcaoDialog
+        <AcaoDoContratoDialog
           acao={{
             chave: 'vencimento', titulo: 'Mudar o vencimento', confirmar: 'Mudar',
             texto: `${numeroDe(adiar)} · ${adiar.cliente_nome}. Muda só esta fatura e a conta a receber dela. O contrato segue no dia de sempre.`,

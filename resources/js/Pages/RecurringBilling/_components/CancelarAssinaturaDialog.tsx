@@ -14,7 +14,7 @@ import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { chamar, reais } from './contrato';
+import { chamar, centavosEmReais } from './contrato';
 
 /** Os mesmos valores aceitos por `CancelSubscriptionRequest`. */
 export const MOTIVOS_DE_CANCELAMENTO = [
@@ -115,7 +115,7 @@ export default function CancelarAssinaturaDialog({ subId, cliente, motivoInicial
 
         {multa > 0 && (
           <div className="space-y-2">
-            <div id="cancelar-multa" className="text-xs font-medium text-foreground">Multa de fidelidade: {reais(multa)}</div>
+            <div id="cancelar-multa" className="text-xs font-medium text-foreground">Multa de fidelidade: {centavosEmReais(multa)}</div>
             <RadioGroup aria-labelledby="cancelar-multa" value={decisao ?? ''} disabled={busy} onValueChange={(v) => setDecisao(v as 'cobrar' | 'dispensar')}>
               {MULTA.map(([valor, rotulo, dica]) => (
                 <Inline key={valor} gap={2} align="start">

@@ -17,9 +17,9 @@ import { Switch } from '@/Components/ui/switch';
 import DeferredComErro from '@/Components/shared/DeferredComErro';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import AcaoDialog from '../_components/AcaoDialog';
+import AcaoDoContratoDialog from '../_components/AcaoDoContratoDialog';
 import RecurringBillingSubNav from '../_components/RecurringBillingSubNav';
-import { chamar, dia, mesAno, reais, type Acao } from '../_components/contrato';
+import { chamar, dia, mesAno, centavosEmReais, type Acao } from '../_components/contrato';
 
 type Aba = 'agenda' | 'atrasados' | 'numeros' | 'conferencia' | 'funcoes';
 
@@ -155,9 +155,9 @@ function Reajustes({ linhas, lotes, ligado, eu, indiceAte }: { linhas: Agenda['r
         <Bloco titulo="Reajustes chegando">
           <Tabela colunas={[...(ligado ? ['Reajustar'] : []), 'Cliente', 'Data', 'Hoje', 'Reajuste', 'Fica']} linhas={linhas.map((r) => ({ chave: r.id, celulas: [
             ...(ligado ? [<Checkbox key="x" aria-label={`Reajustar ${r.cliente}`} checked={ids.includes(r.id)} onCheckedChange={(c) => mudar(() => setIds(c === true ? [...ids, r.id] : ids.filter((i) => i !== r.id)))} />] : []),
-            <Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="h">{reais(r.centavos)}</Num>,
+            <Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="h">{centavosEmReais(r.centavos)}</Num>,
             <span key="i">{r.percentual !== null && <>{pct(r.percentual)}{r.periodo && ` de ${mesAno(r.periodo[0])} a ${mesAno(r.periodo[1])}`}{r.motivo && ', '}</>}{r.motivo}</span>,
-            <Num key="f">{r.sugerido === null ? '' : reais(r.sugerido)}</Num>] }))} />
+            <Num key="f">{r.sugerido === null ? '' : centavosEmReais(r.sugerido)}</Num>] }))} />
           {ligado && (
             <Stack gap={3} className="mt-3">
               <Inline gap={2}>
@@ -166,9 +166,9 @@ function Reajustes({ linhas, lotes, ligado, eu, indiceAte }: { linhas: Agenda['r
               </Inline>
               {previa && (
                 <div role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
-                  <p>{vao.length} {vao.length === 1 ? 'contrato passa' : 'contratos passam'} de {reais(soma('antes'))} para {reais(soma('depois'))}. As faturas que já saíram não mudam.</p>
+                  <p>{vao.length} {vao.length === 1 ? 'contrato passa' : 'contratos passam'} de {centavosEmReais(soma('antes'))} para {centavosEmReais(soma('depois'))}. As faturas que já saíram não mudam.</p>
                   <ul className="mt-1">
-                    {previa.map((l) => <li key={l.id}>{nome.get(l.id)}: {l.motivo ?? `${reais(l.antes)} para ${reais(l.depois)}, ${pct(l.percentual!)}${l.percentual! < l.do_indice! ? ' (teto)' : ''}`}</li>)}
+                    {previa.map((l) => <li key={l.id}>{nome.get(l.id)}: {l.motivo ?? `${centavosEmReais(l.antes)} para ${centavosEmReais(l.depois)}, ${pct(l.percentual!)}${l.percentual! < l.do_indice! ? ' (teto)' : ''}`}</li>)}
                   </ul>
                 </div>
               )}
@@ -190,7 +190,7 @@ function Reajustes({ linhas, lotes, ligado, eu, indiceAte }: { linhas: Agenda['r
       {lotes.length > 0 && (
         <Bloco titulo="Reajustes feitos">
           <Tabela colunas={['Quando', 'Quem', 'Contratos', 'De', 'Para', 'Situação', '']} linhas={lotes.map((l) => ({ chave: l.lote, celulas: [
-            dia(l.quando), `${l.quem ?? 'sistema'}${l.aprovou ? `, ${l.situacao === 'recusado' ? 'recusado' : 'aprovado'} por ${l.aprovou}` : ''}`, l.contratos, <Num key="a">{reais(l.antes)}</Num>, <Num key="d">{reais(l.depois)}</Num>, DO_LOTE[l.situacao],
+            dia(l.quando), `${l.quem ?? 'sistema'}${l.aprovou ? `, ${l.situacao === 'recusado' ? 'recusado' : 'aprovado'} por ${l.aprovou}` : ''}`, l.contratos, <Num key="a">{centavosEmReais(l.antes)}</Num>, <Num key="d">{centavosEmReais(l.depois)}</Num>, DO_LOTE[l.situacao],
             <Inline key="b" gap={2}>
               {l.situacao === 'aguarda' && l.quem_id !== eu && <Button size="sm" variant="outline" disabled={busy} onClick={() => void enviar(`contratos/reajuste/${l.lote}/aprovar`, {})}>Aprovar</Button>}
               {l.situacao === 'aguarda' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void enviar(`contratos/reajuste/${l.lote}/recusar`, {})}>Recusar</Button>}
@@ -210,18 +210,18 @@ function AbaAgenda({ a, reajustar, eu, ia }: { a: Agenda; reajustar: boolean; eu
       <Reajustes key={a.reajustes.map((r) => r.id).join()} linhas={a.reajustes} lotes={reajustar ? a.lotes : []} ligado={reajustar} eu={eu} indiceAte={a.indice_ate} />
       {a.terminando.length > 0 && (
         <Bloco titulo="Contratos terminando">
-          <Tabela colunas={['Cliente', 'Vai até', 'Mensalidade', 'No fim']} linhas={a.terminando.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{reais(r.centavos)}</Num>,
+          <Tabela colunas={['Cliente', 'Vai até', 'Mensalidade', 'No fim']} linhas={a.terminando.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{centavosEmReais(r.centavos)}</Num>,
             r.renovacao === 'automatica' ? 'renova sozinho' : r.renovacao === 'encerra' ? 'para de cobrar' : 'sem renovação definida'] }))} />
         </Bloco>
       )}
       {a.testes.length > 0 && (
         <Bloco titulo="Testes grátis acabando">
-          <Tabela colunas={['Cliente', 'Acaba em', 'Depois paga']} linhas={a.testes.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{reais(r.centavos)}</Num>] }))} />
+          <Tabela colunas={['Cliente', 'Acaba em', 'Depois paga']} linhas={a.testes.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{centavosEmReais(r.centavos)}</Num>] }))} />
         </Bloco>
       )}
       {a.cancelamentos.length > 0 && (
         <Bloco titulo="Cancelamentos marcados">
-          <Tabela colunas={['Cliente', 'Sai em', 'Mensalidade', 'Motivo']} linhas={a.cancelamentos.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{reais(r.centavos)}</Num>, r.motivo ?? ''] }))} />
+          <Tabela colunas={['Cliente', 'Sai em', 'Mensalidade', 'Motivo']} linhas={a.cancelamentos.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{centavosEmReais(r.centavos)}</Num>, r.motivo ?? ''] }))} />
         </Bloco>
       )}
       {a.risco.length > 0 && <Risco linhas={a.risco} ia={ia} />}
@@ -238,7 +238,7 @@ const ACORDO: Acao = {
   chave: 'acordo', titulo: 'Fazer acordo', confirmar: 'Fechar acordo', previa: true, texto: 'As faturas escolhidas são canceladas e viram parcelas novas.', campos: [],
 };
 
-/** O acordo tem prévia própria (parcelas), por isso não passa pelo AcaoDialog genérico. */
+/** O acordo tem prévia própria (parcelas), por isso não passa pelo AcaoDoContratoDialog genérico. */
 function Acordo({ d, onFeito, onClose }: { d: Devedor; onFeito: () => void; onClose: () => void }) {
   const [ids, setIds] = useState<number[]>(d.faturas.map((f) => f.id));
   const [parcelas, setParcelas] = useState('3');
@@ -268,7 +268,7 @@ function Acordo({ d, onFeito, onClose }: { d: Devedor; onFeito: () => void; onCl
           {d.faturas.map((f) => (
             <Inline key={f.id} gap={2}>
               <Checkbox id={`ac-${f.id}`} checked={ids.includes(f.id)} onCheckedChange={(c) => mudar(() => setIds(c === true ? [...ids, f.id] : ids.filter((i) => i !== f.id)))} />
-              <Label htmlFor={`ac-${f.id}`} className="text-sm font-normal">{f.numero}, venceu em {dia(f.vencimento)}, {reais(f.centavos)}</Label>
+              <Label htmlFor={`ac-${f.id}`} className="text-sm font-normal">{f.numero}, venceu em {dia(f.vencimento)}, {centavosEmReais(f.centavos)}</Label>
             </Inline>
           ))}
         </Stack>
@@ -279,8 +279,8 @@ function Acordo({ d, onFeito, onClose }: { d: Devedor; onFeito: () => void; onCl
         </Grid>
         {previa && (
           <div role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
-            <p>Dívida de {reais(previa.divida)}{previa.encargos > 0 ? `, mais ${reais(previa.encargos)} de multa e juros` : ''}{previa.desconto > 0 ? `, menos ${reais(previa.desconto)}` : ''}: {reais(previa.total)}.</p>
-            <ul className="mt-1">{previa.parcelas.map((p) => <li key={p.vencimento}>{dia(p.vencimento)}: {reais(p.centavos)}</li>)}</ul>
+            <p>Dívida de {centavosEmReais(previa.divida)}{previa.encargos > 0 ? `, mais ${centavosEmReais(previa.encargos)} de multa e juros` : ''}{previa.desconto > 0 ? `, menos ${centavosEmReais(previa.desconto)}` : ''}: {centavosEmReais(previa.total)}.</p>
+            <ul className="mt-1">{previa.parcelas.map((p) => <li key={p.vencimento}>{dia(p.vencimento)}: {centavosEmReais(p.centavos)}</li>)}</ul>
           </div>
         )}
         {erro && <p role="alert" className="text-sm text-destructive-fg">{erro}</p>}
@@ -323,7 +323,7 @@ function AbaAtrasados({ a, ligadas, podeMexer }: { a: Atrasados; ligadas: Record
         {Object.entries(a.faixas).map(([faixa, f]) => (
           <div key={faixa} className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
             <div className="text-xs text-muted-foreground">{faixa} dias</div>
-            <div className="mt-1 text-lg font-semibold tabular-nums text-foreground">{reais(f.centavos)}</div>
+            <div className="mt-1 text-lg font-semibold tabular-nums text-foreground">{centavosEmReais(f.centavos)}</div>
             <div className="text-xs text-muted-foreground">{f.clientes} {f.clientes === 1 ? 'cliente' : 'clientes'}</div>
           </div>
         ))}
@@ -346,8 +346,8 @@ function AbaAtrasados({ a, ligadas, podeMexer }: { a: Atrasados; ligadas: Record
                   </div>
                   <Inline gap={2}>
                     <div className="text-right">
-                      <Num>{reais(c.centavos)}</Num>
-                      {c.encargos > 0 && <div className="text-xs text-muted-foreground">com multa e juros, {reais(c.centavos + c.encargos)}</div>}
+                      <Num>{centavosEmReais(c.centavos)}</Num>
+                      {c.encargos > 0 && <div className="text-xs text-muted-foreground">com multa e juros, {centavosEmReais(c.centavos + c.encargos)}</div>}
                     </div>
                     {podeMexer && b?.situacao === 'bloqueado' && <Button size="sm" variant="outline" onClick={() => void liberar('confiar', c.contato)}>Liberar por confiança</Button>}
                     {podeMexer && b?.situacao === 'bloqueado' && <Button size="sm" variant="ghost" onClick={() => void liberar('desbloquear', c.contato)}>Foi engano</Button>}
@@ -372,7 +372,7 @@ function Barras({ dados }: { dados: Record<string, number> }) {
         <Inline asChild key={m} gap={2}><li>
           <span className="w-14 text-muted-foreground">{mesAno(m)}</span>
           <span className="h-3 flex-1 overflow-hidden rounded bg-muted" aria-hidden="true"><span className="block h-full bg-primary" style={{ width: `${(v / max) * 100}%` }} /></span>
-          <span className="w-28 text-right font-mono tabular-nums text-foreground">{reais(v)}</span>
+          <span className="w-28 text-right font-mono tabular-nums text-foreground">{centavosEmReais(v)}</span>
         </li></Inline>
       ))}
     </ul>
@@ -394,7 +394,7 @@ function Previsao({ dados }: { dados: Numeros['previsao'] }) {
               <span className="absolute inset-y-0 left-0 bg-primary/40" style={{ width: `${((v.contratado + v.suposto) / max) * 100}%` }} />
               <span className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${(v.contratado / max) * 100}%` }} />
             </span>
-            <span className="w-52 text-right font-mono tabular-nums text-foreground">{reais(v.contratado)} + {reais(v.suposto)}</span>
+            <span className="w-52 text-right font-mono tabular-nums text-foreground">{centavosEmReais(v.contratado)} + {centavosEmReais(v.suposto)}</span>
           </li></Inline>
         ))}
       </ul>
@@ -438,7 +438,7 @@ function CustoPorCliente({ contas }: { contas: Numeros['contas'] }) {
       {r && (
         <p role="status" className="mt-2 text-sm text-foreground">
           {r.novos === 0 ? 'Nenhum cliente novo nesse período.' : r.custo === null ? 'Sem gasto lançado nesse período, não há o que dividir.'
-            : `${r.novos} ${r.novos === 1 ? 'cliente novo' : 'clientes novos'}, ${reais(r.custo)} cada um.${r.meses_para_pagar === null ? '' : ` Com ${reais(r.por_mes)} por mês, cada um se paga em ${meses(r.meses_para_pagar)}.`}`}
+            : `${r.novos} ${r.novos === 1 ? 'cliente novo' : 'clientes novos'}, ${centavosEmReais(r.custo)} cada um.${r.meses_para_pagar === null ? '' : ` Com ${centavosEmReais(r.por_mes)} por mês, cada um se paga em ${meses(r.meses_para_pagar)}.`}`}
         </p>
       )}
     </Bloco>
@@ -459,7 +459,7 @@ function Risco({ linhas, ia }: { linhas: Agenda['risco']; ia: boolean }) {
 
   return (
     <Bloco titulo="Quem pode sair">
-      <Tabela colunas={['Cliente', 'Por mês', 'Sinais', ...(r ? ['O que a IA diz'] : [])]} linhas={linhas.map((l) => ({ chave: l.id, celulas: [<Contrato key="c" id={l.id}>{l.cliente}</Contrato>, <Num key="m">{reais(l.centavos)}</Num>, l.motivos.join('; '),
+      <Tabela colunas={['Cliente', 'Por mês', 'Sinais', ...(r ? ['O que a IA diz'] : [])]} linhas={linhas.map((l) => ({ chave: l.id, celulas: [<Contrato key="c" id={l.id}>{l.cliente}</Contrato>, <Num key="m">{centavosEmReais(l.centavos)}</Num>, l.motivos.join('; '),
         ...(r ? [r[l.id] ? `${r[l.id]!.por_que} ${r[l.id]!.fazer}` : ''] : [])] }))} />
       {ia && <Button size="sm" variant="outline" className="mt-3" disabled={busy} onClick={() => void explicar()}>{busy ? 'Pensando…' : 'Pedir à IA por onde começar'}</Button>}
     </Bloco>
@@ -475,7 +475,7 @@ function AbaNumeros({ n }: { n: Numeros }) {
       <Bloco titulo="O que deve faturar nos próximos 12 meses"><Previsao dados={n.previsao} /></Bloco>
       <Bloco titulo="Quanto vale um cliente" vazio={n.medias.clientes === 0 && 'Nenhum cliente pagando ainda.'}>
         <Tabela colunas={['', '']} linhas={[
-          ['Clientes que pagam', n.medias.clientes], ['Paga por mês, em média', n.medias.por_cliente === null ? 'sem dado' : <Num key="v">{reais(n.medias.por_cliente)}</Num>],
+          ['Clientes que pagam', n.medias.clientes], ['Paga por mês, em média', n.medias.por_cliente === null ? 'sem dado' : <Num key="v">{centavosEmReais(n.medias.por_cliente)}</Num>],
           ['Quem está, está há', meses(n.medias.meses_de_quem_esta)], ['Quem saiu, ficou', meses(n.medias.meses_de_quem_saiu)],
         ].map(([r, v]) => ({ chave: String(r), celulas: [r, v] }))} />
       </Bloco>
@@ -488,24 +488,24 @@ function AbaNumeros({ n }: { n: Numeros }) {
       <Bloco titulo="Movimento do mês passado" vazio={n.movimento === null && 'Precisa de duas fotos do mês. Ligue "foto do mês" em Funções.'}>
         {n.movimento && (
           <Tabela colunas={['', 'Por mês']} linhas={([['Começou com', n.movimento.inicio], ['Entrou', n.movimento.nova], ['Voltou', n.movimento.volta], ['Aumentou', n.movimento.ampliada], ['Diminuiu', -n.movimento.reduzida], ['Saiu', -n.movimento.perdida], ['Terminou com', n.movimento.fim]] as const)
-            .map(([r, v]) => ({ chave: r, celulas: [r, <Num key="v">{reais(v)}</Num>] }))} />
+            .map(([r, v]) => ({ chave: r, celulas: [r, <Num key="v">{centavosEmReais(v)}</Num>] }))} />
         )}
         {n.movimento?.perda_clientes != null && (
           <p className="mt-2 text-sm text-muted-foreground">Saíram {n.movimento.clientes_sairam} de {n.movimento.clientes_inicio} clientes, {pct(n.movimento.perda_clientes)}, e {pct(n.movimento.perda_receita ?? 0)} da receita.</p>
         )}
       </Bloco>
       <Bloco titulo="Por que saíram, em 12 meses" vazio={n.motivos.length === 0 && 'Nenhum cancelamento.'}>
-        <Tabela colunas={['Motivo', 'Clientes', 'Por mês']} linhas={n.motivos.map((m) => ({ chave: m.motivo, celulas: [m.motivo, m.quantidade, <Num key="v">{reais(m.centavos)}</Num>] }))} />
+        <Tabela colunas={['Motivo', 'Clientes', 'Por mês']} linhas={n.motivos.map((m) => ({ chave: m.motivo, celulas: [m.motivo, m.quantidade, <Num key="v">{centavosEmReais(m.centavos)}</Num>] }))} />
       </Bloco>
       <Bloco titulo="Clientes por mês de entrada" vazio={n.entrada.length === 0 && 'Nenhum contrato ainda.'}>
-        <Tabela colunas={['Entrou em', 'Clientes', 'Seguem', 'Pagou por cliente']} linhas={n.entrada.slice(-24).reverse().map((e) => ({ chave: e.mes, celulas: [mesAno(e.mes), e.entraram, `${e.seguem} (${Math.round((e.seguem / e.entraram) * 100)}%)`, <Num key="v">{reais(e.por_cliente)}</Num>] }))} />
+        <Tabela colunas={['Entrou em', 'Clientes', 'Seguem', 'Pagou por cliente']} linhas={n.entrada.slice(-24).reverse().map((e) => ({ chave: e.mes, celulas: [mesAno(e.mes), e.entraram, `${e.seguem} (${Math.round((e.seguem / e.entraram) * 100)}%)`, <Num key="v">{centavosEmReais(e.por_cliente)}</Num>] }))} />
       </Bloco>
       <Bloco titulo="Comissão e repasse deste mês" vazio={comissoes.length === 0 && 'Nenhum contrato com vendedor ou revenda teve pagamento neste mês.'}>
-        <Tabela colunas={['Quem', 'Faturas pagas', 'Sobre', 'Recebe']} linhas={comissoes.map((c) => ({ chave: `${c.papel}-${c.id}`, celulas: [`${c.nome}, ${c.papel}${c.contratos !== undefined ? `, ${c.contratos} ${c.contratos === 1 ? 'contrato' : 'contratos'} de ${reais(c.por_mes ?? 0)} por mês` : ''}`, c.faturas, <Num key="b">{reais(c.base)}</Num>, <Num key="v">{reais(c.centavos)}</Num>] }))} />
+        <Tabela colunas={['Quem', 'Faturas pagas', 'Sobre', 'Recebe']} linhas={comissoes.map((c) => ({ chave: `${c.papel}-${c.id}`, celulas: [`${c.nome}, ${c.papel}${c.contratos !== undefined ? `, ${c.contratos} ${c.contratos === 1 ? 'contrato' : 'contratos'} de ${centavosEmReais(c.por_mes ?? 0)} por mês` : ''}`, c.faturas, <Num key="b">{centavosEmReais(c.base)}</Num>, <Num key="v">{centavosEmReais(c.centavos)}</Num>] }))} />
       </Bloco>
       {n.comissoes.revendas.filter((r) => (r.lista?.length ?? 0) > 0).map((r) => (
         <Bloco key={r.id} titulo={`Clientes de ${r.nome}`}>
-          <Tabela colunas={['Cliente', 'Situação', 'Por mês', 'Repasse']} linhas={r.lista!.map((l) => ({ chave: l.id, celulas: [<Contrato key="c" id={l.id}>{l.cliente}</Contrato>, STATUS[l.situacao] ?? l.situacao, <Num key="m">{reais(l.por_mes)}</Num>, l.repasse === null ? 'sem repasse' : pct(l.repasse)] }))} />
+          <Tabela colunas={['Cliente', 'Situação', 'Por mês', 'Repasse']} linhas={r.lista!.map((l) => ({ chave: l.id, celulas: [<Contrato key="c" id={l.id}>{l.cliente}</Contrato>, STATUS[l.situacao] ?? l.situacao, <Num key="m">{centavosEmReais(l.por_mes)}</Num>, l.repasse === null ? 'sem repasse' : pct(l.repasse)] }))} />
         </Bloco>
       ))}
     </Grid>
@@ -693,7 +693,7 @@ export default function ContratosIndex(props: Props) {
         {aba === 'conferencia' && <DeferredComErro data="conferencia" fallback={<Carregando />}>{props.conferencia && <AbaConferencia c={props.conferencia} />}</DeferredComErro>}
         {aba === 'funcoes' && <AbaFuncoes f={props.funcoes} podeLigar={props.podeLigar} />}
       </div>
-      {cupom && <AcaoDialog acao={CUPOM} url="contratos/cupons" onClose={() => setCupom(false)} onFeito={() => undefined} />}
+      {cupom && <AcaoDoContratoDialog acao={CUPOM} url="contratos/cupons" onClose={() => setCupom(false)} onFeito={() => undefined} />}
     </>
   );
 }

@@ -12,7 +12,7 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
 import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
-import CampoCliente from './CampoCliente';
+import BuscaDoCliente from './BuscaDoCliente';
 import { chamar, type Acao, type Campo, type Valores } from './contrato';
 
 const vazio = (v: Valores[string] | undefined) => v === null || v === undefined || v === '';
@@ -37,7 +37,7 @@ function CampoDaAcao({ campo, valor, onChange }: { campo: Campo; valor: Valores[
           <SelectContent>{campo.opcoes?.map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}</SelectContent>
         </Select>
       ) : campo.tipo === 'cliente' ? (
-        <CampoCliente id={id} valor={typeof valor === 'number' ? valor : null} nome={campo.escolhido ?? null} onChange={onChange} />
+        <BuscaDoCliente id={id} valor={typeof valor === 'number' ? valor : null} nome={campo.escolhido ?? null} onChange={onChange} />
       ) : campo.tipo === 'dinheiro' ? (
         <NumericInputPtBR id={id} value={typeof valor === 'number' ? valor / 100 : 0} onChange={(n) => onChange(Math.round(n * 100))} />
       ) : (
@@ -70,7 +70,7 @@ function paraEnviar(campos: Campo[], v: Valores, iniciais: Valores = {}): Valore
   return r;
 }
 
-export default function AcaoDialog({ acao, url, iniciais, onClose, onFeito }: {
+export default function AcaoDoContratoDialog({ acao, url, iniciais, onClose, onFeito }: {
   acao: Acao;
   url: string;
   iniciais?: Valores;
