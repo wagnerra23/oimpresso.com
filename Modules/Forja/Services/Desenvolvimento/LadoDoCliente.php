@@ -11,7 +11,7 @@ use Closure;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpTask;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
 
 /**
  * O que quem usa o sistema vê do trabalho: o plano que o dono escolheu mostrar, o próprio apoio e a
@@ -94,7 +94,7 @@ final class LadoDoCliente implements EsqueceQuemPediu
         $novo = ['title' => $limpar($t->title), 'description' => $limpar($t->description)];
         if ($novo !== ['title' => $t->title, 'description' => $t->description]) {
             DB::table('mcp_tasks')->where('id', $t->id)->update($novo);
-            McpTaskEvent::log(taskId: $tarefa, eventType: 'field_updated', author: 'sistema', note: 'Dados de quem relatou apagados a pedido da pessoa');
+            EventoDaTarefa::log(taskId: $tarefa, eventType: 'field_updated', author: 'sistema', note: 'Dados de quem relatou apagados a pedido da pessoa');
         }
         foreach (DB::table('mcp_task_comments')->where('task_id', $tarefa)->get(['id', 'body']) as $c) {
             if (($limpo = $limpar($c->body)) !== $c->body) {

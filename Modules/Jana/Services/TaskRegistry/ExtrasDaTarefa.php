@@ -8,7 +8,6 @@ use App\User;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Jana\Entities\Mcp\McpTask;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
 
 /**
  * O que a tarefa guarda além de `mcp_tasks`: como foi testada, quem conferiu, o prazo dito ao
@@ -65,7 +64,7 @@ final class ExtrasDaTarefa
                     continue;
                 }
                 $campos[$campo] = $novo;
-                McpTaskEvent::log(
+                EventoDaTarefa::log(
                     taskId: $tarefa, eventType: 'field_updated', author: PessoaDaTarefa::nome($quem),
                     from: self::curto($antes[$campo] ?? null), to: self::curto($novo), note: self::CAMPOS[$campo],
                     textoAntes: isset($antes[$campo]) ? (string) $antes[$campo] : null,

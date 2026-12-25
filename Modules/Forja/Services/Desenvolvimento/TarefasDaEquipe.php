@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskComment;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
 use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\ExtrasDaTarefa;
 use Modules\Jana\Services\TaskRegistry\PessoaDaTarefa;
@@ -166,7 +167,7 @@ final class TarefasDaEquipe
         return DB::transaction(function () use ($tarefa, $quem): int {
             $novo = DB::table('mcp_task_aprovacoes')->insertOrIgnore(['task_id' => $tarefa->task_id, 'user_id' => $quem->id, 'created_at' => now(), 'updated_at' => now()]);
             if ($novo) {
-                McpTaskEvent::log(taskId: $tarefa->task_id, eventType: 'field_updated', author: PessoaDaTarefa::nome($quem), note: 'Aprovou a mudança sensível');
+                EventoDaTarefa::log(taskId: $tarefa->task_id, eventType: 'field_updated', author: PessoaDaTarefa::nome($quem), note: 'Aprovou a mudança sensível');
             }
 
             return DB::table('mcp_task_aprovacoes')->where('task_id', $tarefa->task_id)->count();

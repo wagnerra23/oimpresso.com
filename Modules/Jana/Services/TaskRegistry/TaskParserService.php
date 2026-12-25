@@ -10,7 +10,6 @@ use Modules\Jana\Entities\Mcp\McpCycle;
 use Modules\Jana\Entities\Mcp\McpEpic;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
 
 /**
  * TaskRegistry parser (ADR 0070, supersedes ADR 0069).
@@ -846,7 +845,7 @@ class TaskParserService
         $existente->acceptance_ref = $acceptance;
         $existente->save();
 
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             taskId: $existente->task_id,
             eventType: 'status_changed',
             from: $de,

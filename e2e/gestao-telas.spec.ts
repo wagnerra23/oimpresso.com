@@ -11,7 +11,7 @@ const TELAS = [
   { uc: 'UC-COMI-01', nome: 'funcoes', rota: '/gestao/funcoes', titulo: 'Funções da gestão', dado: 'Acessos para planilha e BI' },
   { uc: 'UC-COMI-02', nome: 'comissao', rota: '/gestao/comissao', titulo: 'Comissão do mês', dado: 'Carla' },
   { uc: 'UC-META-01', nome: 'metas', rota: '/gestao/metas', titulo: 'Metas', dado: 'Vender mais no mês' },
-  { uc: 'UC-PES-01', nome: 'pessoas', rota: '/gestao/pessoas', titulo: 'Pessoas', dado: 'Ana' },
+  { uc: 'UC-PES-01', nome: 'pessoas', rota: '/gestao/pessoas', titulo: 'Pessoas', dado: 'Davi Augusto de Albuquerque' },
   { uc: 'UC-FOLC-01', nome: 'folha', rota: '/gestao/folha', titulo: 'Resumo para o contador', dado: 'Suporte e implantação' },
   { uc: 'UC-LCLI-02', nome: 'lucro-por-cliente', rota: '/gestao/lucro-por-cliente', titulo: 'Lucro por cliente', dado: 'Loja Exemplo' },
   { uc: 'UC-LCLI-12', nome: 'horas', rota: '/gestao/horas', titulo: 'Horas por cliente', dado: 'Loja Exemplo' },

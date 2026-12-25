@@ -267,9 +267,9 @@ jobs:
           php artisan db:seed --class=Database\\Seeders\\VisregAtendimentoSeeder --force
           # Empresa fictícia 92 com a gestão ligada (e2e/gestao-telas.spec.ts). Empresa própria: não muda as listas dos outros.
           php artisan db:seed --class=Database\\Seeders\\VisregGestaoSeeder --force
-          # Empresa fictícia 93 com venda e implantação ligadas (e2e/vendas-telas.spec.ts). Empresa própria.
+          # Empresa fictícia 90 com venda e implantação ligadas (e2e/vendas-telas.spec.ts). Empresa própria.
           php artisan db:seed --class=Database\\Seeders\\VisregVendasSeeder --force
-          # Equipe de desenvolvimento e a empresa fictícia 94, que relata (e2e/desenvolvimento-telas.spec.ts).
+          # Equipe de desenvolvimento e a empresa fictícia 89, que relata (e2e/desenvolvimento-telas.spec.ts).
           php artisan db:seed --class=Database\\Seeders\\VisregDesenvolvimentoSeeder --force
           # SEM vínculo manual de roles mecanico#1/gerente#1 (hack removido — ADR 0265
           # fio usável): a permission module-level oficinaauto.service_order.update

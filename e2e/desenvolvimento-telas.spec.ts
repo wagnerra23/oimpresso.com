@@ -5,11 +5,11 @@ import { test, expect, type Page } from '@playwright/test';
 // As telas da equipe de desenvolvimento e o que o cliente vê, no celular e no computador, com a grade de
 // fotos para conferir (test-results/desenvolvimento-grade).
 // Contratos: Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/Index.casos.md.
-// Dados do VisregDesenvolvimentoSeeder: a dona da equipe é o usuário 94001; o cliente é o 94003.
+// Dados do VisregDesenvolvimentoSeeder: a dona da equipe é o usuário 89001; o cliente é o 89003.
 
 const PASTA = 'test-results/desenvolvimento-grade';
 const TAMANHOS = [{ nome: 'celular', width: 390, height: 844 }, { nome: 'computador', width: 1280, height: 800 }];
-const [DONA, CLIENTE] = [94001, 94003];
+const [DONA, CLIENTE] = [89001, 89003];
 const PAINEL = '/forja/desenvolvimento';
 const TELAS = [
   { nome: 'lista', rota: '/forja/trabalho', dado: 'Etiqueta com o peso do rolo' },

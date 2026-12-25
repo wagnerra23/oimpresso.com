@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskComment;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
 
 /**
  * ADR 0070 — Bidirectional git sync.
@@ -141,7 +140,7 @@ class GitTaskLinkerService
                                 }
                                 $task->save();
 
-                                McpTaskEvent::log(
+                                EventoDaTarefa::log(
                                     taskId: $task->task_id,
                                     eventType: 'status_changed',
                                     from: $oldStatus,
@@ -266,7 +265,7 @@ class GitTaskLinkerService
                 $task->status = 'review';
                 if (! $task->started_at) $task->started_at = $occurredAt;
                 $task->save();
-                McpTaskEvent::log(
+                EventoDaTarefa::log(
                     taskId: $task->task_id,
                     eventType: 'status_changed',
                     from: 'todo|doing',
@@ -280,7 +279,7 @@ class GitTaskLinkerService
                 $task->status = 'done';
                 $task->completed_at = $occurredAt;
                 $task->save();
-                McpTaskEvent::log(
+                EventoDaTarefa::log(
                     taskId: $task->task_id,
                     eventType: 'status_changed',
                     from: $oldStatus,

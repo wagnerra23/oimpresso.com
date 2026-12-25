@@ -9,7 +9,7 @@ related_prototype: n/a (herda PT-04 Dashboard; segue o Padrão de Tela)
 alcance:
   rota: /gestao/comissao
   rota_nome: gestao.comissao
-  permission: sales_representative.view (todos) · commission_agent.manage (fechar e regras) · sem permissão: a própria
+  permission: "sales_representative.view (todos) · commission_agent.manage (fechar e regras) · sem permissão: a própria"
   menu_hook: app/Http/Middleware/AdminSidebarMenu.php (item Gestão)
   pacote: n/a (função `comissao` ligada em /gestao/funcoes)
 tier: B

@@ -18,7 +18,7 @@ use RuntimeException;
 use Spatie\Permission\Models\Role;
 
 /**
- * Empresa fictícia 93 com venda e implantação ligadas, para e2e/vendas-telas.spec.ts: funil com negócios em
+ * Empresa fictícia 90 com venda e implantação ligadas, para e2e/vendas-telas.spec.ts: funil com negócios em
  * várias etapas, proposta com o cliente, um contrato e três implantações. Empresa própria, para não mudar a
  * lista dos outros testes.
  *
@@ -26,9 +26,9 @@ use Spatie\Permission\Models\Role;
  */
 class VisregVendasSeeder extends Seeder
 {
-    public const BIZ = 93;
+    public const BIZ = 90;
 
-    public const USER = 93001;
+    public const USER = 90001;
 
     /** Links do cliente: fixos para o teste abrir. */
     public const LINK_PROPOSTA = 'visregpropostavisregpropostavisregpropostavisreg';
@@ -40,8 +40,12 @@ class VisregVendasSeeder extends Seeder
         if (app()->isProduction()) {
             throw new RuntimeException(static::class.': seeder de fixture NAO roda em producao.');
         }
-        if (! Schema::hasTable('crm_implantacoes') || DB::table('business')->where('id', self::BIZ)->exists()) {
+        $dona = DB::table('business')->where('id', self::BIZ)->value('name');
+        if (! Schema::hasTable('crm_implantacoes') || $dona === 'Software Modelo (fictícia)') {
             return;
+        }
+        if ($dona !== null) { // calado, o teste de tela abriria a empresa de outro
+            throw new RuntimeException(static::class.': a empresa '.self::BIZ.' já é de outro seeder.');
         }
         $this->empresa();
         [$eu, $ana] = [self::USER, self::USER + 1];

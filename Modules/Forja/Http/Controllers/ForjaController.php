@@ -19,6 +19,7 @@ use Modules\Jana\Entities\Mcp\McpMemoryDocument;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
 use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 use Modules\Forja\Services\ForjaBacklogService;
@@ -521,7 +522,7 @@ class ForjaController extends Controller
         } catch (\Throwable $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             $task->task_id,
             'field_updated',
             null,

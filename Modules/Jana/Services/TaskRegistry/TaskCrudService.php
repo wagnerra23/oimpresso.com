@@ -98,7 +98,7 @@ class TaskCrudService
             $lease = app(\Modules\Jana\Services\WorkLease\WorkLeaseService::class)->activeLeaseFor($taskId);
             $leaseHolder = $lease ? data_get($lease, 'human_principal') : null;
             if ($leaseHolder !== $principal) {
-                $events[] = McpTaskEvent::log(
+                $events[] = EventoDaTarefa::log(
                     taskId: $task->task_id,
                     eventType: 'field_updated',
                     author: $author,
@@ -182,7 +182,7 @@ class TaskCrudService
                 if ($newVal === 'done'
                     && empty($fields['acceptance_ref'])
                     && empty($task->getAttribute('acceptance_ref'))) {
-                    $events[] = McpTaskEvent::log(
+                    $events[] = EventoDaTarefa::log(
                         taskId: $task->task_id,
                         eventType: 'field_updated',
                         author: $author,
@@ -200,7 +200,7 @@ class TaskCrudService
 
             $task->$field = $newVal === '' ? null : $newVal;
 
-            $events[] = McpTaskEvent::log(
+            $events[] = EventoDaTarefa::log(
                 taskId: $task->task_id,
                 eventType: $eventType,
                 from: $oldVal ?: null,
@@ -284,7 +284,7 @@ class TaskCrudService
             'body' => $body,
         ]);
 
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             taskId: $task->task_id,
             eventType: 'commented',
             author: $author,
@@ -401,7 +401,7 @@ class TaskCrudService
         );
 
         if ($dep->wasRecentlyCreated) {
-            McpTaskEvent::log(
+            EventoDaTarefa::log(
                 taskId: $task->task_id,
                 eventType: 'field_updated',
                 author: $author,
@@ -535,7 +535,7 @@ class TaskCrudService
         // sincroniza. Mesmo contrato do createAdHoc() logo abaixo.
         $written = false;
 
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             taskId: $taskId,
             eventType: 'created',
             author: $data['author'] ?? 'system',
@@ -586,7 +586,7 @@ class TaskCrudService
         app(RegrasDaTarefa::class)->conferirQuemRecebe(new McpTask($payload), $payload['owner']);
         $task = McpTask::create($payload);
 
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             taskId: $taskId,
             eventType: 'created',
             author: $data['author'] ?? 'system',

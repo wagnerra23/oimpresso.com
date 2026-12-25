@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Jana\Entities\Mcp;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * TaskRegistry Fase 1 (US-TR-006) — evento de audit por task.
@@ -36,7 +35,7 @@ class McpTaskEvent extends Model
 
     protected $fillable = [
         'task_id', 'event_type', 'from_value', 'to_value',
-        'author', 'note', 'occurred_at', 'created_at', 'texto_antes',
+        'author', 'note', 'occurred_at', 'created_at',
     ];
 
     protected $casts = [
@@ -51,29 +50,15 @@ class McpTaskEvent extends Model
         ?string $to = null,
         ?string $author = 'system',
         ?string $note = null,
-        ?string $textoAntes = null,
     ): self {
-        return self::create(self::inteiro($textoAntes) + [
+        return self::create([
             'task_id'    => $taskId,
             'event_type' => $eventType,
             'from_value' => $from,
             'to_value'   => $to,
             'author'     => $author,
             'note'       => $note,
-            // Sem isto o banco põe a hora dele, que pode estar em outro fuso.
-            'occurred_at' => now(),
             'created_at' => now(),
         ]);
-    }
-
-    /**
-     * O texto trocado que não cabe em `from_value` vai inteiro para a coluna dele: ninguém perde o que
-     * escreveu.
-     *
-     * @return array{texto_antes?: string}
-     */
-    private static function inteiro(?string $texto): array
-    {
-        return $texto !== null && mb_strlen($texto) > 250 && Schema::hasColumn('mcp_task_events', 'texto_antes') ? ['texto_antes' => $texto] : [];
     }
 }

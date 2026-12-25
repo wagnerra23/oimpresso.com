@@ -24,26 +24,30 @@ use Spatie\Permission\PermissionRegistrar;
 
 /**
  * O trabalho da equipe de desenvolvimento para e2e/desenvolvimento-telas.spec.ts: tarefas em várias situações,
- * um ciclo, duas versões, novidade, horas, defeito e um chamado da empresa fictícia 94, com prazo e plano.
+ * um ciclo, duas versões, novidade, horas, defeito e um chamado da empresa fictícia 89, com prazo e plano.
  *
  * Só na lane e2e-gate, nunca em produção. A equipe entra na empresa que opera o sistema; as funções do cliente
- * ligam só para a 94 e nenhuma regra é ligada, para não mudar os outros testes. Nomes e valores inventados.
+ * ligam só para a 89 e nenhuma regra é ligada, para não mudar os outros testes. Nomes e valores inventados.
  */
 class VisregDesenvolvimentoSeeder extends Seeder
 {
     /** A empresa que relata. */
-    public const CLIENTE = 94;
+    public const CLIENTE = 89;
 
-    /** Dona da equipe; a seguinte é quem faz; a terceira é quem relata, na 94. */
-    public const USER = 94001;
+    /** Dona da equipe; a seguinte é quem faz; a terceira é quem relata, na 89. */
+    public const USER = 89001;
 
     public function run(): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException(static::class.': seeder de fixture NAO roda em producao.');
         }
-        if (! Schema::hasTable('forja_dev_versoes') || DB::table('business')->where('id', self::CLIENTE)->exists()) {
+        $dona = DB::table('business')->where('id', self::CLIENTE)->value('name');
+        if (! Schema::hasTable('forja_dev_versoes') || $dona === 'Papelaria Exemplo (fictícia)') {
             return;
+        }
+        if ($dona !== null) { // calado, o teste de tela abriria a empresa de outro
+            throw new RuntimeException(static::class.': a empresa '.self::CLIENTE.' já é de outro seeder.');
         }
         DB::transaction($this->tudo(...)); // parou no meio, não fica nada
     }

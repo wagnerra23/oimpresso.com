@@ -133,7 +133,7 @@ final class RegrasDaTarefa
         if (! Schema::hasTable('mcp_task_aprovacoes') || DB::table('mcp_task_aprovacoes')->where('task_id', $tarefa->task_id)->delete() === 0) {
             return;
         }
-        McpTaskEvent::log(taskId: $tarefa->task_id, eventType: 'field_updated', author: $autor, note: 'A tarefa mudou depois de aprovada: as aprovações recomeçam');
+        EventoDaTarefa::log(taskId: $tarefa->task_id, eventType: 'field_updated', author: $autor, note: 'A tarefa mudou depois de aprovada: as aprovações recomeçam');
     }
 
     /** Só as duas aprovações tiram a marca de sensível; senão uma pessoa sozinha desmarca e termina. */

@@ -14,7 +14,7 @@ use Modules\Jana\Entities\Mcp\McpCycle;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskComment;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
 
 /**
  * Auto-rollover Linear-style (Gap #5 §4 do COMPARATIVO-MCP-ESTADO-DA-ARTE-2026-05-13).
@@ -220,7 +220,7 @@ class JanaCyclesAutoCloseExpiredCommand extends Command
                         $t->cycle_id = $next->id;
                         $t->save();
 
-                        McpTaskEvent::log(
+                        EventoDaTarefa::log(
                             taskId: $t->task_id,
                             eventType: 'field_updated',
                             from: (string) $oldCycleId,

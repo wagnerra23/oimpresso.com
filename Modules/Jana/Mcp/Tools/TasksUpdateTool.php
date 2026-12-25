@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Mcp\Tools;
 
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -143,7 +144,7 @@ class TasksUpdateTool extends Tool
             return $deny; // sem o scope fino E sem o umbrella legado → nega
         }
 
-        if (isset($campos['status'])) {
+        if (isset($campos['status']) && RecursosDoDesenvolvimento::ligado('so_dono_decide')) {
             $de = (string) McpTask::where('task_id', $taskId)->orWhere('identifier', $taskId)->value('status');
             if (! EsperaDoDono::podeDecidir($de, $user instanceof \Illuminate\Contracts\Auth\Access\Authorizable ? $user : null)) {
                 return Response::error('⛔ ' . EsperaDoDono::AVISO);

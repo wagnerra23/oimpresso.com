@@ -29,8 +29,12 @@ class VisregGestaoSeeder extends Seeder
         if (app()->isProduction()) {
             throw new RuntimeException(static::class . ': seeder de fixture NAO roda em producao.');
         }
-        if (! Schema::hasTable('gestao_metas') || DB::table('business')->where('id', self::BIZ)->exists()) {
+        $dona = DB::table('business')->where('id', self::BIZ)->value('name');
+        if (! Schema::hasTable('gestao_metas') || $dona === 'Empresa Modelo de Software (fictícia)') {
             return;
+        }
+        if ($dona !== null) { // calado, o teste de tela abriria a empresa de outro
+            throw new RuntimeException(static::class.': a empresa '.self::BIZ.' já é de outro seeder.');
         }
         $this->empresa();
         G::ligar(self::BIZ, 'comissao', 'comissao_por_regra', 'metas', 'pessoas', 'folha', 'lucro_cliente', 'painel', 'dados');
