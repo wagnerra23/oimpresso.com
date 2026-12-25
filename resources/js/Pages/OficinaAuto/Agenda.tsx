@@ -9,7 +9,6 @@ import { ChevronsUpDown, Plus } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Box, Grid, Inline, Stack } from '@/Components/layout';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
-import { useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 import DeferredComErro from '@/Components/shared/DeferredComErro';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
@@ -245,7 +244,7 @@ export default function AgendaDaOficina({ hoje, pode_agir, pode_ver_veiculo, ent
       <Head title="Agenda · Oficina Auto" />
       <Stack className="min-h-0 flex-1 bg-background">
         <PageHeader
-          title={useNomeNoMenu('Oficina Auto')}
+          title="Oficina Auto"
           actions={<PageHeaderPrimary label="Nova OS" href="/oficina-auto/ordens-servico/create" />}
           below={<ModuleTabs modulo="Oficina Auto" />}
         />

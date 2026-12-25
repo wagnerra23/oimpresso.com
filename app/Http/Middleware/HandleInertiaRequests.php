@@ -418,9 +418,10 @@ class HandleInertiaRequests extends Middleware
      * Shell props pro AppShellV2 (Cockpit) — single source of truth pra
      * business/user/businesses-disponiveis. Lazy via Inertia closure: só roda
      * quando o cliente solicitar `shell.cockpit` (ou seja, quando a página
-     * usa AppShellV2). Páginas no AppShell legado não pagam custo.
+     * usa AppShellV2). Páginas no AppShell legado não pagam custo. Pública porque o menu por ramo na
+     * tela antiga (`layouts/partials/menu_por_ramo`) mostra a mesma empresa e a mesma pessoa.
      */
-    protected function cockpitShellProps(Request $request, $user, $businessId): array
+    public function cockpitShellProps(Request $request, $user, $businessId): array
     {
         $isSuper = $user && ($user->user_type === 'superadmin' || $user->user_type === 'user_oimpresso');
 

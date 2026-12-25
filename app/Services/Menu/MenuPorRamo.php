@@ -16,7 +16,7 @@ use App\User;
  * prova: nenhuma tela aparece aqui sem estar lá, ou sem passar na permissão da própria rota (`pede`). E nada do
  * que está lá se perde: o endereço que a config não lista entra no mesmo lugar dos irmãos dele, em "Mais".
  *
- * @phpstan-type Tela array{nome: string, href: string, inertia: bool, mais?: true, antes?: list<string>, dentro?: list<array<string, mixed>>}
+ * @phpstan-type Tela array{nome: string, href: string, inertia: bool, mais?: true, antes?: list<string>, busca?: list<string>, propria?: string, dentro?: list<array<string, mixed>>}
  */
 final class MenuPorRamo
 {
@@ -158,22 +158,28 @@ final class MenuPorRamo
         }
     }
 
-    /** Endereço publicado que prova `$href`: o mesmo, ou o mesmo caminho sem a consulta (`/units` prova `/units?aba=marcas`). */
-    private function prova(string $href): ?string
+    /**
+     * Endereço publicado que prova a tela: o mesmo. O caminho sem a consulta só vale quando a linha diz (`caminho`): as abas
+     * de `/units` são a mesma tela, mas `/pos/create` não prova `/pos/create?sub_type=repair`, que é de outro módulo.
+     *
+     * @param  array<int|string, mixed>  $def
+     */
+    private function prova(array $def): ?string
     {
+        $href = (string) ($def['prova'] ?? $def[1]);
         if (isset($this->publicadas[$href])) {
             return $href;
         }
         $caminho = (string) preg_replace('/[?#].*$/', '', $href);
 
-        return $caminho !== $href && isset($this->publicadas[$caminho]) ? $caminho : null;
+        return ! empty($def['caminho']) && isset($this->publicadas[$caminho]) ? $caminho : null;
     }
 
     /** @param  array<int|string, mixed>  $def */
     private function liberada(array $def): bool
     {
         $propria = (string) ($def['prova'] ?? $def[1]);
-        if ($this->prova($propria) === null && (! isset($def['junto']) || $this->prova((string) $def['junto']) === null)) {
+        if ($this->prova($def) === null && ! isset($this->publicadas[$def['junto'] ?? ''])) {
             return false;
         }
         $publicada = isset($this->publicadas[$propria]);
@@ -275,6 +281,9 @@ final class MenuPorRamo
         if (! empty($def['busca'])) {
             $saida['busca'] = $def['busca'];
         }
+        if (! empty($def['propria'])) {
+            $saida['propria'] = $def['propria'];
+        }
         // Uma tela só na segunda linha é a própria aba.
         if (count($dentro) > 1 || ($dentro !== [] && $propria !== null)) {
             $saida['dentro'] = $dentro;
@@ -295,7 +304,7 @@ final class MenuPorRamo
     private function usar(array $def, ?string $lugar): ?array
     {
         $href = (string) $def[1];
-        $prova = $this->prova((string) ($def['prova'] ?? $href));
+        $prova = $this->prova($def);
         if (isset($def['junto']) && $prova === null) {
             $repetida = isset($this->mostradas[$href]);
             $this->mostradas[$href] = true;

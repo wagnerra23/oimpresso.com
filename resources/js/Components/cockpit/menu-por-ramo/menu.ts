@@ -1,6 +1,6 @@
 // Menu por ramo (ADR 0511): o que o servidor manda em `shell.menu_novo` e as contas que o shell faz com ele.
 // Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-18 a UC-SHELL-25).
-import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
 
 export interface TelaDoMenu {
   nome: string;
@@ -16,6 +16,8 @@ export interface TelaDoMenu {
   dentro?: TelaDoMenu[];
   /** A tela já desenha as abas de `dentro`: elas só entram na busca. */
   abas_na_tela?: boolean;
+  /** Nome da própria tela na segunda linha; sem ele, "Todas". */
+  propria?: string;
 }
 
 export interface LugarDoMenu {
@@ -97,10 +99,23 @@ export function ondeEstou(menu: MenuNovo, endereco: string): OndeEstou | null {
   return melhor;
 }
 
-/** Nome da aba aberta; nulo quando a página é uma tela de dentro dela (a venda 123 não se chama "Todas as vendas"). */
-export function nomeDaTela(onde: OndeEstou | null, endereco: string): string | undefined {
+export interface TituloDaTela {
+  title: string;
+  suffix?: string;
+}
+
+/**
+ * Título pelo menu: "Banco · Contas bancárias". Um nome que já diz o outro fica sozinho ("Caixa do turno", "Clientes").
+ * Nulo quando a página é uma tela de dentro da aba: a venda 123 não se chama "Todas as vendas".
+ */
+export function tituloDaTela(onde: OndeEstou | null, endereco: string): TituloDaTela | undefined {
   const alvo = onde?.filha ?? onde?.aba;
-  return alvo && limparBarra(new URL(alvo.href, BASE).pathname) === limparBarra(new URL(endereco, BASE).pathname) ? alvo.nome : undefined;
+  if (!onde || !alvo || limparBarra(new URL(alvo.href, BASE).pathname) !== limparBarra(new URL(endereco, BASE).pathname)) return undefined;
+  // A segunda linha fala da aba, quando a aba é uma tela; em Relatórios ela é só um grupo, e vale o lugar.
+  const mae = onde.filha && onde.aba && onde.aba.href !== onde.aba.dentro?.[0]?.href ? onde.aba.nome : onde.lugar.nome;
+  const [a, b] = [uteis(mae), uteis(alvo.nome)];
+  if (contem(a, b)) return { title: alvo.nome };
+  return contem(b, a) ? { title: mae } : { title: mae, suffix: ` · ${alvo.nome}` };
 }
 
 /** Lista e janela abrem fora do `.cockpit`, onde a letra do sistema não chega sozinha. */
@@ -136,6 +151,8 @@ export interface Achado {
   cor?: number;
   /** Onde fica: "Comercial › Vendas". */
   caminho: string;
+  /** Relatório responde depois da tela em que se trabalha: "despesa" é lançar antes de conferir. */
+  relatorio: boolean;
   /** Nome do lugar, e se a tela é a que ele abre. */
   lugar: string;
   porta: boolean;
@@ -144,24 +161,26 @@ export interface Achado {
 }
 
 const NOME_DO_TOPO = 'Início';
+/** Toda pessoa tem, e o menu do servidor não lista: é o primeiro item do menu da pessoa. */
+export const MEU_PERFIL: TelaDoMenu = { nome: 'Meu perfil', href: '/perfil', inertia: true, busca: ['trocar senha', 'minha senha', 'meus dados'] };
 export const semAcento = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 function indice(menu: MenuNovo): Achado[] {
   const saida: Achado[] = [];
-  const por = (tela: TelaDoMenu, acao: boolean, icone: string, partes: string[], cor?: number, lugar = '', porta = false) =>
-    saida.push({ tela, acao, icone, cor, lugar, porta, caminho: partes.filter((p, i) => i === 0 || (p !== tela.nome && p !== partes[i - 1])).join(' › ') });
+  const por = (tela: TelaDoMenu, acao: boolean, icone: string, partes: string[], cor?: number, l?: LugarDoMenu, porta = false) =>
+    saida.push({ tela, acao, icone, cor, lugar: l?.nome ?? '', relatorio: l?.chave === 'relatorios', porta, caminho: partes.filter((p, i) => i === 0 || (p !== tela.nome && p !== partes[i - 1])).join(' › ') });
   const varrer = (l: LugarDoMenu, g?: GrupoDoMenu) => {
     const partes = [g?.nome ?? NOME_DO_TOPO, l.nome];
     const porta = enderecoDo(l);
     for (const t of l.telas) {
-      if (!t.dentro?.some((d) => d.href === t.href)) por(t, false, l.icone, partes, g?.cor, l.nome, t.href === porta);
-      for (const d of t.dentro ?? []) por(d, false, l.icone, [...partes, t.nome], g?.cor, l.nome, d.href === porta);
+      if (!t.dentro?.some((d) => d.href === t.href)) por(t, false, l.icone, partes, g?.cor, l, t.href === porta);
+      for (const d of t.dentro ?? []) por(d, false, l.icone, [...partes, t.nome], g?.cor, l, d.href === porta);
     }
-    for (const a of l.acoes) por(a, true, 'plus', partes, g?.cor, l.nome);
+    for (const a of l.acoes) por(a, true, 'plus', partes, g?.cor, l);
   };
   menu.topo.forEach((l) => varrer(l));
   menu.grupos.forEach((g) => g.lugares.forEach((l) => varrer(l, g)));
-  menu.conta.forEach((t) => por(t, false, 'user', ['Menu da pessoa']));
+  [MEU_PERFIL, ...menu.conta].forEach((t) => por(t, false, 'user', ['Menu da pessoa']));
   return saida;
 }
 
@@ -179,20 +198,30 @@ const uteis = (texto: string): string[] => {
   const boas = texto.split(/\s+/).filter((p) => !VAZIAS.has(p)).flatMap(palavrasDe); // "OS" maiúsculo é sigla, "os" não
   return boas.length > 0 ? boas : palavrasDe(texto);
 };
-const palavraCasa = (digitada: string, palavra: string): boolean => palavra.startsWith(digitada) || semPlural(palavra).startsWith(semPlural(digitada));
+/** Começo da palavra; tirado o plural do que foi digitado, só a palavra inteira ("férias" não é "feriados"). */
+const palavraCasa = (digitada: string, palavra: string): boolean => {
+  const singular = semPlural(digitada);
+  return palavra.startsWith(digitada) || (singular === digitada ? semPlural(palavra).startsWith(digitada) : semPlural(palavra) === singular);
+};
 const contem = (busca: string[], texto: string[]): boolean => busca.every((b) => texto.some((t) => palavraCasa(b, t)));
 const igual = (a: string[], b: string[]): boolean => a.length === b.length && a.every((p, i) => semPlural(p) === semPlural(b[i]!));
 
-/** Quanto a tela responde ao que foi digitado; 0 = não responde. O nome atual vale mais que as palavras, e elas mais que o nome antigo. */
+/**
+ * Quanto a tela responde ao que foi digitado; 0 = não responde. Nome inteiro, depois a palavra inteira que a tela lista
+ * ("comissão"), depois parte do nome, parte da palavra, nome antigo e caminho.
+ */
 function nota(a: Achado, busca: string[]): { pontos: number; antes?: string } {
   const nome = uteis(a.tela.nome);
-  if (igual(busca, nome)) return { pontos: 100 };
   const lugar = uteis(a.lugar);
-  if (igual(busca, lugar) && (a.porta || (!a.acao && contem(nome, lugar)))) return { pontos: contem(nome, lugar) ? 97 : 95 };
-  if (contem(busca, nome)) return { pontos: palavraCasa(busca[0]!, nome[0]!) ? 70 : 50 };
+  // O nome do lugar abre o lugar, e não a aba com esse nome em outro ("relatórios"). Dentro dele, antes a que o repete ("Ordens").
+  if (igual(busca, lugar) && !a.acao && (a.porta || contem(nome, lugar))) return { pontos: contem(nome, lugar) ? 102 : 101 };
+  if (igual(busca, nome)) return { pontos: a.relatorio ? 84 : 100 };
   // A tela lista as palavras da mais própria para a menos: "boleto" é a primeira de Cobrança e a última de Faturas.
+  const inteira = (a.tela.busca ?? []).findIndex((p) => igual(busca, uteis(p)));
+  if (inteira >= 0) return { pontos: 85 - inteira * 2 };
+  if (contem(busca, nome)) return { pontos: (palavraCasa(busca[0]!, nome[0]!) ? 70 : 50) - (a.relatorio ? 21 : 0) };
   const i = (a.tela.busca ?? []).findIndex((p) => contem(busca, uteis(p)));
-  if (i >= 0) return { pontos: 60 - i * 2 };
+  if (i >= 0) return { pontos: 45 - i };
   const antes = a.tela.antes?.find((n) => contem(busca, uteis(n)));
   if (antes) return { pontos: 30, antes };
   if (contem(busca, [...nome, ...uteis(a.caminho)])) return { pontos: 20 };
@@ -262,8 +291,8 @@ export interface AbasNoShell {
   enderecos: ReadonlySet<string>;
   /** Endereço da página aberta. */
   tela: string;
-  /** Nome da aba aberta, quando a página é a própria aba e não uma tela de dentro dela. */
-  nome?: string;
+  /** Título pelo menu, quando a página é a própria aba e não uma tela de dentro dela. */
+  titulo?: TituloDaTela;
   /** A tela diz o número de cada aba (notas a transmitir, casos), e a barra do lugar mostra. */
   anotar: (numeros: Record<string, number | string>) => void;
 }
@@ -285,8 +314,51 @@ export function enderecosDoMenu(menu: MenuNovo): Set<string> {
 /** O menu por ramo está em uso: a barra do lugar é quem mostra as abas do módulo. */
 export const useAbasNoShell = (): boolean => useContext(AbasDoShell).enderecos.size > 0;
 
-/** Título da tela: com o menu por ramo, o nome da aba em que a pessoa clicou; sem ele, o de sempre. */
-export const useNomeNoMenu = (deSempre: string): string => useContext(AbasDoShell).nome ?? deSempre;
+/**
+ * Título da tela: com o menu por ramo, os nomes em que a pessoa clicou; sem ele, o de sempre. O título que começa pelo nome
+ * da aba e diz mais ("Extrato · Banco do Brasil") fica como está.
+ */
+export function useTituloDaTela(title: string, suffix?: string): TituloDaTela {
+  const { titulo } = useContext(AbasDoShell);
+  const inteiro = semAcento(title + (suffix ?? ''));
+  const aba = semAcento(titulo?.suffix?.slice(3) ?? titulo?.title ?? '');
+  return !titulo || (inteiro.startsWith(aba) && inteiro !== aba) ? { title, suffix } : titulo;
+}
+
+/** Distância do título até a barra do lugar e até a borda da tela, em px. */
+const RECUO = 24;
+
+/**
+ * O título começa no mesmo ponto em toda tela, e só o cabeçalho do alto da tela ganha o recuo (e o nome do menu). Uma tela já vem com margem em volta e outra não: o cabeçalho mede onde está
+ * e completa só o que falta. No menu anterior, ou dentro de um painel ao lado, segue o recuo de sempre.
+ */
+export function useRecuoDoTitulo<T extends HTMLElement>(): { cabecalho: RefObject<T | null>; recuo: CSSProperties | undefined } {
+  const cabecalho = useRef<T>(null);
+  const noShell = useAbasNoShell();
+  const [recuo, setRecuo] = useState<CSSProperties>();
+  useLayoutEffect(() => {
+    const el = cabecalho.current;
+    const corpo = el?.closest('.main-body');
+    if (!noShell || !el || !corpo) {
+      setRecuo(undefined);
+      return undefined;
+    }
+    const medir = () => {
+      const e = el.getBoundingClientRect();
+      const c = corpo.getBoundingClientRect();
+      const topo = e.top - c.top + corpo.scrollTop;
+      if (e.width < c.width / 2 || topo > 6 * RECUO) return;
+      const falta = (n: number) => Math.max(0, Math.round(RECUO - n));
+      const novo = { paddingLeft: falta(e.left - c.left), paddingRight: falta(c.right - e.right), paddingTop: topo > 2 * RECUO ? 16 : falta(topo), minHeight: 0 };
+      setRecuo((r) => (JSON.stringify(r) === JSON.stringify(novo) ? r : novo));
+    };
+    medir();
+    const vigia = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir);
+    vigia?.observe(corpo);
+    return () => vigia?.disconnect();
+  }, [noShell]);
+  return { cabecalho, recuo };
+}
 
 interface Aba { href: string; badge?: number | string }
 

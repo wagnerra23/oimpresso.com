@@ -90,12 +90,15 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, numeros = {}, 
   }
   return (
     <div className="sb-menu-grouped" ref={raiz}>
-      <Inline asChild className="mb-2 h-9 w-full shrink-0 gap-2.5 rounded-md border border-[var(--sb-border)] bg-[var(--sb-bg-2)] px-2.5 text-left text-[13px] text-[var(--sb-text)] hover:text-[var(--sb-text-hi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11">
-        <button type="button" onClick={onBuscar}>
-          <Search size={15} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">Buscar tela ou ação</span>
-        </button>
-      </Inline>
+      {/* Fica no alto quando o menu rola: chegar numa tela do fim da lista não pode esconder a busca. */}
+      <div className="sticky top-0 z-10 -mt-2 shrink-0 bg-[var(--sb-bg)] py-2" data-contract="busca-fixa">
+        <Inline asChild className="h-9 w-full gap-2.5 rounded-md border border-[var(--sb-border)] bg-[var(--sb-bg-2)] px-2.5 text-left text-[13px] text-[var(--sb-text)] hover:text-[var(--sb-text-hi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11">
+          <button type="button" onClick={onBuscar}>
+            <Search size={15} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">Buscar tela ou ação</span>
+          </button>
+        </Inline>
+      </div>
       <div className="sb-shortcuts">
         {menu.topo.map((l) => <Linha key={l.chave} lugar={l} atual={eAtual(l)} numero={numeros[l.chave]} topo alta={umPorVez} />)}
       </div>
@@ -110,7 +113,7 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, numeros = {}, 
             <button type="button" className="sb-group-h" onClick={() => alternar(g.chave)} aria-expanded={abertoAgora} style={umPorVez ? { minHeight: 44 } : undefined}>
               <Icon name={g.icone} size={12} strokeWidth={1.6} className="sb-group-ic" aria-hidden="true" style={{ color: `oklch(0.65 0.14 ${g.cor})` }} />
               <span className="sb-group-l">{g.nome}</span>
-              {!abertoAgora && <span className="sb-group-n">{g.lugares.length}</span>}
+              {!abertoAgora && <span className="sb-group-n" style={{ color: 'var(--sb-text)', fontSize: 11 }}>{g.lugares.length}</span>}
               <ChevronDown size={10} className="chev" aria-hidden="true" style={{ opacity: 1, transform: abertoAgora ? 'none' : 'rotate(-90deg)' }} />
             </button>
             {abertoAgora && <div className="sb-group-body">{g.lugares.map((l) => <Linha key={l.chave} lugar={l} atual={eAtual(l)} numero={numeros[l.chave]} alta={umPorVez} />)}</div>}

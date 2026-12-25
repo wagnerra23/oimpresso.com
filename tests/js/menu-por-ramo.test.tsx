@@ -16,9 +16,10 @@ vi.mock('@inertiajs/react', () => ({
 
 import type React from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { PageHeader } from '@/Components/PageHeader';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import SubNav from '@/Components/shared/SubNav';
-import { ondeEstou, procurar, quantasCabem, repartir, useNomeNoMenu, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
+import { ondeEstou, procurar, quantasCabem, repartir, tituloDaTela, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 
 const t = (nome: string, href: string, extra: Partial<TelaDoMenu> = {}): TelaDoMenu => ({ nome, href, inertia: true, ...extra });
 const MENU: MenuNovo = {
@@ -51,7 +52,7 @@ const HOJE = [{ label: 'Clientes', href: '/cliente', group: 'cadastro' }, { labe
 let estreita = false;
 function montar(url: string, { novo = MENU as MenuNovo | null, espaco = null as string | null, filho = <p>Conteúdo</p> as React.ReactNode } = {}) {
   window.history.pushState({}, '', url);
-  Object.assign(pagina, { url, props: { shell: { menu: HOJE, menu_novo: novo, espaco, shortcuts: { ia: false, atendimento: false } }, auth: { user: { id: 1, business_id: 98 } } } });
+  Object.assign(pagina, { url, props: { shell: { menu: HOJE, menu_novo: novo, espaco, cockpit: { businessNome: 'Empresa Fictícia', businesses: [] }, shortcuts: { ia: false, atendimento: false } }, auth: { user: { id: 1, business_id: 98 } } } });
   return render(<AppShellV2>{filho}</AppShellV2>);
 }
 const lado = () => screen.getByRole('navigation', { name: 'Navegação principal' });
@@ -149,6 +150,24 @@ describe('busca', () => {
     expect(os).toContain('/os/create');
     expect(os).not.toContain('/r3');
     expect(hrefs('de')).not.toContain('/r3');
+  });
+  it('UC-SHELL-23 · a palavra inteira que a tela lista vale mais que um pedaço de nome, e o relatório vem depois da tela', () => {
+    const lugar = (chave: string, nome: string, telas: TelaDoMenu[]) => ({ chave, nome, icone: 'x', telas, acoes: [] });
+    const menu: MenuNovo = { topo: [lugar('atendimento', 'Atendimento', [t('Conversas', '/conversas', { antes: ['Caixa unificada'] })])], conta: [], grupos: [{ chave: 'g', nome: 'Gestão', icone: 'x', cor: 1, lugares: [
+      lugar('relatorios', 'Relatórios', [t('Lucro e perda', '/r-lucro'), t('Despesas', '/r-despesas'), t('Vendedores', '/r-vendedores', { busca: ['vendas por vendedor', 'comissão'] })]),
+      lugar('rh', 'Pessoas e folha', [t('Feriados', '/feriados'), t('Férias e folgas', '/ferias')]),
+      lugar('fab', 'Fabricação', [t('Relatório', '/fab-relatorio')]),
+      lugar('crm', 'CRM', [t('Comissões de contatos', '/crm-comissoes')]),
+      lugar('usuarios', 'Usuários', [t('Comissionados', '/comissionados', { busca: ['comissão'] })]),
+      lugar('produtos', 'Produtos', [t('Importar estoque inicial', '/importar'), t('Preços', '/precos', { busca: ['tabela de preço'] })]),
+      lugar('estoque', 'Controle do estoque', [t('Consultas', '/consultas', { busca: ['estoque'] })]),
+      lugar('caixa', 'Caixa', [t('Caixa do turno', '/turno'), t('Caixa do dia', '/dia')]),
+      lugar('financeiro', 'Financeiro', [t('Lançamentos', '/lancamentos', { busca: ['despesa'] })]),
+      lugar('vendas', 'Vendas', [t('Devoluções', '/devolucoes', { busca: ['troca', 'trocar produto'] })]),
+    ] }] };
+    const primeiro = (q: string) => procurar(menu, q)[0]?.tela.href;
+    const espera = { caixa: '/turno', férias: '/ferias', feriado: '/feriados', estoque: '/consultas', despesa: '/lancamentos', comissão: '/comissionados', comissões: '/comissionados', troca: '/devolucoes', 'tabela de preço': '/precos', 'vendas por vendedor': '/r-vendedores', relatório: '/r-lucro', 'trocar senha': '/perfil' };
+    expect(Object.fromEntries(Object.keys(espera).map((q) => [q, primeiro(q)]))).toEqual(espera);
   });
   it('UC-SHELL-23 · na tela com busca própria o Ctrl K abre só a dela, mesmo registrada depois do menu', () => {
     montar('/sells');
@@ -249,16 +268,26 @@ describe('barra do lugar', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Pedidos' }), { ctrlKey: true });
     expect(visitar).toHaveBeenCalledTimes(1);
   });
-  it('UC-SHELL-22 · o título da tela acompanha o nome da aba, e a tela de dentro fica com o dela', () => {
-    const Titulo = () => <h1>{useNomeNoMenu('Cotações')}</h1>;
-    montar('/sells/quotations?pagina=2', { filho: <Titulo /> });
-    expect(screen.getByRole('heading', { name: 'Orçamentos' })).toBeTruthy();
+  it('UC-SHELL-22 · o título do alto fala o lugar e a aba, e a tela de dentro fica com o dela', () => {
+    const titulo = () => screen.getByRole('heading', { level: 1 }).textContent;
+    montar('/sells/quotations?pagina=2', { filho: <PageHeader title="Cotações" suffix=" · Lista" /> });
+    expect(titulo()).toBe('Vendas · Orçamentos');
     cleanup();
-    montar('/sells/quotations/12', { filho: <Titulo /> });
-    expect(screen.getByRole('heading', { name: 'Cotações' })).toBeTruthy();
+    montar('/sells/quotations/12', { filho: <PageHeader title="Cotação 12" /> });
+    expect(titulo()).toBe('Cotação 12');
     cleanup();
-    montar('/sells/quotations', { novo: null, filho: <Titulo /> });
-    expect(screen.getByRole('heading', { name: 'Cotações' })).toBeTruthy();
+    montar('/sells/quotations', { filho: <PageHeader title="Orçamentos" suffix=" · Loja Centro" /> });
+    expect(titulo()).toBe('Orçamentos · Loja Centro');
+    cleanup();
+    montar('/sells/quotations', { novo: null, filho: <PageHeader title="Cotações" /> });
+    expect(titulo()).toBe('Cotações');
+  });
+  it('UC-SHELL-22 · no título, o nome que já diz o outro fica sozinho, e a segunda linha fala da aba', () => {
+    const tem = (url: string) => { const x = tituloDaTela(ondeEstou(MENU, url), url); return x && x.title + (x.suffix ?? ''); };
+    expect(tem('/cliente')).toBe('Clientes');
+    expect(tem('/sells')).toBe('Todas as vendas');
+    expect(tem('/units?aba=marcas')).toBe('Cadastros de apoio · Marcas');
+    expect(tem('/sells/123')).toBeUndefined();
   });
   it('UC-SHELL-22 · lugar de uma tela só não ganha barra', () => {
     montar('/stock-transfers');
@@ -279,10 +308,10 @@ describe('barra do lugar', () => {
 
 describe('celular', () => {
   beforeEach(() => { estreita = true; });
-  it('UC-SHELL-25 · barra fixa com menu, nome do lugar e busca, no lugar do botão flutuante; a ação é o botão da tela', () => {
+  it('UC-SHELL-25 · barra fixa com menu, nome da empresa e busca, no lugar do botão flutuante; a ação é o botão da tela', () => {
     montar('/sells');
     const barra = document.querySelector('[data-contract="barra-do-celular"]') as HTMLElement;
-    expect(barra.textContent).toBe('Vendas');
+    expect(barra.textContent).toBe('Empresa Fictícia');
     expect(within(barra).queryByRole('link')).toBeNull();
     expect(within(barra).getByRole('button', { name: 'Buscar tela ou ação' })).toBeTruthy();
     expect(document.querySelector('.sb-mobile-toggle')).toBeNull();
@@ -304,7 +333,14 @@ describe('menu por ramo na tela antiga', () => {
     vi.stubGlobal('location', { pathname: '/pos', search: '', origin: 'http://x', assign: ir, reload: vi.fn() });
     const { MenuNaTelaAntiga } = await import('@/menu-na-tela-antiga');
     const barra = document.body.appendChild(document.createElement('div'));
-    render(<MenuNaTelaAntiga menu={MENU} empresa="Empresa Fictícia" titulo="PDV" barra={barra} />);
+    const casa = { businessNome: 'Empresa Fictícia', usuarioNome: 'Pessoa Fictícia', usuarioCargo: 'Vendas', usuarioIniciais: 'PF', businesses: [
+      { id: 98, nome: 'Empresa Fictícia', iniciais: 'EF', ativa: true, trocaUrl: null }, { id: 99, nome: 'Outra Empresa', iniciais: 'OE', ativa: false, trocaUrl: '/minhas-empresas/99/entrar' },
+    ] };
+    render(<MenuNaTelaAntiga menu={MENU} casa={casa} barra={barra} />);
+    fireEvent.click(screen.getByRole('button', { name: /Trocar de empresa/ }));
+    expect(screen.getByRole('button', { name: 'Outra Empresa' }).getAttribute('formaction')).toBe('/minhas-empresas/99/entrar');
+    fireEvent.click(screen.getByRole('button', { name: /menu da conta/ }));
+    expect(['Meu perfil', 'Assinatura', 'Sair'].map((n) => screen.getByRole('link', { name: n }).getAttribute('href'))).toEqual(['/perfil', '/subscription', '/logout']);
     expect(within(lado()).getByRole('link', { name: 'Vendas' }).getAttribute('aria-current')).toBe('page');
     expect(within(barra).getByRole('tab', { selected: true }).textContent).toBe('Vendas do PDV');
     fireEvent.click(within(barra).getByRole('tab', { name: 'Rascunhos' }));

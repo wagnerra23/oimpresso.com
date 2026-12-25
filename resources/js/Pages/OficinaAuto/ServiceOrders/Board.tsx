@@ -18,7 +18,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { toast } from 'sonner';
 import { Printer, Search, X } from 'lucide-react';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
-import { useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Segmented } from '@/Components/ui/segmented';
@@ -329,7 +328,7 @@ export default function ServiceOrdersBoard({ columns, process_seeded, filters, f
       <Head title="Pátio · Oficina Auto" />
       <div className="flex min-h-0 flex-1 flex-col bg-background">
         <PageHeader
-          title={useNomeNoMenu('Oficina Auto')}
+          title="Oficina Auto"
           actions={
             <>
               <Button variant="ghost" size="sm" className="max-sm:hidden" onClick={handlePrintFila} data-testid="board-print-fila">

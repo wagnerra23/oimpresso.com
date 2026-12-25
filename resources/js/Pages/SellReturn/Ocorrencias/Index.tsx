@@ -898,7 +898,8 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
         <KpiCard label="A pagar ao cliente" value={kpis.a_pagar} description="vendas com devolução não paga" />
       </Grid>
 
-      <Inline asChild wrap gap={1} align="end" className="mt-6 border-y border-[var(--border)] px-6">
+      {/* Com o menu por ramo já há duas linhas de abas em cima: a faixa só entra quando há mais de um estado. */}
+      {(!telasNoMenu || visiveis.length > 0 || anteriores > 0 || vendoAnteriores) && <Inline asChild wrap gap={1} align="end" className="mt-6 border-y border-[var(--border)] px-6">
       <nav aria-label="Filtrar por estado" data-contract="abas">
         {[
           { estado: '', rotulo: 'Todas', n: total },
@@ -921,7 +922,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
           );
         })}
       </nav>
-      </Inline>
+      </Inline>}
 
       <div data-contract="lista" className="mt-4 px-6 pb-6">
         {vendoAnteriores && (
