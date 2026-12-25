@@ -16,6 +16,7 @@ import {
 import DadosFiscaisBRSection, {
   type BrasilApiCnpjData,
 } from "./DadosFiscaisBRSection"
+import { estaEscondido } from "@/Lib/campo-escondido"
 import { Field } from "./Field"
 import { ClienteRail } from "./ClienteRail"
 import type { ClienteFormShared, CustomerGroup } from "./cliente-form-types"
@@ -130,6 +131,7 @@ export function ClienteForm<T extends ClienteFormShared>({
               <Input
                 variant="cowork"
                 value={data.tax_number}
+                disabled={estaEscondido(data.tax_number)}
                 onChange={(e) => set("tax_number", e.target.value)}
                 placeholder="Use CPF / CNPJ abaixo (legacy)"
               />
@@ -237,6 +239,7 @@ export function ClienteForm<T extends ClienteFormShared>({
                   variant="cowork"
                   value={data.credit_limit}
                   onChange={(e) => set("credit_limit", e.target.value)}
+                  disabled={estaEscondido(data.credit_limit)}
                   placeholder="0,00"
                 />
               </Field>

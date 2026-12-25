@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Acesso\AcessoDoAplicativo;
 use App\Services\Acesso\Aparelhos;
+use App\Services\Acesso\CamposSensiveis;
 use App\Services\Acesso\ConferenciaDeSeguranca;
 use App\Services\Acesso\ConflitosDeFuncao;
 use App\Services\Acesso\CopiaDosDados;
@@ -58,6 +59,7 @@ final class SegurancaController extends Controller
             'regras' => $this->regras->de($biz),
             'funcoes' => Role::query()->where('business_id', $biz)->orderBy('name')->get(['id', 'name'])
                 ->map(fn ($r) => ['id' => (int) $r->id, 'nome' => (string) preg_replace('/#\d+$/', '', $r->name)])->values(),
+            'campos_sensiveis' => CamposSensiveis::GRUPOS,
             'pessoas' => $this->pessoas($biz),
             'meu_ip' => EnderecoDeRede::de($request),
             'filtros' => $this->filtros($request),
@@ -101,6 +103,9 @@ final class SegurancaController extends Controller
             'senha_sem_repetir' => 'sometimes|integer|between:0,12',
             'sem_uso_dias' => ['sometimes', 'integer', Rule::when(fn ($d) => (int) $d->sem_uso_dias !== 0, 'between:15,180')],
             'suporte_pede_sim' => 'sometimes|boolean',
+            'campos_escondidos' => 'sometimes|array:'.implode(',', array_keys(CamposSensiveis::GRUPOS)),
+            'campos_escondidos.*' => 'array',
+            'campos_escondidos.*.*' => ['integer', Rule::exists('roles', 'id')->where('business_id', $biz)],
             ...array_fill_keys(self::CONFERENCIAS, 'sometimes|boolean'),
         ]);
 

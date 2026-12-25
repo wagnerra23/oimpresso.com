@@ -39,6 +39,10 @@ class AppServiceProvider extends ServiceProvider
         // ADR 0453 — job com $businessId roda com essa empresa no ContextoEmpresa (fila e síncrono).
         \Illuminate\Support\Facades\Bus::pipeThrough([\App\Tenancy\DefinirContextoEmpresaDoJob::class]);
 
+        // UC-SEGU-38 · quem não vê o documento, o limite ou o salário também não troca, por nenhum caminho.
+        \App\Contact::updating(fn (\App\Contact $c) => \App\Services\Acesso\CamposSensiveis::segurar($c));
+        \App\User::updating(fn (\App\User $u) => \App\Services\Acesso\CamposSensiveis::segurar($u));
+
         // UC-SITU-04 · com a regra da plataforma ligada, as empresas se revezam na fila do banco; desligada, é a fila de sempre.
         $this->callAfterResolving('queue', fn ($fila) => $fila->addConnector('database', fn () => new \App\Services\Fila\ConectorDaFila($this->app['db'])));
         \Illuminate\Queue\Queue::createPayloadUsing(fn ($conexao, $fila, array $pacote): array => \App\Services\Fila\FilaEmRodizio::marca($pacote['data']['command'] ?? null));

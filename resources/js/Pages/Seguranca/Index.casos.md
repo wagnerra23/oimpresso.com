@@ -154,6 +154,15 @@ Outra empresa não alcança. O que foi importado por planilha não entra, e o cl
 
 Status: 🧪
 
+## UC-SEGU-38 · Esconder documento, limite de crédito ou salário de uma função · `must` `[T0]`
+
+**Dado** que marquei uma função em Regras › Campos escondidos **Quando** alguém só com essa função abre o cadastro, a lista, a planilha ou a API
+**Então** o CPF, o CNPJ, o RG, o limite ou o salário não vem no lugar nenhum da resposta, e a tela diz que está escondido. Ao salvar o cadastro, o valor
+gravado fica como estava; campo ainda vazio aceita o que a pessoa digitar. O documento da própria empresa, a nota e o recibo seguem completos.
+Administrador e quem tem outra função que vê o campo veem normalmente. Função de outra empresa é recusada. Sem marcar nada, nada muda.
+
+Status: 🧪
+
 ## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`
 - **Aceite:** Dado a regra ligada · Quando quem edita usuários aumenta o próprio limite de desconto ou a própria comissão · Então é recusado e pede um administrador · E diminuir segue livre · E desligada, nada muda.
 - **Status: 🧪**

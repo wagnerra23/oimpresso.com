@@ -36,6 +36,7 @@ import { enviar, type Alerta, type Conexao, type Conferencia, type Copia, type E
 interface Props {
   regras: Regras;
   funcoes: Funcao[];
+  campos_sensiveis?: Record<string, string>;
   pessoas: Pessoa[];
   meu_ip: string;
   filtros: { user_id: number | null; resultado: string | null; de: string | null; ate: string | null };
@@ -138,7 +139,7 @@ export default function SegurancaIndex(p: Props) {
       {aviso ? <p role="status" className={aviso.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive'}>{aviso.texto}</p> : null}
 
       <Card data-contract="seguranca"><CardContent className="p-5">
-        {aba === 'regras' ? <RegrasForm regras={p.regras} funcoes={p.funcoes} meuIp={p.meu_ip} /> : null}
+        {aba === 'regras' ? <RegrasForm regras={p.regras} funcoes={p.funcoes} meuIp={p.meu_ip} campos={p.campos_sensiveis} /> : null}
 
         {aba === 'pessoas' ? (
           <Stack gap={5}>

@@ -2,6 +2,7 @@ export interface Horario { dias: number[]; de: string; ate: string }
 export interface Regras {
   segundo_fator: 'livre' | 'todos' | 'funcoes';
   segundo_fator_funcoes: number[];
+  campos_escondidos: Record<string, number[]> | [];
   horario: Horario | null;
   redes: string[];
   senha_minimo: number;

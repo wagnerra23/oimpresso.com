@@ -38,7 +38,7 @@ function Bloco({ titulo, ajuda, children }: { titulo: string; ajuda: string; chi
   );
 }
 
-export function RegrasForm({ regras, funcoes, meuIp }: { regras: Regras; funcoes: Funcao[]; meuIp: string }) {
+export function RegrasForm({ regras, funcoes, meuIp, campos = {} }: { regras: Regras; funcoes: Funcao[]; meuIp: string; campos?: Record<string, string> }) {
   const [r, setR] = useState(regras);
   const [redes, setRedes] = useState(regras.redes.join('\n'));
   const [ocupado, setOcupado] = useState(false);
@@ -48,6 +48,8 @@ export function RegrasForm({ regras, funcoes, meuIp }: { regras: Regras; funcoes
   const muda = (parte: Partial<Regras>) => { setR((a) => ({ ...a, ...parte })); setFora(null); };
   const listaDeRedes = () => redes.split(/[\s,;]+/).filter(Boolean);
   const marca = (lista: number[], id: number, on: boolean) => (on ? [...lista, id].sort((a, b) => a - b) : lista.filter((x) => x !== id));
+
+  const semVer = (campo: string) => (r.campos_escondidos as Record<string, number[]>)[campo] ?? [];
 
   const conferir = async () => {
     setOcupado(true);
@@ -141,6 +143,24 @@ export function RegrasForm({ regras, funcoes, meuIp }: { regras: Regras; funcoes
       <Bloco titulo="Conta sem uso" ajuda="Quem passa deste tempo sem entrar é barrado na próxima entrada, até você liberar em Pessoas. De 15 a 180 dias; zero desliga. Não vale para administrador.">
         <Input type="number" min={0} max={180} className="w-36" aria-label="Bloquear conta sem uso há quantos dias" value={r.sem_uso_dias} onChange={(e) => muda({ sem_uso_dias: Number(e.target.value) })} />
       </Bloco>
+
+      {Object.keys(campos).length > 0 && funcoes.length > 0 ? (
+        <Bloco titulo="Campos escondidos" ajuda="Marque a função que não deve ver o campo. Some das telas, das planilhas e da API, e quem não vê também não troca. Nota e recibo seguem completos. Administrador vê tudo, e quem tem duas funções vê o que uma delas vê.">
+          {Object.entries(campos).map(([campo, nome]) => (
+            <div key={campo} role="group" aria-label={nome} className="space-y-1">
+              <p className="text-sm">{nome}</p>
+              <Inline wrap align="stretch" className="gap-x-5 gap-y-2 pl-6">
+                {funcoes.filter((f) => f.nome !== 'Admin').map((f) => (
+                  <Inline gap={2} key={f.id}>
+                    <Checkbox id={`ce-${campo}-${f.id}`} checked={semVer(campo).includes(f.id)} onCheckedChange={(c) => muda({ campos_escondidos: { ...r.campos_escondidos, [campo]: marca(semVer(campo), f.id, c === true) } })} />
+                    <Label htmlFor={`ce-${campo}-${f.id}`} className="font-normal">{f.nome}</Label>
+                  </Inline>
+                ))}
+              </Inline>
+            </div>
+          ))}
+        </Bloco>
+      ) : null}
 
       <Bloco titulo="Conferências" ajuda="Podem tirar de alguém o que hoje aparece. Confira quem mudaria antes de ligar.">
         {CONFERENCIAS.map(([k, t, ajuda]) => (

@@ -576,7 +576,7 @@ class SellPosController extends Controller
             $is_credit_limit_exeeded = $this->transactionUtil->isCustomerCreditLimitExeeded($input);
 
             if ($is_credit_limit_exeeded !== false) {
-                $credit_limit_amount = $this->transactionUtil->num_f($is_credit_limit_exeeded, true);
+                $credit_limit_amount = app(\App\Services\Acesso\CamposSensiveis::class)->limiteNoAviso($this->transactionUtil->num_f($is_credit_limit_exeeded, true));
                 $output = ['success' => 0,
                     'msg' => __('lang_v1.cutomer_credit_limit_exeeded', ['credit_limit' => $credit_limit_amount]),
                 ];
@@ -1894,7 +1894,7 @@ class SellPosController extends Controller
                 $is_credit_limit_exeeded = $transaction_before->type == 'sell' ? $this->transactionUtil->isCustomerCreditLimitExeeded($input, $id) : false;
 
                 if ($is_credit_limit_exeeded !== false) {
-                    $credit_limit_amount = $this->transactionUtil->num_f($is_credit_limit_exeeded, true);
+                    $credit_limit_amount = app(\App\Services\Acesso\CamposSensiveis::class)->limiteNoAviso($this->transactionUtil->num_f($is_credit_limit_exeeded, true));
                     $output = ['success' => 0,
                         'msg' => __('lang_v1.cutomer_credit_limit_exeeded', ['credit_limit' => $credit_limit_amount]),
                     ];
@@ -3664,7 +3664,7 @@ class SellPosController extends Controller
             $is_credit_limit_exeeded = $this->transactionUtil->isCustomerCreditLimitExeeded($data, $id);
 
             if ($is_credit_limit_exeeded !== false) {
-                $credit_limit_amount = $this->transactionUtil->num_f($is_credit_limit_exeeded, true);
+                $credit_limit_amount = app(\App\Services\Acesso\CamposSensiveis::class)->limiteNoAviso($this->transactionUtil->num_f($is_credit_limit_exeeded, true));
                 $output = ['success' => 0,
                     'msg' => __('lang_v1.cutomer_credit_limit_exeeded', ['credit_limit' => $credit_limit_amount]),
                 ];
