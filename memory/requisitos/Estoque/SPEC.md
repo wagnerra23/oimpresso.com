@@ -403,7 +403,7 @@ Vale para todas: o custo médio, onde está ligado, conta a devolução ao forne
 > owner: wagner · priority: p1 · status: done · type: story · origin: decisao-do-dono-2026-12-25
 > blocked_by: —
 
-**Implementado em:** `app/Services/Suprimentos/AntesDeLigarRegra.php` · `app/Http/Controllers/Suprimentos/RegrasPorEmpresaController.php` · `resources/js/Pages/Suprimentos/Regras.tsx`
+**Implementado em:** `app/Services/Suprimentos/AntesDeLigarRegra.php` · `app/Http/Controllers/Suprimentos/RegrasPorEmpresaController.php` · `resources/js/Pages/Suprimentos/RegrasPorEmpresa.tsx`
 
 **Testado em:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php` · `tests/js/suprimentos-regras.test.tsx`
 

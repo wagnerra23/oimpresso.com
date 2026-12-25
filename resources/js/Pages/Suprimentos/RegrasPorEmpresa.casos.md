@@ -1,6 +1,6 @@
 ---
 casos: Regras de compra e estoque por empresa · /suprimentos/regras
-irmaos: Regras.charter.md (lei) · Regras.tsx
+irmaos: RegrasPorEmpresa.charter.md (lei) · RegrasPorEmpresa.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: ligar uma regra muda o trabalho de uma empresa inteira; quem liga precisa saber antes quem perde algo.
 owner: wagner

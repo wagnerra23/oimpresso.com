@@ -1,7 +1,7 @@
 ---
 id: resources-js-pages-suprimentos-regras-charter
 page: /suprimentos/regras
-component: resources/js/Pages/Suprimentos/Regras.tsx
+component: resources/js/Pages/Suprimentos/RegrasPorEmpresa.tsx
 related_prototype: n/a (sem desenho próprio; segue a tela de funções da oficina por empresa)
 related_us: [US-ESTOQUE-015]
 owner: wagner

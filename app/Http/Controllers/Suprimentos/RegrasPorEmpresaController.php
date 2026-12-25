@@ -24,7 +24,7 @@ class RegrasPorEmpresaController extends Controller
     {
         $busca = (string) ($request->validate(['busca' => ['nullable', 'string', 'max:80']])['busca'] ?? '');
 
-        return Inertia::render('Suprimentos/Regras', ['busca' => $busca, 'empresas' => $this->antes->empresas($busca)]);
+        return Inertia::render('Suprimentos/RegrasPorEmpresa', ['busca' => $busca, 'empresas' => $this->antes->empresas($busca)]);
     }
 
     public function mudar(Request $request, int $empresa): JsonResponse

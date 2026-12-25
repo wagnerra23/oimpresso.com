@@ -252,7 +252,7 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
                     <StatusBadge kind="ajuste_estoque" value={r.adjustment_type} />
                   </td>
                   <td className="px-2 text-right tabular-nums font-medium">
-                    {permissions.view_purchase_price ? brl(r.final_total) : '—'}
+                    {permissions.view_purchase_price && r.final_total !== null ? brl(r.final_total) : '—'}
                   </td>
                   <td className="px-2 text-right tabular-nums">
                     <span className={r.total_amount_recovered > 0 ? 'text-success-fg' : 'text-muted-foreground'}>

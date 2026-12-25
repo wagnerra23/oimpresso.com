@@ -321,7 +321,7 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
                     {permissions.view_purchase_price ? brl(r.shipping_charges) : '—'}
                   </td>
                   <td className="px-2 text-right tabular-nums font-medium">
-                    {permissions.view_purchase_price ? brl(r.final_total) : '—'}
+                    {permissions.view_purchase_price && r.final_total !== null ? brl(r.final_total) : '—'}
                   </td>
                   <td className="pl-2 pr-4 text-right">
                     <div className="inline-flex gap-1">
