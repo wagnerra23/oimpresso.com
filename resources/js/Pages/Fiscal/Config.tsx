@@ -17,6 +17,7 @@ import { AlertTriangle, Archive, CheckCircle2, FileText, KeyRound, Loader2, Lock
 import { type FormEvent, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
+import DadosDaEmpresa, { type Emitente } from './_components/DadosDaEmpresa';
 import FuncoesDaNota, { type FuncoesFiscais } from './_components/FuncoesDaNota';
 import NotasDeTeste, { type RoteiroFiscal } from './_components/NotasDeTeste';
 import FxShell from './_components/FxShell';
@@ -107,6 +108,7 @@ interface ConfigProps {
   envioDocumentos?: EnvioDocumentos;
   /** Funções da nota ligadas pela empresa (FuncoesDoFiscal). */
   funcoes?: FuncoesFiscais;
+  emitente?: Emitente | null;
   notasDeTeste?: RoteiroFiscal | null;
   /**
    * Espelho do gate `fiscal.config.ambiente`. Serve pra tela DIZER o motivo do
@@ -217,7 +219,7 @@ function formatCnpj(raw: string | null): string {
 }
 
 export default function Config({
-  activeTab, certificado, config, painel, series = [], envioDocumentos, funcoes, notasDeTeste, podeTrocarAmbiente = false,
+  activeTab, certificado, config, painel, series = [], envioDocumentos, funcoes, emitente, notasDeTeste, podeTrocarAmbiente = false,
   contador = null, nfse = null,
 }: ConfigProps) {
   // Aba ativa dirigida pela rota (?tab=) — barra canônica navega por href (DS Onda 3).
@@ -560,7 +562,7 @@ export default function Config({
         <div className="fx-cert-grid">
           <section className="fx-cert-card">
             <h3>Certificado digital A1</h3>
-            <p className="lead">Instalado em MemCofre · SEFAZ exige renovação anual.</p>
+            <p className="lead">Guardado com senha no servidor. Vale 12 meses.</p>
 
             {certificado ? (
               <>
@@ -852,6 +854,7 @@ export default function Config({
             em <code className="fx-mono">Modules/NfeBrasil/Config/config.php</code>.
           </small>
         </section>
+        {emitente && <DadosDaEmpresa emitente={emitente} />}
         {funcoes && <FuncoesDaNota funcoes={funcoes} />}
         </div>
         )}

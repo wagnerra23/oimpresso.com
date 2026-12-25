@@ -55,7 +55,8 @@ final class Protesto extends Rotina
 
     private static function prazo(array $d): int
     {
-        $dias = (string) ($d['prazo'] ?? '') === '' ? self::PRAZO : (int) $d['prazo'];
+        $texto = trim((string) ($d['prazo'] ?? ''));
+        $dias = $texto === '' ? self::PRAZO : (ctype_digit($texto) ? (int) $texto : -1);
 
         return $dias >= 0 && $dias <= 365 ? $dias : throw new \DomainException('O prazo vai de 0 a 365 dias.');
     }
@@ -78,6 +79,7 @@ final class Protesto extends Rotina
             $recusa = match (true) {
                 $acao === 'separar' && $s !== 'retirada' => 'já está na lista.',
                 $acao === 'separar' && $t->vencimento->diffInDays(now()->startOfDay(), false) < max(1, (int) ($d['dias'] ?? 30)) => 'ainda não tem os dias de atraso pedidos.',
+                $acao === 'aprovar' && ! $quem->can('financeiro.titulo.aprovar') && ! $quem->can('superadmin') => 'só pode ser aprovada por quem aprova contas no Financeiro.',
                 $acao === 'aprovar' && $s !== 'separada' => 'não está separada.',
                 $acao === 'aprovar' && (int) $hoje[$t->id]->separada_por === (int) $quem->id => 'foi separada por você. Outra pessoa aprova.',
                 $acao === 'retirar' && isset(Negativar::NOMES[$s]) => 'já foi ao Asaas. Peça a retirada em Negativar pelo Asaas.',

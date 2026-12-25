@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 // @covers-us US-RB-073
+// @covers-us US-RB-077
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
@@ -11,6 +12,7 @@ use Illuminate\Support\Str;
 use Modules\RecurringBilling\Http\Presenters\SubscriptionIndexPresenter;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Repositories\InvoiceRepository;
+use Modules\RecurringBilling\Repositories\SubscriptionRepository;
 use Modules\RecurringBilling\Services\AssinaturaService;
 use Modules\RecurringBilling\Tests\Feature\Concerns\ContratoFicticio;
 
@@ -74,6 +76,47 @@ it('UC-RBSUB-30 · cancelamento do mês divide por quem estava ativo no começo 
     $this->contrato(['status' => 'canceled', 'canceled_at' => '2031-01-05 10:00:00']);
     foreach (range(1, 8) as $_) { $this->contrato(['status' => 'canceled', 'canceled_at' => '2028-01-10 10:00:00', 'start_date' => '2027-01-01']); }
     expect(($this->kpis)()['churn_rate'])->toBe(50.0);
+});
+
+it('UC-RBSUB-32 · a receita do cartão soma item e desconto de toda fatura e o preço por licença, igual ao painel da plataforma', function () {
+    $this->ligar(['licencas']);
+    $item = fn ($s, array $x) => DB::table('rb_lancamentos')->insert($x + ['business_id' => $this->biz, 'subscription_id' => $s->id, 'tipo' => 'desconto', 'descricao' => 'Ficticio', 'valor_centavos' => 0, 'usadas' => 0, 'consumido_centavos' => 0, 'aguarda_aprovacao' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $extra = $this->contrato(['next_due_date' => '2031-01-11']);
+    $item($extra, ['tipo' => 'item', 'valor_centavos' => 3000]);
+    $item($extra, ['valor_centavos' => 1000]);
+    $item($extra, ['valor_centavos' => 9000, 'vezes' => 2]);
+    $item($this->contrato(), ['percentual' => 100]);
+    $this->contrato(['licencas_contratadas' => 4, 'preco_por_licenca_centavos' => 5000]);
+    $this->contrato(['licencas_contratadas' => 5, 'plan_id' => $this->plano(['ciclo' => 'yearly', 'metadata' => json_encode(['faixas' => [['ate' => 3, 'preco_centavos' => 90000], ['ate' => null, 'preco_centavos' => 60000]]])])]);
+    $k = SubscriptionIndexPresenter::computeKpis(app(SubscriptionRepository::class)->allForKpis($this->biz));
+    // 100 + 30 - 10; cortesia vale zero; 4 × 50; 5 × 600 por ano ÷ 12.
+    expect([$k['mrr'], $k['active_count'], $k['paying_count'], $k['next_charge_value']])->toBe([570.0, 4, 3, 120.0])
+        ->and(app(SubscriptionRepository::class)->mrrBaselineCached($this->biz))->toBe(570.0);
+});
+
+it('UC-RBSUB-33 · teste grátis que desistiu e contrato novo do mês não mexem na taxa de cancelamento', function () {
+    foreach (range(1, 4) as $_) { $this->contrato(); }
+    foreach (range(1, 3) as $_) { $this->contrato(['status' => 'trialing', 'start_date' => '2030-12-20', 'trial_ends_at' => '2031-01-25'])->update(['status' => 'canceled', 'canceled_at' => now()]); }
+    // Sem data de fim, ou com o teste já vencido e ainda não encerrado pela rotina: também nunca pagou.
+    $this->contrato(['status' => 'trialing'])->update(['status' => 'canceled', 'canceled_at' => now()]);
+    $this->contrato(['status' => 'trialing', 'trial_ends_at' => '2031-01-02'])->update(['status' => 'canceled', 'canceled_at' => now()]);
+    $this->contrato(['start_date' => '2031-01-05']);
+    $k = ($this->kpis)();
+    expect([$k['churn_count'], $k['churn_rate'], $k['mrr']])->toBe([0, 0.0, 500.0]);
+    $this->contrato(['status' => 'canceled', 'canceled_at' => '2031-01-06 10:00:00', 'trial_ends_at' => '2030-08-01']);
+    $k = ($this->kpis)();
+    expect([$k['churn_count'], $k['churn_rate']])->toBe([1, 20.0])->and(Subscription::query()->where('business_id', $this->biz)->queForamClientes()->count())->toBe(1);
+});
+
+it('UC-RBSUB-34 · cada linha diz quanto o contrato cobra e quanto entra no mês; o valor que se edita continua o combinado', function () {
+    $this->ligar(['licencas']);
+    $anual = $this->contrato(['plan_id' => $this->plano(['valor' => '1200.00', 'ciclo' => 'yearly'])]);
+    $licencas = $this->contrato(['licencas_contratadas' => 4, 'preco_por_licenca_centavos' => 5000]);
+    $teste = $this->contrato(['status' => 'trialing', 'trial_ends_at' => '2031-02-01']);
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao, 'X-Inertia-Partial-Component' => 'RecurringBilling/Index', 'X-Inertia-Partial-Data' => 'subscriptions'])->get('/recurring-billing')->assertOk();
+    $l = collect($r->json('props.subscriptions.data'))->keyBy('id')->map(fn ($s) => [(float) $s['next_value'], (float) $s['cobra'], (float) $s['por_mes']]);
+    expect([$l[$anual->id], $l[$licencas->id], $l[$teste->id]])->toBe([[1200.0, 1200.0, 100.0], [100.0, 200.0, 200.0], [100.0, 100.0, 0.0]]);
 });
 
 it('UC-RBSUB-31 · criado em 31/01 vence em 28/02, não em março', function () {

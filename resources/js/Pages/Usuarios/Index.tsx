@@ -172,6 +172,11 @@ function UsuariosIndex({ usuarios: usuariosProp, pode, abrir }: Props) {
     else setAviso(r.dados?.msg ?? r.dados?.message ?? 'Não foi possível gerar o link.');
   };
 
+  const enviarConvite = async (u: Usuario) => {
+    const r = await pedirJson<{ success: boolean; msg?: string; message?: string }>(`/users/${u.id}/convite`, 'POST', { enviar: true });
+    setAviso(r.dados?.msg ?? r.dados?.message ?? 'Não foi possível enviar o convite.');
+  };
+
   const colunas: ColumnDef<Usuario, unknown>[] = [
     {
       id: 'usuario', header: 'Usuário',
@@ -204,6 +209,7 @@ function UsuariosIndex({ usuarios: usuariosProp, pode, abrir }: Props) {
             {pode.editar && <DropdownMenuItem onSelect={() => abrirForm(u.id)}>Editar usuário</DropdownMenuItem>}
             {pode.editar && !u.voce && <DropdownMenuItem onSelect={() => trocarSituacao(u)}>{u.ativo ? 'Desativar' : 'Ativar'}</DropdownMenuItem>}
             {pode.editar && !u.voce && u.ativo && u.usuario && <DropdownMenuItem onSelect={() => void gerarLink(u)}>Link para criar a senha</DropdownMenuItem>}
+            {pode.editar && !u.voce && u.ativo && u.usuario && u.email && <DropdownMenuItem onSelect={() => void enviarConvite(u)}>Enviar convite por e-mail</DropdownMenuItem>}
             {podeExcluir(u) && (
               <>
                 <DropdownMenuSeparator />

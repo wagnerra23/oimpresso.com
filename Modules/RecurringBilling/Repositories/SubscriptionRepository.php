@@ -9,10 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\RecurringBilling\Models\Invoice;
-use Modules\RecurringBilling\Models\Lancamento;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
-use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Services\ReceitaMensal;
 use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
@@ -75,13 +74,11 @@ class SubscriptionRepository
             $assinaturas = $this->base($businessId)
                 ->ativas()
                 ->where('status', '!=', 'trialing') // em teste grátis não é receita
-                ->with(['plan:id,valor,ciclo,ciclo_dias'])
-                ->get(array_merge(['id', 'business_id', 'plan_id', 'metadata', 'total_revenue_cached'], FuncoesDaMensalidade::esquemaPronto() ? ['preco_proprio'] : []));
-            $permanentes = Lancamento::permanentes($businessId, $assinaturas->modelKeys());
+                ->with(['plan:id,valor,ciclo,ciclo_dias,metadata'])
+                ->get(array_merge(['id', 'business_id', 'plan_id', 'metadata', 'total_revenue_cached'], self::colunasDoContrato()));
 
-            // O plano diz "yearly" e a assinatura "anual": sem o nome certo, a anual contava inteira no mês.
-            return (float) $assinaturas->sum(fn ($s) => CicloDaAssinatura::porMes($s,
-                Lancamento::comPermanentes((int) round((float) (($s->metadata ?? [])['valor'] ?? $s->plan?->valor ?? 0) * 100), $permanentes[$s->id] ?? collect()) / 100));
+            // A mesma conta do cartão da tela Assinaturas: licença, itens, descontos e o prazo trazido para um mês.
+            return (float) ReceitaMensal::porMes($assinaturas)->sum();
         }, [
             'module'      => 'RecurringBilling',
             'op'          => 'subscription.repo.mrr',
@@ -252,12 +249,12 @@ class SubscriptionRepository
     {
         return OtelHelper::spanBiz('rb.subscription.repo.allForKpis', function () use ($businessId) {
             return $this->base($businessId)
-                ->with(['plan:id,valor,ciclo,ciclo_dias'])
-                ->select([
-                    'id', 'business_id', 'plan_id', 'status', 'next_due_date',
+                ->with(['plan:id,valor,ciclo,ciclo_dias,metadata'])
+                ->select(array_merge([
+                    'id', 'business_id', 'plan_id', 'status', 'start_date', 'next_due_date',
                     'canceled_at', 'paused_at', 'metadata',
                     'total_revenue_cached', 'failed_count_cached', 'total_paid_cached',
-                ])
+                ], self::colunasDoContrato()))
                 ->withCount(['invoices as faturas_vencidas_count' => self::vencidas()])
                 ->get();
         }, [
@@ -265,6 +262,12 @@ class SubscriptionRepository
             'op'          => 'subscription.repo.allForKpis',
             'business_id' => $businessId,
         ]);
+    }
+
+    /** O que a conta da receita e a do cancelamento leem do contrato. @return list<string> */
+    private static function colunasDoContrato(): array
+    {
+        return FuncoesDaMensalidade::esquemaPronto() ? ['preco_proprio', 'licencas_contratadas', 'preco_por_licenca_centavos', 'trial_ends_at'] : [];
     }
 
     /**

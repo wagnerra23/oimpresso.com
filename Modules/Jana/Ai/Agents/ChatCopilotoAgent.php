@@ -183,6 +183,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = new TicketsTopTool($businessId);
             $tools[] = new NfeStatusTool($businessId);
             $tools[] = new OportunidadesTool($businessId);
+            // As demais conferem a pessoa por conta própria; estas só declaram a permissão.
+            $tools = \Modules\Jana\Support\DoQuePode::consultas($tools, (int) $this->conversa->user_id, $businessId);
         }
 
         $motor = $this->toolDoMotor($businessId);

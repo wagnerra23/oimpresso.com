@@ -58,7 +58,7 @@ Status: 🧪
 
 ### UC-CVMAN-05 · O contrato gera a visita do período · `must`
 
-**Quando** chega o mês da visita **Então** nasce um chamado de rotina, uma vez só.
+**Quando** faltam 7 dias ou menos para a data da visita **Então** nasce um chamado de rotina, uma vez só. Ele é do contrato: não se liga à última OS do cliente. O prazo é a data da visita e, caindo em fim de semana ou feriado da empresa, passa para o próximo dia de trabalho.
 Teste: `ManutencaoContratoTest`.
 
 Status: 🧪
@@ -162,5 +162,12 @@ Status: 🧪
 
 **Dado** o chamado que virou orçamento e OS **Quando** a OS é entregue **Então** o chamado diz isso e oferece fechar. No link e no PDF, o serviço do chamado sai por unidade, sem metro quadrado.
 Teste: `ManutencaoContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMAN-20 · A lista de clientes sem linha estranha · `should` `[T0]`
+
+**Quando** escolho o cliente **Então** a lista não traz linha sem nome nem o cliente padrão do balcão, e dois com o mesmo nome aparecem com o código. Vale também na agenda, na visita e nos pontos.
+Teste: `ManutencaoContratoTest`.
 
 Status: 🧪

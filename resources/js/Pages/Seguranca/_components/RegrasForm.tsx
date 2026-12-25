@@ -7,9 +7,24 @@ import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
 import { Inline } from '@/Components/layout';
-import { enviar, type Funcao, type Horario, type Regras, type Resposta } from './tipos';
+import { enviar, type Funcao, type Horario, type QuemMudaria, type Regras, type Resposta } from './tipos';
 
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const CONFERENCIAS = [
+  ['conferir_leituras', 'Valores só para quem tem a permissão', 'Totais, lucro, contas, despesas e documento dos colegas, na tela e na API.'],
+  ['conferir_loja', 'Cada um só na sua loja', 'Venda, compra, despesa e estoque de outra loja não abrem nem gravam, nem pelo endereço direto.'],
+  ['conferir_jana', 'Jana responde só o que a pessoa vê', 'Faturamento, recebimentos, metas e consultas seguem a permissão das telas de quem pergunta.'],
+  ['conferir_funcao_de_terceiros', 'Ninguém dá mais acesso do que tem', 'Quem cadastra usuário ou função só passa adiante o que também pode.'],
+  ['encerrar_outros_ao_trocar_senha', 'Trocar a senha encerra os outros aparelhos', 'A pessoa continua só onde trocou.'],
+  ['avisar_lugar_novo', 'Avisar por e-mail entrada de lugar novo', 'O aviso vai para a dona da conta, com o aparelho, a hora e a rede.'],
+  ['pedir_senha_de_novo', 'Pedir a senha de novo nas telas sensíveis', 'Usuários, funções, segurança, configurações, credenciais, contas de cobrança e cópias. Vale por 15 minutos.'],
+  ['auditar_leitura', 'Registrar quem abriu cadastro', 'Cliente, usuário e folha. Aparece na aba Cadastros.'],
+  ['contar_uso', 'Contar o uso por área', 'Em que dia cada pessoa usou cada área. Serve para sugerir, em Revisão, o que tirar de cada função.'],
+  ['proprio_limite', 'Limite de desconto e comissão com o administrador', 'Quem edita usuários não aumenta o próprio limite nem a própria comissão.'],
+  ['senha_em_todo_cadastro', 'Senha difícil também para pessoa de contato', 'O cliente que entra no portal segue a mesma regra de senha nova.'],
+  ['menu_segue_permissao', 'Menu só com o que a pessoa abre', 'RH e mensagens deixam de mostrar telas que recusariam a entrada.'],
+  ['varias_empresas', 'Trocar de empresa sem sair', 'Quem tem login aqui e em outra empresa liga os dois em Meu perfil, com a senha de cada um. As duas precisam liberar.'],
+] as const;
 const COMERCIAL: Horario = { dias: [1, 2, 3, 4, 5], de: '07:00', ate: '19:00' };
 
 function Bloco({ titulo, ajuda, children }: { titulo: string; ajuda: string; children: ReactNode }) {
@@ -28,6 +43,7 @@ export function RegrasForm({ regras, funcoes, meuIp }: { regras: Regras; funcoes
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [fora, setFora] = useState<{ pessoa: string; vezes: number }[] | null>(null);
+  const [mudaria, setMudaria] = useState<QuemMudaria | null>(null);
   const muda = (parte: Partial<Regras>) => { setR((a) => ({ ...a, ...parte })); setFora(null); };
   const listaDeRedes = () => redes.split(/[\s,;]+/).filter(Boolean);
   const marca = (lista: number[], id: number, on: boolean) => (on ? [...lista, id].sort((a, b) => a - b) : lista.filter((x) => x !== id));
@@ -38,10 +54,18 @@ export function RegrasForm({ regras, funcoes, meuIp }: { regras: Regras; funcoes
     setOcupado(false);
     if (x.pessoas) setFora(x.pessoas); else setAviso({ ok: false, texto: x.msg ?? 'Não foi possível conferir.' });
   };
+  const verQuemMudaria = async () => {
+    setOcupado(true);
+    const x = await enviar<Resposta & { regras?: QuemMudaria }>('/seguranca/quem-mudaria', 'GET');
+    setOcupado(false);
+    if (x.regras) setMudaria(x.regras); else setAviso({ ok: false, texto: x.msg ?? 'Não foi possível conferir.' });
+  };
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     setOcupado(true);
-    const x = await enviar<Resposta>('/seguranca/regras', 'PUT', { ...r, redes: listaDeRedes() });
+    // Suporte e cópia dos dados têm a própria aba.
+    const { suporte_pede_sim: _s, suporte_liberado_ate: _l, copia_dos_dados: _c, ...minhas } = r;
+    const x = await enviar<Resposta>('/seguranca/regras', 'PUT', { ...minhas, redes: listaDeRedes() });
     setOcupado(false);
     setAviso({ ok: !!x.success, texto: x.msg ?? '' });
   };
@@ -115,6 +139,27 @@ export function RegrasForm({ regras, funcoes, meuIp }: { regras: Regras; funcoes
 
       <Bloco titulo="Conta sem uso" ajuda="Quem passa deste tempo sem entrar é barrado na próxima entrada, até você liberar em Pessoas. De 15 a 180 dias; zero desliga. Não vale para administrador.">
         <Input type="number" min={0} max={180} className="w-36" aria-label="Bloquear conta sem uso há quantos dias" value={r.sem_uso_dias} onChange={(e) => muda({ sem_uso_dias: Number(e.target.value) })} />
+      </Bloco>
+
+      <Bloco titulo="Conferências" ajuda="Podem tirar de alguém o que hoje aparece. Confira quem mudaria antes de ligar.">
+        {CONFERENCIAS.map(([k, t, ajuda]) => (
+          <Inline gap={2} align="start" key={k}>
+            <Switch id={k} checked={r[k]} onCheckedChange={(on) => muda({ [k]: on } as Partial<Regras>)} aria-describedby={`${k}-ajuda`} />
+            <div><Label htmlFor={k} className="font-normal">{t}</Label><p id={`${k}-ajuda`} className="text-xs text-muted-foreground">{ajuda}</p></div>
+          </Inline>
+        ))}
+        <Button type="button" size="sm" variant="outline" onClick={verQuemMudaria} disabled={ocupado}>Conferir quem mudaria</Button>
+        {mudaria ? (
+          <div role="status" className="space-y-2 rounded-md bg-muted/50 p-3 text-sm">
+            {CONFERENCIAS.slice(0, 4).map(([k, t]) => (
+              <div key={k}>
+                <p className="font-medium">{t}</p>
+                {mudaria[k as keyof QuemMudaria].length === 0 ? <p>Ninguém mudaria.</p>
+                  : <ul className="space-y-1">{mudaria[k as keyof QuemMudaria].map((p, i) => <li key={i}><b>{p.pessoa}</b> {p.muda}</li>)}</ul>}
+              </div>
+            ))}
+          </div>
+        ) : null}
       </Bloco>
 
       <Inline gap={3}>

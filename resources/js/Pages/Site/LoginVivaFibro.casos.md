@@ -98,3 +98,13 @@ related_us: [US-ASSOC-017]
 - **Aceite:** Dado o mesmo usuário em `app.vivafibro.com.br` · Quando aceita os cookies (`POST /api/consent`, controller do núcleo) · Então o aceite é gravado (204). Rota do núcleo não herda o dono do trecho do endereço (`api` também tem rotas de módulos fora da VivaFibro). _(Medido em produção 2026-12-08: o #12111 respondia 404 e o banner mostrava erro.)_
 - **Teste:** `VivaFibroModulosPorDominioTest` — `UC-VFMOD-08`.
 - **Status: 🧪**
+
+## UC-VFMOD-09 · Confirmar o acesso funciona pela VivaFibro · `must`
+- **Aceite:** Dado quem usa segundo fator ou tem a senha vencida, em `app.vivafibro.com.br` · Quando entra · Então a tela de confirmação abre, a pessoa confirma e chega ao sistema; Meu perfil e Segurança também abrem por lá.
+- **Teste:** `SegurancaDaEmpresaTest` — `UC-VFMOD-09`.
+- **Status: 🧪**
+
+## UC-VFMOD-10 · Mensalidade vencida não impede confirmar o acesso · `must`
+- **Aceite:** Dada a associação em somente leitura e a senha da pessoa vencida · Quando ela troca a senha · Então entra e chega ao prontuário; o resto da escrita segue parado com o aviso.
+- **Teste:** `VivaFibroVendaContratoTest` — `UC-VFMOD-10`.
+- **Status: 🧪**

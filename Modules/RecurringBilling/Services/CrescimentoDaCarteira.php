@@ -18,22 +18,23 @@ use Modules\RecurringBilling\Models\Subscription;
  */
 final class CrescimentoDaCarteira
 {
-    public function __construct(private readonly NumerosDosContratos $numeros) {}
+    public function __construct(private readonly NumerosDosContratos $numeros, private readonly ClientesDaCarteira $clientes) {}
 
     /** Mensalidade média de quem paga hoje e o tempo médio, em meses, de quem está e de quem já saiu. */
     public function medias(int $businessId, Carbon $hoje): array
     {
         $pagam = Subscription::query()->where('business_id', $businessId)->whereIn('status', ['active', 'past_due'])->with('plan')->get()
             ->groupBy('contact_id')->map(fn (Collection $g) => (int) $g->sum(fn (Subscription $s) => $this->numeros->porMes($s)))->filter();
-        $gente = $this->clientes($businessId);
-        $meses = fn (Collection $g) => $g->isEmpty() ? null : round((float) $g->avg(fn ($c) => $c['entrou']->diffInDays($c['saiu'] ?? $hoje) / 30.4375), 1);
+        $gente = collect($this->clientes->lista($businessId));
+        $meses = fn (Collection $g) => $g->isEmpty() ? null : round((float) $g->avg(fn ($c) => ClientesDaCarteira::meses($c, $hoje)), 1);
 
         return ['clientes' => $pagam->count(), 'por_cliente' => $pagam->isEmpty() ? null : (int) round($pagam->avg()),
             'meses_de_quem_esta' => $meses($gente->whereNull('saiu')), 'meses_de_quem_saiu' => $meses($gente->whereNotNull('saiu'))];
     }
 
     /**
-     * Clientes por mês de entrada e quantos ainda estavam no fim de cada mês seguinte, só meses fechados.
+     * Clientes por mês de entrada e quantos estavam no fim de cada mês seguinte, só meses fechados. Quem sai e volta conta
+     * como fora nos meses em que esteve fora.
      *
      * @return list<array{mes: string, entraram: int, ficaram: list<int>}>
      */
@@ -41,11 +42,11 @@ final class CrescimentoDaCarteira
     {
         $ultimo = $hoje->copy()->startOfMonth()->subMonth();
         $saida = [];
-        foreach ($this->clientes($businessId)->groupBy(fn ($c) => $c['entrou']->format('Y-m'))->sortKeys() as $mes => $g) {
+        foreach (collect($this->clientes->lista($businessId))->groupBy(fn ($c) => $c['entrou']->format('Y-m'))->sortKeys() as $mes => $g) {
             $ficaram = [];
             for ($m = Carbon::createFromFormat('!Y-m', (string) $mes); $m->lte($ultimo) && count($ficaram) <= $meses; $m->addMonth()) {
                 $fim = $m->copy()->endOfMonth();
-                $ficaram[] = $g->filter(fn ($c) => $c['saiu'] === null || $c['saiu']->gt($fim))->count();
+                $ficaram[] = $g->filter(fn ($c) => ClientesDaCarteira::estava($c, $fim))->count();
             }
             $saida[] = ['mes' => (string) $mes, 'entraram' => $g->count(), 'ficaram' => $ficaram];
         }
@@ -66,8 +67,8 @@ final class CrescimentoDaCarteira
             $gastoCentavos = (int) round(100 * (float) Titulo::query()->where('business_id', $businessId)->where('tipo', 'pagar')->where('plano_conta_id', $contaId)
                 ->where('status', '!=', 'cancelado')->whereBetween('competencia_mes', [$de->format('Y-m'), $ate->format('Y-m')])->sum('valor_total'));
         }
-        $novos = $this->clientes($businessId)->filter(fn ($c) => $c['pagou_ou_paga'] && $c['entrou']->betweenIncluded($de->copy()->startOfDay(), $ate->copy()->endOfDay()));
-        $porMes = $novos->isEmpty() ? 0 : (int) round($novos->avg('por_mes'));
+        $novos = collect($this->clientes->lista($businessId))->filter(fn ($c) => $c['entrou']->betweenIncluded($de->copy()->startOfDay(), $ate->copy()->endOfDay()));
+        $porMes = $novos->isEmpty() ? 0 : (int) round($novos->avg(fn ($c) => array_sum(array_map(fn (Subscription $s) => $this->numeros->porMes($s), $c['contratos']))));
         $custo = ($gastoCentavos ?? 0) <= 0 || $novos->isEmpty() ? null : (int) round($gastoCentavos / $novos->count());
 
         return ['novos' => $novos->count(), 'gasto' => $gastoCentavos, 'custo' => $custo, 'por_mes' => $porMes, 'meses_para_pagar' => $custo === null || $porMes <= 0 ? null : round($custo / $porMes, 1)];
@@ -78,16 +79,5 @@ final class CrescimentoDaCarteira
     {
         return ! Schema::hasTable('fin_planos_conta') ? [] : PlanoConta::query()->where('business_id', $businessId)->where('ativo', true)->where('aceita_lancamento', true)
             ->whereIn('tipo', ['despesa', 'custo'])->orderBy('codigo')->limit(300)->get(['id', 'codigo', 'nome'])->map(fn ($c) => ['id' => (int) $c->id, 'nome' => $c->codigo.' '.$c->nome])->all();
-    }
-
-    /** Um por cliente: quando entrou, quando saiu de vez (nulo se ainda está) e quanto paga ou pagava por mês. */
-    private function clientes(int $businessId): Collection
-    {
-        return Subscription::query()->where('business_id', $businessId)->whereNotNull('start_date')->with('plan')->get()->groupBy('contact_id')->map(fn (Collection $g) => [
-            'entrou' => Carbon::parse($g->min('start_date'))->startOfDay(),
-            'saiu' => $g->contains(fn ($s) => $s->status !== 'canceled') ? null : Carbon::parse($g->max('canceled_at') ?? $g->max('updated_at')),
-            'pagou_ou_paga' => $g->contains(fn ($s) => $s->status !== 'trialing'),
-            'por_mes' => (int) $g->sum(fn (Subscription $s) => $this->numeros->porMes($s)),
-        ])->values();
     }
 }

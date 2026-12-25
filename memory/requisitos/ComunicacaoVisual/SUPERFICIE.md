@@ -117,6 +117,7 @@ module: ComunicacaoVisual
 - [GarantiaPorParte.php](../../../Modules/ComunicacaoVisual/Services/GarantiaPorParte.php)
 - [HistoricoDaOs.php](../../../Modules/ComunicacaoVisual/Services/HistoricoDaOs.php)
 - [ConferenciaDaArte.php](../../../Modules/ComunicacaoVisual/Services/Ia/ConferenciaDaArte.php)
+- [FalhaDaIa.php](../../../Modules/ComunicacaoVisual/Services/Ia/FalhaDaIa.php)
 - [IaDaRua.php](../../../Modules/ComunicacaoVisual/Services/Ia/IaDaRua.php)
 - [DesfazPrazoDoOrcamentoAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/DesfazPrazoDoOrcamentoAoLado.php)
 - [EtapaDaOsAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/EtapaDaOsAoLado.php)
@@ -290,6 +291,7 @@ module: ComunicacaoVisual
 - [2026_12_25_030000_add_ida_do_chamado_e_medida_retirada.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_25_030000_add_ida_do_chamado_e_medida_retirada.php)
 - [2026_12_25_040000_create_comvis_empenho_movimentos.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_25_040000_create_comvis_empenho_movimentos.php)
 - [2026_12_25_050000_add_chave_to_comvis_recebimentos.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_25_050000_add_chave_to_comvis_recebimentos.php)
+- [2026_12_25_120000_add_conferencia_da_ida_a_instalacao.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_25_120000_add_conferencia_da_ida_a_instalacao.php)
 
 ## Seeders
 

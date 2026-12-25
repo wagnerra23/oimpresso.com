@@ -33,6 +33,32 @@ async function enviar(url: string, corpo: unknown, metodo = 'POST'): Promise<unk
   return data;
 }
 
+/** Qual empenho este orçamento gasta. Ao lado de "Aprovar" (`avisa`), diz que o cliente tem saldo quando nenhum foi escolhido: aprovado não volta atrás. */
+export function EmpenhoDoCliente({ id, numero, empenhos = [], clienteId, empenho, avisa = false }: { id: number; numero: string; empenhos?: FuncoesDoOrcamento['empenhos']; clienteId: number | null; empenho: number | null; avisa?: boolean }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const doCliente = empenhos.filter((e) => e.contato_id === clienteId);
+  if (doCliente.length === 0) return null;
+  const mudar = async (v: string) => {
+    setOcupado(true);
+    setErro(null);
+    try {
+      await enviar(`/comunicacao-visual/api/orcamentos/${id}/empenho`, { empenho_id: v === 'nenhum' ? null : Number(v) }, 'PUT');
+      router.reload({ only: ['recentes'] });
+    } catch (e) { setErro(e instanceof Error ? e.message : 'Não deu certo agora.'); } finally { setOcupado(false); }
+  };
+  return (
+    <Inline wrap gap={2} data-contract={avisa ? 'empenho-ao-aprovar' : undefined} className={avisa ? 'basis-full sm:justify-end' : undefined}>
+      {avisa && empenho === null && <span className="text-xs text-warning-fg">Este cliente tem empenho. Escolha qual vale, ou aprove sem empenho.</span>}
+      <Select value={empenho === null ? 'nenhum' : String(empenho)} disabled={ocupado} onValueChange={(v) => void mudar(v)}>
+        <SelectTrigger aria-label={`Empenho do ${numero}${avisa ? ', para aprovar' : ''}`} className="w-auto! max-w-full"><SelectValue /></SelectTrigger>
+        <SelectContent><SelectItem value="nenhum">Sem empenho</SelectItem>{doCliente.map((e) => <SelectItem key={e.id} value={String(e.id)}>{rotuloDoEmpenho(e)}</SelectItem>)}</SelectContent>
+      </Select>
+      {erro && <span role="alert" className="basis-full text-xs text-destructive">{erro}</span>}
+    </Inline>
+  );
+}
+
 export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null, faltam = [], aprovaram = [], clienteId = null, empenho = null, naTela = false }: {
   id: number; numero: string; aberto: boolean; funcoes: FuncoesDoOrcamento; combinado?: CombinadoDoOrcamento | null; faltam?: string[]; aprovaram?: Aprovacao[]; clienteId?: number | null; empenho?: number | null;
   /** É o orçamento aberto na calculadora: depois de perder, a tela reabre com o que ficou gravado. */
@@ -47,7 +73,6 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
   const [pedido, setPedido] = useState<{ entregar_a: string; entregar_endereco: string; pedido_cliente: string; parcelas_dias: string } | null>(null);
 
   const jaAprovei = aprovaram.some((a) => a.eu);
-  const doCliente = (funcoes.empenhos ?? []).filter((e) => e.contato_id === clienteId);
 
   async function agir(fn: () => Promise<void>) {
     setOcupado(true);
@@ -88,13 +113,7 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
           {jaAprovei && <span className="text-xs text-muted-foreground">A segunda aprovação é de outra pessoa.</span>}
         </Inline>
       )}
-      {aberto && doCliente.length > 0 && (
-        <Select value={empenho === null ? 'nenhum' : String(empenho)} disabled={ocupado}
-          onValueChange={(v) => void agir(async () => { await enviar(`/comunicacao-visual/api/orcamentos/${id}/empenho`, { empenho_id: v === 'nenhum' ? null : Number(v) }, 'PUT'); router.reload({ only: ['recentes'] }); })}>
-          <SelectTrigger aria-label={`Empenho do ${numero}`} className="w-auto! max-w-full"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="nenhum">Sem empenho</SelectItem>{doCliente.map((e) => <SelectItem key={e.id} value={String(e.id)}>{rotuloDoEmpenho(e)}</SelectItem>)}</SelectContent>
-        </Select>
-      )}
+      {aberto && <EmpenhoDoCliente id={id} numero={numero} empenhos={funcoes.empenhos} clienteId={clienteId} empenho={empenho} />}
       {funcoes.combinado && combinado && (
         <Button type="button" variant="ghost" size="sm" onClick={() => setPedido({ entregar_a: combinado.entregar_a ?? '', entregar_endereco: combinado.entregar_endereco ?? '', pedido_cliente: combinado.pedido_cliente ?? '', parcelas_dias: (combinado.parcelas_dias ?? '').replace(/,/g, ', ') })}>Entrega e pedido</Button>
       )}

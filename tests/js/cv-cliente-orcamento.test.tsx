@@ -64,7 +64,9 @@ describe('Calculadora CV · cliente do orçamento', () => {
     fireEvent.click(screen.getByRole('button', { name: 'escolher cliente' }));
     fireEvent.change(screen.getByLabelText('Preço por metro quadrado'), { target: { value: '60' } });
     fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Salvar orçamento/ }));
+    const salvar = await screen.findByRole('button', { name: /Salvar orçamento/ });
+    await waitFor(() => expect((salvar as HTMLButtonElement).disabled).toBe(false)); // fica travado até a conferência voltar
+    fireEvent.click(salvar);
 
     await waitFor(() => expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(2));
     const chamadas = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls;

@@ -18,6 +18,7 @@ contains:
   - "DasController — apuração do DAS pelo Anexo, só leitura sobre o ApuracaoDasService (US-FISCAL-030), flag useV2FiscalDas"
   - "CorrecaoDaRecusaController — prévia e correção da inscrição do cliente na NF-e recusada, com reenvio (função corrigir_recusa, desligada por empresa)"
   - "NotasDeTesteController — roteiro de notas de teste, só na homologação (função notas_de_teste, desligada por empresa)"
+  - "EmitenteController — dados da empresa que saem na nota (função cadastro_emitente, desligada por empresa)"
   - "OperacoesController — nota sem venda: remessa, retorno, consignação, transferência, complemento e estorno sobre os Services do NfeBrasil (função operacoes, desligada por empresa)"
   - "TransporteController — MDF-e e CT-e: rascunho pela flag useV2FiscalTransporte; transmitir em homologação, encerrar, cancelar, PDF e o CT-e do frete pelas funções mdfe, cte e cte_do_frete da empresa (US-FISCAL-029)"
   - "Services/SpedIcmsIpiGeneratorService — gerador TXT EFD-ICMS/IPI perfil A: os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS (esse vai na EFD-Contribuições)"

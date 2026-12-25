@@ -388,7 +388,7 @@ final class CampanhaEmRede
             $feita = $l->situacao === 'instalada' || $i?->status === 'concluida' || $o?->status_etapa === 'concluida';
             $etapa = match (true) {
                 $l->situacao === 'cancelada' => 'cancelada', $feita => 'instalada', $l->problema !== null => 'problema',
-                $o === null => ($visitas[$l->visita_id] ?? null) === 'feita' ? 'medida' : ($l->visita_id === null ? 'aberta' : 'a_medir'),
+                $o === null => ($visitas[$l->visita_id] ?? null) === 'feita' ? 'medida' : ($l->visita_id !== null ? 'a_medir' : (($l->itens_json ?? []) === [] ? 'aberta' : 'a_liberar')),
                 $o->status_etapa === 'arte' => 'liberada', in_array($o->status_etapa, ['producao', 'finalizando'], true) => 'em_producao', default => 'pronta',
             };
 
