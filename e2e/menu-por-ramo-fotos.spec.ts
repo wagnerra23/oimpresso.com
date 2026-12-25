@@ -54,12 +54,15 @@ test('computador', async ({ page }) => {
   await page.keyboard.press('Control+k'); await page.waitForTimeout(400); await foto(page, '12-busca-da-tela-de-vendas');
   await abrir(page, plataforma, '/compras');
   await page.keyboard.press('Control+k');
+  await page.waitForTimeout(300); await foto(page, '12-busca-aberta');
+  await page.getByPlaceholder('Buscar tela ou ação').fill('caixa'); await page.waitForTimeout(300); await foto(page, '12-busca-caixa');
   await page.getByPlaceholder('Buscar tela ou ação').fill('nfe'); await page.waitForTimeout(300); await foto(page, '12-busca');
   await page.getByPlaceholder('Buscar tela ou ação').fill('xyz'); await page.waitForTimeout(300); await foto(page, '12-busca-vazia');
 });
 test('estreito, recolhido e usuário comum', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await abrir(page, plataforma, '/sells'); await foto(page, '20-recolhido'); await medir(page, 'recolhido');
+  await page.locator('.sb-rail-group[aria-expanded]').nth(1).click(); await page.waitForTimeout(300); await foto(page, '20-recolhido-grupo');
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [n, r] of [['vendas', '/sells'], ['produtos', '/products'], ['inicio', '/home']] as const) { await abrir(page, 1, r); await foto(page, `21-comum-${n}`); }
   const ant = page.getByRole('button', { name: 'Usar o menu anterior' });
@@ -114,4 +117,40 @@ test('um ramo por empresa', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await abrir(page, 302, '/oficina-auto/ordens-servico/board'); await foto(page, '41-oficina-celular');
   await abrir(page, 304, '/clinica'); await foto(page, '41-clinica-celular');
+});
+test('associação no celular e largura de tablet', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrir(page, 97, '/associacoes/inicio'); await foto(page, '41-associacao-celular');
+  await abrir(page, 97, '/associacoes/documentos'); await foto(page, '41-associacao-documentos-celular');
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await abrir(page, plataforma, '/sells'); await foto(page, '50-tablet-vendas'); await medir(page, 'tablet vendas');
+  await abrir(page, plataforma, '/financeiro/unificado'); await foto(page, '50-tablet-financeiro');
+  await abrir(page, plataforma, '/reports/profit-loss'); await foto(page, '50-tablet-antiga');
+});
+// Cada aba do menu: o título, onde ele começa e o maior botão do cabeçalho.
+test('títulos', async ({ page }) => {
+  test.setTimeout(1_200_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await abrir(page, plataforma, '/sells');
+  type T = { nome: string; href: string; dentro?: T[] };
+  const telas = await page.evaluate(() => {
+    const el = document.querySelector('[data-page]');
+    const bruto = el?.getAttribute('data-page');
+    const dados = JSON.parse(bruto && bruto !== 'app' ? bruto : el?.textContent ?? '{}');
+    const m = dados.props?.shell?.menu_novo;
+    if (!m) return [];
+    return [...m.topo, ...m.grupos.flatMap((g: { lugares: unknown[] }) => g.lugares)].flatMap((l: { nome: string; telas: T[] }) => l.telas.flatMap((t) => (t.dentro ?? [t]).map((x) => ({ aba: `${l.nome} > ${x.nome}`, href: x.href }))));
+  });
+  console.log(`TITULOS ${telas.length}`);
+  for (const t of telas) {
+    await page.goto(t.href, { waitUntil: 'load', timeout: 30_000 }).catch(() => undefined);
+    await page.waitForTimeout(350);
+    const m = await page.evaluate(() => {
+      const h = document.querySelector('.main-body h1, .content-header h1');
+      const c = document.querySelector('.main-body, #scrollable-container');
+      const r = h?.getBoundingClientRect(); const k = c?.getBoundingClientRect();
+      return { h1: h?.textContent?.trim().replace(/\s+/g, ' ').slice(0, 60) ?? '', x: r && k ? Math.round(r.left - k.left) : -1, y: r && k ? Math.round(r.top - k.top) : -1, antiga: !document.querySelector('.main-body') };
+    }).catch(() => null);
+    console.log(`TITULO ${t.href} | ${t.aba} | ${m?.h1} | ${m?.x},${m?.y}${m?.antiga ? ' antiga' : ''}`);
+  }
 });
