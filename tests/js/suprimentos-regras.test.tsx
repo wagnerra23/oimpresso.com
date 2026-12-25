@@ -1,3 +1,4 @@
+// @covers-us US-ESTOQUE-015
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import RegrasDaEmpresa, { type EmpresaComRegras } from '@/Pages/Suprimentos/_components/RegrasDaEmpresa';
