@@ -304,7 +304,11 @@ class MotorTributarioService
         // Padrão sem regra geral própria = o tributacao_default da empresa (R-NFE-020).
         $config = $this->buscarConfig($businessId);
         if ($config && ! empty($config->tributacao_default)) {
-            return $this->aplicarDefaults($config->tributacao_default, $produto, $operacao?->cfop, $businessId, $destino, $data);
+            $padrao = $this->aplicarDefaults($config->tributacao_default, $produto, $operacao?->cfop, $businessId, $destino, $data);
+
+            return (string) $operacao?->cfop === ''
+                ? new TributoCalculado(...array_merge(get_object_vars($padrao), ['cfop_do_padrao' => true]))
+                : $padrao;
         }
 
         throw new TributacaoNaoConfiguradaException(

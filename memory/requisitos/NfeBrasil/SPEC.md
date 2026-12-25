@@ -961,11 +961,11 @@ Dado uma empresa do Simples (CRT 1) ou MEI (CRT 4) e uma venda a não contribuin
 Quando emito a NF-e (modelo 55)
 Então a nota sai sem o grupo ICMSUFDest e não pede a alíquota interna do destino
 E com cobra_difal_simples marcado na UF, o grupo sai com a interestadual do Senado (4, 7 ou 12) e não com 0,00
-E o CFOP de venda interna do cadastro sai com o par interestadual: 5101 e 5102 viram 6101 e 6102 para contribuinte
-E 6107 e 6108 para não contribuinte; 5401, 5403 e 5405 viram 6401, 6403 e 6404; os demais ficam como estão
+E o CFOP da Configuração padrão sai com o par interestadual: 5101 e 5102 viram 6101 e 6102 para contribuinte
+E 6107 e 6108 para não contribuinte; os demais, os de ST e o CFOP escolhido na regra ou na operação ficam como estão
 ```
 
-**Contrato:** NT 2025.002, regra NA01-20 (rejeição 694), exceção 12: não se aplica ao emitente com CRT 1 ou 4 · STF, ADI 5.464 e ADI 5.469 (cláusula nona do Convênio ICMS 93/2015) · leiaute 4.00, `pICMSInter` só aceita 4.00, 7.00 e 12.00 · Resoluções do Senado 22/1989 e 13/2012 · MOC, rejeição 733 (CFOP iniciado em 5 com idDest diferente de 1).
+**Contrato:** NT 2025.002, regra NA01-20 (rejeição 694), exceção 12: não se aplica ao emitente com CRT 1 ou 4 · STF, ADI 5.464 e ADI 5.469 (cláusula nona do Convênio ICMS 93/2015) · leiaute 4.00, `pICMSInter` só aceita 4.00, 7.00 e 12.00 · Resoluções do Senado 22/1989 e 13/2012 · MOC, rejeição 733 (CFOP iniciado em 5 com idDest diferente de 1) · Anexo II do Convênio s/nº de 1970, na redação do Ajuste SINIEF 03/24.
 **Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`, `cfopDaVendaParaFora`) · `Modules/NfeBrasil/Services/MotorTributarioService.php` (`simplesSemDifal`, `interestadualDoSenado`).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` (lane `nfebrasil-pest`).
 

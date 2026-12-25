@@ -951,17 +951,15 @@ class NfeService
     }
 
     /** CFOP de venda dentro do estado → o par dele fora: [contribuinte, não contribuinte]. */
-    private const CFOP_DE_VENDA_PARA_FORA = [
-        '5101' => ['6101', '6107'], '5102' => ['6102', '6108'],
-        '5401' => ['6401', '6401'], '5403' => ['6403', '6403'], '5405' => ['6404', '6404'],
-    ];
+    private const CFOP_DE_VENDA_PARA_FORA = ['5101' => ['6101', '6107'], '5102' => ['6102', '6108']];
 
     /**
-     * R-NFE-048 · a venda a cliente de outra UF leva o CFOP interestadual par do cadastrado.
+     * R-NFE-048 · a venda a cliente de outra UF leva o CFOP interestadual par do que está na Configuração padrão.
      *
      * A Configuração padrão guarda um CFOP só, em geral 5102, e a nota para fora do estado saía com ele: a SEFAZ
-     * recusa CFOP iniciado em 5 com idDest 2 (rejeição 733). Os pares são os da tabela de CFOP (Convênio s/nº de
-     * 1970); não contribuinte tem código próprio (6107 e 6108). CFOP fora da lista sai como está.
+     * recusa CFOP iniciado em 5 com idDest 2 (rejeição 733). Os pares são os do Anexo II do Convênio s/nº de 1970;
+     * não contribuinte tem código próprio (6107 e 6108). CFOP fora da lista (o de ST é do contador), ou
+     * escolhido na regra ou na operação, sai como está.
      */
     public static function cfopDaVendaParaFora(string $cfop, string $ufOrigem, string $ufDestino, ?bool $contribuinte): string
     {
@@ -1141,7 +1139,9 @@ class NfeService
                 'gtin'    => isset($it['gtin']) && $it['gtin'] !== '' ? (string) $it['gtin'] : null,
                 'product_id'   => $it['product_id'] ?? null,
                 'sell_line_id' => $it['sell_line_id'] ?? null,
-                'cfop'    => self::cfopDaVendaParaFora($tributo->cfop, $ufOrigem, $ufDestino, $destinatarioContribuinte),
+                'cfop'    => $tributo->cfop_do_padrao
+                    ? self::cfopDaVendaParaFora($tributo->cfop, $ufOrigem, $ufDestino, $destinatarioContribuinte)
+                    : $tributo->cfop,
                 'ucm'     => substr((string) $it['unidade'], 0, 6),
                 'qcom'    => (float) $it['quantidade'],
                 'vuncom'  => $it['vuncom'],

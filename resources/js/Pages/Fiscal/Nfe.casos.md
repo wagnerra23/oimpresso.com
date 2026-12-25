@@ -773,7 +773,7 @@ Status: 🧪
 **Dado** uma empresa do Simples (CRT 1) ou MEI (CRT 4) com CFOP 5102 na Configuração padrão e uma venda de 1.000,00
 a uma pessoa física do PR, com ou sem a tabela do estado preenchida **Quando** sai a NF-e **Então** a nota passa no
 leiaute oficial com CFOP 6108, sem o grupo `ICMSUFDest` e com vNF 1.000,00. Para contribuinte o CFOP é 6102. Venda
-dentro do estado e NFC-e saem com o CFOP cadastrado (R-NFE-048; NT 2025.002, regra NA01-20, exceção 12; rejeição 733).
+dentro do estado, NFC-e e CFOP escolhido na regra ou na operação saem como estão (R-NFE-048; NT 2025.002, regra NA01-20, exceção 12; rejeição 733).
 
 Status: 🧪 (`NfeSimplesOutroEstadoTest`)
 

@@ -26,7 +26,9 @@ beforeEach(function () {
     $this->biz = (int) $this->seededTenant()->id;
     $this->loc = (int) DB::table('business_locations')->where('business_id', $this->biz)->value('id');
     DB::table('business_locations')->where('id', $this->loc)->update(['state' => 'SC']);
-    DB::table('nfe_icms_uf')->where('business_id', $this->biz)->delete();
+    foreach (['nfe_icms_uf', 'nfe_fiscal_rules', 'nfe_operacoes_fiscais'] as $tabela) {
+        DB::table($tabela)->where('business_id', $this->biz)->delete();
+    }
 });
 
 /** @param array<string,mixed> $tributacao */
@@ -136,6 +138,18 @@ it('UC-FNFE-136 · empresa do Simples e do MEI emite para pessoa física de outr
     'MEI, sem a tabela' => ['mei', 4, false],
 ]);
 
+it('UC-FNFE-136 · o CFOP escolhido na regra do produto ou na operação nunca é trocado', function (string $onde) {
+    nsoRegime($this, 'simples', ['csosn' => '102']);
+    $onde === 'regra'
+        ? DB::table('nfe_fiscal_rules')->insert(['business_id' => $this->biz, 'ncm' => '49111090', 'uf_origem' => 'SC', 'uf_destino' => null, 'cfop' => '5102',
+            'csosn' => '102', 'aliquota_icms' => 0, 'aliquota_pis' => 0, 'aliquota_cofins' => 0, 'aliquota_ipi' => 0, 'created_at' => now(), 'updated_at' => now()])
+        : DB::table('nfe_operacoes_fiscais')->insert(['business_id' => $this->biz, 'slug' => 'venda-nso', 'nome' => 'Venda', 'cfop' => '5102', 'padrao' => true,
+            'ativa' => 1, 'created_at' => now(), 'updated_at' => now()]);
+
+    [$nota] = nsoNota(nsoVenda($this, 'PR'), 1);
+    expect((string) $nota->det->prod->CFOP)->toBe('5102');
+})->with(['regra', 'operacao']);
+
 it('UC-FNFE-137 · estado marcado como cobrador do Simples leva o DIFAL com a interestadual do Senado', function (string $origem, string $inter, string $difal) {
     nsoRegime($this, 'simples', ['csosn' => '102']);
     nsoTabela($this, cobraDoSimples: true);
@@ -166,11 +180,13 @@ it('UC-FNFE-136 · a venda para outro estado leva o CFOP interestadual par do ca
         ->and((string) $nfce->det->prod->CFOP)->toBe('5102')
         ->and((string) $nfce->ide->idDest)->toBe('1');
 
+    // Produção própria tem o par dela; ST, transferência, remessa e devolução ficam como estão.
     $fora = fn (string $cfop, ?bool $contribuinte) => NfeService::cfopDaVendaParaFora($cfop, 'SC', 'PR', $contribuinte);
     expect($fora('5101', false))->toBe('6107')->and($fora('5101', true))->toBe('6101')
-        ->and($fora('5405', false))->toBe('6404')->and($fora('5403', true))->toBe('6403')
-        ->and($fora('6102', false))->toBe('6102')->and($fora('5915', false))->toBe('5915')
         ->and(NfeService::cfopDaVendaParaFora('5102', 'SC', 'EX', false))->toBe('5102');
+    foreach (['5401', '5403', '5405', '5152', '5915', '5910', '5202', '1202', '6102'] as $igual) {
+        expect($fora($igual, false))->toBe($igual)->and($fora($igual, true))->toBe($igual);
+    }
 });
 
 it('UC-FNFE-137 · o regime normal segue com o DIFAL e, sem a tabela, a nota é recusada com a saída', function () {
