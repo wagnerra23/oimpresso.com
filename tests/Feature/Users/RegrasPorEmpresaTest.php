@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 use App\Notifications\ConviteParaCriarSenha;
 use App\Notifications\EntradaDeLugarNovo;
-use App\Services\Acesso\PlanoDaEmpresa;
+use App\Contracts\Acesso\PlanoDaEmpresa;
 use App\Services\Acesso\RegrasDaEmpresa;
 use App\Services\Acesso\TentativasDeSenha;
 use App\User;
@@ -176,14 +176,6 @@ it('UC-SAMA-07 o aviso do plano só aparece no menu com a regra ligada pela plat
     expect($noMenu())->toBeNull();
     $this->regras->salvar(98, ['avisar_plano' => true]);
     expect($noMenu())->toMatchArray(['titulo' => 'Seu plano está acabando']);
-});
-
-it('UC-SAMA-08 cancelar a pedido mantém o plano até o fim do que foi pago; por falta de pagamento, não', function () {
-    $servico = app(SubscriptionLifecycleService::class);
-    $servico->cancel(regPlano(), 'sem_uso');
-    expect(Subscription::active_subscription(98))->not->toBeNull();
-    $servico->cancel(regPlano(), 'inadimplencia');
-    expect(Subscription::active_subscription(98))->toBeNull();
 });
 
 it('UC-SEGU-17 o limite de senhas erradas é o da conta, em qualquer grafia, somando tela e aplicativo', function () {

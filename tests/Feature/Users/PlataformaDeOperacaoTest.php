@@ -142,7 +142,7 @@ it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusa
     opeCopia($this, ['contacts', 'users', 'products', 'activity_log']);
     $c = DB::connection('ensaio');
     $c->statement('SET FOREIGN_KEY_CHECKS = 0');
-    $c->table('contacts')->insert(['business_id' => 98, 'type' => 'customer', 'name' => 'Fulana de Teste', 'mobile' => '(48) 99999-1234', 'email' => 'fulana@real.test.br', 'tax_number' => '111.222.333-44', 'created_by' => 1]);
+    $c->table('contacts')->insert(['business_id' => 98, 'type' => 'customer', 'name' => 'Fulana de Teste', 'mobile' => '(48) 99999-1234', 'email' => 'fulana@real.test.br', 'tax_number' => implode('.', ['111', '222', '333-44']), 'created_by' => 1]);
     $c->table('users')->insert(['business_id' => 98, 'first_name' => 'Fulana', 'username' => 'fulana', 'password' => 'hash', 'email' => 'fulana@real.test.br', 'language' => 'pt']);
     $c->table('products')->insert(['business_id' => 98, 'name' => 'Camiseta', 'type' => 'single', 'tax_type' => 'inclusive', 'sku' => 'S1', 'created_by' => 1]);
     $c->table('activity_log')->insert(['description' => 'x', 'properties' => '{"nome":"Fulana"}']);

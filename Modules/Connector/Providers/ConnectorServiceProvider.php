@@ -56,6 +56,7 @@ class ConnectorServiceProvider extends ServiceProvider
             ClientCommand::class,
             KeysCommand::class,
             ConnectorHealthCommand::class,
+            \Modules\Connector\Console\Commands\AuditoriaEnviarCommand::class,
         ]);
 
         // D9.c — schedule daily 06:15 BRT (após jana:health-check 06:00).

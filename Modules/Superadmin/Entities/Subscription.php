@@ -115,10 +115,7 @@ class Subscription extends Model
         $subscription = Subscription::where('business_id', $business_id)
                             ->whereDate('start_date', '<=', $date_today)
                             ->whereDate('end_date', '>=', $date_today)
-                            // Cancelada a pedido vale até o fim do que foi pago (marca do cancelamento).
-                            ->where(fn ($q) => $q->where('status', 'approved')
-                                ->orWhere(fn ($c) => $c->where('status', 'cancelled')->where('package_details', 'like', '%"vale_ate_o_fim":true%')))
-                            ->orderByRaw("status = 'approved' DESC")
+                            ->approved()
                             ->orderByDesc('start_date')
                             ->orderByDesc('id')
                             ->first();

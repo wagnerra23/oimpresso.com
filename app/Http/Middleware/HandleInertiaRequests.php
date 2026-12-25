@@ -520,7 +520,7 @@ class HandleInertiaRequests extends Middleware
     {
         try {
             return $user->hasRole('Admin#'.$businessId) && app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('avisar_plano', $businessId)
-                ? app(\App\Services\Acesso\PlanoDaEmpresa::class)->aviso($businessId) : null;
+                ? app(\App\Contracts\Acesso\PlanoDaEmpresa::class)->aviso($businessId) : null;
         } catch (\Throwable) {
             return null; // o aviso nunca impede a tela de abrir
         }

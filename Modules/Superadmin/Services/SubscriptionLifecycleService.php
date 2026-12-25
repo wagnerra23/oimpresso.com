@@ -154,10 +154,6 @@ class SubscriptionLifecycleService
 
             return DB::transaction(function () use ($subscription, $reason, $nota) {
                 $subscription->status = 'cancelled';
-                // Quem cancela usa até o fim do que já pagou; por falta de pagamento, para na hora.
-                if ($reason !== 'inadimplencia') {
-                    $subscription->setAttribute('package_details', ['vale_ate_o_fim' => true] + (array) $subscription->getAttribute('package_details'));
-                }
 
                 // O motivo passa a ser PERSISTIDO (SA-O1b, decisão [W] 2026-08-19). Antes ele
                 // era recebido e descartado — o gráfico de motivos do F1 não tinha de onde sair.

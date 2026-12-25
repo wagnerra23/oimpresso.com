@@ -158,7 +158,7 @@ class SubscriptionController extends BaseController
                     ->filter(fn ($t) => ! empty($t[0]) && ! empty($t[1]))->map(fn ($t) => ['rotulo' => $t[0], 'numero' => $t[1]])->values(),
             ],
             'ativa' => $ativa ? $cartao($ativa) + ['pacote_id' => (int) $ativa->getAttribute('package_id'), 'dias_restantes' => \Carbon::today()->diffInDays($ativa->end_date)] : null,
-            'limites' => app(\App\Services\Acesso\PlanoDaEmpresa::class)->limites((int) $business_id),
+            'limites' => app(\App\Contracts\Acesso\PlanoDaEmpresa::class)->limites((int) $business_id),
             'troca_de_plano' => app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('troca_de_plano', $business_id),
             'proximas' => $proximas->map($cartao)->values(),
             'aguardando' => $aguardando->map($cartao)->values(),

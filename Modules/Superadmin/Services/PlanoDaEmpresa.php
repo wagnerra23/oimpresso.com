@@ -2,14 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Acesso;
+namespace Modules\Superadmin\Services;
 
+use App\Contracts\Acesso\PlanoDaEmpresa as Contrato;
+use App\Services\Acesso\RegrasDaEmpresa;
 use App\Utils\ModuleUtil;
 use Illuminate\Support\Facades\Cache;
 use Modules\Superadmin\Entities\Subscription;
 
 /** O plano da empresa: até quando vale, quanto dos limites já usou e o que avisar. Só lê. */
-final class PlanoDaEmpresa
+final class PlanoDaEmpresa implements Contrato
 {
     private const AVISAR_DIAS = 7;
 

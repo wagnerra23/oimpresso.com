@@ -67,13 +67,6 @@ qualquer tela **Então** o aviso aparece no menu e leva à assinatura, que mostr
 
 Status: 🧪
 
-## UC-SAMA-08 · Cancelar a pedido vale até o fim do que foi pago · `must`
-
-**Dado** uma assinatura paga **Quando** o cliente pede para cancelar **Então** ela segue valendo até a data já paga e não
-renova. Cancelada por falta de pagamento, para na hora, como antes.
-
-Status: 🧪
-
 ## UC-SAMA-09 · Mudar de plano no meio do período com a conta certa · `must`
 
 **Dado** um plano pago em vigor e a troca liberada pela plataforma para essa empresa (nasce desligada) **Quando** o negócio escolhe outro pacote **Então** vê o que ainda não usou do atual, quanto

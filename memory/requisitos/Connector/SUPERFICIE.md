@@ -99,6 +99,7 @@ module: Connector
 
 ## Console / Commands
 
+- [AuditoriaEnviarCommand.php](../../../Modules/Connector/Console/Commands/AuditoriaEnviarCommand.php)
 - [ConnectorHealthCommand.php](../../../Modules/Connector/Console/Commands/ConnectorHealthCommand.php)
 
 ## Providers

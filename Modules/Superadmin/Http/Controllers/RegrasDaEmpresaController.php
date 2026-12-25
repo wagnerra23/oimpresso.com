@@ -7,7 +7,7 @@ namespace Modules\Superadmin\Http\Controllers;
 use App\Business;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\ModuloDoPlano;
-use App\Services\Acesso\PlanoDaEmpresa;
+use App\Contracts\Acesso\PlanoDaEmpresa;
 use App\Services\Acesso\RegistroDeAcesso;
 use App\Services\Acesso\RegrasDaEmpresa;
 use App\Services\Support\SupportAuditService;

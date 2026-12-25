@@ -218,6 +218,7 @@ class SuperadminServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(\App\Contracts\Acesso\PlanoDaEmpresa::class, \Modules\Superadmin\Services\PlanoDaEmpresa::class);
     }
 
     /**

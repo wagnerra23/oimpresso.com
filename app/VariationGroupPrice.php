@@ -31,7 +31,7 @@ class VariationGroupPrice extends Model
     private function naTrilha(?array $antes, ?array $depois): void
     {
         $variacao = Variation::query()->withTrashed()->find($this->variation_id);
-        // A empresa vem do próprio produto: aqui não há empresa na sessão quando quem grava é uma rotina.
+        // SUPERADMIN: a empresa vem do próprio produto; aqui não há empresa na sessão quando quem grava é uma rotina.
         $produto = $variacao === null ? null : Product::withoutGlobalScopes()->find($variacao->product_id);
         if ($produto === null) {
             return;

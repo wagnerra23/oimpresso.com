@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Superadmin\Services;
 
-use App\Services\Acesso\PlanoDaEmpresa;
+use App\Contracts\Acesso\PlanoDaEmpresa;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;

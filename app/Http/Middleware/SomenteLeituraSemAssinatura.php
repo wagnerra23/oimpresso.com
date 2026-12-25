@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Services\Acesso\PlanoDaEmpresa;
+use App\Contracts\Acesso\PlanoDaEmpresa;
 use App\Services\VivaFibro\SituacaoAssinatura;
 use Closure;
 use Illuminate\Http\Request;
@@ -103,7 +103,7 @@ class SomenteLeituraSemAssinatura
         'nucleopaciente.recebimentos.*',
     ];
 
-    public function __construct(private readonly SituacaoAssinatura $situacao, private readonly PlanoDaEmpresa $plano) {}
+    public function __construct(private readonly SituacaoAssinatura $situacao, private readonly ?PlanoDaEmpresa $plano = null) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -120,7 +120,7 @@ class SomenteLeituraSemAssinatura
         $empresa = (int) ($request->session()->get('user.business_id') ?: $user->business_id);
         $daVivaFibro = $this->situacao->somenteLeitura($empresa);
         // Plano do ERP vencido, com a regra ligada pela plataforma: renovar segue possível.
-        if (! $daVivaFibro && ($request->is('subscription', 'subscription/*') || ! $this->plano->somenteLeitura($empresa))) {
+        if (! $daVivaFibro && ($request->is('subscription', 'subscription/*') || ! $this->plano?->somenteLeitura($empresa))) {
             return $next($request);
         }
 

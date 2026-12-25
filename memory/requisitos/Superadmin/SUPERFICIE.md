@@ -46,6 +46,7 @@ module: Superadmin
 
 - [BusinessAuditService.php](../../../Modules/Superadmin/Services/BusinessAuditService.php)
 - [PackageManagerService.php](../../../Modules/Superadmin/Services/PackageManagerService.php)
+- [PlanoDaEmpresa.php](../../../Modules/Superadmin/Services/PlanoDaEmpresa.php)
 - [SubscriptionLifecycleService.php](../../../Modules/Superadmin/Services/SubscriptionLifecycleService.php)
 - [SuperadminDashboardService.php](../../../Modules/Superadmin/Services/SuperadminDashboardService.php)
 - [TrocaDePlano.php](../../../Modules/Superadmin/Services/TrocaDePlano.php)
