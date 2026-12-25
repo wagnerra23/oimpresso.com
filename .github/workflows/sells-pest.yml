@@ -41,6 +41,7 @@ on:
       - 'tests/Unit/Console/VendaDataTrocadaTest.php'  # UC-SDT-01 vendas com dia e mês trocados
       - 'app/Console/Commands/SellsDatasTrocadasCommand.php'  # UC-SDT-01
       - 'app/Console/Commands/SellsCamposDaEdicaoCommand.php'  # UC-SEDIT-26
+      - 'app/Console/Commands/SellsNumerosRepetidosCommand.php'  # UC-VNUM-02
       - 'app/Services/Sells/CamposNaoEnviados.php'  # UC-SEDIT-24 e UC-VAPI-03
       - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
       - 'Modules/PaymentGateway/Http/Controllers/TefController.php'

@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 use App\Transaction;
 use App\Utils\TransactionUtil;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\DadosGravados;
 use Tests\Support\EstoqueFixture;
 
 /**
- * UC-VNUM-01: vendas fechadas no mesmo instante saem com números diferentes, em sequência e sem buraco.
+ * UC-VNUM-01 e 02: vendas fechadas no mesmo instante saem com números diferentes, em sequência e sem buraco.
  *
  * São processos de verdade, cada um com a sua conexão, então os dados precisam estar gravados: sem DatabaseTransactions, e
  * o `afterEach` apaga tudo o que o teste criou.
@@ -114,4 +115,28 @@ it('UC-VNUM-01 · quem já tinha lido o contador antes não repete o número que
     DB::purge('outra');
 
     expect($venda->invoice_no)->toBe($sequencia(2)[1]);
+});
+
+it('UC-VNUM-02 · o comando conta as repetidas por empresa, separa as que nasceram juntas e não grava nada', function () {
+    $venda = fn (string $numero, string $quando, string $status = 'final', ?int $biz = null): int => (int) DB::table('transactions')->insertGetId(['business_id' => $biz ?? $this->biz, 'location_id' => $this->local,
+        'type' => 'sell', 'status' => $status, 'contact_id' => $this->cliente, 'invoice_no' => $numero, 'transaction_date' => $quando, 'created_by' => $this->autor, 'created_at' => $quando, 'updated_at' => $quando]);
+    $a = [$venda('REP1', '2026-12-01 10:00:00'), $venda('REP1', '2026-12-01 10:00:01')];
+    $b = [$venda('REP2', '2026-12-01 10:00:00'), $venda('REP2', '2026-12-20 09:00:00'), $venda('REP2', '2026-12-20 09:00:02')];
+    $c = [$venda('REP3', '2026-11-01 10:00:00'), $venda('REP3', '2026-11-05 10:00:00')];
+    $venda('SO1', '2026-12-01 10:00:00');
+    $venda('REP4', '2026-12-01 10:00:00');
+    $venda('REP4', '2026-12-01 10:00:00', 'draft');
+    $antes = DB::table('transactions')->orderBy('id')->get()->toJson();
+
+    Artisan::call('sells:numeros-repetidos', ['--business' => [$this->biz], '--exemplos' => 2, '--json' => true]);
+    $saida = json_decode(Artisan::output(), true);
+
+    expect($saida['empresas'])->toHaveCount(1)->and($saida['empresas'][0])->toBe(['empresa' => $this->biz, 'numeros' => 3, 'vendas' => 7, 'juntas' => 2, 'ultima' => '2026-12-20 09:00:02',
+        'exemplos' => [['numero' => 'REP3', 'vendas' => $c], ['numero' => 'REP2', 'vendas' => $b]]])
+        ->and(DB::table('transactions')->orderBy('id')->get()->toJson())->toBe($antes);
+
+    Artisan::call('sells:numeros-repetidos', ['--business' => [$this->biz], '--exemplos' => 5]);
+    expect(Artisan::output())->toContain('REP1 ('.implode(', ', $a).')')->not->toContain('Cliente Simultâneo');
+    Artisan::call('sells:numeros-repetidos', ['--business' => [99999999]]);
+    expect(Artisan::output())->toContain('Nenhuma venda com número repetido');
 });
