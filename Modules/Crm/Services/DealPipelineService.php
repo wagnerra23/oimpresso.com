@@ -64,6 +64,7 @@ class DealPipelineService
             /** @var Deal|null $deal */
             $deal = Deal::where('business_id', $businessId)
                 ->where('id', $dealId)
+                ->lockForUpdate() // duas pessoas movendo ao mesmo tempo: a segunda espera e lê o histórico da primeira
                 ->first();
 
             if (! $deal) {
@@ -78,6 +79,9 @@ class DealPipelineService
             }
 
             $stageAnterior = $deal->stage;
+            if ($stageAnterior === $newStage) {
+                return $deal; // clique repetido: não há passagem para registrar
+            }
 
             // Append transition no metadata pra histórico além do activity_log (rotting/SLA futuro).
             $metadata = $deal->metadata ?? [];
@@ -87,6 +91,7 @@ class DealPipelineService
                 'to' => $newStage,
                 'razao' => $razao,
                 'at' => now()->toIso8601String(),
+                'user_id' => auth()->id(),
             ];
             $metadata['transitions'] = $transitions;
 

@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $dist
  * @property array $trigger_tags
  * @property array $members
+ * @property ?array $regras
  * @property int $sort_order
  */
 class WhatsappQueue extends Model
@@ -36,11 +37,11 @@ class WhatsappQueue extends Model
 
     protected $table = 'whatsapp_queues';
 
-    public const DIST_MODES = ['round_robin', 'sticky', 'manual'];
+    public const DIST_MODES = ['round_robin', 'menor_carga', 'conhecimento', 'sticky', 'manual'];
 
     protected $fillable = [
         'business_id', 'slug', 'label', 'hue', 'sla_minutes',
-        'dist', 'trigger_tags', 'members', 'sort_order',
+        'dist', 'trigger_tags', 'members', 'regras', 'sort_order',
     ];
 
     protected $casts = [
@@ -48,6 +49,7 @@ class WhatsappQueue extends Model
         'sla_minutes' => 'integer',
         'trigger_tags' => 'array',
         'members' => 'array',
+        'regras' => 'array',
         'sort_order' => 'integer',
     ];
 

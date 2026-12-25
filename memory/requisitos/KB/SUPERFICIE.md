@@ -42,6 +42,7 @@ module: KB
 
 ## Services
 
+- [ArtigosParaOAtendimento.php](../../../Modules/KB/Services/ArtigosParaOAtendimento.php)
 - [MetaSuggestion.php](../../../Modules/KB/Services/Dtos/MetaSuggestion.php)
 - [RagResult.php](../../../Modules/KB/Services/Dtos/RagResult.php)
 - [SummaryResult.php](../../../Modules/KB/Services/Dtos/SummaryResult.php)

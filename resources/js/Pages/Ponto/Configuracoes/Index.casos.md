@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Reps.casos.md (a tela irmã) · RUNBOOK-config
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é um painel de compliance — o que ele afirma sobre imutabilidade e hash é o que o RH vai repetir numa fiscalização; e é a única tela do módulo que despeja a configuração do servidor no browser.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-25"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -166,3 +166,93 @@ Outros `[BACKLOG]` desta tela:
   "Editar" (`pode_editar` falso), e o `PUT /ponto/configuracoes` dele dá 403 sem gravar nada.
 - **Teste:** `Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php` — `UC-CFGIDX-07`.
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+---
+
+## UC-APUR-29 · A loja com acordo próprio usa a regra dela, e o que ela não mudou segue a empresa · `must`
+
+- **Aceite:** Dado uma loja com tolerância diferente · Quando o dia é calculado · Então quem trabalha
+  nela usa a regra da loja e quem trabalha em outra usa a da empresa. Mudar a regra da empresa depois
+  muda só o que a loja não ajustou. Limites da CLT valem para as duas.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-29`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-30 · Sem ligar a conta nova, o dia sai igual ao de antes de publicar · `must`
+
+- **Aceite:** Dado uma empresa que não ligou "Conta nova do dia" · Quando um dia é calculado, ou recalculado por um ajuste aprovado · Então atraso, falta, extra, noturno e banco saem iguais aos de antes, em todos os cenários do teste.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-30`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-31 · Voltar tarde do almoço é atraso, e consulta no horário do atraso abona · `must`
+
+- **Aceite:** Dado escala com almoço das 12h às 13h · Quando a pessoa volta às 14h · Então o dia tem 60 minutos de atraso; se ela compensa no mesmo dia, o atraso não vai para a folha e o dia mostra o aviso.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-31`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-32 · Folga descontada do banco de horas debita as horas do dia uma vez só e não é falta · `must`
+
+- **Aceite:** Dado jornada de 8 horas · Quando a folga é "descontar do banco" · Então o saldo cai 8 horas, uma vez.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-32`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-33 · Crédito do banco que passa do prazo sai do saldo e vai para a folha, em todas as pessoas · `must`
+
+- **Aceite:** Dado "Crédito vence no prazo" ligado · Quando passa o prazo · Então o crédito não compensado sai do saldo de cada pessoa e aparece no resumo do contador como hora a pagar (CLT art. 59, §§ 2º e 5º).
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-33`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-34 · Quem trabalhou a noite toda e continuou de manhã recebe o adicional até sair, menos na 12x36 · `must`
+
+- **Aceite:** Dado jornada das 22h às 9h · Quando o dia é calculado · Então o adicional vai até as 9h (CLT art. 73, § 5º); na 12x36 para às 5h (art. 59-A, parágrafo único).
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-34`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-35 · Ninguém decide o próprio ajuste quando a empresa liga a regra · `must`
+
+- **Aceite:** Dado "Ajuste de ponto só por outra pessoa" ligado · Quando a pessoa tenta aprovar ou recusar o dela, um por um ou em lote · Então o pedido continua esperando outra pessoa.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-35`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-36 · Calcular sozinho e lançar no saldo só ligam junto com a conta nova · `must`
+
+- **Aceite:** Dado a conta nova desligada · Quando a empresa tenta ligar uma das duas · Então a tela recusa e explica.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-36`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-37 · Quem trabalha direto pelo almoço e sai no horário recebe a hora a mais · `must`
+
+- **Aceite:** Dado escala das 8h às 17h com almoço das 12h às 13h e a conta nova ligada · Quando a pessoa bate 8h e 17h, sem intervalo · Então o dia tem 60 minutos de extra e o aviso de intervalo; quem sai ao meio-dia não ganha extra.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-37`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-39 · Mês fechado resiste ao comando, à corrida e ao lote · `must`
+
+- **Aceite:** Dado um mês fechado · Quando rodo `ponto:apurar-dias` à mão, com a conta nova ou a de antes · Então o dia fica como estava e o comando diz quantos pulou · E fechar o mês no meio de um cálculo espera o cálculo terminar · E o lote de aprovações pula o pedido de mês fechado e aprova os outros.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-39`.
+- **Status: 🧪**
+
+---
+
+## UC-APUR-38 · Licença ou feriado lançado depois não muda dia já gravado · `must`
+
+- **Aceite:** Dado a conta nova desligada, ou ligada com o mês já fechado · Quando alguém aprova licença ou cadastra feriado numa data já apurada · Então o dia gravado fica como estava.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-38`.
+- **Status: 🧪**

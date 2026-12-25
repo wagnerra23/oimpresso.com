@@ -16,6 +16,7 @@ use Modules\Essentials\Notifications\LeaveStatusNotification;
 use Modules\Essentials\Notifications\NewLeaveNotification;
 use Modules\Essentials\Services\LeaveBalanceService;
 use Modules\Essentials\Services\LeaveRequestService;
+use Modules\Essentials\Services\RegrasDaLicenca;
 use Spatie\Activitylog\Models\Activity;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -488,6 +489,18 @@ class EssentialsLeaveController extends Controller
             }
 
             DB::beginTransaction();
+            // Trava as pessoas do pedido: dois cliques não passam juntos pela conferência abaixo.
+            User::where('business_id', $business_id)->whereIn('id', $destinatarios)->orderBy('id')->lockForUpdate()->get(['id']);
+            $avisos = [];
+            foreach ($destinatarios as $user_id) {
+                $regra = app(RegrasDaLicenca::class)->conferir((int) $business_id, (int) $user_id, $tipo, (string) $input['start_date'], (string) $input['end_date']);
+                if ($regra['recusa'] !== null) {
+                    DB::rollBack();
+
+                    return response()->json(['success' => false, 'msg' => $regra['recusa'], 'errors' => ['start_date' => [$regra['recusa']]]], 422);
+                }
+                $avisos = array_merge($avisos, $regra['avisos']);
+            }
             if ($criar_para_terceiros) {
                 foreach ($destinatarios as $user_id) {
                     $this->__addLeave($input, $user_id);
@@ -499,7 +512,8 @@ class EssentialsLeaveController extends Controller
             DB::commit();
 
             $output = ['success' => true,
-                'msg' => __('lang_v1.added_success'),
+                'msg' => trim(__('lang_v1.added_success').' '.implode(' ', array_unique($avisos))),
+                'avisos' => array_values(array_unique($avisos)),
             ];
         } catch (\Exception $e) {
             DB::rollBack();
@@ -586,7 +600,8 @@ class EssentialsLeaveController extends Controller
 
         if (request()->ajax()) {
             try {
-                EssentialsLeave::where('business_id', $business_id)->where('id', $id)->delete();
+                // Pelo model, e não direto na consulta: o Ponto escuta a exclusão para refazer os dias.
+                EssentialsLeave::where('business_id', $business_id)->where('id', $id)->first()?->delete();
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.deleted_success'),
@@ -607,7 +622,7 @@ class EssentialsLeaveController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) || ! auth()->user()->can('essentials.approve_leave')) {
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module')) || ! $this->podeAprovar((int) $business_id, (int) $request->input('leave_id'))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -616,6 +631,10 @@ class EssentialsLeaveController extends Controller
 
             $leave = EssentialsLeave::where('business_id', $business_id)
                             ->find($input['leave_id']);
+
+            if ($leave !== null && ! app(RegrasDaLicenca::class)->podeDecidir(auth()->user(), $leave)) {
+                return response()->json(['success' => false, 'msg' => 'Este pedido é seu. Outra pessoa que aprova licenças precisa decidir.'], 422);
+            }
 
             // PR-3 (achado A3): aprovar também pode estourar o limite do tipo.
             // Só barra a APROVAÇÃO — cancelar libera saldo e nunca é recusado.
@@ -640,6 +659,11 @@ class EssentialsLeaveController extends Controller
                             'success' => false,
                             'msg'     => $saldo['mensagem'],
                         ], 422);
+                    }
+
+                    $regra = app(RegrasDaLicenca::class)->conferir((int) $business_id, (int) $leave->user_id, $tipo, (string) $leave->start_date, (string) $leave->end_date, (int) $leave->id);
+                    if ($regra['recusa'] !== null) {
+                        return response()->json(['success' => false, 'msg' => $regra['recusa']], 422);
                     }
                 }
             }
@@ -666,6 +690,22 @@ class EssentialsLeaveController extends Controller
         }
 
         return $output;
+    }
+
+    /**
+     * Quem tem a permissão aprova qualquer pedido. Com a ficha das pessoas ligada, o responsável do setor
+     * (ou o substituto dele, nas datas combinadas) aprova os da própria equipe.
+     */
+    private function podeAprovar(int $businessId, int $leaveId): bool
+    {
+        $user = auth()->user();
+        if ($user->can('essentials.approve_leave')) {
+            return true;
+        }
+        $deQuem = app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada($businessId, 'pessoas')
+            ? EssentialsLeave::where('business_id', $businessId)->whereKey($leaveId)->value('user_id') : null;
+
+        return $deQuem !== null && app(\App\Services\Gestao\Equipe::class)->comanda($user, (int) $deQuem);
     }
 
     /**
