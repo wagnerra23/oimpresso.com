@@ -99,7 +99,7 @@ final class VendaDaOsOficina
             return null;
         }
 
-        return (string) $this->transactionUtil->getInvoiceNumber($businessId, 'final', $local);
+        return (string) $this->transactionUtil->getInvoiceNumber($businessId, 'final', (string) $local);
     }
 
     private function gravarPecas(ServiceOrder $os, Transaction $venda, array $linhas, int $local): void
