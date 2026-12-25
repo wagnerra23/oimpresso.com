@@ -2517,7 +2517,7 @@ class TransactionUtil extends Util
                 $max = (int)str_pad(1, $scheme->total_digits, '1');
                 $count = rand(1000, 9*$max);
             }
-            $count = str_pad($count, $scheme->total_digits, '0', STR_PAD_LEFT);
+            $count = str_pad((string) $count, $scheme->total_digits, '0', STR_PAD_LEFT);
 
             //Prefix + count
             $invoice_no = $prefix.$count;
