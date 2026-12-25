@@ -27,6 +27,18 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - **MEI vendendo para fora:** o 5102 sai como 6102 também para pessoa física; o 6108 é recusado (rejeição 337).
 - **Nota da cobrança recorrente** para outro estado: usa o CFOP e o DIFAL da venda; antes saía 5102 e era recusada (R-NFE-050).
 
+### Código da cidade na nota — 2026-12-25
+
+- **Código que não é do estado:** sem o código no cadastro do cliente, a nota procurava a cidade pelo nome na tabela `cidades` e
+  usava a primeira linha, sem conferir se o código era do estado. A tabela recebe linhas digitadas pelas empresas, e uma delas mandava
+  um código que não existe: a SEFAZ recusa. Agora vale a lista oficial (`resources/dados/municipios-ibge.php`), e a tabela só
+  quando o código é do estado. Mesma regra na empresa, no cliente, na NFS-e, no MDF-e, no CT-e e no pedido de marketplace.
+- Cliente de outro estado com cidade que não é de lá para antes de reservar o número, com o que corrigir. Do mesmo estado, a nota
+  sai com a cidade da empresa, como já saía, e a prévia avisa.
+- `php artisan fiscal:conferir-cidades` conta as linhas, os cadastros e as notas nessa situação, por empresa. Só lê; com `--gravar`
+  mostra, pergunta e corrige as linhas da tabela.
+- Prova: `CidadeDaNotaTest` (UC-FNFE-141 a 143).
+
 ### Fiscal: SPED das notas, operações de fora e outros sistemas — 2026-12-24
 
 Tudo nasce desligado por empresa, na Configuração do Fiscal. A trava do SPED não mudou.
