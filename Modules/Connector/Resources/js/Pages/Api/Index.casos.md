@@ -177,6 +177,22 @@ aparece uma vez, a antiga segue valendo pelos dias pedidos e depois disso é rec
 
 Status: 🧪
 
+## UC-CONN-48 · A venda aberta pela API segue a regra da lista · `must` `[T0]`
+
+**Dado** um usuário com acesso à API **Quando** abre uma ou várias vendas pelo número **Então** vale a mesma
+regra da lista: as permissões, as lojas, só as próprias ou as da sua comissão, e a situação de pagamento.
+Quem registra venda relê a que registrou. Teste: `Modules/Connector/Tests/Feature/VendaPelaApiContratoTest.php`.
+
+Status: 🧪
+
+## UC-CONN-49 · A lista de devoluções segue a regra da tela · `must` `[T0]`
+
+**Dado** devoluções de venda registradas **Quando** a API pede a lista **Então** ela exige a permissão da tela
+de devoluções, mostra só as próprias a quem só vê as próprias e responde normalmente quando há devolução.
+Teste: `Modules/Connector/Tests/Feature/VendaPelaApiContratoTest.php`.
+
+Status: 🧪
+
 ## UC-CONN-30 · Cada destino diz de qual empresa é · `must` `[T0]`
 
 **Dado** destinos de duas empresas **Quando** o superadmin abre a aba Webhooks **Então** vê só os
