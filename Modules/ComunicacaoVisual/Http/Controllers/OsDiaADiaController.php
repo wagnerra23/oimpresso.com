@@ -54,10 +54,10 @@ class OsDiaADiaController extends Controller
     public function aprovarArte(Request $request, int $os, LiberacaoDaOs $liberacao): JsonResponse
     {
         $biz = $this->entrar('liberar_producao', self::MUDAR);
-        $quem = (string) $request->validate(['quem' => ['required', 'string', 'max:120']], ['quem.required' => 'Diga quem do cliente aprovou a arte.'])['quem'];
+        $d = $request->validate(['quem' => ['required', 'string', 'max:120'], 'fora' => ['nullable', 'string', 'max:200'], 'ciente' => ['nullable', 'boolean']], ['quem.required' => 'Diga quem do cliente aprovou a arte.']);
 
-        return $this->tentar(function () use ($liberacao, $biz, $os, $quem) {
-            $liberacao->aprovarArte($biz, $os, $quem, (int) auth()->id());
+        return $this->tentar(function () use ($liberacao, $biz, $os, $d) {
+            $liberacao->aprovarArte($biz, $os, (string) $d['quem'], (int) auth()->id(), $d['fora'] ?? null, (bool) ($d['ciente'] ?? false));
 
             return $liberacao->daOs($biz, $os);
         });

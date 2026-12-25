@@ -153,9 +153,9 @@ jobs:
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-whatsapp-junit.xml \
             Modules/Whatsapp/Tests/Feature/AppAtendimentoApiContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/AssistenteVirtualContratoTest.php \
             Modules/Whatsapp/Tests/Feature/AvisoVendaWhatsappApiContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BotMenuAtendimentoContratoTest.php \
-            Modules/Whatsapp/Tests/Feature/AssistenteVirtualContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BotMenuConfigContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BroadcastDispararEndpointContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BroadcastDisparoContratoTest.php \

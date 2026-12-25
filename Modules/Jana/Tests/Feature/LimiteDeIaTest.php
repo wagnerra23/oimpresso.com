@@ -155,6 +155,20 @@ it('UC-IALIM-03 · empresa sem limite definido não roda função nova com IA, e
         ->and(liaLimite()->estado(LIA_EMPRESA)['parada'])->toBeTrue();
 });
 
+it('UC-IALIM-03 · com os valores publicados, quem não tem o Pro roda até 100 respostas no mês e para; a vizinha segue', function () {
+    config(['copiloto.limite_ia' => (require base_path('Modules/Jana/Config/config.php'))['limite_ia']]);
+    liaPro([]);
+    $usos = array_fill(0, 99, ['business_id' => LIA_EMPRESA, 'feature' => 'oficina.laudo', 'provider' => 'openai', 'model' => '', 'operation' => 'uso',
+        'cost_usd' => 0, 'status' => 'ok', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('ai_usage_log')->insert($usos);
+    expect(liaLimite()->estado(LIA_EMPRESA))->toMatchArray(['respostas' => 99, 'franquia' => 100, 'parada' => false]);
+
+    expect(liaLimite()->usar(LIA_EMPRESA, 'oficina.laudo', fn () => 'sim'))->toBe('sim');
+    expect(fn () => liaLimite()->usar(LIA_EMPRESA, 'oficina.laudo', fn () => 'não'))->toThrow(LimiteDeIaAtingido::class, 'chegou no limite de IA deste mês');
+    expect(liaLimite()->estado(LIA_VIZINHA)['parada'])->toBeFalse()
+        ->and(config('copiloto.limite_ia.gasto_maximo_brl'))->toBeGreaterThan(0);
+});
+
 it('UC-IALIM-04 · no limite a conversa da Jana avisa e não grava o turno; antes da data marcada, segue respondendo', function () {
     $c = liaConversa(LIA_EMPRESA);
     foreach ([1, 2, 3] as $_) {
@@ -201,4 +215,16 @@ it('UC-IALIM-06 · o teto de gasto para a IA mesmo com resposta sobrando; sem te
     config(['copiloto.limite_ia.gasto_maximo_brl' => 17.5]);
     expect($jana->estado(LIA_EMPRESA))->toMatchArray(['respostas' => 0, 'parada' => true])
         ->and($jana->estado(LIA_VIZINHA)['parada'])->toBeFalse();
+});
+
+it('UC-IALIM-09 · o agente que não diz a empresa conta o gasto para quem o usou, e o teto em reais vale para ele', function () {
+    LiaAgente::fake(['um', 'dois', 'três']);
+    $gasto = fn (int $biz) => DB::table('ai_usage_log')->where('business_id', $biz)->where('operation', 'llm')->count();
+    expect((string) liaLimite()->usar(LIA_EMPRESA, 'comvis.medida', fn () => (new LiaAgente(null))->prompt('oi')))->toBe('um')
+        ->and($gasto(LIA_EMPRESA))->toBe(1)->and($gasto(LIA_VIZINHA))->toBe(0)
+        ->and(liaLimite()->estado(LIA_EMPRESA)['respostas'])->toBe(1); // um uso, e não dois
+    // Falhou no meio: a empresa não fica presa para a próxima chamada da plataforma.
+    rescue(fn () => liaLimite()->usar(LIA_EMPRESA, 'comvis.medida', fn () => throw new RuntimeException('caiu')), report: false);
+    (new LiaAgente(null))->prompt('oi');
+    expect($gasto(LIA_EMPRESA))->toBe(1)->and(LimiteDeIaDaJana::empresaEmUso())->toBeNull();
 });

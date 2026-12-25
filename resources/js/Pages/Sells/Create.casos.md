@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou
@@ -1061,6 +1061,20 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-04`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-S13 · A busca e a linha da venda falam como a loja `[should]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma camiseta, que não controla número de série · Quando a vendedora busca e põe na venda · Então vê "10 Un em estoque", e a linha não pede IMEI. O campo de série aparece só no produto que controla série.
+- **Teste:** `JornadaLojaDeRoupaTest` (a busca devolve `enable_sr_no`); `tests/js/loja-de-roupa-demonstracao.test.tsx`.
+- **Regressão que defende:** "est. 10.0000Un" e campo de IMEI em toda peça de roupa.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S14 · No cartão, só o que a loja confere na maquininha `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado um pagamento em cartão · Então a tela pede final do cartão (4 dígitos), NSU e tipo, e não existe campo para número inteiro, validade ou código de segurança; número inteiro colado vira só o final. A recusa do servidor (desconto acima do limite) some do rodapé quando a venda é corrigida.
+- **Teste:** `tests/js/loja-de-roupa-demonstracao.test.tsx` — `UC-S14`.
+- **Regressão que defende:** guardar o cartão do cliente; mensagem de recusa que fica depois do acerto.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 > Descontos da loja, vale-presente e liberação da gerente. A conta e as travas são do servidor: UC-VLOJ-200 a 214, 220 a 226, 235 e 236.
 
 ## UC-SDLJ-01 · Chaves desligadas, venda de sempre
@@ -1208,6 +1222,19 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Aceite:** Dado peça sem controle de estoque, linha antiga ou loja trocada depois da busca · Então não há aviso
 - **Teste:** `tests/js/loja-aviso-sem-saldo.test.tsx`
 - **Regressão que defende:** aviso falso no balcão
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VNUM-01 · Dois caixas fecham no mesmo instante e cada venda tem o seu número
+- **Persona:** operador de caixa
+- **Aceite:** Dado vários caixas da mesma empresa · Quando fecham vendas no mesmo instante · Então cada venda sai com um número só dela, em sequência · E a venda que não fecha devolve o número, sem deixar buraco · E nada do que já está gravado é renumerado
+- **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php`
+- **Regressão que defende:** o contador lido antes da trava: seis caixas juntos gravavam 391 vendas com 191 números
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VNUM-02 · Saber quantas vendas antigas ficaram com número repetido
+- **Persona:** dono da plataforma
+- **Aceite:** Dado vendas já gravadas · Quando roda `php artisan sells:numeros-repetidos` · Então vê, por empresa, quantos números e quantas vendas se repetem, quantas nasceram com até um minuto uma da outra, a última e alguns exemplos · E não aparece nome de cliente nem valor, e nada é gravado
+- **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php`
 - **Status: ⬜** (contrato nasce neste PR)
 
 ## UC-SALDO-03 · Na Venda V3

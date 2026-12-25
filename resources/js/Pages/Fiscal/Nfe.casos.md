@@ -5,8 +5,10 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
+
+> **Revalidação `last_run` 2026-12-25: venda do Simples para outro estado (UC-FNFE-136 e 137):** muda só o servidor; a tela é a mesma.
 
 > **Revalidação `last_run` 2026-12-24 — Nota sem venda (UC-FNFE-111 a 120):** botão novo, visível só com a função ligada. A decisão de
 > 2026-12-03 (nota de venda só pela venda) continua: aqui só entra operação que não tem venda.
@@ -249,6 +251,10 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-122 | O relatório do mês traz o imposto de cada nota | `[must]` `[fiscal]` | fechamento do contador | `ConferenciaDasNotasTest` | 🧪 |
 | UC-FNFE-124 | Recusa pela inscrição do cliente: mostra o cadastro da SEFAZ e, com o sim, corrige e reenvia | `[must]` `[T0]` | MOC, recusas 210, 232, 233, 234 e 805 | `CorrecaoDaRecusaTest` | 🧪 |
 | UC-FNFE-125 | Não corrige inscrição não habilitada, outra recusa, outra empresa, sem permissão nem com a função desligada | `[must]` `[T0]` | ADR 0093 | `CorrecaoDaRecusaTest` · `fiscal-corrigir-recusa.test.tsx` | 🧪 |
+| UC-FNFE-136 | Empresa do Simples e do MEI vende para pessoa física de outro estado, com o CFOP de fora e sem DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-137 | O DIFAL continua no regime normal e no estado que cobra do Simples | `[must]` `[fiscal]` | R-NFE-037 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-138 | Item isento ou não tributado para pessoa física de outro estado sai sem o grupo do DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20, exceção 10 · R-NFE-049 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-140 | A nota da cobrança recorrente para outro estado segue a conta da venda | `[must]` `[fiscal]` | R-NFE-050 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -763,6 +769,38 @@ NF-e **Então** a emissão é recusada com "Alíquota interna de RJ não cadastr
 preencher em Tributação."; com a interna, com cliente contribuinte, na mesma UF ou sem cliente, não recusa.
 
 Status: 🧪
+
+## UC-FNFE-136 · Empresa do Simples e do MEI vende para pessoa física de outro estado · `must`
+
+**Dado** uma empresa do Simples (CRT 1) ou MEI (CRT 4) com CFOP 5102 na Configuração padrão e uma venda de 1.000,00
+a uma pessoa física do PR, com ou sem a tabela do estado preenchida **Quando** sai a NF-e **Então** a nota passa no
+leiaute oficial com CFOP 6108 (no MEI, 6102, o único que a SEFAZ aceita), sem o grupo `ICMSUFDest` e com vNF 1.000,00. Para contribuinte o CFOP é 6102. Venda
+dentro do estado, NFC-e e CFOP escolhido na regra ou na operação saem como estão (R-NFE-048; NT 2025.002, regra NA01-20, exceção 12; rejeição 733; NT 2024.001, regra N12a-90, rejeição 337).
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-137 · O DIFAL continua onde é devido · `must`
+
+**Dado** a mesma venda, com o estado marcado pelo contador como cobrador do Simples, ou uma empresa do regime normal
+**Quando** sai a NF-e **Então** o item leva o grupo `ICMSUFDest` com a interestadual do Senado: 12% e 75,00 no produto
+nacional, 4% e 155,00 no importado. No regime normal, sem a interna do destino a nota segue recusada com a saída.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-138 · Item isento ou não tributado para pessoa física de outro estado · `must`
+
+**Dado** um item com CST 40 ou 41, ou CSOSN 103, 300 ou 400, vendido a pessoa física do PR, com a tabela do estado preenchida
+**Quando** sai a NF-e **Então** o item não leva o grupo `ICMSUFDest`, a nota passa no leiaute oficial e o vNF não muda.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-140 · A nota da cobrança recorrente para outro estado · `must`
+
+**Dado** uma fatura recorrente paga de 1.000,00, de cliente de outro estado, com CFOP 5102 na Configuração padrão **Quando** sai a
+NF-e **Então** ela segue a conta da venda: Simples 6108, MEI 6102 e regime normal 6108 com DIFAL de 75,00. Para contribuinte, 6102 e a
+inscrição do cadastro. Dentro do estado a nota sai como antes.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
 
 ## UC-FNFE-49 · O ICMS-ST vai na nota e soma no valor total · `must`
 

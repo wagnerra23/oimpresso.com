@@ -41,7 +41,7 @@ class FichaDaOs
             ->whereNull('os.deleted_at')
             ->where('os.id', $osId)
             ->first(['os.id', 'os.numero', 'os.status_etapa', 'os.data_inicio', 'os.data_prazo', 'os.data_conclusao',
-                'os.observacoes', 'orc.id as orcamento_id', 'orc.numero as orcamento_numero', 'c.name as cliente',
+                'os.observacoes', 'orc.id as orcamento_id', 'orc.numero as orcamento_numero', 'orc.custo_instalacao', 'c.id as cliente_id', 'c.name as cliente',
                 't.id as venda_id', 't.invoice_no as venda_numero']);
         if ($os === null) {
             return null;
@@ -61,6 +61,9 @@ class FichaDaOs
                 'concluida_em' => $data($os->data_conclusao),
                 'observacoes' => $os->observacoes,
                 'cliente' => $os->cliente,
+                'cliente_id' => $os->cliente_id !== null ? (int) $os->cliente_id : null,
+                // Vendeu instalação: o caminho de quem está pronta é instalar, não entregar no balcão.
+                'vai_instalar' => (float) $os->custo_instalacao > 0,
             ],
             'orcamento' => $os->orcamento_id !== null
                 ? ['id' => (int) $os->orcamento_id, 'numero' => (string) $os->orcamento_numero]
@@ -88,7 +91,7 @@ class FichaDaOs
             ->where('i.os_id', $osId)
             ->orderBy('i.ordem')->orderBy('i.id')
             ->get(['i.id', 'i.orcamento_item_id', 'i.descricao', 'm.nome as material', 'i.largura_m', 'i.altura_m',
-                'i.quantidade', 'i.area_m2', 'i.observacoes', 'oi.acabamentos_json'])
+                'i.quantidade', 'i.area_m2', 'i.observacoes', 'oi.acabamentos_json', 'm.categoria', 'm.largura_bobina_m', 'm.chapa_largura_m'])
             ->map(fn ($i) => [
                 'id' => (int) $i->id,
                 'orcamento_item_id' => $i->orcamento_item_id !== null ? (int) $i->orcamento_item_id : null,
@@ -100,7 +103,14 @@ class FichaDaOs
                 'area_m2' => $i->area_m2 !== null ? (float) $i->area_m2 : null,
                 'observacoes' => $i->observacoes,
                 'acabamentos' => self::nomesDosAcabamentos($i->acabamentos_json),
+                'de_bobina' => self::deBobina($i),
             ])->values()->all();
+    }
+
+    /** Lona e vinil saem da bobina; chapa, letra e serviço, não. */
+    private static function deBobina(object $i): bool
+    {
+        return (float) $i->largura_bobina_m > 0 || ((float) $i->chapa_largura_m <= 0 && preg_match('/lona|vinil|adesiv|tecido|papel|filme/i', (string) $i->categoria) === 1);
     }
 
     /** Linhas que só mudam o preço: quem produz não faz nada com elas (UC-CVOSF-11). */
@@ -148,22 +158,34 @@ class FichaDaOs
             ->values()->all();
     }
 
-    /** @return list<array<string, mixed>> */
+    /** Quem vai (equipe ou terceirizado) e, na que espera nova data, o que ficou faltando. @return list<array<string, mixed>> */
     private function instalacoes(int $businessId, int $osId, \Closure $hora): array
     {
-        return DB::table('cv_instalacoes')
-            ->where('business_id', $businessId)
-            ->where('os_id', $osId)
-            ->whereNull('deleted_at')
-            ->orderBy('data_agendada')
-            ->get(['id', 'data_agendada', 'data_fim', 'veiculo', 'status'])
-            ->map(fn ($i) => [
+        $linhas = DB::table('cv_instalacoes as i')
+            ->leftJoin('comvis_parceiros as p', fn ($j) => $j->on('p.id', '=', 'i.parceiro_id')->on('p.business_id', '=', 'i.business_id'))
+            ->where('i.business_id', $businessId)
+            ->where('i.os_id', $osId)
+            ->whereNull('i.deleted_at')
+            ->orderBy('i.data_agendada')
+            ->get(['i.id', 'i.data_agendada', 'i.data_fim', 'i.veiculo', 'i.status', 'i.equipe_user_ids_json', 'p.nome as terceirizado']);
+        $equipe = fn (object $i): array => array_map('intval', json_decode((string) $i->equipe_user_ids_json, true) ?: []);
+        $nomes = DB::table('users')->where('business_id', $businessId)->whereIn('id', $linhas->flatMap($equipe)->unique())->get(['id', 'first_name', 'last_name'])
+            ->mapWithKeys(fn ($u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)]);
+        $faltou = DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $osId)->whereIn('tipo', ['instalacao_incompleta', 'visita_improdutiva'])->orderBy('id')->get(['instalacao_id', 'tipo', 'motivo'])->keyBy('instalacao_id');
+
+        return $linhas->map(function ($i) use ($hora, $equipe, $nomes, $faltou) {
+            $f = $i->status === \Modules\ComunicacaoVisual\Entities\Instalacao::A_REMARCAR ? $faltou->get($i->id) : null;
+
+            return [
                 'id' => (int) $i->id,
                 'inicio' => $hora($i->data_agendada),
                 'fim' => $hora($i->data_fim),
                 'veiculo' => $i->veiculo,
                 'status' => (string) $i->status,
-            ])->values()->all();
+                'quem' => $i->terceirizado !== null ? "{$i->terceirizado} (terceirizado)" : (implode(', ', array_filter(array_map(fn (int $u) => $nomes[$u] ?? null, $equipe($i)))) ?: null),
+                'faltou' => $f === null ? null : ($f->tipo === 'instalacao_incompleta' ? 'Uma parte já foi instalada. Falta: ' : 'A equipe foi e não instalou: ').$f->motivo,
+            ];
+        })->values()->all();
     }
 
     /** @return list<array<string, mixed>> */
@@ -171,13 +193,14 @@ class FichaDaOs
     {
         $linhas = DB::table('comvis_apontamentos as a')
             ->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'a.operador_id')->where('u.business_id', $businessId))
+            ->leftJoin('comvis_orcamento_itens as i', fn ($j) => $j->on('i.id', '=', 'a.orcamento_item_id')->where('i.business_id', $businessId))
             ->where('a.business_id', $businessId)
             ->where('a.os_id', $osId)
             ->orderByDesc('a.iniciado_em')->orderByDesc('a.id')
             ->limit(50)
             // Do operador só o nome: `users` guarda documento e dados bancários (mesma regra do UC-CVAPT-01).
             ->get(['a.id', 'a.maquina', 'a.iniciado_em', 'a.finalizado_em', 'a.duracao_segundos', 'a.m2_produzido',
-                'a.m2_orcado', 'a.observacoes', 'u.first_name', 'u.last_name']);
+                'a.m2_orcado', 'a.m2_refugo', 'a.refugo_motivo', 'a.lote', 'a.observacoes', 'i.descricao as peca', 'u.first_name', 'u.last_name']);
 
         return $linhas->map(function ($a) use ($hora) {
             $obs = (string) ($a->observacoes ?? '');
@@ -192,10 +215,24 @@ class FichaDaOs
                 'duracao_segundos' => $a->duracao_segundos !== null ? (int) $a->duracao_segundos : null,
                 'm2_produzido' => $a->m2_produzido !== null ? (float) $a->m2_produzido : null,
                 'm2_orcado' => $a->m2_orcado !== null ? (float) $a->m2_orcado : null,
+                'm2_refugo' => (float) $a->m2_refugo,
+                'refugo_motivo' => $a->refugo_motivo,
+                'lote' => $a->lote,
+                'peca' => $a->peca,
                 'situacao' => $a->finalizado_em === null ? 'em_andamento' : ($cancelado ? 'cancelado' : 'finalizado'),
                 'observacoes' => $obs !== '' ? $obs : null,
             ];
         })->values()->all();
+    }
+
+    /** m² da peça (ou da OS inteira) menos o que já foi feito: a tela sugere, a pessoa confirma. */
+    private function m2QueFalta(int $businessId, int $osId, ?int $peca): ?float
+    {
+        $area = (float) DB::table('comvis_os_itens')->where('business_id', $businessId)->where('os_id', $osId)->when($peca !== null, fn ($q) => $q->where('orcamento_item_id', $peca))->sum('area_m2');
+        $feito = (float) DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $osId)->whereNotNull('finalizado_em')->when($peca !== null, fn ($q) => $q->where('orcamento_item_id', $peca))->sum('m2_produzido');
+        $falta = round($area - $feito, 3);
+
+        return $falta > 0 ? $falta : null;
     }
 
     /** O apontamento aberto de quem olha, em qualquer OS desta empresa (1 por operador). @return array<string, mixed>|null */
@@ -207,7 +244,7 @@ class FichaDaOs
             ->where('a.operador_id', $usuarioId)
             ->whereNull('a.finalizado_em')
             ->orderByDesc('a.id')
-            ->first(['a.id', 'a.os_id', 'o.numero as os_numero', 'a.maquina', 'a.iniciado_em']);
+            ->first(['a.id', 'a.os_id', 'o.numero as os_numero', 'a.orcamento_item_id', 'a.maquina', 'a.iniciado_em']);
 
         return $a === null ? null : [
             'id' => (int) $a->id,
@@ -215,6 +252,7 @@ class FichaDaOs
             'os_numero' => $a->os_numero,
             'maquina' => $a->maquina,
             'iniciado_em' => $hora($a->iniciado_em),
+            'm2_falta' => $this->m2QueFalta($businessId, (int) $a->os_id, $a->orcamento_item_id === null ? null : (int) $a->orcamento_item_id),
         ];
     }
 }

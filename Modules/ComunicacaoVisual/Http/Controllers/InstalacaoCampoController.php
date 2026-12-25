@@ -64,7 +64,7 @@ class InstalacaoCampoController extends Controller
             'podeVerOs' => (bool) ($user?->can('superadmin') || $user?->can('comvis.os.view')),
             'ia' => ($user?->can('superadmin') || $user?->can('comvis.os.update_status')) && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'ia_da_rua'), // US-COMVIS-078
             // US-COMVIS-064: chegada, saída, ocorrência, material e serviço a mais. Nulo com as funções desligadas.
-            'campo' => app(CampoDaInstalacao::class)->montar($businessId, $id, (bool) ($user?->can('superadmin') || $user?->can('comvis.orcamento.view'))),
+            'campo' => app(CampoDaInstalacao::class)->montar($businessId, $id, (bool) ($user?->can('superadmin') || $user?->can('comvis.orcamento.view')), (bool) ($user?->can('superadmin') || $user?->can('comvis.os.update_status'))),
         ]);
     }
 

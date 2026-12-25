@@ -12,7 +12,9 @@ use Modules\Connector\Http\Middleware\LimitaChamadaSemLogin;
 //  - `throttle:connector` conta por usuário + IP, com teto por usuário (ConnectorServiceProvider);
 //  - LimitaChamadaSemLogin conta por IP as chamadas recusadas sem login;
 //  - o `throttle:api` do grupo (60/min por usuário) sai: o desktop usa UM usuário para todas
-//    as empresas, e elas dividiriam os 60.
+//    as empresas, e elas dividiriam os 60;
+//  - `auth:api` aplica também as regras da credencial (leitura, área, rede, ritmo, validade); credencial
+//    sem regra, como a do desktop, segue igual.
 $pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone'];
 
 Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/api')->name('connector.')->group(function () {
@@ -81,7 +83,7 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
 
     Route::get('payment-methods', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getPaymentMethods']);
 
-    Route::resource('sell', Modules\Connector\Http\Controllers\Api\SellController::class)->only('index', 'store', 'show', 'update', 'destroy');
+    Route::resource('sell', Modules\Connector\Http\Controllers\Api\SellController::class)->only('index', 'store', 'show', 'update', 'destroy')->middlewareFor(['update', 'destroy'], 'um.por.vez');
 
     Route::post('sell-return', [Modules\Connector\Http\Controllers\Api\SellController::class, 'addSellReturn']);
 

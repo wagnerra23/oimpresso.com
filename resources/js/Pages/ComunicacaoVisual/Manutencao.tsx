@@ -7,7 +7,7 @@
  * @see Manutencao.charter.md · Manutencao.casos.md · Modules/ComunicacaoVisual/Http/Controllers/ManutencaoController.php
  */
 import { useState, type ReactNode } from 'react';
-import { Deferred, Head, router } from '@inertiajs/react';
+import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { Wrench } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -22,21 +22,27 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { Recusa } from './_components/campo';
 import { API, brl, chamar, ddmm, dataDoIso, hora, medidaDigitada, useAcao } from './_lib/campo';
 import { EscolherEquipe, EscolherJanela, EscolherUm, LinkPronto, Painelzinho, Texto, type Opcao } from './_components/Formulario';
+import { comPrefixo } from './_components/rotulos';
 
 export interface Chamado {
   id: number; cliente: string | null; os_id: number | null; os: string | null; ponto: string | null; contrato: string | null; origem: string; descricao: string; servico: string | null; parte: string | null; em_garantia: boolean;
   quem: string | null; telefone: string | null; situacao: string; prazo_em: string | null; estourou: boolean; volta_em: string | null; volta: string | null; instalacao_id: number | null; orcamento_id: number | null;
   solucao: string | null; aberto_em: string | null; resolvido_em: string | null;
+  /** Ida de quem não tem OS: uma visita de manutenção, com o que foi feito. */
+  visita_id?: number | null; relatorio?: string | null;
+  /** A OS que nasceu do orçamento deste chamado. */
+  os_do_servico?: { id: number; numero: string; entregue: boolean; cancelada: boolean } | null;
 }
 interface Preco { servico: string; valor: string; vale_de: string | null; vale_ate: string | null; mensal?: boolean }
 interface Medicao { id: number; mes: string; total: string; situacao: string; conferido_por: string | null; observacao: string | null; itens: { dia: string; servico: string; feito: string; valor: string }[]; orcamento_id: number | null }
 export interface Contrato {
-  id: number; contato_id: number; cliente: string | null; nome: string; inicio: string; fim: string | null; a_cada_meses: number | null; proxima_visita: string | null; prazo_horas: number | null; precos: Preco[]; ativo: boolean;
+  id: number; contato_id: number; cliente: string | null; nome: string; inicio: string; fim: string | null; a_cada_meses: number | null; proxima_visita: string | null; prazo_horas: number | null; precos: Preco[]; por_mes?: string; ativo: boolean;
   chamados: number; estourados: number; medicoes: Medicao[];
 }
-interface Props { abertos: Chamado[]; fechados?: Chamado[]; contratos: Contrato[]; partes: string[]; equipe: Opcao[]; clientes: Opcao[]; ordens: Opcao[]; podeMudar: boolean; veValor: boolean }
+interface Props { abertos: Chamado[]; fechados?: Chamado[]; contratos: Contrato[]; partes: string[]; equipe: Opcao[]; clientes: Opcao[]; ordens: OsEntregue[]; /** Serviços do contrato de cada cliente, sem valor. */ servicos?: Record<string, string[]>; podeMudar: boolean; veValor: boolean }
+interface OsEntregue extends Opcao { contato_id?: number | null }
 
-export default function Manutencao({ abertos, fechados, contratos, partes, equipe, clientes, ordens, podeMudar, veValor }: Props) {
+export default function Manutencao({ abertos, fechados, contratos, partes, equipe, clientes, ordens, servicos = {}, podeMudar, veValor }: Props) {
   return (
     <>
       <Head title="Comunicação Visual: manutenção" />
@@ -61,7 +67,7 @@ export default function Manutencao({ abertos, fechados, contratos, partes, equip
             </CardContent>
           </Card>
         </Stack>
-        {podeMudar && <AbrirChamado partes={partes} clientes={clientes} ordens={ordens} />}
+        {podeMudar && <AbrirChamado partes={partes} clientes={clientes} ordens={ordens} servicos={servicos} />}
       </Grid>
     </>
   );
@@ -74,31 +80,43 @@ export function LinhaChamado({ c, equipe, pode, veValor }: { c: Chamado; equipe:
   const [quem, setQuem] = useState<number[]>([]);
   const [texto, setTexto] = useState('');
   const url = `${API}/chamados/${c.id}`;
+  const semOs = c.os_id === null;
+  const marcada = (c.instalacao_id !== null || c.visita_id != null) && c.volta !== 'cancelada';
+  const servico = c.os_do_servico ?? null;
+  // Já há o que contar: a OS do serviço entregue, ou a ida feita. O chamado só espera ser fechado.
+  const pronto = servico?.entregue ? `Feito na ${comPrefixo(servico.numero)}` : c.volta === 'feita' ? (c.relatorio ?? '') : null;
+  const estoura = c.prazo_em !== null && j.dia !== '' && `${j.dia}T${j.ate}` > c.prazo_em.slice(0, 16);
   const fazer = async (f: () => Promise<unknown>) => { if (await agir(f)) setAba(null); };
   return (
-    <li className="py-3" data-chamado={c.id}>
+    <li id={`chamado-${c.id}`} className="scroll-mt-4 py-3 target:bg-muted/50" data-chamado={c.id}>
       <Stack gap={2}>
         <Inline wrap gap={2}>
           <span className="font-medium">{c.descricao}</span>
           {c.em_garantia && <Badge variant="success">Na garantia</Badge>}
-          {c.volta_em && <Badge variant="info">Volta {ddmm(c.volta_em)} {hora(c.volta_em)}</Badge>}
+          {c.volta_em && marcada && <Badge variant={c.volta === 'feita' || c.volta === 'concluida' ? 'success' : 'info'}>{c.volta === 'feita' || c.volta === 'concluida' ? 'Feita' : 'Marcada'} {ddmm(c.volta_em)} {hora(c.volta_em)}</Badge>}
           {c.prazo_em && <Badge variant={c.estourou ? 'destructive' : 'neutral'} className="ml-auto">{c.estourou ? 'Estourou' : 'Até'} {ddmm(c.prazo_em)} {hora(c.prazo_em)}</Badge>}
         </Inline>
-        <p className="text-sm text-muted-foreground">{[c.cliente, c.os && `OS ${c.os}`, c.ponto, c.contrato, c.parte ?? c.servico, c.quem && `pedido por ${c.quem}`, c.telefone].filter(Boolean).join(' · ')}</p>
+        <p className="text-sm text-muted-foreground">{[c.cliente, c.os && comPrefixo(c.os), c.ponto, c.contrato, c.parte ?? c.servico, c.quem && `pedido por ${c.quem}`, c.telefone].filter(Boolean).join(' · ')}</p>
+        {servico && <p className="text-sm">{servico.entregue ? 'O serviço já foi entregue na ' : servico.cancelada ? 'O orçamento virou uma OS que foi cancelada: ' : 'O serviço está em andamento na '}<a className="text-primary underline-offset-2 hover:underline" href={`/comunicacao-visual/ordens/${servico.id}`}>{comPrefixo(servico.numero)}</a>.{servico.entregue ? ' Falta só fechar o chamado.' : ''}</p>}
+        {c.volta === 'feita' && c.relatorio && <p className="text-sm">O que foi feito: {c.relatorio}</p>}
         <Recusa erro={erro} />
         {pode && aba === null && (
           <Inline wrap gap={2}>
-            {c.instalacao_id === null && c.os_id !== null && <Button type="button" size="sm" onClick={() => setAba('volta')}>Marcar a volta</Button>}
-            {c.instalacao_id !== null && <Button asChild size="sm" variant="outline"><a href={`/comunicacao-visual/instalacoes/${c.instalacao_id}`}>Abrir a volta</a></Button>}
+            {pronto !== null && <Button type="button" size="sm" onClick={() => { setTexto(pronto); setAba('fechar'); }}>Fechar o chamado</Button>}
+            {!marcada && !servico?.entregue && <Button type="button" size="sm" onClick={() => setAba('volta')}>{semOs ? 'Marcar a ida' : 'Marcar a volta'}</Button>}
+            {marcada && <Button asChild size="sm" variant="outline"><a href={c.visita_id != null ? `/comunicacao-visual/visitas/${c.visita_id}` : `/comunicacao-visual/instalacoes/${c.instalacao_id}`}>{c.visita_id != null ? 'Abrir a ida' : 'Abrir a volta'}</a></Button>}
             {!c.em_garantia && c.orcamento_id === null && veValor && <Button type="button" size="sm" variant="outline" onClick={() => setAba('orcar')}>Fazer orçamento</Button>}
             {c.orcamento_id !== null && <Button asChild size="sm" variant="outline"><a href={`/comunicacao-visual?orcamento=${c.orcamento_id}`}>Abrir orçamento</a></Button>}
-            <Button type="button" size="sm" variant="ghost" onClick={() => setAba('fechar')}>Fechar</Button>
+            {pronto === null && <Button type="button" size="sm" variant="ghost" onClick={() => setAba('fechar')}>Fechar</Button>}
           </Inline>
         )}
         {aba === 'volta' && (
-          <Painelzinho nome="Marcar a volta" enviar="Marcar" ocupado={ocupado} pronto={quem.length > 0 && j.dia !== ''} onVoltar={() => setAba(null)} onEnviar={() => void fazer(() => chamar('POST', `${url}/agendar`, { inicio: `${j.dia} ${j.de}`, fim: `${j.dia} ${j.ate}`, equipe: quem }))}>
-            {c.em_garantia && <p className="text-sm">Está na garantia: nada é cobrado e o custo fica na OS {c.os}.</p>}
-            <EscolherJanela id={`v-${c.id}`} valor={j} onMudar={setJ} /><EscolherEquipe equipe={equipe} valor={quem} onMudar={setQuem} />
+          <Painelzinho nome={semOs ? 'Marcar a ida' : 'Marcar a volta'} enviar="Marcar" ocupado={ocupado} pronto={quem.length > 0 && j.dia !== ''} onVoltar={() => setAba(null)} onEnviar={() => void fazer(() => chamar('POST', `${url}/agendar`, { inicio: `${j.dia} ${j.de}`, fim: `${j.dia} ${j.ate}`, equipe: quem }))}>
+            {c.em_garantia && <p className="text-sm">Está na garantia: nada é cobrado e o custo fica na {comPrefixo(c.os)}.</p>}
+            {semOs && <p className="text-sm text-muted-foreground">Este cliente não tem OS entregue no sistema: a ida entra na agenda e no dia de quem for, com o pedido e o endereço dele.</p>}
+            <EscolherJanela id={`v-${c.id}`} valor={j} onMudar={setJ} />
+            {estoura && <p role="status" className="text-sm font-medium text-destructive">Passa do prazo combinado, que é até {ddmm(c.prazo_em!)} às {hora(c.prazo_em)}. Dá para marcar, mas combine com o cliente.</p>}
+            {semOs ? <EscolherUm id={`q-${c.id}`} rotulo="Quem vai" valor={quem.length === 1 ? String(quem[0]) : ''} onMudar={(v) => setQuem([Number(v)])} opcoes={equipe} vazio="Escolha a pessoa" /> : <EscolherEquipe equipe={equipe} valor={quem} onMudar={setQuem} />}
           </Painelzinho>
         )}
         {aba === 'orcar' && (
@@ -118,11 +136,16 @@ export function LinhaChamado({ c, equipe, pode, veValor }: { c: Chamado; equipe:
   );
 }
 
-export function AbrirChamado({ partes, clientes, ordens }: { partes: string[]; clientes: Opcao[]; ordens: Opcao[] }) {
+const FORA = '__fora';
+
+export function AbrirChamado({ partes, clientes, ordens, servicos = {} }: { partes: string[]; clientes: Opcao[]; ordens: OsEntregue[]; servicos?: Record<string, string[]> }) {
   const vazio = { cliente: '', os: '', descricao: '', parte: '', servico: '', quem: '', telefone: '' };
   const [f, setF] = useState(vazio);
   const { ocupado, erro, agir } = useAcao(['abertos', 'contratos']);
-  const muda = (k: keyof typeof vazio) => (v: string) => setF((a) => ({ ...a, [k]: v }));
+  const muda = (k: keyof typeof vazio) => (v: string) => setF((a) => ({ ...a, [k]: v, ...(k === 'os' || k === 'cliente' ? { servico: '' } : {}) }));
+  // O cliente da OS vale quando ela foi escolhida: é dele o contrato.
+  const dono = f.cliente || String(ordens.find((o) => String(o.id) === f.os)?.contato_id ?? '');
+  const doContrato = servicos[dono] ?? [];
   return (
     <Card data-contract="abrir">
       <CardHeader><CardTitle>Abrir chamado</CardTitle></CardHeader>
@@ -132,7 +155,8 @@ export function AbrirChamado({ partes, clientes, ordens }: { partes: string[]; c
           <EscolherUm id="ch-cliente" rotulo="Ou só o cliente" valor={f.cliente} onMudar={muda('cliente')} opcoes={clientes} vazio="Escolha o cliente" />
           <Texto id="ch-desc" rotulo="O que aconteceu" valor={f.descricao} onMudar={muda('descricao')} maxLength={500} placeholder="Metade do letreiro apagada" />
           {partes.length > 0 && <EscolherUm id="ch-parte" rotulo="Parte com defeito" valor={f.parte} onMudar={muda('parte')} opcoes={Object.fromEntries(partes.map((p) => [p, p]))} vazio="Para conferir a garantia" />}
-          <Texto id="ch-serv" rotulo="Serviço do contrato" valor={f.servico} onMudar={muda('servico')} maxLength={120} placeholder="Como está na tabela dele" />
+          {partes.length === 0 && <p className="text-xs text-muted-foreground" data-contract="sem-garantia">Sem prazo de garantia cadastrado, nenhum chamado sai como garantia. Cadastre em <Link className="text-primary underline-offset-2 hover:underline" href="/comunicacao-visual/materiais">Materiais, Regras de preço</Link>, uma linha para cada parte.</p>}
+          {doContrato.length > 0 && <EscolherUm id="ch-serv" rotulo="Serviço do contrato" valor={f.servico} onMudar={(v) => muda('servico')(v === FORA ? '' : v)} opcoes={{ ...Object.fromEntries(doContrato.map((x) => [x, x])), [FORA]: 'Não está no contrato' }} vazio="Escolha, para usar o preço dele" />}
           <Grid cols={2} gap={3}><Texto id="ch-quem" rotulo="Quem pediu" valor={f.quem} onMudar={muda('quem')} maxLength={120} /><Texto id="ch-tel" rotulo="Telefone" valor={f.telefone} onMudar={muda('telefone')} maxLength={30} inputMode="tel" /></Grid>
           <Recusa erro={erro} />
         </Painelzinho>
@@ -165,7 +189,7 @@ export function Contratos({ contratos, clientes }: { contratos: Contrato[]; clie
                   {!c.ativo && <Badge variant="neutral">Parado</Badge>}{c.estourados > 0 && <Badge variant="destructive">{c.estourados} de {c.chamados} fora do prazo</Badge>}
                   <Inline gap={2} className="ml-auto"><Button type="button" size="sm" variant="ghost" onClick={() => setEditar(c)}>Editar</Button><Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${API}/contratos/${c.id}/medicoes`, { mes }))}>Fechar o mês</Button></Inline>
                 </Inline>
-                <p className="text-sm text-muted-foreground">{[c.proxima_visita && `próxima visita ${dataDoIso(c.proxima_visita)}`, c.prazo_horas && `atende em ${c.prazo_horas} h`, `${c.precos.length} serviços com preço`].filter(Boolean).join(' · ')}</p>
+                <p className="text-sm text-muted-foreground">{[c.proxima_visita && `próxima visita ${dataDoIso(c.proxima_visita)}`, c.prazo_horas && `atende em ${c.prazo_horas} h`, Number(c.por_mes ?? 0) > 0 && `${brl(Number(c.por_mes))} por mês`, ((n) => n > 0 && (n === 1 ? '1 serviço com preço' : `${n} serviços com preço`))(c.precos.filter((x) => !x.mensal).length)].filter(Boolean).join(' · ')}</p>
                 {c.medicoes.map((m) => (
                   <Inline key={m.id} wrap gap={2} className="text-sm" data-medicao={m.id}>
                     <span>{m.mes.slice(5)}/{m.mes.slice(0, 4)}: {m.itens.length} serviços, {brl(Number(m.total))}</span>
@@ -186,7 +210,7 @@ export function Contratos({ contratos, clientes }: { contratos: Contrato[]; clie
 }
 
 function FormContrato({ c, clientes, fechar }: { c: Contrato | null; clientes: Opcao[]; fechar: () => void }) {
-  const { ocupado, erro, agir } = useAcao(['contratos']);
+  const { ocupado, erro, agir } = useAcao(['contratos', 'abertos', 'servicos']); // a visita do período nasce junto
   const [f, setF] = useState({ cliente: c ? String(c.contato_id) : '', nome: c?.nome ?? '', inicio: c?.inicio ?? '', fim: c?.fim ?? '', meses: c?.a_cada_meses ? String(c.a_cada_meses) : '', horas: c?.prazo_horas ? String(c.prazo_horas) : '', ativo: c?.ativo ?? true });
   const [precos, setPrecos] = useState(c?.precos.map((p) => ({ servico: p.servico, valor: p.valor.replace('.', ','), de: p.vale_de ?? '', ate: p.vale_ate ?? '', mensal: p.mensal ?? false })) ?? [{ servico: '', valor: '', de: '', ate: '', mensal: false }]);
   const muda = (k: 'cliente' | 'nome' | 'inicio' | 'fim' | 'meses' | 'horas') => (v: string) => setF((a) => ({ ...a, [k]: v }));

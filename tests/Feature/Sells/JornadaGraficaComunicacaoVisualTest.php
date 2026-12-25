@@ -314,7 +314,7 @@ it('UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem hor�
     $eu = [(int) $this->instalador->id];
     jgcAgendar($this, $vespera->os, "{$dia} 09:00", "{$dia} 11:00", $eu, 'Van JGC')->assertCreated();
     $recusa = jgcAgendar($this, $lona->os, "{$dia} 10:00", "{$dia} 12:00", $eu)->assertStatus(422)->json('message');
-    expect($recusa)->toStartWith('Sem janela: ')->toContain($vespera->numero)
+    expect($recusa)->toStartWith('Horário ocupado: ')->toContain($vespera->numero)
         ->and(DB::table('cv_instalacoes')->where('os_id', $lona->os)->count())->toBe(0);
     // Horário encostado passa.
     $inst = (int) jgcAgendar($this, $lona->os, "{$dia} 11:00", "{$dia} 13:00", $eu, 'Van JGC')->assertCreated()->json('id');

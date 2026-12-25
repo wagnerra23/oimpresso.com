@@ -32,6 +32,12 @@ final class LojasDaPessoa
         return $lojas !== null && $loja > 0 && ($transacao->type ?? null) !== 'opening_balance' && ! in_array($loja, $lojas, true);
     }
 
+    /** A pessoa só alcança algumas lojas. O que não tem loja, como a parcela de um acordo, não é dela. */
+    public static function limitada(): bool
+    {
+        return self::lojas() !== null;
+    }
+
     /** @return list<int>|null null = todas */
     private static function lojas(): ?array
     {

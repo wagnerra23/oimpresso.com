@@ -1,7 +1,7 @@
 /**
  * Devolução V3.2 · onda 4 · o que a comparação com o mercado pediu — o que a TELA faz.
  *
- * @covers-us UC-DVREG-21 UC-DVREG-22 UC-DVREG-23 UC-DVOC-34 UC-DVDES-05
+ * @covers-us UC-DVREG-30 UC-DVREG-21 UC-DVREG-22 UC-DVREG-23 UC-DVOC-34 UC-DVDES-05
  *
  * O Pest (DevolucaoSetoresOnda4Test) prova o servidor: 422 fora do prazo, a OS na Oficina, as props.
  * Aqui é o que o operador vê e clica: o aviso de troca fora do prazo e o botão desligado, o
@@ -129,6 +129,27 @@ function props(over: { troca?: Record<string, unknown>; motivo?: string; setor?:
 }
 
 const botaoConcluir = () => document.querySelector('[data-contract="concluir"]') as HTMLButtonElement;
+
+describe('UC-DVREG-30 · a desistência já diz a causa', () => {
+  it('escolher "Desistência" preenche a causa Cliente e mantém a causa que já estava escolhida', () => {
+    const p = props({ motivo: 'defeito' });
+    p.causas = [...p.causas, { valor: 'cliente', rotulo: 'Cliente' }];
+    p.rascunho.itens[0]!.causa = null as never;
+    render(<OcorrenciaRegistrar {...(p as never)} />);
+    escolher(/^Motivo de Camisa/, 'Desistência');
+    expect(screen.getByLabelText(/^Causa de Camisa/).textContent).toContain('Cliente');
+    escolher(/^Causa de Camisa/, 'Causa: Produção');
+    escolher(/^Motivo de Camisa/, 'Defeito');
+    escolher(/^Motivo de Camisa/, 'Desistência');
+    expect(screen.getByLabelText(/^Causa de Camisa/).textContent).toContain('Produção');
+  });
+});
+
+/** Escolhe no Select (Radix) pelo teclado, como o jsdom aceita. */
+function escolher(campo: RegExp, opcao: string) {
+  fireEvent.keyDown(screen.getByLabelText(campo), { key: 'Enter' });
+  fireEvent.keyDown(screen.getByRole('option', { name: opcao }), { key: 'Enter' });
+}
 
 describe('Registrar · prazo da troca (UC-DVREG-21)', () => {
   it('UC-DVREG-21 · desistência fora do prazo: avisa e desliga Concluir para quem não é administrador', () => {

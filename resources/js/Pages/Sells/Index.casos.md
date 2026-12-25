@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-25"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): o link da OS na coluna Origem abre a própria OS da oficina (UC-VSHOW-32, em `Show.casos.md`), e não mais o quadro. Lista, filtros e totais não mudam. -->
+
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): a gaveta (`SaleSheet.tsx`), com a chave `cupom_de_presente` ligada, o menu Imprimir ganha "Cupom de presente" (UC-TROCP-03, em `SellReturn/Presente.casos.md`).
      Desligada, o menu é o de antes. Nenhum UC muda de texto ou de status. -->
 
@@ -1020,6 +1022,20 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado uma venda com nota autorizada · Quando a API manda editar ou excluir · Então nada muda: itens, valor e saldo ficam como estavam.
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VAPI-02`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-SIDX-22 · Trinta dias são trinta dias `[V0]` `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma venda em 30 dias feita às 19h04 · Quando abro a lista na mesma hora · Então a pílula diz "vence em 30d", de manhã ou à noite.
+- **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-22`.
+- **Regressão que defende:** a hora da venda somando um dia ao prazo (31d) depois do meio-dia.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-23 · Pagamento em duas formas não parece compra em duas vezes `[V0]` `[must]`
+- **Fonte:** avaliação da demonstração da loja de roupa, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma venda paga parte em dinheiro e parte no cartão · Quando abro a lista · Então leio "Cartão e mais 1" e "2 pagamentos", nunca "Cartão 2×".
+- **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-23`.
+- **Regressão que defende:** a lista contava pagamentos e mostrava como parcelas do cartão.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-VAPI-03 · Pela API, o que o pedido não traz fica como está `[V0]` `[must]`
 - **Fonte:** o mesmo defeito do UC-SEDIT-24, procurado na API a pedido da coordenação em 25/12/2026.

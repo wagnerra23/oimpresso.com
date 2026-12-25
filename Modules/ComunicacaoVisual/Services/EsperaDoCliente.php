@@ -77,7 +77,7 @@ final class EsperaDoCliente
             $valor = $regra !== null && $numero > $regra['limite'] ? $regra['valor'] : 0.0;
             $this->registrar($os, 'alteracao_arte', trim($oQue), ['numero' => $numero, 'limite' => $regra['limite'] ?? null], $userId, $valor);
 
-            if ($os->status_etapa === 'arte' && $os->arte_aprovada_em !== null) { // a arte mudou: o cliente aprova de novo
+            if (in_array($os->status_etapa, ['arte', 'producao'], true) && $os->arte_aprovada_em !== null) { // a arte mudou: o cliente aprova de novo
                 app(LiberacaoDaOs::class)->reabrirArte($businessId, $osId, $userId);
             }
 
@@ -95,7 +95,7 @@ final class EsperaDoCliente
         $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->lockForUpdate()->first()
             ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
         if (in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-            throw new \DomainException("A OS {$os->numero} está encerrada.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." está encerrada.");
         }
 
         return $os;

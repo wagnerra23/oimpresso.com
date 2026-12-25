@@ -5,7 +5,7 @@ irmaos: Robo.charter.md (lei) · Robo.tsx (código)
 tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Dado/Quando/Então)
 por_que: O assistente fala em nome da empresa; cada caso aqui é uma resposta que não pode sair errada.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 

@@ -41,6 +41,7 @@ on:
       - 'tests/Unit/Console/VendaDataTrocadaTest.php'  # UC-SDT-01 vendas com dia e mês trocados
       - 'app/Console/Commands/SellsDatasTrocadasCommand.php'  # UC-SDT-01
       - 'app/Console/Commands/SellsCamposDaEdicaoCommand.php'  # UC-SEDIT-26
+      - 'app/Console/Commands/SellsNumerosRepetidosCommand.php'  # UC-VNUM-02
       - 'app/Services/Sells/CamposNaoEnviados.php'  # UC-SEDIT-24 e UC-VAPI-03
       - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
       - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
@@ -73,6 +74,7 @@ on:
       - 'app/Http/Controllers/SellCommissionSplitController.php'
       - 'app/Http/Controllers/ComissaoPorClienteController.php'
       - 'app/Services/Sells/ComissaoPorCliente.php'
+      - 'app/Services/Sells/ListaDoPos.php'  # filtros, colunas e rodapé da Lista do POS (UC-POS-09..13)
       - 'app/Concerns/CongelaComissaoDoCliente.php'
       - 'database/migrations/2026_10_29_200000_add_comissao_por_cliente_columns.php'
       - 'app/Http/Controllers/SellController.php'
@@ -213,6 +215,7 @@ on:
       - 'app/Contracts/Fiscal/NotaDaVenda.php'
       - 'app/Http/Controllers/TransactionPaymentController.php'
       - 'app/TransactionPayment.php'
+      - 'app/Utils/ModuleUtil.php'  # menu em uma leitura (VendaAbertaDiretoContratoTest)
       - 'app/Services/AppLojas/RegistrarVendaRapida.php'
       - 'app/Domain/Devolucao/Services/FinanceiroDaDevolucao.php'
       - 'app/Services/Sells/**'
@@ -269,6 +272,7 @@ jobs:
               - 'app/Contracts/Fiscal/NotaDaVenda.php'
               - 'app/Http/Controllers/TransactionPaymentController.php'
               - 'app/TransactionPayment.php'
+              - 'app/Utils/ModuleUtil.php'
               - 'app/Services/AppLojas/RegistrarVendaRapida.php'
               - 'app/Domain/Devolucao/Services/FinanceiroDaDevolucao.php'
               - 'tests/Feature/Sells/**'
@@ -311,6 +315,7 @@ jobs:
               - 'app/Http/Controllers/SellCommissionSplitController.php'
               - 'app/Http/Controllers/ComissaoPorClienteController.php'
               - 'app/Services/Sells/ComissaoPorCliente.php'
+              - 'app/Services/Sells/ListaDoPos.php'  # filtros, colunas e rodapé da Lista do POS (UC-POS-09..13)
               - 'app/Concerns/CongelaComissaoDoCliente.php'
               - 'database/migrations/2026_10_29_200000_add_comissao_por_cliente_columns.php'
               - 'app/Http/Controllers/SellPosController.php'
@@ -674,9 +679,11 @@ jobs:
             --log-junit test-results/pest-sells-junit.xml \
             tests/Feature/Sells/SellsShowContratoTest.php             tests/Feature/Sells/SellsPrazoEntregaContratoTest.php \
             tests/Feature/Sells/PesquisaSatisfacaoEntregaContratoTest.php \
+            tests/Feature/Sells/VendaAbertaDiretoContratoTest.php \
             tests/Feature/Sells/SmokeDailyClientesVivosTest.php \
             tests/Feature/Sells/OrcamentoCustoPrevistoContratoTest.php \
             tests/Feature/Sells/SellsShowCustoOrcamentoContratoTest.php \
+            tests/Feature/Sells/PrazoDaVendaNaListaTest.php \
             tests/Feature/Sells/SellsShowMargemCustoMedioContratoTest.php \
             tests/Feature/Sells/SellsShowEntregaContratoTest.php \
             tests/Feature/Sells/SellsMargemMinimaContratoTest.php \
@@ -694,6 +701,7 @@ jobs:
             tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php \
             tests/Feature/Sells/JornadaLojaDeRoupaTest.php \
             tests/Feature/Sells/JornadaOficinaTest.php \
+            tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php \
             tests/Feature/Sells/OrcamentoPorM2JornadaTest.php \
             tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php \
             tests/Feature/Sells/SellsIndexTenantContratoTest.php \

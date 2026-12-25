@@ -161,6 +161,17 @@ it('US-FIN-107 · G24 · quem só tem uma loja não vê nem recebe a dívida da 
     $this->actingAs($this->eu);
     expect(\App\Services\Pessoas\PessoaVendas::saldosAbertos($this->biz, [$this->contato]))->toBe([$this->contato => 7777.77]);
 
+    // A parcela de acordo não tem loja: só quem vê todas a recebe pela ficha.
+    rqLoja($this, 'juros_no_crediario');
+    $acordo = rfTitulo($this, 'receber', 33, ['cliente_id' => $this->contato, 'origem_chave' => 'agrupamento:rq-1']);
+    $acordos = function (User $u): int {
+        $this->actingAs($u);
+
+        return collect(app(App\Services\Loja\RecebimentoDaDivida::class)->plano($this->biz, $this->contato, 99999, '2031-04-15', true)['partes'])->filter(fn ($p) => $p['parcela']['venda'] === null)->count();
+    };
+    expect($acordos($this->eu))->toBe(1)->and($acordos($da))->toBe(0);
+    DB::table('fin_titulos')->where('id', $acordo)->delete();
+
     // Com o crediário da loja o cliente paga em qualquer loja.
     rqLoja($this, 'crediario');
     expect($deve($da))->toBe(7777.77);
@@ -188,7 +199,7 @@ it('US-FIN-107 · app: a parcela vencida pede a multa e os juros da loja; dispen
     app(RegrasDaLoja::class)->definir($this->biz, 'crediario_juros_mes_pct', 0);
     [$a, $b] = [rfTitulo($this, 'receber', 100), rfTitulo($this, 'receber', 100)];
     $pagar = fn (int $id, float $v, array $mais = [], ?User $quem = null) => rqApp($this, 'POST', "/financeiro/lancamentos/{$id}/baixar", ['pago_em' => '2031-04-15', 'valor_pago' => $v] + $mais, $quem);
-    $pagar($a, 100)->assertStatus(409)->assertJsonPath('mensagem', fn ($m) => str_contains((string) $m, '102,00'));
+    $pagar($a, 100)->assertStatus(422)->assertJsonPath('mensagem', fn ($m) => str_contains((string) $m, '102,00')); // diz o devido
     $pagar($a, 100, ['dispensar_acrescimo' => true])->assertForbidden();
     expect(rfT($a)->status)->toBe('aberto');
     $pagar($a, 102)->assertOk();
